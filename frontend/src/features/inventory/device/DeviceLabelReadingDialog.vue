@@ -148,7 +148,7 @@ function backFromDiscard(): void {
       <template v-if="stage === 'reading'">
         <template v-if="panel.kind === 'scan'">
           <div class="flex flex-col gap-2">
-            <BaseQrScanner :active="scanning" :paused="busy || reading.full.value" @decode="onDecode" />
+            <BaseQrScanner :active="scanning" :paused="busy || reading.full.value" :can-type-code="false" @decode="onDecode" />
             <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
           </div>
         </template>
