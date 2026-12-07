@@ -1,19 +1,7 @@
-// Routes of the movements module, children of the MainLayout (NAV-01 §10.1)
+// Routes of the movements module, children of the MainLayout (NAV-01 §10.1). The shared device has
+// no Movimentações: the cook does not see movements (Operational 13, decision 159).
 import { ArrowLeftRight } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
-
-export const DEVICE_MOVEMENTS_ROUTE_NAME = 'dispositivo-movimentacoes'
-
-/** The movements of the kitchen on the shared device, child of /dispositivo (Operational 10 §5). */
-export const movementsDeviceRoutes: RouteRecordRaw[] = [
-  {
-    path: 'movimentacoes', // relative: child of /dispositivo
-    name: DEVICE_MOVEMENTS_ROUTE_NAME,
-    component: () => import('./device/DeviceMovementsView.vue'),
-    // After Lotes e Validade (15), before Fichas Técnicas (30), as the A01
-    meta: { device: true, public: true, title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 20 } },
-  },
-]
 
 export const movementsRoutes: RouteRecordRaw[] = [
   {

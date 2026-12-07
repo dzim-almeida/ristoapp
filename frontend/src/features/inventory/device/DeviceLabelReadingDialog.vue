@@ -27,9 +27,6 @@ import { parseLotQr } from '@/shared/utils/lot-qr'
 
 import LabelCodeLookup from '../components/LabelCodeLookup.vue'
 import LabelDiscardPanel from '../components/LabelDiscardPanel.vue'
-import LabelLeftoverPanel from '../components/LabelLeftoverPanel.vue'
-import LabelReturnPanel from '../components/LabelReturnPanel.vue'
-import LabelWholeLotPanel from '../components/LabelWholeLotPanel.vue'
 import DeviceLabelResult from './DeviceLabelResult.vue'
 import DeviceReadList from './DeviceReadList.vue'
 import { useDeviceLabelReading } from './useDeviceLabelReading'
@@ -46,7 +43,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ changed: [changed: boolean] }>()
 
 const reading = useDeviceLabelReading()
-const { stage, panel, feedback, entries, fieldError, lookup, busy, saving, correction, order, outcome, pinError, saveError } = reading
+const { stage, panel, feedback, entries, lookup, busy, saving, correction, order, outcome, pinError, saveError } = reading
 
 const { operators, error: operatorsError, reload: reloadOperators } = useOperators(open)
 const operatorId = ref<string | null>(null)
@@ -105,7 +102,7 @@ const header = computed(() => {
   }
   if (correction.value) return { title: 'Ler etiqueta', description: `Leia a etiqueta usada de verdade na ${correction.value.orderCode}.` }
   if (order.value) return { title: 'Ler etiqueta', description: `As leituras entram na ${order.value.code}.` }
-  return { title: 'Ler etiqueta', description: 'Leia tudo o que vai usar ou devolver. O nome e o PIN vêm no fim.' }
+  return { title: 'Ler etiqueta', description: 'Leia tudo o que vai usar. O nome e o PIN vêm no fim.' }
 })
 
 const stepIndex = computed(() => (stage.value === 'reading' ? 1 : 2))
@@ -136,13 +133,6 @@ const continueLabel = computed(() => {
   return `Continuar · ${count} ${count === 1 ? 'etiqueta' : 'etiquetas'}`
 })
 
-const wholeTab = computed({
-  get: () => (panel.value.kind === 'whole' ? panel.value.tab : 'take'),
-  set: (tab) => {
-    if (panel.value.kind === 'whole') panel.value = { ...panel.value, tab }
-    fieldError.value = null
-  },
-})
 
 function backFromDiscard(): void {
   stage.value = 'reading'
@@ -196,36 +186,6 @@ function backFromDiscard(): void {
           />
         </template>
 
-        <LabelWholeLotPanel
-          v-else-if="panel.kind === 'whole'"
-          v-model:tab="wholeTab"
-          device
-          :info="panel.info"
-          :error="fieldError"
-          :disabled="busy"
-          @take="reading.take"
-          @give-back="(use, quantity) => reading.giveBack(use, quantity)"
-          @back="reading.back"
-        />
-        <LabelReturnPanel
-          v-else-if="panel.kind === 'return'"
-          device
-          :info="panel.info"
-          :use="panel.use"
-          :disabled="busy"
-          @give-back="(use) => reading.giveBack(use)"
-          @leftover="reading.openOldLeftover"
-          @back="reading.back"
-        />
-        <LabelLeftoverPanel
-          v-else-if="panel.kind === 'leftover'"
-          device
-          :entry="panel.target.source"
-          :error="fieldError"
-          :disabled="busy"
-          @save="reading.leftover"
-          @back="reading.back"
-        />
         <LabelDiscardPanel v-else-if="panel.kind === 'discard'" device :info="panel.info" :disabled="busy" @discard="reading.askDiscard" @back="reading.back" />
 
         <BaseAlert v-if="feedback" data-part="reading-feedback" :tone="feedback.tone" :title="feedback.text ? feedback.title : undefined" live>
@@ -235,7 +195,7 @@ function backFromDiscard(): void {
           </template>
         </BaseAlert>
 
-        <DeviceReadList :entries="entries" :mode="mode" :disabled="busy" @leftover="reading.openLeftover" @remove="reading.remove" />
+        <DeviceReadList :entries="entries" :mode="mode" :disabled="busy" @remove="reading.remove" />
       </template>
 
       <!-- Step 2: who confirms (A10, A11), or who discards (A14) -->

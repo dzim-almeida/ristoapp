@@ -2,6 +2,22 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Operational 13: Insumos no aparelho, perda pela linha e leitura só de baixa
+
+**Módulos afetados:** inventory (frontend), transactions (frontend: rota e tela de Movimentações do aparelho saíram)
+
+### Alterado
+- Aparelho: o menu tem **Insumos** (ordem 17) e não tem **Movimentações** (decisão 159). `DeviceItemsView` lista os insumos com nome, unidade e categoria, sem saldo, com busca e filtro de categoria.
+- Insumo bruto: "Registrar perda" abre `DeviceLossDialog` (quantidade, causa, justificativa de 10 a 500 caracteres, confirmação e PIN no fim). A perda grava como Perda no livro (decisão 160). Sem corrigir nem cancelar: só o admin estorna. Semi-preparado: "Ver lotes" leva à lista de lotes do aparelho.
+- Ler etiqueta do aparelho: cada leitura entra como "Porção baixada" ou "Pote baixado" (decisão 151). Sem devolução, sem sobra e sem quantidade do pote. Etiqueta já usada é recusada. O lote só manda operações `use`.
+
+### Removido
+- `features/movements/device/` (Movimentações e perda do aparelho), `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeclaredLossFields`, `useLossItemSearch` e `useDeclaredLosses`. O `App.vue` deixa de montar o `DeviceDeclaredLossHost`.
+
+### Não alterado
+- `shared/composables/useDeclaredLoss.ts` segue no código por decisão do usuário (a), sem consumidor de produção.
+- Sem migração e sem mudança de API. Verificação no navegador do aparelho: não feita.
+
 ## 2026-12-07 — Inventory 42 Leitor só QR; "Digitar código" só para o admin (tela e guarda do código no servidor)
 **Módulos afetados:** inventory (frontend e backend), stock-count (backend, só a guarda do `code`)
 ### Alterado

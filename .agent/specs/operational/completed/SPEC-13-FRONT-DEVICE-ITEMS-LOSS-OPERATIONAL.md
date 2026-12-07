@@ -2,11 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda a rodada de design da série ADR-003) |
+| Status       | Concluída (2026-12-07), sem frames aprovados (autorização do usuário) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 12, Inventory 38, Inventory 39, Inventory 42, Production 23, Transactions 21 |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 127 (revista), 151, 159 a 161 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6; frames A01 a A14, B03 a B11 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Operational 10 (concluída) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 127 (revista), 151, 159 a 161 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6; frames A01 a A14, B03 a B11 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Operational 10 (concluída) |
+
+> **Revisão 1 (2026-12-07):** implementada sem os frames do Figma, por autorização do usuário (2026-12-07): os textos das §10, §11 e §12 são os propostos aqui. Decisão (a) do usuário: **não remover** `frontend/src/shared/composables/useDeclaredLoss.ts`. Ele segue no código, e saem da §2, da §3, da §5 e do critério §15 a remoção da ponte. A spec dizia que `ProductionView.vue` e `production-device.test.ts` o usavam; a busca de 2026-12-07 não achou nenhum import dele em `features/production`. Depois desta spec, só o próprio teste o importa. Registrado sem mudar a decisão.
+>
+> Divergências de implementação, todas registradas: `App.vue` e `router.ts` mudaram (retiram o host e a rota de Movimentações do aparelho, que não estavam na §3); `movements/utils.ts`, `constants.ts` e `types.ts` perderam o que só o aparelho usava (`MyMovement` e o fixture `myMovement` ficaram, porque o teste do schema os usa); apoio criado: `device/constants.ts`, `device/DeviceItemsView.vue`, `device/DeviceLossDialog.vue`, `schemas/device-loss.schema.ts`, `schemas/item-cook.schema.ts`. A leitura de pote inteiro virou baixa total direta, sem `LabelWholeLotPanel`. `LabelWholeLotPanel`, `LabelReturnPanel` e `LabelLeftoverPanel` ficaram sem uso (só o aparelho os usava) e **não foram removidos**, por estarem fora da §3. `DeviceLabelResult.vue` não mudou: o ramo de sobra fica inativo, porque o lote não manda mais sobra. O caminho "Ler a etiqueta certa" (A13) segue no código sem gatilho. "Ver lotes" leva à lista de lotes com `busca` pelo nome do insumo. Textos novos, propostos: "Escreva pelo menos 10 caracteres para justificar a perda." e "Você ainda não criou seu PIN. Crie em Minha conta, no app." (§11).
 
 ## 1. Objetivo
 
@@ -20,7 +24,7 @@
 - Rota do aparelho `insumos` na feature `inventory` e a tela `DeviceItemsView`.
 - Diálogo de perda do aparelho na feature `inventory`, sem corrigir nem cancelar (só o admin estorna, 160).
 - Leitura do aparelho só com leituras.
-- Saem: a Movimentações do aparelho, o diálogo de perda da feature `movements`, a ponte `shared/composables/useDeclaredLoss.ts` e o que só eles usavam.
+- Saem: a Movimentações do aparelho, o diálogo de perda da feature `movements` e o que só eles usavam.
 
 **Fora do escopo**
 - Lotes e Validade e OP no aparelho: Production 23.
@@ -40,7 +44,6 @@
 | `frontend/src/features/movements/route.ts` | alterar | Sai a rota do aparelho |
 | `frontend/src/features/movements/components/MyMovementsTable.vue`, `MyMovementBadge.vue`, `MyMovementActionsMenu.vue`, `DeclaredLossFields.vue`; `composables/useLossItemSearch.ts`, `useDeclaredLosses.ts` | remover | Só o aparelho usava (Transactions 21 D4) |
 | `frontend/src/features/movements/constants.ts`, `types.ts`, `utils.ts`, `README.md` | alterar | Sem o que era do aparelho e das perdas |
-| `frontend/src/shared/composables/useDeclaredLoss.ts` | remover | Sem quem chame depois da Production 23 e desta spec |
 | `frontend/src/features/inventory/README.md`, `frontend/src/shared/composables/README.md` | alterar | Tabelas de arquivos |
 | Testes dos arquivos acima | criar, alterar ou remover | §16 |
 
@@ -62,7 +65,6 @@ frontend/src/features/
 ├── movements/route.ts                          alterar
 └── movements/components/MyMovementsTable.vue, MyMovementBadge.vue, MyMovementActionsMenu.vue,
     DeclaredLossFields.vue; composables/useLossItemSearch.ts, useDeclaredLosses.ts   remover
-frontend/src/shared/composables/useDeclaredLoss.ts   remover
 ```
 
 ## 6. Rota e navegação
@@ -135,7 +137,7 @@ Cada leitura entra na lista como "Porção baixada" ou "Pote baixado"; a etiquet
 - [ ] O menu do aparelho não tem Movimentações e tem Insumos.
 - [ ] A tela Insumos não mostra saldo; o bruto tem "Registrar perda" com confirmação e PIN no fim.
 - [ ] A leitura do aparelho não tem devolução, sobra nem quantidade.
-- [ ] Nada da Movimentações do aparelho nem da ponte de perda sobra no código.
+- [x] Nada da Movimentações do aparelho sobra no código.
 - [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série (aparelho pareado).
 
 ## 16. Casos de teste

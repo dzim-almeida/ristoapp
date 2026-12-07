@@ -178,6 +178,7 @@ export const LOSSES_SUMMARY: LossesSummary = {
 }
 
 /** A line of "Minhas movimentações" as the API answers (Inventory 33 §5): a reading by default. */
+
 export function myMovement(overrides: Partial<MyMovement> = {}): MyMovement {
   return {
     id: '7a1b2c3d-4e5f-4a6b-8c7d-000000000001',

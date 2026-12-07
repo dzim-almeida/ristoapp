@@ -8,7 +8,6 @@ import { BaseTooltipProvider } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 
 import { LOT_ID, ORDER_ID, labelInfo, labelUse, lotByCode } from '../label-reading.fixtures'
-import type { LabelBatch, PrintLabels } from '../types'
 import DeviceLabelReadingDialog from './DeviceLabelReadingDialog.vue'
 import { deviceInventoryService } from './service'
 
@@ -16,21 +15,7 @@ vi.mock('@/shared/composables/useDeviceSound', () => ({ useDeviceSound: () => ({
 
 const MARCOS = '0f9a6c1e-7b2d-4e8f-9a3c-5d6e7f8a9b0c'
 const ANA = '1f9a6c1e-7b2d-4e8f-9a3c-5d6e7f8a9b0c'
-const PORTION_ID = '77777777-7777-4777-8777-000000000001'
 
-const LOT_LABELS: PrintLabels = {
-  lot_id: LOT_ID,
-  code: 'OP-2026-084',
-  item_name: 'Molho de Tomate Rústico',
-  unit: 'kg',
-  produced_at: '2026-12-03T11:32:00Z',
-  expires_at: '2026-12-06T11:32:00Z',
-  conservation_mode_name: 'Refrigerado',
-  temperature_range: 'até 4 °C',
-  responsible_name: 'Ana Souza',
-  lot_quantity: '5.000',
-  labels: [{ portion_id: PORTION_ID, portion_number: 11, label: 'Sobra da Porção 4', quantity: '0.200', printable: true }],
-}
 
 let wrapper: VueWrapper | undefined
 let print: ReturnType<typeof vi.fn>
@@ -92,7 +77,7 @@ describe('DeviceLabelReadingDialog (Operational 10 §11.2)', () => {
     vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo())
     await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
 
-    expect(text()).toContain('Leia tudo o que vai usar ou devolver. O nome e o PIN vêm no fim.')
+    expect(text()).toContain('Leia tudo o que vai usar. O nome e o PIN vêm no fim.')
     expect(part('idle-seal')!.textContent).toContain('Fecha sozinho em 60 s')
     expect(part('step-count')!.textContent).toBe('Etapa 1 de 2')
     expect(text()).toContain('Lidas agora · 1')
@@ -137,65 +122,15 @@ describe('DeviceLabelReadingDialog (Operational 10 §11.2)', () => {
     expect(batch).not.toHaveBeenCalled()
   })
 
-  it('shows the label of the leftover and records its print in the name of the cook of the PIN', async () => {
-    // case 16
-    const use = labelUse()
-    const batchResult: LabelBatch = {
-      results: [
-        { kind: 'use', use, corrected_lot: null, portion: null },
-        {
-          kind: 'leftover',
-          use,
-          corrected_lot: null,
-          portion: { id: PORTION_ID, number: 11, kind: 'leftover', label: 'Sobra da Porção 4', quantity: '0.200', status: 'label_pending' },
-        },
-      ],
-    }
-    vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    vi.spyOn(deviceInventoryService, 'labelBatch').mockResolvedValue(batchResult)
-    vi.spyOn(deviceInventoryService, 'lotLabels').mockResolvedValue(LOT_LABELS)
-    const record = vi.spyOn(deviceInventoryService, 'recordLabelPrint').mockResolvedValue(LOT_LABELS)
+  it('refuses a label already used, with no "Devolver" in the list or on the screen', async () => {
+    // case 07
+    vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo({ use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [labelUse()] }))
     await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
 
-    await click(button('Sobra'))
-    wrapper!.findComponent({ name: 'BaseDecimalInput' }).vm.$emit('update:modelValue', '0.200')
-    await flushPromises()
-    await click(button('Incluir a sobra de 0,2 kg'))
-    await click(part('continue')!)
-    expect(text()).toContain('1 etiqueta sai do estoque. Sobra de 0,2 kg para etiquetar.')
-    await choose('Marcos Silva')
-    await typePin('1234')
-
-    expect(part('result-saved')!.textContent).toContain('Gravado no nome de Marcos Silva')
-    expect(part('result-saved')!.textContent).toContain('1 etiqueta saiu do estoque. A sobra de 0,2 kg voltou ao lote.')
-    expect(text()).toContain('Etiqueta da sobra')
-    expect(text()).toContain('A sobra fica com "Etiqueta pendente" e não pode ser lida até a impressão ser confirmada.')
-    expect(part('leftover-previews')!.querySelectorAll('[role="img"]').length).toBeGreaterThan(0)
-
-    await click(part('print-leftover')!)
-    expect(record).toHaveBeenCalledWith(LOT_ID, { portion_ids: [PORTION_ID], operator_id: MARCOS })
-    expect(print).toHaveBeenCalled()
-  })
-
-  it('offers "Ler a etiqueta certa" after a return of a completed order and reads with corrects_use_id', async () => {
-    // case 17
-    const use = labelUse({ reference: { id: ORDER_ID, code: 'OP-2026-070' } })
-    vi.spyOn(deviceInventoryService, 'getLabel')
-      .mockResolvedValueOnce(labelInfo({ use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [use] }))
-      .mockResolvedValueOnce(labelInfo({ portion_number: 6, portion_label: 'Porção 6 de 10' }))
-    vi.spyOn(deviceInventoryService, 'labelBatch').mockResolvedValueOnce({
-      results: [{ kind: 'return', use, corrected_lot: { ...use.lot, item_name: 'Lasanha' }, portion: null }],
-    })
-    await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
-
-    await click(button('Incluir a devolução'))
-    await click(part('continue')!)
-    await choose('Marcos Silva')
-    await typePin('1234')
-    expect(part('result-corrected')!.textContent).toContain('estava na OP-2026-070 (Lasanha), já concluída')
-
-    await click(part('read-right-label')!)
-    expect(text()).toContain('Leia a etiqueta usada de verdade na OP-2026-070.')
+    expect(text()).toContain('Recusada')
+    expect(text()).not.toContain('Devolver')
+    expect(text()).not.toContain('Incluir a devolução')
+    expect(text()).not.toContain('Sobra')
     expect(text()).toContain('Lidas agora · 0')
   })
 

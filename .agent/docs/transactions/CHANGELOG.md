@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Operational 13: sem Movimentações no aparelho
+
+**Módulos afetados:** transactions (frontend), inventory (frontend)
+
+### Alterado
+- O aparelho não tem mais a rota nem a tela "Movimentações" (decisão 159). A perda do cozinheiro sai pela tela Insumos (`features/inventory/device`), com confirmação e PIN no fim (decisão 160).
+- `features/movements` perde o que só o aparelho usava: `device/`, `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeclaredLossFields`, `useLossItemSearch`, `useDeclaredLosses` e os helpers de Minhas movimentações em `utils.ts`.
+- Ficaram por causa de testes ou sem consumidor, e não foram removidos (fora da spec): `MyMovement` e o fixture `myMovement`, `loss-form.schema.ts`, `my-movement.schema.ts`.
+
 ## 2026-12-07 — Transactions 21: Saída, Perda e Ajuste no "Nova movimentação"; sem a aba de perdas
 **Módulos afetados:** transactions (feature `movements`), composição (`App.vue`), `shared/composables` (só o host da web saiu); consome Inventory 40 e 39, Stock-Count 30, Inventory 41 e Production 23
 ### Adicionado

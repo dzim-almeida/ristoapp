@@ -107,7 +107,7 @@ As de backend primeiro. As de frontend esperam a **rodada de design** da série 
 | 11 | [Inventory 42 — Leitor só QR, código digitado só para o admin (tela)](../inventory/completed/SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-07), com pendências | 165 | 10 |
 | 12 | [Production 23 — OP, perda pelo lote, descarte e estorno da leitura (telas)](../production/completed/SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | `production` | Frontend | Concluída (2026-12-07); navegador não verificado | 151, 152, 156 a 163 | 3, 5, 7, 9 |
 | 13 | [Transactions 21 — Movimentações do admin de volta (tela)](../transactions/completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | `transactions` | Frontend | Concluída (2026-12-07; navegador não verificado) | 149, 159, 164 | 3, 4, 8, 10, 12 |
-| 14 | [Operational 13 — Aparelho: Insumos, perda pela linha e menu (telas)](../operational/SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md) | `operational` | Frontend | Backlog (aguarda o design) | 151, 159 a 161 | 9, 11, 12, 13 |
+| 14 | [Operational 13 — Aparelho: Insumos, perda pela linha e menu (telas)](../operational/completed/SPEC-13-FRONT-DEVICE-ITEMS-LOSS-OPERATIONAL.md) | `operational` | Frontend | Concluída (2026-12-07), sem frames aprovados (autorização do usuário) | 151, 159 a 161 | 9, 11, 12, 13 |
 | 15 | [Stock-Count 32 — Fechamento, conferência e CMV por ciclo (telas)](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog (aguarda o design) | 142 a 148, 153 a 155 | 2, 4, 6, 11 |
 
 As decisões 166 (branch) e 167 (`hypothesis` só nos testes, entra na Stock-Count 30) são de processo.

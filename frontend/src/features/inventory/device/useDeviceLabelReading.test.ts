@@ -50,8 +50,8 @@ describe('useDeviceLabelReading (Operational 10 §12)', () => {
 
     await api.read(LOT_ID, 4)
 
-    expect(api.entries.value).toMatchObject([{ kind: 'use', quantity: null, leftover: null }])
-    expect(api.feedback.value).toMatchObject({ tone: 'success', title: 'Lida: Porção 4 de 10', text: 'Molho de Tomate Rústico · 0,5 kg · lote OP-2026-084' })
+    expect(api.entries.value).toMatchObject([{ kind: 'use' }])
+    expect(api.feedback.value).toMatchObject({ tone: 'success', title: 'Lida: Porção 4 de 10', text: 'Molho de Tomate Rústico · lote OP-2026-084' })
     expect(batch).not.toHaveBeenCalled()
     expect(play).toHaveBeenCalledWith('ok')
     expect(api.count.value).toBe(1)
@@ -97,33 +97,28 @@ describe('useDeviceLabelReading (Operational 10 §12)', () => {
     expect(api.entries.value).toHaveLength(0)
   })
 
-  it('turns a used label into a return with "Incluir a devolução"', async () => {
+  it('refuses a used label as a line, with no return to take', async () => {
     // case 8
     const use = labelUse()
     vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo({ use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [use] }))
     const { api } = setup()
 
     await api.read(LOT_ID, 4)
-    expect(api.panel.value).toMatchObject({ kind: 'return', use: { id: use.id } })
-
-    api.giveBack(use)
-    expect(api.entries.value).toMatchObject([{ kind: 'return', use: { id: use.id }, quantity: null }])
     expect(api.panel.value).toEqual({ kind: 'scan' })
+    expect(api.entries.value).toMatchObject([{ kind: 'refused' }])
+    expect(api.count.value).toBe(0)
   })
 
-  it('turns a whole lot into a use with the quantity typed', async () => {
+  it('takes a whole lot as a use of the whole pot, with no quantity to type', async () => {
     // case 9
     vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(wholeInfo())
     const { api } = setup()
     await api.read(WHOLE_LOT_ID, 1)
-    expect(api.panel.value).toMatchObject({ kind: 'whole', tab: 'take' })
 
-    api.take(null)
-    expect(api.fieldError.value).toBe('Informe uma quantidade maior que zero.')
-
-    api.take('1.200')
-    expect(api.entries.value).toMatchObject([{ kind: 'use', quantity: '1.200', info: { lot: { id: WHOLE_LOT_ID } } }])
-    expect(api.feedback.value).toMatchObject({ title: 'Lida: Lote inteiro', text: 'Caldo de Legumes · 1,2 kg · lote OP-2026-085' })
+    expect(api.panel.value).toEqual({ kind: 'scan' })
+    expect(api.entries.value).toMatchObject([{ kind: 'use', info: { lot: { id: WHOLE_LOT_ID } } }])
+    expect(api.entries.value[0]).not.toHaveProperty('quantity')
+    expect(api.feedback.value).toMatchObject({ title: 'Lida: Lote inteiro', text: 'Caldo de Legumes · lote OP-2026-085' })
   })
 
   it('writes the list in one batch with who confirmed, the PIN and the order', async () => {
@@ -197,40 +192,6 @@ describe('useDeviceLabelReading (Operational 10 §12)', () => {
     api.toIdentify()
     await api.save({ operator_id: COOK, pin: '1234' })
     expect(api.saveError.value).toEqual({ title: 'Sem conexão.', text: 'Nada foi gravado. Tente de novo.' })
-  })
-
-  it('sends the leftover of a reading of the list in the same batch; its refusal marks the reading', async () => {
-    // case 12
-    vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    const batch = vi.spyOn(deviceInventoryService, 'labelBatch').mockRejectedValue(refusedAt(1, 'LABEL_LEFTOVER_INVALID', 'Sobra inválida.'))
-    const { api } = setup()
-    await api.read(LOT_ID, 4)
-    api.openLeftover(api.entries.value[0]!.key)
-    api.leftover('0.500')
-    expect(api.fieldError.value).toBe('A sobra tem que ser menor que a etiqueta (0,5 kg).')
-    api.leftover('0.200')
-    expect(api.entries.value[0]).toMatchObject({ kind: 'use', leftover: '0.200' })
-    api.toIdentify()
-
-    await api.save({ operator_id: COOK, pin: '1234' })
-
-    expect(batch.mock.calls[0]![0].operations).toEqual([
-      { kind: 'use', lot_id: LOT_ID, portion_number: 4 },
-      { kind: 'leftover', use_index: 0, quantity: '0.200' },
-    ])
-    expect(api.entries.value).toMatchObject([{ kind: 'refused', label: 'Molho de Tomate Rústico · Porção 4 de 10' }])
-    expect(api.changed.value).toBe(false)
-  })
-
-  it('takes the leftover of an older reading as a line of its own', async () => {
-    const use = labelUse()
-    vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo({ use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [use] }))
-    const { api } = setup()
-    await api.read(LOT_ID, 4)
-    api.openOldLeftover(use)
-    api.leftover('0.100')
-    expect(api.entries.value).toMatchObject([{ kind: 'leftover', use: { id: use.id }, quantity: '0.100' }])
-    expect(api.canContinue.value).toBe(true)
   })
 
   it('refuses a new QR once the list has 50 operations', async () => {

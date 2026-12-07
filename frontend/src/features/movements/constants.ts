@@ -1,6 +1,6 @@
 import type { BadgeTone, SelectOption } from '@/shared/components'
 
-import type { ItemKind, LossCause, MyMovementKind, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
+import type { ItemKind, LossCause, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
 
 /**
  * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
@@ -22,8 +22,6 @@ export const movementsKeys = {
 }
 
 export const MOVEMENTS_PAGE_SIZE = 20
-/** Seven days of one person fit in one or two pages (Inventory 34 D7). */
-export const MY_MOVEMENTS_PAGE_SIZE = 50
 export const SEARCH_MAX = 120
 export const SEARCH_DEBOUNCE_MS = 300
 
@@ -215,18 +213,4 @@ export const LOSS_BANNER = 'A perda declarada só explica a diferença da contag
 export const LOSS_FUTURE = 'A data da perda não pode estar no futuro.'
 export const LOSS_NOT_YOURS = 'Só quem declarou pode corrigir antes da contagem ser validada.'
 export const LOSS_CLOSED = 'A contagem já foi validada. Só o administrador pode corrigir.'
-/** The device knows the author only by the PIN (Operational 10 §9). */
-export const DEVICE_LOSS_NOT_YOURS = 'Só quem declarou pode corrigir ou cancelar esta perda.'
-export const DEVICE_LOSS_COUNTED = 'Esta perda já entrou numa contagem validada e não pode mais mudar.'
-/** The device's own lots page, written as text: features do not import each other. */
-export const DEVICE_LOTS_ROUTE_NAME = 'dispositivo-producao-lotes'
 
-/** The badge of each line of "Minhas movimentações" (Inventory 34 §11.3; D5 for the two not in B11). */
-export const MY_MOVEMENT_KINDS: Record<MyMovementKind, { label: string; tone: BadgeTone }> = {
-  label_use: { label: 'Leitura', tone: 'brand' },
-  label_return: { label: 'Devolução', tone: 'info' },
-  label_leftover: { label: 'Sobra', tone: 'amber' },
-  production: { label: 'Produção concluída', tone: 'success' },
-  declared_loss: { label: 'Perda declarada', tone: 'neutral' },
-  discard: { label: 'Descarte', tone: 'danger' },
-}

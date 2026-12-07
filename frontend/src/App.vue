@@ -7,7 +7,6 @@ import SessionSplash from '@/features/auth/components/SessionSplash.vue'
 import { useAuthStore } from '@/features/auth/store'
 import LabelReadingHost from '@/features/inventory/components/LabelReadingHost.vue'
 import DeviceLabelReadingHost from '@/features/inventory/device/DeviceLabelReadingHost.vue'
-import DeviceDeclaredLossHost from '@/features/movements/device/DeviceDeclaredLossHost.vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 const auth = useAuthStore()
@@ -57,9 +56,8 @@ async function retry(): Promise<void> {
     <!-- The label reading dialog, asked by Produções and Minhas movimentações (Inventory 32 §12.1) -->
     <LabelReadingHost />
   </BaseTooltipProvider>
-  <!-- The same bridges on the shared device, with the PIN at the end (Operational 10 §11.1, §11.6) -->
+  <!-- The label reading bridge on the shared device, with the PIN at the end (Operational 10 §11.1). The loss of the device is on Insumos, with no bridge (Operational 13) -->
   <BaseTooltipProvider v-if="deviceArea">
-    <DeviceDeclaredLossHost />
     <DeviceLabelReadingHost />
   </BaseTooltipProvider>
 

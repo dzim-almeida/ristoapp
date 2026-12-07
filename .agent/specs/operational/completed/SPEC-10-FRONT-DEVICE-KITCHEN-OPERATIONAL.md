@@ -381,3 +381,5 @@ Conta de 60 em 60 s a partir da abertura; qualquer `pointerdown`, `keydown` ou l
 
 29. Menu com Ler etiqueta, Produções, Lotes e Validade, Movimentações e Fichas Técnicas, nessa ordem.
 30. Visão Geral no aparelho com "Declarar perda", "Nova Produção" e "Ler etiqueta"; o detalhe da OP pendente com "Ler etiquetas".
+
+> **Revisão (2026-12-07):** menu sem Movimentações, perda pela tela Insumos e leitura só de baixa (Operational 13; decisões 151 e 159 a 161).

@@ -165,6 +165,7 @@ export interface DeclareLossPayload {
 /** Body of PATCH /inventory/declared-losses/{id}: the item never changes. */
 export type UpdateLossPayload = Omit<DeclareLossPayload, 'item_id'>
 
-/** A line of "Minhas movimentações" (Inventory 34). */
+/** A line of "Minhas movimentações" (Inventory 34). Kept for its schema test: no screen reads it now. */
 export type MyMovement = z.infer<typeof myMovementSchema>
 export type MyMovementKind = z.infer<typeof myMovementKindSchema>
+

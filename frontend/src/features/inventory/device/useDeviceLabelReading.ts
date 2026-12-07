@@ -9,31 +9,14 @@ import type { OperatorIdentity } from '@/shared/api/operators'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 import { useDeviceSound } from '@/shared/composables/useDeviceSound'
 import { isPinError } from '@/shared/composables/usePinErrors'
-import { compareDecimal } from '@/shared/utils/decimal'
 
-import { leftoverLimitText, refusalText, remainingOf, type RefusalContext } from '../label-reading'
-import type { LabelBatchResult, LabelInfo, LabelUse, LotByCode } from '../types'
-import { formatQuantity } from '../utils'
+import { refusalText, type RefusalContext } from '../label-reading'
+import type { LabelBatchResult, LabelInfo, LotByCode } from '../types'
 import { LABEL_BATCH_MAX, batchSummary, entryLabel, labelCount, refusalIndex, toOperations, type DraftEntry } from './label-batch'
 import { deviceInventoryService } from './service'
 
-/** What the leftover panel shows: a reading of the list or an older reading (A09). */
-
-export interface LeftoverTarget {
-  /** The line of the list that takes the leftover; null for an older reading. */
-  entryKey: string | null
-  info: LabelInfo
-  /** The older reading; null for a reading of the list. */
-  use: LabelUse | null
-  source: { itemName: string; use: Pick<LabelUse, 'unit' | 'quantity' | 'portion_label' | 'lot'> }
-}
-
-export type DevicePanel =
-  | { kind: 'scan' }
-  | { kind: 'whole'; info: LabelInfo; tab: 'take' | 'return' }
-  | { kind: 'return'; info: LabelInfo; use: LabelUse }
-  | { kind: 'leftover'; target: LeftoverTarget }
-  | { kind: 'discard'; info: LabelInfo }
+/** The panels of the dialog: the list (scan) or the discard of an expired lot (A14). No return nor leftover (decision 151). */
+export type DevicePanel = { kind: 'scan' } | { kind: 'discard'; info: LabelInfo }
 
 /** reading: step 1; identify: the PIN of the batch; discard: the PIN of a discard; result: A12, A13. */
 export type DeviceStage = 'reading' | 'identify' | 'discard' | 'result'
@@ -65,7 +48,6 @@ export function useDeviceLabelReading() {
   const pending = ref(false)
   const saving = ref(false)
   const changed = ref(false)
-  const fieldError = ref<string | null>(null)
   /** The refusal of the PIN of the last attempt, for the OperatorStep (A11). */
   const pinError = shallowRef<ApiError | null>(null)
   /** A refusal of the write that is neither of the PIN nor of a line ("Sem conexão."). */
@@ -92,7 +74,6 @@ export function useDeviceLabelReading() {
     feedback.value = null
     entries.value = []
     changed.value = false
-    fieldError.value = null
     pinError.value = null
     saveError.value = null
     correction.value = null
@@ -126,29 +107,22 @@ export function useDeviceLabelReading() {
 
   function back(): void {
     panel.value = { kind: 'scan' }
-    fieldError.value = null
   }
 
-  function addUse(info: LabelInfo, quantity: string | null): void {
+  /** A reading of the list: a total take, with no quantity (decision 151). */
+  function addUse(info: LabelInfo): void {
     const correcting = correction.value
-    entries.value.unshift({ key: key(), kind: 'use', info, quantity, leftover: null, correctsUseId: correcting?.useId ?? null })
+    entries.value.unshift({ key: key(), kind: 'use', info, correctsUseId: correcting?.useId ?? null })
     correction.value = null
     panel.value = { kind: 'scan' }
-    const amount = quantity ?? info.quantity
-    const what = amount ? ` · ${formatQuantity(amount, info.item.unit)}` : ''
-    show('success', `Lida: ${info.portioning === 'whole' ? 'Lote inteiro' : info.portion_label}`, `${info.item.name}${what} · lote ${info.lot.code}`)
+    show('success', `Lida: ${info.portioning === 'whole' ? 'Lote inteiro' : info.portion_label}`, `${info.item.name} · lote ${info.lot.code}`)
   }
 
-  /** What the label is now decides the line or the panel (Inventory 32 §12.2, without writing). */
+  /** What the label is now decides the line (Inventory 32 §12.2, without writing). A used label is refused. */
   function route(info: LabelInfo): void {
     const refusal = info.use_refusal
     if (refusal === 'LABEL_LOT_EXPIRED') {
       refuse(refusal, entryLabel(info), {}, undefined, { kind: 'discard', info })
-      return
-    }
-    if (refusal === 'LABEL_ALREADY_USED' && info.uses[0]) {
-      sound.play('ok')
-      panel.value = { kind: 'return', info, use: info.uses[0] }
       return
     }
     if (refusal) {
@@ -156,12 +130,7 @@ export function useDeviceLabelReading() {
       return
     }
     sound.play('ok')
-    if (info.portioning === 'whole') {
-      fieldError.value = null
-      panel.value = { kind: 'whole', info, tab: 'take' }
-      return
-    }
-    addUse(info, null)
+    addUse(info)
   }
 
   /** A label by what its QR carries, or chosen in "Digitar código". */
@@ -224,89 +193,6 @@ export function useDeviceLabelReading() {
     } finally {
       pending.value = false
     }
-  }
-
-  const positive = (quantity: string | null): quantity is string => quantity !== null && compareDecimal(quantity, '0') > 0
-
-  /** Whole lot, "Incluir {q}" (A07). */
-  function take(quantity: string | null): void {
-    const current = panel.value
-    if (current.kind !== 'whole' || busy.value) return
-    if (!positive(quantity)) {
-      fieldError.value = refusalText('LABEL_QUANTITY_REQUIRED').text
-      return
-    }
-    fieldError.value = null
-    addUse(current.info, quantity)
-  }
-
-  /** "Incluir a devolução" (A06) and the return of a whole lot (A08). */
-  function giveBack(use: LabelUse, quantity: string | null = null): void {
-    const current = panel.value
-    if ((current.kind !== 'whole' && current.kind !== 'return') || busy.value || fullWarning()) return
-    const whole = current.info.portioning === 'whole'
-    if (whole && !positive(quantity)) {
-      fieldError.value = refusalText('LABEL_QUANTITY_REQUIRED').text
-      return
-    }
-    if (whole && quantity && compareDecimal(quantity, remainingOf(use)) > 0) {
-      fieldError.value = refusalText('LABEL_RETURN_EXCEEDS_USE', { remaining: remainingOf(use), unit: use.unit }).text
-      return
-    }
-    fieldError.value = null
-    // One return per reading in the list: a second one replaces it
-    entries.value = entries.value.filter((entry) => !(entry.kind === 'return' && entry.use.id === use.id))
-    entries.value.unshift({ key: key(), kind: 'return', info: current.info, use, quantity: whole ? quantity : null })
-    panel.value = { kind: 'scan' }
-    show('success', `Devolver: ${whole && quantity ? formatQuantity(quantity, use.unit) : use.portion_label}`, `${current.info.item.name} · lote ${current.info.lot.code}`)
-  }
-
-  /** "Sobra" of a reading of the list (A03): portioned and without a leftover yet. */
-  function openLeftover(entryKey: string): void {
-    const entry = entries.value.find((candidate) => candidate.key === entryKey)
-    if (entry?.kind !== 'use' || !entry.info.quantity) return
-    const { info } = entry
-    fieldError.value = null
-    panel.value = {
-      kind: 'leftover',
-      target: {
-        entryKey,
-        info,
-        use: null,
-        source: { itemName: info.item.name, use: { unit: info.item.unit, quantity: info.quantity!, portion_label: info.portion_label, lot: info.lot } },
-      },
-    }
-  }
-
-  /** "Etiquetar sobra" of an older reading (A06): it becomes a line of its own. */
-  function openOldLeftover(use: LabelUse): void {
-    const current = panel.value
-    if (current.kind !== 'return') return
-    fieldError.value = null
-    panel.value = { kind: 'leftover', target: { entryKey: null, info: current.info, use, source: { itemName: current.info.item.name, use } } }
-  }
-
-  /** "Incluir a sobra de {q}" (A09): smaller than the label, once per reading (§12.1). */
-  function leftover(quantity: string | null): void {
-    const current = panel.value
-    if (current.kind !== 'leftover' || busy.value) return
-    const { target } = current
-    const limit = target.source.use.quantity
-    if (!positive(quantity) || compareDecimal(quantity, limit) >= 0) {
-      fieldError.value = leftoverLimitText(limit, target.source.use.unit)
-      return
-    }
-    if (fullWarning()) return
-    fieldError.value = null
-    if (target.entryKey) {
-      entries.value = entries.value.map((entry) => (entry.key === target.entryKey && entry.kind === 'use' ? { ...entry, leftover: quantity } : entry))
-    } else if (target.use) {
-      const use = target.use
-      entries.value = entries.value.filter((entry) => !(entry.kind === 'leftover' && entry.use.id === use.id))
-      entries.value.unshift({ key: key(), kind: 'leftover', info: target.info, use, quantity })
-    }
-    panel.value = { kind: 'scan' }
-    show('success', `Sobra de ${formatQuantity(quantity, target.source.use.unit)} incluída`, `${target.source.itemName} · ${target.source.use.portion_label}`)
   }
 
   /** Remove a line: nothing of it was written. */
@@ -415,12 +301,7 @@ export function useDeviceLabelReading() {
   function markRefused(entryKey: string, error: ApiError): void {
     entries.value = entries.value.map((entry) => {
       if (entry.key !== entryKey || entry.kind === 'refused') return entry
-      const use = entry.kind === 'use' ? null : entry.use
-      const refusal = refusalText(
-        error.code,
-        { device: true, returns: use?.returns, remaining: use ? remainingOf(use) : undefined, unit: entry.info.item.unit, labelQuantity: entry.info.quantity },
-        error.message,
-      )
+      const refusal = refusalText(error.code, { device: true, unit: entry.info.item.unit, labelQuantity: entry.info.quantity }, error.message)
       return { key: entry.key, kind: 'refused', title: refusal.title, text: refusal.text, label: entryLabel(entry.info) }
     })
   }
@@ -441,7 +322,6 @@ export function useDeviceLabelReading() {
     feedback,
     entries,
     changed,
-    fieldError,
     pinError,
     saveError,
     order,
@@ -460,11 +340,6 @@ export function useDeviceLabelReading() {
     readByLabel,
     unknownQr,
     findLot,
-    take,
-    giveBack,
-    openLeftover,
-    openOldLeftover,
-    leftover,
     remove,
     openDiscard,
     askDiscard,

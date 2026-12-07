@@ -7,7 +7,7 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import { installAuthGuard } from '@/features/auth/route'
 import { authService } from '@/features/auth/service'
 import type { AuthResponse, Role } from '@/features/auth/types'
-import { createAppRouter } from '@/router'
+import { createAppRouter, routes } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
@@ -60,6 +60,20 @@ function navigation(accessRole: string) {
   )
   return result
 }
+
+describe('device menu (Operational 13 §6)', () => {
+  it('has Ler etiqueta, Produções, Lotes e Validade, Insumos and Fichas, in this order, and no Movimentações', () => {
+    // case 01
+    const device = routes.find((record) => record.path === '/dispositivo')!
+    const titles = (device.children ?? [])
+      .filter((child) => child.meta?.nav)
+      .sort((a, b) => (a.meta!.nav as { order: number }).order - (b.meta!.nav as { order: number }).order)
+      .map((child) => child.meta!.title)
+
+    expect(titles).toEqual(['Ler etiqueta', 'Produções', 'Lotes e Validade', 'Insumos', 'Fichas Técnicas'])
+    expect(titles).not.toContain('Movimentações')
+  })
+})
 
 describe('inventory route', () => {
   it('reaches the overview by path and by the parent name', async () => {

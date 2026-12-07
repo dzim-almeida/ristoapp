@@ -10,13 +10,13 @@ Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalage
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base); `inventoryDeviceRoutes` ("Ler etiqueta" do menu do aparelho) |
-| `device/` | A leitura da etiqueta no aparelho (Operational 10): `service.ts` (`deviceInventoryService`), `label-batch.ts` (lista → operações do lote, resumo, recusa), `useDeviceLabelReading`, `DeviceLabelReadingHost`, `DeviceLabelReadingDialog`, `DeviceReadList`, `DeviceLabelResult` e `DeviceLabelReadingView` |
+| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base); `inventoryDeviceRoutes` ("Ler etiqueta" e "Insumos" do menu do aparelho) |
+| `device/` | A leitura da etiqueta no aparelho (Operational 10): `service.ts` (`deviceInventoryService`), `label-batch.ts` (lista → operações do lote, resumo, recusa), `useDeviceLabelReading`, `DeviceLabelReadingHost`, `DeviceLabelReadingDialog`, `DeviceReadList`, `DeviceLabelResult` e `DeviceLabelReadingView`; `DeviceItemsView` (Insumos, Operational 13), `DeviceLossDialog` (perda do bruto: sem corrigir nem cancelar, PIN no fim) e `constants.ts` (rota dos lotes, causas, página) |
 | `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ItemDetailView` e `BaseUnitChangeView` |
-| `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, histórico), selos de nível e de lote, `CountedAgo`, `LastCountBanner`, diálogos de categoria e embalagem, e o diálogo "Ler etiqueta" do app (`LabelReadingHost`, `LabelReadingDialog`: baixa total, sem quantidade, devolução nem sobra; `LabelDiscardPanel` com a justificativa). Os painéis `LabelReturnPanel`, `LabelLeftoverPanel` e `LabelWholeLotPanel` são só do aparelho até a Operational 13 |
+| `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, histórico), selos de nível e de lote, `CountedAgo`, `LastCountBanner`, diálogos de categoria e embalagem, e o diálogo "Ler etiqueta" do app (`LabelReadingHost`, `LabelReadingDialog`: baixa total, sem quantidade, devolução nem sobra; `LabelDiscardPanel` com a justificativa). Os painéis `LabelReturnPanel`, `LabelLeftoverPanel` e `LabelWholeLotPanel` ficaram sem uso na Operational 13 (só o aparelho os usava): órfãos, a remover com confirmação |
 | `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useCookItem` (o detalhe do cozinheiro), `useItemHistory`, `useItemLots`, `useCountOverview`...), ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) e o estado do diálogo de leitura (`useLabelReading`) |
 | `service.ts` | `inventoryService`: chamadas de `/inventory` (inclusive a leitura da etiqueta), montagem dos parâmetros de listagem e `GET /stock-count/overview` (aviso da última contagem completa, Inventory 32) |
-| `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), lote de leituras do aparelho (`label-batch.schema.ts`), resumo da contagem, filtros e troca de unidade base |
+| `schemas/` | `item-cook.schema.ts` (o insumo como o cozinheiro vê, sem saldo) e `device-loss.schema.ts` (formulário e corpo da perda do aparelho); Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), lote de leituras do aparelho (`label-batch.schema.ts`), resumo da contagem, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |
 | `history.ts` | Textos do histórico do insumo: funções puras (`describeHistoryEntry`) |
@@ -30,7 +30,7 @@ Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalage
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
 - Nenhuma outra feature importa esta: o diálogo de leitura é aberto pela ponte de `shared/composables` e o `App.vue` monta o `LabelReadingHost` (app) ou o `DeviceLabelReadingHost` (aparelho).
-- Abre o diálogo da perda declarada (feature `movements`) pela ponte `shared/composables/useDeclaredLoss`.
+- Não abre o diálogo de perda da feature `movements`: a perda do aparelho é a `DeviceLossDialog`, aberta pela tela Insumos, sem ponte (Operational 13).
 
 ## Testes
 
