@@ -12,8 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
-from src.modules.auth.public import verify_origin
+from src.modules.auth.public import CompanyRole, verify_origin
 from src.modules.inventory import public as inventory
+from src.modules.operational import errors
 from src.modules.operational.dependencies import DeviceContext, DeviceReadCtx
 from src.modules.operational.schemas import OperatorOut
 from src.modules.operational.services import operators
@@ -86,6 +87,9 @@ async def lots_summary(ctx: DeviceReadCtx, session: AsyncSession = Depends(get_d
 async def lot_by_code(
     ctx: DeviceReadCtx, query: Annotated[inventory.LotByCodeQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[inventory.LotCookOut]:
+    """The typed lot code is the admin's (decision 168) and a device is never an admin: always refused."""
+    if ctx.role != CompanyRole.ADMIN:
+        raise errors.typed_code_admin_only()
     return SuccessResponse(data=await inventory.get_lot_by_code_out(session, ctx, query.code))
 
 
@@ -115,7 +119,10 @@ async def lot_inputs(
 async def get_label(
     ctx: DeviceReadCtx, query: Annotated[inventory.LabelQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[inventory.LabelInfoOut]:
-    """What a label is now, before it enters the list of the dialog: reading it writes nothing (141)."""
+    """What a label is now, before it enters the list of the dialog: reading it writes nothing (141).
+    A typed code is the admin's (decision 168): the device reads by what the QR carries."""
+    if query.code is not None and ctx.role != CompanyRole.ADMIN:
+        raise errors.typed_code_admin_only()
     return SuccessResponse(data=await inventory.get_label(session, ctx, query))
 
 

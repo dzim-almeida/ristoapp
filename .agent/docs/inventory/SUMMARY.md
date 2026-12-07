@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem e no servidor (Revisão 3), e fora do aparelho; Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -70,9 +70,9 @@ _Última atualização: 2026-12-07 (Inventory 42: leitor só QR; "Digitar códig
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
-- Inventory 42 (2026-12-07; Revisão 3 aplicou a decisão 168 no servidor):
+- Inventory 42 (2026-12-07; Revisões 3 e 4 aplicaram a decisão 168 no servidor):
   - O código digitado é só do admin: `GET /inventory/labels/by-code` com `code` e `GET /inventory/lots/by-code` respondem 403 ao estoquista e ao cozinheiro. O aparelho não tem mais a aba "Digitar código".
-  - A rota espelho do aparelho `GET /operational/inventory/lots/by-code` (e o `code` em `GET /operational/inventory/labels`) continua respondendo ao código digitado; nenhum chamador do frontend a usa, salvo `readByLabel`, que ninguém chama. Fechar pede decisão (o aparelho nunca é admin).
+  - A Revisão 4 aplicou a mesma guarda no aparelho: `GET /operational/inventory/lots/by-code` sempre 403 e o `code` em `GET /operational/inventory/labels` 403. Resta no frontend o `readByLabel` do aparelho, sem chamador, que passaria a receber 403: remover numa limpeza futura.
   - O texto de câmera negada ou ausente (§11, teste 04) não entrou: o `BaseQrScanner` escreve o próprio texto ("Use Digitar código"), que o estoquista e o aparelho não têm. Precisa de decisão para mudar o componente compartilhado.
   - Frames A02 e B02 (aparelho) e D08, D09, E07b e E10b (app e contagem) ainda mostram a aba para todos; o E10n não foi conferido.
 - Inventory 41 (2026-12-07): o aparelho mantém devolução e sobra até a Operational 13, por decisão do usuário (opção B). O "Descartar lote" da tela de Lotes e Validade ainda não manda a justificativa, que o backend exige desde a Inventory 39 (outra sessão). Os frames I01 e I02 só têm a versão do admin: não existe frame do cozinheiro.
