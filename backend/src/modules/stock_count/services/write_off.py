@@ -109,6 +109,10 @@ class ItemPlan:
             if label.row.read_at is None and label.quantity != 0 and label.row.portion_id not in self.discarded
         ]
 
+    def discarded_labels(self) -> list[LabelPlan]:
+        """The labels not found that the admin discards (D4), as `not_found` and `unread` leave them out."""
+        return [label for label in self.labels if label.row.portion_id in self.discarded and label.outcome is LabelOutcome.MISSING]
+
     def irregular_pots(self) -> list[LabelPlan]:
         return [label for label in self.labels if label.irregular]
 
@@ -191,10 +195,17 @@ class WriteOffPlan:
 
     def unread_labels(self) -> list[UnreadLabelOut]:
         """The labels and pots not found, to be classified before the validation (Q4C), in the order of the count."""
+        return self._unread_out(lambda plan: plan.unread())
+
+    def discarded_labels(self) -> list[UnreadLabelOut]:
+        """The labels not found that the admin discards, in the order of the count (the preview of the pendencies)."""
+        return self._unread_out(lambda plan: plan.discarded_labels())
+
+    def _unread_out(self, labels_of) -> list[UnreadLabelOut]:
         result = []
         for plan in self.items:
             ref, unit = RefOut(id=plan.item.id, name=plan.item.item_name), Unit(plan.item.unit)
-            for label in plan.unread():
+            for label in labels_of(plan):
                 whole = label.row.portioning == PortioningKind.WHOLE.value
                 result.append(
                     UnreadLabelOut(

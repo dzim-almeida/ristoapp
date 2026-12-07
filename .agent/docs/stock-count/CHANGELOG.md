@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Prévia das pendências com os descartes (Stock-Count 16, Revisão 12; Stock-Count 32, Revisão 15)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `POST /stock-count/executions/{id}/preview-pendings` (admin): recebe os `discards` escolhidos até agora (só `portion_id`) e devolve as pendências com a lista `discarded_labels` e sem as descartadas em `unread_labels`. Não grava nada; sem migração. `GET .../pendings` e a validação não mudaram.
+### Pendente
+- A tela (`PendingsDrawer`, `pendings.schema.ts`, `service.ts`) ainda não usa a rota (frontend, outra sessão).
+
 ## 2026-12-07 — Relatório da contagem parcial, G02n (Stock-Count 32, Revisão 13)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado
