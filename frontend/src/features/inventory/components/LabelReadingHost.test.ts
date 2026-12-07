@@ -1,5 +1,6 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -18,6 +19,8 @@ afterEach(() => {
 
 describe('LabelReadingHost (Inventory 32 · case 40)', () => {
   it('registers, opens with the request and answers changed when it closes', async () => {
+    // The dialog reads the session from the auth store (Pinia): without it the render fails and the run hangs
+    setActivePinia(createPinia())
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
     vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse())
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
