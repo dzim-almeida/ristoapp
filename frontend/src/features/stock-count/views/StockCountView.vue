@@ -6,14 +6,18 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BaseDropdownMenu, BaseDropdownMenuItem, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
 
+import AssignDialog from '../components/AssignDialog.vue'
 import CancelDayDialog from '../components/CancelDayDialog.vue'
+import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExecutionsFilters from '../components/ExecutionsFilters.vue'
 import ExecutionsTable from '../components/ExecutionsTable.vue'
 import OverviewStatCards from '../components/OverviewStatCards.vue'
 import ReverseCountDialog from '../components/ReverseCountDialog.vue'
 import RoutinesFilters from '../components/RoutinesFilters.vue'
 import RoutinesTable from '../components/RoutinesTable.vue'
+import { useAssignExecution } from '../composables/useAssignExecution'
 import { useCancelDay } from '../composables/useCancelDay'
+import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExecutions } from '../composables/useExecutions'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useOverview } from '../composables/useOverview'
@@ -134,6 +138,37 @@ async function reverse(body: ReverseCountBody): Promise<void> {
   const lines = events?.data.find((event) => event.event_type === 'reversed')?.details?.lines
   notice.value = typeof lines === 'number' ? `Contagem estornada. ${lines} ${lines === 1 ? 'linha desfeita' : 'linhas desfeitas'}.` : 'Contagem estornada.'
 }
+// Assign and cancel straight from the row of an open count (no need to enter it)
+const assignTarget = ref<ExecutionListEntry | null>(null)
+const assignOpen = ref(false)
+const assigning = useAssignExecution()
+function openAssign(execution: ExecutionListEntry): void {
+  assignTarget.value = execution
+  assignOpen.value = true
+}
+async function assign(responsibleId: string): Promise<void> {
+  const execution = assignTarget.value
+  if (!execution) return
+  const result = await assigning.assign(execution.id, responsibleId)
+  if (!result) return
+  assignOpen.value = false
+  notice.value = result
+}
+const cancelExecutionTarget = ref<ExecutionListEntry | null>(null)
+const cancelExecutionOpen = ref(false)
+const cancellingExecution = useCancelExecution({ redirect: false })
+function openCancelExecution(execution: ExecutionListEntry): void {
+  cancelExecutionTarget.value = execution
+  cancelExecutionOpen.value = true
+}
+async function cancelExecution(reason: string): Promise<void> {
+  const execution = cancelExecutionTarget.value
+  if (!execution) return
+  // A refusal goes to the alert at the top, with the list read again
+  const done = await cancellingExecution.cancel(execution.id, reason)
+  cancelExecutionOpen.value = false
+  if (done) notice.value = 'Contagem cancelada.'
+}
 function correct(execution: ExecutionListEntry): void {
   if (router.hasRoute(RESULT_ROUTE_NAME)) void router.push({ name: RESULT_ROUTE_NAME, params: { executionId: execution.id }, state: { action: 'correct' } })
 }
@@ -187,6 +222,7 @@ function correct(execution: ExecutionListEntry): void {
     </div>
 
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="cancellingExecution.error.value && !cancelExecutionOpen" tone="danger" live>{{ cancellingExecution.error.value }}</BaseAlert>
     <BaseAlert v-if="status.error.value || cancelling.error.value" tone="danger" live>{{ status.error.value ?? cancelling.error.value }}</BaseAlert>
 
     <BaseAlert v-if="cycleNotice" data-part="cycle-notice" tone="warning" :icon="Clock">
@@ -249,6 +285,8 @@ function correct(execution: ExecutionListEntry): void {
         @clear-filters="clear"
         @correct="correct"
         @reverse="openReverse"
+        @assign="openAssign"
+        @cancel="openCancelExecution"
       />
       <BaseTableFooter
         v-if="list.page && !loadError && list.page.data.length > 0"
@@ -269,6 +307,23 @@ function correct(execution: ExecutionListEntry): void {
       :overdue="cancelTarget.overdue_date === cancelTarget.startable_date"
       :pending="cancelling.pending.value"
       @confirm="cancelDay"
+    />
+    <AssignDialog
+      v-if="isAdmin && auth.user && assignTarget"
+      v-model:open="assignOpen"
+      :execution="assignTarget"
+      :responsibles="responsibles.data.value ?? []"
+      :self-id="auth.user.id"
+      :pending="assigning.pending.value"
+      :error="assigning.error.value"
+      @confirm="assign"
+    />
+    <CancelExecutionDialog
+      v-if="cancelExecutionTarget"
+      v-model:open="cancelExecutionOpen"
+      :execution="cancelExecutionTarget"
+      :pending="cancellingExecution.pending.value"
+      @confirm="cancelExecution"
     />
     <ReverseCountDialog
       v-if="reverseTarget"

@@ -40,10 +40,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '') {
+async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '', wholeCount: ExecutionItem[] = items) {
   signIn(role)
   vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(execution)
   vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
+  vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue(wholeCount)
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -190,6 +191,17 @@ describe('MeasureView', () => {
     await wrapper!.findAll('button').find((node) => node.text() === 'Ler etiquetas da contagem')!.trigger('click')
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ler etiquetas')
+  })
+
+  it('keeps "Ler etiquetas da contagem" while a filter or a group hides the semi-prepared items of the count', async () => {
+    // The reading is for the whole count: the button looks at every item, not at the page in view
+    await mountView(MINE, [executionItem()], 'stockist', '', [executionItem(), { ...SEMI_ITEM, labels_read: 0 }])
+    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ler etiquetas da contagem')).toBe(true)
+  })
+
+  it('has no "Ler etiquetas da contagem" when no item of the count is semi-prepared', async () => {
+    await mountView(MINE, [executionItem()])
+    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ler etiquetas da contagem')).toBe(false)
   })
 
   it('shows the open notice and the expected balance in an open count', async () => {

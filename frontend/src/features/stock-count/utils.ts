@@ -228,6 +228,7 @@ export function occurrenceError(error: unknown): string {
       return 'A rotina está pausada. Retome-a para iniciar.'
     // The server names the open execution ("Conclua ou cancele a contagem CT-0031...")
     case 'OCCURRENCE_BLOCKED_BY_OPEN':
+    case 'CLOSING_ALREADY_OPEN':
       return apiError.message
     case 'OCCURRENCE_INVALID_DATE':
       return 'Esta data não pode ser iniciada.'

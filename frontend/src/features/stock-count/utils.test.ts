@@ -341,6 +341,8 @@ describe('occurrenceError', () => {
       'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.',
     )
     expect(occurrenceError(new ApiError(422, 'SELECTION_EMPTY', 'x'))).toBe('Não há insumos ativos, nem inativos com saldo, para contar.')
+    // The server names the closing already open (pending item 7)
+    expect(occurrenceError(new ApiError(409, 'CLOSING_ALREADY_OPEN', 'Já há um fechamento em andamento (CT-0007).'))).toBe('Já há um fechamento em andamento (CT-0007).')
   })
 })
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
@@ -28,7 +29,8 @@ import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { usePhone } from '../composables/useScreen'
-import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX } from '../constants'
+import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
+import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
 import { executionOriginText } from '../utils'
 
@@ -76,8 +78,14 @@ const isResponsible = computed(() => execution.value?.responsible.id === auth.us
 const editable = computed(() => isResponsible.value && execution.value?.status === 'in_progress')
 const openCount = computed(() => execution.value?.modality === 'open' && execution.value.status === 'in_progress')
 const blindCount = computed(() => execution.value?.modality === 'blind' && execution.value.status === 'in_progress')
-/** "Ler etiquetas" here too (E05b): the reading is for the whole count, from any group. */
-const canReadLabels = computed(() => editable.value && (page.value?.data ?? []).some((item) => item.item.kind === 'semi_prepared'))
+// "Ler etiquetas" here too (E05b): the reading is for the whole count, from any group. It looks at every item
+// of the count, not at the page in view: a filter, a search or a group without semi-prepared items must not hide it
+const allItems = useQuery({
+  queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
+  queryFn: () => stockCountService.listAllExecutionItems(executionId.value),
+  enabled: computed(() => editable.value && executionId.value !== ''),
+})
+const canReadLabels = computed(() => editable.value && (allItems.data.value ?? []).some((item) => item.item.kind === 'semi_prepared'))
 const readingOpen = ref(false)
 
 const tabs = computed(() => {
