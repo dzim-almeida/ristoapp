@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleQuery`, `CycleRef`); Inventory 43 (`get_level_counts`, `get_expiry_risks`, `get_stock_position`); `get_cycle_ledger_totals` e `get_stock_items` do `inventory.public` (já na CAL); Stock-Count 33 (`get_closings`, `get_count_pendings`) |
 | Bloqueia     | Dashboard 12 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 49, 85, 88, 98, 107, 109, 112, 116 e 121; frames D1 (`1913:1251`) e S3 (`1927:1453`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 26 a 28, 49, 85, 88, 98, 107, 109, 112, 116 e 121; frames D1 (`1913:1251`) e S3 (`1927:1453`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 3 (2026-12-07) — ADR-003, decisões 85, 88, 98, 107, 109 e 116 e frames D1 e S3:** era "Compras e pendências" por período de dias. (1) **"Maiores compras"** seguem o ciclo escolhido no menu do próprio card (`cycle`, a `CycleQuery` da Dashboard 01; frame S3: "Ciclo: 23/11 a 29/11"), lidas do livro pela janela do ciclo com `get_cycle_ledger_totals` (CAL) e **sem os saldos iniciais** (decisão 98). Sai o `services/purchases.py` da Dashboard 02 (ela lê as compras do `CycleSummary`). (2) **"Pendências"** é **de hoje** e traz, pelo frame: insumos zerados, lotes vencidos, contagens aguardando validação, contagens atrasadas, insumos com saldo sem custo e o aviso "Ciclo sem fechamento completo: faltam N insumos" (decisão 88). Saem **"Validade a revisar"** (decisão 107) e **"Vendas atrasadas"** (decisão 109), e com elas o `uses_sales` e o `SalesPending`. O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-06-PURCHASES-PENDING-DASHBOARD.md`.
+
+> **Revisão 4 (2026-12-07) — implementação (B10 do roteiro):** (1) a rota reaproveita o `CycleQuery` da Dashboard 01 sem schema próprio; `CLOSINGS_LOOKUP` não é usado aqui (as pendências leem só `get_closings(limit=1)`). (2) **Fuso:** `get_expiry_risks` é chamado sem argumento (o padrão do `inventory` é o mesmo fuso, como na Dashboard 03, Revisão 3). (3) **Caso 18:** depois de estornar o fechamento completo mais novo, o mais novo passa a ser o estornado e a pendência some; o incompleto mais antigo não volta (a regra é "o fechamento mais novo, incompleto e não estornado"). (4) **Caso 21** usa um `monkeypatch` do `get_stock_items` devolvendo vazio; o total continua com o valor líquido de todos os insumos. (5) **Caso 23:** teto de 50 consultas (o `stock_count` faz consultas por ciclo em `load_cycles`). (6) **Fixture:** o `stock` do `conftest.py` do dashboard não traz mais a compra de R$ 400,00 do dia 3: cada teste de compras lança as suas.
 
 ---
 
@@ -141,14 +143,14 @@ Cada número abre a tela dele (frontend): Estoque com `stock_level=below_minimum
 
 ## 9. Critérios de aceite
 
-- [ ] `total_value` é igual a `purchases_value` do mesmo ciclo (Dashboard 02), sem saldos iniciais.
-- [ ] O `top` lista até 5 insumos, do maior valor líquido para o menor, sem os de valor líquido zero ou negativo.
-- [ ] A rota responde pelo ciclo escolhido no menu e `cycle` fora dos últimos 8 dá `404`.
-- [ ] As pendências refletem hoje e não mudam com o ciclo; pendência zerada vem como 0 e `total` conta só as acima de zero.
-- [ ] `items_out_of_stock`, `lots_expired` e `items_without_cost` são iguais aos totais das listas de destino.
-- [ ] `incomplete_closing` aparece só quando o fechamento mais novo é incompleto e não estornado.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] `total_value` é igual a `purchases_value` do mesmo ciclo (Dashboard 02), sem saldos iniciais.
+- [x] O `top` lista até 5 insumos, do maior valor líquido para o menor, sem os de valor líquido zero ou negativo.
+- [x] A rota responde pelo ciclo escolhido no menu e `cycle` fora dos últimos 8 dá `404`.
+- [x] As pendências refletem hoje e não mudam com o ciclo; pendência zerada vem como 0 e `total` conta só as acima de zero.
+- [x] `items_out_of_stock`, `lots_expired` e `items_without_cost` são iguais aos totais das listas de destino.
+- [x] `incomplete_closing` aparece só quando o fechamento mais novo é incompleto e não estornado.
+- [x] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

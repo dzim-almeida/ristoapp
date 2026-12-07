@@ -12,9 +12,9 @@ Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem 
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o painel) |
 | `router.py` | `APIRouter` do prefixo `/api/v1/dashboard`, só admin, que inclui os roteadores de `routers/` |
-| `routers/` | Uma rota por seção: `context` (os ciclos do filtro, o último fechamento e a hora da leitura) `financial` (cards do topo, CMV do período e perdas por causa) e `history` (evolução do CMV por ciclo) `stock` (estoque de hoje) `sales_menu` (vendas e cardápio) e `production_count` (rendimento das ordens e confiabilidade da contagem) |
-| `schemas/` | Corpos de saída e a query do ciclo: `common` (`Variation`, `NoComparison`, `RevisionNote`), `cycle` (`CycleQuery`, `CycleRef`), `context`, `financial`, `history`, `stock`, `sales_menu` e `production_count` |
-| `services/` | Casos de uso: `cycles` (`pick_cycle` e `cycle_ref`, puras), `reads` (`load_cycles`, lido por toda rota), `variation` (variação e nota de revisão, puras), `context`, `financial`, `history`, `stock`, `sales_menu` e `production_count` |
+| `routers/` | Uma rota por seção: `context` (os ciclos do filtro, o último fechamento e a hora da leitura) `financial` (cards do topo, CMV do período e perdas por causa) e `history` (evolução do CMV por ciclo) `stock` (estoque de hoje) `sales_menu` (vendas e cardápio) `production_count` (rendimento das ordens e confiabilidade da contagem) e `purchases_pending` (maiores compras do ciclo e pendências de hoje) |
+| `schemas/` | Corpos de saída e a query do ciclo: `common` (`Variation`, `NoComparison`, `RevisionNote`), `cycle` (`CycleQuery`, `CycleRef`), `context`, `financial`, `history`, `stock`, `sales_menu`, `production_count` e `purchases_pending` |
+| `services/` | Casos de uso: `cycles` (`pick_cycle` e `cycle_ref`, puras), `reads` (`load_cycles`, lido por toda rota), `variation` (variação e nota de revisão, puras), `context`, `financial`, `history`, `stock`, `sales_menu`, `production_count` e `purchases_pending` |
 | `dependencies.py` | `AdminContext` e `admin_dependency`: só o admin (decisão 29) |
 | `errors.py` | `cycle_not_found` (`DASHBOARD_CYCLE_NOT_FOUND`) |
 | `constants.py` | `SELECTOR_CYCLES` (8), `CYCLES_LOOKUP` (9) e `CLOSINGS_LOOKUP` (50) |
