@@ -23,7 +23,7 @@ from src.modules.stock_count.schemas.items import (
     SaveMeasurementsRequest,
 )
 from src.modules.inventory.public import LotListOut
-from src.modules.stock_count.schemas.results import RecountRequest, RoundOut
+from src.modules.stock_count.schemas.results import BatchRecountRequest, RecountRequest, RoundOut
 from src.modules.stock_count.services import count_labels, measurements, recount, review
 
 router = APIRouter(prefix="/api/v1/stock-count/executions", tags=["stock-count"], dependencies=[member_dependency])
@@ -141,3 +141,11 @@ async def recount_item(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[AnyItemOut]:
     return SuccessResponse(data=await recount.request_recount(session, ctx, execution_id, item_id, body))
+
+
+@router.post("/{execution_id}/recount", response_model=SuccessResponse[list[AnyItemOut]])
+async def recount_items(
+    execution_id: uuid.UUID, body: BatchRecountRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[list[AnyItemOut]]:
+    """Several items to recount at once, with one reason (all or none)."""
+    return SuccessResponse(data=await recount.request_recount_batch(session, ctx, execution_id, body))

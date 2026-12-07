@@ -11,7 +11,7 @@ import { pendingsPreviewSchema, pendingsSchema } from './schemas/pendings.schema
 import { countReportSchema, type CountReport } from './schemas/report.schema'
 import { cmvCyclesSchema, cycleDetailSchema, type CmvCycles, type CycleDetail } from './schemas/cmv.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
-import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
+import type { ExcludeItemBody, RecountBatchBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
 import { eventSchema } from './schemas/event.schema'
 import type { CorrectionBody } from './schemas/correction-form.schema'
@@ -76,6 +76,7 @@ const executionEnvelope = successEnvelope(executionSchema)
 const selectionPreviewEnvelope = successEnvelope(selectionPreviewSchema)
 const itemsEnvelope = paginatedEnvelope(executionItemSchema)
 const itemEnvelope = successEnvelope(executionItemSchema)
+const itemListEnvelope = successEnvelope(executionItemSchema.array())
 const resultEnvelope = paginatedEnvelope(resultItemSchema)
 const resultSummaryEnvelope = successEnvelope(resultSummarySchema)
 const lotsEnvelope = successEnvelope(itemLotSchema.array())
@@ -460,6 +461,12 @@ export const stockCountService = {
   async requestRecount(id: string, itemId: string, body: RecountBody): Promise<ExecutionItem> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/items/${itemId}/recount`, body)
     return itemEnvelope.parse(data).data
+  },
+
+  /** Several items at once, one reason, all or none: the count goes back to in progress a single time. */
+  async requestRecountBatch(id: string, body: RecountBatchBody): Promise<ExecutionItem[]> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/recount`, body)
+    return itemListEnvelope.parse(data).data
   },
 
   /** What stops the validation and what only warns (admin, awaiting validation). */

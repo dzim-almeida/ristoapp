@@ -312,14 +312,18 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).not.toHaveProperty('disabled')
   })
 
-  it('sends a recount pending to the recount dialog', async () => {
-    // Stock-Count 19 §9.6: a recount is never resolved on the screen
+  it('marks a recount pending instead of asking it, and counts it as resolved (pending item 16)', async () => {
+    // Stock-Count 19 §9.6: a recount is never resolved on the screen; the mark leaves the pending to the new round
     vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [RECOUNT] })
     await mountView()
     await openPendings()
     buttonIn(pendingCard('recount'), 'Recontagem')[0]!.click()
     await flushPromises()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Cerveja Long Neck 355 ml · Rodada 1 → 2')
+    expect(pendingCard('recount').querySelector('[data-part="recount-marked"]')!.textContent).toContain('Marcado para recontagem')
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain('Rodada 1 → 2')
+    buttonIn(pendingCard('recount'), 'Desfazer')[0]!.click()
+    await flushPromises()
+    expect(pendingCard('recount').querySelector('[data-part="recount-marked"]')).toBeNull()
   })
 
   it.each([
@@ -386,54 +390,89 @@ describe('ReviewView', () => {
     expect(router.currentRoute.value.query).toEqual({ divergencia: 'faltas', grupo: SENT.groups[1]!.id })
   })
 
-  it('asks a recount of an item and goes to the progress', async () => {
-    // Stock-Count 11 · case 35
+  async function markItems(...positions: number[]) {
+    for (const position of positions) await menuOf(position, 'Marcar para recontagem')
+  }
+  const requestButton = () => wrapper!.get('[data-part="request-recount"]')
+  async function openBatch() {
+    await requestButton().trigger('click')
+    await flushPromises()
+  }
+
+  it('marks items and swaps "Validar e baixar" for "Pedir recontagem (N)" (pending item 16)', async () => {
+    await mountView()
+    expect(button('Validar e baixar')).toBeDefined()
+    await markItems(0, 1)
+    expect(requestButton().text()).toContain('Pedir recontagem (2)')
+    expect(button('Validar e baixar')).toBeUndefined()
+    expect(wrapper!.get('[data-part="validate-hint"]').text()).toContain('2 itens marcados para recontagem')
+    await menuOf(0, 'Tirar da recontagem')
+    expect(requestButton().text()).toContain('Pedir recontagem (1)')
+  })
+
+  it('asks the recount of all the marked items at once and goes to the progress', async () => {
+    // Stock-Count 11 · case 35; pending item 16
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
-    const recount = vi.spyOn(stockCountService, 'requestRecount').mockResolvedValue(executionItem())
+    const recount = vi.spyOn(stockCountService, 'requestRecountBatch').mockResolvedValue([executionItem(), executionItem()])
     await mountView()
 
-    await menuOf(0, 'Pedir recontagem')
+    await markItems(0, 1)
+    await openBatch()
+    expect([...document.querySelectorAll('[role="dialog"] [data-part="item-name"]')].map((node) => node.textContent)).toEqual([
+      RESULT_ITEMS[0]!.item.name,
+      RESULT_ITEMS[1]!.item.name,
+    ])
     await type('Diferença grande demais')
-    dialogButton('Pedir recontagem').click()
+    dialogButton('Pedir recontagem de 2 itens').click()
     await flushPromises()
-    expect(recount).toHaveBeenCalledWith(SENT.id, RESULT_ITEMS[0]!.id, { version: 3, reason: 'Diferença grande demais' })
+    expect(recount).toHaveBeenCalledTimes(1)
+    expect(recount).toHaveBeenCalledWith(SENT.id, {
+      items: [
+        { item_id: RESULT_ITEMS[0]!.id, version: 3 },
+        { item_id: RESULT_ITEMS[1]!.id, version: 3 },
+      ],
+      reason: 'Diferença grande demais',
+    })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
   })
 
   it('does not read the result again once the recount takes the count back to in progress', async () => {
     // Verification V7 (2026-11-26): the refetch answered 409 RESULT_NOT_AVAILABLE three times
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
-    vi.spyOn(stockCountService, 'requestRecount').mockResolvedValue(executionItem())
+    vi.spyOn(stockCountService, 'requestRecountBatch').mockResolvedValue([executionItem()])
     await mountView()
     const reads = () => [
       vi.mocked(stockCountService.getResult).mock.calls.length,
       vi.mocked(stockCountService.getResultSummary).mock.calls.length,
       vi.mocked(stockCountService.listAllResultItems).mock.calls.length,
     ]
+    await markItems(0)
     const before = reads()
     vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress())
 
-    await menuOf(0, 'Pedir recontagem')
+    await openBatch()
     await type('Diferença grande demais')
-    dialogButton('Pedir recontagem').click()
+    dialogButton('Pedir recontagem de 1 item').click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
     expect(reads()).toEqual(before)
   })
 
-  it('keeps the review and the recount dialog with the error when the recount fails', async () => {
+  it('keeps the review, the marks and the dialog with the error when the recount fails', async () => {
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
-    vi.spyOn(stockCountService, 'requestRecount').mockRejectedValue(new ApiError(422, 'RECOUNT_RESPONSIBLE_INVALID', 'x'))
+    vi.spyOn(stockCountService, 'requestRecountBatch').mockRejectedValue(new ApiError(422, 'RECOUNT_RESPONSIBLE_INVALID', 'x'))
     await mountView()
     const reads = vi.mocked(stockCountService.getResult).mock.calls.length
 
-    await menuOf(0, 'Pedir recontagem')
+    await markItems(0)
+    await openBatch()
     await type('Diferença grande demais')
-    dialogButton('Pedir recontagem').click()
+    dialogButton('Pedir recontagem de 1 item').click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Escolha um administrador ou estoquista ativo.')
     expect(wrapper!.findAll('tbody tr').length).toBeGreaterThan(0)
+    expect(requestButton().text()).toContain('Pedir recontagem (1)')
     // the failed action invalidates: the review reads its result again
     expect(vi.mocked(stockCountService.getResult).mock.calls.length).toBeGreaterThan(reads)
   })

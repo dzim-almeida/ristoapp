@@ -180,6 +180,84 @@ async def test_a_second_recount_while_in_progress(client, as_admin, submitted):
     assert (await recount(client, as_admin, submitted["execution"], submitted["items"][1])).status_code == 200
 
 
+async def recount_batch(client, headers, execution, items, *, reason: str = "Conferir de novo", version: int = 2, **extra):
+    body = {"items": [{"item_id": item["id"], "version": version} for item in items], "reason": reason, **extra}
+    return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/recount", json=body, headers=headers)
+
+
+async def test_a_batch_recount_asks_every_item_at_once(client, as_admin, submitted, db_session):
+    """One request, one reason: the count goes back to in progress once (pending item 16)."""
+    execution, items = submitted["execution"], submitted["items"]
+
+    response = await recount_batch(client, as_admin, execution, items[:2])
+
+    data = response.json()["data"]
+    assert response.status_code == 200
+    assert [(row["id"], row["status"], row["version"], row["measurements"]) for row in data] == [
+        (items[0]["id"], "pending", 3, []), (items[1]["id"], "pending", 3, []),
+    ]  # fmt: skip
+    for item in items[:2]:
+        first, second = await rounds_of(db_session, item)
+        assert (first.status, second.status, second.kind, second.request_reason) == ("superseded", "open", "recount", "Conferir de novo")
+    detail = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}", headers=as_admin)).json()["data"]
+    assert (detail["status"], detail["progress"]) == ("in_progress", {"total": 3, "counted": 1, "pending": 2, "excluded": 0})
+    registered = await events(db_session, execution, "recount_requested")
+    assert {event.count_item_id for event in registered} == {uuid.UUID(items[0]["id"]), uuid.UUID(items[1]["id"])}
+    assert {event.reason for event in registered} == {"Conferir de novo"}
+
+
+async def test_a_batch_recount_is_all_or_nothing(client, as_admin, submitted, db_session):
+    """A stale version in the list asks none of the items."""
+    execution, items = submitted["execution"], submitted["items"]
+    body = {"items": [{"item_id": items[0]["id"], "version": 2}, {"item_id": items[1]["id"], "version": 1}], "reason": "Conferir de novo"}
+
+    response = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/recount", json=body, headers=as_admin)
+
+    assert (response.status_code, error(response)["code"]) == (409, "ITEM_VERSION_CONFLICT")
+    assert len(await rounds_of(db_session, items[0])) == 1
+    detail = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}", headers=as_admin)).json()["data"]
+    assert detail["status"] == "awaiting_validation"
+
+
+async def test_a_batch_recount_refuses_an_item_that_cannot_be_recounted(client, as_admin, pantry, db_session):
+    execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
+    await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
+    await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+
+    response = await recount_batch(client, as_admin, execution, items)
+
+    assert (response.status_code, error(response)["code"]) == (409, "RECOUNT_NOT_ALLOWED")
+    assert len(await rounds_of(db_session, items[0])) == 1
+
+
+async def test_a_batch_recount_reassigns_once(client, as_admin, stockist_a, submitted, db_session):
+    execution, items = submitted["execution"], submitted["items"]
+
+    response = await recount_batch(client, as_admin, execution, items, responsible_id=str(stockist_a[0].id))
+
+    assert response.status_code == 200
+    detail = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}", headers=as_admin)).json()["data"]
+    assert detail["responsible"]["id"] == str(stockist_a[0].id)
+    assert len(await events(db_session, execution, "assigned")) == 1
+
+
+async def test_a_batch_recount_needs_items_and_a_known_item(client, as_admin, submitted):
+    execution = submitted["execution"]
+    empty = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/recount", json={"items": [], "reason": "Conferir de novo"}, headers=as_admin)
+    twice = await recount_batch(client, as_admin, execution, [submitted["items"][0], submitted["items"][0]])
+    unknown = await recount_batch(client, as_admin, execution, [{"id": str(uuid.uuid4())}])
+
+    assert (empty.status_code, twice.status_code) == (422, 422)
+    assert (unknown.status_code, error(unknown)["code"]) == (404, "ITEM_NOT_FOUND")
+
+
+async def test_a_stockist_cannot_recount_a_batch(client, as_stockist, submitted):
+    response = await recount_batch(client, as_stockist, submitted["execution"], submitted["items"])
+
+    assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
+
+
 async def test_a_blind_recount_shows_no_balance(client, as_admin, submitted):
     """Case 44."""
     data = (await recount(client, as_admin, submitted["execution"], submitted["items"][0])).json()

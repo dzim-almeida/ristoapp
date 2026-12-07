@@ -310,6 +310,22 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(JSON.parse(mock.history.post[2]!.data)).toEqual(body)
   })
 
+  it('asks the recount of several items in one request (pending item 16)', async () => {
+    const id = executionDetail().id
+    mock.onPost(`/stock-count/executions/${id}/recount`).reply(200, { success: true, data: [executionItem(), executionItem()] })
+
+    const rows = await stockCountService.requestRecountBatch(id, {
+      items: [{ item_id: RESULT_ITEMS[0]!.id, version: 2 }, { item_id: RESULT_ITEMS[1]!.id, version: 4 }],
+      reason: 'Diferença grande demais.',
+    })
+
+    expect(rows).toHaveLength(2)
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({
+      items: [{ item_id: RESULT_ITEMS[0]!.id, version: 2 }, { item_id: RESULT_ITEMS[1]!.id, version: 4 }],
+      reason: 'Diferença grande demais.',
+    })
+  })
+
   it('reads the trail and creates a correction', async () => {
     // Stock-Count 12 · case 08
     const id = executionDetail().id

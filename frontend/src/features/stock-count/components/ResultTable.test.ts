@@ -197,7 +197,7 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(drawer.querySelector('[data-part="physical"]')!.textContent).toBe('41 un')
     expect(drawer.querySelector('[data-part="value"]')!.textContent).toBe('−R$ 87,50')
 
-    const recount = [...drawer.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Pedir recontagem')!
+    const recount = [...drawer.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Marcar para recontagem')!
     recount.click()
     await flushPromises()
     expect(events.recount).toEqual([[RESULT_ITEMS[0]]])
