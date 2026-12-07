@@ -7,7 +7,7 @@ from datetime import date, datetime
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import Date, Select, and_, cast, delete, func, insert as sql_insert, or_, select, true, update
+from sqlalchemy import Date, Select, and_, cast, delete, func, insert as sql_insert, or_, select, update
 from sqlalchemy.orm import aliased
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -1284,26 +1284,6 @@ async def previous_rounds(
 
 def _cut():
     return func.coalesce(StockCountExecution.cut_at, StockCountExecution.submitted_at)
-
-
-async def previous_execution(
-    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, cut: datetime
-) -> StockCountExecution | None:
-    """The last other completed count, not reversed, with its cut before the given one: where the
-    week of this one starts (count decision 117)."""
-    stmt = (
-        select(StockCountExecution)
-        .where(
-            StockCountExecution.company_id == company_id,
-            StockCountExecution.id != execution_id,
-            StockCountExecution.status == "completed",
-            StockCountExecution.reversed_at.is_(None),
-            _cut() < cut,
-        )
-        .order_by(_cut().desc(), StockCountExecution.code_number.desc())
-        .limit(1)
-    )
-    return await session.scalar(stmt)
 
 
 async def returns_not_found(

@@ -14,10 +14,9 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
-from src.modules.inventory.constants import MONEY_PLACES, QUANTITY_PLACES
+from src.modules.inventory.constants import QUANTITY_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import InventoryItem, LossCause, StockDeclaredLoss
 from src.modules.inventory.schemas.declared_losses import DeclaredLossOut, DeclareLossRequest, LossItemOut
@@ -26,7 +25,6 @@ from src.modules.inventory.services import ledger
 from src.modules.inventory.services.contract import InventoryContractError, StockReference
 from src.modules.inventory.services.items import lock_item
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display
-from src.modules.inventory.valuation import round_half_up
 
 logger = logging.getLogger(__name__)
 
@@ -43,16 +41,6 @@ def _base_quantity(item: InventoryItem, quantity: Decimal, unit: Unit) -> Decima
     if not is_exact_in_base(result, base):
         raise errors.declared_loss_quantity_invalid()
     return result
-
-
-async def _averages(session: AsyncSession, ctx: TenantContext, items: list[InventoryItem]) -> dict[uuid.UUID, Decimal | None]:
-    """The average cost of now of each item: the estimate of a loss (decision 138)."""
-    markers = await repository.get_latest_markers(session, company_id=ctx.company_id, item_ids=list({item.id for item in items}))
-    return {item_id: cost for item_id, (_, _, cost) in markers.items()}
-
-
-def _estimated(loss: StockDeclaredLoss, cost: Decimal | None) -> Decimal | None:
-    return round_half_up(loss.quantity * cost, MONEY_PLACES) if cost is not None else None
 
 
 # --- registering a loss -------------------------------------------------------------------------
