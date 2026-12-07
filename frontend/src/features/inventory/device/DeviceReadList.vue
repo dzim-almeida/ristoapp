@@ -10,7 +10,7 @@ import { BaseBadge, BaseIconButton } from '@/shared/components'
 import { dayAndTime } from '../label-reading'
 import { entryLabel, readingText, type DraftEntry } from './label-batch'
 
-const { entries, mode = 'qr', disabled = false } = defineProps<{ entries: DraftEntry[]; mode?: 'qr' | 'code'; disabled?: boolean }>()
+const { entries, disabled = false } = defineProps<{ entries: DraftEntry[]; disabled?: boolean }>()
 
 const emit = defineEmits<{ remove: [key: string] }>()
 
@@ -60,7 +60,7 @@ function badge(entry: DraftEntry): { tone: 'danger' | 'danger-solid'; text: stri
       </li>
     </ul>
     <p v-else data-part="device-read-empty" class="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted">
-      {{ mode === 'code' ? 'Digite o código da primeira etiqueta.' : 'Aponte a câmera para a primeira etiqueta.' }}
+      Aponte a câmera para a primeira etiqueta.
     </p>
   </section>
 </template>

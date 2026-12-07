@@ -53,7 +53,6 @@ export function useDeviceLabelReading() {
   /** A refusal of the write that is neither of the PIN nor of a line ("Sem conexão."). */
   const saveError = shallowRef<{ title: string | null; text: string } | null>(null)
   const order = shallowRef<{ id: string; code: string; responsibleName: string | null } | null>(null)
-  const lookup = shallowRef<{ lot: LotByCode | null; error: string | null }>({ lot: null, error: null })
   const outcome = shallowRef<BatchOutcome | null>(null)
   /** A refusal that is not of the PIN clears the digits of the step: the dialog remounts it. */
   const stepKey = ref(0)
@@ -74,7 +73,6 @@ export function useDeviceLabelReading() {
     changed.value = false
     pinError.value = null
     saveError.value = null
-    lookup.value = { lot: null, error: null }
     outcome.value = null
     order.value =
       request && 'order' in request
@@ -175,19 +173,6 @@ export function useDeviceLabelReading() {
       return
     }
     await read(lot.id, portion.number)
-  }
-
-  /** "Digitar código" (A04): the lot and its portions. */
-  async function findLot(code: string): Promise<void> {
-    pending.value = true
-    try {
-      lookup.value = { lot: await deviceInventoryService.getLotByCode(code), error: null }
-    } catch (error) {
-      const apiError = toApiError(error)
-      lookup.value = { lot: null, error: refusalText(apiError.code, { device: true }, apiError.message).text }
-    } finally {
-      pending.value = false
-    }
   }
 
   /** Remove a line: nothing of it was written. */
@@ -310,7 +295,6 @@ export function useDeviceLabelReading() {
     pinError,
     saveError,
     order,
-    lookup,
     outcome,
     stepKey,
     busy,
@@ -323,7 +307,6 @@ export function useDeviceLabelReading() {
     read,
     readByLabel,
     unknownQr,
-    findLot,
     remove,
     openDiscard,
     askDiscard,

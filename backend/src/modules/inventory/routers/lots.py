@@ -1,5 +1,5 @@
 """Lot routes (Inventory 17 §4). Every role reads; only admin and stockist write (Inventory 39, count
-decision 159); no values in R$."""
+decision 159); a typed lot code (`/lots/by-code`) is the admin's (decision 168, Inventory 42); no values in R$."""
 
 import uuid
 from typing import Annotated
@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
-from src.modules.auth.public import CurrentContext
+from src.modules.auth.public import AdminContext, CurrentContext
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.lots import (
     AnyLotListOut,
@@ -42,7 +42,7 @@ async def lots_summary(ctx: CurrentContext, session: AsyncSession = Depends(get_
 
 @router.get("/lots/by-code", response_model=SuccessResponse[AnyLotOut])
 async def lot_by_code(
-    ctx: CurrentContext, query: Annotated[LotByCodeQuery, Query()], session: AsyncSession = Depends(get_db)
+    ctx: AdminContext, query: Annotated[LotByCodeQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[AnyLotOut]:
     return SuccessResponse(data=await lots.get_lot_by_code_out(session, ctx, query.code))
 
