@@ -12,9 +12,9 @@ Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem 
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o painel) |
 | `router.py` | `APIRouter` do prefixo `/api/v1/dashboard`, só admin, que inclui os roteadores de `routers/` |
-| `routers/` | Uma rota por seção: `context` (os ciclos do filtro, o último fechamento e a hora da leitura) |
-| `schemas/` | Corpos de saída e a query do ciclo: `cycle` (`CycleQuery`, `CycleRef`) e `context` |
-| `services/` | Casos de uso: `cycles` (`pick_cycle` e `cycle_ref`, puras), `reads` (`load_cycles`, lido por toda rota) e `context` |
+| `routers/` | Uma rota por seção: `context` (os ciclos do filtro, o último fechamento e a hora da leitura) e `financial` (cards do topo, CMV do período e perdas por causa) |
+| `schemas/` | Corpos de saída e a query do ciclo: `common` (`Variation`, `NoComparison`, `RevisionNote`), `cycle` (`CycleQuery`, `CycleRef`), `context` e `financial` |
+| `services/` | Casos de uso: `cycles` (`pick_cycle` e `cycle_ref`, puras), `reads` (`load_cycles`, lido por toda rota), `variation` (variação e nota de revisão, puras), `context` e `financial` |
 | `dependencies.py` | `AdminContext` e `admin_dependency`: só o admin (decisão 29) |
 | `errors.py` | `cycle_not_found` (`DASHBOARD_CYCLE_NOT_FOUND`) |
 | `constants.py` | `SELECTOR_CYCLES` (8) e `CYCLES_LOOKUP` (9) |
@@ -23,7 +23,7 @@ Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem 
 
 - Camadas: `router → service`, sem repository: as leituras são dos outros módulos ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco).
-- Depende de `auth`, `stock_count` e `sales`, sempre por `public.py` (os outros módulos entram com as seções).
+- Depende de `auth`, `stock_count` e `inventory` (`sales` entra com a Dashboard 04), sempre por `public.py` (os outros módulos entram com as seções).
 - Quem usa, por `public.py`: nenhum módulo.
 
 ## Testes

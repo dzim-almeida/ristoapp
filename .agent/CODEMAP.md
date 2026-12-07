@@ -65,6 +65,6 @@ Só por `public.py` do outro módulo (testado em `backend/tests/test_architectur
 | `operational` | `auth`, `inventory`, `production`, `recipes` |
 | `sales` | `auth`, `inventory`, `recipes` |
 | `stock-count` | `auth`, `inventory` |
-| `dashboard` | `auth`, `stock_count`, `sales` (Dashboard 01; as seções seguintes somam `inventory`, `recipes` e `production`), só leitura |
+| `dashboard` | `auth`, `stock_count`, `inventory` (Dashboard 01 e 02; as seções seguintes somam `sales`, `recipes` e `production`), só leitura |
 
 No frontend, as features só leem a sessão de `auth` (`store.ts` e `types.ts`). `settings` não importa as páginas que agrupa: o `router.ts` as junta.

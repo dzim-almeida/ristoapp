@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleRef`); Stock-Count 33 (`CycleSummary`, `get_closings`); Inventory 45 (`get_loss_totals`) |
 | Bloqueia     | Dashboard 08, Dashboard 13 (reaproveita `Variation`) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 4, 81, 84, 85, 87, 88, 94, 95, 97, 98, 102 a 106, 112, 117, 120 e 121; [situação de 07/12](../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), S2 (`1927:1264`), S3 (`1927:1453`) e S7 (`1931:1938`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 4, 81, 84, 85, 87, 88, 94, 95, 97, 98, 102 a 106, 112, 117, 120 e 121; [situação de 07/12](../../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), S2 (`1927:1264`), S3 (`1927:1453`) e S7 (`1931:1938`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 3 (2026-12-07) — reescrita pelo ciclo fechado (acordo, decisões 79 a 124):** era "Visão financeira" por período de dias, com CMV Real × Teórico, selo, posição do estoque por instante (Inventory 38), perdas declaradas por `occurred_at` (Inventory 39 de 05/12) e compras pelo livro. Nada disso existe mais. Agora: o CMV do ciclo é o `total` do contrato da contagem (decisão 81); o estoque no fim é o `closing_value` (S1); as compras são as do ciclo **sem os saldos iniciais** (decisão 98); as perdas vêm do livro pela Inventory 45; não há Teórico, diferença, `%` do CMV, selo nem `uses_sales` (decisões 82, 93 e 123). O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-02-FINANCIAL-DASHBOARD.md`. As Revisões 1 e 2 dele (decisões 58 a 61) ficam no histórico.
+
+> **Revisão 4 (2026-12-07) — implementação (B5 do roteiro):** (1) **Ciclo pedido sem ciclo fechado:** `pick_cycle` (Dashboard 01) passou a levantar `404 DASHBOARD_CYCLE_NOT_FOUND` quando recebe um id e a lista está vazia, e `get_financial` valida `cmv_cycle` e `losses_cycle` antes de responder `no_cycle`; só sem id e sem ciclo a resposta é `200` com `state = "no_cycle"`. O `pick_cycle` ganhou o parâmetro `field` (o campo do `404`). (2) **Validador no schema:** `TopCard` e `CmvBlock` recusam por `model_validator` que `variation` e `no_comparison` venham juntos ou ambos nulos. (3) **Casos 29 e 31:** a contagem de consultas é um teto (40) e a conferência é que nenhuma consulta escreve (`INSERT`, `UPDATE`, `DELETE`); os números exatos dependem das consultas por ciclo do `stock_count`. (4) **Caso 21** cobre o `not_adjacent` com cinco fechamentos (um incompleto no meio); o "nono ciclo como anterior do oitavo" é o caso 5 da Dashboard 01 (puro). (5) A perda `Validade vencida` (descarte) não é estornável; os casos de revisão usam perdas digitadas.
 
 > **Frame que vale (decisão 112, regra de divergência da situação):** os frames D1, S2, S3 e S7 aplicam as decisões 102 a 121 e decidem o que a spec antiga deixava em aberto: **o filtro é por card** (o rodapé do S7 diz "Escolher outro ciclo muda só este card; os demais cards financeiros ficam no último ciclo"), os quatro cards do topo ficam sempre no último ciclo, o cinza das variações não depende de tom, e o estoque "Hoje" mora na seção de estoque (Dashboard 03), não aqui.
 
@@ -215,17 +217,17 @@ O estoque no fim do ciclo é sempre o S1 do ciclo, sem leitura de posição (dec
 
 ## 9. Critérios de aceite
 
-- [ ] Os quatro cards do topo, o card do CMV e o de perdas vêm numa só resposta, e cada card de menu muda só com o próprio parâmetro.
-- [ ] `cmv.value` é igual ao `total` do mesmo ciclo em `GET /stock-count/cmv/cycles/{id}`.
-- [ ] `opening + purchases + initial_balances − closing` é igual a `cmv.value`.
-- [ ] `top.purchases.value` não inclui saldos iniciais e não conta a compra estornada.
-- [ ] `losses.total_value` é igual a `parts.losses` do ciclo e à soma de `−total_value` das linhas `waste` com estorno na mesma janela.
-- [ ] Perdas antigas sem valor não entram no total, são contadas, e tiram a variação das perdas.
-- [ ] A variação segue a base zero (diferença em R$) e traz o motivo quando falta (primeiro ciclo, ciclo anterior incompleto, perdas sem valor).
-- [ ] Ciclo com revisão traz `revision` com a data e o motivo da última.
-- [ ] Sem ciclo fechado: `state = "no_cycle"` e `200`.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; ciclo fora dos últimos 8 dá `404`.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] Os quatro cards do topo, o card do CMV e o de perdas vêm numa só resposta, e cada card de menu muda só com o próprio parâmetro.
+- [x] `cmv.value` é igual ao `total` do mesmo ciclo em `GET /stock-count/cmv/cycles/{id}`.
+- [x] `opening + purchases + initial_balances − closing` é igual a `cmv.value`.
+- [x] `top.purchases.value` não inclui saldos iniciais e não conta a compra estornada.
+- [x] `losses.total_value` é igual a `parts.losses` do ciclo e à soma de `−total_value` das linhas `waste` com estorno na mesma janela.
+- [x] Perdas antigas sem valor não entram no total, são contadas, e tiram a variação das perdas.
+- [x] A variação segue a base zero (diferença em R$) e traz o motivo quando falta (primeiro ciclo, ciclo anterior incompleto, perdas sem valor).
+- [x] Ciclo com revisão traz `revision` com a data e o motivo da última.
+- [x] Sem ciclo fechado: `state = "no_cycle"` e `200`.
+- [x] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; ciclo fora dos últimos 8 dá `404`.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

@@ -48,6 +48,14 @@ def test_no_cycle_gives_none():
     assert pick_cycle([], None) is None
 
 
+def test_an_id_asked_for_with_no_cycle_is_not_found():
+    """Case 1b (Dashboard 02): asking for a cycle where there is none is a 404 on the field asked, not an empty answer."""
+    with pytest.raises(AppError) as refused:
+        pick_cycle([], uuid.uuid4(), field="cmv_cycle")
+
+    assert (refused.value.status_code, refused.value.field) == (404, "cmv_cycle")
+
+
 def test_without_an_id_the_newest_wins_with_its_neighbour():
     """Case 2."""
     cycles = chain(3)

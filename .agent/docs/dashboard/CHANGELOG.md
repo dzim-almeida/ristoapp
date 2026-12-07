@@ -1,5 +1,13 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 02 (reescrita) Visão financeira: `GET /dashboard/financial`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/financial` (`cmv_cycle` e `losses_cycle` opcionais): os quatro cards do topo no último ciclo fechado (CMV, estoque no fim, compras sem os saldos iniciais e perdas, cada um com a variação contra o ciclo anterior ou o motivo de não haver), o card "CMV do período" (conta que fecha, ciclo anterior, "revisado em") e o card "Perdas por causa" (seis categorias, perdas antigas sem valor à parte), cada card de menu com o próprio ciclo; `incomplete_closing` quando o último fechamento está incompleto; `state = "no_cycle"` sem ciclo fechado.
+- `make_variation`, `compare`, `compare_losses` e `revision_note` (`services/variation.py`, puras; a Dashboard 13 reaproveita), `schemas/common.py` e `schemas/financial.py`.
+### Alterado
+- `pick_cycle` ganhou o parâmetro `field` e passou a recusar com `404` um ciclo pedido quando não há ciclo nenhum.
+
 ## 2026-12-07 — Dashboard 01 (reescrita) Ciclos fechados e `GET /dashboard/context`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado

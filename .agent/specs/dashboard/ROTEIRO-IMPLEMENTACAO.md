@@ -91,7 +91,7 @@ Seta pontilhada: o gate (§4). Já concluídas e sem passo aqui: Inventory 43 (l
 | B2 | [Inventory 45](../inventory/completed/SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md) — perdas por causa de um ciclo | `inventory` | merge da CAL | — | `tdd`, `migration` (só se a P1 pedir) |
 | B3 | [Sales 22](../sales/completed/SPEC-22-DASHBOARD-CONTRACT-SALES.md) — contrato de vendas (ranking pela janela do ciclo) | `sales` | B1 | — | `tdd` |
 | B4 | [Dashboard 01](./completed/SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) — módulo, ciclos e `GET /dashboard/context` | `dashboard` | B1 | F2 | `tdd` |
-| B5 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) — `GET /dashboard/financial` | `dashboard` | B1, B2, B4 | F3 | `tdd` |
+| B5 | [Dashboard 02](./completed/SPEC-02-FINANCIAL-DASHBOARD.md) — `GET /dashboard/financial` | `dashboard` | B1, B2, B4 | F3 | `tdd` |
 | B6 | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) — `GET /dashboard/count-history` | `dashboard` | B4, B5 | F4 | `tdd` |
 | B7 | [Dashboard 03](SPEC-03-STOCK-DASHBOARD.md) — `GET /dashboard/stock` | `dashboard` | B1, B4 | F5 | `tdd` |
 | B8 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) — `GET /dashboard/sales-menu` | `dashboard` | B1, B3, B4 | F6 | `tdd` |
