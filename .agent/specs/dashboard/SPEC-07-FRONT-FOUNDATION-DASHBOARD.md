@@ -98,7 +98,7 @@ export const contextSchema = z.object({
 })
 ```
 
-Regra do cliente (decisão 118 do acordo, P4 da Dashboard 01): `from_at`, `to_at` e os cortes são **texto que volta para a API sem passar por `Date`** (o JavaScript perde os microssegundos). Só os campos `*_day` viram data de tela, e sem fuso: o texto `YYYY-MM-DD` é cortado e remontado como "dd/mm" (`formatCycleRange`), nunca passa por `new Date`, para não trocar o dia em fuso negativo.
+Regra do cliente (decisão 118 do acordo, P4 da Dashboard 01): `from_at`, `to_at` e os cortes são **texto que volta para a API sem passar por `Date`** (o JavaScript perde os microssegundos). Só os campos `*_day` viram data de tela, e sem fuso: o texto `YYYY-MM-DD` é cortado e remontado como "dd/mm", sem `new Date` local, para não trocar o dia em fuso negativo. **O rótulo de um ciclo começa no dia seguinte ao corte anterior** (frame D1: "23/11 a 29/11" com "Saldo inicial · no corte de 22/11"): `start_day` é o dia do **corte** (22/11) e `formatCycleRange` mostra `start_day + 1 dia` (soma por `Date.UTC`, sem fuso, vira o mês e o ano) até `end_day` (Dashboard 08 §7.9). O "corte de {dd/mm}" mostra os dias sem soma.
 
 ## 6. Dados: serviço e consultas
 
@@ -115,7 +115,7 @@ dashboardService.getSection<T>(name: SectionName, query: Record<string, string |
 
 - `queryKey = dashboardKeys.section(name, query)`, em que `query` é o objeto reativo (`computed`) dos filtros **do próprio card** (`cmv_cycle`, `losses_cycle`, `category`, `cycle`); sem filtro, a chave é só o nome. Um ciclo escolhido nunca reaproveita o dado de outro (cada ciclo tem a chave dele);
 - `staleTime` de 60 s (`STALE_TIME_MS`), `refetchOnWindowFocus` ligado, **sem polling**;
-- **sem `placeholderData`** nas consultas com ciclo na chave (trocar o ciclo mostra o esqueleto **do card**, não o número do ciclo anterior); as sem filtro mantêm o dado enquanto recarregam em segundo plano (`isFetching` não troca o conteúdo por esqueleto: só `isPending` troca);
+- **sem `placeholderData`** por padrão nas consultas com ciclo na chave: trocar o ciclo mostra o esqueleto, não o número do ciclo anterior. A opção `keepPrevious: true` (usada por `financial`, `purchases-pending` e `sales-menu`, em que a resposta traz **outros** cards que o filtro não muda) mantém a resposta anterior, e **cada card que depende do filtro** compara o ciclo (ou a categoria) da resposta com o pedido e mostra o esqueleto enquanto forem diferentes (Dashboard 08 §6). As sem filtro mantêm o dado enquanto recarregam em segundo plano (`isFetching` não troca o conteúdo por esqueleto: só `isPending` troca);
 - `retry: 1` (uma nova tentativa antes de mostrar o erro, para não segurar o esqueleto por tempo demais).
 
 O contexto e as seis seções começam **em paralelo**; nenhuma espera o contexto (D1). O contexto só alimenta o cabeçalho e o seletor de ciclo dos cards; a seção que usa o filtro manda `undefined` até a pessoa escolher, e o backend devolve o último ciclo.
@@ -127,8 +127,8 @@ O contexto e as seis seções começam **em paralelo**; nenhuma espera o context
 - À esquerda: título **"Visão Geral da Empresa"** e subtítulo **"Custos, estoque, produção e vendas do restaurante."** (o item do menu continua "Painel", decisão 68).
 - À direita, em cima, duas pílulas neutras (`BaseBadge`, estilo de contorno, 36 px de altura como no frame):
   1. ícone de calendário e **"Posição de {dd/mm/aaaa}, {HH:mm}"**, de `generated_at` do contexto (`formatPosition`). É a hora da consulta, não a do último ciclo;
-  2. **"Últimos {n} ciclos"** (`cyclesPillLabel`), com `n = cycles.length` do contexto; **"Último ciclo"** quando `n = 1`; **"Nenhum ciclo fechado"** quando `n = 0` (P1).
-- Abaixo das pílulas, alinhado à direita, em texto pequeno: **"Último ciclo fechado: {dd/mm} a {dd/mm/aaaa}"** (`start_day` a `end_day` do primeiro ciclo); **"Sem ciclo fechado"** quando `n = 0`.
+  2. **"Últimos {n} ciclos"** (`cyclesPillLabel`), com `n = cycles.length` do contexto; **"Último ciclo"** quando `n = 1`; **"Nenhuma contagem completa"** quando `n = 0` (texto do frame S2; P1).
+- Abaixo das pílulas, alinhado à direita, em texto pequeno: **"Último ciclo fechado: {dd/mm} a {dd/mm/aaaa}"** (`formatCycleRange` do primeiro ciclo: do dia seguinte a `start_day` até `end_day`); **"Sem ciclo fechado"** quando `n = 0`.
 - Carregando o contexto: as duas pílulas e a linha em `BaseSkeleton`; título e subtítulo aparecem sempre.
 - Erro no contexto: título, subtítulo e a linha "Não foi possível carregar o último ciclo." (texto de apoio vermelho, sem botão: as seções têm o delas); as seções **seguem** (D1).
 
@@ -205,7 +205,7 @@ Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda
 | Primeira carga | `DashboardSkeleton` (§7.4) |
 | Tudo pronto, 8 ciclos | Frame D1 |
 | Menos de 8 ciclos (3 ciclos, S1) | Pílula "Últimos 3 ciclos"; as seções mostram o que têm (Dashboard 08 e 14) |
-| Nenhum ciclo fechado (S2) | Pílula "Nenhum ciclo fechado" e "Sem ciclo fechado"; cada seção mostra o próprio vazio (Dashboard 08 a 12) |
+| Nenhum ciclo fechado (S2) | Pílula "Nenhuma contagem completa" e "Sem ciclo fechado"; cada seção mostra o próprio vazio (Dashboard 08 a 12) |
 | Uma seção com erro (S5) | Só ela mostra o `SectionError`; as outras seguem |
 | Contexto com erro | Cabeçalho com a linha de erro; as seções seguem |
 | `403 FORBIDDEN_ROLE` | `DashboardForbidden` (§7.6) |
@@ -216,7 +216,7 @@ Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | As seções não esperam o contexto | Cada rota resolve o ciclo por conta própria (Dashboard 01 e 02); esperar o contexto atrasaria todas, e cada uma falha sozinha (decisão 37) |
-| D2 | Sem `placeholderData` nas consultas com ciclo na chave | Mostrar o valor do ciclo anterior sob o título do novo seria número errado, mesmo por um instante |
+| D2 | Sem `placeholderData` por padrão; `keepPrevious` só com a comparação por card | Mostrar o valor do ciclo anterior sob o título do novo seria número errado, mesmo por um instante; mas numa resposta com vários cards, esperar tudo piscaria os que o filtro não muda |
 | D3 | Sem estado do painel na URL e sem `store` Pinia | O painel não tem filtro global (decisões 120 e 121); o filtro de cada card é estado local do card e some ao recarregar a página, que volta ao último ciclo |
 | D4 | O erro do financeiro esconde os quatro cards do topo | O frame S5 mostra a página sem eles; os cards vêm da mesma consulta, e mostrar quatro cartões vazios ao lado de um erro confundiria |
 | D5 | Texto de erro fixo, sem a mensagem da API | É o do frame S5; mensagem técnica na tela não ajuda quem administra o restaurante |
@@ -234,12 +234,12 @@ Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda
 ## 11. Critérios de aceite
 
 - [ ] O Painel abre sem parâmetro algum na URL e **não escreve** nela.
-- [ ] O cabeçalho mostra título, subtítulo, "Posição de" (de `generated_at`), "Últimos {n} ciclos" e "Último ciclo fechado: {start_day} a {end_day}" do primeiro ciclo do contexto, e os textos de zero ciclo.
+- [ ] O cabeçalho mostra título, subtítulo, "Posição de" (de `generated_at`), "Últimos {n} ciclos" e "Último ciclo fechado: {start_day + 1} a {end_day}" do primeiro ciclo (rótulo da Dashboard 08 §7.9) do contexto, e os textos de zero ciclo.
 - [ ] O contexto e as seis seções disparam em paralelo; nenhuma espera outra.
 - [ ] Uma seção com erro mostra o texto do frame S5 e "Tentar novamente", que recarrega só ela, sem afetar as outras; o erro do financeiro esconde os quatro cards do topo.
 - [ ] `403 FORBIDDEN_ROLE` em qualquer consulta mostra o acesso negado do frame S6, dentro do layout, com o botão certo para cada papel.
-- [ ] Trocar o ciclo de um card mostra o esqueleto **daquele** card e nunca o número do ciclo anterior.
-- [ ] Nenhuma data de ciclo passa por `new Date` (o dia vem do texto), nenhum `from_at`/`to_at` é alterado, nenhum valor em R$ vira `number`.
+- [ ] Trocar o ciclo de um card mostra o esqueleto **daquele** card (os outros não piscam) e nunca o número do ciclo anterior.
+- [ ] Nenhuma data de ciclo passa por fuso (o dia vem do texto), nenhum `from_at`/`to_at` é alterado, nenhum valor em R$ vira `number`.
 - [ ] Tablet (768) em 2 × 2 e coluna única, e celular (390) em coluna única, como R1 e R2.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
 
@@ -247,16 +247,16 @@ Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda
 
 | # | Arquivo | Caso |
 |---|---------|------|
-| 1 | `utils.test.ts` | `formatCycleRange` com `2026-11-23` e `2026-11-29`: "23/11 a 29/11/2026"; atravessando o ano; sem passar por `Date` (teste em fuso negativo) |
+| 1 | `utils.test.ts` | `formatCycleRange` com `2026-11-22` e `2026-11-29`: "23/11 a 29/11/2026" (começa no dia seguinte ao corte); virada de mês e de ano; resultado igual em fuso negativo |
 | 2 | `utils.test.ts` | `formatPosition`: "07/12/2026, 09:40" |
-| 3 | `utils.test.ts` | `cyclesPillLabel`: 8 → "Últimos 8 ciclos"; 1 → "Último ciclo"; 0 → "Nenhum ciclo fechado" |
+| 3 | `utils.test.ts` | `cyclesPillLabel`: 8 → "Últimos 8 ciclos"; 1 → "Último ciclo"; 0 → "Nenhuma contagem completa" |
 | 4 | `context.schema.test.ts` | Aceita o contexto de 8, 3 e nenhum ciclo; recusa `execution_id` que não é UUID |
 | 5 | `service.test.ts` | `getContext` e `getSection` montam a URL certa, descartam chaves `undefined` e validam a resposta com o zod |
-| 6 | `useDashboardSection.test.ts` | A chave leva os filtros do card; ciclos diferentes têm chaves diferentes; trocar o ciclo não reaproveita o dado antigo (sem placeholder) |
+| 6 | `useDashboardSection.test.ts` | A chave leva os filtros do card; ciclos diferentes têm chaves diferentes; trocar o ciclo não reaproveita o dado antigo (sem placeholder); com `keepPrevious`, a resposta anterior fica disponível para a comparação do card |
 | 7 | `useDashboardSection.test.ts` | `isFetching` sem `isPending` não derruba o conteúdo; `retry` de uma tentativa |
 | 8 | `useDashboardSection.test.ts` | As seis seções e o contexto disparam em paralelo, sem esperar o contexto |
 | 9 | `DashboardHeader.test.ts` | Título, subtítulo, as duas pílulas e a linha do último ciclo com 8 ciclos |
-| 10 | `DashboardHeader.test.ts` | Zero ciclos: "Nenhum ciclo fechado" e "Sem ciclo fechado"; um ciclo: "Último ciclo" |
+| 10 | `DashboardHeader.test.ts` | Zero ciclos: "Nenhuma contagem completa" e "Sem ciclo fechado"; um ciclo: "Último ciclo" |
 | 11 | `DashboardHeader.test.ts` | Contexto carregando: esqueleto nas pílulas; contexto com erro: linha de erro e título presentes |
 | 12 | `DashboardSection.test.ts` | Os quatro estados da §7.2; `aria-busy` só em `pending`; rótulo como `h2` e `aria-labelledby` |
 | 13 | `SectionError.test.ts` | Textos do frame S5; "Tentar novamente" chama o `refetch` uma vez e fica `loading` |
@@ -273,6 +273,6 @@ Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda
 
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
-| P1 | O frame D1 escreve **"Últimas 8 contagens"** na pílula do cabeçalho, e a situação (S1) fala em "4 contagens, 3 ciclos". Mas o painel mostra **ciclos** (8 ciclos pedem 9 contagens completas), então "8 contagens" contradiz o gráfico e a nota "Últimos {n} ciclos" da evolução. Qual texto? | **"Últimos {n} ciclos"**, igual na pílula, na nota da evolução e no gráfico; trocar o frame D1 |
+| P1 | O frame D1 escreve **"Últimas 8 contagens"** (e o S2, "Nenhuma contagem completa", que a spec mantém para zero ciclos) na pílula do cabeçalho, e a situação (S1) fala em "4 contagens, 3 ciclos". Mas o painel mostra **ciclos** (8 ciclos pedem 9 contagens completas), então "8 contagens" contradiz o gráfico e a nota "Últimos {n} ciclos" da evolução. Qual texto? | **"Últimos {n} ciclos"**, igual na pílula, na nota da evolução e no gráfico; trocar o frame D1 |
 | P2 | O frame S5 mostra os quatro cards do topo **sumidos** quando o financeiro falha (D4). Aceitar, ou mostrar os cards com "—" e um aviso? | **Aceitar o frame** (D4): cards sem valor são pior que nenhum |
 | P3 | A "Posição de" usa o relógio do navegador (D6). O restaurante pode ter fuso diferente do administrador? | **Manter o fuso do navegador** enquanto não houver `timezone` da empresa no contexto; o dia do ciclo já é texto sem fuso |

@@ -1,193 +1,271 @@
-# Dashboard 08 — Frontend: visão financeira (cards, CMV Real × Teórico do período e perdas por causa)
+# Dashboard 08 — Frontend: visão financeira (quatro cards do topo, CMV do ciclo e perdas por causa)
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03; tablet e celular sem frame, ver P9) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Frontend |
-| Dependências | Dashboard 02 (`GET /dashboard/financial`) e Dashboard 07 (base da feature); Transactions 21 (destinos de Movimentações e Perdas declaradas no período) |
-| Bloqueia     | Dashboard 14 (cores dos gráficos) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 3, 4, 6, 7, 9, 35, 36, 39 a 43, 49, 51, 59, 60 e 62; Figma GH1 `1764:1521`, GH2 `1764:2137` (valem para a visão financeira), P2 `1702:1293`, E1 `1712:1317`, E2 `1712:1877`, E3 `1712:2367`, E4 `1712:2912`, P1-A `1685:1286`, P4 `1720:1390` (`figma/LINKS.md`) |
+| Dependências | Dashboard 02 (`GET /dashboard/financial`), Dashboard 07 (base, `DashboardSection`, `useDashboardSection`), Transactions 22 (destinos de Movimentações pelo ciclo), Stock-Count (relatório do ciclo, rota `contagem-relatorio`) |
+| Bloqueia     | Dashboard 09, 11, 12 e 14 (o `CycleSelect` e as cores dos gráficos) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 35, 62, 79 a 124; [situação de 07/12](../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), D2 (`1935:1326`), S1 (`1924:1252`), S2 (`1927:1264`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 1 (2026-12-04) — decisões 59, 60 e 62 do acordo (telas GH1 e GH2 aprovadas):** o gráfico por dia e o card "Diferença entre CMVs" deram lugar a um card "CMV REAL × TEÓRICO" do período; "Perdas declaradas por causa" passa a descrever o que o frame mostra (barra única dividida); entram as cores dos gráficos. A evolução por contagem é a Dashboard 14.
+> **Revisão 2 (2026-12-07) — reescrita pelo ciclo fechado (acordo, decisões 79 a 124):** a spec descrevia o período do seletor global: o card "CMV REAL × TEÓRICO" (Teórico, Real e Diferença), o selo "Rateado"/"Estimado", "% das vendas", "vs. {período}" e as perdas por causa como links por causa. Nada disso existe: o CMV é o **do ciclo fechado**, sem teórico, sem estimativa e sem faturamento (decisões 81, 82 e 114); os quatro cards do topo ficam **sempre no último ciclo** e só o card "CMV do período" e o de "Perdas por causa" têm o **filtro de ciclo próprio** (S7; decisões 120 e 121); a conta do CMV é mostrada como **"Como o CMV foi calculado"** (Saldo inicial + Compras − Saldo final = CMV Real, frame D1); a variação não tem cor (Dashboard 02 D2); a revisão de um ciclo aparece como "revisado em {dd/mm}" (decisão 84). Entram o fechamento incompleto (S3) e o estado sem ciclo (S2). O texto anterior está no git: `git show bbf6c693:.agent/specs/dashboard/SPEC-08-FRONT-FINANCIAL-DASHBOARD.md`.
 
-> Os frames são lidos pelo Figma MCP na implementação (skill `design`); os textos abaixo são os do frame ou do mapa dos campos, e o que **não tem frame** está marcado "proposta".
+> Os frames são lidos pelo Figma MCP na implementação (skill `design`); os textos abaixo são os do frame, e o que **não tem frame** está marcado "proposta".
 
 ---
 
 ## 1. Objetivo
 
-Montar a seção "Visão financeira" do Painel com os dados de `/dashboard/financial`: os **quatro cards do topo** (CMV do período, Estoque no fim, Compras recebidas, Perdas declaradas) com a variação contra o período anterior; o card **"CMV REAL × TEÓRICO"** do período (Teórico, Real e Diferença); e **"Perdas declaradas por causa"**. Declara também as cores dos gráficos (decisão 62), que as Dashboard 09, 11 e 14 usam. A seção troca o bloco reservado da Dashboard 07 e usa o `DashboardSection` dela.
+Montar, com os dados de `GET /dashboard/financial`, os **quatro cards do topo** (CMV do período, Estoque no fim, Compras recebidas, Perdas declaradas, todos do último ciclo fechado, com a variação sobre o ciclo anterior) e a seção **"Visão financeira"**: o card **"CMV do período"** com o filtro de ciclo, a conta "Como o CMV foi calculado" e o atalho do relatório, e o card **"Perdas por causa"** com o filtro de ciclo dele. Cria o `CycleSelect` (filtro por card, que as Dashboard 09 e 12 reaproveitam) e declara as cores dos gráficos (decisão 62).
 
 ## 2. Escopo
 
 **Dentro do escopo**
 - Os componentes da §7 e a leitura de `financial` (`useFinancial`, `financial.schema.ts`).
-- Estados: pronto, sem dados (padrão A), incompleto, parcial, nunca lançou venda, sem posição, carregando e erro.
-- Os atalhos de cada card (§7.5).
-- Os tokens de cor dos gráficos (§7.7).
+- Os estados: pronto, sem ciclo fechado (S2), fechamento incompleto (S3), carregando, erro, ciclo escolhido que sumiu, valor negativo.
+- Os atalhos (§7.6), o `CycleSelect` (§7.4) e os tokens de cor dos gráficos (§7.7).
 
 **Fora do escopo**
-- Calcular qualquer R$, percentual, variação ou cor de variação: tudo vem pronto de `financial` (Dashboard 02); o frontend só formata.
-- As telas de destino (Transactions 21; relatório da contagem existe).
-- A evolução por contagem (Dashboard 14).
+- Calcular qualquer R$, percentual ou variação: tudo vem pronto de `financial` (Dashboard 02); o frontend só formata.
+- A evolução por ciclo (Dashboard 14) e o relatório do ciclo (já existe, Stock-Count).
+- O número de contagens parciais do ciclo (P1 da Dashboard 02).
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `features/dashboard/schemas/financial.schema.ts` | criar | Zod do `FinancialOut` (Dashboard 02 §5) |
-| `features/dashboard/types.ts`, `constants.ts` | alterar | Tipos; `DESTINATIONS` (§7.5) |
-| `features/dashboard/service.ts` | alterar | `getFinancial` (já cabe em `getSection`) |
-| `features/dashboard/composables/useFinancial.ts` | criar | `useDashboardSection('financial', financialSchema)` |
+| `features/dashboard/schemas/financial.schema.ts` | criar | Zod do `FinancialOut` (Dashboard 02 §5), com `variationSchema`, `revisionSchema` (reaproveitados pela Dashboard 14) |
+| `features/dashboard/types.ts`, `constants.ts` | alterar | Tipos; `DESTINATIONS` (§7.6); `LOSS_CATEGORY_LABELS` (§7.5) |
+| `features/dashboard/composables/useFinancial.ts` | criar | `useDashboardSection('financial', financialSchema, query)` com os dois filtros (§6) |
+| `features/dashboard/components/CycleSelect.vue` | criar | Filtro de ciclo por card (§7.4) |
+| `features/dashboard/components/VariationLine.vue` | criar | Seta, % ou R$ e o rótulo ("vs. ciclo anterior") (§7.1); a Dashboard 14 reaproveita o formatador |
 | `features/dashboard/components/MetricCard.vue` | criar | Card do topo (§7.1) |
-| `features/dashboard/components/VariationLine.vue` | criar | Seta, % ou R$ e "vs. período" (§7.1) |
-| `features/dashboard/components/FinancialCards.vue` | criar | Os quatro cards (§7.1) |
-| `features/dashboard/components/CmvPeriodCard.vue` | criar | §7.2 |
+| `features/dashboard/components/FinancialCards.vue` | criar | Os quatro cards (§7.2) |
+| `features/dashboard/components/CmvCycleCard.vue` | criar | §7.3 |
+| `features/dashboard/components/LossesByCause.vue` | criar | §7.5 |
+| `features/dashboard/components/NoCycleCard.vue` | criar | Estado S2 (§7.8) |
+| `features/dashboard/components/FinancialSection.vue` | criar | Junta tudo e os estados (§7.8) |
 | `shared/assets/style.css` | alterar | Tokens de cor dos gráficos (§7.7) |
-| `features/dashboard/components/LossesByCause.vue` | criar | §7.4 |
-| `features/dashboard/components/FinancialSection.vue` | criar | Junta tudo e os estados (§7.6) |
 | `features/dashboard/views/DashboardView.vue` | alterar | Usa `FinancialSection` |
-| `features/dashboard/utils.ts` | alterar | `formatVariation`, `causeLabel` |
-| `features/dashboard/fixtures.ts` | alterar | `financial` de teste (pronto, E1 a E4, sem vendas) |
+| `features/dashboard/utils.ts` | alterar | `formatVariation`, `formatCycleShort`, `formatDayMonth`, `noComparisonLabel` |
+| `features/dashboard/fixtures.ts` | alterar | `financial` de teste: pronto, sem ciclo (S2), fechamento incompleto (S3), revisado, negativo |
 | `features/dashboard/README.md` | alterar | Arquivos novos |
-| Testes do §10 | criar | — |
+| Testes da §12 | criar | — |
 
-Conferido no código (2026-12-03):
-- `BaseStatCard` (UI-05) é um card de indicador sem seta de variação nem clique: o card do topo desta spec é um componente próprio da feature (D1), que reaproveita `BaseIconTile` e `BaseSkeleton`.
-- `shared/utils/decimal.ts` tem `formatMoney(string | null)`; as causas de perda e seus rótulos vêm de Inventory 29 (`causa` na aba de Perdas); o `causeLabel` copia o texto da lista existente via constante da feature, não por import de outra feature (regra 3 da arquitetura).
-- Não há biblioteca de gráfico (`package.json`); as barras desta seção são `div` com largura proporcional.
+Conferido no código (2026-12-07):
+- `BaseStatCard` (UI-05) é um card de indicador sem seta de variação nem clique: o card do topo é um componente próprio da feature (D1), que reaproveita `BaseIconTile` e `BaseSkeleton`.
+- `shared/components` tem `BaseSelect` e `BaseDropdownMenu`; o menu do frame S7 (rótulo de grupo, item com marca de seleção e selos à direita) não cabe no `BaseSelect` e o `CycleSelect` o monta sobre o `BaseDropdownMenu` (§7.4).
+- `shared/utils/decimal.ts` tem `formatMoney(string | null)`; os valores chegam como texto e **não** viram `number`.
+- Rotas: `contagem-relatorio` e `contagem-visao-geral` (`stock-count/constants.ts`), `estoque` e `movimentacoes`. A feature guarda os nomes como texto, sem importar de outra feature, e um teste confere que existem no router.
+- As causas de perda do frame são as seis de `LossCategory` (Inventory 45): `expired`, `spoiled`, `count_discard`, `dropped`, `cancelled_order`, `other`. Os rótulos de `features/movements` (`LOSS_CAUSE_LABELS`) são de **outro** conjunto (Estragou, Queda ou quebra, Contaminação…): a feature tem os rótulos próprios (§7.5).
+- Não há biblioteca de gráfico (decisão 51): a barra de perdas é uma `div` com `flex-grow` pelo valor.
 
 ## 4. Contrato consumido
 
-`GET /dashboard/financial` (Dashboard 02 §5): `FinancialOut`. Erros: os do Dashboard 07 §7.5. Valores em R$ chegam como texto e **não** viram `number`; `change_percent` e os percentuais chegam como texto de uma casa e são exibidos como vêm (com vírgula, `pt-BR`).
+`GET /dashboard/financial` (Dashboard 02 §4 e §5): `FinancialOut(state, top, cmv, losses, incomplete_closing)`, com os parâmetros `cmv_cycle` e `losses_cycle` (o `execution_id` de um `CycleRef` do contexto). Erros: `403 FORBIDDEN_ROLE` (Dashboard 07 §7.6) e `404 DASHBOARD_CYCLE_NOT_FOUND` com `field` `cmv_cycle` ou `losses_cycle` (§7.4). Valores em R$ e `change_percent` chegam como texto e **não** viram `number`; o percentual sai como vem, com vírgula (`pt-BR`) e sem o sinal (a seta diz o sentido).
 
-## 5. Textos (do frame ou do mapa)
+## 5. Textos (do frame; "proposta" onde o frame não traz)
 
 | Onde | Texto |
 |------|-------|
-| Cards | "CMV do período", "Estoque no fim", "Compras recebidas", "Perdas declaradas" |
-| Linha de variação | "▲ 4,7% vs. 16 a 22/11" (seta pelo sentido do valor, cor pelo tom); base anterior zero: "▲ R$ 120,00 vs. 16 a 22/11" |
-| Sem variação | "Sem comparação"; CMV estimado: "Sem comparação: estimado"; perdas com declaração sem valor: "Sem comparação · {n} sem valor" |
-| CMV sem vendas | só o valor; com `percent`: "33,5% das vendas" |
-| CMV com vendas parciais | "vendas parciais" no lugar do percentual (frame E1): `uses_sales`, `percent` nulo e `theoretical.partial` com `theoretical.value` |
-| CMV sem CMV | "Ainda não há CMV" / "Espera a próxima contagem completa" (padrão A, no card do topo o ícone ocupa o lugar do ícone da métrica) |
-| CMV incompleto | "{n} dias sem CMV" (proposta) |
-| Estoque sem posição | "Sem posição no corte" / "O período não termina em contagem." (frames E3, E4 e GH2; padrão A) |
-| Estoque sem custo | "{n} insumos sem custo" (proposta; decisão 10) |
-| Período | título "CMV REAL × TEÓRICO"; subtítulo "Real: o que saiu do estoque. Teórico: o que as vendas pediam."; colunas "TEÓRICO", "REAL" e "DIFERENÇA" |
-| Teórico | "{x}% das vendas"; parcial: rótulo "TEÓRICO · PARCIAL" e "Só {c} de {n} dias com vendas lançadas"; sem nenhum lançamento no período: "Sem vendas" e "Nenhum dia com vendas lançadas" (proposta) |
-| Real | "{x}% das vendas"; sem percentual e exato: "Período completo"; rótulos "REAL · RATEADO" e "REAL · ESTIMADO"; estimado: "Pela média do último intervalo contado" no lugar do percentual |
-| Diferença | "+R$ 1.800,00" e "Real − Teórico · +4,5 p.p."; sem diferença: "Sem diferença" e o motivo; link "Consultar vendas ›" |
-| Rodapé do período | com diferença: "Diferença não comprova desperdício automaticamente."; estimado: "Estimativa para ver a tendência. Muda quando a próxima contagem for validada." |
-| Sem vendas | título "CMV REAL", subtítulo "O que saiu do estoque entre uma contagem e outra.", só a coluna "REAL" e "Ver relatório ↗" |
-| Referência da seção | "Período: 23/11 a 29/11/2026"; com dias inexatos: "· 3 dias estimados, R$ 5.750,00" ou "· 4 dias rateados, R$ 8.780,00" |
-| Primeira contagem | "O CMV aparece depois da próxima contagem completa"; "A contagem de {dd/mm/aaaa} é o ponto de partida. Quando a próxima for validada, o painel mostra o custo do período entre as duas."; "Ver contagens ›" |
-| Cards na primeira contagem (`awaiting_day`) | CMV: "Aguardando" / "Aparece depois da próxima."; Estoque: o valor e "Posição em {dd/mm}" (`awaiting_day`), sem "Sem comparação"; Compras e Perdas (`no_interval`): "Sem intervalo" / "Falta a próxima contagem." |
-| Perdas por causa | título "Perdas declaradas por causa"; total e selo "No período"; "{n} declarações sem valor ficam fora da soma"; "Ver perdas declaradas ›"; "Cores identificam causas, não gravidade." |
+| Cards do topo | "CMV do período", "Estoque no fim", "Compras recebidas", "Perdas declaradas" (rótulo pequeno em caixa alta) |
+| Variação | "↑ 4,7% · vs. ciclo anterior"; "↓ 2,7% · vs. ciclo anterior"; base anterior zero: "↑ R$ 120,00 · vs. ciclo anterior"; igual: "→ 0,0% · vs. ciclo anterior" |
+| Sem variação (`no_comparison`) | `first_cycle`: "Sem comparação · primeiro ciclo"; `not_adjacent`: "Sem comparação · ciclo anterior incompleto" (proposta, P3 da Dashboard 02); `without_value` (só perdas): "Sem comparação · {n} sem valor" em âmbar (frame D1), ou "Sem comparação · perdas antigas sem valor" quando o `n` do ciclo é zero e o do anterior não (proposta) |
+| CMV do topo com `incomplete_closing` (S3) | no lugar da variação: "Faltam {n} insumos no fechamento" em âmbar; "Falta 1 insumo no fechamento" |
+| Card do CMV | título "CMV do período"; subtítulo "CMV Real do ciclo: o que saiu do estoque."; rótulo "CMV REAL"; "↑ 4,7% · ciclo anterior: R$ 12.800,00" (sem vizinho: "Sem comparação · primeiro ciclo", ou o texto do `not_adjacent`) |
+| Conta | "COMO O CMV FOI CALCULADO"; "Saldo inicial" / "no corte de {dd/mm}"; "+ Compras recebidas" / "entradas do ciclo"; "− Saldo final" / "no corte de {dd/mm}"; "= CMV Real" / "soma do ciclo"; com saldos iniciais no ciclo: "+ Saldos iniciais" / "lançados no ciclo" entre as compras e o saldo final (proposta, P2 da Dashboard 02) |
+| Atalho do CMV | "Ver relatório do ciclo ›" |
+| CMV negativo (sobra) | o valor com sinal ("−R$ 120,00") e, sob ele, "Sobra maior que o consumo do ciclo" (proposta) |
+| Selo de revisão | "revisado em {dd/mm}" (âmbar claro), com a razão no tooltip (`revision.reason`, quando houver) |
+| Perdas | rótulo "PERDAS POR CAUSA"; total em destaque; "{n} perdas antigas, sem valor, ficam fora do total" (âmbar; "1 perda antiga, sem valor, fica fora do total"); lista: "Vencido", "Estragou", "Descarte da contagem", "Queda ou quebra", "OP cancelada", "Outras causas"; "Ver perdas declaradas ›"; "Cores identificam causas, não gravidade." |
+| Perdas sem nada | "Nenhuma perda declarada no ciclo" (padrão A) |
+| Filtro | botão do CMV "Ciclo: 23/11 a 29/11"; botão das perdas "23–29/11"; cabeçalho do menu "CICLOS FECHADOS · ÚLTIMOS {n} CICLOS" (P1 da Dashboard 07); selos "Último ciclo" e "revisado em {dd/mm}" |
+| Nota da seção | "Escolher outro ciclo muda só este card; os demais cards financeiros ficam no último ciclo." |
+| Sem ciclo (S2) | ícone de gráfico; "Ainda não há ciclo fechado"; "CMV, estoque no fim, compras e perdas aparecem depois da segunda contagem completa validada. O estoque de hoje já está abaixo."; botão "Ver contagens" |
+| Ciclo escolhido sumiu | "O ciclo escolhido não existe mais. Mostrando o último." (proposta, §7.4) |
 
-Motivos de "Sem diferença": `sales_gap` "Faltam vendas de {dd/mm} e {dd/mm}." (até 3 datas de `coverage.missing_days`; com mais, "Faltam vendas em {n} dias.", proposta) ou, sem dia faltante, "Há vendas que cruzam o período." (proposta); `no_cmv` "Falta a próxima contagem completa." (proposta); `incomplete_cmv` "O CMV do período está incompleto." (proposta); `no_revenue` "As vendas lançadas não têm valor." (proposta). O link "Consultar vendas ›" aparece em `sales_gap` e `no_revenue`.
+O rótulo de um ciclo é "{dd/mm} a {dd/mm}" e **começa no dia seguinte ao corte anterior** (frame D1: "23/11 a 29/11" com "Saldo inicial · no corte de 22/11"): `formatCycleRange` e `formatCycleShort` somam um dia ao `start_day` (§7.9); o "corte de" mostra o `start_day` e o `end_day` sem soma.
 
-## 6. Regras de exibição
+## 6. Dados
 
-1. **Cor** (decisão 41): o tom vem do backend; `favorable` usa o verde de sucesso, `unfavorable` o vermelho de erro e `neutral` o texto suave. A seta nunca depende da cor (também lida pelo leitor de tela: "subiu 4,7% em relação a 16 a 22/11, favorável").
-2. **Sem variação** (`variation == null`) num card com valor: a linha diz "Sem comparação", neutra e sem seta, com o motivo da §5 quando há (`seal == estimated` no CMV; `without_value_count > 0` nas perdas). Card sem dados ou incompleto não leva essa linha (acordo, decisão 68).
-3. **Selo** do CMV: só `prorated` e `estimated` (decisão 40), como `BaseBadge` no card do CMV; o texto vem de `sealLabel` (Dashboard 07).
-4. **Perdas e CMV com valor ausente ficam neutros** (P1/E1: dado ausente fica neutro, decisão 50).
-5. **Bloco com contagem zero fica neutro**, sem vermelho nem âmbar (decisão 50, leve).
-6. **Quem nunca lançou venda** (`uses_sales == false`): o card vira "CMV REAL", só com o Real; Teórico e Diferença **não** são renderizados e o CMV não tem "% das vendas" (decisões 42 e 59).
-7. **Sem frame (P9):** os estados sem CMV, incompleto e sem nenhum lançamento do card do período, e o de quem nunca lançou venda dentro do card novo; os textos deles são propostas.
+`useFinancial(cmvCycle, losesCycle)` chama `useDashboardSection('financial', financialSchema, query, { keepPrevious: true })`, com `query = { cmv_cycle, losses_cycle }` (cada um `undefined` até a pessoa escolher). Os quatro cards do topo, o card do CMV e o de perdas vêm **da mesma resposta**, e trocar o ciclo de um card pede a resposta inteira de novo. Para o card trocado nunca mostrar o número do ciclo anterior **e** os outros não piscarem, a consulta usa `keepPrevious` (a Dashboard 07 §6 permite) e cada card decide sozinho:
+
+- o **pedido** do card é a escolha dele ou, sem escolha, o `execution_id` do último ciclo (`top.cycle`);
+- o card mostra o **esqueleto** enquanto o ciclo da resposta (`cmv.cycle.execution_id`, `losses.cycle.execution_id`) for diferente do pedido, e o conteúdo quando for igual (D3);
+- os quatro cards do topo e o outro card seguem como estão.
+
+Sem escolha, o primeiro carregamento é o do último ciclo e não passa por essa regra.
 
 ## 7. Componentes
 
-### 7.1. `MetricCard`, `VariationLine`, `FinancialCards`
+### 7.1. `VariationLine` e `MetricCard`
 
-`MetricCard`: título, valor (`formatMoney`), ícone de métrica (`BaseIconTile`), `VariationLine`, e `slot` de nota. É um `<a>`/botão com `aria-label` quando tem destino. Estados: carregando (`BaseSkeleton`), sem dados (padrão A: `BaseEmptyState` pequeno com `BaseIconTile` de marca, título escuro e motivo abaixo, no lugar do ícone da métrica), pronto. `VariationLine` recebe `Variation | null` e o rótulo do período de comparação (do contexto da Dashboard 07).
+`VariationLine` recebe `variation`, `noComparison`, o rótulo ("vs. ciclo anterior" ou "ciclo anterior: R$ …") e, nas perdas, `withoutValueCount`. Mostra seta (`ArrowUp`, `ArrowDown`, `ArrowRight` para `flat`), o valor (`change_percent` sem sinal e com vírgula, ou `formatMoney(abs(difference))` quando a base foi zero) e o rótulo. **Sem cor de tom**: texto neutro como no frame (D2 da Dashboard 02); o âmbar é só dos textos "Sem comparação · n sem valor" e "Faltam n insumos". Texto para leitor de tela: "subiu 4,7% em relação ao ciclo anterior" / "caiu …" / "ficou igual …".
 
-`FinancialCards`: grade de 4 (§7.4 da Dashboard 07 para tablet e celular). Ícones lucide: `Gauge` (CMV), `Boxes` (Estoque), `ShoppingCart` (Compras), `TriangleAlert` (Perdas) (propostas).
+`MetricCard`: rótulo, valor (`formatMoney`), ícone de métrica (`BaseIconTile`), a linha de apoio (slot) e, quando tem destino, é um `<a>` com `aria-label` (o "Estoque no fim" não tem). Estados: carregando (`BaseSkeleton`) e pronto.
 
-### 7.2. `CmvPeriodCard`
+### 7.2. `FinancialCards` (os quatro cards do topo)
 
-Recebe `cmv`, `theoretical`, `difference` e `uses_sales`. Três colunas (Teórico, Real, Diferença), cada uma com rótulo, valor (`formatMoney`) e a linha de apoio da §5; um traço na cor da série acima de Teórico e de Real, e o valor deles na mesma cor; a Diferença fica na cor do texto (Dashboard 02 D4). Com diferença disponível, duas barras horizontais (Teórico e Real), a maior com a largura toda e a outra proporcional; sem diferença, sem barras. Estados do Real: `waiting`, "Sem CMV" e "Espera a próxima contagem completa" (proposta); `incomplete`, o valor conhecido e "{n} dias sem CMV" (proposta). Sinal explícito na diferença ("+" ou "−"); percentuais com uma casa. O card não tem atalho para quem usa vendas (o frame não traz; o relatório abre pelo card do topo).
+Os quatro vêm de `top` e falam do último ciclo, sem filtro. Ícones lucide: `TrendingUp` (CMV, azulejo vermelho claro), `Boxes` (Estoque, verde claro), `Wallet` (Compras, azul acinzentado), `TriangleAlert` (Perdas, âmbar claro) (do frame D1; nomes exatos lidos na implementação). O **valor do CMV** usa o vermelho dos gráficos (`--rs-chart-real`, frame D1); os outros, a cor do texto. A linha de apoio:
 
-### 7.3. `LossesByCause`
+| Card | Linha |
+|------|-------|
+| CMV do período | `top.cmv`: variação ou motivo; com `incomplete_closing`, "Faltam {n} insumos no fechamento" (S3) |
+| Estoque no fim | `top.stock_end`: variação ou motivo |
+| Compras recebidas | `top.purchases`: variação ou motivo |
+| Perdas declaradas | `top.losses`: variação ou motivo (`without_value`, com `without_value_count`) |
 
-Total em destaque com o selo "No período"; abaixo, uma **barra única dividida** entre as causas, na ordem da resposta (maior valor primeiro), e a lista de causas com a cor e o valor. `without_value_count > 0` mostra o aviso da §5. "Estragou" usa o vermelho dos gráficos; as outras causas usam as cores do frame GH1 (tokens da §7.7), lidas na implementação (skill `design`). Cada causa é um link (§7.5). Vazio: "Nenhuma perda declarada no período" (padrão A).
+Os valores do CMV negativos seguem a §5. Grade: 4 colunas (desktop), 2 × 2 (tablet, frame R1) e coluna única (celular, frame R2).
 
-### 7.5. Atalhos
+### 7.3. `CmvCycleCard`
 
-Em `constants.ts`: `DESTINATIONS` com os **nomes de rota** como texto (a feature não importa de outra feature; um teste confere que cada nome existe no router):
+Recebe `cmv` (`CmvBlock`). Do alto para baixo: título, subtítulo e o `CycleSelect` no canto direito; o traço vermelho curto e o rótulo "CMV REAL"; o valor grande em `--rs-chart-real`; a `VariationLine` com "ciclo anterior: {previous_value}"; o selo de revisão quando `revision` existe (ao lado do rótulo "CMV REAL"; proposta, o frame D1 não o desenha neste card, só no menu e na evolução, P2); o bloco **"Como o CMV foi calculado"** e o link "Ver relatório do ciclo ›".
+
+O bloco de conta tem quatro termos na linha (desktop e tablet) e em **lista** no celular (frame R2: "Saldo inicial · corte de 22/11 … R$ 48.500,00", "+ Compras recebidas", "− Saldo final · corte de 29/11", "= CMV Real", este com fundo vermelho claro). O quarto termo é o `value`, com o rótulo "soma do ciclo" e o mesmo fundo vermelho claro. Se `calculation.initial_balances_value` for maior que zero, entra o termo "+ Saldos iniciais" entre as compras e o saldo final (a conta fecha: `opening + purchases + initial_balances − closing = value`).
+
+### 7.4. `CycleSelect` (S7)
+
+`CycleSelect` recebe a lista de ciclos (`context.cycles`, da Dashboard 07), o ciclo mostrado, `compact` (rótulo curto "23–29/11" para o card de perdas) e emite `select(executionId)`. O botão mostra "Ciclo: {rótulo}" (ou só o rótulo curto no `compact`). O menu (`BaseDropdownMenu`) tem o cabeçalho "CICLOS FECHADOS · ÚLTIMOS {n} CICLOS", um item por ciclo na ordem do contexto (do mais novo ao mais antigo), com a marca de seleção, o rótulo "{dd/mm} a {dd/mm}", e à direita os selos **"Último ciclo"** (o primeiro) e **"revisado em {dd/mm}"** (`cycles[i].revised_at`, dia no fuso do navegador). Teclado completo (setas, Enter, Esc) e `aria-haspopup="listbox"`.
+
+Escolher o último ciclo **limpa** a escolha do card (volta a `undefined`). A escolha é estado local de `FinancialSection` (D4): cada card tem a sua e ela some ao recarregar a página.
+
+**Ciclo escolhido que sumiu:** o `404 DASHBOARD_CYCLE_NOT_FOUND` de um dos dois parâmetros limpa a escolha daquele card (`field`), refaz a consulta e mostra, no lugar da nota da seção, "O ciclo escolhido não existe mais. Mostrando o último." até a próxima escolha. Qualquer outro erro da consulta é o erro de seção da Dashboard 07.
+
+### 7.5. `LossesByCause`
+
+Recebe `losses` (`LossesBlock`). Rótulo "PERDAS POR CAUSA", o total em destaque e o `CycleSelect compact` ao lado; o aviso âmbar das perdas sem valor quando `without_value_count > 0`; a **barra única dividida** entre as categorias (`flex-grow` pelo `value` como texto, sem `Number`; categoria de valor zero não entra na barra); a lista (cor, rótulo e valor) na ordem da resposta (maior valor primeiro); o link "Ver perdas declaradas ›" e a nota "Cores identificam causas, não gravidade.". As categorias são só as que a resposta traz. As causas **não são links** (a Transactions 22 não tem atalho por categoria, D7 dela).
+
+| `category` | Rótulo | Cor (token) |
+|------------|--------|-------------|
+| `expired` | Vencido | `--rs-chart-real` (vermelho) |
+| `spoiled` | Estragou | `--rs-chart-mustard` |
+| `count_discard` | Descarte da contagem | `--rs-chart-green` |
+| `dropped` | Queda ou quebra | `--rs-chart-blue` |
+| `cancelled_order` | OP cancelada | `--rs-chart-slate` |
+| `other` | Outras causas | `--rs-chart-grey` |
+
+Categoria desconhecida (um valor novo do backend): rótulo "Outras causas" e a cor cinza, sem erro de tela.
+
+### 7.6. Atalhos
+
+`DESTINATIONS` em `constants.ts`, com os **nomes de rota** como texto:
 
 | Card | Destino | Query |
 |------|---------|-------|
-| CMV do período e "Ver relatório" (sem vendas) | `contagem-relatorio` (`executionId = report.execution_id`) | — (sem `report`, o card não é clicável) |
-| Estoque no fim | `estoque` | — |
-| Compras recebidas | `movimentacoes` | `tipo=entrada&periodo=painel&de={period.start_at}&ate={period.end_at}` (Transactions 21) |
-| Perdas declaradas e "Ver perdas declaradas" | `movimentacoes` | `aba=perdas&perda-periodo=painel&perda-de={period.start_at}&perda-ate={period.end_at}`; clicar numa causa soma `causa={cause}` |
-| "Consultar vendas ›" | `vendas` | — (Sales já mostra a cobertura) |
+| CMV do período (topo) | `contagem-relatorio` (`executionId = top.cycle.execution_id`) | — |
+| Estoque no fim | — (sem destino: o valor é o do fim do ciclo, e `estoque` mostra o de hoje; P4) | — |
+| Compras recebidas | `movimentacoes` | `tipo=entrada&periodo=painel&de={top.cycle.from_at}&ate={top.cycle.to_at}` (Transactions 22) |
+| Perdas declaradas (topo) | `movimentacoes` | `tipo=descarte&periodo=painel&de={top.cycle.from_at}&ate={top.cycle.to_at}` |
+| "Ver relatório do ciclo ›" | `contagem-relatorio` (`executionId = cmv.cycle.execution_id`) | — |
+| "Ver perdas declaradas ›" | `movimentacoes` | a mesma query de descarte, com `from_at` e `to_at` do **ciclo do card de perdas** |
+| "Ver contagens" (S2) | `contagem-visao-geral` | — |
 
-### 7.6. `FinancialSection`
-
-`DashboardSection` com os cards na linha de cima e, abaixo, o título "Visão financeira" com a referência da §5 e a linha `CmvPeriodCard` (cerca de dois terços) ao lado de `LossesByCause`. E2 (`awaiting_day`): só "Estoque no fim" tem valor, a seção não leva a referência de período e, no lugar da linha, o aviso da §5 com "Ver contagens ›". E1, E3 e E4 valem para os cards do topo e para os textos de cada estado; o desenho da linha é o de GH1 e GH2.
+`from_at` e `to_at` vão para a URL **como vieram** (texto, com os microssegundos), sem passar por `Date`.
 
 ### 7.7. Cores dos gráficos (decisão 62)
 
 Em `shared/assets/style.css`, com o mapeamento em `@theme inline`:
 
 ```css
---rs-chart-real: var(--rs-primary-hover); /* #b91c1c: the only red of the charts */
---rs-chart-theoretical: #4b806c;
+--rs-chart-real: var(--rs-primary-hover); /* #b91c1c: the CMV and the first series of the charts */
+--rs-chart-green: #4b806c;
 --rs-chart-mustard: #b78642;
 --rs-chart-blue: #6e91be;
+--rs-chart-slate: #475569;   /* "OP cancelada" of frame D1: reread with the design skill */
 --rs-chart-grey: #929da8;
 ```
 
-Real, Real estimado, "Estragou", "Proteínas" (Dashboard 09) e "Rendimento baixo" (Dashboard 11) usam `--rs-chart-real`. `--rs-primary`, links, botões e alertas não mudam.
+Substitui o `--rs-chart-theoretical` da versão anterior (não há mais Teórico): `--rs-chart-green` o assume. Vencido, "Proteínas" (Dashboard 09), "Rendimento baixo" (Dashboard 11) e as barras do CMV (Dashboard 14) usam `--rs-chart-real`. `--rs-primary`, links, botões e alertas não mudam.
+
+### 7.8. `FinancialSection` e os estados
+
+`FinancialSection` guarda as duas escolhas, chama `useFinancial` e usa o `DashboardSection` da Dashboard 07 (`label` "VISÃO FINANCEIRA", `note` "Último ciclo · {dd/mm} a {dd/mm/aaaa}", do `top.cycle`). Ela entrega **duas peças** à página: `FinancialCards` (logo abaixo da faixa) e a seção "Visão financeira" (CMV do ciclo, ao lado de perdas por causa, com a nota de rodapé "Escolher outro ciclo muda só este card…" quando algum dos dois cards mostra um ciclo que não é o último).
+
+| Estado | Como aparece |
+|--------|--------------|
+| Pronto | Frame D1 |
+| `state == no_cycle` | Só o `NoCycleCard` (S2), no lugar dos quatro cards e da seção (sem rótulo "Visão financeira") |
+| `incomplete_closing` (S3) | O CMV do topo troca a variação por "Faltam {n} insumos no fechamento"; o resto igual |
+| Carregando | Esqueleto dos quatro cards e da seção (frame S4) |
+| Erro | O `SectionError` da Dashboard 07 sob "VISÃO FINANCEIRA"; os quatro cards somem (Dashboard 07 D4) |
+| Trocando o ciclo de um card | Esqueleto só daquele card (§6) |
+
+Quando `state == no_cycle` **com** `incomplete_closing` (um fechamento incompleto e nenhum ciclo), o `NoCycleCard` mostra o mesmo texto; o aviso do fechamento fica para a faixa e para as pendências (Dashboard 12).
+
+### 7.9. Datas
+
+`formatCycleRange(start_day, end_day)` e `formatCycleShort(start_day, end_day)` mostram o dia **depois** do `start_day` (soma de um dia numa data `YYYY-MM-DD` por `Date.UTC`, sem fuso; vira o mês e o ano certo) e o `end_day`. `formatDayMonth` corta o texto `YYYY-MM-DD`. O dia de `revised_at` (um instante) é o do fuso do navegador (D6 da Dashboard 07). Nenhuma outra conta de calendário.
 
 ## 8. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | `MetricCard` próprio, sem estender `BaseStatCard` | O stat card não tem variação, seta nem clique; estendê-lo mudaria um componente de 8 telas por uma só |
-| D2 | Tom, seta e percentual vêm prontos do backend | Uma só regra de cor (Dashboard 02 §6.2); o frontend não compara percentuais |
-| ~~D3 a D5~~ | ~~Regras do gráfico por dia~~ | Saíram com ele (decisões 59 e 61) |
-| D6 | Textos marcados "proposta" | O Figma não os traz; entram na checagem de design antes de fechar |
-| D7 | O card do período não abre o relatório para quem usa vendas | O frame aprovado não traz o atalho; o card do topo já abre (decisão 35) e a evolução abre por intervalo |
-| D8 | Cores dos gráficos como tokens em `shared` | Quatro specs usam as mesmas; um valor solto em cada componente deixaria o vermelho divergir |
+| D1 | `MetricCard` próprio, sem estender `BaseStatCard` | O stat card não tem variação, seta nem clique; estendê-lo mudaria um componente de várias telas por uma só |
+| D2 | Sem tom (cor) na variação | O frame D1 mostra todas em cinza e o CMV não tem % para julgar (Dashboard 02 D2); o vermelho do valor do CMV é a cor da série, não um julgamento |
+| D3 | `keepPrevious` na consulta e esqueleto por card pelo ciclo pedido × ciclo da resposta | A resposta é uma só; sem isso, trocar o ciclo de um card piscaria os outros cinco, e sem a comparação o card mostraria o número do ciclo anterior sob o título novo |
+| D4 | A escolha de ciclo é estado local do card, fora da URL | O painel não tem filtro global nem estado na URL (Dashboard 07 D3); recarregar volta ao último ciclo |
+| D5 | O valor do CMV usa o vermelho dos gráficos | É o frame D1; o vermelho de `--rs-primary` (botões e links) não muda |
+| D6 | As categorias de perda têm rótulos e cores próprios da feature | São as seis do inventário (Inventory 45), diferentes das causas do formulário de perda de Movimentações; a regra 3 da arquitetura proíbe importar de outra feature |
+| D7 | Causas de perda sem atalho | A Transactions 22 só abre Movimentações no ciclo, sem categoria |
+| D8 | O rótulo do ciclo começa no dia seguinte ao corte anterior | É o frame D1 ("23/11 a 29/11" com "corte de 22/11") e a legenda da evolução ("dia seguinte ao corte anterior até o corte") |
+| D9 | O `no_cycle` troca os quatro cards e a seção por um cartão só | É o frame S2 |
 
-## 9. Critérios de aceite
+## 9. Ajustes em outras specs
 
-- [ ] Os quatro cards mostram valor e variação (seta, % e período) e as cores seguem o tom devolvido.
-- [ ] CMV e perdas seguem a regra de ausência ("Sem comparação" com o motivo, neutros); "Estoque no fim" mostra "Sem posição no corte"; o aviso de insumos sem custo aparece quando há.
-- [ ] O card do período mostra Teórico, Real e Diferença, com o Teórico parcial e o Real rateado ou estimado marcados.
-- [ ] A diferença mostra o valor e os p.p., ou "Sem diferença" com o motivo certo, sem barras.
-- [ ] Quem nunca lançou venda não vê o Teórico, a diferença nem "% das vendas".
-- [ ] O vermelho dos gráficos é um só (`--rs-chart-real`) e links e botões não mudam.
-- [ ] Cada atalho abre o destino certo, com as datas do período (`start_at`, `end_at`).
-- [ ] A seção carrega, falha e se refaz sozinha, sem afetar as outras.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; a tela confere com o frame no navegador (skill `verify`) nos estados GH1, GH2, P2, E1 a E4.
+- **Dashboard 07:** a consulta aceita `keepPrevious` (§6) e a regra de "sem `placeholderData`" vale **por card**; os rótulos de ciclo somam um dia ao `start_day`; o texto da pílula com zero ciclos (S2).
+- **Dashboard 12:** reaproveita o `CycleSelect` e a regra de esqueleto por card (§6).
+- **Dashboard 14:** reaproveita `variationSchema`, `revisionSchema`, `formatVariation` e as cores.
+- **Dashboard 15:** a faixa do frame S3 traz um sexto aviso, "Fechamento incompleto ›".
 
-## 10. Casos de teste
+## 10. Critérios de aceite
+
+- [ ] Os quatro cards mostram o valor do último ciclo e a variação sobre o ciclo anterior (seta, % e "vs. ciclo anterior"), sem cor de tom; o valor do CMV sai em vermelho.
+- [ ] `no_comparison` mostra o motivo certo; perdas com `without_value` mostram "Sem comparação · n sem valor" em âmbar.
+- [ ] Com fechamento incompleto, o CMV do topo mostra "Faltam n insumos no fechamento" no lugar da variação (S3).
+- [ ] O card do CMV mostra a conta "Saldo inicial + Compras − Saldo final = CMV Real", que **fecha** com os valores devolvidos, o "ciclo anterior: R$ …" e o selo de revisão; o termo "Saldos iniciais" só aparece quando maior que zero.
+- [ ] O `CycleSelect` lista até 8 ciclos, com "Último ciclo" e "revisado em"; escolher outro ciclo muda **só** o card dele, sem piscar os outros e sem nunca mostrar o número do ciclo anterior.
+- [ ] As perdas por causa mostram a barra dividida na proporção dos valores, as seis categorias com os rótulos e cores do frame, o aviso das sem valor e "Cores identificam causas, não gravidade."
+- [ ] Cada atalho abre o destino certo com `from_at` e `to_at` exatos do ciclo.
+- [ ] Sem ciclo fechado, só o cartão do frame S2; erro mostra o `SectionError` e esconde os quatro cards.
+- [ ] Nenhum valor em R$ vira `number`; `from_at` e `to_at` não passam por `Date`.
+- [ ] Tablet em 2 × 2 com CMV e perdas em largura total (R1); celular com a conta em lista (R2).
+- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; a tela confere com os frames no navegador (skill `verify`) em D1, S2, S3, S7 e R1/R2.
+
+## 11. Casos de teste
 
 | # | Arquivo | Caso |
 |---|---------|------|
-| 1 | `financial.schema.test.ts` | Aceita o `FinancialOut` completo e o de quem nunca lançou venda; recusa `tone` desconhecido |
-| 2 | `utils.test.ts` | `formatVariation`: sobe com %, desce com %, base zero com R$, `flat` |
-| 3 | `VariationLine.test.ts` | Seta e % pelo sentido, cor pelo tom (favorável, desfavorável, neutro); texto para leitor de tela |
-| 4 | `VariationLine.test.ts` | `null`: "Sem comparação", sem seta; com motivo, ": estimado" e " · 2 sem valor" |
-| 5 | `MetricCard.test.ts` | Valor, carregando, sem dados no padrão A, clicável com `aria-label` |
-| 6 | `FinancialCards.test.ts` | Os quatro cards com os valores; "CMV do período" com "33,5% das vendas" só com `percent` |
-| 7 | `FinancialCards.test.ts` | CMV `waiting`: "Ainda não há CMV"; `incomplete`: "n dias sem CMV", sem variação |
-| 8 | `FinancialCards.test.ts` | Selo só em rateado e estimado |
-| 9 | `FinancialCards.test.ts` | Estoque `no_position`: "Sem posição no corte" e o motivo, sem a linha de variação; `items_without_cost` mostra o aviso |
-| 10 | `FinancialCards.test.ts` | "Sem comparação · n sem valor" nas perdas; "Sem comparação: estimado" no CMV; "vendas parciais" no CMV; card sem dados sem a linha |
-| 11 | `CmvPeriodCard.test.ts` | Três colunas com valores e percentuais; "+R$ 1.800,00", "+4,5 p.p.", duas barras proporcionais e a nota |
-| 12 | `CmvPeriodCard.test.ts` | Teórico parcial com "Só 1 de 3 dias com vendas lançadas"; sem lançamento, "Sem vendas" |
-| 13 | `CmvPeriodCard.test.ts` | Real: "Período completo", "REAL · RATEADO", "REAL · ESTIMADO" com a frase e o rodapé de estimativa; `waiting` e `incomplete` |
-| 14 | `CmvPeriodCard.test.ts` | Sem vendas (`uses_sales` falso): título "CMV REAL", só o Real, "Ver relatório" (sem `report`, sem link) |
-| 15 | `CmvPeriodCard.test.ts` | Cada motivo de "Sem diferença" com o texto da §5; "Consultar vendas" só em `sales_gap` e `no_revenue`; sem barras |
-| 16 | `LossesByCause.test.ts` | Ordem da resposta, barra dividida na proporção dos valores, aviso das sem valor, link por causa, vazio no padrão A |
-| 17 | `FinancialSection.test.ts` | Carregando, erro com "Tentar novamente", conteúdo; falha só desta seção |
-| 18 | `FinancialSection.test.ts` | E2 (`awaiting_day`): CMV "Aguardando", estoque com "Posição em {dd/mm}", compras e perdas "Sem intervalo", sem referência da seção, aviso com "Ver contagens" |
-| 19 | `FinancialSection.test.ts` | Referência da seção sem e com dias rateados ou estimados; quem nunca lançou venda sem "% das vendas" |
-| 20 | `constants.test.ts` | `DESTINATIONS`: cada nome de rota existe no router; os links levam `start_at` e `end_at` do período |
-| 21 | `FinancialSection.stories.ts` | GH1, GH2, P2, E1, E2, E3 |
+| 1 | `financial.schema.test.ts` | Aceita o `FinancialOut` pronto, o `no_cycle` e o com `incomplete_closing`; recusa `direction` e `no_comparison` desconhecidos |
+| 2 | `utils.test.ts` | `formatVariation`: sobe com %, desce com %, base zero com R$, `flat`; sem sinal e com vírgula |
+| 3 | `utils.test.ts` | `formatCycleRange` e `formatCycleShort`: `2026-11-22`/`2026-11-29` → "23/11 a 29/11/2026" e "23–29/11"; virada de mês, de ano e de fevereiro |
+| 4 | `utils.test.ts` | `noComparisonLabel`: os três motivos, com e sem `without_value_count` |
+| 5 | `VariationLine.test.ts` | Seta e texto pelo sentido, sem classe de cor de tom, texto para leitor de tela; "ciclo anterior: R$ …" |
+| 6 | `VariationLine.test.ts` | `no_comparison`: "Sem comparação · primeiro ciclo", `not_adjacent` e `without_value` em âmbar |
+| 7 | `MetricCard.test.ts` | Valor, carregando e clicável com `aria-label` |
+| 8 | `FinancialCards.test.ts` | Os quatro cards com os valores de `top`; CMV em vermelho; os outros três na cor do texto |
+| 9 | `FinancialCards.test.ts` | `incomplete_closing`: "Faltam 12 insumos no fechamento" no CMV, e "Falta 1 insumo" no singular |
+| 10 | `FinancialCards.test.ts` | Perdas com `without_value`: "Sem comparação · 2 sem valor"; com `n = 0`, o texto das perdas antigas do ciclo anterior |
+| 11 | `CmvCycleCard.test.ts` | Valor, "ciclo anterior: R$ 12.800,00", os quatro termos da conta, "no corte de 22/11" e "no corte de 29/11" |
+| 12 | `CmvCycleCard.test.ts` | A soma dos termos exibidos fecha com o `value` (fixture com saldos iniciais: o termo extra aparece e a conta fecha); sem saldos iniciais, sem o termo |
+| 13 | `CmvCycleCard.test.ts` | Selo "revisado em 10/11" com a razão no tooltip; sem revisão, sem selo |
+| 14 | `CmvCycleCard.test.ts` | CMV negativo: sinal e "Sobra maior que o consumo do ciclo"; sem ciclo anterior: "Sem comparação · primeiro ciclo" |
+| 15 | `CycleSelect.test.ts` | Lista na ordem do contexto, "Último ciclo" só no primeiro, "revisado em" onde `revised_at`; marca de seleção; teclado (setas, Enter, Esc) |
+| 16 | `CycleSelect.test.ts` | Escolher o último ciclo emite a escolha vazia; `compact` mostra "23–29/11" |
+| 17 | `LossesByCause.test.ts` | Ordem da resposta, barra dividida na proporção (`flex-grow` com o texto do valor), categoria de valor zero fora da barra, as seis cores e rótulos |
+| 18 | `LossesByCause.test.ts` | Aviso das sem valor (plural e singular); categoria desconhecida cai em "Outras causas"; vazio no padrão A |
+| 19 | `FinancialSection.test.ts` | Carregando, erro (cards somem), `no_cycle` (só o S2 com "Ver contagens"), pronto |
+| 20 | `FinancialSection.test.ts` | Trocar o ciclo do CMV: o card dele em esqueleto enquanto a resposta traz o ciclo antigo, os outros cards intactos; depois mostra o novo; a consulta leva `cmv_cycle` |
+| 21 | `FinancialSection.test.ts` | Trocar o ciclo das perdas muda só o card de perdas; `losses_cycle` na consulta; escolher o último ciclo limpa o parâmetro |
+| 22 | `FinancialSection.test.ts` | `404 DASHBOARD_CYCLE_NOT_FOUND` com `field = cmv_cycle` limpa a escolha, refaz a consulta e mostra "O ciclo escolhido não existe mais. Mostrando o último." |
+| 23 | `FinancialSection.test.ts` | A nota "Escolher outro ciclo muda só este card…" só aparece com um card fora do último ciclo |
+| 24 | `constants.test.ts` | `DESTINATIONS`: cada nome de rota existe no router; os links levam `from_at` e `to_at` exatos (com microssegundos), `tipo=entrada` ou `tipo=descarte` e `periodo=painel` |
+| 25 | `FinancialSection.stories.ts` | D1, S2, S3, S7 (menu aberto), erro, tablet e celular |
+
+## 12. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O frame D1 mostra as causas de perda **sem centavos** ("R$ 200", "R$ 140") e o total com ("R$ 640,00"). Seguir o frame ou mostrar sempre com centavos? | **Sempre com centavos** (`formatMoney`): o frame parece simplificação, e mostrar dois formatos na mesma lista confunde a soma |
+| P2 | O selo "revisado em" não está desenhado dentro do card do CMV, só no menu (S7) e na evolução. Mostrá-lo também no card? | **Sim**, ao lado de "CMV REAL" (§7.3): quem olha um ciclo revisado precisa saber que o número mudou |
+| P3 | A "Sobra maior que o consumo do ciclo" (CMV negativo) e o termo "Saldos iniciais" não têm frame | Manter como proposta e pedir um frame curto de confirmação (o negativo é raro; o saldo inicial, quase nunca) |
+| P4 | O card "Estoque no fim" abriria `estoque` (estoque de **hoje**), mas o valor é o do **fim do ciclo**: o atalho enganaria. Decidido aqui: **sem atalho** (sem `<a>`); o estoque de hoje tem a seção dele logo abaixo | Confirmar |
