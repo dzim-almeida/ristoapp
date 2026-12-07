@@ -10,6 +10,7 @@ from sqlalchemy import update
 
 from src.modules.inventory.database.model import StockDeclaredLoss
 from src.modules.sales.database.model import SalePostingLine
+from src.modules.stock_count.constants import DEFAULT_TIMEZONE
 from src.modules.stock_count.database.model import StockCountExecution
 from tests.modules.inventory.conftest import admin_password  # noqa: F401
 from tests.modules.inventory.label_helpers import expire, legacy_return, used
@@ -125,8 +126,11 @@ async def test_direct_use_with_sales(client, as_admin, db_session, kitchen, make
     first_round = await live(db_session, first_row)
     first_round.marked_at -= timedelta(days=2)  # the previous count two days ago
     await db_session.flush()
-    today = datetime.now(UTC).date()
-    posting = await make_posting(period_start=today - timedelta(days=1), period_end=today)
+    # The report's window is in the company's zone: from the day after the previous count to today (D62)
+    zone = ZoneInfo(DEFAULT_TIMEZONE)
+    start = first_round.marked_at.astimezone(zone).date() + timedelta(days=1)
+    today = datetime.now(UTC).astimezone(zone).date()
+    posting = await make_posting(period_start=start, period_end=today)
     db_session.add(
         SalePostingLine(
             company_id=posting.company_id, posting_id=posting.id, item_id=tomato.id, item_name=tomato.name,
