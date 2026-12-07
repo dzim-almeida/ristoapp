@@ -6,8 +6,8 @@
 **Módulos afetados:** inventory (frontend), e os arquivos do aparelho que parseiam o contrato da Inventory 38 (sem mudança de comportamento)
 ### Adicionado
 - Visão do cozinheiro no Estoque: lista com Insumo, Unidade e Categoria (`InventoryItemsTable` com `cook`), sem cartões, nível, aviso de contagem nem ações; detalhe com nome, unidade, categoria e tipo, e "Ver lotes" para o semi-preparado (`ItemDetailView` com `cookMode`).
-- `useCookItem` (`GET /inventory/items/{id}` com `ItemCookOut`), `inventoryService.listCookItems`, `getCookItem` e `discardExpiredLot(lotId, justification)`; `itemCookSchema`.
-- Justificativa do descarte no diálogo de leitura, de 10 a 500 caracteres (decisão 163).
+- `useCookItem` (`GET /inventory/items/{id}` com `ItemCookOut`), `inventoryService.listCookItems`, `getCookItem`; `itemCookSchema`. O descarte do vencido pelo diálogo de leitura usa o `discardLot(lotId, justification)` da Inventory 20 Revisão 3.
+- Justificativa do descarte no diálogo de leitura, de 10 a 500 caracteres (decisão 163); fecha a pendência da Inventory 20 Revisão 3 para a leitura da etiqueta.
 ### Alterado
 - Rota `estoque` aberta ao cozinheiro (`roles: admin, stockist, cook`); categorias e troca de unidade continuam restritas.
 - `LabelReadingDialog` e `useLabelReading` são leitura de baixa total: sem quantidade, devolução, sobra nem "Desfazer". Mensagens "Porção baixada." e "Pote baixado: o lote acabou.".
@@ -17,7 +17,15 @@
 - "Declarar perda" do menu do insumo e do detalhe (decisão 159).
 - `returnLabel` e `labelLeftover` do serviço do app, e os tipos `LabelReturnResult` e `LabelLeftoverResult`.
 ### Verificação
-- Suíte completa do frontend: 342 arquivos e 2528 testes passando, depois da última mudança de código; `npm run lint` e `vue-tsc` sem erros. Navegador não verificado (fica para a skill `verify`).
+- Suíte completa do frontend: 342 arquivos e 2531 testes passando, depois da última mudança de código (com o merge da `origin`); `npm run lint` e `vue-tsc` sem erros. Navegador não verificado (fica para a skill `verify`).
+## 2026-12-07 — Descarte de lote com justificativa (Inventory 20 Revisão 3)
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- "Descartar lote" do bloco Lotes do insumo pede a justificativa (decisão 163): campo de 10 a 500 caracteres, sem espaços nas pontas, e o botão só habilita com ela. O texto vai no corpo de `POST /inventory/lots/{id}/discard`. Um 422 na justificativa aparece sob o campo.
+### Pendente
+- A leitura da etiqueta (A14, `useLabelReading`) ainda descarta sem justificativa: a API recusa com 422 até o painel de descarte ganhar o campo.
+### Verificação
+- `ItemLotsSection.test.ts` (campo, botão, envio e 422) e `service.test.ts` (corpo do descarte); sem migração nem backend.
 
 ## 2026-12-06 — Inventory 38 Leitura como baixa total e estorno da leitura
 **Módulos afetados:** inventory (backend), operational (lote do aparelho), production e stock_count (só testes)

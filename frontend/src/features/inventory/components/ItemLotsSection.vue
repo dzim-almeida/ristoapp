@@ -1,13 +1,28 @@
 <script setup lang="ts">
-import { Layers, Printer, Snowflake } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { Layers, Printer, Snowflake, TriangleAlert } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseAlert, BaseBadge, BaseButton, BaseCard, BaseConfirmDialog, BaseLink, BaseSectionHeader } from '@/shared/components'
+import {
+  BaseAlert,
+  BaseBadge,
+  BaseButton,
+  BaseCard,
+  BaseDialog,
+  BaseField,
+  BaseLink,
+  BaseSectionHeader,
+  BaseTextarea,
+} from '@/shared/components'
 import { addDecimal, compareDecimal } from '@/shared/utils/decimal'
 
 import { useDiscardItemLot, useItemLots } from '../composables/useItemLots'
 import { LOT_ROUTE_NAME, LOTS_ROUTE_NAME } from '../constants'
+import {
+  LOT_DISCARD_JUSTIFICATION_MAX,
+  LOT_DISCARD_JUSTIFICATION_MIN,
+  lotDiscardJustificationSchema,
+} from '../schemas/lot-discard-form.schema'
 import type { Item, ItemLot } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
 import LotSituationBadge from './LotSituationBadge.vue'
@@ -29,10 +44,12 @@ const inLots = computed(() => lots.value.reduce((sum, lot) => addDecimal(sum, lo
 const show = (value: string) => formatQuantity(value, item.unit)
 const hasBalance = (lot: ItemLot) => compareDecimal(lot.balance, '0') > 0
 
-// --- discard of an expired lot (decision 69) ---------------------------------------------------
+// --- discard of an expired lot (decision 69), with the justification (decision 163) ---------------
 const target = ref<ItemLot | null>(null)
+const justification = ref('')
 const discardError = ref<string | null>(null)
 const notice = ref<string | null>(null)
+const justificationValid = computed(() => lotDiscardJustificationSchema.safeParse(justification.value).success)
 const confirmOpen = computed({
   get: () => target.value !== null,
   set: (value) => {
@@ -40,17 +57,30 @@ const confirmOpen = computed({
   },
 })
 
+// The justification is for one discard: closing the dialog clears it
+watch(target, (lot) => {
+  if (!lot) justification.value = ''
+})
+
 function requestDiscard(lot: ItemLot): void {
   discardError.value = null
+  justification.value = ''
   target.value = lot
+}
+
+function editJustification(value: string | undefined): void {
+  justification.value = value ?? ''
+  discarding.justificationError.value = null
 }
 
 async function confirmDiscard(): Promise<void> {
   const lot = target.value
-  if (!lot) return
-  const error = await discarding.discard(lot.id)
+  const parsed = lotDiscardJustificationSchema.safeParse(justification.value)
+  if (!lot || !parsed.success) return
+  const error = await discarding.discard(lot.id, parsed.data)
+  // A 422 on the justification is already under its field
   if (error) {
-    discardError.value = error
+    if (!discarding.justificationError.value) discardError.value = error
     return
   }
   notice.value = `Lote ${lot.code} descartado. A perda foi lançada com o motivo "Validade vencida".`
@@ -157,16 +187,39 @@ async function confirmDiscard(): Promise<void> {
       </div>
     </div>
 
-    <BaseConfirmDialog
+    <BaseDialog
       v-model:open="confirmOpen"
       :title="target ? `Descartar o lote ${target.code}?` : ''"
-      confirm-label="Descartar lote"
-      tone="danger"
-      :loading="discarding.pending.value"
-      @confirm="confirmDiscard"
+      :icon="TriangleAlert"
+      icon-tone="amber"
+      size="md"
+      :dismissible="!discarding.pending.value"
     >
-      <p v-if="target">Lançar perda de {{ show(target.balance) }} com o motivo "Validade vencida"?</p>
-      <BaseAlert v-if="discardError" tone="danger" live class="mt-4">{{ discardError }}</BaseAlert>
-    </BaseConfirmDialog>
+      <div v-if="target" class="flex flex-col gap-5">
+        <p class="text-sm text-text-body">Lançar perda de {{ show(target.balance) }} com o motivo "Validade vencida"?</p>
+        <BaseAlert v-if="discardError" tone="danger" live>{{ discardError }}</BaseAlert>
+        <BaseField
+          label="Justificativa"
+          :hint="`Explique por que o lote está sendo descartado. De ${LOT_DISCARD_JUSTIFICATION_MIN} a ${LOT_DISCARD_JUSTIFICATION_MAX} caracteres.`"
+          :error="discarding.justificationError.value ?? undefined"
+          required
+        >
+          <BaseTextarea
+            :model-value="justification"
+            name="justification"
+            :rows="3"
+            counter
+            :maxlength="LOT_DISCARD_JUSTIFICATION_MAX"
+            @update:model-value="editJustification"
+          />
+        </BaseField>
+      </div>
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="discarding.pending.value" @click="confirmOpen = false">Cancelar</BaseButton>
+        <BaseButton :loading="discarding.pending.value" :disabled="!justificationValid || discarding.pending.value" @click="confirmDiscard">
+          Descartar lote
+        </BaseButton>
+      </template>
+    </BaseDialog>
   </BaseCard>
 </template>

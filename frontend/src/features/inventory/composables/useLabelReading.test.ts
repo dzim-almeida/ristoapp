@@ -143,7 +143,7 @@ describe('useLabelReading (Inventory 41 §10.3 · total take)', () => {
   it('offers the discard of an expired lot, and sends it with the justification (decision 163)', async () => {
     // case 06
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ lot_status: 'expired', use_refusal: 'LABEL_LOT_EXPIRED' }))
-    const discard = vi.spyOn(inventoryService, 'discardExpiredLot').mockResolvedValue({} as never)
+    const discard = vi.spyOn(inventoryService, 'discardLot').mockResolvedValue({} as never)
     const { api, invalidate } = setup()
 
     await api.read(LOT_ID, 4)
@@ -159,7 +159,7 @@ describe('useLabelReading (Inventory 41 §10.3 · total take)', () => {
 
   it('does not discard with a justification under 10 characters', async () => {
     // case 06: the rule is checked here too, not only on the button
-    const discard = vi.spyOn(inventoryService, 'discardExpiredLot')
+    const discard = vi.spyOn(inventoryService, 'discardLot')
     const { api } = setup()
     api.openDiscard(labelInfo({ lot_status: 'expired' }))
 
@@ -170,7 +170,7 @@ describe('useLabelReading (Inventory 41 §10.3 · total take)', () => {
   })
 
   it('puts the 422 of the justification under the field, and marks nothing changed', async () => {
-    vi.spyOn(inventoryService, 'discardExpiredLot').mockRejectedValue(new ApiError(422, 'VALIDATION_ERROR', 'Justificativa curta.'))
+    vi.spyOn(inventoryService, 'discardLot').mockRejectedValue(new ApiError(422, 'VALIDATION_ERROR', 'Justificativa curta.'))
     const { api } = setup()
     api.openDiscard(labelInfo({ lot_status: 'expired' }))
 

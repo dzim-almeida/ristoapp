@@ -106,15 +106,14 @@ export const inventoryService = {
     return itemLotsEnvelope.parse(data).data
   },
 
-  /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
-  async discardLot(lotId: string): Promise<ItemLot> {
-    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`)
-    return lotEnvelope.parse(data).data
-  },
-
-  /** The expired lot leaves the stock with its justification (Inventory 41 §9, decision 163). */
-  async discardExpiredLot(lotId: string, justification: string): Promise<ItemLot> {
-    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`, { justification })
+  /**
+   * "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69), with the
+   * justification the API asks (count decision 163). Optional only while the label reading
+   * (A14) has no field for it: the API then answers 422.
+   */
+  async discardLot(lotId: string, justification?: string): Promise<ItemLot> {
+    const body = justification === undefined ? undefined : { justification }
+    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`, body)
     return lotEnvelope.parse(data).data
   },
 

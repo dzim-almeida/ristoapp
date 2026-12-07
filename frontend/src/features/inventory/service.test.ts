@@ -32,6 +32,14 @@ describe('inventoryService: counts and label reading (Inventory 32)', () => {
     expect((await inventoryService.getLotByCode('OP-2026-084')).portions).toHaveLength(4)
   })
 
+  it('sends the justification of a lot discard (count decision 163)', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/discard`).reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ justification: 'Vencido sem uso na cozinha' })
+      return [200, ok({ id: LOT_ID, code: 'OP-2026-071', produced_at: '2026-10-30T19:45:00Z', expires_at: '2026-10-31T13:00:00Z', status: 'depleted', conservation_mode: { name: 'Refrigerado', temperature_range: 'até 4 °C' }, balance: '0.000' })]
+    })
+    expect((await inventoryService.discardLot(LOT_ID, 'Vencido sem uso na cozinha')).status).toBe('depleted')
+  })
+
   it('writes a reading with no quantity (Inventory 41)', async () => {
     const use = labelUse()
     mock.onPost('/inventory/label-uses').reply((config) => {

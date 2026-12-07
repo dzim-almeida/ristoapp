@@ -144,7 +144,7 @@ describe('LabelReadingDialog (Inventory 41 §10.3 · total take)', () => {
   it('discards an expired lot only with a justification of at least 10 characters', async () => {
     // Case 06 (Inventory 41 §16): the button stays disabled until the justification is enough
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ can_use: false, use_refusal: 'LABEL_LOT_EXPIRED', lot_status: 'expired' }))
-    const discard = vi.spyOn(inventoryService, 'discardExpiredLot').mockResolvedValue({} as never)
+    const discard = vi.spyOn(inventoryService, 'discardLot').mockResolvedValue({} as never)
     await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
     await click('Descartar lote')
 

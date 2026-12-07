@@ -215,7 +215,7 @@ export function useLabelReading() {
     pending.value = true
     fieldError.value = null
     try {
-      await inventoryService.discardExpiredLot(current.info.lot.id, justification.trim())
+      await inventoryService.discardLot(current.info.lot.id, justification.trim())
       panel.value = { kind: 'scan' }
       show('success', `Lote ${current.info.lot.code} descartado.`, 'A baixa ficou registrada com a justificativa.')
       wrote()

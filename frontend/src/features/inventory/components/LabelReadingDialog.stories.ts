@@ -21,7 +21,7 @@ function useService(info: LabelInfo): void {
   inventoryService.useLabel = async (payload) =>
     labelUse({ portion_number: payload.portion_number, portion_label: `Porção ${payload.portion_number} de 10` })
   inventoryService.useLabelInOrder = async (_order, payload) => labelUse({ portion_number: payload.portion_number })
-  inventoryService.discardExpiredLot = async () => ({}) as never
+  inventoryService.discardLot = async () => ({}) as never
 }
 
 function story(request: LabelReadingRequest | null, info: LabelInfo = labelInfo()): Story {
