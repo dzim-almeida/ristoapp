@@ -46,3 +46,58 @@ export const CONTEXT_8_CYCLES: Context = {
 export const CONTEXT_3_CYCLES: Context = { ...CONTEXT_8_CYCLES, cycles: CONTEXT_8_CYCLES.cycles.slice(0, 3) }
 
 export const CONTEXT_NO_CYCLE: Context = { ...CONTEXT_8_CYCLES, cycles: [], latest_closing: null }
+
+// Financial answers (Dashboard 02 §5). The values are consistent: opening + purchases − closing = value.
+import type { Financial } from './schemas/financial.schema'
+
+const LAST = CONTEXT_8_CYCLES.cycles[0]
+const PREVIOUS = CONTEXT_8_CYCLES.cycles[1]
+
+export const FINANCIAL_READY: Financial = {
+  generated_at: '2026-12-07T12:40:00Z',
+  state: 'ready',
+  top: {
+    cycle: LAST,
+    cmv: { variation: { previous: '12800.00', change_percent: '4.7', difference: null, direction: 'up' }, no_comparison: null, value: '13400.00' },
+    stock_end: { variation: { previous: '50000.00', change_percent: '12.2', difference: null, direction: 'up' }, no_comparison: null, value: '56100.00' },
+    purchases: { variation: { previous: '19000.00', change_percent: '10.5', difference: null, direction: 'up' }, no_comparison: null, value: '21000.00' },
+    losses: { variation: { previous: '600.00', change_percent: '6.7', difference: null, direction: 'up' }, no_comparison: null, value: '640.00', without_value_count: 0 },
+  },
+  cmv: {
+    cycle: LAST,
+    is_last_cycle: true,
+    variation: { previous: '12800.00', change_percent: '4.7', difference: null, direction: 'up' },
+    no_comparison: null,
+    value: '13400.00',
+    previous_value: '12800.00',
+    calculation: { opening_value: '48500.00', purchases_value: '21000.00', initial_balances_value: '0.00', closing_value: '56100.00' },
+    revision: null,
+  },
+  losses: {
+    cycle: LAST,
+    is_last_cycle: true,
+    total_value: '640.00',
+    without_value_count: 0,
+    by_category: [
+      { category: 'expired', value: '300.00', lines: 2, without_value_count: 0 },
+      { category: 'spoiled', value: '200.00', lines: 1, without_value_count: 0 },
+      { category: 'count_discard', value: '140.00', lines: 1, without_value_count: 0 },
+    ],
+  },
+  incomplete_closing: null,
+}
+
+export const FINANCIAL_NO_CYCLE: Financial = {
+  generated_at: '2026-12-07T12:40:00Z',
+  state: 'no_cycle',
+  top: null,
+  cmv: null,
+  losses: null,
+  incomplete_closing: null,
+}
+
+/** The newest closing is incomplete: 12 items missing (frame S3). */
+export const FINANCIAL_INCOMPLETE: Financial = {
+  ...FINANCIAL_READY,
+  incomplete_closing: { execution_id: PREVIOUS.execution_id, missing_items: 12 },
+}

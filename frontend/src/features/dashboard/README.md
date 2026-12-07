@@ -12,18 +12,19 @@ Mostra o painel do administrador, a única página do papel `admin` (NAV-03). O 
 |---------|------------------|
 | `route.ts` | `dashboardRoutes`. Rota filha do `MainLayout` (NAV-01), `roles: ['admin']` (NAV-03) |
 | `views/` | Página `DashboardView.vue`: contexto e seis seções em paralelo, acesso negado, esqueleto da primeira carga |
-| `schemas/` | `context.schema.ts`: contrato zod do `GET /dashboard/context` (datas e cortes como texto) |
-| `composables/` | `useDashboardContext.ts` e `useDashboardSection.ts`: consultas do contexto e de cada seção |
-| `components/` | Cabeçalho, invólucro de seção, erro, esqueleto, acesso negado e selo de tempo |
+| `schemas/` | `context.schema.ts` (contrato do `GET /dashboard/context`) e `financial.schema.ts` (contrato do `GET /dashboard/financial`); datas, cortes e valores em R$ ficam como texto |
+| `composables/` | `useDashboardContext.ts`, `useDashboardSection.ts` (consulta de cada seção) e `useFinancial.ts` (a seção financeira, com os filtros de ciclo de cada card) |
+| `components/` | Cabeçalho, invólucro de seção, erro, esqueleto, acesso negado e selo de tempo; da visão financeira (Dashboard 08): `FinancialSection` (junta tudo), `FinancialCards` (os quatro cards do topo), `CmvCycleCard` (CMV do ciclo e a conta), `LossesByCause` (perdas por causa), `CycleSelect` (filtro de ciclo por card), `VariationLine`, `MetricCard` e `NoCycleCard` |
 | `service.ts` | `dashboardService.getContext()` e `getSection(name, query, schema)` |
-| `constants.ts` | Nomes das seções, `STALE_TIME_MS`, `SELECTOR_CYCLES` e `dashboardKeys` |
+| `constants.ts` | Nomes das seções, `STALE_TIME_MS`, `SELECTOR_CYCLES`, `dashboardKeys` e as causas de perda (rótulos e cores) |
 | `types.ts` | Tipos do contrato e `SectionState` |
-| `utils.ts` | Datas do ciclo sem fuso, "Posição de", rótulo dos ciclos, `cleanQuery` e `retryOnce` |
+| `utils.ts` | Datas do ciclo sem fuso, "Posição de", rótulo dos ciclos, variação e motivo sem comparação, sinal do R$, `cleanQuery` e `retryOnce` |
 | `fixtures.ts` | Contextos de teste: 8 ciclos, 3 ciclos e nenhum |
 
 ## Dependências
 
-- Usa `shared/api` (cliente, envelope e erros), `shared/components` (`Base*`), `shared/layout/MainLayout/navigation` (`homeRouteNameFor`) e `features/auth/store` (papel da sessão, só na tela de acesso negado).
+- Usa `shared/api` (cliente, envelope e erros), `shared/components` (`Base*`), `shared/utils/decimal` (R$), `shared/layout/MainLayout/navigation` (`homeRouteNameFor`) e `features/auth/store` (papel da sessão, só na tela de acesso negado).
+- Os atalhos das telas ("Ver … ›") não existem ainda: estão adiados (Dashboard 08, "Atalhos adiados").
 - Nenhuma outra feature importa esta.
 
 ## Testes

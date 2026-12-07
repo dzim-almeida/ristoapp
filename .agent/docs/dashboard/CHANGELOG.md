@@ -1,5 +1,15 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 08 Visão financeira (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend), components (`shared/assets/style.css`: tokens dos gráficos)
+### Adicionado
+- `features/dashboard`: quatro cards do topo, card "CMV do período" com a conta "Como o CMV foi calculado", card "Perdas por causa" (barra dividida pelo valor, seis causas), filtro de ciclo por card (`CycleSelect`), cartão do estado sem ciclo fechado e a seção `FinancialSection`.
+- Tokens `--rs-chart-*` (decisão 62): um vermelho só para o CMV real.
+- Testes: schema financeiro, formatação, variação, cartão do CMV (a conta fecha), seletor, perdas e a seção com os estados.
+### Decisões
+- Atalhos adiados (pedido do usuário): sem links "Ver … ›" nem `DESTINATIONS` nesta etapa.
+- Divergência de processo: a Dashboard 08 foi implementada enquanto a Dashboard 07 segue em `active/` com pendências (stories e verificação visual); a decisão de ativar a 08 fica com a coordenadora.
+
 ## 2026-12-07 — Dashboard 07 Base do painel no frontend (cabeçalho, seções e estados)
 **Módulos afetados:** dashboard (frontend)
 ### Adicionado

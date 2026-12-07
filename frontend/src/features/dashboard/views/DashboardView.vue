@@ -12,6 +12,8 @@ import DashboardSection from '../components/DashboardSection.vue'
 import DashboardSkeleton from '../components/DashboardSkeleton.vue'
 import { useDashboardContext } from '../composables/useDashboardContext'
 import { useDashboardSection } from '../composables/useDashboardSection'
+import { useFinancial } from '../composables/useFinancial'
+import FinancialSection from '../components/FinancialSection.vue'
 import type { SectionState } from '../types'
 
 // Placeholder until each section's spec brings its schema (Dashboard 02 to 06 and 13).
@@ -19,15 +21,15 @@ const sectionSchema = z.unknown()
 const noFilter: Ref<Record<string, string | undefined>> = ref({})
 
 const context = useDashboardContext()
-const financial = useDashboardSection('financial', sectionSchema, noFilter, { keepPrevious: true })
+const financial = useFinancial()
 const countHistory = useDashboardSection('count-history', sectionSchema, noFilter)
 const stock = useDashboardSection('stock', sectionSchema, noFilter)
 const salesMenu = useDashboardSection('sales-menu', sectionSchema, noFilter, { keepPrevious: true })
 const productionCount = useDashboardSection('production-count', sectionSchema, noFilter)
 const purchasesPending = useDashboardSection('purchases-pending', sectionSchema, noFilter, { keepPrevious: true })
 
-const sections = [financial, countHistory, stock, salesMenu, productionCount, purchasesPending]
-const all = [context, ...sections]
+const sections = [countHistory, stock, salesMenu, productionCount, purchasesPending]
+const all = [context, financial, ...sections]
 
 const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_ROLE'
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
@@ -49,18 +51,7 @@ const headerStatus = computed(() => stateOf(context))
       <!-- Reserved for the alert strip "Pede ação hoje" (Dashboard 15) -->
       <div data-slot="alert-strip" />
 
-      <!-- The four cards of the top (Dashboard 08) come from the financial answer, so they hide with its error -->
-      <div v-if="financial.isSuccess.value" data-slot="top-cards" />
-
-      <DashboardSection
-        label="VISÃO FINANCEIRA"
-        error-title="o financeiro do ciclo"
-        :state="stateOf(financial)"
-        :retrying="financial.isFetching.value"
-        @retry="financial.refetch()"
-      >
-        <div data-slot="financial" />
-      </DashboardSection>
+      <FinancialSection />
 
       <DashboardSection
         label="EVOLUÇÃO POR CONTAGEM"

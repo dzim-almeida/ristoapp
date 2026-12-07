@@ -10,7 +10,7 @@ import { http } from '@/shared/api/client'
 import { ApiError } from '@/shared/api/errors'
 import { configureSession } from '@/shared/api/session'
 
-import { CONTEXT_8_CYCLES } from '../fixtures'
+import { CONTEXT_8_CYCLES, FINANCIAL_READY } from '../fixtures'
 import { dashboardService } from '../service'
 
 import DashboardView from './DashboardView.vue'
@@ -39,7 +39,8 @@ describe('DashboardView', () => {
     configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
     mock = new MockAdapter(http)
     mock.onGet('/dashboard/context').reply(200, { success: true, data: CONTEXT_8_CYCLES })
-    for (const name of SECTIONS) mock.onGet(`/dashboard/${name}`).reply(200, { success: true, data: { ok: true } })
+    mock.onGet('/dashboard/financial').reply(200, { success: true, data: FINANCIAL_READY })
+    for (const name of SECTIONS.filter((name) => name !== 'financial')) mock.onGet(`/dashboard/${name}`).reply(200, { success: true, data: { ok: true } })
   })
 
   afterEach(() => {
@@ -77,7 +78,7 @@ describe('DashboardView', () => {
     mock.onGet('/dashboard/stock').reply(500, { success: false, error: { code: 'INTERNAL', message: 'x', field: null, details: [] } })
     const { wrapper } = mountView()
     await vi.waitFor(() => expect(wrapper.text()).toContain('Não foi possível carregar o estoque'))
-    expect(wrapper.find('[data-slot="financial"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('CMV do período')
     expect(wrapper.find('[data-slot="sales-menu"]').exists()).toBe(true)
   })
 
@@ -85,7 +86,7 @@ describe('DashboardView', () => {
     mock.onGet('/dashboard/financial').reply(500, { success: false, error: { code: 'INTERNAL', message: 'x', field: null, details: [] } })
     const { wrapper } = mountView()
     await vi.waitFor(() => expect(wrapper.text()).toContain('Não foi possível carregar o financeiro do ciclo'))
-    expect(wrapper.find('[data-slot="top-cards"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('CMV do período')
   })
 
   it('403 FORBIDDEN_ROLE in a section shows the access denied of the frame S6', async () => {
@@ -94,7 +95,7 @@ describe('DashboardView', () => {
     // so the boundary of the service throws the ApiError the real client would produce
     vi.spyOn(dashboardService, 'getSection').mockImplementation(async (name) => {
       if (name === 'stock') throw new ApiError(403, 'FORBIDDEN_ROLE', 'x')
-      return { ok: true }
+      return name === 'financial' ? FINANCIAL_READY : { ok: true }
     })
     const { wrapper } = mountView()
     await vi.waitFor(() => expect(wrapper.text()).toContain('Você não tem acesso ao painel'))

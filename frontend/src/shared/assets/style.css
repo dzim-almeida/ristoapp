@@ -11,6 +11,13 @@
 
   --rs-primary: #dc2626;                       /* red-600 — buttons, links */
   --rs-primary-hover: #b91c1c;                 /* red-700 */
+  /* Chart colors of the dashboard (Dashboard 08 §7.7, decision 62): one red only, for the real CMV */
+  --rs-chart-real: #b91c1c;
+  --rs-chart-green: #4b806c;
+  --rs-chart-mustard: #b78642;
+  --rs-chart-blue: #6e91be;
+  --rs-chart-slate: #475569;
+  --rs-chart-grey: #929da8;
   --rs-primary-active: #991b1b;                /* red-800 */
   --rs-primary-soft: #fff1f2;                  /* rose-50 — IconTile background */
   --rs-primary-soft-border: #ffe4e6;           /* rose-100 */
@@ -89,6 +96,12 @@
   --color-brand: var(--rs-brand);
   --color-primary: var(--rs-primary);
   --color-primary-hover: var(--rs-primary-hover);
+  --color-chart-real: var(--rs-chart-real);
+  --color-chart-green: var(--rs-chart-green);
+  --color-chart-mustard: var(--rs-chart-mustard);
+  --color-chart-blue: var(--rs-chart-blue);
+  --color-chart-slate: var(--rs-chart-slate);
+  --color-chart-grey: var(--rs-chart-grey);
   --color-primary-active: var(--rs-primary-active);
   --color-primary-soft: var(--rs-primary-soft);
   --color-primary-soft-border: var(--rs-primary-soft-border);
