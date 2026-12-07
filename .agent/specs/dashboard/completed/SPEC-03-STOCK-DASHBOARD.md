@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (revisada em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (módulo e papel); Inventory 43 (`get_stock_position`, `get_level_counts`, `get_expiry_risks`); Stock-Count 33 (`get_closings`) |
 | Bloqueia     | Dashboard 09 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49, 50, 107, 111 e 120; mapa dos campos (§3): "Rosca do estoque", "Abaixo do mínimo e zerados", "Riscos de vencimento"; frames D1 (`1913:1251`) e S2 (`1927:1264`) do Figma |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49, 50, 107, 111 e 120; mapa dos campos (§3): "Rosca do estoque", "Abaixo do mínimo e zerados", "Riscos de vencimento"; frames D1 (`1913:1251`) e S2 (`1927:1264`) do Figma |
 
 > **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** `below_minimum.out_of_stock` ("Zerados") conta só os insumos sem estoque **com mínimo** (Inventory 43, Revisão 2; era a 37). Na igualdade com as listas (§6 e caso 14), ele bate com `GET /inventory/items?stock_level=below_minimum_out_of_stock`, não com `?stock_level=out_of_stock`. O caso 7 ganha um zerado com mínimo 0, que fica fora de `out_of_stock` e do `total`.
 
 > **Revisão 2 (2026-12-07) — ADR-003, renumeração e frames (acordo, decisões 91, 107, 111 e 120):** (1) as dependências ganham os números novos: Inventory 37 → **43** e Stock-Count 29 → **33**. (2) "Última contagem completa" é **só o fechamento de ciclo** (decisão 111): sai `get_recent_counts(complete_only=True)` (que a Stock-Count 33 removeu) e entra `get_closings`, o fechamento mais novo `complete` e não estornado, com o dia dele (frame: "última contagem completa em 29/11"). (3) O frame D1 mostra três faixas de vencimento e o selo "2 lotes a vencer"; a fila "Validade a revisar" saiu do painel (decisão 107), então `unlotted_items` sai da resposta (P1). (4) O painel não tem filtro de período (decisão 120): saem os parâmetros ignorados e o caso 13. O que não muda: a rota é a posição de **hoje**, os contadores e a igualdade com as listas.
+
+> **Revisão 3 (2026-12-07) — implementação (B7 do roteiro):** (1) **Fuso:** a spec manda passar `DEFAULT_TIMEZONE` do `stock_count.public`, mas a Stock-Count 33 não o exporta (o contrato novo é só de ciclos); `get_expiry_risks` usa o próprio padrão do `inventory` (`LOCAL_TIMEZONE`, `America/Sao_Paulo`, o mesmo valor), e a rota o chama sem argumento. (2) **Igualdade com a lista (caso 14):** vale a Revisão 1: `out_of_stock` bate com `stock_level=below_minimum_out_of_stock`, e não com `out_of_stock` (o texto da §6 e o caso 14 ainda citam o segundo). (3) O caso 17 (dia local do vencimento) é o caso 17 da Inventory 43, já coberto lá; esta rota só repassa. (4) O arquivo de teste se chama `test_stock.py`, como na spec, e a contagem de consultas tem teto de 20 (caso 18).
 
 ---
 
@@ -125,14 +127,14 @@ class StockOut(BaseModel):
 
 ## 9. Critérios de aceite
 
-- [ ] A rota devolve rosca, abaixo do mínimo e riscos de vencimento numa resposta.
-- [ ] `value.total_value` é igual ao `total_stock_value` do resumo do Estoque (sem filtro de tipo) e a soma das fatias é igual a ele.
-- [ ] `below_minimum.total` é igual a `out_of_stock + below_minimum_with_balance` e ao `below_minimum` do resumo do Estoque.
-- [ ] Cada contador é igual ao total da lista de destino com o filtro correspondente (Estoque e Lotes).
-- [ ] A faixa "2 a 3 dias" e "Em 24 horas" não se sobrepõem e `expiring_total` é a soma.
-- [ ] `last_complete_count` é o último fechamento completo e não estornado, e não muda com contagem parcial.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] A rota devolve rosca, abaixo do mínimo e riscos de vencimento numa resposta.
+- [x] `value.total_value` é igual ao `total_stock_value` do resumo do Estoque (sem filtro de tipo) e a soma das fatias é igual a ele.
+- [x] `below_minimum.total` é igual a `out_of_stock + below_minimum_with_balance` e ao `below_minimum` do resumo do Estoque.
+- [x] Cada contador é igual ao total da lista de destino com o filtro correspondente (Estoque e Lotes).
+- [x] A faixa "2 a 3 dias" e "Em 24 horas" não se sobrepõem e `expiring_total` é a soma.
+- [x] `last_complete_count` é o último fechamento completo e não estornado, e não muda com contagem parcial.
+- [x] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

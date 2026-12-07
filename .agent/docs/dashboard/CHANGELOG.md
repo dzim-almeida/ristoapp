@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 03 Estoque de hoje: `GET /dashboard/stock`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/stock` (sem parâmetro, sem ciclo): o valor registrado por categoria (com `share_percent`, a cobertura de custo e a data do último fechamento completo e não estornado), o "abaixo do mínimo" (zerados com mínimo e com saldo) e os riscos de vencimento (vencidos, em 24 h, em 2 a 3 dias e o total a vencer), tudo pelas leituras da Inventory 43 e `get_closings`; cada número abre a mesma população da lista de destino.
+- `schemas/stock.py`, `services/stock.py`, `routers/stock.py` e `CLOSINGS_LOOKUP` em `constants.py`.
+
 ## 2026-12-07 — Dashboard 13 (reescrita) Evolução por ciclo: `GET /dashboard/count-history`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado
