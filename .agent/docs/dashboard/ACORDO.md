@@ -241,6 +241,12 @@ A `feat/count-and-label` foi corrigida em 2026-12-06. A ADR-003 (`origin/feat/co
 
 **Pendências novas da revisão** (ver §6): P17 a P20.
 
+93. **Card "Consultar vendas" sai das telas** (usuário, 2026-12-07; resolve P17). Enquanto a comparação com vendas estiver suspensa (decisão 82), quem nunca lançou venda não vê o convite. O card volta quando `SALES_COMPARISON_ENABLED` ligar.
+
+94. **Selo "revisado em" enquanto o ciclo estiver na evolução** (usuário, 2026-12-07; resolve P18; revê 84 no tempo do selo). O selo aparece nos últimos 8 ciclos fechados, que são os que a evolução mostra. Depois disso, o ciclo sai da tela e o selo some junto.
+
+95. **Dois cards de estoque com rótulo** (usuário, 2026-12-07; resolve P20). "Hoje" mostra a posição atual, com data e hora. "Fim do ciclo" mostra o S1 do ciclo selecionado. Cada número diz de que momento é.
+
 ## 3. Consequências
 
 ### Mapa dos campos (revisão conjunta de 2026-12-03)
@@ -354,10 +360,10 @@ Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a pon
 - ~~P15. Aba de perdas com conferências parciais.~~ Fechado na decisão 72.
 - ~~P16. Outros avisos na faixa.~~ Fechado na decisão 75: não entram.
 
-- **P17. Card informativo de vendas com a comparação suspensa.** A decisão 43 (card "Consultar vendas" para quem nunca lançou venda) não tem base na ADR-003, que suspende a comparação com vendas. Manter o card como convite, sem prometer a comparação, ou tirá-lo até o módulo voltar? Decidir com o usuário. Até lá, fica fora das telas (decisão 82).
-- **P18. Ciclos com revisão antiga.** A decisão 84 mostra o selo "revisado em" para qualquer ciclo com `revisions`. Confirmar se um estorno de meses atrás continua aparecendo no ciclo ou só nos últimos N ciclos. Padrão proposto: sempre, até o ciclo sair da evolução (8 ciclos).
+- ~~P17. Card informativo de vendas com a comparação suspensa.~~ Fechado na decisão 93 (2026-12-07): o card sai das telas até o módulo de vendas voltar.
+- ~~P18. Ciclos com revisão antiga.~~ Fechado na decisão 94 (2026-12-07): o selo "revisado em" aparece enquanto o ciclo estiver na evolução (últimos 8 ciclos fechados).
 - **P19. O que sai do código da `feat/dashboard-front` no merge com a CAL de 06/12.** O `stock_count/public.py` da dashboard-front (contrato de 05/12), as janelas por período, o "dia declarado" (decisões 63 a 67) e a posição por instante (`1e2f7d84`) não batem com o contrato de ciclo da CAL. A revisão do código acontece na implementação, uma spec de cada vez, com a skill `series`.
-- **P20. Estoque de hoje e estoque no fim com o mesmo número?** O card "Valor em estoque" mostra hoje, e o "Estoque no fim" mostra o S1 do último ciclo. Os dois podem ser iguais no dia do fechamento. Confirmar com o usuário se a visão de hoje deve ter selo "Hoje" separado (decisão 74 já prevê isso).
+- ~~P20. Estoque de hoje e estoque no fim com o mesmo número?~~ Fechado na decisão 95 (2026-12-07): dois cards com rótulo, "Hoje" (posição atual, com data e hora) e "Fim do ciclo" (S1 do ciclo selecionado).
 
 ## 7. Fora do escopo (registrado)
 
