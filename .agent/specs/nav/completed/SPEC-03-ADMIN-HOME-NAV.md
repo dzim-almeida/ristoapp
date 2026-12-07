@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (ajuste leve em 2026-12-07; a versão de 05/12 foi implementada nesta branch) |
+| Status       | Concluída (2026-12-07; a versão de 05/12 e a Revisão 2 já vinham no merge da CAL) |
 | Camada       | Frontend (`router`, `features/auth`, `features/dashboard`, `shared/layout`) |
 | Dependências | NAV-01, NAV-02, Auth 12 (guarda de rotas); sem dependência de backend |
 | Bloqueia     | Dashboard 07 (feature do painel) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 29 e 52; F13 |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 29 e 52; F13 |
+
+> **Revisão 3 (2026-12-07) — fechamento na série do painel:** o código da Revisão 1 e da Revisão 2 já estava no merge da CAL (`bee7e347`), então a sessão de frontend só acrescentou os casos 9 e 11 em `router.test.ts` (o `withSession` ganhou o papel). Os casos 4 a 8 de `features/auth/route.test.ts` estão cobertos pelos de `router.test.ts` com as rotas reais, em vez de rotas de teste isoladas (o mesmo comportamento, sem duplicar). O caso 10 não tem asserção própria de `replace`: o `replace: true` está na guarda, e o desvio do `/painel` está coberto pela asserção de `redirectedFrom`.
 
 > **Revisão 2 (2026-12-07) — ajuste leve pela CAL de 06/12:** o número fica (a CAL tem a NAV até a 02; decisão 91). Na CAL, o cozinheiro **vê o Estoque** em modo consulta (Inventory 41 de lá, `roles: ['admin', 'stockist', 'cook']` na rota `estoque`) e **não vê Movimentações**: "Minhas movimentações" saiu (Transactions 21 e Inventory 39 de lá; `/minhas-movimentacoes` dá "não encontrada"). O menu do cozinheiro na CAL é `['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Compras']` (`router.test.ts`, "gives the cook Estoque (Inventory 41) and no movements item"). O que muda aqui: (1) o caso 2 passa a esperar, para o cozinheiro, `['Estoque', 'Fichas Técnicas', 'Produções', 'Compras']` (o da CAL sem "Painel"), e sai a expectativa com "Minhas movimentações"; (2) o início do cozinheiro **continua** Produções (decisão 29); a D2 deixa de justificar isso por ele não ver o Estoque; (3) o caso 7 troca o exemplo, porque o cozinheiro agora abre `/estoque`. Nada muda na guarda nem em `homeRouteNameFor`. No merge, o `router.test.ts` da CAL é a base e ganha só a remoção de "Painel" dos menus do estoquista e do cozinheiro.
 

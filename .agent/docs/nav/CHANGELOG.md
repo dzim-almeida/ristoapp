@@ -1,5 +1,12 @@
 # Navegação — Histórico de alterações
 
+## 2026-12-07 — NAV-03 fechada na série do painel (Revisão 2 e casos 9 e 11)
+**Módulos afetados:** nav (`router.test.ts`), dashboard (`README.md` da feature, sem mudança de código nesta entrada)
+### Adicionado
+- `router.test.ts`: início do estoquista e do cozinheiro em `/` e em `/login` (casos 9 e 11), com `withSession(role)`.
+### Decisões
+- Código da NAV-03 (Revisão 1 e Revisão 2) já vinha no merge da CAL (`bee7e347`): a sessão de frontend só fechou os testes. Casos 4 a 8 cobertos pelos de `router.test.ts` com as rotas reais; caso 10 sem asserção própria de `replace` (ver Revisão 3 da spec).
+
 ## 2026-12-05 — NAV-03 Painel só do admin e o início de cada papel
 **Módulos afetados:** nav (`router.ts`, testes), auth (guarda), dashboard (rota), components (`shared/layout/MainLayout/navigation.ts`)
 ### Adicionado

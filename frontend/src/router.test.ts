@@ -27,7 +27,8 @@ function sessionInvalid(): AxiosError {
   return new AxiosError('Request failed', 'ERR_BAD_REQUEST', config, {}, response)
 }
 
-const withSession = () => vi.spyOn(authService, 'refresh').mockResolvedValue(SESSION)
+const withSession = (role: 'admin' | 'stockist' | 'cook' = 'admin') =>
+  vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company!, role } } as AuthResponse)
 const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(sessionInvalid())
 
 /** The routes of the signed-in area (children of the MainLayout). */
@@ -129,6 +130,29 @@ describe('router', () => {
     await router.push('/')
 
     expect(current().name).toBe(HOME_ROUTE_NAME)
+  })
+
+  it.each([
+    ['stockist', 'estoque-visao-geral'],
+    ['cook', 'producao-visao-geral'],
+  ] as const)('sends "/" of the %s to the overview of the home, with no "access denied"', async (role, expected) => {
+    // NAV-03 · case 9
+    withSession(role)
+
+    await router.push('/')
+
+    expect(current().name).toBe(expected)
+  })
+
+  it.each([
+    ['stockist', 'estoque-visao-geral'],
+    ['cook', 'producao-visao-geral'],
+  ] as const)('takes the %s from the login to the overview of the home (NAV-03 · case 11)', async (role, expected) => {
+    withSession(role)
+
+    await router.push('/login')
+
+    expect(current().name).toBe(expected)
   })
 
   it('keeps the cook out of Contagem: no menu item and "sem permissão" by URL', async () => {

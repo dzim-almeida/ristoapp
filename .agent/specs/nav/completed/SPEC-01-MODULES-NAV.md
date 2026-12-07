@@ -36,7 +36,7 @@
 
 > **Revisão 7 (2026-12-03) — Inventory 34:** o menu do cozinheiro perde o Estoque e ganha "Minhas movimentações" (`/minhas-movimentacoes`, `order: 30`, só `cook`). O guard passa a exigir que cada rota do caminho com `roles` aceite o papel (antes juntava os papéis de todas): uma filha mais estreita que a mãe continua estreita. Ver [Inventory 34](../../inventory/completed/SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
 
-> **Revisão 8 (2026-12-05) — NAV-03:** o Painel passa a ser só do admin (`roles: ['admin']`); `HOME_ROUTE_NAME` é o início do admin e cada papel tem o seu (`homeRouteNameFor`: estoquista em `estoque`, cozinheiro em `producao`). A guarda leva quem não é admin da rota `painel` ao início do papel, sem "Acesso negado"; o destino pós-login (§10.6) é o início do papel. Ver [NAV-03](../SPEC-03-ADMIN-HOME-NAV.md).
+> **Revisão 8 (2026-12-05) — NAV-03:** o Painel passa a ser só do admin (`roles: ['admin']`); `HOME_ROUTE_NAME` é o início do admin e cada papel tem o seu (`homeRouteNameFor`: estoquista em `estoque`, cozinheiro em `producao`). A guarda leva quem não é admin da rota `painel` ao início do papel, sem "Acesso negado"; o destino pós-login (§10.6) é o início do papel. Ver [NAV-03](./SPEC-03-ADMIN-HOME-NAV.md).
 >
 > **Numeração:** esta spec abre a série **NAV**, separada das séries de autenticação e UI (decisão do usuário). Mudanças futuras na estrutura de rotas (permissões por perfil, submenus) entram como NAV-02, NAV-03 etc.
 
