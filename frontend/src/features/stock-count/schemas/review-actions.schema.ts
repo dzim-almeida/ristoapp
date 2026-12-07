@@ -22,6 +22,13 @@ export interface RecountBody {
   responsible_id?: string
 }
 
+/** Several items recounted at once, with one reason: POST /executions/{id}/recount (pending item 16). */
+export interface RecountBatchBody {
+  items: { item_id: string; version: number }[]
+  reason: string
+  responsible_id?: string
+}
+
 /** The causes the validation takes (CauseIn of Stock-Count 16). The screen sends none (Stock-Count 32 D7). */
 export const VALIDATION_CAUSES = ['breakage', 'waste', 'unlogged_consumption', 'unidentified'] as const
 export type ValidationCause = (typeof VALIDATION_CAUSES)[number]

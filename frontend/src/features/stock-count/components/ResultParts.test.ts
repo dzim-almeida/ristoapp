@@ -109,8 +109,8 @@ describe('ResultItemMenu', () => {
       document.body.innerHTML = ''
       return texts
     }
-    expect(await items(1)).toEqual(['Pedir recontagem', 'Ver rodadas anteriores', 'Excluir item'])
-    expect(await items(0)).toEqual(['Pedir recontagem', 'Excluir item'])
+    expect(await items(1)).toEqual(['Marcar para recontagem', 'Ver rodadas anteriores', 'Excluir item'])
+    expect(await items(0)).toEqual(['Marcar para recontagem', 'Excluir item'])
     wrapper = undefined
   })
 })

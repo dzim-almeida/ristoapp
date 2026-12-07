@@ -37,6 +37,30 @@ class RecountRequest(BaseModel):
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)]
 
 
+class RecountItemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: uuid.UUID
+    version: int = Field(ge=1)
+
+
+class BatchRecountRequest(BaseModel):
+    """Several items asked for a recount at once, with one reason (pending item 16)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: Annotated[list[RecountItemRequest], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)]
+    reason: Reason
+    responsible_id: uuid.UUID | None = None  # default: the execution's responsible
+
+    @model_validator(mode="after")
+    def _unique_items(self) -> Self:
+        ids = [row.item_id for row in self.items]
+        if len(set(ids)) != len(ids):
+            raise ValueError("The same item was sent twice.")
+        return self
+
+
 class CauseIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
