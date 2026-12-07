@@ -14,7 +14,7 @@ Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os de
 | — | [Production 24](../production/completed/SPEC-24-DASHBOARD-YIELD-PRODUCTION.md) | `production` | Backend | Concluída (2026-12-05): rendimento, só consumida |
 | — | [Tech-spec 20](../tech-spec/completed/SPEC-20-DASHBOARD-CONTRACT-TECH-SPEC.md) | `recipes` | Backend | Concluída (2026-12-05): CMV unitário, só consumida |
 | — | [Inventory 47](../inventory/completed/SPEC-47-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-05): filtros do Estoque (destino de atalho) |
-| B1 | [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Backlog (reescrita em 2026-12-07) |
+| B1 | [Stock-Count 33](../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-07) |
 | B2 | [Inventory 45](../inventory/SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md) | `inventory` | Backend | Backlog (reescrita em 2026-12-07) |
 | B3 | [Sales 22](../sales/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Backlog (ajustada em 2026-12-07) |
 | B4 | [Dashboard 01](SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07 pelo ciclo fechado) |

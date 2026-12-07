@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Stock-Count 33 Contrato público da contagem para o painel (por ciclo fechado)
+**Módulos afetados:** stock-count (contrato); dashboard (consumidor, Dashboard 01 a 06 e 13); sales (Sales 22 usa `sales_window_of`)
+### Adicionado
+- `public.py` deixa de ser vazio: `get_recent_cycles` (`CycleSummary`: o `CycleOut` das rotas do CMV, as compras e os saldos iniciais separados), `get_closings` (`ClosingRef`: completo ou não, quantos insumos faltam, estornado), `get_count_report`, `get_count_pendings` (`CountPendings`) e `sales_window_of`, mais os schemas do ciclo e do relatório e `SALES_COMPARISON_ENABLED`.
+- `ItemCycle.purchases` e `Cycle.purchases_value` em `build_cycles`; o estorno de uma compra entra no ciclo em que caiu.
+- `RECENT_CYCLES_MAX = 50`.
+### Alterado
+- `_revenue` lê a janela de vendas por `sales_window_of`; o resultado e o corpo das rotas `GET /stock-count/cmv` e `/cmv/cycles/{id}` não mudam.
+### Removido
+- O contrato de 05/12 (`get_period_cmv`, `get_recent_counts`, `closing_day.py`) já saiu no merge da CAL. A coluna `closing_day` segue no banco, sem uso.
+
 ## 2026-12-07 — Visão Geral: atribuir e cancelar na linha, nome da contagem como link; "Ler etiquetas" olha a contagem inteira (frontend)
 **Módulos afetados:** stock-count (frontend)
 

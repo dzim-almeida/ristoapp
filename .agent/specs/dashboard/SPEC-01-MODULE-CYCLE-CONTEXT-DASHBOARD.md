@@ -12,7 +12,7 @@
 
 > **Revisão 4 (2026-12-07) — leitura dos frames pela Dashboard 02 (frames D1, S3 e S7):** (1) o filtro é **por card** (o rodapé do S7 diz que escolher outro ciclo muda só aquele card): a `CycleQuery` com um `cycle` serve às maiores compras (Dashboard 06); a Dashboard 02 tem os parâmetros próprios `cmv_cycle` e `losses_cycle`. (2) O menu do S7 mostra "Último ciclo" e "revisado em 10/11" em cada item: o `CycleRef` ganha `revised_at`. (3) O texto de "Sem comparação" depende do motivo: o `SelectedCycle` ganha `no_previous`.
 
-> **Fatos conferidos** em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07), pela [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md): `stock_count/public.py` é vazio hoje; a Stock-Count 33 o preenche. O módulo `dashboard` **não tem tabela**: só lê.
+> **Fatos conferidos** em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07), pela [Stock-Count 33](../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md): `stock_count/public.py` é vazio hoje; a Stock-Count 33 o preenche. O módulo `dashboard` **não tem tabela**: só lê.
 
 ---
 

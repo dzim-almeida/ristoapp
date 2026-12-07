@@ -488,6 +488,27 @@ SALES_PUBLIC_API = {
 }
 
 
+# Stock-Count 33 §6.5: what the dashboard reads of the stock count
+STOCK_COUNT_PUBLIC_API = {
+    "CycleOut", "CycleEndOut", "CyclePartsOut", "CycleRevisionOut",
+    "CountReportOut", "ReportItemOut", "ReportBand",
+    "CycleSummary", "ClosingRef", "CountPendings",
+    "SALES_COMPARISON_ENABLED",
+    "get_recent_cycles", "get_closings", "get_count_report", "get_count_pendings", "sales_window_of",
+}  # fmt: skip
+
+
+def test_stock_count_public_contract_exposes_the_readings_and_no_model():
+    """Stock-Count 33 · case 17."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.stock_count.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == STOCK_COUNT_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
 def test_sales_public_contract_exposes_the_readings_and_no_model():
     """Sales 20 · §5.2."""
     from src.core.database.base import Base

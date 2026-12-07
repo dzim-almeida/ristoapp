@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (ajustada em 2026-12-07; a versão de 05/12 foi implementada nesta branch) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), na `feat/count-and-label`, já na `feat/dashboard` (decisão 76); [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (`sales_window_of`, a janela de vendas do ciclo) |
+| Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), na `feat/count-and-label`, já na `feat/dashboard` (decisão 76); [Stock-Count 33](../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (`sales_window_of`, a janela de vendas do ciclo) |
 | Bloqueia     | Dashboard 01 e 04 |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 82, 86 e 93, e as decisões 8 (vendas atrasadas escondidas), 11 (janela do ciclo) e 13 (sem teórico) de 2026-12-07; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
 
