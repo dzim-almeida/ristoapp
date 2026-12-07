@@ -15,7 +15,7 @@ import CyclesTable from '../components/CyclesTable.vue'
 import IncompleteCyclesNotice from '../components/IncompleteCyclesNotice.vue'
 import { usePeriodCmv } from '../composables/usePeriodCmv'
 import { OVERVIEW_ROUTE_NAME } from '../constants'
-import { cycleRevisionNotice, operationalDay } from '../utils'
+import { cycleRevisionNotice, dayDate, operationalDay } from '../utils'
 
 const today = ref(operationalDay(new Date()))
 const { filters, cmv, setFilters } = usePeriodCmv(today)
@@ -64,8 +64,7 @@ const notices = computed(() => (data.value?.cycles ?? []).flatMap((cycle) => cyc
 
       <div v-if="data.cycles.length === 0" data-part="cmv-empty" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
         <BaseEmptyState
-          title="Nenhum ciclo fechado neste período"
-          description="O CMV aparece quando dois fechamentos seguidos estão completos."
+          :title="`Nenhum ciclo fechado entre ${dayDate(data.start)} e ${dayDate(data.end)}.`"
           :icon="ChartColumn"
           as="h2"
         />

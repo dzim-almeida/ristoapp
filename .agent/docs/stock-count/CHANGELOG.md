@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Textos aprovados do G06n no CMV por período e no relatório (Stock-Count 32, Revisão 10)
+**Módulos afetados:** stock-count (frontend)
+### Alterado
+- Relatório, "Contagem parcial": a frase "O CMV só fecha com uma contagem completa." entra depois de "não fecha ciclo.".
+- CMV por período, "Ciclo incompleto": um aviso por ciclo, com as datas e o número de insumos sem medição, no lugar do aviso somado.
+- CMV por período, aviso de revisão: "O ciclo de {dd/mm a dd/mm} foi revisado em {data}." e o motivo abaixo.
+- CMV por período, vazio: "Nenhum ciclo fechado entre {início} e {fim}.", sem a frase sobre dois fechamentos completos.
+### Pendente
+- "Ciclo incompleto" no relatório, "Contagem estornada" no relatório, os estados que dependem de dado que o contrato não tem e "Primeira contagem do insumo" (ver a Revisão 10 da Stock-Count 32).
+
 ## 2026-12-07 — Componentes do relatório antigo apagados (Stock-Count 32, Revisão 9)
 **Módulos afetados:** stock-count (frontend)
 ### Removido

@@ -76,7 +76,7 @@ describe('WeekCmvCascade (the "CMV do ciclo" card, G01i-1)', () => {
   it('says why a count has no CMV of the cycle, with the texts of the spec and no value', async () => {
     // Stock-Count 32 · case 13 (§10.7)
     const messages = {
-      not_a_closing: 'Contagem parcial: não fecha ciclo.',
+      not_a_closing: 'Contagem parcial: não fecha ciclo. O CMV só fecha com uma contagem completa.',
       first_closing: 'Primeiro fechamento: o CMV começa no próximo.',
       incomplete: 'Ciclo incompleto: faltam insumos sem medição.',
     } as const

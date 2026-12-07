@@ -79,7 +79,7 @@ describe('CountReportView', () => {
   it('tells why a count has no cycle, with the texts of the spec and without the consumption table', async () => {
     // Stock-Count 32 · case 13 (§10.7; the final layout of the partial one waits for G02n)
     const cases = [
-      [{ ...PARTIAL_REPORT }, 'Contagem parcial: não fecha ciclo.'],
+      [{ ...PARTIAL_REPORT }, 'Contagem parcial: não fecha ciclo. O CMV só fecha com uma contagem completa.'],
       [{ ...REPORT, cycle: null, cycle_status: 'first_closing' as const }, 'Primeiro fechamento: o CMV começa no próximo.'],
       [{ ...REPORT, cycle: null, cycle_status: 'incomplete' as const }, 'Ciclo incompleto: faltam insumos sem medição.'],
     ] as const

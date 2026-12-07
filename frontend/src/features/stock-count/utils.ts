@@ -676,6 +676,12 @@ export const cycleSpan = (cycle: Pick<Cycle, 'start' | 'end'>): string => `${cyc
 /** "06/12", the day of an instant in São Paulo. */
 export const shortDate = (instant: string): string => formatDate(instant).slice(0, 5)
 
+/** "22/11 a 29/11", the days of a cycle, without the time (G06n). */
+export const cycleDates = (cycle: Pick<Cycle, 'start' | 'end'>): string => `${shortDate(cycle.start.cut_at)} a ${shortDate(cycle.end.cut_at)}`
+
+/** "30/11/2026", a day of the period (G06n). */
+export const dayDate = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
+
 /** ADR-003 §8 (1): shown only in a cycle with a partial count (Stock-Count 32 D3). */
 export const CYCLE_PARTIAL_NOTE =
   'Este ciclo teve contagem parcial. Com custo médio, a parcial muda o custo das saídas seguintes, e o valor do ciclo pode ser diferente do que seria sem ela. A conta (saldo inicial + entradas − saldo final) continua fechando.'
@@ -691,7 +697,7 @@ export function cycleRevisionTail(revision: CycleRevision): string {
 /** The revision that counts for the chip "Revisado em {data}": the latest one (they come oldest first). */
 export const lastRevision = (cycle: Pick<Cycle, 'revisions'>): CycleRevision | null => cycle.revisions[cycle.revisions.length - 1] ?? null
 
-/** "Ciclo revisado em 06/12. O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) foi corrigido por estorno de X." */
+/** G06n: "O ciclo de 22/11 a 29/11 foi revisado em 06/12." and, below it, what changed. */
 export function cycleRevisionNotice(cycle: Cycle): { title: string; text: string } | null {
   const last = lastRevision(cycle)
   if (!last) return null
@@ -700,7 +706,8 @@ export function cycleRevisionNotice(cycle: Cycle): { title: string; text: string
   const changed = cycle.revisions.filter((revision) => revision.kind === 'changed_since_validation' && revision.value !== null)
   const moved = changed.reduce((sum, revision) => addDecimal(sum, revision.value!, 2), '0.00')
   const was = changed.length > 0 ? ` Era ${formatMoney(addDecimal(cycle.total, moved.startsWith('-') ? moved.slice(1) : `-${moved}`, 2))} na validação.` : ''
-  return { title: `Ciclo revisado em ${shortDate(last.at)}.`, text: `O ciclo de ${cycleSpan(cycle)} (${cycle.end.execution.code}) ${tails}.${was}` }
+  const sentence = tails.charAt(0).toUpperCase() + tails.slice(1)
+  return { title: `O ciclo de ${cycleDates(cycle)} foi revisado em ${shortDate(last.at)}.`, text: `${sentence}.${was}` }
 }
 
 /** Share of the CMV of the cycle, in percent with one place; 0 when the cycle has no CMV. */
