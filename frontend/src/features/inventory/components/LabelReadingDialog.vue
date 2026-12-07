@@ -87,7 +87,7 @@ const doneLabel = computed(() => {
       <template v-if="panel.kind === 'scan'">
         <BaseSegmentedControl v-if="canType" v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
         <div v-if="activeMode === 'qr'" class="flex flex-col gap-2">
-          <BaseQrScanner :active="scanning" :paused="busy" @decode="onDecode" />
+          <BaseQrScanner :active="scanning" :paused="busy" :can-type-code="canType" @decode="onDecode" />
           <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
           <p v-if="!canType" class="text-xs text-text-muted">Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.</p>
         </div>
