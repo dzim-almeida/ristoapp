@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// "Consumo por insumo" (G01i-1; Stock-Count 32 §10.7): what left each item, its value (quantity × average
-// cost) and its share of the CMV of the cycle, with the line that ties the items to the cascade. Search,
-// type and order filter on the client. No column of sales (decision 147).
+// "Consumo por insumo" (G01i-1; Stock-Count 32 §10.7) of a closed cycle: what left each item, its value
+// (quantity × average cost) and its share of the CMV of the cycle, with the line that ties the items to the
+// cascade. Without a cycle it is "Consumo dos itens contados" (G02n): the same rows, with no share and no
+// bridge, because a partial count closes no CMV. Search, type and order filter on the client. No column of
+// sales (decision 147).
 import { Search, SearchX } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
@@ -14,9 +16,17 @@ import { cmvShare, percentText, quantityText, REPORT_USE_LABELS, sumMoney } from
 
 const { items, cycle } = defineProps<{
   items: ReportItem[]
-  /** The closed cycle of the report: the CMV the shares are of, and the parts of the bridge. */
-  cycle: Cycle
+  /** The closed cycle of the report: the CMV the shares are of, and the parts of the bridge. Null: a partial count. */
+  cycle: Cycle | null
 }>()
+
+const closed = computed(() => cycle !== null)
+const title = computed(() => (closed.value ? 'Consumo por insumo' : 'Consumo dos itens contados'))
+const subtitle = computed(() =>
+  closed.value
+    ? 'Quanto cada insumo pesa no CMV fechado do ciclo. Valor = quantidade que saiu × custo médio.'
+    : 'Quanto saiu de cada item contado desde a medição anterior. Valor = quantidade que saiu × custo médio. Não é o CMV do ciclo.',
+)
 
 const search = ref('')
 const kind = ref<string | null>(null)
@@ -40,17 +50,18 @@ const rows = computed(() => {
 })
 const filtered = computed(() => search.value.trim() !== '' || kind.value !== null)
 
-const columns: TableColumn[] = [
+const columns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumo', sticky: true },
   { key: 'real', label: 'Saída', align: 'end' },
   { key: 'value', label: 'Valor', align: 'end' },
-  { key: 'share', label: '% do CMV', width: 'w-56' },
-]
+  ...(closed.value ? [{ key: 'share', label: '% do CMV', width: 'w-56' }] : []),
+])
 
-const share = (item: ReportItem) => (item.cost_missing ? 0 : cmvShare(item.real_value, cycle.total))
+const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : cmvShare(item.real_value, cycle.total))
 
 /** "Soma dos insumos R$ 837,30 − semi produzido R$ 76,80 + ... = CMV fechado R$ 775,70": what is zero stays out, but the three terms of the frame. */
 const bridge = computed(() => {
+  if (cycle === null) return ''
   const parts = cycle.parts
   const terms: { label: string; value: string; sign: 1 | -1; always: boolean }[] = [
     { label: 'semi produzido', value: parts.semi_produced, sign: -1, always: true },
@@ -74,8 +85,8 @@ const bridge = computed(() => {
   <section data-part="report-consumption" aria-labelledby="report-consumption-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
     <header class="flex flex-col gap-4 p-5">
       <div class="flex flex-col gap-0.5">
-        <h2 id="report-consumption-title" class="font-semibold text-text">Consumo por insumo</h2>
-        <p class="text-xs text-text-muted">Quanto cada insumo pesa no CMV fechado do ciclo. Valor = quantidade que saiu × custo médio.</p>
+        <h2 id="report-consumption-title" class="font-semibold text-text">{{ title }}</h2>
+        <p class="text-xs text-text-muted">{{ subtitle }}</p>
       </div>
       <div class="flex flex-col gap-3 md:flex-row">
         <BaseInput v-model="search" type="search" :leading-icon="Search" placeholder="Buscar insumo…" aria-label="Buscar insumo" class="md:flex-1" />
@@ -118,6 +129,9 @@ const bridge = computed(() => {
       </template>
     </BaseTable>
 
-    <p data-part="bridge" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-body">{{ bridge }}</p>
+    <p v-if="closed" data-part="bridge" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-body">{{ bridge }}</p>
+    <p v-else data-part="partial-footer" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-muted">
+      Itens que não foram contados nesta contagem não aparecem aqui.
+    </p>
   </section>
 </template>

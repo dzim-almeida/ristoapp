@@ -76,10 +76,22 @@ describe('CountReportView', () => {
     expect(router.currentRoute.value.name).toBe(OVERVIEW_ROUTE_NAME)
   })
 
+  it('shows a partial count as a notice without value and the consumed items, with no CMV button', async () => {
+    // Stock-Count 32 · case 13 (§10.7; G02n, approved 2026-12-07)
+    await mountView(PARTIAL_REPORT, 'admin', true)
+    expect(wrapper!.get('[data-part="report-subtitle"]').text()).toBe('Contagem parcial · consumo dos itens contados, entre a medição anterior e a atual.')
+    expect(wrapper!.get('[data-part="partial-notice"]').text()).toContain('O CMV só fecha com uma contagem completa. Abaixo, o consumo dos 5 itens contados.')
+    expect(wrapper!.find('[data-part="cycle-status"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="week-cmv"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="report-consumption"]').text()).toContain('Consumo dos itens contados')
+    expect(wrapper!.find('[data-part="share"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="period-cmv"]').exists()).toBe(false)
+    wrapper!.unmount()
+  })
+
   it('tells why a count has no cycle, with the texts of the spec and without the consumption table', async () => {
-    // Stock-Count 32 · case 13 (§10.7; the final layout of the partial one waits for G02n)
+    // Stock-Count 32 · case 13 (§10.7)
     const cases = [
-      [{ ...PARTIAL_REPORT }, 'Contagem parcial: não fecha ciclo. O CMV só fecha com uma contagem completa.'],
       [{ ...REPORT, cycle: null, cycle_status: 'first_closing' as const }, 'Primeiro fechamento: o CMV começa no próximo.'],
       [{ ...REPORT, cycle: null, cycle_status: 'incomplete' as const }, 'Ciclo incompleto: faltam insumos sem medição.'],
     ] as const
