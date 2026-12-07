@@ -30,7 +30,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
 )
 from tests.modules.recipes.conftest import make_recipe, make_recipe_category  # noqa: F401
 from tests.modules.sales.conftest import make_posting  # noqa: F401
-from tests.modules.stock_count.conftest import completed, make_execution  # noqa: F401
+from tests.modules.stock_count.conftest import completed, make_execution, make_routine  # noqa: F401
 from tests.modules.stock_count.cycle_world import at, close_at, put  # noqa: F401
 
 DASHBOARD_URL = "/api/v1/dashboard"
@@ -43,9 +43,8 @@ def ctx_a(admin_a, company_a) -> SecurityContext:
 
 @pytest.fixture
 async def stock(make_item, add_movement):
-    """Beef, cheese and salt with a few dated lines, so that a closing measures something."""
+    """Beef, cheese and salt, with a balance of beef and cheese, so that a closing measures something."""
     items = {name: await make_item(name=name) for name in ("Carne", "Queijo", "Sal")}
     await put(add_movement, items["Carne"], "initial_balance", "1000.00", 0, cost="0.04")
-    await put(add_movement, items["Carne"], "purchase", "400.00", 3, cost="0.04")
     await put(add_movement, items["Queijo"], "initial_balance", "600.00", 0, cost="0.06")
     return items

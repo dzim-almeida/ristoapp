@@ -32,6 +32,14 @@
 - `retryOnce`: uma nova tentativa só para falha de rede ou de servidor; 4xx (como 403 `FORBIDDEN_ROLE`) é mostrado de imediato.
 - Sem `BaseIconTile` vermelho: o tom `amber` é o mais próximo (divergência intencional, registrada na Dashboard 07).
 
+## 2026-12-07 — Dashboard 06 Compras e pendências: `GET /dashboard/purchases-pending`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/purchases-pending` (`cycle` opcional, só do card de compras): as 5 maiores compras do ciclo escolhido, lidas do livro pela janela do ciclo (`get_cycle_ledger_totals`, sem os saldos iniciais e com o estorno descontado; o total é o `purchases_value` do ciclo) e as pendências de hoje (insumos zerados com mínimo, lotes vencidos, contagens aguardando validação e atrasadas, insumos com saldo sem custo, fechamento incompleto e o `total` das acima de zero).
+- `schemas/purchases_pending.py`, `services/purchases_pending.py` e `routers/purchases_pending.py`.
+### Alterado
+- O `stock` do `conftest.py` dos testes do dashboard deixou de lançar uma compra.
+
 ## 2026-12-07 — Dashboard 05 Produção e contagem: `GET /dashboard/production-count`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado
