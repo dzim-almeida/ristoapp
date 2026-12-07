@@ -205,3 +205,14 @@ async def test_labels_for_a_count(client, as_admin, db_session, count_ctx, sauce
 def test_the_reference_is_the_order():
     reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-001")
     assert reference.origin is StockOrigin.PRODUCTION
+
+
+async def test_typed_code_is_not_for_stockist(client, as_admin, as_stockist, portioned):
+    """Decision 168 (option A): the stockist gets 403 for a typed code; the reading by QR stays open to him. The cook keeps its reads."""
+    refused = await look(client, as_stockist, code="OP-2026-084-3")
+    by_qr = await look(client, as_stockist, lot_id=str(portioned.id), portion_number=3)
+    admin = await look(client, as_admin, code="OP-2026-084-3")
+
+    assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE")
+    assert by_qr.status_code == 200, by_qr.text
+    assert admin.status_code == 200, admin.text

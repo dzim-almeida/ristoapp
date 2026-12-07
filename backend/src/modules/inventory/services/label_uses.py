@@ -491,6 +491,8 @@ async def _find(session: AsyncSession, ctx: TenantContext, query: LabelQuery) ->
 
 async def get_label(session: AsyncSession, ctx: TenantContext, query: LabelQuery) -> LabelInfoOut:
     """What a label is now. Opening one never writes anything off (decision 141)."""
+    if query.code is not None and ctx.role == CompanyRole.STOCKIST:
+        raise errors.typed_code_not_for_stockist()
     lot, portion = await _find(session, ctx, query)
     [row] = await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=[lot.id])
     portions = (await repository.portions_of(session, company_id=ctx.company_id, lot_ids=[lot.id])).get(lot.id, [])

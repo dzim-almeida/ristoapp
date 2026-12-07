@@ -451,3 +451,8 @@ def late_item_counted_after(names: list[str]) -> AppError:
         message="Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles.",
         details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
     )
+
+
+def typed_code_not_for_stockist() -> AppError:
+    # Decision 168 (option A): the stockist does not type a label code; same code as the auth role check
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

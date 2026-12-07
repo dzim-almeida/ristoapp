@@ -346,3 +346,15 @@ async def test_the_items_page_has_a_fixed_number_of_queries(client, as_admin, db
     finally:
         event.remove(db_engine.sync_engine, "before_cursor_execute", count)
     assert len(statements) == few
+
+
+async def test_typed_code_is_not_for_stockist(client, as_admin, as_stockist, sauce, portioned):
+    """Decision 168 (option A): the stockist's typed code is refused before the responsibility check, and nothing is written."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+
+    refused = await read(client, as_stockist, execution, item, code="OP-2026-084-3")
+    admin = await read(client, as_admin, execution, item, code="OP-2026-084-3")
+
+    assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE")
+    assert admin.status_code == 201, admin.text
+    assert [label["label_code"] for label in await listed(client, as_admin, execution, item)] == ["OP-2026-084-3"]

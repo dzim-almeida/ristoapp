@@ -4,7 +4,7 @@ from fastapi import status
 
 from decimal import Decimal
 
-from src.core.errors import AppError, ConflictError, NotFoundError
+from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from src.core.schemas import ErrorDetail
 from src.modules.inventory.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
@@ -458,3 +458,6 @@ def label_reversal_not_allowed() -> AppError:
     )
 
 
+def typed_code_not_for_stockist() -> AppError:
+    # Decision 168 (option A): the stockist does not type a label code; same code as the auth role check
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")
