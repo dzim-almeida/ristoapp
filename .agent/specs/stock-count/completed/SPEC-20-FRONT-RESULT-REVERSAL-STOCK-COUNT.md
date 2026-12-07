@@ -23,6 +23,8 @@
 > 2. **"Estoque atual" (D8).** O F07n diz "Estoque atual" no lugar de "Esperado". F07, F10 e F11 (rodada 2, aprovados) continuam com "Esperado" até o usuário confirmar a troca.
 > 3. **Fica para depois (decisão do usuário na oitava revisão da rodada 5):** alinhar o F07n com a Conferência. Ele ainda traz "Líquido", os percentuais, os chips "sem leitura" e "Sobra aceita" e o evento "Etiqueta devolvida pela contagem" (§9.4 e Revisão 2), que não valem nos frames novos (D1, D3 e Q5A). Sem decisão nesta revisão.
 
+> **Revisão 8 (2026-12-07), revisão de frontend (decisões 168 a 178; A3 do acordo):** (1) **Rótulo:** a Revisão 7 deixou "Esperado" dos frames F07, F10 e F11 para depois da confirmação do usuário. A A3 (aprovada em 2026-12-06) já dá essa confirmação: a troca foi feita no Figma nos 11 textos "ESPERADO" da Rodada 2 · F em 2026-12-07. Sai a pendência do item 2 da Revisão 7. (2) As decisões 168 a 178 não mudam o estorno da contagem (`reverseExecution`, com `password`). (3) O contrato de `discards`, `read_reversals` e `password` citado na Revisão 7 é de `ValidateRequest` (Stock-Count 19, Revisão 8); o backend já aceita os três campos. O item 3 da Revisão 7 (alinhar o F07n com a Conferência) continua em aberto. Código não alterado.
+
 ---
 
 ## 1. Objetivo
