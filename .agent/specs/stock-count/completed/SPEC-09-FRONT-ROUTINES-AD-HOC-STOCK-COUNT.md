@@ -244,3 +244,5 @@ Criar rotina: sucesso vai ao detalhe com "Rotina criada."; editar: "Rotina atual
 > **Revisão 3 (2026-12-04), [Stock-Count 26](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md):** o formulário da rotina ganhou a seção "O que contar" ("Todos os insumos" ou "Grupos"), e a rotina nova abre em "Todos"; a seção de grupos virou o conteúdo de "Grupos", sem título próprio, e a mensagem de nenhum grupo passou a "Escolha ao menos 1 grupo, ou conte todos os insumos."; o cartão do detalhe passou a "O que conta"; o aviso do salvar virou `{ text, tone }` no estado da navegação; o `SELECTION_EMPTY` da avulsa "todos" tem texto próprio.
 
 > **Revisão 4 (2026-12-04) — verificação ponta a ponta, F15:** a "Nova contagem" abre na aba "Todos os insumos" (`useAdHocForm`, `scope: 'all'`), e o campo do horário da rotina seleciona o valor ao receber o foco, para digitar por cima.
+
+> **Revisão 5 (2026-12-07), revisão de frontend da série ADR-003 (decisões 168 a 178):** sem mudança nesta spec. Esta spec não cita leitura de etiquetas, validação nem o chip "Fecha o ciclo" (decisão 176, Stock-Count 32), e os frames desta spec não têm o rótulo "Esperado" da A3.
