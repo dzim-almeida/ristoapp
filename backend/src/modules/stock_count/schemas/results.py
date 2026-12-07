@@ -228,6 +228,36 @@ class PendingsOut(BaseModel):
     closing: CodeRefOut | None  # late count only: the closing it completes
 
 
+class PreviewDiscardIn(BaseModel):
+    """A label of the draft of the validation that the admin discards: only the label matters here. The cause
+    and the reason may not be written yet, and what is sent besides is not read."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    portion_id: uuid.UUID
+
+
+class PendingsPreviewRequest(BaseModel):
+    """The discards chosen so far; nothing is written (Stock-Count 16, Revision 12)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    discards: Annotated[list[PreviewDiscardIn], Field(max_length=FOUND_LABELS_MAX)] = []
+
+    @model_validator(mode="after")
+    def _one_discard_per_label(self) -> Self:
+        if len({discard.portion_id for discard in self.discards}) != len(self.discards):
+            raise ValueError("A label is discarded once")
+        return self
+
+
+class PendingsPreviewOut(PendingsOut):
+    """The pendencies as they would be with the discards of the request: `unread_labels` without the discarded
+    ones, which are listed apart."""
+
+    discarded_labels: list[UnreadLabelOut]
+
+
 class ReversalRequest(BaseModel):
     """Reverse a validated count, as a whole (Stock-Count 17; write-off decision 56)."""
 

@@ -46,6 +46,8 @@
 
 > **Revisão 14 (2026-12-07), backend do aviso "Imprima a nova etiqueta do lote {código}" (§10.4), decisão do usuário.** O bloqueio da Revisão 11 deixa de valer no backend: `GET /stock-count/executions/{id}/events` traz `label_pending` (booleano) nos `details` do evento `pot_accepted`, lido do estado atual da etiqueta do lote (ver a Revisão 3 da [Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md)). O aviso deve aparecer só com `reissue_label` e `label_pending` verdadeiros, e some depois da impressão. **A tela não foi feita** (`ResultView`, schema de eventos e teste ficam para outra sessão); o schema do frontend ainda não conhece o campo.
 
+> **Revisão 15 (2026-12-07), backend da prévia das pendências com os descartes (decisão do usuário, opção A).** `POST /stock-count/executions/{id}/preview-pendings` recebe `{discards: [{portion_id}]}` e devolve o `PendingsOut` com `discarded_labels` e sem as descartadas em `unread_labels`, sem gravar nada (ver a Revisão 12 da [Stock-Count 16](./SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md)). **A tela não usa a rota ainda:** `pendings.schema.ts`, `service.ts` e o `PendingsDrawer` ficam para outra sessão.
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; Revisão 1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

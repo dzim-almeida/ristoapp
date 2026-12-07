@@ -33,6 +33,8 @@ from src.modules.stock_count.schemas.results import (
     ResultSummaryOut,
     ResultSummaryReadOut,
     PendingsOut,
+    PendingsPreviewOut,
+    PendingsPreviewRequest,
     ValidateRequest,
 )
 from src.modules.stock_count.schemas.report import CountReportOut
@@ -163,6 +165,14 @@ async def get_pendings(
 ) -> SuccessResponse[PendingsOut]:
     """What stops the validation and what to read before it (Stock-Count 16)."""
     return SuccessResponse(data=await validation.get_pendings(session, ctx, execution_id))
+
+
+@router.post("/executions/{execution_id}/preview-pendings", response_model=SuccessResponse[PendingsPreviewOut])
+async def preview_pendings(
+    execution_id: uuid.UUID, body: PendingsPreviewRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PendingsPreviewOut]:
+    """The pendencies with the discards chosen so far, written nowhere (Stock-Count 16, Revision 12)."""
+    return SuccessResponse(data=await validation.preview_pendings(session, ctx, execution_id, body))
 
 
 @router.post("/executions/{execution_id}/validate", response_model=SuccessResponse[ExecutionOut])

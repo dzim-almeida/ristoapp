@@ -49,6 +49,8 @@ from src.modules.stock_count.schemas.results import (
     FoundLabelIn,
     IrregularPotIn,
     PendingsOut,
+    PendingsPreviewOut,
+    PendingsPreviewRequest,
     ValidateRequest,
 )
 from src.modules.stock_count.services import closings, movement_check, write_off
@@ -84,6 +86,26 @@ async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id
     if execution.status != ExecutionStatus.AWAITING_VALIDATION.value:
         raise errors.execution_status_invalid(execution.status)
     _, _, plan = await _plan(session, ctx, execution, lock=False)
+    return await _pendings_out(session, ctx, execution, plan)
+
+
+async def preview_pendings(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: PendingsPreviewRequest
+) -> PendingsPreviewOut:
+    """`get_pendings` as if the discards of the draft were in the validation (D4). The choice lives only in the
+    body of the validation, so this is what lets the screen show it before then. Writes nothing."""
+    execution = await get_or_404(session, ctx, execution_id)
+    if execution.status != ExecutionStatus.AWAITING_VALIDATION.value:
+        raise errors.execution_status_invalid(execution.status)
+    _, _, plan = await _plan(session, ctx, execution, lock=False)
+    _apply_discards(plan, [discard.portion_id for discard in body.discards])
+    pendings = await _pendings_out(session, ctx, execution, plan)
+    return PendingsPreviewOut(**pendings.model_dump(), discarded_labels=plan.discarded_labels())
+
+
+async def _pendings_out(
+    session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, plan: write_off.WriteOffPlan
+) -> PendingsOut:
     closing = (await repository.closing_refs(session, company_id=ctx.company_id, executions=[execution])).get(execution.id)
     return PendingsOut(
         cut_at=execution.cut, required=plan.pendings(), unread_labels=plan.unread_labels(), warnings=plan.warnings,
@@ -92,15 +114,15 @@ async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id
     )  # fmt: skip
 
 
-def _apply_discards(plan: write_off.WriteOffPlan, body: ValidateRequest) -> None:
+def _apply_discards(plan: write_off.WriteOffPlan, portion_ids: list[uuid.UUID]) -> None:
     """A discard is for a label not found that the count would write off (D4): any other is refused."""
-    if not body.discards:
+    if not portion_ids:
         return
     not_found = {label.row.portion_id: item_plan for item_plan in plan.items for label in item_plan.not_found()}
-    if any(discard.portion_id not in not_found for discard in body.discards):
+    if any(portion_id not in not_found for portion_id in portion_ids):
         raise errors.pending_item_invalid("discards")
-    for discard in body.discards:
-        not_found[discard.portion_id].discarded.add(discard.portion_id)
+    for portion_id in portion_ids:
+        not_found[portion_id].discarded.add(portion_id)
 
 
 def _apply_classifications(plan: write_off.WriteOffPlan, body: ValidateRequest) -> dict[uuid.UUID, IrregularPotIn]:
@@ -177,7 +199,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             )
             raise errors.invalid_password()
     counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
-    _apply_discards(plan, body)
+    _apply_discards(plan, [discard.portion_id for discard in body.discards])
     pots = _apply_classifications(plan, body)
     _check_returns(plan, found)
     readings = await _reading_reversals(session, ctx, plan, body)
