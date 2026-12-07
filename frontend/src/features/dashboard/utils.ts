@@ -139,3 +139,35 @@ export function formatSignedPercent(changePercent: string): string {
   const sign = changePercent.startsWith('-') ? '−' : '+'
   return `${sign}${formatPercent(changePercent)}`
 }
+
+/**
+ * The donut legend: up to five lines. With more categories, the four biggest stay and the rest are
+ * "Outras categorias", summed as text (Dashboard 09 §5.1, decision D2).
+ */
+export function groupCategories<T extends { name: string; value: string; share_percent: string | null }>(
+  categories: T[],
+  addMoney: (a: string, b: string) => string,
+  addShare: (a: string, b: string) => string,
+): { name: string; value: string; share_percent: string | null; grouped: boolean }[] {
+  const rows = categories.map((category) => ({ ...category, grouped: false }))
+  if (rows.length <= 5) return rows
+  const head = rows.slice(0, 4)
+  const rest = rows.slice(4)
+  const value = rest.reduce((sum, row) => addMoney(sum, row.value), '0.00')
+  const share = rest.every((row) => row.share_percent !== null)
+    ? rest.reduce((sum, row) => addShare(sum, row.share_percent!), '0.0')
+    : null
+  return [...head, { name: 'Outras categorias', value, share_percent: share, grouped: true }]
+}
+
+/** "35%" for the legend: the share without the ",0" that the frame does not show. */
+export function formatShare(share: string | null): string {
+  if (share === null) return '—'
+  return `${share.replace(/,0$|\.0$/, '')}%`
+}
+
+/** The note of the stock section: the position and the last complete count, when there is one (Dashboard 09 §5.4). */
+export function formatPositionNote(asOf: string, lastCompleteDay?: string): string {
+  const position = `Posição de ${formatPosition(asOf)}`
+  return lastCompleteDay ? `${position} · última contagem completa em ${formatDay(lastCompleteDay)}` : position
+}

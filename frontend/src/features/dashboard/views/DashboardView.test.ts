@@ -10,7 +10,7 @@ import { http } from '@/shared/api/client'
 import { ApiError } from '@/shared/api/errors'
 import { configureSession } from '@/shared/api/session'
 
-import { CONTEXT_8_CYCLES, FINANCIAL_READY } from '../fixtures'
+import { CONTEXT_8_CYCLES, FINANCIAL_READY, HISTORY_8, STOCK_READY } from '../fixtures'
 import { dashboardService } from '../service'
 
 import DashboardView from './DashboardView.vue'
@@ -40,6 +40,8 @@ describe('DashboardView', () => {
     mock = new MockAdapter(http)
     mock.onGet('/dashboard/context').reply(200, { success: true, data: CONTEXT_8_CYCLES })
     mock.onGet('/dashboard/financial').reply(200, { success: true, data: FINANCIAL_READY })
+    mock.onGet('/dashboard/stock').reply(200, { success: true, data: STOCK_READY })
+    mock.onGet('/dashboard/count-history').reply(200, { success: true, data: HISTORY_8 })
     for (const name of SECTIONS.filter((name) => name !== 'financial')) mock.onGet(`/dashboard/${name}`).reply(200, { success: true, data: { ok: true } })
   })
 

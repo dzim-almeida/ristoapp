@@ -15,6 +15,8 @@ import { useDashboardSection } from '../composables/useDashboardSection'
 import { useCountHistory } from '../composables/useCountHistory'
 import { useFinancial } from '../composables/useFinancial'
 import CountHistorySection from '../components/CountHistorySection.vue'
+import StockSection from '../components/StockSection.vue'
+import { useStock } from '../composables/useStock'
 import FinancialSection from '../components/FinancialSection.vue'
 import type { SectionState } from '../types'
 
@@ -24,14 +26,14 @@ const noFilter: Ref<Record<string, string | undefined>> = ref({})
 
 const context = useDashboardContext()
 const financial = useFinancial()
-const stock = useDashboardSection('stock', sectionSchema, noFilter)
 const salesMenu = useDashboardSection('sales-menu', sectionSchema, noFilter, { keepPrevious: true })
 const productionCount = useDashboardSection('production-count', sectionSchema, noFilter)
 const purchasesPending = useDashboardSection('purchases-pending', sectionSchema, noFilter, { keepPrevious: true })
 
-const sections = [stock, salesMenu, productionCount, purchasesPending]
+const stock = useStock()
+const sections = [salesMenu, productionCount, purchasesPending]
 const countHistory = useCountHistory()
-const all = [context, financial, countHistory, ...sections]
+const all = [context, financial, countHistory, stock, ...sections]
 
 const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_ROLE'
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
@@ -57,15 +59,7 @@ const headerStatus = computed(() => stateOf(context))
 
       <CountHistorySection />
 
-      <DashboardSection
-        label="VALOR E SAÚDE DO ESTOQUE"
-        error-title="o estoque"
-        :state="stateOf(stock)"
-        :retrying="stock.isFetching.value"
-        @retry="stock.refetch()"
-      >
-        <div data-slot="stock" />
-      </DashboardSection>
+      <StockSection />
 
       <DashboardSection
         label="VENDAS E CARDÁPIO"

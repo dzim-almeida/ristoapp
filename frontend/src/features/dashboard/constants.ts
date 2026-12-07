@@ -44,3 +44,6 @@ export const LOSS_CATEGORY_COLORS: Record<string, string> = {
 export function lossCategoryKey(category: string): string {
   return category in LOSS_CATEGORY_LABELS ? category : 'other'
 }
+
+/** Colors of the stock donut in the order of the categories (Dashboard 09 §5.1, decision 62). */
+export const DONUT_COLORS = ['bg-chart-real', 'bg-chart-green', 'bg-chart-mustard', 'bg-chart-blue', 'bg-chart-grey'] as const

@@ -1,0 +1,52 @@
+<script setup lang="ts">
+// "Valor em estoque" (Dashboard 09 §5.1): the donut by category, with the legend and the coverage of cost
+import { computed } from 'vue'
+
+import { BaseEmptyState } from '@/shared/components'
+import { addDecimal, formatMoney } from '@/shared/utils/decimal'
+
+import { DONUT_COLORS } from '../constants'
+import type { Stock } from '../schemas/stock.schema'
+import { formatShare, groupCategories } from '../utils'
+
+import DonutChart from './DonutChart.vue'
+import TimeBasisChip from './TimeBasisChip.vue'
+
+const props = defineProps<{ value: Stock['value'] }>()
+
+const rows = computed(() => groupCategories(props.value.categories, (a, b) => addDecimal(a, b, 2), (a, b) => addDecimal(a, b, 1)))
+const slices = computed(() =>
+  rows.value.map((row, index) => ({ name: row.name, value: row.value, color: DONUT_COLORS[index] ?? 'bg-chart-grey' })),
+)
+</script>
+
+<template>
+  <article class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-semibold text-text">Valor em estoque</h3>
+          <TimeBasisChip text="Hoje" />
+        </div>
+        <p class="text-sm text-text-muted">Distribuição por categoria · custo médio atual</p>
+      </div>
+    </div>
+
+    <div v-if="rows.length > 0" class="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
+      <DonutChart :slices="slices" :total="formatMoney(props.value.total_value)" />
+      <div class="flex w-full flex-col gap-2 text-sm">
+        <div v-for="(row, index) in rows" :key="row.name" class="flex items-center justify-between gap-3">
+          <span class="flex items-center gap-2">
+            <span class="size-2.5 rounded-full" :class="DONUT_COLORS[index] ?? 'bg-chart-grey'" aria-hidden="true" />
+            <span class="font-semibold text-text">{{ row.name }}</span>
+          </span>
+          <span class="text-text-body">{{ formatMoney(row.value) }} <span class="text-text-muted">· {{ formatShare(row.share_percent) }}</span></span>
+        </div>
+        <p v-if="props.value.items_without_cost > 0" class="pt-1 text-sm text-amber">
+          {{ props.value.items_without_cost }} com saldo sem custo, fora do valor
+        </p>
+      </div>
+    </div>
+    <BaseEmptyState v-else title="Nenhum insumo com saldo" />
+  </article>
+</template>

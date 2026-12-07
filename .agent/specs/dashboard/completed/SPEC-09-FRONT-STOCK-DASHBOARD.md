@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07), com as stories com axe e a verificação visual adiadas para a passada final (pedido do usuário) |
 | Camada       | Frontend |
 | Dependências | Dashboard 03 (`GET /dashboard/stock`), Dashboard 07 (base) e 08 (tokens de cor dos gráficos); Inventory 47 (filtros novos de Estoque: `nivel`, `custo=sem`) e Production 25 (filtro "2 a 3 dias" de Lotes e o destino de "Vencidos e a vencer", P1) |
 | Bloqueia     | Dashboard 15 (`useStock` e `DESTINATIONS.stock`) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49, 50, 62, 74, 77, 95, 107 e 111; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 10 a 12, 44, 45, 49, 50, 62, 74, 77, 95, 107 e 111; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+
+> **Revisão 4 (2026-12-07) — fechamento (sessão de frontend):** feita sem os atalhos ("Atalhos adiados"): sem "Ver … ›", sem "Consultar estoque por categoria ›", sem "Vencidos e a vencer ›" (o D3 fica para o passo de atalhos). Entregue: `schemas/stock.schema.ts`, `useStock` (sem filtro, reutilizado pela faixa da Dashboard 15), `StockSection` (um erro substitui os três cards, D4), `StockValueCard` com `DonutChart` em SVG próprio (até cinco linhas; o resto em "Outras categorias" somado com `addDecimal`, duas casas no valor e uma na participação), `BelowMinimumCard` e `ExpiryRisksCard` (o selo "a vencer" é a soma das duas últimas faixas). **Pendentes:** `StockSection.stories.ts` com axe e a verificação visual (D1, S1, S2, R1, R2), na passada final. **Não verificado** até lá.
 
 > **Revisão 3 (2026-12-07) — painel sem período e frames finais (acordo, decisões 102 a 124; situação de 07/12):** a seção "Estoque" vira **"VALOR E SAÚDE DO ESTOQUE"** (frame D1) e é **a posição de hoje**, sem relação com o ciclo (a nota da seção diz "Posição de {data}, {hora} · última contagem completa em {dd/mm}"). Mudanças: (1) o **aviso de semi-preparado sem lote sai** (decisão 107; P1 da Dashboard 03: o frame D1 não o desenha); (2) o atalho único **"Vencidos e a vencer ›"** substitui os três links de vencimento do texto antigo (o frame traz um só; o destino depende da P1 da Production 25); (3) a rosca tem **5 cores**, não 6 (o frame mostra Proteínas, Laticínios, Mercearia, Bebidas e Outros); (4) `Zerados` abre `nivel=below_minimum_out_of_stock` (decisão 77, mantida); (5) as cores vêm dos tokens da Dashboard 08 §7.7 (`--rs-chart-theoretical` virou `--rs-chart-green`); (6) o selo "Hoje" (decisão 74) e a data da posição vêm do contexto da seção. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-09-FRONT-STOCK-DASHBOARD.md`.
 

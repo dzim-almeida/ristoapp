@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 09 Valor e saúde do estoque (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: consulta sem filtro do `GET /dashboard/stock` (`useStock`), rosca do valor por categoria em SVG próprio com legenda (até cinco linhas), card "Estoque abaixo do mínimo" (zerados e com saldo) e card "Riscos de vencimento" (vencidos, em 24 horas e 2 a 3 dias), e a seção `StockSection` com um erro para os três.
+### Não verificado (passada final, pedido do usuário)
+- Stories com axe (`StockSection.stories.ts`) e verificação visual (D1, S1, S2, R1, R2).
+### Decisões
+- Sem atalhos nesta etapa ("Ver … ›" e "Vencidos e a vencer ›" não entram).
+
 ## 2026-12-07 — Dashboard 14 Evolução por contagem (frontend, sem atalhos)
 **Módulos afetados:** dashboard (frontend)
 ### Adicionado

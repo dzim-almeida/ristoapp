@@ -137,3 +137,35 @@ export const HISTORY_1: CountHistory = {
 }
 
 export const HISTORY_EMPTY: CountHistory = { generated_at: HISTORY_8.generated_at, cycles: [] }
+
+// Stock today (Dashboard 03 §5): with a complete count, and without any stock.
+import type { Stock } from './schemas/stock.schema'
+
+const CATEGORY_ID = (n: number) => `9a0b1c2d-3e4f-4a5b-8c6d-00000000000${n}`
+
+export const STOCK_READY: Stock = {
+  generated_at: '2026-12-07T12:40:00Z',
+  value: {
+    as_of: '2026-12-07T12:40:00Z',
+    total_value: '48000.00',
+    items_with_balance: 40,
+    items_without_cost: 2,
+    last_complete_count: { execution_id: CONTEXT_8_CYCLES.cycles[0].execution_id, code: 'CT-0082', cut_at: '2026-11-29T07:00:00Z', day: '2026-11-29' },
+    categories: [
+      { category_id: CATEGORY_ID(1), name: 'Proteínas', value: '16800.00', share_percent: '35.0', items_with_balance: 10, items_without_cost: 1 },
+      { category_id: CATEGORY_ID(2), name: 'Laticínios', value: '12000.00', share_percent: '25.0', items_with_balance: 8, items_without_cost: 0 },
+      { category_id: CATEGORY_ID(3), name: 'Mercearia', value: '9600.00', share_percent: '20.0', items_with_balance: 12, items_without_cost: 0 },
+      { category_id: CATEGORY_ID(4), name: 'Bebidas', value: '6000.00', share_percent: '12.5', items_with_balance: 6, items_without_cost: 1 },
+      { category_id: CATEGORY_ID(5), name: 'Outros', value: '3600.00', share_percent: '7.5', items_with_balance: 4, items_without_cost: 0 },
+    ],
+  },
+  below_minimum: { total: 12, out_of_stock: 4, below_minimum_with_balance: 8 },
+  expiry: { as_of: '2026-12-07T12:40:00Z', expired: 1, within_24h: 2, in_2_to_3_days: 3, expiring_total: 5 },
+}
+
+export const STOCK_EMPTY: Stock = {
+  generated_at: '2026-12-07T12:40:00Z',
+  value: { as_of: '2026-12-07T12:40:00Z', total_value: '0.00', items_with_balance: 0, items_without_cost: 0, last_complete_count: null, categories: [] },
+  below_minimum: { total: 0, out_of_stock: 0, below_minimum_with_balance: 0 },
+  expiry: { as_of: '2026-12-07T12:40:00Z', expired: 0, within_24h: 0, in_2_to_3_days: 0, expiring_total: 0 },
+}
