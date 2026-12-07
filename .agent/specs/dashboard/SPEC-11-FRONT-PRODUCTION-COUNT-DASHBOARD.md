@@ -1,127 +1,130 @@
-# Dashboard 11 — Frontend: produção e contagem (desvio de rendimento e confiabilidade do estoque)
+# Dashboard 11 — Frontend: produção e contagens (desvio de rendimento e confiabilidade do estoque)
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03; vazios e tablet/celular sem frame, ver P9) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Frontend |
-| Dependências | Dashboard 05 (`GET /dashboard/production-count`), Dashboard 07 (base) e 08 (tokens de cor dos gráficos); Production 23 (filtros de Produções); Stock-Count 30 (o relatório com a mesma regra) |
+| Dependências | Dashboard 05 (`GET /dashboard/production-count`), Dashboard 07 (base) e 08 (tokens de cor dos gráficos); Production 25 (filtros de Produções por conclusão e rendimento) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49 e 62; Figma P1 `1677:1513`, P2 `1702:1293`, P3 `1704:1349` (R3 e C1), GH1 `1764:1521` (cores) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49, 62, 74, 82, 111 e 116; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 1 (2026-12-04) — decisão 62 do acordo:** a barra do rendimento usa os tokens de cor dos gráficos (Dashboard 08 §7.7), e "No planejado ou acima" é verde, como no frame aprovado.
-
-> **Revisão 2 (2026-12-05) — decisão 74 do acordo (frame GI3):** a "Confiabilidade do estoque" leva o `TimeBasisChip` "Contagem de {dd/mm}", com a mesma data da referência do card; no estado sem contagem não há selo. O rendimento não leva selo.
+> **Revisão 2 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 82, 111, 116 e 121; Dashboard 05 reescrita):** (1) o rendimento segue o **último ciclo fechado** ("Ordens concluídas no ciclo · 23/11 a 29/11"), não um seletor; (2) a **"Confiabilidade do estoque"** deixa de ter "Não explicado", os "3 maiores" e a cobertura "N de M": o card mostra o **fechamento da contagem** ("Fechamento do ciclo · CT-0082 · 29/11 · completa"), as **sobras encontradas** (R$), os **insumos contados no fechamento** e os **insumos sem custo (valem zero)**, mais a nota "Sobras mantidas na contagem não entram neste valor." (frame D1, decisão 116); (3) sai o selo "Contagem de {dd/mm}" e o aviso de uso direto sem vendas (decisões 82 e 47 não valem sem o teórico); (4) a barra do rendimento usa `--rs-chart-green` no lugar de `--rs-chart-theoretical`. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md`.
 
 ---
 
 ## 1. Objetivo
 
-Montar a seção "Produção e contagem" com dois cards: **"Desvio de rendimento"** (segue o seletor: "N de M ordens renderam menos que o planejado" e a barra de três faixas, decisão 46) e **"Confiabilidade do estoque"** (a contagem que a Dashboard 05 escolhe, a última completa, fora do seletor: "Não explicado" e "Sobras encontradas" lado a lado e os 3 maiores abaixo, decisões 21 a 23 e 47).
+Montar a seção **"Produção e contagens"** (frame D1) com dois cards lado a lado: **"Desvio de rendimento"** ("N de M ordens renderam menos que o planejado" e a barra de três faixas, do último ciclo, decisão 46) e **"Confiabilidade do estoque"** (o fechamento mais recente que a Dashboard 05 escolhe, com as sobras encontradas e a cobertura de custo). Não há filtro (decisão 121).
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Os dois cards, a barra de três faixas em SVG/CSS próprio, os estados e os atalhos (§6).
-- O aviso de uso direto "sem vendas para comparar" e o de insumo sem custo.
+- Os dois cards, a barra de três faixas em CSS próprio, os estados e os atalhos (§6).
 
 **Fora do escopo**
-- Calcular faixas, "não explicado" ou "sobras": vem do backend (Dashboard 05 §6).
-- A tela de Produções e o relatório da contagem (existem; os filtros novos são da Production 23).
+- Calcular faixas, sobras ou cobertura: vem do backend (Dashboard 05).
+- A tela de Produções e o relatório da contagem (existem; os filtros novos são da Production 25).
+- "Não explicado", os 3 maiores e o aviso de uso direto sem vendas (saíram, decisão 82).
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `features/dashboard/schemas/production-count.schema.ts` | criar | Zod do `ProductionCountOut` (a chave `yield` vira `yield_` no tipo) |
-| `features/dashboard/composables/useProductionCount.ts` | criar | `useDashboardSection('production-count', …)` |
+| `features/dashboard/composables/useProductionCount.ts` | criar | `useDashboardSection('production-count', schema)`, sem filtro |
 | `features/dashboard/components/YieldCard.vue` | criar | §5.1 |
 | `features/dashboard/components/YieldBar.vue` | criar | Barra contínua de três faixas |
 | `features/dashboard/components/ReliabilityCard.vue` | criar | §5.2 |
-| `features/dashboard/components/ProductionCountSection.vue` | criar | Junta e os estados |
-| `features/dashboard/constants.ts`, `utils.ts` | alterar | `DESTINATIONS.productionCount`, rótulos de banda |
+| `features/dashboard/components/ProductionCountSection.vue` | criar | Junta e os estados (§5.3) |
+| `features/dashboard/constants.ts`, `utils.ts` | alterar | `DESTINATIONS.productionCount`, rótulos das faixas |
 | `features/dashboard/views/DashboardView.vue`, `fixtures.ts`, `README.md` | alterar | Usa a seção; fixtures; arquivos novos |
-| Testes do §9 | criar | — |
+| Testes da §9 | criar | — |
 
-Conferido no código (2026-12-03):
-- A lista de Produções (`producao`) filtra por `?status=`, `?busca=` e período pela abertura; os filtros de conclusão e rendimento entram na Production 23, e o `YieldBlock` já traz `closed_from` e `closed_to` (Dashboard 05 D5) para o atalho.
-- O relatório da contagem é a rota `contagem-relatorio` (`executionId`, só admin); a Visão Geral é `contagem-visao-geral`.
-- `shared/components` tem `BaseProgress`, `BaseBadge`, `BaseEmptyState`, `BaseCard`; nenhuma barra de três faixas: a `YieldBar` é nova na feature.
+Conferido no código (2026-12-07):
+- A lista de Produções (`producao`) filtra por `?status=`, `?busca=` e período pela abertura; a Production 25 acrescenta `?fechadas-de=<ISO>&fechadas-ate=<ISO>` (conclusão, instantes com microssegundos) e `?rendimento=baixo|abaixo-do-planejado`, e o Painel manda junto `status=concluidas`.
+- O relatório da contagem é `contagem-relatorio` (`executionId`, só admin); a Visão Geral é `contagem-visao-geral`.
+- `shared/components` tem `BaseProgress`, `BaseBadge`, `BaseEmptyState` e `BaseCard`; nenhuma barra de três faixas: a `YieldBar` é nova na feature.
 
 ## 4. Contrato consumido
 
-`GET /dashboard/production-count` (Dashboard 05 §5): `ProductionCountOut` com `yield` e `reliability`. O rendimento segue o período; a confiabilidade ignora.
+`GET /dashboard/production-count` (Dashboard 05 §5): `ProductionCountOut(yield, reliability)`, sem parâmetro. `yield`: `state` (`ready`, `no_orders`, `no_cycle`), `cycle`, `total`, `below_planned`, `low`, `slightly_below`, `on_target`. `reliability`: `state` (`ready`, `no_closing`), `closing`, `surplus_value`, `counted_items`, `cost_missing_items`. Erros: os da Dashboard 07.
 
 ## 5. Componentes e textos
 
 ### 5.1. Desvio de rendimento
 
-- Título "Desvio de rendimento" e a referência "Ordens concluídas no período".
-- Destaque: **"{below_planned} de {total} ordens renderam menos que o planejado"** (R3). Sem percentual de desvio (o "−4,8%" do R3 original confundia) e sem lista de receitas.
-- `YieldBar`: barra contínua, **sem espaço entre as faixas**, com larguras proporcionais a `low`, `slightly_below` e `on_target` (somam `total`): **"Rendimento baixo"** (mais de 20% a menos, `--rs-chart-real`), **"Um pouco abaixo"** (até 20% a menos, `--rs-chart-mustard`) e **"No planejado ou acima"** (`--rs-chart-theoretical`, o verde do frame). Faixa com zero some da barra, mas a legenda mantém o 0. A barra e a legenda levam o número de ordens; `role="img"` com resumo textual.
-- Atalho **"Ver na tabela de produções"**: abre `producao` com as ordens **concluídas no período** e `rendimento=abaixo-do-planejado`; clicar na faixa "Rendimento baixo" usa `rendimento=baixo` (Production 23).
-- `state == no_orders`: padrão A, "Nenhuma ordem concluída".
+- Título "Desvio de rendimento"; subtítulo "Ordens concluídas no ciclo · {dd/mm} a {dd/mm}" (`formatCycleShort`, Dashboard 08 §7.9).
+- Destaque: **"{below_planned} de {total}"** em corpo grande e, ao lado, **"ordens renderam menos que o planejado"**. Sem percentual de desvio e sem lista de receitas.
+- `YieldBar`: barra contínua, **sem espaço entre as faixas**, com larguras proporcionais a `low`, `slightly_below` e `on_target` (somam `total`): **"Rendimento baixo (mais de 20% a menos)"** (`--rs-chart-real`), **"Um pouco abaixo (até 20% a menos)"** (`--rs-chart-mustard`) e **"No planejado ou acima"** (`--rs-chart-green`). Faixa com zero some da barra, mas a legenda mantém o 0. A legenda tem bolinha, rótulo e "{n} ordens" ("1 ordem"); `role="img"` com resumo textual.
+- Link **"Ver na tabela de produções ›"** → `producao` com as ordens concluídas no ciclo e `rendimento=abaixo-do-planejado` (§6); clicar na linha "Rendimento baixo" da legenda usa `rendimento=baixo`.
+- `state == no_orders`: padrão A, "Nenhuma ordem concluída no ciclo". `state == no_cycle`: padrão A, "Aparece depois da segunda contagem completa". Os dois sem o link.
 
 ### 5.2. Confiabilidade do estoque
 
-- Título "Confiabilidade do estoque", a referência "Última contagem validada: {code}, {dd/mm/aaaa}" e a marca **"completa"** ou **"parcial: faltam {n} insumos"** (esta só enquanto não houver contagem completa; decisões 22 e 65), com link "Ver relatório" (→ `contagem-relatorio`).
-- C1: **"Não explicado"** (R$) e **"Sobras encontradas"** (R$) lado a lado; abaixo, "{compared_items} de {total_items} insumos com comparação" e a lista dos **3 maiores** (nome, R$, faixa de cor da `band`: verde, âmbar, vermelho claro; o nome e o valor não dependem só da cor).
-- Avisos (informativos, só quando maiores que zero): "{n} insumos de uso direto sem vendas para comparar" (decisões 23 e 47; sem vendas, o insumo **não entra** no valor) e "{n} insumos sem custo" (valem zero).
-- `top` vazio com `unexplained_value == 0`: "Nada sem explicação" (texto de estado, proposta).
-- `no_count`: padrão A, "Nenhuma contagem validada" com "Ver contagens" (→ `contagem-visao-geral`).
-- Quem nunca lançou venda (`uses_sales == false`): o card continua; o aviso de uso direto sem vendas explica por que parte dos insumos fica fora (decisão 42).
+- Título "Confiabilidade do estoque"; subtítulo "Fechamento do ciclo · {code} · {dd/mm} · completa" (`closing.code`, `closing.day`; só há fechamento completo aqui, decisão 111).
+- Quadro em destaque: **`surplus_value`** em corpo grande (R$) e o rótulo **"Sobras encontradas"**. `surplus_value` nulo (o fechamento não termina um ciclo): "—" com o rótulo "Sem ciclo para comparar" (P2 da Dashboard 05).
+- Duas linhas com número à direita: **"Insumos contados no fechamento"** (`counted_items`) e **"Insumos sem custo (valem zero)"** (`cost_missing_items`, em âmbar quando maior que zero).
+- Nota: **"Sobras mantidas na contagem não entram neste valor."**
+- Link **"Ver relatório da contagem ›"** → `contagem-relatorio` com `closing.execution_id`.
+- `state == no_closing`: padrão A, "Nenhuma contagem completa validada" com "Ver contagens" (→ `contagem-visao-geral`).
 
 ### 5.3. `ProductionCountSection`
 
-Os dois cards lado a lado (P1); em tablet, em coluna. Cada card tem o estado vazio dele (padrão A). Erro de rota: `DashboardSection` (Dashboard 07).
+`DashboardSection` (`label` "PRODUÇÃO E CONTAGENS", sem nota). Os dois cards lado a lado no desktop (frame D1) e em coluna única no tablet e no celular (R1 e R2). Cada card tem o estado vazio dele (padrão A); a rota inteira em erro mostra o `SectionError` da Dashboard 07 (D3).
 
 ## 6. Destinos
 
 | Atalho | Destino | Query |
 |--------|---------|-------|
-| "Ver na tabela de produções" | `producao` | `status=concluidas&fechadas-de={closed_from}&fechadas-ate={closed_to}&rendimento=abaixo-do-planejado` |
-| Faixa "Rendimento baixo" | `producao` | o mesmo com `rendimento=baixo` |
-| "Ver relatório" | `contagem-relatorio` | `executionId` |
+| "Ver na tabela de produções ›" | `producao` | `status=concluidas&fechadas-de={cycle.from_at}&fechadas-ate={cycle.to_at}&rendimento=abaixo-do-planejado` |
+| Linha "Rendimento baixo" | `producao` | o mesmo com `rendimento=baixo` |
+| "Ver relatório da contagem ›" | `contagem-relatorio` | `executionId = closing.execution_id` |
 | "Ver contagens" | `contagem-visao-geral` | — |
 
-Os nomes e os valores de query são os da Production 23 §6 e de Stock-Count 21; um teste confere.
+`from_at` e `to_at` vão **como vieram** (texto com microssegundos; Dashboard 07 §5). Os nomes de rota e os valores de query são os da Production 25 e da contagem; um teste confere.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A barra mostra só contagens, sem percentual de desvio | Decisão 46 e P3: o percentual confundia; o destaque é "N de M" |
-| D2 | "No planejado ou acima" em verde | É o que o frame aprovado mostra (GH1); as três faixas ficam em vermelho, mostarda e verde dos gráficos |
-| D3 | Os três maiores ocultam valor zero | `top` só traz positivos; o card não mostra "R$ 0,00" como se fosse um problema |
-| D4 | Os links de "Ver na tabela" levam o período como instantes | O dia operacional vira às 4 h; a lista só bate com o contador se receber os mesmos instantes (Dashboard 05 D5) |
+| D1 | A barra mostra só contagens, sem percentual de desvio | Decisão 46: o percentual confundia; o destaque é "N de M" |
+| D2 | O atalho leva o ciclo como instantes (`from_at`, `to_at`) | O dia operacional vira às 4 h; a lista só bate com o contador se receber os mesmos instantes (Dashboard 05) |
+| D3 | Um erro de rota derruba os dois cards | São uma rota só (decisão 37) |
+| D4 | O fechamento do card é o mais recente completo, não o do ciclo do painel | A Dashboard 05 escolhe o último completo não estornado; o subtítulo diz o código e o dia, e a coincidência com o último ciclo é a regra, não uma garantia |
 
 ## 8. Critérios de aceite
 
-- [ ] "N de M" e a barra mostram as três faixas e somam o total de ordens concluídas do período.
-- [ ] "Ver na tabela de produções" abre a lista com a mesma população do contador (conferido no navegador).
-- [ ] "Não explicado" e "Sobras" aparecem lado a lado, com os 3 maiores, a cobertura "N de M" e a marca completa ou parcial.
-- [ ] Os avisos de uso direto sem vendas e de insumo sem custo só aparecem quando há.
-- [ ] A confiabilidade não muda com o período; o rendimento muda.
-- [ ] O "Não explicado" do card é o mesmo do relatório aberto por "Ver relatório" (acordo, decisão 54).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; a tela confere com P1, P2 e P3 (skill `verify`).
+- [ ] "N de M" e a barra mostram as três faixas e somam o total de ordens concluídas do ciclo.
+- [ ] "Ver na tabela de produções ›" abre a lista com a mesma população do contador (conferido no navegador).
+- [ ] A confiabilidade mostra o fechamento (código e dia), as sobras, os insumos contados e os sem custo, com a nota; o valor das sobras é o do relatório aberto por "Ver relatório da contagem ›".
+- [ ] Nenhuma tela de "Não explicado", dos 3 maiores ou de uso direto sem vendas.
+- [ ] `no_orders`, `no_cycle` e `no_closing` têm o estado padrão A com o texto certo.
+- [ ] Tablet e celular em coluna única (R1 e R2).
+- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; os estados conferem com D1 no navegador (skill `verify`).
 
 ## 9. Casos de teste
 
 | # | Arquivo | Caso |
 |---|---------|------|
-| 1 | `production-count.schema.test.ts` | Aceita o corpo completo; a chave `yield` é lida; recusa `completeness` desconhecido |
+| 1 | `production-count.schema.test.ts` | Aceita o corpo completo; a chave `yield` é lida; recusa `state` desconhecido |
 | 2 | `YieldBar.test.ts` | Larguras proporcionais; faixa com zero some; sem espaço entre as faixas |
-| 3 | `YieldBar.test.ts` | `role="img"` com o resumo; legenda com as três contagens |
-| 4 | `YieldCard.test.ts` | "N de M ordens renderam menos que o planejado" com os números; sem lista de receitas |
-| 5 | `YieldCard.test.ts` | "Ver na tabela de produções" leva `closed_from`, `closed_to` e `rendimento=abaixo-do-planejado`; a faixa baixa leva `rendimento=baixo` |
-| 6 | `YieldCard.test.ts` | `no_orders`: "Nenhuma ordem concluída" no padrão A |
-| 7 | `ReliabilityCard.test.ts` | Não explicado e Sobras lado a lado; "N de M insumos com comparação" |
-| 8 | `ReliabilityCard.test.ts` | Marca "completa" e "parcial: faltam n insumos" |
-| 9 | `ReliabilityCard.test.ts` | Os 3 maiores com faixa de cor e valor; `top` vazio mostra o estado da §5.2 |
-| 10 | `ReliabilityCard.test.ts` | Aviso de uso direto sem vendas e de insumo sem custo só quando maiores que zero |
-| 11 | `ReliabilityCard.test.ts` | `no_count`: "Nenhuma contagem validada" com "Ver contagens" |
-| 12 | `ReliabilityCard.test.ts` | "Ver relatório" abre `contagem-relatorio` com o `execution_id` |
-| 13 | `ProductionCountSection.test.ts` | Mudar o período muda o rendimento e não muda a confiabilidade |
-| 14 | `ProductionCountSection.test.ts` | Carregando, erro com "Tentar novamente" |
-| 15 | `constants.test.ts` | Nomes de rota e valores de `rendimento` existem nas telas de destino |
-| 16 | `ProductionCountSection.stories.ts` | P1, P2, completa, parcial, sem contagem, sem ordens |
-| 17 | `ReliabilityCard.test.ts` | Selo "Contagem de {dd/mm}"; `no_count` sem selo |
+| 3 | `YieldBar.test.ts` | `role="img"` com o resumo; legenda com as três contagens ("1 ordem" no singular) |
+| 4 | `YieldCard.test.ts` | "N de M ordens renderam menos que o planejado" e o subtítulo do ciclo; sem lista de receitas |
+| 5 | `YieldCard.test.ts` | O link leva `status=concluidas`, `fechadas-de`, `fechadas-ate` e `rendimento=abaixo-do-planejado`, com `from_at` e `to_at` exatos; a linha "Rendimento baixo" leva `rendimento=baixo` |
+| 6 | `YieldCard.test.ts` | `no_orders` e `no_cycle`: padrão A, sem link |
+| 7 | `ReliabilityCard.test.ts` | Subtítulo "Fechamento do ciclo · CT-0082 · 29/11 · completa"; sobras e rótulo |
+| 8 | `ReliabilityCard.test.ts` | `surplus_value` nulo: "—" e "Sem ciclo para comparar" |
+| 9 | `ReliabilityCard.test.ts` | "Insumos contados" e "Insumos sem custo (valem zero)" (âmbar só quando maior que zero); a nota das sobras mantidas |
+| 10 | `ReliabilityCard.test.ts` | `no_closing`: padrão A com "Ver contagens" |
+| 11 | `ReliabilityCard.test.ts` | "Ver relatório da contagem ›" abre `contagem-relatorio` com o `execution_id` |
+| 12 | `ProductionCountSection.test.ts` | Carregando, erro com "Tentar novamente" (no lugar dos dois), conteúdo |
+| 13 | `ProductionCountSection.test.ts` | Sem texto de "Não explicado", "3 maiores" ou "sem vendas para comparar" |
+| 14 | `constants.test.ts` | Nomes de rota e valores de `rendimento` existem nas telas de destino |
+| 15 | `ProductionCountSection.stories.ts` | D1, sem ordens, sem ciclo, sem fechamento, sobras nulas, tablet e celular |
+
+## 10. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O frame D1 mostra "Sobras encontradas" sem explicar o que é uma sobra. Vale uma dica no rótulo ("itens contados a mais que o livro-razão") | **Sim**, `title`/tooltip no rótulo, sem mudar o texto do frame |
+| P2 | O card mostra o último fechamento **completo**; se houver um incompleto mais novo, ele fica de fora e só a faixa e as pendências avisam (Dashboard 12). Basta? | **Sim**: é o que a decisão 111 diz e o frame S3 já avisa no CMV |
