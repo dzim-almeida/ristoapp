@@ -43,13 +43,13 @@ async def test_orders_read_by_the_device_match_a_cook(client, kitchen, open_orde
 
 
 async def test_lots_items_and_recipes_read_by_the_device(client, kitchen, make_lot, as_cook, as_device):
-    """Operational 03 · case 2."""
+    """Operational 03 · case 2. `/inventory/lots/by-code` left the list: the app route is the admin's now (decision 168,
+    Inventory 42 Revision 3), so there is no cook answer to mirror; the device route is checked apart."""
     molho = kitchen["molho_item"]
     lot = await make_lot(molho, code="OP-2026-301", quantity=4000, portions=(2, "2000"))
     paths = [
         "/inventory/lots",
         "/inventory/lots/summary",
-        f"/inventory/lots/by-code?code={lot.code}",
         f"/inventory/lots/{lot.id}",
         f"/inventory/lots/{lot.id}/labels",
         f"/inventory/lots/{lot.id}/inputs",
@@ -62,6 +62,9 @@ async def test_lots_items_and_recipes_read_by_the_device(client, kitchen, make_l
 
     for path in paths:
         assert await _get(client, f"{API}{path}", as_device) == await _get(client, f"/api/v1{path}", as_cook), path
+    # The app route of the typed lot code is closed to the cook; the device route is unchanged (reported in Inventory 42 Revision 3)
+    assert (await client.get(f"/api/v1/inventory/lots/by-code?code={lot.code}", headers=as_cook)).status_code == 403
+    assert (await _get(client, f"{API}/inventory/lots/by-code?code={lot.code}", as_device))["data"]["id"] == str(lot.id)
     # Inventory 33: the history of a lot brings balances; closed to the cook and gone from the device
     assert (await client.get(f"{API}/inventory/lots/{lot.id}/movements", headers=as_device)).status_code in (404, 405)
     assert (await client.get(f"/api/v1/inventory/lots/{lot.id}/movements", headers=as_cook)).status_code == 403

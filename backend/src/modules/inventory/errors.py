@@ -458,6 +458,6 @@ def label_reversal_not_allowed() -> AppError:
     )
 
 
-def typed_code_not_for_stockist() -> AppError:
-    # Decision 168 (option A): the stockist does not type a label code; same code as the auth role check
+def typed_code_admin_only() -> AppError:
+    # Decision 168: only the admin types a label or lot code; same code as the auth role check
     return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

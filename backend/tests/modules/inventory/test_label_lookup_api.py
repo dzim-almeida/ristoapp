@@ -49,11 +49,11 @@ def _keys(value) -> set[str]:
     return set()
 
 
-async def test_by_code_and_by_qr(client, as_cook, portioned):
-    """Case 25."""
+async def test_by_code_and_by_qr(client, as_admin, as_cook, portioned):
+    """Case 25. The typed code is the admin's (decision 168); the cook reads by what the QR carries."""
     answers = [
-        (await look(client, as_cook, code="OP-2026-084-3")).json()["data"],
-        (await look(client, as_cook, code=" op-2026-084-3 ")).json()["data"],
+        (await look(client, as_admin, code="OP-2026-084-3")).json()["data"],
+        (await look(client, as_admin, code=" op-2026-084-3 ")).json()["data"],
         (await look(client, as_cook, lot_id=str(portioned.id), portion_number=3)).json()["data"],
     ]
 
@@ -63,17 +63,17 @@ async def test_by_code_and_by_qr(client, as_cook, portioned):
     assert "needs_quantity" not in answers[0]
 
 
-async def test_codes_of_lots(client, as_cook, as_admin_b, portioned, whole):
-    """Case 26."""
-    pot = await look(client, as_cook, code="OP-2026-085")
+async def test_codes_of_lots(client, as_admin, as_admin_b, portioned, whole):
+    """Case 26 (the typed code is the admin's, decision 168)."""
+    pot = await look(client, as_admin, code="OP-2026-085")
     responses = [
-        await look(client, as_cook, code="OP-2026-084"),
-        await look(client, as_cook, code="OP-2026-084-99"),
-        await look(client, as_cook, code="OP-2026-999-1"),
+        await look(client, as_admin, code="OP-2026-084"),
+        await look(client, as_admin, code="OP-2026-084-99"),
+        await look(client, as_admin, code="OP-2026-999-1"),
         await look(client, as_admin_b, code="OP-2026-084-3"),
-        await look(client, as_cook),
-        await look(client, as_cook, lot_id=str(portioned.id)),
-        await look(client, as_cook, code="x", lot_id=str(portioned.id), portion_number=1),
+        await look(client, as_admin),
+        await look(client, as_admin, lot_id=str(portioned.id)),
+        await look(client, as_admin, code="x", lot_id=str(portioned.id), portion_number=1),
     ]
 
     assert pot.json()["data"]["label_code"] == "OP-2026-085-1"
@@ -87,7 +87,7 @@ async def test_a_used_label(client, as_cook, as_admin, portioned):
     """Case 27."""
     use = await used(client, as_admin, portioned, 3)
 
-    data = (await look(client, as_cook, code="OP-2026-084-3")).json()["data"]
+    data = (await look(client, as_cook, lot_id=str(portioned.id), portion_number=3)).json()["data"]
 
     assert (data["can_use"], data["use_refusal"], data["status"]) == (False, "LABEL_ALREADY_USED", "used")
     assert [(u["id"], u["actor_name"], u["reversed"], u["can_reverse"]) for u in data["uses"]] == [
@@ -97,7 +97,7 @@ async def test_a_used_label(client, as_cook, as_admin, portioned):
 
 async def test_a_whole_lot_shows_no_balance(client, as_cook, as_admin, whole):
     """Case 28 (decision 122)."""
-    data = (await look(client, as_cook, code="OP-2026-085")).json()["data"]
+    data = (await look(client, as_cook, lot_id=str(whole.id), portion_number=1)).json()["data"]
 
     assert (data["quantity"], data["can_use"], data["portioning"]) == (None, True, "whole")
     assert _keys(data) & {"balance", "stored_quantity", "initial_quantity", "lot_balance", "total_value", "unit_cost"} == set()
@@ -118,11 +118,11 @@ async def test_what_each_role_may_reverse(client, as_cook, as_admin, as_stockist
     }  # fmt: skip
 
 
-async def test_looking_writes_nothing(client, as_cook, db_session, portioned):
+async def test_looking_writes_nothing(client, as_admin, db_session, portioned):
     """Case 30 (decision 141)."""
     before = await db_session.scalar(select(func.count()).select_from(StockMovement))
 
-    await look(client, as_cook, code="OP-2026-084-3")
+    await look(client, as_admin, code="OP-2026-084-3")
 
     assert await db_session.scalar(select(func.count()).select_from(StockMovement)) == before
 
@@ -207,12 +207,36 @@ def test_the_reference_is_the_order():
     assert reference.origin is StockOrigin.PRODUCTION
 
 
-async def test_typed_code_is_not_for_stockist(client, as_admin, as_stockist, portioned):
-    """Decision 168 (option A): the stockist gets 403 for a typed code; the reading by QR stays open to him. The cook keeps its reads."""
-    refused = await look(client, as_stockist, code="OP-2026-084-3")
-    by_qr = await look(client, as_stockist, lot_id=str(portioned.id), portion_number=3)
-    admin = await look(client, as_admin, code="OP-2026-084-3")
+async def test_typed_label_code_is_the_admins(client, as_admin, as_stockist, as_cook, portioned):
+    """Decision 168 (Inventory 42, Revision 3): only the admin types a label code, checked on the server.
+    The stockist and the cook get 403 and nothing of the label; the reading by QR stays open to every role."""
+    typed = {"code": "OP-2026-084-3"}
+    by_qr = {"lot_id": str(portioned.id), "portion_number": 3}
 
-    assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE")
-    assert by_qr.status_code == 200, by_qr.text
+    for name, headers in (("stockist", as_stockist), ("cook", as_cook)):
+        refused = await look(client, headers, **typed)
+        assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE"), name
+        assert "OP-2026-084" not in refused.text, name  # nothing of the label leaks
+        assert (await look(client, headers, **by_qr)).status_code == 200, name
+
+    admin = await look(client, as_admin, **typed)
     assert admin.status_code == 200, admin.text
+    assert admin.json()["data"]["label_code"] == "OP-2026-084-3"
+
+
+async def test_typed_lot_code_is_the_admins(client, as_admin, as_stockist, as_cook, portioned):
+    """Decision 168 (Inventory 42, Revision 3): GET /inventory/lots/by-code is the typed lot code, so it is the admin's too."""
+    url = "/api/v1/inventory/lots/by-code"
+
+    for name, headers in (("stockist", as_stockist), ("cook", as_cook)):
+        refused = await client.get(url, params={"code": "OP-2026-084"}, headers=headers)
+        assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE"), name
+        assert "OP-2026-084" not in refused.text, name
+
+    admin = await client.get(url, params={"code": "OP-2026-084"}, headers=as_admin)
+    assert admin.status_code == 200, admin.text
+    assert admin.json()["data"]["code"] == "OP-2026-084"
+    assert admin.json()["data"]["id"] == str(portioned.id)
+
+    anonymous = await client.get(url, params={"code": "OP-2026-084"}, headers={})
+    assert anonymous.status_code == 401

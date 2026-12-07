@@ -27,13 +27,16 @@ async def test_a_portioned_lot_for_the_cook(client, as_cook, as_admin, portioned
 
     listed = (await client.get(LOTS_URL, headers=as_cook)).json()["data"]
     detail = (await client.get(f"{LOTS_URL}/{portioned.id}", headers=as_cook)).json()["data"]
-    by_code = (await client.get(f"{LOTS_URL}/by-code", params={"code": "OP-2026-084"}, headers=as_cook)).json()["data"]
+    # The typed lot code is the admin's (decision 168, Inventory 42 Revision 3): the cook gets 403, the admin the lot
+    refused = await client.get(f"{LOTS_URL}/by-code", params={"code": "OP-2026-084"}, headers=as_cook)
     admin = (await client.get(f"{LOTS_URL}/{portioned.id}", headers=as_admin)).json()["data"]
+    admin_by_code = (await client.get(f"{LOTS_URL}/by-code", params={"code": "OP-2026-084"}, headers=as_admin)).json()["data"]
 
     [row] = listed
     assert (row["labels_in_stock"], row["portion_count"], row["portion_quantity"], row["label_count"]) == (7, 10, "0.500", 10)
     assert _keys(listed) & STOCK_KEYS == set() and _keys(detail) & STOCK_KEYS == set()
-    assert detail == by_code
+    assert refused.status_code == 403
+    assert admin_by_code == admin
     assert [(p["number"], p["quantity"], p["status"]) for p in detail["portions"][:4]] == [
         (1, "0.500", "used"), (2, "0.500", "used"), (3, "0.500", "used"), (4, "0.500", "stored"),
     ]  # fmt: skip

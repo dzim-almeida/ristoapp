@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Inventory 42, Revisão 3: o código digitado é só do admin, no servidor e no aparelho
+
+**Módulos afetados:** inventory (backend e frontend)
+
+### Alterado
+- `GET /inventory/labels/by-code` com `code` e `GET /inventory/lots/by-code`: só o admin (decisão 168). Estoquista e cozinheiro recebem 403 `FORBIDDEN_ROLE`, sem dado. O admin recebe o mesmo de antes. A leitura por `lot_id` e porção segue aberta a todos.
+- Aparelho: o `DeviceLabelReadingDialog` lê só pela câmera (sai a aba "Digitar código").
+
+### Removido
+- `lookup` e `findLot` do `useDeviceLabelReading`, a prop `mode` do `DeviceReadList` e as props `device` e `included` do `LabelCodeLookup` (só o aparelho as usava).
+
 ## 2026-12-07 — Operational 13: Insumos no aparelho, perda pela linha e leitura só de baixa
 
 **Módulos afetados:** inventory (frontend), transactions (frontend: rota e tela de Movimentações do aparelho saíram)

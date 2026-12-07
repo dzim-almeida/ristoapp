@@ -1,5 +1,6 @@
-"""Reading a label and reversing a reading (Inventory 30 and 38). Reads: every role; the app reading:
-admin and stockist (159); the reversal: admin. No balance and no R$ in any answer (count decision 122)."""
+"""Reading a label and reversing a reading (Inventory 30 and 38). Reads: every role, by what the QR carries;
+a typed code: admin only (decision 168, Inventory 42); the app reading: admin and stockist (159); the
+reversal: admin. No balance and no R$ in any answer (count decision 122)."""
 
 import uuid
 from typing import Annotated
@@ -9,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
-from src.modules.auth.public import AdminContext, CurrentContext
+from src.modules.auth.public import AdminContext, CompanyRole, CurrentContext
+from src.modules.inventory import errors
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.label_uses import (
     LabelInfoOut,
@@ -27,7 +29,10 @@ router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 async def get_label(
     ctx: CurrentContext, query: Annotated[LabelQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[LabelInfoOut]:
-    """Opening a label never writes anything off (decision 141)."""
+    """Opening a label never writes anything off (decision 141). The typed code is the admin's (168): the
+    guard is here, not in the service, because the device mirror route shares the service."""
+    if query.code is not None and ctx.role != CompanyRole.ADMIN:
+        raise errors.typed_code_admin_only()
     return SuccessResponse(data=await label_uses.get_label(session, ctx, query))
 
 
