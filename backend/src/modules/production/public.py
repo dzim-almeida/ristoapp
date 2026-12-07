@@ -26,12 +26,10 @@ from src.modules.production.schemas.orders import (
 )
 from src.modules.production.services.closing import cancel_order, complete_order
 from src.modules.production.services.estimates import (
-    CompletedOrderCosts,
     CountOrders,
     EstimateWindow,
     OrderRefInfo,
     get_cancelled_loss_orders,
-    get_completed_order_costs,
     get_count_orders,
     get_item_estimates,
 )
@@ -68,12 +66,10 @@ __all__ = [
     "OrdersSummaryOut",
     "OrdersSummaryQuery",
     # What the stock count reads (Production 20)
-    "CompletedOrderCosts",
     "CountOrders",
     "EstimateWindow",
     "OrderRefInfo",
     "get_cancelled_loss_orders",
-    "get_completed_order_costs",
     "get_count_orders",
     "get_item_estimates",
 ]

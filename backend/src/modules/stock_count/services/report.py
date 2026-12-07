@@ -1,14 +1,12 @@
-"""The report of a validated count and its week CMV (Stock-Count 18; count decisions 85 and 115 to
-119, 128; write-off decisions 59 to 62, 72, 73 and 75). Admin only, computed on read (decision 135).
+"""The report of a validated count and the cycle it closes (Stock-Count 18 and 30; count decisions 85,
+115 to 119, 128, 146 and 147; write-off decisions 59 to 62, 72, 73 and 75). Admin only, computed on read.
 
 Each item is read from the marker of its previous count to the marker of this one, by the ledger
-entries (D1): its real consumption against what the orders, the sales and the declared losses
-explain. The week goes from the cut of the previous count to the cut of this one, by the date of the
-fact, with every line of the company.
+entries (D1): its real consumption against what the orders and the losses of the ledger explain
+(the sales only when SALES_COMPARISON_ENABLED is on). The cycle is the one the count closes (§6.7).
 """
 
 import uuid
-from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -21,22 +19,22 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     EntryWindow,
     ItemKind,
-    DeclaredLossInfo,
     LedgerTotal,
-    LossWindow,
     MovementType,
     Unit,
-    get_declared_losses,
     get_item_ledger_totals,
-    get_period_ledger_totals,
-    get_stock_items,
     to_display,
 )
 from src.modules.production.public import EstimateWindow, get_item_estimates
 from src.modules.recipes.public import get_item_recipe_use
-from src.modules.sales.public import SalesWindow, get_expected_consumption, get_sales_period
+from src.modules.sales.public import SalesWindow, get_expected_consumption
 from src.modules.stock_count import errors
-from src.modules.stock_count.constants import UNEXPLAINED_AMBER_PERCENT, UNEXPLAINED_GREEN_PERCENT, format_code
+from src.modules.stock_count.constants import (
+    SALES_COMPARISON_ENABLED,
+    UNEXPLAINED_AMBER_PERCENT,
+    UNEXPLAINED_GREEN_PERCENT,
+    format_code,
+)
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     Completeness,
@@ -53,8 +51,8 @@ from src.modules.stock_count.schemas.report import (
     ReportItemOut,
     ReturnNotFoundOut,
     SemiReportOut,
-    WeekCmvOut,
 )
+from src.modules.stock_count.services import cmv
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 from src.modules.stock_count.services.executions import get_or_404
 
@@ -101,32 +99,18 @@ def _consumed(lines: Iterable[LedgerTotal]) -> tuple[Decimal, Decimal]:
     return -sum((total.quantity for total in consumed), _ZERO), -sum((total.value for total in consumed), _ZERO)
 
 
-def _lost(losses: Iterable[DeclaredLossInfo]) -> Decimal:
-    return sum((loss.quantity for loss in losses), _ZERO)
+def _lost(lines: Iterable[LedgerTotal]) -> Decimal:
+    """Count decision 164 and Stock-Count 30 D7: what the item lost in the window is every `waste`
+    line of the ledger (the cook's, the lot's, the discard and the manual one), reversals netted."""
+    return -sum((total.quantity for total in lines if total.movement_type == MovementType.WASTE), _ZERO)
 
 
-async def _ledger_and_losses(
+async def _ledger(
     session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow]
-) -> tuple[dict[uuid.UUID, list[LedgerTotal]], dict[uuid.UUID, list[DeclaredLossInfo]]]:
-    totals = await get_item_ledger_totals(
+) -> dict[uuid.UUID, list[LedgerTotal]]:
+    return await get_item_ledger_totals(
         session, ctx, {item_id: EntryWindow(after=w.ledger_after, until=w.ledger_until) for item_id, w in windows.items()}
     )
-    losses = await get_declared_losses(
-        session, ctx, {item_id: LossWindow(start=w.start, end=w.end) for item_id, w in windows.items()}
-    )
-    return totals, losses
-
-
-async def consumption_and_losses(
-    session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow]
-) -> dict[uuid.UUID, tuple[Decimal, Decimal]]:
-    """(real, lost) by item, in the base unit: what the ledger took out of the item in the window,
-    entries left out, and what was declared lost in it (count decisions 106 and 116; Stock-Count 27
-    §6.3). The report and the losses tab read the same rule."""
-    totals, losses = await _ledger_and_losses(session, ctx, windows)
-    return {
-        item_id: (_consumed(totals.get(item_id, []))[0], _lost(losses.get(item_id, []))) for item_id in windows
-    }
 
 
 async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> list[ReportItemOut]:
@@ -154,18 +138,22 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         )  # fmt: skip
         for item, round_ in pairs
     }
-    totals, losses = await _ledger_and_losses(session, ctx, windows)
+    totals = await _ledger(session, ctx, windows)
     estimates = await get_item_estimates(
         session, ctx, {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
     )
-    expected = await get_expected_consumption(
-        session, ctx,
-        {
-            item.item_id: _sales_window(starts[item.item_id], round_.marked_at, execution.timezone)
-            for item, round_ in pairs
-            if starts[item.item_id] is not None
-        },
-    )  # fmt: skip
+    expected = (
+        await get_expected_consumption(
+            session, ctx,
+            {
+                item.item_id: _sales_window(starts[item.item_id], round_.marked_at, execution.timezone)
+                for item, round_ in pairs
+                if starts[item.item_id] is not None
+            },
+        )  # fmt: skip
+        if SALES_COMPARISON_ENABLED
+        else {}  # count decision 147: no sales to compare, "sem vendas para comparar" (118)
+    )
     uses = await get_item_recipe_use(session, ctx, [item.item_id for item, _ in pairs])
     result = []
     for item, round_ in pairs:
@@ -173,9 +161,9 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         lines = totals.get(item.item_id, [])
         real, real_value = _consumed(lines)
         estimated = estimates.get(item.item_id, _ZERO)
-        lost = _lost(losses.get(item.item_id, []))
+        lost = _lost(lines)
         sales = expected.get(item.item_id)
-        gaps = [gap.value for gap in sales.gaps] if sales is not None else [_NO_PREVIOUS_COUNT]
+        gaps = ([gap.value for gap in sales.gaps] if sales is not None else [_NO_PREVIOUS_COUNT]) if SALES_COMPARISON_ENABLED else []
         sold = sales.quantity if sales is not None else None
         use = uses.get(item.item_id)
         judged = sold is not None or use is None or use.value != "direct"
@@ -214,75 +202,23 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     return result
 
 
-async def _week_revenue(session: AsyncSession, ctx: SecurityContext, window: SalesWindow) -> Decimal | None:
-    """The sales of the same window as the items (Stock-Count 28 D3); None without whole coverage (135).
-    Both cuts on one day, or a window past the sales limit, have no revenue to compare."""
-    if window.start > window.end:
-        return None
-    try:
-        return (await get_sales_period(session, ctx, window)).revenue
-    except ValueError:  # longer than the sales period limit
-        return None
-
-
-async def _week(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> WeekCmvOut | None:
-    """Count decisions 85, 117 and 119: what left, by part, from one cut to the next."""
-    previous = await repository.previous_execution(
-        session, company_id=ctx.company_id, execution_id=execution.id, cut=execution.cut
-    )
-    if previous is None:
-        return None
-    totals = await get_period_ledger_totals(session, ctx, start=previous.cut, end=execution.cut)
-    kinds = {item_id: info.kind for item_id, info in (await get_stock_items(session, ctx, {t.item_id for t in totals})).items()}
-    parts: dict[str, Decimal] = defaultdict(lambda: _ZERO)
-    for total in totals:
-        semi = kinds.get(total.item_id) == ItemKind.SEMI_PREPARED
-        match total.movement_type:
-            case MovementType.PURCHASE | MovementType.INITIAL_BALANCE:
-                continue
-            case MovementType.PRODUCTION_OUTPUT:
-                parts["semi_produced"] += total.value
-            case MovementType.COUNT_SURPLUS:
-                parts["surpluses"] += total.value
-            case MovementType.WASTE:
-                parts["discards"] -= total.value
-            case MovementType.COUNT_CONSUMPTION if not semi:
-                parts["raw_counted"] -= total.value
-            case MovementType.COUNT_CONSUMPTION | MovementType.LABEL_USE | MovementType.LABEL_RETURN:
-                parts["semi_out"] -= total.value
-            case _:
-                parts["others"] -= total.value
-    names = ("raw_counted", "semi_produced", "semi_out", "discards", "surpluses", "others")
-    money = {name: _money(parts[name]) for name in names}
-    total = (
-        money["raw_counted"] - money["semi_produced"] + money["semi_out"] + money["discards"] - money["surpluses"] + money["others"]
-    )
-    complete = Completeness.COMPLETE.value
-    closed = previous.completeness == complete and execution.completeness == complete
-    revenue = await _week_revenue(session, ctx, _sales_window(previous.cut, execution.cut, execution.timezone))
-    percent = None
-    if closed and revenue is not None and revenue > 0:
-        percent = (total / revenue * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
-    return WeekCmvOut(
-        previous=CodeRefOut(id=previous.id, code=format_code(previous.code_number)),
-        start=previous.cut, end=execution.cut, closed=closed,
-        **money, total=total, revenue=revenue, cmv_percent=percent,
-    )  # fmt: skip
-
-
 async def get_report(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> CountReportOut:
     execution = await get_or_404(session, ctx, execution_id)
     if execution.status != ExecutionStatus.COMPLETED.value:
         raise errors.execution_status_invalid(execution.status)
     if execution.reversed_at is not None:
         raise errors.count_reversed()  # D5
+    reported = await cmv.cycle_for_report(
+        session, ctx, kind=execution.kind, execution_id=execution.id, closing_id=execution.closing_execution_id
+    )
     returns = await repository.returns_not_found(session, company_id=ctx.company_id, execution_id=execution.id)
     return CountReportOut(
         execution=CodeRefOut(id=execution.id, code=format_code(execution.code_number)),
         cut_at=execution.cut,
         completeness=execution.completeness or Completeness.PARTIAL.value,  # counts validated before the series
         missing_items=execution.missing_items or 0,
-        week=await _week(session, ctx, execution),
+        cycle=reported.cycle,
+        cycle_status=reported.status,
         items=await _items(session, ctx, execution),
         returns_not_found=[
             ReturnNotFoundOut(

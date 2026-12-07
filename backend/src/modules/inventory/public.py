@@ -44,7 +44,6 @@ from src.modules.inventory.services.resale import ResaleMark, mark_resale
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
     CycleLedgerTotal,
-    DailyLedgerTotal,
     DatedReversal,
     EntryWindow,
     ItemPackageInfo,
@@ -54,7 +53,6 @@ from src.modules.inventory.services.count_reads import (
     LedgerTotal,
     StockMarker,
     get_cycle_ledger_totals,
-    get_daily_ledger_totals,
     get_dated_reversals,
     get_item_ledger_totals,
     get_label_exits,
@@ -89,16 +87,9 @@ from src.modules.inventory.services.count_ledger import (
 from src.modules.inventory.database.model import LossCause
 from src.modules.inventory.schemas.declared_losses import DeclaredLossOut, DeclareLossRequest
 from src.modules.inventory.services.declared_losses import (
-    DeclaredLossInfo,
-    DeclaredLossRow,
     LossLine,
-    LossRowFilters,
-    LossWindow,
     OrderLoss,
     declare_losses,
-    get_declared_losses,
-    list_declared_loss_actors,
-    list_declared_loss_rows,
     post_order_loss,
     register_declared_loss,
 )
@@ -227,15 +218,8 @@ __all__ = [
     "OrderLoss",
     "post_order_loss",
     "register_lot_loss",
-    "DeclaredLossInfo",
-    "DeclaredLossRow",
     "LossLine",
-    "LossRowFilters",
-    "LossWindow",
     "declare_losses",
-    "get_declared_losses",
-    "list_declared_loss_actors",
-    "list_declared_loss_rows",
     "register_declared_loss",
     "EstimateLine",
     "EstimatedLine",
@@ -265,8 +249,6 @@ __all__ = [
     "get_item_ledger_totals",
     "get_period_ledger_totals",
     # By operational day, for the period CMV (Stock-Count 23)
-    "DailyLedgerTotal",
-    "get_daily_ledger_totals",
     # By cycle, between closings (Inventory 37 §6.2 and §6.3): the CMV by closings and the reversals dated later
     "CycleLedgerTotal",
     "DatedReversal",

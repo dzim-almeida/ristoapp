@@ -1,6 +1,8 @@
 # Stock-Count 27 — Perdas declaradas vistas pela contagem
 
-> **Revisão 2 (2026-12-06) — remoção planejada pela ADR-003:** a aba "Perdas declaradas" sai (decisão 164), e as rotas desta spec são removidas pela [Stock-Count 30](../SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8 (backlog). O status continua "Concluída" porque o código implementado ainda é o desta spec.
+> **Revisão final (2026-12-07):** removida pela decisão 164 ([Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8): rotas, service, schemas e testes da aba saíram.
+
+> **Revisão 2 (2026-12-06) — remoção planejada pela ADR-003:** a aba "Perdas declaradas" sai (decisão 164), e as rotas desta spec são removidas pela [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8 (backlog). O status continua "Concluída" porque o código implementado ainda é o desta spec.
 
 | Campo        | Valor |
 |--------------|-------|

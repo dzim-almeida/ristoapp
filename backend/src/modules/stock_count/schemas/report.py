@@ -1,4 +1,4 @@
-"""The report of a validated count and its week CMV (Stock-Count 18 §5). Admin only: it has money."""
+"""The report of a validated count and the cycle it closes (Stock-Count 18 §5; Stock-Count 30). Admin only: it has money."""
 
 import uuid
 from datetime import datetime
@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from src.modules.stock_count.schemas.cmv import CycleOut
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 
 
@@ -56,24 +57,6 @@ class ReportItemOut(BaseModel):
     cost_missing: bool
 
 
-class WeekCmvOut(BaseModel):
-    """From the previous cut to this one, in R$ (count decisions 85, 117 and 119)."""
-
-    previous: CodeRefOut
-    start: datetime
-    end: datetime
-    closed: bool  # both ends are complete counts
-    raw_counted: Decimal
-    semi_produced: Decimal
-    semi_out: Decimal
-    discards: Decimal
-    surpluses: Decimal
-    others: Decimal
-    total: Decimal
-    revenue: Decimal | None  # sales of the window, only when whole postings cover every day (135)
-    cmv_percent: Decimal | None  # total / revenue x 100, 2 places; only with revenue > 0 and a closed week
-
-
 class ReturnNotFoundOut(BaseModel):
     returned_by_name: str
     item: RefOut
@@ -86,6 +69,7 @@ class CountReportOut(BaseModel):
     cut_at: datetime
     completeness: str
     missing_items: int
-    week: WeekCmvOut | None  # None: no valid count before this one
+    cycle: CycleOut | None  # the closed cycle this count ends (Stock-Count 30); None otherwise
+    cycle_status: Literal["closed", "incomplete", "first_closing", "not_a_closing"]
     items: list[ReportItemOut]
     returns_not_found: list[ReturnNotFoundOut]

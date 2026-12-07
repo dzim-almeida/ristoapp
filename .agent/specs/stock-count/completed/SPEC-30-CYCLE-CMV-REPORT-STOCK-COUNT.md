@@ -1,12 +1,14 @@
 # Stock-Count 30 — CMV por ciclo fechado e relatório sem vendas
 
+> **Revisão 1 (2026-12-07) — implementação:** (1) **`hypothesis` não entrou:** o `uv add --dev hypothesis` foi recusado pelo classificador de permissões da sessão (mesmo com a dependência autorizada pelo usuário); `pyproject.toml` e `uv.lock` ficam como estavam. Os casos 01 a 08 de `test_cycles_properties.py` rodam como propriedades sobre 200 exemplos de um `random.Random` com semente fixa (mesma geração da spec: 1 a 4 insumos, 2 a 6 fechamentos, todos os tipos de linha, duas casas, sinal coerente com o tipo); trocar o laço por `@given` é mecânico. Dois mutantes (parte de perdas com o sinal errado, saldo inicial fora das entradas) foram mortos. (2) Os testes de API (`cycle_world.py`) escrevem o livro à mão, com datas, e fazem fechamentos, parciais e tardias reais pela API, medidos pelo saldo do livro (sem linha de contagem) e com o corte, o início e os marcos movidos para o passado; as linhas de contagem do planejamento são lançadas à mão na data do corte. O caso 13 (custo médio) fixa os valores do ADR §3 como linhas já valoradas: o cálculo do custo médio em si é das specs do `inventory`. O caso 15 usa o terceiro fechamento "agora" para o estorno de hoje cair no ciclo seguinte; o caso 16 usa dois fechamentos, porque o estorno do fechamento do meio é recusado com um fechamento posterior (`COUNT_SUPERSEDED`) e a tardia só vale antes do próximo fechamento (Stock-Count 29 D3): o ciclo 8–15 aparece depois, com `closing_reversed`. O caso 17 (T9) é o do livro: a estimativa da OP não entra no livro; o teste mostra o semi (`production_output` e `label_use` do mesmo ciclo) sem efeito no total. (3) `consumption_and_losses` e `ItemWindow`-por-perdas saíram do `report.py` junto com a aba; `repository.complete_cuts` e `items_of_orders`/`completed_orders` (produção) ficam: `complete_cuts` saiu, os da produção ainda servem à contagem. `StockDeclaredLoss` e a tabela continuam (Inventory 39). (4) Testes antigos reescritos em vez de removidos: `test_report_api.py` (cases 05, 07, 08, 09, 12, 13 e 28 da Stock-Count 18 e 28 acompanham a mudança; os cinco casos de faturamento da semana saíram). (5) Sem migração.
+
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37, Stock-Count 29, Inventory 39 (perdas no livro) |
 | Bloqueia     | Stock-Count 32 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13; respostas do usuário de 2026-12-06: Q2A, Q3 e Q10A (aplicadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13; respostas do usuário de 2026-12-06: Q2A, Q3 e Q10A (aplicadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 

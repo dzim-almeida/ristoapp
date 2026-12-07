@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory.database.model import InventoryItem, StockDeclaredLoss
@@ -15,11 +15,9 @@ from src.modules.inventory.public import (
     InventoryContractError,
     LossCause,
     LossLine,
-    LossWindow,
     StockOrigin,
     StockReference,
     declare_losses,
-    get_declared_losses,
 )
 
 pytestmark = pytest.mark.anyio
@@ -71,17 +69,18 @@ async def test_the_contract(db_session, count_ctx, tomato, make_item, admin_b, c
         db_session, count_ctx, reference, [LossLine(tomato.id, Decimal(8000)), LossLine(onion.id, Decimal(500))],
         cause=LossCause.PREP_ERROR, occurred_at=ago(days=2), notes="Queimou", device_id=None,
     )  # fmt: skip
-    windows = {tomato.id: LossWindow(start, end), onion.id: LossWindow(None, datetime.now(UTC)), sauce.id: LossWindow(None, end)}
-    losses = await get_declared_losses(db_session, count_ctx, windows)
+    stored = list(
+        await db_session.scalars(
+            select(StockDeclaredLoss).where(StockDeclaredLoss.item_id.in_([tomato.id, onion.id]), StockDeclaredLoss.reference_id == reference.id)
+        )
+    )  # the readings of Stock-Count 30 are gone: what declare_losses wrote is read straight from the table
 
     assert declared_count == 2
-    assert [(loss.quantity, loss.cause, loss.reference_code) for loss in losses[tomato.id]] == [
-        (Decimal(8000), LossCause.PREP_ERROR, "OP-2026-400"), (Decimal(500), LossCause.SPOILED, None),
+    assert sorted((loss.quantity, loss.cause, loss.reference_code) for loss in stored) == [
+        (Decimal(500), LossCause.PREP_ERROR, "OP-2026-400"), (Decimal(8000), LossCause.PREP_ERROR, "OP-2026-400"),
     ]  # fmt: skip
-    assert losses[tomato.id][1].loss_id == inside.id
-    assert [loss.quantity for loss in losses[onion.id]] == [Decimal(500)] and losses[sauce.id] == []
+    assert inside.id not in {loss.id for loss in stored}
     other = SecurityContext(user_id=admin_b[0].id, company_id=company_b.id, role=CompanyRole.ADMIN, name="Admin B")
-    assert await get_declared_losses(db_session, other, windows) == {item: [] for item in windows}
     for line in (LossLine(sauce.id, Decimal(1)), LossLine(uuid.uuid4(), Decimal(1)), LossLine(tomato.id, Decimal(0))):
         with pytest.raises(InventoryContractError):
             await declare_losses(db_session, count_ctx, reference, [line], cause=LossCause.OTHER, occurred_at=ago(days=1), notes=None)

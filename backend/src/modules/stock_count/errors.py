@@ -400,6 +400,17 @@ def cmv_period_invalid() -> AppError:
     )
 
 
+# --- CMV by cycle (Stock-Count 30) -------------------------------------------------------------
+
+
+def cycle_not_found() -> AppError:
+    return NotFoundError(code="CYCLE_NOT_FOUND", message="Ciclo não encontrado.")
+
+
+def cycle_not_closed() -> AppError:
+    return ConflictError(code="CYCLE_NOT_CLOSED", message="Este ciclo está incompleto: faltam insumos sem medição.")
+
+
 # --- closing cycles (Stock-Count 29) ----------------------------------------------------------
 
 

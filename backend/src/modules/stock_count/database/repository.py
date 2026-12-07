@@ -1346,20 +1346,112 @@ async def last_complete_cut(session: AsyncSession, *, company_id: uuid.UUID) -> 
     return await session.scalar(stmt)
 
 
-async def complete_cuts(session: AsyncSession, *, company_id: uuid.UUID) -> list[datetime]:
-    """The cuts of the complete counts, not reversed, in order: the edges of the closed CMV windows
-    (count decisions 132 and 135)."""
+@dataclass(frozen=True, slots=True)
+class ClosingRow:
+    execution_id: uuid.UUID
+    code_number: int
+    cut: datetime
+    complete: bool  # no item required by the closing is left without a measurement
+    reversed_at: datetime | None
+    reversal_reason: str | None
+
+
+async def completed_closings(session: AsyncSession, *, company_id: uuid.UUID) -> list[ClosingRow]:
+    """The closings (`kind = 'closing'`) completed, reversed ones too (Stock-Count 30 D3), by cut.
+    `complete`: no row of `stock_count_closing_items` without a measurement (Stock-Count 29)."""
+    unmeasured = (
+        select(StockCountClosingItem.id)
+        .where(
+            StockCountClosingItem.closing_execution_id == StockCountExecution.id,
+            StockCountClosingItem.measured_by_execution_id.is_(None),
+        )
+        .exists()
+    )
     stmt = (
-        select(_cut())
+        select(
+            StockCountExecution.id,
+            StockCountExecution.code_number,
+            _cut(),
+            ~unmeasured,
+            StockCountExecution.reversed_at,
+            StockCountExecution.reversal_reason,
+        )
         .where(
             StockCountExecution.company_id == company_id,
+            StockCountExecution.kind == "closing",
             StockCountExecution.status == "completed",
-            StockCountExecution.completeness == "complete",
-            StockCountExecution.reversed_at.is_(None),
         )
-        .order_by(_cut())
+        .order_by(_cut(), StockCountExecution.code_number)
     )
-    return [cut for cut in (await session.scalars(stmt)).all() if cut is not None]
+    return [ClosingRow(*row) for row in (await session.execute(stmt)).all() if row[2] is not None]
+
+
+async def partial_counts_between(
+    session: AsyncSession, *, company_id: uuid.UUID, after: datetime, until: datetime
+) -> list[datetime]:
+    """The cuts of the regular counts completed and not reversed inside (after, until]: the partial
+    counts of a cycle (Stock-Count 30 §6.4)."""
+    stmt = select(_cut()).where(
+        StockCountExecution.company_id == company_id,
+        StockCountExecution.kind == "regular",
+        StockCountExecution.status == "completed",
+        StockCountExecution.reversed_at.is_(None),
+        _cut() > after,
+        _cut() <= until,
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+async def unmeasured_items(
+    session: AsyncSession, *, company_id: uuid.UUID, closing_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    """The stock items each closing required and nobody measured."""
+    if not closing_ids:
+        return {}
+    stmt = select(StockCountClosingItem.closing_execution_id, StockCountClosingItem.item_id).where(
+        StockCountClosingItem.company_id == company_id,
+        StockCountClosingItem.closing_execution_id.in_(list(closing_ids)),
+        StockCountClosingItem.measured_by_execution_id.is_(None),
+    )
+    result: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for closing_id, item_id in (await session.execute(stmt)).all():
+        result.setdefault(closing_id, set()).add(item_id)
+    return result
+
+
+async def closing_markers(
+    session: AsyncSession, *, company_id: uuid.UUID, closing_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, dict[uuid.UUID, int]]:
+    """{closing: {item: ledger_marker_end}}: for each item a closing required, the ledger marker of
+    the live round of the count that measured it, the closing itself or a late count (Q2A)."""
+    if not closing_ids:
+        return {}
+    stmt = (
+        select(
+            StockCountClosingItem.closing_execution_id,
+            StockCountClosingItem.item_id,
+            func.max(StockCountRound.ledger_marker_end),
+        )
+        .join(
+            StockCountItem,
+            and_(
+                StockCountItem.execution_id == StockCountClosingItem.measured_by_execution_id,
+                StockCountItem.item_id == StockCountClosingItem.item_id,
+            ),
+        )
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .where(
+            StockCountClosingItem.company_id == company_id,
+            StockCountClosingItem.closing_execution_id.in_(list(closing_ids)),
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountRound.ledger_marker_end.is_not(None),
+        )
+        .group_by(StockCountClosingItem.closing_execution_id, StockCountClosingItem.item_id)
+    )
+    result: dict[uuid.UUID, dict[uuid.UUID, int]] = {}
+    for closing_id, item_id, marker in (await session.execute(stmt)).all():
+        result.setdefault(closing_id, {})[item_id] = marker
+    return result
 
 
 # --- declared losses seen by the count (Stock-Count 27) -------------------------------------

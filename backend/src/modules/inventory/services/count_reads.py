@@ -5,7 +5,7 @@ public.py. No commit and no ledger write: what a count writes is in count_ledger
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 from itertools import pairwise
@@ -233,40 +233,6 @@ async def get_period_ledger_totals(
     """Every line of the company with its date of the fact in (start, end], by item and type
     (count decision 130). `start` None = since ever. One query."""
     return _totals(await repository.ledger_totals(session, company_id=ctx.company_id, start=start, end=end))
-
-
-@dataclass(frozen=True, slots=True)
-class DailyLedgerTotal:
-    """The lines of one operational day and type, summed in R$ (signed), inside one segment
-    between breaks (Stock-Count 23 §6.1). Purchases and initial balances are never here."""
-
-    segment: int  # how many breaks come before the lines
-    day: date
-    movement_type: MovementType  # a reversal carries the type of its original
-    value: Decimal
-
-
-async def get_daily_ledger_totals(
-    session: AsyncSession,
-    ctx: TenantContext,
-    *,
-    start: datetime | None,
-    end: datetime,
-    timezone: str,
-    day_start_hour: int,
-    breaks: Collection[datetime] = (),
-) -> list[DailyLedgerTotal]:
-    """Lines of the company with the date of the fact in (start, end], by operational day (local
-    date of the moment minus day_start_hour), type and segment (count decisions 130 and 131).
-    A line at a break belongs to the segment the break closes. One query."""
-    rows = await repository.daily_ledger_totals(
-        session, company_id=ctx.company_id, start=start, end=end, timezone=timezone,
-        day_start_hour=day_start_hour, breaks=sorted(breaks),
-    )  # fmt: skip
-    return [
-        DailyLedgerTotal(segment=segment, day=day, movement_type=MovementType(kind), value=value)
-        for segment, day, kind, value in rows
-    ]
 
 
 # --- ledger by cycle, for the CMV by closings (Inventory 37 §6.2 and §6.3) ----------------------

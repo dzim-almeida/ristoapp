@@ -1,6 +1,8 @@
 # Stock-Count 18 — Relatório da contagem e CMV da semana
 
-> **Revisão 4 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 30](../SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (backlog) troca o bloco `week` por `cycle` (o ciclo entre fechamentos), passa a ler as perdas pelas linhas `waste` do livro e desliga a comparação com vendas (decisões 146 e 147). O status continua "Concluída" porque o código implementado ainda é o desta spec, até a Stock-Count 30 ser concluída.
+> **Revisão final (2026-12-07):** o bloco `week` vira `cycle`, as perdas vêm do livro e as vendas ficam desligadas ([Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.7).
+
+> **Revisão 4 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (backlog) troca o bloco `week` por `cycle` (o ciclo entre fechamentos), passa a ler as perdas pelas linhas `waste` do livro e desliga a comparação com vendas (decisões 146 e 147). O status continua "Concluída" porque o código implementado ainda é o desta spec, até a Stock-Count 30 ser concluída.
 
 > **Revisão 2 (2026-12-03) — extração:** a [Stock-Count 27](./SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md) extrai de `_items` o consumo real e a perda declarada por janela (`ItemWindow`, `consumption_and_losses`), para a aba "Perdas declaradas" usar a mesma regra. `_items` lê os mesmos totais por `_ledger_and_losses`, sem consulta a mais, e a resposta não muda.
 

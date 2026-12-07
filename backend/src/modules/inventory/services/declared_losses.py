@@ -7,7 +7,7 @@ use are exposed by public.py.
 
 import logging
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -182,121 +182,7 @@ async def post_order_loss(
     return OrderLoss(written=written, short=short, value=value)
 
 
-# --- the losses tab (Inventory 35) -------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class LossRowFilters:
-    search: str | None = None  # part of the item name, accents and case ignored
-    item_id: uuid.UUID | None = None
-    actor_id: uuid.UUID | None = None
-    cause: LossCause | None = None
-    occurred_from: datetime | None = None  # inclusive
-    occurred_to: datetime | None = None  # exclusive
-    include_cancelled: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class DeclaredLossRow:
-    loss_id: uuid.UUID
-    item_id: uuid.UUID
-    item_name: str
-    item_unit: Unit  # display unit of the item
-    category_name: str
-    quantity: Decimal  # as typed, 3 places
-    unit: Unit  # as typed
-    base_quantity: Decimal  # base unit
-    cause: LossCause
-    occurred_at: datetime
-    notes: str | None
-    actor_id: uuid.UUID
-    actor_name: str
-    from_device: bool  # declared on an operational device (Operational 09)
-    reference_id: uuid.UUID | None
-    reference_code: str | None  # the order cancelled with a loss (decision 92)
-    created_at: datetime
-    cancelled_at: datetime | None
-    cancelled_by_name: str | None
-    can_edit: bool  # always False since Inventory 39: only the admin undoes a loss, by reversal (160)
-    estimated_value: Decimal | None  # at the average cost of now, 2 places; the caller decides who sees it
-
-
-async def list_declared_loss_rows(
-    session: AsyncSession,
-    ctx: SecurityContext,
-    filters: LossRowFilters,
-    *,
-    offset: int | None = None,
-    limit: int | None = None,
-) -> tuple[list[DeclaredLossRow], int]:
-    """Newest first (occurred_at desc, id). Without offset and limit, every matching row: the summary
-    of a week or a month. Never commits."""
-    found, total = await repository.declared_loss_rows(
-        session,
-        company_id=ctx.company_id,
-        search=filters.search,
-        item_id=filters.item_id,
-        actor_id=filters.actor_id,
-        cause=filters.cause.value if filters.cause is not None else None,
-        occurred_from=filters.occurred_from,
-        occurred_to=filters.occurred_to,
-        include_cancelled=filters.include_cancelled,
-        offset=offset,
-        limit=limit,
-    )
-    averages = await _averages(session, ctx, [item for _, item, _ in found]) if found else {}
-    return [
-        DeclaredLossRow(
-            loss_id=loss.id,
-            item_id=item.id,
-            item_name=item.name,
-            item_unit=Unit(item.unit),
-            category_name=category,
-            quantity=loss.input_quantity.quantize(QUANTITY_PLACES),
-            unit=Unit(loss.input_unit),
-            base_quantity=loss.quantity,
-            cause=LossCause(loss.cause),
-            occurred_at=loss.occurred_at,
-            notes=loss.notes,
-            actor_id=loss.created_by,
-            actor_name=loss.actor_name,
-            from_device=loss.device_id is not None,
-            reference_id=loss.reference_id,
-            reference_code=loss.reference_code,
-            created_at=loss.created_at,
-            cancelled_at=loss.cancelled_at,
-            cancelled_by_name=loss.cancelled_by_name,
-            can_edit=False,
-            estimated_value=_estimated(loss, averages.get(item.id)),
-        )
-        for loss, item, category in found
-    ], total
-
-
-async def list_declared_loss_actors(session: AsyncSession, ctx: SecurityContext) -> list[tuple[uuid.UUID, str]]:
-    """Who declared at least one loss, cancelled ones included, by name. The name is the most recent
-    one the person declared with."""
-    return await repository.declared_loss_actors(session, company_id=ctx.company_id)
-
-
 # --- contract (§6.3) -----------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class LossWindow:
-    start: datetime | None  # exclusive; None = since ever
-    end: datetime  # inclusive
-
-
-@dataclass(frozen=True, slots=True)
-class DeclaredLossInfo:
-    loss_id: uuid.UUID
-    item_id: uuid.UUID
-    quantity: Decimal  # base unit
-    cause: LossCause
-    occurred_at: datetime
-    actor_name: str
-    reference_code: str | None
 
 
 async def declare_losses(
@@ -342,31 +228,3 @@ async def declare_losses(
             ),
         )
     return len(lines)
-
-
-async def get_declared_losses(
-    session: AsyncSession, ctx: TenantContext, windows: Mapping[uuid.UUID, LossWindow]
-) -> dict[uuid.UUID, list[DeclaredLossInfo]]:
-    """The losses of each item inside its window, by date; every item asked gets an entry."""
-    result: dict[uuid.UUID, list[DeclaredLossInfo]] = {item_id: [] for item_id in windows}
-    if not windows:
-        return result
-    losses = await repository.declared_losses_until(
-        session, company_id=ctx.company_id, item_ids=list(windows), end=max(window.end for window in windows.values())
-    )
-    for loss in losses:
-        window = windows[loss.item_id]
-        if loss.occurred_at > window.end or (window.start is not None and loss.occurred_at <= window.start):
-            continue
-        result[loss.item_id].append(
-            DeclaredLossInfo(
-                loss_id=loss.id,
-                item_id=loss.item_id,
-                quantity=loss.quantity,
-                cause=LossCause(loss.cause),
-                occurred_at=loss.occurred_at,
-                actor_name=loss.actor_name,
-                reference_code=loss.reference_code,
-            )
-        )
-    return result

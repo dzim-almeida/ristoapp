@@ -1,10 +1,13 @@
-"""The CMV of a period of days (Stock-Count 23 §5; count decisions 131 to 135)."""
+"""The CMV by closed cycle (Stock-Count 30 §5; count decisions 85, 146 to 148). Admin only: it has money."""
 
+import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
+
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 
 
 class CmvQuery(BaseModel):
@@ -16,50 +19,74 @@ class CmvQuery(BaseModel):
     end: date
 
 
-class CmvSeal(StrEnum):  # count decision 132
-    EXACT = "exact"
-    PRORATED = "prorated"
-    ESTIMATED = "estimated"
+class CycleEndOut(BaseModel):
+    execution: CodeRefOut  # the closing
+    cut_at: datetime
+    day: date  # operational day of the cut (4 a.m., count decision 131)
 
 
-class CmvDayStatus(StrEnum):
-    EXACT = "exact"  # its window lies whole inside the period
-    PRORATED = "prorated"  # its window crosses an end of the period
-    ESTIMATED = "estimated"  # after the last complete cut (134)
-    NONE = "none"  # before the first complete cut, or no closed window to estimate from
+class CyclePartsOut(BaseModel):
+    """R$ that left the stock, by part (count decision 85); total = raw_counted − semi_produced +
+    semi_out + losses − surpluses + adjustments + others."""
+
+    raw_counted: Decimal
+    semi_produced: Decimal
+    semi_out: Decimal  # labels read and semi written off by a count
+    losses: Decimal  # every waste line: cook, lot, discard and manual
+    surpluses: Decimal
+    adjustments: Decimal  # stock_adjustment (Inventory 40)
+    others: Decimal  # production_use by hand, sale_consumption of the history
 
 
-class CmvSpread(StrEnum):  # how the rest of a window was divided (133)
-    SALES = "sales"
-    EVEN = "even"
+class CycleRevisionOut(BaseModel):
+    kind: Literal["reversal", "closing_reversed", "changed_since_validation"]
+    at: datetime
+    reason: str | None
+    item: RefOut | None  # reversal and changed_since_validation: the stock item
+    movement_type: str | None  # reversal: the type of the original line; changed: of the latest line
+    value: Decimal | None  # reversal: R$ of the reversal line; changed: CMV now − CMV at the validation
 
 
-class CmvDayOut(BaseModel):
-    day: date
-    status: CmvDayStatus
-    value: Decimal | None  # R$, None when "none"
-    known: Decimal | None  # the part with a known day, R$
+class CycleOut(BaseModel):
+    start: CycleEndOut
+    end: CycleEndOut
+    total: Decimal  # "CMV fechado" (146)
+    parts: CyclePartsOut
+    opening_value: Decimal  # S0, every item
+    entries_value: Decimal  # C: purchases and initial balances
+    closing_value: Decimal  # S1
+    partial_counts: int  # partial counts validated inside it: the screen explains the average cost (ADR-003 §3)
+    revisions: list[CycleRevisionOut]  # oldest first; empty = never revised
+    revenue: Decimal | None  # always None while SALES_COMPARISON_ENABLED is off (147)
+    cmv_percent: Decimal | None  # idem
 
 
-class CmvWindowOut(BaseModel):
-    start: datetime  # the cut that opens it
-    end: datetime  # the cut that closes it
-    first_day: date
-    last_day: date
-    total: Decimal
-    known: Decimal
-    spread: CmvSpread
+class IncompleteCycleOut(BaseModel):
+    start: CycleEndOut
+    end: CycleEndOut
+    missing_items: int  # items without a measurement at either closing; never a value (146)
 
 
-class CmvPeriodOut(BaseModel):
+class CmvCyclesOut(BaseModel):
     start: date
     end: date
-    seal: CmvSeal | None  # None: no day with a CMV
-    total: Decimal | None
-    inexact_days: int
-    inexact_value: Decimal
-    days_without_cmv: int
-    revenue: Decimal | None  # only when whole postings cover every day (135)
-    cmv_percent: Decimal | None
-    days: list[CmvDayOut]
-    windows: list[CmvWindowOut]
+    total: Decimal | None  # sum of the closed cycles inside; None without any
+    cycles: list[CycleOut]  # closed and whole inside the period, oldest first
+    incomplete: list[IncompleteCycleOut]
+
+
+class CycleItemOut(BaseModel):
+    item_id: uuid.UUID
+    name: str
+    unit: str
+    kind: str
+    opening_value: Decimal
+    entries_value: Decimal
+    closing_value: Decimal
+    cmv: Decimal  # opening + entries − closing
+    parts: CyclePartsOut
+    negative: bool  # cmv < 0: a surplus, shown as an alert, never blocking (T8)
+
+
+class CycleDetailOut(CycleOut):
+    items: list[CycleItemOut]  # every item with a line or a balance in the cycle, by name

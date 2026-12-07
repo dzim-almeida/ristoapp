@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — CMV por ciclo fechado e relatório sem vendas (Stock-Count 30)
+**Módulos afetados:** stock-count (backend; sem migração), inventory e production (só limpeza de leituras sem uso)
+### Adicionado
+- `GET /stock-count/cmv?start=&end=`: os ciclos fechados inteiros dentro do período (de um fechamento ao seguinte, os dois completos), com total, partes (`raw_counted`, `semi_produced`, `semi_out`, `losses`, `surpluses`, `adjustments`, `others`), saldo inicial, entradas e saldo final; ciclo incompleto só com a contagem dos insumos sem medição (`missing_items`), sem valor.
+- `GET /stock-count/cmv/cycles/{execution_id}`: o ciclo por insumo, com `negative` quando o CMV é negativo (`404 CYCLE_NOT_FOUND`, `409 CYCLE_NOT_CLOSED`).
+- `revisions` do ciclo (148): estorno datado depois do fechamento, fechamento estornado que voltou por tardias e insumo cujo CMV mudou desde a validação (pelo `ledger_marker_end`, só o insumo afetado).
+- `cycle` e `cycle_status` (`closed`, `incomplete`, `first_closing`, `not_a_closing`) no relatório da contagem; `SALES_COMPARISON_ENABLED = False` deixa `revenue`, `cmv_percent`, `expected` e `sales_gaps` nulos ou vazios (147).
+### Alterado
+- A perda do insumo no relatório é toda linha `waste` da janela (cozinheiro, lote, descarte e manual).
+### Removido
+- O CMV por período (janelas, rateio, estimativa e selo, Stock-Count 23) e o bloco `week` do relatório.
+- `GET /stock-count/declared-losses` e `/summary` (164) e as leituras sem uso do `inventory` (`get_declared_losses`, `list_declared_loss_rows`, `list_declared_loss_actors`, `get_daily_ledger_totals` e os tipos delas) e da `production` (`get_completed_order_costs`).
+### Verificação
+- 32 casos novos (8 por propriedades com semente fixa: `hypothesis` não entrou, ver a Revisão 1 da spec) e a suíte do `stock_count` passando; sem migração.
+
 ## 2026-12-06 — Descarte de etiqueta não encontrada na validação (Revisão 8 D4; Stock-Count 16, Revisão 7)
 **Módulos afetados:** stock-count (backend; sem migração), inventory (só a chamada de `post_count_discards`)
 ### Adicionado

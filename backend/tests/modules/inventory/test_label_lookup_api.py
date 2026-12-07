@@ -15,10 +15,8 @@ from src.modules.inventory.public import (
     PortionStatus,
     StockOrigin,
     StockReference,
-    acknowledge_expiry_alert,
     get_count_labels,
     get_reference_label_uses,
-    list_expiry_alerts,
     resolve_label,
     use_label,
 )
@@ -31,7 +29,6 @@ from tests.modules.inventory.label_helpers import (
 )
 from tests.modules.inventory.test_label_use_api import (
     portioned,  # noqa: F401
-    read,
     sauce,  # noqa: F401
     whole,  # noqa: F401
 )

@@ -61,24 +61,6 @@ async def test_the_estimates(db_session, client, as_admin, ctx, other, kitchen, 
     assert await public.get_item_estimates(db_session, other, windows) == {item_id: Decimal(0) for item_id in windows}
 
 
-async def test_the_costs_of_the_completed_orders(db_session, client, as_admin, ctx, other, risoto, open_order, read_in):
-    """Case 14 (count decision 133): raw and semi-prepared by the recipe, and the output."""
-    order = await open_order(risoto["risoto"], "2")
-    await read_in(order, risoto["later"])
-    await client.post(f"{ORDERS_URL}/{order['id']}/completion", json={"actual_quantity": "2"}, headers=as_admin)
-    pending = await open_order(risoto["molho"], "3")
-
-    [costs] = await public.get_completed_order_costs(db_session, ctx, start=None, end=datetime.now(UTC))
-
-    stored = await db_session.get(ProductionOrder, uuid.UUID(order["id"]), populate_existing=True)
-    assert (costs.order_id, costs.code, costs.closed_at) == (stored.id, order["code"], stored.closed_at)
-    assert costs.raw_value == Decimal("4.00")  # Tomate 0.5 kg at 8/kg
-    assert costs.raw_value + costs.semi_value == costs.output_value == stored.real_cost
-    assert await public.get_completed_order_costs(db_session, ctx, start=stored.closed_at, end=datetime.now(UTC)) == []
-    assert await public.get_completed_order_costs(db_session, other, start=None, end=datetime.now(UTC)) == []
-    assert pending["code"] not in {cost.code for cost in await public.get_completed_order_costs(db_session, ctx, start=None, end=datetime.now(UTC))}
-
-
 async def test_the_orders_of_a_cut(db_session, client, as_admin, ctx, other, kitchen, open_order):
     """Case 14 (count decisions 113 and 119)."""
     measured, cut = ago(hours=5), ago(hours=1)

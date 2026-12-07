@@ -10,7 +10,6 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.inventory.public import ItemKind, get_stock_items
 from src.modules.production.constants import format_code
 from src.modules.production.database import repository
 from src.modules.production.database.model import ProductionOrder
@@ -20,18 +19,6 @@ from src.modules.production.database.model import ProductionOrder
 class EstimateWindow:
     start: datetime | None  # exclusive; None = since ever
     end: datetime  # inclusive
-
-
-@dataclass(frozen=True, slots=True)
-class CompletedOrderCosts:
-    """The estimate of a completed order by kind of item, and what it put into the stock, in R$."""
-
-    order_id: uuid.UUID
-    code: str
-    closed_at: datetime
-    raw_value: Decimal
-    semi_value: Decimal
-    output_value: Decimal
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,32 +53,6 @@ async def get_item_estimates(
         if closed_at <= window.end and (window.start is None or closed_at > window.start):
             result[item_id] += required
     return result
-
-
-async def get_completed_order_costs(
-    session: AsyncSession, ctx: TenantContext, *, start: datetime | None, end: datetime
-) -> list[CompletedOrderCosts]:
-    """Orders completed in (start, end], by date."""
-    orders = await repository.completed_orders(session, company_id=ctx.company_id, start=start, end=end)
-    items = await repository.items_of_orders(session, company_id=ctx.company_id, order_ids=[order.id for order in orders])
-    stock = await get_stock_items(session, ctx, {row.item_id for rows in items.values() for row in rows})
-    costs = []
-    for order in orders:
-        values = {True: Decimal("0.00"), False: Decimal("0.00")}
-        for row in items.get(order.id, []):
-            values[stock[row.item_id].kind == ItemKind.SEMI_PREPARED] += row.posted_total_value or Decimal(0)
-        assert order.closed_at is not None and order.real_cost is not None  # completed
-        costs.append(
-            CompletedOrderCosts(
-                order_id=order.id,
-                code=format_code(order.code_year, order.code_number),
-                closed_at=order.closed_at,
-                raw_value=values[False],
-                semi_value=values[True],
-                output_value=order.real_cost,
-            )
-        )
-    return costs
 
 
 async def get_count_orders(
