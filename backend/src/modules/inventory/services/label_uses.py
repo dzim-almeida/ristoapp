@@ -318,8 +318,39 @@ async def reverse_label_use(
             extra={"company_id": str(ctx.company_id), "use_id": str(use_id), "actor_id": str(ctx.user_id)},
         )
         raise errors.invalid_password()
+    out, reversal = await _reverse_reading(session, ctx, found, payload.reason)
+    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
+    logger.info(
+        "inventory_label_use_reversed",
+        extra={
+            "company_id": str(ctx.company_id),
+            "use_id": str(found.id),
+            "reversal_id": str(reversal.id),
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return out
+
+
+async def reverse_label_reading(
+    session: AsyncSession, ctx: SecurityContext, use_id: uuid.UUID, *, reason: str
+) -> LabelUseOut:
+    """The reversal of a reading inside the caller's transaction (Stock-Count 16, Revision 8, D5): the
+    same lines and rules as `reverse_label_use`, but it neither checks a password nor commits. The
+    caller confirms the password of the admin once and owns the transaction. Order: 404, locks, rules."""
+    found = await repository.get_label_use(session, company_id=ctx.company_id, use_id=use_id)
+    if found is None:
+        raise errors.label_use_not_found()
+    out, _ = await _reverse_reading(session, ctx, found, reason)
+    return out
+
+
+async def _reverse_reading(
+    session: AsyncSession, ctx: SecurityContext, found: StockLabelUse, reason: str
+) -> tuple[LabelUseOut, StockMovement]:
+    """Locks, rules and the `reversal` line of a reading. Never commits."""
     locked = await _lock(session, ctx, found.lot_id)
-    use = await repository.get_label_use(session, company_id=ctx.company_id, use_id=use_id, for_update=True)
+    use = await repository.get_label_use(session, company_id=ctx.company_id, use_id=found.id, for_update=True)
     assert use is not None
     original = await repository.get_movement(session, company_id=ctx.company_id, movement_id=use.movement_id)
     assert original is not None
@@ -357,7 +388,7 @@ async def reverse_label_use(
         total_value=-original.total_value if original.total_value is not None else None,
         unit_cost=original.unit_cost,  # an outgoing line comes back at the cost it left with
         average_cost_after=replay_average(lines, skip=original.id),
-        reason=payload.reason,
+        reason=reason,
     )
     try:
         async with session.begin_nested():
@@ -373,18 +404,7 @@ async def reverse_label_use(
     portion.status = PortionStatus.STORED  # an expired lot is accepted: the next step is the discard (D2)
     lots.check_portioned_lot(locked.lot, locked.portions)
     await session.flush()
-    out = (await build_use_outs(session, ctx, [use]))[0]
-    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
-    logger.info(
-        "inventory_label_use_reversed",
-        extra={
-            "company_id": str(ctx.company_id),
-            "use_id": str(use.id),
-            "reversal_id": str(reversal.id),
-            "actor_id": str(ctx.user_id),
-        },
-    )
-    return out
+    return (await build_use_outs(session, ctx, [use]))[0], reversal
 
 
 # --- outputs (§6.4) ------------------------------------------------------------------------------

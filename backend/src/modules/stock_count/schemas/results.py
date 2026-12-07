@@ -95,10 +95,27 @@ class ValidateRequest(BaseModel):
     # Labels not found that are discarded instead of leaving without a reading (Revision 8 D4, decision 172)
     discards: Annotated[list[DiscardIn], Field(max_length=FOUND_LABELS_MAX)] = []
 
+    # Readings of used labels found in the count that the admin reverses, written with the validation
+    # and confirmed by `password` (Revision 8 D5, decision 172); both come together
+    read_reversals: Annotated[list[uuid.UUID], Field(max_length=FOUND_LABELS_MAX)] = []
+    password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)] | None = Field(
+        default=None, repr=False  # as typed, never stripped
+    )
+
     @model_validator(mode="after")
     def _one_discard_per_label(self) -> Self:
         if len({discard.portion_id for discard in self.discards}) != len(self.discards):
             raise ValueError("A label is discarded once")
+        return self
+
+    @model_validator(mode="after")
+    def _reversals_with_password(self) -> Self:
+        if bool(self.read_reversals) != (self.password is not None):
+            raise ValueError("The reversal of a reading needs the password, and the password needs a reversal")
+        if len(set(self.read_reversals)) != len(self.read_reversals):
+            raise ValueError("A reading is reversed once")
+        if set(self.read_reversals) & {found.portion_id for found in self.found_labels}:
+            raise ValueError("A used label found is resolved by the reversal or by found_labels, not both")
         return self
 
     @model_validator(mode="after")

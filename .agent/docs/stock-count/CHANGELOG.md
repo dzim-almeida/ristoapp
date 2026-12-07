@@ -17,6 +17,14 @@
 ### Verificação
 - 32 casos novos (8 por propriedades com semente fixa: `hypothesis` não entrou, ver a Revisão 1 da spec) e a suíte do `stock_count` passando; sem migração.
 
+## 2026-12-07 — Estorno da leitura na validação (Revisão 8 D5; Stock-Count 16, Revisão 8)
+**Módulos afetados:** stock-count (backend; sem migração), inventory (só a função de contrato `reverse_label_reading`)
+### Adicionado
+- `read_reversals` (lista de `portion_id`) e `password` em `POST /executions/{id}/validate` (decisão 172). A senha é conferida uma vez, antes dos locks (`422 INVALID_PASSWORD`, nada gravado); cada leitura é estornada na transação da validação e a pendência `used_label_found` da etiqueta some. Os dois campos vêm juntos e sem repetição, e a etiqueta não pode vir também em `found_labels` (`422 VALIDATION_ERROR`). Etiqueta fora das usadas achadas desta contagem, ou cuja última saída não é uma leitura: `422 PENDING_ITEM_INVALID` (campo `read_reversals`).
+- `reverse_label_reading` no `public.py` do `inventory`: o mesmo estorno da leitura de `reverse_label_use`, sem senha e sem `commit` (a rota `reverse_label_use` passa a chamar o mesmo núcleo e não muda).
+### Alterado
+- O evento `validated` ganha `read_reversed` (quantas leituras foram estornadas) em `details`, só quando há estorno.
+
 ## 2026-12-06 — Descarte de etiqueta não encontrada na validação (Revisão 8 D4; Stock-Count 16, Revisão 7)
 **Módulos afetados:** stock-count (backend; sem migração), inventory (só a chamada de `post_count_discards`)
 ### Adicionado
@@ -24,7 +32,7 @@
 ### Alterado
 - A etiqueta descartada deixa de sair como `MISSING`: fora do `missing_portions`, da diferença do item e do `labels_missing`; a linha da etiqueta fica sem `outcome`.
 ### Pendente
-- As etiquetas não encontradas sem descarte ainda saem como `MISSING`: a "Saída sem leitura" explícita e a classificação obrigatória antes de validar (Q4C) são da Stock-Count 31. `read_reversals` e `password` (D5) dependem da Inventory 38.
+- As etiquetas não encontradas sem descarte ainda saem como `MISSING`: a "Saída sem leitura" explícita e a classificação obrigatória antes de validar (Q4C) são da Stock-Count 31. `read_reversals` e `password` (D5) saíram em 2026-12-07 (entrada acima).
 
 ## 2026-12-06 — Fechamento de ciclo e contagem tardia (Stock-Count 29)
 **Módulos afetados:** stock-count (backend e migração `92cabb983d32`)
