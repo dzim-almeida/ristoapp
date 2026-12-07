@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TanStack Query) |
 | Dependências | Dashboard 13 (`GET /dashboard/count-history`), 07 (base, `DashboardSection`, `useDashboardSection`) e 08 (`variationSchema`, `revisionSchema`, `formatVariation`, `formatCycleShort`, tokens de cor, rota do relatório) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 35, 49, 51, 61, 62, 83, 84, 87, 94, 113, 114 e 121; frames D1 (`1913:1251`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 35, 49, 51, 61, 62, 83, 84, 87, 94, 113, 114 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 2 (2026-12-07) — reescrita pelo ciclo fechado (acordo, decisões 79 a 124; situação de 07/12, S12 e S13):** era o gráfico de **barras agrupadas** Teórico × Real por intervalo entre contagens, com o trecho em aberto como "Real estimado", a diferença embaixo de cada coluna e o caso de quem nunca lançou venda. Isso não existe mais (decisões 81, 82 e 114): o gráfico tem **uma barra por ciclo fechado, com a altura do CMV Real**, a variação sobre o ciclo anterior embaixo, o selo "revisado em" e o selo "último ciclo", e o clique abre o relatório do ciclo. A seção **não tem filtro** (decisão 121). O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-14-FRONT-COUNT-HISTORY-DASHBOARD.md`.
 
@@ -51,11 +51,13 @@ Conferido (2026-12-07): `cycleRefSchema` e o `Variation` do `financial` são da 
 
 | Onde | Texto |
 |------|-------|
-| Seção | rótulo "EVOLUÇÃO POR CONTAGEM"; nota "Últimos {n} ciclos · fechamentos de ciclo" (P1 da Dashboard 07; com um, "Último ciclo · fechamento de ciclo") |
+| Seção | rótulo "EVOLUÇÃO POR CONTAGEM"; nota "Últimos {n} ciclos · fechamentos de ciclo" (P1 da Dashboard 07; com um, "Último ciclo · fechamento de ciclo"; o frame S1 escreve "Últimas 4 contagens · 3 ciclos fechados") |
 | Legenda | quadrado vermelho "CMV Real do ciclo (altura da barra)"; "23–29/11" + "dia seguinte ao corte anterior até o corte"; "+4,7%" + "variação sobre o ciclo anterior" |
 | Eixo | "R$ 0", "R$ 5 mil", "R$ 10 mil", "R$ 15 mil" |
 | Acima da barra | "R$ 12,4 mil" (valor abreviado); abaixo de R$ 1.000, o inteiro ("R$ 850") |
-| Sob a barra | "05–11/10" e, abaixo, "+3,3%" (a variação, com sinal: "−1,5%"); sem variação: "—" |
+| Sob a barra | "05–11/10" e, abaixo, "+3,3%" (a variação, com sinal: "−1,5%"); sem variação (`first_cycle` ou `not_adjacent`): "sem comparação" (frame S1) |
+| Slots vazios (S1) | caixa tracejada pequena na base e "—" sob ela |
+| Rodapé (S1, só com menos de 8 ciclos) | "Novas colunas aparecem a cada contagem completa validada, até 8. A primeira coluna não tem ciclo anterior para comparar." |
 | Selos | "revisado em 10/11" (âmbar claro) sob a barra revisada; "último ciclo" (cinza) sob a mais nova, que também leva a data em negrito |
 | Dica | "{dd/mm} a {dd/mm}", "CMV Real R$ 13.400,00", "+4,7% · ciclo anterior R$ 12.800,00", "revisado em 10/11: {razão}" (quando há), "Clique para ver o relatório ›" |
 | Sem variação na dica | "Sem comparação · primeiro ciclo" ou "Sem comparação · ciclo anterior incompleto" (os textos da Dashboard 08) |
@@ -70,6 +72,7 @@ Conferido (2026-12-07): `cycleRefSchema` e o `Variation` do `financial` são da 
 - **Valor negativo** (sobra, D3 da Dashboard 13): barra de altura zero, com o número real no rótulo ("−R$ 120") e na dica.
 - **Altura:** `barHeights` converte o texto para `number` e devolve a fração do teto do eixo, só para desenho (D3).
 - **Rótulo abreviado:** de R$ 1.000 para cima, uma casa em "mil" ("R$ 12,4 mil"); abaixo, o inteiro.
+- **Sempre 8 posições** (frame S1): com menos de 8 ciclos, as posições mais antigas, à esquerda, são **slots vazios** (caixa tracejada na base e "—" sob ela) e as barras ficam encostadas à direita, com a mais nova na última posição. No celular, 4 posições.
 - **Selos** sob a coluna, na ordem "revisado em" e "último ciclo" quando as duas coisas valem; o do último ciclo e o dia em negrito só na barra mais nova.
 - **Dica** no mouse e no foco do teclado; `Esc` fecha; some ao tirar o foco.
 - **Clique:** cada barra é um link para `contagem-relatorio` com `cycle.execution_id` (Dashboard 08 §7.6).
@@ -84,7 +87,7 @@ A seção usa o `DashboardSection` da Dashboard 07 (carregando e erro próprios,
 | Estado | Como aparece |
 |--------|--------------|
 | 8 ciclos | Frame D1 |
-| 1 a 7 ciclos | Só as barras que há (as primeiras barras não ficam "vazias"); a primeira não tem variação ("—") |
+| 1 a 7 ciclos (S1) | As barras à direita e os slots vazios tracejados à esquerda; a primeira barra com "sem comparação"; o rodapé "Novas colunas aparecem…" |
 | 0 ciclos (S2) | O vazio padrão A da §5, com "Ver contagens" → `contagem-visao-geral` |
 | Carregando e erro | Os da Dashboard 07 (S4 e S5) |
 
@@ -110,7 +113,7 @@ A seção usa o `DashboardSection` da Dashboard 07 (carregando e erro próprios,
 - [ ] O valor de cada barra é igual ao `value` da Dashboard 13; a escala tem três divisões e começa em zero.
 - [ ] A dica abre no mouse e no teclado; clicar numa barra abre o relatório do ciclo certo.
 - [ ] No celular aparecem 4 ciclos e o toque mostra o detalhe; no tablet, as 8.
-- [ ] Com um ou sem ciclo, a seção mostra o estado da §7 e não quebra.
+- [ ] Com 1 a 7 ciclos aparecem os slots vazios e o rodapé do frame S1; sem ciclo, o vazio da §7; nada quebra.
 - [ ] Nada de Teórico, diferença ou "estimado" na tela; nenhum valor em R$ é somado como `number`.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; a tela confere com D1, S2, R1 e R2 no navegador (skill `verify`).
 
@@ -125,7 +128,8 @@ A seção usa o `DashboardSection` da Dashboard 07 (carregando e erro próprios,
 | 5 | `useCountHistory.test.ts` | A chave é só o nome da seção; mudar de rota e voltar dentro do `staleTime` não refaz a consulta |
 | 6 | `CountHistoryChart.test.ts` | Uma barra por ciclo, na ordem recebida, alturas proporcionais, valor abreviado acima, intervalo e variação abaixo |
 | 7 | `CountHistoryChart.test.ts` | Selos: "revisado em 10/11" só no ciclo revisado; "último ciclo" e data em negrito só na mais nova |
-| 8 | `CountHistoryChart.test.ts` | Primeira barra sem variação: "—"; barra negativa com altura zero e o número real no rótulo |
+| 8 | `CountHistoryChart.test.ts` | Primeira barra sem variação: "sem comparação"; barra negativa com altura zero e o número real no rótulo |
+| 8b | `CountHistoryChart.test.ts` | Com 3 ciclos: 5 slots vazios à esquerda (tracejados, com "—"), barras à direita, rodapé "Novas colunas aparecem…"; com 8, sem slots e sem rodapé |
 | 9 | `CountHistoryChart.test.ts` | Dica no mouse e no foco, com e sem revisão e com os dois motivos de "Sem comparação"; `Esc` fecha |
 | 10 | `CountHistoryChart.test.ts` | Cada barra aponta para `contagem-relatorio` com o `execution_id` do ciclo |
 | 11 | `CountHistoryChart.test.ts` | Celular: 4 barras, a mais nova selecionada, o toque troca o `CountHistoryDetail` |
@@ -137,5 +141,5 @@ A seção usa o `DashboardSection` da Dashboard 07 (carregando e erro próprios,
 
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
-| P1 | O frame S2 diz "até 8 contagens" e a nota do D1 "Últimas 8 contagens", mas o gráfico mostra 8 **ciclos** (9 contagens) | "ciclos" em todo lugar (Dashboard 07 P1) |
+| P1 | Os frames contam **contagens**: D1 "Últimas 8 contagens" (com 8 barras), S1 "Últimas 4 contagens · 3 ciclos fechados" (com 3 barras) e S2 "até 8 contagens". Como 8 ciclos pedem 9 contagens, D1 contradiz S1 | "ciclos" em todo lugar (Dashboard 07 P1): "Últimos {n} ciclos"; se o desenho preferir contagens, "Últimas {n+1} contagens · {n} ciclos fechados" (S1) e corrigir o D1 |
 | P2 | O frame D1 mostra o selo "revisado em" sob a barra, sem a razão. Mostrar a razão na dica (§5)? | **Sim**: a decisão 84 guarda a razão da revisão, e a dica é o único lugar sem custo de espaço |

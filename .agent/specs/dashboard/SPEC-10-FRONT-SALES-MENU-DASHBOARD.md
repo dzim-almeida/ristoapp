@@ -8,7 +8,7 @@
 | Bloqueia     | — |
 | Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13 a 20, 42, 43, 49, 51, 53, 74, 82, 86, 99, 112, 119 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 2 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 82, 86, 93, 99, 112, 117, 119 e 121):** (1) o "Desempenho de vendas" **segue o último ciclo fechado** (subtítulo "Unidades vendidas · ciclo 23/11 a 29/11"), sem seletor de período e **sem faturamento** (a linha de faturamento e "sem faturamento" saem; a resposta não traz receita); (2) o **filtro de categoria** (frame D1: "Todas as categorias") é **estado local do card**, fora da URL (Dashboard 07 D3; sai o `?cat=`); (3) o selo "Hoje" do cardápio vira **"Ficha atual"** só (decisão 68 e frame D1); (4) a nota "{n} fichas ativas sem venda **no ciclo**", a cobertura parcial e o estado novo **`no_window`** (dois fechamentos no mesmo dia: o ciclo não tem dia de venda); (5) a tabela do cardápio ganha as colunas e os selos do frame ("40,6% · Alerta", "32,1% · Equilibrado", "27,7% · Lucrativo") e a nota "{n} fichas com custo incompleto"; (6) a "Menos vendidos" agora tem frame (alternância "Mais vendidos | Menos vendidos"); (7) cores das barras: `--rs-chart-green`. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-10-FRONT-SALES-MENU-DASHBOARD.md`.
+> **Revisão 2 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 82, 86, 93, 99, 112, 117, 119 e 121):** (1) o "Desempenho de vendas" **segue o último ciclo fechado** (subtítulo "Unidades vendidas · ciclo 23/11 a 29/11"), sem seletor de período e **sem faturamento** (a linha de faturamento e "sem faturamento" saem; a resposta não traz receita); (2) o **filtro de categoria** (frame D1: "Todas as categorias") é **estado local do card**, fora da URL (Dashboard 07 D3; sai o `?cat=`); (3) o selo "Hoje" do cardápio vira **"Ficha atual"** só (decisão 68 e frame D1); (4) a nota "{n} fichas ativas sem venda **no ciclo**", a cobertura parcial e o estado novo **`no_window`** (dois fechamentos no mesmo dia: o ciclo não tem dia de venda); (5) a tabela do cardápio ganha as colunas e os selos do frame ("40,6% · Alerta", "32,1% · Equilibrado", "27,7% · Lucrativo") e a nota "{n} fichas com custo incompleto"; (6) a "Menos vendidos" agora tem frame (alternância "Mais vendidos | Menos vendidos"); (7) cores das barras: `--rs-chart-green`; (8) **a legenda de faixas do cardápio** ("Lucrativo até 28% · Equilibrado 28–35% · Alerta acima de 35%") **sai** por pedido do usuário (2026-12-07): comprimia os dados da tabela, e o selo do CMV% já diz a classificação. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-10-FRONT-SALES-MENU-DASHBOARD.md`.
 
 ---
 
@@ -66,7 +66,7 @@ Conferido no código (2026-12-07):
 - Título "CMV unitário do cardápio" com o selo **"Ficha atual"** (`TimeBasisChip`); subtítulo "Custo e preço por porção".
 - Tabela `BaseTable` de até 5 linhas: **PRATO · CUSTO · PREÇO · LUCRO · CMV%** (por porção, na ordem do backend: maior CMV% primeiro). O CMV% vai num selo com o percentual e a classificação: **"40,6% · Alerta"** (vermelho claro), **"32,1% · Equilibrado"** (cinza escuro) e **"27,7% · Lucrativo"** (verde claro); o texto de `cmv_percent` sai como vem, com vírgula. Linha com `missing_cost` leva um ícone de aviso com `aria-label="Custo incompleto"`.
 - "Lucro" é o lucro líquido unitário, **sem nota explicativa** (decisão 20).
-- Rodapé: link **"Consultar fichas técnicas ›"** → `fichas-tecnicas`; à direita, **"{n} fichas com custo incompleto"** quando `missing_cost_count > 0` (decisão 53; dica: "Um insumo sem custo conta como zero, e o CMV% pode estar menor que o real."); legenda em pontos coloridos: "Lucrativo até 28%", "Equilibrado 28–35%", "Alerta acima de 35%".
+- Rodapé: link **"Consultar fichas técnicas ›"** → `fichas-tecnicas`; à direita, **"{n} fichas com custo incompleto"** quando `missing_cost_count > 0` (decisão 53; dica: "Um insumo sem custo conta como zero, e o CMV% pode estar menor que o real."). **Sem legenda de faixas** (o frame D1 a desenha, mas o usuário pediu para tirá-la em 2026-12-07: ela comprime os dados da tabela; o selo já traz o nome da classificação).
 - Clique na linha abre `ficha-tecnica` (`recipeId`).
 - `total_dishes == 0`: padrão A, "Nenhuma ficha com preço".
 
@@ -97,7 +97,7 @@ Conferido no código (2026-12-07):
 - [ ] O ranking mostra até 5 pratos do **último ciclo**, com a barra e "n un."; "Menos vendidos" só aparece com mais de 5 grupos.
 - [ ] O filtro de categoria (Todas as categorias, categorias, Revenda) recorta só o ranking, mostra o esqueleto só do card e não escreve na URL.
 - [ ] A cobertura parcial, `no_sales`, `no_window` e o ciclo ausente têm o estado da §5.1; "n fichas ativas sem venda no ciclo" só com cobertura integral.
-- [ ] O CMV unitário mostra 5 fichas por CMV% decrescente, com o selo "Ficha atual", a classificação, o ícone de custo incompleto e a legenda; não muda com o filtro.
+- [ ] O CMV unitário mostra 5 fichas por CMV% decrescente, com o selo "Ficha atual", a classificação, o ícone de custo incompleto e **sem** legenda de faixas; não muda com o filtro.
 - [ ] Quem nunca lançou venda vê "Cardápio" em linha inteira e o convite; nunca vê "Desempenho de vendas".
 - [ ] Nenhum faturamento na tela.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes; os estados conferem com D1 e R1/R2 no navegador (skill `verify`).
@@ -114,7 +114,7 @@ Conferido no código (2026-12-07):
 | 6 | `SalesPerformanceCard.test.ts` | "n fichas ativas sem venda no ciclo" só quando maior que zero (singular e plural) |
 | 7 | `SalesPerformanceCard.test.ts` | `no_sales`, `no_window` e `cycle` nulo: cada vazio no padrão A com o texto certo |
 | 8 | `RankingList.test.ts` | Nome, barra proporcional e "96 un."; alternância "Mais vendidos | Menos vendidos"; sem `bottom`, sem o controle |
-| 9 | `MenuCostsCard.test.ts` | Colunas, selo "Ficha atual", os três selos de CMV% com texto e cor por `health`, legenda |
+| 9 | `MenuCostsCard.test.ts` | Colunas, selo "Ficha atual", os três selos de CMV% com texto e cor por `health`; sem legenda de faixas |
 | 10 | `MenuCostsCard.test.ts` | `missing_cost` com ícone e `aria-label`; "n fichas com custo incompleto" só quando maior que zero |
 | 11 | `MenuCostsCard.test.ts` | Clique na linha abre a ficha; "Consultar fichas técnicas ›"; sem fichas: "Nenhuma ficha com preço" |
 | 12 | `SalesInviteCard.test.ts` | Texto e ação; navega para `vendas` |
