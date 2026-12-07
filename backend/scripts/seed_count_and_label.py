@@ -761,6 +761,19 @@ def label_codes(lots: dict[str, list[dict]], name: str) -> list[tuple[str, str]]
     return codes
 
 
+def unread_labels(token: str, execution_id: str) -> list[dict]:
+    """Labels still in stock that the count did not read: validation needs each one classified."""
+    status, payload = call(
+        "GET", f"/stock-count/executions/{execution_id}/pendings", token
+    )
+    if status >= 300:
+        return []
+    return [
+        {"portion_id": row["label"]["portion_id"]}
+        for row in payload["data"]["unread_labels"]
+    ]
+
+
 def run_counts(
     admin: str,
     stockist: str,
@@ -905,7 +918,12 @@ def run_counts(
                     "POST",
                     f"/stock-count/executions/{count.id}/validate",
                     admin,
-                    {"purchases_attested": True, "causes": causes},
+                    {
+                        "purchases_attested": True,
+                        "causes": causes,
+                        # "Saída sem leitura": the portion 5 is not read and leaves with the count
+                        "unread_labels": unread_labels(admin, count.id),
+                    },
                 ),
             )
         summary.append(
