@@ -1,10 +1,12 @@
 # Stock-Count 31 — O período da contagem
 
+> **INVALIDADA (2026-12-07) — não implementar.** Substituída pela ADR-003 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`, ainda fora desta branch) do `stock-count` (§2.1.1; decisões 142 e 145 do acordo da contagem) e pela **Stock-Count 29 da `feat/count-and-label`** (`SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md`, fechamento de ciclos), com o CMV por ciclo da **Stock-Count 30 da CAL** (`SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md`). No lado do painel, o contrato que a substitui é a [Stock-Count 33](../SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md). Motivo (decisão 80 do acordo do dashboard): qualquer contagem completa validada fecha o ciclo no instante do corte (`cut_at`); saem o dia declarado no envio, a troca do dia na validação, o "De … até" e o `closing_day`. **Migração em conflito:** `7bc732d4d19a_stock_count_add_execution_closing_day.py` (desta spec) desce de `7ae5f156f43e` (Inventory 45, antiga 39), que desce de `76c98ea50f7d`, o mesmo pai da `92cabb983d32` da CAL: o merge deixaria duas cabeças no Alembic. O destino das duas migrações é pergunta da Inventory 45 (§11). Sem número novo (decisão 91): o 31 é da Stock-Count 31 da CAL (`LABELS-POTS-VALIDATION`). O código de 05/12 (`services/closing_day.py`, `closing_day` no model, no envio e na validação) sai no merge (decisão 100).
+
 > **Revisão 1 (2026-12-07):** substituída. A ADR-003 (§2.1.1, decisão 142) tira o dia declarado da contagem: qualquer contagem completa validada fecha o ciclo, no dia em que foi contada. Não implementar. O número 31 é da Stock-Count 31 da CAL (`LABELS-POTS-VALIDATION`). Ver acordo do dashboard, decisões 80 e 91.
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-05) |
+| Status       | Concluída (2026-12-05) — invalidada em 2026-12-07 (decisão 80) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 18 (relatório) e 23 (CMV por período), concluídas na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
 | Bloqueia     | Stock-Count 29 e 32; Dashboard 01, 02 e 13 |

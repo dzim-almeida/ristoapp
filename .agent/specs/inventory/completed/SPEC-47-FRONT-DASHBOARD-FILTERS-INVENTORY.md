@@ -1,16 +1,20 @@
-# Inventory 41 — Estoque: filtros "Com saldo, abaixo do mínimo" e "Saldo sem custo" na URL
+# Inventory 47 — Estoque: filtros "Com saldo, abaixo do mínimo" e "Saldo sem custo" na URL
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |
 | Camada       | Frontend |
-| Dependências | Inventory 37 (`stock_level=below_minimum_with_balance` e `without_cost` na API), Inventory 05 (filtros do Estoque na URL) |
+| Dependências | Inventory 43 (`stock_level=below_minimum_with_balance` e `without_cost` na API), Inventory 05 (filtros do Estoque na URL) |
 | Bloqueia     | Dashboard 09 e 12 (os atalhos "Com saldo, abaixo do mínimo" e "Insumos com saldo sem custo") |
 | Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 11, 34 e 45; F14 |
 
-> **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** o `nivel` da URL aceita também `below_minimum_out_of_stock` (zerados com mínimo, Inventory 37, Revisão 2), com o rótulo "Zerados, abaixo do mínimo" no filtro de nível; `out_of_stock` continua "Sem estoque". Critério novo: `?nivel=below_minimum_out_of_stock` lista só zerados com mínimo, e o total é o do contador "Zerados" do Painel.
+> **Revisão 3 (2026-12-07) — renumeração (acordo do dashboard, decisões 91 e 101):** era a Inventory 41; o número 41 é da Inventory 41 da `feat/count-and-label` (`FRONT-COOK-STOCK-READING`). O conteúdo não muda. Referências atualizadas: Inventory 37 → 43, Production 23 → 25.
+>
+> **Pergunta aberta para o merge com a CAL (não decidida aqui):** o "Fora do escopo" diz que o cozinheiro "nem abre o Estoque". Na CAL, a Inventory 41 (`FRONT-COOK-STOCK-READING`, concluída em 2026-12-07) abre o Estoque ao cozinheiro em modo consulta, sem saldo, nível nem custo, e tira dele o filtro de nível (Revisão 1, item 4 dela). A caixa "Saldo sem custo" desta spec ficaria visível para ele, e `without_cost=true` responde `403 COST_FILTER_NOT_ALLOWED`; `?nivel=below_minimum_with_balance` e `below_minimum_out_of_stock` pela URL também filtrariam por nível, que ele não vê. **Recomendação:** esconder a caixa e ignorar `nivel` e `custo` da URL para o cozinheiro, como o filtro de nível da CAL. Precisa da resposta do usuário antes do merge.
 
-> **Ajuste de escopo do acordo:** o mapa da §5 do acordo punha aqui também o filtro "2 a 3 dias" de **Lotes**. A tela de Lotes é da feature `production` (`features/production`, rota `producao-lotes`), então esse filtro foi para a **Production 23**.
+> **Revisão 1 (2026-12-05) — decisão 77 do acordo do dashboard (F12 da `feat/count-and-label`):** o `nivel` da URL aceita também `below_minimum_out_of_stock` (zerados com mínimo, Inventory 43, Revisão 2), com o rótulo "Zerados, abaixo do mínimo" no filtro de nível; `out_of_stock` continua "Sem estoque". Critério novo: `?nivel=below_minimum_out_of_stock` lista só zerados com mínimo, e o total é o do contador "Zerados" do Painel.
+
+> **Ajuste de escopo do acordo:** o mapa da §5 do acordo punha aqui também o filtro "2 a 3 dias" de **Lotes**. A tela de Lotes é da feature `production` (`features/production`, rota `producao-lotes`), então esse filtro foi para a **Production 25** (era a Production 23).
 
 > **Revisão 2 (2026-12-05) — implementação:** (1) Os casos da §8 entraram nos arquivos de teste que já existiam: os casos 1 e 2 em `schemas/schemas.test.ts`, o 3 no bloco do service de `composables/useInventoryFilters.test.ts`, o 5 em `components/components.test.ts`; `filters.schema.test.ts` e `InventoryFilters.test.ts` não existem. (2) Os rótulos dos níveis ficam em `components/stock-level-presentation.ts` (onde está `LEVEL_OPTIONS`), não em `constants.ts`, nesta ordem: "Abaixo do mínimo", "Zerados, abaixo do mínimo", "Com saldo, abaixo do mínimo". (3) Fora da lista, na própria feature: `components/InventoryItemsTable.vue` (prop `withoutCost`, para o vazio da §5), `views/InventoryView.vue` (liga o filtro) e `views/InventoryView.stories.ts` (chave do cache com `withoutCost`). `fixtures.ts` e o `README.md` da feature não precisaram mudar. (4) O controle é uma `BaseCheckbox` "Saldo sem custo" no fim da barra; em 1280 px ela quebra para uma segunda linha (sem frame, decisão 78). (5) O teste antigo das opções de nível passou a listar as duas novas.
 
@@ -28,7 +32,7 @@ O Painel abre o Estoque já filtrado para mostrar a mesma população do número
 - Envio à API: `stock_level=below_minimum_with_balance` e `without_cost=true`.
 
 **Fora do escopo**
-- O backend dos filtros (Inventory 37).
+- O backend dos filtros (Inventory 43).
 - Mudar `below_minimum` (continua incluindo zerados) ou o padrão de `status`.
 - Esconder o interruptor do cozinheiro: ele nem abre o Estoque (decisão 122 das contagens).
 
@@ -53,7 +57,7 @@ Conferido no código (2026-12-03):
 
 ## 4. Contrato consumido
 
-`GET /inventory/items?stock_level=below_minimum_with_balance` e `?without_cost=true` (Inventory 37 §5). `without_cost=true` pelo cozinheiro devolve `403 COST_FILTER_NOT_ALLOWED`, mas ele não abre a tela.
+`GET /inventory/items?stock_level=below_minimum_with_balance` e `?without_cost=true` (Inventory 43 §5). `without_cost=true` pelo cozinheiro devolve `403 COST_FILTER_NOT_ALLOWED`, mas ele não abre a tela.
 
 ## 5. Especificação
 

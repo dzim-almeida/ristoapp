@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-05) |
+| Status       | Backlog (ajuste leve em 2026-12-07; a versão de 05/12 foi implementada nesta branch) |
 | Camada       | Frontend (`router`, `features/auth`, `features/dashboard`, `shared/layout`) |
 | Dependências | NAV-01, NAV-02, Auth 12 (guarda de rotas); sem dependência de backend |
 | Bloqueia     | Dashboard 07 (feature do painel) |
-| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 29 e 52; F13 |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 29 e 52; F13 |
+
+> **Revisão 2 (2026-12-07) — ajuste leve pela CAL de 06/12:** o número fica (a CAL tem a NAV até a 02; decisão 91). Na CAL, o cozinheiro **vê o Estoque** em modo consulta (Inventory 41 de lá, `roles: ['admin', 'stockist', 'cook']` na rota `estoque`) e **não vê Movimentações**: "Minhas movimentações" saiu (Transactions 21 e Inventory 39 de lá; `/minhas-movimentacoes` dá "não encontrada"). O menu do cozinheiro na CAL é `['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Compras']` (`router.test.ts`, "gives the cook Estoque (Inventory 41) and no movements item"). O que muda aqui: (1) o caso 2 passa a esperar, para o cozinheiro, `['Estoque', 'Fichas Técnicas', 'Produções', 'Compras']` (o da CAL sem "Painel"), e sai a expectativa com "Minhas movimentações"; (2) o início do cozinheiro **continua** Produções (decisão 29); a D2 deixa de justificar isso por ele não ver o Estoque; (3) o caso 7 troca o exemplo, porque o cozinheiro agora abre `/estoque`. Nada muda na guarda nem em `homeRouteNameFor`. No merge, o `router.test.ts` da CAL é a base e ganha só a remoção de "Painel" dos menus do estoquista e do cozinheiro.
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03).
 >
@@ -47,8 +49,8 @@ Conferido no código (2026-12-03):
 - `features/dashboard/route.ts` declara `/painel` (nome `painel`, `HOME_ROUTE_NAME`) sem `roles`, com `nav: { icon: LayoutGrid, order: 10 }`.
 - A guarda de `features/auth/route.ts` (`installAuthGuard`) já lê `meta.roles` de **todos** os registros casados (`hasRequiredRoles`) e leva ao nome `forbidden` quem não tem o papel; o menu (`useNavigation`) esconde os itens com `roles` que o papel não tem.
 - Usam o nome `painel` como destino: o `redirect` de `''` em `router.ts`, o login e a troca de senha (`useLogin`, `useChangePassword`, que mandam `{ name: HOME_ROUTE_NAME }` e `parseRedirect` ou o padrão), o `ForbiddenView` ("Voltar ao início") e o "Início" do breadcrumb. **Todos passam pela guarda** (são navegações), então a regra mora nela e nenhum desses arquivos muda.
-- O estoque tem a rota `estoque` (redireciona para `estoque-visao-geral`) e `roles: ['admin', 'stockist']`; `producao` (redireciona para `producao-visao-geral`) não tem `roles`.
-- `router.test.ts` define `SESSION` como admin e o teste do menu do cozinheiro espera `['Painel', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras']`.
+- O estoque tem a rota `estoque` (redireciona para `estoque-visao-geral`) e `roles: ['admin', 'stockist']`; `producao` (redireciona para `producao-visao-geral`) não tem `roles`. _(Revisão 2: na CAL, `estoque` tem `roles: ['admin', 'stockist', 'cook']`.)_
+- `router.test.ts` define `SESSION` como admin e o teste do menu do cozinheiro espera `['Painel', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras']`. _(Revisão 2: na CAL de 06/12, `['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Compras']`.)_
 
 ## 4. Contrato da API
 
@@ -98,7 +100,7 @@ Efeito: o estoquista que abre `/`, `/painel`, o login ou o "Início" cai em Esto
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | A regra de "início do papel" mora na guarda, não em cada ponto que leva ao `painel` | São cinco pontos (raiz, login, troca de senha, acesso negado, breadcrumb); todos navegam para o nome `painel` e passam pela guarda, então um desvio resolve todos e nenhum arquivo de tela muda |
-| D2 | O início do estoquista é `estoque` e o do cozinheiro `producao` | Decisão 29 e 52 do acordo; ambos têm redirect para a visão geral; o cozinheiro não vê quantidade de estoque (decisão 122 das contagens) e tem Produções livre para todos os papéis |
+| D2 | O início do estoquista é `estoque` e o do cozinheiro `producao` | Decisão 29 e 52 do acordo; ambos têm redirect para a visão geral. O cozinheiro abre o Estoque só em consulta, sem saldo (Inventory 41 da CAL; decisão 159 das contagens, que revê a 122), e o trabalho dele é em Produções _(motivo revisto na Revisão 2)_ |
 | D3 | `forbidden` fica só para endereços de outros módulos restritos | Mandar o estoquista ao Painel e dizer "Acesso negado" seria um beco; o painel não é uma "área proibida" para ele, é só a home de outro papel |
 | D4 | Papel `null` (sem empresa) segue para `painel` | Sem papel conhecido a guarda não decide; o backend recusa (`403`) e a tela de acesso negado cobre |
 | D5 | A guarda do frontend continua conveniência | O backend recusa estoquista e cozinheiro no painel (`FORBIDDEN_ROLE`) |
@@ -122,7 +124,7 @@ Efeito: o estoquista que abre `/`, `/painel`, o login ou o "Início" cai em Esto
 **`router.test.ts`**
 
 1. A rota do Painel declara `roles: ['admin']` e continua com `nav` (ajusta o caso "has the dashboard as HOME_ROUTE_NAME").
-2. Menu do admin sem mudança; menu do **estoquista** sem "Painel"; menu do **cozinheiro** vira `['Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras']` (ajusta o caso do menu do cozinheiro, que esperava "Painel" primeiro).
+2. Menu do admin sem mudança; menu do **estoquista** sem "Painel"; menu do **cozinheiro** vira `['Estoque', 'Fichas Técnicas', 'Produções', 'Compras']`, sem "Painel" e sem "Minhas movimentações" (Revisão 2; ajusta o caso da CAL "gives the cook Estoque (Inventory 41) and no movements item").
 3. Os dez módulos continuam com nome, título, ícone e ordem única por papel.
 9. Estoquista em `/`: acaba em `estoque-visao-geral`; cozinheiro em `/`: acaba em `producao-visao-geral`; admin em `/`: `painel`.
 10. Estoquista e cozinheiro em `/painel` seguem para o início do papel (sem passar por `forbidden`), e a navegação é por `replace` (o botão voltar não os devolve ao Painel).
@@ -133,7 +135,7 @@ Efeito: o estoquista que abre `/`, `/painel`, o login ou o "Início" cai em Esto
 4. Com `roles: ['admin']` no Painel, o admin entra nele.
 5. Estoquista na rota de nome `painel`: redireciona para a rota `estoque`.
 6. Cozinheiro na rota de nome `painel`: redireciona para a rota `producao`.
-7. Estoquista numa rota que exige `admin` e não é o Painel (ex.: `/estoque/categorias` para o cozinheiro): continua em `forbidden`.
+7. Estoquista ou cozinheiro numa rota que exige `admin` e não é o Painel (ex.: `/estoque/categorias`, só admin): continua em `forbidden`. _(Revisão 2: o exemplo não depende mais de o cozinheiro estar fora do Estoque.)_
 8. Sem papel (`null`): a guarda não desvia e a rota decide (`forbidden`); sem sessão: vai para o login como hoje, com `redirect` omitido quando o destino é o Painel.
 
 **`shared/layout/MainLayout/navigation.test.ts`**

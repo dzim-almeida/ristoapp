@@ -1,10 +1,12 @@
 # Inventory 38 — Posição valorizada do estoque numa data
 
+> **Removida pela decisão 81 (2026-12-07).** Não implementar nem reaproveitar. Motivo: pela ADR-003 do `stock-count` o período do painel é o ciclo fechado, e cada ciclo termina num fechamento; o estoque no fim é o `closing_value` (S1) do ciclo, que o contrato de ciclo da contagem já devolve (Stock-Count 33). A posição valorizada num instante qualquer perdeu o uso (o P5 do acordo do dashboard fechou com a decisão 81). Sem número novo no mapa da decisão 91: o 38 é da Inventory 38 da `feat/count-and-label` (`LABEL-READING-TOTAL`), e este arquivo fica só como registro. O código de 05/12 (`1e2f7d84`) sai no merge com a CAL, salvo se outra leitura o usar (decisão 92; P19 do acordo).
+
 > **Revisão 1 (2026-12-07):** substituída. Pela ADR-003 da `feat/count-and-label` (06/12), o estoque no fim do período é o `closing_value` (S1) do ciclo, e o painel não usa posição por instante. Ver acordo do dashboard, decisões 81 e 91. O código de 05/12 fica até a revisão do merge com a CAL (pendência P19).
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-05) |
+| Status       | Concluída (2026-12-05) — removida do plano em 2026-12-07 (decisão 81) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 e a `feat/count-and-label` na `develop` (Inventory 28: `effective_at` em toda linha do livro) |
 | Bloqueia     | Dashboard 02 |

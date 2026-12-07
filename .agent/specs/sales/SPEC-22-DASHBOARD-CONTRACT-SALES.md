@@ -1,14 +1,14 @@
 # Sales 22 — Contrato de vendas para o painel
 
-> **Revisão 1 (2026-12-07):** sai o "esperado em R$ por dia", porque o Teórico fica suspenso pela ADR-003 (acordo do dashboard, decisão 82). O ranking e o "já lançou venda" seguem, pela janela do ciclo (decisão 86). Número mantido: a CAL de 06/12 tem a Sales só até a 21.
-
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-05) |
+| Status       | Backlog (ajustada em 2026-12-07; a versão de 05/12 foi implementada nesta branch) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), concluída na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
-| Bloqueia     | Dashboard 01, 02, 04, 06 e 13 |
-| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 43, 60 e 61; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
+| Dependências | Sales 20 (`get_sales_period`, janela por lançamento inteiro), na `feat/count-and-label`, já na `feat/dashboard` (decisão 76); [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (`sales_window_of`, a janela de vendas do ciclo) |
+| Bloqueia     | Dashboard 01 e 04 |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13, 15 a 18, 28, 37, 42, 82, 86 e 93, e as decisões 8 (vendas atrasadas escondidas), 11 (janela do ciclo) e 13 (sem teórico) de 2026-12-07; fatos F3 e F19; Figma P1 `1677:1513` e P2 `1702:1293` |
+
+> **Revisão 4 (2026-12-07) — ajuste pela ADR-003 (acordo do dashboard, decisões 82, 86 e 93):** o número fica (a CAL de 06/12 tem a Sales só até a 21; decisão 91). O módulo `sales` não mudou na CAL. O que muda: (1) **sai o CMV Teórico em R$**: `get_sales_totals` e `SalesTotal` saem do contrato e do código (§6.3 riscada, casos 19 a 25 saem, D7 riscada), porque a comparação com o teórico fica suspensa enquanto `SALES_COMPARISON_ENABLED` estiver desligada (decisão 82); nenhum consumidor sobra (P1). (2) **O ranking segue a janela do ciclo** (decisões 11 e 86): o `dashboard` monta a `SalesWindow` do ciclo com `sales_window_of(cycle.start, cycle.end)` da Stock-Count 33, a mesma regra de dias que o CMV da CAL usa; o contrato de `get_menu_ranking` não muda. Ciclo sem janela (dois fechamentos no mesmo dia operacional) não chama o ranking. (3) **Sai o "Consultar vendas"** (decisão 93): esta spec não tinha a tela, mas a decisão 43 saiu das referências; "já lançou venda" (`posted_until`) continua decidindo se "Desempenho de vendas" aparece (decisão 42). (4) "Vendas atrasadas" (`overdue`) fica no contrato, sem leitor enquanto a comparação estiver desligada (decisão 8 de 2026-12-07). Caso novo 26.
 
 > **Revisão 1 (2026-12-04) — decisões 60 e 61 do acordo do dashboard:** o campo `SalesPeriod.expected_value` deu lugar à leitura `get_sales_totals` (§6.3), que lê várias janelas de uma vez e traz o Teórico parcial.
 
@@ -22,18 +22,20 @@
 
 ## 1. Objetivo
 
-O painel precisa de quatro respostas do módulo de vendas que o `public.py` ainda não dá (além do Teórico por janela, §6.3): se o restaurante **já lançou venda** (decisão 42: define se os blocos de venda aparecem), se as vendas estão **atrasadas** pelo ritmo configurado (decisão 28) e o **ranking dos pratos** vendidos num período, agrupado pela ficha ou pelo insumo de revenda pareado (decisões 15 a 18). A regra de janela é a de sempre: um lançamento só conta quando o período inteiro dele cabe no período do painel (F3).
+O painel precisa de três respostas do módulo de vendas que o `public.py` ainda não dá: se o restaurante **já lançou venda** (decisão 42: define se os blocos de venda aparecem), se as vendas estão **atrasadas** pelo ritmo configurado (decisão 28) e o **ranking dos pratos** vendidos num período, agrupado pela ficha ou pelo insumo de revenda pareado (decisões 15 a 18). A regra de janela é a de sempre: um lançamento só conta quando o período inteiro dele cabe no período do painel (F3).
 
 ## 2. Escopo
 
 **Dentro do escopo**
 - Reexportar `get_status` como `get_sales_status` (e o schema `SalesStatusOut`): dele saem "já lançou venda" e "vendas atrasadas" (D1).
 - Função nova `get_menu_ranking` e os tipos dela (§5 e §6).
-- Função nova `get_sales_totals`: o **CMV Teórico em R$**, o faturamento e a cobertura de uma ou várias janelas (D7). Hoje o R$ só existe por dia, e só nos dias de lançamento de um dia (`SalesDay.items`).
+- ~~Função nova `get_sales_totals`: o **CMV Teórico em R$**, o faturamento e a cobertura de uma ou várias janelas (D7).~~ Saiu na Revisão 4 (decisão 82).
 - Atualizar o teste de arquitetura do contrato do `sales`.
 
 **Fora do escopo**
 - Esperado por dia: já existe em `get_sales_period`, que não muda.
+- O CMV Teórico em R$ e o faturamento por janela: suspensos com a comparação com vendas (decisão 82; Revisão 4).
+- A janela do ciclo: vem da Stock-Count 33 (`sales_window_of`).
 - Qualquer mudança em lançar, conferir, estornar ou parear vendas.
 - Categoria da ficha: o `sales` não a conhece; o painel passa os ids das fichas da categoria (D3).
 - Rota HTTP nova.
@@ -44,11 +46,12 @@ O painel precisa de quatro respostas do módulo de vendas que o `public.py` aind
 |---------|------|-------|
 | `backend/src/modules/sales/services/ranking.py` | criar | `MenuGroup`, `MenuRanking`, `get_menu_ranking` (§6) |
 | `backend/src/modules/sales/database/repository.py` | alterar | `products_of_postings` (§6.2) |
-| `backend/src/modules/sales/services/expected.py` | alterar | `SalesTotal` e `get_sales_totals` (§6.3) |
-| `backend/src/modules/sales/public.py` | alterar | Exportar `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking`, `get_menu_ranking`, `SalesTotal`, `get_sales_totals` |
+| `backend/src/modules/sales/services/expected.py` | alterar | Saem `SalesTotal` e `get_sales_totals` (de 05/12); `check_window` fica (Revisão 3, item 1) |
+| `backend/src/modules/sales/public.py` | alterar | Exportar `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking`, `get_menu_ranking`; saem `SalesTotal` e `get_sales_totals` |
 | `backend/tests/test_architecture.py` | alterar | `SALES_PUBLIC_API` ganha as novas entradas |
 | `backend/tests/modules/sales/test_sales_ranking.py` | criar | §10 |
-| `backend/tests/modules/sales/test_sales_totals.py` | criar | Casos 19 a 25 (§10) |
+| `backend/tests/modules/sales/test_sales_totals.py` | remover | Casos 19 a 25, de 05/12 (Revisão 4) |
+| `backend/tests/modules/sales/test_sales_ranking.py` | alterar | Caso 26 (§10) |
 | `backend/src/modules/sales/README.md` | alterar | Linha de `services/ranking.py` |
 
 Conferido no código (2026-12-03):
@@ -114,7 +117,9 @@ async def get_menu_ranking(
 
 `products_of_postings(session, *, company_id, posting_ids)` → `SalePostingProduct` de todos os lançamentos dados, com `target_kind != 'ignore'`, ordenados por `posting_id`, `position`. Lista vazia devolve `[]` sem consulta.
 
-### 6.3. `get_sales_totals`
+### 6.3. ~~`get_sales_totals`~~ (saiu na Revisão 4)
+
+> O texto abaixo descreve a versão de 05/12 e fica como registro. Não implementar.
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -143,9 +148,9 @@ async def get_sales_totals(
 | Pergunta do painel | Leitura | Regra |
 |--------------------|---------|-------|
 | Já lançou venda? | `get_sales_status(...).posted_until is not None` | Lançamento válido (confirmado, não estornado), qualquer data (decisão 42) |
-| Vendas atrasadas? | `get_sales_status(...).overdue` e `posted_until` | Pelo ritmo (decisão 28): "lançadas até DD/MM" |
-| Teórico, faturamento e cobertura de um período ou de cada intervalo entre contagens | `get_sales_totals(...)` | Teórico parcial com lacuna; `revenue` `None` com lacuna |
-| Ranking e `N fichas sem venda` | `get_menu_ranking(...)` | O painel conta fichas ativas menos os `recipe` com venda |
+| Vendas atrasadas? | `get_sales_status(...).overdue` e `posted_until` | Pelo ritmo (decisão 28): "lançadas até DD/MM". **Escondida** enquanto `SALES_COMPARISON_ENABLED` estiver desligada (decisão 8 de 2026-12-07) |
+| ~~Teórico, faturamento e cobertura de um período ou de cada intervalo entre contagens~~ | — | Suspenso (decisão 82; Revisão 4) |
+| Ranking e `N fichas sem venda` | `get_menu_ranking(session, ctx, sales_window_of(cycle.start, cycle.end), ...)` | Janela do ciclo (decisões 11 e 86; Stock-Count 33). O painel conta fichas ativas menos os `recipe` com venda |
 
 ## 7. Decisões desta spec
 
@@ -157,7 +162,7 @@ async def get_sales_totals(
 | D4 | O nome do grupo é o da cópia mais recente | A ficha pode ter sido renomeada; o ranking mostra o nome que o restaurante vê no último lançamento |
 | D5 | Produto sem valor (`revenue` `None`) faz o grupo ter `revenue` `None` | Não fingir faturamento; o painel mostra o ranking por quantidade |
 | D6 | Sem limite de linhas no contrato | O cardápio tem poucas centenas de pratos; o painel corta o top N |
-| D7 | `get_sales_totals` é uma leitura própria, com várias janelas | O painel mostra o Teórico também parcial (decisão 60) e por intervalo entre contagens (decisão 61); o total só existe por janela quando as vendas são semanais. Uma leitura por janela seria até 8 idas ao banco; pôr o campo no `SalesPeriod` mudaria um contrato que o `stock_count` já lê |
+| ~~D7~~ | ~~`get_sales_totals` é uma leitura própria, com várias janelas~~ (saiu na Revisão 4: o Teórico está suspenso) | O painel mostra o Teórico também parcial (decisão 60) e por intervalo entre contagens (decisão 61); o total só existe por janela quando as vendas são semanais. Uma leitura por janela seria até 8 idas ao banco; pôr o campo no `SalesPeriod` mudaria um contrato que o `stock_count` já lê |
 
 ## 8. Ajustes em outras specs
 
@@ -171,7 +176,8 @@ async def get_sales_totals(
 - [x] Os grupos saem por quantidade decrescente e só com venda maior que zero.
 - [x] O filtro por categoria (`recipe_ids`) e por revenda (`include_resale`) recorta o ranking como a tela pede.
 - [x] `get_sales_status` é lido pelo contrato e dá "nunca lançou venda" com `posted_until is None`, inclusive depois de estornar o único lançamento.
-- [x] `get_sales_totals` devolve o Teórico (também parcial), o faturamento e a cobertura de cada janela, em duas consultas.
+- [ ] ~~`get_sales_totals` devolve o Teórico~~ (Revisão 4): `get_sales_totals` e `SalesTotal` não existem mais no código nem no contrato.
+- [ ] O ranking lido com a janela de `sales_window_of` de um ciclo conta só os lançamentos inteiros entre o dia seguinte ao corte inicial e o dia do corte final.
 - [x] Nada de outra empresa entra.
 - [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
@@ -197,7 +203,7 @@ async def get_sales_totals(
 16. `get_sales_status`: sem lançamento, `posted_until` é `None`; com um lançamento confirmado, é o `period_end`; depois de estornar o único, volta a `None`.
 17. `overdue` segue a regra do ritmo (semanal: 9 dias não atrasa, 10 atrasa), lida pelo contrato.
 
-**`tests/modules/sales/test_sales_totals.py`**
+**~~`tests/modules/sales/test_sales_totals.py`~~** (sai na Revisão 4; os casos 19 a 25 ficam como registro)
 
 19. Uma janela com dois lançamentos inteiros: `expected_value` é a soma de `total_value` das linhas dos dois, e `gaps` vazio.
 20. Lançamento semanal inteiro na janela: `expected_value` tem o R$ mesmo sem nenhum dia de um dia só.
@@ -209,4 +215,14 @@ async def get_sales_totals(
 
 **`tests/test_architecture.py`** (alterar)
 
-18. `SALES_PUBLIC_API` inclui `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking`, `get_menu_ranking`, `SalesTotal` e `get_sales_totals`, e o teste continua sem nenhum model exportado.
+18. `SALES_PUBLIC_API` inclui `get_sales_status`, `SalesStatusOut`, `Rhythm`, `MenuKind`, `MenuGroup`, `MenuRanking` e `get_menu_ranking`, **sem** `SalesTotal` e `get_sales_totals` (Revisão 4), e o teste continua sem nenhum model exportado.
+
+**`tests/modules/sales/test_sales_ranking.py`** (Revisão 4)
+
+26. Janela de terça a segunda (a que `sales_window_of` dá para cortes numa segunda às 10:00 e na segunda seguinte às 10:00; Stock-Count 33, caso 13), montada no teste como `SalesWindow`: um lançamento semanal de terça a segunda entra; um de segunda a domingo, que começa antes da janela, fica fora e conta em `left_out_postings`.
+
+## 11. Perguntas em aberto
+
+| # | Pergunta | Opções | Recomendação |
+|---|----------|--------|--------------|
+| P1 | A decisão 100 do acordo diz que "ficam ... o contrato de vendas" no código de 05/12; a decisão 82 suspende o Teórico, e `get_sales_totals` só servia a ele | (a) tirar `get_sales_totals` e `SalesTotal` (esta revisão); (b) manter no contrato, sem leitor, até a comparação voltar | **(a)**: sem consumidor, o código só envelhece; a CAL guarda a volta da comparação na chave `SALES_COMPARISON_ENABLED` e no `get_sales_period`, que ficam. Quando a comparação voltar, o Teórico por ciclo ganha spec própria |

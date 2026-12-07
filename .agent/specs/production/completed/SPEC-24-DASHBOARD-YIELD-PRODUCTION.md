@@ -1,12 +1,14 @@
-# Production 22 — Rendimento por período e filtros da lista de Produções
+# Production 24 — Rendimento por período e filtros da lista de Produções
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Production 03 (lista e resumo) e Production 20, na `feat/count-and-label`, que entra na `develop` (acordo do dashboard, decisão 38) |
-| Bloqueia     | Dashboard 05, Production 23 (frontend dos filtros) |
+| Bloqueia     | Dashboard 05, Production 25 (frontend dos filtros) |
 | Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 24, 25, 37 e 46; fatos F9 e F20; Figma P1 `1677:1513` (Desvio de rendimento) e P3 `1704:1349` (R3) |
+
+> **Revisão 3 (2026-12-07) — renumeração (acordo do dashboard, decisões 91 e 101):** era a Production 22; o número 22 é da Production 22 da `feat/count-and-label` (`LABEL-CHECK-LOSS`). O cálculo do rendimento e o contrato não mudam. Referências atualizadas: Production 23 → 25. Com o período por ciclo (decisões 11 e 86), o painel passa a janela do ciclo `(corte anterior, corte]` como `start` e `end`, com a mesma regra de borda da Inventory 46 (D6 dela): `start = corte anterior + 1 µs` e `end = corte + 1 µs`, que no intervalo `[start, end)` desta spec dão exatamente `(corte anterior, corte]`.
 
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
 
@@ -30,7 +32,7 @@ O card de rendimento do painel diz "N de M ordens renderam menos que o planejado
 **Fora do escopo**
 - Mudar a conta do desvio (`yield_variance_percent`) ou o limite de rendimento baixo (`LOW_YIELD_PERCENT = −20`, estrito).
 - Desvio médio por receita e lista de receitas: **saíram** do painel (decisão 46).
-- Telas da lista: Production 23.
+- Telas da lista: Production 25.
 - Perda das ordens canceladas: já está em "Perdas declaradas" (decisão 25).
 
 ## 3. Arquivos afetados

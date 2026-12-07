@@ -1,12 +1,14 @@
-# Inventory 37 — Leituras de hoje para o painel e filtros novos de Estoque e Lotes
+# Inventory 43 — Leituras de hoje para o painel e filtros novos de Estoque e Lotes
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-05) |
 | Camada       | Backend (FastAPI) |
 | Dependências | A `feat/count-and-label` na `develop` (acordo, decisão 38). Código lido na ponta `6c705a1` dela: Inventory 03, 17, 27 e 36 |
-| Bloqueia     | Inventory 38, Dashboard 03, Dashboard 06, Inventory 41 (frontend dos filtros) |
+| Bloqueia     | Dashboard 03, Dashboard 06, Inventory 47 (frontend dos filtros) |
 | Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 10 a 12, 28, 34, 37, 44, 45 e 50; fatos F14 e F22; Figma P1 `1677:1513` (estoque, riscos de vencimento) em [`LINKS.md`](../../../docs/dashboard/figma/LINKS.md) |
+
+> **Revisão 4 (2026-12-07) — renumeração (acordo do dashboard, decisões 91 e 101):** era a Inventory 37; o número 37 é da Inventory 37 da `feat/count-and-label` (`CYCLE-DATES-READS`). O conteúdo não muda: as três leituras são da posição de **hoje** e não dependem do ciclo. Referências atualizadas: Inventory 41 → 47, Production 23 → 25; a Inventory 38 (posição numa data) saiu do plano (decisão 81), porque o estoque no fim do ciclo é o `closing_value` do contrato de ciclo (Stock-Count 33).
 
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
 
@@ -14,7 +16,7 @@
 
 > **Revisão 3 (2026-12-05) — implementação:** (1) "hoje" do filtro "2 a 3 dias" sai do mesmo `now` passado a `lot_status_filter` (`now.astimezone(ZoneInfo(timezone)).date()`), não de um segundo `datetime.now`: o contador e a lista usam um só relógio, e o teste congela `lots.now_utc`. (2) O último desempate da rosca (por `category_id`) existe, mas não tem teste: o nome normalizado da categoria é único por empresa, então dois nomes iguais não se constroem (caso 3). (3) O caso 6 cobre só o saldo zero: o livro recusa saldo negativo (`balance_after_not_negative`). (4) Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `inventory`), documentação do contrato.
 
-> **Numeração:** os arquivos citados abaixo foram conferidos em `origin/feat/count-and-label`. Se o merge dela renumerar as specs do `inventory`, esta muda de número e os links se corrigem na mesma hora (acordo do dashboard, P8).
+> **Numeração:** os arquivos citados abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03). A renumeração da decisão 91 já foi aplicada (Revisão 4).
 
 ---
 
@@ -31,9 +33,9 @@ O painel mostra três números de **hoje** que o `inventory` ainda não entrega 
 - Constante do fuso do restaurante no `inventory` (D4).
 
 **Fora do escopo**
-- Posição do estoque **numa data passada** (valor no fim do período), compras recebidas e maiores compras: Inventory 38.
+- Posição do estoque **numa data passada** (valor no fim do período), compras recebidas e maiores compras: a Inventory 38 saiu do plano (decisão 81); o estoque no fim e as compras vêm do ciclo fechado (Stock-Count 33).
 - Rota HTTP nova: as funções são só contrato público. O painel as lê pela rota própria (Dashboard 03 e 06).
-- Telas dos filtros (Estoque e Lotes na URL): Inventory 41.
+- Telas dos filtros (Estoque e Lotes na URL): Inventory 47 (Estoque) e Production 25 (Lotes).
 - Mudar o nível de estoque, o custo médio ou o status de lote existentes.
 
 ## 3. Arquivos afetados
@@ -215,7 +217,7 @@ local_day = cast(func.timezone(timezone, StockLot.expires_at), Date)
 ## 8. Ajustes em outras specs
 
 - Nenhuma nota de revisão em spec concluída: nada que ela descreve muda de comportamento (só acrescenta valores de filtro).
-- A **Inventory 41** (frontend) usa estes filtros e o `status=in_2_to_3_days` na URL.
+- A **Inventory 47** (frontend) usa estes filtros e o `status=in_2_to_3_days` na URL.
 - Acordo do dashboard, fato F14: o único filtro novo de Lotes é "2 a 3 dias" (decisão 44), como esta spec entrega.
 
 ## 9. Critérios de aceite

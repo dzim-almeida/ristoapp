@@ -1,10 +1,12 @@
 # Stock-Count 32 — Frontend: o período da contagem
 
+> **INVALIDADA (2026-12-07) — não implementar.** Depende da Stock-Count 31 (dia que a contagem fecha), também invalidada pela decisão 80 do acordo do dashboard. Substituída pela **Stock-Count 32 da `feat/count-and-label`** (`SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md`, telas do fechamento de ciclos), sobre a ADR-003 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`, ainda fora desta branch) do `stock-count`. Saem o `ClosingDayChoice.vue`, a pergunta do dia no envio e na validação e o período "De … até" na conferência e no relatório; a legenda da semana em aberto do card de perdas (decisão 72) perde o objeto, porque a aba de perdas saiu da CAL (Inventory 39 e Transactions 21 de lá). Sem número novo (decisão 91): o 32 é da CAL. O código de 05/12 sai no merge (decisão 100).
+
 > **Revisão 1 (2026-12-07):** substituída, como a Stock-Count 31 (acordo do dashboard, decisão 80). O número 32 é da CAL (`FRONT-CLOSING-CYCLES`, ativa). Os frames de envio e validação com escolha de dia (P9) saem da lista de telas a aprovar.
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-05) |
+| Status       | Concluída (2026-12-05) — invalidada em 2026-12-07 (decisão 80) |
 | Camada       | Frontend (Vue 3 + TanStack Query) |
 | Dependências | Stock-Count 31 (`SubmitRequest`, `ValidateRequest.closing_day`, `closing_day`, `closing_day_choices`, `period_start`, `covers_all_items`) |
 | Bloqueia     | — |

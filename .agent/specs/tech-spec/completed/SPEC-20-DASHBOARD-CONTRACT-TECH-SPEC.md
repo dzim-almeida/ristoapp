@@ -8,6 +8,8 @@
 | Bloqueia     | Dashboard 04 |
 | Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 13 a 15, 18 a 20 e 37; fatos F4, F5 e F21; Figma P1 `1677:1513` (CMV unitário do cardápio) |
 
+> **Revisão 2 (2026-12-07) — conferência pela ADR-003 (acordo do dashboard, decisões 86, 91 e 99):** nada muda. O número 20 não colide (a `feat/count-and-label` tem a Tech-spec só até a 19), o `recipes` não mudou na CAL e o CMV unitário é da **Ficha atual**, fora do ciclo (decisão 86). A decisão 99 confirma o contador da D1 ("N fichas com custo incompleto", ficha com algum insumo sem custo médio).
+
 > **Revisão 1 (2026-12-05) — decisão 76 do acordo do dashboard:** a espera pela `feat/count-and-label` na `develop` deixou de valer. A `feat/dashboard` recebeu a `feat/count-and-label` (merges `fb44024` e `a162bcc`) e a série é implementada sobre ela: o código a conferir é o da `feat/dashboard`, não mais o de `origin/feat/count-and-label`.
 
 > **Revisão 2 (2026-12-05) — implementação:** (1) o caso 2 compara o lucro com o detalhe (`GET /recipes/{id}`, `financials.profit`), porque a lista não traz o lucro. (2) `Health` não entra no contrato: `MenuDish.health` é um `StrEnum`, e o painel lê o valor. (3) Fora da lista: `.agent/rules/backend-architecture.md` §4 (contrato do `recipes`).
