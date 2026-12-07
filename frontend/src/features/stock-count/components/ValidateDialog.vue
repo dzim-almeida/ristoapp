@@ -2,10 +2,11 @@
 // "Validar e baixar o estoque?" (F05n-a, F05n-b, F05n-c; Stock-Count 32 §10.2) and the pending that
 // appeared at the validation (F06, kept for the server's answer). The purchases box is required, and
 // nothing validates while a pending or a label not found is open; the body is built by the review.
+// A reversed reading (D5) asks the admin password here, and nothing validates without it (revision 4).
 import { ArrowRight, CircleCheck, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
-import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BasePasswordInput } from '@/shared/components'
 
 import type { NewPending } from '../composables/useValidateExecution'
 import type { Execution, ResultSummary } from '../types'
@@ -22,6 +23,8 @@ const {
   refusedNames = [],
   newPendings = null,
   purchasesError = null,
+  reversals = 0,
+  passwordError = null,
 } = defineProps<{
   execution: Execution
   summary: ResultSummary
@@ -37,17 +40,33 @@ const {
   /** VALIDATION_PENDINGS: the dialog turns into F06. */
   newPendings?: NewPending[] | null
   purchasesError?: string | null
+  /** The used labels whose reading is reversed: the validation asks the admin password only then. */
+  reversals?: number
+  /** INVALID_PASSWORD: under the password field, which is cleared (nothing is written). */
+  passwordError?: string | null
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ confirm: [purchasesAttested: boolean]; pendings: [] }>()
+const emit = defineEmits<{ confirm: [purchasesAttested: boolean, password: string]; pendings: [] }>()
 
 const attested = ref(false)
+const password = ref('')
 watch(open, (isOpen) => {
-  if (isOpen) attested.value = false
+  if (!isOpen) return
+  attested.value = false
+  password.value = ''
 })
+// A wrong password goes away at once, as in the reversal of a count (ReverseCountDialog)
+watch(
+  () => passwordError,
+  (message) => {
+    if (message) password.value = ''
+  },
+)
 
 const blocked = computed(() => unresolved > 0)
+// Validating waits for the box, for the pendings and, when a reading is reversed, for the password
+const canValidate = computed(() => attested.value && !blocked.value && (reversals === 0 || password.value.length > 0))
 const cutText = computed(() => (cutAt ? `${weekdayDay(localDay(new Date(cutAt)))} · ${instantTime(cutAt)}` : '—'))
 const rows = computed(() => [
   { key: 'cut', label: 'Corte', value: cutText.value },
@@ -116,13 +135,16 @@ const description = computed(() =>
           Janela: {{ cutAt ? `até ${cutMoment(cutAt)}` : 'até o corte' }}. Fica no histórico com seu nome e a hora.
         </p>
       </div>
+      <BaseField v-if="reversals > 0" label="Sua senha" hint="A senha é pedida porque há estorno de leitura nesta conferência." :error="passwordError ?? undefined" required>
+        <BasePasswordInput v-model="password" name="password" autocomplete="current-password" :invalid="!!passwordError" />
+      </BaseField>
       <BaseAlert v-if="error" data-part="validate-error" tone="danger" live>
         {{ error }}
         <ul v-if="refusedNames.length > 0" data-part="refused-names" class="mt-1 list-disc pl-5">
           <li v-for="name in refusedNames" :key="name">{{ name }}</li>
         </ul>
         <template v-if="refusedNames.length === 0" #actions>
-          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :disabled="!attested || blocked" @click="emit('confirm', attested)">Tentar novamente</BaseButton>
+          <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" :disabled="!canValidate" @click="emit('confirm', attested, password)">Tentar novamente</BaseButton>
         </template>
       </BaseAlert>
     </div>
@@ -133,7 +155,7 @@ const description = computed(() =>
       </template>
       <template v-else>
         <BaseButton variant="secondary" :disabled="pending" @click="open = false">Voltar</BaseButton>
-        <BaseButton :loading="pending" :disabled="!attested || blocked" @click="emit('confirm', attested)">Validar e baixar</BaseButton>
+        <BaseButton :loading="pending" :disabled="!canValidate" @click="emit('confirm', attested, password)">Validar e baixar</BaseButton>
       </template>
     </template>
   </BaseDialog>

@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Senha do estorno da leitura só na validação (Stock-Count 32, Revisão 4)
+**Módulos afetados:** stock-count (frontend)
+### Alterado
+- O modal de estorno da leitura (D06c-3b) registra a decisão na pendência e não pede senha (decisão do usuário, seguindo a recomendação; §12 da spec).
+- O diálogo de validar pede a senha do admin quando há estorno de leitura e a envia em `password`, junto com `read_reversals`; sem a senha, "Validar e baixar" fica desabilitado. "Senha incorreta." aparece sob o campo e nada é gravado (`INVALID_PASSWORD`).
+- `discards`, `read_reversals` e `password` saem do "pendente de aprovação" na spec: o corpo da validação já é aceito pelo backend.
+
 ## 2026-12-07 — Conferência, gaveta de pendências, validação e contagem nas telas da rodada 5 (Stock-Count 32)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

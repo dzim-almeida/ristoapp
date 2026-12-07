@@ -25,6 +25,8 @@
 
 > **Revisão 3 (2026-12-07), o que foi implementado e o que ficou de fora.** *Implementado:* bloco 1 (conferência com a faixa de resumo, gaveta de pendências com a resolução no card, estorno da leitura D06c-3b, validação F05n-a/b/c e resultado sem Causa) e bloco 5 (Visão Geral com o aviso do ciclo e a coluna Composição, progresso E02n, medição E05n/E06n/E09n, envio E03n/E04n, leitor E07n/E10n/E07n-admin, F04n e E11n no que já existia). *Fora desta entrega:* (a) bloco 2, estorno da leitura pelo detalhe do lote (D06c-3, D11n): é da Production e não está na §4; (b) bloco 3, CMV por ciclo (G03a e G03b): duas propostas sem escolha registrada, então §10.5 e §10.6 não foram feitos; (c) bloco 4, relatório (G01i-1, G02n, G06n): fora do pedido, §10.7 não feito; (d) sem frame na rodada 5: pote com peso irregular (`IrregularPotDialog`), sem medição no fechamento na conferência (`ClosingMissingBlock`) e "Contar os que faltaram" (`LateCountDialog`, §10.4): um pote irregular aparece na gaveta com aviso e bloqueia a validação; (e) F04n na medição (justificar a etiqueta usada): o frame não diz onde a justificativa é gravada, então o diálogo existe mas não é aberto pela medição; (f) "Ver movimentações deste insumo" fica como link, porque o F14n-A2 o mostra. *Divergências de frame registradas:* "perda por validade" (F02n e F05n-c) virou "descartada" (D4); "Fica na histórico" virou "no histórico"; a classificação da etiqueta não encontrada começa vazia, com a sugestão em etiqueta (Q4C), e não pré-marcada como nos frames; "Entrada na sobra" pede motivo de 10 caracteres, porque o backend exige `reason` em `accepted_surpluses`, e o frame não mostra campo para isso; o texto do QR danificado é o da E07n (a E10n diz outra coisa); o estorno da leitura guarda a senha só em memória até a validação, como o frame D06c-3b pede (a §12 diz que a senha não sai do diálogo de validar: conflito); o chip "Fecha o ciclo" usa `kind = closing`, porque `closes_cycle` não existe no backend; não há filtro "Tipo" na Visão Geral, porque o E01n não o mostra. *Pendências de aprovação:* `closes_cycle`; a checagem de papel do código digitado (Inventory 42); a definição de "ativos" (regra 150); "Devolver pela contagem" (conflito 11a, o F04n não o tem). `ResolveSurplusDialog` e `CauseSelect` ficaram sem uso: apagar é pergunta ao usuário.
 
+> **Revisão 4 (2026-12-07):** senha do estorno só na validação (decisão do usuário, seguindo a recomendação); o modal D06c-3b não pede senha. O conflito com a §12 fica resolvido.
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; Revisão 1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
@@ -106,7 +108,7 @@ frontend/src/features/stock-count/
 | `POST /stock-count/executions` (avulsa) | `409 CLOSING_ALREADY_OPEN` |
 | `POST /stock-count/executions/{id}/late-counts` | "Contar os que faltaram" |
 | `GET .../pendings` | `missing_at_closing`, `unread_labels`, `pot_irregular`, `exit` e `use_id` |
-| `POST .../validate` | `unread_labels`, `irregular_pots`, `found_labels`. **Pendente de aprovação do usuário:** `discards`, `read_reversals` e `password` (Stock-Count 31, Revisão 1) |
+| `POST .../validate` | `unread_labels`, `irregular_pots`, `found_labels`. `discards`, `read_reversals` e `password` (Stock-Count 31, Revisão 1) |
 | `GET .../report` | `cycle`, `cycle_status`, `semi.expired`; vendas nulas |
 | `GET /stock-count/cmv?start=&end=` | `CmvCyclesOut` |
 | `GET /stock-count/cmv/cycles/{executionId}` | `CycleDetailOut` |
@@ -188,15 +190,15 @@ O bloco da cascata mostra o ciclo (`cycle`) com o título "CMV do ciclo"; `cycle
 | `LATE_COUNT_NOT_ALLOWED`, `LATE_COUNT_ALREADY_OPEN`, `LATE_ITEM_COUNTED_AFTER` | As do servidor, no diálogo da tardia; a última com a lista de nomes |
 | `FOUND_LABEL_REVERSAL_REQUIRED` | Não acontece: "Devolver" só aparece para saída por contagem ou descarte |
 | `VALIDATION_PENDINGS` com pote irregular | A gaveta de pendências abre no pote |
-| `INVALID_PASSWORD` na validação, com estorno da leitura registrado | "Senha incorreta." no diálogo de validar; nada gravado. **Pendente de aprovação do contrato** (Revisão 1) |
+| `INVALID_PASSWORD` na validação, com estorno da leitura registrado | "Senha incorreta." no diálogo de validar; nada gravado. |
 | `SURPLUS_WITHOUT_COST` com "Entrada na sobra" | A do servidor; conflita com a D6 (Revisão 1, item 11b), sem decisão |
 | `CYCLE_NOT_CLOSED` | "Este ciclo ficou incompleto. Conte os insumos que faltaram no fechamento." com o link para o fechamento |
 
 ## 12. Especificação técnica
 
-- **Corpo da validação:** `unread_labels` leva a classificação escolhida pelo validador para cada etiqueta não encontrada (a tela não preenche nenhuma sozinha, Q4C); `irregular_pots` leva os potes aceitos com motivo e `reissue_label`. **Pendente de aprovação (Revisão 1):** `discards` (motivo e justificativa das descartadas), `read_reversals` (estornos registrados) e `password`; e, pendente de decisão, como vai a "Manter o estoque atual" (D3).
+- **Corpo da validação:** `unread_labels` leva a classificação escolhida pelo validador para cada etiqueta não encontrada (a tela não preenche nenhuma sozinha, Q4C); `irregular_pots` leva os potes aceitos com motivo e `reissue_label`. `discards` (motivo e justificativa das descartadas), `read_reversals` (estornos registrados) e `password`, digitada no diálogo de validar só quando há estorno (Revisão 4); e, pendente de decisão, como vai a "Manter o estoque atual" (D3).
 - **"Validar":** desabilitado enquanto houver pendência obrigatória sem resolução, agora incluindo `pot_irregular` e etiqueta não encontrada sem classificação (Q4C); os sem medição no fechamento nunca bloqueiam.
-- **Estorno registrado (D5):** guardado só no estado da tela, como as outras resoluções (Stock-Count 19 D3); não sobrevive a recarregar a página (risco aceito; pendente de decisão do usuário se isso muda, Revisão 1, item 10c). A senha digitada no modal não é guardada fora do diálogo de validar.
+- **Estorno registrado (D5):** guardado só no estado da tela, como as outras resoluções (Stock-Count 19 D3); não sobrevive a recarregar a página (risco aceito; pendente de decisão do usuário se isso muda, Revisão 1, item 10c). A senha digitada no diálogo de validar não é guardada fora dele (Revisão 4); o modal D06c-3b não pede senha.
 - **Estorno da perda:** o botão navega pelo nome da rota do detalhe do lote (feature `production`), sem importar código de outra feature.
 - **Período do CMV:** os atalhos calculam as datas no frontend, como hoje; o fim nunca passa de hoje.
 
@@ -221,7 +223,7 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 - [ ] A Visão Geral mostra o aviso "a última contagem completa foi há {n} dias" e a coluna Data com uma data só e o rótulo da situação.
 - [ ] A conferência mostra os três blocos novos; pote irregular e etiqueta não encontrada sem classificação bloqueiam; os sem medição não. "Descartada" exige motivo e justificativa de 10 caracteres, sem PIN.
 - [ ] Só a diferença positiva aparece como pendência, com "Entrada na sobra" e "Manter o estoque atual" no card; nenhuma pendência abre Movimentações; sem coluna Causa na Conferência e no Resultado; "Estoque atual" nas telas da rodada 5.
-- [ ] A etiqueta usada achada diz como saiu; o estorno da leitura fica registrado na pendência e vai na validação. **Pendente de aprovação do contrato** (D5), e "Devolver pela contagem" **pendente de decisão** (conflito da Revisão 1, item 11a).
+- [ ] A etiqueta usada achada diz como saiu; o estorno da leitura fica registrado na pendência e vai na validação, com a senha digitada ali (D5; Revisão 4), e "Devolver pela contagem" **pendente de decisão** (conflito da Revisão 1, item 11a).
 - [ ] Progresso e Medição seguem o 2A; o estoquista lê só pela câmera, com o texto do QR danificado (texto final pendente, item 11d).
 - [ ] O resultado do fechamento incompleto cria a tardia.
 - [ ] A página de CMV lista só ciclos fechados, com "Revisado em" e a nota do custo médio; não há dia a dia, selo nem vendas.
@@ -234,11 +236,11 @@ Notas de planejamento já aplicadas em 2026-12-06 nas specs concluídas citadas 
 | 01 | `ExecutionsTable.test.ts` | Linhas de fechamento, parcial e tardia | "Fecha o ciclo", "Parcial · não fecha" e "Tardia de CT-NNNN"; data única com o rótulo da situação |
 | 02 | `AdHocView.test.ts` | "Todos os insumos"; seleção por grupos com prévia `closing = true`; `CLOSING_ALREADY_OPEN` | Aviso do fechamento nos dois; erro com link |
 | 03 | `ReviewView.test.ts` | Pendências com os três blocos | Blocos visíveis; escolhas das não encontradas vazias, com a dica; "Validar" desabilitado até classificar todas |
-| 04 | `ValidateDialog.test.ts` | Classificar as não encontradas (uma "Descartada" diferente da dica) e aceitar um pote | Corpo com `unread_labels` (todas) e `irregular_pots`; os campos da "Descartada" (`discards`) **pendentes de aprovação** |
+| 04 | `ValidateDialog.test.ts` | Classificar as não encontradas (uma "Descartada" diferente da dica) e aceitar um pote | Corpo com `unread_labels` (todas) e `irregular_pots`; os campos da "Descartada" (`discards`) no corpo aprovado pelo backend |
 | 04a | `ReviewPendings.test.ts` | "Descartada" sem motivo; com justificativa de 9 caracteres | Não resolve; sem pedido de PIN |
 | 04b | `ReviewPendings.test.ts` | Diferença positiva: "Entrada na sobra"; "Manter o estoque atual"; diferença negativa | Resolvida no card, sem abrir Movimentações; "Manter" sem justificativa; a negativa não aparece |
 | 05 | `ReviewView.test.ts` | Pote irregular sem resolver | "Validar" desabilitado |
-| 06 | `ReviewDialogs.test.ts` | Etiqueta lida achada; registrar o estorno; recarregar | Modal D06c-3b com senha; pendência resolvida com "Desfazer"; `read_reversals` e `password` no corpo (**pendente de aprovação**); depois de recarregar, a pendência volta (risco aceito) |
+| 06 | `ReviewDialogs.test.ts` | Etiqueta lida achada; registrar o estorno; recarregar | Modal D06c-3b sem senha; pendência resolvida com "Desfazer"; `read_reversals` no corpo, e `password` só na validação, digitada no diálogo de validar (Revisão 4; `ValidateDialog.test.ts` e `ReviewView.test.ts`); "Senha incorreta." sem gravar nada; depois de recarregar, a pendência volta (risco aceito) |
 | 07 | `ReviewDialogs.test.ts` | Etiqueta descartada achada | **Pendente de decisão** (conflito da Revisão 1, item 11a): "Devolver pela contagem" e "Justificar" pela 155, ou só "Justificar" pelo F04n |
 | 07a | `ReviewView.test.ts`, `ResultView.test.ts` | Tabelas da conferência e do resultado | Sem coluna Causa; "Estoque atual" |
 | 07b | `StockCountView.test.ts` | `last_complete_count_at` de 8 dias atrás | "O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias" |

@@ -40,15 +40,26 @@ describe('useReviewState', () => {
     })
   })
 
-  it('registers the reversal of a read used label, with the password, for the validation (case 06)', () => {
+  it('registers the reversal of a read used label for the validation, with no password until the validation (case 06)', () => {
+    // Stock-Count 32 §16 · case 06 and revision 4: the password comes from the validation dialog
     const state = useReviewState()
-    expect(state.registerReversal(usedPortion, 'Porção achada na geladeira: a leitura foi feita por engano.', 'senha-do-admin')).toBe(true)
+    expect(state.registerReversal(usedPortion, 'Porção achada na geladeira: a leitura foi feita por engano.')).toBe(true)
     expect(state.resolutionOf(used)).toMatchObject({ kind: 'label', resolution: { kind: 'reversal' } })
-    expect(state.body(true, [])).toMatchObject({ read_reversals: [usedPortion], password: 'senha-do-admin', found_labels: [] })
+    expect(state.reversalCount()).toBe(1)
+    expect(state.body(true, [])).toMatchObject({ read_reversals: [usedPortion], found_labels: [] })
+    expect(state.body(true, []).password).toBeUndefined()
+    expect(state.body(true, [], 'senha-do-admin')).toMatchObject({ read_reversals: [usedPortion], password: 'senha-do-admin' })
     state.undo(used)
-    const undone = state.body(true, [])
+    const undone = state.body(true, [], 'senha-do-admin')
+    expect(state.reversalCount()).toBe(0)
     expect(undone.read_reversals).toEqual([])
     expect(undone.password).toBeUndefined()
+  })
+
+  it('does not register a reversal without a justification of 10 characters', () => {
+    const state = useReviewState()
+    expect(state.registerReversal(usedPortion, 'curta')).toBe(false)
+    expect(state.resolutionOf(used)).toBeNull()
   })
 
   it('justifies a used label with at least 10 characters and sends no password for it', () => {

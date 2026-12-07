@@ -11,7 +11,7 @@ export type SurplusResolution = { kind: 'entry'; reason: string } | { kind: 'kep
  */
 export type LabelResolution =
   | { kind: 'justify'; reason: string }
-  | { kind: 'reversal'; reason: string; password: string }
+  | { kind: 'reversal'; reason: string }
   | { kind: 'discard'; cause: DiscardCause; reason: string }
   | { kind: 'unread' }
 /** What the drawer shows for a pending that is resolved. */
@@ -60,12 +60,14 @@ export function useReviewState() {
     labels.value = put(labels.value, portionId, { kind: 'justify', reason })
     return true
   }
-  /** The reading is reversed in the validation: the decision is registered here (D06c-3b). */
-  function registerReversal(portionId: string, reason: string, password: string): boolean {
-    if (!reasonOk(reason) || password.length === 0) return false
-    labels.value = put(labels.value, portionId, { kind: 'reversal', reason, password })
+  /** The reading is reversed in the validation: the decision is registered here (D06c-3b); the password is asked there. */
+  function registerReversal(portionId: string, reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    labels.value = put(labels.value, portionId, { kind: 'reversal', reason })
     return true
   }
+  /** How many readings are reversed: the validation dialog asks the password only when there is one. */
+  const reversalCount = (): number => [...labels.value.values()].filter((resolution) => resolution.kind === 'reversal').length
   function undoLabel(portionId: string): void {
     labels.value = without(labels.value, portionId)
   }
@@ -103,12 +105,12 @@ export function useReviewState() {
   const resolvedCount = (required: Pending[]) => required.filter((pending) => resolutionOf(pending) !== null).length
 
   /**
-   * The body of POST /validate (Stock-Count 16 §5). `causes` is empty (D7). The password goes only when a
-   * reading is reversed, and is the one typed in the last reversal (the same admin).
+   * The body of POST /validate (Stock-Count 16 §5). `causes` is empty (D7). The password is the one typed in
+   * the validation dialog, and it goes only when a reading is reversed (the server requires both or neither).
    */
-  function body(purchasesAttested: boolean, _divergent: { id: string }[] = []): ValidateBody {
+  function body(purchasesAttested: boolean, _divergent: { id: string }[] = [], password?: string): ValidateBody {
     const entries = [...labels.value]
-    const reversals = entries.flatMap(([portionId, resolution]) => (resolution.kind === 'reversal' ? [{ portionId, resolution }] : []))
+    const reversals = entries.flatMap(([portionId, resolution]) => (resolution.kind === 'reversal' ? [portionId] : []))
     const body: ValidateBody = {
       purchases_attested: purchasesAttested,
       causes: [],
@@ -119,10 +121,9 @@ export function useReviewState() {
         resolution.kind === 'discard' ? [{ portion_id: portionId, cause: resolution.cause, reason: resolution.reason }] : [],
       ),
       unread_labels: entries.flatMap(([portionId, resolution]) => (resolution.kind === 'unread' ? [{ portion_id: portionId }] : [])),
-      read_reversals: reversals.map((entry) => entry.portionId),
+      read_reversals: reversals,
     }
-    const last = reversals.at(-1)
-    if (last) body.password = last.resolution.kind === 'reversal' ? last.resolution.password : undefined
+    if (reversals.length > 0 && password !== undefined) body.password = password
     return body
   }
 
@@ -133,6 +134,7 @@ export function useReviewState() {
     resolveUnread,
     justifyUsed,
     registerReversal,
+    reversalCount,
     undoLabel,
     undo,
     forget,

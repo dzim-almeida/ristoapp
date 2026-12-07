@@ -27,6 +27,8 @@ export function useValidateExecution() {
   const newPendings = ref<NewPending[] | null>(null)
   /** PURCHASES_NOT_ATTESTED: under the box. */
   const purchasesError = ref<string | null>(null)
+  /** INVALID_PASSWORD: under the password field; nothing is written (Stock-Count 16 D5). */
+  const passwordError = ref<string | null>(null)
 
   const action = useExecutionAction(
     (executionId: string, body: ValidateBody) => stockCountService.validateExecution(executionId, body),
@@ -38,12 +40,15 @@ export function useValidateExecution() {
       COUNT_BALANCE_NEGATIVE: 'A baixa deixaria o estoque negativo. Peça a recontagem dos insumos.',
     },
     TRY_AGAIN,
+    // The body may carry the admin password (revision 4): with gcTime 0 it leaves the mutation cache when the screen leaves
+    { gcTime: 0 },
   )
 
   function reset(): void {
     refusedNames.value = []
     newPendings.value = null
     purchasesError.value = null
+    passwordError.value = null
     action.error.value = null
   }
 
@@ -59,6 +64,10 @@ export function useValidateExecution() {
     switch (failure?.code) {
       case 'PURCHASES_NOT_ATTESTED':
         purchasesError.value = failure.message
+        action.error.value = null
+        break
+      case 'INVALID_PASSWORD':
+        passwordError.value = 'Senha incorreta.'
         action.error.value = null
         break
       case 'VALIDATION_PENDINGS':
@@ -78,5 +87,5 @@ export function useValidateExecution() {
     return false
   }
 
-  return { ...action, validate, reset, refusedNames, newPendings, purchasesError }
+  return { ...action, validate, reset, refusedNames, newPendings, purchasesError, passwordError }
 }

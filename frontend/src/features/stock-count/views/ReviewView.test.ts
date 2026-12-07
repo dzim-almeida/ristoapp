@@ -113,6 +113,24 @@ async function resolveSurplusAndLabel() {
   ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].filter((node) => node.textContent?.trim() === 'Justificar').at(-1)!.click()
   await flushPromises()
 }
+/** Stock-Count 32 §16 · case 06: "Estornar leitura" on the used label, the justification in the dialog, no password there. */
+async function reverseLabel() {
+  await openPendings()
+  buttonIn(pendingCard('used_label_found'), 'Estornar leitura')[0]!.click()
+  await flushPromises()
+  const reason = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
+  reason.value = 'Porção achada na geladeira: a leitura foi feita por engano.'
+  reason.dispatchEvent(new Event('input'))
+  await flushPromises()
+  ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].filter((node) => node.textContent?.trim() === 'Registrar estorno').at(-1)!.click()
+  await flushPromises()
+}
+const validatePassword = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="password"]')
+async function typeValidatePassword(text: string) {
+  validatePassword()!.value = text
+  validatePassword()!.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
 async function openValidate() {
   await validateButton().trigger('click')
   await flushPromises()
@@ -407,6 +425,35 @@ describe('ReviewView', () => {
       unread_labels: [],
       read_reversals: [],
     })
+    expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
+  })
+
+  it('sends the reversal with the password typed at the validation; a wrong one writes nothing and clears the field (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06 and revision 4; Stock-Count 16 D5 and decision 172 (INVALID_PASSWORD refuses the whole validation)
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [LABEL] })
+    const validate = vi
+      .spyOn(stockCountService, 'validateExecution')
+      .mockRejectedValueOnce(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.', { password: 'Senha incorreta.' }))
+      .mockResolvedValue(executionInProgress({ status: 'completed' }))
+    await mountView()
+    await reverseLabel()
+    dialogButton('Fechar').click()
+    await flushPromises()
+
+    await openValidate()
+    await typeValidatePassword('senha-errada')
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+
+    expect(validate).toHaveBeenLastCalledWith(SENT.id, expect.objectContaining({ read_reversals: [LABEL.label!.portion_id], password: 'senha-errada', found_labels: [] }))
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Senha incorreta.')
+    expect(validatePassword()!.value).toBe('')
+    expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
+
+    await typeValidatePassword('senha-do-admin')
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(validate).toHaveBeenLastCalledWith(SENT.id, expect.objectContaining({ read_reversals: [LABEL.label!.portion_id], password: 'senha-do-admin' }))
     expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
   })
 

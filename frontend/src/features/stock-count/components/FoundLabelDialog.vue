@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // D06c-3b (1845:8229): "Estorno da leitura pelo admin", in the review. The dialog only registers the
-// decision on the pending; the reversal and the password go with the validation (Stock-Count 32 D5,
-// decision 172). Nothing is written here.
+// decision on the pending; the reversal goes with the validation, and the admin password is asked there
+// too (Stock-Count 32 D5, decision 172, revision 4). Nothing is written here.
 import { Undo2 } from '@lucide/vue'
 import { ref, watch } from 'vue'
 
-import { BaseAlert, BaseButton, BaseDialog, BaseField, BasePasswordInput, BaseTextarea } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseDialog, BaseField, BaseTextarea } from '@/shared/components'
 
 import { REASON_MAX, REASON_MIN } from '../constants'
 import { reviewReasonSchema } from '../schemas/review-actions.schema'
@@ -15,15 +15,13 @@ import { quantityText } from '../utils'
 const { pending, unit = null } = defineProps<{ pending: Pending; unit?: string | null }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ confirm: [reason: string, password: string] }>()
+const emit = defineEmits<{ confirm: [reason: string] }>()
 
 const reason = ref('')
-const password = ref('')
 const error = ref<string | null>(null)
 watch(open, (isOpen) => {
   if (!isOpen) return
   reason.value = ''
-  password.value = ''
   error.value = null
 })
 
@@ -36,11 +34,7 @@ function confirm(): void {
     error.value = parsed.error.issues[0]!.message
     return
   }
-  if (password.value.length === 0) {
-    error.value = 'Informe a sua senha.'
-    return
-  }
-  emit('confirm', parsed.data, password.value)
+  emit('confirm', parsed.data)
 }
 </script>
 
@@ -63,10 +57,7 @@ function confirm(): void {
       <BaseField label="Justificativa" :hint="`Mínimo de ${REASON_MIN} caracteres.`" :error="error ?? undefined">
         <BaseTextarea v-model="reason" :maxlength="REASON_MAX" :invalid="!!error" @update:model-value="error = null" />
       </BaseField>
-      <BaseField label="Sua senha">
-        <BasePasswordInput v-model="password" autocomplete="current-password" />
-      </BaseField>
-      <BaseAlert tone="neutral">A senha é conferida na validação, junto com o estorno.</BaseAlert>
+      <BaseAlert tone="neutral">A senha é pedida na validação, junto com o estorno.</BaseAlert>
     </div>
     <template #footer>
       <BaseButton variant="secondary" @click="open = false">Cancelar</BaseButton>

@@ -29,7 +29,7 @@ async function open(props: Record<string, unknown> = {}) {
             cutAt: PENDINGS.cut_at,
             unresolved: 0,
             classified: null,
-            onConfirm: (attested: boolean) => events.push(['confirm', attested]),
+            onConfirm: (...args: unknown[]) => events.push(['confirm', ...args]),
             onPendings: () => events.push(['pendings']),
             ...props,
           }),
@@ -43,6 +43,12 @@ async function open(props: Record<string, unknown> = {}) {
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
 const button = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
 const box = () => dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!
+async function type(selector: string, text: string) {
+  const field = dialog().querySelector<HTMLInputElement>(selector)!
+  field.value = text
+  field.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
 
 describe('ValidateDialog', () => {
   it('lists what will be written: the counted, the shortages, the surpluses and the net difference (F05n)', async () => {
@@ -84,7 +90,35 @@ describe('ValidateDialog', () => {
     await flushPromises()
     expect(button('Validar e baixar').disabled).toBe(false)
     button('Validar e baixar').click()
-    expect(events).toEqual([['confirm', true]])
+    expect(events).toEqual([['confirm', true, '']])
+  })
+
+  it('asks the admin password only when a reading is reversed, and sends it with the confirmation (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06 and revision 4: the password is asked here, not in the reversal dialog
+    await open({ reversals: 1 })
+    const password = () => dialog().querySelector<HTMLInputElement>('input[type="password"]')
+    expect(password()).not.toBeNull()
+    expect(dialog().textContent).toContain('A senha é pedida porque há estorno de leitura nesta conferência.')
+    box().click()
+    await flushPromises()
+    expect(button('Validar e baixar').disabled).toBe(true)
+    await type('input[type="password"]', 'senha-do-admin')
+    expect(button('Validar e baixar').disabled).toBe(false)
+    button('Validar e baixar').click()
+    expect(events).toEqual([['confirm', true, 'senha-do-admin']])
+  })
+
+  it('asks no password when no reading is reversed', async () => {
+    // Stock-Count 32 §16 · case 06: only a reversal needs the password (the server checks it only then)
+    await open()
+    expect(dialog().querySelector('input[type="password"]')).toBeNull()
+  })
+
+  it('shows "Senha incorreta." under the password field', async () => {
+    // Stock-Count 32 §16 · case 06: INVALID_PASSWORD refuses the validation, nothing is written
+    await open({ reversals: 1, passwordError: 'Senha incorreta.' })
+    expect(dialog().textContent).toContain('Senha incorreta.')
+    expect(dialog().querySelector('[data-part="validate-error"]')).toBeNull()
   })
 
   it('says the validation is definitive and writes the window of the purchases', async () => {

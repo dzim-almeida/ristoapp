@@ -176,8 +176,8 @@ function openJustify(pending: Pending): void {
   justifyTarget.value = pending
   justifyOpen.value = true
 }
-function confirmReversal(reason: string, password: string): void {
-  if (reversalTarget.value?.label) state.registerReversal(reversalTarget.value.label.portion_id, reason, password)
+function confirmReversal(reason: string): void {
+  if (reversalTarget.value?.label) state.registerReversal(reversalTarget.value.label.portion_id, reason)
   reversalOpen.value = false
 }
 function confirmJustify(reason: string): void {
@@ -216,9 +216,10 @@ function openValidate(): void {
   validateAction.reset()
   validateOpen.value = true
 }
-// D7: the screen has no cause column, so the body goes with no causes
-async function validate(purchasesAttested: boolean): Promise<void> {
-  await validateAction.validate(executionId.value, state.body(purchasesAttested))
+// D7: the screen has no cause column, so the body goes with no causes. The password is the one typed here (revision 4).
+const reversals = computed(() => state.reversalCount())
+async function validate(purchasesAttested: boolean, password: string): Promise<void> {
+  await validateAction.validate(executionId.value, state.body(purchasesAttested, [], password))
 }
 /** F06: "Ver pendências" closes the dialog and opens the drawer, with the pendings read again. */
 function showPendings(): void {
@@ -486,6 +487,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         :refused-names="validateAction.refusedNames.value"
         :new-pendings="validateAction.newPendings.value"
         :purchases-error="validateAction.purchasesError.value"
+        :reversals="reversals"
+        :password-error="validateAction.passwordError.value"
         @confirm="validate"
         @pendings="showPendings"
       />

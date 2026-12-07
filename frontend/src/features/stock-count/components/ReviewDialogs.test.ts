@@ -34,24 +34,21 @@ async function type(selector: string, text: string) {
 }
 
 describe('FoundLabelDialog (D06c-3b)', () => {
-  it('registers the reversal with a justification and the password, and writes nothing (case 06)', async () => {
-    // Stock-Count 32 §16 · case 06 and D5 (decision 172)
-    await open(FoundLabelDialog, { pending: USED, unit: 'kg', onConfirm: (reason: string, password: string) => events.push(['confirm', reason, password]) })
+  it('registers the reversal with a justification and no password: the password is asked at the validation (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06, D5 (decision 172) and revision 4: the modal does not ask for the password
+    await open(FoundLabelDialog, { pending: USED, unit: 'kg', onConfirm: (reason: string) => events.push(['confirm', reason]) })
     expect(dialog().textContent).toContain('Estorno da leitura pelo admin')
     expect(dialog().textContent).toContain('A decisão é registrada.')
     expect(dialog().textContent).toContain('O lançamento sai na validação.')
-    expect(dialog().querySelector('input[type="password"]')).not.toBeNull()
+    expect(dialog().querySelector('input[type="password"]')).toBeNull()
+    expect(dialog().textContent).toContain('A senha é pedida na validação, junto com o estorno.')
     button('Registrar estorno').click()
     await flushPromises()
     expect(events).toEqual([])
     await type('textarea', 'Porção achada na geladeira: a leitura foi feita por engano.')
     button('Registrar estorno').click()
     await flushPromises()
-    expect(events).toEqual([])
-    await type('input[type="password"]', 'senha-do-admin')
-    button('Registrar estorno').click()
-    await flushPromises()
-    expect(events).toEqual([['confirm', 'Porção achada na geladeira: a leitura foi feita por engano.', 'senha-do-admin']])
+    expect(events).toEqual([['confirm', 'Porção achada na geladeira: a leitura foi feita por engano.']])
   })
 })
 
