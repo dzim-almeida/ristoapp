@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 11 Produção e contagens (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: consulta sem filtro do `GET /dashboard/production-count`, card "Desvio de rendimento" ("N de M" e barra de três faixas) e card "Confiabilidade do estoque" (sobras, contagens e custo faltante), na seção `ProductionCountSection`.
+### Não verificado (passada final, pedido do usuário)
+- Stories com axe e verificação visual (D1, R1, R2).
+### Decisões
+- Sem atalhos nesta etapa.
+
 ## 2026-12-07 — Dashboard 10 Vendas e cardápio (frontend, sem atalhos)
 **Módulos afetados:** dashboard (frontend)
 ### Adicionado

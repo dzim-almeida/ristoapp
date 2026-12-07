@@ -15,8 +15,10 @@ import { useDashboardSection } from '../composables/useDashboardSection'
 import { useCountHistory } from '../composables/useCountHistory'
 import { useFinancial } from '../composables/useFinancial'
 import CountHistorySection from '../components/CountHistorySection.vue'
+import ProductionCountSection from '../components/ProductionCountSection.vue'
 import SalesMenuSection from '../components/SalesMenuSection.vue'
 import StockSection from '../components/StockSection.vue'
+import { useProductionCount } from '../composables/useProductionCount'
 import { useSalesMenu } from '../composables/useSalesMenu'
 import { useStock } from '../composables/useStock'
 import FinancialSection from '../components/FinancialSection.vue'
@@ -28,14 +30,14 @@ const noFilter: Ref<Record<string, string | undefined>> = ref({})
 
 const context = useDashboardContext()
 const financial = useFinancial()
-const productionCount = useDashboardSection('production-count', sectionSchema, noFilter)
 const purchasesPending = useDashboardSection('purchases-pending', sectionSchema, noFilter, { keepPrevious: true })
 
 const stock = useStock()
-const sections = [productionCount, purchasesPending]
+const productionCount = useProductionCount()
+const sections = [purchasesPending]
 const countHistory = useCountHistory()
 const salesMenu = useSalesMenu()
-const all = [context, financial, countHistory, stock, salesMenu, ...sections]
+const all = [context, financial, countHistory, stock, salesMenu, productionCount, ...sections]
 
 const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_ROLE'
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
@@ -65,15 +67,7 @@ const headerStatus = computed(() => stateOf(context))
 
       <SalesMenuSection />
 
-      <DashboardSection
-        label="PRODUÇÃO E CONTAGENS"
-        error-title="produção e contagens"
-        :state="stateOf(productionCount)"
-        :retrying="productionCount.isFetching.value"
-        @retry="productionCount.refetch()"
-      >
-        <div data-slot="production-count" />
-      </DashboardSection>
+      <ProductionCountSection />
 
       <DashboardSection
         label="COMPRAS E PENDÊNCIAS"

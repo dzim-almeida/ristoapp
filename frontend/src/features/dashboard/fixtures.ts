@@ -214,3 +214,32 @@ export const SALES_MENU_NO_SALES: SalesMenu = {
 
 /** Never sold: no performance block (decision 42), the menu takes the whole row. */
 export const SALES_MENU_NEVER_SOLD: SalesMenu = { ...SALES_MENU_READY, uses_sales: false, performance: null }
+
+// Production and count (Dashboard 05 §5): ready, and the empty answer (no order, no closing).
+import type { ProductionCount } from './schemas/production-count.schema'
+
+export const PRODUCTION_COUNT_READY: ProductionCount = {
+  generated_at: '2026-12-07T12:40:00Z',
+  yield: {
+    state: 'ready',
+    cycle: CONTEXT_8_CYCLES.cycles[0],
+    total: 20,
+    below_planned: 7,
+    low: 2,
+    slightly_below: 5,
+    on_target: 13,
+  },
+  reliability: {
+    state: 'ready',
+    closing: { execution_id: CONTEXT_8_CYCLES.cycles[0].execution_id, code: 'CT-0082', cut_at: '2026-11-29T07:00:00Z', day: '2026-11-29' },
+    surplus_value: '320.00',
+    counted_items: 58,
+    cost_missing_items: 2,
+  },
+}
+
+export const PRODUCTION_COUNT_EMPTY: ProductionCount = {
+  generated_at: '2026-12-07T12:40:00Z',
+  yield: { state: 'no_orders', cycle: CONTEXT_8_CYCLES.cycles[0], total: 0, below_planned: 0, low: 0, slightly_below: 0, on_target: 0 },
+  reliability: { state: 'no_closing', closing: null, surplus_value: null, counted_items: 0, cost_missing_items: 0 },
+}

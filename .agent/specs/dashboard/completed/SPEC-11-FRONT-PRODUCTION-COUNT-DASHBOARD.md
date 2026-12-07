@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07), com as stories com axe e a verificação visual adiadas para a passada final (pedido do usuário) |
 | Camada       | Frontend |
 | Dependências | Dashboard 05 (`GET /dashboard/production-count`), Dashboard 07 (base) e 08 (tokens de cor dos gráficos); Production 25 (filtros de Produções por conclusão e rendimento) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49, 62, 74, 82, 111 e 116; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49, 62, 74, 82, 111 e 116; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 2 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 82, 111, 116 e 121; Dashboard 05 reescrita):** (1) o rendimento segue o **último ciclo fechado** ("Ordens concluídas no ciclo · 23/11 a 29/11"), não um seletor; (2) a **"Confiabilidade do estoque"** deixa de ter "Não explicado", os "3 maiores" e a cobertura "N de M": o card mostra o **fechamento da contagem** ("Fechamento do ciclo · CT-0082 · 29/11 · completa"), as **sobras encontradas** (R$), os **insumos contados no fechamento** e os **insumos sem custo (valem zero)**, mais a nota "Sobras mantidas na contagem não entram neste valor." (frame D1, decisão 116); (3) sai o selo "Contagem de {dd/mm}" e o aviso de uso direto sem vendas (decisões 82 e 47 não valem sem o teórico); (4) a barra do rendimento usa `--rs-chart-green` no lugar de `--rs-chart-theoretical`. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md`.
+
+> **Revisão 4 (2026-12-07) — fechamento (sessão de frontend):** feita sem os atalhos ("Ver na tabela de produções ›", a linha "Rendimento baixo" clicável, "Ver relatório da contagem ›" e "Ver contagens" saem). Entregue: `production-count.schema.ts` (a chave `yield` lida pelo nome da API), `useProductionCount` (sem filtro), `YieldCard` com `YieldBar` (barra de três faixas em HTML, sem espaço entre elas, com a legenda que mantém o zero), `ReliabilityCard` (sobras, contagens, custo faltante em âmbar e a nota de sobras mantidas) e `ProductionCountSection`. **Pendentes:** stories com axe e verificação visual (D1, R1, R2), na passada final. **Não verificado** até lá.
 
 > **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
 
