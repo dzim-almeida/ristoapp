@@ -514,4 +514,4 @@ Com `vitest`, um router de teste criado com `createMemoryHistory` e a store com 
 
 > **Revisão 4 (2026-11-17):** o guard não consulta a sessão nas rotas com `meta.device` (Modo Operacional, decisão 34 do acordo do `operational`): sem `bootstrap` nem `POST /auth/refresh` em `/dispositivo/*`, mesmo com o cookie de um usuário no navegador. O `App.vue` também não mostra a tela "Verificando sua sessão" nem o aviso de sem conexão nessas rotas. Ao sair para uma rota do app, a sessão é consultada como antes. Testes em `features/auth/route.test.ts` e `App.test.ts`.
 
-> **Revisão 5 (2026-12-05) — NAV-03:** o destino pós-login e o da raiz são o início do papel: o admin no Painel, o estoquista no Estoque e o cozinheiro em Produções. A guarda desvia a rota `painel` (só admin) para `homeRouteNameFor(role)`. Ver [NAV-03](../../nav/completed/SPEC-03-ADMIN-HOME-NAV.md).
+> **Revisão 5 (2026-12-05) — NAV-03:** o destino pós-login e o da raiz são o início do papel: o admin no Painel, o estoquista no Estoque e o cozinheiro em Produções. A guarda desvia a rota `painel` (só admin) para `homeRouteNameFor(role)`. Ver [NAV-03](../../nav/SPEC-03-ADMIN-HOME-NAV.md).
