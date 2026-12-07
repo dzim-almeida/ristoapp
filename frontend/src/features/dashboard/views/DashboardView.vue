@@ -5,6 +5,7 @@ import { computed, type Ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 
+import AlertStrip from '../components/AlertStrip.vue'
 import CountHistorySection from '../components/CountHistorySection.vue'
 import DashboardForbidden from '../components/DashboardForbidden.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
@@ -44,8 +45,7 @@ const headerStatus = computed(() => stateOf(context))
     <template v-else>
       <DashboardHeader :context="context.data.value" :status="headerStatus" />
 
-      <!-- Reserved for the alert strip "Pede ação hoje" (Dashboard 15) -->
-      <div data-slot="alert-strip" />
+      <AlertStrip />
 
       <FinancialSection />
 

@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 15 Faixa "Pede ação hoje" (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: faixa entre o cabeçalho e os cards do topo, com os avisos de zerados, vencidos, contagens a validar, contagens atrasadas e fechamento incompleto (só os acima de zero), o estado de carregamento e o erro com "Tentar novamente" por consulta, e sem faixa quando não há aviso (`AlertStrip`, `useAlertStrip`, `buildAlerts`).
+### Não verificado (passada final, pedido do usuário)
+- Stories com axe e verificação visual (D1, S3, S5, R1, R2).
+### Decisões
+- Sem atalhos nesta etapa: os avisos não são links ainda.
+
 ## 2026-12-07 — Dashboard 12 Compras e pendências (frontend, sem atalhos)
 **Módulos afetados:** dashboard (frontend)
 ### Adicionado

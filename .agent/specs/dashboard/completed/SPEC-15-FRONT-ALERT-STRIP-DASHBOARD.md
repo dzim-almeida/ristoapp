@@ -2,15 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07), com as stories com axe e a verificação visual adiadas para a passada final (pedido do usuário) |
 | Camada       | Frontend |
 | Dependências | Dashboard 07 (base e espaço da faixa), 09 (`useStock` e `DESTINATIONS.stock`) e 12 (`usePurchasesPending`, o schema e `DESTINATIONS.purchasesPending`) |
 | Bloqueia     | — |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 28, 42, 73, 75, 77, 107 e 116; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S3 (`1927:1453`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 2, 28, 42, 73, 75, 77, 107 e 116; frames D1 (`1913:1251`), S1 (`1924:1252`), S2 (`1927:1264`), S3 (`1927:1453`), S5 (`1928:1465`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 2 (2026-12-07) — painel sem período e frames finais (acordo, decisões 107, 116 e 121):** (1) sai "Vendas atrasadas" (a rota `purchases-pending` não a traz mais, Dashboard 06) e entra o sexto aviso **"Fechamento incompleto ›"** do frame S3 (`incomplete_closing` da Dashboard 06); (2) as pendências **não têm mais período** (sem `mode=last_interval`: a consulta da faixa é a mesma das "Pendências", sem ciclo escolhido); (3) a faixa é **o resumo e as "Pendências" são o detalhe**, com os mesmos números (decisão 116); (4) o texto de erro "Não foi possível ver todos os avisos." e o "Tentar novamente" agora têm frame (S5); (5) o tablet e o celular têm frames (R1 quebra em duas linhas, R2 vira lista). O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md`.
 
 > **Revisão 1 (2026-12-05) — decisão 77:** o aviso "Zerados" usa o mesmo número e o mesmo atalho do card "Estoque abaixo do mínimo": só insumos sem estoque com mínimo, e o atalho abre `estoque` com `?nivel=below_minimum_out_of_stock&status=active`.
+
+> **Revisão 1 (2026-12-07) — fechamento (sessão de frontend):** a faixa vira `AlertStrip` (com `useAlertStrip` e a função pura `buildAlerts`, testada), entre o cabeçalho e os cards do topo. Os avisos saem sem link, como nas outras seções ("Atalhos adiados"). **Divergência:** `usePurchasesPending` aceita a chamada sem ciclo (a mesma consulta que a seção, pela chave `{}`), sem mudar a sua assinatura. **Pendentes:** stories com axe e verificação visual (D1, S3, S5, R1, R2), na passada final. **Não verificado** até lá.
 
 > **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§5 (o destino de cada aviso)) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
 
