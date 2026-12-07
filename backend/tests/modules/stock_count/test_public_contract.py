@@ -241,6 +241,36 @@ async def test_the_day_of_a_closing_turns_at_four_in_the_morning(client, as_admi
     assert (earlier.day, later.day) == (day(4), day(7))
 
 
+# --- the losses of a cycle (Inventory 45, case 15) -------------------------------------------
+
+
+async def test_the_loss_totals_equal_the_losses_of_each_cycle(
+    client, as_admin, admin_password, db_session, add_movement, count_ctx, beef, salt  # noqa: F811
+):
+    """Inventory 45 case 15: the same number as `parts.losses` of the CMV, with a reversal dated after a closing."""
+    from src.modules.inventory.public import get_loss_totals
+
+    await beef_ledger(add_movement, beef)
+    waste = (
+        await db_session.scalars(select(StockMovement).where(StockMovement.item_id == beef.id, StockMovement.movement_type == "waste").order_by(StockMovement.effective_at))
+    ).first()
+    items = {"Carne": beef, "Sal": salt}
+    for n in (1, 8, 15):
+        await close_at(client, as_admin, db_session, items, n)
+    response = await reverse_line(client, admin_password["headers"], waste)
+    assert response.status_code == 201, response.text
+    await close_at(client, as_admin, db_session, items, None)  # the reversal falls in the newest cycle
+
+    recent = await public.get_recent_cycles(db_session, count_ctx, limit=10)
+
+    assert len(recent) == 3
+    for summary in recent:
+        cycle = summary.cycle
+        losses = await get_loss_totals(db_session, count_ctx, after=cycle.start.cut_at, until=cycle.end.cut_at)
+        assert losses.total_value == cycle.parts.losses
+    assert [summary.cycle.parts.losses for summary in recent] == [Decimal("-200.00"), Decimal("160.00"), Decimal("200.00")]
+
+
 # --- sales_window_of --------------------------------------------------------------------------
 
 

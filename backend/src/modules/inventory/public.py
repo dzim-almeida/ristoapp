@@ -53,6 +53,8 @@ from src.modules.inventory.services.position_reads import (
     get_stock_position,
     get_stock_position_at,
 )
+# The losses of a window by category, for the dashboard (Inventory 45)
+from src.modules.inventory.services.loss_totals import LossCategory, LossCategoryTotal, LossTotals, get_loss_totals
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
     CycleLedgerTotal,
@@ -364,4 +366,9 @@ __all__ = [
     # The value at an instant, for the stock at the end of a period (Inventory 38)
     "PositionAt",
     "get_stock_position_at",
+    # The losses of a window by category (Inventory 45)
+    "LossCategory",
+    "LossCategoryTotal",
+    "LossTotals",
+    "get_loss_totals",
 ]

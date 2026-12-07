@@ -293,6 +293,11 @@ INVENTORY_PUBLIC_API = {
     # Inventory 38 · case 15: the value at an instant
     "PositionAt",
     "get_stock_position_at",
+    # Inventory 45 · case 18: the losses of a window by category
+    "LossCategory",
+    "LossCategoryTotal",
+    "LossTotals",
+    "get_loss_totals",
     # Reads for the CMV by closings (Inventory 37 §6.2 and §6.3)
     "CycleLedgerTotal",
     "DatedReversal",

@@ -22,7 +22,7 @@
 
 > **Revisão 4 (2026-12-04) — F13 da verificação ponta a ponta, aprovada pelo usuário:** `GET /inventory/movements` ordena pela data do fato (`effective_at` decrescente) e desempata pela ordem do livro (`entry_number`). Saldo e custo médio seguem a gravação (decisão 130), e o período segue filtrando por lançamento. O caso 03 passa a esperar, na lista, a Entrada de hoje, o saldo inicial de hoje e, por último, a recebida há 30 dias.
 
-> **Revisão 5 (2026-12-05) — Inventory 39:** o valor das perdas passa a ser o custo gravado na declaração ([Inventory 39](../SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md)), no lugar da estimativa pelo custo médio de agora.
+> **Revisão 5 (2026-12-05) — Inventory 39 do dashboard (superada pela Revisão 5 da CAL acima e pela Inventory 45):** o valor das perdas passava a ser o custo gravado na declaração ([Inventory 39](./SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md)), no lugar da estimativa pelo custo médio de agora.
 
 ## 1. Objetivo
 

@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Merge da `feat/count-and-label` na `feat/dashboard` (decisões 76 e 101). Na CAL: Inventory 39 (perda no livro, `StockDeclaredLoss.movement_id`), Inventory 40 (Perda manual em Movimentações) e Inventory 37 (data do estorno) |
 | Bloqueia     | Dashboard 02 (card "Perdas" e perdas por causa) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 9, 11, 85 e 96, e as decisões desta rodada (2026-12-07): 2 (perda é linha `waste` com custo, sem edição), 3 (perdas antigas "sem valor"), 4 (atalho por `waste`) e 5 (seis categorias); [Stock-Count 33](../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (janela do ciclo) |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 9, 11, 85 e 96, e as decisões desta rodada (2026-12-07): 2 (perda é linha `waste` com custo, sem edição), 3 (perdas antigas "sem valor"), 4 (atalho por `waste`) e 5 (seis categorias); [Stock-Count 33](../../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) (janela do ciclo) |
 
 > **Revisão 2 (2026-12-07) — reescrita pela perda no livro da CAL (renumeração da decisão 91):** era a Inventory 39 ("Custo gravado na perda declarada e total por causa"), implementada em 2026-12-05 com a coluna `stock_declared_losses.unit_cost` (migração `7ae5f156f43e`), o custo mantido na correção (`update_declared_loss`) e `get_declared_loss_totals` por `occurred_at`. Na CAL de 06/12, a Inventory 39 de lá grava toda perda nova como uma linha `waste` no livro, ao custo médio do momento, ligada à `StockDeclaredLoss` por `movement_id`; não há mais `PATCH` nem `DELETE` de perda, e desfazer é estornar a linha. Com isso saem desta spec a coluna `unit_cost`, a gravação do custo na declaração, a "correção que recalcula com o mesmo custo" da decisão 36 e o total por `occurred_at`. O que fica: o total do painel e a divisão por causa, agora lidos do livro, pela janela do ciclo e nas seis categorias da decisão 5. A Revisão 1 (2026-12-05) descrevia a versão anterior e fica no histórico do git (`git show 398da67:.agent/specs/inventory/completed/SPEC-39-DECLARED-LOSS-COST-INVENTORY.md`). A migração `7ae5f156f43e` é a pergunta P1 (§11).
+
+> **Revisão 3 (2026-12-07) — implementação (B2 do roteiro):** (1) **P1 respondida pela coordenadora com (c):** a coluna `stock_declared_losses.unit_cost` e a migração `7ae5f156f43e` ficam, sem uso (a opção (a) deixou de ser possível: as migrações já estão em `origin/feat/dashboard` e na cadeia da migração de merge `f00c64f10acb`, `AGENT.md` §6.3); nenhuma migração nova e o model segue mapeando a coluna e a `CHECK` dela. A limpeza das colunas `unit_cost` e `closing_day` é pendência do fechamento da série. (2) **P2 (a):** a Perda manual cai em "Outras causas". (3) A gravação de `unit_cost`, `get_declared_loss_totals` e `declared_loss_totals` já tinham saído no merge da CAL (versão da CAL de `declared_losses.py`, `test_declared_losses_api.py` e `test_declared_loss_totals.py` removido); esta spec só criou `get_loss_totals`. (4) O caso 15 (mesmo total do `parts.losses` do ciclo) está em `tests/modules/stock_count/test_public_contract.py`, ao lado dos fechamentos que ele precisa. (5) Um estorno de linha `stock_count` ou `production` leva a categoria da original (origem copiada para o estorno no teste, e lida da original na consulta).
 
 > Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07). Esta spec só se implementa **depois** do merge da CAL na `feat/dashboard`.
 
@@ -176,13 +178,13 @@ def classify_loss(*, origin: str | None, reason: str | None, cause: LossCause | 
 
 ## 9. Critérios de aceite
 
-- [ ] Para um ciclo fechado, `get_loss_totals(after=start.cut_at, until=end.cut_at).total_value` é igual a `CycleOut.parts.losses` do mesmo ciclo.
-- [ ] O mesmo total é a soma de `−total_value` das linhas de `GET /inventory/movements?movement_type=waste&include_reversals=true` na mesma janela (com a borda da Inventory 46).
-- [ ] Cada caminho de gravação da tabela da §6.2 cai na sua categoria.
-- [ ] O estorno diminui a categoria da original, no ciclo da data dele.
-- [ ] Perdas antigas sem linha contam em `without_value_count` e não somam valor.
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes; com a P1 em (a), `alembic heads` com uma cabeça só e `alembic check` limpo.
+- [x] Para um ciclo fechado, `get_loss_totals(after=start.cut_at, until=end.cut_at).total_value` é igual a `CycleOut.parts.losses` do mesmo ciclo.
+- [x] O mesmo total é a soma de `−total_value` das linhas de `GET /inventory/movements?movement_type=waste&include_reversals=true` na mesma janela (com a borda da Inventory 46).
+- [x] Cada caminho de gravação da tabela da §6.2 cai na sua categoria.
+- [x] O estorno diminui a categoria da original, no ciclo da data dele.
+- [x] Perdas antigas sem linha contam em `without_value_count` e não somam valor.
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes; com a P1 em (a), `alembic heads` com uma cabeça só e `alembic check` limpo.
 
 ## 10. Casos de teste
 
