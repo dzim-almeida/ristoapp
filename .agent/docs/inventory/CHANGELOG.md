@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Inventory 42, Revisão 4: a guarda do código digitado também no aparelho
+
+**Módulos afetados:** operational (backend), inventory (docs)
+
+### Alterado
+- `GET /operational/inventory/lots/by-code` responde sempre 403 `FORBIDDEN_ROLE` (código digitado é só do admin e o aparelho nunca é admin). `GET /operational/inventory/labels` com `code` responde 403; com `lot_id` e porção (QR) segue 200.
+
 ## 2026-12-07 — Inventory 42, Revisão 3: o código digitado é só do admin, no servidor e no aparelho
 
 **Módulos afetados:** inventory (backend e frontend)

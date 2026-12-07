@@ -114,7 +114,7 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
       <template v-else>
         <BaseSegmentedControl v-if="canType" v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
         <div v-if="activeMode === 'qr'" class="flex flex-col gap-2">
-          <BaseQrScanner :active="scanning" :paused="busy" @decode="onDecode" />
+          <BaseQrScanner :active="scanning" :paused="busy" :can-type-code="canType" @decode="onDecode" />
           <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
           <!-- E07n (Stock-Count 32 §10.9, 3A): the stockist has only the camera (decision 165) -->
           <p v-if="!canType" class="text-xs text-text-muted">QR danificado ou ilegível? Chame o administrador para ler a etiqueta.</p>

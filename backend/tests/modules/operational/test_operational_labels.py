@@ -140,14 +140,32 @@ async def test_reading_a_label(client, as_device, portioned, whole, make_item, m
     other_lot = await make_lot(other_item, code="OP-2026-403", quantity=1000, portions=(1, "1000"))
     url = f"{API}/inventory/labels"
     by_qr = await client.get(url, params={"lot_id": str(portioned.id), "portion_number": 2}, headers=as_device)
-    code = by_qr.json()["data"]["label_code"]
-    by_code = await client.get(url, params={"code": code}, headers=as_device)
     of_whole = await client.get(url, params={"lot_id": str(whole.id), "portion_number": 1}, headers=as_device)
     other = await client.get(url, params={"lot_id": str(other_lot.id), "portion_number": 1}, headers=as_device)
 
-    assert (by_qr.status_code, by_code.json()["data"]["portion_number"], by_qr.json()["data"]["quantity"]) == (200, 2, "2.000")
+    assert (by_qr.status_code, by_qr.json()["data"]["portion_number"], by_qr.json()["data"]["quantity"]) == (200, 2, "2.000")
     assert of_whole.json()["data"]["quantity"] is None
     assert other.status_code == 404
+
+
+async def test_typed_code_is_the_admins_on_the_device(client, as_device, as_admin, as_stockist, as_cook, portioned):
+    """Decision 168 (Inventory 42, Revision 4): the device is a cook profile and never an admin, so a typed label or
+    lot code is refused with 403 and nothing of the label; the reading by QR stays open. The user tokens of the app
+    do not open the device routes at all (decision 52), so no admin reaches them either."""
+    labels, lots = f"{API}/inventory/labels", f"{API}/inventory/lots/by-code"
+    by_qr = {"lot_id": str(portioned.id), "portion_number": 2}
+
+    for refused in (
+        await client.get(labels, params={"code": "OP-2026-401-2"}, headers=as_device),
+        await client.get(lots, params={"code": "OP-2026-401"}, headers=as_device),
+    ):
+        assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE")
+        assert "OP-2026-401" not in refused.text
+
+    assert (await client.get(labels, params=by_qr, headers=as_device)).status_code == 200
+    for name, headers in (("admin", as_admin), ("stockist", as_stockist), ("cook", as_cook)):
+        for url, params in ((labels, {"code": "OP-2026-401-2"}), (lots, {"code": "OP-2026-401"})):
+            assert (await client.get(url, params=params, headers=headers)).status_code == 401, (name, url)
 
 
 async def test_without_the_device(client, bruno, portioned):

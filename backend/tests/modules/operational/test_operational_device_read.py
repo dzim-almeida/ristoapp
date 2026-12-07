@@ -62,9 +62,9 @@ async def test_lots_items_and_recipes_read_by_the_device(client, kitchen, make_l
 
     for path in paths:
         assert await _get(client, f"{API}{path}", as_device) == await _get(client, f"/api/v1{path}", as_cook), path
-    # The app route of the typed lot code is closed to the cook; the device route is unchanged (reported in Inventory 42 Revision 3)
+    # The typed lot code is the admin's, in the app and on the device (decision 168, Inventory 42 Revisions 3 and 4)
     assert (await client.get(f"/api/v1/inventory/lots/by-code?code={lot.code}", headers=as_cook)).status_code == 403
-    assert (await _get(client, f"{API}/inventory/lots/by-code?code={lot.code}", as_device))["data"]["id"] == str(lot.id)
+    assert (await client.get(f"{API}/inventory/lots/by-code?code={lot.code}", headers=as_device)).status_code == 403
     # Inventory 33: the history of a lot brings balances; closed to the cook and gone from the device
     assert (await client.get(f"{API}/inventory/lots/{lot.id}/movements", headers=as_device)).status_code in (404, 405)
     assert (await client.get(f"/api/v1/inventory/lots/{lot.id}/movements", headers=as_cook)).status_code == 403

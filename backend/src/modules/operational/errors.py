@@ -120,3 +120,8 @@ def label_batch_refused(index: int, error: AppError) -> AppError:
         details=[ErrorDetail(field=f"operations.{index}", message=error.message), *error.details],
         headers=error.headers,
     )
+
+
+def typed_code_admin_only() -> AppError:
+    # Decision 168: only the admin types a label or lot code, and a device is never an admin
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")
