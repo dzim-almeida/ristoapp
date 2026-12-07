@@ -10,8 +10,9 @@ _Feita em 2026-12-07 pela sessão filha da série (skill `verify`, item 7 da §8
 | Resultado | Cenários |
 |-----------|----------|
 | ✅ provado por API, com o número ou a resposta | C1, C2, C3, C4, C5, C6, C7, C9, C10, C11 (10) |
+| ✅ parcial (princípio) | C8 (1): o valor R$ 69,00 não se reconstrói com os dados do acordo; a prova do efeito (R$ 12,00 de diferença de preço no CMV) foi aceita pelo usuário em 2026-12-07 (ver "Bloqueios") |
 | ❌ falhou | nenhum (0) |
-| ⛔ bloqueado | C8 (1): o valor R$ 69,00 não se reconstrói com os dados do acordo (ver "Bloqueios") |
+| ⛔ bloqueado | nenhum (0) |
 
 **Telas:** nenhum cenário foi provado pelo navegador. A tela de CMV e a do relatório da contagem ainda chamam rotas removidas ou esperam o formato antigo (ver "Bloqueios de tela"), e o frontend não foi subido. A coluna "Tela" da tabela diz o que isso muda em cada cenário. A prova de cada ✅ é a resposta da API real.
 
@@ -36,7 +37,7 @@ Dois ✅ são de **prevenção**, não do número do acordo: **C3** e **C6**. O 
 | C5 | OP usou 1 kg a mais que a ficha | C1 com o tomate medido em 15 kg (o lote do molho segue a R$ 12,80/kg, pela ficha) | R$ 148,00; físico igual | ✅ **R$ 148,00**: bruto contado 180,00, semi produzido 76,80 (igual a C1), fechamento 236,00; tomate 20 kg | ⛔ CMV e relatório |
 | C6 | Tomate não contado | C1 com o tomate excluído da contagem de fechamento | R$ 28,00 não fecha CMV (115); físico difere | ✅ **prevenido**: `validate` 200, `completeness: partial`, `missing_items: 1` (Tomate); `GET /stock-count/cmv` devolve **`cycles: []`** e o ciclo em `incomplete` com `missing_items: 1`; `total` sem valor. O R$ 28,00 não aparece. Tomate fica em 35 kg (sem baixa), o físico difere como previsto | ⛔ CMV |
 | C7 | OP aberta, 5 kg já retirados | Tomate 30 kg no livro, OP do molho aberta e sem concluir, contagem com 25 kg; depois conclui a OP (5 kg, 10 porções), tomate 22 kg e as 10 etiquetas lidas | R$ 40,00 na semana, −R$ 40,00 na seguinte; aviso (113) | ✅ **R$ 40,00** na primeira janela (bruto contado 40,00) e **−R$ 40,00** na segunda (bruto 24,00 − semi produzido 64,00); soma dos dois ciclos R$ 0,00. Aviso `order_open_at_cut` com a OP-2026-001 na primeira; `consumption_below_estimate` na segunda | ⛔ CMV |
-| C8 | Compra mais cara depois da OP | Ver "Bloqueios": montei o cenário com tomate 20 kg a R$ 8,00, OP concluída (molho R$ 64,00), Entrada de 15 kg depois da OP, 14 kg usados | R$ 69,00; R$ 12,00 de diferença de preço no CMV | ⛔ o R$ 69,00 não se reconstrói. Com a minha montagem: **R$ 60,00** com a compra a R$ 10,00/kg e **R$ 48,00** na contra-prova com a compra a R$ 8,00/kg: a diferença de preço (**R$ 12,00**) cai inteira no CMV, como diz o acordo | ⛔ CMV |
+| C8 | Compra mais cara depois da OP | Ver "Bloqueios": montei o cenário com tomate 20 kg a R$ 8,00, OP concluída (molho R$ 64,00), Entrada de 15 kg depois da OP, 14 kg usados | R$ 69,00; R$ 12,00 de diferença de preço no CMV | ✅ parcial (princípio). O R$ 69,00 não se reconstrói. Com a minha montagem: **R$ 60,00** com a compra a R$ 10,00/kg e **R$ 48,00** na contra-prova com a compra a R$ 8,00/kg: a diferença de preço (**R$ 12,00**) cai inteira no CMV, como diz o acordo. Aceito pelo usuário em 2026-12-07 como prova de princípio; o R$ 69,00 não foi reconstruído (script da simulação fora do repositório). | ⛔ CMV |
 | C9 | OP de 8 kg com 1 kg no livro e compra nunca lançada | Tomate 1 kg no livro, OP do molho aberta e concluída (pede 8 kg), contagem com tomate 1 kg e as 10 etiquetas | −R$ 64,00; não bloqueia; aviso (113) | ✅ **−R$ 64,00** (bruto contado 0, semi produzido 64,00). A OP abriu e concluiu sem saldo (`status: completed`). Aviso `consumption_below_estimate`: real 0,000, estimado 8,000. Pendência obrigatória: nenhuma | ⛔ CMV |
 | C10 | Compra recebida antes da medição e lançada depois | Tomate 30 kg no livro, 21 kg na prateleira (16 + 5 recebidos), contagem enviada, depois a Entrada de 5 kg com `received_at` anterior ao corte | R$ 112,00; a data do recebimento decide (104) | ✅ **R$ 112,00** (bruto contado 112,00, 14 kg a R$ 8,00). Entradas do ciclo 120,00 (80,00 + 40,00), fechamento 312,00; tomate 21 kg. Sem aviso `purchase_after_marker` e sem pendência: a compra entrou na referência | ⛔ CMV |
 | C11 | Duas contagens abertas do tomate | Duas contagens do tomate (livro 30 kg), as duas medindo 24 kg, as duas enviadas | O saldo iria a 18 kg em vez de 24; a segunda exige recontagem (109) | ✅ A primeira validada baixou 6 kg: **tomate 24,000**. A segunda traz a pendência obrigatória `recount` (motivo `other_count`) e o `validate` dela volta **`409 VALIDATION_PENDINGS`**; o tomate segue em **24,000** (não foi a 18) | Não executada |
@@ -45,7 +46,7 @@ Dois ✅ são de **prevenção**, não do número do acordo: **C3** e **C6**. O 
 
 | Cenário | Bloqueio | Motivo |
 |---------|----------|--------|
-| C8 | Valor esperado não reconstruível | O acordo (§3.2) e o planejamento (§6) dão só "compra mais cara depois da OP", R$ 69,00 e "R$ 12,00 de diferença de preço". Não dizem o preço da compra, a quantidade, nem quanto do tomate foi usado. Testei combinações plausíveis da semana-base e nenhuma deu R$ 69,00 com R$ 12,00 de diferença. Falta o roteiro do script de simulação (fora do repositório, acordo §3.2). **Não é falha do código:** o efeito que o caso descreve (a diferença de preço entra no CMV) foi provado com R$ 12,00 exatos (R$ 60,00 contra R$ 48,00). Para fechar o C8, o usuário precisa informar os dados do cenário |
+| C8 | Valor esperado não reconstruível | O acordo (§3.2) e o planejamento (§6) dão só "compra mais cara depois da OP", R$ 69,00 e "R$ 12,00 de diferença de preço". Não dizem o preço da compra, a quantidade, nem quanto do tomate foi usado. Testei combinações plausíveis da semana-base e nenhuma deu R$ 69,00 com R$ 12,00 de diferença. Falta o roteiro do script de simulação (fora do repositório, acordo §3.2). **Não é falha do código:** o efeito que o caso descreve (a diferença de preço entra no CMV) foi provado com R$ 12,00 exatos (R$ 60,00 contra R$ 48,00). Para fechar o C8, o usuário precisa informar os dados do cenário. **Resolvido por aceite do usuário em 2026-12-07:** a prova de princípio (R$ 12,00 de diferença de preço no CMV: R$ 60,00 contra R$ 48,00) foi aceita como cumprimento do C8; o R$ 69,00 não será reconstruído, porque os dados do script da simulação não estão disponíveis. |
 
 ## Bloqueios de tela
 
@@ -80,6 +81,6 @@ A rodada anterior registrada no PROGRESSO (§8.3, item 2), em `464b1fe`, deu 270
 
 ## Achados para decisão do usuário
 
-1. **C8:** informar os dados do cenário (preço, quantidade, consumo) ou aceitar a prova do princípio (R$ 12,00 de diferença de preço no CMV).
+1. **C8:** informar os dados do cenário (preço, quantidade, consumo) ou aceitar a prova do princípio (R$ 12,00 de diferença de preço no CMV). **Decidido em 2026-12-07: prova do princípio aceita.**
 2. **C3 e C6:** o acordo registra os valores de uma contagem aceita incompleta (R$ 133,60 e R$ 28,00); o sistema nunca os gera, porque recusa o envio sem os itens (C3, `ITEMS_PENDING`) e marca o ciclo como `incomplete` (C6). O C6 é o que a decisão 115 pede (contagem parcial não fecha CMV). É só uma diferença entre "o que o script simulou" e "o que o sistema deixa fazer".
 3. **Frontend:** as três telas acima ainda não conhecem os contratos novos. Já são os itens F1 a F4 da fila.
