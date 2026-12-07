@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 13 (reescrita) Evolução por ciclo: `GET /dashboard/count-history`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/count-history` (sem parâmetro): os últimos 8 ciclos fechados do mais antigo ao mais novo, cada um com o CMV (`value`, pode ser negativo), a variação sobre o ciclo vizinho anterior (a barra mais antiga compara com o nono) ou o motivo de não haver, o selo "revisado em" (`revision`) e o `CycleRef`; só o mais novo tem `is_last_cycle`. Sem ciclo, `cycles` vazio. Só as duas leituras de `load_cycles`.
+- `schemas/history.py`, `services/history.py` e `routers/history.py`.
+
 ## 2026-12-07 — Dashboard 02 (reescrita) Visão financeira: `GET /dashboard/financial`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado

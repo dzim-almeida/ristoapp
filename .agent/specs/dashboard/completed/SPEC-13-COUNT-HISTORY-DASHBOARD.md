@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleRef`) e 02 (`Variation`, `RevisionNote`, `make_variation`, `revision_note`); Stock-Count 33 (`get_recent_cycles`) |
 | Bloqueia     | Dashboard 14 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 35, 37, 81, 83, 84, 87, 94, 113 e 114; frames D1 (`1913:1251`), D2 (`1935:1326`) e S1 a S3 do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 35, 37, 81, 83, 84, 87, 94, 113 e 114; frames D1 (`1913:1251`), D2 (`1935:1326`) e S1 a S3 do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 2 (2026-12-07) — reescrita pelo ciclo fechado (acordo, decisões 79 a 124; situação de 07/12, S12 e S13):** era a "Evolução por contagem" por intervalo entre contagens completas, com o Real, o Teórico, a diferença e o trecho depois do último corte como "Real estimado". Isso não existe mais: o CMV é por **ciclo fechado**, sem estimativa e sem Teórico (decisões 81, 82 e 114). A rota **fica** (decisão desta rodada, P1 da Dashboard 13: o veredito da situação aceitava reescrever ou fundir na 14; a rota própria mantém "cada seção falha sozinha", decisão 37, e a Dashboard 14 continua sendo a tela) e passa a devolver os **últimos 8 ciclos fechados**, só com o CMV Real de cada um, a variação sobre o ciclo anterior e o selo "revisado em" (decisões 83, 84 e 94). O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-13-COUNT-HISTORY-DASHBOARD.md`.
+
+> **Revisão 3 (2026-12-07) — implementação (B6 do roteiro):** (1) a rota usa só `load_cycles`, `pick_cycle` (o vizinho de cada barra, sem consulta), `compare` e `revision_note` da Dashboard 02 (`compare` é o par `make_variation` + motivo de `services/variation.py`). (2) **Caso 13:** o teto é de 40 consultas e a conferência é que nenhuma escreve; o `stock_count` faz consultas por ciclo ao marcar as revisões, e isso não é do painel. (3) P1 confirmada: a rota fica (a 14 é a tela).
 
 ---
 
@@ -92,12 +94,12 @@ class CountHistoryOut(BaseModel):
 
 ## 9. Critérios de aceite
 
-- [ ] O Real de cada barra é igual ao `total` do mesmo ciclo em `GET /stock-count/cmv/cycles/{id}`.
-- [ ] Há no máximo 8 ciclos, do mais antigo ao mais novo, e só o mais novo tem `is_last_cycle`.
-- [ ] A variação de cada barra é sobre o ciclo vizinho anterior, inclusive a mais antiga (pelo nono ciclo); sem vizinho vem o motivo.
-- [ ] Ciclo revisado traz `revision` com data e motivo; ciclo fora dos últimos 8 não aparece.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O Real de cada barra é igual ao `total` do mesmo ciclo em `GET /stock-count/cmv/cycles/{id}`.
+- [x] Há no máximo 8 ciclos, do mais antigo ao mais novo, e só o mais novo tem `is_last_cycle`.
+- [x] A variação de cada barra é sobre o ciclo vizinho anterior, inclusive a mais antiga (pelo nono ciclo); sem vizinho vem o motivo.
+- [x] Ciclo revisado traz `revision` com data e motivo; ciclo fora dos últimos 8 não aparece.
+- [x] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
