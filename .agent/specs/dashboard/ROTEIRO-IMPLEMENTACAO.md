@@ -94,7 +94,7 @@ Seta pontilhada: o gate (§4). Já concluídas e sem passo aqui: Inventory 43 (l
 | B5 | [Dashboard 02](./completed/SPEC-02-FINANCIAL-DASHBOARD.md) — `GET /dashboard/financial` | `dashboard` | B1, B2, B4 | F3 | `tdd` |
 | B6 | [Dashboard 13](./completed/SPEC-13-COUNT-HISTORY-DASHBOARD.md) — `GET /dashboard/count-history` | `dashboard` | B4, B5 | F4 | `tdd` |
 | B7 | [Dashboard 03](./completed/SPEC-03-STOCK-DASHBOARD.md) — `GET /dashboard/stock` | `dashboard` | B1, B4 | F5 | `tdd` |
-| B8 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) — `GET /dashboard/sales-menu` | `dashboard` | B1, B3, B4 | F6 | `tdd` |
+| B8 | [Dashboard 04](./completed/SPEC-04-SALES-MENU-DASHBOARD.md) — `GET /dashboard/sales-menu` | `dashboard` | B1, B3, B4 | F6 | `tdd` |
 | B9 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) — `GET /dashboard/production-count` | `dashboard` | B1, B4 | F7 | `tdd` |
 | B10 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) — `GET /dashboard/purchases-pending` | `dashboard` | B1, B4 | F8 | `tdd` |
 

@@ -21,7 +21,7 @@ Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os de
 | B5 | [Dashboard 02](./completed/SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Concluída (2026-12-07) |
 | B6 | [Dashboard 13](./completed/SPEC-13-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Backend | Concluída (2026-12-07) |
 | B7 | [Dashboard 03](./completed/SPEC-03-STOCK-DASHBOARD.md) | `dashboard` | Backend | Concluída (2026-12-07) |
-| B8 | [Dashboard 04](SPEC-04-SALES-MENU-DASHBOARD.md) | `dashboard` | Backend | Backlog (ajustada em 2026-12-07) |
+| B8 | [Dashboard 04](./completed/SPEC-04-SALES-MENU-DASHBOARD.md) | `dashboard` | Backend | Concluída (2026-12-07) |
 | B9 | [Dashboard 05](SPEC-05-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
 | B10 | [Dashboard 06](SPEC-06-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
 | F1 | [NAV 03](../nav/SPEC-03-ADMIN-HOME-NAV.md) | `nav` | Frontend | Backlog (ajuste leve em 2026-12-07) |

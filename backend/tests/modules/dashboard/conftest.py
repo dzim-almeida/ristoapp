@@ -28,6 +28,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     stockist_a,
     with_cost,
 )
+from tests.modules.recipes.conftest import make_recipe, make_recipe_category  # noqa: F401
 from tests.modules.sales.conftest import make_posting  # noqa: F401
 from tests.modules.stock_count.conftest import completed, make_execution  # noqa: F401
 from tests.modules.stock_count.cycle_world import at, close_at, put  # noqa: F401

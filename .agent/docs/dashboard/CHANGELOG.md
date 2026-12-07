@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 04 Vendas e cardápio: `GET /dashboard/sales-menu`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/sales-menu` (`category`: `all`, `resale` ou o id de uma categoria de ficha): "Desempenho de vendas" do último ciclo fechado (janela de vendas pela `sales_window_of`, cobertura, estado `ready`, `partial`, `no_sales` ou `no_window`, os 5 mais e os 5 menos vendidos em unidades, "N fichas ativas sem venda" só com cobertura integral e fora de "Revenda") e o CMV unitário do cardápio (as 5 fichas de maior CMV% com `health` e os contadores de todas as fichas ativas e das de custo incompleto); `uses_sales` e as categorias do filtro; `performance` nulo sem venda lançada ou sem ciclo.
+- `schemas/sales_menu.py`, `services/sales_menu.py` e `routers/sales_menu.py`.
+
 ## 2026-12-07 — Dashboard 03 Estoque de hoje: `GET /dashboard/stock`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado

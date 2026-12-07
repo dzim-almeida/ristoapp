@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (revisada em 2026-12-07) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleRef`); Sales 22 (`get_sales_status`, `get_menu_ranking`, `get_sales_period`); Stock-Count 33 (`sales_window_of`); Tech-spec 20 (`get_menu_costs`, `get_active_dishes`); `recipes.public` (`list_recipe_category_options`, `get_recipe_ids_in_category`) |
 | Bloqueia     | Dashboard 10 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 13 a 20, 42, 49, 86, 93, 99, 112, 117, 119 e 121; mapa dos campos: "Desempenho de vendas" e "CMV unitário"; frame D1 (`1913:1251`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 13 a 20, 42, 49, 86, 93, 99, 112, 117, 119 e 121; mapa dos campos: "Desempenho de vendas" e "CMV unitário"; frame D1 (`1913:1251`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 1 (2026-12-07) — ciclo fechado e frames (acordo, decisões 82, 86, 93, 99, 112, 117, 119 e 121):** (1) o ranking não segue mais um seletor de período: ele segue o **último ciclo fechado** (decisão 121: só os cards financeiros têm filtro), com a janela de vendas do ciclo, `sales_window_of(cycle.start, cycle.end)` da Stock-Count 33, a mesma regra de dias do CMV (decisão 86). Saem `PeriodOut`, `DASHBOARD_PERIOD_INVALID` e o faturamento (`revenue`), que o frame não mostra: as linhas são **unidades vendidas**. (2) O convite "Consultar vendas" não existe (decisão 93) e o frame mostra a seção mesmo sem selo de comparação; "Desempenho de vendas" continua escondido de quem nunca lançou venda (decisão 42; `uses_sales` fica aqui, não no contexto). (3) O contador do cardápio é "N fichas com custo incompleto" (decisão 99), e o CMV unitário é só "Ficha atual" (decisão 117). (4) A classificação aparece como selo com texto (decisão 119): o backend já devolve `health`. (5) O `SalesCoverage`, que a Dashboard 02 definia, passa a ser desta spec (a 02 não o usa mais). (6) Sem ciclo fechado, a seção mostra só o cardápio (§6).
+
+> **Revisão 2 (2026-12-07) — implementação (B8 do roteiro):** (1) `category` é validada no schema (`all`, `resale` ou uuid; o uuid é devolvido em minúsculas); `cycle` e `period` na query caem no `extra="forbid"` (`422`). (2) **`bottom`** guarda a posição real de cada linha em `rank` (o 5º menos vendido de 8 grupos tem `rank` 8). (3) Os casos 17, 22, 33 e 34 estão cobertos pelas asserções dos casos 4, 13 e 16 (sem campo de faturamento; ficha inativa que vendeu aparece e não conta; venda fora do ciclo mantém `uses_sales`; o agrupamento por código é do contrato do `sales`, já testado lá). (4) **Caso 32:** teto de 60 consultas (o `get_menu_costs` e o `stock_count` fazem consultas por ficha e por ciclo); sem laço por prato do painel. (5) O caso 27 usa dois cortes no mesmo dia operacional em horas diferentes (22:00 e 23:00): dois cortes no mesmo instante quebram `get_cycle_ledger_totals`, que exige instantes crescentes.
 
 ---
 
@@ -174,14 +176,14 @@ Empate no ranking segue a ordem do contrato (quantidade, nome sem acento, id), e
 
 ## 9. Critérios de aceite
 
-- [ ] O ranking soma só lançamentos inteiros na janela de vendas do último ciclo, avisa a cobertura parcial e conta os que cruzam a borda.
-- [ ] "N fichas ativas sem venda no ciclo" só aparece com cobertura integral e fora de "Revenda".
-- [ ] O filtro por categoria recorta o ranking como a tela pede (`all`, `resale`, categoria).
-- [ ] O CMV unitário lista as 5 fichas de maior CMV% com custo, preço, lucro e classificação iguais aos de `GET /recipes`, e não muda com o ciclo nem com o filtro.
-- [ ] Quem nunca lançou venda, ou não tem ciclo fechado, recebe `performance` nulo e o cardápio normalmente.
-- [ ] Dois fechamentos no mesmo dia operacional dão `no_window`, sem erro.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O ranking soma só lançamentos inteiros na janela de vendas do último ciclo, avisa a cobertura parcial e conta os que cruzam a borda.
+- [x] "N fichas ativas sem venda no ciclo" só aparece com cobertura integral e fora de "Revenda".
+- [x] O filtro por categoria recorta o ranking como a tela pede (`all`, `resale`, categoria).
+- [x] O CMV unitário lista as 5 fichas de maior CMV% com custo, preço, lucro e classificação iguais aos de `GET /recipes`, e não muda com o ciclo nem com o filtro.
+- [x] Quem nunca lançou venda, ou não tem ciclo fechado, recebe `performance` nulo e o cardápio normalmente.
+- [x] Dois fechamentos no mesmo dia operacional dão `no_window`, sem erro.
+- [x] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
