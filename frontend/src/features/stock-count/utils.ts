@@ -228,6 +228,7 @@ export function occurrenceError(error: unknown): string {
       return 'A rotina está pausada. Retome-a para iniciar.'
     // The server names the open execution ("Conclua ou cancele a contagem CT-0031...")
     case 'OCCURRENCE_BLOCKED_BY_OPEN':
+    case 'CLOSING_ALREADY_OPEN':
       return apiError.message
     case 'OCCURRENCE_INVALID_DATE':
       return 'Esta data não pode ser iniciada.'
@@ -465,8 +466,8 @@ export function cutText(cutAt: string | null, now: Date): string {
 // --- pendings and warnings of the review (Stock-Count 19 §9.6) ---------------------------------------
 
 const RECOUNT_REASONS: Record<NonNullable<Pending['reason']>, string> = {
-  other_count: 'outra contagem gravou este insumo depois do marco',
-  reversal: 'um estorno mudou este insumo depois do marco',
+  other_count: 'o estoque mudou depois que você contou (outra contagem gravou este insumo)',
+  reversal: 'o estoque mudou depois que você contou (um estorno)',
   unexplained_line: 'um movimento sem explicação mudou este insumo',
   unlotted_changed: 'o sem lote mudou durante a medição',
   no_marker: 'a medição é de antes da série: meça de novo',
@@ -493,7 +494,7 @@ export function pendingTitle(pending: Pending): string {
 
 /** The kinds of a pending, as the F06 says them. */
 export const NEW_PENDING_TEXTS: Record<string, { title: (name: string) => string; text: string }> = {
-  recount: { title: (name) => `${name}: meça de novo`, text: 'Outra contagem ou um movimento gravou este insumo depois do marco.' },
+  recount: { title: (name) => `${name}: meça de novo`, text: 'O estoque deste insumo mudou depois que você contou.' },
   surplus_above_tolerance: { title: (name) => `${name}: sobra acima da tolerância`, text: 'Resolva a sobra antes de validar.' },
   used_label_found: { title: (name) => `${name}: etiqueta usada achada`, text: 'Devolva ou justifique a etiqueta.' },
 }
@@ -521,7 +522,7 @@ export function warningText(warning: CountWarning, cutAt: string, unit: string |
     case 'recounted_after_cut':
       return { title: `${item} recontado depois do corte`, text: 'A diferença depois do corte se corrige na semana seguinte.' }
     case 'purchase_after_marker':
-      return { title: `Entrada lançada depois do marco: ${item}`, text: purchaseText(warning, cutAt, unit) }
+      return { title: `Entrada lançada depois da contagem: ${item}`, text: purchaseText(warning, cutAt, unit) }
   }
 }
 

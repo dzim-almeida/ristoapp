@@ -28,13 +28,13 @@ async function mountTable(props: Record<string, unknown> = {}, role: Role = 'adm
   signIn(role)
   const router = testRouter(withLater)
   await router.push('/contagem')
-  const events: Record<string, unknown[]> = {}
+  const events: Record<string, unknown[][]> = {}
   const on = (name: string) => (...args: unknown[]) => ((events[name] ??= []).push(args))
   wrapper = mount(
     {
       render: () =>
         h(BaseTooltipProvider, () =>
-          h(ExecutionsTable, { executions: EXECUTIONS, now: NOW, ...props, onRetry: on('retry'), onClearFilters: on('clearFilters') }),
+          h(ExecutionsTable, { executions: EXECUTIONS, now: NOW, ...props, onRetry: on('retry'), onClearFilters: on('clearFilters'), onAssign: on('assign'), onCancel: on('cancel') }),
         ),
     },
     { attachTo: document.body, global: { plugins: [router] } },
@@ -226,5 +226,32 @@ describe('ExecutionsTable after Stock-Count 21', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(REPORT_ROUTE_NAME)
     expect(router.currentRoute.value.params.executionId).toBe(EXECUTIONS[3]!.id)
+  })
+
+  it('opens the count from its name too, but not the cancelled day (pending item 15)', async () => {
+    await mountTable()
+    expect(part(0, 'origin').element.tagName).toBe('A')
+    expect(part(0, 'origin').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[0]!.id}`)
+    expect(part(4, 'origin').element.tagName).not.toBe('A')
+  })
+
+  it('offers "Atribuir" and "Cancelar" in the row of every open count of the admin, and the view asks the dialogs', async () => {
+    const { events } = await mountTable()
+    // in progress, draft and awaiting validation: both; completed and cancelled: none
+    for (const row of [0, 1, 2]) {
+      expect(part(row, 'row-assign').exists()).toBe(true)
+      expect(part(row, 'row-cancel').exists()).toBe(true)
+    }
+    for (const row of [3, 4]) expect(part(row, 'row-actions').exists()).toBe(false)
+
+    await part(0, 'row-assign').trigger('click')
+    await part(1, 'row-cancel').trigger('click')
+    expect(events.assign![0]![0]).toMatchObject({ id: EXECUTIONS[0]!.id })
+    expect(events.cancel![0]![0]).toMatchObject({ id: EXECUTIONS[1]!.id })
+  })
+
+  it('never offers "Atribuir" to the stockist, who only cancels the own count', async () => {
+    await mountTable({}, 'stockist')
+    expect(wrapper!.find('[data-part="row-assign"]').exists()).toBe(false)
   })
 })

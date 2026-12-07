@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The labels of a semi-prepared item in the measurement (E05b, E06b; Stock-Count 19 §9.3): never
 // the quantity of a label, and never a balance in the blind count.
-import { Check, Scale, TriangleAlert, X } from '@lucide/vue'
+import { Check, Scale, Tag, TriangleAlert, X } from '@lucide/vue'
 import { computed, reactive, toRef } from 'vue'
 
 import { BaseDecimalInput, BaseSelect, type SelectOption } from '@/shared/components'
@@ -30,7 +30,16 @@ const portions = computed(() => list.value.filter((label) => label.portioning ==
 const pots = computed(() => list.value.filter((label) => label.portioning === 'whole'))
 const used = computed(() => portions.value.filter((label) => label.already_used && label.read_at !== null))
 const count = computed(() => props.item.labels_read)
-const heading = computed(() => (count.value === 0 ? 'Nenhuma etiqueta lida' : `${count.value} ${count.value === 1 ? 'etiqueta lida' : 'etiquetas lidas'}`))
+/** The open count lists the expected labels too, so it can say how many are missing (Figma 1881). */
+const expectedCount = computed(() => ('expected' in props.item ? list.value.length : 0))
+const missing = computed(() => Math.max(expectedCount.value - count.value, 0))
+const heading = computed(() => {
+  if (expectedCount.value > 0 && count.value === 0) return `Nenhuma das ${expectedCount.value} etiquetas lida · faltam ${missing.value}`
+  if (count.value === 0) return 'Nenhuma etiqueta lida'
+  const read = `${count.value} ${count.value === 1 ? 'etiqueta lida' : 'etiquetas lidas'}`
+  if (missing.value === 0) return read
+  return `${count.value} de ${expectedCount.value} etiquetas lidas · faltam ${missing.value}`
+})
 
 const units = computed<SelectOption[]>(() => UNITS_BY_BASE[props.item.item.base_unit].map((unit) => ({ value: unit, label: UNIT_LABELS[unit] })))
 
@@ -52,7 +61,9 @@ function commit(label: CountLabel): void {
 
 <template>
   <div data-part="item-labels" class="flex flex-col gap-2">
-    <p data-part="labels-heading" class="text-sm text-text-body">{{ heading }}</p>
+    <p data-part="labels-heading" :class="['flex items-center gap-2 text-sm', count > 0 ? 'font-semibold text-text' : 'text-text-body']">
+      <Tag v-if="count > 0" class="size-4 shrink-0 text-text-muted" aria-hidden="true" />{{ heading }}
+    </p>
 
     <ul v-if="portions.length > 0" data-part="label-chips" class="flex flex-wrap gap-2">
       <li

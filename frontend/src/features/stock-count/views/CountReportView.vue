@@ -67,7 +67,7 @@ const costMissing = computed(() => data.value?.items.some((item) => item.cost_mi
       <div class="flex flex-col gap-1">
         <div class="flex flex-wrap items-center gap-3">
           <h1 id="report-title" class="text-2xl font-bold tracking-tight text-text">Relatório da contagem</h1>
-          <span v-if="code" data-part="report-code" class="rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-xs font-bold text-text-body">{{ code }}</span>
+          <span v-if="code" data-part="report-code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ code }}</span>
         </div>
         <p v-if="subtitle" data-part="report-subtitle" class="text-sm text-text-muted">{{ subtitle }}</p>
       </div>

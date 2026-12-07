@@ -125,10 +125,10 @@ describe('OrdersSummaryCards', () => {
 
     const ok = values({ summary: { pending_count: 4, completed_count: 14, cancelled_count: 2 }, lots: LOTS_SUMMARY, error: false })
     expect(ok).toEqual([
-      'Ordens pendentes4 aguardando conclusão',
-      'Concluídas hoje14 desde a meia-noite',
-      'Vencem em 24 h2 lotes saem primeiro',
-      'Vencidos com saldo2 aguarda descarte',
+      'Ordens pendentes4',
+      'Concluídas hoje14',
+      'Vencem em 24 h2',
+      'Vencidos com saldo2',
     ])
     const failed = values({ summary: null, error: true })
     expect(failed.slice(0, 2).every((text) => text.includes('—'))).toBe(true)

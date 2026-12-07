@@ -200,15 +200,12 @@ describe('ExecutionProgressView', () => {
     expect(wrapper!.text()).toContain('Ela pode ter sido removida ou não pertence a esta empresa.')
   })
 
-  it('lets the stockist responsible cancel the own count from the menu', async () => {
+  it('lets the stockist responsible cancel the own count from the button on the screen', async () => {
     const cancel = vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue(MINE)
     await mountView(MINE)
 
-    await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Cancelar contagem'])
-    items[0]!.click()
+    expect(wrapper!.find('[data-part="assign-action"]').exists()).toBe(false)
+    await wrapper!.get('[data-part="cancel-action"]').trigger('click')
     await flushPromises()
     const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
     reason.value = 'Contagem aberta por engano.'

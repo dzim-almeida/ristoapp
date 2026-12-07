@@ -2,6 +2,7 @@
 import {
   Check,
   ClipboardCheck,
+  Ban,
   ClipboardPlus,
   EllipsisVertical,
   Eye,
@@ -10,6 +11,7 @@ import {
   Search,
   TriangleAlert,
   Undo2,
+  UserRoundCog,
 } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
@@ -63,6 +65,9 @@ const emit = defineEmits<{
   /** The menu of a completed count (F13; Stock-Count 20 §9.5): the view opens the dialogs. */
   correct: [execution: ExecutionListEntry];
   reverse: [execution: ExecutionListEntry];
+  /** The open counts act from the row, with no need to enter them (assign and cancel). */
+  assign: [execution: ExecutionListEntry];
+  cancel: [execution: ExecutionListEntry];
 }>();
 
 const auth = useAuthStore();
@@ -76,6 +81,17 @@ function destination(execution: ExecutionListEntry) {
 
 // The menu of a completed count is the admin's (F13)
 const isAdmin = computed(() => auth.hasRole("admin"));
+// While not concluded (§9.2): the admin assigns and cancels; the stockist cancels only the own count
+const isOpen = (execution: ExecutionListEntry) =>
+  ["draft", "in_progress", "awaiting_validation"].includes(execution.status);
+const canAssign = (execution: ExecutionListEntry) =>
+  isAdmin.value && isOpen(execution);
+const canCancel = (execution: ExecutionListEntry) =>
+  isOpen(execution) &&
+  (isAdmin.value || execution.responsible.id === auth.user?.id);
+const showActions = computed(
+  () => isAdmin.value || executions.some((execution) => canCancel(execution)),
+);
 const columns = computed<TableColumn[]>(() => [
   { key: "code", label: "Código" },
   { key: "origin", label: "Contagem / Origem" },
@@ -85,20 +101,23 @@ const columns = computed<TableColumn[]>(() => [
   { key: "responsible", label: "Responsável", class: "hidden lg:table-cell" },
   { key: "status", label: "Situação" },
   { key: "date", label: "Data" },
-  ...(isAdmin.value
+  ...(showActions.value
     ? [
         {
           key: "actions",
           label: "Ações",
           hideLabel: true,
           align: "end" as const,
-          width: "w-14",
+          width: "w-32",
         },
       ]
     : []),
 ]);
-const hasMenu = (execution: ExecutionListEntry) =>
+const isDone = (execution: ExecutionListEntry) =>
   isAdmin.value && execution.status === "completed";
+// Everything the row offers lives in the three dots: assign and cancel an open count, the menu of a completed one
+const hasMenu = (execution: ExecutionListEntry) =>
+  isDone(execution) || canAssign(execution) || canCancel(execution);
 const resultRoute = (execution: ExecutionListEntry) =>
   router.hasRoute(RESULT_ROUTE_NAME)
     ? { name: RESULT_ROUTE_NAME, params: { executionId: execution.id } }
@@ -148,7 +167,15 @@ const details = (execution: ExecutionListEntry) =>
                 class="font-mono text-sm font-semibold text-text-muted"
                 >{{ row.code }}</span
               >
+              <RouterLink
+                v-if="destination(row)"
+                data-part="origin"
+                :to="destination(row)!"
+                class="w-fit font-semibold break-words text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+                >{{ executionOriginText(row) }}</RouterLink
+              >
               <span
+                v-else
                 data-part="origin"
                 class="font-semibold break-words text-text"
                 >{{ executionOriginText(row) }}</span
@@ -189,29 +216,45 @@ const details = (execution: ExecutionListEntry) =>
                   />
                 </template>
                 <BaseDropdownMenuItem
-                  v-if="resultRoute(row)"
-                  :icon="Eye"
-                  :to="resultRoute(row)"
-                  >Ver resultado</BaseDropdownMenuItem
+                  v-if="canAssign(row)"
+                  :icon="UserRoundCog"
+                  data-part="row-assign"
+                  @select="emit('assign', row)"
+                  >Atribuir contagem</BaseDropdownMenuItem
                 >
                 <BaseDropdownMenuItem
-                  v-if="reportRoute(row)"
-                  :icon="FileText"
-                  :to="reportRoute(row)"
-                  >Ver relatório</BaseDropdownMenuItem
+                  v-if="canCancel(row)"
+                  :icon="Ban"
+                  data-part="row-cancel"
+                  @select="emit('cancel', row)"
+                  >Cancelar contagem</BaseDropdownMenuItem
                 >
-                <BaseDropdownMenuItem
-                  v-if="!row.corrected_by"
-                  :icon="ClipboardPlus"
-                  @select="emit('correct', row)"
-                  >Contagem corretiva</BaseDropdownMenuItem
-                >
-                <BaseDropdownMenuItem
-                  v-if="!row.reversed_at"
-                  :icon="Undo2"
-                  @select="emit('reverse', row)"
-                  >Estornar contagem</BaseDropdownMenuItem
-                >
+                <template v-if="isDone(row)">
+                  <BaseDropdownMenuItem
+                    v-if="resultRoute(row)"
+                    :icon="Eye"
+                    :to="resultRoute(row)"
+                    >Ver resultado</BaseDropdownMenuItem
+                  >
+                  <BaseDropdownMenuItem
+                    v-if="reportRoute(row)"
+                    :icon="FileText"
+                    :to="reportRoute(row)"
+                    >Ver relatório</BaseDropdownMenuItem
+                  >
+                  <BaseDropdownMenuItem
+                    v-if="!row.corrected_by"
+                    :icon="ClipboardPlus"
+                    @select="emit('correct', row)"
+                    >Contagem corretiva</BaseDropdownMenuItem
+                  >
+                  <BaseDropdownMenuItem
+                    v-if="!row.reversed_at"
+                    :icon="Undo2"
+                    @select="emit('reverse', row)"
+                    >Estornar contagem</BaseDropdownMenuItem
+                  >
+                </template>
               </BaseDropdownMenu>
             </span>
           </div>
@@ -252,7 +295,14 @@ const details = (execution: ExecutionListEntry) =>
       </template>
       <template #cell-origin="{ row }">
         <span class="flex flex-col gap-0.5">
-          <span data-part="origin" class="font-semibold text-text">{{
+          <RouterLink
+            v-if="destination(row)"
+            data-part="origin"
+            :to="destination(row)!"
+            class="w-fit font-semibold text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            >{{ executionOriginText(row) }}</RouterLink
+          >
+          <span v-else data-part="origin" class="font-semibold text-text">{{
             executionOriginText(row)
           }}</span>
           <span data-part="details" class="text-xs text-text-muted">{{
@@ -288,39 +338,57 @@ const details = (execution: ExecutionListEntry) =>
         </span>
       </template>
       <template #cell-actions="{ row }">
-        <BaseDropdownMenu v-if="hasMenu(row)" align="end" width="md">
-          <template #trigger>
-            <BaseIconButton
-              :icon="EllipsisVertical"
-              :label="`Ações da contagem ${row.code}`"
-              data-part="row-menu"
-            />
-          </template>
-          <BaseDropdownMenuItem
-            v-if="resultRoute(row)"
-            :icon="Eye"
-            :to="resultRoute(row)"
-            >Ver resultado</BaseDropdownMenuItem
-          >
-          <BaseDropdownMenuItem
-            v-if="reportRoute(row)"
-            :icon="FileText"
-            :to="reportRoute(row)"
-            >Ver relatório</BaseDropdownMenuItem
-          >
-          <BaseDropdownMenuItem
-            v-if="!row.corrected_by"
-            :icon="ClipboardPlus"
-            @select="emit('correct', row)"
-            >Contagem corretiva</BaseDropdownMenuItem
-          >
-          <BaseDropdownMenuItem
-            v-if="!row.reversed_at"
-            :icon="Undo2"
-            @select="emit('reverse', row)"
-            >Estornar contagem</BaseDropdownMenuItem
-          >
-        </BaseDropdownMenu>
+        <span class="flex items-center justify-end gap-1">
+          <BaseDropdownMenu v-if="hasMenu(row)" align="end" width="md">
+            <template #trigger>
+              <BaseIconButton
+                :icon="EllipsisVertical"
+                :label="`Ações da contagem ${row.code}`"
+                data-part="row-menu"
+              />
+            </template>
+            <BaseDropdownMenuItem
+              v-if="canAssign(row)"
+              :icon="UserRoundCog"
+              data-part="row-assign"
+              @select="emit('assign', row)"
+              >Atribuir contagem</BaseDropdownMenuItem
+            >
+            <BaseDropdownMenuItem
+              v-if="canCancel(row)"
+              :icon="Ban"
+              data-part="row-cancel"
+              @select="emit('cancel', row)"
+              >Cancelar contagem</BaseDropdownMenuItem
+            >
+            <template v-if="isDone(row)">
+              <BaseDropdownMenuItem
+                v-if="resultRoute(row)"
+                :icon="Eye"
+                :to="resultRoute(row)"
+                >Ver resultado</BaseDropdownMenuItem
+              >
+              <BaseDropdownMenuItem
+                v-if="reportRoute(row)"
+                :icon="FileText"
+                :to="reportRoute(row)"
+                >Ver relatório</BaseDropdownMenuItem
+              >
+              <BaseDropdownMenuItem
+                v-if="!row.corrected_by"
+                :icon="ClipboardPlus"
+                @select="emit('correct', row)"
+                >Contagem corretiva</BaseDropdownMenuItem
+              >
+              <BaseDropdownMenuItem
+                v-if="!row.reversed_at"
+                :icon="Undo2"
+                @select="emit('reverse', row)"
+                >Estornar contagem</BaseDropdownMenuItem
+              >
+            </template>
+          </BaseDropdownMenu>
+        </span>
       </template>
       <template #cell-date="{ row }">
         <span class="flex flex-col gap-0.5 whitespace-nowrap">

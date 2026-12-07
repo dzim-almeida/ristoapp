@@ -11,7 +11,7 @@ describe('ReviewTableInsights', () => {
     const wrapper = mount(ReviewTableInsights, { props: { ...base, review: true, notFound: { total: 3, discarded: 0, unread: 0 } } })
     expect(wrapper.get('[data-part="labels-missing"]').text()).toContain('3 etiquetas não encontradas')
     expect(wrapper.get('[data-part="labels-missing"]').text()).toContain('Classifique cada uma: descartada ou saída sem leitura.')
-    expect(wrapper.get('[data-part="without-difference"]').text()).toContain('iguais ao estoque atual')
+    expect(wrapper.get('[data-part="without-difference"]').text()).toContain('Iguais ao estoque atual')
   })
 
   it('in the review, once every label not found is classified, says which way (F02n)', () => {
@@ -24,6 +24,8 @@ describe('ReviewTableInsights', () => {
   it('keeps the text of the result as it is, with "Estoque atual" (Stock-Count 32 §10.4 leaves the rest for later)', () => {
     const wrapper = mount(ReviewTableInsights, { props: base })
     expect(wrapper.get('[data-part="labels-missing"]').text()).toContain('3 etiquetas sem leitura')
-    expect(wrapper.get('[data-part="without-difference"]').text()).toContain('iguais ao estoque atual')
+    expect(wrapper.get('[data-part="without-difference"]').text()).toContain('Iguais ao estoque atual')
+    // The same strip as the review, at the top of the card (the foot is gone)
+    expect(wrapper.get('[data-part="table-insights"]').classes()).toContain('border-b')
   })
 })

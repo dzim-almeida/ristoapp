@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ClipboardCheck, Play, RefreshCw, ScanLine, SearchX, Send, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Check, ClipboardCheck, Play, RefreshCw, ScanLine, SearchX, TriangleAlert } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -13,7 +13,7 @@ import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
-import ExecutionMenu from '../components/ExecutionMenu.vue'
+import ExecutionActions from '../components/ExecutionActions.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import GroupProgressCard from '../components/GroupProgressCard.vue'
 import OverlapNotice from '../components/OverlapNotice.vue'
@@ -209,7 +209,7 @@ async function cancel(reason: string): Promise<void> {
         </div>
         <div class="flex items-center gap-3">
           <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
-          <ExecutionMenu :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
+          <ExecutionActions :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
           <!-- The primary action: in the header from 640 px, fixed at the bottom on phones -->
           <div
             v-if="showPrimary || canReview || canSeeResult"
@@ -262,8 +262,10 @@ async function cancel(reason: string): Promise<void> {
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
         <div>
-          <h2 id="groups-title" class="text-lg font-semibold text-text">Grupos</h2>
-          <p class="mt-0.5 text-sm text-text-muted">Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.</p>
+          <h2 id="groups-title" class="text-lg font-semibold text-text">{{ execution.groups.length > 0 ? 'Categorias' : 'Grupos' }}</h2>
+          <p class="mt-0.5 text-sm text-text-muted">
+            {{ execution.groups.length > 0 ? 'Abra uma categoria para medir os insumos. A leitura de etiquetas (no topo) vale para a contagem inteira.' : 'Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.' }}
+          </p>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <GroupProgressCard
@@ -271,6 +273,7 @@ async function cancel(reason: string): Promise<void> {
             :key="group.id"
             :group="group"
             :labels="groupLabels(group.id)"
+            :highlighted="group.id === nextGroup?.id"
             @open="openGroup(group.id)"
           />
         </div>
@@ -280,13 +283,13 @@ async function cancel(reason: string): Promise<void> {
       <footer
         v-if="showPrimary && execution.status !== 'draft'"
         data-part="submit-footer"
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4"
+        class="flex flex-wrap items-center justify-between gap-3"
       >
         <p data-part="submit-missing" class="text-sm text-text-muted">
           {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para enviar a contagem.` : 'Todos os insumos estão contados.' }}
         </p>
         <div class="flex flex-col items-end gap-1">
-          <BaseButton :leading-icon="Send" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">Enviar contagem</BaseButton>
+          <BaseButton :leading-icon="Check" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">Enviar contagem</BaseButton>
           <p v-if="primaryDisabled" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para enviar.</p>
         </div>
       </footer>

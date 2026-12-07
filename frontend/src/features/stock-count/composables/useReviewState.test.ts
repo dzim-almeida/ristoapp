@@ -47,6 +47,23 @@ describe('useReviewState', () => {
     expect(state.resolutionOf(pot)).toBeNull()
   })
 
+  it('drops the decision of a label that left the count, so the validation never sends it (pending item 12)', () => {
+    // An excluded or recounted item takes its labels out of the plan: the server refuses a decision for a portion
+    // that is no longer one of the count (PENDING_ITEM_INVALID), so the body only carries portions still listed.
+    const state = useReviewState()
+    state.resolveUnread('p-gone')
+    state.resolveDiscard('p-kept', 'Vencida', 'Porção vencida, descartada antes da contagem.')
+    state.resolveUnread('p-listed')
+
+    state.prune([], new Set(['p-kept', 'p-listed']))
+
+    expect(state.resolutionOfLabel('p-gone')).toBeNull()
+    expect(state.body(true, [])).toMatchObject({
+      discards: [{ portion_id: 'p-kept' }],
+      unread_labels: [{ portion_id: 'p-listed' }],
+    })
+  })
+
   it('sends a discarded label with its cause and its justification, and an unread one without them (case 04)', () => {
     const state = useReviewState()
     state.resolveDiscard('p-1', 'Vencida', 'Porção vencida, descartada antes da contagem.')
@@ -116,6 +133,28 @@ describe('useReviewState', () => {
     state.resolveSurplusKept(surplusItem)
     state.forget(surplusItem)
     expect(state.body(true, [])).toMatchObject({ kept_surpluses: [] })
+  })
+
+  it('marks items for a recount and lists them, and "forget" or "unmark" take one off (pending item 16)', () => {
+    const state = useReviewState()
+    state.markRecount('a')
+    state.markRecount('b')
+    expect(state.recountMarked('a')).toBe(true)
+    expect([...state.recountIds()]).toEqual(['a', 'b'])
+    state.unmarkRecount('a')
+    expect(state.recountMarked('a')).toBe(false)
+    state.forget('b')
+    expect(state.recountIds()).toHaveLength(0)
+  })
+
+  it('drops the marks of items that left the count, and clears them once the recount is asked', () => {
+    const state = useReviewState()
+    state.markRecount('a')
+    state.markRecount('b')
+    state.pruneRecounts(new Set(['a']))
+    expect([...state.recountIds()]).toEqual(['a'])
+    state.clearRecounts()
+    expect(state.recountIds()).toHaveLength(0)
   })
 })
 

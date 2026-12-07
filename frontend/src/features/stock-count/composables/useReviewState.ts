@@ -35,6 +35,8 @@ export function useReviewState() {
   const labels = ref(new Map<string, LabelResolution>())
   /** By portion: the pots whose weight is accepted. */
   const pots = ref(new Map<string, PotResolution>())
+  /** The items marked for a recount, asked together at the end (pending item 16); by count item, in the order marked. */
+  const recounts = ref(new Set<string>())
 
   function put<K, V>(map: Map<K, V>, key: K, value: V): Map<K, V> {
     return new Map(map).set(key, value)
@@ -91,16 +93,44 @@ export function useReviewState() {
     else if (pending.kind === 'used_label_found' && pending.label) undoLabel(pending.label.portion_id)
     else if (pending.kind === 'pot_irregular' && pending.label) pots.value = without(pots.value, pending.label.portion_id)
   }
+  /** "Recontagem": the item goes into the batch asked at the end, with one reason (pending item 16). */
+  function markRecount(itemId: string): void {
+    recounts.value = new Set(recounts.value).add(itemId)
+  }
+  function unmarkRecount(itemId: string): void {
+    const next = new Set(recounts.value)
+    next.delete(itemId)
+    recounts.value = next
+  }
+  const recountMarked = (itemId: string): boolean => recounts.value.has(itemId)
+  const recountIds = (): string[] => [...recounts.value]
+  /** The batch was asked: the marks go. */
+  function clearRecounts(): void {
+    recounts.value = new Set()
+  }
+  /** A mark of an item that is no longer in the count (excluded, cancelled) is dropped. */
+  function pruneRecounts(present: ReadonlySet<string>): void {
+    recounts.value = new Set([...recounts.value].filter((itemId) => present.has(itemId)))
+  }
   /** A recount or an exclusion starts the item again: its decisions go. */
   function forget(itemId: string): void {
     surpluses.value = without(surpluses.value, itemId)
+    unmarkRecount(itemId)
   }
-  /** A pending that left the answer loses its resolution; the others stay (after F06 too, §10.2). */
-  function prune(required: Pending[]): void {
+  /**
+   * A pending that left the answer loses its resolution; the others stay (after F06 too, §10.2). `listed` are the
+   * portions of the labels not found that the screen still lists: a decision for any other is dropped, or the
+   * validation would send a portion that is no longer one of the count (pending item 12).
+   */
+  function prune(required: Pending[], listed: ReadonlySet<string> = new Set()): void {
     const items = new Set(required.filter((pending) => pending.kind === 'surplus_above_tolerance').map((pending) => pending.item.id))
     const portions = new Set(required.flatMap((pending) => (pending.kind === 'used_label_found' && pending.label ? [pending.label.portion_id] : [])))
     surpluses.value = new Map([...surpluses.value].filter(([itemId]) => items.has(itemId)))
-    labels.value = new Map([...labels.value].filter(([portionId, resolution]) => resolution.kind === 'discard' || resolution.kind === 'unread' || portions.has(portionId)))
+    labels.value = new Map(
+      [...labels.value].filter(([portionId, resolution]) =>
+        resolution.kind === 'discard' || resolution.kind === 'unread' ? listed.has(portionId) : portions.has(portionId),
+      ),
+    )
     const potPortions = new Set(required.flatMap((pending) => (pending.kind === 'pot_irregular' && pending.label ? [pending.label.portion_id] : [])))
     pots.value = new Map([...pots.value].filter(([portionId]) => potPortions.has(portionId)))
   }
@@ -160,6 +190,12 @@ export function useReviewState() {
     undoLabel,
     undo,
     forget,
+    markRecount,
+    unmarkRecount,
+    recountMarked,
+    recountIds,
+    clearRecounts,
+    pruneRecounts,
     prune,
     resolutionOf,
     resolutionOfLabel,

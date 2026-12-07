@@ -20,7 +20,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 </script>
 
 <template>
-  <div v-if="pendings > 0 || warnings > 0" data-part="review-banners" class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div v-if="pendings > 0 || warnings > 0" data-part="review-banners" class="flex flex-col gap-3">
     <div
       v-if="pendings > 0"
       data-part="pendings-banner"
@@ -33,10 +33,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     >
       <component :is="allResolved ? CircleCheck : TriangleAlert" class="size-5 shrink-0" aria-hidden="true" />
       <div class="min-w-0 flex-1">
-        <p class="font-semibold">{{ allResolved ? 'Pendências resolvidas' : `${plural(open, 'pendência', 'pendências')} para resolver` }}</p>
-        <p class="text-sm">{{ allResolved ? 'Falta só o atestado de compras.' : 'Sem resolver todas, não dá para validar.' }}</p>
+        <p class="font-semibold">{{ allResolved ? `${plural(pendings, 'pendência resolvida', 'pendências resolvidas')}` : plural(open, 'pendência', 'pendências') }}</p>
+        <p class="text-sm">{{ allResolved ? 'O aceite é feito ao validar.' : 'Sem resolver todas, não dá para validar.' }}</p>
       </div>
-      <BaseButton :variant="allResolved ? 'secondary' : 'primary'" size="sm" @click="emit('pendings')">Ver detalhes</BaseButton>
+      <BaseButton variant="secondary" size="sm" @click="emit('pendings')">Ver detalhes</BaseButton>
     </div>
     <div v-if="warnings > 0" data-part="warnings-banner" role="status" class="flex items-center gap-3 rounded-2xl border border-amber-border bg-amber-soft px-4 py-3 text-amber">
       <TriangleAlert class="size-5 shrink-0" aria-hidden="true" />

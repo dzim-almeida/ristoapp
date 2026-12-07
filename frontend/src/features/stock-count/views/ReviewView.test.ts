@@ -106,6 +106,7 @@ const buttonIn = (root: ParentNode, text: string) => [...root.querySelectorAll<H
 async function resolveSurplusAndLabel() {
   await openPendings()
   const surplus = pendingCard('surplus_above_tolerance')
+  await reveal(surplus)
   ;[...surplus.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Entrada na sobra'))!.click()
   await flushPromises()
   const reason = surplus.querySelector<HTMLTextAreaElement>('textarea')!
@@ -114,6 +115,7 @@ async function resolveSurplusAndLabel() {
   await flushPromises()
   buttonIn(surplus, 'Confirmar')[0]!.click()
   await flushPromises()
+  await reveal(pendingCard('used_label_found'))
   buttonIn(pendingCard('used_label_found'), 'Justificar')[0]!.click()
   await flushPromises()
   const justify = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
@@ -127,6 +129,7 @@ async function resolveSurplusAndLabel() {
 /** Stock-Count 32 §16 · case 06: "Estornar leitura" on the used label, the justification in the dialog, no password there. */
 async function reverseLabel() {
   await openPendings()
+  await reveal(pendingCard('used_label_found'))
   buttonIn(pendingCard('used_label_found'), 'Estornar leitura')[0]!.click()
   await flushPromises()
   const reason = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
@@ -154,10 +157,14 @@ async function menuOf(rowIndex: number, item: string) {
   ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
   await flushPromises()
 }
-async function menuOfCount(item: string) {
-  await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+/** "Cancelar contagem" is a button on the screen, no longer in the three dots (pending item 6). */
+async function cancelCount() {
+  await wrapper!.get('[data-part="cancel-action"]').trigger('click')
   await flushPromises()
-  ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
+}
+/** A card of the drawer opens with "Resolver"; the options only show after it (pending item 5). */
+async function reveal(card: ParentNode) {
+  card.querySelector<HTMLButtonElement>('[data-part="resolve"]')!.click()
   await flushPromises()
 }
 async function type(text: string) {
@@ -172,7 +179,8 @@ describe('ReviewView', () => {
     // Stock-Count 11 · case 28
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
+    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     // F2 (2026-12-04): sales are only analysis (decision 118): no notice to post them before validating
@@ -191,7 +199,7 @@ describe('ReviewView', () => {
     expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
     expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
     expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
-    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências para resolver')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências')
     expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('5 avisos')
     // Stock-Count 32 §10.2: the foot counts the labels not found of the pendings (F01n-3); PENDINGS has none
     expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('0 etiquetas não encontradas')
@@ -220,7 +228,7 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).toHaveProperty('disabled')
     await resolveSurplusAndLabel()
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('2 de 2 resolvidas')
-    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('Pendências resolvidas')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('2 pendências resolvidas')
     expect(validateButton().attributes()).not.toHaveProperty('disabled')
   })
 
@@ -254,7 +262,9 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).toHaveProperty('disabled')
     await openPendings()
     const card = document.querySelector<HTMLElement>('[data-part="unread-label"]')!
-    expect(card.querySelector('[data-part="suggestion"]')!.textContent).toContain('Descartada')
+    await reveal(card)
+    expect(card.querySelector('[data-part="suggested"]')!.textContent).toContain('Sugerida')
+    expect(card.textContent).toContain('Descartada')
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('0 de 1 resolvidas')
   })
 
@@ -274,6 +284,7 @@ describe('ReviewView', () => {
     await mountView()
     await openPendings()
     const card = document.querySelector<HTMLElement>('[data-part="unread-label"][data-suggested="discarded"]')!
+    await reveal(card)
     ;[...card.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.includes('Descartada'))!.click()
     await flushPromises()
     const textarea = card.querySelector<HTMLTextAreaElement>('textarea')!
@@ -301,14 +312,18 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).not.toHaveProperty('disabled')
   })
 
-  it('sends a recount pending to the recount dialog', async () => {
-    // Stock-Count 19 §9.6: a recount is never resolved on the screen
+  it('marks a recount pending instead of asking it, and counts it as resolved (pending item 16)', async () => {
+    // Stock-Count 19 §9.6: a recount is never resolved on the screen; the mark leaves the pending to the new round
     vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [RECOUNT] })
     await mountView()
     await openPendings()
-    buttonIn(pendingCard('recount'), 'Pedir recontagem')[0]!.click()
+    buttonIn(pendingCard('recount'), 'Recontagem')[0]!.click()
     await flushPromises()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Cerveja Long Neck 355 ml · Rodada 1 → 2')
+    expect(pendingCard('recount').querySelector('[data-part="recount-marked"]')!.textContent).toContain('Marcado para recontagem')
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain('Rodada 1 → 2')
+    buttonIn(pendingCard('recount'), 'Desfazer')[0]!.click()
+    await flushPromises()
+    expect(pendingCard('recount').querySelector('[data-part="recount-marked"]')).toBeNull()
   })
 
   it.each([
@@ -375,54 +390,89 @@ describe('ReviewView', () => {
     expect(router.currentRoute.value.query).toEqual({ divergencia: 'faltas', grupo: SENT.groups[1]!.id })
   })
 
-  it('asks a recount of an item and goes to the progress', async () => {
-    // Stock-Count 11 · case 35
+  async function markItems(...positions: number[]) {
+    for (const position of positions) await menuOf(position, 'Marcar para recontagem')
+  }
+  const requestButton = () => wrapper!.get('[data-part="request-recount"]')
+  async function openBatch() {
+    await requestButton().trigger('click')
+    await flushPromises()
+  }
+
+  it('marks items and swaps "Validar e baixar" for "Pedir recontagem (N)" (pending item 16)', async () => {
+    await mountView()
+    expect(button('Validar e baixar')).toBeDefined()
+    await markItems(0, 1)
+    expect(requestButton().text()).toContain('Pedir recontagem (2)')
+    expect(button('Validar e baixar')).toBeUndefined()
+    expect(wrapper!.get('[data-part="validate-hint"]').text()).toContain('2 itens marcados para recontagem')
+    await menuOf(0, 'Tirar da recontagem')
+    expect(requestButton().text()).toContain('Pedir recontagem (1)')
+  })
+
+  it('asks the recount of all the marked items at once and goes to the progress', async () => {
+    // Stock-Count 11 · case 35; pending item 16
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
-    const recount = vi.spyOn(stockCountService, 'requestRecount').mockResolvedValue(executionItem())
+    const recount = vi.spyOn(stockCountService, 'requestRecountBatch').mockResolvedValue([executionItem(), executionItem()])
     await mountView()
 
-    await menuOf(0, 'Pedir recontagem')
+    await markItems(0, 1)
+    await openBatch()
+    expect([...document.querySelectorAll('[role="dialog"] [data-part="item-name"]')].map((node) => node.textContent)).toEqual([
+      RESULT_ITEMS[0]!.item.name,
+      RESULT_ITEMS[1]!.item.name,
+    ])
     await type('Diferença grande demais')
-    dialogButton('Pedir recontagem').click()
+    dialogButton('Pedir recontagem de 2 itens').click()
     await flushPromises()
-    expect(recount).toHaveBeenCalledWith(SENT.id, RESULT_ITEMS[0]!.id, { version: 3, reason: 'Diferença grande demais' })
+    expect(recount).toHaveBeenCalledTimes(1)
+    expect(recount).toHaveBeenCalledWith(SENT.id, {
+      items: [
+        { item_id: RESULT_ITEMS[0]!.id, version: 3 },
+        { item_id: RESULT_ITEMS[1]!.id, version: 3 },
+      ],
+      reason: 'Diferença grande demais',
+    })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
   })
 
   it('does not read the result again once the recount takes the count back to in progress', async () => {
     // Verification V7 (2026-11-26): the refetch answered 409 RESULT_NOT_AVAILABLE three times
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
-    vi.spyOn(stockCountService, 'requestRecount').mockResolvedValue(executionItem())
+    vi.spyOn(stockCountService, 'requestRecountBatch').mockResolvedValue([executionItem()])
     await mountView()
     const reads = () => [
       vi.mocked(stockCountService.getResult).mock.calls.length,
       vi.mocked(stockCountService.getResultSummary).mock.calls.length,
       vi.mocked(stockCountService.listAllResultItems).mock.calls.length,
     ]
+    await markItems(0)
     const before = reads()
     vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress())
 
-    await menuOf(0, 'Pedir recontagem')
+    await openBatch()
     await type('Diferença grande demais')
-    dialogButton('Pedir recontagem').click()
+    dialogButton('Pedir recontagem de 1 item').click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
     expect(reads()).toEqual(before)
   })
 
-  it('keeps the review and the recount dialog with the error when the recount fails', async () => {
+  it('keeps the review, the marks and the dialog with the error when the recount fails', async () => {
     vi.spyOn(stockCountService, 'getExecutionItem').mockResolvedValue(executionItem())
-    vi.spyOn(stockCountService, 'requestRecount').mockRejectedValue(new ApiError(422, 'RECOUNT_RESPONSIBLE_INVALID', 'x'))
+    vi.spyOn(stockCountService, 'requestRecountBatch').mockRejectedValue(new ApiError(422, 'RECOUNT_RESPONSIBLE_INVALID', 'x'))
     await mountView()
     const reads = vi.mocked(stockCountService.getResult).mock.calls.length
 
-    await menuOf(0, 'Pedir recontagem')
+    await markItems(0)
+    await openBatch()
     await type('Diferença grande demais')
-    dialogButton('Pedir recontagem').click()
+    dialogButton('Pedir recontagem de 1 item').click()
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Escolha um administrador ou estoquista ativo.')
     expect(wrapper!.findAll('tbody tr').length).toBeGreaterThan(0)
+    expect(requestButton().text()).toContain('Pedir recontagem (1)')
     // the failed action invalidates: the review reads its result again
     expect(vi.mocked(stockCountService.getResult).mock.calls.length).toBeGreaterThan(reads)
   })
@@ -434,7 +484,7 @@ describe('ReviewView', () => {
     const before = vi.mocked(stockCountService.getResult).mock.calls.length
     vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress({ status: 'cancelled' }))
 
-    await menuOfCount('Cancelar contagem')
+    await cancelCount()
     await type('Contagem aberta por engano')
     dialogButton('Cancelar contagem').click()
     await flushPromises()

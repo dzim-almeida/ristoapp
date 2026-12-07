@@ -13,11 +13,11 @@ import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import ExcludeItemDialog from '../components/ExcludeItemDialog.vue'
-import ExecutionMenu from '../components/ExecutionMenu.vue'
+import ExecutionActions from '../components/ExecutionActions.vue'
 import FoundLabelDialog from '../components/FoundLabelDialog.vue'
 import IrregularPotDialog from '../components/IrregularPotDialog.vue'
 import PendingsDrawer from '../components/PendingsDrawer.vue'
-import RecountDialog from '../components/RecountDialog.vue'
+import RecountBatchDialog from '../components/RecountBatchDialog.vue'
 import UsedLabelJustifyDialog from '../components/UsedLabelJustifyDialog.vue'
 import ResultFilters from '../components/ResultFilters.vue'
 import ResultSummaryCards from '../components/ResultSummaryCards.vue'
@@ -132,11 +132,28 @@ const warnings = computed(() => pendings.data.value?.warnings ?? [])
 const missingAtClosing = computed(() => pendings.data.value?.missing_at_closing ?? [])
 const cutAt = computed(() => pendings.data.value?.cut_at ?? execution.value?.cut_at ?? null)
 // A pending that left the answer loses its resolution; the others stay (§10.2)
-watch(required, (current) => state.prune(current))
+// The portions of the labels not found that the count still has: a decision for another one is dropped (pending item 12)
+const listedPortions = computed(
+  () => new Set([...(pendings.data.value?.unread_labels ?? []), ...discardedLabels.value].map((label) => label.label.portion_id)),
+)
+watch([required, listedPortions], ([current, listed]) => {
+  // Only once the pendings are read: before them nothing is listed and every decision would be dropped
+  if (pendings.data.value) state.prune(current, listed)
+})
+// An item that left the result (excluded) leaves the marks too
+watch(
+  () => allResults.data.value,
+  (rows) => {
+    if (rows) state.pruneRecounts(new Set(rows.map((row) => row.id)))
+  },
+)
 // The pendings and the labels not found: each one is resolved on its card (Stock-Count 32 D3, D4)
 const totalPendings = computed(() => required.value.length + notFoundLabels.value.length)
+// An item marked for the recount leaves its pendings to the new round: they count as resolved (pending item 16)
 const resolved = computed(
-  () => state.resolvedCount(required.value) + notFoundLabels.value.filter((label) => state.resolutionOfLabel(label.label.portion_id) !== null).length,
+  () =>
+    required.value.filter((pending) => state.resolutionOf(pending) !== null || state.recountMarked(pending.item.id)).length +
+    notFoundLabels.value.filter((label) => state.resolutionOfLabel(label.label.portion_id) !== null || state.recountMarked(label.item.id)).length,
 )
 const unresolved = computed(() => totalPendings.value - resolved.value)
 /** "1 descartada · 2 saída sem leitura": the labels not found already classified (F05n-c). */
@@ -157,9 +174,11 @@ const resultOf = (itemId: string) => allResults.data.value?.find((item) => item.
 const unitOf = (itemId: string) => resultOf(itemId)?.item.unit ?? null
 
 function alertsOf(item: ResultItem): ItemAlert[] {
-  const own = required.value.filter((pending) => pending.item.id === item.id).map((pending) => pendingAlert(pending, state.resolutionOf(pending) !== null))
+  const marked = state.recountMarked(item.id)
+  const own = required.value.filter((pending) => pending.item.id === item.id).map((pending) => pendingAlert(pending, state.resolutionOf(pending) !== null || marked))
   const base = resultAlerts(item)
-  return [...own, ...base.filter((alert) => !own.some((other) => other.text === alert.text))]
+  const alerts = [...own, ...base.filter((alert) => !own.some((other) => other.text === alert.text))]
+  return marked ? [{ tone: 'amber', text: 'Recontagem marcada' }, ...alerts] : alerts
 }
 /** "15 + entrada 10" when purchases received before the cut entered the expected of the item. */
 function expectedOf(item: ResultItem): string | null {
@@ -172,11 +191,16 @@ function expectedOf(item: ResultItem): string | null {
 
 const pendingsOpen = ref(false)
 const warningsOpen = ref(false)
+// "Recontagem" only marks the item: the request goes once, for all of them, from the foot of the screen (pending item 16)
+function toggleRecount(itemId: string): void {
+  if (state.recountMarked(itemId)) state.unmarkRecount(itemId)
+  else if (resultOf(itemId)) state.markRecount(itemId)
+}
 function recountPending(pending: Pending): void {
-  const item = resultOf(pending.item.id)
-  if (!item) return
-  pendingsOpen.value = false
-  openRecount(item)
+  toggleRecount(pending.item.id)
+}
+function recountItem(itemId: string): void {
+  toggleRecount(itemId)
 }
 // The used label: the reversal of the reading (D06c-3b) or the justification (F04n), each one a dialog
 const reversalTarget = ref<Pending | null>(null)
@@ -217,7 +241,7 @@ function acceptPot(reason: string, reissueLabel: boolean): void {
 }
 function recountPot(): void {
   potOpen.value = false
-  if (potTarget.value) recountPending(potTarget.value)
+  if (potTarget.value && !state.recountMarked(potTarget.value.item.id)) recountPending(potTarget.value)
 }
 /** A surplus above the tolerance resolved on its card: "Entrada na sobra" needs a reason (the backend's rule). */
 function enterSurplus(pending: Pending, reason: string): void {
@@ -237,8 +261,10 @@ function leaveLabel(label: UnreadLabel): void {
 const allExcluded = computed(() => summary.data.value !== undefined && summary.data.value.items_counted === 0)
 const noDivergence = computed(() => summary.data.value !== undefined && summary.data.value.items_counted > 0 && summary.data.value.items_with_difference === 0)
 // "Validar e baixar" waits for every pending and every label not found: a recount is never resolved on this screen
+const marked = computed(() => (allResults.data.value ?? []).filter((row) => state.recountMarked(row.id)))
 const validateBlocked = computed(
   () =>
+    marked.value.length > 0 ||
     unresolved.value > 0 ||
     allExcluded.value ||
     (execution.value?.progress.pending ?? 0) > 0 ||
@@ -246,6 +272,14 @@ const validateBlocked = computed(
     pendings.isPending.value ||
     pendings.isError.value,
 )
+const validateHint = computed(() => {
+  if (marked.value.length > 0) {
+    return `${marked.value.length} ${marked.value.length === 1 ? 'item marcado' : 'itens marcados'} para recontagem. Peça a recontagem para a contagem voltar ao responsável.`
+  }
+  if (allExcluded.value) return 'Todos os itens foram excluídos. Cancele a contagem.'
+  if (unresolved.value > 0) return `${unresolved.value} ${unresolved.value === 1 ? 'pendência' : 'pendências'} para resolver antes de validar.`
+  return 'Os lançamentos só são feitos ao validar a contagem.'
+})
 const validateOpen = ref(false)
 function openValidate(): void {
   validateAction.reset()
@@ -265,15 +299,11 @@ function showPendings(): void {
 // --- per item ------------------------------------------------------------------------------------------
 const target = ref<ResultItem | null>(null)
 const excludeOpen = ref(false)
-const recountOpen = ref(false)
+const recountBatchOpen = ref(false)
 const roundsOpen = ref(false)
 function openExclude(item: ResultItem): void {
   target.value = item
   excludeOpen.value = true
-}
-function openRecount(item: ResultItem): void {
-  target.value = item
-  recountOpen.value = true
 }
 function openRounds(item: ResultItem): void {
   target.value = item
@@ -288,11 +318,14 @@ async function exclude(reason: string): Promise<void> {
     excludeOpen.value = false
   }
 }
-async function recount(reason: string, responsibleId: string | null, responsibleName: string): Promise<void> {
-  if (!target.value) return
-  const itemId = target.value.id
-  // The new round starts again: its decisions go once the recount is accepted
-  if (await leaveWith(() => recountAction.recount(executionId.value, itemId, reason, responsibleId, responsibleName))) state.forget(itemId)
+function openRecountBatch(): void {
+  recountBatchOpen.value = true
+}
+async function recountBatch(reason: string, responsibleId: string | null, responsibleName: string): Promise<void> {
+  const ids = marked.value.map((row) => row.id)
+  if (ids.length === 0) return
+  // The new rounds start again: the decisions of those items go once the recount is accepted
+  if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName))) state.clearRecounts()
 }
 
 // --- the menu of the count ---------------------------------------------------------------------------
@@ -311,12 +344,19 @@ async function cancel(reason: string): Promise<void> {
 }
 
 const page = computed(() => result.data.value)
-const title = computed(() => (execution.value ? `${executionOriginText(execution.value)} · ${execution.value.code}` : ''))
+const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
+// F01n / F02n: the lead of the screen follows what is left to resolve
+const subtitle = computed(() => {
+  const rest = 'confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.'
+  if (totalPendings.value === 0) return `Confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.`
+  if (unresolved.value === 0) return `Tudo resolvido. Confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.`
+  return notFoundLabels.value.length > 0 ? `Resolva as pendências, classifique as etiquetas não encontradas, ${rest}` : `Resolva as pendências, ${rest}`
+})
 const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null : assigning.error.value) ?? null)
 </script>
 
 <template>
-  <section aria-labelledby="review-title" class="flex flex-col gap-6 pb-24 sm:pb-0">
+  <section aria-labelledby="review-title" class="flex flex-col gap-6">
     <RouterLink
       :to="{ name: OVERVIEW_ROUTE_NAME }"
       class="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text-body hover:text-primary focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
@@ -371,22 +411,13 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-3">
             <h1 id="review-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
+            <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
             <StatusBadge kind="execution" :status="execution.status" />
           </div>
-          <p class="mt-1 max-w-2xl text-sm text-text-muted">
-            Resolva as pendências, confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.
-          </p>
+          <p data-part="subtitle" class="mt-1 max-w-2xl text-sm text-text-muted">{{ subtitle }}</p>
         </div>
-        <div class="flex items-center gap-3">
-          <ExecutionMenu :execution="execution" is-admin :is-responsible="false" @assign="assignOpen = true" @cancel="cancelOpen = true" />
-          <!-- In the header from 640 px; fixed at the bottom on phones (frame 25) -->
-          <div
-            data-part="primary-action"
-            class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-          >
-            <BaseButton :leading-icon="CircleCheck" :disabled="validateBlocked" class="w-full sm:w-auto" @click="openValidate">Validar e baixar</BaseButton>
-          </div>
-        </div>
+        <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
+        <ExecutionActions :execution="execution" is-admin :is-responsible="false" @assign="assignOpen = true" @cancel="cancelOpen = true" />
       </header>
 
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
@@ -414,6 +445,14 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
 
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
+        <ReviewTableInsights
+          v-if="summary.data.value"
+          review
+          :not-found="notFoundCounts"
+          :labels-missing="summary.data.value.labels_missing"
+          :items-without-difference="summary.data.value.items_without_difference"
+          :items-counted="summary.data.value.items_counted"
+        />
         <ResultFilters
           v-model:search-text="searchText"
           :filters="filters"
@@ -428,21 +467,15 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           :items="page?.data ?? []"
           review
           :alerts-of="alertsOf"
+          :can-exclude="(summary.data.value?.items_counted ?? 0) > 1"
           :expected-of="expectedOf"
           :loading="result.isPending.value || result.isPlaceholderData.value"
           :has-filters="hasActiveFilters"
-          @recount="openRecount"
+          :recount-marked="(item: ResultItem) => state.recountMarked(item.id)"
+          @recount="(item: ResultItem) => toggleRecount(item.id)"
           @rounds="openRounds"
           @exclude="openExclude"
           @clear-filters="clear"
-        />
-        <ReviewTableInsights
-          v-if="summary.data.value"
-          review
-          :not-found="notFoundCounts"
-          :labels-missing="summary.data.value.labels_missing"
-          :items-without-difference="summary.data.value.items_without_difference"
-          :items-counted="summary.data.value.items_counted"
         />
         <BaseTableFooter
           v-if="page && page.data.length > 0"
@@ -466,6 +499,18 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @retry="events.refetch()"
       />
 
+      <!-- "Validar e baixar" closes the screen: a bar fixed at the foot (pending item 4) -->
+      <div
+        data-part="primary-action"
+        class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+      >
+        <p data-part="validate-hint" class="text-sm text-text-muted">{{ validateHint }}</p>
+        <BaseButton v-if="marked.length > 0" data-part="request-recount" :leading-icon="RefreshCw" class="w-full sm:w-auto" @click="openRecountBatch">
+          Pedir recontagem ({{ marked.length }})
+        </BaseButton>
+        <BaseButton v-else :leading-icon="CircleCheck" :disabled="validateBlocked" class="w-full sm:w-auto" @click="openValidate">Validar e baixar</BaseButton>
+      </div>
+
       <PendingsDrawer
         v-model:open="pendingsOpen"
         :pendings="required"
@@ -474,7 +519,10 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         :result-of="resultOf"
         :resolution-of="state.resolutionOf"
         :label-resolution-of="state.resolutionOfLabel"
+        :recount-marked="state.recountMarked"
         @recount="recountPending"
+        @recount-item="recountItem"
+        @unmark-recount="state.unmarkRecount"
         @entry="enterSurplus"
         @kept="keepSurplus"
         @pot="openPot"
@@ -510,15 +558,15 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @confirm="confirmJustify"
       />
       <ExcludeItemDialog v-if="target" v-model:open="excludeOpen" :item="target" :pending="excludeAction.pending.value" :error="excludeAction.error.value" @confirm="exclude" />
-      <RecountDialog
-        v-if="target"
-        v-model:open="recountOpen"
-        :item="target"
+      <RecountBatchDialog
+        v-model:open="recountBatchOpen"
+        :items="marked"
         :current="execution.responsible"
         :responsibles="responsibles.data.value ?? []"
-        :pending="recountAction.pending.value"
-        :error="recountAction.error.value"
-        @confirm="recount"
+        :pending="recountAction.batch.pending.value"
+        :error="recountAction.batch.error.value"
+        @confirm="recountBatch"
+        @remove="state.unmarkRecount"
       />
       <RoundsDrawer v-model:open="roundsOpen" :execution-id="executionId" :item="target" />
       <ValidateDialog

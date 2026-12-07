@@ -55,6 +55,8 @@ export function useCreateExecution() {
       else if (code in SELECTION_MESSAGES) selectionError.value = SELECTION_MESSAGES[code]!
       else if (code === 'RESPONSIBLE_INVALID') responsibleError.value = 'Escolha um responsável ativo (administrador ou estoquista).'
       else if (code === 'EXECUTION_ACTION_FORBIDDEN') alert.value = 'Você não pode fazer esta ação.'
+      // The server names the open closing ("Já há um fechamento em andamento (CT-0007)..."): not a network error
+      else if (code === 'CLOSING_ALREADY_OPEN') alert.value = toApiError(error).message
       else saveFailed.value = true
       return false
     }

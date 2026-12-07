@@ -246,6 +246,12 @@ function openMovements(item: ResultItem): void {
 
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
+        <ReviewTableInsights
+          v-if="summary.data.value"
+          :labels-missing="summary.data.value.labels_missing"
+          :items-without-difference="summary.data.value.items_without_difference"
+          :items-counted="summary.data.value.items_counted"
+        />
         <ResultFilters
           v-model:search-text="searchText"
           :filters="filters"
@@ -266,12 +272,6 @@ function openMovements(item: ResultItem): void {
           @movements="openMovements"
           @labels="openLabels"
           @clear-filters="clear"
-        />
-        <ReviewTableInsights
-          v-if="summary.data.value"
-          :labels-missing="summary.data.value.labels_missing"
-          :items-without-difference="summary.data.value.items_without_difference"
-          :items-counted="summary.data.value.items_counted"
         />
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-divider">
           <BaseTableFooter

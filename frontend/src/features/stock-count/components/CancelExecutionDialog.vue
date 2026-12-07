@@ -5,11 +5,11 @@ import { BaseButton, BaseDialog, BaseField, BaseTextarea } from '@/shared/compon
 
 import { EXECUTION_STATUS_BADGES, REASON_MAX } from '../constants'
 import { cancelExecutionSchema } from '../schemas/execution-actions.schema'
-import type { Execution } from '../types'
+import type { ExecutionListEntry } from '../types'
 import { executionOriginText } from '../utils'
 
 const { execution, pending = false } = defineProps<{
-  execution: Execution
+  execution: ExecutionListEntry
   pending?: boolean
 }>()
 

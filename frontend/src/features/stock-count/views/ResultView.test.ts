@@ -113,7 +113,8 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 22
     await mountView(COMPLETED)
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
+    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     // Stock-Count 20 · case 7: the validation wrote off the stock
     expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')

@@ -8,7 +8,7 @@ import { formatDecimal } from '@/shared/utils/decimal'
 import { usePhone, useTablet } from '../composables/useScreen'
 import { UNIT_LABELS } from '../constants'
 import type { ResultItem, Unit } from '../types'
-import { adjustmentTone, formatSigned, resultAlerts, type ItemAlert } from '../utils'
+import { resultAlerts, type ItemAlert } from '../utils'
 import ItemAlerts from './ItemAlerts.vue'
 import ItemLotsRow from './ItemLotsRow.vue'
 import ResultItemDrawer from './ResultItemDrawer.vue'
@@ -24,6 +24,8 @@ const {
   loading = false,
   hasFilters = false,
   itemMenu = false,
+  canExclude = true,
+  recountMarked = () => false,
 } = defineProps<{
   executionId: string
   items: ResultItem[]
@@ -37,6 +39,10 @@ const {
   hasFilters?: boolean
   /** The result of the admin: each row has the menu of the item (F13; Stock-Count 20 §9.5). */
   itemMenu?: boolean
+  /** False when only one item is left in the review: it cannot be excluded (pending item 13). */
+  canExclude?: boolean
+  /** The items marked for the recount asked together at the end (pending item 16). */
+  recountMarked?: (item: ResultItem) => boolean
 }>()
 
 const emit = defineEmits<{
@@ -79,7 +85,6 @@ const columns = computed<TableColumn[]>(() => [
 
 const unitLabel = (unit: string) => UNIT_LABELS[unit as Unit] ?? unit
 const quantity = (value: string, unit: string) => `${formatDecimal(value)} ${unitLabel(unit)}`
-const diverges = (item: ResultItem) => adjustmentTone(item.difference) !== 'neutral'
 const expectedText = (item: ResultItem) => {
   const withEntry = expectedOf(item)
   return withEntry ? `${withEntry} ${unitLabel(item.item.unit)}` : quantity(item.expected, item.item.unit)
@@ -113,14 +118,13 @@ function toggle(itemId: string): void {
               <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
               <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
             </span>
-            <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+            <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" :recount-marked="recountMarked(row)" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
             <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
           </div>
           <div class="flex items-baseline justify-between gap-3 rounded-xl bg-surface-muted px-3 py-2">
             <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Diferença</span>
             <span class="flex items-baseline gap-2">
               <SignedValue data-part="difference" :value="row.difference" kind="quantity" :unit="row.item.unit" class="text-lg font-bold" />
-              <span v-if="diverges(row)" class="text-xs text-text-muted">{{ row.percent === null ? '—' : formatSigned(row.percent, 'percent') }}</span>
             </span>
           </div>
           <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -189,10 +193,7 @@ function toggle(itemId: string): void {
         <span data-part="physical" class="font-semibold whitespace-nowrap text-text tabular-nums">{{ quantity(row.physical, row.item.unit) }}</span>
       </template>
       <template #cell-difference="{ row }">
-        <span class="flex flex-col items-end">
-          <SignedValue :value="row.difference" kind="quantity" :unit="row.item.unit" class="font-semibold" />
-          <span v-if="diverges(row)" class="text-2xs text-text-muted">{{ row.percent === null ? '—' : formatSigned(row.percent, 'percent') }}</span>
-        </span>
+        <SignedValue :value="row.difference" kind="quantity" :unit="row.item.unit" class="font-semibold" />
       </template>
       <template #cell-value="{ row }">
         <SignedValue data-part="value" :value="row.estimated_value ?? null" kind="money" :cost-missing="row.cost_missing" class="font-semibold" />
@@ -201,7 +202,7 @@ function toggle(itemId: string): void {
         <ItemAlerts :alerts="alertsOf(row)" />
       </template>
       <template #cell-actions="{ row }">
-        <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+        <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" :recount-marked="recountMarked(row)" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
         <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
       </template>
       <template #expanded="{ row }">
@@ -223,6 +224,8 @@ function toggle(itemId: string): void {
       :item="detail"
       :alerts="alertsOf(detail)"
       :expected="expectedText(detail)"
+      :can-exclude="canExclude"
+      :recount-marked="recountMarked(detail)"
       @recount="emit('recount', detail!)"
       @rounds="emit('rounds', detail!)"
       @exclude="emit('exclude', detail!)"

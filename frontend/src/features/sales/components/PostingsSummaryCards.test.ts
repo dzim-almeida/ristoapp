@@ -8,14 +8,14 @@ const labels = (wrapper: ReturnType<typeof mount>) =>
   wrapper.findAllComponents({ name: 'BaseStatCard' }).map((card) => [card.props('label'), card.props('value'), card.props('caption')])
 
 describe('PostingsSummaryCards', () => {
-  it('shows the three cards of the frame K01, with no shortfalls card', () => {
+  it('shows the three cards of the frame K01, with no shortfalls card and no caption (pending item 1)', () => {
     // Sales 21 · case 5
     const wrapper = mount(PostingsSummaryCards, { props: { summary: SUMMARY, loading: false, error: false } })
 
     expect(labels(wrapper)).toEqual([
-      ['Lançamentos no mês', 6, 'último: 03/11 a 09/11'],
-      ['Consumo esperado', 'R$ 18.432,50', 'pelas fichas, no custo da época'],
-      ['Cobertura da receita', '92%', 'último lançamento'],
+      ['Lançamentos no mês', 6, undefined],
+      ['Consumo esperado', 'R$ 18.432,50', undefined],
+      ['Cobertura da receita', '92%', undefined],
     ])
     expect(wrapper.text()).not.toContain('Divergências')
     expect(wrapper.find('a').exists()).toBe(false)

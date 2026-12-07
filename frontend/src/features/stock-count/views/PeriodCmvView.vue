@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// "CMV por período" (G03a, proposal A; Stock-Count 32 §10.5): the closed cycles of a period (week, fortnight,
-// month or free dates), their sum and the ones revised after the validation. No seal, no day by day, no sales
+// "CMV por período" (G03a; Stock-Count 32 §10.5): the closed cycles as they stand today, their sum and the ones
+// revised after the validation (pending item 11: no period to choose). No seal, no day by day, no sales
 // (decisions 146 to 148). Admin only (the route guard).
 import { ArrowLeft, ChartColumn, RefreshCw, TriangleAlert } from '@lucide/vue'
 import { computed, ref } from 'vue'
@@ -9,16 +9,15 @@ import { RouterLink } from 'vue-router'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
-import CmvPeriodPicker from '../components/CmvPeriodPicker.vue'
 import CmvSummaryCards from '../components/CmvSummaryCards.vue'
 import CyclesTable from '../components/CyclesTable.vue'
 import IncompleteCyclesNotice from '../components/IncompleteCyclesNotice.vue'
 import { usePeriodCmv } from '../composables/usePeriodCmv'
 import { OVERVIEW_ROUTE_NAME } from '../constants'
-import { cycleRevisionNotice, dayDate, operationalDay } from '../utils'
+import { cycleRevisionNotice, operationalDay } from '../utils'
 
 const today = ref(operationalDay(new Date()))
-const { filters, cmv, setFilters } = usePeriodCmv(today)
+const { cmv } = usePeriodCmv(today)
 
 const data = computed(() => cmv.data.value ?? null)
 const invalid = computed(() => (cmv.isError.value && toApiError(cmv.error.value).code === 'CMV_PERIOD_INVALID' ? toApiError(cmv.error.value).message : null))
@@ -39,8 +38,6 @@ const notices = computed(() => (data.value?.cycles ?? []).flatMap((cycle) => cyc
       <h1 id="cmv-title" class="text-2xl font-bold tracking-tight text-text">CMV por período</h1>
       <p class="text-sm text-text-muted">CMV fechado de cada ciclo, entre duas contagens completas. Sem estimativa nem rateio por dia.</p>
     </header>
-
-    <CmvPeriodPicker :filters="filters" :today="today" :api-error="invalid" @change="setFilters" />
 
     <div v-if="cmv.isPending.value" class="flex flex-col gap-4" aria-busy="true">
       <BaseSkeleton width="w-full" height="h-28" />
@@ -64,7 +61,8 @@ const notices = computed(() => (data.value?.cycles ?? []).flatMap((cycle) => cyc
 
       <div v-if="data.cycles.length === 0" data-part="cmv-empty" class="rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
         <BaseEmptyState
-          :title="`Nenhum ciclo fechado entre ${dayDate(data.start)} e ${dayDate(data.end)}.`"
+          title="Nenhum ciclo fechado ainda."
+          description="Quando uma contagem completa fechar um ciclo, ele aparece aqui."
           :icon="ChartColumn"
           as="h2"
         />
@@ -76,7 +74,7 @@ const notices = computed(() => (data.value?.cycles ?? []).flatMap((cycle) => cyc
         <section aria-labelledby="cmv-cycles-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
           <div class="flex flex-col gap-0.5 p-5">
             <h2 id="cmv-cycles-title" class="font-semibold text-text">Ciclos fechados</h2>
-            <p class="text-xs text-text-muted">O CMV do período é a soma dos ciclos. Cada ciclo vai de uma contagem completa à seguinte.</p>
+            <p class="text-xs text-text-muted">O CMV é a soma dos ciclos. Cada ciclo vai de uma contagem completa à seguinte.</p>
           </div>
           <CyclesTable :cycles="data.cycles" />
           <p data-part="cmv-cycles-note" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-muted">
