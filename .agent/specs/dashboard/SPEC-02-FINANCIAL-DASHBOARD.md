@@ -41,9 +41,9 @@ Entregar numa só rota, que falha sozinha (decisão 37), os números da seção 
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/dashboard/schemas/common.py` | criar | `Direction`, `NoComparison` e `Variation` (§5; a Dashboard 13 reaproveita) |
+| `backend/src/modules/dashboard/schemas/common.py` | criar | `Direction`, `NoComparison`, `Variation` e `RevisionNote` (§5; a Dashboard 13 reaproveita) |
 | `backend/src/modules/dashboard/schemas/financial.py` | criar | `FinancialQuery` e os schemas da §5 |
-| `backend/src/modules/dashboard/services/variation.py` | criar | `make_variation` (§6.2) |
+| `backend/src/modules/dashboard/services/variation.py` | criar | `make_variation` e `revision_note` (§6.2 e §6.4; a Dashboard 13 reaproveita) |
 | `backend/src/modules/dashboard/services/financial.py` | criar | `get_financial` (§6) |
 | `backend/src/modules/dashboard/routers/financial.py` | criar | `GET /dashboard/financial` |
 | `backend/src/modules/dashboard/router.py` | alterar | Incluir o roteador novo |
