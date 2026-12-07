@@ -1,37 +1,34 @@
-# Dashboard 07 — Frontend: feature, cabeçalho, seletor de período e estados das seções
+# Dashboard 07 — Frontend: feature, cabeçalho, invólucro das seções e estados
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03; **depende dos frames da P9 para fechar o desenho de carregando, erro, acesso negado, seletor em Dia/Semana/Quinzena/Mês e tablet/celular**) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Frontend (Vue 3 + TanStack Query) |
-| Dependências | Dashboard 01 (`/dashboard/context`), NAV-03 (Painel só do admin), UI-01 a UI-16 (componentes base) |
-| Bloqueia     | Dashboard 08 a 12 e 14 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 2, 6, 31, 40, 48, 49 e 51; Figma P1 `1677:1513`, P1-B (cabeçalho), P2-A `1702:1951`, E1 a E4 (`figma/LINKS.md`) |
+| Dependências | Dashboard 01 (`/dashboard/context`, `CycleQuery`) e as rotas das Dashboard 02 a 06 e 13 (só os nomes e as consultas); NAV-03 (Painel só do admin); UI-01 a UI-16 (componentes base) |
+| Bloqueia     | Dashboard 08 a 12, 14 e 15 |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 37, 49, 51, 68, 73, 102 a 124; [situação de 07/12](../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), S1 (`1924:1252`), S4 (`1928:1306`), S5 (`1928:1465`), S6 (`1931:1326`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> Os arquivos abaixo foram conferidos em `origin/feat/count-and-label` (2026-12-03). Esta spec **substitui** o placeholder `DashboardView.vue`. As specs 08 a 12 trocam os blocos de cada seção.
-
-> **Revisão 1 (2026-12-04) — decisão 61 do acordo:** há uma seção a mais, "Evolução por contagem", logo abaixo da visão financeira (Dashboard 14). Ela usa o `DashboardSection`, mas tem consulta própria **sem o período** e não muda com o seletor: o que esta spec diz sobre o período valer para todas as seções e consultas não a inclui.
-
-> **Revisão 2 (2026-12-05) — decisões 73 e 74 do acordo (frame GI3):** esta spec cria o `TimeBasisChip`, o selo de tempo que as specs 09 a 12 põem ao lado do título dos cards que não seguem o seletor; a faixa de avisos (Dashboard 15) entra entre o cabeçalho e os cards do topo; e a chave de cache de `stock` deixa de levar o período.
+> **Revisão 3 (2026-12-07) — reescrita pelo painel sem período (acordo, decisões 102 a 124):** a spec era a base de um painel com **seletor de período na URL** (`usePeriod`, ‹ ›, "Personalizado", selo "Rateado" e "Estimado", avisos de primeira contagem e de recuo para a semana). Nada disso existe mais: o painel **não tem filtro de período** (decisões 120 e 121); os quatro cards do topo ficam no **último ciclo fechado** e o filtro, quando existe, é **por card** e escolhe entre os 8 últimos ciclos (Dashboard 08, 09 e 12). A base passa a ser: o cliente do contexto e das seis seções, o cabeçalho do frame D1, o invólucro de seção com os estados dos frames S4 e S5, a tela de acesso negado do frame S6 e a grade responsiva dos frames R1 e R2. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-07-FRONT-FOUNDATION-DASHBOARD.md`.
 
 ---
 
 ## 1. Objetivo
 
-Criar a base da feature `dashboard`: o cliente do `GET /dashboard/context`, o período guardado na URL, o **cabeçalho no layout B** (título à esquerda; lista de período e campo de datas à direita; "Comparado com …" abaixo; decisão 48), os avisos de contexto (selo rateado ou estimado, primeira contagem, recuo para a semana) e o **invólucro de cada seção** com carregamento, erro e vazio, que as specs 08 a 12 reaproveitam. Cada seção tem a própria query e falha sozinha (decisão 37).
+Criar a base da feature `dashboard`: o cliente do `GET /dashboard/context` e das seis rotas de seção, o **cabeçalho** (título, a posição de "agora", a quantidade de ciclos e o "Último ciclo fechado"), o **invólucro de cada seção** com rótulo, nota à direita, carregando, erro e vazio, a **tela de acesso negado** e a **grade** da página em desktop, tablet e celular. As specs 08 a 12, 14 e 15 só trocam o conteúdo de cada seção. Cada seção tem a própria consulta e falha sozinha (decisão 37).
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Estrutura da feature, rota, view, `service`, `schemas` (zod), `types`, `constants`, `utils` de formatação.
-- `usePeriod` (período na URL), `useDashboardContext`, `useDashboardSection` (query de uma seção com o mesmo período).
-- `DashboardHeader`, `PeriodSelector`, `PeriodNotices` e `DashboardSection` (carregando, erro, vazio).
-- Grade da página (desktop, tablet e celular) com as seções em ordem, cada uma com um espaço reservado para a spec seguinte.
+- Estrutura da feature, rota, view, `service`, `schemas` (zod) do contexto, `types`, `constants`, `utils` de formatação.
+- `useDashboardContext` e `useDashboardSection` (consulta de uma seção, com o ciclo escolhido no card quando houver).
+- `DashboardHeader`, `DashboardSection`, `SectionError`, `TimeBasisChip`, `DashboardForbidden` e o esqueleto da página (S4).
+- A ordem das seções e um espaço reservado para cada spec seguinte (§7.5).
 
 **Fora do escopo**
-- O conteúdo dos cards (Dashboard 08 a 12).
-- Gráficos (Dashboard 08), listas e tabelas.
-- Calcular semana, quinzena, mês ou o período de comparação: vêm do backend (Dashboard 01 D2).
+- O conteúdo dos cards e dos gráficos (Dashboard 08 a 12 e 14) e a faixa de avisos (Dashboard 15): aqui só o espaço dela.
+- O filtro de ciclo de cada card: o componente é da Dashboard 08 (`CycleSelect`), e as 09 e 12 o reaproveitam.
+- Qualquer conta de calendário ou de ciclo: vem pronta do backend (Dashboard 01).
+- Seletor de período, "Comparado com", selo "Rateado" ou "Estimado" e avisos de recuo: **não existem mais** (decisões 120 e 121).
 
 ## 3. Arquivos afetados
 
@@ -39,155 +36,243 @@ Criar a base da feature `dashboard`: o cliente do `GET /dashboard/context`, o pe
 |---------|------|-------|
 | `features/dashboard/route.ts` | alterar | Já com `roles: ['admin']` (NAV-03); o `component` aponta para a view nova |
 | `features/dashboard/views/DashboardView.vue` | alterar | Troca o placeholder (§7) |
-| `features/dashboard/service.ts` | criar | `dashboardService.getContext(query)` e uma função por seção (assinatura na §6) |
-| `features/dashboard/schemas/period.schema.ts` | criar | `PeriodQuery` da URL ↔ da API; validação do `custom` |
-| `features/dashboard/schemas/context.schema.ts` | criar | `contextSchema` (zod) do `ContextOut` |
-| `features/dashboard/types.ts`, `constants.ts` | criar | Tipos, chaves de cache (`dashboardKeys`), tempos |
-| `features/dashboard/utils.ts` (+ `.test.ts`) | criar | `formatPeriod`, `formatComparison`, `sealLabel`, `isPeriodValid` |
-| `features/dashboard/composables/usePeriod.ts` | criar | Período na URL (§5) |
-| `features/dashboard/composables/useDashboardContext.ts` | criar | Query do contexto |
-| `features/dashboard/composables/useDashboardSection.ts` | criar | Query genérica de seção (§6) |
-| `features/dashboard/components/DashboardHeader.vue`, `PeriodSelector.vue`, `PeriodNotices.vue`, `DashboardSection.vue` | criar | §7 |
-| `features/dashboard/components/TimeBasisChip.vue` (+ `.test.ts`) | criar | Selo neutro com o texto recebido ("Hoje", "Contagem de {dd/mm}"), sobre o `BaseBadge` |
-| `features/dashboard/fixtures.ts` | criar | Contexto de teste (intervalo exato, rateado, estimado, primeira contagem, recuo) |
+| `features/dashboard/service.ts` | criar | `dashboardService.getContext()` e `getSection(name, query, schema)` (§6) |
+| `features/dashboard/schemas/context.schema.ts` | criar | `contextSchema` (zod) do `ContextOut`, com `cycleRefSchema` e `closingSchema` |
+| `features/dashboard/types.ts`, `constants.ts` | criar | Tipos, `SectionName`, `dashboardKeys`, `STALE_TIME_MS`, `SELECTOR_CYCLES` |
+| `features/dashboard/utils.ts` (+ `.test.ts`) | criar | `formatCycleRange`, `formatPosition`, `cyclesPillLabel` (§7.1) |
+| `features/dashboard/composables/useDashboardContext.ts` | criar | Consulta do contexto |
+| `features/dashboard/composables/useDashboardSection.ts` | criar | Consulta genérica de seção (§6) |
+| `features/dashboard/components/DashboardHeader.vue` | criar | §7.1 |
+| `features/dashboard/components/DashboardSection.vue` | criar | Invólucro (§7.2) |
+| `features/dashboard/components/SectionError.vue` | criar | Card de erro do frame S5 (§7.3) |
+| `features/dashboard/components/DashboardSkeleton.vue` | criar | Esqueleto da página do frame S4 (§7.4) |
+| `features/dashboard/components/DashboardForbidden.vue` | criar | Frame S6 (§7.6) |
+| `features/dashboard/components/TimeBasisChip.vue` (+ `.test.ts`) | criar | Selo neutro com o texto recebido ("Hoje", "Ficha atual"), sobre o `BaseBadge` |
+| `features/dashboard/fixtures.ts` | criar | Contexto de teste: 8 ciclos, 3 ciclos (S1), nenhum ciclo (S2) |
 | `features/dashboard/views/DashboardView.stories.ts` | criar | Os estados da §8 |
 | `features/dashboard/README.md` | alterar | Arquivos novos (§5 do AGENT.md) |
 | Testes da §12 | criar | — |
 
-Conferido no código (2026-12-03):
-- `shared/components` tem `BaseSelect`, `BaseSegmentedControl`, `BaseDateRangePicker`, `BaseSkeleton`, `BaseAlert`, `BaseEmptyState`, `BaseIconTile`, `BaseCard`, `BaseBadge`, `BaseButton`, `BaseIconButton`, `BaseSectionHeader`; não há biblioteca de gráfico no `package.json`.
-- O padrão de estado na URL é `router.replace` com `computed(() => read…(route.query))` (`useGroupsFilters`); o padrão de query é `useQuery` com `queryKey` por `computed` (`useExecutions`); o `http` e os envelopes zod vêm de `shared/api` (`successEnvelope`).
-- `shared/utils/decimal.ts` tem `formatMoney(value: string | null)`; os valores em R$ chegam como texto (`Decimal` do backend) e **não** viram `number` em conta alguma (`multiplyDecimal` e `addDecimal` existem se precisar).
-- `HOME_ROUTE_NAME = 'painel'` e a rota é só do admin (NAV-03).
+Conferido no código (2026-12-07):
+- `shared/components` tem `BaseSelect`, `BaseSegmentedControl`, `BaseSkeleton`, `BaseAlert`, `BaseEmptyState`, `BaseIconTile`, `BaseCard`, `BaseBadge`, `BaseButton`, `BaseIconButton`, `BaseSectionHeader`, `BaseStatCard`, `BaseTable`; **não há biblioteca de gráfico** no `package.json` (decisão 51: SVG próprio).
+- `shared/layout/MainLayout/navigation.ts` exporta `HOME_ROUTE_NAME = 'painel'`, `STOCK_HOME_ROUTE_NAME = 'estoque'`, `PRODUCTION_HOME_ROUTE_NAME = 'producao'` e `homeRouteNameFor(role)`; é o que a tela de acesso negado usa para o botão.
+- O padrão de consulta é `useQuery` com `queryKey` por `computed` (`useExecutions`); o `http` e os envelopes zod vêm de `shared/api` (`successEnvelope`, `ApiError`, `toApiError`).
+- `shared/utils/decimal.ts` tem `formatMoney(value: string | null)`; os valores em R$ chegam como texto e **não** viram `number` em conta alguma.
+- `features/dashboard/` hoje tem só `README.md`, `route.ts` e `views/DashboardView.vue` (placeholder com `ModuleUnderConstruction`).
+- Não há formatador de data e hora em `shared/utils`; `features/inventory/utils.ts` tem um `formatDateTime`, e **a feature não importa de outra** (regra da arquitetura): `formatPosition` nasce aqui, em `utils.ts`, no fuso do navegador (D6).
 
 ## 4. Contrato consumido
 
-`GET /dashboard/context` (Dashboard 01 §5): `ContextOut`. Erros: `403 FORBIDDEN_ROLE` (vai para `forbidden`, §7.6) e `422 DASHBOARD_PERIOD_INVALID` (mensagem sob o seletor, §7.5).
+| Rota | Quem usa | Parâmetros |
+|------|----------|------------|
+| `GET /dashboard/context` (Dashboard 01) | Cabeçalho e o seletor de ciclo dos cards | nenhum |
+| `GET /dashboard/financial` (Dashboard 02) | Dashboard 08 (e os quatro cards do topo) | `cmv_cycle`, `losses_cycle` |
+| `GET /dashboard/count-history` (Dashboard 13) | Dashboard 14 | nenhum |
+| `GET /dashboard/stock` (Dashboard 03) | Dashboard 09 (e a faixa, Dashboard 15) | nenhum |
+| `GET /dashboard/sales-menu` (Dashboard 04) | Dashboard 10 | `category` |
+| `GET /dashboard/production-count` (Dashboard 05) | Dashboard 11 | nenhum |
+| `GET /dashboard/purchases-pending` (Dashboard 06) | Dashboard 12 (e a faixa) | `cycle` |
 
-## 5. Período na URL (`usePeriod`)
+Todas só para `admin`. Erros tratados aqui: `403 FORBIDDEN_ROLE` (§7.6) e qualquer outro erro da consulta de uma seção (§7.3). O `404 DASHBOARD_CYCLE_NOT_FOUND` de um ciclo escolhido é tratado pelo card que o escolheu (Dashboard 08), não pelo invólucro.
 
-Query da página: `?modo=intervalo|dia|semana|quinzena|mes|personalizado&data=YYYY-MM-DD&de=YYYY-MM-DD&ate=YYYY-MM-DD` (nomes em português, como `?modo=` da Stock-Count 24). Mapeamento para a API: `intervalo → last_interval`, `dia → day`, `semana → week`, `quinzena → fortnight`, `mes → month`, `personalizado → custom`; `data → anchor`; `de → start`; `ate → end`.
+## 5. Schemas
 
-- Padrão: `modo=intervalo` (decisão 2), sem outros parâmetros. Valor inválido cai no padrão (como Stock-Count 24 D2).
-- Mudar o modo troca para o período **atual** daquele modo (`data` some); mudar `data` navega.
-- `personalizado` só dispara a consulta quando `de` e `ate` são datas válidas, `de ≤ ate`, no máximo 366 dias e `ate` até hoje (validação do zod, mesma mensagem do backend: "Escolha um período de até 366 dias, que não termine depois de hoje."). Até lá, as seções ficam no vazio "Escolha as datas".
-- Sempre `router.replace` (não enche o histórico); `data` só é gravado depois que o usuário navega com ‹ ›.
-- Navegação ‹ ›: anterior = `data` é o dia anterior ao `start` devolvido pelo contexto; próximo = o dia depois do `end` devolvido. Em `intervalo` e `personalizado` não há ‹ ›. "Próximo" fica desabilitado quando o período é parcial (`is_partial`) ou termina hoje. O frontend **não calcula calendário**: só soma e subtrai um dia da data que o backend devolveu.
+```ts
+// schemas/context.schema.ts
+export const cycleRefSchema = z.object({
+  execution_id: z.string().uuid(),
+  code: z.string(),                        // "CT-0082"
+  start_day: z.string(),                   // "2026-11-23" (restaurant day, text)
+  end_day: z.string(),
+  start_cut_at: z.string(),                // ISO, kept as text
+  end_cut_at: z.string(),
+  from_at: z.string(),                     // +1 µs applied by the backend: pass back verbatim
+  to_at: z.string(),
+  revised_at: z.string().nullable(),
+})
 
-## 6. Serviço e consulta das seções
+export const contextSchema = z.object({
+  generated_at: z.string(),
+  cycles: z.array(cycleRefSchema),         // newest first, up to 8
+  latest_closing: closingSchema.nullable(),
+})
+```
+
+Regra do cliente (decisão 118 do acordo, P4 da Dashboard 01): `from_at`, `to_at` e os cortes são **texto que volta para a API sem passar por `Date`** (o JavaScript perde os microssegundos). Só os campos `*_day` viram data de tela, e sem fuso: o texto `YYYY-MM-DD` é cortado e remontado como "dd/mm" (`formatCycleRange`), nunca passa por `new Date`, para não trocar o dia em fuso negativo.
+
+## 6. Dados: serviço e consultas
 
 ```ts
 // service.ts
-type SectionName = 'financial' | 'stock' | 'sales-menu' | 'production-count' | 'purchases-pending'
-dashboardService.getContext(query: PeriodApiQuery): Promise<Context>
-dashboardService.getSection<T>(name: SectionName, query: PeriodApiQuery & { category?: string }, schema: ZodType<T>): Promise<T>
+type SectionName = 'financial' | 'count-history' | 'stock' | 'sales-menu' | 'production-count' | 'purchases-pending'
+dashboardService.getContext(): Promise<Context>
+dashboardService.getSection<T>(name: SectionName, query: Record<string, string | undefined>, schema: ZodType<T>): Promise<T>
 ```
 
-`useDashboardSection(name, schema)` roda `useQuery` com `queryKey = dashboardKeys.section(name, apiQuery)`, `staleTime` de 60 s, `refetchOnWindowFocus`, **sem** `placeholderData` (trocar de período mostra o esqueleto, para nunca exibir número do período errado) e sem polling. As cinco seções e o contexto começam **em paralelo**; nenhuma espera o contexto (D1). `stock` ignora o período no backend e a chave dele **não leva o período** (D4); `purchases-pending` leva, por causa das maiores compras.
+`getSection` remove do `query` as chaves `undefined` (nenhuma vai à URL como "undefined") e valida a resposta com o `schema` da spec dona da seção.
+
+`useDashboardSection(name, schema, query)` roda `useQuery` com:
+
+- `queryKey = dashboardKeys.section(name, query)`, em que `query` é o objeto reativo (`computed`) dos filtros **do próprio card** (`cmv_cycle`, `losses_cycle`, `category`, `cycle`); sem filtro, a chave é só o nome. Um ciclo escolhido nunca reaproveita o dado de outro (cada ciclo tem a chave dele);
+- `staleTime` de 60 s (`STALE_TIME_MS`), `refetchOnWindowFocus` ligado, **sem polling**;
+- **sem `placeholderData`** nas consultas com ciclo na chave (trocar o ciclo mostra o esqueleto **do card**, não o número do ciclo anterior); as sem filtro mantêm o dado enquanto recarregam em segundo plano (`isFetching` não troca o conteúdo por esqueleto: só `isPending` troca);
+- `retry: 1` (uma nova tentativa antes de mostrar o erro, para não segurar o esqueleto por tempo demais).
+
+O contexto e as seis seções começam **em paralelo**; nenhuma espera o contexto (D1). O contexto só alimenta o cabeçalho e o seletor de ciclo dos cards; a seção que usa o filtro manda `undefined` até a pessoa escolher, e o backend devolve o último ciclo.
 
 ## 7. Telas e componentes
 
-### 7.1. Cabeçalho (`DashboardHeader`, layout B)
+### 7.1. Cabeçalho (`DashboardHeader`, frame D1)
 
-- Título "Visão Geral da Empresa" (o do frame; o item do menu continua "Painel", acordo, decisão 68) e subtítulo "Custos, estoque, produção e vendas do restaurante." à esquerda.
-- À direita: `PeriodSelector` (lista de período e, em `personalizado`, o `BaseDateRangePicker`); abaixo, "Comparado com {dd/mm a dd/mm}" quando há `comparison` (texto do Figma "vs. 16 a 22/11" nas barras de cada card).
-- Rótulos da lista: "Último intervalo entre contagens" (padrão), "Dia", "Semana", "Quinzena", "Mês", "Personalizado" (decisão 31, 48).
-- Mostra o período como "23/11 a 29/11/2026" (`formatPeriod`); um dia só é "03/12/2026".
-- O selo aparece **só em `prorated` e `estimated`** (decisão 40), como `BaseBadge` ao lado do período: "Rateado" (âmbar claro) e "Estimado" (âmbar claro). Período exato não tem selo.
-- Com `awaiting_day` (frame E2; acordo, decisão 70): no lugar das datas, "Aguardando contagem"; no lugar do "Comparado com", "Primeira contagem completa em {dd/mm/aaaa}". Sem selo. A lista segue em "Último intervalo entre contagens".
-- Carregando o contexto: esqueleto do período e do "Comparado com".
+- À esquerda: título **"Visão Geral da Empresa"** e subtítulo **"Custos, estoque, produção e vendas do restaurante."** (o item do menu continua "Painel", decisão 68).
+- À direita, em cima, duas pílulas neutras (`BaseBadge`, estilo de contorno, 36 px de altura como no frame):
+  1. ícone de calendário e **"Posição de {dd/mm/aaaa}, {HH:mm}"**, de `generated_at` do contexto (`formatPosition`). É a hora da consulta, não a do último ciclo;
+  2. **"Últimos {n} ciclos"** (`cyclesPillLabel`), com `n = cycles.length` do contexto; **"Último ciclo"** quando `n = 1`; **"Nenhum ciclo fechado"** quando `n = 0` (P1).
+- Abaixo das pílulas, alinhado à direita, em texto pequeno: **"Último ciclo fechado: {dd/mm} a {dd/mm/aaaa}"** (`start_day` a `end_day` do primeiro ciclo); **"Sem ciclo fechado"** quando `n = 0`.
+- Carregando o contexto: as duas pílulas e a linha em `BaseSkeleton`; título e subtítulo aparecem sempre.
+- Erro no contexto: título, subtítulo e a linha "Não foi possível carregar o último ciclo." (texto de apoio vermelho, sem botão: as seções têm o delas); as seções **seguem** (D1).
 
-### 7.2. Avisos (`PeriodNotices`, `BaseAlert` informativo, no máximo um por vez)
+A faixa de avisos (Dashboard 15) fica logo abaixo do cabeçalho; esta spec reserva o espaço (§7.5).
 
-| Situação (do contexto) | Texto | Ação |
-|------------------------|-------|------|
-| `count_state == single` sem `awaiting_day` (a pessoa escolheu outro período) | "Primeira contagem completa em {data do corte}. O CMV começa na próxima." | "Ver contagens" (rota da Visão Geral da contagem) |
-| `fell_back` (e `count_state != single`) | "Ainda não há um intervalo fechado entre duas contagens: mostrando a semana atual." | Nenhuma |
+### 7.2. Invólucro de seção (`DashboardSection`)
 
-Com `awaiting_day`, **nenhum** aviso: o cabeçalho já diz (frame E2). As seções fora do topo e da visão financeira mostram a semana atual.
-| `is_partial` no período | "{Semana|Quinzena|Mês} em andamento: os números vão até hoje." | Nenhuma |
+Recebe `label` (o rótulo em caixa alta pequena, "VISÃO FINANCEIRA"), `note` (opcional, o texto à direita, cinza: "Último ciclo · 23/11 a 29/11/2026"), `state` (`pending | error | ready | empty`), `errorTitle` e um `onRetry`; o conteúdo vai num slot. Renderiza:
 
-Prioridade: primeira contagem, depois recuo, depois parcial. Os textos acima são a **proposta** do agente; o Figma não os traz (P9).
+| Estado | O que mostra |
+|--------|--------------|
+| `pending` | O rótulo e a nota (se já conhecida) e o esqueleto do conteúdo (`slot#skeleton`; sem ele, um bloco `BaseSkeleton` de altura fixa); `aria-busy="true"` na seção |
+| `error` | O rótulo e o `SectionError` (§7.3), no lugar do conteúdo |
+| `empty` | O rótulo e o slot `empty` (cada spec de seção traz o seu `BaseEmptyState`, padrão A da decisão 49) |
+| `ready` | O rótulo, a nota e o slot padrão |
 
-### 7.3. Invólucro de seção (`DashboardSection`)
+O rótulo é um `<h2>` visualmente pequeno (`BaseSectionHeader`); o título dos cards dentro dele é `<h3>`. Cada seção é uma `<section aria-labelledby>`.
 
-`DashboardSection` recebe o resultado do `useQuery` da seção e um título; renderiza: **carregando** (`BaseSkeleton` em blocos do tamanho do conteúdo, `aria-busy`), **erro** (`BaseAlert` de erro com a mensagem da API ou "Não foi possível carregar esta seção." e o botão "Tentar novamente", que chama `refetch`) e o **conteúdo** (slot). A seção que falha não afeta as outras. O estado vazio de cada card é do conteúdo da spec dele (padrão A, decisão 49: `BaseEmptyState` e `BaseIconTile` de marca, título escuro e o motivo abaixo).
+Rótulos e notas, na ordem da página (decisão 61; frames D1, S5):
 
-### 7.4. Grade e responsividade
+| Seção | Rótulo | Nota à direita |
+|-------|--------|----------------|
+| Financeiro | VISÃO FINANCEIRA | "Último ciclo · {dd/mm} a {dd/mm/aaaa}" |
+| Evolução | EVOLUÇÃO POR CONTAGEM | "Últimos {n} ciclos · fechamentos de ciclo" |
+| Estoque | VALOR E SAÚDE DO ESTOQUE | "Posição de {dd/mm/aaaa}, {HH:mm} · última contagem completa em {dd/mm}" |
+| Vendas | VENDAS E CARDÁPIO | "{dd/mm} a {dd/mm/aaaa}" (o ciclo que a seção segue; Dashboard 10) |
+| Produção | PRODUÇÃO E CONTAGENS | — |
+| Compras | COMPRAS E PENDÊNCIAS | — |
 
-Desktop (≥ 1024 px): a ordem do mapa, em uma coluna central de até 1280 px, com as seções empilhadas; os quatro cards do topo em quatro colunas. Tablet (640 a 1023 px): cards do topo em duas colunas e as seções em coluna única. Celular (< 640 px): coluna única, seletor em largura total. **Sem frame (P9):** esta é a proposta do agente, a validar.
+Cada nota vem da resposta da própria seção (não do contexto): quem a monta é a spec da seção, e o invólucro só a exibe. Assim a nota nunca contradiz o conteúdo (por exemplo, ao escolher outro ciclo no card).
 
-### 7.5. Erros da query de contexto e do período
+### 7.3. Erro de seção (`SectionError`, frame S5)
 
-`DASHBOARD_PERIOD_INVALID` aparece como mensagem de campo sob o seletor (`field` `start`, `end` ou `anchor`) e as seções ficam no vazio "Escolha um período válido". Rede fora: `BaseAlert` de erro no topo com "Tentar novamente"; as seções seguem com o que já têm.
+Card branco de borda vermelha clara: ícone de alerta num `BaseIconTile` vermelho claro; título **"Não foi possível carregar {errorTitle}"**; texto **"Os outros blocos continuam atualizados. Verifique a conexão e tente de novo."**; botão primário **"Tentar novamente"** à direita, com ícone de recarregar, que chama o `refetch` **só daquela consulta** e fica `loading` enquanto roda.
 
-### 7.6. Acesso negado
+`errorTitle` de cada seção: "o financeiro do ciclo", "a evolução por contagem", "o estoque", "vendas e cardápio", "produção e contagens", "compras e pendências". Mensagem da API, quando existir, **não** aparece aqui (o frame traz um texto fixo; a mensagem técnica fica no log).
 
-Se a API devolver `403 FORBIDDEN_ROLE` (a guarda do NAV-03 já deveria ter barrado), a view faz `router.replace({ name: 'forbidden' })`. Não há tela própria.
+A seção do **financeiro** carrega também os quatro cards do topo (Dashboard 08): quando ela falha, os quatro cards **somem** e o `SectionError` fica sob o rótulo da visão financeira, como no frame S5 (que não tem os cards do topo). Os outros blocos seguem.
+
+### 7.4. Carregando (frame S4)
+
+`DashboardSkeleton` (usado só na primeira carga, quando todas as consultas estão `pending`): cabeçalho com as pílulas em esqueleto, a faixa em uma barra, os quatro cards do topo, o cartão grande do CMV com o lateral de perdas, o gráfico de evolução e os blocos seguintes, com as mesmas alturas do conteúdo pronto para a página não pular. Depois da primeira carga, **cada seção** troca o próprio esqueleto de forma independente (§7.2, `pending`). `aria-busy` na página enquanto houver consulta pendente; sem animação para quem pede `prefers-reduced-motion`.
+
+### 7.5. Grade e responsividade (frames D1, R1, R2)
+
+A ordem fixa, de cima para baixo (decisão 61 e frame D1):
+
+1. cabeçalho (§7.1);
+2. faixa "Pede ação hoje" (Dashboard 15; espaço reservado);
+3. quatro cards do topo (Dashboard 08, da consulta `financial`);
+4. VISÃO FINANCEIRA (Dashboard 08);
+5. EVOLUÇÃO POR CONTAGEM (Dashboard 14);
+6. VALOR E SAÚDE DO ESTOQUE (Dashboard 09);
+7. VENDAS E CARDÁPIO (Dashboard 10);
+8. PRODUÇÃO E CONTAGENS (Dashboard 11);
+9. COMPRAS E PENDÊNCIAS (Dashboard 12).
+
+| Largura | Comportamento (frame) |
+|---------|-----------------------|
+| Desktop (≥ 1024 px, frame D1) | Coluna central de até 1280 px; quatro cards do topo em quatro colunas; as seções com dois blocos usam a divisão do frame (CMV com perdas ao lado, estoque em duas colunas) |
+| Tablet (640 a 1023 px, frame R1, 768) | Cards do topo em **2 × 2**; todas as seções em **coluna única**; a faixa quebra em duas linhas; o cabeçalho põe as pílulas abaixo do título |
+| Celular (< 640 px, frame R2, 390) | Coluna única; a faixa vira lista; as pílulas e a linha do último ciclo abaixo do título, em largura total; o detalhe de cada seção segue o frame R2 (barras, calculo do CMV em lista e tabelas em linhas), que **a spec de cada seção descreve** |
+
+A mudança de coluna é por classes do Tailwind (`sm:`, `lg:`), sem JavaScript de largura.
+
+### 7.6. Acesso negado (`DashboardForbidden`, frame S6)
+
+Quando **o contexto ou qualquer seção** devolve `403 FORBIDDEN_ROLE` (a guarda do NAV-03 já barra quem não é admin, então o caso é o papel ter mudado com a página aberta), a view troca **toda a página** pela tela do frame, **dentro do `MainLayout`** (menu e topo continuam): um cartão grande e centralizado, `BaseIconTile` vermelho claro com cadeado, título **"Você não tem acesso ao painel"**, texto **"O painel inicial mostra custos e estoque de toda a empresa e é exclusivo para administradores. Peça acesso a quem administra o restaurante ou continue pelo menu."** e o botão primário **"Ir para {Estoque|Produções}"**, que faz `router.push({ name: homeRouteNameFor(role) })` com o papel da sessão (`stockist` → "Estoque", `cook` → "Produções"; para qualquer outro papel, "Ir para o início" leva ao `HOME_ROUTE_NAME`). Sem número de erro nem código na tela.
 
 ## 8. Estados
 
 | Estado | Como aparece |
 |--------|--------------|
-| Contexto carregando | Esqueleto no período e no "Comparado com"; seções em esqueleto |
-| Intervalo exato | Sem selo, sem aviso |
-| Rateado ou estimado | Selo no período |
-| Primeira contagem | Aviso de primeira contagem |
-| Sem contagem alguma | Semana atual com aviso de recuo |
-| Período em andamento | Aviso "em andamento" |
-| Período inválido | Mensagem sob o seletor |
-| Seção com erro | Só aquela seção mostra o erro |
+| Primeira carga | `DashboardSkeleton` (§7.4) |
+| Tudo pronto, 8 ciclos | Frame D1 |
+| Menos de 8 ciclos (3 ciclos, S1) | Pílula "Últimos 3 ciclos"; as seções mostram o que têm (Dashboard 08 e 14) |
+| Nenhum ciclo fechado (S2) | Pílula "Nenhum ciclo fechado" e "Sem ciclo fechado"; cada seção mostra o próprio vazio (Dashboard 08 a 12) |
+| Uma seção com erro (S5) | Só ela mostra o `SectionError`; as outras seguem |
+| Contexto com erro | Cabeçalho com a linha de erro; as seções seguem |
+| `403 FORBIDDEN_ROLE` | `DashboardForbidden` (§7.6) |
+| Sem rede em todas as consultas | Cada seção com o próprio erro; nada de um erro geral |
 
 ## 9. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | As seções não esperam o contexto | Cada rota resolve o período por conta própria (Dashboard 01 D8); esperar o contexto atrasaria todas |
-| D2 | Sem `placeholderData` ao trocar de período | Mostrar o valor do período anterior sob o título do novo seria número errado, mesmo por um instante |
-| D3 | ‹ › somam e subtraem um dia das datas do backend | O calendário (semana de segunda a domingo, quinzena, mês) é do backend (Dashboard 01 D2); o frontend não o duplica |
-| D4 | O período fica fora da chave de `stock` e dentro das outras | `stock` não muda com o seletor; sem o período na chave, a seção e a faixa de avisos não recarregam à toa |
-| D5 | Rótulos dos avisos propostos pelo agente | O Figma não tem esses textos (P9); ficam como proposta e entram na checagem de design |
-| D6 | Sem `store` Pinia | Todo o estado é URL e cache de query; um store duplicaria |
+| D1 | As seções não esperam o contexto | Cada rota resolve o ciclo por conta própria (Dashboard 01 e 02); esperar o contexto atrasaria todas, e cada uma falha sozinha (decisão 37) |
+| D2 | Sem `placeholderData` nas consultas com ciclo na chave | Mostrar o valor do ciclo anterior sob o título do novo seria número errado, mesmo por um instante |
+| D3 | Sem estado do painel na URL e sem `store` Pinia | O painel não tem filtro global (decisões 120 e 121); o filtro de cada card é estado local do card e some ao recarregar a página, que volta ao último ciclo |
+| D4 | O erro do financeiro esconde os quatro cards do topo | O frame S5 mostra a página sem eles; os cards vêm da mesma consulta, e mostrar quatro cartões vazios ao lado de um erro confundiria |
+| D5 | Texto de erro fixo, sem a mensagem da API | É o do frame S5; mensagem técnica na tela não ajuda quem administra o restaurante |
+| D6 | `formatPosition` usa o fuso do navegador | A "Posição de" é a hora que a pessoa vê agora; o dia do ciclo (`*_day`) é texto e não passa por fuso (§5). O restaurante e o administrador, na prática, estão no mesmo fuso |
+| D7 | `retry: 1` em vez do padrão do cliente | O esqueleto não deve segurar a página por três tentativas; o botão "Tentar novamente" cobre o resto |
+| D8 | O acesso negado aparece na página, dentro do layout | É o frame S6 (a spec anterior mandava ir a `forbidden`) |
 
 ## 10. Ajustes em outras specs
 
-- **NAV-01**: nota de revisão "a view do Painel é substituída pela Dashboard 07".
-- Acordo: P9 continua aberto até os frames.
+- **NAV-01:** nota de revisão "a view do Painel é substituída pela Dashboard 07".
+- **Dashboard 08:** o `CycleSelect` (o filtro por card, com os 8 ciclos fechados do contexto) nasce lá; as Dashboard 09 e 12 o reaproveitam.
+- **Dashboard 15:** reserva o espaço da faixa abaixo do cabeçalho (§7.5).
+- **Acordo:** P9 (frames) fica fechada para a base com os frames S4 a S6, R1 e R2; as telas de cada seção seguem nas specs delas.
 
 ## 11. Critérios de aceite
 
-- [ ] O Painel abre no último intervalo entre contagens e escreve só o que a URL pede.
-- [ ] Trocar o modo e navegar com ‹ › muda juntas as consultas que seguem o período (contexto e quatro seções; `stock` não) e nunca mostra número do período anterior.
-- [ ] O selo só aparece em período rateado ou estimado; o aviso de primeira contagem e o de recuo aparecem nos casos certos.
-- [ ] Uma seção com erro mostra o erro e "Tentar novamente" sem afetar as outras.
-- [ ] `personalizado` inválido não faz requisição e mostra a mensagem.
-- [ ] Nenhuma conta de calendário no frontend; nenhum valor em R$ vira `number`.
+- [ ] O Painel abre sem parâmetro algum na URL e **não escreve** nela.
+- [ ] O cabeçalho mostra título, subtítulo, "Posição de" (de `generated_at`), "Últimos {n} ciclos" e "Último ciclo fechado: {start_day} a {end_day}" do primeiro ciclo do contexto, e os textos de zero ciclo.
+- [ ] O contexto e as seis seções disparam em paralelo; nenhuma espera outra.
+- [ ] Uma seção com erro mostra o texto do frame S5 e "Tentar novamente", que recarrega só ela, sem afetar as outras; o erro do financeiro esconde os quatro cards do topo.
+- [ ] `403 FORBIDDEN_ROLE` em qualquer consulta mostra o acesso negado do frame S6, dentro do layout, com o botão certo para cada papel.
+- [ ] Trocar o ciclo de um card mostra o esqueleto **daquele** card e nunca o número do ciclo anterior.
+- [ ] Nenhuma data de ciclo passa por `new Date` (o dia vem do texto), nenhum `from_at`/`to_at` é alterado, nenhum valor em R$ vira `number`.
+- [ ] Tablet (768) em 2 × 2 e coluna única, e celular (390) em coluna única, como R1 e R2.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 12. Casos de teste
 
 | # | Arquivo | Caso |
 |---|---------|------|
-| 1 | `utils.test.ts` | `formatPeriod` com um dia, com várias datas e atravessando o ano |
-| 2 | `utils.test.ts` | `formatComparison` e o texto "Comparado com 16/11 a 22/11" |
-| 3 | `utils.test.ts` | `sealLabel`: `prorated` "Rateado", `estimated` "Estimado", `exact` e nulo sem rótulo |
-| 4 | `utils.test.ts` | `isPeriodValid`: de ≤ ate, 366 dias, ate até hoje |
-| 5 | `usePeriod.test.ts` | URL sem parâmetros: modo `intervalo`; valor inválido cai no padrão |
-| 6 | `usePeriod.test.ts` | O mapeamento `semana → week`, `data → anchor`, `de/ate → start/end` |
-| 7 | `usePeriod.test.ts` | Trocar o modo limpa `data`; navegar grava `data`; sempre `router.replace` |
-| 8 | `usePeriod.test.ts` | ‹ › usam o `start` e o `end` do contexto; "próximo" desabilitado em período parcial |
-| 9 | `usePeriod.test.ts` | `personalizado` inválido não habilita a consulta |
-| 10 | `useDashboardSection.test.ts` | A chave leva o período, menos a de `stock`; trocar de período não reaproveita o dado antigo (sem placeholder) |
-| 11 | `useDashboardSection.test.ts` | As seções disparam em paralelo, sem esperar o contexto |
-| 12 | `service.test.ts` | `getContext` e `getSection` montam a query da API e validam a resposta com zod |
-| 13 | `context.schema.test.ts` | Aceita o `ContextOut` completo; recusa `mode` desconhecido |
-| 14 | `DashboardHeader.test.ts` | Título, subtítulo, lista de período com os seis rótulos e "Comparado com" |
-| 15 | `DashboardHeader.test.ts` | Selo só em rateado e estimado |
-| 16 | `PeriodSelector.test.ts` | `personalizado` mostra o seletor de datas; os outros modos mostram ‹ › e o período |
-| 17 | `PeriodNotices.test.ts` | Primeira contagem em outro período, recuo e em andamento, com a prioridade da §7.2; com `awaiting_day`, nenhum aviso e o cabeçalho de espera |
-| 18 | `DashboardSection.test.ts` | Esqueleto com `aria-busy`, erro com "Tentar novamente" que chama `refetch`, conteúdo no slot |
-| 19 | `DashboardView.test.ts` | Contexto com `403 FORBIDDEN_ROLE` vai para `forbidden` |
-| 20 | `DashboardView.test.ts` | Erro numa seção não derruba as outras; `DASHBOARD_PERIOD_INVALID` mostra a mensagem sob o seletor |
-| 21 | `route.test.ts` | O Painel declara `roles: ['admin']` (NAV-03) e a view nova carrega sob demanda |
-| 22 | `DashboardView.stories.ts` | Exato, rateado, estimado, primeira contagem, recuo, erro de seção |
-| 23 | `TimeBasisChip.test.ts` | Mostra o texto recebido |
+| 1 | `utils.test.ts` | `formatCycleRange` com `2026-11-23` e `2026-11-29`: "23/11 a 29/11/2026"; atravessando o ano; sem passar por `Date` (teste em fuso negativo) |
+| 2 | `utils.test.ts` | `formatPosition`: "07/12/2026, 09:40" |
+| 3 | `utils.test.ts` | `cyclesPillLabel`: 8 → "Últimos 8 ciclos"; 1 → "Último ciclo"; 0 → "Nenhum ciclo fechado" |
+| 4 | `context.schema.test.ts` | Aceita o contexto de 8, 3 e nenhum ciclo; recusa `execution_id` que não é UUID |
+| 5 | `service.test.ts` | `getContext` e `getSection` montam a URL certa, descartam chaves `undefined` e validam a resposta com o zod |
+| 6 | `useDashboardSection.test.ts` | A chave leva os filtros do card; ciclos diferentes têm chaves diferentes; trocar o ciclo não reaproveita o dado antigo (sem placeholder) |
+| 7 | `useDashboardSection.test.ts` | `isFetching` sem `isPending` não derruba o conteúdo; `retry` de uma tentativa |
+| 8 | `useDashboardSection.test.ts` | As seis seções e o contexto disparam em paralelo, sem esperar o contexto |
+| 9 | `DashboardHeader.test.ts` | Título, subtítulo, as duas pílulas e a linha do último ciclo com 8 ciclos |
+| 10 | `DashboardHeader.test.ts` | Zero ciclos: "Nenhum ciclo fechado" e "Sem ciclo fechado"; um ciclo: "Último ciclo" |
+| 11 | `DashboardHeader.test.ts` | Contexto carregando: esqueleto nas pílulas; contexto com erro: linha de erro e título presentes |
+| 12 | `DashboardSection.test.ts` | Os quatro estados da §7.2; `aria-busy` só em `pending`; rótulo como `h2` e `aria-labelledby` |
+| 13 | `SectionError.test.ts` | Textos do frame S5; "Tentar novamente" chama o `refetch` uma vez e fica `loading` |
+| 14 | `DashboardForbidden.test.ts` | Texto do frame S6; o botão "Ir para Estoque" (estoquista) e "Ir para Produções" (cozinheiro) navega para `homeRouteNameFor` |
+| 15 | `DashboardView.test.ts` | Primeira carga mostra o esqueleto; depois, as seções na ordem da §7.5 |
+| 16 | `DashboardView.test.ts` | Erro numa seção não derruba as outras; o erro do financeiro esconde os quatro cards |
+| 17 | `DashboardView.test.ts` | `403 FORBIDDEN_ROLE` no contexto, ou em uma seção, mostra a tela de acesso negado |
+| 18 | `DashboardView.test.ts` | A URL não ganha parâmetro algum durante o uso |
+| 19 | `route.test.ts` | O Painel declara `roles: ['admin']` (NAV-03) e a view carrega sob demanda |
+| 20 | `TimeBasisChip.test.ts` | Mostra o texto recebido ("Hoje", "Ficha atual") |
+| 21 | `DashboardView.stories.ts` | Oito ciclos, três ciclos, nenhum ciclo, carregando, erro de seção, acesso negado |
+
+## 13. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O frame D1 escreve **"Últimas 8 contagens"** na pílula do cabeçalho, e a situação (S1) fala em "4 contagens, 3 ciclos". Mas o painel mostra **ciclos** (8 ciclos pedem 9 contagens completas), então "8 contagens" contradiz o gráfico e a nota "Últimos {n} ciclos" da evolução. Qual texto? | **"Últimos {n} ciclos"**, igual na pílula, na nota da evolução e no gráfico; trocar o frame D1 |
+| P2 | O frame S5 mostra os quatro cards do topo **sumidos** quando o financeiro falha (D4). Aceitar, ou mostrar os cards com "—" e um aviso? | **Aceitar o frame** (D4): cards sem valor são pior que nenhum |
+| P3 | A "Posição de" usa o relógio do navegador (D6). O restaurante pode ter fuso diferente do administrador? | **Manter o fuso do navegador** enquanto não houver `timezone` da empresa no contexto; o dia do ciclo já é texto sem fuso |
