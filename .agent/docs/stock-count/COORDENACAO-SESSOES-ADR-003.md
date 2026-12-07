@@ -28,7 +28,7 @@ Ferramenta: `create_session`. Sempre com:
 | `source_url` | `https://github.com/dzim-almeida/ristoapp` |
 | `source_revision` | `feat/count-and-label` (sempre a branch da série; nunca `main` nem `develop`) |
 | `model` | `sonnet` para regra de negócio (backend); `haiku` para docs e telas |
-| `effort` | `high` (alto) para regra de negócio que tem validação, migração ou CMV. Padrão para o resto. `xhigh` só com pedido explícito do usuário |
+| `effort` | **Sempre `high`**, em toda sessão filha (backend, frontend, docs). Pedido do usuário em 2026-12-07. `xhigh` ou `max` só com pedido explícito do usuário. Sem `effort` não se abre sessão |
 | `title` | `ADR-003 · <bloco> · <specs>` |
 | `prompt` | O modelo da §3 |
 
@@ -157,7 +157,7 @@ Quando o usuário pedir para congelar, ou quando o limite passar de 88–90%:
 ## 9. Economia de tokens
 
 - **Sonnet** para regra de negócio; **Haiku** para docs e telas. Não usar Opus sem pedido.
-- **Esforço alto** só no backend de regra de negócio. Padrão no resto.
+- **Esforço `high` em toda sessão filha**, sem exceção (pedido do usuário em 2026-12-07). O modelo (Sonnet ou Haiku) é que muda de acordo com o tipo de tarefa, não o esforço.
 - **Ler só o necessário:** a seção do PROGRESSO, a spec, as decisões citadas. Nunca o acordo ou o planejamento inteiros.
 - **Suíte completa uma vez por spec**, não a cada mudança.
 - **Uma sessão por bloco**, não uma por spec quando as specs são pequenas e do mesmo módulo.

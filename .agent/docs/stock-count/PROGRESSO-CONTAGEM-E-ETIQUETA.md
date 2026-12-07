@@ -156,6 +156,8 @@ Nada rodando (2026-12-07, depois da Production 22). A sessão da Stock-Count 30 
 
 ### 8.6. Regras de processo que continuam valendo
 
+- **Toda sessão filha é aberta com `effort: high`**, sem exceção (pedido do usuário em 2026-12-07). Sessões abertas antes dessa regra rodam no padrão: a revisão de frontend (`session_015bxmAZCbnbe2cPzJZyVWHU`) e a F1 (`session_015bxmAWxGm8qXNsutneLV6d`, Inventory 41 e 42).
+
 - Uma sessão filha por bloco. A sessão filha não avisa quando termina: a verificação é agendada pelo coordenador.
 - Migrações: uma por vez, com a cabeça atual do Alembic como `down_revision`. Nunca editar migração já aplicada.
 - Um commit por spec concluída. Push só em `feat/count-and-label`. Nunca `main`, `develop`, force push, `--no-verify` ou PR sem pedido.
