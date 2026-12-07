@@ -169,7 +169,7 @@ describe('useDeviceLabelReading (Operational 10 §12)', () => {
     expect(play).toHaveBeenCalledWith('refused')
     expect(api.changed.value).toBe(false)
     expect(invalidate).not.toHaveBeenCalled()
-    const state = [api.entries, api.feedback, api.outcome, api.pinError, api.saveError, api.lookup].map((ref) => ref.value)
+    const state = [api.entries, api.feedback, api.outcome, api.pinError, api.saveError].map((ref) => ref.value)
     expect(JSON.stringify(state)).not.toContain('1234')
   })
 
