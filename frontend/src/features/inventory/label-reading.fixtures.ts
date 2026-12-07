@@ -18,15 +18,13 @@ export function labelUse(overrides: Partial<LabelUse> = {}): LabelUse {
     unit: 'kg',
     quantity: '0.500',
     returned_quantity: '0.000',
-    remaining_quantity: '0.500',
     actor_name: 'Ana Souza',
     used_at: '2026-12-03T17:10:00Z',
     reference: null,
     returns: [],
-    can_return: true,
-    needs_password: false,
-    return_refusal: null,
-    can_label_leftover: true,
+    reversed: false,
+    can_reverse: false,
+    reversal_refusal: null,
     ...overrides,
   }
 }
@@ -42,7 +40,6 @@ export function labelInfo(overrides: Partial<LabelInfo> = {}): LabelInfo {
     label_code: 'OP-2026-084-4',
     status: 'stored',
     quantity: '0.500',
-    needs_quantity: false,
     can_use: true,
     use_refusal: null,
     uses: [],
@@ -59,7 +56,6 @@ export function wholeInfo(overrides: Partial<LabelInfo> = {}): LabelInfo {
     portion_label: 'Lote inteiro',
     label_code: 'OP-2026-085-1',
     quantity: null,
-    needs_quantity: true,
     ...overrides,
   })
 }

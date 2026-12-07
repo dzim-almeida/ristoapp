@@ -1,22 +1,17 @@
 <script setup lang="ts">
-// "Ler etiqueta" of the app (D08, D09; Inventory 32 §11.7): each reading writes at once (D2), so
-// "Fechar" and "Concluir" only close.
+// "Ler etiqueta" of the app (Inventory 41 §10.3): a reading is a total take, written at once, with no
+// quantity, return or leftover. "Fechar" and "Concluir" only close.
 import { Check, Keyboard, ScanLine } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { BaseAlert, BaseButton, BaseDialog, BaseQrScanner, BaseSegmentedControl } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 import { parseLotQr } from '@/shared/utils/lot-qr'
 
 import { useLabelReading } from '../composables/useLabelReading'
-import { LOT_ROUTE_NAME } from '../constants'
 import LabelCodeLookup from './LabelCodeLookup.vue'
 import LabelDiscardPanel from './LabelDiscardPanel.vue'
-import LabelLeftoverPanel from './LabelLeftoverPanel.vue'
 import LabelReadList from './LabelReadList.vue'
-import LabelReturnPanel from './LabelReturnPanel.vue'
-import LabelWholeLotPanel from './LabelWholeLotPanel.vue'
 
 const { request = null } = defineProps<{ request?: LabelReadingRequest | null }>()
 
@@ -25,9 +20,8 @@ const open = defineModel<boolean>('open', { default: false })
 /** Whether anything was written while the dialog was open; read by the host when it closes. */
 const emit = defineEmits<{ changed: [changed: boolean] }>()
 
-const router = useRouter()
 const reading = useLabelReading()
-const { panel, feedback, entries, fieldError, lookup, busy, correction, order } = reading
+const { panel, feedback, entries, fieldError, lookup, busy, order } = reading
 
 const mode = ref<'qr' | 'code'>('qr')
 const MODES = [
@@ -53,7 +47,6 @@ watch(
 )
 
 const description = computed(() => {
-  if (correction.value) return `Leia a etiqueta usada de verdade na ${correction.value.orderCode}.`
   if (order.value) return `As leituras entram na ${order.value.code}.`
   return 'As leituras ficam no seu nome.'
 })
@@ -71,29 +64,16 @@ function onDecode(text: string): void {
 
 function onFeedbackAction(): void {
   const action = feedback.value?.action
-  if (!action) return
-  if (action.kind === 'discard') reading.openDiscard(action.info)
-  else if (action.kind === 'undo') void reading.undo(action.entry)
-  else {
-    open.value = false
-    void router.push({ name: LOT_ROUTE_NAME, params: { lotId: action.lotId } })
-  }
+  if (action?.kind === 'discard') reading.openDiscard(action.info)
 }
 
-const ACTION_LABELS = { discard: 'Descartar lote', undo: 'Desfazer', lot: 'Ver lote' } as const
+const ACTION_LABELS = { discard: 'Descartar lote' } as const
 
 const doneLabel = computed(() => {
   const count = entries.value.length
   return `Concluir · ${count} ${count === 1 ? 'etiqueta lida' : 'etiquetas lidas'}`
 })
 
-const wholeTab = computed({
-  get: () => (panel.value.kind === 'whole' ? panel.value.tab : 'take'),
-  set: (tab) => {
-    if (panel.value.kind === 'whole') panel.value = { ...panel.value, tab }
-    fieldError.value = null
-  },
-})
 </script>
 
 <template>
@@ -115,40 +95,14 @@ const wholeTab = computed({
         />
       </template>
 
-      <LabelWholeLotPanel
-        v-else-if="panel.kind === 'whole'"
-        v-model:tab="wholeTab"
+      <LabelDiscardPanel
+        v-else-if="panel.kind === 'discard'"
         :info="panel.info"
+        :disabled="busy"
         :error="fieldError"
-        :disabled="busy"
-        @take="reading.take"
-        @give-back="(use, quantity) => reading.giveBack(use, quantity)"
+        @discard="reading.discard"
         @back="reading.back"
       />
-      <LabelReturnPanel
-        v-else-if="panel.kind === 'return'"
-        :info="panel.info"
-        :use="panel.use"
-        :disabled="busy"
-        @give-back="(use) => reading.giveBack(use)"
-        @back="reading.back"
-      />
-      <LabelReturnPanel
-        v-else-if="panel.kind === 'returned'"
-        :use="panel.use"
-        :corrected-lot="panel.correctedLot"
-        @back="reading.back"
-        @correct="reading.startCorrection"
-      />
-      <LabelLeftoverPanel
-        v-else-if="panel.kind === 'leftover'"
-        :entry="panel.entry"
-        :error="fieldError"
-        :disabled="busy"
-        @save="(quantity) => panel.kind === 'leftover' && reading.leftover(panel.entry, quantity)"
-        @back="reading.back"
-      />
-      <LabelDiscardPanel v-else-if="panel.kind === 'discard'" :info="panel.info" :disabled="busy" @discard="reading.discard" @back="reading.back" />
 
       <BaseAlert v-if="feedback" data-part="reading-feedback" :tone="feedback.tone" :title="feedback.text ? feedback.title : undefined" live>
         {{ feedback.text ?? feedback.title }}
@@ -157,7 +111,7 @@ const wholeTab = computed({
         </template>
       </BaseAlert>
 
-      <LabelReadList :entries="entries" :disabled="busy" @leftover="reading.openLeftover" @undo="reading.undo" />
+      <LabelReadList :entries="entries" :disabled="busy" />
     </div>
 
     <template #footer>

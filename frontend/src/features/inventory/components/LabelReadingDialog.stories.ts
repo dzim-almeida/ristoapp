@@ -12,22 +12,16 @@ import type { LabelInfo } from '../types'
 import LabelReadingDialog from './LabelReadingDialog.vue'
 
 /**
- * The "Ler etiqueta" dialog of the app (Inventory 32, D08 and D09). No API in the story: the service
+ * The "Ler etiqueta" dialog of the app (Inventory 41 §10.3: a total take). No API in the story: the service
  * answers with the fixtures, and each story opens on the label of its request.
  */
 function useService(info: LabelInfo): void {
   inventoryService.getLabel = async () => info
   inventoryService.getLotByCode = async () => lotByCode()
   inventoryService.useLabel = async (payload) =>
-    payload.quantity
-      ? labelUse({ lot: info.lot, portion_number: 1, portion_label: 'Lote inteiro', quantity: payload.quantity, remaining_quantity: payload.quantity })
-      : labelUse({ portion_number: payload.portion_number, portion_label: `Porção ${payload.portion_number} de 10` })
+    labelUse({ portion_number: payload.portion_number, portion_label: `Porção ${payload.portion_number} de 10` })
   inventoryService.useLabelInOrder = async (_order, payload) => labelUse({ portion_number: payload.portion_number })
-  inventoryService.returnLabel = async (useId) => ({ use: { ...labelUse(), id: useId }, corrected_lot: null })
-  inventoryService.labelLeftover = async (useId) => ({
-    use: { ...labelUse(), id: useId, can_label_leftover: false, can_return: false },
-    portion: { id: LOT_ID, number: 11, label: 'Sobra da Porção 4' },
-  })
+  inventoryService.discardExpiredLot = async () => ({}) as never
 }
 
 function story(request: LabelReadingRequest | null, info: LabelInfo = labelInfo()): Story {
@@ -63,18 +57,18 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** D09: the camera, nothing read yet. */
+/** The camera, nothing read yet. */
 export const Camera = story(null)
-/** A portion read by its QR link (D07): "Saiu do estoque" and "Lidas agora · 1". */
+/** A portion read by its QR link: "Porção baixada." and "Lidas agora · 1". */
 export const PorcaoLida = story({ lotId: LOT_ID, portionNumber: 4 })
-/** A07: a whole lot asks how much is taken. */
-export const LoteInteiro = story({ lotId: WHOLE_LOT_ID, portionNumber: 1 }, wholeInfo({ uses: [labelUse({ quantity: '2.000', remaining_quantity: '2.000' })] }))
-/** A06: a label already read by Ana. */
+/** A whole lot ("pote") is read in one go: "Pote baixado: o lote acabou.". */
+export const LoteInteiro = story({ lotId: WHOLE_LOT_ID, portionNumber: 1 }, wholeInfo())
+/** A label already read by Ana: refused, with no return. */
 export const JaUsada = story(
   { lotId: LOT_ID, portionNumber: 3 },
   labelInfo({ portion_number: 3, portion_label: 'Porção 3 de 10', can_use: false, use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [labelUse({ portion_number: 3, portion_label: 'Porção 3 de 10', actor_name: 'Ana' })] }),
 )
-/** B01: an expired lot offers the discard (A14). */
+/** An expired lot offers the discard, with its justification (decision 163). */
 export const LoteVencido = story({ lotId: LOT_ID, portionNumber: 4 }, labelInfo({ can_use: false, use_refusal: 'LABEL_LOT_EXPIRED', lot_status: 'expired' }))
 /** Production 21: the readings go into the order. */
 export const NaOrdem = story({ order: { id: ORDER_ID, code: 'OP-2026-095' } })

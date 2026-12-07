@@ -28,9 +28,9 @@ function setup() {
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('useLabelReading (Inventory 32 §10.3 · cases 16 to 25)', () => {
-  it('reads a stored portion: one GET and one POST, into the list', async () => {
-    // Case 16
+describe('useLabelReading (Inventory 41 §10.3 · total take)', () => {
+  it('reads a stored portion: one GET and one POST with no quantity, into the list', async () => {
+    // case 04: a reading is a total take (decision 151)
     const use = labelUse()
     const get = vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
     const post = vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(use)
@@ -41,18 +41,26 @@ describe('useLabelReading (Inventory 32 §10.3 · cases 16 to 25)', () => {
     expect(get).toHaveBeenCalledWith(LOT_ID, 4)
     expect(post).toHaveBeenCalledWith({ lot_id: LOT_ID, portion_number: 4 })
     expect(api.entries.value.map((entry) => entry.use.id)).toEqual([use.id])
-    expect(api.feedback.value).toMatchObject({
-      tone: 'success',
-      title: 'Saiu do estoque: Porção 4 de 10',
-      text: 'Molho de Tomate Rústico · 0,5 kg · lote OP-2026-084',
-    })
-    // Case 25
+    expect(api.feedback.value).toMatchObject({ tone: 'success', title: 'Porção baixada.' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: inventoryKeys.all })
     expect(api.changed.value).toBe(true)
   })
 
-  it('does not read the same portion twice in a session', async () => {
-    // Case 17
+  it('takes a whole lot in one reading, with no quantity asked (decision 151)', async () => {
+    // case 04, whole lot
+    const post = vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse({ portion_label: 'Lote inteiro' }))
+    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(wholeInfo())
+    const { api } = setup()
+
+    await api.read(WHOLE_LOT_ID, 1)
+
+    expect(post).toHaveBeenCalledWith({ lot_id: WHOLE_LOT_ID, portion_number: 1 })
+    expect(api.panel.value).toEqual({ kind: 'scan' })
+    expect(api.feedback.value).toMatchObject({ tone: 'success', title: 'Pote baixado: o lote acabou.' })
+  })
+
+  it('does not read the same portion twice in a session, and offers no undo', async () => {
+    // case 17, changed by Inventory 41: the reading is not undone here
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
     vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse())
     const { api } = setup()
@@ -63,42 +71,21 @@ describe('useLabelReading (Inventory 32 §10.3 · cases 16 to 25)', () => {
 
     expect(inventoryService.getLabel).not.toHaveBeenCalled()
     expect(api.feedback.value).toMatchObject({ tone: 'warning', title: 'Já lida agora', text: 'Porção 4 de 10 de Molho de Tomate Rústico. Nada mudou.' })
-    expect(api.feedback.value?.action?.kind).toBe('undo')
+    expect(api.feedback.value?.action).toBeUndefined()
   })
 
-  it('opens the whole lot panel and takes a quantity', async () => {
-    // Case 18
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(wholeInfo())
-    const post = vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse({ quantity: '1.200', portion_label: 'Lote inteiro' }))
-    const { api } = setup()
-
-    await api.read(WHOLE_LOT_ID, 1)
-    expect(api.panel.value).toMatchObject({ kind: 'whole', tab: 'take' })
-    await api.take(null)
-    expect(api.fieldError.value).toBe('Informe uma quantidade maior que zero.')
-    await api.take('1.200')
-
-    expect(post).toHaveBeenCalledWith({ lot_id: WHOLE_LOT_ID, portion_number: 1, quantity: '1.200' })
-    expect(api.entries.value[0]?.whole).toBe(true)
-    expect(api.feedback.value?.title).toBe('Saiu do estoque: 1,2 kg')
-    expect(api.panel.value.kind).toBe('scan')
-  })
-
-  it('offers to give back a used label, with no quantity on a portion', async () => {
-    // Case 19
-    const earlier = labelUse({ actor_name: 'Ana' })
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(
-      labelInfo({ can_use: false, use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [earlier] }),
-    )
-    const back = vi.spyOn(inventoryService, 'returnLabel').mockResolvedValue({ use: earlier, corrected_lot: null })
+  it('refuses a label already used with no return offered: the panel stays on the scan', async () => {
+    // case 05 (Inventory 41 §16): "já usada" is a refusal, never "Devolver"
+    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ can_use: false, use_refusal: 'LABEL_ALREADY_USED', uses: [labelUse()] }))
+    const post = vi.spyOn(inventoryService, 'useLabel')
     const { api } = setup()
 
     await api.read(LOT_ID, 4)
-    expect(api.panel.value).toMatchObject({ kind: 'return', use: { id: earlier.id } })
-    await api.giveBack(earlier)
 
-    expect(back).toHaveBeenCalledWith(earlier.id, {})
-    expect(api.feedback.value?.title).toBe('Voltou ao estoque: Porção 4 de 10')
+    expect(post).not.toHaveBeenCalled()
+    expect(api.panel.value).toEqual({ kind: 'scan' })
+    expect(api.feedback.value?.tone).toBe('danger')
+    expect(api.feedback.value?.action).toBeUndefined()
   })
 
   it('reads again when someone else read the label between the GET and the POST', async () => {
@@ -113,118 +100,8 @@ describe('useLabelReading (Inventory 32 §10.3 · cases 16 to 25)', () => {
     await api.read(LOT_ID, 4)
 
     expect(get).toHaveBeenCalledTimes(2)
-    expect(api.panel.value).toMatchObject({ kind: 'return', use: { id: earlier.id } })
-  })
-
-  it('links the next reading to a completed order after a correction', async () => {
-    // Case 20
-    const earlier = labelUse({ reference: { id: ORDER_ID, code: 'OP-2026-091' } })
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    vi.spyOn(inventoryService, 'returnLabel').mockResolvedValue({
-      use: earlier,
-      corrected_lot: { id: WHOLE_LOT_ID, code: 'OP-2026-091', item_name: 'Lasanha Bolonhesa', expires_at: '2026-12-08T10:00:00Z' },
-    })
-    const post = vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse())
-    const { api } = setup()
-
-    await api.giveBack(earlier)
-    expect(api.panel.value.kind).toBe('returned')
-    api.startCorrection()
-    expect(api.correction.value).toEqual({ useId: earlier.id, orderCode: 'OP-2026-091' })
-    await api.read(LOT_ID, 4)
-    await api.read(LOT_ID, 5)
-
-    expect(post.mock.calls[0]?.[0]).toEqual({ lot_id: LOT_ID, portion_number: 4, corrects_use_id: earlier.id })
-    expect(post.mock.calls[1]?.[0]).toEqual({ lot_id: LOT_ID, portion_number: 4 })
-  })
-
-  it('undoes a portion and a whole lot reading', async () => {
-    // Case 21
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValueOnce(labelInfo()).mockResolvedValueOnce(wholeInfo())
-    const portion = labelUse()
-    const pot = labelUse({ quantity: '2.000', remaining_quantity: '1.500', portion_label: 'Lote inteiro' })
-    vi.spyOn(inventoryService, 'useLabel').mockResolvedValueOnce(portion).mockResolvedValueOnce(pot)
-    const back = vi.spyOn(inventoryService, 'returnLabel').mockResolvedValue({ use: portion, corrected_lot: null })
-    const { api } = setup()
-    await api.read(LOT_ID, 4)
-    await api.read(WHOLE_LOT_ID, 1)
-    await api.take('2.000')
-
-    await api.undo(api.entries.value[1]!)
-    await api.undo(api.entries.value[0]!)
-
-    expect(back).toHaveBeenNthCalledWith(1, portion.id, {})
-    expect(back).toHaveBeenNthCalledWith(2, pot.id, { quantity: '1.500' })
-    expect(api.entries.value).toEqual([])
-    expect(api.feedback.value?.title).toBe('Leitura desfeita: Lote inteiro voltou ao estoque.')
-  })
-
-  it('labels a leftover smaller than the label', async () => {
-    // Case 22
-    const use = labelUse()
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(use)
-    const post = vi.spyOn(inventoryService, 'labelLeftover').mockResolvedValue({
-      use: { ...use, can_label_leftover: false, can_return: false },
-      portion: { id: LOT_ID, number: 11, label: 'Sobra da Porção 4' },
-    })
-    const { api } = setup()
-    await api.read(LOT_ID, 4)
-    const entry = api.entries.value[0]!
-    api.openLeftover(entry)
-
-    await api.leftover(entry, '0.500')
-    expect(api.fieldError.value).toBe('A sobra tem que ser menor que a etiqueta (0,5 kg).')
-    expect(post).not.toHaveBeenCalled()
-    await api.leftover(entry, '0.200')
-
-    expect(post).toHaveBeenCalledWith(use.id, { quantity: '0.200' })
-    expect(api.entries.value[0]).toMatchObject({ leftover: '0.200', use: { can_label_leftover: false, can_return: false } })
-    expect(api.feedback.value).toMatchObject({ title: 'Sobra etiquetada: 0,2 kg', action: { kind: 'lot', lotId: LOT_ID } })
-  })
-
-  it('offers the discard of an expired lot', async () => {
-    // Case 23
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ can_use: false, use_refusal: 'LABEL_LOT_EXPIRED', lot_status: 'expired' }))
-    const discard = vi.spyOn(inventoryService, 'discardLot').mockResolvedValue({} as never)
-    const { api } = setup()
-
-    await api.read(LOT_ID, 4)
-    expect(api.feedback.value).toMatchObject({ title: 'Lote vencido. Não pode ser usado.', action: { kind: 'discard' } })
-    const action = api.feedback.value!.action!
-    if (action.kind === 'discard') api.openDiscard(action.info)
-    await api.discard()
-
-    expect(discard).toHaveBeenCalledWith(LOT_ID)
-    expect(api.feedback.value?.title).toBe('Lote OP-2026-084 descartado. A perda foi lançada com o motivo "Validade vencida".')
-  })
-
-  it('marks nothing changed when the discard is refused', async () => {
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ can_use: false, use_refusal: 'LABEL_LOT_EXPIRED', lot_status: 'expired' }))
-    vi.spyOn(inventoryService, 'discardLot').mockRejectedValue(new ApiError(409, 'LOT_DEPLETED', 'Este lote não tem saldo.'))
-    const { api } = setup()
-    await api.read(LOT_ID, 4)
-    api.openDiscard(labelInfo({ lot_status: 'expired' }))
-
-    await api.discard()
-
-    expect(api.feedback.value).toMatchObject({ tone: 'danger', title: 'Este lote não tem saldo.' })
-    expect(api.changed.value).toBe(false)
-  })
-
-  it('puts a quantity refusal under the field, with the text for every role', async () => {
-    // Case 24
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(wholeInfo())
-    vi.spyOn(inventoryService, 'useLabel').mockRejectedValue(
-      new ApiError(422, 'LABEL_QUANTITY_EXCEEDS_LOT', 'Maior que o saldo do lote.', { quantity: 'Maior que o saldo do lote.' }),
-    )
-    const { api } = setup()
-    await api.read(WHOLE_LOT_ID, 1)
-
-    await api.take('9.000')
-
-    expect(api.fieldError.value).toBe('A quantidade é maior do que há no lote. Confira e digite de novo.')
-    expect(api.panel.value.kind).toBe('whole')
+    expect(api.panel.value).toEqual({ kind: 'scan' })
+    expect(api.feedback.value?.tone).toBe('danger')
   })
 
   it('refreshes the portions of the typed lot after a reading, and never a whole lot (Production 21 Revisão 5)', async () => {
@@ -261,5 +138,45 @@ describe('useLabelReading (Inventory 32 §10.3 · cases 16 to 25)', () => {
 
     expect(inOrder).toHaveBeenCalledWith(ORDER_ID, { lot_id: LOT_ID, portion_number: 2 })
     expect(api.feedback.value?.title).toBe('Lote não encontrado.')
+  })
+
+  it('offers the discard of an expired lot, and sends it with the justification (decision 163)', async () => {
+    // case 06
+    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ lot_status: 'expired', use_refusal: 'LABEL_LOT_EXPIRED' }))
+    const discard = vi.spyOn(inventoryService, 'discardExpiredLot').mockResolvedValue({} as never)
+    const { api, invalidate } = setup()
+
+    await api.read(LOT_ID, 4)
+    expect(api.feedback.value?.action?.kind).toBe('discard')
+
+    api.openDiscard(labelInfo({ lot_status: 'expired' }))
+    await api.discard('  Venceu na câmara fria  ')
+
+    expect(discard).toHaveBeenCalledWith(LOT_ID, 'Venceu na câmara fria')
+    expect(api.panel.value).toEqual({ kind: 'scan' })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: inventoryKeys.all })
+  })
+
+  it('does not discard with a justification under 10 characters', async () => {
+    // case 06: the rule is checked here too, not only on the button
+    const discard = vi.spyOn(inventoryService, 'discardExpiredLot')
+    const { api } = setup()
+    api.openDiscard(labelInfo({ lot_status: 'expired' }))
+
+    await api.discard('curto')
+
+    expect(discard).not.toHaveBeenCalled()
+    expect(api.fieldError.value).toBe('Escreva ao menos 10 caracteres.')
+  })
+
+  it('puts the 422 of the justification under the field, and marks nothing changed', async () => {
+    vi.spyOn(inventoryService, 'discardExpiredLot').mockRejectedValue(new ApiError(422, 'VALIDATION_ERROR', 'Justificativa curta.'))
+    const { api } = setup()
+    api.openDiscard(labelInfo({ lot_status: 'expired' }))
+
+    await api.discard('justificativa longa o bastante')
+
+    expect(api.fieldError.value).toBe('Escreva ao menos 10 caracteres.')
+    expect(api.changed.value).toBe(false)
   })
 })

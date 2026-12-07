@@ -11,13 +11,14 @@ import { useDeviceSound } from '@/shared/composables/useDeviceSound'
 import { isPinError } from '@/shared/composables/usePinErrors'
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { leftoverLimitText, refusalText, type RefusalContext } from '../label-reading'
+import { leftoverLimitText, refusalText, remainingOf, type RefusalContext } from '../label-reading'
 import type { LabelBatchResult, LabelInfo, LabelUse, LotByCode } from '../types'
 import { formatQuantity } from '../utils'
 import { LABEL_BATCH_MAX, batchSummary, entryLabel, labelCount, refusalIndex, toOperations, type DraftEntry } from './label-batch'
 import { deviceInventoryService } from './service'
 
 /** What the leftover panel shows: a reading of the list or an older reading (A09). */
+
 export interface LeftoverTarget {
   /** The line of the list that takes the leftover; null for an older reading. */
   entryKey: string | null
@@ -155,7 +156,7 @@ export function useDeviceLabelReading() {
       return
     }
     sound.play('ok')
-    if (info.needs_quantity) {
+    if (info.portioning === 'whole') {
       fieldError.value = null
       panel.value = { kind: 'whole', info, tab: 'take' }
       return
@@ -248,8 +249,8 @@ export function useDeviceLabelReading() {
       fieldError.value = refusalText('LABEL_QUANTITY_REQUIRED').text
       return
     }
-    if (whole && quantity && compareDecimal(quantity, use.remaining_quantity) > 0) {
-      fieldError.value = refusalText('LABEL_RETURN_EXCEEDS_USE', { remaining: use.remaining_quantity, unit: use.unit }).text
+    if (whole && quantity && compareDecimal(quantity, remainingOf(use)) > 0) {
+      fieldError.value = refusalText('LABEL_RETURN_EXCEEDS_USE', { remaining: remainingOf(use), unit: use.unit }).text
       return
     }
     fieldError.value = null
@@ -417,7 +418,7 @@ export function useDeviceLabelReading() {
       const use = entry.kind === 'use' ? null : entry.use
       const refusal = refusalText(
         error.code,
-        { device: true, returns: use?.returns, remaining: use?.remaining_quantity, unit: entry.info.item.unit, labelQuantity: entry.info.quantity },
+        { device: true, returns: use?.returns, remaining: use ? remainingOf(use) : undefined, unit: entry.info.item.unit, labelQuantity: entry.info.quantity },
         error.message,
       )
       return { key: entry.key, kind: 'refused', title: refusal.title, text: refusal.text, label: entryLabel(entry.info) }

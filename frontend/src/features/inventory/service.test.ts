@@ -32,20 +32,13 @@ describe('inventoryService: counts and label reading (Inventory 32)', () => {
     expect((await inventoryService.getLotByCode('OP-2026-084')).portions).toHaveLength(4)
   })
 
-  it('writes a reading, a return and a leftover', async () => {
+  it('writes a reading with no quantity (Inventory 41)', async () => {
     const use = labelUse()
     mock.onPost('/inventory/label-uses').reply((config) => {
       expect(JSON.parse(config.data)).toEqual({ lot_id: LOT_ID, portion_number: 4 })
       return [201, ok(use)]
     })
-    mock.onPost(`/inventory/label-uses/${use.id}/return`).reply(201, ok({ use, corrected_lot: null }))
-    mock.onPost(`/inventory/label-uses/${use.id}/leftover`).reply((config) => {
-      expect(JSON.parse(config.data)).toEqual({ quantity: '0.200' })
-      return [201, ok({ use, portion: { id: LOT_ID, number: 11, label: 'Sobra da Porção 4', status: 'label_pending' } })]
-    })
 
     expect((await inventoryService.useLabel({ lot_id: LOT_ID, portion_number: 4 })).id).toBe(use.id)
-    expect((await inventoryService.returnLabel(use.id, {})).corrected_lot).toBeNull()
-    expect((await inventoryService.labelLeftover(use.id, { quantity: '0.200' })).portion.number).toBe(11)
   })
 })

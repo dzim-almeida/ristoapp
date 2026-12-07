@@ -2,11 +2,14 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda a rodada de design da série ADR-003) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 38, Inventory 39 |
 | Bloqueia     | Transactions 21 |
-| Referência   | [Acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 122 (revista), 151, 152, 159 e 160 (Revisão 7); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §2.6; frames I01, I02, D08 e D09 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Inventory 32 e 34 (concluídas) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 122 (revista), 151, 152, 159 e 160 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.4 e §2.6; frames I01, I02, D08 e D09 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Inventory 32 e 34 (concluídas) |
+
+
+> **Revisão 1 (2026-12-07) — implementação:** (1) **Aparelho mantém devolução e sobra até a Operational 13**, por decisão do usuário (2026-12-07, opção B): `DeviceLabelReadingDialog.vue`, os três painéis `LabelReturnPanel`, `LabelLeftoverPanel` e `LabelWholeLotPanel` e o `useDeviceLabelReading` continuam; só foram adaptados para compilar com o contrato novo (`remainingOf`, `canReturnUse` e `canLabelLeftoverUse` em `label-reading.ts`, que são aproximações do cliente, a API decide; e o passo de quantidade do pote do aparelho volta a valer para `portioning === 'whole'`). A remoção fica para a Operational 13. (2) **Autorizado pelo usuário** (2026-12-07): `label.schema.ts`, `device/service.ts`, `schemas/label-batch.schema.ts` e `device/useDeviceLabelReading.ts` mudaram só para parsear o contrato da Inventory 38 (sem os seis campos do §8). (3) **Figma:** I01 e I02 só têm a versão do admin (não existe frame do cozinheiro); D08 e D09 ainda têm "Sobra" e "Desfazer" em cada leitura e "Digitar código" para todos, e a versão do cozinheiro dessas telas segue a spec. Os textos novos da spec (§10.3) estão aplicados no app. (4) **Lista e detalhe do cozinheiro:** o nome continua como link para o detalhe (Inventory 08 §9.8); o aviso da última contagem (`LastCountBanner`) e os cartões não aparecem para ele, e o filtro de nível sai. (5) **Descarte:** a justificativa (10 a 500 caracteres) vale no descarte pelo diálogo de leitura. O "Descartar lote" da tela de Lotes e Validade continua sem justificativa, e isso é de outra sessão (`discardLot` não mudou). (6) **Leitura no app:** sem "Desfazer" (o estorno é do admin, Production 23).
 
 ## 1. Objetivo
 
@@ -129,11 +132,11 @@ Ler a etiqueta mostra o resultado e grava: "Porção baixada." ou "Pote baixado:
 
 ## 15. Critérios de aceite
 
-- [ ] O cozinheiro vê o Estoque e o detalhe só com nome, unidade, categoria e tipo; nenhum número de estoque na tela nem na resposta.
-- [ ] A leitura do app não pede quantidade nem oferece devolução ou sobra.
-- [ ] O descarte do vencido pede justificativa.
-- [ ] "Declarar perda" não aparece no app.
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série.
+- [x] O cozinheiro vê o Estoque e o detalhe só com nome, unidade, categoria e tipo; nenhum número de estoque na tela nem na resposta.
+- [x] A leitura do app não pede quantidade nem oferece devolução ou sobra.
+- [x] O descarte do vencido pede justificativa.
+- [x] "Declarar perda" não aparece no app.
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes; verificação no navegador com a skill `verify` ao fim da série: **não verificado** nesta rodada (fica para a skill `verify`).
 
 ## 16. Casos de teste
 

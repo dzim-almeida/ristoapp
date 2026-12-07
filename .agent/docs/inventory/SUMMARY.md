@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-07 (Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -34,6 +34,7 @@ _Última atualização: 2026-12-04 (Stock-Count 22: reserva e separação removi
 | Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta. **Removida na Stock-Count 22** (código, rotas, `stock_separations` e o estado `separated` das etiquetas), depois de desativada na Operational 09 | 18 |
 | Backend | Etiquetas, impressões (`stock_lot_label_prints`), histórico e origem do lote; concorrência dos lotes travada | 19 |
 | Frontend | Bloco "Lotes" no detalhe do semi-preparado (com "Sem lote" e esgotados) e "Ver lotes" na Visão Geral filtrada por semi-preparado | 20 |
+| Frontend | Estoque do cozinheiro: lista e detalhe só com nome, unidade, categoria e tipo (sem saldo, nível, histórico nem ações); leitura no app como baixa total, sem quantidade, devolução nem sobra; descarte do vencido com justificativa (10 a 500 caracteres); "Declarar perda" sai do Estoque | 41 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/items.py` — `create_item`, `get_item_out`, `build_item_out`, `find_similar`, `list_items`, `get_summary`, `can_view_costs`, helpers de auditoria de insumo e embalagem
@@ -68,6 +69,7 @@ _Última atualização: 2026-12-04 (Stock-Count 22: reserva e separação removi
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
+- Inventory 41 (2026-12-07): o aparelho mantém devolução e sobra até a Operational 13, por decisão do usuário (opção B). O "Descartar lote" da tela de Lotes e Validade ainda não manda a justificativa, que o backend exige desde a Inventory 39 (outra sessão). Os frames I01 e I02 só têm a versão do admin: não existe frame do cozinheiro.
 - `CreateItemRequest.valuation_method` aceito e ignorado (Inventory 09 D3): remover quando a Inventory 10 estiver em produção.
 - Histórico: a unidade base "da época" só considera a página na tela (Inventory 08, Revisão 1). Mesmo `created_at` numa transação desempata por `id` (aleatório) no backend.
 - Duplicações pequenas a unificar quando aparecer a terceira: `lostTheRole` (`useCreateItem` e `useItemCache`), as conversões fixas (`ItemPackagesSection` e `ItemPackagesList`) e o watcher de unidade (`AddItemView` e `BaseUnitChangeView`).

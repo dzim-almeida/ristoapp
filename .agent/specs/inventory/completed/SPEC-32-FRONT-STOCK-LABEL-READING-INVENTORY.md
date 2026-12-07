@@ -29,6 +29,8 @@
 
 ---
 
+> **Revisão 10 (2026-12-07):** leitura sem quantidade, devolução e sobra, e sem "Declarar perda" no Estoque (Inventory 41; decisões 151 e 159). Na tela do app, "Digitar código" segue para todos até a Inventory 42. O aparelho mantém devolução e sobra até a Operational 13, por decisão do usuário.
+
 ## 1. Objetivo
 
 Deixar o Estoque do jeito da série: sem reservado, livre e separado (88, 101); com "contado há X dias" em cada insumo e o aviso da última contagem completa no lugar do aviso de vendas (55, 114); com "Declarar perda" no bruto (105). E entregar o diálogo **Ler etiqueta** do app (D08, D09): ler pelo QR ou pelo código, tirar do lote inteiro por quantidade, devolver, etiquetar a sobra e oferecer o descarte do lote vencido (94 a 100, 120, 123 a 125). O diálogo fica atrás de uma ponte em `shared/composables`, para Produção e Minhas movimentações o abrirem sem importar esta feature.

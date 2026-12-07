@@ -1,5 +1,6 @@
 // Texts and small rules of the label reading dialog (Inventory 32 §9 and §12.7): pure functions.
 import { toApiError } from '@/shared/api/errors'
+import { compareDecimal } from '@/shared/utils/decimal'
 
 import type { LabelUse, LotSituation, Unit } from './types'
 import { formatQuantity } from './utils'
@@ -135,4 +136,30 @@ export function portionShort(label: string): string {
 /** Places a quantity is typed with: whole numbers in g and ml (LABEL_QUANTITY_INVALID). */
 export function quantityPlaces(unit: Unit): number {
   return unit === 'g' || unit === 'ml' ? 0 : 3
+}
+
+/**
+ * What is left of a reading: quantity − returned_quantity, exact (decimal text, 4 places at most).
+ * Inventory 41: the API no longer sends remaining_quantity; the device still returns until Operational 13.
+ */
+export function remainingOf(use: Pick<LabelUse, 'quantity' | 'returned_quantity'>): string {
+  const scaled = (value: string): bigint => {
+    const [whole, fraction = ''] = value.split('.')
+    return BigInt(whole + fraction.padEnd(4, '0').slice(0, 4))
+  }
+  const left = scaled(use.quantity) - scaled(use.returned_quantity)
+  if (left <= 0n) return '0'
+  const digits = left.toString().padStart(5, '0')
+  const fraction = digits.slice(-4).replace(/0+$/, '')
+  return fraction ? `${digits.slice(0, -4)}.${fraction}` : digits.slice(0, -4)
+}
+
+/** Client-side precheck of a return (the API decides): something is left and the reading is not reversed. */
+export function canReturnUse(use: LabelUse): boolean {
+  return !use.reversed && compareDecimal(remainingOf(use), '0') > 0
+}
+
+/** Client-side precheck of a labelled leftover: a return is possible and none was labelled yet (the API decides). */
+export function canLabelLeftoverUse(use: LabelUse): boolean {
+  return canReturnUse(use) && !use.returns.some((entry) => entry.kind === 'leftover')
 }

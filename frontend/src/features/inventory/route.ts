@@ -30,9 +30,9 @@ export const inventoryRoutes: RouteRecordRaw[] = [
     // Links to { name: 'estoque' } keep working through the redirect (Inventory 05 D2)
     name: 'estoque',
     redirect: { name: INVENTORY_OVERVIEW_ROUTE_NAME },
-    // The cook sees no stock quantity in the app (count decision 122): out of the menu, forbidden
-    // by URL, children included (the guard reads the roles of every matched record)
-    meta: { title: 'Estoque', nav: { icon: Box, order: 20 }, roles: ['admin', 'stockist'] },
+    // The cook sees Estoque with name, unit and category only (Inventory 41, decision 159): the
+    // screens switch to query mode by role. Categories and the base unit change keep their own roles
+    meta: { title: 'Estoque', nav: { icon: Box, order: 20 }, roles: ['admin', 'stockist', 'cook'] },
     children: [
       // No title: the breadcrumb stays "Início › Estoque"
       { path: '', name: INVENTORY_OVERVIEW_ROUTE_NAME, component: () => import('./views/InventoryView.vue') },

@@ -30,7 +30,7 @@ describe('LabelReadingHost (Inventory 32 · case 40)', () => {
     const answer = requestLabelReading({ lotId: LOT_ID, portionNumber: 4 })
     await flushPromises()
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Saiu do estoque: Porção 4 de 10')
+    expect(dialog.textContent).toContain('Porção baixada.')
     ;[...dialog.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.startsWith('Concluir'))!.click()
     await flushPromises()
 

@@ -6,7 +6,6 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter } from '@/shared/components'
-import { requestDeclaredLoss } from '@/shared/composables/useDeclaredLoss'
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
@@ -21,7 +20,6 @@ import { useItemStatusActions } from '../composables/useItemStatusActions'
 import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME } from '../constants'
 import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
-import type { ItemAction, ItemListEntry } from '../types'
 import { itemsNoun } from '../utils'
 
 const auth = useAuthStore()
@@ -29,6 +27,8 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const canViewCosts = computed(() => !auth.hasRole('cook'))
+// The cook sees name, unit and category only: no cards, no level, no banner (Inventory 41 §10.1)
+const cookMode = computed(() => !canEdit.value)
 
 const {
   filters,
@@ -43,8 +43,8 @@ const {
   setPage,
   clear,
 } = useInventoryFilters()
-const items = useInventoryItems(filters)
-const summary = useInventorySummary(computed(() => filters.value.kind))
+const items = useInventoryItems(filters, cookMode)
+const summary = useInventorySummary(computed(() => filters.value.kind), computed(() => !cookMode.value))
 const categoryOptions = useCategoryOptions()
 const actions = useItemStatusActions()
 
@@ -61,7 +61,7 @@ const loadError = computed(() => (items.error.value ? toApiError(items.error.val
 
 function retry(): void {
   void items.refetch()
-  void summary.refetch()
+  if (!cookMode.value) void summary.refetch()
 }
 
 // The page asked is past the end (e.g. the last item of the last page was deactivated)
@@ -86,17 +86,6 @@ watch(actions.removals, async () => {
   document.getElementById('inventory-items-title')?.focus()
 })
 
-// "Declarar perda" of a raw item opens the dialog of Transactions 20; the loss does not change the
-// balance, so only the notice (Inventory 32 §11.3)
-async function onRequest(action: ItemAction, item: ItemListEntry): Promise<void> {
-  if (action.kind !== 'declare-loss') {
-    actions.request(action, item)
-    return
-  }
-  const result = await requestDeclaredLoss({ mode: 'declare', item: { id: item.id, name: item.name, unit: item.unit } })
-  if (result.status === 'saved') actions.announce(`Perda de ${item.name} declarada.`)
-}
-
 const confirmOpen = computed({
   get: () => actions.confirmOpen.value,
   set: (value) => {
@@ -114,7 +103,7 @@ const confirmOpen = computed({
           Módulo de suprimentos
         </p>
         <h1 id="inventory-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Estoque</h1>
-        <p class="mt-1 text-sm text-text-muted">Saldo, valor e nível de estoque dos insumos do restaurante.</p>
+        <p class="mt-1 text-sm text-text-muted">{{ cookMode ? 'Nome, unidade e categoria dos insumos do restaurante.' : 'Saldo, valor e nível de estoque dos insumos do restaurante.' }}</p>
       </div>
       <!-- "Categorias" (admin, Inventory 06) and "Novo Insumo" (admin and stockist, Inventory 07) -->
       <div data-part="header-actions" class="flex flex-wrap gap-3">
@@ -134,12 +123,13 @@ const confirmOpen = computed({
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
-    <LastCountBanner />
+    <LastCountBanner v-if="!cookMode" />
 
     <!-- Above the cards: the kind is the view of the cards and of the table (D1) -->
     <InventoryKindSelector class="self-start" :model-value="filters.kind" @update:model-value="setKind" />
 
     <InventorySummaryCards
+      v-if="!cookMode"
       :summary="summary.data.value ?? null"
       :loading="summary.isPending.value"
       :error="summary.isError.value"
@@ -162,6 +152,7 @@ const confirmOpen = computed({
         :resale="filters.resale"
         :kind="filters.kind"
         :categories="categoryOptions.data.value ?? []"
+        :show-level="!cookMode"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"
@@ -171,6 +162,7 @@ const confirmOpen = computed({
       />
       <InventoryItemsTable
         :items="loadError ? [] : (page?.data ?? [])"
+        :cook="cookMode"
         :show-values="canViewCosts"
         :can-edit="canEdit"
         :loading="items.isPending.value"
@@ -179,7 +171,7 @@ const confirmOpen = computed({
         :error="loadError"
         :has-filters="hasActiveFilters"
         :semi-prepared-view="filters.kind === 'semi_prepared'"
-        @request="onRequest"
+        @request="actions.request"
         @clear-filters="clear"
         @retry="retry"
       >

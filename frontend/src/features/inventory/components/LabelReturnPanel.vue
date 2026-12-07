@@ -6,7 +6,7 @@ import { computed } from 'vue'
 
 import { BaseAlert, BaseButton } from '@/shared/components'
 
-import { dayAndTime, portionShort, refusalText, useMoment } from '../label-reading'
+import { canLabelLeftoverUse, canReturnUse, dayAndTime, portionShort, refusalText, useMoment } from '../label-reading'
 import type { LabelInfo, LabelUse, LotRef } from '../types'
 import { formatQuantity } from '../utils'
 
@@ -27,9 +27,9 @@ const props = withDefaults(
 const emit = defineEmits<{ giveBack: [use: LabelUse]; back: []; correct: []; leftover: [use: LabelUse] }>()
 
 const refusal = computed(() =>
-  props.use.can_return
+  canReturnUse(props.use)
     ? null
-    : refusalText(props.use.return_refusal ?? 'LABEL_RETURN_NOT_ALLOWED', {
+    : refusalText('LABEL_RETURN_NOT_ALLOWED', {
         returns: props.use.returns,
         lotStatus: props.info?.lot_status,
         device: props.device,
@@ -78,7 +78,7 @@ const itemName = computed(() => props.info?.item.name ?? props.use.lot.item_name
       </div>
       <div class="flex flex-wrap justify-end gap-3">
         <BaseButton variant="secondary" :disabled="disabled" @click="emit('back')">Não devolver</BaseButton>
-        <BaseButton v-if="device && use.can_label_leftover" variant="secondary" :leading-icon="Tag" :disabled="disabled" @click="emit('leftover', use)">
+        <BaseButton v-if="device && canLabelLeftoverUse(use)" variant="secondary" :leading-icon="Tag" :disabled="disabled" @click="emit('leftover', use)">
           Etiquetar sobra
         </BaseButton>
         <BaseButton :leading-icon="Undo2" :disabled="disabled" @click="emit('giveBack', use)">

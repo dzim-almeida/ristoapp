@@ -1,16 +1,13 @@
 <script setup lang="ts">
-// "Lidas agora" (D08, D09; Inventory 32 §11.8): each reading already left the stock.
-import { CircleCheck, Undo2 } from '@lucide/vue'
-
-import { BaseButton } from '@/shared/components'
+// "Lidas agora" (Inventory 41 §10.3): each reading already left the stock. No undo and no leftover
+// here: a reading is reversed by the admin on the lot (Production 23).
+import { CircleCheck } from '@lucide/vue'
 
 import type { ReadEntry } from '../composables/useLabelReading'
-import { shortDay } from '../label-reading'
 import { formatQuantity } from '../utils'
+import { shortDay } from '../label-reading'
 
-const { entries, disabled = false } = defineProps<{ entries: ReadEntry[]; disabled?: boolean }>()
-
-const emit = defineEmits<{ leftover: [entry: ReadEntry]; undo: [entry: ReadEntry] }>()
+const { entries } = defineProps<{ entries: ReadEntry[]; disabled?: boolean }>()
 </script>
 
 <template>
@@ -29,22 +26,7 @@ const emit = defineEmits<{ leftover: [entry: ReadEntry]; undo: [entry: ReadEntry
           <p class="text-xs text-text-muted">
             <span class="font-mono text-primary">{{ entry.use.lot.code }}</span>
             · {{ formatQuantity(entry.use.quantity, entry.use.unit) }} · vence {{ shortDay(entry.use.lot.expires_at) }}
-            <template v-if="entry.leftover"> · sobra de {{ formatQuantity(entry.leftover, entry.use.unit) }}</template>
           </p>
-        </div>
-        <div class="flex gap-2">
-          <BaseButton
-            v-if="entry.use.can_label_leftover && !entry.leftover && !entry.whole"
-            variant="secondary"
-            size="sm"
-            :disabled="disabled"
-            @click="emit('leftover', entry)"
-          >
-            Sobra
-          </BaseButton>
-          <BaseButton v-if="entry.use.can_return" variant="ghost" size="sm" :leading-icon="Undo2" :disabled="disabled" @click="emit('undo', entry)">
-            Desfazer
-          </BaseButton>
         </div>
       </li>
     </ul>

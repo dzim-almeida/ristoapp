@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseButton, BaseDecimalInput, BaseField, BaseSegmentedControl } from '@/shared/components'
 
-import { quantityPlaces, refusalText, useMoment } from '../label-reading'
+import { canReturnUse, quantityPlaces, refusalText, remainingOf, useMoment } from '../label-reading'
 import type { LabelInfo, LabelUse } from '../types'
 import { UNIT_LABELS } from '../constants'
 import { formatQuantity } from '../utils'
@@ -30,7 +30,7 @@ const tab = defineModel<'take' | 'return'>('tab', { required: true })
 const emit = defineEmits<{ take: [quantity: string | null]; giveBack: [use: LabelUse, quantity: string | null]; back: [] }>()
 
 const quantity = ref<string | null>(null)
-const returnable = computed(() => info.uses.filter((use) => use.can_return))
+const returnable = computed(() => info.uses.filter((use) => canReturnUse(use)))
 const chosenId = ref<string | null>(returnable.value[0]?.id ?? null)
 const chosen = computed(() => info.uses.find((use) => use.id === chosenId.value) ?? null)
 
@@ -51,7 +51,7 @@ const returnLabel = computed(() => {
   return quantity.value ? `Devolver ${show(quantity.value)}` : 'Devolver'
 })
 const refusal = (use: LabelUse) => {
-  const text = refusalText(use.return_refusal ?? '', { returns: use.returns, lotStatus: info.lot_status, device }, 'Esta leitura não pode ser devolvida.')
+  const text = refusalText('LABEL_RETURN_NOT_ALLOWED', { returns: use.returns, lotStatus: info.lot_status, device }, 'Esta leitura não pode ser devolvida.')
   return text.title ? `${text.title} ${text.text}` : text.text
 }
 </script>
@@ -77,19 +77,19 @@ const refusal = (use: LabelUse) => {
           v-for="use in info.uses"
           :key="use.id"
           data-part="whole-use"
-          :class="['flex items-start gap-3 rounded-lg border border-border px-3 py-2', !use.can_return && 'opacity-60']"
+          :class="['flex items-start gap-3 rounded-lg border border-border px-3 py-2', !canReturnUse(use) && 'opacity-60']"
         >
-          <input v-model="chosenId" type="radio" name="whole-use" :value="use.id" :disabled="disabled || !use.can_return" class="mt-1" />
+          <input v-model="chosenId" type="radio" name="whole-use" :value="use.id" :disabled="disabled || !canReturnUse(use)" class="mt-1" />
           <span class="flex flex-col">
             <span class="text-sm text-text">{{ use.actor_name }} tirou {{ show(use.quantity) }} {{ useMoment(use.used_at) }}</span>
-            <span class="text-xs text-text-muted">{{ use.can_return ? `Ainda pode devolver até ${show(use.remaining_quantity)}` : refusal(use) }}</span>
+            <span class="text-xs text-text-muted">{{ canReturnUse(use) ? `Ainda pode devolver até ${show(remainingOf(use))}` : refusal(use) }}</span>
           </span>
         </label>
       </fieldset>
       <BaseField label="Quanto volta para o pote?" :error="error ?? undefined">
         <BaseDecimalInput v-model="quantity" :places="quantityPlaces(info.item.unit)" :suffix="unit" :invalid="!!error" :disabled="disabled" />
       </BaseField>
-      <BaseButton :disabled="disabled || !chosen?.can_return" @click="chosen && emit('giveBack', chosen, quantity)">
+      <BaseButton :disabled="disabled || !chosen || !canReturnUse(chosen)" @click="chosen && emit('giveBack', chosen, quantity)">
         {{ returnLabel }}
       </BaseButton>
     </template>

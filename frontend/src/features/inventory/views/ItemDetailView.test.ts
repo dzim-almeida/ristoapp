@@ -9,7 +9,6 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
-import { registerDeclaredLossHost } from '@/shared/composables/useDeclaredLoss'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
 import { inventoryService } from '../service'
@@ -200,19 +199,26 @@ describe('ItemDetailView', () => {
     expect(await openMenu()).toEqual(['Reativar insumo', 'Excluir insumo'])
   })
 
-  it('shows the cook everything read-only, without values nor actions', async () => {
-    // case 17
-    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, average_cost: null, stock_value: null })
+  it('shows the cook only name, unit, category and kind, without values nor actions', async () => {
+    // case 17, changed by Inventory 41 §10.2: the cook no longer sees the form nor the history
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({
+      id: ITEM.id,
+      name: ITEM.name,
+      unit: 'kg',
+      kind: 'raw',
+      category: { ...SECOS, is_active: true },
+      is_active: true,
+      is_resale: false,
+      correction_factor: '1.00',
+    })
     await mountView('cook')
+    await flushPromises()
 
-    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
-    expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
-    expect(wrapper!.get('input[name="minStock"]').attributes()).toHaveProperty('readonly')
+    expect(wrapper!.find('input[name="name"]').exists()).toBe(false)
     expect(button('Salvar alterações')).toBeUndefined()
     expect(button('Ações')).toBeUndefined()
-    expect(button('Adicionar embalagem')).toBeUndefined()
-    expect(wrapper!.find('button[aria-label^="Editar embalagem"]').exists()).toBe(false)
-    expect(wrapper!.text()).toContain('Histórico de alterações')
+    expect(wrapper!.text()).not.toContain('Histórico de alterações')
+    expect(wrapper!.text()).toContain(ITEM.name)
   })
 
   it('shows no reservations, even with reserved_quantity in the answer', async () => {
@@ -252,17 +258,22 @@ describe('ItemDetailView', () => {
   })
 
   it('hides the costs and the last purchase from the cook', async () => {
-    // Inventory 10 · case 06
-    vi.mocked(inventoryService.getItem).mockResolvedValue({
-      ...ITEM,
-      average_cost: null,
-      last_purchase_cost: null,
-      stock_value: null,
+    // Inventory 10 · case 06, kept by Inventory 41 §10.2: the cook's detail has no R$ at all
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({
+      id: ITEM.id,
+      name: ITEM.name,
+      unit: 'kg',
+      kind: 'raw',
+      category: { ...SECOS, is_active: true },
+      is_active: true,
+      is_resale: false,
+      correction_factor: '1.00',
     })
     await mountView('cook')
+    await flushPromises()
 
-    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
     expect(wrapper!.find('[data-part="last-purchase"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('R$')
   })
 
   it('shows "Insumo não encontrado" for a deleted item and for an invalid id', async () => {
@@ -721,19 +732,56 @@ describe('ItemDetailView after the count series (Inventory 32)', () => {
     expect(wrapper!.find('[data-part="raw-balance-note"]').exists()).toBe(false)
   })
 
-  it('offers "Declarar perda" first in "Ações" of a raw item, and says it was declared', async () => {
-    // case 38
-    const host = registerDeclaredLossHost()
+  it('does not offer "Declarar perda" in "Ações" of a raw item (Inventory 41, decision 159)', async () => {
+    // case 07 (Inventory 41 §16)
     await mountView('admin')
 
-    expect((await openMenu())[0]).toBe('Declarar perda')
-    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.includes('Declarar perda'))!.click()
-    await flushPromises()
-    expect(host.pending.value).toEqual({ mode: 'declare', item: { id: ITEM.id, name: ITEM.name, unit: 'kg' } })
+    expect(await openMenu()).not.toContain('Declarar perda')
+  })
+})
 
-    host.settle({ status: 'saved' })
+describe('ItemDetailView for the cook (Inventory 41 §10.2)', () => {
+  const cookItem = {
+    id: ITEM.id,
+    name: 'Milho em conserva',
+    unit: 'kg',
+    kind: 'raw',
+    category: { ...SECOS, is_active: true },
+    is_active: true,
+    is_resale: false,
+    correction_factor: '1.00',
+  } as const
+
+  it('shows name, unit, category and kind only, with no balance, lots, history nor actions', async () => {
+    // case 03 (Inventory 41 §16): decision 159 gives the cook the item without stock
+    const cookGet = vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue(cookItem)
+    const stockGet = vi.spyOn(inventoryService, 'getItem').mockRejectedValue(new Error('not for the cook'))
+    const history = vi.spyOn(inventoryService, 'getItemHistory')
+    const categories = vi.spyOn(inventoryService, 'listCategoryOptions')
+    await mountView('cook')
     await flushPromises()
-    expect(wrapper!.text()).toContain(`Perda de ${ITEM.name} declarada.`)
-    host.unregister()
+
+    expect(cookGet).toHaveBeenCalledWith(ITEM.id)
+    expect(stockGet).not.toHaveBeenCalled()
+    expect(history).not.toHaveBeenCalled()
+    expect(categories).not.toHaveBeenCalled()
+    const text = wrapper!.text()
+    expect(text).toContain('Milho em conserva')
+    expect(text).toContain('kg')
+    expect(text).not.toContain('Saldo')
+    expect(text).not.toContain('Histórico')
+    expect(text).not.toContain('Ações')
+    expect(text).not.toContain('Ver lotes')
+  })
+
+  it('links a semi-prepared item to its lots, and shows no balance', async () => {
+    // case 03, semi-prepared branch (decision 122: the portions are what the cook sees)
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({ ...cookItem, kind: 'semi_prepared' })
+    await mountView('cook')
+    await flushPromises()
+
+    expect(wrapper!.find('a[href*="/producao/lotes"]').exists()).toBe(true)
+    expect(wrapper!.text()).toContain('Ver lotes')
+    expect(wrapper!.text()).not.toContain('Saldo')
   })
 })

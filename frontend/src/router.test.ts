@@ -96,9 +96,9 @@ describe('routes', () => {
     expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Movimentações', 'Vendas', 'Contagem', 'Compras', 'Configurações'])
   })
 
-  it('gives the cook "Minhas movimentações" and neither Estoque nor Movimentações', () => {
-    // Inventory 34 · cases 2 and 3 (N01)
-    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
+  it('gives the cook Estoque (Inventory 41) and "Minhas movimentações", not Movimentações', () => {
+    // Inventory 34 · cases 2 and 3 (N01); Inventory 41 §6 puts Estoque back in the cook's menu
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Minhas movimentações', 'Compras'])
     expect(menu('stockist').map((route) => route.meta!.title)).not.toContain('Minhas movimentações')
     // The sidebar shows the shorter label (2026-12-04): the title did not fit the 256 px sidebar
     expect(menu('cook').map((route) => route.meta!.nav!.label ?? route.meta!.title)).toContain('Movimentações')

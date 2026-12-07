@@ -79,6 +79,18 @@ export const itemSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 })
 
+/** ItemCookOut (Inventory 41 §7): what the cook sees of an item, no stock, level nor R$ (decision 122). */
+export const itemCookSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  unit: unitSchema,
+  kind: itemKindSchema,
+  category: categoryRefSchema,
+  is_active: z.boolean(),
+  is_resale: z.boolean(),
+  correction_factor: decimalTextSchema,
+})
+
 export const similarItemSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),

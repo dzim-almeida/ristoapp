@@ -86,13 +86,13 @@ describe('inventory route', () => {
     expect(document.title).toBe('Estoque · RistoApp')
   })
 
-  it.each(['/estoque', '/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b'])('denies %s to a cook', async (path) => {
-    // case 14, changed by Inventory 34 · case 1: the cook sees no stock quantity (count decision 122)
+  it.each(['/estoque', '/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b'])('opens %s for a cook, in query mode', async (path) => {
+    // case 01 (Inventory 41 §16): the cook sees Estoque with name, unit and category only (decision 159)
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
 
     await router.push(path)
 
-    expect(router.currentRoute.value.name).toBe('forbidden')
+    expect(router.currentRoute.value.name).not.toBe('forbidden')
   })
 
   it('opens the overview and the item detail for a stockist', async () => {

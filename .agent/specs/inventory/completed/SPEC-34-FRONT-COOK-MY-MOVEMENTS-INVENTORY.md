@@ -20,6 +20,8 @@
 
 ---
 
+> **Revisão 6 (2026-12-07):** o cozinheiro volta a ver o Estoque, só com nome, unidade e categoria (Inventory 41; decisão 159 revê a 122).
+
 ## 1. Objetivo
 
 O cozinheiro deixa de ver quantidade em estoque no app (122): o Estoque sai do menu dele e, pela URL, mostra "Acesso negado". No lugar de Movimentações, ele ganha **"Minhas movimentações"** (126): só o que ele mesmo registrou nos últimos 7 dias (leituras, devoluções, sobras, produções concluídas, perdas declaradas e descartes), com a quantidade da própria ação, sem saldo nem custo. Dali ele lê etiquetas, declara perda, devolve uma leitura e corrige ou cancela a própria perda.
