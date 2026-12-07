@@ -38,6 +38,7 @@ import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
 import { useItemLabels } from '../composables/useItemLabels'
 import { usePendings } from '../composables/usePendings'
+import { usePendingsPreview } from '../composables/usePendingsPreview'
 import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
@@ -116,7 +117,16 @@ const notice = ref<string | null>(null)
 
 // --- pendings and warnings (Stock-Count 19 §9.5, §9.6; Stock-Count 32 §10.3) -------------------------
 const required = computed(() => pendings.data.value?.required ?? [])
-const unreadLabels = computed(() => pendings.data.value?.unread_labels ?? [])
+// The labels the admin discards here (D4): the preview lists them apart, and the ones left to classify without them (Stock-Count 16, Revisão 12)
+const discardIds = computed(() =>
+  (pendings.data.value?.unread_labels ?? []).map((label) => label.label.portion_id).filter((portionId) => state.resolutionOfLabel(portionId)?.kind === 'discard'),
+)
+const preview = usePendingsPreview(executionId, discardIds, reading)
+const previewed = computed(() => (discardIds.value.length > 0 ? (preview.data.value ?? null) : null))
+const unreadLabels = computed(() => previewed.value?.unread_labels ?? pendings.data.value?.unread_labels ?? [])
+const discardedLabels = computed(() => previewed.value?.discarded_labels ?? [])
+// Every label not found of the screen, the discarded ones included
+const notFoundLabels = computed(() => [...unreadLabels.value, ...discardedLabels.value])
 const warnings = computed(() => pendings.data.value?.warnings ?? [])
 // Stock-Count 32 §10.2: the items a closing left unmeasured; a notice, never a pending (decision 145)
 const missingAtClosing = computed(() => pendings.data.value?.missing_at_closing ?? [])
@@ -124,14 +134,14 @@ const cutAt = computed(() => pendings.data.value?.cut_at ?? execution.value?.cut
 // A pending that left the answer loses its resolution; the others stay (§10.2)
 watch(required, (current) => state.prune(current))
 // The pendings and the labels not found: each one is resolved on its card (Stock-Count 32 D3, D4)
-const totalPendings = computed(() => required.value.length + unreadLabels.value.length)
+const totalPendings = computed(() => required.value.length + notFoundLabels.value.length)
 const resolved = computed(
-  () => state.resolvedCount(required.value) + unreadLabels.value.filter((label) => state.resolutionOfLabel(label.label.portion_id) !== null).length,
+  () => state.resolvedCount(required.value) + notFoundLabels.value.filter((label) => state.resolutionOfLabel(label.label.portion_id) !== null).length,
 )
 const unresolved = computed(() => totalPendings.value - resolved.value)
 /** "1 descartada · 2 saída sem leitura": the labels not found already classified (F05n-c). */
 const classifiedText = computed(() => {
-  const kinds = unreadLabels.value.map((label) => state.resolutionOfLabel(label.label.portion_id)?.kind)
+  const kinds = notFoundLabels.value.map((label) => state.resolutionOfLabel(label.label.portion_id)?.kind)
   const discarded = kinds.filter((kind) => kind === 'discard').length
   const unread = kinds.filter((kind) => kind === 'unread').length
   const parts = [discarded > 0 ? `${discarded} descartada${discarded > 1 ? 's' : ''}` : null, unread > 0 ? `${unread} saída${unread > 1 ? 's' : ''} sem leitura` : null]
@@ -139,8 +149,8 @@ const classifiedText = computed(() => {
 })
 /** The labels not found and how many are classified, for the foot of the table (F01n-3, F02n). */
 const notFoundCounts = computed(() => {
-  const kinds = unreadLabels.value.map((label) => state.resolutionOfLabel(label.label.portion_id)?.kind)
-  return { total: unreadLabels.value.length, discarded: kinds.filter((kind) => kind === 'discard').length, unread: kinds.filter((kind) => kind === 'unread').length }
+  const kinds = notFoundLabels.value.map((label) => state.resolutionOfLabel(label.label.portion_id)?.kind)
+  return { total: notFoundLabels.value.length, discarded: kinds.filter((kind) => kind === 'discard').length, unread: kinds.filter((kind) => kind === 'unread').length }
 })
 const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
 const resultOf = (itemId: string) => allResults.data.value?.find((item) => item.id === itemId)
@@ -460,6 +470,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         v-model:open="pendingsOpen"
         :pendings="required"
         :unread-labels="unreadLabels"
+        :discarded-labels="discardedLabels"
         :result-of="resultOf"
         :resolution-of="state.resolutionOf"
         :label-resolution-of="state.resolutionOfLabel"

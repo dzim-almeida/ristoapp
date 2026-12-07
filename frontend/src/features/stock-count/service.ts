@@ -7,7 +7,7 @@ import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
 import { executionSchema } from './schemas/execution-detail.schema'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
-import { pendingsSchema } from './schemas/pendings.schema'
+import { pendingsPreviewSchema, pendingsSchema } from './schemas/pendings.schema'
 import { countReportSchema, type CountReport } from './schemas/report.schema'
 import { cmvCyclesSchema, cycleDetailSchema, type CmvCycles, type CycleDetail } from './schemas/cmv.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
@@ -29,6 +29,7 @@ import type {
   CountLabel,
   CountLabelRead,
   Pendings,
+  PendingsPreview,
   Execution,
   ExecutionEvent,
   ExecutionItem,
@@ -83,6 +84,7 @@ const eventsEnvelope = paginatedEnvelope(eventSchema)
 const countLabelReadEnvelope = successEnvelope(countLabelReadSchema)
 const countLabelsEnvelope = successEnvelope(countLabelSchema.array())
 const pendingsEnvelope = successEnvelope(pendingsSchema)
+const pendingsPreviewEnvelope = successEnvelope(pendingsPreviewSchema)
 
 /** POST /executions/{id}/labels: by the typed code or by the QR; the weight only for a whole-lot pot. */
 export type CountLabelBody = ({ code: string } | { lot_id: string; portion_number: number }) & {
@@ -464,6 +466,14 @@ export const stockCountService = {
   async getPendings(id: string): Promise<Pendings> {
     const { data } = await http.get<unknown>(`/stock-count/executions/${id}/pendings`)
     return pendingsEnvelope.parse(data).data
+  },
+
+  /** The pendings with the labels discarded so far (admin); nothing is written (Stock-Count 16, Revisão 12). */
+  async previewPendings(id: string, discards: string[]): Promise<PendingsPreview> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/preview-pendings`, {
+      discards: discards.map((portion_id) => ({ portion_id })),
+    })
+    return pendingsPreviewEnvelope.parse(data).data
   },
 
   async validateExecution(id: string, body: ValidateBody): Promise<Execution> {

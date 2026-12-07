@@ -258,6 +258,37 @@ describe('ReviewView', () => {
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('0 de 1 resolvidas')
   })
 
+  it('previews the pendings with the label discarded, and lists what is left to classify from the preview (Stock-Count 16, Revisão 12)', async () => {
+    // Stock-Count 32 D4; Stock-Count 16, Revisão 12
+    const expired = {
+      item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+      label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
+      portioning: 'portions' as const,
+      quantity: '1.000',
+      lot_expired: true,
+      suggested: 'discarded' as const,
+    }
+    const fresh = { ...expired, label: { ...expired.label, portion_id: '22222222-3333-4444-8555-666666666666', label_code: 'L-0250-5' }, lot_expired: false, suggested: 'left_without_reading' as const }
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [expired, fresh] })
+    const preview = vi.spyOn(stockCountService, 'previewPendings').mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [fresh], discarded_labels: [expired] })
+    await mountView()
+    await openPendings()
+    const card = document.querySelector<HTMLElement>('[data-part="unread-label"][data-suggested="discarded"]')!
+    ;[...card.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.includes('Descartada'))!.click()
+    await flushPromises()
+    const textarea = card.querySelector<HTMLTextAreaElement>('textarea')!
+    textarea.value = 'Porção vencida, descartada antes da contagem.'
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    buttonIn(card, 'Confirmar')[0]!.click()
+    await flushPromises()
+
+    expect(preview).toHaveBeenLastCalledWith(expect.any(String), [expired.label.portion_id])
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-part="unread-label"]')]
+    expect(cards.map((node) => node.getAttribute('data-suggested'))).toEqual(['left_without_reading', 'discarded'])
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 2 resolvidas')
+  })
+
   it('says why it cannot validate when the pendings cannot be read', async () => {
     // Stock-Count 19 §10.2: without the pendings, the validation stays off
     vi.mocked(stockCountService.getPendings).mockRejectedValueOnce(new Error('Network Error')).mockResolvedValue(CLEAR)

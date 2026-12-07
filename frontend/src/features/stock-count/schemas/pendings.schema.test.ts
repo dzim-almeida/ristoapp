@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { PENDINGS } from '../fixtures'
-import { pendingsSchema } from './pendings.schema'
+import { pendingsPreviewSchema, pendingsSchema } from './pendings.schema'
 
 describe('pendings schema', () => {
   it('reads the pendings, the warnings and the completeness of the review', () => {
@@ -39,5 +39,19 @@ describe('pendings schema', () => {
     const parsed = pendingsSchema.parse({ ...PENDINGS, missing_at_closing: [PENDINGS.required[0]!.item], closing: null })
     expect(parsed.missing_at_closing).toHaveLength(1)
     expect(parsed.closing).toBeNull()
+  })
+
+  it('reads the pendings with the discards of a preview, the discarded labels listed apart (Stock-Count 16, Revisão 12)', () => {
+    const unread = {
+      item: { id: '33333333-4444-4555-8666-777777777777', name: 'Molho de Tomate Rústico' },
+      label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
+      portioning: 'portions' as const,
+      quantity: '1.000',
+      lot_expired: true,
+      suggested: 'discarded' as const,
+    }
+    const parsed = pendingsPreviewSchema.parse({ ...PENDINGS, discarded_labels: [unread] })
+    expect(parsed).toHaveProperty('discarded_labels', [unread])
+    expect(pendingsPreviewSchema.safeParse({ ...PENDINGS }).success).toBe(false)
   })
 })

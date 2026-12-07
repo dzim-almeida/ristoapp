@@ -56,3 +56,9 @@ export const pendingsSchema = z.object({
   /** Late counts only: the closing it completes. */
   closing: codeRefSchema.nullable(),
 })
+
+/**
+ * POST .../preview-pendings (Stock-Count 16, Revisão 12): the pendings with the discards chosen so far, written nowhere.
+ * `unread_labels` leaves the discarded ones out, and they are listed here.
+ */
+export const pendingsPreviewSchema = pendingsSchema.extend({ discarded_labels: z.array(unreadLabelSchema) })

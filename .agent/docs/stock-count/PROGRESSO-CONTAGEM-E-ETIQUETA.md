@@ -138,6 +138,7 @@ Processo congelado pelo usuário no fim de 2026-12-06. **Retomado pelo usuário 
 | este commit (`feat(stock-count): report whether the label of an accepted pot waits for its print`; hash no `git log`) | Stock-Count 32, Revisão 14 e Stock-Count 31, Revisão 3 (2026-12-07, decisão do usuário): `label_pending` nos `details` do evento `pot_accepted` da trilha, lido do estado atual da etiqueta do lote. Aditivo, sem migração; tela do aviso fora desta entrega |
 | este commit (`test(stock-count): prove that a failed discard writes nothing`; hash no `git log`) | D4, "tudo ou nada" (2026-12-07): teste que grava a baixa e o descarte e falha o descarte; nada fica (movimentações, etiquetas, `outcome`, evento `validated`). Falha sem o savepoint. Sem mudança de código de produção (Stock-Count 16, Revisão 11; Stock-Count 31, Revisão 4) |
 | este commit (`feat(stock-count): preview the pendencies with the discards chosen so far`; hash no `git log`) | D4, descartes nas pendências (2026-12-07, opção A do usuário): `POST /executions/{id}/preview-pendings`, sem gravar e sem migração. Stock-Count 16, Revisão 12; Stock-Count 32, Revisão 15. Tela fora desta entrega |
+| `4811d36b`; este commit | Stock-Count 32, Revisões 16 e 17 (frontend): aviso "Imprima a nova etiqueta do lote" no resultado (`4811d36b`) e prévia das pendências com os descartes na gaveta (`PendingsDrawer`, este commit). Sem backend nem migração |
 
 ### 8.2. Em andamento
 

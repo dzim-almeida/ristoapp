@@ -117,6 +117,7 @@ export const stockCountKeys = {
   rounds: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'rounds', itemId] as const,
   itemLabels: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'labels', itemId] as const,
   pendings: (id: string) => ['stock-count', 'executions', 'detail', id, 'pendings'] as const,
+  pendingsPreview: (id: string, discards: string[]) => ['stock-count', 'executions', 'detail', id, 'pendings', 'preview', ...discards] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
   cmvCycles: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,

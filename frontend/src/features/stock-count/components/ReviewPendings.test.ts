@@ -116,6 +116,21 @@ describe('PendingsDrawer', () => {
     expect(events.at(-1)).toEqual(['entry', 'Entrada conferida com a nota.'])
   })
 
+  it('lists the labels left to classify apart from the discarded ones, which keep their resolution (Stock-Count 16, Revisão 12)', async () => {
+    await open({
+      pendings: [],
+      unreadLabels: [FRESH],
+      discardedLabels: [EXPIRED],
+      resultOf: () => undefined,
+      resolutionOf: () => null,
+      labelResolutionOf: (portionId: string) => (portionId === EXPIRED.label.portion_id ? { kind: 'discard', cause: 'Vencida', reason: 'Porção vencida, descartada antes da contagem.' } : null),
+    })
+    const cards = [...root().querySelectorAll<HTMLElement>('[data-part="unread-label"]')]
+    expect(cards.map((node) => node.getAttribute('data-suggested'))).toEqual(['left_without_reading', 'discarded'])
+    expect(buttonIn(cards[1]!, 'Desfazer')).toBeTruthy()
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 2 resolvidas')
+  })
+
   it('a label not found: "Descartada" with a justification of 9 characters does not resolve, and asks no PIN (case 04a)', async () => {
     // Stock-Count 32 §16 · case 04a
     await open({ pendings: [], unreadLabels: [EXPIRED], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null, onDiscard: (...args: unknown[]) => events.push(['discard', ...args]) })

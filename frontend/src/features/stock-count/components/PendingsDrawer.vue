@@ -17,10 +17,12 @@ import PendingSurplusCard from './PendingSurplusCard.vue'
 import PendingUnreadLabelCard from './PendingUnreadLabelCard.vue'
 import PendingUsedLabelCard from './PendingUsedLabelCard.vue'
 
-const { pendings, unreadLabels = [], resultOf, resolutionOf, labelResolutionOf } = defineProps<{
+const { pendings, unreadLabels = [], discardedLabels = [], resultOf, resolutionOf, labelResolutionOf } = defineProps<{
   pendings: Pending[]
   /** Labels not found, still in stock: each one is classified on its card (Q4C). */
   unreadLabels?: UnreadLabel[]
+  /** The labels the admin discarded: listed after the others, with their decision (Stock-Count 16, Revisão 12). */
+  discardedLabels?: UnreadLabel[]
   /** The row of the result of a pending item: the stock and the physical. */
   resultOf: (itemId: string) => ResultItem | undefined
   resolutionOf: (pending: Pending) => Resolution | null
@@ -42,11 +44,12 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const total = computed(() => pendings.length + unreadLabels.length)
+const labelRows = computed(() => [...unreadLabels, ...discardedLabels])
+const total = computed(() => pendings.length + labelRows.value.length)
 const resolved = computed(
   () =>
     pendings.filter((pending) => resolutionOf(pending) !== null).length +
-    unreadLabels.filter((label) => labelResolutionOf(label.label.portion_id) !== null).length,
+    labelRows.value.filter((label) => labelResolutionOf(label.label.portion_id) !== null).length,
 )
 const description = computed(() =>
   total.value > 0 && resolved.value === total.value ? 'Tudo resolvido. Falta só validar a contagem.' : 'Sem resolver todas, a contagem não pode ser validada.',
@@ -155,7 +158,7 @@ const labelOf = (pending: Pending) => {
           />
         </li>
         <li
-          v-for="label in unreadLabels"
+          v-for="label in labelRows"
           :key="`unread-${label.label.portion_id}`"
           data-part="unread-label"
           :data-suggested="label.suggested"
