@@ -2,29 +2,35 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Dashboard 01 (período e instantes); Production 22 (`get_yield_summary`); Stock-Count 29 (`get_recent_counts`, `get_count_report`) |
+| Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleRef`); Production 24 (`get_yield_summary`); Stock-Count 33 (`get_closings`, `get_count_report`, `CycleOut`) |
 | Bloqueia     | Dashboard 11 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 42, 46, 47, 49 e 65; mapa dos campos: "Desvio de rendimento" e "Confiabilidade do estoque"; Figma P1 `1677:1513`, P2 `1702:1293`, R3 `1704:1349` |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 21 a 25, 46, 49, 86, 88, 89, 108, 110, 111, 112 e 121; frames D1 (`1913:1251`) e S3 (`1927:1453`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+
+> **Revisão 3 (2026-12-07) — ADR-003, decisões 108, 110 e 111 e frame D1:** era "Produção e contagem" por período de dias, com o "não explicado", as "sobras" e os 3 maiores por insumo tirados do relatório da contagem. (1) O **rendimento** segue o **último ciclo fechado** (decisões 86 e 121), com a janela de instantes `[from_at, to_at)` que a Dashboard 01 devolve em `CycleRef` e a Production 24 consome (Revisão 3 dela). (2) A **confiabilidade** passa a ser **o fechamento do ciclo**: a última contagem completa é só o fechamento completo e não estornado (decisão 111), sem a "última validada" parcial. (3) Sai o "não explicado" e o top 3 (decisão 108: a comparação com vendas está desligada, o relatório não os calcula para o uso direto); sai o `uses_sales` e o `direct_without_sales`. (4) **"Sobras encontradas"** é `parts.surpluses` do ciclo que o fechamento termina, e **sobras mantidas na contagem não entram** (decisão 110). (5) O frame D1 mostra "Insumos contados no fechamento" e "Insumos sem custo (valem zero)". O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-05-PRODUCTION-COUNT-DASHBOARD.md`.
 
 ---
 
 ## 1. Objetivo
 
-A seção "Produção e contagem" tem dois cards com tempos diferentes. **"Desvio de rendimento"** segue o seletor: "N de M ordens renderam menos que o planejado", com a barra de três faixas (decisão 46). **"Confiabilidade do estoque"** usa a **última contagem completa validada**, fora do seletor (decisão 22; sem nenhuma completa, a última validada): o "não explicado" em R$, as "sobras encontradas", a cobertura ("N de M insumos com comparação") e os 3 insumos de maior valor (decisões 21 e 47). A rota junta as duas leituras e as regras de soma que o painel define.
+A seção "Produção e contagens" tem dois cards, os dois no **último ciclo fechado** (sem menu, decisão 121):
+
+- **"Desvio de rendimento"**: "N de M ordens renderam menos que o planejado", com a barra e as três faixas da decisão 46, para as ordens concluídas no ciclo.
+- **"Confiabilidade do estoque"**: o fechamento completo mais novo (código, dia e "completa"), as **sobras encontradas** em R$, quantos insumos foram contados e quantos estão sem custo.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- `GET /dashboard/production-count` com o período e os schemas da §5.
-- A definição de "não explicado" e de "sobras" em R$ (§6.2).
+- `GET /dashboard/production-count` e os schemas da §5.
+- O recorte do último fechamento completo e a leitura dele pelo relatório (§6.2).
 
 **Fora do escopo**
-- A conta do desvio, do rendimento baixo, da banda e do não explicado por insumo (Production 22; Stock-Count 18).
-- A tela do relatório e a de Produções (existem; Production 23 acrescenta os filtros).
-- "Faltas estimadas" e a acuracidade: saíram do painel (decisão 23); a acuracidade segue na tela de resultado da contagem (F8).
-- Variação contra o período anterior (a decisão 41 vale só para os quatro cards do topo).
+- A conta do desvio, do rendimento baixo e da banda (Production 24) e a do relatório (Stock-Count 30 da CAL).
+- O "não explicado", as "faltas estimadas" e o top 3 por insumo: saíram (decisões 23 e 108).
+- A tela do relatório e a de Produções: existem; Production 25 acrescenta os filtros.
+- Variação contra o ciclo anterior: só os quatro cards do topo (Dashboard 02).
+- A pendência "Ciclo sem fechamento completo": é da Dashboard 06 (decisão 88).
 
 ## 3. Arquivos afetados
 
@@ -34,14 +40,14 @@ A seção "Produção e contagem" tem dois cards com tempos diferentes. **"Desvi
 | `backend/src/modules/dashboard/services/production_count.py` | criar | `get_production_count` (§6) |
 | `backend/src/modules/dashboard/routers/production_count.py` | criar | `GET /dashboard/production-count` |
 | `backend/src/modules/dashboard/router.py` | alterar | Incluir o roteador |
+| `backend/src/modules/dashboard/constants.py` | alterar | `CLOSINGS_LOOKUP = 50` (a Dashboard 03 também o usa; o primeiro a ser implementado o cria) |
 | `backend/src/modules/dashboard/README.md` | alterar | Linhas dos arquivos novos |
-| `backend/tests/modules/dashboard/test_production_count.py` | criar | Casos 1 a 28 (§10) |
+| `backend/tests/modules/dashboard/test_dashboard_production_count.py` | criar | Casos 1 a 22 (§10) |
 
-Conferido no código (2026-12-03):
-- `ReportItemOut` (Stock-Count 18) traz `unexplained_value` (R$, **positivo** quando saiu mais do que o explicado e **negativo** quando saiu menos: `real − (estimado + perdas + vendido)`), `unexplained_percent`, `band`, `judged` (falso: uso direto sem vendas para comparar, decisão 118 da contagem), `use` (`direct`, `sub_recipe_only` ou `None`) e `cost_missing` (custo zero, valor zero). O relatório só traz os insumos contados com janela (`marked_at` e `ledger_marker_end`).
-- `CountRef` (Stock-Count 29) traz `execution_id`, `code`, `cut_at`, `completeness` (`complete` ou `partial`) e `missing_items`; `get_recent_counts(limit=1)` dá a última contagem validada não estornada; com `complete_only=True`, a última completa.
-- `get_count_report` recusa contagem estornada (`COUNT_REVERSED`) e não concluída; a contagem de `get_recent_counts` não é nenhuma das duas.
-- `get_yield_summary(start, end)` (Production 22) conta as ordens **concluídas** com `closed_at` em `[start, end)`.
+Conferido (2026-12-07):
+- Production 24: `get_yield_summary(session, ctx, *, start, end)` conta as ordens **concluídas** com `closed_at` em `[start, end)`; `start` e `end` precisam de fuso. Faixas: `total`, `below_planned`, `low` (estritamente abaixo de −20,00), `slightly_below` e `on_target`.
+- `CountReportOut` (CAL) traz `execution`, `cut_at`, `completeness`, `missing_items`, `cycle: CycleOut | None`, `cycle_status` (`closed`, `incomplete`, `first_closing` ou `not_a_closing`) e `items` (`ReportItemOut`, com `cost_missing`). `CycleOut.parts.surpluses` é o R$ de sobras lançadas pelo ciclo, positivo (a conta do CMV subtrai).
+- Stock-Count 33: `get_closings(limit)` devolve os fechamentos validados, o mais novo primeiro, com `complete`, `reversed` e `day`; `get_count_report` recusa contagem estornada (`COUNT_REVERSED`).
 
 ## 4. Contrato da API
 
@@ -49,139 +55,114 @@ Conferido no código (2026-12-03):
 |------|--------|----------|
 | `GET /dashboard/production-count` | `admin` | `200` com `SuccessResponse[ProductionCountOut]` |
 
-Query: a do período (Dashboard 01 §4), que só o rendimento usa. Erros: `403 FORBIDDEN_ROLE`, `422 DASHBOARD_PERIOD_INVALID`.
+Sem parâmetros. Erros: `403 FORBIDDEN_ROLE`. Sem ciclo fechado ou sem fechamento completo não é erro (§5).
 
 ## 5. Schemas
 
 ```python
 class YieldBlock(BaseModel):
-    state: Literal["ready", "no_orders"]  # no_orders: "Nenhuma ordem concluída" (mapa)
-    total: int                            # completed orders in the period (the M)
+    state: Literal["ready", "no_orders", "no_cycle"]  # no_orders: "Nenhuma ordem concluída no ciclo"; no_cycle: no closed cycle yet
+    cycle: CycleRef | None                # the last closed cycle: "Ordens concluídas no ciclo · 23/11 a 29/11"
+    total: int                            # completed orders in the cycle (the M)
     below_planned: int                    # the N: variance below zero
     low: int                              # variance below -20.00 ("Rendimento baixo")
     slightly_below: int                   # between -20.00 and zero, zero excluded
     on_target: int                        # zero or more
-    closed_from: datetime                 # = period.start_at: the shortcut "Ver na tabela de produções" uses it
-    closed_to: datetime                   # = period.end_at, excluded
+    # the shortcut "Ver na tabela de produções" uses cycle.from_at and cycle.to_at (Dashboard 01)
 
-class CountSummary(BaseModel):
+class ClosingSummary(BaseModel):
     execution_id: uuid.UUID
-    code: str
+    code: str                             # "CT-0082"
     cut_at: datetime
-    completeness: Literal["complete", "partial"]
-    missing_items: int                    # only with "partial": "faltam N insumos"
-
-class UnexplainedItem(BaseModel):
-    stock_item_id: uuid.UUID
-    name: str
-    unit: str
-    unexplained_value: Decimal            # R$, above zero
-    unexplained_percent: Decimal | None
-    band: Literal["green", "amber", "red"] | None
+    day: date                             # "29/11"
 
 class ReliabilityBlock(BaseModel):
-    state: Literal["ready", "no_count"]   # no_count: "Nenhuma contagem validada"
-    count: CountSummary | None
-    unexplained_value: Decimal            # R$: what left the stock without orders, sales or declared losses explaining it
-    surplus_value: Decimal                # R$: "Sobras encontradas"
-    compared_items: int                   # items with a comparison (judged)
-    total_items: int                      # items of the report
-    direct_without_sales: int             # direct-use items with no sales to compare ("sem vendas para comparar")
-    cost_missing_items: int               # items with no cost: counted as zero
-    top: list[UnexplainedItem]            # the 3 with the highest unexplained value
+    state: Literal["ready", "no_closing"] # no_closing: no complete closing validated yet
+    closing: ClosingSummary | None        # the newest complete, not reversed closing (decision 111)
+    surplus_value: Decimal | None         # R$ "Sobras encontradas"; None when the closing ends no closed cycle (first closing or an incomplete one before it)
+    counted_items: int                    # "Insumos contados no fechamento"
+    cost_missing_items: int               # "Insumos sem custo (valem zero)"
 
 class ProductionCountOut(BaseModel):
     generated_at: datetime
-    period: PeriodOut
-    uses_sales: bool
     yield_: YieldBlock                    # serialized as "yield"
     reliability: ReliabilityBlock
 ```
 
 ## 6. Especificação técnica
 
-`get_production_count(session, ctx, query)` usa `load_period` (Dashboard 01) e lê em sequência.
+`get_production_count(session, ctx)` usa `load_cycles` (Dashboard 01 §6.1) e lê em sequência. Não commita; tudo isola por `ctx.company_id`.
 
 ### 6.1. Rendimento
 
-`summary = get_yield_summary(session, ctx, start=period.start_at, end=period.end_at)`. O bloco copia `total`, `below_planned`, `low`, `slightly_below` e `on_target`; `state` é `no_orders` quando `total == 0`. `closed_from` e `closed_to` são `period.start_at` e `period.end_at`: a lista de Produções do atalho recebe `closed_from`, `closed_to`, `status=completed` e, para "N de M", `yield=below_planned`, e devolve **a mesma população** do contador (Production 22 §6.2; decisão 11 do acordo). Só ordens concluídas contam; a perda das canceladas está em "Perdas declaradas" (decisão 25).
+`last = pick_cycle(loaded.summaries, None)`. Sem ciclo: `state = "no_cycle"`, `cycle` nulo e zeros, sem chamar a produção. Com ciclo: `summary = get_yield_summary(session, ctx, start=ref.from_at, end=ref.to_at)` (Dashboard 01 §5: `from_at = corte inicial + 1 µs`, `to_at = corte final + 1 µs`, que dão `(corte anterior, corte]`). O bloco copia `total`, `below_planned`, `low`, `slightly_below` e `on_target`; `state` é `no_orders` quando `total == 0`. A lista de Produções do atalho recebe `closed_from = cycle.from_at`, `closed_to = cycle.to_at`, `status=completed` e, para "N de M", `yield=below_planned`, e devolve exatamente a população do contador (decisão 11 do acordo).
 
 ### 6.2. Confiabilidade
 
-1. `counts = get_recent_counts(session, ctx, limit=1, complete_only=True)`. Vazio: a mesma leitura com `complete_only=False` (empresa que ainda não fez uma contagem completa). Vazio de novo: `state = no_count`, zeros e `top = []`.
-2. Senão, `report = get_count_report(session, ctx, counts[0].execution_id)`.
-3. Sobre `report.items`:
-   - `compared_items`: itens com `judged` verdadeiro **e** `unexplained_value` não nulo.
-   - `total_items`: todos os itens do relatório.
-   - **`unexplained_value`**: soma dos `unexplained_value` **positivos** dos itens comparados (saiu mais do que as ordens, as vendas e as perdas explicam). Nunca é negativo.
-   - **`surplus_value`**: soma dos valores **absolutos** dos `unexplained_value` **negativos** dos itens comparados (sobrou mais do que o esperado). Os dois números não se compensam: um insumo que sobrou não "paga" outro que faltou.
-   - `direct_without_sales`: itens com `use == "direct"` e `judged` falso (decisões 23 e 47).
-   - `cost_missing_items`: itens com `cost_missing` (o valor deles vem como zero e não entra em nenhuma soma).
-   - `top`: os 3 itens comparados de maior `unexplained_value` **positivo**, por valor decrescente, depois nome sem acento e id; menos de 3 quando não há tantos.
-4. `count` traz `execution_id`, `code`, `cut_at`, `completeness` e `missing_items` da `CountRef` (a marca "completa" ou "parcial: faltam N insumos", decisão 22).
+1. `closings = get_closings(session, ctx, limit=CLOSINGS_LOOKUP)`; `closing = ` o primeiro com `complete` verdadeiro e `reversed` falso. Nenhum: `state = "no_closing"`, `closing` nulo, `surplus_value` nulo e zeros.
+2. `report = get_count_report(session, ctx, closing.execution_id)`.
+3. `counted_items = len(report.items)`; `cost_missing_items = count(item.cost_missing)`.
+4. `surplus_value = report.cycle.parts.surpluses` quando `report.cycle` existe (`cycle_status == "closed"`); senão `None`. Sobras que a contagem **manteve** sem lançar não estão em `parts.surpluses` e portanto não entram (decisão 110; o frame diz "Sobras mantidas na contagem não entram neste valor").
+5. `closing` traz `execution_id`, `code`, `cut_at` e `day`.
 
-O relatório de uma contagem completa compara desde a completa anterior, somando as conferências parciais do meio (Stock-Count 31 §6.6): o card mostra esse trecho inteiro sem conta própria.
-
-Contagem estornada **sai** do cálculo porque `get_recent_counts` já a exclui, e o card volta para a anterior pela mesma regra (decisão 22). Se a contagem for estornada **entre** as duas leituras, `get_count_report` levanta `COUNT_REVERSED` (`409`) e a seção falha sozinha; o frontend refaz a leitura (D4).
-
-Valores em R$ com 2 casas, meio para cima (o relatório já os entrega arredondados; as somas não re-arredondam além disso).
+O fechamento usado **não** é o último fechamento, e sim o último **completo**: se o mais novo é incompleto, o card segue no completo anterior e a Dashboard 06 avisa o incompleto (decisão 88). Se o fechamento for estornado entre as duas leituras, `get_count_report` levanta `COUNT_REVERSED` (`409`) e a seção falha sozinha (D3).
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | "Não explicado" soma só os positivos e "Sobras" só os negativos, sem compensar | O relatório dá o `unexplained_value` com sinal; somar tudo esconderia uma falta com uma sobra do mesmo tamanho. A decisão 23 pede o "não explicado" e as "sobras" como números separados. Confirmado pelo usuário em 2026-12-04 (acordo, decisão 54) |
-| D2 | A contagem usada é a última **completa**; a parcial só quando não há completa | Decisões 22 e 65: uma conferência de alguns insumos tomaria o card com a cobertura de poucos |
-| D3 | `compared_items` conta `judged` com valor | É a cobertura "N de M insumos com comparação" (decisão 21); o uso direto sem vendas fica em `direct_without_sales` |
-| D4 | `COUNT_REVERSED` entre as duas leituras falha a seção | A janela de corrida é de milissegundos, estornar é raro e o frontend já refaz a leitura; tratar dentro da rota complicaria sem ganho |
-| D5 | O bloco de rendimento devolve `closed_from` e `closed_to` | O atalho precisa dos mesmos instantes do contador; o frontend não deve recalcular o dia operacional (Dashboard 01 D2) |
-| D6 | Itens sem custo valem zero e entram só em `cost_missing_items` | O relatório já os valoriza em zero; o card avisa quantos são em vez de esconder |
+| D1 | As sobras vêm de `parts.surpluses` do ciclo do fechamento, não do `unexplained_value` dos itens | O relatório só compara itens com vendas, e as vendas estão desligadas (decisão 108); `parts.surpluses` é a mesma sobra que entra na conta do CMV, então o card e o CMV não divergem |
+| D2 | A contagem usada é o fechamento completo mais novo e não estornado; sem ele, `no_closing` | Decisões 111 e 22: uma contagem parcial ou um fechamento incompleto tomaria o card com a cobertura de poucos insumos |
+| D3 | `COUNT_REVERSED` entre as duas leituras falha a seção | A janela de corrida é de milissegundos e o frontend refaz a leitura; tratar na rota complicaria sem ganho |
+| D4 | `counted_items` é o número de itens do relatório | É o que o frame D1 chama "Insumos contados no fechamento" (148 nos dados fictícios) |
+| D5 | O rendimento usa os instantes `from_at` e `to_at` da Dashboard 01 | O atalho precisa dos mesmos instantes do contador, e o frontend não recalcula o dia operacional (Dashboard 01 D6) |
+| D6 | Itens sem custo valem zero e só entram em `cost_missing_items` | O relatório já os valoriza em zero; o card avisa quantos são |
 
 ## 8. Ajustes em outras specs
 
-- Nenhuma nota de revisão em spec concluída.
-- Acordo: a decisão 54 diz como "não explicado" e "sobras" são somados (D1).
-- O relatório da contagem passa à mesma regra (Stock-Count 30), para o "Ver relatório" abrir o mesmo número.
+- **Dashboard 01:** nenhuma; a rota usa `load_cycles` e `pick_cycle` como estão.
+- **Dashboard 11:** o card da confiabilidade mostra o fechamento do ciclo, as sobras, os dois contadores e o atalho "Ver relatório da contagem ›" (o relatório do fechamento, `closing.execution_id`).
+- **Acordo, decisões 22, 54 e 65:** o "não explicado" e a "última contagem completa ou última validada" não valem mais para o painel (decisões 108 e 111).
 
 ## 9. Critérios de aceite
 
-- [ ] O contador "N de M" e as três faixas somam `total`, e a lista de Produções dos atalhos abre com a mesma população.
-- [ ] "Não explicado" e "sobras" saem do relatório da última contagem completa validada, separados, e a cobertura mostra "N de M".
-- [ ] Uma parcial mais nova que a última completa não muda o card; sem completa, a parcial vem com `completeness == "partial"` e `missing_items`; contagem estornada some e a anterior assume.
-- [ ] Sem contagem validada, `state == no_count`; sem ordem concluída, `state == no_orders`.
-- [ ] O uso direto sem vendas aparece em `direct_without_sales` e fora das somas.
+- [ ] O contador "N de M" e as três faixas somam `total`, e a lista de Produções dos atalhos abre com a mesma população, na janela do ciclo.
+- [ ] A confiabilidade mostra o fechamento completo e não estornado mais novo; parcial, incompleto e estornado não a mudam.
+- [ ] `surplus_value` é igual a `parts.surpluses` do ciclo do fechamento e não conta sobras mantidas.
+- [ ] Sem ciclo fechado: `yield.state == "no_cycle"`; sem fechamento completo: `reliability.state == "no_closing"`; sem ordem: `no_orders`.
 - [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
 - [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
-**`tests/modules/dashboard/test_production_count.py`**
+**`tests/modules/dashboard/test_dashboard_production_count.py`**
 
 1. Admin: `200`; estoquista e cozinheiro `403 FORBIDDEN_ROLE`; sem token `401`; `Cache-Control: no-store`.
-2. Rendimento: ordens com −30, −10 e +5 no período: `total == 3`, `low == 1`, `slightly_below == 1`, `on_target == 1`, `below_planned == 2`.
+2. Rendimento: ordens com −30, −10 e +5 concluídas no ciclo: `total == 3`, `low == 1`, `slightly_below == 1`, `on_target == 1`, `below_planned == 2`.
 3. Desvio −20,00 cai em `slightly_below`; −20,01 em `low`; 0,00 em `on_target`.
-4. Ordem cancelada, pendente e concluída fora do período não contam.
-5. `state == no_orders` sem ordem concluída; `closed_from` e `closed_to` são os instantes do período.
-6. Abrir a lista de Produções com `closed_from`, `closed_to`, `status=completed`, `yield=below_planned`: o total é igual a `below_planned` do bloco; com `yield=low`, igual a `low`.
-7. Ordem fechada às 03:59 locais do dia seguinte ao fim do período conta no período; às 04:00, não (virada do dia operacional).
-8. Sem contagem validada: `reliability.state == no_count`, zeros, `top == []`, `count` nulo.
-9. Última contagem completa: `count.completeness == "complete"`, `missing_items == 0`.
-10. Completa seguida de uma parcial mais nova: o card segue na completa. Só parciais: a mais nova, com `completeness == "partial"` e `missing_items` do relatório.
-11. Contagem completa estornada some e o card passa à completa anterior (sem outra completa, à última validada); estornar a única leva a `no_count`.
-12. Contagem em andamento ou só enviada (não validada) não é usada.
-13. `unexplained_value` soma só os positivos dos itens comparados; `surplus_value` soma o absoluto dos negativos; um item que sobrou não reduz o não explicado.
-14. Item de uso direto sem vendas (`judged` falso): conta em `direct_without_sales`, fora de `compared_items` e das somas.
-15. `compared_items` e `total_items` batem com o relatório (`judged` com valor / todos os itens).
-16. `top` traz os 3 maiores positivos, em ordem, desempatando por nome e id; com menos de 3, traz os que há; com todos zero ou negativos, `top == []`.
-17. Item sem custo vale zero, conta em `cost_missing_items` e não entra em `top`.
-18. Item sem janela (contagem antiga sem marcador) fica fora do relatório e, portanto, fora de `total_items`.
-19. O card da confiabilidade não muda quando o período muda; o do rendimento muda.
-20. `uses_sales` falso: o card segue com o uso direto em `direct_without_sales`; nenhum insumo vira "não explicado" por falta de venda.
-21. Os números de `reliability` são iguais aos do corpo de `GET /stock-count/executions/{id}/report` somados à mão sobre a mesma contagem.
-22. Período `custom` inválido: `422 DASHBOARD_PERIOD_INVALID` (a rota inteira, porque o período é resolvido antes das duas leituras).
-23. Período parcial: o rendimento conta até agora.
-24. Empresa B com ordens e contagens não aparece em nenhum bloco.
-25. `COUNT_REVERSED` levantado pelo relatório entre as leituras propaga `409` (D4).
-26. Número de consultas limitado (rendimento, contagem recente, relatório), sem laço por ordem ou por insumo além do que o relatório já faz.
-27. Nenhuma escrita acontece na rota.
-28. A resposta serializa o bloco de rendimento sob a chave `yield`.
+4. Ordem cancelada, pendente e concluída fora do ciclo não contam.
+5. `state == no_orders` sem ordem concluída; `yield.cycle` é o último ciclo com `from_at` e `to_at`.
+6. Abrir a lista de Produções com `closed_from = cycle.from_at`, `closed_to = cycle.to_at`, `status=completed` e `yield=below_planned`: o total é igual a `below_planned`; com `yield=low`, a `low`.
+7. Ordem concluída exatamente no corte final entra no ciclo; no corte inicial, não (borda `(corte anterior, corte]`).
+8. Sem ciclo fechado: `yield.state == "no_cycle"` e a produção não é consultada.
+9. Sem nenhum fechamento: `reliability.state == "no_closing"`, `closing` nulo, `surplus_value` nulo e zeros.
+10. Fechamento completo: `closing` traz código, dia e corte; `counted_items` é o número de itens do relatório.
+11. Fechamento completo seguido de um incompleto mais novo: o card segue no completo.
+12. Fechamento completo seguido de uma contagem parcial: o card não muda.
+13. Fechamento completo estornado some e o card passa ao completo anterior; estornar o único leva a `no_closing`.
+14. `surplus_value` é igual a `parts.surpluses` do ciclo; uma sobra mantida na contagem sem lançamento não entra.
+15. Primeiro fechamento (`cycle_status == "first_closing"`) ou fechamento depois de um incompleto: `state == ready`, `surplus_value` nulo.
+16. `cost_missing_items` conta os itens com custo ausente; o valor deles é zero e não soma em `surplus_value`.
+17. Contagem em andamento ou só enviada (não validada) não é usada.
+18. A resposta serializa o bloco de rendimento sob a chave `yield`.
+19. `COUNT_REVERSED` levantado pelo relatório entre as leituras propaga `409` (D3).
+20. Empresa B com ordens e contagens não aparece em nenhum bloco.
+21. Número de consultas limitado (ciclos, fechamentos, rendimento, relatório), sem laço por ordem ou por insumo além do que o relatório já faz.
+22. Nenhuma escrita acontece na rota.
+
+## 11. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O número "Insumos contados no fechamento" é o total de itens do relatório (D4)? Se o relatório trouxer só os itens com linha no ciclo, o número pode ser menor que os itens da contagem | **Sim, é o que o relatório devolve.** Conferir contra uma contagem real na implementação; se divergir, o número sai de `missing_items` e da lista da contagem |
+| P2 | Quando o fechamento completo não termina um ciclo (`surplus_value` nulo), o card mostra "—" em "Sobras encontradas" | **Sim**: o frame não mostra o caso; um traço com o rótulo "Sem ciclo para comparar" evita um zero que enganaria |

@@ -2,30 +2,34 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Dashboard 01 (período, `uses_sales`) e 02 (`services/purchases.py`); Inventory 37 (`get_stock_position`); Stock-Count 29 (`get_count_pendings`); Sales 22 (`get_sales_status`); `list_expiry_alerts` do `inventory.public` (já existe na `feat/count-and-label`) |
+| Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleQuery`, `CycleRef`); Inventory 43 (`get_level_counts`, `get_expiry_risks`, `get_stock_position`); `get_cycle_ledger_totals` e `get_stock_items` do `inventory.public` (já na CAL); Stock-Count 33 (`get_closings`, `get_count_pendings`) |
 | Bloqueia     | Dashboard 12 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 42, 49, 57 e 58; mapa dos campos: "Maiores compras" e "Pendências" |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 49, 85, 88, 98, 107, 109, 112, 116 e 121; frames D1 (`1913:1251`) e S3 (`1927:1453`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 1 (2026-12-04) — decisões 57 e 58 do acordo:** entra a pendência "Validade a revisar" (`expiry_reviews`), e a lista que confere as compras pede os estornos.
+> **Revisão 3 (2026-12-07) — ADR-003, decisões 85, 88, 98, 107, 109 e 116 e frames D1 e S3:** era "Compras e pendências" por período de dias. (1) **"Maiores compras"** seguem o ciclo escolhido no menu do próprio card (`cycle`, a `CycleQuery` da Dashboard 01; frame S3: "Ciclo: 23/11 a 29/11"), lidas do livro pela janela do ciclo com `get_cycle_ledger_totals` (CAL) e **sem os saldos iniciais** (decisão 98). Sai o `services/purchases.py` da Dashboard 02 (ela lê as compras do `CycleSummary`). (2) **"Pendências"** é **de hoje** e traz, pelo frame: insumos zerados, lotes vencidos, contagens aguardando validação, contagens atrasadas, insumos com saldo sem custo e o aviso "Ciclo sem fechamento completo: faltam N insumos" (decisão 88). Saem **"Validade a revisar"** (decisão 107) e **"Vendas atrasadas"** (decisão 109), e com elas o `uses_sales` e o `SalesPending`. O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-06-PURCHASES-PENDING-DASHBOARD.md`.
 
 ---
 
 ## 1. Objetivo
 
-A seção "Compras e Pendências" (decisão 26) tem dois cards. **"Maiores compras do período"** lista os 5 insumos de maior valor recebido, com a mesma base do card "Compras recebidas" (data de recebimento, estornos descontados; decisão 27). **"Pendências"** mostra só o que pede ação, **de hoje**, fora do seletor (decisão 28): contagens aguardando validação, contagens atrasadas, vendas atrasadas ("lançadas até DD/MM"), insumos com saldo sem custo e validade a revisar (decisão 57).
+A seção "Compras e pendências" tem dois cards:
+
+- **"Maiores compras do período"** (no frame, "Maiores compras do ciclo" pelo ciclo do menu): os 5 insumos de maior valor recebido no ciclo, com o total igual ao card "Compras recebidas" (decisão 27).
+- **"Pendências"**, **de hoje**: o que pede ação, com os mesmos números da faixa "Pede ação hoje" (decisão 116), e o aviso do fechamento incompleto.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- `GET /dashboard/purchases-pending` com o período e os schemas da §5.
-- Reaproveitar a soma líquida de compras da Dashboard 02 (`services/purchases.py`).
+- `GET /dashboard/purchases-pending` com a query do ciclo (§4) e os schemas da §5.
+- As compras por insumo do ciclo, pelo livro (§6.1), e as pendências de hoje (§6.2).
 
 **Fora do escopo**
 - Fornecedor: não existe em nenhum model (F10); fica para o módulo Compras.
-- A tela de destino de cada pendência (já existem) e os filtros novos de Estoque (Inventory 41).
+- O card "Compras recebidas" do topo (Dashboard 02) e as telas de destino (Inventory 47, Transactions 22).
 - Esconder a pendência zerada e escolher a mensagem "Nenhuma pendência": o backend devolve os números e `total`; o frontend desenha (decisões 28 e 49).
+- A faixa "Pede ação hoje": é a Dashboard 15, que lê os mesmos números por esta rota (decisão 116).
 
 ## 3. Arquivos afetados
 
@@ -35,15 +39,15 @@ A seção "Compras e Pendências" (decisão 26) tem dois cards. **"Maiores compr
 | `backend/src/modules/dashboard/services/purchases_pending.py` | criar | `get_purchases_pending` (§6) |
 | `backend/src/modules/dashboard/routers/purchases_pending.py` | criar | `GET /dashboard/purchases-pending` |
 | `backend/src/modules/dashboard/router.py` | alterar | Incluir o roteador |
+| `backend/src/modules/dashboard/constants.py` | alterar | `CLOSINGS_LOOKUP = 50`, se ainda não existir (Dashboard 03 e 05) |
 | `backend/src/modules/dashboard/README.md` | alterar | Linhas dos arquivos novos |
-| `backend/tests/modules/dashboard/test_purchases_pending.py` | criar | Casos 1 a 26 (§10) |
+| `backend/tests/modules/dashboard/test_dashboard_purchases_pending.py` | criar | Casos 1 a 24 (§10) |
 
-Conferido no código (2026-12-03):
-- `get_period_ledger_totals` devolve a soma por insumo, tipo e estorno; a compra entra como `MovementType.PURCHASE` e o estorno de compra vem com o tipo da original e sinal contrário (Dashboard 02 §6.3). `get_stock_items(session, ctx, item_ids)` devolve `StockItemInfo` (nome, unidade de exibição) em uma consulta.
-- `SalesStatusOut` (Sales 09) traz `posted_until`, `rhythm`, `today`, `days_behind` e `overdue` (regra estrita: semanal com 9 dias não atrasa, com 10 atrasa; falso sem lançamento).
-- `CountPendings` (Stock-Count 29) traz `awaiting_validation`, `overdue` e `last_complete_count_at`, os mesmos números de `GET /stock-count/overview`.
-- `inventory.public.list_expiry_alerts(session, ctx)` devolve os avisos de validade ainda não vistos, os mesmos de `GET /production/expiry-alerts` (a rota de Produções só repassa a lista). Ela faz uma consulta por aviso para achar o lote da ordem.
-- `StockPosition.items_without_cost` (Inventory 37) conta insumos com saldo positivo e sem custo médio, ativos e inativos, e é o total do filtro `without_cost=true` do Estoque.
+Conferido (2026-12-07), na CAL (`f1a1ef9`):
+- `inventory.public.get_cycle_ledger_totals(session, ctx, *, breaks, item_ids=None)` devolve `CycleLedgerTotal(segment, item_id, movement_type, value)` com o valor **assinado**; a linha pertence ao segmento `(breaks[n-1], breaks[n]]` pela **data do fato**, e o estorno leva o **tipo da original**. Com `breaks = [corte inicial, corte final]`, o segmento 1 é o ciclo; o segmento 0 (tudo antes do corte inicial) não interessa aqui.
+- `get_stock_items(session, ctx, item_ids)` devolve nome e unidade de exibição em uma consulta.
+- Inventory 43: `get_level_counts` (`out_of_stock` só com mínimo, F12), `get_expiry_risks` (`expired`) e `get_stock_position` (`items_without_cost`, o total do filtro `without_cost=true`).
+- Stock-Count 33: `get_count_pendings` devolve `awaiting_validation` e `overdue`, os mesmos de `GET /stock-count/overview`; `get_closings(limit)` devolve `complete`, `reversed` e `missing_items`.
 
 ## 4. Contrato da API
 
@@ -51,7 +55,7 @@ Conferido no código (2026-12-03):
 |------|--------|----------|
 | `GET /dashboard/purchases-pending` | `admin` | `200` com `SuccessResponse[PurchasesPendingOut]` |
 
-Query: a do período (Dashboard 01 §4), que só "Maiores compras" usa. Erros: `403 FORBIDDEN_ROLE`, `422 DASHBOARD_PERIOD_INVALID`.
+Query: `CycleQuery` (Dashboard 01 §5), com o `cycle` só do card de maiores compras; as pendências ignoram. Erros: `403 FORBIDDEN_ROLE`; `404 DASHBOARD_CYCLE_NOT_FOUND` com `field = "cycle"` (decisão 124); `422 VALIDATION_ERROR` para campo desconhecido.
 
 ## 5. Schemas
 
@@ -65,113 +69,119 @@ class PurchaseRow(BaseModel):
     share_percent: Decimal | None  # value / total_value x 100, 1 place
 
 class PurchasesBlock(BaseModel):
-    state: Literal["ready", "no_purchases"]   # no_purchases: "Nenhuma compra no período"
-    total_value: Decimal                       # the same number as "Compras recebidas" (Dashboard 02)
+    state: Literal["ready", "no_purchases", "no_cycle"]  # no_cycle: no closed cycle yet
+    cycle: CycleRef | None                     # the cycle shown: the chosen one or the last
+    is_last_cycle: bool
+    total_value: Decimal                       # purchases of the cycle, without initial balances: the "Compras recebidas" of Dashboard 02
     items_with_purchases: int                  # items with net value above zero
     top: list[PurchaseRow]                     # the 5 largest
+    # the shortcut "Ver movimentações" uses cycle.from_at and cycle.to_at with movement_type=purchase and include_reversals
 
-class SalesPending(BaseModel):
-    posted_until: date                         # "lançadas até DD/MM"
-    days_behind: int
-    rhythm: str                                # the configured rhythm of the sales
+class IncompleteClosing(BaseModel):
+    execution_id: uuid.UUID
+    code: str
+    missing_items: int                         # "Ciclo sem fechamento completo: faltam 12 insumos"
 
 class PendingsBlock(BaseModel):
     as_of: datetime                            # now: "hoje"
+    items_out_of_stock: int                    # "Insumos zerados": with a minimum (decision 77)
+    lots_expired: int                          # "Lotes vencidos"
     counts_awaiting_validation: int
     counts_overdue: int
-    sales_overdue: SalesPending | None         # None: not overdue, or the restaurant never posted sales (decision 42)
-    items_without_cost: int
-    expiry_reviews: int                        # expiry alerts of label readings not yet seen (decision 57)
-    total: int                                 # how many of the five are above zero (sales count as one when overdue)
+    items_without_cost: int                    # "Insumos com saldo sem custo"
+    incomplete_closing: IncompleteClosing | None
+    total: int                                 # how many of the six are above zero
 
 class PurchasesPendingOut(BaseModel):
     generated_at: datetime
-    period: PeriodOut
-    uses_sales: bool
     purchases: PurchasesBlock
     pendings: PendingsBlock
 ```
 
 ## 6. Especificação técnica
 
-`get_purchases_pending(session, ctx, query)` usa `load_period` (Dashboard 01) e lê em sequência.
+`get_purchases_pending(session, ctx, query)` usa `load_cycles` (Dashboard 01 §6.1) e lê em sequência. Não commita; tudo isola por `ctx.company_id`.
 
 ### 6.1. Maiores compras
 
-1. `totals = get_period_ledger_totals(session, ctx, start=start_at − 1 µs, end=end_at − 1 µs)`, o mesmo intervalo da Dashboard 02 (`[start_at, end_at)` pela data do fato).
-2. `purchases_by_item(totals)`: soma de `value` das linhas `PURCHASE` por insumo, estornos incluídos (valor líquido).
-3. `total_value`: a soma líquida de **todos** os insumos (igual ao card "Compras recebidas"); `items_with_purchases`: insumos com valor líquido **maior que zero**.
-4. `top`: os 5 insumos de maior valor líquido positivo, por valor decrescente e depois `stock_item_id`; `rank` de 1 a 5. Os nomes e as unidades vêm de **uma** chamada a `get_stock_items` com os 5 ids. `share_percent = value / total_value × 100` (1 casa, meio para cima) com `total_value > 0`, senão `None`.
-5. `state = no_purchases` quando `items_with_purchases == 0`; `top` vazio nesse caso.
+1. `pick = pick_cycle(loaded.summaries, query.cycle)` (levanta `DASHBOARD_CYCLE_NOT_FOUND`). Sem ciclo: `state = "no_cycle"`, `cycle` nulo, zeros e `top` vazio; nenhuma leitura do livro.
+2. `rows = get_cycle_ledger_totals(session, ctx, breaks=[ref.start_cut_at, ref.end_cut_at])`; ficam as linhas com `segment == 1` e `movement_type == PURCHASE`, somadas por insumo (o valor líquido: o estorno de compra já vem com o tipo `PURCHASE` e o sinal contrário). O saldo inicial é outro tipo e **não** entra (decisão 98).
+3. `total_value`: a soma líquida de **todos** os insumos (igual a `CycleSummary.purchases_value`, e ao card da Dashboard 02 quando o ciclo é o último); `items_with_purchases`: insumos com valor líquido **maior que zero**.
+4. `top`: os 5 de maior valor líquido positivo, por valor decrescente e depois `stock_item_id`; `rank` de 1 a 5. Nomes e unidades de **uma** chamada a `get_stock_items` com os 5 ids; id que ela não devolve some do `top`. `share_percent = value / total_value × 100` (1 casa, meio para cima) com `total_value > 0`, senão `None`.
+5. `state = "no_purchases"` quando `items_with_purchases == 0`.
 
-Estorno de compra de um insumo cuja compra caiu em **outro** período deixa o valor líquido dele negativo neste; ele não aparece em `top`, mas entra em `total_value` (o card de compras faz a mesma soma, D2).
+Estorno de compra de um insumo cuja compra caiu em **outro** ciclo deixa o valor líquido dele negativo neste: ele não aparece em `top`, mas entra em `total_value` (D2).
 
-### 6.2. Pendências (hoje, ignoram o período)
+### 6.2. Pendências (hoje, sem ciclo)
 
-- `get_count_pendings(session, ctx)` → `counts_awaiting_validation` e `counts_overdue`.
-- `uses_sales` (Dashboard 01 §6.3). Com `uses_sales` e `get_sales_status(...).overdue` verdadeiro: `sales_overdue = SalesPending(posted_until, days_behind, rhythm)`. Quem nunca lançou venda, ou quem está em dia, recebe `sales_overdue = None` (decisões 28 e 42).
-- `get_stock_position(session, ctx).items_without_cost` → `items_without_cost`.
-- `len(list_expiry_alerts(session, ctx))` → `expiry_reviews`.
-- `total`: quantas das cinco são maiores que zero (`counts_awaiting_validation`, `counts_overdue`, `sales_overdue`, `items_without_cost`, `expiry_reviews`); "Nenhuma pendência" é `total == 0`.
+- `get_level_counts(...).out_of_stock`, `get_expiry_risks(session, ctx, timezone=DEFAULT_TIMEZONE).expired`, `get_stock_position(...).items_without_cost`.
+- `get_count_pendings(...)` → `counts_awaiting_validation` e `counts_overdue`.
+- `closings = get_closings(session, ctx, limit=1)`: se o mais novo tem `complete` falso e `reversed` falso, `incomplete_closing = IncompleteClosing(execution_id, code, missing_items)` (decisão 88); senão `None`.
+- `total`: quantas das seis (`items_out_of_stock`, `lots_expired`, `counts_awaiting_validation`, `counts_overdue`, `items_without_cost`, `incomplete_closing`) são maiores que zero ou existem; "Nenhuma pendência" é `total == 0`.
 
-Cada número abre a tela dele (frontend): contagens (Visão Geral), Vendas, Estoque com `without_cost=true` (Inventory 41) e a fila de validade em Produções (Production 23). `as_of` é o relógio do servidor. Sem escrita nem commit; tudo por `ctx.company_id`.
+Cada número abre a tela dele (frontend): Estoque com `stock_level=below_minimum_out_of_stock` e com `without_cost=true` (Inventory 47), Lotes com `status=expired` (Production 25), a Contagem (aguardando validação e atrasadas) e o relatório do fechamento incompleto. `as_of` é o relógio do servidor.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A soma líquida de compras fica em `services/purchases.py`, usada por esta rota e pela Dashboard 02 | Decisão 27: as "Maiores compras" têm a mesma base do card; uma função garante o mesmo número |
+| D1 | As compras por insumo saem do livro pela janela do ciclo, e o total fecha com o `purchases_value` da contagem | O card de compras (Dashboard 02) lê o `CycleSummary`; aqui precisa-se do insumo, então lê-se `get_cycle_ledger_totals` com os mesmos cortes. Os dois usam a mesma regra de data do fato e de estorno (Stock-Count 33 §6.1), e o caso 6 fixa a igualdade |
 | D2 | `total_value` soma todos os insumos, inclusive os de valor líquido negativo; `top` só os positivos | O total precisa bater com o card "Compras recebidas" e com a lista de Movimentações; só o ranking esconde o negativo |
 | D3 | Empate no `top` desempata por id | Evita ler nomes de todos os insumos só para desempatar; o empate exato em R$ é raro |
-| D4 | `items_without_cost` conta os mesmos insumos do filtro `without_cost=true` | Decisão 11 do acordo: o número abre exatamente a população que ele conta |
-| D5 | `sales_overdue` é objeto ou `None`, não booleano | O texto "lançadas até DD/MM" precisa da data e dos dias de atraso; `None` cobre "em dia" e "nunca lançou" |
-| D6 | Sem pendência de lote vencido ou estoque abaixo do mínimo | Esses alertas já estão na seção "Estoque"; a decisão 28, revista pela 57, lista contagem, vendas, saldo sem custo e validade a revisar |
-| D7 | `expiry_reviews` reusa a lista que a tela de Produções mostra, sem contrato novo de contagem | O número é o da fila que o atalho abre; a consulta por aviso é aceita porque a fila só tem os não vistos |
+| D4 | `items_out_of_stock` e `lots_expired` vêm das leituras da Dashboard 03 | Decisão 116: a faixa e as Pendências têm os mesmos números; uma só fonte (Inventory 43) |
+| D5 | `items_without_cost` é o mesmo total do filtro `without_cost=true` | Decisão 11 do acordo: o número abre exatamente a população que ele conta |
+| D6 | O fechamento incompleto sai de `get_closings(limit=1)` e some quando o mais novo é completo ou estornado | Decisão 88: a pendência é do fechamento mais novo; um completo depois dele a resolve |
+| D7 | Sem "Validade a revisar" e sem "Vendas atrasadas" | Decisões 107 e 109 |
 
 ## 8. Ajustes em outras specs
 
-- Nenhuma nota de revisão em spec concluída.
+- **Dashboard 02:** não reaproveita nada desta spec (as compras do ciclo vêm do `CycleSummary`).
+- **Dashboard 15:** lê `items_out_of_stock`, `lots_expired`, `counts_awaiting_validation`, `counts_overdue` e `incomplete_closing` desta rota (decisão 116).
+- **Acordo, §4:** a rota deixa de devolver `period`, `uses_sales`, `sales_overdue` e `expiry_reviews`.
 
 ## 9. Critérios de aceite
 
-- [ ] As maiores compras usam a mesma base do card "Compras recebidas": `total_value` é igual a `purchases.value` da Dashboard 02 para o mesmo período.
+- [ ] `total_value` é igual a `purchases_value` do mesmo ciclo (Dashboard 02), sem saldos iniciais.
 - [ ] O `top` lista até 5 insumos, do maior valor líquido para o menor, sem os de valor líquido zero ou negativo.
-- [ ] As pendências refletem hoje e não mudam com o período; pendência zerada vem como 0 e `total` conta só as acima de zero.
-- [ ] Quem nunca lançou venda não recebe `sales_overdue`; quem usa vendas e está atrasado recebe `posted_until`.
-- [ ] `items_without_cost` é igual ao total de `GET /inventory/items?without_cost=true`.
-- [ ] `expiry_reviews` é o tamanho da lista de `GET /production/expiry-alerts`.
+- [ ] A rota responde pelo ciclo escolhido no menu e `cycle` fora dos últimos 8 dá `404`.
+- [ ] As pendências refletem hoje e não mudam com o ciclo; pendência zerada vem como 0 e `total` conta só as acima de zero.
+- [ ] `items_out_of_stock`, `lots_expired` e `items_without_cost` são iguais aos totais das listas de destino.
+- [ ] `incomplete_closing` aparece só quando o fechamento mais novo é incompleto e não estornado.
 - [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
 - [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
-**`tests/modules/dashboard/test_purchases_pending.py`**
+**`tests/modules/dashboard/test_dashboard_purchases_pending.py`**
 
 1. Admin: `200`; estoquista e cozinheiro `403 FORBIDDEN_ROLE`; sem token `401`; `Cache-Control: no-store`.
-2. Seis insumos com compras no período: `top` tem 5, do maior para o menor, com `rank` de 1 a 5, nome e unidade.
+2. Seis insumos com compras no ciclo: `top` tem 5, do maior para o menor, com `rank` de 1 a 5, nome e unidade.
 3. Duas compras do mesmo insumo somam numa linha só.
-4. Compra estornada: o valor líquido cai e o insumo sai do `top` quando zera.
-5. Compra recebida no período e lançada depois entra; compra lançada no período e recebida antes, não (data do fato).
-6. Linha às 04:00 exatas do dia seguinte ao fim do período não entra; às 04:00 do primeiro dia, entra.
-7. `total_value` é igual ao `purchases.value` de `GET /dashboard/financial` e à soma das linhas da lista de Movimentações com `movement_type=purchase&include_reversals=true` no mesmo período.
-8. Estorno de compra de outro período: valor líquido negativo fora do `top`, mas dentro de `total_value`.
-9. `share_percent` com uma casa; nulo com `total_value == 0`.
-10. Sem compras: `state == no_purchases`, `top == []`, `total_value == 0`.
-11. Saldo inicial, produção e baixa de contagem não entram nas compras.
-12. `pendings.counts_awaiting_validation` e `counts_overdue` são iguais aos de `GET /stock-count/overview`.
-13. Vendas atrasadas (ritmo semanal, último lançamento há 10 dias): `sales_overdue` com `posted_until`, `days_behind == 10` e `rhythm`; há 9 dias: `None`.
-14. Nunca lançou venda: `sales_overdue` é `None` e `uses_sales == false`; depois de estornar o único lançamento, idem.
-15. `items_without_cost` é igual ao total de `GET /inventory/items?without_cost=true` (insumo com saldo e sem custo conta; sem saldo, não).
-16. `total` conta só as pendências acima de zero; tudo zerado dá `total == 0`.
-17. As pendências não mudam quando o período muda; as maiores compras mudam.
-18. Período `custom` inválido: `422 DASHBOARD_PERIOD_INVALID`.
-19. Período parcial: as compras vão até agora.
-20. Empresa B com compras, contagens, vendas e insumos sem custo não aparece em nenhum bloco.
-21. Nomes e unidades do `top` vêm de uma só consulta de insumos.
-22. Número de consultas limitado (livro, insumos, pendências de contagem, status de vendas, posição), sem laço por insumo.
-23. Insumo inativo com compra no período entra no `top`.
-24. Se `get_stock_items` não devolver um dos 5 ids (insumo apagado entre as leituras), a linha dele sai do `top` em vez de derrubar a rota.
-25. Nenhuma escrita acontece na rota.
-26. `as_of` é o relógio do servidor em UTC.
-27. Dois avisos de validade não vistos e um visto: `expiry_reviews == 2`, e `total` conta a pendência uma vez.
-28. Avisos da empresa B não entram em `expiry_reviews`.
+4. Compra estornada no ciclo: o valor líquido cai e o insumo sai do `top` quando zera.
+5. Compra recebida no ciclo e lançada depois entra; compra lançada no ciclo e recebida antes, não (data do fato).
+6. `total_value` é igual a `purchases_value` do `CycleSummary` e a `top.purchases.value` de `GET /dashboard/financial` para o mesmo ciclo.
+7. Linha datada exatamente no corte final entra no ciclo; no corte inicial, não.
+8. Saldo inicial, produção e baixa de contagem não entram nas compras.
+9. Estorno de compra de outro ciclo: valor líquido negativo fora do `top`, mas dentro de `total_value`.
+10. `share_percent` com uma casa; nulo com `total_value == 0`.
+11. Sem compras no ciclo: `state == no_purchases`, `top == []`, `total_value == 0`.
+12. Sem ciclo fechado: `state == no_cycle`, `cycle` nulo; as pendências continuam.
+13. `cycle` de um ciclo mais antigo: o card muda (`is_last_cycle == false`), as pendências não; `cycle` fora dos últimos 8, de outra empresa ou inexistente: `404 DASHBOARD_CYCLE_NOT_FOUND`.
+14. `pendings.counts_awaiting_validation` e `counts_overdue` são iguais aos de `GET /stock-count/overview`.
+15. `items_out_of_stock` é igual ao total de `GET /inventory/items?stock_level=below_minimum_out_of_stock`; zerado sem mínimo não conta.
+16. `lots_expired` é igual ao total de `GET /inventory/lots?status=expired`.
+17. `items_without_cost` é igual ao total de `GET /inventory/items?without_cost=true`.
+18. Último fechamento incompleto e não estornado: `incomplete_closing` com `missing_items`; completo, estornado ou depois de um completo mais novo: `None`.
+19. `total` conta só as pendências acima de zero (o fechamento incompleto conta 1); tudo zerado dá `total == 0`.
+20. As pendências não mudam quando o `cycle` muda; as maiores compras mudam.
+21. Se `get_stock_items` não devolver um dos 5 ids (insumo apagado entre as leituras), a linha sai do `top` em vez de derrubar a rota.
+22. Empresa B com compras, contagens e insumos sem custo não aparece em nenhum bloco.
+23. Número de consultas limitado (ciclos, livro, insumos, níveis, validade, posição, pendências de contagem, fechamentos), sem laço por insumo.
+24. Nenhuma escrita acontece na rota; `as_of` é o relógio do servidor em UTC.
+
+## 11. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O subtítulo do frame diz "Recebido no ciclo, sem estornos · total de R$ 12.100,00", mas o total é o **líquido** (compras menos estornos, como o card do topo e a lista de Movimentações) | **Trocar o texto** para "Recebido no ciclo, estornos descontados": "sem estornos" sugere que eles foram ignorados, e o número os desconta. Pede um ajuste curto no frame |
+| P2 | "Insumos zerados" nas Pendências conta só os com mínimo (F12 e decisão 77), como o card da Dashboard 09 | **Sim**: é o mesmo número da faixa e do card (decisão 116); o rótulo do frame é o mesmo |
