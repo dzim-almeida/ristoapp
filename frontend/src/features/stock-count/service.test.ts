@@ -292,7 +292,11 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
       purchases_attested: true,
       causes: [{ item_id: itemId, cause: 'breakage' as const }],
       accepted_surpluses: [{ item_id: RESULT_ITEMS[1]!.id, reason: 'Sobra conferida na câmara fria.' }],
-      found_labels: [{ portion_id: ITEM_LABELS[2]!.portion_id, action: 'return' as const }],
+      kept_surpluses: [],
+      found_labels: [{ portion_id: ITEM_LABELS[2]!.portion_id, action: 'justify' as const, reason: 'A porção continua usada na cozinha.' }],
+      discards: [],
+      unread_labels: [],
+      read_reversals: [],
     }
     await stockCountService.validateExecution(id, body)
 

@@ -63,6 +63,14 @@ const headerButtons = () => wrapper!.findAll('[data-part="header-actions"] butto
 const tabs = () => wrapper!.findAll('[data-part="tabs"] [role="radio"]').map((tab) => tab.text())
 
 describe('StockCountView', () => {
+  it('says the cycle is still open, with the days since the last complete count (Stock-Count 32 · case 07b)', async () => {
+    // Stock-Count 32 §16 · case 07b: the last complete count 8 days ago
+    vi.mocked(stockCountService.getOverview).mockResolvedValue({ ...OVERVIEW, today: '2026-12-07', last_complete_count_at: '2026-11-29T22:48:00Z' })
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="cycle-notice"]').text()).toContain('O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias.')
+    expect(wrapper!.get('[data-part="cycle-notice"]').text()).not.toContain('CMV estimado')
+  })
+
   it('shows the admin the three buttons, the indicators and the routines tab', async () => {
     // Stock-Count 07 · case 17
     await mountView('admin')

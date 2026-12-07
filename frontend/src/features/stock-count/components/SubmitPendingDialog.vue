@@ -34,7 +34,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
     :icon="CircleAlert"
   >
     <div class="flex flex-col gap-3">
-      <p data-part="pending-count" class="text-sm font-semibold text-text">{{ plural(pendingCount, 'item pendente', 'itens pendentes') }}</p>
+      <p data-part="pending-count" class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ plural(pendingCount, 'pendência', 'pendências') }}</p>
       <div v-if="loading" class="flex flex-col gap-2" aria-hidden="true">
         <BaseSkeleton v-for="n in 3" :key="n" width="w-2/3" height="h-4" />
       </div>
@@ -45,7 +45,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
         </li>
       </ul>
       <p v-if="!loading && more > 0" data-part="pending-more" class="text-sm text-text-muted">e mais {{ plural(more, 'item', 'itens') }}</p>
-      <BaseAlert tone="neutral" :icon="Info">Etiqueta que não foi lida não impede o envio: ela sai do estoque como "saída sem leitura" na validação.</BaseAlert>
+      <BaseAlert tone="neutral" :icon="Info">Etiqueta não encontrada não impede o envio: o administrador a classifica como "Descartada" ou "Saída sem leitura" na validação.</BaseAlert>
     </div>
     <template #footer>
       <BaseButton variant="secondary" @click="open = false">Fechar</BaseButton>

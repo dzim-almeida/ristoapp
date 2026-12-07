@@ -141,7 +141,8 @@ describe('CountLabelReadingDialog · who types the code (Inventory 42)', () => {
 
     expect(document.querySelector('[role="radio"]')).toBeNull()
     expect(document.querySelector('[data-part="code-entry"]')).toBeNull()
-    expect(text()).toContain('Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.')
+    // Stock-Count 32 §10.9 (texto da E07n; a E10n do celular diz "QR danificado? Chame o administrador.", divergência registrada)
+    expect(text()).toContain('QR danificado ou ilegível? Chame o administrador para ler a etiqueta.')
   })
 
   it('the admin keeps "Digitar código"', async () => {
@@ -149,6 +150,6 @@ describe('CountLabelReadingDialog · who types the code (Inventory 42)', () => {
     await mountDialog()
 
     expect(text()).toContain('Digitar código')
-    expect(text()).not.toContain('Não conseguiu ler?')
+    expect(text()).not.toContain('QR danificado ou ilegível?')
   })
 })

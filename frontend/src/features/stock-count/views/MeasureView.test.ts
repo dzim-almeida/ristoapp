@@ -127,6 +127,7 @@ describe('MeasureView', () => {
     inputs()[1]!.vm.$emit('update:modelValue', '7')
     await flushPromises()
     expect(total()).toBe('43 un')
+    // The page keeps "Salvo às" at the top (E05n header); the row loses it (Stock-Count 32 §10.8)
     expect(wrapper!.get('[data-part="save-indicator"]').text()).toBe('Salvo às 07:48')
 
     await vi.advanceTimersByTimeAsync(600)
@@ -172,8 +173,8 @@ describe('MeasureView', () => {
 
     // Stock-Count 19: the blind notice says it is not shown
     const notice = wrapper!.get('[data-part="blind-notice"]').text()
-    expect(notice).toBe('Contagem cega: o saldo esperado não é mostrado. Leia as etiquetas em qualquer ordem: cada uma entra sozinha no insumo dela.')
-    expect(wrapper!.text().replace(notice, '').toLowerCase()).not.toContain('esperado')
+    expect(notice).toBe('Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer categoria.')
+    expect(wrapper!.text().replace(notice, '').toLowerCase()).not.toContain('estoque atual')
     expect(wrapper!.find('[data-part="open-notice"]').exists()).toBe(false)
   })
 
@@ -194,8 +195,8 @@ describe('MeasureView', () => {
   it('shows the open notice and the expected balance in an open count', async () => {
     await mountView(executionInProgress({ responsible: SELF, modality: 'open' }), [{ ...executionItem(), expected: '48.000' }])
 
-    expect(wrapper!.get('[data-part="open-notice"]').text()).toContain('Contagem aberta: o saldo esperado aparece em cada item.')
-    expect(wrapper!.get('[data-part="expected"]').text()).toBe('Saldo esperado: 48 un')
+    expect(wrapper!.get('[data-part="open-notice"]').text()).toContain('Contagem aberta: o estoque atual aparece em cada insumo.')
+    expect(wrapper!.get('[data-part="expected"]').text()).toBe('Estoque atual: 48 un')
   })
 
   it('cannot remove the last measurement of a counted item: zero is the way', async () => {

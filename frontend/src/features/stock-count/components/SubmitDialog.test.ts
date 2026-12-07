@@ -45,7 +45,7 @@ describe('SubmitDialog', () => {
     await open(null)
     expect(text()).toContain('Enviar a contagem CT-0041?')
     expect(document.querySelector('[data-part="submit-cards"]')!.textContent?.replace(/\s+/g, ' ').trim()).toBe('Insumos148Etiquetas lidas62Potes pesados5')
-    expect(text()).toContain('O primeiro envio é o corte da semana')
+    expect(text()).toContain('O primeiro envio é o corte do ciclo')
     // F11 (2026-12-04): the cut is the moment of the submission, not the one the dialog opened
     expect(document.querySelector('[data-part="cut"]')!.textContent).toBe('Corte: ao enviar, hoje (24/11/2026)')
     ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Enviar contagem')!.click()

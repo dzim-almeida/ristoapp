@@ -106,7 +106,7 @@ function add(): void {
       <div class="flex min-w-0 flex-col gap-0.5">
         <h3 class="font-semibold text-text">{{ info.name }}</h3>
         <p class="text-xs text-text-muted">{{ [info.sku, info.category, unit, semi && 'semi-preparado'].filter(Boolean).join(' · ') }}</p>
-        <p v-if="expected !== null && !excluded" data-part="expected" class="text-sm font-semibold text-info">Saldo esperado: {{ withUnit(expected) }}</p>
+        <p v-if="expected !== null && !excluded" data-part="expected" class="text-sm font-semibold text-info">Estoque atual: {{ withUnit(expected) }}</p>
         <p v-if="!excluded && total !== null && Number(total) === 0" data-part="zero-hint" class="text-xs text-text-muted">Zero é uma medição válida.</p>
       </div>
 
@@ -114,8 +114,11 @@ function add(): void {
         Excluído por {{ item.excluded?.by }}: "{{ item.excluded?.reason }}"
       </div>
       <div v-else data-part="measurements" class="flex flex-col gap-2 md:max-lg:col-start-1 md:max-lg:row-start-2">
+        <h4 v-if="semi" class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Etiquetas</h4>
         <ItemLabelsBlock v-if="semi" :execution-id="executionId" :item="item" :editable="editable" />
-        <p v-if="semi" data-part="unlotted-label" class="text-sm text-text-body">Sem lote (só se houver)</p>
+        <h4 v-if="semi" class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Sem etiqueta</h4>
+        <p v-if="semi" data-part="unlotted-label" class="text-sm text-text-body">Quantidade sem etiqueta</p>
+        <h4 v-else class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Medição</h4>
         <MeasurementRow
           v-for="(row, index) in rows"
           :key="index"
@@ -145,7 +148,8 @@ function add(): void {
         </div>
         <div class="flex flex-col items-end gap-1">
           <BaseBadge data-part="item-badge" :tone="badge.tone" shape="pill" size="sm" uppercase dot>{{ badge.label }}</BaseBadge>
-          <SaveIndicator v-if="state === 'saving' || state === 'error' || state === 'saved'" :state="state === 'saved' ? 'saved' : state" :saved-at="savedAt" />
+          <!-- "Salvo às" leaves each row (Stock-Count 32 §10.8): only the saving and the error stay -->
+          <SaveIndicator v-if="state === 'saving' || state === 'error'" :state="state" :saved-at="savedAt" />
           <BaseButton v-if="state === 'error'" variant="secondary" size="sm" :leading-icon="RefreshCw" @click="autosave.retry()">Tentar novamente</BaseButton>
         </div>
       </div>

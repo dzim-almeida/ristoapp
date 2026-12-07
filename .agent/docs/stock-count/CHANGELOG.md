@@ -2,6 +2,24 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Conferência, gaveta de pendências, validação e contagem nas telas da rodada 5 (Stock-Count 32)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Gaveta "Pendências para resolver" com a resolução no próprio card: sobra positiva ("Entrada na sobra", com motivo, ou "Manter o estoque atual"), etiqueta não encontrada ("Descartada" com motivo e justificativa de 10 caracteres, ou "Saída sem leitura") e etiqueta usada ("Estornar leitura", D06c-3b, com senha conferida na validação, ou "Justificar").
+- Validação com `kept_surpluses`, `discards`, `unread_labels`, `read_reversals` e `password`; `causes` vai vazio (sem coluna Causa).
+- Visão Geral: aviso "O ciclo da semana ainda não fechou" com os dias desde a última contagem completa, e a coluna Composição com "Fecha o ciclo", "Parcial · não fecha" e "Tardia de CT-NNNN" (`kind` e `closing` da lista).
+- Diálogo "Validar e baixar o estoque?" nos três estados (F05n-a, F05n-b e F05n-c), com o aceite e o botão desabilitados enquanto houver pendência.
+### Alterado
+- Conferência e resultado sem coluna Causa; "Estoque atual" no lugar de "Esperado" (D8).
+- Progresso: botão "Continuar em {categoria}", só os contadores de pendentes e de excluídos (quando houver), cartões de categoria com "CONTADA" ou "FALTAM n" e envio no rodapé.
+- Medição: "Estoque atual", rótulos de seção, "Quantidade sem etiqueta"; "Salvo às" sai da linha (o do cabeçalho fica).
+- Envio: "O primeiro envio é o corte do ciclo"; etiqueta não encontrada não impede o envio.
+- Leitor: o estoquista vê o texto do QR danificado (E07n).
+### Não implementado (Stock-Count 32, Revisão 3)
+- CMV por ciclo (bloco 3, duas propostas sem escolha) e relatório (bloco 4): §10.5 a §10.7.
+- Pote com peso irregular, sem medição no fechamento na conferência e "Contar os que faltaram": sem frame na rodada 5.
+- F04n na medição (a justificativa não tem destino definido) e o estorno pelo detalhe do lote (bloco 2, da Production).
+
 ## 2026-12-07 — Etiqueta não encontrada classificada, pote irregular e devolução por leitura recusada (Stock-Count 31)
 **Módulos afetados:** stock-count (backend; migração `c7e41a9b5d08`)
 ### Adicionado

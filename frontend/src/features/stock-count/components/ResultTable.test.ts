@@ -11,7 +11,6 @@ import { mockScreenWidth } from '../test-screen'
 import { testRouter } from '../test-utils'
 import type { ResultItem } from '../types'
 import { resultAlerts } from '../utils'
-import CauseSelect from './CauseSelect.vue'
 import ResultTable from './ResultTable.vue'
 
 const EXECUTION_ID = 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e'
@@ -37,7 +36,8 @@ describe('ResultTable', () => {
   it('shows the rows of the frame', () => {
     // Stock-Count 11 · case 11
     mountTable()
-    expect(headers().map((th) => th.text())).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
+    // Stock-Count 32 D7 and D8: no cause column; "Estoque atual" in place of "Esperado"
+    expect(headers().map((th) => th.text())).toEqual(['Insumos / Grupo', 'Estoque atual', 'Físico', 'Diferença', 'Valor est.', 'Alertas', 'Ações'])
     const first = rows()[0]!
     expect(first.get('[data-part="item-name"]').text()).toBe('Cerveja Long Neck 355 ml')
     // The difference and its percent only in their own column (user, 2026-11-26)
@@ -47,12 +47,12 @@ describe('ResultTable', () => {
     expect(first.get('[data-part="expected"]').text()).toBe('48 un')
     expect(first.get('[data-part="physical"]').text()).toBe('41 un')
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
-    expect(first.findComponent(CauseSelect).props('cause')).toBe('unidentified')
+    expect(first.find('[data-part="cause"]').exists()).toBe(false)
     expect(rows()[2]!.get('[data-part="item-alerts"]').text()).toBe('Recontagem pendente')
     // No divergence: "igual" and no select
     const equal = rows()[3]!
     expect(equal.text()).toContain('igual')
-    expect(equal.findComponent(CauseSelect).exists()).toBe(false)
+    expect(equal.find('[data-part="cause"]').exists()).toBe(false)
   })
 
   it('reads the lots of a semi-prepared item when its row opens', async () => {
@@ -78,7 +78,7 @@ describe('ResultTable', () => {
     expect(semi.findAll('td')[3]!.text()).toBe('+2,3 kg—')
   })
 
-  it('leaves "Esperado" and "Valor est." on wide screens only', () => {
+  it('leaves "Estoque atual" and "Valor est." on wide screens only', () => {
     // Stock-Count 11 · case 45 (the detail drawer of the tablet is not built: see the revision)
     mountTable()
     expect(headers()[1]!.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:table-cell']))
@@ -97,7 +97,7 @@ describe('ResultTable', () => {
 
   it('draws no value column for the stockist, who gets no value', () => {
     mountTable(RESULT_ITEMS.map(({ estimated_value: _value, cost_missing: _cost, ...item }) => item), false)
-    expect(headers().map((th) => th.text())).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Causa', 'Alertas'])
+    expect(headers().map((th) => th.text())).toEqual(['Insumos / Grupo', 'Estoque atual', 'Físico', 'Diferença', 'Alertas'])
   })
 })
 
@@ -125,7 +125,6 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
               items: RESULT_ITEMS,
               alertsOf: (item: ResultItem) => (item.id === RESULT_ITEMS[2]!.id ? [{ tone: 'danger' as const, text: 'Recontagem pendente' }] : resultAlerts(item)),
               onRecount: on('recount'),
-              onCause: on('cause'),
               ...props,
             }),
           ),
@@ -151,7 +150,7 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(first.get('[data-part="expected"]').text()).toBe('48 un')
     expect(first.get('[data-part="physical"]').text()).toBe('41 un')
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
-    expect(first.findComponent(CauseSelect).props('cause')).toBe('unidentified')
+    expect(first.find('[data-part="cause"]').exists()).toBe(false)
     expect(first.find('[data-part="item-menu"]').exists()).toBe(true)
     expect(cards()[2]!.get('[data-part="item-alerts"]').text()).toBe('Recontagem pendente')
   })
@@ -159,7 +158,7 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
   it('gives the stockist cards without value, money nor cause', async () => {
     // Stock-Count 13 · case 23
     mockScreenWidth(390)
-    await mountWith({ items: RESULT_ITEMS.map(({ estimated_value: _value, cost_missing: _cost, ...item }) => item), review: false, showCause: false })
+    await mountWith({ items: RESULT_ITEMS.map(({ estimated_value: _value, cost_missing: _cost, ...item }) => item), review: false })
 
     expect(cards()).toHaveLength(RESULT_ITEMS.length)
     expect(wrapper!.find('[data-part="value"]').exists()).toBe(false)
@@ -169,13 +168,13 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(cards()[0]!.get('[data-part="expected"]').text()).toBe('48 un')
   })
 
-  it('has no "Ajustar estoque": the result shows the cause as text, the seals of the row and the menu of the item', async () => {
-    // Stock-Count 20 · case 4
+  it('has no "Ajustar estoque" and no cause: the result keeps the seals of the row and the menu of the item', async () => {
+    // Stock-Count 20 · case 4; Stock-Count 32 D7
     const items = [{ ...RESULT_ITEMS[0]!, cause: 'breakage' as const }, { ...RESULT_ITEMS[1]!, surplus_status: 'accepted' as const }]
     await mountWith({ items, review: false, itemMenu: true })
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
-    expect(rows()[0]!.get('[data-part="cause"]').text()).toBe('Quebra')
-    expect(rows()[0]!.findComponent(CauseSelect).exists()).toBe(false)
+    expect(wrapper!.find('[data-part="cause"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Quebra')
     expect(rows()[1]!.get('[data-part="item-alerts"]').text()).toContain('Sobra aceita')
     expect(wrapper!.findAll('[data-part="item-menu"]')).toHaveLength(2)
   })

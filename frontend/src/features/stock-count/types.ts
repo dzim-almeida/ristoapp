@@ -31,7 +31,7 @@ import type {
   packageSchema,
   unitSchema,
 } from './schemas/item.schema'
-import type { pendingSchema, pendingsSchema, warningSchema } from './schemas/pendings.schema'
+import type { pendingSchema, pendingsSchema, unreadLabelSchema, warningSchema } from './schemas/pendings.schema'
 
 export type Frequency = z.infer<typeof frequencySchema>
 export type Modality = z.infer<typeof modalitySchema>
@@ -183,6 +183,8 @@ export type Round = z.infer<typeof roundSchema>
 export type Pending = z.infer<typeof pendingSchema>
 export type CountWarning = z.infer<typeof warningSchema>
 export type Pendings = z.infer<typeof pendingsSchema>
+/** A label not found, still in stock: discarded or left without a reading (Q4C, decision 154). */
+export type UnreadLabel = z.infer<typeof unreadLabelSchema>
 export type Divergence = 'all' | 'shortage' | 'surplus' | 'zero' | 'moved' | 'no_cost'
 
 /** The filters of the result, kept in the URL (§8). */

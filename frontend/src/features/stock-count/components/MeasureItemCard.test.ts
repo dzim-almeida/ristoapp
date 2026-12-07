@@ -35,7 +35,7 @@ describe('MeasureItemCard', () => {
   it('shows the expected balance in the open count only', () => {
     // Stock-Count 10 · case 17
     expect(mountCard(executionItem()).find('[data-part="expected"]').exists()).toBe(false)
-    expect(mountCard({ ...executionItem(), expected: '48.000' }).get('[data-part="expected"]').text()).toBe('Saldo esperado: 48 un')
+    expect(mountCard({ ...executionItem(), expected: '48.000' }).get('[data-part="expected"]').text()).toBe('Estoque atual: 48 un')
   })
 
   it('shows the four badges', () => {
@@ -86,7 +86,7 @@ describe('MeasureItemCard', () => {
     const wrapper = mountWithQuery(semi)
     await flushPromises()
     expect(wrapper.text()).toContain('Nenhuma etiqueta lida')
-    expect(wrapper.text()).toContain('Sem lote (só se houver)')
+    expect(wrapper.text()).toContain('Quantidade sem etiqueta')
     expect(wrapper.text()).toContain('semi-preparado')
     expect(wrapper.findAll('button').some((node) => node.text() === 'Adicionar medição')).toBe(false)
 

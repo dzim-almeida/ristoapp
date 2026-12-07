@@ -469,6 +469,8 @@ export function pendingReason(pending: Pending, unit: string | null): string {
       return pending.tolerance === null ? 'sobra acima da tolerância' : `sobra acima da tolerância de ${quantityText(pending.tolerance, unit)}`
     case 'used_label_found':
       return 'Já usada e achada na geladeira'
+    case 'pot_irregular':
+      return 'peso do pote acima do saldo'
   }
 }
 
@@ -660,4 +662,35 @@ export function cmvDaySeal(day: { status: string; value: string | null; known: s
   const rest = compareDecimal(cmvRest(day.value, day.known), '0') !== 0
   if (known && rest) return 'Parte conhecida'
   return rest ? 'Rateado' : null
+}
+
+/**
+ * The kind of a count, as the list says it (Stock-Count 32 §10.1): the closing that closes the cycle,
+ * the partial that does not, and the late count of a closing (dated at its cut, decision 145).
+ */
+export function executionKindChip(execution: Pick<ExecutionListEntry, 'kind' | 'closing'>): { label: string; tone: 'success' | 'neutral' } {
+  if (execution.kind === 'closing') return { label: 'Fecha o ciclo', tone: 'success' }
+  if (execution.kind === 'late') return { label: `Tardia de ${execution.closing?.code ?? ''}`.trim(), tone: 'neutral' }
+  return { label: 'Parcial · não fecha', tone: 'neutral' }
+}
+
+/** Monday of the week of a calendar day (the reference of the cycle, decision 142). */
+function mondayOf(day: string): string {
+  const offset = (calendar(day).getUTCDay() + 6) % 7
+  return addDays(day, -offset)
+}
+
+/**
+ * The cycle notice of the overview (Stock-Count 32 §10.1, E01n): shown when the last complete count is
+ * before the Monday of this week. `null` when this week's cycle already closed or there is no count yet.
+ */
+export function cycleNoticeText(lastCompleteAt: string | null, today: string): { title: string; text: string } | null {
+  if (!lastCompleteAt) return null
+  const lastDay = localDay(new Date(lastCompleteAt))
+  if (lastDay >= mondayOf(today)) return null
+  const days = Math.round((calendar(today).getTime() - calendar(lastDay).getTime()) / 86_400_000)
+  return {
+    title: `O ciclo da semana ainda não fechou: a última contagem completa foi há ${days} ${days === 1 ? 'dia' : 'dias'}.`,
+    text: 'Uma contagem completa de todos os insumos fecha o ciclo. O CMV fechado só aparece no relatório depois disso.',
+  }
 }

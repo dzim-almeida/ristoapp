@@ -43,6 +43,7 @@ export const OVERVIEW: Overview = {
   awaiting_validation: 3,
   completed_this_month: 18,
   overdue: 1,
+  last_complete_count_at: '2026-11-29T22:48:00Z',
 }
 
 export const GROUP_OPTIONS: GroupOption[] = [
@@ -149,6 +150,8 @@ export function execution(overrides: Partial<ExecutionListEntry> = {}): Executio
   return {
     id: 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e',
     code: 'CT-0031',
+    kind: 'regular',
+    closing: null,
     scope: 'routine',
     origin: 'routine',
     status: 'in_progress',
@@ -789,6 +792,8 @@ export const PENDINGS: Pendings = {
       quantity: null,
       tolerance: null,
       reason: 'other_count',
+      exit: null,
+      use_id: null,
     },
     {
       kind: 'surplus_above_tolerance',
@@ -797,6 +802,8 @@ export const PENDINGS: Pendings = {
       quantity: '3.000',
       tolerance: '2.250',
       reason: null,
+      exit: null,
+      use_id: null,
     },
     {
       kind: 'used_label_found',
@@ -805,8 +812,13 @@ export const PENDINGS: Pendings = {
       quantity: '0.500',
       tolerance: null,
       reason: null,
+      exit: 'reading',
+      use_id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
     },
   ],
+  unread_labels: [],
+  missing_at_closing: [],
+  closing: null,
   warnings: [
     {
       kind: 'consumption_below_estimate',

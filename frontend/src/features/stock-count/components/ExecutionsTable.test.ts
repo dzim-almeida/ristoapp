@@ -76,6 +76,16 @@ describe('ExecutionsTable', () => {
     expect(part(4, 'stage').text()).toBe('Dia cancelado')
   })
 
+  it('shows the kind of each count: "Fecha o ciclo", "Parcial · não fecha" and "Tardia de CT-NNNN" (case 01)', async () => {
+    // Stock-Count 32 §16 · case 01; §10.1
+    const closing = { ...EXECUTIONS[0]!, kind: 'closing' as const, closing: null }
+    const partial = { ...EXECUTIONS[1]!, kind: 'regular' as const, closing: null }
+    const late = { ...EXECUTIONS[2]!, kind: 'late' as const, closing: { id: '6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f708192', code: 'CT-0036' } }
+    await mountTable({ executions: [closing, partial, late] })
+    const kinds = wrapper!.findAll('[data-part="kind"]').map((node) => node.text())
+    expect(kinds.slice(0, 3)).toEqual(['Fecha o ciclo', 'Parcial · não fecha', 'Tardia de CT-0036'])
+  })
+
   it('links each code to its screen, but not the cancelled day', async () => {
     // Stock-Count 07 · case 13
     await mountTable()

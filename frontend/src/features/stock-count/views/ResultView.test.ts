@@ -109,7 +109,7 @@ const REVERSED: ExecutionEvent = { ...VALIDATED, id: '8b8b8b8b-8b8b-4b8b-8b8b-8b
 const REVERSED_COUNT = { ...COMPLETED, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carlos André', reversal_reason: 'Validada com a compra errada.' }
 
 describe('ResultView', () => {
-  it('shows the admin the completed result: values, causes as text, the shortcut, the excluded and the trail', async () => {
+  it('shows the admin the completed result: values, the shortcut, the excluded and the trail, with no cause', async () => {
     // Stock-Count 12 · case 22
     await mountView(COMPLETED)
 
@@ -118,8 +118,9 @@ describe('ResultView', () => {
     expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     expect(wrapper!.get('[data-part="summary-net"]').text()).toContain('−R$ 176,40')
-    expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
-    expect(wrapper!.findAll('[data-part="cause"]')[0]!.text()).toBe('Não identificada')
+    // Stock-Count 32 D7 and D8: no cause column, "Estoque atual"
+    expect(headers()).toEqual(['Insumos / Grupo', 'Estoque atual', 'Físico', 'Diferença', 'Valor est.', 'Alertas', 'Ações'])
+    expect(wrapper!.findAll('[data-part="cause"]')).toHaveLength(0)
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
     // F2 (2026-12-04): no "Nenhuma venda foi lançada ainda" notice, even without sales
     expect(wrapper!.find('[data-part="sales-notice"]').exists()).toBe(false)
@@ -143,7 +144,7 @@ describe('ResultView', () => {
     await mountView(SENT, 'stockist')
 
     expect(wrapper!.get('[data-part="values-notice"]').text()).toBe('Só o administrador confere e valida. Você vê o resultado em modo de leitura.')
-    expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Alertas'])
+    expect(headers()).toEqual(['Insumos / Grupo', 'Estoque atual', 'Físico', 'Diferença', 'Alertas'])
     expect(wrapper!.get('[data-part="read-only-note"]').text()).toBe('Somente leitura. Dúvidas sobre algum item? Fale com o administrador.')
     expect(wrapper!.find('[data-part="item-menu"]').exists()).toBe(false)
   })

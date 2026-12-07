@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChartColumn, ClipboardList, Plus, Tag } from '@lucide/vue'
+import { ChartColumn, Clock, ClipboardList, Plus, Tag } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -28,7 +28,7 @@ import { AD_HOC_ROUTE_NAME, CMV_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, RESULT
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { ExecutionListEntry, ExecutionsQuery, OverviewTab, RoutineListEntry } from '../types'
-import { executionOriginText, periodDays } from '../utils'
+import { cycleNoticeText, executionOriginText, periodDays } from '../utils'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -40,6 +40,8 @@ const { filters, searchText, hasActiveFilters, applySearch, setTab, setRoutines,
 const tab = computed(() => filters.value.tab)
 
 const overview = useOverview()
+// The cycle notice of the overview (Stock-Count 32 §10.1): the last complete count, without a CMV estimate
+const cycleNotice = computed(() => (overview.data.value ? cycleNoticeText(overview.data.value.last_complete_count_at, overview.data.value.today) : null))
 const totals = useTabTotals()
 const groupOptions = useGroupOptions()
 // Only the admin reads the responsibles: the stockist has no such filter (D8)
@@ -186,6 +188,14 @@ function correct(execution: ExecutionListEntry): void {
 
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
     <BaseAlert v-if="status.error.value || cancelling.error.value" tone="danger" live>{{ status.error.value ?? cancelling.error.value }}</BaseAlert>
+
+    <BaseAlert v-if="cycleNotice" data-part="cycle-notice" tone="warning" :icon="Clock">
+      <span class="font-semibold">{{ cycleNotice.title }}</span>
+      <span class="block">{{ cycleNotice.text }}</span>
+      <template #actions>
+        <BaseButton variant="secondary" size="sm" @click="router.push({ name: CMV_ROUTE_NAME })">Ver CMV</BaseButton>
+      </template>
+    </BaseAlert>
 
     <OverviewStatCards :overview="overview.data.value ?? null" :loading="overview.isPending.value" :error="overview.isError.value" />
 

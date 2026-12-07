@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  Check,
   ClipboardCheck,
   ClipboardPlus,
   EllipsisVertical,
@@ -16,6 +17,7 @@ import { RouterLink, useRouter } from "vue-router";
 import { useAuthStore } from "@/features/auth/store";
 import {
   BaseAvatar,
+  BaseBadge,
   BaseButton,
   BaseDropdownMenu,
   BaseDropdownMenuItem,
@@ -28,6 +30,7 @@ import {
 import { usePhone } from "../composables/useScreen";
 import { REPORT_ROUTE_NAME, RESULT_ROUTE_NAME } from "../constants";
 import type { ExecutionListEntry } from "../types";
+import { executionKindChip } from "../utils";
 import {
   executionDate,
   executionDestination,
@@ -76,6 +79,8 @@ const isAdmin = computed(() => auth.hasRole("admin"));
 const columns = computed<TableColumn[]>(() => [
   { key: "code", label: "Código" },
   { key: "origin", label: "Contagem / Origem" },
+  // The kind of the count: the chip that closes the cycle, or not (Stock-Count 32 §10.1)
+  { key: "kind", label: "Composição" },
   // The responsible leaves on tablets and phones (frame 13)
   { key: "responsible", label: "Responsável", class: "hidden lg:table-cell" },
   { key: "status", label: "Situação" },
@@ -148,6 +153,14 @@ const details = (execution: ExecutionListEntry) =>
                 class="font-semibold break-words text-text"
                 >{{ executionOriginText(row) }}</span
               >
+              <BaseBadge
+                data-part="kind"
+                :tone="executionKindChip(row).tone"
+                shape="pill"
+                size="sm"
+                class="w-fit"
+                >{{ executionKindChip(row).label }}</BaseBadge
+              >
               <span data-part="details" class="text-xs text-text-muted">{{
                 details(row)
               }}</span>
@@ -211,6 +224,16 @@ const details = (execution: ExecutionListEntry) =>
             }}</span>
           </p>
         </div>
+      </template>
+      <template #cell-kind="{ row }">
+        <BaseBadge
+          data-part="kind"
+          :tone="executionKindChip(row).tone"
+          shape="pill"
+          size="sm"
+          :icon="executionKindChip(row).tone === 'success' ? Check : undefined"
+          >{{ executionKindChip(row).label }}</BaseBadge
+        >
       </template>
       <template #cell-code="{ row }">
         <RouterLink

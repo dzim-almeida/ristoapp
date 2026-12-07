@@ -202,11 +202,10 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </ExecutionHeaderCard>
 
       <p v-if="openCount" data-part="open-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o saldo esperado aparece em cada item. Conte o que existe e informe a quantidade.
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o estoque atual aparece em cada insumo. Cada etiqueta lida entra no insumo dela, de qualquer categoria.
       </p>
       <p v-else-if="blindCount" data-part="blind-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem cega: o saldo esperado não é mostrado. Leia as etiquetas em qualquer ordem: cada uma entra sozinha no
-        insumo dela.
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer categoria.
       </p>
       <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
 

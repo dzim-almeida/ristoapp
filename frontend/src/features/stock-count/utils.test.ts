@@ -5,6 +5,8 @@ import { ApiError } from '@/shared/api/errors'
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
 import { EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
 import {
+  cycleNoticeText,
+  executionKindChip,
   timelineEntries,
   cutText,
   enteredExpected,
@@ -420,5 +422,35 @@ describe('the period CMV', () => {
     expect(cmvDaySeal({ status: 'exact', value: '32.00', known: '32.00' })).toBeNull()
     expect(cmvDaySeal({ status: 'estimated', value: '60.00', known: '10.00' })).toBe('Estimado')
     expect(cmvDaySeal({ status: 'none', value: null, known: null })).toBeNull()
+  })
+})
+
+describe('executionKindChip (Stock-Count 32 §10.1)', () => {
+  it('names the closing, the partial that does not close, and the late count with its closing', () => {
+    // Stock-Count 32 §16 · case 01 (chips of the list)
+    expect(executionKindChip(execution({ kind: 'closing' }))).toEqual({ label: 'Fecha o ciclo', tone: 'success' })
+    expect(executionKindChip(execution({ kind: 'regular' }))).toEqual({ label: 'Parcial · não fecha', tone: 'neutral' })
+    expect(executionKindChip(execution({ kind: 'late', closing: { id: '6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f708192', code: 'CT-0036' } }))).toEqual({
+      label: 'Tardia de CT-0036',
+      tone: 'neutral',
+    })
+  })
+})
+
+describe('cycleNoticeText (Stock-Count 32 §10.1)', () => {
+  it('tells how many days ago the last complete count was, when this week has no closing', () => {
+    // Stock-Count 32 §16 · case 07b: 8 days ago
+    expect(cycleNoticeText('2026-11-29T22:48:00Z', '2026-12-07')).toEqual({
+      title: 'O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias.',
+      text: 'Uma contagem completa de todos os insumos fecha o ciclo. O CMV fechado só aparece no relatório depois disso.',
+    })
+    expect(cycleNoticeText('2026-12-06T12:00:00Z', '2026-12-07')!.title).toContain('foi há 1 dia.')
+  })
+
+  it('shows nothing when the count of this week closed the cycle, or when there is no complete count', () => {
+    // 2026-12-07 is a Monday: the week starts today
+    expect(cycleNoticeText('2026-12-07T10:00:00Z', '2026-12-09')).toBeNull()
+    expect(cycleNoticeText('2026-12-06T12:00:00Z', '2026-12-07')).not.toBeNull()
+    expect(cycleNoticeText(null, '2026-12-07')).toBeNull()
   })
 })

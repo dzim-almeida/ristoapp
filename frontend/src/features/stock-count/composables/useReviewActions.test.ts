@@ -14,7 +14,7 @@ import { useValidateExecution } from './useValidateExecution'
 
 const ID = executionInProgress().id
 const ITEM = executionItem()
-const BODY = { purchases_attested: true, causes: [], accepted_surpluses: [], found_labels: [] }
+const BODY = { purchases_attested: true, causes: [], accepted_surpluses: [], kept_surpluses: [], found_labels: [], discards: [], unread_labels: [], read_reversals: [] }
 
 async function setup<T>(use: () => T) {
   const router = testRouter()

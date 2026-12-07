@@ -27,6 +27,8 @@ async function open(props: Record<string, unknown> = {}) {
             execution: executionInProgress({ status: 'awaiting_validation' }),
             summary: RESULT_SUMMARY,
             cutAt: PENDINGS.cut_at,
+            unresolved: 0,
+            classified: null,
             onConfirm: (attested: boolean) => events.push(['confirm', attested]),
             onPendings: () => events.push(['pendings']),
             ...props,
@@ -37,27 +39,59 @@ async function open(props: Record<string, unknown> = {}) {
   )
   await flushPromises()
 }
+
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
 const button = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
+const box = () => dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!
 
 describe('ValidateDialog', () => {
-  it('shows the cards and validates only with the purchases box', async () => {
-    // Stock-Count 19 · case 16
+  it('lists what will be written: the counted, the shortages, the surpluses and the net difference (F05n)', async () => {
+    // Stock-Count 32 §10.2 · frame F05n-a
     await open()
-    expect(dialog().textContent).toContain('Validar e baixar o estoque?')
-    expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')).toBe('Sai−R$ 214,40Sobras+R$ 38,00Insumos14CorteTer 24/11 · 11:10')
-    // F11 (2026-12-04): the cut breaks into day and time, so the narrow card does not cut it
-    expect(dialog().querySelector('[data-part="validate-cut"] [data-part="validate-cut-time"]')!.textContent).toBe('· 11:10')
-    expect(dialog().querySelector('[data-part="validate-cut"] dd')!.className).not.toContain('whitespace-nowrap')
-    expect(dialog().querySelector('[data-part="window"]')!.textContent?.trim()).toBe('Janela: até Ter 24/11 · 11:10. Fica na trilha com seu nome e a hora.')
-    expect(button('Validar e baixar').disabled).toBe(true)
+    const summary = dialog().querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')
+    expect(summary).toContain('O que vai ser gravado')
+    expect(summary).toContain('Insumos contados')
+    expect(summary).toContain('Faltas')
+    expect(summary).toContain('Sobras')
+    expect(summary).toContain('Diferença total')
+    expect(summary).not.toContain('Não encontradas, classificadas')
+  })
 
-    const box = dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!
-    box.click()
+  it('shows the labels not found already classified, and only then', async () => {
+    // Stock-Count 32 §10.2 · frame F05n-c
+    await open({ classified: '1 descartada · 2 saída sem leitura' })
+    expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent).toContain('Não encontradas, classificadas')
+    expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent).toContain('1 descartada · 2 saída sem leitura')
+  })
+
+  it('with pendings unresolved, shows the card, keeps the box and "Validar e baixar" off, and "Ver pendências" asks the drawer (F05n-a)', async () => {
+    // Stock-Count 32 §10.2 · case 03 and F05n-a
+    await open({ unresolved: 6 })
+    expect(dialog().querySelector('[data-part="unresolved"]')!.textContent).toContain('6 pendências sem resolver')
+    expect(box().disabled).toBe(true)
+    expect(button('Validar e baixar').disabled).toBe(true)
+    button('Ver pendências').click()
+    expect(events).toEqual([['pendings']])
+  })
+
+  it('without pendings, says they are resolved and enables "Validar e baixar" once the box is checked (F05n-b and F05n-c)', async () => {
+    // Stock-Count 32 §15 (acceptance: "Validar" waits for the purchases box)
+    await open()
+    expect(dialog().querySelector('[data-part="unresolved"]')).toBeNull()
+    expect(dialog().textContent).toContain('Todas as pendências estão resolvidas.')
+    expect(button('Validar e baixar').disabled).toBe(true)
+    box().click()
     await flushPromises()
     expect(button('Validar e baixar').disabled).toBe(false)
     button('Validar e baixar').click()
     expect(events).toEqual([['confirm', true]])
+  })
+
+  it('says the validation is definitive and writes the window of the purchases', async () => {
+    // Stock-Count 32 F05n-a: "A validação é definitiva."
+    await open()
+    expect(dialog().textContent).toContain('A validação é definitiva.')
+    expect(dialog().querySelector('[data-part="window"]')!.textContent?.trim()).toContain('Fica no histórico com seu nome e a hora.')
   })
 
   it('shows the error of the purchases and the names the API refused', async () => {

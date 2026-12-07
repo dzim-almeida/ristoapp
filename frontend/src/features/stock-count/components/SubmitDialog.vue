@@ -44,8 +44,9 @@ const cards = computed(() => [
           <dd class="text-lg font-bold text-text">{{ card.value }}</dd>
         </div>
       </dl>
-      <BaseAlert tone="warning" :icon="TriangleAlert" title="O primeiro envio é o corte da semana">
-        Produções, leituras, descartes e compras recebidas depois de agora são da semana seguinte. Reenviar depois de uma recontagem não muda o corte.
+      <!-- E03n (Stock-Count 32 §10.1): the first submission is the cut of the cycle -->
+      <BaseAlert tone="warning" :icon="TriangleAlert" title="O primeiro envio é o corte do ciclo">
+        Produções, leituras, descartes e compras recebidas depois de agora são do ciclo seguinte. Reenviar depois de uma recontagem não muda o corte.
       </BaseAlert>
       <p data-part="cut" class="text-sm text-text-muted">Corte: <span class="font-semibold text-text">{{ cut }}</span></p>
     </div>

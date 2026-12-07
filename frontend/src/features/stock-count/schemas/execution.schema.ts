@@ -15,6 +15,10 @@ import {
 export const executionListSchema = z.object({
   id: z.uuid(),
   code: z.string(),
+  /** "closing" fecha o ciclo; "regular" é parcial; "late" é tardia de um fechamento (Stock-Count 29). */
+  kind: z.enum(['closing', 'regular', 'late']),
+  /** The closing a late count completes: "Tardia de CT-NNNN" (Stock-Count 32 §10.1). */
+  closing: codeRefSchema.nullable(),
   scope: executionScopeSchema,
   origin: executionOriginSchema,
   status: executionStatusSchema,

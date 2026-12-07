@@ -19,7 +19,11 @@ describe('validate body', () => {
       purchases_attested: true,
       causes: [{ item_id: 'a', cause: 'breakage' }],
       accepted_surpluses: [{ item_id: 'b', reason: 'Sobra conferida na câmara fria.' }],
-      found_labels: [{ portion_id: 'c', action: 'return' }],
+      kept_surpluses: [],
+      found_labels: [{ portion_id: 'c', action: 'justify', reason: 'A porção continua usada na cozinha.' }],
+      discards: [],
+      unread_labels: [],
+      read_reversals: [],
     }
     expect('accepted_moved_item_ids' in body).toBe(false)
     expect(VALIDATION_CAUSES).toEqual(['breakage', 'waste', 'unlogged_consumption', 'unidentified'])
