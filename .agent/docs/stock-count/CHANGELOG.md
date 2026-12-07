@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Componentes do relatório antigo apagados (Stock-Count 32, Revisão 8)
+**Módulos afetados:** stock-count (frontend)
+### Removido
+- `ReportSummaryCards`, `ReportRawTable`, `ReportSemiTable`, `ReportReturnsTable`, `ReportBandBadge` e `ReportItemMenu`, sem uso desde o G01i-1, a pedido do usuário. A divergência do CT-0041 entre os frames e o backend fica aceita: a tela mostra o valor do backend.
+
 ## 2026-12-07 — CMV por ciclo fechado e relatório do ciclo (Stock-Count 32, Revisão 6)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado
