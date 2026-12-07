@@ -9,15 +9,13 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
-import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
-import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, labelUse, orderDetail, orderItem, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
+import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, orderDetail, orderItem, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
 import { productionService } from '../service'
 import OrderDetailView from './OrderDetailView.vue'
 
 let wrapper: VueWrapper | undefined
 let router: Router
-let host: ReturnType<typeof registerLabelReadingHost> | undefined
 
 async function mountView(role: Role = 'admin', query = '') {
   useAuthStore().setSession({
@@ -53,8 +51,6 @@ beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
-  host?.unregister()
-  host = undefined
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
@@ -63,9 +59,20 @@ describe('OrderDetailView', () => {
   it('opens the completion from ?acao=concluir and takes it off the URL', async () => {
     // Production 06 · case 14
     vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
-    await mountView('cook', '?acao=concluir')
+    await mountView('stockist', '?acao=concluir')
 
     expect(dialog()?.textContent).toContain('Concluir produção')
+    expect(router.currentRoute.value.query.acao).toBeUndefined()
+  })
+
+  it('shows the cook of the app no write action, and opens nothing from ?acao=concluir (Production 23 case 12)', async () => {
+    // Production 23 §1.5 and §6: the cook only consults
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+    await mountView('cook', '?acao=concluir')
+
+    expect(dialog()).toBeNull()
+    expect(button('Concluir produção')).toBeUndefined()
+    expect(button('Cancelar produção')).toBeUndefined()
     expect(router.currentRoute.value.query.acao).toBeUndefined()
   })
 
@@ -94,9 +101,7 @@ describe('OrderDetailView', () => {
     await flushPromises()
     const before = get.mock.calls.length
 
-    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Continuar')!.click()
-    await flushPromises()
-    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Conferi, concluir')!.click()
+    ;[...dialog()!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Concluir')!.click()
     await flushPromises()
 
     expect(dialog()).toBeNull()
@@ -113,41 +118,13 @@ describe('OrderDetailView', () => {
     expect(wrapper!.find('[data-part="complete-hint"]').exists()).toBe(false)
   })
 
-  it('reads labels in the order through the bridge and reloads it when something changed', async () => {
-    // Production 21 · case 11
-    host = registerLabelReadingHost()
-    const get = vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
-    await mountView('cook')
-    const before = get.mock.calls.length
-
-    await button('Ler etiquetas')!.trigger('click')
-    expect(host.pending.value?.request).toEqual({ order: { id: PENDING.id, code: PENDING.code, responsibleName: PENDING.responsible_name } })
-    host.settle({ status: 'closed', changed: true })
-    await flushPromises()
-
-    expect(get.mock.calls.length).toBeGreaterThan(before)
-  })
-
-  it('has no "Ler etiquetas" without a reading host', async () => {
-    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail())
+  it('has no "Ler etiquetas" and no list of readings in the order (Production 23 cases 05 and 12)', async () => {
+    // Production 23 §1.1: the reading is not inside the order
+    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail({ items: [{ ...orderItem('tomate'), item: CALDO_ITEM }] }))
     await mountView()
 
     expect(button('Ler etiquetas')).toBeUndefined()
-  })
-
-  it('gives a reading back from the section of the order', async () => {
-    const use = labelUse()
-    vi.spyOn(productionService, 'getOrder').mockResolvedValue(orderDetail({ items: [{ ...orderItem('tomate'), item: CALDO_ITEM }], label_uses: [use] }))
-    const giveBack = vi.spyOn(productionService, 'returnLabelUse').mockResolvedValue({ ...use, remaining_quantity: '0.000' })
-    await mountView('cook')
-
-    // The three dots of the reading (C02), then "Devolver"
-    await wrapper!.get('[data-part="order-label-uses"] button[aria-label^="Ações para"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Devolver')!.click()
-    await flushPromises()
-
-    expect(giveBack).toHaveBeenCalledWith(use.id, {})
+    expect(wrapper!.find('[data-part="order-label-uses"]').exists()).toBe(false)
   })
 
   it('reloads with the message when the cancellation finds readings', async () => {

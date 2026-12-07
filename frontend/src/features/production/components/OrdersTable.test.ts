@@ -1,8 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { LOST, LOTS_SUMMARY, LOW_YIELD, PENDING, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
@@ -11,6 +13,19 @@ import OrdersSummaryCards from './OrdersSummaryCards.vue'
 import OrdersTable from './OrdersTable.vue'
 
 let wrapper: VueWrapper | undefined
+
+/** The admin of the app: the write actions of the menus show (Production 23 §1.5). */
+function adminSession() {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'admin' },
+  })
+}
+
+beforeEach(() => adminSession())
 
 afterEach(() => {
   wrapper?.unmount()

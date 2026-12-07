@@ -11,7 +11,6 @@ import { productionKeys } from '../constants'
 import {
   COMPLETED_DETAIL,
   COMPLETED_FOR_COOK,
-  labelUse,
   LOST_DETAIL,
   orderDetail,
   orderItem,
@@ -105,9 +104,7 @@ const semiItem = (id: string, name: string, required: string) => ({ id, name, un
 const FUNDO = semiItem('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', 'Fundo de Legumes', '2.000')
 const CALDO = semiItem('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', 'Caldo de Frango', '1.000')
 
-const READ = labelUse({ lot: FUNDO_LOT, unit: 'l', quantity: '2.000', remaining_quantity: '2.000', used_at: inHours(-1) })
-
-/** Pending: Fundo read (2 L), Caldo without any reading, the raw items with a dash (C02). */
+/** Pending: the items with their lots to use first; nothing is read inside the order (Production 23 §1.1). */
 export const PendingWithLabels = screen(
   orderDetail({
     planned_quantity: '10.000',
@@ -116,7 +113,7 @@ export const PendingWithLabels = screen(
       orderItem('tomate', {
         item: { id: FUNDO.id, name: FUNDO.name, unit: 'l', kind: 'semi_prepared', is_active: true },
         required_quantity: FUNDO.required,
-        read_quantity: '2.000',
+        read_quantity: null,
         use_first: [FUNDO_LOT],
       }),
       orderItem('tomate', {
@@ -126,7 +123,6 @@ export const PendingWithLabels = screen(
       orderItem('tomate'),
       orderItem('alho'),
     ],
-    label_uses: [READ],
   }),
 )
 

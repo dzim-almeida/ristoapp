@@ -25,6 +25,8 @@
 
 ---
 
+> **Revisão 2 (2026-12-07):** sem leitura na OP, com o check "Li as etiquetas dos semi-preparados usados" na conclusão, aviso do que faltou no cancelamento, perda pelo lote, descarte com justificativa e estorno da leitura pelo admin no lugar da devolução (Production 23; decisões 151, 152, 156 a 163). A validade do aviso de "Validade a revisar" sai da Visão Geral.
+
 ## 1. Objetivo
 
 As telas de Produção deixam de falar de estoque: a OP não reserva, não bloqueia e não mostra saldo (88, 89). O que a OP mostra é o que a ficha pede, os lotes a usar primeiro e as etiquetas lidas nela. A leitura da etiqueta dentro da OP é o que tira o semi-preparado do estoque (94); o bruto só sai na contagem. O admin passa a ver a "Validade a revisar" (140) e a devolver leituras depois do prazo, com senha (139).

@@ -5,8 +5,8 @@ import { type Component, h, ref } from 'vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import type { CloseFeedback } from '../composables/useCloseOrder'
-import { CALDO_ITEM, labelUse, orderDetail, orderItem } from '../fixtures'
-import type { LabelUse, Order, OrderItem } from '../types'
+import { CALDO_ITEM, orderDetail, orderItem } from '../fixtures'
+import type { Order, OrderItem } from '../types'
 import CancelOrderDialog from './CancelOrderDialog.vue'
 import CompleteOrderDialog from './CompleteOrderDialog.vue'
 
@@ -20,13 +20,11 @@ afterEach(() => {
 
 const ORDER = orderDetail() // planned 15 L
 const SEMI: OrderItem = { ...orderItem('tomate'), item: CALDO_ITEM, required_quantity: '1.000' }
-const READ = labelUse()
 
 async function openDialog(component: Component, feedback: CloseFeedback | null = null, start: Order = ORDER) {
   const open = ref(false)
   const order = ref(start)
   const emitted: unknown[] = []
-  const returned: LabelUse[] = []
   wrapper = mount(
     {
       render: () =>
@@ -37,7 +35,6 @@ async function openDialog(component: Component, feedback: CloseFeedback | null =
             feedback,
             'onUpdate:open': (next: boolean) => (open.value = next),
             onConfirm: (value: unknown) => emitted.push(value),
-            onReturn: (use: LabelUse) => returned.push(use),
           }),
         ),
     },
@@ -45,7 +42,7 @@ async function openDialog(component: Component, feedback: CloseFeedback | null =
   )
   open.value = true
   await flushPromises()
-  return { emitted, returned, order, dialog: () => document.querySelector<HTMLElement>('[role="dialog"]')! }
+  return { emitted, order, dialog: () => document.querySelector<HTMLElement>('[role="dialog"]')! }
 }
 
 const button = (label: string) =>
@@ -73,58 +70,51 @@ async function chooseWholeLot() {
 }
 
 describe('CompleteOrderDialog', () => {
+  // The check of the labels read is asked only with a semi-prepared item in the recipe (157)
+  const check = () => document.querySelector<HTMLInputElement>('[role="dialog"] [data-part="labels-read"] input')!
+  async function tickCheck() {
+    check().click()
+    await flushPromises()
+  }
+
   it('shows the variance of 12 of 15 L without a warning', async () => {
     // Production 06 · case 07
     const { dialog } = await openDialog(CompleteOrderDialog)
     await typeYield('12')
-
     expect(dialog().querySelector('[data-part="variance"]')!.textContent?.trim()).toBe('Desvio: −20,00%')
     expect(dialog().querySelector('[data-part="yield-warning"]')).toBeNull()
-    expect(button('Continuar')).toBeDefined()
+    expect(button('Concluir')).toBeDefined()
   })
 
-  it('warns below and above 20%, then completes after the labels', async () => {
-    // Production 06 · cases 08 and 09
+  it('warns below and above 20%, then completes without the check when the recipe has no semi-prepared item', async () => {
+    // Production 06 · cases 08 and 09; Production 23 case 03
     const { dialog, emitted } = await openDialog(CompleteOrderDialog)
     await typeYield('11')
     expect(dialog().querySelector('[data-part="yield-warning"]')!.textContent).toContain('26,67% abaixo do previsto')
-    expect(button('Continuar mesmo assim')).toBeDefined()
+    expect(button('Concluir mesmo assim')).toBeDefined()
+    expect(dialog().querySelector('[data-part="labels-read"]')).toBeNull()
 
     await typeYield('19')
     expect(dialog().querySelector('[data-part="yield-warning"]')!.textContent).toContain('26,67% acima do previsto')
-    await click('Continuar mesmo assim')
-    expect(emitted).toEqual([])
-    expect(dialog().textContent).toContain('Confira as etiquetas lidas')
-    await click('Conferi, concluir')
+    await click('Concluir mesmo assim')
 
     expect(emitted).toEqual([{ actual_quantity: '19.000', portioning: { kind: 'whole' } }])
   })
 
-  it('lists the readings with "Devolver" and takes out the one given back', async () => {
-    // Production 21 · case 15
-    const { returned, order } = await openDialog(CompleteOrderDialog, null, orderDetail({ items: [SEMI], label_uses: [READ] }))
+  it('disables "Concluir" with a semi-prepared item until the labels read are confirmed', async () => {
+    // Production 23 case 01
+    const { dialog, emitted } = await openDialog(CompleteOrderDialog, null, orderDetail({ items: [SEMI] }))
     await typeYield('15')
-    await click('Continuar')
 
-    expect(document.querySelectorAll('[data-part="check-use"]')).toHaveLength(1)
-    await click('Devolver')
-    expect(returned).toEqual([READ])
+    expect(dialog().querySelector('[data-part="labels-read"]')!.textContent).toContain('Li as etiquetas dos semi-preparados usados nesta produção.')
+    expect(button('Concluir')!.disabled).toBe(true)
 
-    order.value = orderDetail({ items: [SEMI], label_uses: [{ ...READ, remaining_quantity: '0.000', returned_quantity: '0.500' }] })
-    await flushPromises()
-    expect(document.querySelectorAll('[data-part="check-use"]')).toHaveLength(0)
-  })
+    await tickCheck()
+    expect(button('Concluir')!.disabled).toBe(false)
+    await click('Concluir')
 
-  it('warns of a semi-prepared item without any reading', async () => {
-    // Production 21 · case 16
-    const { dialog } = await openDialog(CompleteOrderDialog, null, orderDetail({ items: [SEMI, orderItem('alho')] }))
-    await typeYield('15')
-    await click('Continuar')
-
-    const unread = dialog().querySelectorAll('[data-part="unread"]')
-    expect(unread).toHaveLength(1)
-    expect(unread[0]!.textContent).toContain('Caldo Base: nenhuma etiqueta lida')
-    expect(unread[0]!.textContent).toContain('Origem não informada')
+    // Production 23 case 02
+    expect(emitted).toEqual([{ actual_quantity: '15.000', portioning: { kind: 'whole' }, labels_read: true }])
   })
 
   it('shows the alert of a refused completion', async () => {
@@ -165,9 +155,9 @@ describe('CancelOrderDialog', () => {
     expect(button('Cancelar produção')!.disabled).toBe(true)
   })
 
-  it('offers the five causes and warns that the raw items and the labels read become a loss', async () => {
-    // Production 06 · case 12; Production 21 · case 19
-    const { dialog, emitted } = await openDialog(CancelOrderDialog, null, orderDetail({ items: [orderItem('tomate'), SEMI], label_uses: [READ] }))
+  it('offers the five causes and warns that the raw items become a loss, without the labels read', async () => {
+    // Production 06 · case 12; Production 23 (the readings are no longer in the order)
+    const { dialog, emitted } = await openDialog(CancelOrderDialog, null, orderDetail({ items: [orderItem('tomate'), SEMI] }))
     await chooseKind('Houve perda')
 
     const causes = [...dialog().querySelectorAll('[role="radiogroup"]')].at(-1)!
@@ -182,7 +172,7 @@ describe('CancelOrderDialog', () => {
     expect(notice).toContain('O bruto da ficha vira perda declarada')
     expect(notice).toContain('45 kg de Tomate Italiano')
     expect(notice).not.toContain('Caldo Base')
-    expect(notice).toContain('A etiqueta já lida conta como perda no relatório.')
+    expect(notice).not.toContain('etiqueta')
 
     ;[...causes.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.trim() === 'Estragou')!.click()
     await typeJustification('Molho azedou na geladeira')
@@ -203,20 +193,15 @@ describe('CancelOrderDialog', () => {
     expect(emitted).toEqual([{ kind: 'unused', justification: 'Ajuste de quantidade no planejamento' }])
   })
 
-  it('asks to give the readings back before cancelling without use', async () => {
-    // Production 21 · case 17
-    const { dialog, returned, order } = await openDialog(CancelOrderDialog, null, orderDetail({ items: [SEMI], label_uses: [READ] }))
+  it('cancels without use with no check of the labels read (Production 23 case 04 is in the order detail)', async () => {
+    // Production 23 §10.2: no reading to give back before cancelling without use
+    const { dialog, emitted } = await openDialog(CancelOrderDialog, null, orderDetail({ items: [SEMI] }))
     await chooseKind('Insumos não usados')
     await typeJustification('Ajuste de quantidade no planejamento')
 
-    expect(dialog().querySelector('[data-part="return-first"]')!.textContent).toContain('Devolva antes a etiqueta lida nesta OP')
-    expect(button('Cancelar produção')!.disabled).toBe(true)
-    await click('Devolver')
-    expect(returned).toEqual([READ])
-
-    order.value = orderDetail({ items: [SEMI], label_uses: [{ ...READ, remaining_quantity: '0.000', returned_quantity: '0.500' }] })
-    await flushPromises()
     expect(dialog().querySelector('[data-part="return-first"]')).toBeNull()
     expect(button('Cancelar produção')!.disabled).toBe(false)
+    await click('Cancelar produção')
+    expect(emitted).toEqual([{ kind: 'unused', justification: 'Ajuste de quantidade no planejamento' }])
   })
 })

@@ -87,19 +87,21 @@ export const labelUseSchema = z.object({
   portion_number: z.number().int().positive(),
   portion_label: z.string().min(1),
   unit: unitSchema,
+  /** The quantity of this reading (Inventory 38). */
   quantity: decimalTextSchema,
+  /** Old returns and leftovers only: history. */
   returned_quantity: decimalTextSchema,
-  remaining_quantity: decimalTextSchema,
   actor_name: z.string().min(1),
   used_at: z.string().min(1),
   /** The order it was read in. */
   reference: z.object({ id: z.uuid(), code: z.string() }).nullable(),
   returns: z.array(labelReturnEntrySchema),
-  can_return: z.boolean(),
-  /** Admin, past the time limit: password and justification (count decision 139). */
-  needs_password: z.boolean(),
-  return_refusal: z.string().nullable(),
-  can_label_leftover: z.boolean(),
+  /** The reading line was reversed by the admin (count decision 152): the "Estornada" seal. */
+  reversed: z.boolean(),
+  /** Admin only: the "Estornar leitura" of the lot (Production 23 §10.5). */
+  can_reverse: z.boolean(),
+  /** The error code when the admin cannot reverse it; null when it can. */
+  reversal_refusal: z.string().nullable(),
 })
 
 const shelfLifeSchema = z.object({ value: z.number().int(), unit: z.enum(['hours', 'days']), hours: z.number().int() })
@@ -152,8 +154,8 @@ export const orderSchema = orderListItemSchema.extend({
   loss_category: lossCategorySchema.nullable(),
   justification: z.string().nullable(),
   items: z.array(orderItemSchema),
-  /** Read inside the order, in the order made, given back ones included. */
-  label_uses: z.array(labelUseSchema),
+  /** Cancelled with loss: raw items the ledger did not have, names only (122, Production 22). */
+  loss_short: z.array(z.object({ id: z.uuid(), name: z.string().min(1) })),
   // Values in R$ (decision 26): absent for cooks and the device (D5)
   real_cost: decimalTextSchema.nullable().optional(),
   real_unit_cost: decimalTextSchema.nullable().optional(),

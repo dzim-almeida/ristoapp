@@ -5,12 +5,12 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, labelUse, lotRef, orderDetail, orderItem, PRODUCTION_TEST_ROUTES, UNUSED_DETAIL } from '../fixtures'
+import { CALDO_ITEM, COMPLETED_DETAIL, COMPLETED_FOR_COOK, lotRef, orderDetail, orderItem, UNUSED_DETAIL } from '../fixtures'
 import type { Order, OrderItem, OrderLot } from '../types'
 import OrderCostCard from './OrderCostCard.vue'
 import OrderHeader from './OrderHeader.vue'
 import OrderItemsTable from './OrderItemsTable.vue'
-import OrderLabelUses from './OrderLabelUses.vue'
+import OrderCancellationInfo from './OrderCancellationInfo.vue'
 import OrderLotCard from './OrderLotCard.vue'
 import OrderYieldCard from './OrderYieldCard.vue'
 
@@ -53,14 +53,14 @@ const headers = () => wrapper!.findAll('thead th').map((cell) => cell.text())
 const caldo = (fields: Partial<OrderItem> = {}): OrderItem => ({ ...orderItem('tomate'), item: CALDO_ITEM, required_quantity: '1.000', ...fields })
 
 describe('OrderItemsTable', () => {
-  it('shows the labels read by item on a pending order: portions, "Nenhuma ainda" and a dash for raw', async () => {
-    // Production 21 · case 10
-    const read = caldo({ read_quantity: '1.000', use_first: [lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77')] })
-    const uses = [labelUse(), labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', portion_number: 3, portion_label: 'Porção 3' })]
-    await mountTable(orderDetail({ items: [read, { ...caldo(), item: { ...CALDO_ITEM, id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c09', name: 'Fundo Escuro' } }, orderItem('alho')], label_uses: uses }), true)
+  it('shows the items of a pending order with no reading column and no "Ler etiquetas" (Production 23 case 05)', async () => {
+    // Production 23 §1.1 and §10.1: nothing is read inside the order
+    const read = caldo({ read_quantity: null, use_first: [lotRef('OP-2026-077', '2026-11-05T12:00:00Z', '77')] })
+    await mountTable(orderDetail({ items: [read, orderItem('alho')] }), true)
 
-    expect(headers()).toEqual(['Insumo', 'Quantidade da receita', 'Usar primeiro', 'Etiquetas lidas'])
-    expect(wrapper!.findAll('[data-part="read"]').map((cell) => cell.text())).toEqual(['2 porções · 1 L', 'Nenhuma ainda', '—'])
+    expect(headers()).toEqual(['Insumo', 'Quantidade da receita', 'Usar primeiro'])
+    expect(wrapper!.text()).not.toContain('Ler etiquetas')
+    expect(wrapper!.text()).not.toContain('Nenhuma ainda')
     expect(wrapper!.get('[data-part="use-first"]').text()).toBe('OP-2026-077 vence 05/11')
     expect(wrapper!.get('[data-part="no-reservation"]').text()).toBe(
       'A produção não reserva nem baixa nada. O bruto só sai do estoque na contagem; o semi-preparado sai na leitura da etiqueta.',
@@ -95,69 +95,42 @@ describe('OrderItemsTable', () => {
   })
 })
 
-/** The readings of the order, with the lot route of "Ver lote". */
-async function mountUses(props: { order: Order; canReturn?: boolean }) {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: PRODUCTION_TEST_ROUTES.map(([path, name]) => ({ path, name, component: { render: () => null } })),
-  })
-  await router.push('/producao')
-  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(OrderLabelUses, props)) }, { attachTo: document.body, global: { plugins: [router] } })
-  await flushPromises()
-  return wrapper
-}
-
-/** The items of the "Ações" menu of a reading (C02: three dots). */
-async function usesMenu(label: string) {
-  await wrapper!.get(`button[aria-label="Ações para ${label}"]`).trigger('keydown', { key: 'Enter' })
-  await flushPromises()
-  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim())
-}
-
-describe('OrderLabelUses', () => {
-  it('strikes a reading given back, with who did it and when', async () => {
-    // Production 21 · case 12
-    const back = labelUse({
-      returned_quantity: '0.500',
-      remaining_quantity: '0.000',
-      can_return: false,
-      returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T17:45:00' }], // local time: the screen shows the hour of the browser
+describe('OrderCancellationInfo', () => {
+  it('names the raw items the ledger did not have, without quantities (Production 23 case 04)', async () => {
+    // Production 23 §10.2 and decision 122
+    wrapper = mount(OrderCancellationInfo, {
+      props: {
+        order: orderDetail({
+          status: 'cancelled',
+          cancel_kind: 'loss',
+          loss_category: 'spoiled',
+          justification: 'Molho azedou na geladeira',
+          loss_short: [
+            { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c10', name: 'Massa fresca' },
+            { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c11', name: 'Queijo muçarela' },
+          ],
+        }),
+      },
     })
-    const order = orderDetail({ label_uses: [back, labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', portion_number: 3, portion_label: 'Porção 3' })] })
-    await mountUses({ order, canReturn: true })
 
-    expect(wrapper!.get('[data-part="label-uses-caption"]').text()).toBe('1 etiqueta · cada leitura já saiu do estoque')
-    const [first, second] = wrapper!.findAll('[data-part="label-use"]')
-    expect(first!.classes()).toContain('line-through')
-    expect(second!.classes()).not.toContain('line-through')
-    expect(wrapper!.get('[data-part="returned"]').text()).toBe('devolvida por Bruno Lima às 17:45')
-    // Only the reading still out gives back; both see their lot
-    expect(await usesMenu(`${back.lot.item_name} · ${back.portion_label}`)).toEqual(['Ver lote'])
-    wrapper!.unmount()
-    await mountUses({ order, canReturn: true })
-    expect(await usesMenu(`${back.lot.item_name} · Porção 3`)).toEqual(['Ver lote', 'Devolver'])
+    const alert = wrapper.get('[data-part="loss-short"]').text()
+    expect(alert).toContain(
+      'A perda foi registrada até o estoque que havia. Não havia estoque registrado de: Massa fresca e Queijo muçarela. A diferença aparece na próxima contagem.',
+    )
+    expect(alert).not.toMatch(/\d+[,.]\d+ ?(kg|g|l|ml|un)/)
   })
 
-  it('has no "Devolver" without permission and says when nothing was read', async () => {
-    await mountUses({ order: orderDetail({ label_uses: [labelUse()] }) })
-    expect(wrapper!.find('button[aria-label^="Ações para"]').exists()).toBe(false)
-    wrapper!.unmount()
+  it('shows no warning when the loss had all the stock', () => {
+    wrapper = mount(OrderCancellationInfo, { props: { order: orderDetail({ status: 'cancelled', cancel_kind: 'loss', loss_short: [] }) } })
 
-    await mountUses({ order: orderDetail() })
-    expect(wrapper!.get('[data-part="no-label-uses"]').text()).toBe('Nenhuma etiqueta lida ainda.')
+    expect(wrapper.find('[data-part="loss-short"]').exists()).toBe(false)
   })
 })
 
 describe('origin corrected and missing cost', () => {
   it('marks the corrected origin with its notice and the incomplete cost', async () => {
     // Production 21 · case 13
-    const back = labelUse({
-      remaining_quantity: '0.000',
-      returned_quantity: '0.500',
-      returns: [{ kind: 'return', quantity: '0.500', actor_name: 'Bruno Lima', justification: null, created_at: '2026-10-29T18:10:00' }], // local time, as above
-    })
-    const right = labelUse({ id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c02', portion_number: 3, portion_label: 'Porção 3', used_at: '2026-10-29T18:12:00Z' })
-    const order: Order = { ...COMPLETED_DETAIL, label_uses: [back, right], real_missing_cost: true, lot: { ...ORDER_LOT, origin_corrected: true } }
+    const order: Order = { ...COMPLETED_DETAIL, real_missing_cost: true, lot: { ...ORDER_LOT, origin_corrected: true } }
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
     await router.push('/')
     wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(OrderHeader, { order, now: new Date('2026-10-29T20:00:00Z') })) }, {
@@ -165,9 +138,8 @@ describe('origin corrected and missing cost', () => {
     })
 
     expect(wrapper.get('[data-part="origin-corrected"]').text()).toContain('Origem corrigida')
-    expect(wrapper.get('[data-part="correction-notice"]').text()).toContain(
-      'Bruno Lima devolveu a Porção 2 do Caldo Base (OP-2026-077) às 18:10 e leu a Porção 3. O custo e a validade impressa deste lote não mudam.',
-    )
+    // The order no longer carries its readings (Production 23 §7): the notice text is gone with them
+    expect(wrapper.find('[data-part="correction-notice"]').exists()).toBe(false)
     wrapper.unmount()
 
     wrapper = mount(OrderCostCard, { props: { order } })

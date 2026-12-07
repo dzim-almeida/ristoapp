@@ -22,7 +22,7 @@ const {
   busy = false,
   lastUses = new Map<number, LabelUse>(),
   canRead = false,
-  canReturn = false,
+  canReverse = false,
   highlight = null,
 } = defineProps<{
   labels: LotLabels
@@ -32,14 +32,14 @@ const {
   lastUses?: Map<number, LabelUse>
   /** "Ler esta etiqueta": the app with the reading host (D2). */
   canRead?: boolean
-  /** "Devolver leitura": the admin (count decision 139). */
-  canReturn?: boolean
+  /** "Estornar leitura": the admin (decision 152). */
+  canReverse?: boolean
   /** The portion of the QR link (D07). */
   highlight?: number | null
 }>()
 
 // The page prints, reads and gives back (frontend rule §2)
-const emit = defineEmits<{ printAll: []; print: [label: LotLabel]; read: [label: LotLabel]; return: [use: LabelUse] }>()
+const emit = defineEmits<{ printAll: []; print: [label: LotLabel]; read: [label: LotLabel]; reverse: [use: LabelUse] }>()
 
 // D05: "Uma por porção, com quem leu por último."
 const columns: TableColumn[] = [
@@ -52,10 +52,10 @@ const columns: TableColumn[] = [
 
 const printable = computed(() => labels.labels.filter((label) => label.printable).length)
 const readable = (label: LotLabel) => canRead && (label.status === 'stored' || label.status === 'label_pending')
-/** The last reading can still come back to the stock (C07, D06). */
-function returnable(label: LotLabel): LabelUse | null {
+/** The last reading can still be reversed by the admin (Production 23 §10.5); a reversed one shows "Estornada". */
+function reversible(label: LotLabel): LabelUse | null {
   const use = lastUses.get(label.portion_number)
-  return canReturn && use?.can_return ? use : null
+  return canReverse && use?.can_reverse && !use.reversed ? use : null
 }
 </script>
 
@@ -104,6 +104,7 @@ function returnable(label: LotLabel): LabelUse | null {
               {{ formatDateTime(lastUses.get(row.portion_number)!.used_at) }}
               <template v-if="lastUses.get(row.portion_number)!.reference"> · {{ lastUses.get(row.portion_number)!.reference!.code }}</template>
             </p>
+            <BaseBadge v-if="lastUses.get(row.portion_number)!.reversed" data-part="reversed" tone="neutral" shape="pill" size="sm">Estornada</BaseBadge>
           </template>
           <span v-else data-part="last-use" class="text-sm text-text-muted">—</span>
         </template>
@@ -114,7 +115,7 @@ function returnable(label: LotLabel): LabelUse | null {
                 <BaseIconButton :icon="Ellipsis" :label="`Ações para ${row.label}`" />
               </template>
               <BaseDropdownMenuItem v-if="readable(row)" :icon="ScanLine" @select="emit('read', row)">Ler esta etiqueta</BaseDropdownMenuItem>
-              <BaseDropdownMenuItem v-if="returnable(row)" :icon="Undo2" @select="emit('return', returnable(row)!)">Devolver leitura</BaseDropdownMenuItem>
+              <BaseDropdownMenuItem v-if="reversible(row)" :icon="Undo2" @select="emit('reverse', reversible(row)!)">Estornar leitura</BaseDropdownMenuItem>
               <!-- Not printable: disabled, the reason in its text (decisions 61 and 80) -->
               <BaseDropdownMenuItem :icon="Printer" :disabled="!row.printable || busy" @select="emit('print', row)">
                 {{ row.printable ? 'Reimprimir' : `Reimprimir: ${row.not_printable_reason ?? 'não pode ser impressa'}` }}

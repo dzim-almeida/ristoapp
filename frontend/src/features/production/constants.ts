@@ -34,7 +34,6 @@ export const productionKeys = {
   categoryOptions: ['production', 'category-options'] as const,
   itemCategoryOptions: ['production', 'item-category-options'] as const,
   /** "Validade a revisar" (admin, Production 21). */
-  expiryAlerts: ['production', 'expiry-alerts'] as const,
 }
 
 // The lots are a resource of the inventory (Production 08 §8): invalidating ['inventory'] after a

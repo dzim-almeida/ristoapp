@@ -8,7 +8,6 @@ import type { ApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseBadge, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
-import AdminReturnDialog from '../components/AdminReturnDialog.vue'
 import DeclaredOperatorDialog from '../components/DeclaredOperatorDialog.vue'
 import LotDetailsCard from '../components/LotDetailsCard.vue'
 import LotDiscardDialog from '../components/LotDiscardDialog.vue'
@@ -18,15 +17,15 @@ import LotLabelsTable from '../components/LotLabelsTable.vue'
 import LotMovementsTable from '../components/LotMovementsTable.vue'
 import LotQrCard from '../components/LotQrCard.vue'
 import LotSummaryCards from '../components/LotSummaryCards.vue'
+import ReverseReadingDialog from '../components/ReverseReadingDialog.vue'
 import { PORTION_STATUS_PRESENTATION } from '../components/lot-presentation'
 import { useDiscardLot } from '../composables/useDiscardLot'
-import { returnFeedback, useLabelReturn } from '../composables/useLabelReturn'
 import { useLot } from '../composables/useLot'
-import { useLotLabelUses } from '../composables/useLotLabelUses'
+import { useLotLabelUses, useReverseReading } from '../composables/useLotLabelUses'
 import { useLotLabels } from '../composables/useLotLabels'
 import { MOVEMENTS_ROUTE_NAME } from '../constants'
 import { LOTS_ROUTE_NAME } from '../route'
-import type { LabelUse, LotLabel, OperatorIdentity } from '../types'
+import type { LabelUse, LotLabel, OperatorIdentity, ReverseReadingPayload } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
@@ -52,9 +51,11 @@ const lotLabelUses = useLotLabelUses(
   computed(() => props.lotId),
   computed(() => !device),
 )
-// The app with the reading host (D2); "Devolver leitura" is the admin's (count decision 139)
+// The app with the reading host (D2); "Estornar leitura" is the admin's (Production 23, decision 152)
 const canRead = computed(() => !device && isLabelReadingAvailable())
-const canReturn = computed(() => !device && auth.hasRole('admin'))
+const canReverse = computed(() => !device && auth.hasRole('admin'))
+// "Descartar vencido" is a write: the app's cook only consults (decision 159)
+const canDiscard = computed(() => device || auth.hasRole('admin', 'stockist'))
 
 function reload(): void {
   void refetch()
@@ -74,43 +75,35 @@ async function scan(): Promise<void> {
   if (answer.status === 'closed' && answer.changed) reload()
 }
 
-const labelReturn = useLabelReturn()
-const returning = ref<LabelUse | null>(null)
-const adminOpen = ref(false)
-const returnBusy = ref(false)
-const returnPasswordError = ref<string | null>(null)
-const returnError = ref<string | null>(null)
+const reversing = useReverseReading()
+const reversedUse = ref<LabelUse | null>(null)
+const reverseOpen = ref(false)
+const reversePasswordError = ref<string | null>(null)
+const reverseError = ref<string | null>(null)
 
-/** Past the time limit the admin confirms with a password (D06); before it, the reading just goes back. */
-async function giveBack(use: LabelUse): Promise<void> {
+/** "Estornar leitura" (admin, decision 152): the password and the reason, in the dialog. */
+function openReverse(use: LabelUse): void {
   notice.value = null
-  returnPasswordError.value = null
-  returnError.value = null
-  if (use.needs_password) {
-    returning.value = use
-    adminOpen.value = true
-    return
-  }
-  await sendReturn(use)
+  reversedUse.value = use
+  reversePasswordError.value = null
+  reverseError.value = null
+  reverseOpen.value = true
 }
 
-async function sendReturn(use: LabelUse, auth?: { password: string; justification: string }): Promise<void> {
-  returnBusy.value = true
-  const result = await labelReturn.returnUse(use, auth)
-  returnBusy.value = false
-  if (result.ok) {
-    adminOpen.value = false
-    notice.value = 'Leitura devolvida ao estoque.'
-    void lotLabelUses.refetch()
+async function reverse(payload: ReverseReadingPayload): Promise<void> {
+  const use = reversedUse.value
+  if (!use) return
+  reversePasswordError.value = null
+  reverseError.value = null
+  const result = await reversing.reverse(use.id, payload)
+  if ('use' in result) {
+    reverseOpen.value = false
+    notice.value = 'Leitura estornada. A etiqueta voltou ao estoque.'
+    reload()
     return
   }
-  const refused = returnFeedback(result.error)
-  if (adminOpen.value) {
-    returnPasswordError.value = refused.password
-    returnError.value = refused.alert
-  } else {
-    returnError.value = result.error.message
-  }
+  if (result.error.code === 'INVALID_PASSWORD') reversePasswordError.value = result.error.message
+  else reverseError.value = result.error.message
 }
 
 // --- the QR page (D07): "?p=" highlights a portion; opening it never writes ---------------------
@@ -176,10 +169,10 @@ function openDiscard(): void {
   discardOpen.value = true
 }
 
-// On the device, with who confirms with the PIN (Production 19)
-async function discard(operator?: OperatorIdentity): Promise<void> {
+// On the device, with who confirms with the PIN (Production 19); the justification goes with it (163)
+async function discard(justification: string, operator?: OperatorIdentity): Promise<void> {
   discardError.value = null
-  const result = await discarding.discard(props.lotId, operator)
+  const result = await discarding.discard(props.lotId, justification, operator)
   if ('error' in result) {
     if (result.pin) discardPinError.value = result.pin
     else discardError.value = result.error
@@ -235,6 +228,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
         :can-read="canRead"
         :can-print="printableCount > 0"
         :printing="printing.busy.value"
+        :can-discard="canDiscard"
         @print="printAll"
         @discard="openDiscard"
         @read="scan()"
@@ -261,7 +255,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
       </section>
 
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
-      <BaseAlert v-if="returnError && !adminOpen" data-part="return-error" tone="danger" live>{{ returnError }}</BaseAlert>
+      <BaseAlert v-if="reverseError && !reverseOpen" data-part="reverse-error" tone="danger" live>{{ reverseError }}</BaseAlert>
       <BaseAlert v-if="printing.error.value" data-part="print-error" tone="danger" live>{{ printing.error.value }}</BaseAlert>
 
       <LotSummaryCards :lot="lot" />
@@ -275,15 +269,15 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
       <LotLabelsTable
         v-if="labels"
         :labels="labels"
-        :busy="printing.busy.value || returnBusy"
+        :busy="printing.busy.value || reversing.pending.value"
         :last-uses="lotLabelUses.lastUses.value"
         :can-read="canRead"
-        :can-return="canReturn"
+        :can-reverse="canReverse"
         :highlight="highlight"
         @print-all="printAll"
         @print="printOne"
         @read="read"
-        @return="giveBack"
+        @reverse="openReverse"
       />
       <LotMovementsTable
         v-if="canSeeMovements"
@@ -295,13 +289,13 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
       />
 
       <LotDiscardDialog v-model:open="discardOpen" :lot="lot" :busy="discarding.pending.value" :error="discardError" :pin-error="discardPinError" @confirm="discard" />
-      <AdminReturnDialog
-        v-model:open="adminOpen"
-        :use="returning"
-        :busy="returnBusy"
-        :password-error="returnPasswordError"
-        :error="returnError"
-        @confirm="(auth) => returning && sendReturn(returning, auth)"
+      <ReverseReadingDialog
+        v-model:open="reverseOpen"
+        :use="reversedUse"
+        :busy="reversing.pending.value"
+        :password-error="reversePasswordError"
+        :error="reverseError"
+        @confirm="reverse"
       />
       <DeclaredOperatorDialog
         v-if="device"

@@ -11,7 +11,6 @@ import { BaseCombobox, BaseSegmentedControl, BaseSelect, BaseTooltipProvider } f
 
 import {
   CHOSEN_MOLHO,
-  labelUse,
   LOT_ID,
   LOT_LABELS,
   orderDetail,
@@ -32,8 +31,6 @@ import OrderDetailView from './OrderDetailView.vue'
 const REFRIGERADO = { conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41', name: 'Refrigerado', temperature_range: 'até 4 °C', shelf_life: { value: 3, unit: 'days' as const, hours: 72 } }
 const CONGELADO = { conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d42', name: 'Congelado', temperature_range: '−18 °C ou menos', shelf_life: { value: 30, unit: 'days' as const, hours: 720 } }
 
-const FUNDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: '2026-11-04T23:00:00Z' }
-
 function semi(name: string, fields: Partial<OrderItem>): OrderItem {
   return orderItem('tomate', {
     item: { id: name === 'Fundo de Legumes' ? '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02' : '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', name, unit: 'l', kind: 'semi_prepared', is_active: true },
@@ -42,9 +39,10 @@ function semi(name: string, fields: Partial<OrderItem>): OrderItem {
   })
 }
 
-/** Fundo de Legumes read in the order from OP-2026-087 (the lot that expires first). */
-const READ_FUNDO = semi('Fundo de Legumes', { read_quantity: '2.000' })
-const FUNDO_USE = labelUse({ lot: FUNDO_LOT, unit: 'l', quantity: '2.000', remaining_quantity: '2.000' })
+const FUNDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: '2026-11-04T23:00:00Z' }
+
+/** Fundo de Legumes of the recipe: the order no longer carries the readings (Production 23 §7). */
+const READ_FUNDO = semi('Fundo de Legumes', { read_quantity: null })
 
 let wrapper: VueWrapper | undefined
 let router: Router
@@ -55,7 +53,7 @@ async function mountDetail(order: Order) {
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'cook' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'stockist' },
   })
   router = createRouter({
     history: createMemoryHistory(),
@@ -101,11 +99,9 @@ async function chooseWholeLot() {
   await flushPromises()
 }
 
-/** "Continuar" on the data, then "Conferi, concluir" on the labels read (Production 21). */
+/** "Concluir" of the app's dialog: one step, the check of the labels read only with a semi (157). */
 async function confirmCompletion() {
-  dialogButton('Continuar')!.click()
-  await flushPromises()
-  dialogButton('Conferi, concluir')!.click()
+  dialogButton('Concluir')!.click()
   await flushPromises()
 }
 
@@ -162,7 +158,7 @@ describe('CompleteOrderDialog with shelf life', () => {
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO], planned_quantity: '10.000' }))
     await typeDecimal('actualQuantity', '9,5')
     await portion('2', '5')
-    dialogButton('Continuar')!.click()
+    dialogButton('Concluir')!.click()
     await flushPromises()
 
     expect(complete).not.toHaveBeenCalled()
@@ -186,20 +182,11 @@ describe('CompleteOrderDialog with shelf life', () => {
     expect(summary.querySelector('[data-part="shorter-expiry"]')).toBeNull()
   })
 
-  it('foresees the expiry limited by the lot of a label read in the order', async () => {
-    // case 6
-    await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO], items: [READ_FUNDO, orderItem('tomate')], label_uses: [FUNDO_USE] }))
-    await typeDecimal('actualQuantity', '15')
-    const summary = dialog().querySelector('[data-part="completion-summary"]')!
-    expect(summary.querySelector('[data-part="shorter-expiry"]')!.textContent).toBe('Menor prazo')
-    expect(summary.querySelector('[data-part="limited-by"]')!.textContent).toContain('Limitada pelo Fundo de Legumes OP-2026-087.')
-  })
-
   it('still asks to confirm a deviation above 20%', async () => {
     // case 9
     await openCompletion(orderDetail({ shelf_lives: [REFRIGERADO] }))
     await typeDecimal('actualQuantity', '19')
-    expect(dialogButton('Continuar mesmo assim')).toBeDefined()
+    expect(dialogButton('Concluir mesmo assim')).toBeDefined()
   })
 
   it('sends the mode and the portioning', async () => {

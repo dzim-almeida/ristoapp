@@ -80,7 +80,7 @@ export const productionRoutes: RouteRecordRaw[] = [
     name: PRODUCTION_ROUTE_NAME,
     redirect: { name: PRODUCTION_OVERVIEW_ROUTE_NAME },
     // Between Fichas Técnicas (25) and Movimentações (30), as the Figma sidebar (decision 29). No
-    // roles: every role opens, completes and cancels orders (decision 17)
+    // roles here: every role reads the orders and the lots; the cook has no write action (decision 159)
     meta: { title: 'Produções', nav: { icon: CookingPot, order: 27 } },
     children: [
       // No title: the breadcrumb stays "Início › Produções"
@@ -90,7 +90,8 @@ export const productionRoutes: RouteRecordRaw[] = [
         path: 'nova',
         name: NEW_PRODUCTION_ROUTE_NAME,
         component: () => import('./views/NewProductionView.vue'),
-        meta: { title: 'Nova Produção' },
+        // Opening an order is a write: the cook only consults (decision 159, Production 23 §6)
+        meta: { title: 'Nova Produção', roles: ['admin', 'stockist'] },
       },
       {
         // Before ':orderId'. Unnamed parent: the breadcrumb links its path

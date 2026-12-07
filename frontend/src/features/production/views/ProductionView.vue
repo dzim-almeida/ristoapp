@@ -1,22 +1,18 @@
 <script setup lang="ts">
-import { ChefHat, Plus, ScanLine, TriangleAlert } from '@lucide/vue'
+import { ChefHat, Plus, ScanLine } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
-import { isDeclaredLossAvailable, requestDeclaredLoss } from '@/shared/composables/useDeclaredLoss'
 import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
-import ExpiryReviewBanner from '../components/ExpiryReviewBanner.vue'
-import ExpiryReviewDrawer from '../components/ExpiryReviewDrawer.vue'
 import OrdersFilters from '../components/OrdersFilters.vue'
 import OrdersSummaryCards from '../components/OrdersSummaryCards.vue'
 import OrdersTable from '../components/OrdersTable.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
 import { useLotsSummary } from '../composables/useLots'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
-import { useExpiryAlerts } from '../composables/useExpiryAlerts'
 import { useOrders } from '../composables/useOrders'
 import { useOrdersFilters } from '../composables/useOrdersFilters'
 import { useOrdersSummary } from '../composables/useOrdersSummary'
@@ -90,13 +86,12 @@ const shown = computed(() => {
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
 
-// "Ler etiqueta" through the bridge of Inventory 32: the app's host, or the device's (Operational 10)
-const canRead = computed(() => isLabelReadingAvailable())
-// "Declarar perda" of the device header (A01); the app declares in Estoque and Minhas movimentações
-const canDeclareLoss = computed(() => device && isDeclaredLossAvailable())
-function declareLoss(): void {
-  void requestDeclaredLoss({ mode: 'declare' })
-}
+// "Ler etiqueta" of the device header (A01), through its host (Operational 10). The app reads in Estoque
+// (Inventory 41), not here: the order page has no reading (Production 23)
+const canRead = computed(() => device && isLabelReadingAvailable())
+// Opening an order is a write: the app's cook only consults (decision 159); the device asks the PIN
+const auth = useAuthStore()
+const canWrite = computed(() => device || auth.hasRole('admin', 'stockist'))
 async function readLabel(): Promise<void> {
   const answer = await requestLabelReading()
   if (answer.status === 'closed' && answer.changed) {
@@ -105,26 +100,6 @@ async function readLabel(): Promise<void> {
   }
 }
 
-// "Validade a revisar": the admin of the app only (count decision 140)
-const auth = useAuthStore()
-const isAdmin = computed(() => !device && auth.hasRole('admin'))
-const expiry = useExpiryAlerts(isAdmin)
-const reviewOpen = ref(false)
-const reviewError = ref<string | null>(null)
-function openReview(): void {
-  reviewError.value = null
-  reviewOpen.value = true
-}
-async function markSeen(useId: string): Promise<void> {
-  reviewError.value = await expiry.markSeen(useId)
-}
-// The last card marked closes the drawer
-watch(
-  () => expiry.alerts.value.length,
-  (count) => {
-    if (count === 0) reviewOpen.value = false
-  },
-)
 </script>
 
 <template>
@@ -145,19 +120,7 @@ watch(
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom
            gives it the navigation -->
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <BaseButton
-          v-if="canDeclareLoss"
-          variant="secondary"
-          :leading-icon="TriangleAlert"
-          class="w-full shrink-0 sm:w-auto"
-          @click="declareLoss"
-        >
-          Declarar perda
-        </BaseButton>
-        <BaseButton v-if="canRead && !device" variant="secondary" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">
-          Ler etiqueta
-        </BaseButton>
-        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
+        <RouterLink v-if="canWrite" v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
           <BaseButton :variant="device && canRead ? 'secondary' : 'primary'" :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">
             Nova Produção
           </BaseButton>
@@ -171,7 +134,6 @@ watch(
 
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
 
-    <ExpiryReviewBanner v-if="expiry.alerts.value.length > 0" :count="expiry.alerts.value.length" @open="openReview" />
 
     <OrdersSummaryCards
       :summary="summary.data.value ?? null"
@@ -237,14 +199,5 @@ watch(
         />
       </footer>
     </div>
-
-    <ExpiryReviewDrawer
-      v-if="isAdmin"
-      v-model:open="reviewOpen"
-      :alerts="expiry.alerts.value"
-      :busy="expiry.pending.value"
-      :error="reviewError"
-      @seen="markSeen"
-    />
   </section>
 </template>

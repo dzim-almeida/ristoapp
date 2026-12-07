@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { expiryAlert, labelUse, LOT, LOT_FOR_COOK, LOT_ID, lotCookItem, lotItem, page } from './fixtures'
+import { labelUse, LOT, LOT_FOR_COOK, LOT_ID, lotCookItem, lotItem, page } from './fixtures'
 import { readLotsQuery } from './schemas/lots-filters.schema'
 import { isManagerLot } from './utils'
 import { productionService } from './service'
@@ -54,24 +54,38 @@ describe('productionService lots (Production 21)', () => {
   })
 })
 
-describe('productionService readings and expiry alerts (Production 21)', () => {
-  it('gives a reading back with the password and returns the reading', async () => {
-    const use = labelUse({ remaining_quantity: '0.000', returned_quantity: '0.500' })
-    mock.onPost(`/inventory/label-uses/${use.id}/return`).reply(200, { success: true, data: { use, corrected_lot: null } })
+describe('productionService losses, discards and the reversal of a reading (Production 23)', () => {
+  it('reverses a reading with the password and the reason, and returns the reading', async () => {
+    const use = labelUse({ reversed: true, can_reverse: false })
+    mock.onPost(`/inventory/label-uses/${use.id}/reversal`).reply(201, { success: true, data: use })
 
-    const answer = await productionService.returnLabelUse(use.id, { password: 'secret-123', justification: 'Voltou para a geladeira' })
+    const answer = await productionService.reverseReading(use.id, { password: 'secret-123', reason: 'Leitura feita por engano' })
 
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ password: 'secret-123', justification: 'Voltou para a geladeira' })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ password: 'secret-123', reason: 'Leitura feita por engano' })
     expect(answer).toEqual(use)
   })
 
-  it('lists the alerts and marks one as seen', async () => {
-    mock.onGet('/production/expiry-alerts').reply(200, { success: true, data: [expiryAlert()] })
-    mock.onPost(`/production/expiry-alerts/${expiryAlert().use_id}/seen`).reply(204)
+  it('discards an expired lot with its justification', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/discard`).reply(200, { success: true, data: LOT })
 
-    expect(await productionService.listExpiryAlerts()).toEqual([expiryAlert()])
-    await productionService.markExpiryAlertSeen(expiryAlert().use_id)
+    await productionService.discardLot(LOT_ID, { justification: 'Venceu na geladeira' })
 
-    expect(mock.history.post[0]!.url).toBe(`/production/expiry-alerts/${expiryAlert().use_id}/seen`)
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ justification: 'Venceu na geladeira' })
+  })
+
+  it('registers the loss of a lot with the portions, the cause and the justification', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/losses`).reply(200, { success: true, data: LOT })
+
+    await productionService.registerLotLoss(LOT_ID, { cause: 'spoiled', justification: 'Azedou na geladeira', portion_numbers: [2, 3] })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ cause: 'spoiled', justification: 'Azedou na geladeira', portion_numbers: [2, 3] })
+  })
+
+  it('sends the operator with the body of a device loss, for the PIN (Production 19)', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/losses`).reply(200, { success: true, data: LOT })
+
+    await productionService.registerLotLoss(LOT_ID, { cause: 'other', justification: 'Caiu no chão da cozinha' }, { operator_id: 'op-1', pin: '1234' } as never)
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ cause: 'other', justification: 'Caiu no chão da cozinha', operator_id: 'op-1', pin: '1234' })
   })
 })
