@@ -117,7 +117,7 @@ Seta pontilhada: o gate (§4). Já concluídas e sem passo aqui: Inventory 43 (l
 | F5 | [Dashboard 09](./completed/SPEC-09-FRONT-STOCK-DASHBOARD.md) — valor e saúde do estoque | `dashboard` | B7 | F2 | `tdd`, `design` |
 | F6 | [Dashboard 10](./completed/SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) — vendas e cardápio | `dashboard` | B8 | F2, F3 (cores dos gráficos) | `tdd`, `design` |
 | F7 | [Dashboard 11](./completed/SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) — produção e contagens | `dashboard` | B9 | F2 | `tdd`, `design` |
-| F8 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) — compras e pendências | `dashboard` | B10 | F2, F3 (`CycleSelect`) | `tdd`, `design` |
+| F8 | [Dashboard 12](./completed/SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) — compras e pendências | `dashboard` | B10 | F2, F3 (`CycleSelect`) | `tdd`, `design` |
 | F9 | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) — faixa "Pede ação hoje" | `dashboard` | — (dados de B7 e B10, já mergeados) | F5, F8 | `tdd`, `design` |
 
 Se o gate do próximo passo não estiver liberado, o frontend pode pular para outro passo liberado da tabela (respeitando "Depende no frontend") em vez de terminar o turno.

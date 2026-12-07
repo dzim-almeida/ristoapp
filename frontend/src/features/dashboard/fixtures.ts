@@ -243,3 +243,48 @@ export const PRODUCTION_COUNT_EMPTY: ProductionCount = {
   yield: { state: 'no_orders', cycle: CONTEXT_8_CYCLES.cycles[0], total: 0, below_planned: 0, low: 0, slightly_below: 0, on_target: 0 },
   reliability: { state: 'no_closing', closing: null, surplus_value: null, counted_items: 0, cost_missing_items: 0 },
 }
+
+// Purchases and pendings (Dashboard 06 §5): with purchases and pendings, and with nothing to do.
+import type { PurchasesPending } from './schemas/purchases-pending.schema'
+
+const ITEM = (n: number) => `6e7f8091-a2b3-4c4d-8e5f-00000000000${n}`
+
+export const PURCHASES_READY: PurchasesPending = {
+  generated_at: '2026-12-07T12:40:00Z',
+  purchases: {
+    state: 'ready',
+    cycle: CONTEXT_8_CYCLES.cycles[0],
+    is_last_cycle: true,
+    total_value: '21000.00',
+    items_with_purchases: 14,
+    top: [
+      { rank: 1, stock_item_id: ITEM(1), name: 'Filé mignon', unit: 'kg', value: '4200.00', share_percent: '20.0' },
+      { rank: 2, stock_item_id: ITEM(2), name: 'Queijo parmesão', unit: 'kg', value: '2100.00', share_percent: '10.0' },
+    ],
+  },
+  pendings: {
+    as_of: '2026-12-07T12:40:00Z',
+    items_out_of_stock: 4,
+    lots_expired: 1,
+    counts_awaiting_validation: 0,
+    counts_overdue: 2,
+    items_without_cost: 0,
+    incomplete_closing: { execution_id: CONTEXT_8_CYCLES.cycles[1].execution_id, code: 'CT-0081', missing_items: 1 },
+    total: 4,
+  },
+}
+
+export const PURCHASES_EMPTY: PurchasesPending = {
+  generated_at: '2026-12-07T12:40:00Z',
+  purchases: { state: 'no_purchases', cycle: CONTEXT_8_CYCLES.cycles[0], is_last_cycle: true, total_value: '0.00', items_with_purchases: 0, top: [] },
+  pendings: {
+    as_of: '2026-12-07T12:40:00Z',
+    items_out_of_stock: 0,
+    lots_expired: 0,
+    counts_awaiting_validation: 0,
+    counts_overdue: 0,
+    items_without_cost: 0,
+    incomplete_closing: null,
+    total: 0,
+  },
+}

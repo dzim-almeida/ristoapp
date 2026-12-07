@@ -1,43 +1,31 @@
 <script setup lang="ts">
-// The admin's dashboard (Dashboard 07). The context and the six sections load in parallel, and each
-// section fails alone. The content of each section comes with its own spec (Dashboard 08 to 12 and 14).
-import { computed, ref, type Ref } from 'vue'
-import { z } from 'zod'
+// The admin's dashboard (Dashboard 07). The context and the sections load in parallel, and each
+// section fails alone. Each section lives in its own component, which runs its own query.
+import { computed, type Ref } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
 
+import CountHistorySection from '../components/CountHistorySection.vue'
 import DashboardForbidden from '../components/DashboardForbidden.vue'
 import DashboardHeader from '../components/DashboardHeader.vue'
-import DashboardSection from '../components/DashboardSection.vue'
 import DashboardSkeleton from '../components/DashboardSkeleton.vue'
-import { useDashboardContext } from '../composables/useDashboardContext'
-import { useDashboardSection } from '../composables/useDashboardSection'
-import { useCountHistory } from '../composables/useCountHistory'
-import { useFinancial } from '../composables/useFinancial'
-import CountHistorySection from '../components/CountHistorySection.vue'
+import FinancialSection from '../components/FinancialSection.vue'
 import ProductionCountSection from '../components/ProductionCountSection.vue'
+import PurchasesPendingSection from '../components/PurchasesPendingSection.vue'
 import SalesMenuSection from '../components/SalesMenuSection.vue'
 import StockSection from '../components/StockSection.vue'
+import { useCountHistory } from '../composables/useCountHistory'
+import { useDashboardContext } from '../composables/useDashboardContext'
+import { useFinancial } from '../composables/useFinancial'
 import { useProductionCount } from '../composables/useProductionCount'
+import { usePurchasesPending } from '../composables/usePurchasesPending'
 import { useSalesMenu } from '../composables/useSalesMenu'
 import { useStock } from '../composables/useStock'
-import FinancialSection from '../components/FinancialSection.vue'
 import type { SectionState } from '../types'
 
-// Placeholder until each section's spec brings its schema (Dashboard 02 to 06 and 13).
-const sectionSchema = z.unknown()
-const noFilter: Ref<Record<string, string | undefined>> = ref({})
-
+// The same queries the sections run (one cache entry each): they decide the access denied and the first load
 const context = useDashboardContext()
-const financial = useFinancial()
-const purchasesPending = useDashboardSection('purchases-pending', sectionSchema, noFilter, { keepPrevious: true })
-
-const stock = useStock()
-const productionCount = useProductionCount()
-const sections = [purchasesPending]
-const countHistory = useCountHistory()
-const salesMenu = useSalesMenu()
-const all = [context, financial, countHistory, stock, salesMenu, productionCount, ...sections]
+const all = [context, useFinancial(), useCountHistory(), useStock(), useSalesMenu(), useProductionCount(), usePurchasesPending()]
 
 const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_ROLE'
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
@@ -69,15 +57,7 @@ const headerStatus = computed(() => stateOf(context))
 
       <ProductionCountSection />
 
-      <DashboardSection
-        label="COMPRAS E PENDÊNCIAS"
-        error-title="compras e pendências"
-        :state="stateOf(purchasesPending)"
-        :retrying="purchasesPending.isFetching.value"
-        @retry="purchasesPending.refetch()"
-      >
-        <div data-slot="purchases-pending" />
-      </DashboardSection>
+      <PurchasesPendingSection />
     </template>
   </div>
 </template>

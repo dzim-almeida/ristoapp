@@ -10,7 +10,7 @@ import { http } from '@/shared/api/client'
 import { ApiError } from '@/shared/api/errors'
 import { configureSession } from '@/shared/api/session'
 
-import { CONTEXT_8_CYCLES, FINANCIAL_READY, HISTORY_8, PRODUCTION_COUNT_READY, SALES_MENU_READY, STOCK_READY } from '../fixtures'
+import { CONTEXT_8_CYCLES, FINANCIAL_READY, HISTORY_8, PRODUCTION_COUNT_READY, PURCHASES_READY, SALES_MENU_READY, STOCK_READY } from '../fixtures'
 import { dashboardService } from '../service'
 
 import DashboardView from './DashboardView.vue'
@@ -44,6 +44,7 @@ describe('DashboardView', () => {
     mock.onGet('/dashboard/count-history').reply(200, { success: true, data: HISTORY_8 })
     mock.onGet('/dashboard/sales-menu').reply(200, { success: true, data: SALES_MENU_READY })
     mock.onGet('/dashboard/production-count').reply(200, { success: true, data: PRODUCTION_COUNT_READY })
+    mock.onGet('/dashboard/purchases-pending').reply(200, { success: true, data: PURCHASES_READY })
     for (const name of SECTIONS.filter((name) => name !== 'financial')) mock.onGet(`/dashboard/${name}`).reply(200, { success: true, data: { ok: true } })
   })
 
@@ -102,6 +103,7 @@ describe('DashboardView', () => {
       if (name === 'financial') return FINANCIAL_READY
       if (name === 'sales-menu') return SALES_MENU_READY
       if (name === 'production-count') return PRODUCTION_COUNT_READY
+      if (name === 'purchases-pending') return PURCHASES_READY
       return { ok: true }
     })
     const { wrapper } = mountView()

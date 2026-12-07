@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07) |
+| Status       | Concluída (2026-12-07), com as stories com axe e a verificação visual adiadas para a passada final (pedido do usuário) |
 | Camada       | Frontend |
 | Dependências | Dashboard 06 (`GET /dashboard/purchases-pending`), Dashboard 07 (base, `keepPrevious`) e 08 (`CycleSelect`, regra de esqueleto por card, cores); Transactions 22 (destino das compras), Inventory 47 (`custo=sem`, `nivel`) e Production 25 (Lotes) |
 | Bloqueia     | Dashboard 15 (`purchasesPendingSchema` e `DESTINATIONS.purchasesPending`) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 26 a 28, 42, 49, 50, 58, 74, 77, 98, 107, 116 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 26 a 28, 42, 49, 50, 58, 74, 77, 98, 107, 116 e 121; frames D1 (`1913:1251`), S1 (`1924:1252`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
 > **Revisão 3 (2026-12-07) — ciclo fechado e frames finais (acordo, decisões 98, 107, 116, 121 e 122 a 124; Dashboard 06 reescrita):** (1) as "Maiores compras" são **as do ciclo**, com o **filtro de ciclo próprio** do card (S7; `CycleSelect` da Dashboard 08) e o subtítulo "Recebido no ciclo, estornos descontados · total de R$ 12.100,00"; (2) as "Pendências" têm **cinco células** (Insumos zerados, Lotes vencidos, Contagens aguardando validação, Contagens atrasadas, Insumos com saldo sem custo) e o **aviso do fechamento incompleto** "Ciclo sem fechamento completo: faltam {n} insumos ›" (frame S3); saem "Validade a revisar" (decisão 107) e "Vendas atrasadas" (a rota não as traz); (3) o subtítulo é "O que pede ação hoje, {dd/mm}" e o selo "Hoje" fica ao lado do título (decisão 74); (4) o atalho das compras usa o ciclo (`from_at` e `to_at`) e os destinos seguem a Transactions 22. O texto anterior está no git: `git show 9123e9d2:.agent/specs/dashboard/SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md`.
+
+> **Revisão 4 (2026-12-07) — fechamento (sessão de frontend):** feita sem os atalhos ("Ver movimentações ›", as células de pendência clicáveis, o aviso de fechamento como link e "Ver contagens" saem). Entregue: `purchases-pending.schema.ts` (o contrato de compras e pendências), `usePurchasesPending` (ciclo local, `keepPrevious`), `TopPurchasesCard` (cinco maiores, total com estornos descontados, `CycleSelect` da Dashboard 08, esqueleto só do card), `PendingsCard` (só as pendências acima de zero, o aviso do fechamento incompleto e "Nenhuma pendência") e `PurchasesPendingSection` (escolha do ciclo, aviso de ciclo sumido com o texto da Dashboard 08). **Pendentes:** stories com axe e verificação visual (D1, R1, R2), na passada final. **Não verificado** até lá.
 
 > **Atalhos adiados (2026-12-07):** por pedido do usuário, esta spec **não implementa os atalhos** no primeiro passo: nada de links "Ver … ›", células ou barras clicáveis e `DESTINATIONS`. As telas entregam os mesmos números e textos **sem link**, e os destinos (§6) entram num passo final do roteiro (Dashboard, "Atalhos"). O contrato dos destinos continua valendo para esse passo, e os critérios e casos de teste de atalho só contam nele.
 

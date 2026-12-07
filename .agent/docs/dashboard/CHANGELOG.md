@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 12 Compras e pendências (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: consulta do `GET /dashboard/purchases-pending` com o ciclo local do card de compras, card "Maiores compras do período" (cinco maiores, com o `CycleSelect` da Dashboard 08), card "Pendências" (só as acima de zero e o aviso do fechamento incompleto) e a seção `PurchasesPendingSection`.
+### Não verificado (passada final, pedido do usuário)
+- Stories com axe e verificação visual (D1, R1, R2).
+### Decisões
+- Sem atalhos nesta etapa: as pendências não são links ainda.
+
 ## 2026-12-07 — Dashboard 11 Produção e contagens (frontend, sem atalhos)
 **Módulos afetados:** dashboard (frontend)
 ### Adicionado

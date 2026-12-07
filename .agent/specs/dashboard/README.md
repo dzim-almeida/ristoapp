@@ -31,7 +31,7 @@ Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os de
 | F5 | [Dashboard 09](./completed/SPEC-09-FRONT-STOCK-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
 | F6 | [Dashboard 10](./completed/SPEC-10-FRONT-SALES-MENU-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
 | F7 | [Dashboard 11](./completed/SPEC-11-FRONT-PRODUCTION-COUNT-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
-| F8 | [Dashboard 12](SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
+| F8 | [Dashboard 12](./completed/SPEC-12-FRONT-PURCHASES-PENDING-DASHBOARD.md) | `dashboard` | Frontend | Concluída (2026-12-07); stories, axe e verificação visual não verificados, adiados para a passada final |
 | F9 | [Dashboard 15](SPEC-15-FRONT-ALERT-STRIP-DASHBOARD.md) | `dashboard` | Frontend | Backlog (reescrita em 2026-12-07) |
 | A1 | [Inventory 46](../inventory/SPEC-46-MOVEMENTS-BY-FACT-DATE-INVENTORY.md) | `inventory` | Backend | Backlog (ajustada em 2026-12-07); atalhos adiados (decisão 137) |
 | A1 | [Transactions 22](../transactions/SPEC-22-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md) | `transactions` | Frontend | Backlog (ajustada em 2026-12-07); atalhos adiados |
