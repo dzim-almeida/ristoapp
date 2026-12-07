@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — `label_pending` no evento do pote aceito (Stock-Count 31, Revisão 3; Stock-Count 32, Revisão 13)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `GET /stock-count/executions/{id}/events`: os `details` do evento `pot_accepted` ganham `label_pending` (booleano), lido na hora da leitura do estado da etiqueta nova do lote no `inventory` (`true` até a impressão em `POST /inventory/lots/{id}/label-prints`). Campo aditivo, sem migração; o `details` gravado no banco não muda.
+### Pendente
+- O aviso "Imprima a nova etiqueta do lote {código}" na tela do resultado (frontend, outra sessão).
+
 ## 2026-12-07 — Textos aprovados do G06n no CMV por período e no relatório (Stock-Count 32, Revisão 10)
 **Módulos afetados:** stock-count (frontend)
 ### Alterado

@@ -134,6 +134,7 @@ Processo congelado pelo usuário no fim de 2026-12-06. **Retomado pelo usuário 
 | `48ff5f2` | Stock-Count 32, Revisão 11 (2026-12-07): F04n mantém o campo de justificativa (10 a 500 caracteres, já no código desde `6335559`). O aviso "Imprima a nova etiqueta do lote" do §10.4 fica **bloqueado** (o resultado não traz o estado de impressão da etiqueta). Só documentação |
 | `eedda69` | Stock-Count 32, `ClosingMissingBlock`: "Sem medição no fechamento" na conferência, como aviso que não bloqueia a validação (decisão 145). Sem frame |
 | `13e4f90` | Stock-Count 32, `LateCountDialog`: "Fechamento completo" ou "Faltam {n} insumos sem medição" no resultado, e "Contar os que faltaram" (admin) abre a tardia com responsável, modalidade e "Iniciar agora". Sem frame: textos propostos (Revisão 11). Suíte completa do frontend: 341 arquivos, 2549 testes passando; `vue-tsc`, `npm run lint` e `check_harness.py` sem erros |
+| este commit (`feat(stock-count): report whether the label of an accepted pot waits for its print`; hash no `git log`) | Stock-Count 32, Revisão 13 e Stock-Count 31, Revisão 3 (2026-12-07, decisão do usuário): `label_pending` nos `details` do evento `pot_accepted` da trilha, lido do estado atual da etiqueta do lote. Aditivo, sem migração; tela do aviso fora desta entrega |
 
 ### 8.2. Em andamento
 

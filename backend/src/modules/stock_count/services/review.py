@@ -12,10 +12,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.schemas import PaginationParams
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import ListLotsQuery, LotListOut, LotStatus, Unit, list_lots as inventory_lots, normalize_name, to_display
+from src.modules.inventory.public import (
+    ListLotsQuery,
+    LotListOut,
+    LotStatus,
+    PortionStatus,
+    Unit,
+    list_lots as inventory_lots,
+    normalize_name,
+    resolve_label,
+    to_display,
+)
 from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
-from src.modules.stock_count.database.model import ExecutionStatus, ItemStatus, StockCountExecution, StockCountItem, StockCountRound
+from src.modules.stock_count.database.model import EventType, ExecutionStatus, ItemStatus, StockCountExecution, StockCountItem, StockCountRound
 from src.modules.stock_count.schemas.common import RefOut
 from src.modules.stock_count.schemas.items import MeasurementOut
 from src.modules.stock_count.schemas.results import (
@@ -220,6 +230,25 @@ async def list_rounds(session: AsyncSession, ctx: SecurityContext, execution_id:
     ]
 
 
+async def _pot_label_pending(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, events: list
+) -> dict[uuid.UUID, bool]:
+    """event id -> whether the new label of the pot waits for its print now (Stock-Count 32 §10.4). Read from
+    the label of the lot when the trail is read: the event is written once, the print comes later."""
+    pots = [event for event, _ in events if event.event_type == EventType.POT_ACCEPTED.value]
+    if not pots:
+        return {}
+    refs = await repository.pot_labels_of_execution(session, company_id=ctx.company_id, execution_id=execution_id)
+    result = {}
+    for event in pots:
+        ref = refs.get((event.count_item_id, event.details["lot_code"], event.details["label"]))
+        result[event.id] = (
+            ref is not None
+            and (await resolve_label(session, ctx, lot_id=ref[0], portion_number=ref[1])).status is PortionStatus.LABEL_PENDING
+        )
+    return result
+
+
 async def list_events(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, params: PaginationParams
 ) -> tuple[list[EventOut], int]:
@@ -227,11 +256,14 @@ async def list_events(
     rows, total = await repository.list_events(
         session, company_id=ctx.company_id, execution_id=execution.id, offset=params.offset, limit=params.page_size
     )
+    pending = await _pot_label_pending(session, ctx, execution.id, rows)
     return [
         EventOut(
             id=event.id, event_type=event.event_type,
             item=RefOut(id=event.count_item_id, name=name) if event.count_item_id else None,
-            actor_name=event.actor_name, reason=event.reason, details=event.details, created_at=event.created_at,
+            actor_name=event.actor_name, reason=event.reason,
+            details={**event.details, "label_pending": pending[event.id]} if event.id in pending else event.details,
+            created_at=event.created_at,
         )  # fmt: skip
         for event, name in rows
     ], total

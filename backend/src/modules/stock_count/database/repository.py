@@ -1169,6 +1169,24 @@ async def read_portions(session: AsyncSession, *, company_id: uuid.UUID, executi
     return set(await session.scalars(stmt))
 
 
+async def pot_labels_of_execution(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> dict[tuple[uuid.UUID, str, str], tuple[uuid.UUID, int]]:
+    """(count item, lot code, label text) -> (lot id, label number) of the pots accepted in a validated
+    count: the key an event of the trail carries, and what the inventory needs to find the label."""
+    stmt = (
+        select(StockCountItem.id, StockCountLabel.lot_code, StockCountLabel.label, StockCountLabel.lot_id, StockCountLabel.number)
+        .join(StockCountRound, StockCountRound.id == StockCountLabel.round_id)
+        .join(StockCountItem, StockCountItem.id == StockCountRound.count_item_id)
+        .where(
+            StockCountLabel.company_id == company_id,
+            StockCountItem.execution_id == execution_id,
+            StockCountLabel.outcome == "pot",
+        )
+    )
+    return {(item_id, lot_code, label): (lot_id, number) for item_id, lot_code, label, lot_id, number in await session.execute(stmt)}
+
+
 async def labels_missing(
     session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, validated: bool
 ) -> int:
