@@ -124,7 +124,7 @@ Conferido no código (2026-12-07):
 | 16 | `constants.test.ts` | Os nomes de rota existem no router |
 | 17 | `SalesMenuSection.stories.ts` | D1, parcial, sem venda, sem janela, nunca lançou venda, tablet e celular |
 
-## 11. Perguntas
+## 10. Perguntas
 
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
