@@ -135,6 +135,7 @@ Processo congelado pelo usuário no fim de 2026-12-06. **Retomado pelo usuário 
 | `eedda69` | Stock-Count 32, `ClosingMissingBlock`: "Sem medição no fechamento" na conferência, como aviso que não bloqueia a validação (decisão 145). Sem frame |
 | `13e4f90` | Stock-Count 32, `LateCountDialog`: "Fechamento completo" ou "Faltam {n} insumos sem medição" no resultado, e "Contar os que faltaram" (admin) abre a tardia com responsável, modalidade e "Iniciar agora". Sem frame: textos propostos (Revisão 11). Suíte completa do frontend: 341 arquivos, 2549 testes passando; `vue-tsc`, `npm run lint` e `check_harness.py` sem erros |
 | este commit (`feat(stock-count): report whether the label of an accepted pot waits for its print`; hash no `git log`) | Stock-Count 32, Revisão 13 e Stock-Count 31, Revisão 3 (2026-12-07, decisão do usuário): `label_pending` nos `details` do evento `pot_accepted` da trilha, lido do estado atual da etiqueta do lote. Aditivo, sem migração; tela do aviso fora desta entrega |
+| este commit (`test(stock-count): prove that a failed discard writes nothing`; hash no `git log`) | D4, "tudo ou nada" (2026-12-07): teste que grava a baixa e o descarte e falha o descarte; nada fica (movimentações, etiquetas, `outcome`, evento `validated`). Falha sem o savepoint. Sem mudança de código de produção (Stock-Count 16, Revisão 11; Stock-Count 31, Revisão 4) |
 
 ### 8.2. Em andamento
 
@@ -155,8 +156,8 @@ Nada rodando (2026-12-07, depois da Production 22). A sessão da Stock-Count 30 
 
 ### 8.4. Pontos abertos do D4 (não bloqueiam a fila)
 
-- Os descartes ainda não aparecem na listagem de pendências (`/pendings`).
-- Falta um teste de rollback que prove o "tudo ou nada" quando um descarte falha.
+- Os descartes ainda não aparecem na listagem de pendências (`/pendings`). **Investigado em 2026-12-07, parado por decisão do usuário (sem código):** o descarte é uma escolha do validador que só existe no corpo do `POST /validate` (o frontend a guarda em `useReviewState` até validar); o backend não a persiste, e o `GET /pendings` não tem corpo. Por isso `plan.discarded` está sempre vazio na leitura e a lista mostra a etiqueta em `unread_labels` (com a dica `suggested`), como a Stock-Count 31 define. Nenhuma spec diz que o descarte aparece em `/pendings`; a Revisão 7 da Stock-Count 16 registra o efeito conhecido (uma sobra que só surge depois do descarte só é pedida na validação, `409`). Para mostrar, é preciso escolher: (A) rota de prévia que recebe os `discards` e recalcula as pendências (contrato novo, sem migração); (B) gravar a classificação antes da validação (migração, e o rascunho passaria a existir no servidor); (C) manter como está. Ver a resposta ao coordenador.
+- ~~Falta um teste de rollback que prove o "tudo ou nada" quando um descarte falha.~~ **Feito (2026-12-07):** `test_d4_a_discard_that_fails_writes_nothing` (`test_write_off_api.py`); o savepoint já desfazia tudo, sem mudança de código de produção (Stock-Count 16, Revisão 11; Stock-Count 31, Revisão 4).
 - A classificação obrigatória antes de validar (Q4C) é da Stock-Count 31, não do D4.
 
 ### 8.5. Fila para retomar, nesta ordem
