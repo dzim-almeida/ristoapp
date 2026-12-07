@@ -11,7 +11,7 @@
 ## 2026-12-07 — Visão Geral: atribuir e cancelar na linha, nome da contagem como link; "Ler etiquetas" olha a contagem inteira (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Alterado
-- **Tabela de contagens:** toda contagem aberta (rascunho, em andamento, aguardando validação) tem os botões "Atribuir" (só o admin) e "Cancelar" (admin, ou o estoquista na própria contagem) na linha e no cartão do celular, sem entrar nela. Os diálogos abrem na própria Visão Geral e a tela fica onde está, com os filtros (`useCancelExecution({ redirect: false })`). Contagem concluída ou cancelada continua sem esses botões.
+- **Tabela de contagens:** toda contagem aberta (rascunho, em andamento, aguardando validação) tem "Atribuir contagem" (só o admin) e "Cancelar contagem" (admin, ou o estoquista na própria contagem) no menu de três pontos da linha e do cartão do celular, sem entrar nela. Os diálogos abrem na própria Visão Geral e a tela fica onde está, com os filtros (`useCancelExecution({ redirect: false })`). Contagem concluída ou cancelada continua sem esses botões.
 - **Nome da contagem:** "Contagem avulsa" (ou o nome da rotina) vira link para a mesma tela do código.
 - **"Ler etiquetas da contagem" na medição:** o botão passa a olhar todos os itens da contagem, não só a página em tela. Antes sumia ao filtrar ou numa categoria sem semi-preparado. Continua escondido numa contagem sem nenhum semi-preparado (a API recusa a leitura, `LABEL_ITEM_NOT_IN_COUNT`) e para quem não é o responsável.
 ### Corrigido
