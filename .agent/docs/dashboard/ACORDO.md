@@ -253,6 +253,12 @@ A `feat/count-and-label` foi corrigida em 2026-12-06. A ADR-003 (`origin/feat/co
 
 98. **Compras separadas dos saldos iniciais no contrato** (usuário, 2026-12-07; resolve P22). O contrato do painel expõe compras separadas. O `entries_value` da CAL, que soma compras e saldos iniciais, fica para o CMV. O card "Compras recebidas" lê só compras.
 
+99. **Contador de fichas com custo incompleto** (usuário, 2026-12-07; resolve a decisão 53, que estava "a confirmar"). O contador conta fichas com algum insumo sem custo médio: "N fichas com custo incompleto". Essa linha entra com custo zero no CMV %. Contar insumos fica como detalhe dentro da ficha.
+
+100. **Código de 05/12 reescrito sobre o contrato de ciclo, uma spec por vez** (usuário, 2026-12-07; resolve P19). Sai o que depende de período por dias (`period.py` e as janelas), o dia declarado e a posição por instante. Ficam filtros de Estoque e Lotes, data do fato em Movimentações, custo gravado na perda e o contrato de vendas. A revisão é feita com a skill `series`.
+
+101. **Renumeração no merge com a CAL, nesta sessão** (usuário, 2026-12-07; resolve P8 pelo mapa da decisão 91). Os números e os arquivos mudam antes de qualquer código novo, para que comentários e specs já nasçam com os números certos.
+
 ## 3. Consequências
 
 ### Mapa dos campos (revisão conjunta de 2026-12-03)
