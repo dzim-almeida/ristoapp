@@ -10,6 +10,8 @@
 
 > **Revisão 3 (2026-12-07) — reescrita pelo ciclo fechado e pelo painel sem filtro de período (acordo, decisões 79 a 101; decisões 120 e 121):** era "Módulo, período, comparação e `GET /dashboard/context`", implementada em 2026-12-05. O resolvedor de período por dias (`day`, `week`, `fortnight`, `month`, `custom`), o recuo para a semana, a comparação por janela de dias, o selo do CMV, o dia declarado e o `CountState` não existem mais: a ADR-003 trocou o CMV por período pelo CMV por **ciclo fechado**, e o painel não tem filtro de período (decisão 120). Esta versão devolve os últimos ciclos fechados (o menu do filtro dos cards financeiros, decisão 121), o último fechamento (completo ou não) e a hora da leitura. Fica a casca do módulo (papel admin, `no-store`, README), que já existe no código. O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/completed/SPEC-01-MODULE-PERIOD-CONTEXT-DASHBOARD.md`. As Revisões 1 e 2 daquela versão (decisão 76 e a implementação de 05/12) valem só para a casca.
 
+> **Revisão 4 (2026-12-07) — leitura dos frames pela Dashboard 02 (frames D1, S3 e S7):** (1) o filtro é **por card** (o rodapé do S7 diz que escolher outro ciclo muda só aquele card): a `CycleQuery` com um `cycle` serve às maiores compras (Dashboard 06); a Dashboard 02 tem os parâmetros próprios `cmv_cycle` e `losses_cycle`. (2) O menu do S7 mostra "Último ciclo" e "revisado em 10/11" em cada item: o `CycleRef` ganha `revised_at`. (3) O texto de "Sem comparação" depende do motivo: o `SelectedCycle` ganha `no_previous`.
+
 > **Fatos conferidos** em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07), pela [Stock-Count 33](../stock-count/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md): `stock_count/public.py` é vazio hoje; a Stock-Count 33 o preenche. O módulo `dashboard` **não tem tabela**: só lê.
 
 ---
@@ -77,7 +79,7 @@ Prefixo `/api/v1/dashboard`, `GET`, só admin, `Cache-Control: no-store` (decis�
 |------|--------|----------|
 | `GET /dashboard/context` | `admin` | `200` com `SuccessResponse[ContextOut]`. Sem parâmetro |
 
-**Query do ciclo** (`CycleQuery`, só nas rotas em que o ciclo é escolhido: hoje, a Dashboard 02; as outras seguem o último ciclo, decisão 121):
+**Query do ciclo** (`CycleQuery`, na rota das maiores compras, Dashboard 06; a Dashboard 02 tem dois parâmetros próprios, `cmv_cycle` e `losses_cycle`; as outras seções seguem o último ciclo, decisão 121):
 
 | Parâmetro | Tipo | Regra |
 |-----------|------|-------|
@@ -114,6 +116,7 @@ class CycleRef(BaseModel):
     end_cut_at: datetime       # cycle.end.cut_at, UTC
     from_at: datetime          # start_cut_at + 1 µs: the `from` of the shortcuts to other screens
     to_at: datetime            # end_cut_at + 1 µs: the `to` of the shortcuts, excluded
+    revised_at: datetime | None  # `at` of the newest revision of the cycle (decision 84); None: never revised
 
 
 class ClosingOut(BaseModel):
@@ -160,7 +163,8 @@ Duas leituras do `stock_count`, nenhuma do livro. Toda rota do painel que escolh
 @dataclass(frozen=True, slots=True)
 class SelectedCycle:
     summary: CycleSummary
-    previous: CycleSummary | None     # the closed cycle right before it; None: "Sem comparação · primeiro ciclo"
+    previous: CycleSummary | None     # the closed cycle right before it; None: "Sem comparação"
+    no_previous: Literal["first_cycle", "not_adjacent"] | None  # why `previous` is None; None when it exists
 
 def pick_cycle(summaries: Sequence[CycleSummary], cycle_id: uuid.UUID | None) -> SelectedCycle | None: ...
 ```
@@ -169,8 +173,9 @@ def pick_cycle(summaries: Sequence[CycleSummary], cycle_id: uuid.UUID | None) ->
 - `cycle_id` ausente: o primeiro (o mais novo). Sem ciclo: devolve `None`; a rota responde `200` com o estado vazio.
 - `cycle_id` presente: o ciclo cujo `summary.cycle.end.execution.id` é esse id, entre os 8. Não achou: `AppError` `DASHBOARD_CYCLE_NOT_FOUND`.
 - `previous`: o item seguinte da lista (mais antigo), **só se for vizinho**: `summaries[i].cycle.start.execution.id == summaries[i + 1].cycle.end.execution.id`. Entre os dois pode haver um fechamento incompleto, e comparar com um ciclo que não encosta mistura intervalos de tamanhos diferentes: sem vizinho, `None` (D4; P4 da Stock-Count 33).
+- `no_previous`: `first_cycle` quando o ciclo é o último da lista lida (nenhum mais antigo); `not_adjacent` quando há um mais antigo que não encosta; `None` quando `previous` existe.
 
-`cycle_ref(summary)` monta o `CycleRef`: `execution_id` e `code` de `cycle.end.execution`, dias e cortes de `cycle.start` e `cycle.end`, `from_at = start_cut_at + timedelta(microseconds=1)` e `to_at = end_cut_at + timedelta(microseconds=1)`.
+`cycle_ref(summary)` monta o `CycleRef`: `execution_id` e `code` de `cycle.end.execution`, dias e cortes de `cycle.start` e `cycle.end`, `from_at = start_cut_at + timedelta(microseconds=1)`, `to_at = end_cut_at + timedelta(microseconds=1)` e `revised_at = cycle.revisions[-1].at` quando há revisão (a lista vem da mais antiga para a mais nova).
 
 ### 6.3. `get_context`
 
@@ -216,6 +221,7 @@ Os outros roteadores (`financial`, `stock`, `sales_menu`, `production_count`, `p
 ## 8. Ajustes em outras specs
 
 - **Acordo, §4:** a query do período (`mode`, `anchor`, `start`, `end`) e `DASHBOARD_PERIOD_INVALID` dão lugar a `cycle` e `DASHBOARD_CYCLE_NOT_FOUND`. Nota na sessão dona do acordo.
+- **Dashboard 02:** `FinancialQuery` com `cmv_cycle` e `losses_cycle`; usa `pick_cycle` para cada um.
 - **Dashboard 02 a 06 e 13:** leem `load_cycles` e `pick_cycle`; nenhuma repete a regra do ciclo. A janela para o livro é `(cycle.start.cut_at, cycle.end.cut_at]`; a das telas de destino, `[from_at, to_at)`.
 - **Dashboard 07:** o seletor de período sai (decisão 120); o cabeçalho lê `generated_at` e `cycles`.
 - **Stock-Count 33:** nenhuma mudança; esta spec usa `get_recent_cycles` (limite 9) e `get_closings` (limite 1) como estão.
@@ -248,6 +254,8 @@ Os outros roteadores (`financial`, `stock`, `sales_menu`, `production_count`, `p
 8. O primeiro e único ciclo: `previous` é `None`.
 9. `cycle_ref`: `from_at == start_cut_at + 1 µs` e `to_at == end_cut_at + 1 µs`, com microssegundos preservados.
 10. `CycleQuery` recusa campo desconhecido e `cycle` que não é uuid; sem `cycle` vale `None`.
+11a. `no_previous`: `first_cycle` para o último da lista, `not_adjacent` com um mais antigo que não encosta, `None` com vizinho.
+11b. `cycle_ref.revised_at` é o `at` da última revisão; sem revisão, `None`.
 11. `cycle_ref.execution_id` e `code` são os do fechamento **final**, e `start_day` e `end_day` seguem a virada das 4 h (corte às 03:59 locais é o dia anterior).
 
 **`tests/modules/dashboard/test_dashboard_context.py`** (rota, banco de testes)

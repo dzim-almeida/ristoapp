@@ -2,56 +2,56 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-03) |
+| Status       | Backlog (reescrita em 2026-12-07) |
 | Camada       | Backend (FastAPI) |
-| Dependências | Dashboard 01 (módulo, período, `load_period`); Inventory 38 (posição em uma data), 39 (perdas declaradas com custo) e 40 (movimentações pela data do fato); Stock-Count 29; Sales 22 (`get_sales_status`, `get_sales_totals`) |
-| Bloqueia     | Dashboard 06 (reaproveita o cálculo de compras), Dashboard 08, Dashboard 13 (reaproveita `ReportRef`) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 3, 4, 6, 7, 9, 35, 36, 39 a 43, 49, 59 e 60; mapa dos campos (§3); Figma GH1 `1764:1521`, GH2 `1764:2137`, E1 a E4 (`figma/LINKS.md`) |
+| Dependências | Dashboard 01 (`load_cycles`, `pick_cycle`, `CycleRef`); Stock-Count 33 (`CycleSummary`, `get_closings`); Inventory 45 (`get_loss_totals`) |
+| Bloqueia     | Dashboard 08, Dashboard 13 (reaproveita `Variation`) |
+| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 4, 81, 84, 85, 87, 88, 94, 95, 97, 98, 102 a 106, 112, 117, 120 e 121; [situação de 07/12](../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), S2 (`1927:1264`), S3 (`1927:1453`) e S7 (`1931:1938`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
 
-> **Revisão 1 (2026-12-04) — decisão 58 do acordo:** a lista que confere "Compras recebidas" pede os estornos (`include_reversals`).
+> **Revisão 3 (2026-12-07) — reescrita pelo ciclo fechado (acordo, decisões 79 a 124):** era "Visão financeira" por período de dias, com CMV Real × Teórico, selo, posição do estoque por instante (Inventory 38), perdas declaradas por `occurred_at` (Inventory 39 de 05/12) e compras pelo livro. Nada disso existe mais. Agora: o CMV do ciclo é o `total` do contrato da contagem (decisão 81); o estoque no fim é o `closing_value` (S1); as compras são as do ciclo **sem os saldos iniciais** (decisão 98); as perdas vêm do livro pela Inventory 45; não há Teórico, diferença, `%` do CMV, selo nem `uses_sales` (decisões 82, 93 e 123). O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/SPEC-02-FINANCIAL-DASHBOARD.md`. As Revisões 1 e 2 dele (decisões 58 a 61) ficam no histórico.
 
-> **Revisão 2 (2026-12-04) — decisões 59 a 61 (telas GH1 e GH2 aprovadas):** saiu o gráfico por dia (`chart`, `ChartDay`, `percent_available`); o Teórico passa a vir também parcial e com percentual. A evolução por contagem é outra rota (Dashboard 13).
-
-> Os contratos de outros módulos citados vêm das specs de dependência (ainda não implementadas) e do código de `origin/feat/count-and-label` (2026-12-03).
+> **Frame que vale (decisão 112, regra de divergência da situação):** os frames D1, S2, S3 e S7 aplicam as decisões 102 a 121 e decidem o que a spec antiga deixava em aberto: **o filtro é por card** (o rodapé do S7 diz "Escolher outro ciclo muda só este card; os demais cards financeiros ficam no último ciclo"), os quatro cards do topo ficam sempre no último ciclo, o cinza das variações não depende de tom, e o estoque "Hoje" mora na seção de estoque (Dashboard 03), não aqui.
 
 ---
 
 ## 1. Objetivo
 
-Entregar os números da seção "Visão financeira" do painel numa só rota que falha sozinha (decisão 37): os **quatro cards do topo** (CMV do período, valor do estoque no fim, compras recebidas e perdas declaradas), o **Teórico e a diferença** do card "CMV REAL × TEÓRICO" do período (o Real é o do card do CMV) e **"Perdas declaradas por causa"**. Cada card traz a variação contra o período de comparação (Dashboard 01), calculada aqui, uma vez, para o frontend só exibir.
+Entregar numa só rota, que falha sozinha (decisão 37), os números da seção "Visão financeira":
+
+1. Os **quatro cards do topo**, sempre no último ciclo fechado: CMV do período, Estoque no fim, Compras recebidas e Perdas declaradas, cada um com a variação contra o ciclo anterior (decisão 87).
+2. O card **"CMV do período"**, que o usuário pode trocar de ciclo (menu de até 8 ciclos): o CMV Real, o ciclo anterior, "como o CMV foi calculado" (saldo inicial + compras − saldo final), o selo "revisado em" e o caminho do relatório do ciclo.
+3. O card **"Perdas por causa"**, que tem o próprio menu de ciclos: o total e a divisão pelas seis causas da decisão 106, com as perdas antigas "sem valor" à parte.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- A rota e os schemas da §5.
-- Cálculo da variação e do tom (favorável, desfavorável ou neutro) de cada card (§6.2).
-- O CMV Real vem do `stock_count`, o Teórico e o faturamento do `sales`, o estoque, as compras e as perdas do `inventory`. Nada é lido de outro lugar.
+- A rota, a query e os schemas da §4 e §5.
+- A variação de cada card (§6.2).
+- Ler o ciclo escolhido e o anterior de `get_recent_cycles` (pela Dashboard 01), as perdas de `get_loss_totals` e o último fechamento de `get_closings`.
 
 **Fora do escopo**
-- Mudar qualquer regra do CMV, do selo, do rateio ou do consumo esperado (Stock-Count 23, Sales 20).
-- O CMV unitário do cardápio e o desempenho de vendas (Dashboard 04); a confiabilidade (Dashboard 05); as maiores compras (Dashboard 06); a evolução por contagem (Dashboard 13).
-- Ocultar blocos para quem nunca lançou venda: o backend devolve `uses_sales` e **omite** os campos de venda (decisão 42, §6.4); a decisão de desenhar é do frontend.
+- O Teórico, a diferença, o `CMV %`, o selo Exato, Rateado ou Estimado e o convite "Consultar vendas" (decisões 81, 82 e 93).
+- O estoque de hoje, o valor por categoria e o abaixo do mínimo (Dashboard 03).
+- As maiores compras, que têm o menu e a rota próprios (Dashboard 06).
+- A evolução por ciclo (Dashboard 13).
+- O número de contagens parciais do ciclo (`partial_counts`, decisão 89): o frame D1 não o desenha (P1).
+- Qualquer mudança na conta do ciclo, nas revisões ou nas perdas: são dos contratos dos outros módulos.
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/dashboard/schemas/common.py` | criar | `Direction`, `Tone`, `Variation`, `SalesCoverage` e `ReportRef` (§5; a Dashboard 04 reaproveita a cobertura e a Dashboard 13, o `ReportRef`) |
-| `backend/src/modules/dashboard/schemas/financial.py` | criar | Os schemas da §5 |
+| `backend/src/modules/dashboard/schemas/common.py` | criar | `Direction`, `NoComparison` e `Variation` (§5; a Dashboard 13 reaproveita) |
+| `backend/src/modules/dashboard/schemas/financial.py` | criar | `FinancialQuery` e os schemas da §5 |
 | `backend/src/modules/dashboard/services/variation.py` | criar | `make_variation` (§6.2) |
-| `backend/src/modules/dashboard/services/purchases.py` | criar | `net_purchases(totals)` e `purchases_by_item(totals)`: soma líquida de `PURCHASE` (Dashboard 06 reaproveita) |
-| `backend/src/modules/dashboard/services/financial.py` | criar | `get_financial` e as leituras de cada card (§6) |
+| `backend/src/modules/dashboard/services/financial.py` | criar | `get_financial` (§6) |
 | `backend/src/modules/dashboard/routers/financial.py` | criar | `GET /dashboard/financial` |
 | `backend/src/modules/dashboard/router.py` | alterar | Incluir o roteador novo |
 | `backend/src/modules/dashboard/README.md` | alterar | Linhas dos arquivos novos |
-| `backend/tests/modules/dashboard/test_variation.py` | criar | Casos 1 a 12 (§10) |
-| `backend/tests/modules/dashboard/test_financial.py` | criar | Casos 13 a 45 (§10) |
+| `backend/tests/modules/dashboard/test_dashboard_variation.py` | criar | Casos 1 a 9 (§10) |
+| `backend/tests/modules/dashboard/test_dashboard_financial.py` | criar | Casos 10 a 32 (§10) |
 
-Conferido no código (2026-12-03):
-- `get_period_cmv(session, ctx, CmvQuery(start, end))` devolve `total`, `seal`, `inexact_days`, `inexact_value`, `days_without_cmv`, `revenue`, `cmv_percent` e `days[]` (`day`, `status`, `value`, `known`); `cmv_percent` só existe com receita positiva e **sem** dia sem CMV; `revenue` só com lançamentos inteiros cobrindo todos os dias (F15).
-- `get_sales_totals(session, ctx, [SalesWindow])` (Sales 22) traz, por janela, `expected_value` (R$ dos lançamentos inteiros, mesmo com lacuna), `revenue` (nulo com lacuna), `covered_days`, `days`, `gaps` (`CROSSING_POSTING`, `MISSING_DAYS`, `EMPTY_WINDOW`) e `missing_days`.
-- `get_period_ledger_totals(start, end)` lê `(start, end]` e devolve por insumo, tipo e estorno a soma de `value` com sinal; o estorno vem com o tipo da original e o sinal contrário. A compra entra (`MovementType.PURCHASE`), o saldo inicial também, mas só a compra interessa aqui.
-- Inventory 38 e 39 dão `get_stock_position_at` e `get_declared_loss_totals` (intervalo `[start, end)`).
+Conferido (2026-12-07): a Stock-Count 33 devolve `CycleSummary(cycle, purchases_value, initial_balances_value)` e `CycleOut` com `total`, `opening_value`, `entries_value`, `closing_value`, `parts.losses`, `revisions` (mais antiga primeiro) e `start` e `end` com `execution`, `cut_at` e `day`. A Inventory 45 devolve `LossTotals(total_value, without_value_count, by_category)` para a janela `(after, until]`, e `total_value` é igual a `CyclePartsOut.losses` da mesma janela. Nenhum arquivo de outro módulo muda nesta spec.
 
 ## 4. Contrato da API
 
@@ -59,247 +59,218 @@ Conferido no código (2026-12-03):
 |------|--------|----------|
 | `GET /dashboard/financial` | `admin` | `200` com `SuccessResponse[FinancialOut]` |
 
-Query: a do período (Dashboard 01 §4). Erros: `403 FORBIDDEN_ROLE`, `422 DASHBOARD_PERIOD_INVALID`. Período sem contagem, sem venda ou sem dado responde `200` com `state` e `reason` (decisão 49: o frontend desenha o estado vazio).
+**Query** (`FinancialQuery`, `extra="forbid"`, os dois opcionais):
+
+| Parâmetro | Tipo | Regra |
+|-----------|------|-------|
+| `cmv_cycle` | uuid | O `CycleRef.execution_id` do ciclo do card "CMV do período". Sem ele, o último ciclo |
+| `losses_cycle` | uuid | O mesmo, para o card "Perdas por causa" |
+
+Os quatro cards do topo **não** têm parâmetro: ficam no último ciclo (decisão 121).
+
+**Erros:** `403 FORBIDDEN_ROLE`; `404 DASHBOARD_CYCLE_NOT_FOUND` com `field` `cmv_cycle` ou `losses_cycle` (decisão 124); `422 VALIDATION_ERROR` para campo desconhecido ou uuid inválido. Sem ciclo fechado **não é erro**: `200` com `state = "no_cycle"` (frame S2).
 
 ## 5. Schemas
 
 ```python
 class Direction(StrEnum): UP = "up"; DOWN = "down"; FLAT = "flat"
-class Tone(StrEnum): FAVORABLE = "favorable"; UNFAVORABLE = "unfavorable"; NEUTRAL = "neutral"
+
+class NoComparison(StrEnum):
+    FIRST_CYCLE = "first_cycle"        # no older closed cycle: "Sem comparação · primeiro ciclo" (decision 87)
+    NOT_ADJACENT = "not_adjacent"      # an incomplete closing sits between the two (P4 of Stock-Count 33)
+    WITHOUT_VALUE = "without_value"    # losses: an old declaration without a cost in either cycle (decision 104)
 
 class Variation(BaseModel):
-    previous: Decimal                 # R$, 2 places
-    change_percent: Decimal | None    # (current - previous) / previous x 100, 1 place; None when previous is zero
-    difference: Decimal | None        # current - previous, R$; only when previous is zero (decision 41)
-    direction: Direction              # of the R$ value
-    tone: Tone
+    previous: Decimal                  # R$ of the previous cycle, 2 places
+    change_percent: Decimal | None     # (current - previous) / |previous| x 100, 1 place; None when previous is zero
+    difference: Decimal | None         # current - previous, R$; only when previous is zero (decision 4)
+    direction: Direction               # of the R$ value
 
-class ReportRef(BaseModel):     # the count whose report a CMV click opens (decision 35); in common.py
-    execution_id: uuid.UUID
-    code: str
-    cut_at: datetime
-
-class CardState(StrEnum):
-    READY = "ready"
-    INCOMPLETE = "incomplete"   # some days have no CMV
-    WAITING = "waiting"         # no CMV at all: wait for the next complete count (decision 6)
-
-class CmvCard(BaseModel):
-    state: CardState
-    value: Decimal | None             # R$, the days that have a CMV
-    seal: CmvSeal | None              # the frontend shows it only for prorated and estimated (decision 40)
-    percent: Decimal | None           # CMV / revenue x 100: only with revenue above zero and state ready
-    revenue: Decimal | None
-    inexact_days: int
-    inexact_value: Decimal
-    days_without_cmv: int
-    report: ReportRef | None
+class TopCard(BaseModel):
+    value: Decimal                     # R$, 2 places
     variation: Variation | None
+    no_comparison: NoComparison | None # set exactly when variation is None
 
-class StockEndCard(BaseModel):
-    state: Literal["ready", "no_position"]   # no_position: no complete count closes the last day of the period
-    at: datetime | None                       # the cut of the count that closes the period
-    value: Decimal | None
-    items_with_balance: int
-    items_without_cost: int                   # balance without cost: the value shown is the known part
+class LossesTopCard(TopCard):
+    without_value_count: int           # old declarations without a cost, left out of the value (decision 104)
+
+class TopCards(BaseModel):
+    cycle: CycleRef                    # the last closed cycle: every top card is about it
+    cmv: TopCard
+    stock_end: TopCard                 # closing_value of the cycle
+    purchases: TopCard                 # purchases only, not the initial balances (decision 98)
+    losses: LossesTopCard
+
+class CmvCalculation(BaseModel):       # "Como o CMV foi calculado": opening + purchases (+ initial balances) - closing = CMV
+    opening_value: Decimal
+    purchases_value: Decimal
+    initial_balances_value: Decimal    # zero in nearly every cycle; the screen draws the term only when above zero (P2)
+    closing_value: Decimal
+
+class RevisionNote(BaseModel):         # the newest revision of the cycle (decision 84)
+    at: datetime
+    reason: str | None
+    count: int                         # how many revisions the cycle has
+
+class CmvBlock(BaseModel):
+    cycle: CycleRef                    # the cycle shown: the chosen one or the last
+    is_last_cycle: bool                # for the "Último ciclo" label
+    value: Decimal                     # CycleOut.total, may be negative (a surplus)
+    previous_value: Decimal | None     # CMV of the adjacent previous cycle: "ciclo anterior: R$ 12.800,00"
     variation: Variation | None
+    no_comparison: NoComparison | None
+    calculation: CmvCalculation
+    revision: RevisionNote | None
 
-class PurchasesCard(BaseModel):
-    state: Literal["ready", "no_interval"]   # no_interval: first complete count only (§6.5)
-    value: Decimal | None                     # R$, net of reversals, by the date of the fact; None without an interval
-    variation: Variation | None
-
-class LossCause(BaseModel):
-    cause: str                                # LossCause value of the inventory
+class LossCategoryOut(BaseModel):
+    category: str                      # LossCategory value of the inventory (decision 106)
     value: Decimal
-    count: int
+    lines: int
     without_value_count: int
 
-class LossesCard(BaseModel):
-    state: Literal["ready", "no_interval"]
-    value: Decimal | None
-    count: int
-    without_value_count: int                  # declarations with no recorded cost (decision 36)
-    by_cause: list[LossCause]                 # only causes with count > 0
-    variation: Variation | None
+class LossesBlock(BaseModel):
+    cycle: CycleRef
+    is_last_cycle: bool
+    total_value: Decimal
+    without_value_count: int           # "2 perdas antigas, sem valor, ficam fora do total"
+    by_category: list[LossCategoryOut] # the inventory's order: highest value first
 
-class SalesCoverage(BaseModel):
-    covered_days: int
-    days: int
-    gaps: list[str]                           # SalesGap values
-    missing_days: list[date]
-
-class TheoreticalBlock(BaseModel):
-    value: Decimal | None           # R$ of the sales posted whole inside the period; None without any
-    partial: bool                   # the sales have a gap: the value covers only part of the period (decision 60)
-    percent: Decimal | None         # value / revenue x 100, 2 places; only without a gap and revenue above zero
-    revenue: Decimal | None         # None with a gap or a posting without values
-    coverage: SalesCoverage
-
-class DifferenceReason(StrEnum):
-    NO_CMV = "no_cmv"               # no Real: wait for the next count
-    INCOMPLETE_CMV = "incomplete_cmv"
-    SALES_GAP = "sales_gap"         # partial or missing sales coverage
-    NO_REVENUE = "no_revenue"       # sales without values
-
-class DifferenceCard(BaseModel):
-    available: bool
-    reason: DifferenceReason | None
-    value: Decimal | None           # Real - Theoretical, R$
-    percent_points: Decimal | None  # (Real - Theoretical) / revenue x 100, 2 places: the Real% minus the Theoretical% of the same revenue
+class OpenClosing(BaseModel):          # the newest validated closing is incomplete (frame S3)
+    execution_id: uuid.UUID
+    missing_items: int
 
 class FinancialOut(BaseModel):
     generated_at: datetime
-    period: PeriodOut
-    comparison: PeriodOut | None
-    awaiting_day: date | None                 # state E2 (§6.5)
-    uses_sales: bool
-    cmv: CmvCard
-    stock_end: StockEndCard
-    purchases: PurchasesCard
-    declared_losses: LossesCard
-    theoretical: TheoreticalBlock | None      # None when uses_sales is false (decision 42) or awaiting_day
-    difference: DifferenceCard | None         # None when uses_sales is false or awaiting_day
+    state: Literal["ready", "no_cycle"]
+    top: TopCards | None               # None with no_cycle
+    cmv: CmvBlock | None
+    losses: LossesBlock | None
+    incomplete_closing: OpenClosing | None  # "Faltam 12 insumos no fechamento" under the top CMV (S3)
 ```
 
 ## 6. Especificação técnica
 
-`get_financial(session, ctx, query)` usa `load_period` (Dashboard 01 §6.3) e faz as leituras **em sequência na mesma sessão** (`AsyncSession` não é concorrente). Nenhuma consulta recebe empresa do cliente; tudo isola por `ctx.company_id`. Não commita.
+`get_financial(session, ctx, query)` roda as leituras **em sequência na mesma sessão** (`AsyncSession` não é concorrente) e não commita. Nada recebe empresa do cliente; tudo isola por `ctx.company_id`.
 
-### 6.1. Instantes do período
+### 6.1. Passos
 
-`period_instants(span) -> (start_at, end_at)` (criada na Dashboard 01; é o que preenche `PeriodOut.start_at` e `end_at`): `start_at` é o dia `span.start` às 4 h locais (`DEFAULT_TIMEZONE`, `OPERATIONAL_DAY_START_HOUR`, do `stock_count.public`), em UTC; `end_at` é o dia `span.end + 1` às 4 h, **exclusivo**. Os contratos de intervalo `[start, end)` (perdas, movimentações, rendimento) recebem `(start_at, end_at)`. O contrato de livro `(start, end]` (`get_period_ledger_totals`) recebe `(start_at − 1 µs, end_at − 1 µs)`, o que equivale a `[start_at, end_at)` e faz o card de compras bater com a lista de Movimentações (decisão 11 do acordo; Inventory 40).
+1. `loaded = await load_cycles(session, ctx)` (Dashboard 01 §6.1). Sem `summaries`: `state = "no_cycle"`, `top`, `cmv` e `losses` nulos, e o `incomplete_closing` do §6.5 se houver. Nenhuma leitura de perdas.
+2. `last = pick_cycle(loaded.summaries, None)`, `cmv_pick = pick_cycle(..., query.cmv_cycle)` e `losses_pick = pick_cycle(..., query.losses_cycle)`. Cada um levanta `DASHBOARD_CYCLE_NOT_FOUND` com o próprio campo (D1).
+3. Perdas: `get_loss_totals(after=cycle.start.cut_at, until=cycle.end.cut_at)` para cada ciclo **distinto** de que se precisa: o último e o anterior a ele (variação do topo) e o do card de perdas. Quando dois são o mesmo ciclo, lê uma vez (D5).
+4. Monta `top`, `cmv`, `losses` e `incomplete_closing`.
 
-### 6.2. Variação
+### 6.2. Variação (`make_variation`)
 
-`make_variation(current, previous, *, tone_rule)`:
-- `change_percent = round_half_up((current − previous) / previous × 100, 1)`; com `previous == 0`, `None`, e `difference = current − previous` (decisão 41). `direction` é `up`, `down` ou `flat` pelo sinal de `current − previous` (R$).
-- `tone` vem da regra de cada card e vale `neutral` quando a regra não tem como julgar.
-- Sem `comparison` (Dashboard 01), a variação do card é `None`. Quando `current` e `previous` são zero, a variação é `None` (nada a comparar).
+```python
+def make_variation(current: Decimal, previous: Decimal) -> Variation: ...
+```
 
-| Card | Valor comparado | Tom |
-|------|-----------------|-----|
-| CMV do período | R$ do CMV | `favorable` se o **CMV%** atual é menor que o anterior, `unfavorable` se maior, `neutral` se igual **ou** se qualquer um dos dois % não existe (decisão 41, "sem faturamento comparável, neutro"); a seta é do R$ |
-| Valor do estoque no fim | R$ da posição | sempre `neutral` |
-| Compras recebidas | R$ líquido | sempre `neutral` |
-| Perdas declaradas | R$ das perdas com custo | `favorable` se caiu, `unfavorable` se subiu, `neutral` se igual |
+- `direction`: `up`, `down` ou `flat` pelo sinal de `current − previous`.
+- `change_percent = round_half_up((current − previous) / abs(previous) × 100, 1)`; com `previous == 0`, `None`, e `difference = current − previous` com 2 casas (decisão 4). O módulo `abs` cobre o CMV anterior negativo (sobra, T8 da contagem).
+- Sem tom: o CMV não tem `%` para julgar (decisão 82) e o frame mostra todas as variações em cinza (D2).
+- `no_comparison` nunca vem junto de `variation`. Sem ciclo anterior: `variation = None` e `FIRST_CYCLE` (nenhum ciclo mais antigo na lista lida) ou `NOT_ADJACENT` (a Dashboard 01 devolveu `previous = None` com um mais antigo na lista). Perdas: `WITHOUT_VALUE` quando o ciclo **ou** o anterior tem `without_value_count > 0` (a soma está incompleta; frame D1: "Sem comparação · 2 sem valor"); vale antes dos outros dois.
 
-**Quando o período anterior não comparável:** o CMV só tem variação se o anterior tem `state == ready` (nenhum dia sem CMV) e `seal != estimated`; o estoque, se o anterior tem posição; compras e perdas sempre têm base (zero é base válida, decisão 4: "base anterior zero: diferença em R$"). Histórico ausente, incompleto ou estimado: `variation = None` (decisão 4).
+### 6.3. Os quatro cards do topo
 
-**Quando o valor mostrado não se compara** (acordo, decisão 68; frames E4, GH2 e P1): o CMV com `seal == estimated` no período vem sem variação; as perdas vêm sem variação quando o período **ou** a comparação têm `without_value_count > 0` (a soma está incompleta).
+`cycle` é o último ciclo; `previous` é o dele (`pick_cycle`).
 
-### 6.3. Os quatro cards
+| Card | Valor | Anterior |
+|------|-------|----------|
+| `cmv` | `cycle.total` | `previous.cycle.total` |
+| `stock_end` | `cycle.closing_value` (S1) | `previous.cycle.closing_value` |
+| `purchases` | `purchases_value` do `CycleSummary` | `previous.purchases_value` |
+| `losses` | `LossTotals.total_value` | o do ciclo anterior |
 
-**CMV do período.** `get_period_cmv` do período (e do anterior, para a variação). `state`: `waiting` quando `total` é `None`; `incomplete` quando `days_without_cmv > 0`; senão `ready`. `value` é `total` (a soma dos dias com CMV). `percent` é `cmv_percent` (só com `ready` e receita positiva). `report`: a contagem completa mais nova, dentre as que `load_period` já leu, cujo `closing_day` (decisão 63) está em `[period.start, period.end]`; se nenhuma, a mais nova que fecha um dia em ou antes de `period.end`; sem contagem, `None` (decisão 35).
+O estoque no fim do ciclo é sempre o S1 do ciclo, sem leitura de posição (decisão 81). O valor de hoje não está aqui (Dashboard 03).
 
-**Valor do estoque no fim.** Só quando o período **termina numa contagem** (acordo, decisão 69): uma contagem completa fecha o dia `period.end`. O corte dela vem das contagens de `load_period` (`closing_day == period.end`, depois de `keep_last_cut_per_day`) ou, para períodos mais antigos que elas, da janela de `cmv.windows` com `last_day == period.end`. `at` é esse instante, e `get_stock_position_at(at=at)` inclui a baixa da contagem, que tem a data do corte. Sem contagem nesse dia, `no_position`, com `at`, `value` e `variation` nulos. Com ela, `ready`, com o valor conhecido (zero é valor) e `items_without_cost` (a cobertura que o painel avisa, decisão 10). Variação: a posição no corte que fecha `comparison.end`, achado do mesmo jeito; sem ele, `None`.
+### 6.4. O card "CMV do período" e o de perdas
 
-**Compras recebidas.** `get_period_ledger_totals(start_at − 1 µs, end_at − 1 µs)`; `value` é a soma de `value` das linhas do tipo `PURCHASE`, estornos incluídos (já vêm negativos), arredondada a 2 casas. O resultado nunca é negativo em dado válido, mas se um estorno de compra de outro período o tornar, vale o número líquido assim mesmo (D3).
+- `cmv.cycle` é o ciclo de `cmv_pick`; `is_last_cycle` é `cmv_pick.summary is last.summary`. `value = cycle.total`; `previous_value = previous.cycle.total` (nulo sem vizinho); `variation` como o §6.2.
+- `calculation`: `opening_value`, `purchases_value`, `initial_balances_value`, `closing_value` do `CycleSummary`. A soma `opening + purchases + initial_balances − closing` é exatamente `value` (D3).
+- `revision`: a última de `cycle.revisions` (a lista vem da mais antiga para a mais nova): `at`, `reason` e `count`. Sem revisão, nulo. O selo some quando o ciclo sai dos últimos 8, porque a rota só devolve esses (decisão 94).
+- `losses`: `LossTotals` do ciclo de `losses_pick`, com `by_category` na ordem do contrato.
 
-**Perdas declaradas.** `get_declared_loss_totals(start_at, end_at)`: `value`, `count`, `without_value_count` e `by_cause` vêm do contrato; `by_cause` só com causas de `count > 0` (decisões 9 e 36). O descarte de lote de semi-preparado fica fora (já está fora do contrato).
+### 6.5. Fechamento incompleto (frame S3)
 
-### 6.4. Teórico e diferença
-
-Para quem usa vendas (`uses_sales`, via `get_sales_status`):
-- `window = SalesWindow(period.start, period.end)` e `sales = (await get_sales_totals(session, ctx, [window]))[window]`.
-- `theoretical.value = sales.expected_value`; `partial = bool(sales.gaps)`; `revenue = sales.revenue`; `percent = value / revenue × 100` (2 casas) só sem lacuna e com `revenue > 0`; `coverage` com `covered_days`, `days`, `gaps` e `missing_days`.
-- `difference`: `available` quando há `cmv.state == ready`, `theoretical.partial == false` e `revenue` não nulo (o Real pode ser rateado ou estimado; o selo diz). `value = cmv.value − theoretical.value`; `percent_points = value / revenue × 100` (2 casas) com `revenue > 0`. Não disponível, `reason`: `no_cmv` (sem CMV), `incomplete_cmv`, `sales_gap` (qualquer lacuna) ou `no_revenue` (receita nula ou zero). A ordem de checagem é essa. Tom da diferença: sempre neutro (D4).
-
-Sem `uses_sales` (nunca lançou venda), `theoretical` e `difference` vêm `None` (decisão 42). Quem usa vendas mas não lançou no período mantém os blocos, com `theoretical.value` nulo, `partial` verdadeiro e `difference.available = false`.
-
-### 6.5. Só a primeira contagem completa (decisão 70; frame E2)
-
-Com `awaiting_day` (Dashboard 01), a rota não lê CMV, compras, perdas nem vendas do período:
-- `cmv`: `state = waiting`, tudo nulo ou zero, sem `report` e sem variação;
-- `stock_end`: `ready`, a posição no corte da contagem que fecha `awaiting_day`, sem variação (a regra da decisão 69 aplicada a esse dia);
-- `purchases` e `declared_losses`: `state = no_interval`, `value` nulo, sem variação, contadores zero e `by_cause` vazio;
-- `theoretical` e `difference`: `None`;
-- `period` continua o da semana do recuo e `comparison`, `None`.
+`closings = get_closings(limit=1)`. Se o mais novo é `complete` falso e `reversed` falso, `incomplete_closing = OpenClosing(execution_id, missing_items)`. Vale também no estado `no_cycle`. Não muda nenhum número: o topo continua no último ciclo fechado e a tela só acrescenta "Faltam N insumos no fechamento" no lugar da variação do CMV.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Uma rota por seção, mesmo que o cálculo de compras seja reaproveitado pela Dashboard 06 | Decisão 37; a função de compras fica num módulo interno (`services/purchases.py`, criado aqui e reusado pela 06) |
-| D2 | O CMV da comparação é lido com `get_period_cmv` do período anterior | É a mesma conta do período atual; reimplementar duplicaria o rateio (Stock-Count 23) |
-| D3 | Compras = soma líquida de `PURCHASE`, estornos inclusos, pela data do fato | Decisão 3 e Inventory 40: o card e o atalho de Movimentações dão o mesmo número |
-| D4 | Tom da diferença neutro | A decisão 41 colore pelo CMV% e não define cor para a diferença; um Real maior que o Teórico pode ser perda e um Real menor, falta de contagem. O frame GH1, aprovado, mostra a diferença sem cor |
-| ~~D5~~ | ~~Regra do gráfico em %~~ | Saiu com o gráfico por dia (decisões 59 e 61) |
-| ~~D6~~ | ~~Percentuais por dia no backend~~ | Idem |
-| D7 | A posição é a do corte da contagem que fecha o período, e não a do fim do dia | O bruto só baixa na contagem (F7): no meio de um intervalo o livro ainda tem o que a cozinha já usou, e o valor sairia maior. A baixa leva a data do corte, que pode ser na manhã seguinte ao dia fechado |
-| D8 | As leituras ficam em sequência | Uma `AsyncSession` não admite consultas concorrentes; o ganho de paralelizar viria de sessões separadas, fora do escopo |
+| D1 | Dois parâmetros, `cmv_cycle` e `losses_cycle`, em vez de um `cycle` | O frame S7 diz que escolher outro ciclo muda só um card, e o card de perdas tem o próprio menu. A Dashboard 01 `CycleQuery` fica para a rota das maiores compras (Dashboard 06) |
+| D2 | A variação não tem tom (cor) | A decisão 41 colocava a cor no CMV %, que a decisão 82 suspendeu; sem faturamento o aumento do CMV não é bom nem ruim por si. O frame D1 mostra todas em cinza |
+| D3 | O cálculo traz os saldos iniciais num campo à parte | `entries_value` da contagem soma compras e saldos (decisão 98); sem o termo a conta do frame não fecharia no ciclo que tem saldo inicial. Quase sempre é zero |
+| D4 | O estoque no fim do topo é o S1 do último ciclo e o "Hoje" não está aqui | Frame D1: o estoque de hoje é o card "Valor em estoque · Hoje" da seção de estoque; a decisão 95 se cumpre com os dois cards em seções diferentes |
+| D5 | Perdas lidas uma vez por ciclo distinto | No caso comum os três usos caem no último ciclo e no anterior: duas leituras, não cinco |
+| D6 | `previous_value` e `variation` do card do CMV usam o vizinho do ciclo **escolhido**, não o do último | "ciclo anterior: R$ 12.800,00" é o do ciclo mostrado |
+| D7 | Perdas do topo e da divisão por causa vêm da mesma função do inventário | O total é igual a `parts.losses` do ciclo (Inventory 45) e à soma das linhas `waste` que o atalho abre (decisão 105) |
 
 ## 8. Ajustes em outras specs
 
-- Nenhuma nota de revisão em spec concluída.
-- Acordo: a rota `/dashboard/financial` devolve também `report` (decisão 35), `uses_sales` e `coverage`.
-- Sales 22: o `expected_value` deixou de ser campo do `SalesPeriod` e virou a leitura `get_sales_totals`.
+- **Dashboard 01:** o `SelectedCycle` ganha o motivo da falta de ciclo anterior (`no_previous`: `first_cycle` ou `not_adjacent`) e o `CycleRef` ganha `revised_at`, para o menu (S7) mostrar o selo "revisado em" sem ler a Dashboard 02. Notas na Dashboard 01.
+- **Dashboard 06:** reaproveita `pick_cycle` e o `CycleQuery` da 01 para o menu das maiores compras; não reaproveita nada de compras desta spec (as compras do ciclo já vêm no `CycleSummary`).
+- **Dashboard 13:** reaproveita `Variation` e `make_variation`.
+- **Acordo, §4:** a rota deixa de devolver `report`, `uses_sales`, `coverage`, `theoretical` e `difference`; ganha `top`, `cmv`, `losses` e `incomplete_closing`.
 
 ## 9. Critérios de aceite
 
-- [ ] Os quatro cards, o Teórico, a diferença e as perdas por causa vêm numa só resposta.
-- [ ] O estoque no fim só vem quando o período termina numa contagem, e é a posição no corte dela (decisão 69).
-- [ ] Com vendas incompletas, `theoretical.value` traz o lançado, `partial` é verdadeiro e não há diferença.
-- [ ] `cmv.value`, `seal`, `percent` e `revenue` são iguais aos de `GET /stock-count/cmv` para o mesmo período.
-- [ ] `purchases.value` é igual à soma das linhas que `GET /inventory/movements?movement_type=purchase&include_reversals=true` devolve para o mesmo período (decisões 11 e 58 do acordo).
-- [ ] `declared_losses` é igual ao total e à divisão por causa da aba "Perdas declaradas" para o mesmo período.
-- [ ] A variação segue a base anterior zero (diferença em R$) e some quando o histórico é ausente, incompleto ou estimado.
-- [ ] Quem nunca lançou venda recebe `theoretical` e `difference` nulos.
-- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`.
+- [ ] Os quatro cards do topo, o card do CMV e o de perdas vêm numa só resposta, e cada card de menu muda só com o próprio parâmetro.
+- [ ] `cmv.value` é igual ao `total` do mesmo ciclo em `GET /stock-count/cmv/cycles/{id}`.
+- [ ] `opening + purchases + initial_balances − closing` é igual a `cmv.value`.
+- [ ] `top.purchases.value` não inclui saldos iniciais e não conta a compra estornada.
+- [ ] `losses.total_value` é igual a `parts.losses` do ciclo e à soma de `−total_value` das linhas `waste` com estorno na mesma janela.
+- [ ] Perdas antigas sem valor não entram no total, são contadas, e tiram a variação das perdas.
+- [ ] A variação segue a base zero (diferença em R$) e traz o motivo quando falta (primeiro ciclo, ciclo anterior incompleto, perdas sem valor).
+- [ ] Ciclo com revisão traz `revision` com a data e o motivo da última.
+- [ ] Sem ciclo fechado: `state = "no_cycle"` e `200`.
+- [ ] Nada de outra empresa entra; estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; ciclo fora dos últimos 8 dá `404`.
 - [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 
-**`tests/modules/dashboard/test_variation.py`**
+**`tests/modules/dashboard/test_dashboard_variation.py`**
 
-1. `current=120`, `previous=100`: `change_percent == 20.0`, `direction == up`.
+1. `current=120`, `previous=100`: `change_percent == 20.0`, `up`.
 2. `current=80`, `previous=100`: `-20.0`, `down`.
 3. `previous=0`, `current=50`: `change_percent` nulo, `difference == 50.00`, `up`.
-4. `current == previous`: `flat`, `change_percent == 0.0`.
-5. `current == previous == 0`: nenhuma variação (`None`).
-6. Arredondamento de uma casa (`33.33` vira `33.3`; `0.05` meio para cima).
-7. Tom do CMV: CMV% menor → `favorable`; maior → `unfavorable`; igual → `neutral`; algum dos dois nulo → `neutral`.
-8. Tom das perdas: caiu → `favorable`; subiu → `unfavorable`.
-9. Estoque e compras: `neutral` mesmo quando sobem muito.
-10. Sem `comparison`: variação nula em todos os cards.
-11. CMV anterior estimado, incompleto ou sem CMV: variação nula; anterior rateado: variação existe.
-11a. CMV do período estimado, com anterior exato: variação nula.
-11b. Perdas com declaração sem valor no período ou na comparação: variação nula; sem nenhuma, variação normal.
-12. A seta do CMV vem do R$ mesmo quando o tom vem do percentual (R$ sobe, % cai: `up` e `favorable`).
+4. `current == previous`: `flat` e `0.0`; `current == previous == 0`: `flat`, `change_percent` nulo e `difference == 0.00`.
+5. Arredondamento a uma casa (`33.33` vira `33.3`; `0.05` meio para cima).
+6. `previous` negativo (`-100`) e `current = -50`: `change_percent == 50.0`, `up`.
+7. `Variation` e `no_comparison` nunca saem juntos nos quatro cards (propriedade do montador).
+8. `no_comparison`: sem nada mais antigo na lista é `first_cycle`; com um mais antigo que não encosta, `not_adjacent`.
+9. Perdas: `without_value` vale quando só o ciclo atual, só o anterior ou os dois têm `without_value_count > 0`, e vale antes dos outros dois motivos.
 
-**`tests/modules/dashboard/test_financial.py`**
+**`tests/modules/dashboard/test_dashboard_financial.py`**
 
-13. Admin: `200` com todos os blocos; estoquista e cozinheiro `403 FORBIDDEN_ROLE`; sem token `401`.
-14. `cmv` é igual ao corpo de `GET /stock-count/cmv` no mesmo período (`value`, `seal`, `percent`, `revenue`, `days_without_cmv`).
-15. Sem contagem completa: `cmv.state == waiting`, `value` nulo, `difference.reason == no_cmv`, nenhuma variação de CMV.
-15a. Uma só contagem completa, modo padrão: `awaiting_day`, CMV `waiting`, estoque no fim na posição do corte dela, compras e perdas `no_interval`, sem Teórico; o mesmo restaurante em `mode=week` recebe os valores da semana.
-16. Período com um dia sem CMV: `cmv.state == incomplete`, `percent` nulo, `difference.reason == incomplete_cmv`.
-17. `report` aponta a contagem completa certa no último intervalo; contagem estornada some e a anterior assume; sem contagem, `report` é nulo.
-18. Período que termina numa contagem: `stock_end.at` é o corte dela e o valor já tem a baixa, inclusive com o corte na manhã seguinte ao dia fechado; uma compra posterior ao corte não entra.
-19. `stock_end.items_without_cost` conta insumo com saldo e sem custo, e o valor mostra só a parte conhecida.
-20. Período que não termina em contagem (meio do intervalo, só parcial nesse dia, contagem estornada): `no_position`, sem variação. Estoque zero no corte: `ready` com `0.00`. Período antigo, fora das contagens lidas por `load_period`, que termina numa contagem: `ready` pela janela do CMV.
-21. `purchases.value` líquido de estorno; compra lançada hoje com recebimento no período antigo cai no período antigo (data do fato).
-22. `purchases.value` do período é igual à soma das linhas da lista de Movimentações com `movement_type=purchase&include_reversals=true` no mesmo período (mesmas pontas, linha às 04:00 exatas entra no dia que começa).
-23. Original e estorno com a mesma data do fato: compras zeram.
-24. `declared_losses` soma só com custo gravado; `without_value_count` conta as sem custo; divisão por causa só com `count > 0`.
-25. Perda cancelada e perda de outra empresa não entram.
-26. Variação de compras com base anterior zero: `difference` em R$ e `change_percent` nulo.
-27. Variação de perdas: queda é `favorable`.
-28. Nunca lançou venda: `uses_sales == false`; `theoretical` e `difference` nulos.
-29. Cobertura completa, com lançamentos diários e com um semanal: `theoretical.value` é a soma das linhas dos lançamentos, `partial == false` e `percent == value / revenue × 100`.
-30. Com lacuna (dia sem lançamento): `value` soma só o lançado, `partial == true`, `percent` nulo, `reason == sales_gap`, `coverage.covered_days < coverage.days` e `missing_days` lista os dias.
-31. Usa vendas, mas nenhum lançamento inteiro no período: `value` nulo, `partial == true`, `covered_days == 0`.
-32. Lançamento que cruza a borda fica fora de `value`, e `coverage.gaps` traz `crossing_posting`.
-33. Vendas sem valor (receita nula): `difference.reason == no_revenue`.
-34. `difference.value == cmv.value − theoretical.value` e `percent_points == difference.value / revenue × 100` com 2 casas.
-35. Período estimado com vendas completas: `cmv.seal == estimated` e a diferença disponível.
-36. Vendas incompletas: `cmv.percent` nulo, com `cmv.value` preenchido.
-37. Período `custom` inválido: `422 DASHBOARD_PERIOD_INVALID`.
-38. Período parcial (semana em andamento): `period.is_partial`; sem contagem fechando hoje, o estoque no fim é `no_position`.
-39. Comparação do `last_interval`: variação do CMV contra a janela anterior; sem terceiro corte, variação nula.
-40. Variação do CMV nula quando o anterior é estimado (período anterior depois do último corte).
-41. Empresa B com dados não aparece em nenhum card, nem no Teórico, nem nas perdas.
-42. A rota faz um número limitado de consultas (sem laço por dia ou por insumo): CMV (atual e anterior), posição (2), livro (2), perdas (2), status e totais de vendas.
-43. Resposta com `Cache-Control: no-store`.
-44. A rota não commita nem escreve (nenhum `INSERT`/`UPDATE`).
-45. Estoque, compras e perdas ficam coerentes com a Visão Geral do mesmo dia (estoque de hoje igual a `get_stock_position` quando o período termina hoje).
+10. Admin: `200` com todos os blocos; estoquista e cozinheiro `403 FORBIDDEN_ROLE`; sem token `401`; `Cache-Control: no-store`.
+11. Sem nenhum fechamento: `state == no_cycle`, `top`, `cmv` e `losses` nulos.
+12. Um só fechamento completo: `no_cycle` também (não há ciclo).
+13. Dois fechamentos: `top.cycle` é o ciclo, `variation` nula com `first_cycle`.
+14. Três fechamentos: as quatro variações do topo existem e batem com `make_variation` sobre os dois ciclos.
+15. `cmv.value` é igual ao `total` de `GET /stock-count/cmv/cycles/{id}` do mesmo ciclo.
+16. `calculation` soma exatamente `cmv.value`, com e sem saldo inicial no ciclo; `top.stock_end.value` é o `closing_value`.
+17. `top.purchases.value` é a compra do ciclo sem o saldo inicial; compra estornada no ciclo não conta.
+18. `cmv_cycle` de um ciclo mais antigo: o card do CMV muda (valor, `is_last_cycle == false`, `previous_value` do vizinho dele) e o `top` não muda.
+19. `losses_cycle` de outro ciclo: só o card de perdas muda.
+20. `cmv_cycle` e `losses_cycle` fora dos últimos 8, de outra empresa ou inexistentes: `404 DASHBOARD_CYCLE_NOT_FOUND` com o `field` certo.
+21. Ciclo oitavo do menu: `previous_value` vem do nono; sem vizinho (fechamento incompleto no meio), `variation` nula com `not_adjacent`.
+22. Ciclo com uma revisão: `revision.at`, `reason` e `count == 1`; com duas, `count == 2` e a data é a da mais nova; sem revisão, `revision` nulo.
+23. Perdas: `total_value` igual a `parts.losses` do ciclo e `by_category` na ordem do inventário; categoria sem linha não aparece.
+24. Perda antiga sem valor no ciclo: fora do total, `without_value_count == 1`, e `top.losses.variation` nula com `without_value`.
+25. Estorno de perda datado depois do fechamento cai no ciclo seguinte e diminui a categoria lá; o ciclo original não muda.
+26. Último fechamento incompleto e não estornado: `incomplete_closing.missing_items == N`, e os números do topo seguem no último ciclo fechado; completo ou estornado: nulo.
+27. `incomplete_closing` também sai no estado `no_cycle` quando há um fechamento incompleto.
+28. Empresa B com dados não aparece em nenhum card.
+29. A rota faz um número limitado de consultas (sem laço por ciclo ou por categoria): ciclos, último fechamento e até três leituras de perdas.
+30. Os dois menus no mesmo ciclo do topo: as perdas são lidas uma vez por ciclo distinto.
+31. A rota não commita nem escreve.
+32. Campo desconhecido na query: `422 VALIDATION_ERROR`.
+
+## 11. Perguntas
+
+| # | Pergunta | Recomendação |
+|---|----------|--------------|
+| P1 | O ciclo com contagens parciais (decisão 89, `partial_counts`) mostra quantas teve? O frame D1 não desenha | **Fora por ora**: o campo fica fora do contrato. Entra quando houver frame; custa uma linha no `CmvBlock` |
+| P2 | O termo "Saldos iniciais" na conta do CMV, só quando for maior que zero, não está no frame | **Desenhar só quando houver**, como `+ Saldos iniciais R$ X`, entre as compras e o saldo final. Pede um frame curto de confirmação |
+| P3 | O texto de "Sem comparação" quando o ciclo anterior não encosta (`not_adjacent`), que o frame não mostra | "Sem comparação · ciclo anterior incompleto" |
