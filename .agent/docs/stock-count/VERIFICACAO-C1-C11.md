@@ -5,6 +5,8 @@ _Feita em 2026-12-07 pela sessão filha da série (skill `verify`, item 7 da §8
 - **Commit verificado:** `3c7e0b2` (`feat/count-and-label`, sem alteração de código, teste, migração ou spec).
 - **Escopo:** só este relatório e o PROGRESSO. Nada de produção foi alterado.
 
+> **Revisão 1 (2026-12-07):** o C8 foi refeito no computador do usuário, com Docker e o navegador, no commit `bd830f9`: dados reconstruídos chegam aos **R$ 69,00** do acordo, com R$ 12,00 de diferença de preço (contraprova R$ 57,00), na API e nas telas. O C8 passa a ✅. Relatório e CMV por período abrem com os contratos novos, então os "Bloqueios de tela" abaixo valem só para o commit `3c7e0b2`. Detalhes em [`VERIFICACAO-C8.md`](./VERIFICACAO-C8.md).
+
 ## Resumo
 
 | Resultado | Cenários |

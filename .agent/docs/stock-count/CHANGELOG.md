@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Verificação C8 feita no computador do usuário, com o navegador (docs)
+**Módulos afetados:** nenhum código. Relatório: [`VERIFICACAO-C8.md`](./VERIFICACAO-C8.md)
+### Verificado
+- C8 com o valor do acordo: CMV fechado **R$ 69,00** na API, no relatório da contagem e no CMV por período, e R$ 57,00 na contraprova com a compra antes da OP (os R$ 12,00 de diferença de preço). O C8 passa de "✅ parcial" a ✅. Fecha a pendência abaixo.
+- Relatório, CMV por período, Movimentações e Estoque abrem com os contratos novos, sem erro, no commit `bd830f9`.
+### Observações
+- O1: o relatório não mostra a origem dos R$ 12,00. O2: a coluna "% DO CMV" é sobre a soma dos insumos, não sobre o CMV fechado. Para decisão do usuário.
+
 ## 2026-12-07 — Verificação C8 no navegador pendente no computador do usuário (docs)
 **Módulos afetados:** stock-count (docs)
 ### Pendente
