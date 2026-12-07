@@ -2,8 +2,6 @@
 // The four cards of the top (Dashboard 08 §7.2, frame D1): they all talk about the last closed cycle
 import { Boxes, TrendingUp, TriangleAlert, Wallet } from '@lucide/vue'
 
-import { BaseIconTile } from '@/shared/components'
-
 import type { Financial, TopCards } from '../schemas/financial.schema'
 import { formatSignedMoney } from '../utils'
 

@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
+import { BaseSkeleton } from '@/shared/components'
 
 import { useDashboardContext } from '../composables/useDashboardContext'
 import { usePurchasesPending } from '../composables/usePurchasesPending'
@@ -58,7 +59,8 @@ const state = computed(() => {
     <div v-if="data" class="flex flex-col gap-3">
       <p v-if="notice" class="text-sm text-amber">{{ notice }}</p>
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TopPurchasesCard :purchases="data.purchases" :cycles="cycles" @select="choose" />
+        <BaseSkeleton v-if="waiting" shape="block" height="h-72" />
+        <TopPurchasesCard v-else :purchases="data.purchases" :cycles="cycles" @select="choose" />
         <PendingsCard :pendings="data.pendings" />
       </div>
     </div>

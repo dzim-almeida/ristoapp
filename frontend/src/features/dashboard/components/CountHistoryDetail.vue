@@ -3,7 +3,7 @@
 import { formatMoney } from '@/shared/utils/decimal'
 
 import type { HistoryCycle } from '../schemas/history.schema'
-import { formatCycleShort, formatPercent, formatSignedPercent } from '../utils'
+import { formatCycleShort, formatSignedPercent } from '../utils'
 
 defineProps<{ item: HistoryCycle }>()
 </script>

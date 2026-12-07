@@ -41,7 +41,7 @@ function pick(executionId: string) {
     </template>
 
     <BaseDropdownMenuLabel>CICLOS FECHADOS · ÚLTIMOS {{ cycles.length }} CICLOS</BaseDropdownMenuLabel>
-    <BaseDropdownMenuRadioGroup :model-value="current.execution_id" @update:model-value="(value) => pick(String(value))">
+    <BaseDropdownMenuRadioGroup label="Ciclos fechados" :model-value="current.execution_id" @update:model-value="(value) => pick(String(value))">
       <BaseDropdownMenuRadioItem v-for="(cycle, index) in cycles" :key="cycle.execution_id" :value="cycle.execution_id">
         <span class="flex w-full items-center justify-between gap-3">
           <span>{{ formatCycleDayMonth(cycle.start_day, cycle.end_day) }}</span>

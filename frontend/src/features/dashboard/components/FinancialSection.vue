@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The financial part of the dashboard (Dashboard 08 §7.8): the four top cards, and the section with
 // the CMV of the cycle and the losses by cause. Each card has its own cycle filter (decision 121).
-import { Boxes, TrendingUp } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'

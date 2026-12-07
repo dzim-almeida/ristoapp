@@ -32,7 +32,7 @@ const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_RO
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
 const firstLoad = computed(() => all.every((query) => query.isPending.value))
 
-const stateOf = (query: { isPending: Ref<boolean>; isError: Ref<boolean> }): SectionState =>
+const stateOf = (query: { isPending: Ref<boolean>; isError: Ref<boolean> }): Exclude<SectionState, 'empty'> =>
   query.isPending.value ? 'pending' : query.isError.value ? 'error' : 'ready'
 
 const headerStatus = computed(() => stateOf(context))
