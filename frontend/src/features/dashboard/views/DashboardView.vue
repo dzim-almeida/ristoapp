@@ -12,7 +12,9 @@ import DashboardSection from '../components/DashboardSection.vue'
 import DashboardSkeleton from '../components/DashboardSkeleton.vue'
 import { useDashboardContext } from '../composables/useDashboardContext'
 import { useDashboardSection } from '../composables/useDashboardSection'
+import { useCountHistory } from '../composables/useCountHistory'
 import { useFinancial } from '../composables/useFinancial'
+import CountHistorySection from '../components/CountHistorySection.vue'
 import FinancialSection from '../components/FinancialSection.vue'
 import type { SectionState } from '../types'
 
@@ -22,14 +24,14 @@ const noFilter: Ref<Record<string, string | undefined>> = ref({})
 
 const context = useDashboardContext()
 const financial = useFinancial()
-const countHistory = useDashboardSection('count-history', sectionSchema, noFilter)
 const stock = useDashboardSection('stock', sectionSchema, noFilter)
 const salesMenu = useDashboardSection('sales-menu', sectionSchema, noFilter, { keepPrevious: true })
 const productionCount = useDashboardSection('production-count', sectionSchema, noFilter)
 const purchasesPending = useDashboardSection('purchases-pending', sectionSchema, noFilter, { keepPrevious: true })
 
-const sections = [countHistory, stock, salesMenu, productionCount, purchasesPending]
-const all = [context, financial, ...sections]
+const sections = [stock, salesMenu, productionCount, purchasesPending]
+const countHistory = useCountHistory()
+const all = [context, financial, countHistory, ...sections]
 
 const isForbidden = (error: unknown) => toApiError(error).code === 'FORBIDDEN_ROLE'
 const forbidden = computed(() => all.some((query) => isForbidden(query.error.value)))
@@ -53,15 +55,7 @@ const headerStatus = computed(() => stateOf(context))
 
       <FinancialSection />
 
-      <DashboardSection
-        label="EVOLUÇÃO POR CONTAGEM"
-        error-title="a evolução por contagem"
-        :state="stateOf(countHistory)"
-        :retrying="countHistory.isFetching.value"
-        @retry="countHistory.refetch()"
-      >
-        <div data-slot="count-history" />
-      </DashboardSection>
+      <CountHistorySection />
 
       <DashboardSection
         label="VALOR E SAÚDE DO ESTOQUE"

@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 14 Evolução por contagem (frontend, sem atalhos)
+**Módulos afetados:** dashboard (frontend)
+### Adicionado
+- `features/dashboard`: consulta sem filtro do `GET /dashboard/count-history`, seção com estados e nota, gráfico de oito posições (slots vazios, eixo, dica no mouse e no foco, Esc), detalhe por toque no celular (quatro colunas), e a geometria em `utils.ts` (eixo, alturas, rótulos).
+### Não verificado (passada final, pedido do usuário)
+- Stories com axe e verificação visual (D1, S1, S2, R1, R2).
+### Decisões
+- Sem atalhos nesta etapa. Eixo sem ciclo positivo com passo de R$ 1 mil (divergência, registrada na Dashboard 14).
+
 ## 2026-12-07 — Dashboard 08 Visão financeira (frontend, sem atalhos)
 **Módulos afetados:** dashboard (frontend), components (`shared/assets/style.css`: tokens dos gráficos)
 ### Adicionado

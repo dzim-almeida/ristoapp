@@ -101,3 +101,39 @@ export const FINANCIAL_INCOMPLETE: Financial = {
   ...FINANCIAL_READY,
   incomplete_closing: { execution_id: PREVIOUS.execution_id, missing_items: 12 },
 }
+
+// Evolution by closed cycle (Dashboard 13 §5): oldest first. Eight cycles, one cycle (S1) and none (S2).
+import type { CountHistory, HistoryCycle } from './schemas/history.schema'
+
+function historyCycle(index: number, value: string, revised = false): HistoryCycle {
+  const cycleRef = CONTEXT_8_CYCLES.cycles[7 - index]
+  return {
+    cycle: cycleRef,
+    value,
+    is_last_cycle: index === 7,
+    variation: index === 0 ? null : { previous: '12800.00', change_percent: '3.3', difference: null, direction: 'up' },
+    no_comparison: index === 0 ? 'first_cycle' : null,
+    revision: revised ? { at: '2026-11-10T15:00:00Z', reason: 'erro de pesagem', count: 1 } : null,
+  }
+}
+
+export const HISTORY_8: CountHistory = {
+  generated_at: '2026-12-07T12:40:00Z',
+  cycles: [
+    historyCycle(0, '9800.00'),
+    historyCycle(1, '10100.00'),
+    historyCycle(2, '11000.00', true),
+    historyCycle(3, '10500.00'),
+    historyCycle(4, '12000.00'),
+    historyCycle(5, '11800.00'),
+    historyCycle(6, '12800.00'),
+    historyCycle(7, '13400.00'),
+  ],
+}
+
+export const HISTORY_1: CountHistory = {
+  generated_at: HISTORY_8.generated_at,
+  cycles: [{ ...historyCycle(7, '13400.00'), variation: null, no_comparison: 'first_cycle' }],
+}
+
+export const HISTORY_EMPTY: CountHistory = { generated_at: HISTORY_8.generated_at, cycles: [] }

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Em andamento (2026-12-07): código e testes prontos sem atalhos; stories com axe e verificação visual pendentes (Revisão 3) |
+| Status       | Concluída (2026-12-07), com as stories com axe e a verificação visual adiadas para a passada final (pedido do usuário) |
 | Camada       | Frontend |
 | Dependências | Dashboard 02 (`GET /dashboard/financial`), Dashboard 07 (base, `DashboardSection`, `useDashboardSection`), Transactions 22 (destinos de Movimentações pelo ciclo), Stock-Count (relatório do ciclo, rota `contagem-relatorio`) |
 | Bloqueia     | Dashboard 09, 11, 12 e 14 (o `CycleSelect` e as cores dos gráficos) |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 35, 62, 79 a 124; [situação de 07/12](../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), D2 (`1935:1326`), S1 (`1924:1252`), S2 (`1927:1264`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 35, 62, 79 a 124; [situação de 07/12](../../../docs/dashboard/SITUACAO-2026-12-07.md); frames D1 (`1913:1251`), D2 (`1935:1326`), S1 (`1924:1252`), S2 (`1927:1264`), S3 (`1927:1453`), S5 (`1928:1465`), S7 (`1931:1938`), R1 (`1937:1326`) e R2 (`1937:1868`) do Figma `uQ1EIUdvEy6pG1Uu570cXb` |
+
+> **Revisão 4 (2026-12-07) — fechamento:** a spec sai de `active/` com a base entregue. **Revisão: stories+axe e verificação visual adiadas para a passada final (pedido do usuário).** Ficam como **não verificado**: `DashboardView.stories.ts` com axe e a comparação com os frames D1, S2, S3, S7, R1 e R2. O `BaseIconTile` sem tom danger segue como divergência intencional (âmbar), pendente da passada final.
 
 > **Revisão 3 (2026-12-07) — implementação (sessão de frontend):** feita sem os atalhos (pedido do usuário, "Atalhos adiados"). Entregue: `financial.schema.ts` (contrato completo), `useFinancial`, `FinancialSection`, `FinancialCards`, `CmvCycleCard` (a conta do CMV com o termo de saldos iniciais só acima de zero; o selo de revisão, P2), `CycleSelect` sobre o `BaseDropdownMenu` com a marca de seleção e os selos, `LossesByCause` (seis causas, rótulos e cores, valores com centavos, P1), `NoCycleCard` (S2), `VariationLine` sem cor de tom, tokens `--rs-chart-*` em `style.css`. Divergências: (1) sem links "Ver … ›" e sem "Ver contagens" (atalhos adiados); (2) o valor negativo sai como "-R$ 120,00" (sinal antes do R$), que o `formatMoney` não faz sozinho; (3) P4: o "Estoque no fim" não tem atalho. **Processo:** a Dashboard 07 segue em `active/` com pendências, e esta spec fica fora de `active/`; a coordenadora decide a ativação. **Pendentes:** stories com axe e verificação visual (D1, S2, S3, S7, R1, R2); os quatro cards ficam sem a faixa de avisos (Dashboard 15).
 

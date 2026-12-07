@@ -107,3 +107,35 @@ export function isZeroValue(value: string): boolean {
 export function isNegativeValue(value: string): boolean {
   return value.startsWith('-')
 }
+
+/**
+ * The axis of the history chart: the smallest step of 1, 2 or 5 × 10ⁿ whose triple reaches the
+ * biggest value (Dashboard 14 §6). Without a positive value the step is R$ 1 mil.
+ */
+export function axisStep(maxValue: number): number {
+  if (maxValue <= 0) return 1000
+  for (let exponent = 0; ; exponent += 1) {
+    for (const base of [1, 2, 5]) {
+      const step = base * 10 ** exponent
+      if (3 * step >= maxValue) return step
+    }
+  }
+}
+
+/** Heights of the bars as a fraction of the axis top: text to number, only for the drawing (decision D3). */
+export function barHeights(values: string[], ceiling: number): number[] {
+  return values.map((value) => Math.min(1, Math.max(0, Number(value)) / ceiling))
+}
+
+/** "R$ 850" below R$ 1.000 and "R$ 12,4 mil" from it: a label for the bar only, never a total. */
+export function formatCompactMoney(value: string): string {
+  const amount = Number(value)
+  if (Math.abs(amount) < 1000) return `${amount < 0 ? '-' : ''}R$ ${Math.abs(Math.round(amount))}`
+  return `${amount < 0 ? '-' : ''}R$ ${(Math.abs(amount) / 1000).toFixed(1).replace('.', ',')} mil`
+}
+
+/** "+3,3%" or "−1,5%": the sign of the variation, with the real minus sign. */
+export function formatSignedPercent(changePercent: string): string {
+  const sign = changePercent.startsWith('-') ? '−' : '+'
+  return `${sign}${formatPercent(changePercent)}`
+}
