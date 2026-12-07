@@ -1,5 +1,11 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 05 Produção e contagem: `GET /dashboard/production-count`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/production-count` (sem parâmetro): o rendimento das ordens concluídas no último ciclo fechado (`yield`: total, abaixo do planejado, rendimento baixo, um pouco abaixo e no planejado, na janela `(corte anterior, corte]` pelos `from_at` e `to_at` do ciclo; `no_orders` e `no_cycle`) e a confiabilidade do estoque (`reliability`: o fechamento completo e não estornado mais novo, as sobras encontradas do ciclo que ele fecha, os insumos contados e os sem custo; `no_closing`).
+- `schemas/production_count.py`, `services/production_count.py` e `routers/production_count.py`.
+
 ## 2026-12-07 — Dashboard 04 Vendas e cardápio: `GET /dashboard/sales-menu`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado
