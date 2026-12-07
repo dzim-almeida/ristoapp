@@ -11,6 +11,32 @@
 - `retryOnce`: uma nova tentativa só para falha de rede ou de servidor; 4xx (como 403 `FORBIDDEN_ROLE`) é mostrado de imediato.
 - Sem `BaseIconTile` vermelho: o tom `amber` é o mais próximo (divergência intencional, registrada na Dashboard 07).
 
+## 2026-12-07 — Dashboard 04 Vendas e cardápio: `GET /dashboard/sales-menu`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/sales-menu` (`category`: `all`, `resale` ou o id de uma categoria de ficha): "Desempenho de vendas" do último ciclo fechado (janela de vendas pela `sales_window_of`, cobertura, estado `ready`, `partial`, `no_sales` ou `no_window`, os 5 mais e os 5 menos vendidos em unidades, "N fichas ativas sem venda" só com cobertura integral e fora de "Revenda") e o CMV unitário do cardápio (as 5 fichas de maior CMV% com `health` e os contadores de todas as fichas ativas e das de custo incompleto); `uses_sales` e as categorias do filtro; `performance` nulo sem venda lançada ou sem ciclo.
+- `schemas/sales_menu.py`, `services/sales_menu.py` e `routers/sales_menu.py`.
+
+## 2026-12-07 — Dashboard 03 Estoque de hoje: `GET /dashboard/stock`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/stock` (sem parâmetro, sem ciclo): o valor registrado por categoria (com `share_percent`, a cobertura de custo e a data do último fechamento completo e não estornado), o "abaixo do mínimo" (zerados com mínimo e com saldo) e os riscos de vencimento (vencidos, em 24 h, em 2 a 3 dias e o total a vencer), tudo pelas leituras da Inventory 43 e `get_closings`; cada número abre a mesma população da lista de destino.
+- `schemas/stock.py`, `services/stock.py`, `routers/stock.py` e `CLOSINGS_LOOKUP` em `constants.py`.
+
+## 2026-12-07 — Dashboard 13 (reescrita) Evolução por ciclo: `GET /dashboard/count-history`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/count-history` (sem parâmetro): os últimos 8 ciclos fechados do mais antigo ao mais novo, cada um com o CMV (`value`, pode ser negativo), a variação sobre o ciclo vizinho anterior (a barra mais antiga compara com o nono) ou o motivo de não haver, o selo "revisado em" (`revision`) e o `CycleRef`; só o mais novo tem `is_last_cycle`. Sem ciclo, `cycles` vazio. Só as duas leituras de `load_cycles`.
+- `schemas/history.py`, `services/history.py` e `routers/history.py`.
+
+## 2026-12-07 — Dashboard 02 (reescrita) Visão financeira: `GET /dashboard/financial`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/financial` (`cmv_cycle` e `losses_cycle` opcionais): os quatro cards do topo no último ciclo fechado (CMV, estoque no fim, compras sem os saldos iniciais e perdas, cada um com a variação contra o ciclo anterior ou o motivo de não haver), o card "CMV do período" (conta que fecha, ciclo anterior, "revisado em") e o card "Perdas por causa" (seis categorias, perdas antigas sem valor à parte), cada card de menu com o próprio ciclo; `incomplete_closing` quando o último fechamento está incompleto; `state = "no_cycle"` sem ciclo fechado.
+- `make_variation`, `compare`, `compare_losses` e `revision_note` (`services/variation.py`, puras; a Dashboard 13 reaproveita), `schemas/common.py` e `schemas/financial.py`.
+### Alterado
+- `pick_cycle` ganhou o parâmetro `field` e passou a recusar com `404` um ciclo pedido quando não há ciclo nenhum.
+
 ## 2026-12-07 — Dashboard 01 (reescrita) Ciclos fechados e `GET /dashboard/context`
 **Módulos afetados:** dashboard (backend)
 ### Adicionado

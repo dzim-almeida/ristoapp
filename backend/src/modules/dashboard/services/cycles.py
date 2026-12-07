@@ -21,18 +21,23 @@ class SelectedCycle:
     no_previous: Literal["first_cycle", "not_adjacent"] | None  # why `previous` is None; None when it exists
 
 
-def pick_cycle(summaries: Sequence[CycleSummary], cycle_id: uuid.UUID | None) -> SelectedCycle | None:
+def pick_cycle(
+    summaries: Sequence[CycleSummary], cycle_id: uuid.UUID | None, *, field: str = "cycle"
+) -> SelectedCycle | None:
     """The cycle asked, or the newest without `cycle_id`; None when there is no closed cycle. Only the first
     SELECTOR_CYCLES can be chosen: the next one exists only as the `previous` of the last of them.
-    `previous` is the next item only when it touches the cycle (no incomplete closing between them, D4)."""
+    `previous` is the next item only when it touches the cycle (no incomplete closing between them, D4).
+    `field` names the query parameter in the 404 (Dashboard 02 has two: `cmv_cycle` and `losses_cycle`)."""
     if not summaries:
+        if cycle_id is not None:
+            raise errors.cycle_not_found(field)  # a cycle asked for, and no cycle to be found
         return None
     chosen = summaries[:SELECTOR_CYCLES]
     index = 0
     if cycle_id is not None:
         index = next((i for i, s in enumerate(chosen) if s.cycle.end.execution.id == cycle_id), -1)
         if index < 0:
-            raise errors.cycle_not_found()
+            raise errors.cycle_not_found(field)
     summary = summaries[index]
     if index + 1 >= len(summaries):
         return SelectedCycle(summary, None, "first_cycle")
