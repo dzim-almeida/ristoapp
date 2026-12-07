@@ -147,7 +147,7 @@ Nada rodando. A sessão da Stock-Count 30 (`session_015bxmAW6v934K9urXnZ7Dcx`) t
 4. **E (Sonnet):** Operational 12 (perda pelo lote no aparelho, com PIN). Depende de 3, 5 e 7.
 5. **Revisão das specs de frontend 10 a 15 (Haiku):** incorporar os frames aprovados e as decisões 168 a 178. Executar a troca "Esperado" → "Estoque atual" no Figma (aprovada), que **não** foi feita ainda.
 6. **F1 a F4 (Haiku):** Inventory 41 e 42; Production 23 e Transactions 21; Operational 13; Stock-Count 32.
-7. **Verificação final C1 a C11** (skill `verify`), com uma suíte completa do backend.
+7. **Verificação final C1 a C11** (skill `verify`), com uma suíte completa do backend. **Feita em 2026-12-07 no commit `3c7e0b2`: 10 ✅ (C1 a C7, C9, C10 e C11), 0 ❌, 1 ⛔ (C8)**, tudo pela API real contra o Postgres local. C3 e C6 são ✅ de prevenção (o sistema recusa a contagem sem os itens e marca o ciclo `incomplete`; não gera os R$ 133,60 e R$ 28,00 do acordo). O C8 fica ⛔ porque o acordo não dá os dados do cenário para chegar aos R$ 69,00 (o princípio, R$ 12,00 de diferença de preço no CMV, foi provado: R$ 60,00 contra R$ 48,00). **Nenhum cenário foi provado no navegador:** a tela de CMV, o relatório da contagem e as Movimentações (perdas declaradas e "Minhas movimentações") ainda chamam rotas removidas ou esperam o formato antigo. Suíte completa e detalhes em [`VERIFICACAO-C1-C11.md`](./VERIFICACAO-C1-C11.md).
 8. **PR para a `develop`:** só quando o usuário pedir.
 
 ### 8.6. Regras de processo que continuam valendo
