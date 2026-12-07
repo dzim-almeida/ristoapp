@@ -181,6 +181,7 @@ INVENTORY_PUBLIC_API = {
     "list_lot_uses",
     "register_label_use",
     "resolve_label",
+    "reverse_label_reading",
     "reverse_label_use",
     "use_label",
     # Resale items (Inventory 24 · case 18)
@@ -324,7 +325,7 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 LEDGER_DATE_OF_THE_FACT = {
     ("movements.py", "create_movement"),  # Entrada: the receipt (149)
     ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
-    ("label_uses.py", "reverse_label_use"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3)
+    ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
     ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
     ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance

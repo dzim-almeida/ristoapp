@@ -18,7 +18,7 @@ from src.modules.inventory.database.model import (
     StockLot,
     StockMovement,
 )
-from src.modules.inventory.public import LabelUseRequest, StockOrigin, StockReference, use_label
+from src.modules.inventory.public import LabelUseRequest, StockOrigin, StockReference, reverse_label_reading, use_label
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, assert_lot_invariants, error, seed_committed_lot
 from tests.modules.inventory.test_count_ledger_concurrency import slow_balance_read  # noqa: F401
 from tests.modules.inventory.test_label_use_api import (
@@ -250,3 +250,36 @@ async def test_another_company_gets_not_found(client, admin_password, as_admin_b
 
     assert (other.status_code, error(other)["code"]) == (404, "LABEL_USE_NOT_FOUND")
     assert unknown.status_code == 404
+
+
+async def test_the_reading_reversal_of_the_contract_never_commits(db_session, sauce, portioned, count_ctx):  # noqa: F811
+    """Stock-Count 16, Revision 8 (D5): the contract reverses a reading inside the caller's transaction,
+    with no password (the caller checks it once) and without a commit."""
+    out = await use_label(db_session, count_ctx, LabelUseRequest(lot_id=portioned.id, portion_number=1))
+    use = {"id": str(out.id)}
+
+    done = await reverse_label_reading(db_session, count_ctx, out.id, reason="Contagem CONT-1")
+    await db_session.flush()
+
+    assert (done.id, done.reversed) == (out.id, True)
+    back = await reversal_of(db_session, use)
+    assert (back.movement_type, back.quantity, back.reason) == ("reversal", Decimal(500), "Contagem CONT-1")
+    assert await status_of(db_session, portioned) == "stored"
+    await assert_labels_match(db_session, portioned)
+    await assert_lot_invariants(db_session, sauce)
+
+
+async def test_the_reading_reversal_of_the_contract_keeps_the_rules(db_session, sauce, portioned, count_ctx):  # noqa: F811
+    """Not found and already reversed answer as the route does."""
+    from src.core.errors import AppError
+
+    out = await use_label(db_session, count_ctx, LabelUseRequest(lot_id=portioned.id, portion_number=1))
+    await reverse_label_reading(db_session, count_ctx, out.id, reason="Contagem CONT-1")
+
+    with pytest.raises(AppError) as again:
+        await reverse_label_reading(db_session, count_ctx, out.id, reason="Contagem CONT-1")
+    with pytest.raises(AppError) as missing:
+        await reverse_label_reading(db_session, count_ctx, uuid.uuid4(), reason="Contagem CONT-1")
+
+    assert again.value.code == "LABEL_USE_ALREADY_REVERSED"
+    assert missing.value.code == "LABEL_USE_NOT_FOUND"

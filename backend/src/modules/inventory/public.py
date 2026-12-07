@@ -161,6 +161,7 @@ from src.modules.inventory.services.label_uses import (
     list_lot_uses,
     register_label_use,
     resolve_label,
+    reverse_label_reading,
     reverse_label_use,
     use_label,
 )
@@ -304,6 +305,7 @@ __all__ = [
     "list_lot_uses",
     "register_label_use",
     "resolve_label",
+    "reverse_label_reading",
     "reverse_label_use",
     "use_label",
     # Resale items (Inventory 24): the sales module marks one while pairing a product

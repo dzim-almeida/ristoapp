@@ -13,17 +13,20 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.public import SecurityContext
+from src.modules.auth.public import SecurityContext, verify_user_password
 from src.modules.inventory.public import (
     CountBalanceNegativeError,
     CountDiscard,
     CountSurplusWithoutCostError,
+    LabelExitKind,
     StockOrigin,
     StockReference,
     Unit,
+    get_label_exits,
     lock_stock_items,
     post_count_discards,
     post_stock_count,
+    reverse_label_reading,
     to_display,
 )
 from src.modules.stock_count import errors
@@ -94,6 +97,23 @@ def _apply_discards(plan: write_off.WriteOffPlan, body: ValidateRequest) -> None
         not_found[discard.portion_id].discarded.add(discard.portion_id)
 
 
+async def _reading_reversals(
+    session: AsyncSession, ctx: SecurityContext, plan: write_off.WriteOffPlan, body: ValidateRequest
+) -> dict[uuid.UUID, uuid.UUID]:
+    """portion id -> the reading to reverse. Only for a used label found in this count whose last exit is a
+    reading (D5); any other is refused before anything is written."""
+    found = set(write_off.by_label(plan.items))
+    if any(portion_id not in found for portion_id in body.read_reversals):
+        raise errors.pending_item_invalid("read_reversals")
+    exits = await get_label_exits(session, ctx, body.read_reversals)
+    if any(
+        exits.get(portion_id) is None or exits[portion_id].kind is not LabelExitKind.READING
+        for portion_id in body.read_reversals
+    ):
+        raise errors.pending_item_invalid("read_reversals")
+    return {portion_id: exits[portion_id].use_id for portion_id in body.read_reversals}
+
+
 def _resolutions(body: ValidateRequest, counted_ids: set[uuid.UUID], read_portions: set[uuid.UUID]):
     """Every id of the body must be of this count (D4); a pendency that went away is ignored later."""
     if any(cause.item_id not in counted_ids for cause in body.causes):
@@ -122,8 +142,16 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     kept = set(body.kept_surpluses)
     if not body.purchases_attested:
         raise errors.purchases_not_attested()
+    if body.password is not None:  # once, before the locks: Argon2 is slow (D5); a wrong one writes nothing
+        if not await verify_user_password(session, user_id=ctx.user_id, company_id=ctx.company_id, password=body.password):
+            logger.warning(
+                "stock_count_validation_password_rejected",
+                extra={"company_id": str(ctx.company_id), "execution_id": str(execution.id), "actor_id": str(ctx.user_id)},
+            )
+            raise errors.invalid_password()
     counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
     _apply_discards(plan, body)
+    readings = await _reading_reversals(session, ctx, plan, body)
     unresolved = []
     for item_plan in plan.items:
         name = item_plan.item.item_name
@@ -132,7 +160,9 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         elif item_plan.surplus_above_tolerance and item_plan.item.id not in accepted and item_plan.item.id not in kept:
             unresolved.append(("surplus_above_tolerance", name))
         unresolved.extend(
-            ("used_label_found", f"{name}: {f.row.label_code}") for f in item_plan.found if f.row.portion_id not in found
+            ("used_label_found", f"{name}: {f.row.label_code}")
+            for f in item_plan.found
+            if f.row.portion_id not in found and f.row.portion_id not in readings
         )
     if unresolved:
         raise errors.validation_pendings(unresolved)  # nothing written
@@ -142,17 +172,22 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
     if execution.kind == ExecutionKind.LATE.value:  # dated at the cut of its closing (decision 145)
         cut_at = (await closings.lock_closing_of(session, ctx, execution, counted)).cut
     try:
-        posting = await post_stock_count(
-            session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
-            [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=cut_at,
-        )  # fmt: skip
-        if body.discards:  # the same transaction: all or nothing (decision 171)
-            discarded = await post_count_discards(
+        async with session.begin_nested():  # all or nothing, even where the session outlives the request
+            posting = await post_stock_count(
                 session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
-                [CountDiscard(portion_id=d.portion_id, cause=d.cause, justification=d.reason) for d in body.discards],
-                cut_at=cut_at,
+                [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=cut_at,
             )  # fmt: skip
-            posting.lines.extend(discarded.lines)
+            if body.discards:  # the same transaction: all or nothing (decision 171)
+                discarded = await post_count_discards(
+                    session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
+                    [CountDiscard(portion_id=d.portion_id, cause=d.cause, justification=d.reason) for d in body.discards],
+                    cut_at=cut_at,
+                )  # fmt: skip
+                posting.lines.extend(discarded.lines)
+            # After the count lines: a reversal written before the plan would send the item to a recount
+            # ("reversal", `_recount_reason`). Same transaction: all or nothing (D5).
+            for use_id in readings.values():
+                await reverse_label_reading(session, ctx, use_id, reason=f"Contagem {code}")
     except CountSurplusWithoutCostError as exc:
         raise errors.surplus_without_cost(_names(plan, exc.item_ids)) from None
     except CountBalanceNegativeError as exc:
@@ -193,6 +228,8 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             label.row.outcome, label.row.outcome_quantity = label.outcome.value, label.quantity
             label.row.returned_by_name = label.returned_by_name
         for found_label in item_plan.found:
+            if found_label.row.portion_id in readings:
+                continue  # the reading was reversed: the label is back in stock, no outcome (D5)
             resolution = found[found_label.row.portion_id]
             if resolution.action == "return":
                 found_label.row.outcome, found_label.row.outcome_quantity = LabelOutcome.FOUND_RETURNED.value, found_label.quantity
@@ -211,6 +248,8 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
                 found_label.row.outcome, found_label.row.outcome_quantity = LabelOutcome.FOUND_JUSTIFIED.value, 0
                 found_label.row.outcome_reason = resolution.reason
                 totals["found_justified"] += 1
+    if readings:  # only when there is one: the key is part of the trail of the count
+        totals["read_reversed"] = len(readings)
     checks = await movement_check.check(session, ctx, [(rounds[item.id], item.item_id) for item in counted])
     for item in counted:
         rounds[item.id].ledger_marker_end = checks[rounds[item.id].id].marker_now
