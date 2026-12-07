@@ -247,6 +247,12 @@ A `feat/count-and-label` foi corrigida em 2026-12-06. A ADR-003 (`origin/feat/co
 
 95. **Dois cards de estoque com rótulo** (usuário, 2026-12-07; resolve P20). "Hoje" mostra a posição atual, com data e hora. "Fim do ciclo" mostra o S1 do ciclo selecionado. Cada número diz de que momento é.
 
+96. **Ciclo em aberto mostra compras e perdas, sem CMV** (usuário, 2026-12-07; resolve P21). Entre o último fechamento e agora, o painel mostra compras e perdas com o rótulo "Em aberto · sem CMV até o próximo fechamento". O CMV continua só no ciclo fechado (ADR-003 §2.2.6).
+
+97. **Ciclo identificado pelo id do fechamento final** (usuário, 2026-12-07; resolve P23 e a pergunta de identificador). O seletor manda o `execution_id` do fechamento final, e a janela sai do próprio fechamento. Não usa datas, porque dois fechamentos no mesmo dia quebrariam a janela.
+
+98. **Compras separadas dos saldos iniciais no contrato** (usuário, 2026-12-07; resolve P22). O contrato do painel expõe compras separadas. O `entries_value` da CAL, que soma compras e saldos iniciais, fica para o CMV. O card "Compras recebidas" lê só compras.
+
 ## 3. Consequências
 
 ### Mapa dos campos (revisão conjunta de 2026-12-03)
@@ -364,6 +370,9 @@ Aceita pelo usuário em 2026-12-05. Os números dos outros módulos seguem a pon
 - ~~P18. Ciclos com revisão antiga.~~ Fechado na decisão 94 (2026-12-07): o selo "revisado em" aparece enquanto o ciclo estiver na evolução (últimos 8 ciclos fechados).
 - **P19. O que sai do código da `feat/dashboard-front` no merge com a CAL de 06/12.** O `stock_count/public.py` da dashboard-front (contrato de 05/12), as janelas por período, o "dia declarado" (decisões 63 a 67) e a posição por instante (`1e2f7d84`) não batem com o contrato de ciclo da CAL. A revisão do código acontece na implementação, uma spec de cada vez, com a skill `series`.
 - ~~P20. Estoque de hoje e estoque no fim com o mesmo número?~~ Fechado na decisão 95 (2026-12-07): dois cards com rótulo, "Hoje" (posição atual, com data e hora) e "Fim do ciclo" (S1 do ciclo selecionado).
+- ~~P21. Ciclo em aberto.~~ Fechado na decisão 96 (2026-12-07): compras e perdas desde o último fechamento, sem CMV, com o rótulo "Em aberto · sem CMV até o próximo fechamento".
+- ~~P22. Compras sem saldo inicial.~~ Fechado na decisão 98 (2026-12-07): o contrato do painel expõe compras separadas dos saldos iniciais.
+- ~~P23. Fechamentos no mesmo dia.~~ Fechado na decisão 97 (2026-12-07): o seletor usa o id do fechamento final (`execution_id`), não datas.
 
 ## 7. Fora do escopo (registrado)
 
