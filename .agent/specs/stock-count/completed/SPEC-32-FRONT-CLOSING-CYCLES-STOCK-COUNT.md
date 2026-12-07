@@ -33,6 +33,8 @@
 
 > **Revisão 7 (2026-12-07):** nova etiqueta do pote irregular (decisão do usuário, opção i). "Aceitar o peso", com motivo e "Emitir nova etiqueta", continua sendo decisão do admin na conferência. A impressão e a colagem ficam com o estoquista, pela tela de etiquetas que já existe, e não na conferência: a validação deixa a etiqueta do pote como "Etiqueta pendente" (`label_pending`, `_settle_whole_label` da Inventory, decisão 153), e a impressão em Lotes e Validade › Lote (`POST /inventory/lots/{id}/label-prints`, Inventory 19 e Production 08) registra a impressão e a devolve a guardada. O aviso "Imprima a nova etiqueta do lote {código}" do resultado (§10.4) segue não implementado. Sem mudança de código.
 
+> **Revisão 8 (2026-12-07):** estorno da leitura (decisão do usuário). Fica o modal D06c-3b na conferência, já implementado: registra o estorno na pendência, e a senha do admin é pedida na validação (Revisão 4). O estorno pelo detalhe do lote (D06c-3, D11n) e pelas Movimentações fica fora desta entrega. As Movimentações não estornam linha com origem de contagem (`is_reversible` exige `origin is None`, `backend/src/modules/inventory/services/movements.py:269`), e isso não muda agora. Sem mudança de código.
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; Revisão 1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).
