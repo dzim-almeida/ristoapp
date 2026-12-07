@@ -47,6 +47,23 @@ describe('useReviewState', () => {
     expect(state.resolutionOf(pot)).toBeNull()
   })
 
+  it('drops the decision of a label that left the count, so the validation never sends it (pending item 12)', () => {
+    // An excluded or recounted item takes its labels out of the plan: the server refuses a decision for a portion
+    // that is no longer one of the count (PENDING_ITEM_INVALID), so the body only carries portions still listed.
+    const state = useReviewState()
+    state.resolveUnread('p-gone')
+    state.resolveDiscard('p-kept', 'Vencida', 'Porção vencida, descartada antes da contagem.')
+    state.resolveUnread('p-listed')
+
+    state.prune([], new Set(['p-kept', 'p-listed']))
+
+    expect(state.resolutionOfLabel('p-gone')).toBeNull()
+    expect(state.body(true, [])).toMatchObject({
+      discards: [{ portion_id: 'p-kept' }],
+      unread_labels: [{ portion_id: 'p-listed' }],
+    })
+  })
+
   it('sends a discarded label with its cause and its justification, and an unread one without them (case 04)', () => {
     const state = useReviewState()
     state.resolveDiscard('p-1', 'Vencida', 'Porção vencida, descartada antes da contagem.')

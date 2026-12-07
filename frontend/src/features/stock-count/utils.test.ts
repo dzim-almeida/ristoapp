@@ -374,7 +374,7 @@ describe('pendings and warnings (Stock-Count 19)', () => {
   it('says the reason of each pending and the title of a label', () => {
     // Stock-Count 19 · case 12
     const [recount, surplus, label] = PENDINGS.required
-    expect(pendingReason(recount!, 'un')).toBe('outra contagem gravou este insumo depois do marco')
+    expect(pendingReason(recount!, 'un')).toBe('o estoque mudou depois que você contou (outra contagem gravou este insumo)')
     expect(pendingReason({ ...recount!, reason: 'no_marker' }, 'un')).toBe('a medição é de antes da série: meça de novo')
     expect(pendingReason(surplus!, 'un')).toBe('sobra acima da tolerância de 2,25 un')
     expect(pendingTitle(label!)).toBe('Porção 3 de Molho de Pimenta Artesanal')
@@ -388,7 +388,7 @@ describe('pendings and warnings (Stock-Count 19)', () => {
       'OP-0112 aberta no corte',
       'OP-0113 concluída durante a medição',
       'Vodka Importada 1 L recontado depois do corte',
-      'Entrada lançada depois do marco: Refrigerante Cola Lata 350 ml',
+      'Entrada lançada depois da contagem: Refrigerante Cola Lata 350 ml',
     ])
     expect(texts[0]!.text).toBe('Saíram 2 un e as OPs estimam 6 un. Falta lançar uma compra?')
     expect(texts[4]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')

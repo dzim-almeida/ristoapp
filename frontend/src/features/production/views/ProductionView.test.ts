@@ -153,10 +153,10 @@ describe('ProductionView with the lots (Production 08, Production 21)', () => {
 
     const cards = wrapper!.findAll('[data-part="summary"] > li').map((card) => card.text())
     expect(cards).toEqual([
-      'Ordens pendentes4 aguardando conclusão',
-      'Concluídas hoje14 desde a meia-noite',
-      'Vencem em 24 h2 lotes saem primeiro',
-      'Vencidos com saldo2 aguarda descarte',
+      'Ordens pendentes4',
+      'Concluídas hoje14',
+      'Vencem em 24 h2',
+      'Vencidos com saldo2',
     ])
     await wrapper!.get('[data-part="expired-card"]').trigger('click')
     await flushPromises()

@@ -22,9 +22,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function mountTable(items: ResultItem[] = RESULT_ITEMS, review = true) {
+function mountTable(items: ResultItem[] = RESULT_ITEMS, review = true, canExclude = true) {
   wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(ResultTable, { executionId: EXECUTION_ID, items, review, alertsOf: (item: ResultItem) => (item.id === RESULT_ITEMS[2]!.id ? [{ tone: 'danger' as const, text: 'Recontagem pendente' }] : resultAlerts(item)) })) },
+    { render: () => h(BaseTooltipProvider, () => h(ResultTable, { executionId: EXECUTION_ID, items, review, canExclude, alertsOf: (item: ResultItem) => (item.id === RESULT_ITEMS[2]!.id ? [{ tone: 'danger' as const, text: 'Recontagem pendente' }] : resultAlerts(item)) })) },
     { global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient() }]] } },
   )
   return wrapper
@@ -43,7 +43,7 @@ describe('ResultTable', () => {
     // The difference and its percent only in their own column (user, 2026-11-26)
     expect(first.find('[data-part="difference-badge"]').exists()).toBe(false)
     expect(first.get('[data-part="item-detail"]').text()).toBe('Bebidas do Salão')
-    expect(first.findAll('td')[3]!.text()).toBe('−7 un−14,58%')
+    expect(first.findAll('td')[3]!.text()).toBe('−7 un')
     expect(first.get('[data-part="expected"]').text()).toBe('48 un')
     expect(first.get('[data-part="physical"]').text()).toBe('41 un')
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
@@ -70,12 +70,12 @@ describe('ResultTable', () => {
     expect(band.findAll('[data-part="lot"]').map((lot) => lot.text())).toEqual(['L-0231Validade 02/12/20261,500 kg', 'L-0229Validade 30/11/20260,800 kg'])
   })
 
-  it('writes "sem custo" and "—" for the percent of an item with nothing expected', () => {
+  it('writes "sem custo" for an item with nothing expected, and no percent in the difference (pending item 14)', () => {
     // Stock-Count 11 · case 13
     mountTable()
     const semi = rows()[4]!
     expect(semi.get('[data-part="value"]').text()).toBe('sem custo')
-    expect(semi.findAll('td')[3]!.text()).toBe('+2,3 kg—')
+    expect(semi.findAll('td')[3]!.text()).toBe('+2,3 kg')
   })
 
   it('leaves "Estoque atual" and "Valor est." on wide screens only', () => {
@@ -146,7 +146,7 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(first.get('[data-part="item-name"]').text()).toBe('Cerveja Long Neck 355 ml')
     expect(first.get('[data-part="item-detail"]').text()).toBe('Bebidas do Salão')
     expect(first.get('[data-part="difference"]').text()).toBe('−7 un')
-    expect(first.text()).toContain('−14,58%')
+    expect(first.text()).not.toContain('%')
     expect(first.get('[data-part="expected"]').text()).toBe('48 un')
     expect(first.get('[data-part="physical"]').text()).toBe('41 un')
     expect(first.get('[data-part="value"]').text()).toBe('−R$ 87,50')
@@ -210,5 +210,16 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     await mountWith({ review: true })
 
     expect(wrapper!.findAll('tbody tr')[0]!.get('[data-part="item-name"]').element.tagName).toBe('SPAN')
+  })
+
+  it('disables "Excluir item" when it is the last item of the count (pending item 13)', async () => {
+    mountTable(RESULT_ITEMS, true, false)
+    await rows()[0]!.get('[data-part="item-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const exclude = document.querySelector<HTMLElement>('[data-part="exclude-item"]')!
+    expect(exclude.textContent).toContain('último da contagem')
+    expect(exclude.getAttribute('aria-disabled') === 'true' || exclude.hasAttribute('data-disabled')).toBe(true)
+    wrapper!.unmount()
+    document.body.innerHTML = ''
   })
 })

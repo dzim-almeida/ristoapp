@@ -56,20 +56,13 @@ async function mountView(result: typeof CMV_CYCLES | Error, role: Role = 'admin'
 }
 
 describe('PeriodCmvView', () => {
-  it('opens on the current week, and a new mode changes the URL and the call', async () => {
-    // Stock-Count 24 · case 10
+  it('lists the cycles closed in the last year, with no period to choose (pending item 11)', async () => {
+    // Stock-Count 24 · case 10, revised by the pending item 11
     const getCmv = await mountView(CMV_CYCLES)
-    // F17 (2026-12-04): the current week is asked only up to today, which the API accepts
-    expect(getCmv).toHaveBeenCalledWith('2026-11-30', '2026-12-04')
-    expect(wrapper!.get('[data-part="period-label"]').text()).toContain('30/11 a 06/12/2026')
+    expect(getCmv).toHaveBeenCalledWith('2025-12-04', '2026-12-04')
     expect(wrapper!.get('h1').text()).toBe('CMV por período')
-    // G03a: no day mode, a cycle never lasts a day
-    expect(wrapper!.getComponent(BaseSegmentedControl).props('options').map((option: { label: string }) => option.label)).toEqual(['Semana', 'Quinzena', 'Mês', 'Datas livres'])
-
-    wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'mes')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ modo: 'mes', de: '2026-12-01' })
-    expect(getCmv).toHaveBeenLastCalledWith('2026-12-01', '2026-12-04')
+    expect(wrapper!.findComponent(BaseSegmentedControl).exists()).toBe(false)
+    expect(wrapper!.find('[data-part="period-label"]').exists()).toBe(false)
   })
 
   it('shows the sum of the closed cycles, how many, how many were revised, the banner and one row per cycle', async () => {
@@ -99,12 +92,6 @@ describe('PeriodCmvView', () => {
     expect(router.currentRoute.value.params.executionId).toBe(CT0041_END.execution.id)
   })
 
-  it('reads the period of the URL', async () => {
-    // Stock-Count 24 · case 10 (D4)
-    const getCmv = await mountView(CMV_CYCLES, 'admin', '/contagem/cmv?modo=livre&de=2026-11-23&ate=2026-11-29')
-    expect(getCmv).toHaveBeenCalledWith('2026-11-23', '2026-11-29')
-  })
-
   it('warns of an incomplete cycle without any value, with the link to its closing', async () => {
     // Stock-Count 32 · case 10 (G06n, "Ciclo incompleto (insumo sem medição)")
     await mountView({ ...CMV_CYCLES, incomplete: CMV_EMPTY.incomplete })
@@ -128,11 +115,11 @@ describe('PeriodCmvView', () => {
     expect(notices[1]!.text()).toContain('O ciclo de 29/11 a 06/12 fica fora do relatório: 1 insumo sem medição no fechamento.')
   })
 
-  it('tells there is no closed cycle in the period, with its dates, and keeps the incomplete one visible', async () => {
+  it('tells there is no closed cycle yet and keeps the incomplete one visible', async () => {
     // Stock-Count 32 · case 11 (G06n, "Nenhum ciclo fechado no período")
     await mountView(CMV_EMPTY)
     const empty = wrapper!.get('[data-part="cmv-empty"]').text()
-    expect(empty).toContain('Nenhum ciclo fechado entre 30/11/2026 e 06/12/2026.')
+    expect(empty).toContain('Nenhum ciclo fechado ainda.')
     expect(empty).not.toContain('O CMV aparece quando dois fechamentos seguidos estão completos.')
     expect(wrapper!.find('[data-part="cmv-cards"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="cmv-incomplete"]').exists()).toBe(true)
@@ -145,7 +132,7 @@ describe('PeriodCmvView', () => {
     getCmv.mockResolvedValue({ ...CMV_EMPTY, incomplete: [] })
     await wrapper!.get('[data-part="cmv-error"] button').trigger('click')
     await flushPromises()
-    expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('Nenhum ciclo fechado entre 30/11/2026 e 06/12/2026.')
+    expect(wrapper!.get('[data-part="cmv-empty"]').text()).toContain('Nenhum ciclo fechado ainda.')
   })
 
   it('sends the stockist back to the overview, where only the admin has "CMV por período"', async () => {

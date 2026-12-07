@@ -28,7 +28,6 @@ const value = (read: (data: MovementsSummary) => string): string =>
       <li>
         <BaseStatCard
           label="Entradas no mês"
-          caption="compras recebidas"
           :value="value((data) => formatSignedMoney(data.purchases_value))"
           :icon="ArrowDownLeft"
           tone="success"
@@ -38,7 +37,6 @@ const value = (read: (data: MovementsSummary) => string): string =>
       <li>
         <BaseStatCard
           label="Saídas no mês"
-          caption="contagem, etiqueta e OP"
           :value="value((data) => formatSignedMoney(data.production_use_value))"
           :icon="ArrowUpRight"
           tone="neutral"
@@ -48,7 +46,6 @@ const value = (read: (data: MovementsSummary) => string): string =>
       <li>
         <BaseStatCard
           label="Descartes no mês"
-          caption="lotes descartados"
           :value="value((data) => formatSignedMoney(data.waste_value))"
           :icon="TrendingDown"
           tone="brand"
@@ -58,7 +55,6 @@ const value = (read: (data: MovementsSummary) => string): string =>
       <li>
         <BaseStatCard
           label="Estornos"
-          caption="no mês"
           :value="value((data) => reversalsText(data.reversals_count))"
           :icon="RefreshCcw"
           tone="neutral"

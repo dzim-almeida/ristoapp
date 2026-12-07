@@ -20,7 +20,7 @@ const { execution, isAdmin, isResponsible } = defineProps<{
 const emit = defineEmits<{ correct: []; reverse: [] }>()
 
 const router = useRouter()
-const title = computed(() => `${executionOriginText(execution)} · ${execution.code}`)
+const title = computed(() => executionOriginText(execution))
 const moment = (at: string) => `${formatDate(at).slice(0, 5)} às ${instantTime(at)}`
 const message = computed(() => {
   // F10: the reversal says who undid it; F07: the validation wrote off the stock (decision 114)
@@ -53,6 +53,7 @@ const correctButton = computed(() => isAdmin && reversed.value && !execution.cor
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex flex-wrap items-center gap-3">
         <h1 id="result-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
+        <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
         <StatusBadge kind="execution" :status="execution.status" :reversed="reversed" />
       </div>
       <div class="flex w-full items-center gap-3 sm:w-auto">
@@ -64,7 +65,6 @@ const correctButton = computed(() => isAdmin && reversed.value && !execution.cor
           v-if="isAdmin && completed && !reversed"
           :execution="execution"
           is-admin
-          :is-responsible="false"
           @correct="emit('correct')"
           @reverse="emit('reverse')"
         />

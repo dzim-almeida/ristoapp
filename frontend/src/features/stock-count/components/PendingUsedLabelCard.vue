@@ -9,7 +9,7 @@ import { BaseButton } from '@/shared/components'
 import type { LabelResolution } from '../composables/useReviewState'
 
 const { resolution = null, reversible = true } = defineProps<{ resolution?: LabelResolution | null; reversible?: boolean }>()
-const emit = defineEmits<{ reverse: []; justify: []; undo: [] }>()
+const emit = defineEmits<{ reverse: []; justify: []; undo: []; cancel: [] }>()
 
 const resolvedText = (value: LabelResolution) => (value.kind === 'reversal' ? 'Estorno registrado' : 'Justificada')
 </script>
@@ -21,8 +21,11 @@ const resolvedText = (value: LabelResolution) => (value.kind === 'reversal' ? 'E
     </span>
     <BaseButton variant="ghost" size="sm" :leading-icon="Undo2" @click="emit('undo')">Desfazer</BaseButton>
   </div>
-  <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-    <BaseButton v-if="reversible" :leading-icon="Undo2" @click="emit('reverse')">Estornar leitura</BaseButton>
-    <BaseButton variant="secondary" :leading-icon="Pencil" @click="emit('justify')">Justificar</BaseButton>
+  <div v-else class="flex flex-col gap-2">
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <BaseButton v-if="reversible" :leading-icon="Undo2" @click="emit('reverse')">Estornar leitura</BaseButton>
+      <BaseButton variant="secondary" :leading-icon="Pencil" @click="emit('justify')">Justificar</BaseButton>
+    </div>
+    <BaseButton variant="ghost" size="sm" class="self-start" @click="emit('cancel')">Cancelar</BaseButton>
   </div>
 </template>

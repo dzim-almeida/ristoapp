@@ -2,25 +2,41 @@
 // F14n-A2 (1848:7854): a label not found is classified on its card (Stock-Count 32 §10.2; decision 154,
 // Q4C). "Descartada" is a WASTE line with the cause of the unified list and a justification of 10
 // characters or more, with no PIN (D4). The validator's suggestion is only a hint: the choice starts empty.
-import { CircleCheck, Undo2 } from '@lucide/vue'
+import { Check, CircleCheck, Undo2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
-import { BaseBadge, BaseButton, BaseField, BaseOptionCard, BaseOptionCardGroup, BaseSelect, BaseTextarea } from '@/shared/components'
+import { BaseButton, BaseField, BaseSelect, BaseTextarea } from '@/shared/components'
 
 import { REASON_MAX, REASON_MIN } from '../constants'
 import type { LabelResolution } from '../composables/useReviewState'
 import { DISCARD_CAUSES, type DiscardCause, reviewReasonSchema } from '../schemas/review-actions.schema'
 import type { UnreadLabel } from '../types'
+import PendingOptions, { type PendingOption } from './PendingOptions.vue'
 
 const { label, resolution = null } = defineProps<{ label: UnreadLabel; resolution?: LabelResolution | null }>()
-const emit = defineEmits<{ discard: [cause: DiscardCause, reason: string]; unread: []; undo: [] }>()
+const emit = defineEmits<{ discard: [cause: DiscardCause, reason: string]; unread: []; undo: []; cancel: [] }>()
 
-const choice = ref<'discard' | 'unread' | null>(null)
+const choice = ref<string | null>(null)
 const cause = ref<DiscardCause | null>(null)
 const reason = ref('')
 const error = ref<string | null>(null)
 
-const suggestedText = computed(() => (label.suggested === 'discarded' ? 'Descartada' : 'Saída sem leitura'))
+// F14n-A2: the suggested option comes first and carries the "Sugerida" tag
+const options = computed<PendingOption[]>(() => {
+  const discard: PendingOption = {
+    value: 'discard',
+    title: 'Descartada',
+    description: label.lot_expired ? 'A porção foi descartada. Sai como descarte, na validação.' : 'A porção foi descartada, mesmo no prazo. Sai como descarte, na validação.',
+    suggested: label.suggested === 'discarded',
+  }
+  const unread: PendingOption = {
+    value: 'unread',
+    title: 'Saída sem leitura',
+    description: 'A porção saiu sem leitura. Sai como consumo, na validação.',
+    suggested: label.suggested !== 'discarded',
+  }
+  return label.suggested === 'discarded' ? [discard, unread] : [unread, discard]
+})
 const resolvedText = computed(() => {
   if (!resolution) return ''
   if (resolution.kind === 'discard') return `Descartada · ${resolution.cause}`
@@ -57,13 +73,7 @@ function confirm(): void {
     <BaseButton variant="ghost" size="sm" :leading-icon="Undo2" @click="emit('undo')">Desfazer</BaseButton>
   </div>
   <div v-else class="flex flex-col gap-3">
-    <BaseOptionCardGroup v-model="choice" legend="Como resolver" :columns="1">
-      <BaseOptionCard value="discard" title="Descartada" description="A porção foi descartada. Sai da porção, na validação." />
-      <BaseOptionCard value="unread" title="Saída sem leitura" description="A porção saiu sem leitura. Sai como consumo, na validação." />
-    </BaseOptionCardGroup>
-    <p data-part="suggestion" class="text-xs text-text-muted">
-      Sugestão: <BaseBadge tone="amber" size="sm">{{ suggestedText }}</BaseBadge>
-    </p>
+    <PendingOptions v-model="choice" :options="options" />
     <template v-if="choice === 'discard'">
       <BaseField label="Motivo do descarte">
         <BaseSelect v-model="cause" :options="causeOptions" placeholder="Escolha o motivo" label="Motivo do descarte" />
@@ -73,8 +83,8 @@ function confirm(): void {
       </BaseField>
     </template>
     <div class="grid grid-cols-2 gap-2">
-      <BaseButton :disabled="choice === null || (choice === 'discard' && cause === null)" @click="confirm">Confirmar</BaseButton>
-      <BaseButton variant="secondary" @click="choice = null">Cancelar</BaseButton>
+      <BaseButton :leading-icon="Check" :disabled="choice === null || (choice === 'discard' && cause === null)" @click="confirm">Confirmar</BaseButton>
+      <BaseButton variant="secondary" @click="(choice = null), emit('cancel')">Cancelar</BaseButton>
     </div>
   </div>
 </template>

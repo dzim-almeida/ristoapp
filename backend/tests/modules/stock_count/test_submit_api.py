@@ -117,6 +117,21 @@ async def test_exclude_while_awaiting_validation(client, as_admin, pantry):
     assert response.status_code == 200
 
 
+async def test_the_last_item_cannot_be_excluded_in_the_review(client, as_admin, pantry):
+    """Pending item 13: with one item left in the review, excluding it would leave nothing to validate."""
+    execution, items = await start_count(client, as_admin, pantry)
+    for item in items:
+        await save(client, as_admin, execution, item, unit("1", "kg"))
+    await submit(client, as_admin, execution)
+    assert (await exclude(client, as_admin, execution, items[0], version=2)).status_code == 200
+    assert (await exclude(client, as_admin, execution, items[1], version=2)).status_code == 200
+
+    response = await exclude(client, as_admin, execution, items[2], version=2)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "LAST_ITEM_CANNOT_BE_EXCLUDED"
+
+
 async def test_exclusion_keeps_parts_and_rounds(client, as_admin, pantry, db_session):
     """Case 36."""
     execution, items = await start_count(client, as_admin, pantry)

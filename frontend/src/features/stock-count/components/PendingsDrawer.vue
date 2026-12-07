@@ -2,8 +2,8 @@
 // "Pendências para resolver" (F14n-A2, F15n; Stock-Count 32 §10.3, D3, D4 and D6). Each pending is
 // resolved on its card. The decisions stay on the screen until "Validar e baixar"; a recount leaves the
 // review. Nothing is written here: "Os lançamentos só são feitos ao validar a contagem."
-import { ArrowRight, CircleCheck, RefreshCw, Scale, Undo2 } from '@lucide/vue'
-import { computed } from 'vue'
+import { ArrowRight, Check, CircleCheck, RefreshCw, Scale, Undo2 } from '@lucide/vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { BaseButton, BaseDrawer, BaseProgress } from '@/shared/components'
@@ -32,6 +32,7 @@ const { pendings, unreadLabels = [], discardedLabels = [], resultOf, resolutionO
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{
   recount: [pending: Pending]
+  recountItem: [itemId: string]
   entry: [pending: Pending, reason: string]
   kept: [pending: Pending]
   pot: [pending: Pending]
@@ -54,6 +55,20 @@ const resolved = computed(
 const description = computed(() =>
   total.value > 0 && resolved.value === total.value ? 'Tudo resolvido. Falta só validar a contagem.' : 'Sem resolver todas, a contagem não pode ser validada.',
 )
+
+// The options of a card show only after "Resolver"; "Recontagem" stays beside it while it is possible (pending item 5)
+const expanded = ref(new Set<string>())
+const isExpanded = (key: string) => expanded.value.has(key)
+function expand(key: string): void {
+  expanded.value = new Set(expanded.value).add(key)
+}
+function collapse(key: string): void {
+  const next = new Set(expanded.value)
+  next.delete(key)
+  expanded.value = next
+}
+const labelKeyOf = (label: UnreadLabel) => `unread-${label.label.portion_id}`
+const canRecount = (itemId: string) => resultOf(itemId) !== undefined
 
 const keyOf = (pending: Pending) => `${pending.kind}-${pending.label?.portion_id ?? pending.item.id}`
 const unitOf = (pending: Pending) => resultOf(pending.item.id)?.item.unit ?? null
@@ -93,7 +108,7 @@ const labelOf = (pending: Pending) => {
           </div>
           <dl v-if="pending.kind !== 'used_label_found' && resultOf(pending.item.id)" class="grid grid-cols-3 gap-3">
             <div>
-              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ pending.kind === 'recount' ? 'Estoque atual no marco' : 'Estoque atual' }}</dt>
+              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ pending.kind === 'recount' ? 'Estoque ao contar' : 'Estoque atual' }}</dt>
               <dd class="font-semibold text-text">{{ quantityText(resultOf(pending.item.id)!.expected, unitOf(pending)) }}</dd>
             </div>
             <div>
@@ -135,27 +150,35 @@ const labelOf = (pending: Pending) => {
             </div>
             <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <BaseButton :leading-icon="Scale" @click="emit('pot', pending)">Aceitar o peso</BaseButton>
-              <BaseButton variant="secondary" :leading-icon="RefreshCw" @click="emit('recount', pending)">Pedir recontagem</BaseButton>
+              <BaseButton variant="secondary" :leading-icon="RefreshCw" @click="emit('recount', pending)">Recontagem</BaseButton>
             </div>
           </template>
           <template v-else-if="pending.kind === 'recount'">
-            <BaseButton :leading-icon="RefreshCw" @click="emit('recount', pending)">Pedir recontagem</BaseButton>
+            <BaseButton :leading-icon="RefreshCw" @click="emit('recount', pending)">Recontagem</BaseButton>
           </template>
-          <PendingSurplusCard
-            v-else-if="pending.kind === 'surplus_above_tolerance'"
-            :resolution="surplusOf(pending)"
-            @entry="(reason) => emit('entry', pending, reason)"
-            @kept="emit('kept', pending)"
-            @undo="emit('undo', pending)"
-          />
-          <PendingUsedLabelCard
-            v-else-if="pending.kind === 'used_label_found'"
-            :resolution="labelOf(pending)"
-            :reversible="pending.exit === 'reading'"
-            @reverse="emit('reverse', pending)"
-            @justify="emit('justify', pending)"
-            @undo="emit('undo', pending)"
-          />
+          <template v-else>
+            <div v-if="resolutionOf(pending) === null && !isExpanded(keyOf(pending))" data-part="pending-actions" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BaseButton data-part="resolve" :leading-icon="Check" @click="expand(keyOf(pending))">Resolver</BaseButton>
+              <BaseButton v-if="canRecount(pending.item.id)" data-part="recount" variant="secondary" :leading-icon="RefreshCw" @click="emit('recount', pending)">Recontagem</BaseButton>
+            </div>
+            <PendingSurplusCard
+              v-else-if="pending.kind === 'surplus_above_tolerance'"
+              :resolution="surplusOf(pending)"
+              @entry="(reason) => emit('entry', pending, reason)"
+              @kept="emit('kept', pending)"
+              @undo="emit('undo', pending)"
+              @cancel="collapse(keyOf(pending))"
+            />
+            <PendingUsedLabelCard
+              v-else-if="pending.kind === 'used_label_found'"
+              :resolution="labelOf(pending)"
+              :reversible="pending.exit === 'reading'"
+              @reverse="emit('reverse', pending)"
+              @justify="emit('justify', pending)"
+              @undo="emit('undo', pending)"
+              @cancel="collapse(keyOf(pending))"
+            />
+          </template>
         </li>
         <li
           v-for="label in labelRows"
@@ -178,12 +201,24 @@ const labelOf = (pending: Pending) => {
               <dd class="font-semibold text-text">{{ label.lot_expired ? 'Vencida' : 'No prazo' }}</dd>
             </div>
           </dl>
+          <div
+            v-if="labelResolutionOf(label.label.portion_id) === null && !isExpanded(labelKeyOf(label))"
+            data-part="pending-actions"
+            class="grid grid-cols-1 gap-2 sm:grid-cols-2"
+          >
+            <BaseButton data-part="resolve" :leading-icon="Check" @click="expand(labelKeyOf(label))">Resolver</BaseButton>
+            <BaseButton v-if="canRecount(label.item.id)" data-part="recount" variant="secondary" :leading-icon="RefreshCw" @click="emit('recountItem', label.item.id)">
+              Recontagem
+            </BaseButton>
+          </div>
           <PendingUnreadLabelCard
+            v-else
             :resolution="labelResolutionOf(label.label.portion_id)"
             :label="label"
             @discard="(cause, reason) => emit('discard', label, cause, reason)"
             @unread="emit('unread', label)"
             @undo="emit('undoLabel', label.label.portion_id)"
+            @cancel="collapse(labelKeyOf(label))"
           />
         </li>
       </ul>

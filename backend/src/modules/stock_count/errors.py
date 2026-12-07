@@ -263,6 +263,13 @@ def items_pending(names: list[str]) -> AppError:
     )
 
 
+def last_item_cannot_be_excluded() -> AppError:
+    return _unprocessable(
+        "LAST_ITEM_CANNOT_BE_EXCLUDED",
+        "Este é o último item da contagem. Para tirá-lo, cancele a contagem.",
+    )
+
+
 def all_items_excluded() -> AppError:
     return _unprocessable("ALL_ITEMS_EXCLUDED", "Todos os itens foram excluídos. Cancele a contagem.")
 

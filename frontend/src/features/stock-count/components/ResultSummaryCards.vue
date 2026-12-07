@@ -36,7 +36,8 @@ const cards = computed(() => {
         key: 'net',
         label: 'Diferença total',
         value: formatSigned(current.net_value, 'money'),
-        tone: adjustmentTone(current.net_value),
+        // Neutral, never red or green: the sum of shortages and surpluses is not a verdict (pending item 2b)
+        tone: 'neutral',
         // The Figma (validation) has no subtitle; the note stays only when items without cost are left out
         caption: current.items_without_cost ? `${plural(current.items_without_cost, 'item sem custo fica fora', 'itens sem custo ficam fora')}` : '',
       },

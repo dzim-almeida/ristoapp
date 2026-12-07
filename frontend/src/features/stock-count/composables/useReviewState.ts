@@ -95,12 +95,20 @@ export function useReviewState() {
   function forget(itemId: string): void {
     surpluses.value = without(surpluses.value, itemId)
   }
-  /** A pending that left the answer loses its resolution; the others stay (after F06 too, §10.2). */
-  function prune(required: Pending[]): void {
+  /**
+   * A pending that left the answer loses its resolution; the others stay (after F06 too, §10.2). `listed` are the
+   * portions of the labels not found that the screen still lists: a decision for any other is dropped, or the
+   * validation would send a portion that is no longer one of the count (pending item 12).
+   */
+  function prune(required: Pending[], listed: ReadonlySet<string> = new Set()): void {
     const items = new Set(required.filter((pending) => pending.kind === 'surplus_above_tolerance').map((pending) => pending.item.id))
     const portions = new Set(required.flatMap((pending) => (pending.kind === 'used_label_found' && pending.label ? [pending.label.portion_id] : [])))
     surpluses.value = new Map([...surpluses.value].filter(([itemId]) => items.has(itemId)))
-    labels.value = new Map([...labels.value].filter(([portionId, resolution]) => resolution.kind === 'discard' || resolution.kind === 'unread' || portions.has(portionId)))
+    labels.value = new Map(
+      [...labels.value].filter(([portionId, resolution]) =>
+        resolution.kind === 'discard' || resolution.kind === 'unread' ? listed.has(portionId) : portions.has(portionId),
+      ),
+    )
     const potPortions = new Set(required.flatMap((pending) => (pending.kind === 'pot_irregular' && pending.label ? [pending.label.portion_id] : [])))
     pots.value = new Map([...pots.value].filter(([portionId]) => potPortions.has(portionId)))
   }

@@ -28,4 +28,11 @@ describe('GroupProgressCard', () => {
     expect(mountCard(6, 0, { labels: 28, pots: 0 }).get('[data-part="group-labels"]').text()).toBe('28 etiquetas lidas')
     expect(mountCard(6, 0, { labels: 28, pots: 0 }).text()).not.toContain('Revisar')
   })
+
+  it('marks the next category to measure with the red border (Figma 1880)', () => {
+    const plain = mount(GroupProgressCard, { props: { group: { name: 'A', total: 6, counted: 1, excluded: 0 } } })
+    const next = mount(GroupProgressCard, { props: { group: { name: 'A', total: 6, counted: 1, excluded: 0 }, highlighted: true } })
+    expect(plain.get('button').classes()).not.toContain('border-primary')
+    expect(next.get('button').classes()).toContain('border-primary')
+  })
 })

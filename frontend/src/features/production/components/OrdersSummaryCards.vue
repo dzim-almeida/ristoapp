@@ -41,7 +41,6 @@ const LINK =
           :icon="Clock"
           tone="amber"
           :loading="loading"
-          caption="aguardando conclusão"
         />
       </li>
       <li>
@@ -51,17 +50,16 @@ const LINK =
           :icon="CircleCheck"
           tone="success"
           :loading="loading"
-          caption="desde a meia-noite"
         />
       </li>
       <li>
         <RouterLink data-part="expiring-card" :to="{ name: routeName(LOTS_ROUTE_NAME), query: { situacao: LOT_STATUS_TO_URL.expiring } }" :class="LINK">
-          <BaseStatCard label="Vencem em 24 h" :value="lots?.expiring_count ?? 0" :icon="Hourglass" tone="amber" caption="lotes saem primeiro" />
+          <BaseStatCard label="Vencem em 24 h" :value="lots?.expiring_count ?? 0" :icon="Hourglass" tone="amber" />
         </RouterLink>
       </li>
       <li>
         <RouterLink data-part="expired-card" :to="{ name: routeName(LOTS_ROUTE_NAME), query: { situacao: LOT_STATUS_TO_URL.expired } }" :class="LINK">
-          <BaseStatCard label="Vencidos com saldo" :value="lots?.expired_with_balance_count ?? 0" :icon="CircleX" tone="brand" caption="aguarda descarte" />
+          <BaseStatCard label="Vencidos com saldo" :value="lots?.expired_with_balance_count ?? 0" :icon="CircleX" tone="brand" />
         </RouterLink>
       </li>
     </ul>

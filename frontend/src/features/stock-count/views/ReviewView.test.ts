@@ -106,6 +106,7 @@ const buttonIn = (root: ParentNode, text: string) => [...root.querySelectorAll<H
 async function resolveSurplusAndLabel() {
   await openPendings()
   const surplus = pendingCard('surplus_above_tolerance')
+  await reveal(surplus)
   ;[...surplus.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Entrada na sobra'))!.click()
   await flushPromises()
   const reason = surplus.querySelector<HTMLTextAreaElement>('textarea')!
@@ -114,6 +115,7 @@ async function resolveSurplusAndLabel() {
   await flushPromises()
   buttonIn(surplus, 'Confirmar')[0]!.click()
   await flushPromises()
+  await reveal(pendingCard('used_label_found'))
   buttonIn(pendingCard('used_label_found'), 'Justificar')[0]!.click()
   await flushPromises()
   const justify = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
@@ -127,6 +129,7 @@ async function resolveSurplusAndLabel() {
 /** Stock-Count 32 §16 · case 06: "Estornar leitura" on the used label, the justification in the dialog, no password there. */
 async function reverseLabel() {
   await openPendings()
+  await reveal(pendingCard('used_label_found'))
   buttonIn(pendingCard('used_label_found'), 'Estornar leitura')[0]!.click()
   await flushPromises()
   const reason = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
@@ -154,10 +157,14 @@ async function menuOf(rowIndex: number, item: string) {
   ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
   await flushPromises()
 }
-async function menuOfCount(item: string) {
-  await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+/** "Cancelar contagem" is a button on the screen, no longer in the three dots (pending item 6). */
+async function cancelCount() {
+  await wrapper!.get('[data-part="cancel-action"]').trigger('click')
   await flushPromises()
-  ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
+}
+/** A card of the drawer opens with "Resolver"; the options only show after it (pending item 5). */
+async function reveal(card: ParentNode) {
+  card.querySelector<HTMLButtonElement>('[data-part="resolve"]')!.click()
   await flushPromises()
 }
 async function type(text: string) {
@@ -172,7 +179,8 @@ describe('ReviewView', () => {
     // Stock-Count 11 · case 28
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
+    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     // F2 (2026-12-04): sales are only analysis (decision 118): no notice to post them before validating
@@ -191,7 +199,7 @@ describe('ReviewView', () => {
     expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
     expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
     expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
-    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências para resolver')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências')
     expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('5 avisos')
     // Stock-Count 32 §10.2: the foot counts the labels not found of the pendings (F01n-3); PENDINGS has none
     expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('0 etiquetas não encontradas')
@@ -220,7 +228,7 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).toHaveProperty('disabled')
     await resolveSurplusAndLabel()
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('2 de 2 resolvidas')
-    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('Pendências resolvidas')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('2 pendências resolvidas')
     expect(validateButton().attributes()).not.toHaveProperty('disabled')
   })
 
@@ -254,7 +262,9 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).toHaveProperty('disabled')
     await openPendings()
     const card = document.querySelector<HTMLElement>('[data-part="unread-label"]')!
-    expect(card.querySelector('[data-part="suggestion"]')!.textContent).toContain('Descartada')
+    await reveal(card)
+    expect(card.querySelector('[data-part="suggested"]')!.textContent).toContain('Sugerida')
+    expect(card.textContent).toContain('Descartada')
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('0 de 1 resolvidas')
   })
 
@@ -274,6 +284,7 @@ describe('ReviewView', () => {
     await mountView()
     await openPendings()
     const card = document.querySelector<HTMLElement>('[data-part="unread-label"][data-suggested="discarded"]')!
+    await reveal(card)
     ;[...card.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.includes('Descartada'))!.click()
     await flushPromises()
     const textarea = card.querySelector<HTMLTextAreaElement>('textarea')!
@@ -306,7 +317,7 @@ describe('ReviewView', () => {
     vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [RECOUNT] })
     await mountView()
     await openPendings()
-    buttonIn(pendingCard('recount'), 'Pedir recontagem')[0]!.click()
+    buttonIn(pendingCard('recount'), 'Recontagem')[0]!.click()
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Cerveja Long Neck 355 ml · Rodada 1 → 2')
   })
@@ -434,7 +445,7 @@ describe('ReviewView', () => {
     const before = vi.mocked(stockCountService.getResult).mock.calls.length
     vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress({ status: 'cancelled' }))
 
-    await menuOfCount('Cancelar contagem')
+    await cancelCount()
     await type('Contagem aberta por engano')
     dialogButton('Cancelar contagem').click()
     await flushPromises()

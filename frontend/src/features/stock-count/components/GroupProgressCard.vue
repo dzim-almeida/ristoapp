@@ -9,10 +9,12 @@ import { BaseBadge, BaseProgress } from '@/shared/components'
 import type { GroupProgress } from '../types'
 import { groupStatus, type LabelTotals, labelsText } from '../utils'
 
-const { group, labels = null } = defineProps<{
+const { group, labels = null, highlighted = false } = defineProps<{
   group: Pick<GroupProgress, 'name' | 'total' | 'counted' | 'excluded'>
   /** The labels read in the group (E02b); null while the items load. */
   labels?: LabelTotals | null
+  /** The next category to measure ("Continuar em ..."): red border (Figma 1880). */
+  highlighted?: boolean
 }>()
 
 const emit = defineEmits<{ open: [] }>()
@@ -29,7 +31,10 @@ const chip = computed(() =>
     type="button"
     data-part="group-card"
     :aria-label="`${group.name}: ${chip.label.toLowerCase()}`"
-    class="flex w-full cursor-pointer flex-col gap-3 rounded-2xl border border-border/90 bg-surface p-5 text-left shadow-field hover:border-primary focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+    :class="[
+      'flex w-full cursor-pointer flex-col gap-3 rounded-2xl border bg-surface p-5 text-left shadow-field hover:border-primary focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none',
+      highlighted ? 'border-primary' : 'border-border/90',
+    ]"
     @click="emit('open')"
   >
     <span class="flex items-start justify-between gap-3">

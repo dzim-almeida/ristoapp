@@ -187,7 +187,7 @@ describe('MeasureView', () => {
     const card = wrapper!.findAll('[data-part="measure-item"]')[1]!
     expect(card.text()).not.toMatch(/esperado|saldo/i)
     expect(card.text()).not.toMatch(/\d+(,\d+)? kg/)
-    await wrapper!.findAll('button').find((node) => node.text() === 'Ler etiquetas')!.trigger('click')
+    await wrapper!.findAll('button').find((node) => node.text() === 'Ler etiquetas da contagem')!.trigger('click')
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ler etiquetas')
   })
@@ -213,20 +213,24 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
   const card = () => wrapper!.get('[data-part="execution-card"]')
   const toggle = () => wrapper!.get('[data-part="toggle-details"]')
 
-  it('folds the card to the responsible and the progress; "Mostrar detalhes" opens the rest', async () => {
-    // Stock-Count 13 · case 20
+  it('folds the card to one line; "Mostrar detalhes" opens the cards (Figma 1881)', async () => {
+    // Stock-Count 13 · case 20; the strip of the Figma on every width (pending item 9)
     mockScreenWidth(768)
     await mountView(executionInProgress())
 
-    expect(card().find('[data-part="responsible"]').exists()).toBe(true)
-    expect(card().find('[data-part="group-progress"]').exists()).toBe(true)
-    expect(card().find('[data-part="modality"]').exists()).toBe(false)
-    expect(card().find('[data-part="instructions"]').exists()).toBe(false)
+    const strip = wrapper!.get('[data-part="execution-strip"]')
+    expect(strip.text()).toContain('Contagem')
+    expect(strip.text()).toContain('Contagem cega')
+    expect(strip.text()).toContain('insumos nesta categoria')
+    expect(wrapper!.find('[data-part="execution-card"] [data-part="modality"]').exists()).toBe(false)
     expect(toggle().attributes('aria-expanded')).toBe('false')
     expect(toggle().text()).toBe('Mostrar detalhes')
     expect(document.getElementById(toggle().attributes('aria-controls')!)).not.toBeNull()
 
     await toggle().trigger('click')
+    expect(wrapper!.find('[data-part="execution-strip"]').exists()).toBe(false)
+    expect(card().find('[data-part="responsible"]').exists()).toBe(true)
+    expect(card().find('[data-part="group-progress"]').exists()).toBe(true)
     expect(card().get('[data-part="modality"]').text()).toBe('Cega')
     expect(card().get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
     expect(card().get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
@@ -259,14 +263,15 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
   })
 
-  it('keeps the save state in the header and the whole card on a desktop', async () => {
+  it('keeps the save state in the header and the folded strip on a desktop', async () => {
     // Stock-Count 13 · case 21
     mockScreenWidth(1280)
     await mountView(executionInProgress())
 
     expect(wrapper!.find('[data-part="save-bar"]').exists()).toBe(false)
     expect(wrapper!.get('header').find('[data-part="save-indicator"]').exists()).toBe(true)
-    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(false)
-    expect(card().find('[data-part="modality"]').exists()).toBe(true)
+    // The folded strip of the Figma on a desktop too (pending item 9)
+    expect(wrapper!.find('[data-part="execution-strip"]').exists()).toBe(true)
+    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
   })
 })

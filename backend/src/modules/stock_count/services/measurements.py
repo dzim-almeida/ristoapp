@@ -294,6 +294,11 @@ async def exclude_item(
         return (await item_outs(session, ctx, execution, [item]))[0]
     if body.version != item.version:
         raise errors.item_version_conflict()
+    if execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
+        # In the review, the count keeps at least one item: with none left there is nothing to validate
+        items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+        if not any(other.id != item.id and other.status != ItemStatus.EXCLUDED.value for other in items):
+            raise errors.last_item_cannot_be_excluded()
     # Status and its columns together (exclusion_consistent)
     item.status = ItemStatus.EXCLUDED.value
     item.excluded_at, item.excluded_by, item.excluded_by_name = datetime.now(UTC), ctx.user_id, ctx.name

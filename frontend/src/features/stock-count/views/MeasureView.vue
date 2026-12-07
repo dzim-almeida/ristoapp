@@ -27,16 +27,16 @@ import { useAssignExecution } from '../composables/useAssignExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { provideSaveTracker } from '../composables/useSaveTracker'
-import { usePhone, useTablet } from '../composables/useScreen'
+import { usePhone } from '../composables/useScreen'
 import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX } from '../constants'
 import type { ItemsTab } from '../types'
+import { executionOriginText } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-// The card folds on tablets and phones; phones keep the save state fixed at the top (frame 20)
+// Phones keep the save state fixed at the top (frame 20)
 const phone = usePhone()
-const tablet = useTablet()
 const isAdmin = computed(() => auth.hasRole('admin'))
 const now = new Date()
 
@@ -89,6 +89,15 @@ const tabs = computed(() => {
     { value: 'pending', label: `Pendentes (${pending})` },
     { value: 'counted', label: `Contados (${current.counted})` },
   ]
+})
+// The folded card is one line: who counts, how, which count and how far this group is (Figma 1881)
+const stripSummary = computed(() => {
+  const current = execution.value
+  const target = group.value
+  if (!current || !target) return ''
+  const modality = current.modality === 'blind' ? 'Contagem cega' : 'Contagem aberta'
+  const origin = `${current.code}, ${executionOriginText(current)}`
+  return [current.responsible.name, modality, origin, `${target.counted} de ${target.total} insumos nesta categoria`].join(' · ')
 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -163,7 +172,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
     </div>
 
     <template v-else>
-      <header class="flex flex-wrap items-start justify-between gap-4">
+      <header class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3">
           <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
@@ -173,7 +182,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
             <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
             <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
           </div>
-          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas</BaseButton>
+          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
         </div>
       </header>
       <!-- Phones: the save state stays in sight under the top bar while the items scroll (frame 20) -->
@@ -190,7 +199,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <BaseAlert v-if="assigning.error.value" tone="danger" live>{{ assigning.error.value }}</BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
 
-      <ExecutionHeaderCard :execution="execution" :now="now" compact :collapsible="phone || tablet">
+      <ExecutionHeaderCard :execution="execution" :now="now" compact collapsible :summary="stripSummary">
         <template #progress>
           <span class="flex flex-col gap-1.5">
             <span data-part="group-progress" class="text-sm text-text-muted"
@@ -289,7 +298,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </section>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item neste grupo', 'itens neste grupo') }}</p>
+        <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item nesta categoria', 'itens nesta categoria') }}</p>
         <BaseButton :leading-icon="ArrowLeft" class="w-full sm:w-auto" @click="router.push(progressRoute)">Voltar ao progresso</BaseButton>
       </div>
     </template>

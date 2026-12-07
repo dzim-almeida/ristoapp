@@ -27,15 +27,9 @@ async function items(isAdmin: boolean, isResponsible: boolean, status: Execution
 }
 
 describe('ExecutionMenu', () => {
-  it('offers the actions of each role, and nothing once concluded', async () => {
-    // Stock-Count 10 · case 25
-    expect(await items(true, false)).toEqual(['Assumir ou atribuir', 'Cancelar contagem'])
-    wrapper!.unmount()
-    document.body.innerHTML = ''
-    expect(await items(false, true)).toEqual(['Cancelar contagem'])
-    wrapper!.unmount()
-    expect(await items(false, false)).toBeNull()
-    wrapper!.unmount()
+  it('has nothing for a count that is not completed (assign and cancel moved to the screen, pending item 6)', async () => {
+    expect(await items(true, false)).toBeNull()
+    expect(await items(false, true)).toBeNull()
     // Stock-Count 20: a completed count is only for the admin, to correct or to reverse
     expect(await items(false, true, 'completed')).toBeNull()
   })
