@@ -3,6 +3,7 @@ import { toApiError } from '@/shared/api/errors'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { EXECUTION_ROUTE_NAME, OPERATIONAL_DAY_START_HOUR, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
+import type { Cycle, CycleRevision } from './schemas/cmv.schema'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
 import type { AccuracyBand, CountWarning, Pending, ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
@@ -662,6 +663,50 @@ export function cmvDaySeal(day: { status: string; value: string | null; known: s
   const rest = compareDecimal(cmvRest(day.value, day.known), '0') !== 0
   if (known && rest) return 'Parte conhecida'
   return rest ? 'Rateado' : null
+}
+
+// --- the CMV by closed cycle (Stock-Count 32 §10.5 and §10.7) -----------------------------------------
+
+/** "22/11 22:40": the cut of a closing, as the table of cycles shows it. */
+export const cycleStamp = (instant: string): string => `${formatDate(instant).slice(0, 5)} ${instantTime(instant)}`
+
+/** "22/11 22:40 a 29/11 22:48". */
+export const cycleSpan = (cycle: Pick<Cycle, 'start' | 'end'>): string => `${cycleStamp(cycle.start.cut_at)} a ${cycleStamp(cycle.end.cut_at)}`
+
+/** "06/12", the day of an instant in São Paulo. */
+export const shortDate = (instant: string): string => formatDate(instant).slice(0, 5)
+
+/** ADR-003 §8 (1): shown only in a cycle with a partial count (Stock-Count 32 D3). */
+export const CYCLE_PARTIAL_NOTE =
+  'Este ciclo teve contagem parcial. Com custo médio, a parcial muda o custo das saídas seguintes, e o valor do ciclo pode ser diferente do que seria sem ela. A conta (saldo inicial + entradas − saldo final) continua fechando.'
+
+/** What changed, after "O ciclo de ... (CT-NNNN)": the reversal, the reversed closing or the item that moved (Q2A). */
+export function cycleRevisionTail(revision: CycleRevision): string {
+  const reason = revision.reason ? `: ${revision.reason}` : ''
+  if (revision.kind === 'closing_reversed') return `teve o fechamento estornado${reason}`
+  if (revision.kind === 'changed_since_validation') return `mudou desde a validação${revision.item ? ` (${revision.item.name})` : ''}${reason}`
+  return `foi corrigido por estorno${revision.item ? ` de ${revision.item.name}` : ''}${reason}`
+}
+
+/** The revision that counts for the chip "Revisado em {data}": the latest one (they come oldest first). */
+export const lastRevision = (cycle: Pick<Cycle, 'revisions'>): CycleRevision | null => cycle.revisions[cycle.revisions.length - 1] ?? null
+
+/** "Ciclo revisado em 06/12. O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) foi corrigido por estorno de X." */
+export function cycleRevisionNotice(cycle: Cycle): { title: string; text: string } | null {
+  const last = lastRevision(cycle)
+  if (!last) return null
+  const tails = cycle.revisions.map(cycleRevisionTail).join('; ')
+  // "Era R$ ..": only when the API gives the difference since the validation (changed_since_validation)
+  const changed = cycle.revisions.filter((revision) => revision.kind === 'changed_since_validation' && revision.value !== null)
+  const moved = changed.reduce((sum, revision) => addDecimal(sum, revision.value!, 2), '0.00')
+  const was = changed.length > 0 ? ` Era ${formatMoney(addDecimal(cycle.total, moved.startsWith('-') ? moved.slice(1) : `-${moved}`, 2))} na validação.` : ''
+  return { title: `Ciclo revisado em ${shortDate(last.at)}.`, text: `O ciclo de ${cycleSpan(cycle)} (${cycle.end.execution.code}) ${tails}.${was}` }
+}
+
+/** Share of the CMV of the cycle, in percent with one place; 0 when the cycle has no CMV. */
+export function cmvShare(value: string, total: string): number {
+  const base = Number(total)
+  return base > 0 ? Math.max(Math.min((Number(value) / base) * 100, 100), 0) : 0
 }
 
 /**

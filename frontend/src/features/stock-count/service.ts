@@ -9,7 +9,7 @@ import { executionSchema } from './schemas/execution-detail.schema'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
 import { pendingsSchema } from './schemas/pendings.schema'
 import { countReportSchema, type CountReport } from './schemas/report.schema'
-import { cmvPeriodSchema, type PeriodCmv } from './schemas/cmv.schema'
+import { cmvCyclesSchema, cycleDetailSchema, type CmvCycles, type CycleDetail } from './schemas/cmv.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
@@ -58,7 +58,8 @@ import type {
 
 const overviewEnvelope = successEnvelope(overviewSchema)
 const reportEnvelope = successEnvelope(countReportSchema)
-const periodCmvEnvelope = successEnvelope(cmvPeriodSchema)
+const cmvCyclesEnvelope = successEnvelope(cmvCyclesSchema)
+const cycleDetailEnvelope = successEnvelope(cycleDetailSchema)
 const routinesEnvelope = paginatedEnvelope(routineListSchema)
 const executionsEnvelope = paginatedEnvelope(executionListSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
@@ -409,16 +410,22 @@ export const stockCountService = {
     }
   },
 
-  /** The report of a validated count and its week CMV (Stock-Count 21, admin). */
+  /** The report of a validated count and the cycle it closes (Stock-Count 21 and 32, admin). */
   async getReport(id: string): Promise<CountReport> {
     const { data } = await http.get<unknown>(`/stock-count/executions/${id}/report`)
     return reportEnvelope.parse(data).data
   },
 
-  /** The CMV of a period of operational days, both ends included (Stock-Count 24, admin). */
-  async getPeriodCmv(start: string, end: string): Promise<PeriodCmv> {
+  /** The closed cycles inside a period of operational days, both ends included (Stock-Count 30 and 32, admin). */
+  async getCmvCycles(start: string, end: string): Promise<CmvCycles> {
     const { data } = await http.get<unknown>('/stock-count/cmv', { params: { start, end } })
-    return periodCmvEnvelope.parse(data).data
+    return cmvCyclesEnvelope.parse(data).data
+  },
+
+  /** The cycle that ends at a closing, item by item (Stock-Count 30 and 32, admin). */
+  async getCycle(executionId: string): Promise<CycleDetail> {
+    const { data } = await http.get<unknown>(`/stock-count/cmv/cycles/${executionId}`)
+    return cycleDetailEnvelope.parse(data).data
   },
 
   async getResultSummary(id: string): Promise<ResultSummary> {

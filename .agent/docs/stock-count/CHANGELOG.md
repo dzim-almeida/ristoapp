@@ -2,6 +2,20 @@
 
 > Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — CMV por ciclo fechado e relatório do ciclo (Stock-Count 32, Revisão 6)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- "CMV por período" lista os ciclos fechados (G03a, proposta A): cartões com a soma, os ciclos e os revisados; banner âmbar da revisão por estorno; tabela com o ciclo, a contagem, o CMV fechado e "Fechado" ou "Revisado em {data}"; nota do custo médio só no ciclo com contagem parcial; aviso de ciclo incompleto sem valor; vazio "Nenhum ciclo fechado neste período".
+- Detalhe do ciclo (`/contagem/cmv/ciclos/:executionId`): saldo inicial, entradas, saldo final e CMV por insumo, com o alerta "Sobra" e os totais do ciclo.
+- Relatório da contagem com o cartão "CMV do ciclo" (G01i-1: saldo inicial + compras − saldo final = CMV fechado, barra do valor de estoque e composição em Consumo, Perdas e ajustes e Abatimentos) e a tabela "Consumo por insumo".
+### Alterado
+- A página de CMV e o relatório leem o formato de ciclos do backend (`cycles`, `incomplete`; `cycle` e `cycle_status`), o que corrige a página que quebrava contra `GET /stock-count/cmv`.
+- O seletor do período perde "Dia"; sem selo, dia a dia, faturamento nem "Não explicado".
+### Removido
+- `CmvDayChart`, `CmvDaysTable`, `CmvSealNotice` e `CmvParts24.test.ts`.
+### Não implementado
+- G02n (contagem parcial com o consumo dos itens contados) e os textos propostos do G06n, a aprovar; a coluna "Validada em" do G03a, que o contrato não traz.
+
 ## 2026-12-07 — Pote com peso irregular na conferência (Stock-Count 32, Revisão 5)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

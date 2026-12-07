@@ -46,8 +46,10 @@ export const REVIEW_ROUTE_NAME = 'contagem-conferencia'
 export const RESULT_ROUTE_NAME = 'contagem-resultado'
 /** The report of a validated count (Stock-Count 21): "Ver relatório" waits for the route. */
 export const REPORT_ROUTE_NAME = 'contagem-relatorio'
-/** The period CMV (Stock-Count 24): "Ver CMV por período" waits for the route. */
+/** The CMV by closed cycle (Stock-Count 24 and 32): "Ver CMV por período". */
 export const CMV_ROUTE_NAME = 'contagem-cmv'
+/** The detail of a cycle, item by item (Stock-Count 32 §10.6). */
+export const CYCLE_ROUTE_NAME = 'contagem-ciclo'
 /** The operational day turns at 4 a.m. (count decision 131), as the backend. */
 export const OPERATIONAL_DAY_START_HOUR = 4
 /** The longest period of the CMV, in days (Stock-Count 23). */
@@ -117,7 +119,8 @@ export const stockCountKeys = {
   pendings: (id: string) => ['stock-count', 'executions', 'detail', id, 'pendings'] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
   report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
-  periodCmv: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
+  cmvCycles: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
+  cycle: (executionId: string) => ['stock-count', 'cmv', 'cycle', executionId] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }

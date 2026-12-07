@@ -7,6 +7,7 @@ import { useAuthStore } from '@/features/auth/store'
 import {
   AD_HOC_ROUTE_NAME,
   CMV_ROUTE_NAME,
+  CYCLE_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
   GROUP_EDIT_ROUTE_NAME,
   GROUP_NEW_ROUTE_NAME,
@@ -103,7 +104,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         component: () => import('./views/ResultView.vue'),
         meta: { title: 'Resultado' },
       },
-      // The report and the week CMV (Stock-Count 21): money, admin only (D4)
+      // The report and the cycle CMV (Stock-Count 21 and 32): money, admin only (D4)
       {
         path: 'execucoes/:executionId/relatorio',
         name: REPORT_ROUTE_NAME,
@@ -111,8 +112,9 @@ export const stockCountRoutes: RouteRecordRaw[] = [
         meta: { title: 'Relatório da contagem' },
         beforeEnter: requireAdmin,
       },
-      // The period CMV (Stock-Count 24): money, admin only
+      // The CMV by closed cycle (Stock-Count 24 and 32): money, admin only
       { path: 'cmv', name: CMV_ROUTE_NAME, component: () => import('./views/PeriodCmvView.vue'), meta: { title: 'CMV por período' }, beforeEnter: requireAdmin },
+      { path: 'cmv/ciclos/:executionId', name: CYCLE_ROUTE_NAME, component: () => import('./views/CycleDetailView.vue'), meta: { title: 'Ciclo' }, beforeEnter: requireAdmin },
     ],
   },
 ]

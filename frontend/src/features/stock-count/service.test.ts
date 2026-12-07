@@ -21,6 +21,9 @@ import {
   executionInProgress,
   executionItem,
   COUNT_LABEL_READ,
+  CMV_CYCLES,
+  CYCLE_DETAIL,
+  REPORT,
   ITEM_LABELS,
   PENDINGS,
   SEMI_ITEM,
@@ -348,5 +351,22 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(mock.history.delete).toHaveLength(1)
     expect(pendings.required).toHaveLength(3)
     expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ version: 2, measurements: [], restart: true })
+  })
+  it('reads the report, the closed cycles of a period and the cycle that ends at a closing', async () => {
+    // Stock-Count 32 · cases 09, 12 and 13 (the contract of GET /stock-count/cmv)
+    const id = REPORT.execution.id
+    mock.onGet(`/stock-count/executions/${id}/report`).reply(200, { success: true, data: REPORT })
+    mock.onGet('/stock-count/cmv').reply(200, { success: true, data: CMV_CYCLES })
+    mock.onGet(`/stock-count/cmv/cycles/${id}`).reply(200, { success: true, data: CYCLE_DETAIL })
+
+    const report = await stockCountService.getReport(id)
+    const cycles = await stockCountService.getCmvCycles('2026-11-01', '2026-11-30')
+    const detail = await stockCountService.getCycle(id)
+
+    expect(report.cycle?.total).toBe('775.70')
+    expect(report.cycle_status).toBe('closed')
+    expect(mock.history.get[1]!.params).toEqual({ start: '2026-11-01', end: '2026-11-30' })
+    expect(cycles.cycles).toHaveLength(3)
+    expect(detail.items).toHaveLength(4)
   })
 })

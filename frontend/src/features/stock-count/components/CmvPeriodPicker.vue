@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The period of the CMV (G03; Stock-Count 24 §9.1): the five modes and, for the fixed ones, "‹ {label} ›".
+// The period of the CMV (G03a; Stock-Count 24 §9.1 and 32 §10.5): the four modes (a cycle never lasts a day) and, for the fixed ones, "‹ {label} ›".
 // "Datas livres" opens the range picker, up to today and 366 days.
 import { Calendar, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
@@ -19,7 +19,6 @@ const { filters, today, apiError = null } = defineProps<{
 const emit = defineEmits<{ change: [filters: CmvFilters] }>()
 
 const MODES: SegmentedOption[] = [
-  { value: 'dia', label: 'Dia' },
   { value: 'semana', label: 'Semana' },
   { value: 'quinzena', label: 'Quinzena' },
   { value: 'mes', label: 'Mês' },

@@ -6,7 +6,8 @@ import { CMV_PERIOD_MAX_DAYS } from '../constants'
 import { daysBetween, periodOf, type CmvMode, type CmvPeriod } from '../utils'
 import { daySchema } from './common.schema'
 
-export const CMV_MODES = ['dia', 'semana', 'quinzena', 'mes', 'livre'] as const satisfies readonly CmvMode[]
+// No day mode: a cycle goes from a closing to the next one (Stock-Count 32 §10.5)
+export const CMV_MODES = ['semana', 'quinzena', 'mes', 'livre'] as const satisfies readonly CmvMode[]
 
 const modeSchema = z.enum(CMV_MODES)
 

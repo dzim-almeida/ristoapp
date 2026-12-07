@@ -6,9 +6,9 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { CMV_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { CMV_ESTIMATED, CMV_EXACT, CMV_NONE, CMV_PRORATED } from '../fixtures'
-import type { PeriodCmv } from '../schemas/cmv.schema'
+import { CMV_ROUTE_NAME, CYCLE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
+import { CMV_CYCLES, CMV_EMPTY } from '../fixtures'
+import type { CmvCycles } from '../schemas/cmv.schema'
 import { STORY_VIEWPORTS } from '../test-utils'
 import PeriodCmvView from './PeriodCmvView.vue'
 
@@ -33,13 +33,13 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /** The period goes in the URL as free dates, so the story shows the data of the fixture. */
-function screen(cmv: PeriodCmv): Story {
+function screen(cmv: CmvCycles): Story {
   return {
     decorators: [
       () => {
         signIn()
         const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
-        client.setQueryData(stockCountKeys.periodCmv(cmv.start, cmv.end), cmv)
+        client.setQueryData(stockCountKeys.cmvCycles(cmv.start, cmv.end), cmv)
         return {
           components: { BaseTooltipProvider },
           setup() {
@@ -47,6 +47,8 @@ function screen(cmv: PeriodCmv): Story {
             const empty = { render: () => null }
             if (!router.hasRoute(OVERVIEW_ROUTE_NAME)) router.addRoute({ path: '/contagem', name: OVERVIEW_ROUTE_NAME, component: empty })
             if (!router.hasRoute(CMV_ROUTE_NAME)) router.addRoute({ path: '/contagem/cmv', name: CMV_ROUTE_NAME, component: empty })
+            if (!router.hasRoute(CYCLE_ROUTE_NAME)) router.addRoute({ path: '/contagem/cmv/ciclos/:executionId', name: CYCLE_ROUTE_NAME, component: empty })
+            if (!router.hasRoute(RESULT_ROUTE_NAME)) router.addRoute({ path: '/contagem/execucoes/:executionId/resultado', name: RESULT_ROUTE_NAME, component: empty })
             void router.replace({ name: CMV_ROUTE_NAME, query: { modo: 'livre', de: cmv.start, ate: cmv.end } })
           },
           provide: { [VUE_QUERY_CLIENT]: client },
@@ -57,11 +59,7 @@ function screen(cmv: PeriodCmv): Story {
   }
 }
 
-/** G03 · a week between two complete counts. */
-export const Exato = screen(CMV_EXACT)
-/** G04 · an end inside a closed week. */
-export const Rateado = screen(CMV_PRORATED)
-/** G05 · days after the last complete count, without revenue. */
-export const Estimado = screen(CMV_ESTIMATED)
-/** G06 · no CMV yet. */
-export const SemCmv = screen(CMV_NONE)
+/** G03a · three closed cycles: one with a partial count and one revised by a reversal. */
+export const Ciclos = screen(CMV_CYCLES)
+/** G06n · no closed cycle, one incomplete. */
+export const SemCiclo = screen(CMV_EMPTY)

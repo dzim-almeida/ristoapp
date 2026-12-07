@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
-import { EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
+import { CYCLES, EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
 import {
   cycleNoticeText,
   executionKindChip,
@@ -39,6 +39,13 @@ import {
   toDisplayTotal,
   cmvDayLabel,
   cmvDaySeal,
+  cmvShare,
+  CYCLE_PARTIAL_NOTE,
+  cycleRevisionNotice,
+  cycleSpan,
+  cycleStamp,
+  lastRevision,
+  shortDate,
   operationalDay,
   periodLabel,
   periodOf,
@@ -452,5 +459,37 @@ describe('cycleNoticeText (Stock-Count 32 §10.1)', () => {
     expect(cycleNoticeText('2026-12-07T10:00:00Z', '2026-12-09')).toBeNull()
     expect(cycleNoticeText('2026-12-06T12:00:00Z', '2026-12-07')).not.toBeNull()
     expect(cycleNoticeText(null, '2026-12-07')).toBeNull()
+  })
+})
+
+describe('the CMV by closed cycle (Stock-Count 32 §10.5, Revisão 6)', () => {
+  it('writes the span of a cycle with the cuts of its two closings, in São Paulo', () => {
+    // Stock-Count 32 · case 09
+    expect(cycleStamp('2026-11-23T01:40:00Z')).toBe('22/11 22:40')
+    expect(cycleSpan(CYCLES[2]!)).toBe('22/11 22:40 a 29/11 22:48')
+    expect(shortDate('2026-12-06T13:00:00Z')).toBe('06/12')
+  })
+
+  it('says why a cycle was revised, with the item and the reason, and "Era" only when the API gives the difference', () => {
+    // Stock-Count 32 · case 09 (Q2A)
+    const reversed = CYCLES[2]!
+    expect(lastRevision(CYCLES[0]!)).toBeNull()
+    expect(cycleRevisionNotice(CYCLES[0]!)).toBeNull()
+    expect(cycleRevisionNotice(reversed)).toEqual({
+      title: 'Ciclo revisado em 06/12.',
+      text: 'O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) foi corrigido por estorno de Filé mignon: Leitura lançada por engano.',
+    })
+    const base = { at: '2026-12-06T13:00:00Z', reason: null, item: null, movement_type: null, value: null }
+    expect(cycleRevisionNotice({ ...reversed, revisions: [{ ...base, kind: 'closing_reversed' }] })!.text).toContain('teve o fechamento estornado.')
+    const changed = cycleRevisionNotice({ ...reversed, total: '761.20', revisions: [{ ...base, kind: 'changed_since_validation', item: { id: reversed.start.execution.id, name: 'Tomate italiano' }, value: '-2.50' }] })!
+    expect(changed.text).toBe('O ciclo de 22/11 22:40 a 29/11 22:48 (CT-0041) mudou desde a validação (Tomate italiano). Era R$ 763,70 na validação.')
+  })
+
+  it('tells the share of an item in the CMV of the cycle, kept between 0 and 100, and 0 without a CMV', () => {
+    expect(cmvShare('540.00', '775.70')).toBeCloseTo(69.6, 1)
+    expect(cmvShare('10', '0')).toBe(0)
+    expect(cmvShare('-5', '775.70')).toBe(0)
+    expect(cmvShare('900', '775.70')).toBe(100)
+    expect(CYCLE_PARTIAL_NOTE).toContain('Este ciclo teve contagem parcial.')
   })
 })
