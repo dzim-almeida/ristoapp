@@ -5,10 +5,10 @@ from fastapi import status
 from src.core.errors import AppError
 
 
-def period_invalid(field: str) -> AppError:
+def cycle_not_found(field: str = "cycle") -> AppError:
     return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="DASHBOARD_PERIOD_INVALID",
-        message="Escolha um período de até 366 dias, que não termine depois de hoje.",
+        status_code=status.HTTP_404_NOT_FOUND,
+        code="DASHBOARD_CYCLE_NOT_FOUND",
+        message="Esse ciclo não está entre os últimos 8 fechados.",
         field=field,
     )

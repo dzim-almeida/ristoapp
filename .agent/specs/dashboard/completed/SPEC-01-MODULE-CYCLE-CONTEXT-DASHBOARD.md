@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (reescrita em 2026-12-07; perguntas respondidas, aguarda aceite final) |
+| Status       | Concluída (2026-12-07) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Merge da `feat/count-and-label` na `feat/dashboard` (decisões 76 e 101). Stock-Count 33 (`get_recent_cycles`, `get_closings`, `CycleSummary`, `ClosingRef`) |
 | Bloqueia     | Dashboard 02, 03, 04, 05, 06 e 13; Dashboard 07 |
-| Referência   | [Acordo do dashboard](../../docs/dashboard/ACORDO.md) decisões 29, 37, 79, 80, 87, 88, 97, 100 e 112 a 124; [situação de 07/12](../../docs/dashboard/SITUACAO-2026-12-07.md) §N (decisões 102 a 124); ADR-003 do `stock-count` §2.1 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`); frames D1, S1 a S3, S6 e S7 do Figma |
+| Referência   | [Acordo do dashboard](../../../docs/dashboard/ACORDO.md) decisões 29, 37, 79, 80, 87, 88, 97, 100 e 112 a 124; [situação de 07/12](../../../docs/dashboard/SITUACAO-2026-12-07.md) §N (decisões 102 a 124); ADR-003 do `stock-count` §2.1 (`origin/feat/count-and-label:.agent/docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md`); frames D1, S1 a S3, S6 e S7 do Figma |
 
 > **Revisão 3 (2026-12-07) — reescrita pelo ciclo fechado e pelo painel sem filtro de período (acordo, decisões 79 a 101; decisões 120 e 121):** era "Módulo, período, comparação e `GET /dashboard/context`", implementada em 2026-12-05. O resolvedor de período por dias (`day`, `week`, `fortnight`, `month`, `custom`), o recuo para a semana, a comparação por janela de dias, o selo do CMV, o dia declarado e o `CountState` não existem mais: a ADR-003 trocou o CMV por período pelo CMV por **ciclo fechado**, e o painel não tem filtro de período (decisão 120). Esta versão devolve os últimos ciclos fechados (o menu do filtro dos cards financeiros, decisão 121), o último fechamento (completo ou não) e a hora da leitura. Fica a casca do módulo (papel admin, `no-store`, README), que já existe no código. O texto anterior está no git: `git show 2f074a4:.agent/specs/dashboard/completed/SPEC-01-MODULE-PERIOD-CONTEXT-DASHBOARD.md`. As Revisões 1 e 2 daquela versão (decisão 76 e a implementação de 05/12) valem só para a casca.
 
 > **Revisão 4 (2026-12-07) — leitura dos frames pela Dashboard 02 (frames D1, S3 e S7):** (1) o filtro é **por card** (o rodapé do S7 diz que escolher outro ciclo muda só aquele card): a `CycleQuery` com um `cycle` serve às maiores compras (Dashboard 06); a Dashboard 02 tem os parâmetros próprios `cmv_cycle` e `losses_cycle`. (2) O menu do S7 mostra "Último ciclo" e "revisado em 10/11" em cada item: o `CycleRef` ganha `revised_at`. (3) O texto de "Sem comparação" depende do motivo: o `SelectedCycle` ganha `no_previous`.
 
-> **Fatos conferidos** em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07), pela [Stock-Count 33](../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md): `stock_count/public.py` é vazio hoje; a Stock-Count 33 o preenche. O módulo `dashboard` **não tem tabela**: só lê.
+> **Revisão 5 (2026-12-07) — implementação (B4 do roteiro):** (1) o código de 05/12 do módulo (`period.py`, `instants.py`, `schemas/period.py`, `context` por período) e os testes dele já tinham saído no merge da CAL, porque dependiam do contrato antigo do `stock_count`; esta spec criou `schemas/cycle.py`, `services/cycles.py` e reescreveu `reads`, `context`, `errors`, `constants` e o roteador, com testes novos do zero. (2) **Caso 24:** a contagem de consultas compara a rota com as duas leituras do contrato (`get_recent_cycles` com limite 9 e `get_closings` com limite 1), e aceita no máximo 3 a mais (token, usuário e empresa da requisição): o `stock_count` faz consultas por ciclo ao marcar as revisões (`_changed_revisions`), e isso é dele, não do painel. (3) **Caso 21** confere só a aritmética das bordas de `from_at` e `to_at` (`from_at > start`, `from_at <= end < to_at`), sem lançamento no livro: a inclusão por data é do `inventory` (Inventory 46, fora do caminho). (4) `CycleQuery` existe e é testada, mas nenhuma rota a usa ainda (a Dashboard 06 e as seguintes a usam); o contexto não tem query.
+
+> **Fatos conferidos** em `origin/feat/count-and-label` (`f1a1ef9`, 2026-12-07), pela [Stock-Count 33](../../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md): `stock_count/public.py` é vazio hoje; a Stock-Count 33 o preenche. O módulo `dashboard` **não tem tabela**: só lê.
 
 ---
 
@@ -229,16 +231,16 @@ Os outros roteadores (`financial`, `stock`, `sales_menu`, `production_count`, `p
 
 ## 9. Critérios de aceite
 
-- [ ] O módulo passa nos testes de arquitetura (só `public.py` dos outros: `auth` e `stock_count`) e não tem `database/`.
-- [ ] Estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; admin, `200`; sem token, `401`.
-- [ ] A resposta vem com `Cache-Control: no-store`.
-- [ ] `cycles` traz até 8 ciclos fechados, do mais novo para o mais antigo, sem os que tocam um fechamento incompleto.
-- [ ] `latest_closing` mostra o último fechamento com `complete`, `missing_items` e `reversed`.
-- [ ] `from_at` e `to_at` são `corte + 1 µs`, e a janela `[from_at, to_at)` cobre o ciclo como `(corte anterior, corte]`.
-- [ ] `pick_cycle` escolhe o mais novo sem `cycle`, acha um dos 8 pelo id, recusa o resto com `DASHBOARD_CYCLE_NOT_FOUND` e só dá `previous` a um ciclo vizinho.
-- [ ] Nada do período por dias sobrou no módulo (`grep` do §3 sem resultado).
-- [ ] Nada de outra empresa entra.
-- [ ] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
+- [x] O módulo passa nos testes de arquitetura (só `public.py` dos outros: `auth` e `stock_count`) e não tem `database/`.
+- [x] Estoquista e cozinheiro recebem `403 FORBIDDEN_ROLE`; admin, `200`; sem token, `401`.
+- [x] A resposta vem com `Cache-Control: no-store`.
+- [x] `cycles` traz até 8 ciclos fechados, do mais novo para o mais antigo, sem os que tocam um fechamento incompleto.
+- [x] `latest_closing` mostra o último fechamento com `complete`, `missing_items` e `reversed`.
+- [x] `from_at` e `to_at` são `corte + 1 µs`, e a janela `[from_at, to_at)` cobre o ciclo como `(corte anterior, corte]`.
+- [x] `pick_cycle` escolhe o mais novo sem `cycle`, acha um dos 8 pelo id, recusa o resto com `DASHBOARD_CYCLE_NOT_FOUND` e só dá `previous` a um ciclo vizinho.
+- [x] Nada do período por dias sobrou no módulo (`grep` do §3 sem resultado).
+- [x] Nada de outra empresa entra.
+- [x] Suíte completa do backend e `python3 .agent/tools/check_harness.py` verdes.
 
 ## 10. Casos de teste
 

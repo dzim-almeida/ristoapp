@@ -1,5 +1,14 @@
 # Dashboard — Histórico de alterações
 
+## 2026-12-07 — Dashboard 01 (reescrita) Ciclos fechados e `GET /dashboard/context`
+**Módulos afetados:** dashboard (backend)
+### Adicionado
+- `GET /dashboard/context` (sem parâmetro): `generated_at`, `cycles` (os últimos 8 ciclos fechados, do mais novo ao mais antigo, com `execution_id` e `code` do fechamento final, dias, cortes, `from_at` e `to_at` com +1 µs e `revised_at`) e `latest_closing` (o último fechamento, completo ou não, estornado ou não).
+- `CycleQuery` e `CycleRef` (`schemas/cycle.py`), `pick_cycle` e `cycle_ref` (`services/cycles.py`, puras; `previous` só para ciclo vizinho, com o motivo em `no_previous`), `load_cycles` (`services/reads.py`), reaproveitados pelas rotas das outras seções.
+- `404 DASHBOARD_CYCLE_NOT_FOUND` (campo `cycle`) no lugar do `DASHBOARD_PERIOD_INVALID`.
+### Removido
+- O período por dias (`period.py`, `instants.py`, `schemas/period.py`), a comparação por janela, o selo do CMV, o dia declarado e o estado das contagens: já tinham saído no merge da CAL; o painel não tem filtro de período.
+
 ## 2026-12-05 — Dashboard 01 Módulo, período, comparação e `GET /dashboard/context`
 **Módulos afetados:** dashboard (backend novo), `backend/src/main.py` (roteador e `NO_STORE_PREFIXES`)
 ### Adicionado
