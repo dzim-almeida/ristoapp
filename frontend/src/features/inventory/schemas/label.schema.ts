@@ -31,17 +31,18 @@ export const labelUseSchema = z.object({
   portion_label: z.string().min(1),
   unit: unitSchema,
   quantity: decimalTextSchema,
+  /** Old returns and leftovers only: history (Inventory 38 D4). */
   returned_quantity: decimalTextSchema,
-  remaining_quantity: decimalTextSchema,
   actor_name: z.string().min(1),
   used_at: z.string().min(1),
   /** The order it was read in. */
   reference: z.object({ id: z.uuid(), code: z.string() }).nullable(),
   returns: z.array(labelReturnEntrySchema),
-  can_return: z.boolean(),
-  needs_password: z.boolean(),
-  return_refusal: z.string().nullable(),
-  can_label_leftover: z.boolean(),
+  /** The reading line was reversed (count decision 152). */
+  reversed: z.boolean(),
+  /** Admin only, now (Inventory 41 §8). */
+  can_reverse: z.boolean(),
+  reversal_refusal: z.string().nullable(),
 })
 
 export const labelInfoSchema = z.object({
@@ -55,18 +56,10 @@ export const labelInfoSchema = z.object({
   status: portionStatusSchema,
   /** null on a whole lot (decision 122). */
   quantity: decimalTextSchema.nullable(),
-  needs_quantity: z.boolean(),
   can_use: z.boolean(),
   use_refusal: z.string().nullable(),
   /** With something left to return, newest first. */
   uses: z.array(labelUseSchema),
-})
-
-export const labelReturnResultSchema = z.object({ use: labelUseSchema, corrected_lot: lotRefSchema.nullable() })
-
-export const labelLeftoverResultSchema = z.object({
-  use: labelUseSchema,
-  portion: z.object({ id: z.uuid(), number: z.number().int(), label: z.string() }).loose(),
 })
 
 /** GET /lots/by-code: the admin and the cook get different bodies; the dialog reads what both have. */

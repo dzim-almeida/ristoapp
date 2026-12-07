@@ -2,6 +2,43 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Production 23 OP com check "etiqueta lida", perda pelo lote, descarte com justificativa e estorno da leitura (frontend)
+**Módulos afetados:** production (frontend); transactions e inventory só nos contratos consumidos. Decisões 151, 152 e 156 a 163 do acordo; Figma aprovado nas rodadas C e D (divergências em §4 da spec).
+### Adicionado
+- Concluir a OP com semi na ficha pede o check "Li as etiquetas dos semi-preparados usados nesta produção" (`labels_read`); o botão "Concluir" fica desabilitado sem ele. No aparelho, a conclusão tem duas etapas: dados e PIN.
+- "Registrar perda" na linha do lote não vencido (app e aparelho): causa, justificativa e, no lote porcionado, as etiquetas perdidas; no lote inteiro, "O pote inteiro sai do estoque.". No aparelho, o PIN é a última etapa.
+- "Estornar leitura" para o admin no detalhe do lote, com senha e justificativa; a leitura estornada mostra o selo "Estornada".
+- Aviso do que faltou no cancelamento com perda (`loss_short`), só com os nomes.
+- `LotLossDialog`, `ReverseReadingDialog`, `useLotLoss`, `useReverseReading` e `schemas/lot-action-form.schema.ts`.
+### Alterado
+- "Descartar vencido" com justificativa (mínimo de 10 caracteres) e confirmação; no aparelho, com PIN no fim.
+- Cozinheiro no app só consulta: sem "Nova Produção", "Concluir", "Cancelar", "Registrar perda" e "Descartar vencido". A rota `producao/nova` é só do admin e do estoquista.
+- Cancelar sem uso não pede mais a devolução das leituras.
+- Detalhe da OP sem a leitura: sem "Ler etiquetas", sem a lista de etiquetas lidas e sem a coluna "Etiquetas lidas" da receita.
+### Removido
+- `OrderLabelUses`, `OrderLabelCheck`, `AdminReturnDialog`, `ExpiryReviewBanner`, `ExpiryReviewDrawer`, `useOrderLabelUses`, `useLabelReturn`, `useExpiryAlerts` e `schemas/expiry-alert.schema.ts`.
+- Na Visão Geral: "Ler etiqueta" do app, "Declarar perda" do aparelho (a ponte `useDeclaredLoss`) e a faixa de "Validade a revisar".
+- Do contrato consumido: `label_uses` da OP e `remaining_quantity`, `can_return`, `needs_password` e `return_refusal` da leitura (entram `reversed`, `can_reverse` e `reversal_refusal`).
+### Testes
+- `closing-dialogs`, `order-detail`, `OrdersTable`, `action-forms`, `completion`, `OrderDetailView`, `LotsView`, `LotDetailView`, `ProductionView`, `production-device`, `service` e `route` atualizados para os casos 01 a 12 de §16 da spec. Suíte completa do frontend na verificação final desta entrada.
+- Não verificado no navegador: ver §15 da spec (`verify` ao fim da série).
+
+## 2026-12-07 — Production 22 OP com check "etiqueta lida", sem leitura dentro dela, e cancelamento com perda no livro (backend)
+**Módulos afetados:** production, inventory (limpeza), operational (lote de etiquetas). Migração `c8c1681ad041`. Decisões 88, 90 a 92, 125, 127, 140 e 156 a 159 do acordo; contrato aprovado na Q9A (2026-12-06)
+### Adicionado
+- `CompletionRequest.labels_read` e a coluna `labels_read_confirmed`: concluir uma OP cuja ficha tem semi-preparado exige o check "etiqueta lida" (`422 LABELS_READ_REQUIRED`). É uma declaração: a conclusão não confere leitura nenhuma. Sem semi na ficha, `labels_read_confirmed` fica `null`.
+- `loss_short` (nomes dos insumos brutos que o livro não tinha) na resposta do cancelamento e no detalhe da OP; coluna `loss_short_item_ids`.
+- `ProductionWriterContext` (admin e estoquista) em abrir, concluir e cancelar pelo app. O cozinheiro lê (lista, detalhe, prévia) e escreve só no aparelho, com PIN.
+### Alterado
+- Cancelar com perda grava o bruto da ficha no livro como `waste`, com a referência da OP, até o saldo que existe (`post_order_loss`, Inventory 39); o semi-preparado da ficha não sai. `loss_cost` passa a ser o valor gravado, não uma estimativa.
+- Cancelar sem uso não olha mais as leituras (`ORDER_HAS_LABEL_USES` saiu).
+- O lote novo nasce com a validade do modo de conservação (`produced_at + shelf_life_hours`): as leituras de lotes que vencem antes não limitam mais, e não há "origem não informada" em lote novo (decisão 156).
+- Detalhe da OP: `read_quantity` sempre `null` (nada é lido dentro da OP); `consumed_lots` vem das Saídas gravadas no livro (OP concluída antes da Production 20).
+### Removido
+- `POST /production/orders/{id}/label-uses`, `GET /production/expiry-alerts`, `POST /production/expiry-alerts/{use_id}/seen`, `label_uses` do detalhe da OP, o `order_id` do lote de etiquetas do aparelho e, no `inventory`, o parâmetro `reference` de `use_label` e as funções `get_reference_label_uses`, `list_reference_uses`, `list_expiry_alerts` e `acknowledge_expiry_alert`. As linhas antigas `production_use` continuam no livro e são estornáveis pela rota da Inventory 38.
+### Testes
+- Novos: `test_completion_label_check.py` (01 a 06), `test_cancel_loss_ledger.py` (07 a 12), `test_no_reading_in_order.py` (13 a 17), `test_production_cook_app_read_only.py` (18 a 21). Saíram `test_orders_lot_reading.py` e `test_orders_lot_concurrency.py` (leitura na OP contra o fechamento). O helper `read_in_order` de `label_helpers.py` grava a leitura antiga com referência, para os testes do histórico.
+
 ## 2026-12-05 — Production 22 Rendimento por período e filtros da lista de Produções
 **Módulos afetados:** production (backend, contrato), dashboard (consumidor); frontend na Production 23
 ### Adicionado

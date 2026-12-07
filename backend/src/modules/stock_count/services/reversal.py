@@ -28,6 +28,7 @@ from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import EventType, ExecutionStatus, ItemStatus, StockCountItem
 from src.modules.stock_count.schemas.executions import ExecutionOut
 from src.modules.stock_count.schemas.results import ReversalRequest
+from src.modules.stock_count.services import closings
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
 
@@ -89,6 +90,7 @@ async def reverse(session: AsyncSession, ctx: SecurityContext, execution_id: uui
         raise errors.count_reversal_labels(labels) from None
     execution.reversed_at, execution.reversed_by, execution.reversed_by_name = datetime.now(UTC), ctx.user_id, ctx.name
     execution.reversal_reason = body.reason
+    await closings.on_reversal(session, ctx, execution)
     await record_event(
         session, ctx, execution_id=execution.id, event_type=EventType.REVERSED, reason=body.reason,
         details={"items": len(items), "lines": len(reversal.lines)},

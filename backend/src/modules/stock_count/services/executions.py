@@ -14,17 +14,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import CompanyRole, SecurityContext, get_active_member_by_user
-from src.modules.inventory.public import get_stock_markers, list_countable_item_ids, normalize_name, search_item_ids
+from src.modules.inventory.public import get_stock_markers, normalize_name, search_item_ids
 from src.modules.stock_count import errors
-from src.modules.stock_count.constants import DEFAULT_TIMEZONE, EXECUTION_ITEMS_MAX, SCHEDULE_WINDOW_FUTURE_DAYS, format_code
+from src.modules.stock_count.constants import DEFAULT_TIMEZONE, SCHEDULE_WINDOW_FUTURE_DAYS, format_code
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     EXECUTION_OPEN_PER_ROUTINE_INDEX,
     EXECUTION_ROUTINE_DATE_INDEX,
+    EXECUTION_OPEN_CLOSING_INDEX,
     EventType,
+    ExecutionKind,
     ExecutionScope,
     ExecutionStatus,
-    ItemStatus,
     Modality,
     RoundKind,
     RoundStatus,
@@ -39,7 +40,6 @@ from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.schemas.executions import (
     AssignRequest,
     CancelRequest,
-    ClosingDayChoices,
     CreateExecutionRequest,
     ExecutionListOut,
     ExecutionOrigin,
@@ -55,9 +55,15 @@ from src.modules.stock_count.schemas.executions import (
     SelectionBody,
 )
 from src.modules.stock_count.services import access
-from src.modules.stock_count.services.closing_day import closing_day_choices, closing_day_of
 from src.modules.stock_count.services.divergence import accuracy
-from src.modules.stock_count.services.composition import Composition, check_size, compose, compose_routine
+from src.modules.stock_count.services.composition import (
+    Composition,
+    check_size,
+    compose,
+    compose_routine,
+    covers_all,
+    covers_all_ids,
+)
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.schedule import load_schedules
 
@@ -109,6 +115,13 @@ async def _list_fields(
     progress = await repository.executions_progress(session, company_id=ctx.company_id, execution_ids=ids)
     moved = await repository.moved_counts(session, company_id=ctx.company_id, execution_ids=ids)
     corrects, corrected_by = await repository.correction_links(session, company_id=ctx.company_id, executions=executions)
+    closing_of = await repository.closing_refs(session, company_id=ctx.company_id, executions=executions)
+    validated_closings = [
+        execution.id
+        for execution in executions
+        if execution.kind == ExecutionKind.CLOSING.value and execution.status == ExecutionStatus.COMPLETED.value
+    ]
+    missing_at = await repository.missing_counts(session, company_id=ctx.company_id, closing_ids=validated_closings)
     reviewable = [execution.id for execution in executions if execution.status in RESULT_STATUSES]
     accuracies = await repository.accuracy_counts(session, company_id=ctx.company_id, execution_ids=reviewable)
     result = {}
@@ -118,6 +131,7 @@ async def _list_fields(
             "id": execution.id,
             "code": format_code(execution.code_number),
             "scope": execution.scope,
+            "kind": execution.kind,
             "origin": _origin(execution),
             "status": execution.status,
             "modality": execution.modality,
@@ -142,6 +156,8 @@ async def _list_fields(
             "corrected_by": _code_ref(corrected_by.get(execution.id)),
             # Same count as the result summary (Stock-Count 06); None before the submission
             "accuracy": accuracy(*accuracies[execution.id]) if execution.id in accuracies else None,
+            "closing": _code_ref(closing_of.get(execution.id)),
+            "closing_missing_items": missing_at.get(execution.id, 0) if execution.id in validated_closings else None,
         }
     return result
 
@@ -156,6 +172,7 @@ async def list_executions(
         company_id=ctx.company_id,
         status=query.status.value if query.status else None,
         scope=query.scope.value if query.scope else None,
+        kind=query.kind.value if query.kind else None,
         routine_id=query.routine_id,
         responsible_id=query.responsible_id,
         date_from=query.date_from,
@@ -172,38 +189,9 @@ async def list_executions(
     return [ExecutionListOut(**fields[execution.id]) for execution in executions], total
 
 
-async def _closing_day_fields(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> dict:
-    """The day the count closes, the two days it may close and the start of its period (Stock-Count 31
-    §6.7 and §6.8). The backend says which days; the screen never computes them (D9)."""
-    now = datetime.now(UTC)
-    choices = None
-    if execution.status == ExecutionStatus.IN_PROGRESS.value and execution.cut is None:
-        choices = closing_day_choices(now)
-    elif execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
-        choices = closing_day_choices(execution.cut)
-    items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
-    present = {item.item_id for item in items if item.status != ItemStatus.EXCLUDED.value}
-    # The same list as the completeness of the validation (write_off._completeness)
-    covers = set(await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)) <= present
-    period_start = None
-    if covers:
-        prior = await repository.previous_execution(
-            session, company_id=ctx.company_id, execution_id=execution.id, cut=execution.cut or now, complete_only=True
-        )
-        if prior is not None:
-            period_start = closing_day_of(prior) + timedelta(days=1)
-    return {
-        "closing_day": closing_day_of(execution) if execution.cut is not None else None,
-        "closing_day_choices": ClosingDayChoices(previous=choices.previous, same=choices.same) if choices else None,
-        "covers_all_items": covers,
-        "period_start": period_start,
-    }
-
-
 async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> ExecutionOut:
     await session.refresh(execution)  # server-side timestamps after a write
     fields = (await _list_fields(session, ctx, [execution]))[execution.id]
-    fields |= await _closing_day_fields(session, ctx, execution)
     groups = await repository.groups_progress(session, company_id=ctx.company_id, execution_id=execution.id)
     overlaps = await repository.overlaps(session, company_id=ctx.company_id, execution_id=execution.id)
     return ExecutionOut(
@@ -305,7 +293,24 @@ async def open_first_rounds(session: AsyncSession, ctx: SecurityContext, items: 
     await repository.add_rounds(session, rounds)
 
 
+async def _classify(
+    session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, items: list[StockCountItem]
+) -> None:
+    """The kind is set when the count starts (D1): the frozen items against what is countable now.
+    A late count keeps its kind. One closing is open per company (D4)."""
+    if execution.kind == ExecutionKind.LATE.value:
+        return
+    if not await covers_all_ids(session, ctx, {item.item_id for item in items}):
+        execution.kind = ExecutionKind.REGULAR.value
+        return
+    open_closing = await repository.get_open_closing(session, company_id=ctx.company_id)
+    if open_closing is not None and open_closing.id != execution.id:
+        raise errors.closing_already_open(format_code(open_closing.code_number))
+    execution.kind = ExecutionKind.CLOSING.value
+
+
 async def _start(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, items: list[StockCountItem]) -> None:
+    await _classify(session, ctx, execution, items)
     await open_first_rounds(session, ctx, items)
     # Status and its columns together, after every read (autoflush learning of 2026-10-29)
     execution.status = ExecutionStatus.IN_PROGRESS.value
@@ -316,15 +321,21 @@ async def _start(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     )  # fmt: skip
 
 
-async def _guarded(session: AsyncSession, write) -> None:
-    """Run the writes in a savepoint: an item that vanished meanwhile becomes SELECTION_INVALID and
-    the counter number goes back with everything else."""
+async def _guarded(session: AsyncSession, ctx: SecurityContext, write) -> None:
+    """Run the writes in a savepoint: an item that vanished meanwhile becomes SELECTION_INVALID, a
+    second closing started at the same time becomes CLOSING_ALREADY_OPEN, and the counter number
+    goes back with everything else."""
     try:
         async with session.begin_nested():
             await write()
     except IntegrityError as exc:
-        if _constraint(exc) == _ITEM_FK:
+        constraint = _constraint(exc)
+        if constraint == _ITEM_FK:
             raise errors.selection_invalid() from None
+        if constraint == EXECUTION_OPEN_CLOSING_INDEX:
+            raced = await repository.get_open_closing(session, company_id=ctx.company_id)
+            if raced is not None:
+                raise errors.closing_already_open(format_code(raced.code_number)) from None
         raise
 
 
@@ -339,11 +350,13 @@ async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
         skipped_inactive=composition.skipped_inactive,
         groups=[PreviewGroupOut(id=group.group_id, name=group.name, item_count=len(group.item_ids)) for group in composition.groups],
         too_large=composition.too_large,
+        closing=await covers_all(session, ctx, composition),
     )
 
 
 async def create_ad_hoc(
-    session: AsyncSession, ctx: SecurityContext, body: CreateExecutionRequest, *, corrects: StockCountExecution | None = None
+    session: AsyncSession, ctx: SecurityContext, body: CreateExecutionRequest, *, corrects: StockCountExecution | None = None,
+    late_of: StockCountExecution | None = None,
 ) -> ExecutionOut:
     """A draft with the frozen composition, or in progress with `start` (D1 and D2). The stockist
     only creates for himself and blind (decisions 13 and 17)."""
@@ -359,6 +372,8 @@ async def create_ad_hoc(
         timezone=DEFAULT_TIMEZONE, modality=(body.modality or Modality.BLIND).value, instructions=body.instructions,
         status=ExecutionStatus.DRAFT.value, responsible_id=responsible_id, responsible_name=name,
         created_by_name=ctx.name, corrects_execution_id=corrects.id if corrects else None,
+        kind=ExecutionKind.LATE.value if late_of else ExecutionKind.REGULAR.value,
+        closing_execution_id=late_of.id if late_of else None,
     )  # fmt: skip
 
     async def write() -> None:
@@ -368,7 +383,7 @@ async def create_ad_hoc(
         if body.start:
             await _start(session, ctx, execution, items)
 
-    await _guarded(session, write)
+    await _guarded(session, ctx, write)
     await session.commit()
     _log("stock_count_execution_created", ctx, execution_id=str(execution.id), items=len(composition.items))
     return await execution_out(session, ctx, execution)
@@ -382,7 +397,7 @@ async def start(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.
         raise errors.execution_status_invalid(execution.status)
     access.require_responsible_or_admin(execution, ctx)
     items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
-    await _start(session, ctx, execution, items)
+    await _guarded(session, ctx, lambda: _start(session, ctx, execution, items))
     await session.commit()
     _log("stock_count_execution_started", ctx, execution_id=str(execution.id))
     return await execution_out(session, ctx, execution)
@@ -451,7 +466,7 @@ async def start_occurrence(
         await _start(session, ctx, execution, items)
 
     try:
-        await _guarded(session, write)
+        await _guarded(session, ctx, write)
     except IntegrityError as exc:
         constraint = _constraint(exc)
         if constraint == EXECUTION_ROUTINE_DATE_INDEX:

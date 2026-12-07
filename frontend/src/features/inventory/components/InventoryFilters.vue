@@ -8,7 +8,7 @@ import { RESALE_OPTIONS, SEARCH_MAX, SEMI_PREPARED_CATEGORY_NAME } from '../cons
 import type { CategoryOption, ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 import { LEVEL_OPTIONS, STATUS_OPTIONS } from './stock-level-presentation'
 
-const { categoryId, status, level, resale = null, kind = null, withoutCost = false, categories } = defineProps<{
+const { categoryId, status, level, resale = null, kind = null, withoutCost = false, categories, showLevel = true } = defineProps<{
   categoryId: string | null
   status: ItemStatusFilter
   level: StockLevelFilter | null
@@ -20,6 +20,8 @@ const { categoryId, status, level, resale = null, kind = null, withoutCost = fal
   withoutCost?: boolean
   /** Active categories by name (GET /categories/options). */
   categories: CategoryOption[]
+  /** The cook sees no level, so no level filter (Inventory 41 §10.1). */
+  showLevel?: boolean
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
@@ -69,6 +71,7 @@ const categoryOptions = computed<SelectOption[]>(() => [
     />
     <!-- The level before the status (review R2): it is what the stock is read by -->
     <BaseSelect
+      v-if="showLevel"
       :model-value="level"
       :options="LEVEL_OPTIONS"
       label="Filtrar por nível"

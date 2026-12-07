@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ClipboardCheck, Play, RefreshCw, ScanLine, SearchX, Send, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Check, ClipboardCheck, Play, RefreshCw, ScanLine, SearchX, TriangleAlert } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -13,7 +13,7 @@ import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
-import ExecutionMenu from '../components/ExecutionMenu.vue'
+import ExecutionActions from '../components/ExecutionActions.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import GroupProgressCard from '../components/GroupProgressCard.vue'
 import OverlapNotice from '../components/OverlapNotice.vue'
@@ -75,6 +75,8 @@ const canSeeResult = computed(
 const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
 
 // --- groups: one card per frozen group, or one for every item (D9) --------------------------------
+/** The next category still open, measured in the order of the list: "Continuar em {categoria}" (E02n). */
+const nextGroup = computed(() => (execution.value?.status === 'in_progress' ? execution.value.groups.find((group) => groupStatus(group) !== 'complete') ?? null : null))
 const groups = computed(() => {
   const current = execution.value
   if (!current) return []
@@ -108,7 +110,7 @@ function openGroup(groupId: string, pendingOnly = false): void {
 const assignOpen = ref(false)
 // The errors of the dialogs stay in them while they are open
 const alert = computed(
-  () => starting.error.value ?? (submitting.code.value === 'COUNT_CLOSING_DAY_INVALID' ? null : submitting.error.value) ?? cancelling.error.value ?? (assignOpen.value ? null : assigning.error.value) ?? null,
+  () => starting.error.value ?? submitting.error.value ?? cancelling.error.value ?? (assignOpen.value ? null : assigning.error.value) ?? null,
 )
 
 async function start(): Promise<void> {
@@ -130,12 +132,10 @@ function submit(): void {
   }
   submitOpen.value = true
 }
-async function confirmSubmit(closingDay: string | null): Promise<void> {
-  notice.value = await submitting.submit(executionId.value, closingDay)
-  // A refused day stays in the dialog, with the choices read again (Stock-Count 32 §4)
-  if (submitting.code.value !== 'COUNT_CLOSING_DAY_INVALID') submitOpen.value = false
+async function confirmSubmit(): Promise<void> {
+  notice.value = await submitting.submit(executionId.value)
+  submitOpen.value = false
 }
-const submitError = computed(() => (submitting.code.value === 'COUNT_CLOSING_DAY_INVALID' ? submitting.error.value : null))
 function viewPending(): void {
   submitting.pendingDialog.value = false
   const first = groups.value.find((group) => groupStatus(group) !== 'complete') ?? groups.value[0]
@@ -208,8 +208,8 @@ async function cancel(reason: string): Promise<void> {
           <StatusBadge kind="execution" :status="execution.status" />
         </div>
         <div class="flex items-center gap-3">
-          <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas</BaseButton>
-          <ExecutionMenu :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
+          <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
+          <ExecutionActions :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
           <!-- The primary action: in the header from 640 px, fixed at the bottom on phones -->
           <div
             v-if="showPrimary || canReview || canSeeResult"
@@ -227,12 +227,7 @@ async function cancel(reason: string): Promise<void> {
               >
                 Iniciar contagem
               </BaseButton>
-              <BaseButton v-else :leading-icon="Send" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">
-                Enviar contagem
-              </BaseButton>
-              <p v-if="primaryDisabled" data-part="primary-hint" class="text-xs text-text-muted">
-                {{ execution.status === 'draft' ? 'Assuma a contagem para iniciar.' : 'Assuma a contagem para enviar.' }}
-              </p>
+              <p v-if="primaryDisabled && execution.status === 'draft'" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para iniciar.</p>
             </template>
             <BaseButton
               v-else-if="canReview"
@@ -256,24 +251,48 @@ async function cancel(reason: string): Promise<void> {
 
       <ExecutionHeaderCard :execution="execution" :now="now" />
       <OverlapNotice v-if="working" :overlaps="execution.overlaps" />
-      <ProgressSummary :progress="execution.progress" :groups="execution.groups" :last-saved-at="execution.last_saved_at" :hide-total="phone" :labels="labels?.total" />
+      <ProgressSummary
+        :progress="execution.progress"
+        :groups="execution.groups"
+        :last-saved-at="execution.last_saved_at"
+        :hide-total="phone"
+        :next-group="nextGroup?.name ?? null"
+        @continue="nextGroup && openGroup(nextGroup.id)"
+      />
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
         <div>
-          <h2 id="groups-title" class="text-lg font-semibold text-text">Grupos</h2>
-          <p class="mt-0.5 text-sm text-text-muted">Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.</p>
+          <h2 id="groups-title" class="text-lg font-semibold text-text">{{ execution.groups.length > 0 ? 'Categorias' : 'Grupos' }}</h2>
+          <p class="mt-0.5 text-sm text-text-muted">
+            {{ execution.groups.length > 0 ? 'Abra uma categoria para medir os insumos. A leitura de etiquetas (no topo) vale para a contagem inteira.' : 'Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.' }}
+          </p>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <GroupProgressCard
             v-for="group in groups"
             :key="group.id"
             :group="group"
-            :can-measure="execution.status === 'in_progress'"
             :labels="groupLabels(group.id)"
+            :highlighted="group.id === nextGroup?.id"
             @open="openGroup(group.id)"
           />
         </div>
       </section>
+
+      <!-- The submission sits at the foot of the categories (E02n): the pending count says what is left -->
+      <footer
+        v-if="showPrimary && execution.status !== 'draft'"
+        data-part="submit-footer"
+        class="flex flex-wrap items-center justify-between gap-3"
+      >
+        <p data-part="submit-missing" class="text-sm text-text-muted">
+          {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para enviar a contagem.` : 'Todos os insumos estão contados.' }}
+        </p>
+        <div class="flex flex-col items-end gap-1">
+          <BaseButton :leading-icon="Check" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">Enviar contagem</BaseButton>
+          <p v-if="primaryDisabled" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para enviar.</p>
+        </div>
+      </footer>
 
       <EventTimeline
         :events="events.data.value?.data ?? []"
@@ -299,11 +318,6 @@ async function cancel(reason: string): Promise<void> {
         :labels="labels?.total"
         :cut-at="execution.cut_at"
         :now="now"
-        :choices="execution.closing_day_choices"
-        :closing-day="execution.closing_day"
-        :period-start="execution.period_start"
-        :covers-all-items="execution.covers_all_items"
-        :error="submitError"
         :pending="submitting.pending.value"
         @confirm="confirmSubmit"
       />

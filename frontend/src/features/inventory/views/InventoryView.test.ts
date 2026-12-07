@@ -8,7 +8,6 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
-import { registerDeclaredLossHost } from '@/shared/composables/useDeclaredLoss'
 
 import { inventoryService, toListParams } from '../service'
 import type { Item, ItemListEntry, Paginated } from '../types'
@@ -362,31 +361,48 @@ describe('last complete count (Inventory 32)', () => {
   })
 })
 
-describe('"Declarar perda" (Inventory 32)', () => {
-  it('asks the bridge for the raw item, not for the semi-prepared one, and says the loss was declared', async () => {
-    // case 34
-    const host = registerDeclaredLossHost()
-    const semi = item(2, { kind: 'semi_prepared', name: 'Molho' })
-    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1), semi]))
+describe('"Declarar perda" leaves Estoque (Inventory 41, decision 159)', () => {
+  it('does not offer "Declarar perda" for a raw item in the actions menu', async () => {
+    // case 07 (Inventory 41 §16): the loss is the Perda of Movimentações, not a stock action
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
     await mountView()
 
-    const openMenu = async (name: string) => {
-      await wrapper!.get(`button[aria-label="Ações para ${name}"]`).trigger('keydown', { key: 'Enter' })
-      await flushPromises()
-      return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    }
-    expect((await openMenu('Molho')).map((node) => node.textContent?.trim())).not.toContain('Declarar perda')
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper!.get('button[aria-label="Ações para Insumo 1"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    const labels = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((node) => node.textContent?.trim())
+    expect(labels).not.toContain('Declarar perda')
+  })
+})
+
+describe('InventoryView for the cook (Inventory 41)', () => {
+  const cookItem = {
+    id: '3fa85f64-5717-4562-b3fc-2c963f66afa1',
+    name: 'Tomate italiano',
+    unit: 'kg',
+    kind: 'raw',
+    category: { id: '3fa85f64-5717-4562-b3fc-2c963f66afb1', name: 'Hortifrúti', is_active: true },
+    is_active: true,
+    is_resale: false,
+    correction_factor: '1.00',
+  } as const
+
+  it('asks the cook list, with only name, unit and category, and no cards nor add button', async () => {
+    // case 02 (Inventory 41 §16): decision 159 gives the cook the name, the unit and the category
+    const cookList = vi
+      .spyOn(inventoryService, 'listCookItems')
+      .mockResolvedValue({ data: [cookItem], meta: { page: 1, page_size: 20, total_items: 1, total_pages: 1 } })
+    const fullList = vi.spyOn(inventoryService, 'listItems')
+    const summary = vi.spyOn(inventoryService, 'getSummary')
+    await mountView('/estoque', 'cook')
     await flushPromises()
 
-    const entries = await openMenu('Insumo 1')
-    entries.find((node) => node.textContent?.trim() === 'Declarar perda')!.click()
-    await flushPromises()
-    expect(host.pending.value).toEqual({ mode: 'declare', item: { id: item(1).id, name: 'Insumo 1', unit: 'kg' } })
-
-    host.settle({ status: 'saved' })
-    await flushPromises()
-    expect(wrapper!.text()).toContain('Perda de Insumo 1 declarada.')
-    host.unregister()
+    expect(cookList).toHaveBeenCalled()
+    expect(fullList).not.toHaveBeenCalled()
+    expect(summary).not.toHaveBeenCalled()
+    const headers = [...wrapper!.findAll('thead th')].map((th) => th.text().trim()).filter(Boolean)
+    expect(headers).toEqual(['Insumo', 'Unidade', 'Categoria'])
+    expect(wrapper!.text()).toContain('Tomate italiano')
+    expect(wrapper!.text()).not.toContain('Novo Insumo')
+    expect(wrapper!.text()).not.toContain('Saldo')
   })
 })

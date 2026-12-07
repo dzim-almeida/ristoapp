@@ -4,7 +4,7 @@ and none of them commits: the transaction belongs to the use case."""
 import re
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -36,13 +36,11 @@ from src.modules.inventory.database.model import (
 )
 from src.modules.inventory.constants import (
     CRITICAL_RATIO,
-    EXPIRED_LOSS_REASON,
     EXPIRING_SOON_HOURS,
     EXPIRY_BAND_LAST_DAY_OFFSET,
     LOCAL_TIMEZONE,
 )
 from src.modules.inventory.normalization import normalize_name
-from src.modules.inventory.schemas.declared_losses import ListLossesQuery
 from src.modules.inventory.schemas.items import (
     ItemSort,
     ItemStatusFilter,
@@ -626,7 +624,7 @@ async def summary_totals(
 # --- validated counts (Inventory 28) ------------------------------------------------------------
 
 
-_COUNT_TYPES = (MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS)
+_COUNT_TYPES = (MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS, MovementType.WASTE)  # WASTE: a discarded label (171)
 
 
 async def count_lines_of(
@@ -698,11 +696,9 @@ async def ledger_totals(
     *,
     company_id: uuid.UUID,
     entries: dict[uuid.UUID, tuple[int, int]] | None = None,
-    start: datetime | None = None,
-    end: datetime | None = None,
 ) -> list[tuple[uuid.UUID, str, bool, Decimal, Decimal]]:
     """(item, type, is a reversal, quantity, value) summed. A reversal takes the type of its
-    original. Filter by entry range per item ((after, until]) or by date of the fact ((start, end])."""
+    original. Filter by entry range per item ((after, until])."""
     original = aliased(StockMovement)
     kind = func.coalesce(original.movement_type, StockMovement.movement_type)
     is_reversal = StockMovement.reversal_of_id.is_not(None)
@@ -729,45 +725,63 @@ async def ledger_totals(
                 )
             )
         )
-    if end is not None:
-        stmt = stmt.where(StockMovement.effective_at <= end)
-    if start is not None:
-        stmt = stmt.where(StockMovement.effective_at > start)
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
-async def daily_ledger_totals(
+async def cycle_ledger_totals(
     session: AsyncSession,
     *,
     company_id: uuid.UUID,
-    start: datetime | None,
-    end: datetime,
-    timezone: str,
-    day_start_hour: int,
     breaks: list[datetime],
-) -> list[tuple[int, date, str, Decimal]]:
-    """(segment, operational day, type, value) summed, for the lines with their date of the fact in
-    (start, end], purchases and initial balances (and their reversals) left out. A reversal takes
-    the type of its original. The segment is how many breaks come before the line."""
+    item_ids: list[uuid.UUID] | None,
+    entries_until: dict[uuid.UUID, int],
+) -> list[tuple[int, uuid.UUID, str, Decimal]]:
+    """(segment, item, type, value) summed, for every line up to the last break, purchases and
+    initial balances included. A reversal takes the type of its original. The segment is how many
+    breaks come before the line (a line at a break closes its segment). Items in entries_until
+    only count the lines with entry_number up to their limit."""
     original = aliased(StockMovement)
     kind = func.coalesce(original.movement_type, StockMovement.movement_type)
-    day = func.date(func.timezone(timezone, StockMovement.effective_at) - timedelta(hours=day_start_hour))
     segment = case(
-        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(sorted(breaks))),
+        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(breaks)),
         else_=len(breaks),
-    ) if breaks else literal(0)
+    )
     stmt = (
-        select(segment, day, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
+        select(segment, StockMovement.item_id, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
         .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .where(StockMovement.company_id == company_id, StockMovement.effective_at <= breaks[-1])
+        .group_by(segment, StockMovement.item_id, kind)
+    )
+    if item_ids is not None:
+        stmt = stmt.where(StockMovement.item_id.in_(item_ids))
+    if entries_until:
+        limited = [
+            and_(StockMovement.item_id == item_id, StockMovement.entry_number <= until)
+            for item_id, until in entries_until.items()
+        ]
+        stmt = stmt.where(or_(*limited, StockMovement.item_id.not_in(list(entries_until))))
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def dated_reversals(
+    session: AsyncSession, *, company_id: uuid.UUID, original_after: datetime, original_until: datetime
+) -> list[tuple[StockMovement, StockMovement]]:
+    """(reversal, original) of the reversals dated after their original, whose original has its date
+    of the fact in (original_after, original_until] (count decision 148). One query, by the
+    original's date."""
+    original = aliased(StockMovement)
+    stmt = (
+        select(StockMovement, original)
+        .join(original, original.id == StockMovement.reversal_of_id)
         .where(
             StockMovement.company_id == company_id,
-            StockMovement.effective_at <= end,
-            kind.not_in([MovementType.PURCHASE.value, MovementType.INITIAL_BALANCE.value]),
+            original.company_id == company_id,
+            original.effective_at > original_after,
+            original.effective_at <= original_until,
+            StockMovement.effective_at > original.effective_at,
         )
-        .group_by(segment, day, kind)
+        .order_by(original.effective_at, StockMovement.entry_number)
     )
-    if start is not None:
-        stmt = stmt.where(StockMovement.effective_at > start)
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
@@ -1540,6 +1554,70 @@ async def allocations_of_movements(
     return allocations
 
 
+async def label_exits(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID, str, str | None, str | None, uuid.UUID | None]]:
+    """For each used label among `portion_ids`: (label id, id of the line that took it out, its type,
+    its origin, its reason, the reading it belongs to). The line is the last allocation that names the
+    label; for a label no allocation names (a discard, a whole lot), the last one that leaves its lot.
+    One query."""
+    if not portion_ids:
+        return []
+    allocation = aliased(StockLotAllocation)
+    named = allocation.portion_id.is_not(None)
+    stmt = (
+        select(
+            StockLotPortion.id,
+            StockMovement.id,
+            StockMovement.movement_type,
+            StockMovement.origin,
+            StockMovement.reason,
+            StockLabelUse.id,
+        )
+        .join(
+            allocation,
+            and_(
+                allocation.company_id == company_id,
+                allocation.quantity < 0,
+                or_(
+                    allocation.portion_id == StockLotPortion.id,
+                    and_(allocation.portion_id.is_(None), allocation.lot_id == StockLotPortion.lot_id),
+                ),
+            ),
+        )
+        .join(StockMovement, StockMovement.id == allocation.movement_id)
+        .outerjoin(StockLabelUse, StockLabelUse.movement_id == StockMovement.id)
+        .where(
+            StockLotPortion.company_id == company_id,
+            StockLotPortion.id.in_(portion_ids),
+            StockLotPortion.status == "used",
+        )
+        .distinct(StockLotPortion.id)
+        .order_by(StockLotPortion.id, case((named, 1), else_=0).desc(), StockMovement.entry_number.desc())
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]  # type: ignore[misc]
+
+
+async def portions_touched_after(
+    session: AsyncSession, *, company_id: uuid.UUID, portion_ids: list[uuid.UUID], entry_number: int
+) -> set[uuid.UUID]:
+    """The labels among `portion_ids` that a ledger line written after `entry_number` took out or put
+    back (a loss is undone only while nothing happened to its labels, Inventory 39 §6.5)."""
+    if not portion_ids:
+        return set()
+    stmt = (
+        select(StockLotAllocation.portion_id)
+        .join(StockMovement, StockMovement.id == StockLotAllocation.movement_id)
+        .where(
+            StockLotAllocation.company_id == company_id,
+            StockLotAllocation.portion_id.in_(portion_ids),
+            StockMovement.entry_number > entry_number,
+        )
+        .distinct()
+    )
+    return set(await session.scalars(stmt))
+
+
 async def mode_used_by_lots(session: AsyncSession, *, company_id: uuid.UUID, mode_id: uuid.UUID) -> bool:
     stmt = select(exists().where(StockLot.company_id == company_id, StockLot.conservation_mode_id == mode_id))
     return bool(await session.scalar(stmt))
@@ -1725,19 +1803,14 @@ async def last_uses_of_portions(
 async def open_uses_of_portion(
     session: AsyncSession, *, company_id: uuid.UUID, portion_id: uuid.UUID, limit: int
 ) -> list[StockLabelUse]:
-    """Readings with something left to return, newest first."""
-    returned = (
-        select(func.coalesce(func.sum(StockLabelReturn.quantity), 0))
-        .where(StockLabelReturn.use_id == StockLabelUse.id, StockLabelReturn.company_id == company_id)
-        .correlate(StockLabelUse)
-        .scalar_subquery()
-    )
+    """Readings whose ledger line was not reversed, newest first (the admin reverses from there)."""
+    reversal = aliased(StockMovement)
     stmt = (
         select(StockLabelUse)
         .where(
             StockLabelUse.company_id == company_id,
             StockLabelUse.portion_id == portion_id,
-            StockLabelUse.quantity > returned,
+            ~exists().where(reversal.company_id == company_id, reversal.reversal_of_id == StockLabelUse.movement_id),
         )
         .order_by(StockLabelUse.created_at.desc(), StockLabelUse.id.desc())
         .limit(limit)
@@ -1859,228 +1932,6 @@ async def add_declared_loss(session: AsyncSession, loss: StockDeclaredLoss) -> S
     await session.flush()
     await session.refresh(loss)  # created_at comes from the database
     return loss
-
-
-async def get_declared_loss(
-    session: AsyncSession, *, company_id: uuid.UUID, loss_id: uuid.UUID, for_update: bool = False
-) -> StockDeclaredLoss | None:
-    stmt = select(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id, StockDeclaredLoss.id == loss_id)
-    if for_update:
-        stmt = stmt.with_for_update().execution_options(populate_existing=True)
-    return await session.scalar(stmt)
-
-
-async def list_declared_losses(
-    session: AsyncSession, *, company_id: uuid.UUID, query: ListLossesQuery
-) -> tuple[list[tuple[StockDeclaredLoss, InventoryItem]], int]:
-    """A page of the losses not cancelled, newest first, with their items."""
-    conditions = [StockDeclaredLoss.company_id == company_id, StockDeclaredLoss.cancelled_at.is_(None)]
-    if query.item_id is not None:
-        conditions.append(StockDeclaredLoss.item_id == query.item_id)
-    if query.actor_id is not None:
-        conditions.append(StockDeclaredLoss.created_by == query.actor_id)
-    if query.occurred_from is not None:
-        conditions.append(StockDeclaredLoss.occurred_at >= query.occurred_from)
-    if query.occurred_to is not None:
-        conditions.append(StockDeclaredLoss.occurred_at < query.occurred_to)
-    total = await session.scalar(select(func.count()).select_from(StockDeclaredLoss).where(*conditions))
-    stmt = (
-        select(StockDeclaredLoss, InventoryItem)
-        .join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id)
-        .where(*conditions)
-        .order_by(StockDeclaredLoss.occurred_at.desc(), StockDeclaredLoss.id)
-        .offset(query.offset)
-        .limit(query.page_size)
-    )
-    return [(loss, item) for loss, item in (await session.execute(stmt)).all()], total or 0
-
-
-async def declared_loss_rows(
-    session: AsyncSession,
-    *,
-    company_id: uuid.UUID,
-    search: str | None,
-    item_id: uuid.UUID | None,
-    actor_id: uuid.UUID | None,
-    cause: str | None,
-    occurred_from: datetime | None,
-    occurred_to: datetime | None,
-    include_cancelled: bool,
-    offset: int | None,
-    limit: int | None,
-) -> tuple[list[tuple[StockDeclaredLoss, InventoryItem, str]], int]:
-    """The losses of the losses tab (Inventory 35), newest first, with the item and its category
-    name. Without offset and limit, every matching row."""
-    conditions = [StockDeclaredLoss.company_id == company_id]
-    if not include_cancelled:
-        conditions.append(StockDeclaredLoss.cancelled_at.is_(None))
-    if search and search.strip():
-        pattern = f"%{escape_like(normalize_name(search))}%"
-        conditions.append(InventoryItem.normalized_name.ilike(pattern, escape="\\"))
-    if item_id is not None:
-        conditions.append(StockDeclaredLoss.item_id == item_id)
-    if actor_id is not None:
-        conditions.append(StockDeclaredLoss.created_by == actor_id)
-    if cause is not None:
-        conditions.append(StockDeclaredLoss.cause == cause)
-    if occurred_from is not None:
-        conditions.append(StockDeclaredLoss.occurred_at >= occurred_from)
-    if occurred_to is not None:
-        conditions.append(StockDeclaredLoss.occurred_at < occurred_to)
-    joined = select(StockDeclaredLoss).join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id).where(*conditions)
-    total = await session.scalar(select(func.count()).select_from(joined.subquery())) or 0
-    stmt = (
-        select(StockDeclaredLoss, InventoryItem, InventoryCategory.name)
-        .join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id)
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(*conditions)
-        .order_by(StockDeclaredLoss.occurred_at.desc(), StockDeclaredLoss.id)
-    )
-    if offset is not None:
-        stmt = stmt.offset(offset)
-    if limit is not None:
-        stmt = stmt.limit(limit)
-    return [(loss, item, category) for loss, item, category in (await session.execute(stmt)).all()], total
-
-
-@dataclass(frozen=True, slots=True)
-class LossCauseRow:
-    cause: str
-    value: Decimal  # R$, each loss rounded to cents before the sum
-    count: int
-    without_value: int
-
-
-async def declared_loss_totals(
-    session: AsyncSession, *, company_id: uuid.UUID, start: datetime, end: datetime
-) -> list[LossCauseRow]:
-    """Valid losses with occurred_at in [start, end) by cause, at the recorded cost (Inventory 39).
-    ROUND on a positive numeric rounds half up, as valuation.round_half_up."""
-    value = func.round(StockDeclaredLoss.quantity * StockDeclaredLoss.unit_cost, 2)
-    stmt = (
-        select(
-            StockDeclaredLoss.cause,
-            func.coalesce(func.sum(value), 0),
-            func.count(),
-            func.count().filter(StockDeclaredLoss.unit_cost.is_(None)),
-        )
-        .where(
-            StockDeclaredLoss.company_id == company_id,
-            StockDeclaredLoss.cancelled_at.is_(None),
-            StockDeclaredLoss.occurred_at >= start,
-            StockDeclaredLoss.occurred_at < end,
-        )
-        .group_by(StockDeclaredLoss.cause)
-    )
-    return [
-        LossCauseRow(cause=cause, value=Decimal(total).quantize(Decimal("0.01")), count=count, without_value=without)
-        for cause, total, count, without in (await session.execute(stmt)).tuples().all()
-    ]
-
-
-async def declared_loss_actors(session: AsyncSession, *, company_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
-    """Who declared a loss, with the name of the most recent one, by name (Inventory 35)."""
-    latest = (
-        select(StockDeclaredLoss.created_by, StockDeclaredLoss.actor_name)
-        .where(StockDeclaredLoss.company_id == company_id)
-        .order_by(StockDeclaredLoss.created_by, StockDeclaredLoss.created_at.desc(), StockDeclaredLoss.id.desc())
-        .distinct(StockDeclaredLoss.created_by)
-        .subquery()
-    )
-    stmt = select(latest.c.created_by, latest.c.actor_name).order_by(latest.c.actor_name, latest.c.created_by)
-    return [(actor_id, name) for actor_id, name in (await session.execute(stmt)).all()]
-
-
-async def declared_losses_until(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], end: datetime
-) -> list[StockDeclaredLoss]:
-    stmt = (
-        select(StockDeclaredLoss)
-        .where(
-            StockDeclaredLoss.company_id == company_id,
-            StockDeclaredLoss.item_id.in_(item_ids),
-            StockDeclaredLoss.cancelled_at.is_(None),
-            StockDeclaredLoss.occurred_at <= end,
-        )
-        .order_by(StockDeclaredLoss.occurred_at, StockDeclaredLoss.id)
-    )
-    return list(await session.scalars(stmt))
-
-
-# --- movements of the kitchen (Inventory 33) -----------------------------------------------------
-
-
-def _by_actor(column_id, column_name, actor_id: uuid.UUID | None, actor_name: str | None) -> list:
-    conditions = []
-    if actor_id is not None:
-        conditions.append(column_id == actor_id)
-    if actor_name:
-        pattern = "%" + actor_name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        conditions.append(column_name.ilike(pattern, escape="\\"))
-    return conditions
-
-
-async def kitchen_lines(
-    session: AsyncSession,
-    *,
-    company_id: uuid.UUID,
-    since: datetime,
-    actor_id: uuid.UUID | None,
-    actor_name: str | None,
-    limit: int,
-) -> tuple[list[tuple[StockMovement, InventoryItem]], int]:
-    """Readings, returns, leftovers, completed orders and discards since a moment, newest first."""
-    read_in_order = select(StockLabelUse.movement_id).where(StockLabelUse.company_id == company_id)
-    kinds = or_(
-        StockMovement.movement_type.in_((MovementType.LABEL_USE, MovementType.LABEL_RETURN, MovementType.PRODUCTION_OUTPUT)),
-        and_(StockMovement.movement_type == MovementType.PRODUCTION_USE, StockMovement.id.in_(read_in_order)),
-        and_(
-            StockMovement.movement_type == MovementType.WASTE,
-            StockMovement.origin.is_(None),
-            StockMovement.reason == EXPIRED_LOSS_REASON,
-        ),
-    )
-    conditions = [
-        StockMovement.company_id == company_id,
-        StockMovement.created_at >= since,
-        kinds,
-        *_by_actor(StockMovement.created_by, StockMovement.actor_name, actor_id, actor_name),
-    ]
-    total = await session.scalar(select(func.count()).select_from(StockMovement).where(*conditions))
-    stmt = (
-        select(StockMovement, InventoryItem)
-        .join(InventoryItem, InventoryItem.id == StockMovement.item_id)
-        .where(*conditions)
-        .order_by(StockMovement.created_at.desc(), StockMovement.entry_number.desc())
-        .limit(limit)
-    )
-    return [(m, i) for m, i in (await session.execute(stmt)).all()], total or 0
-
-
-async def kitchen_losses(
-    session: AsyncSession,
-    *,
-    company_id: uuid.UUID,
-    since: datetime,
-    actor_id: uuid.UUID | None,
-    actor_name: str | None,
-    limit: int,
-) -> tuple[list[tuple[StockDeclaredLoss, InventoryItem]], int]:
-    conditions = [
-        StockDeclaredLoss.company_id == company_id,
-        StockDeclaredLoss.created_at >= since,
-        StockDeclaredLoss.cancelled_at.is_(None),
-        *_by_actor(StockDeclaredLoss.created_by, StockDeclaredLoss.actor_name, actor_id, actor_name),
-    ]
-    total = await session.scalar(select(func.count()).select_from(StockDeclaredLoss).where(*conditions))
-    stmt = (
-        select(StockDeclaredLoss, InventoryItem)
-        .join(InventoryItem, InventoryItem.id == StockDeclaredLoss.item_id)
-        .where(*conditions)
-        .order_by(StockDeclaredLoss.created_at.desc(), StockDeclaredLoss.id)
-        .limit(limit)
-    )
-    return [(loss, item) for loss, item in (await session.execute(stmt)).all()], total or 0
 
 
 async def uses_of_movements(

@@ -51,7 +51,10 @@ describe('ResultSummaryCards', () => {
     expect(admin.get('[data-part="accuracy-value"]').classes()).toContain('text-danger-text')
     expect(admin.get('[data-part="summary-shortage"]').text()).toBe('Faltas−R$ 214,403 itens')
     expect(admin.get('[data-part="summary-surplus"]').text()).toBe('Sobras+R$ 38,001 item')
-    expect(admin.get('[data-part="summary-net"]').text()).toBe('Líquido−R$ 176,401 item sem custo fica fora')
+    expect(admin.get('[data-part="summary-net"]').text()).toBe('Diferença total−R$ 176,401 item sem custo fica fora')
+    // Figma (validation, F01n-3): no subtitle when every item has cost
+    const withCost = mount(ResultSummaryCards, { props: { summary: { ...RESULT_SUMMARY, items_without_cost: 0 } } })
+    expect(withCost.get('[data-part="summary-net"]').text()).toBe('Diferença total−R$ 176,40')
 
     const { shortage_value: _a, surplus_value: _b, net_value: _c, items_without_cost: _d, ...read } = RESULT_SUMMARY
     const stockist = mount(ResultSummaryCards, { props: { summary: read } })

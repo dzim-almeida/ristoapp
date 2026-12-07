@@ -1,25 +1,29 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 
 import { stockCountKeys } from '../constants'
-import { cmvQuery, parseCmvQuery, type CmvFilters } from '../schemas/cmv-filters.schema'
 import { stockCountService } from '../service'
 
-/** The period CMV (Stock-Count 24): the period lives in the URL (D4); `today` is the operational day. */
+/** The longest window the API takes: 366 days, counting both ends (Stock-Count 23 §5). */
+const WINDOW_DAYS = 365
+
+/** The day `days` before `day` (YYYY-MM-DD), in the calendar of the operational day. */
+function daysBefore(day: string, days: number): string {
+  const date = new Date(`${day}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - days)
+  return date.toISOString().slice(0, 10)
+}
+
+/**
+ * The closed cycles as they stand today (pending item 11): no period to choose, the screen lists every cycle
+ * closed in the last year. `today` is the operational day.
+ */
 export function usePeriodCmv(today: Ref<string>) {
-  const route = useRoute()
-  const router = useRouter()
-  const filters = computed<CmvFilters>(() => parseCmvQuery(route.query, today.value))
-  // F17: the current week or month still runs; the API takes it only up to today (Stock-Count 23 §5)
-  const end = computed(() => (filters.value.end > today.value ? today.value : filters.value.end))
+  const start = computed(() => daysBefore(today.value, WINDOW_DAYS))
   const cmv = useQuery({
-    queryKey: computed(() => stockCountKeys.periodCmv(filters.value.start, end.value)),
-    queryFn: () => stockCountService.getPeriodCmv(filters.value.start, end.value),
+    queryKey: computed(() => stockCountKeys.cmvCycles(start.value, today.value)),
+    queryFn: () => stockCountService.getCmvCycles(start.value, today.value),
     retry: false,
   })
-  function setFilters(next: CmvFilters): void {
-    void router.replace({ query: cmvQuery(next) })
-  }
-  return { filters, cmv, setFilters }
+  return { cmv }
 }

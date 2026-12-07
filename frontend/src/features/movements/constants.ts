@@ -1,6 +1,6 @@
-import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
+import type { BadgeTone, SelectOption } from '@/shared/components'
 
-import type { ItemKind, LossCause, MyMovementKind, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
+import type { ItemKind, LossCause, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
 
 /**
  * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
@@ -14,7 +14,7 @@ export const movementsKeys = {
   list: (query: MovementsQuery) => ['inventory', 'movements', 'list', query] as const,
   summary: (period: Period) => ['inventory', 'movements', 'summary', period] as const,
   categoryOptions: ['inventory', 'movements', 'category-options'] as const,
-  itemSearch: (term: string) => ['inventory', 'movements', 'item-search', term] as const,
+  itemSearch: (term: string, kind: 'raw' | 'any' = 'raw') => ['inventory', 'movements', 'item-search', term, kind] as const,
   lossItemSearch: (term: string) => ['inventory', 'declared-losses', 'item-search', term] as const,
   item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
   /** "Minhas movimentações" (Inventory 34). */
@@ -22,8 +22,6 @@ export const movementsKeys = {
 }
 
 export const MOVEMENTS_PAGE_SIZE = 20
-/** Seven days of one person fit in one or two pages (Inventory 34 D7). */
-export const MY_MOVEMENTS_PAGE_SIZE = 50
 export const SEARCH_MAX = 120
 export const SEARCH_DEBOUNCE_MS = 300
 
@@ -122,7 +120,7 @@ export const SALE_NOT_REVERSIBLE =
 export const COUNT_NOT_REVERSIBLE = 'Lançamentos da contagem só são desfeitos pelo estorno da contagem inteira.'
 
 /** Saída, Perda and Ajuste left the app (Inventory 29): the old shortcuts and the bridge say so (J03). */
-export const MANUAL_MOVEMENT_GONE = 'Saída, Perda e Ajuste não existem mais. O bruto só baixa na contagem.'
+export const MANUAL_MOVEMENT_GONE = 'Este atalho não abre mais a gaveta. Use o botão "Nova movimentação".'
 
 /** "Este mês", as the J01 frame. */
 export const DEFAULT_PERIOD: PeriodPreset = 'mes'
@@ -133,18 +131,6 @@ export const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
   { value: 'mes', label: 'Este mês' },
   { value: 'personalizado', label: 'Personalizado' },
 ]
-
-/** Offered only while the URL holds it: the dashboard is its one source (Transactions 21 D2). */
-export const PANEL_PERIOD_OPTION = { value: 'painel', label: 'Período do painel' } as const
-
-/** What the period cards say after their name (Transactions 21 §5, D6). */
-export const PERIOD_SUFFIXES: Record<PeriodPreset, string> = {
-  mes: 'no mês',
-  hoje: 'hoje',
-  '7-dias': 'em 7 dias',
-  personalizado: 'no período',
-  painel: 'no período',
-}
 
 /** Labels of the units the API sends in item.unit (quantity_unit already comes labeled). */
 export const UNIT_LABELS: Record<string, string> = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' }
@@ -157,20 +143,11 @@ export const NOTES_MAX = 1000
 export const ITEM_SEARCH_MIN = 2
 export const ITEM_SEARCH_SIZE = 10
 
-export const DRAWER_DESCRIPTION = 'Compra ou recebimento de insumo bruto.'
-/** J02: why the other types are gone. */
-export const DRAWER_NOTICE =
-  'Saída, Perda e Ajuste saíram: o bruto só baixa na contagem. Para corrigir um saldo, faça uma contagem avulsa do insumo.'
+export const DRAWER_DESCRIPTION = 'Entrada, saída, perda ou ajuste do estoque, lançados pelo admin ou pelo estoquista.'
+/** Transactions 21: what the manual lines of the drawer write in the ledger. */
+export const DRAWER_NOTICE = 'Saída, Perda e Ajuste entram no livro com a data de hoje e com o nome de quem lançou.'
 export const RECEIVED_HINT =
   'A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro.'
-
-/** The four cards of the modal (§9.2): value, title, description and tone. */
-export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'; title: string; description: string; tone: IconTileTone }[] = [
-  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success' },
-  { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand' },
-  { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand' },
-  { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de inventário', tone: 'violet' },
-]
 
 /** Description of the "Entrada" card for a semi-prepared item (Inventory 13 §3). */
 export const PURCHASE_DISABLED_HINT = 'Insumos semi-preparados não recebem entrada por compra.'
@@ -236,18 +213,4 @@ export const LOSS_BANNER = 'A perda declarada só explica a diferença da contag
 export const LOSS_FUTURE = 'A data da perda não pode estar no futuro.'
 export const LOSS_NOT_YOURS = 'Só quem declarou pode corrigir antes da contagem ser validada.'
 export const LOSS_CLOSED = 'A contagem já foi validada. Só o administrador pode corrigir.'
-/** The device knows the author only by the PIN (Operational 10 §9). */
-export const DEVICE_LOSS_NOT_YOURS = 'Só quem declarou pode corrigir ou cancelar esta perda.'
-export const DEVICE_LOSS_COUNTED = 'Esta perda já entrou numa contagem validada e não pode mais mudar.'
-/** The device's own lots page, written as text: features do not import each other. */
-export const DEVICE_LOTS_ROUTE_NAME = 'dispositivo-producao-lotes'
 
-/** The badge of each line of "Minhas movimentações" (Inventory 34 §11.3; D5 for the two not in B11). */
-export const MY_MOVEMENT_KINDS: Record<MyMovementKind, { label: string; tone: BadgeTone }> = {
-  label_use: { label: 'Leitura', tone: 'brand' },
-  label_return: { label: 'Devolução', tone: 'info' },
-  label_leftover: { label: 'Sobra', tone: 'amber' },
-  production: { label: 'Produção concluída', tone: 'success' },
-  declared_loss: { label: 'Perda declarada', tone: 'neutral' },
-  discard: { label: 'Descarte', tone: 'danger' },
-}

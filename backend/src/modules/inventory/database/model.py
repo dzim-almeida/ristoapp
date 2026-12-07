@@ -255,7 +255,7 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
         ),
         CheckConstraint(
             "origin IS DISTINCT FROM 'stock_count'"
-            " OR movement_type IN ('count_consumption', 'count_surplus', 'reversal')",
+            " OR movement_type IN ('count_consumption', 'count_surplus', 'waste', 'reversal')",  # waste: a discarded label
             name="count_origin_types",
         ),
         CheckConstraint(
@@ -564,8 +564,10 @@ class LossCause(StrEnum):
 
 
 class StockDeclaredLoss(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """A loss of a raw item, declared by a person (count decision 105). It only explains the
-    consumption a count found: it never writes the ledger. Cancelled, never deleted (Inventory 29 D3)."""
+    """The cause and the justification of a loss (count decisions 105 and 160). Since Inventory 39 a
+    new one is linked to the `waste` line it wrote (movement_id), of a raw item or of a lot (lot_id).
+    The old ones, without a line, were only an explanation: both columns are null. Cancelled ones
+    stay (Inventory 29 D3); a loss is now undone by reversing its line."""
 
     __tablename__ = "stock_declared_losses"
     __table_args__ = (
@@ -600,3 +602,7 @@ class StockDeclaredLoss(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    movement_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_movements.id", ondelete="RESTRICT"), unique=True
+    )
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="RESTRICT"))

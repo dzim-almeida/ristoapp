@@ -20,7 +20,7 @@ async def test_two_openings_take_their_own_codes(committed_production_company):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         responses = await asyncio.gather(
             client.post(ORDERS_URL, json=selection((molho, "15")), headers=setup["admin"]),
-            client.post(ORDERS_URL, json=selection((molho, "12")), headers=setup["cook"]),
+            client.post(ORDERS_URL, json=selection((molho, "12")), headers=setup["admin"]),
         )
 
     assert sorted(response.status_code for response in responses) == [201, 201]

@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import insert, select
 from sqlalchemy.exc import IntegrityError
 
+from src.modules.inventory.schemas.lots import DiscardRequest
 from src.modules.inventory.database.model import StockLot, StockMovement
 from src.modules.inventory.public import InventoryContractError
 from src.modules.inventory.services import ledger, lots
@@ -34,7 +35,7 @@ async def test_common_lines_happen_now(client, as_admin, db_session, created_ite
     assert response.status_code == 201, response.text
     sauce = await make_item(name="Molho", kind="semi_prepared")
     lot = await make_lot(sauce, code="OP-2026-001", quantity=1000, expires_in=-1)
-    await lots.discard_lot(db_session, count_ctx, lot.id)
+    await lots.discard_lot(db_session, count_ctx, lot.id, DiscardRequest(justification="Validade vencida na câmara"))
 
     written = [*await _lines(db_session, created_item["id"]), (await _lines(db_session, sauce.id))[-1]]
 

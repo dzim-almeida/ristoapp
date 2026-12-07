@@ -1,83 +1,177 @@
 import { ref } from 'vue'
 
-import { VALIDATION_CAUSES, type ValidateBody, type ValidationCause } from '../schemas/review-actions.schema'
-import type { CauseCode, Pending } from '../types'
+import { reviewReasonSchema, type DiscardCause, type ValidateBody } from '../schemas/review-actions.schema'
+import type { Pending } from '../types'
 
-export type LabelAction = 'return' | 'justify'
-export type Resolution = { kind: 'surplus'; reason: string } | { kind: 'label'; action: LabelAction; reason?: string }
+/** A surplus above the tolerance: entered at the average cost (decision 87) or kept as it is (D3). */
+export type SurplusResolution = { kind: 'entry'; reason: string } | { kind: 'kept' }
+/**
+ * A label of the review, by portion: justified (a used label), reversed (the reading, D5), discarded
+ * or left without a reading (a label not found, D4). In memory only: a reload starts again.
+ */
+export type LabelResolution =
+  | { kind: 'justify'; reason: string }
+  | { kind: 'reversal'; reason: string }
+  | { kind: 'discard'; cause: DiscardCause; reason: string }
+  | { kind: 'unread' }
+/** A pot weighed above its balance whose weight is accepted, with a reason; a new label is the default (decision 153). */
+export type PotResolution = { reason: string; reissueLabel: boolean }
+/** What the drawer shows for a pending that is resolved. */
+export type Resolution =
+  | { kind: 'surplus'; resolution: SurplusResolution }
+  | { kind: 'label'; resolution: LabelResolution }
+  | { kind: 'pot'; resolution: PotResolution }
 
-const isValidationCause = (cause: CauseCode | null): cause is ValidationCause => VALIDATION_CAUSES.includes(cause as ValidationCause)
+const reasonOk = (reason: string) => reviewReasonSchema.safeParse(reason).success
 
 /**
- * The decisions of the review kept on the screen until "Validar e baixar" (Stock-Count 19 D3): the
- * causes, the surpluses accepted and the used labels found. In memory only: a reload starts again.
+ * The decisions of the review kept on the screen until "Validar e baixar" (Stock-Count 19 D3, Revision 8
+ * D3 to D5). In memory only: a reload starts again (accepted risk).
  */
 export function useReviewState() {
-  const causes = ref(new Map<string, ValidationCause>())
   /** By count item. */
-  const surpluses = ref(new Map<string, string>())
+  const surpluses = ref(new Map<string, SurplusResolution>())
   /** By portion. */
-  const labels = ref(new Map<string, { action: LabelAction; reason?: string }>())
+  const labels = ref(new Map<string, LabelResolution>())
+  /** By portion: the pots whose weight is accepted. */
+  const pots = ref(new Map<string, PotResolution>())
 
-  function setCause(itemId: string, cause: CauseCode): void {
-    causes.value = new Map(causes.value).set(itemId, isValidationCause(cause) ? cause : 'unidentified')
+  function put<K, V>(map: Map<K, V>, key: K, value: V): Map<K, V> {
+    return new Map(map).set(key, value)
   }
-  function acceptSurplus(itemId: string, reason: string): void {
-    surpluses.value = new Map(surpluses.value).set(itemId, reason)
-  }
-  function resolveLabel(portionId: string, action: LabelAction, reason?: string): void {
-    labels.value = new Map(labels.value).set(portionId, reason === undefined ? { action } : { action, reason })
-  }
-  function without<T>(map: Map<string, T>, key: string): Map<string, T> {
+  function without<K, V>(map: Map<K, V>, key: K): Map<K, V> {
     const next = new Map(map)
     next.delete(key)
     return next
   }
+
+  /** Returns false when the justification has fewer than 10 characters: nothing is resolved. */
+  function resolveSurplusEntry(itemId: string, reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    surpluses.value = put(surpluses.value, itemId, { kind: 'entry', reason })
+    return true
+  }
+  function resolveSurplusKept(itemId: string): void {
+    surpluses.value = put(surpluses.value, itemId, { kind: 'kept' })
+  }
+  function resolveDiscard(portionId: string, cause: DiscardCause, reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    labels.value = put(labels.value, portionId, { kind: 'discard', cause, reason })
+    return true
+  }
+  function resolveUnread(portionId: string): void {
+    labels.value = put(labels.value, portionId, { kind: 'unread' })
+  }
+  function justifyUsed(portionId: string, reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    labels.value = put(labels.value, portionId, { kind: 'justify', reason })
+    return true
+  }
+  /** The reading is reversed in the validation: the decision is registered here (D06c-3b); the password is asked there. */
+  function registerReversal(portionId: string, reason: string): boolean {
+    if (!reasonOk(reason)) return false
+    labels.value = put(labels.value, portionId, { kind: 'reversal', reason })
+    return true
+  }
+  /** "Aceitar o peso" (decision 153): false when the reason has fewer than 10 characters, and nothing is resolved. */
+  function acceptPot(portionId: string, reason: string, reissueLabel: boolean): boolean {
+    if (!reasonOk(reason)) return false
+    pots.value = put(pots.value, portionId, { reason, reissueLabel })
+    return true
+  }
+  /** How many readings are reversed: the validation dialog asks the password only when there is one. */
+  const reversalCount = (): number => [...labels.value.values()].filter((resolution) => resolution.kind === 'reversal').length
+  function undoLabel(portionId: string): void {
+    labels.value = without(labels.value, portionId)
+  }
+
   /** "Desfazer" (F15): the pending is open again. */
   function undo(pending: Pending): void {
     if (pending.kind === 'surplus_above_tolerance') surpluses.value = without(surpluses.value, pending.item.id)
-    else if (pending.kind === 'used_label_found' && pending.label) labels.value = without(labels.value, pending.label.portion_id)
+    else if (pending.kind === 'used_label_found' && pending.label) undoLabel(pending.label.portion_id)
+    else if (pending.kind === 'pot_irregular' && pending.label) pots.value = without(pots.value, pending.label.portion_id)
   }
   /** A recount or an exclusion starts the item again: its decisions go. */
   function forget(itemId: string): void {
-    causes.value = without(causes.value, itemId)
     surpluses.value = without(surpluses.value, itemId)
   }
-  /** A pending that left the answer loses its resolution; the others stay (after F06 too, §10.2). */
-  function prune(required: Pending[]): void {
+  /**
+   * A pending that left the answer loses its resolution; the others stay (after F06 too, §10.2). `listed` are the
+   * portions of the labels not found that the screen still lists: a decision for any other is dropped, or the
+   * validation would send a portion that is no longer one of the count (pending item 12).
+   */
+  function prune(required: Pending[], listed: ReadonlySet<string> = new Set()): void {
     const items = new Set(required.filter((pending) => pending.kind === 'surplus_above_tolerance').map((pending) => pending.item.id))
     const portions = new Set(required.flatMap((pending) => (pending.kind === 'used_label_found' && pending.label ? [pending.label.portion_id] : [])))
     surpluses.value = new Map([...surpluses.value].filter(([itemId]) => items.has(itemId)))
-    labels.value = new Map([...labels.value].filter(([portionId]) => portions.has(portionId)))
+    labels.value = new Map(
+      [...labels.value].filter(([portionId, resolution]) =>
+        resolution.kind === 'discard' || resolution.kind === 'unread' ? listed.has(portionId) : portions.has(portionId),
+      ),
+    )
+    const potPortions = new Set(required.flatMap((pending) => (pending.kind === 'pot_irregular' && pending.label ? [pending.label.portion_id] : [])))
+    pots.value = new Map([...pots.value].filter(([portionId]) => potPortions.has(portionId)))
   }
 
   function resolutionOf(pending: Pending): Resolution | null {
     if (pending.kind === 'surplus_above_tolerance') {
-      const reason = surpluses.value.get(pending.item.id)
-      return reason === undefined ? null : { kind: 'surplus', reason }
+      const resolution = surpluses.value.get(pending.item.id)
+      return resolution ? { kind: 'surplus', resolution } : null
     }
     if (pending.kind === 'used_label_found' && pending.label) {
       const resolution = labels.value.get(pending.label.portion_id)
-      return resolution ? { kind: 'label', ...resolution } : null
+      return resolution ? { kind: 'label', resolution } : null
+    }
+    if (pending.kind === 'pot_irregular' && pending.label) {
+      const resolution = pots.value.get(pending.label.portion_id)
+      return resolution ? { kind: 'pot', resolution } : null
     }
     // A recount leaves the review once asked: it is never resolved here
     return null
   }
+  const resolutionOfLabel = (portionId: string): LabelResolution | null => labels.value.get(portionId) ?? null
   const resolvedCount = (required: Pending[]) => required.filter((pending) => resolutionOf(pending) !== null).length
 
-  /** The cause chosen, the one saved (if the validation takes it), or "Não identificada" (D4). */
-  const causeOf = (itemId: string, saved: CauseCode | null = null): ValidationCause =>
-    causes.value.get(itemId) ?? (isValidationCause(saved) ? saved : 'unidentified')
-
-  /** The body of POST /validate: every divergent item goes with a cause, unidentified when none (D4). */
-  function body(purchasesAttested: boolean, divergent: { id: string; cause: CauseCode | null }[]): ValidateBody {
-    return {
+  /**
+   * The body of POST /validate (Stock-Count 16 §5). `causes` is empty (D7). The password is the one typed in
+   * the validation dialog, and it goes only when a reading is reversed (the server requires both or neither).
+   */
+  function body(purchasesAttested: boolean, _divergent: { id: string }[] = [], password?: string): ValidateBody {
+    const entries = [...labels.value]
+    const reversals = entries.flatMap(([portionId, resolution]) => (resolution.kind === 'reversal' ? [portionId] : []))
+    const body: ValidateBody = {
       purchases_attested: purchasesAttested,
-      causes: divergent.map((item) => ({ item_id: item.id, cause: causeOf(item.id, item.cause) })),
-      accepted_surpluses: [...surpluses.value].map(([itemId, reason]) => ({ item_id: itemId, reason })),
-      found_labels: [...labels.value].map(([portionId, resolution]) => ({ portion_id: portionId, ...resolution })),
+      causes: [],
+      accepted_surpluses: [...surpluses.value].flatMap(([itemId, resolution]) => (resolution.kind === 'entry' ? [{ item_id: itemId, reason: resolution.reason }] : [])),
+      kept_surpluses: [...surpluses.value].flatMap(([itemId, resolution]) => (resolution.kind === 'kept' ? [itemId] : [])),
+      found_labels: entries.flatMap(([portionId, resolution]) => (resolution.kind === 'justify' ? [{ portion_id: portionId, action: 'justify' as const, reason: resolution.reason }] : [])),
+      discards: entries.flatMap(([portionId, resolution]) =>
+        resolution.kind === 'discard' ? [{ portion_id: portionId, cause: resolution.cause, reason: resolution.reason }] : [],
+      ),
+      unread_labels: entries.flatMap(([portionId, resolution]) => (resolution.kind === 'unread' ? [{ portion_id: portionId }] : [])),
+      irregular_pots: [...pots.value].map(([portionId, resolution]) => ({ portion_id: portionId, reason: resolution.reason, reissue_label: resolution.reissueLabel })),
+      read_reversals: reversals,
     }
+    if (reversals.length > 0 && password !== undefined) body.password = password
+    return body
   }
 
-  return { setCause, acceptSurplus, resolveLabel, undo, forget, prune, resolutionOf, resolvedCount, causeOf, body }
+  return {
+    resolveSurplusEntry,
+    resolveSurplusKept,
+    resolveDiscard,
+    resolveUnread,
+    justifyUsed,
+    registerReversal,
+    acceptPot,
+    reversalCount,
+    undoLabel,
+    undo,
+    forget,
+    prune,
+    resolutionOf,
+    resolutionOfLabel,
+    resolvedCount,
+    body,
+  }
 }

@@ -53,6 +53,14 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Transactions 20 | [`SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md`](./completed/SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md) | Frontend | Concluída (2026-12-03) | Movimentações só com Entrada e data do recebimento, tipos da contagem e da etiqueta, aba "Perdas declaradas" e diálogos de perda (série da contagem e da etiqueta) |
 | Transactions 22 | [`SPEC-22-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md`](./SPEC-22-FRONT-DASHBOARD-PERIOD-TRANSACTIONS.md) | Frontend | Backlog (ajustada em 2026-12-07) | Movimentações pela data do fato e modo "Período do painel" (movimentações e perdas declaradas) |
 
+### Série dos ciclos de fechamento (planejada)
+
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) e decisões 142 a 167. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 21 | [`SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md`](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | Frontend | Concluída (2026-12-07; navegador não verificado) | Movimentações de volta com Saída, Perda e Ajuste no "Nova movimentação" para admin e estoquista; saem a aba "Perdas declaradas" e "Minhas movimentações" (164, 159) |
+
 ## 2. Dependências
 
 ```mermaid

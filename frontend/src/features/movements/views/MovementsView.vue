@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Plus, TriangleAlert } from '@lucide/vue'
-import { computed, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeftRight, Plus } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
-import type { DeclaredLossRequest } from '@/shared/composables/useDeclaredLoss'
+import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
-import DeclaredLossDialog from '../components/DeclaredLossDialog.vue'
-import DeclaredLossesTab from '../components/DeclaredLossesTab.vue'
 import MovementDetailsDrawer from '../components/MovementDetailsDrawer.vue'
 import MovementDrawer from '../components/MovementDrawer.vue'
 import MovementsFilters from '../components/MovementsFilters.vue'
@@ -22,8 +18,8 @@ import { useMovementsFilters } from '../composables/useMovementsFilters'
 import { useMovementPreset } from '../composables/useMovementPreset'
 import { useMovementsSummary } from '../composables/useMovementsSummary'
 import { MANUAL_MOVEMENT_GONE, MOVEMENTS_PAGE_SIZE, TYPE_FILTERS } from '../constants'
-import type { DeclaredLoss, Movement, MovementsQuery, Period, SavedLoss } from '../types'
-import { createdNotice, movementsNoun, periodRange, savedLossText, todayText, toLossDraft } from '../utils'
+import type { Movement, MovementsQuery, Period } from '../types'
+import { createdNotice, movementsNoun, periodRange, todayText } from '../utils'
 
 const {
   filters,
@@ -54,8 +50,6 @@ const query = computed<MovementsQuery>(() => {
     origin: typeFilter?.origin ?? filters.value.origin,
     categoryId: filters.value.categoryId,
     period: period.value,
-    // The dashboard shortcut lists a type with its reversals, to match the card (Transactions 21 D5)
-    includeReversals: filters.value.period === 'painel' && typeFilter !== null,
     page: filters.value.page,
   }
 })
@@ -68,6 +62,9 @@ const page = computed(() => movements.data.value)
 const loadError = computed(() => (movements.error.value ? toApiError(movements.error.value).message : null))
 const range = computed(() => ({ start: filters.value.from, end: filters.value.to }))
 const today = todayText(new Date())
+
+// The one list of the page: the entries, the outputs, the losses and the adjustments (Transactions 21)
+const subtitle = 'Acompanhe as entradas, as saídas, as perdas e os ajustes do estoque, e o que a contagem, a etiqueta e a produção registraram.'
 
 // The page asked is past the end (old link): go to the last one
 watch(page, (current) => {
@@ -84,7 +81,7 @@ function openDetails(movement: Movement): void {
   detailsOpen.value = true
 }
 
-// --- "Nova Entrada" (Transactions 06 and 20) ---------------------------------------------------
+// --- "Nova movimentação" (Transactions 06, 20 and 21) ------------------------------------------
 const auth = useAuthStore()
 // The route already keeps the cook out (decision 32); the buttons follow the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
@@ -105,55 +102,6 @@ watch(
 
 function onCreated(movement: Movement, lastCountedAt: string | null): void {
   notice.value = { text: createdNotice(movement, lastCountedAt), tone: 'success' }
-}
-
-// --- tabs: ?aba=perdas (Transactions 20 §2) ----------------------------------------------------
-const route = useRoute()
-const router = useRouter()
-type Tab = 'movimentacoes' | 'perdas'
-const tab = computed<Tab>(() => (route.query.aba === 'perdas' ? 'perdas' : 'movimentacoes'))
-const tabs: { value: Tab; label: string }[] = [
-  { value: 'movimentacoes', label: 'Movimentações' },
-  { value: 'perdas', label: 'Perdas declaradas' },
-]
-// J-2 (H01): the losses tab tells only what it lists
-const subtitle = computed(() =>
-  tab.value === 'perdas'
-    ? 'Acompanhe as entradas do estoque e as perdas declaradas.'
-    : 'Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram.',
-)
-
-// Each tab keeps its own filters in the URL: only `aba` changes (case 07)
-function selectTab(next: Tab): void {
-  if (next === tab.value) return
-  const query = { ...route.query }
-  if (next === 'perdas') query.aba = 'perdas'
-  else delete query.aba
-  notice.value = null
-  void router.replace({ query })
-}
-
-// --- declare and correct a loss (B07, H03; one dialog, D2) ----------------------------------------
-const lossRequest = shallowRef<DeclaredLossRequest | null>(null)
-const lossOpen = ref(false)
-
-function declareLoss(): void {
-  lossRequest.value = { mode: 'declare' }
-  lossOpen.value = true
-}
-
-function editLoss(loss: DeclaredLoss): void {
-  lossRequest.value = { mode: 'edit', loss: toLossDraft(loss) }
-  lossOpen.value = true
-}
-
-function onLossSaved(loss: SavedLoss, mode: 'declare' | 'edit'): void {
-  const text = savedLossText(loss)
-  notice.value = { text: mode === 'edit' ? `Perda corrigida: ${text}.` : `Perda declarada: ${text}.`, tone: 'success' }
-}
-
-function onLossNotice(text: string): void {
-  notice.value = { text, tone: 'success' }
 }
 
 // --- reversal (Transactions 07) ----------------------------------------------------------------
@@ -186,33 +134,14 @@ function onGone(text: string): void {
         <p class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
       </div>
       <div v-if="canMove" data-part="header-actions" class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <BaseButton variant="secondary" :leading-icon="TriangleAlert" @click="declareLoss">Declarar perda</BaseButton>
-        <BaseButton :leading-icon="Plus" @click="newOpen = true">Nova Entrada</BaseButton>
+        <BaseButton :leading-icon="Plus" @click="newOpen = true">Nova movimentação</BaseButton>
       </div>
     </header>
 
     <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
-    <BaseSegmentedControl
-      :model-value="tab"
-      :options="tabs"
-      legend="Movimentações e perdas declaradas"
-      tone="brand"
-      data-part="tabs"
-      class="self-start"
-      @update:model-value="(next) => selectTab(next as Tab)"
-    />
-
-    <DeclaredLossesTab
-      v-if="tab === 'perdas'"
-      @edit="editLoss"
-      @notice="onLossNotice"
-    />
-    <div v-else class="flex flex-col gap-6">
-
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"
-      :period="filters.period"
       :loading="summary.isPending.value"
       :error="summary.isError.value"
     />
@@ -260,11 +189,9 @@ function onGone(text: string): void {
         @update:page="setPage"
       />
     </section>
-    </div>
 
     <MovementDetailsDrawer v-model:open="detailsOpen" :movement="selected" @reverse="openReversal" />
     <ReversalDialog v-model:open="reversalOpen" :movement="reversing" @reversed="onReversed" @gone="onGone" />
     <MovementDrawer v-if="canMove" v-model:open="newOpen" @created="onCreated" />
-    <DeclaredLossDialog v-model:open="lossOpen" :request="lossRequest" @saved="onLossSaved" />
   </section>
 </template>

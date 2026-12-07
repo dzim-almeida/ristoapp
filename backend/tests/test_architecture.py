@@ -135,6 +135,7 @@ INVENTORY_PUBLIC_API = {
     "list_countable_item_ids",
     # Ledger of validated counts (Inventory 28 §6.10)
     "CountBalanceNegativeError",
+    "CountDiscard",
     "CountLabelStateError",
     "CountLine",
     "CountLotLine",
@@ -151,36 +152,31 @@ INVENTORY_PUBLIC_API = {
     "ReversedCountLine",
     "get_lines_since",
     "lock_stock_items",
+    "post_count_discards",
     "post_stock_count",
     "reverse_stock_count",
     # Labels (Inventory 30 §6.9)
     "CountLabel",
-    "ExpiryAlert",
+    "LabelExit",
+    "LabelExitKind",
     "LabelInfoOut",
-    "LabelLeftoverOut",
-    "LabelLeftoverRequest",
     "LabelQuery",
-    "LabelReturnOut",
-    "LabelReturnRequest",
-    "LabelUseInfo",
     "LabelUseOut",
     "LabelUseRequest",
+    "LabelUseReversalRequest",
     "LotPortionOut",
     "MovementQuantity",
     "PortionNumber",
     "PortionStatus",
-    "acknowledge_expiry_alert",
     "get_count_labels",
     "get_label",
-    "get_reference_label_uses",
+    "get_label_exits",
     "list_lots_to_use",
-    "list_reference_uses",
-    "label_leftover",
-    "list_expiry_alerts",
     "list_lot_uses",
     "register_label_use",
     "resolve_label",
-    "return_label",
+    "reverse_label_reading",
+    "reverse_label_use",
     "use_label",
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
@@ -215,27 +211,19 @@ INVENTORY_PUBLIC_API = {
     "LossCause",
     "DeclaredLossOut",
     "DeclareLossRequest",
-    "UpdateLossRequest",
-    "DeclaredLossInfo",
-    "DeclaredLossRow",
     "LossLine",
-    "LossRowFilters",
-    "LossWindow",
-    "cancel_declared_loss",
     "declare_losses",
-    "get_declared_losses",
-    "list_declared_loss_actors",
-    "list_declared_loss_rows",
     # Stock-Count 18 §6.1: ledger totals for the count report and the week CMV
     "EntryWindow",
     "LedgerTotal",
     "get_item_ledger_totals",
-    "get_period_ledger_totals",
     # Stock-Count 23 §6.1: by operational day, for the period CMV
-    "DailyLedgerTotal",
-    "get_daily_ledger_totals",
     "register_declared_loss",
-    "update_declared_loss",
+    "register_lot_loss",
+    "post_order_loss",
+    "OrderLoss",
+    "LotLossRequest",
+    "DiscardRequest",
     "EstimateLine",
     "EstimatedLine",
     "ProductionOutput",
@@ -284,8 +272,6 @@ INVENTORY_PUBLIC_API = {
     "LotCookListOut",
     "LotCookOut",
     "ItemCookOut",
-    "KitchenMovementOut",
-    "list_kitchen_movements",
     "LotListOut",
     "LotOut",
     "LotsSummaryOut",
@@ -307,10 +293,11 @@ INVENTORY_PUBLIC_API = {
     # Inventory 38 · case 15: the value at an instant
     "PositionAt",
     "get_stock_position_at",
-    # Inventory 39 · case 23: declared losses of a period
-    "CauseTotal",
-    "DeclaredLossTotals",
-    "get_declared_loss_totals",
+    # Reads for the CMV by closings (Inventory 37 §6.2 and §6.3)
+    "CycleLedgerTotal",
+    "DatedReversal",
+    "get_cycle_ledger_totals",
+    "get_dated_reversals",
 }
 
 
@@ -324,6 +311,66 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
     assert set(public.__all__) == INVENTORY_PUBLIC_API
     assert len(public.__all__) == len(INVENTORY_PUBLIC_API)
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Inventory 37 §6.4 (count decision 149): the services that pass a date of the fact to ledger.append.
+# Two entries are not in the decision's list: change_base_unit and post_production_output already
+# dated their lines by the fact (tested in test_a_base_unit_change_takes_the_date_of_the_balance and
+# test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
+LEDGER_DATE_OF_THE_FACT = {
+    ("movements.py", "create_movement"),  # Entrada: the receipt (149)
+    ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
+    ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
+    ("count_ledger.py", "_write_part"),  # count: the cut
+    ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
+    ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance
+    ("production_output.py", "post_production_output"),  # DIVERGENCE (Inventory 37 §6.4): lot.produced_at
+}
+
+
+class _DatedAppendFinder(ast.NodeVisitor):
+    """Collects the enclosing function of each ledger.append(..., effective_at=...) of one file."""
+
+    def __init__(self) -> None:
+        self.scopes: list[str] = []
+        self.found: set[str] = set()
+
+    def _enter(self, node) -> None:
+        self.scopes.append(node.name)
+        self.generic_visit(node)
+        self.scopes.pop()
+
+    visit_FunctionDef = _enter
+    visit_AsyncFunctionDef = _enter
+
+    def visit_Call(self, node: ast.Call) -> None:
+        func = node.func
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "append"
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "ledger"
+            and any(keyword.arg == "effective_at" for keyword in node.keywords)
+        ):
+            self.found.add(self.scopes[-1] if self.scopes else "<module>")
+        self.generic_visit(node)
+
+
+def _ledger_calls_with_the_date_of_the_fact() -> set[tuple[str, str]]:
+    """(file, function) of every ledger.append(..., effective_at=...) in the inventory services."""
+    services = SRC / "modules" / "inventory" / "services"
+    found: set[tuple[str, str]] = set()
+    for path in _python_files(services):
+        finder = _DatedAppendFinder()
+        finder.visit(ast.parse(path.read_text(encoding="utf-8")))
+        found.update((path.relative_to(services).as_posix(), scope) for scope in finder.found)
+    return found
+
+
+def test_only_the_named_paths_choose_the_date_of_the_fact():
+    """Inventory 37 §6.4 (count decision 149). A new caller fails here: it decides whether its line
+    has the date of the fact or the date of now."""
+    assert _ledger_calls_with_the_date_of_the_fact() == LEDGER_DATE_OF_THE_FACT
 
 
 # Tech-spec 09 §6.1: what the production module reads of the recipes
@@ -389,18 +436,15 @@ PRODUCTION_PUBLIC_API = {
     "OrdersQuery",
     "OrdersSummaryOut",
     "OrdersSummaryQuery",
-    # Production 20: the reading inside an order, the cook's schemas and what the stock count reads
-    "read_label",
+    # Production 20: the cook's schemas and what the stock count reads (the reading inside an order left in Production 22)
     "AnyClosedOrderOut",
     "AnyOrderOut",
     "ClosedOrderCookOut",
     "OrderCookOut",
-    "CompletedOrderCosts",
     "CountOrders",
     "EstimateWindow",
     "OrderRefInfo",
     "get_cancelled_loss_orders",
-    "get_completed_order_costs",
     # Production 22 · case 21: the yield of a period, for the dashboard
     "YieldFilter",
     "YieldSummary",
@@ -442,27 +486,6 @@ SALES_PUBLIC_API = {
     "get_sales_status",
     "get_sales_totals",
 }
-
-
-# Stock-Count 29 §6.4: what the dashboard reads of the stock count
-STOCK_COUNT_PUBLIC_API = {
-    "CmvQuery", "CmvPeriodOut", "CmvDayOut", "CmvWindowOut", "CmvSeal", "CmvDayStatus", "CmvSpread",
-    "CountReportOut", "ReportItemOut", "WeekCmvOut", "ReportBand",
-    "CountRef", "CountPendings",
-    "OPERATIONAL_DAY_START_HOUR", "DEFAULT_TIMEZONE", "CMV_PERIOD_MAX_DAYS", "operational_day", "keep_last_cut_per_day",
-    "get_period_cmv", "get_count_report", "get_recent_counts", "get_count_pendings",
-}  # fmt: skip
-
-
-def test_stock_count_public_contract_exposes_the_readings_and_no_model():
-    """Stock-Count 29 · case 11."""
-    from src.core.database.base import Base
-
-    public = importlib.import_module("src.modules.stock_count.public")
-    exported = [getattr(public, name) for name in public.__all__]
-
-    assert set(public.__all__) == STOCK_COUNT_PUBLIC_API
-    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
 def test_sales_public_contract_exposes_the_readings_and_no_model():

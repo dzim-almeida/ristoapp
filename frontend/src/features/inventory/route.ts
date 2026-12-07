@@ -1,5 +1,5 @@
 // Routes of the inventory module, children of the MainLayout (NAV-01 §10.1)
-import { Box, ScanLine } from '@lucide/vue'
+import { Box, Package, ScanLine } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
@@ -10,8 +10,10 @@ export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
 
 /** "Ler etiqueta" of the device menu (Operational 10 D4): a page that opens the dialog. */
 export const DEVICE_LABEL_READING_ROUTE_NAME = 'dispositivo-ler-etiqueta'
+/** "Insumos" of the device menu (Operational 13 §6): the items without stock, with the loss of a raw item. */
+export const DEVICE_ITEMS_ROUTE_NAME = 'dispositivo-insumos'
 
-/** The label reading on the shared device, child of /dispositivo (Operational 10 §5). */
+/** The inventory on the shared device, children of /dispositivo (Operational 10 §5, Operational 13 §6). */
 export const inventoryDeviceRoutes: RouteRecordRaw[] = [
   {
     path: 'ler-etiqueta', // relative: child of /dispositivo
@@ -19,6 +21,13 @@ export const inventoryDeviceRoutes: RouteRecordRaw[] = [
     component: () => import('./device/DeviceLabelReadingView.vue'),
     // First of the device menu, before Produções (10), as the A01
     meta: { device: true, public: true, title: 'Ler etiqueta', nav: { icon: ScanLine, order: 5 } },
+  },
+  {
+    path: 'insumos', // relative: child of /dispositivo
+    name: DEVICE_ITEMS_ROUTE_NAME,
+    component: () => import('./device/DeviceItemsView.vue'),
+    // After Lotes e Validade (15), before Fichas Técnicas (30), with no Movimentações (decision 159)
+    meta: { device: true, public: true, title: 'Insumos', nav: { icon: Package, order: 17 } },
   },
 ]
 
@@ -30,9 +39,9 @@ export const inventoryRoutes: RouteRecordRaw[] = [
     // Links to { name: 'estoque' } keep working through the redirect (Inventory 05 D2)
     name: 'estoque',
     redirect: { name: INVENTORY_OVERVIEW_ROUTE_NAME },
-    // The cook sees no stock quantity in the app (count decision 122): out of the menu, forbidden
-    // by URL, children included (the guard reads the roles of every matched record)
-    meta: { title: 'Estoque', nav: { icon: Box, order: 20 }, roles: ['admin', 'stockist'] },
+    // The cook sees Estoque with name, unit and category only (Inventory 41, decision 159): the
+    // screens switch to query mode by role. Categories and the base unit change keep their own roles
+    meta: { title: 'Estoque', nav: { icon: Box, order: 20 }, roles: ['admin', 'stockist', 'cook'] },
     children: [
       // No title: the breadcrumb stays "Início › Estoque"
       { path: '', name: INVENTORY_OVERVIEW_ROUTE_NAME, component: () => import('./views/InventoryView.vue') },

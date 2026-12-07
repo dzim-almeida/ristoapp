@@ -1,5 +1,7 @@
 # Inventory 33 — Leituras do cozinheiro sem quantidade e movimentações dos cozinheiros
 
+> **Revisão 2 (2026-12-06) — Inventory 39:** "Minhas movimentações" (`GET /inventory/my-movements`) e as movimentações do aparelho (`GET /operational/inventory/kitchen-movements`) saem (decisão 159); o cozinheiro só consulta no app e recebe `403` em descarte, perda pelo lote e reimpressão.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |

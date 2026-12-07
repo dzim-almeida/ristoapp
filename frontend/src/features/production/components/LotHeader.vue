@@ -18,6 +18,8 @@ const { routeName } = useProductionApi()
 const {
   lot,
   canRead = false,
+  /** "Descartar vencido" is a write: the app's cook only consults (decision 159). */
+  canDiscard = false,
   canPrint,
   printing = false,
 } = defineProps<{
@@ -27,12 +29,13 @@ const {
   /** Some label can be printed. */
   canPrint: boolean
   printing?: boolean
+  canDiscard?: boolean
 }>()
 
 const emit = defineEmits<{ print: []; discard: []; read: [] }>()
 
-// "Descartar lote" only on an expired lot with something in stock (decision 69)
-const discardable = () => lot.status === 'expired' && lotHasStock(lot)
+// "Descartar vencido" only on an expired lot with something in stock (decision 69, Production 23 §10.4)
+const discardable = () => canDiscard && lot.status === 'expired' && lotHasStock(lot)
 </script>
 
 <template>
@@ -61,7 +64,7 @@ const discardable = () => lot.status === 'expired' && lotHasStock(lot)
         <BaseDropdownMenuItem :icon="FileText" :to="{ name: routeName(ORDER_ROUTE_NAME), params: { orderId: lot.reference_id } }">
           Ver ordem de produção
         </BaseDropdownMenuItem>
-        <BaseDropdownMenuItem v-if="discardable()" :icon="Trash2" @select="emit('discard')">Descartar lote</BaseDropdownMenuItem>
+        <BaseDropdownMenuItem v-if="discardable()" :icon="Trash2" @select="emit('discard')">Descartar vencido</BaseDropdownMenuItem>
       </BaseDropdownMenu>
       <BaseButton variant="secondary" :leading-icon="Printer" :disabled="!canPrint" :loading="printing" class="flex-1 sm:flex-none" @click="emit('print')">
         Imprimir Etiquetas

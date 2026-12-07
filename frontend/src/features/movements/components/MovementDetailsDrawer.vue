@@ -46,13 +46,6 @@ const notReversibleNote = computed(() => {
 })
 
 const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.effective_at)}` : ''))
-// A purchase received earlier or a line of a count: the posting is not the fact (Transactions 21 §5)
-const POSTED_APART_MS = 60_000
-const postedAt = computed(() => {
-  if (!movement) return null
-  const apart = Math.abs(Date.parse(movement.created_at) - Date.parse(movement.effective_at))
-  return apart > POSTED_APART_MS ? formatDateTime(movement.created_at) : null
-})
 const balanceAfter = computed(() =>
   movement?.balance_after != null ? formatQuantity(movement.balance_after, UNIT_LABELS[movement.item.unit] ?? '') : '—',
 )
@@ -84,10 +77,6 @@ const balanceAfter = computed(() =>
       <dd data-part="balance-after" class="text-text-body tabular-nums">{{ balanceAfter }}</dd>
       <dt class="text-text-muted">Lançado por</dt>
       <dd class="text-text-body">{{ movement.actor_name }}</dd>
-      <template v-if="postedAt">
-        <dt class="text-text-muted">Lançada em</dt>
-        <dd data-part="posted-at" class="text-text-body tabular-nums">{{ postedAt }}</dd>
-      </template>
       <template v-if="movement.reference && movement.origin">
         <dt data-part="reference-label" class="text-text-muted">
           {{ movement.origin === 'sales' ? 'Lançamento de vendas' : movement.origin === 'stock_count' ? 'Contagem' : 'Ordem de produção' }}

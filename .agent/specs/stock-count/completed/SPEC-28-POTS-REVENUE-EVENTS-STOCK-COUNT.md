@@ -1,5 +1,9 @@
 # Stock-Count 28 — Potes pesados, faturamento da semana e decisões da validação na trilha
 
+> **Revisão final (2026-12-07):** o faturamento da semana fica desligado (decisão 147; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) D5).
+
+> **Revisão 3 (2026-12-06) — mudanças planejadas pela ADR-003:** o faturamento da semana fica desligado (decisão 147; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.7), e o pote pesado acima do saldo em mais de 5% passa a pendência própria, com nova etiqueta sugerida (decisão 153; [Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md)). Os eventos da validação na trilha continuam. O status continua "Concluída" porque o código implementado ainda é o desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-03) |

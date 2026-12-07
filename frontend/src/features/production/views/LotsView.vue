@@ -8,15 +8,17 @@ import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
 import LotDiscardDialog from '../components/LotDiscardDialog.vue'
+import LotLossDialog from '../components/LotLossDialog.vue'
 import LotsFilters from '../components/LotsFilters.vue'
 import LotsSummaryCards from '../components/LotsSummaryCards.vue'
 import LotsTable from '../components/LotsTable.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
 import { useDiscardLot } from '../composables/useDiscardLot'
+import { useLotLoss } from '../composables/useLotLoss'
 import { useItemCategoryOptions, useLots, useLotsFilters, useLotsSummary } from '../composables/useLots'
 import { LOTS_PAGE_SIZE, NOTICE_MS } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
-import type { AnyLotListItem, OperatorIdentity } from '../types'
+import type { AnyLotListItem, LotLossPayload, OperatorIdentity } from '../types'
 import { lotStockText } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
@@ -55,7 +57,7 @@ async function readLabel(): Promise<void> {
   if (answer.status === 'closed' && answer.changed) retry()
 }
 
-// "Descartar lote" from the row (review R15): the loss "Validade vencida" of the detail page
+// "Descartar vencido" from the row (review R15, Production 23 §10.4): the whole balance of an expired lot
 const discarding = useDiscardLot()
 const discardTarget = ref<AnyLotListItem | null>(null)
 const discardOpen = ref(false)
@@ -72,12 +74,43 @@ function openDiscard(lot: AnyLotListItem): void {
   discardOpen.value = true
 }
 
+// "Registrar perda" of a lot not expired (Production 23 §10.3): the cause and the justification
+const lossing = useLotLoss()
+const lossTarget = ref<AnyLotListItem | null>(null)
+const lossOpen = ref(false)
+const lossError = ref<string | null>(null)
+const lossPinError = shallowRef<ApiError | null>(null)
+
+function openLoss(lot: AnyLotListItem): void {
+  lossTarget.value = lot
+  lossError.value = null
+  lossPinError.value = null
+  lossOpen.value = true
+}
+
 // On the device, with who confirms with the PIN (Production 19)
-async function discard(operator?: OperatorIdentity): Promise<void> {
+async function loss(payload: LotLossPayload, operator?: OperatorIdentity): Promise<void> {
+  const lot = lossTarget.value
+  if (!lot) return
+  lossError.value = null
+  const result = await lossing.register(lot.id, payload, operator)
+  if ('error' in result) {
+    if (result.pin) lossPinError.value = result.pin
+    else lossError.value = result.error
+    return
+  }
+  lossOpen.value = false
+  clearTimeout(discardedTimer)
+  discardedNotice.value = `Perda registrada no lote ${lot.code}.`
+  discardedTimer = setTimeout(() => (discardedNotice.value = null), NOTICE_MS)
+}
+
+// On the device, with who confirms with the PIN (Production 19); the justification goes with it (163)
+async function discard(justification: string, operator?: OperatorIdentity): Promise<void> {
   const lot = discardTarget.value
   if (!lot) return
   discardError.value = null
-  const result = await discarding.discard(lot.id, operator)
+  const result = await discarding.discard(lot.id, justification, operator)
   if ('error' in result) {
     if (result.pin) discardPinError.value = result.pin
     else discardError.value = result.error
@@ -153,7 +186,7 @@ async function discard(operator?: OperatorIdentity): Promise<void> {
         @update:status="setStatus"
         @update:category-id="setCategory"
       />
-      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear" @discard="openDiscard">
+      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear" @discard="openDiscard" @loss="openLoss">
         <template #empty-actions>
           <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
             <BaseButton :leading-icon="Plus" @click="navigate">Nova Produção</BaseButton>
@@ -187,6 +220,15 @@ async function discard(operator?: OperatorIdentity): Promise<void> {
       :error="discardError"
       :pin-error="discardPinError"
       @confirm="discard"
+    />
+    <LotLossDialog
+      v-if="lossTarget"
+      v-model:open="lossOpen"
+      :lot="lossTarget"
+      :busy="lossing.pending.value"
+      :error="lossError"
+      :pin-error="lossPinError"
+      @confirm="loss"
     />
   </section>
 </template>

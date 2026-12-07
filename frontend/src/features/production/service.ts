@@ -1,12 +1,9 @@
 import type { AxiosInstance } from 'axios'
 
-import { z } from 'zod'
-
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { LOT_LABEL_USES_PAGE_SIZE, LOT_MOVEMENTS_PAGE_SIZE, LOTS_PAGE_SIZE, ORDERS_PAGE_SIZE, RECIPE_SEARCH_SIZE } from './constants'
-import { expiryAlertSchema } from './schemas/expiry-alert.schema'
 import {
   chosenRecipeSchema,
   createdOrderSchema,
@@ -25,7 +22,6 @@ import {
   categoryOptionSchema,
   closedOrderSchema,
   labelUseSchema,
-  lotRefSchema,
   orderListItemSchema,
   orderSchema,
   ordersSummarySchema,
@@ -40,9 +36,10 @@ import type {
   CompletionPayload,
   CreatedOrder,
   DayPeriod,
-  ExpiryAlert,
   ItemCategoryOption,
-  LabelReturnPayload,
+  DiscardPayload,
+  LotLossPayload,
+  ReverseReadingPayload,
   LabelUse,
   LotLabels,
   LotMovement,
@@ -74,8 +71,7 @@ const lotsSummaryEnvelope = successEnvelope(lotsSummarySchema)
 const lotLabelsEnvelope = successEnvelope(lotLabelsSchema)
 const lotMovementsEnvelope = paginatedEnvelope(lotMovementSchema)
 const itemCategoryOptionsEnvelope = successEnvelope(itemCategoryOptionSchema.array())
-const expiryAlertsEnvelope = successEnvelope(expiryAlertSchema.array())
-const labelReturnEnvelope = successEnvelope(z.object({ use: labelUseSchema, corrected_lot: lotRefSchema.nullable() }))
+const labelReverseEnvelope = successEnvelope(labelUseSchema)
 const labelUsesEnvelope = paginatedEnvelope(labelUseSchema)
 
 // Routes of the inventory, called here: features do not import each other (Production 08 §6)
@@ -213,10 +209,16 @@ export function createProductionService(client: AxiosInstance) {
       return { data: parsed.data, meta: parsed.meta }
     },
 
-    /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
-    async discardLot(lotId: string, operator?: OperatorIdentity): Promise<AnyLot> {
-      // The app posts no body; the device, who confirms with the PIN
-      const { data } = await client.post<unknown>(`${lotUrl(lotId)}/discard`, operator)
+    /** "Descartar vencido": the whole balance of an expired lot, with the justification (decisions 69 and 163). */
+    /** "Descartar vencido": the whole balance of an expired lot, with the justification (decision 163). */
+    async discardLot(lotId: string, payload: DiscardPayload, operator?: OperatorIdentity): Promise<AnyLot> {
+      const { data } = await client.post<unknown>(`${lotUrl(lotId)}/discard`, { ...payload, ...operator })
+      return lotEnvelope.parse(data).data
+    },
+
+    /** "Registrar perda" of a lot: the portions chosen, or the whole pot (decision 162). */
+    async registerLotLoss(lotId: string, payload: LotLossPayload, operator?: OperatorIdentity): Promise<AnyLot> {
+      const { data } = await client.post<unknown>(`${lotUrl(lotId)}/losses`, { ...payload, ...operator })
       return lotEnvelope.parse(data).data
     },
 
@@ -225,22 +227,12 @@ export function createProductionService(client: AxiosInstance) {
       return lotEnvelope.parse(data).data
     },
 
-    // --- readings, returns and the expiry review (Production 21) ------------------------------
+    // --- readings and the reversal of a reading (Production 23, decision 152) ----------------
 
-    /** "Validade a revisar": admin only (count decision 140). */
-    async listExpiryAlerts(): Promise<ExpiryAlert[]> {
-      const { data } = await client.get<unknown>('/production/expiry-alerts')
-      return expiryAlertsEnvelope.parse(data).data
-    },
-
-    async markExpiryAlertSeen(useId: string): Promise<void> {
-      await client.post(`/production/expiry-alerts/${encodeURIComponent(useId)}/seen`)
-    },
-
-    /** Gives a reading back; the admin past the limit sends the password and a justification (139). */
-    async returnLabelUse(useId: string, payload: LabelReturnPayload): Promise<LabelUse> {
-      const { data } = await client.post<unknown>(`/inventory/label-uses/${encodeURIComponent(useId)}/return`, payload)
-      return labelReturnEnvelope.parse(data).data.use
+    /** Reverses a reading (admin, with the password and the reason). The label goes back to stock. */
+    async reverseReading(useId: string, payload: ReverseReadingPayload): Promise<LabelUse> {
+      const { data } = await client.post<unknown>(`/inventory/label-uses/${encodeURIComponent(useId)}/reversal`, payload)
+      return labelReverseEnvelope.parse(data).data
     },
 
     /** The readings of a lot: the newest of each label is its "Última leitura" (D6). */

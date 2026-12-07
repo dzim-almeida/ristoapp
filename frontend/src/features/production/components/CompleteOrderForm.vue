@@ -3,7 +3,7 @@ import { TriangleAlert } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseAlert, BaseDecimalInput, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
+import { BaseAlert, BaseCheckbox, BaseDecimalInput, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
 import { compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
 import type { CloseFeedback } from '../composables/useCloseOrder'
@@ -44,6 +44,9 @@ const portionQuantity = ref<string | null>(null)
 const portionUnit = ref<Unit>(order.unit)
 const portionCount = ref('')
 const submitted = ref(false)
+// Only with a semi-prepared item in the recipe (157): the cook confirms the labels were read
+const hasSemi = computed(() => order.items.some((row) => row.item.kind === 'semi_prepared'))
+const labelsRead = ref(false)
 
 const unit = computed(() => UNIT_LABELS[order.unit])
 const parsed = computed(() => completeFormSchema.safeParse({ actualQuantity: actual.value ?? undefined }))
@@ -92,11 +95,10 @@ const portioningErrors = computed(() => ({
     (summary.value?.error ?? (submitted.value && kind.value === 'portions' && count.value < 1 ? 'Informe o número de porções.' : undefined)),
 }))
 
-// --- the foreseen expiry (D1): the lots of the labels read in the order limit it (decision 54) --
+// --- the foreseen expiry: the recipe's shelf life (the labels read are no longer in the order, Production 23)
 const expiry = computed(() => {
   if (!mode.value) return null
-  const read = order.label_uses.filter((use) => compareDecimal(use.remaining_quantity, '0') > 0).map((use) => use.lot)
-  return predictedExpiry(now, mode.value.shelf_life.hours, read)
+  return predictedExpiry(now, mode.value.shelf_life.hours, [])
 })
 
 const fieldError = computed(() => {
@@ -111,6 +113,7 @@ function submit(): void {
   if (!parsed.value.success || busy) return
   const current = choice.value
   if (!current || summary.value?.error) return
+  if (hasSemi.value && !labelsRead.value) return
   const payload: CompletionPayload = {
     actual_quantity: parsed.value.data.actualQuantity,
     portioning:
@@ -119,10 +122,11 @@ function submit(): void {
         : { kind: 'portions', portion_quantity: current.quantity, portion_unit: current.unit, portion_count: current.count },
   }
   if (modeId.value) payload.conservation_mode_id = modeId.value
+  if (hasSemi.value) payload.labels_read = true
   emit('confirm', payload)
 }
 
-defineExpose({ submit, deviates })
+defineExpose({ submit, deviates, hasSemi, labelsRead })
 </script>
 
 <template>
@@ -178,6 +182,10 @@ defineExpose({ submit, deviates })
     </div>
 
     <CompletionSummary v-if="summary && !summary.error" :summary="summary" :expiry="expiry" />
+
+    <BaseCheckbox v-if="hasSemi" v-model="labelsRead" data-part="labels-read">
+      Li as etiquetas dos semi-preparados usados nesta produção.
+    </BaseCheckbox>
 
     <p class="text-xs text-text-muted">
       {{ order.output_item.name }} entra no estoque com o rendimento informado. O bruto sai na contagem; o semi-preparado já saiu

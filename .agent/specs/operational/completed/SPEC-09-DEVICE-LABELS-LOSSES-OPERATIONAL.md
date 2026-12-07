@@ -1,5 +1,11 @@
 # Operational 09 — Etiquetas, perdas e movimentações no aparelho
 
+> **Revisão 7 (2026-12-07) — [Production 22](../../production/completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md):** o lote de etiquetas do aparelho perde o `order_id` (nenhuma leitura é feita dentro da OP; decisão 157). Corpo com `order_id` volta `422`, e o evento `label_batch` deixa de levar o `order_id`.
+
+> **Revisão 6 (2026-12-06) — o lote do aparelho fica só com leituras ([Inventory 38](../../inventory/completed/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md)):** saem as operações `return` e `leftover`, a `quantity` e a `corrects_use_id` da leitura; `LabelBatchResultOut` traz só `kind="use"` e a leitura.
+
+> **Revisão 5 (2026-12-06) — Inventory 39:** saem a correção e o cancelamento da perda (`PATCH /inventory/declared-losses/{id}` e `POST .../cancellation`) e as movimentações do aparelho (`GET /inventory/kitchen-movements`). A perda pelo insumo (`POST /inventory/declared-losses`) segue e passa a gravar no livro, com a justificativa no corpo; o descarte do aparelho passa a levar `justification`. `DeviceMovementsQuery` e `DEVICE_MOVEMENTS_WINDOW` ficaram sem uso (limpeza para a Operational 12).
+
 > **Revisão 1 (2026-12-02) — implementação:** (1) Sem router novo: o lote e as perdas ficam em `routers/protected.py`, a etiqueta e as movimentações em `routers/reading.py`; o `main.py` não muda e `routers/labels.py` não existe. (2) O lote roda dentro de um **savepoint** (`begin_nested`): uma recusa desfaz as operações já aplicadas mesmo numa transação maior; o evento e a seleção LIFO ficam na transação da requisição, que termina sem commit. (3) As operações viram os requests do `inventory` por `model_construct`, porque o validador de número como texto recusa o `Decimal` já validado. (4) Fora da lista do §3: o `inventory.public` exporta `MovementQuantity`, `PortionNumber` e `LotPortionOut` (os schemas do lote os usam), com a lista do `tests/test_architecture.py`; `operational/constants.py` ganha `LABEL_BATCH_MAX_OPERATIONS` e `DEVICE_MOVEMENTS_WINDOW`; os testes das gravações declaradas trocam a separação pela reimpressão de etiquetas como veículo (os casos 3 a 5 da Operational 04 saem com a separação), e o da perda de vencidos da Operational 05 sai. (5) O cliente de teste guarda o cookie do aparelho: os casos sem aparelho limpam os cookies, e o de outra empresa lê um lote da empresa B pelo aparelho da A (`404`).
 
 > **Revisão 2 (2026-12-02) — separação desativada no app, a pedido do usuário (sem apagar nada):** o `main.py` deixa de registrar `inventory/routers/separations.py`; as cinco rotas da separação respondem `404` também no app (`test_separations_deactivated.py`). Rotas, serviços, schemas, testes e tabelas ficam até a Stock-Count 22. Os testes da separação montam o router desativado só durante o teste, pelo fixture `separation_routes` (`tests/modules/inventory/conftest.py`), que devolve as rotas do app ao fim; o `separate_for` da produção também o usa. O frontend ainda chama as rotas (`features/production`: `useSeparate`, `service.ts`): a tela da separação passa a receber `404` até as specs de frontend da série a tirarem. Substitui a D4.
@@ -7,6 +13,8 @@
 > **Revisão 3 (2026-12-03):** a Operational 11 deixa a sobra (`leftover`) apontar para uma leitura anterior do mesmo lote por `use_index`, no lugar de `use_id`.
 
 > **Revisão 4 (2026-12-04) — Stock-Count 22:** a Revisão 2 se cumpre: o código, as rotas e as tabelas da separação (`stock_separations`) foram apagados, e as etiquetas `separated` voltaram para `stored`. As rotas da separação seguem `404` no aparelho e agora também no app.
+
+> **Revisão 5 (2026-12-07) — Operational 12:** perda pelo lote com PIN (`POST /inventory/lots/{lot_id}/losses`); toda gravação no livro do aparelho exige PIN (decisão 161 da contagem).
 
 | Campo        | Valor |
 |--------------|-------|

@@ -1,4 +1,4 @@
-"""Labels under real concurrency (Inventory 30 §10, cases 37 to 40).
+"""Labels under real concurrency (Inventory 30 §10, cases 37, 38 and 40; Inventory 38 removed 39).
 
 Real sessions and commits (committed_company); each balance read pauses 0.2 s.
 """
@@ -25,7 +25,7 @@ URL = "/api/v1/inventory/label-uses"
 async def _post_all(company, *calls: tuple[str, dict]) -> list:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
         return await asyncio.wait_for(
-            asyncio.gather(*(http.post(url, json=body, headers=company["cook"]) for url, body in calls)), timeout=30
+            asyncio.gather(*(http.post(url, json=body, headers=company["admin"]) for url, body in calls)), timeout=30
         )
 
 
@@ -59,32 +59,14 @@ async def test_two_readings_of_a_portion(committed_company, slow_balance_read): 
 
 
 async def test_two_readings_of_a_pot(committed_company, slow_balance_read):  # noqa: F811
-    """Case 38."""
+    """Case 38: the second reading finds the pot empty."""
     company = committed_company
     item, lot = await seed_committed_lot(company, quantity=2000)
 
-    responses = await _post_all(company, (URL, _body(lot, quantity="1.5")), (URL, _body(lot, quantity="1.5")))
+    responses = await _post_all(company, (URL, _body(lot)), (URL, _body(lot)))
 
     assert sorted(r.status_code for r in responses) == [201, 409]
-    assert await _state(company, item, lot) == (Decimal(500), Decimal(500), 1)
-
-
-async def test_returning_twice_and_reading_again(committed_company, slow_balance_read):  # noqa: F811
-    """Case 39."""
-    company = committed_company
-    item, lot = await seed_committed_lot(company, quantity=2000, portions=(4, 500))
-    [first] = await _post_all(company, (URL, _body(lot)))
-    use_id = first.json()["data"]["id"]
-
-    responses = await _post_all(
-        company, (f"{URL}/{use_id}/return", {}), (f"{URL}/{use_id}/return", {}), (URL, _body(lot))
-    )
-
-    returns = [r.status_code for r in responses[:2]]
-    again = 1 if responses[2].status_code == 201 else 0
-    assert sorted(returns) == [201, 409], [r.text for r in responses]
-    expected = Decimal(2000) - 500 * again
-    assert await _state(company, item, lot) == (expected, expected, 1 + again)
+    assert await _state(company, item, lot) == (Decimal(0), Decimal(0), 1)
 
 
 async def test_a_count_and_a_reading(committed_company, slow_balance_read):  # noqa: F811

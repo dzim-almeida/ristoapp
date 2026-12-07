@@ -8,6 +8,8 @@
 | Bloqueia     | Production 19 |
 | Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 10, 14, 15, 23, 31, 32, 40, 43, 47, 48, 52, 53; F10 |
 
+> **Revisão 5 (2026-12-07) — Operational 12:** perda pelo lote com PIN (`POST /inventory/lots/{lot_id}/losses`); toda gravação no livro do aparelho exige PIN (decisão 161 da contagem), fixado por um teste de contrato.
+
 > **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](../../production/completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) troca as categorias do cancelamento com perda pelas cinco causas da 105, e a perda não grava no livro.
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo.

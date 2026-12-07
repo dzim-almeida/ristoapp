@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Box, Info, ScanLine } from '@lucide/vue'
+import { Box, Info } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-import { BaseBadge, BaseButton, BaseTable, type TableColumn } from '@/shared/components'
-import { addDecimal, compareDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
+import { BaseBadge, BaseTable, type TableColumn } from '@/shared/components'
+import { addDecimal, formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
 import { UNIT_LABELS, USE_FIRST_MAX } from '../constants'
 import { LOT_ROUTE_NAME } from '../route'
@@ -17,19 +17,13 @@ const {
   order,
   showValues,
   movementsLink = null,
-  canRead = false,
 } = defineProps<{
   order: Order
   /** "Custo da ficha" of the closed lines: admin and stockist (decision 26). */
   showValues: boolean
   /** "Ver lançamentos" (admin and stockist, decision 37); null hides it. */
   movementsLink?: RouteLocationRaw | null
-  /** "Ler etiquetas" of a pending order: the app with the reading host (D2). */
-  canRead?: boolean
 }>()
-
-// The page opens the reading through the bridge (Production 21 D1)
-const emit = defineEmits<{ read: [] }>()
 
 const mode = computed<'pending' | 'closed' | 'released'>(() => {
   if (order.status === 'pending') return 'pending'
@@ -43,7 +37,6 @@ const columns = computed<TableColumn[]>(() => {
       item,
       { key: 'required', label: 'Quantidade da receita', align: 'end' },
       { key: 'useFirst', label: 'Usar primeiro' },
-      { key: 'read', label: 'Etiquetas lidas', align: 'end' },
     ]
   }
   if (mode.value === 'released') return [item, { key: 'required', label: 'Quantidade da receita', align: 'end' }]
@@ -56,18 +49,6 @@ const columns = computed<TableColumn[]>(() => {
 })
 
 const semi = (row: OrderItem) => row.item.kind === 'semi_prepared'
-
-const NOTHING_READ = 'Nenhuma ainda'
-
-/** "2 porções · 1 kg" from the readings still out of the item; "Nenhuma ainda" without any. */
-function readText(row: OrderItem): string {
-  const uses = order.label_uses.filter(
-    (use) => use.lot.item_name === row.item.name && compareDecimal(use.remaining_quantity, '0') > 0,
-  )
-  if (uses.length === 0 || row.read_quantity === null || compareDecimal(row.read_quantity, '0') <= 0) return NOTHING_READ
-  const noun = uses.length === 1 ? 'porção' : 'porções'
-  return `${uses.length} ${noun} · ${formatQuantity(row.read_quantity, row.item.unit)}`
-}
 
 /** What the semi-prepared item took from lots in the order, net of what came back. */
 function consumedText(row: OrderItem): string | null {
@@ -93,9 +74,6 @@ const unitCost = (row: OrderItem) =>
         <h2 id="items-title" class="text-base font-semibold text-text">Insumos da receita</h2>
         <p class="text-xs text-text-muted">{{ count }}</p>
       </div>
-      <BaseButton v-if="mode === 'pending' && canRead" variant="secondary" size="sm" :leading-icon="ScanLine" @click="emit('read')">
-        Ler etiquetas
-      </BaseButton>
     </header>
 
     <div class="mt-5 overflow-hidden rounded-xl border border-border">
@@ -133,16 +111,6 @@ const unitCost = (row: OrderItem) =>
             </ul>
             <span v-else-if="semi(row)" data-part="use-first" class="text-xs text-amber">Nenhum lote válido</span>
             <span v-else class="text-text-muted">—</span>
-          </template>
-          <template #cell-read="{ row }">
-            <!-- Green once read, amber while nothing was read (C02) -->
-            <span
-              v-if="semi(row)"
-              data-part="read"
-              :class="['whitespace-nowrap font-medium tabular-nums', readText(row) === NOTHING_READ ? 'text-amber' : 'text-success-text']"
-              >{{ readText(row) }}</span
-            >
-            <span v-else data-part="read" class="text-text-muted">—</span>
           </template>
           <template #cell-readClosed="{ row }">
             <template v-if="semi(row)">

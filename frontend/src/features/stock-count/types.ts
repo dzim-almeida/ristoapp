@@ -31,7 +31,7 @@ import type {
   packageSchema,
   unitSchema,
 } from './schemas/item.schema'
-import type { pendingSchema, pendingsSchema, warningSchema } from './schemas/pendings.schema'
+import type { pendingSchema, pendingsPreviewSchema, pendingsSchema, unreadLabelSchema, warningSchema } from './schemas/pendings.schema'
 
 export type Frequency = z.infer<typeof frequencySchema>
 export type Modality = z.infer<typeof modalitySchema>
@@ -48,8 +48,6 @@ export type ExecutionListEntry = z.infer<typeof executionListSchema>
 export type Routine = z.infer<typeof routineSchema>
 export type RoutinePreview = z.infer<typeof routinePreviewSchema>
 export type Execution = z.infer<typeof executionSchema>
-/** The two days a count may close (Stock-Count 31), none of them marked. */
-export type ClosingDayChoices = NonNullable<Execution['closing_day_choices']>
 export type SelectionPreview = z.infer<typeof selectionPreviewSchema>
 export type RoutineFormGroup = z.infer<typeof routineFormGroupSchema>
 export type RoutineFormValues = z.input<typeof routineFormSchema>
@@ -185,6 +183,9 @@ export type Round = z.infer<typeof roundSchema>
 export type Pending = z.infer<typeof pendingSchema>
 export type CountWarning = z.infer<typeof warningSchema>
 export type Pendings = z.infer<typeof pendingsSchema>
+export type PendingsPreview = z.infer<typeof pendingsPreviewSchema>
+/** A label not found, still in stock: discarded or left without a reading (Q4C, decision 154). */
+export type UnreadLabel = z.infer<typeof unreadLabelSchema>
 export type Divergence = 'all' | 'shortage' | 'surplus' | 'zero' | 'moved' | 'no_cost'
 
 /** The filters of the result, kept in the URL (§8). */

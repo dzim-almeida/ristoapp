@@ -8,9 +8,59 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.constants import MONEY_PLACES
 from src.modules.inventory.database import repository
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import InventoryItem, LossCause, MovementType, StockMovement
+from src.modules.inventory.schemas.items import Unit
 from src.modules.inventory.services.contract import InventoryContractError
+from src.modules.inventory.units import factor_to_base, to_display
+from src.modules.inventory.valuation import round_half_up
+
+# The `reason` of the waste line of a loss, by cause (count decision 105)
+CAUSE_LABELS = {
+    LossCause.SPOILED: "Estragou",
+    LossCause.DROPPED: "Queda ou quebra",
+    LossCause.CONTAMINATION: "Contaminação",
+    LossCause.PREP_ERROR: "Erro de preparo",
+    LossCause.OTHER: "Outro",
+}
+
+
+def reversal_effective_at(item: InventoryItem, original: StockMovement, now: datetime) -> datetime:
+    """Count decision 148: a reversal takes the date of its line, unless a validated count measured
+    the item after that line (last_counted_at, the marker of Inventory 28 D10); then it is dated now
+    and falls in the open cycle. Pure: the caller has locked the item."""
+    if item.last_counted_at is not None and original.effective_at < item.last_counted_at:
+        return now
+    return original.effective_at
+
+
+def waste_line(
+    item: InventoryItem,
+    quantity: Decimal,
+    average: Decimal,
+    *,
+    cause: LossCause,
+    justification: str,
+    typed: Decimal | None = None,
+    unit: Unit | None = None,
+) -> StockMovement:
+    """A `waste` line of `quantity` (base unit, positive) at the average cost of the moment, to be
+    appended. `typed` and `unit`: what the person typed; without them, the display unit of the item."""
+    unit = unit or Unit(item.unit)
+    return StockMovement(
+        item_id=item.id,
+        movement_type=MovementType.WASTE,
+        input_quantity=-(typed if typed is not None else to_display(quantity, unit)),
+        input_unit=unit,
+        applied_factor=factor_to_base(unit),
+        quantity=-quantity,
+        total_value=-round_half_up(quantity * average, MONEY_PLACES),
+        unit_cost=average,
+        average_cost_after=average,
+        reason=CAUSE_LABELS[cause],
+        notes=justification,
+    )
 
 
 async def append(

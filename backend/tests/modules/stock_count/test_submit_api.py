@@ -13,7 +13,6 @@ from src.modules.stock_count.database.model import (
     StockCountRound,
 )
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, cancelled, completed, error, start_count, unit
-from tests.modules.stock_count.conftest import submit_body
 
 pytestmark = pytest.mark.anyio
 
@@ -37,7 +36,7 @@ async def exclude(client, headers, execution, item, *, version: int | None = Non
 
 
 async def submit(client, headers, execution):
-    return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=headers)
+    return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=headers)
 
 
 async def events(db_session, execution, event_type: str) -> list[StockCountEvent]:
@@ -116,6 +115,21 @@ async def test_exclude_while_awaiting_validation(client, as_admin, pantry):
     response = await exclude(client, as_admin, execution, items[0], version=2)
 
     assert response.status_code == 200
+
+
+async def test_the_last_item_cannot_be_excluded_in_the_review(client, as_admin, pantry):
+    """Pending item 13: with one item left in the review, excluding it would leave nothing to validate."""
+    execution, items = await start_count(client, as_admin, pantry)
+    for item in items:
+        await save(client, as_admin, execution, item, unit("1", "kg"))
+    await submit(client, as_admin, execution)
+    assert (await exclude(client, as_admin, execution, items[0], version=2)).status_code == 200
+    assert (await exclude(client, as_admin, execution, items[1], version=2)).status_code == 200
+
+    response = await exclude(client, as_admin, execution, items[2], version=2)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "LAST_ITEM_CANNOT_BE_EXCLUDED"
 
 
 async def test_exclusion_keeps_parts_and_rounds(client, as_admin, pantry, db_session):
@@ -314,7 +328,7 @@ async def test_the_submitted_event(client, as_admin, make_item, db_session):
     await submit(client, as_admin, execution)
 
     [event] = await events(db_session, execution, "submitted")
-    assert event.details == {"items": 14, "excluded": 1, "closing_day": submit_body()["closing_day"]}
+    assert event.details == {"items": 14, "excluded": 1}
 
 
 async def test_groups_of_the_item(client, as_admin, pantry, make_group):

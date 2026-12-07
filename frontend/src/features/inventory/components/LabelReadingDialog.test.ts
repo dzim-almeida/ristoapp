@@ -1,17 +1,30 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 
-import { LOT_ID, ORDER_ID, labelInfo, labelUse, lotByCode, wholeInfo } from '../label-reading.fixtures'
+import { LOT_ID, ORDER_ID, WHOLE_LOT_ID, labelInfo, labelUse, lotByCode, wholeInfo } from '../label-reading.fixtures'
 import { inventoryService } from '../service'
 import LabelReadingDialog from './LabelReadingDialog.vue'
 
 let wrapper: VueWrapper | undefined
+
+/** A session with the given role: the dialog reads it from the auth store (Inventory 42). */
+function signIn(role: 'admin' | 'stockist') {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+}
 
 async function mountDialog(request: LabelReadingRequest | null = null) {
   const router = createRouter({
@@ -54,11 +67,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('LabelReadingDialog (Inventory 32 · cases 26 to 29)', () => {
+beforeEach(() => signIn('admin'))
+
+describe('LabelReadingDialog (Inventory 41 §10.3 · total take)', () => {
   it('opens with the title, the description and both tabs; "Concluir" only with readings', async () => {
     // Case 26
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    vi.spyOn(inventoryService, 'useLabel').mockResolvedValueOnce(labelUse()).mockResolvedValueOnce(labelUse({ portion_number: 5, portion_label: 'Porção 5 de 10' }))
+    vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse())
     await mountDialog()
 
     expect(text()).toContain('Ler etiqueta')
@@ -81,7 +96,7 @@ describe('LabelReadingDialog (Inventory 32 · cases 26 to 29)', () => {
     vi.spyOn(inventoryService, 'getLotByCode').mockResolvedValue(lotByCode())
     await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
     expect(get).toHaveBeenLastCalledWith(LOT_ID, 4)
-    expect(text()).toContain('Saiu do estoque: Porção 4 de 10')
+    expect(text()).toContain('Porção baixada.')
     wrapper!.unmount()
 
     await mountDialog({ lotCode: 'OP-2026-084', portionLabel: 'Porção 2 de 4' })
@@ -97,13 +112,14 @@ describe('LabelReadingDialog (Inventory 32 · cases 26 to 29)', () => {
     expect(text()).toContain('As leituras entram na OP-2026-095.')
   })
 
-  it('"Digitar código" finds the lot, shows the grid, and a used portion offers the return', async () => {
-    // Case 28
+  it('"Digitar código" finds the lot and shows the grid; a used portion is refused, with no return', async () => {
+    // Case 28, changed by Inventory 41 §10.3 · case 05: "já usada" is only a refusal
     vi.spyOn(inventoryService, 'getLotByCode').mockResolvedValue(lotByCode())
     const used = labelUse({ portion_number: 3, portion_label: 'Porção 3 de 4', actor_name: 'Ana' })
     const get = vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(
       labelInfo({ portion_number: 3, can_use: false, use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [used] }),
     )
+    const post = vi.spyOn(inventoryService, 'useLabel')
     await mountDialog()
     await click('Digitar código')
     const number = dialog().querySelector<HTMLInputElement>('input[inputmode="numeric"]')!
@@ -113,7 +129,6 @@ describe('LabelReadingDialog (Inventory 32 · cases 26 to 29)', () => {
     await click('Buscar')
 
     expect(text()).toContain('3 de 4 porções de 0,5 kg')
-    expect(text()).toContain('Qual porção está na mão?')
     const portion = [...dialog().querySelectorAll<HTMLElement>('[data-part="portion"]')][2]!
     expect(portion.textContent).toContain('usada')
     portion.click()
@@ -121,74 +136,72 @@ describe('LabelReadingDialog (Inventory 32 · cases 26 to 29)', () => {
     await click('Ver a porção 3')
 
     expect(get).toHaveBeenCalledWith(LOT_ID, 3)
-    expect(text()).toContain('Porção 3 de 4 de Molho de Tomate Rústico. Lida por Ana')
-    expect(text()).toContain('Devolver ao estoque?')
+    expect(post).not.toHaveBeenCalled()
+    expect(text()).not.toContain('Devolver')
+    expect(text()).not.toContain('Sobra')
   })
 
-  it('shows the texts of the panels', async () => {
-    // Case 29: A07, A08 (whole lot)
-    const earlier = labelUse({ quantity: '2.000', remaining_quantity: '2.000', actor_name: 'Ana Souza' })
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValueOnce(wholeInfo({ uses: [earlier] }))
-    await mountDialog({ lotId: LOT_ID, portionNumber: 1 })
-    expect(text()).toContain('Quanto você está tirando?')
-    expect(text()).toContain('A etiqueta continua guardada até o pote acabar. Não existe etiqueta de sobra no lote inteiro.')
-    await click('Devolver')
-    expect(text()).toContain('De qual leitura?')
-    expect(text()).toContain('Ana Souza tirou 2 kg')
-    expect(text()).toContain('Ainda pode devolver até 2 kg')
-    expect(text()).toContain('Quanto volta para o pote?')
-    wrapper!.unmount()
+  it('shows no quantity, return, leftover or undo in the panels (Inventory 41 §10.3)', async () => {
+    // Case 29, changed: the whole lot is taken in one reading
+    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(wholeInfo())
+    const post = vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse({ portion_label: 'Lote inteiro' }))
+    await mountDialog({ lotId: WHOLE_LOT_ID, portionNumber: 1 })
 
-    // A09 (leftover) and A13 (completed order)
-    const use = labelUse({ reference: { id: ORDER_ID, code: 'OP-2026-091' } })
-    vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(use)
-    vi.spyOn(inventoryService, 'returnLabel').mockResolvedValue({
-      use,
-      corrected_lot: { id: LOT_ID, code: 'OP-2026-091', item_name: 'Lasanha Bolonhesa', expires_at: '2026-12-08T10:00:00Z' },
-    })
-    await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
-    await click('Sobra')
-    expect(text()).toContain('Etiquetar sobra')
-    expect(text()).toContain('Quanto sobrou?')
-    expect(text()).toContain('Menor que a etiqueta (0,5 kg)')
-    expect(text()).toContain('A etiqueta nova sai no mesmo lote e com a mesma validade')
-    wrapper!.unmount()
+    expect(post).toHaveBeenCalledWith({ lot_id: WHOLE_LOT_ID, portion_number: 1 })
+    expect(text()).toContain('Pote baixado: o lote acabou.')
+    expect(text()).not.toContain('Quanto você está tirando?')
+    expect(text()).not.toContain('Devolver')
+    expect(text()).not.toContain('Desfazer')
+    expect(text()).not.toContain('Sobra')
+    expect(text()).not.toContain('Quanto sobrou?')
+  })
 
-    vi.mocked(inventoryService.getLabel).mockResolvedValue(labelInfo({ can_use: false, use_refusal: 'LABEL_ALREADY_USED', status: 'used', uses: [use] }))
-    await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
-    await click('Devolver ao estoque')
-    expect(text()).toContain('Porção 4 devolvida ao estoque')
-    expect(text()).toContain('Ela estava na OP-2026-091 (Lasanha Bolonhesa), já concluída.')
-    await click('Ler a etiqueta certa')
-    expect(text()).toContain('Leia a etiqueta usada de verdade na OP-2026-091.')
-    wrapper!.unmount()
-
-    // A14 (expired lot)
+  it('discards an expired lot only with a justification of at least 10 characters', async () => {
+    // Case 06 (Inventory 41 §16): the button stays disabled until the justification is enough
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo({ can_use: false, use_refusal: 'LABEL_LOT_EXPIRED', lot_status: 'expired' }))
+    const discard = vi.spyOn(inventoryService, 'discardLot').mockResolvedValue({} as never)
     await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
-    expect(text()).toContain('Lote vencido. Não pode ser usado.')
     await click('Descartar lote')
+
     expect(text()).toContain('O lote venceu e não pode ser usado.')
-    expect(text()).toContain('Esta ação não pode ser desfeita. Quem confirmar fica registrado como autor do descarte.')
+    const panelButton = () => dialog().querySelector<HTMLButtonElement>('[data-part="discard-panel"] button:last-of-type')!
+    expect(panelButton().disabled).toBe(true)
+
+    const field = dialog().querySelector<HTMLTextAreaElement>('#discard-justification')!
+    field.value = 'Venceu na câmara'
+    field.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(panelButton().disabled).toBe(false)
+
+    panelButton().click()
+    await flushPromises()
+    expect(discard).toHaveBeenCalledWith(LOT_ID, 'Venceu na câmara')
   })
 
-  it('"Ver lote" closes the dialog and opens the lot', async () => {
+  it('"Ver lote" is gone: the dialog only closes', async () => {
     vi.spyOn(inventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    const use = labelUse()
-    vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(use)
-    vi.spyOn(inventoryService, 'labelLeftover').mockResolvedValue({ use: { ...use, can_label_leftover: false, can_return: false }, portion: { id: LOT_ID, number: 11, label: 'Sobra' } })
+    vi.spyOn(inventoryService, 'useLabel').mockResolvedValue(labelUse())
     const open = await mountDialog({ lotId: LOT_ID, portionNumber: 4 })
-    await click('Sobra')
-    const input = dialog().querySelector<HTMLInputElement>('[data-part="leftover-panel"] input')!
-    input.value = '0,2'
-    input.dispatchEvent(new Event('input'))
-    input.dispatchEvent(new Event('blur'))
-    await flushPromises()
-    await click('Etiquetar sobra de 0,2 kg')
-    expect(text()).toContain('Sobra etiquetada: 0,2 kg')
-    expect(text()).toContain('sobra de 0,2 kg')
-    await click('Ver lote')
+    expect(text()).not.toContain('Ver lote')
+    await click('Concluir · 1 etiqueta lida')
     expect(open.value).toBe(false)
+  })
+})
+
+describe('LabelReadingDialog · who types the code (Inventory 42)', () => {
+  it('the stockist reads by camera only, and a damaged QR goes to the admin', async () => {
+    signIn('stockist')
+    await mountDialog()
+
+    expect(document.querySelector('[role="radio"]')).toBeNull()
+    expect(text()).toContain('Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.')
+  })
+
+  it('the admin keeps "Digitar código" next to the camera, with no help line', async () => {
+    signIn('admin')
+    await mountDialog()
+
+    expect(text()).toContain('Digitar código')
+    expect(text()).not.toContain('Não conseguiu ler?')
   })
 })

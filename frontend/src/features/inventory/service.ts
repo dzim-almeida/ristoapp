@@ -6,13 +6,12 @@ import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from 
 import { countOverviewSchema } from './schemas/count-overview.schema'
 import {
   labelInfoSchema,
-  labelLeftoverResultSchema,
-  labelReturnResultSchema,
   labelUseSchema,
   lotByCodeSchema,
 } from './schemas/label.schema'
 import {
   historyEntrySchema,
+  itemCookSchema,
   itemListSchema,
   itemSchema,
   itemsSummarySchema,
@@ -23,8 +22,6 @@ import type {
   BaseUnitChangePayload,
   CountOverview,
   LabelInfo,
-  LabelLeftoverResult,
-  LabelReturnResult,
   LabelUse,
   LabelUsePayload,
   LotByCode,
@@ -37,6 +34,7 @@ import type {
   CategoryOption,
   InventoryFilters,
   ItemKind,
+  ItemCookEntry,
   ItemListEntry,
   ItemsSummary,
   Paginated,
@@ -49,13 +47,12 @@ import type {
 import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
+const cookListEnvelope = paginatedEnvelope(itemCookSchema)
+const cookItemEnvelope = successEnvelope(itemCookSchema)
 const countOverviewEnvelope = successEnvelope(countOverviewSchema)
 const labelInfoEnvelope = successEnvelope(labelInfoSchema)
 const labelUseEnvelope = successEnvelope(labelUseSchema)
-const labelReturnEnvelope = successEnvelope(labelReturnResultSchema)
-const labelLeftoverEnvelope = successEnvelope(labelLeftoverResultSchema)
 const lotByCodeEnvelope = successEnvelope(lotByCodeSchema)
-const labelUseUrl = (useId: string) => `/inventory/label-uses/${encodeURIComponent(useId)}`
 const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
@@ -110,15 +107,27 @@ export const inventoryService = {
     return itemLotsEnvelope.parse(data).data
   },
 
-  /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
-  async discardLot(lotId: string): Promise<ItemLot> {
-    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`)
+  /**
+   * "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69), with the
+   * justification the API asks (count decision 163). Optional only while the label reading
+   * (A14) has no field for it: the API then answers 422.
+   */
+  async discardLot(lotId: string, justification?: string): Promise<ItemLot> {
+    const body = justification === undefined ? undefined : { justification }
+    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`, body)
     return lotEnvelope.parse(data).data
   },
 
   async listItems(filters: InventoryFilters): Promise<Paginated<ItemListEntry>> {
     const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
     const parsed = listEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** The cook's list: the same page, validated by the cook schema (Inventory 41 §9). */
+  async listCookItems(filters: InventoryFilters): Promise<Paginated<ItemCookEntry>> {
+    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
+    const parsed = cookListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
 
@@ -195,6 +204,12 @@ export const inventoryService = {
   async getItem(itemId: string): Promise<Item> {
     const { data } = await http.get<unknown>(itemUrl(itemId))
     return itemEnvelope.parse(data).data
+  },
+
+  /** The cook's detail: name, unit, category and kind (Inventory 41 §10.2). */
+  async getCookItem(itemId: string): Promise<ItemCookEntry> {
+    const { data } = await http.get<unknown>(itemUrl(itemId))
+    return cookItemEnvelope.parse(data).data
   },
 
   async updateItem(itemId: string, body: UpdateItemPayload): Promise<Item> {
@@ -281,14 +296,4 @@ export const inventoryService = {
     return labelUseEnvelope.parse(data).data
   },
 
-  /** "Devolver" and "Desfazer" (count decisions 123 and 124); quantity on a whole lot only. */
-  async returnLabel(useId: string, payload: { quantity?: string }): Promise<LabelReturnResult> {
-    const { data } = await http.post<unknown>(`${labelUseUrl(useId)}/return`, payload)
-    return labelReturnEnvelope.parse(data).data
-  },
-
-  async labelLeftover(useId: string, payload: { quantity: string }): Promise<LabelLeftoverResult> {
-    const { data } = await http.post<unknown>(`${labelUseUrl(useId)}/leftover`, payload)
-    return labelLeftoverEnvelope.parse(data).data
-  },
 }

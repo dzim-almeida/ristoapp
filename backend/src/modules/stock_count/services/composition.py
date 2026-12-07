@@ -2,6 +2,7 @@
 §6.1). Items are read only through the inventory's public contract."""
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -80,6 +81,17 @@ async def _of_all(session: AsyncSession, ctx: SecurityContext) -> Composition:
 async def count_all(session: AsyncSession, ctx: SecurityContext) -> int:
     """How many items a complete count would have now; the limit plus one means "too many"."""
     return len(await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1))
+
+
+async def covers_all_ids(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> bool:
+    """Count decision 142 (Q1A): a count of every countable item closes a cycle, whatever its scope
+    and day. Countable: the active items and the inactive ones with a balance (150)."""
+    countable = await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
+    return set(countable) <= set(item_ids)
+
+
+async def covers_all(session: AsyncSession, ctx: SecurityContext, composition: Composition) -> bool:
+    return await covers_all_ids(session, ctx, [item.id for item in composition.items])
 
 
 async def _categories_exist(session: AsyncSession, ctx: SecurityContext, category_ids: list[uuid.UUID]) -> None:

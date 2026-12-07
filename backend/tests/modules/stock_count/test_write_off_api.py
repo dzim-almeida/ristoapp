@@ -8,8 +8,9 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.inventory.database.model import InventoryItem, StockLot, StockLotPortion, StockMovement
-from src.modules.stock_count.database.model import StockCountEvent, StockCountItem, StockCountLabel
-from tests.modules.inventory.test_label_return_api import expire, give_back, used
+from src.modules.stock_count.database.model import StockCountEvent, StockCountExecution, StockCountItem, StockCountLabel
+from tests.modules.inventory.conftest import ADMIN_PASSWORD, admin_password  # noqa: F401
+from tests.modules.inventory.label_helpers import expire, legacy_pot_read, legacy_return, used
 from tests.modules.inventory.test_label_use_api import assert_labels_match
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, unit
 from tests.modules.stock_count.test_count_labels_api import read
@@ -313,7 +314,7 @@ async def test_a_label_that_left_without_a_reading(client, as_admin, db_session,
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
     await submit(client, as_admin, execution)
 
-    response = await validate(client, as_admin, execution)
+    response = await validate(client, as_admin, execution, unread_labels=unread(await portion_id(db_session, portioned, 10)))
 
     assert response.status_code == 200, response.text
     [line] = await count_lines(db_session, sauce)
@@ -326,11 +327,170 @@ async def test_a_label_that_left_without_a_reading(client, as_admin, db_session,
     assert summary["labels_missing"] == 1
 
 
-async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as_cook, db_session, sauce, portioned):
+async def portion_id(db_session, lot, number: int) -> str:
+    return str(
+        await db_session.scalar(select(StockLotPortion.id).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number))
+    )
+
+
+def unread(*portions: str) -> list[dict]:
+    """"Saída sem leitura" for the labels not found (Stock-Count 31, Q4C)."""
+    return [{"portion_id": portion} for portion in portions]
+
+
+def discard(portion: str, **fields) -> dict:
+    return {"portion_id": portion, "cause": "Estragou", "reason": "Pote com cheiro azedo"} | fields
+
+
+async def test_d4_a_label_not_found_is_discarded(client, as_admin, db_session, sauce, portioned):
+    """Revision 7 (D4, decisions 171 and 172): the discard is a WASTE line of the count, not a "missing"."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 10))])
+
+    assert response.status_code == 200, response.text
+    [line] = await count_lines(db_session, sauce)
+    assert (line.movement_type, line.quantity, line.total_value) == ("waste", Decimal(-500), Decimal("-6.40"))
+    assert (line.reference_id, line.reason) == (uuid.UUID(execution["id"]), "Estragou: Pote com cheiro azedo")
+    assert await portion_status(db_session, portioned, 10) == "used"
+    assert (await label_row(db_session, item, portioned, 10)).outcome is None
+    assert (await stored_item(db_session, item)).written_quantity == Decimal(-500)
+    summary = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result/summary", headers=as_admin)).json()["data"]
+    assert summary["labels_missing"] == 0
+    await assert_labels_match(db_session, portioned)
+
+
+async def test_d4_only_the_labels_discarded_leave_as_waste(client, as_admin, db_session, sauce, portioned):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 9))
+    await submit(client, as_admin, execution)
+
+    response = await validate(
+        client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 10))],
+        unread_labels=unread(await portion_id(db_session, portioned, 9)),
+    )  # fmt: skip
+
+    assert response.status_code == 200, response.text
+    lines = await count_lines(db_session, sauce)
+    assert sorted((line.movement_type, line.quantity) for line in lines) == [
+        ("count_consumption", Decimal(-500)), ("waste", Decimal(-500)),
+    ]  # fmt: skip
+    assert (await label_row(db_session, item, portioned, 9)).outcome == "missing"
+    assert (await label_row(db_session, item, portioned, 10)).outcome is None
+    await assert_labels_match(db_session, portioned)
+
+
+async def test_d4_a_discard_that_is_not_a_label_not_found(client, as_admin, db_session, sauce, portioned):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    read_one = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 1))])
+    foreign = await validate(client, as_admin, execution, discards=[discard(str(uuid.uuid4()))])
+
+    assert [(r.status_code, error(r)["code"], error(r)["field"]) for r in (read_one, foreign)] == [
+        (422, "PENDING_ITEM_INVALID", "discards"), (422, "PENDING_ITEM_INVALID", "discards"),
+    ]  # fmt: skip
+    assert await count_lines(db_session, sauce) == []  # nothing written
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"reason": "curto"}, {"cause": " "}, {"reason": " " * 12}, {"unknown": 1}],
+    ids=["short_reason", "blank_cause", "blank_reason", "extra_field"],
+)
+async def test_d4_the_discard_needs_a_cause_and_a_reason(client, as_admin, db_session, sauce, portioned, bad):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    response = await validate(client, as_admin, execution, discards=[discard(await portion_id(db_session, portioned, 10), **bad)])
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert await count_lines(db_session, sauce) == []
+
+
+async def test_d4_a_label_is_discarded_once(client, as_admin, db_session, sauce, portioned):
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+    one = discard(await portion_id(db_session, portioned, 10))
+
+    response = await validate(client, as_admin, execution, discards=[one, one])
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def test_d4_the_discard_is_in_the_same_transaction(client, as_admin, db_session, sauce, portioned):
+    """All or nothing: a validation refused after the plan writes no waste line."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 10))
+    await submit(client, as_admin, execution)
+
+    refused = await validate(
+        client, as_admin, execution, purchases_attested=False, discards=[discard(await portion_id(db_session, portioned, 10))]
+    )
+
+    assert (refused.status_code, error(refused)["code"]) == (422, "PURCHASES_NOT_ATTESTED")
+    assert await count_lines(db_session, sauce) == []
+    assert await portion_status(db_session, portioned, 10) == "stored"
+
+
+async def test_d4_a_discard_that_fails_writes_nothing(client, as_admin, db_session, sauce, portioned, monkeypatch):
+    """Decision 171, "all or nothing": the WASTE line of the discard is written, then the discard fails. Nothing of
+    the count stays: no movement (the "Saída sem leitura" of the count included), no label, no outcome, no
+    "validated" record, and the count is still waiting for its validation."""
+    from src.modules.inventory.public import CountBalanceNegativeError, StockShortage
+    from src.modules.stock_count.services import validation
+
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 9))
+    await submit(client, as_admin, execution)
+    nine, ten = await portion_id(db_session, portioned, 9), await portion_id(db_session, portioned, 10)
+    real, written = validation.post_count_discards, []
+
+    async def written_then_failed(session, ctx, reference, discards, *, cut_at):
+        posting = await real(session, ctx, reference, discards, cut_at=cut_at)
+        written.extend(posting.lines)  # the discard was really posted before it failed
+        raise CountBalanceNegativeError([StockShortage(item_id=sauce.id, required=Decimal(500), available=Decimal(0))])
+
+    monkeypatch.setattr(validation, "post_count_discards", written_then_failed)
+
+    response = await validate(client, as_admin, execution, unread_labels=unread(nine), discards=[discard(ten)])
+
+    assert (response.status_code, error(response)["code"]) == (409, "COUNT_BALANCE_NEGATIVE")
+    assert [line.quantity for line in written] == [Decimal(-500)]
+    await db_session.refresh(sauce)
+    await db_session.refresh(portioned)
+    assert await count_lines(db_session, sauce) == []  # neither the waste line nor the "Saída sem leitura"
+    assert [await portion_status(db_session, portioned, number) for number in (9, 10)] == ["stored", "stored"]
+    assert [(await label_row(db_session, item, portioned, number)).outcome for number in (9, 10)] == [None, None]
+    stored = await stored_item(db_session, item)
+    assert (stored.written_quantity, stored.written_value, stored.surplus_status) == (None, None, None)
+    assert await status_of_count(db_session, execution) == "awaiting_validation"
+    stored_execution = await db_session.get(StockCountExecution, uuid.UUID(execution["id"]), populate_existing=True)
+    assert (stored_execution.validated_at, stored_execution.validated_by) == (None, None)
+    events = await db_session.scalars(
+        select(StockCountEvent.event_type).where(StockCountEvent.execution_id == stored_execution.id).execution_options(populate_existing=True)
+    )
+    assert "validated" not in set(events)
+    await assert_labels_match(db_session, portioned)
+    # Nothing was left behind that blocks the next try: the same count validates once the failure is gone
+    monkeypatch.setattr(validation, "post_count_discards", real)
+    retried = await validate(client, as_admin, execution, unread_labels=unread(nine), discards=[discard(ten)])
+    assert retried.status_code == 200, retried.text
+    assert sorted((line.movement_type, line.quantity) for line in await count_lines(db_session, sauce)) == [
+        ("count_consumption", Decimal(-500)), ("waste", Decimal(-500)),
+    ]  # fmt: skip
+
+
+async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as_cook, db_session, sauce, portioned, as_stockist):
     """Case 13 (C14)."""
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
-    await used(client, as_cook, portioned, 10)
+    await used(client, as_stockist, portioned, 10)
     await submit(client, as_admin, execution)
 
     response = await validate(client, as_admin, execution)
@@ -340,15 +500,15 @@ async def test_a_label_read_by_the_kitchen_after_the_marker(client, as_admin, as
     assert (await label_row(db_session, item, portioned, 10)).outcome is None
 
 
-async def test_a_returned_label_not_found(client, as_admin, as_cook, db_session, sauce, portioned):
+async def test_a_returned_label_not_found(client, as_admin, as_cook, db_session, sauce, portioned, as_stockist):
     """Case 14 (decision 128)."""
-    use = await used(client, as_cook, portioned, 10)
-    assert (await give_back(client, as_cook, use)).status_code == 201
+    use = await used(client, as_stockist, portioned, 10)
+    await legacy_return(db_session, use)
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
     await submit(client, as_admin, execution)
 
-    await validate(client, as_admin, execution)
+    await validate(client, as_admin, execution, unread_labels=unread(await portion_id(db_session, portioned, 10)))
 
     row = await label_row(db_session, item, portioned, 10)
     assert (row.outcome, row.returned_by_name) == ("missing", "Cozinheiro A")
@@ -356,7 +516,7 @@ async def test_a_returned_label_not_found(client, as_admin, as_cook, db_session,
 
 async def test_a_weighed_pot(client, as_admin, as_cook, db_session, sauce, whole):
     """Case 15 (C15): 5 kg, 1 kg read, weighed 3.5 kg."""
-    await used(client, as_cook, whole, quantity="1")
+    await legacy_pot_read(db_session, whole, "1")
     execution, [item] = await start_count(client, as_admin, [sauce])
     response = await read(client, as_admin, execution, item, whole, weight="3.5", weight_unit="kg")
     assert response.status_code == 201, response.text
@@ -377,7 +537,7 @@ async def test_a_pot_not_read(client, as_admin, db_session, sauce, portioned, wh
     await read_all(client, as_admin, execution, item, portioned, range(1, 11))
     await submit(client, as_admin, execution)
 
-    await validate(client, as_admin, execution)
+    await validate(client, as_admin, execution, unread_labels=unread(await portion_id(db_session, whole, 1)))
 
     [line] = await count_lines(db_session, sauce)
     assert line.quantity == Decimal(-5000)
@@ -387,9 +547,9 @@ async def test_a_pot_not_read(client, as_admin, db_session, sauce, portioned, wh
 
 
 @pytest.fixture
-async def found(client, as_admin, as_cook, sauce, portioned):
+async def found(client, as_admin, as_cook, sauce, portioned, as_stockist):
     """Portion 10 read by the kitchen, then found in the fridge during the count (C16)."""
-    use = await used(client, as_cook, portioned, 10)
+    use = await used(client, as_stockist, portioned, 10)
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 11))
     await submit(client, as_admin, execution)
@@ -397,8 +557,24 @@ async def found(client, as_admin, as_cook, sauce, portioned):
     return {"execution": execution, "item": item, "use": use, "portion_id": portion_id}
 
 
-async def test_a_used_label_found_and_returned(client, as_admin, db_session, sauce, portioned, found):
-    """Case 17 (C16)."""
+@pytest.fixture
+async def found_after_a_count(client, as_admin, db_session, sauce, portioned):
+    """Portion 10 written off by an earlier count (not found there), then found in this one: "return" is for
+    the labels that left by a count or a discard (Stock-Count 31; decisions 155 and 174)."""
+    earlier, [row] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, earlier, row, portioned, range(1, 10))
+    await submit(client, as_admin, earlier)
+    response = await validate(client, as_admin, earlier, unread_labels=unread(await portion_id(db_session, portioned, 10)))
+    assert response.status_code == 200, response.text
+    execution, [item] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, execution, item, portioned, range(1, 11))
+    await submit(client, as_admin, execution)
+    return {"execution": execution, "item": item, "portion_id": await portion_id(db_session, portioned, 10)}
+
+
+async def test_a_used_label_found_and_returned(client, as_admin, db_session, sauce, portioned, found_after_a_count):
+    """Case 17 (C16), for a label that left by a count (Stock-Count 31)."""
+    found = found_after_a_count
     [pending] = (await pendings(client, as_admin, found["execution"]))["required"]
     refused = await validate(client, as_admin, found["execution"])
     response = await validate(
@@ -408,7 +584,7 @@ async def test_a_used_label_found_and_returned(client, as_admin, db_session, sau
     assert (pending["kind"], pending["label"]["label_code"], pending["quantity"]) == ("used_label_found", "OP-2026-084-10", "0.500")
     assert (refused.status_code, error(refused)["details"][0]["field"]) == (409, "used_label_found")
     assert response.status_code == 200, response.text
-    [line] = await count_lines(db_session, sauce)
+    [line] = [line for line in await count_lines(db_session, sauce) if line.reference_id == uuid.UUID(found["execution"]["id"])]
     assert (line.movement_type, line.quantity) == ("count_surplus", Decimal(500))
     assert await portion_status(db_session, portioned, 10) == "stored"
     assert (await label_row(db_session, found["item"], portioned, 10)).outcome == "found_returned"
@@ -432,8 +608,9 @@ async def test_a_used_label_found_and_justified(client, as_admin, db_session, sa
     assert (row.outcome, row.outcome_quantity, row.outcome_reason) == ("found_justified", 0, "Pote vazio na geladeira")
 
 
-async def test_sc28_a_returned_label_in_the_trail(client, as_admin, sauce, portioned, found):
+async def test_sc28_a_returned_label_in_the_trail(client, as_admin, sauce, portioned, found_after_a_count):
     """Stock-Count 28, case 07 (the label part)."""
+    found = found_after_a_count
     response = await validate(
         client, as_admin, found["execution"], found_labels=[{"portion_id": found["portion_id"], "action": "return"}]
     )
@@ -463,7 +640,7 @@ async def test_sc28_a_justified_label_stays_in_the_details(client, as_admin, sau
 
 async def test_a_found_label_returned_by_the_kitchen(client, as_admin, as_cook, db_session, sauce, portioned, found):
     """Case 19 (C22): the pendency goes away and nothing comes back twice."""
-    assert (await give_back(client, as_cook, found["use"])).status_code == 201
+    await legacy_return(db_session, found["use"])
 
     seen = await pendings(client, as_admin, found["execution"])
     response = await validate(
@@ -508,7 +685,7 @@ async def test_a_pot_discarded_before_the_validation(client, as_admin, db_sessio
     await read(client, as_admin, execution, item, whole, weight="4", weight_unit="kg")
     await submit(client, as_admin, execution)
     await expire(db_session, whole)
-    assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", headers=as_admin)).status_code == 200
+    assert (await client.post(f"/api/v1/inventory/lots/{whole.id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)).status_code == 200
 
     response = await validate(client, as_admin, execution)
 
@@ -527,14 +704,14 @@ async def test_complete_or_partial(client, as_admin, db_session, tomato, make_it
     for row, quantity in zip(items, ("10", "1"), strict=True):
         await measured(client, as_admin, complete, row, unit(quantity, "kg"))
     await submit(client, as_admin, complete)
+    seen = await pendings(client, as_admin, complete)
+    await make_item(name="Pimenta")  # created after the start: the first count is partial now
+    first = await validate(client, as_admin, complete)
+    # The second count starts after the first closing is validated (one closing is open at a time)
     excluded, rows = await start_count(client, as_admin, [tomato, onion])
     await measured(client, as_admin, excluded, rows[0], unit("10", "kg"))
     await client.post(f"{item_url(excluded, rows[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
     await submit(client, as_admin, excluded)
-
-    seen = await pendings(client, as_admin, complete)
-    await make_item(name="Pimenta")  # created after the start: the first count is partial now
-    first = await validate(client, as_admin, complete)
     second = await validate(client, as_admin, excluded)
 
     assert (seen["completeness"], seen["missing_items"]) == ("complete", 0)
@@ -640,3 +817,158 @@ async def test_the_cut_is_the_first_submission(client, as_admin, db_session, tom
     [line] = await count_lines(db_session, tomato)
     assert line.effective_at.isoformat().replace("+00:00", "Z")[:19] == first["cut_at"][:19]
     assert line.quantity == Decimal(-2000)
+
+
+# --- Stock-Count 16, Revision 8 (D5): read_reversals and password --------------------------------------
+
+
+@pytest.fixture
+def manager(admin_password):  # noqa: F811
+    """An admin with a real password hash: the reversal of a reading asks for it."""
+    return admin_password["headers"]
+
+
+async def reversal_lines(db_session, item) -> list[StockMovement]:
+    stmt = select(StockMovement).where(StockMovement.item_id == item.id, StockMovement.movement_type == "reversal")
+    return list(await db_session.scalars(stmt.execution_options(populate_existing=True)))
+
+
+async def status_of_count(db_session, execution: dict) -> str:
+    from src.modules.stock_count.database.model import StockCountExecution
+
+    row = await db_session.get(StockCountExecution, uuid.UUID(execution["id"]), populate_existing=True)
+    return row.status
+
+
+async def test_d5_a_reading_reversed_in_the_validation(client, manager, db_session, sauce, portioned, found):
+    """Case 20, right password: the reversal of the reading is written with the validation."""
+    response = await validate(
+        client, manager, found["execution"], read_reversals=[found["portion_id"]], password=ADMIN_PASSWORD
+    )
+
+    assert response.status_code == 200, response.text
+    [back] = await reversal_lines(db_session, sauce)
+    assert (back.quantity, back.total_value, back.origin) == (Decimal(500), Decimal("6.40"), None)
+    assert await count_lines(db_session, sauce) == []  # the count writes nothing for the label
+    assert await portion_status(db_session, portioned, 10) == "stored"
+    assert (await label_row(db_session, found["item"], portioned, 10)).outcome is None
+    await assert_labels_match(db_session, portioned)
+    event = await db_session.scalar(
+        select(StockCountEvent).where(
+            StockCountEvent.execution_id == uuid.UUID(found["execution"]["id"]), StockCountEvent.event_type == "validated"
+        )
+    )
+    assert event.details["read_reversed"] == 1 and event.details["found_returned"] == 0
+
+
+async def test_d5_the_pendency_goes_away_without_a_recount(
+    client, manager, db_session, sauce, portioned, found
+):
+    """The pendency goes away with the reversal and the item is not sent to a recount."""
+    seen = await pendings(client, manager, found["execution"])
+    response = await validate(
+        client, manager, found["execution"], read_reversals=[found["portion_id"]], password=ADMIN_PASSWORD
+    )
+
+    assert [pending["kind"] for pending in seen["required"]] == ["used_label_found"]
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["status"] == "completed"
+
+
+async def test_d5_a_wrong_password_writes_nothing(client, manager, db_session, sauce, portioned, found):
+    """Case 20, wrong password: the whole validation is refused."""
+    response = await validate(
+        client, manager, found["execution"], read_reversals=[found["portion_id"]], password="Errada@2026"
+    )
+
+    assert (response.status_code, error(response)["code"], error(response)["field"]) == (422, "INVALID_PASSWORD", "password")
+    assert await reversal_lines(db_session, sauce) == []
+    assert await count_lines(db_session, sauce) == []
+    assert await portion_status(db_session, portioned, 10) == "used"
+    assert await status_of_count(db_session, found["execution"]) == "awaiting_validation"
+
+
+async def test_d5_the_two_fields_come_together(client, manager, found):
+    """`read_reversals` without `password`, and `password` without `read_reversals`, are refused."""
+    only_list = await validate(client, manager, found["execution"], read_reversals=[found["portion_id"]])
+    only_password = await validate(client, manager, found["execution"], password=ADMIN_PASSWORD)
+
+    assert [(r.status_code, error(r)["code"]) for r in (only_list, only_password)] == [(422, "VALIDATION_ERROR")] * 2
+
+
+async def test_d5_a_label_once_and_not_also_found_labels(client, manager, found):
+    twice = await validate(
+        client, manager, found["execution"], read_reversals=[found["portion_id"]] * 2, password=ADMIN_PASSWORD
+    )
+    both = await validate(
+        client, manager, found["execution"], read_reversals=[found["portion_id"]], password=ADMIN_PASSWORD,
+        found_labels=[{"portion_id": found["portion_id"], "action": "return"}],
+    )  # fmt: skip
+
+    assert [(r.status_code, error(r)["code"]) for r in (twice, both)] == [(422, "VALIDATION_ERROR")] * 2
+
+
+async def test_d5_only_a_used_label_found_in_this_count(client, manager, db_session, sauce, portioned, found):
+    """A label of this count that is in stock, and one that is not of the count: nothing is written."""
+    stored = (await client.get(f"{item_url(found['execution'], found['item'])}/labels", headers=manager)).json()["data"][0]["portion_id"]
+
+    for portion_id in (stored, str(uuid.uuid4())):
+        response = await validate(client, manager, found["execution"], read_reversals=[portion_id], password=ADMIN_PASSWORD)
+
+        assert (response.status_code, error(response)["code"], error(response)["field"]) == (
+            422, "PENDING_ITEM_INVALID", "read_reversals",
+        )  # fmt: skip
+    assert await reversal_lines(db_session, sauce) == []
+
+
+async def test_d5_a_label_that_left_by_another_line_is_refused(client, manager, db_session, sauce, portioned, found, monkeypatch):
+    """The exit is a loss, not a reading: there is no reading to reverse (the admin reverses the loss)."""
+    from src.modules.inventory.public import LabelExit, LabelExitKind
+    from src.modules.stock_count.services import validation
+
+    real = validation.get_label_exits
+
+    async def as_loss(session, ctx, portion_ids):
+        return {key: LabelExit(LabelExitKind.LOSS, None, value.movement_id) for key, value in (await real(session, ctx, portion_ids)).items()}
+
+    monkeypatch.setattr(validation, "get_label_exits", as_loss)
+
+    response = await validate(client, manager, found["execution"], read_reversals=[found["portion_id"]], password=ADMIN_PASSWORD)
+
+    assert (response.status_code, error(response)["code"]) == (422, "PENDING_ITEM_INVALID")
+    assert await reversal_lines(db_session, sauce) == []
+    assert await portion_status(db_session, portioned, 10) == "used"
+
+
+async def test_d5_a_refused_validation_keeps_the_reading(client, manager, db_session, sauce, portioned, found):
+    """Another refusal of the validation (here, the purchases not attested) undoes nothing and writes nothing."""
+    response = await validate(
+        client, manager, found["execution"], read_reversals=[found["portion_id"]], password=ADMIN_PASSWORD, purchases_attested=False
+    )
+
+    assert response.status_code == 422
+    assert await reversal_lines(db_session, sauce) == []
+    assert await portion_status(db_session, portioned, 10) == "used"
+
+
+async def test_d5_a_refusal_after_the_reversal_undoes_it(client, manager, db_session, sauce, portioned, found, monkeypatch):
+    """All or nothing: the reversal was written, then something refused; nothing stays."""
+    from src.modules.inventory import errors as inventory_errors
+    from src.modules.stock_count.services import validation
+
+    real = validation.reverse_label_reading
+
+    async def written_then_refused(session, ctx, use_id, *, reason):
+        await real(session, ctx, use_id, reason=reason)
+        raise inventory_errors.label_reversal_not_allowed()
+
+    monkeypatch.setattr(validation, "reverse_label_reading", written_then_refused)
+
+    response = await validate(client, manager, found["execution"], read_reversals=[found["portion_id"]], password=ADMIN_PASSWORD)
+
+    assert response.status_code >= 400
+    await db_session.refresh(sauce)  # the savepoint rollback expired what the session holds
+    await db_session.refresh(portioned)
+    assert await reversal_lines(db_session, sauce) == []
+    assert await portion_status(db_session, portioned, 10) == "used"
+    assert await status_of_count(db_session, found["execution"]) == "awaiting_validation"

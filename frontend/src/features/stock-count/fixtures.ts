@@ -26,7 +26,7 @@ import type {
   RoutineListEntry,
 } from './types'
 import type { CountReport, ReportItem } from './schemas/report.schema'
-import type { PeriodCmv } from './schemas/cmv.schema'
+import type { CmvCycles, Cycle, CycleDetail, IncompleteCycle } from './schemas/cmv.schema'
 
 /** "Today" of the fixtures: Tuesday 24/11/2026 in São Paulo. */
 export const TODAY = '2026-11-24'
@@ -43,6 +43,7 @@ export const OVERVIEW: Overview = {
   awaiting_validation: 3,
   completed_this_month: 18,
   overdue: 1,
+  last_complete_count_at: '2026-11-29T22:48:00Z',
 }
 
 export const GROUP_OPTIONS: GroupOption[] = [
@@ -149,6 +150,9 @@ export function execution(overrides: Partial<ExecutionListEntry> = {}): Executio
   return {
     id: 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e',
     code: 'CT-0031',
+    kind: 'regular',
+    closing: null,
+    closing_missing_items: null,
     scope: 'routine',
     origin: 'routine',
     status: 'in_progress',
@@ -434,10 +438,6 @@ export function executionDetail(overrides: Partial<Execution> = {}): Execution {
     last_saved_at: null,
     groups: [],
     overlaps: [],
-    closing_day: null,
-    closing_day_choices: null,
-    covers_all_items: false,
-    period_start: null,
     ...overrides,
   }
 }
@@ -541,8 +541,6 @@ export function executionInProgress(overrides: Partial<Execution> = {}): Executi
       { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0 },
     ],
     overlaps: [{ execution: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0030' }, item_count: 2 }],
-    // The two days of NOW (Tue 24/11), none marked (Stock-Count 31)
-    closing_day_choices: { previous: '2026-11-23', same: '2026-11-24' },
     ...overrides,
   })
 }
@@ -795,6 +793,8 @@ export const PENDINGS: Pendings = {
       quantity: null,
       tolerance: null,
       reason: 'other_count',
+      exit: null,
+      use_id: null,
     },
     {
       kind: 'surplus_above_tolerance',
@@ -803,6 +803,8 @@ export const PENDINGS: Pendings = {
       quantity: '3.000',
       tolerance: '2.250',
       reason: null,
+      exit: null,
+      use_id: null,
     },
     {
       kind: 'used_label_found',
@@ -811,8 +813,13 @@ export const PENDINGS: Pendings = {
       quantity: '0.500',
       tolerance: null,
       reason: null,
+      exit: 'reading',
+      use_id: '3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f',
     },
   ],
+  unread_labels: [],
+  missing_at_closing: [],
+  closing: null,
   warnings: [
     {
       kind: 'consumption_below_estimate',
@@ -859,6 +866,74 @@ export const PENDINGS: Pendings = {
   missing_items: 0,
 }
 
+// --- the CMV by closed cycle (Stock-Count 30 and 32) ------------------------------------------------
+
+const cycleEnd = (id: string, code: string, cutAt: string, day: string) => ({ execution: { id, code }, cut_at: cutAt, day })
+const noParts = { raw_counted: '0.00', semi_produced: '0.00', semi_out: '0.00', losses: '0.00', surpluses: '0.00', adjustments: '0.00', others: '0.00' }
+
+export const CT0030_END = cycleEnd('d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6', 'CT-0030', '2026-11-09T01:41:00Z', '2026-11-08')
+export const CT0036_END = cycleEnd('e2f3a4b5-c6d7-4e8f-9a01-b2c3d4e5f607', 'CT-0036', '2026-11-23T01:40:00Z', '2026-11-22')
+export const CT0041_END = cycleEnd('b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e', 'CT-0041', '2026-11-30T01:48:00Z', '2026-11-29')
+const CT0027_END = cycleEnd('f3a4b5c6-d7e8-4f90-8b12-c3d4e5f60718', 'CT-0027', '2026-11-02T01:35:00Z', '2026-11-01')
+
+/** The cycle of the report G01i-1: opening 927,70 + entries 80,00 − closing 232,00 = 775,70. */
+export const CYCLE_CT0041: Cycle = {
+  start: CT0036_END,
+  end: CT0041_END,
+  total: '775.70',
+  parts: { raw_counted: '755.50', semi_produced: '76.80', semi_out: '81.80', losses: '3.20', surpluses: '0.00', adjustments: '12.00', others: '0.00' },
+  opening_value: '927.70',
+  entries_value: '80.00',
+  closing_value: '232.00',
+  partial_counts: 0,
+  revisions: [],
+  revenue: null,
+  cmv_percent: null,
+}
+
+/** G03a: three closed cycles; the second had a partial count and the third was revised by a reversal. */
+export const CYCLES: Cycle[] = [
+  { ...CYCLE_CT0041, start: CT0027_END, end: CT0030_END, total: '689.40', parts: { ...noParts, raw_counted: '689.40' }, opening_value: '700.00', entries_value: '100.00', closing_value: '110.60' },
+  { ...CYCLE_CT0041, start: CT0030_END, end: CT0036_END, total: '1436.05', parts: { ...noParts, raw_counted: '1436.05' }, opening_value: '110.60', entries_value: '1400.00', closing_value: '74.55', partial_counts: 1 },
+  {
+    ...CYCLE_CT0041,
+    total: '761.20',
+    revisions: [{ kind: 'reversal', at: '2026-12-06T13:00:00Z', reason: 'Leitura lançada por engano', item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c30', name: 'Filé mignon' }, movement_type: 'label_use', value: '14.50' }],
+  },
+]
+
+export const CMV_CYCLES: CmvCycles = { start: '2026-11-01', end: '2026-11-30', total: '2886.65', cycles: CYCLES, incomplete: [] }
+
+export const INCOMPLETE_CYCLE: IncompleteCycle = { start: CT0041_END, end: cycleEnd('a4b5c6d7-e8f9-4a01-8c23-d4e5f6071829', 'CT-0044', '2026-12-07T01:50:00Z', '2026-12-06'), missing_items: 3 }
+
+/** G06n: no closed cycle, one incomplete. */
+export const CMV_EMPTY: CmvCycles = { start: '2026-11-30', end: '2026-12-06', total: null, cycles: [], incomplete: [INCOMPLETE_CYCLE] }
+
+const cycleItem = (overrides: Partial<CycleDetail['items'][number]> = {}): CycleDetail['items'][number] => ({
+  item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d40',
+  name: 'Filé mignon',
+  unit: 'kg',
+  kind: 'raw',
+  opening_value: '400.00',
+  entries_value: '80.00',
+  closing_value: '120.00',
+  cmv: '360.00',
+  parts: { ...noParts, raw_counted: '360.00' },
+  negative: false,
+  ...overrides,
+})
+
+/** §10.6: items of the cycle, one of them with a surplus (negative CMV); the totals are the cycle's. */
+export const CYCLE_DETAIL: CycleDetail = {
+  ...CYCLE_CT0041,
+  items: [
+    cycleItem({ opening_value: '400.00', entries_value: '80.00', closing_value: '115.00', cmv: '365.00', parts: { ...noParts, raw_counted: '365.00' } }),
+    cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d41', name: 'Molho de Tomate Rústico', kind: 'semi_prepared', opening_value: '300.00', entries_value: '0.00', closing_value: '60.00', cmv: '240.00' }),
+    cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d42', name: 'Tomate italiano', opening_value: '217.70', entries_value: '0.00', closing_value: '42.00', cmv: '175.70' }),
+    cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d43', name: 'Manjericão', opening_value: '10.00', entries_value: '0.00', closing_value: '15.00', cmv: '-5.00', parts: { ...noParts, surpluses: '5.00' }, negative: true }),
+  ],
+}
+
 // --- the report of the count (Stock-Count 21) ------------------------------------------------------
 
 export function reportItem(overrides: Partial<ReportItem> = {}): ReportItem {
@@ -894,25 +969,10 @@ export function reportItem(overrides: Partial<ReportItem> = {}): ReportItem {
 export const REPORT: CountReport = {
   execution: { id: 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e', code: 'CT-0031' },
   cut_at: '2026-11-29T13:48:00Z',
-  closing_day: '2026-11-29',
-  period_start: '2026-11-23',
   completeness: 'complete',
   missing_items: 0,
-  week: {
-    previous: { id: 'c6d7e8f9-a0b1-4c2d-8e3f-4a5b6c7d8e9f', code: 'CT-0027' },
-    start: '2026-11-22T13:40:00Z',
-    end: '2026-11-29T13:48:00Z',
-    closed: true,
-    raw_counted: '755.50',
-    semi_produced: '76.80',
-    semi_out: '81.80',
-    discards: '3.20',
-    surpluses: '0.00',
-    others: '0.00',
-    total: '763.70',
-    revenue: '2455.63',
-    cmv_percent: '31.10',
-  },
+  cycle: CYCLE_CT0041,
+  cycle_status: 'closed',
   items: [
     reportItem(),
     reportItem({
@@ -987,82 +1047,11 @@ export const REPORT: CountReport = {
   returns_not_found: [{ returned_by_name: 'João Ferreira', item: { id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d44', name: 'Molho de Tomate Rústico' }, labels: 1, quantity: '0.5' }],
 }
 
-/** G02: a partial count; the week does not close. */
+/** G02: a partial count; it does not close a cycle. */
 export const PARTIAL_REPORT: CountReport = {
   ...REPORT,
-  period_start: null,
   completeness: 'partial',
   missing_items: 4,
-  week: { ...REPORT.week!, closed: false, revenue: null, cmv_percent: null },
-}
-
-// --- the period CMV (Stock-Count 24) ---------------------------------------------------------------
-
-const WEEK_DAYS: [string, string, string][] = [
-  ['2026-11-23', '58.54', '0.00'],
-  ['2026-11-24', '73.17', '0.00'],
-  ['2026-11-25', '119.81', '32.00'],
-  ['2026-11-26', '102.44', '0.00'],
-  ['2026-11-27', '146.34', '0.00'],
-  ['2026-11-28', '175.61', '0.00'],
-  ['2026-11-29', '87.79', '0.00'],
-]
-
-/** G03: a week between two complete counts. */
-export const CMV_EXACT: PeriodCmv = {
-  start: '2026-11-23',
-  end: '2026-11-29',
-  seal: 'exact',
-  total: '763.70',
-  inexact_days: 0,
-  inexact_value: '0.00',
-  days_without_cmv: 0,
-  revenue: '2455.60',
-  cmv_percent: '31.10',
-  days: WEEK_DAYS.map(([day, value, known]) => ({ day, status: 'exact', value, known })),
-  windows: [{ start: '2026-11-23T03:30:00Z', end: '2026-11-30T03:30:00Z', first_day: '2026-11-23', last_day: '2026-11-29', total: '763.70', known: '32.00', spread: 'sales' }],
-}
-
-/** G04: an end inside a closed week; G05: days after the last complete count. */
-export const CMV_PRORATED: PeriodCmv = {
-  ...CMV_EXACT,
-  end: '2026-11-30',
-  seal: 'prorated',
-  total: '813.70',
-  inexact_days: 1,
-  inexact_value: '50.00',
-  days: [...CMV_EXACT.days, { day: '2026-11-30', status: 'prorated', value: '50.00', known: '0.00' }],
-  windows: [...CMV_EXACT.windows, { start: '2026-11-30T03:30:00Z', end: '2026-12-07T03:30:00Z', first_day: '2026-11-30', last_day: '2026-12-06', total: '400.00', known: '0.00', spread: 'sales' }],
-}
-
-export const CMV_ESTIMATED: PeriodCmv = {
-  ...CMV_EXACT,
-  start: '2026-11-21',
-  end: '2026-12-01',
-  seal: 'estimated',
-  total: '863.70',
-  inexact_days: 2,
-  inexact_value: '100.00',
-  days_without_cmv: 2,
-  revenue: null,
-  cmv_percent: null,
-  days: [
-    { day: '2026-11-21', status: 'none', value: null, known: null },
-    { day: '2026-11-22', status: 'none', value: null, known: null },
-    ...CMV_EXACT.days,
-    { day: '2026-11-30', status: 'estimated', value: '60.00', known: '10.00' },
-    { day: '2026-12-01', status: 'estimated', value: '40.00', known: '0.00' },
-  ],
-}
-
-/** G06: no complete count yet. */
-export const CMV_NONE: PeriodCmv = {
-  ...CMV_EXACT,
-  seal: null,
-  total: null,
-  days_without_cmv: 7,
-  revenue: null,
-  cmv_percent: null,
-  days: WEEK_DAYS.map(([day]) => ({ day, status: 'none', value: null, known: null })),
-  windows: [],
+  cycle: null,
+  cycle_status: 'not_a_closing',
 }

@@ -170,10 +170,10 @@ async def test_lot_of_another_company(client, as_admin_b, print_labels, db_sessi
 
 
 async def test_cook_prints(db_session, print_labels, lot, as_cook):
-    """Inventory 19 · case 13."""
+    """Inventory 19 · case 13, revised by Inventory 39: the cook only reads in the app (decision 159)."""
     response = await print_labels(lot, (await _portion(db_session, lot, 1)).id, headers=as_cook)
 
-    assert response.status_code == 201
+    assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
 
 
 async def test_printable_and_reason_on_read(db_session, client, as_admin, molho, make_lot, lot):

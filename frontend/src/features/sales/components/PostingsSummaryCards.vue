@@ -6,7 +6,7 @@ import { BaseStatCard } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
 import type { PostingsSummary } from '../types'
-import { formatPercent, formatShortPeriod } from '../utils'
+import { formatPercent } from '../utils'
 
 const { summary, loading, error } = defineProps<{
   summary: PostingsSummary | null
@@ -17,8 +17,6 @@ const { summary, loading, error } = defineProps<{
 
 const unavailable = computed(() => error || !summary)
 const value = <T,>(read: (data: PostingsSummary) => T): T | string => (unavailable.value || !summary ? '—' : read(summary))
-const caption = (read: (data: PostingsSummary) => string | undefined): string | undefined =>
-  unavailable.value || !summary ? undefined : read(summary)
 </script>
 
 <template>
@@ -29,13 +27,6 @@ const caption = (read: (data: PostingsSummary) => string | undefined): string | 
         <BaseStatCard
           label="Lançamentos no mês"
           :value="value((data) => data.month_postings)"
-          :caption="
-            caption((data) =>
-              data.last_period_start && data.last_period_end
-                ? `último: ${formatShortPeriod(data.last_period_start, data.last_period_end)}`
-                : undefined,
-            )
-          "
           :icon="FileText"
           tone="success"
           :loading="loading"
@@ -45,7 +36,6 @@ const caption = (read: (data: PostingsSummary) => string | undefined): string | 
         <BaseStatCard
           label="Consumo esperado"
           :value="value((data) => formatMoney(data.consumption_value))"
-          :caption="caption(() => 'pelas fichas, no custo da época')"
           :icon="ReceiptText"
           :loading="loading"
         />
@@ -54,7 +44,6 @@ const caption = (read: (data: PostingsSummary) => string | undefined): string | 
         <BaseStatCard
           label="Cobertura da receita"
           :value="value((data) => formatPercent(data.last_revenue_percent))"
-          :caption="caption(() => 'último lançamento')"
           :icon="ChartColumn"
           :loading="loading"
         />

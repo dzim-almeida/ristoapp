@@ -14,7 +14,6 @@ from src.modules.inventory.public import get_unlotted_balances
 from src.modules.stock_count.database.model import StockCountMeasurement, StockCountRound
 from tests.modules.inventory.test_label_use_api import read as use
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, committed_item, error, start_count, unit
-from tests.modules.stock_count.conftest import submit_body
 
 pytestmark = pytest.mark.anyio
 
@@ -34,7 +33,7 @@ async def save(client, headers, execution, item, *parts, version: int | None = N
 
 
 async def submit(client, headers, execution):
-    response = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=headers)
+    response = await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=headers)
     assert response.status_code == 200, response.text
 
 
@@ -182,13 +181,13 @@ async def test_an_empty_list_of_parts(client, as_admin, tomato, make_item, make_
     assert (raw.status_code, error(raw)["code"], error(raw)["field"]) == (422, "MEASUREMENT_INVALID", "measurements")
 
 
-async def test_a_reading_in_the_kitchen_while_counting(client, as_admin, as_cook, make_item, make_lot, adjust):
+async def test_a_reading_in_the_kitchen_while_counting(client, as_admin, as_cook, make_item, make_lot, adjust, as_stockist):
     """Case 07 (D2): labels never refuse; the "Sem lote" does."""
     sauce = await make_item(name="Molho", kind="semi_prepared")
     lot = await make_lot(sauce, code="OP-2026-084", quantity=5000, portions=(10, "500"))
     execution, [item] = await start_count(client, as_admin, [sauce])
     saved = (await save(client, as_admin, execution, item)).json()["data"]
-    assert (await use(client, as_cook, lot, 1)).status_code == 201
+    assert (await use(client, as_stockist, lot, 1)).status_code == 201
 
     after_reading = await save(client, as_admin, execution, saved)
     await adjust(sauce, 300)

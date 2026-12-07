@@ -74,4 +74,16 @@ describe('ItemLabelsBlock', () => {
     expect(wrapper.get('[data-part="labels-heading"]').text()).toBe('Nenhuma etiqueta lida')
     expect(list).not.toHaveBeenCalled()
   })
+
+  it('says how many labels of the open count are missing (Figma 1881)', async () => {
+    vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue(ITEM_LABELS)
+    const open = { ...SEMI_ITEM, labels_read: 2, expected: '4.000' } as ExecutionItem
+    const wrapper = await mountBlock(open)
+    const total = ITEM_LABELS.length
+    expect(wrapper.get('[data-part="labels-heading"]').text()).toBe(`2 de ${total} etiquetas lidas · faltam ${total - 2}`)
+    wrapper.unmount()
+
+    const none = await mountBlock({ ...open, labels_read: 0 } as ExecutionItem)
+    expect(none.get('[data-part="labels-heading"]').text()).toBe(`Nenhuma das ${total} etiquetas lida · faltam ${total}`)
+  })
 })

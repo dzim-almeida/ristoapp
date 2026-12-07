@@ -2,6 +2,49 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Card de perda vira "Perdas/Desperdício" (Nova movimentação)
+
+**Módulos afetados:** transactions (frontend)
+
+### Alterado
+- O título do card de Perda da gaveta é "Perdas/Desperdício" (decisão do usuário), com o subtítulo "Validade / Descarte" mantido. As descartadas da contagem entram no livro como perdas (linhas WASTE), e o CMV as soma como perdas.
+- A lista, o selo "Perda" e o botão "Registrar perda" não mudaram.
+
+### Divergência em aberto
+- O frame "Nova Movimentação (Slide Lateral Light)" (`317:585`) ainda diz "Perda". Atualizar o Figma ou confirmar a decisão.
+
+## 2026-12-07 — Tipo da movimentação em cartões com ícone (Nova Movimentação)
+
+**Módulos afetados:** transactions (frontend)
+
+### Alterado
+- O seletor "Tipo de movimentação" da gaveta Nova Movimentação deixou de ser abas de texto e virou quatro cartões em grade 2×2 (`BaseOptionCardGroup`), como no frame "Nova Movimentação (Slide Lateral Light)" do Figma (`317:585`): Entrada (seta para baixo, verde, "Recebimento / Compra"), Saída (seta para cima, "Consumo / Requisição"), Perda (lixeira, "Validade / Descarte") e Ajuste (balança, "Balanço de Auditoria").
+- Cada cartão é um rádio com o título e o subtítulo; o selecionado tem a borda na cor do tom. Só aparência: a escolha do tipo, os campos e as regras não mudaram.
+
+### Divergência em aberto
+- O card de perda ainda se chama "Perda" no código e no frame. O pedido de "Perdas/Desperdício" não foi aplicado, a aguardar decisão.
+
+## 2026-12-07 — Operational 13: sem Movimentações no aparelho
+
+**Módulos afetados:** transactions (frontend), inventory (frontend)
+
+### Alterado
+- O aparelho não tem mais a rota nem a tela "Movimentações" (decisão 159). A perda do cozinheiro sai pela tela Insumos (`features/inventory/device`), com confirmação e PIN no fim (decisão 160).
+- `features/movements` perde o que só o aparelho usava: `device/`, `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeclaredLossFields`, `useLossItemSearch`, `useDeclaredLosses` e os helpers de Minhas movimentações em `utils.ts`.
+- Ficaram por causa de testes ou sem consumidor, e não foram removidos (fora da spec): `MyMovement` e o fixture `myMovement`, `loss-form.schema.ts`, `my-movement.schema.ts`.
+
+## 2026-12-07 — Transactions 21: Saída, Perda e Ajuste no "Nova movimentação"; sem a aba de perdas
+**Módulos afetados:** transactions (feature `movements`), composição (`App.vue`), `shared/composables` (só o host da web saiu); consome Inventory 40 e 39, Stock-Count 30, Inventory 41 e Production 23
+### Adicionado
+- Gaveta "Nova movimentação" (admin e estoquista) com os quatro tipos: Entrada (com recebimento), Saída e Perda (pela unidade, com motivo) e Ajuste (com sentido "Aumentar" ou "Diminuir"; o preço só no aumento). Corpo por tipo em `toCreateMovementPayload`.
+- Recusa `SEMI_LOT_MANUAL_NOT_ALLOWED` com o link "Ver lotes" (`producao-lotes`) (`semiLots` no feedback).
+### Removido
+- A aba "Perdas declaradas" e o "Minhas movimentações" da web: `DeclaredLoss*` da tela (tabela, cartões, filtros, gaveta, menu, diálogo, cancelamento e host), `MyMovementsView` (com stories e teste), `useMyMovements`, `useDeclaredLossesFilters`, `losses-filters.schema.ts` (e teste), e a rota `/minhas-movimentacoes`. O menu do cozinheiro não tem mais Movimentações.
+- Ficou para o aparelho compartilhado (Operational 10): `DeclaredLossFields`, `useLossItemSearch`, `MyMovement*`, `DeviceDeclaredLossHost` e `DeviceDeclaredLossDialog`, e a ponte `useDeclaredLoss`.
+### Testes
+- `movements`: 28 arquivos e 181 testes verdes. Suíte completa do frontend sem `LabelReadingHost.test.ts`: 335 arquivos e 2502 testes verdes. Lint e `vue-tsc` sem erro.
+- Figma conferido em 2026-12-07 (divergências na spec, §17); navegador não verificado. Ajustes desta conferência: a mensagem dos atalhos antigos e o `KIND_CARDS` sem uso (saiu).
+
 ## 2026-12-05 — Stock-Count 32 Legenda da aba de perdas
 **Módulos afetados:** transactions (feature `movements`)
 ### Alterado

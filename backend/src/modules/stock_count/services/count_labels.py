@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.public import SecurityContext
+from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory.public import (
     BaseUnit,
     PortioningKind,
@@ -67,6 +67,8 @@ async def read_label(
 ) -> CountLabelReadOut:
     """One reading for the whole count (decision 110, revision 6): the label goes to its own item,
     which becomes counted. Again: the reading (and the weight) is replaced."""
+    if body.code is not None and ctx.role == CompanyRole.STOCKIST:
+        raise errors.typed_code_not_for_stockist()
     execution = await get_or_404(session, ctx, execution_id)
     found = await resolve_label(session, ctx, lot_id=body.lot_id, portion_number=body.portion_number, code=body.code)
     target = await repository.item_of_stock_item(

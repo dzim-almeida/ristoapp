@@ -1,6 +1,7 @@
 """The Entrada of a completed production order at the cost of its recipe (Inventory 31; count decisions
-84, 88, 90 and 91). Nothing leaves the stock here: the labels read inside the order already left, and
-the raw items leave by the counts. Exposed by public.py; nothing commits."""
+84, 88, 90 and 156). Nothing leaves the stock here: the semi-prepared items leave by the reading of their
+labels, outside the order, and the raw items by the counts. The expiry of the lot is the mode's (156).
+Exposed by public.py; nothing commits."""
 
 import logging
 import uuid
@@ -18,8 +19,7 @@ from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.count_ledger import lock_items
 from src.modules.inventory.services.contract import InventoryContractError, StockReference
-from src.modules.inventory.services.label_uses import get_reference_label_uses
-from src.modules.inventory.services.lots import CreatedLot, LotAllocationInfo, LotRequest
+from src.modules.inventory.services.lots import CreatedLot, LotRequest
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
 from src.modules.inventory.valuation import moving_average_after, round_half_up, unit_cost
@@ -59,23 +59,6 @@ def _estimated(line: EstimateLine, item: StockItemInfo) -> EstimatedLine:
     return EstimatedLine(item_id=line.item_id, quantity=line.quantity, unit_cost=item.average_cost, total_value=value)
 
 
-async def _read_lots(
-    session: AsyncSession, ctx: SecurityContext, reference: StockReference, estimate: list[StockItemInfo]
-) -> list[LotAllocationInfo]:
-    """The lots still read inside the order, returns discounted, for the period of the new lot. A
-    semi-prepared item of the recipe without any reading left marks the origin as not informed (D3)."""
-    uses = (await get_reference_label_uses(session, ctx, [reference.id])).get(reference.id, [])
-    left = [use for use in uses if use.remaining > 0]
-    read = {use.item_id for use in left}
-    consumed = [
-        LotAllocationInfo(lot_id=use.lot_id, code=use.lot_code, expires_at=use.expires_at, quantity=use.remaining)
-        for use in left
-    ]
-    if any(item.kind == ItemKind.SEMI_PREPARED and item.id not in read for item in estimate):
-        consumed.append(LotAllocationInfo(lot_id=None, code=None, expires_at=None, quantity=_ZERO))
-    return consumed
-
-
 async def post_production_output(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -99,10 +82,7 @@ async def post_production_output(
         raise InventoryContractError("the output quantity must be above zero")
     if reason is not None and len(reason) > MOVEMENT_REASON_MAX_LENGTH:
         raise InventoryContractError(f"the reason must have up to {MOVEMENT_REASON_MAX_LENGTH} characters")
-    # The items read inside the order too, as a return locks them: it either is seen here or finds
-    # the lot made (D2). The caller holds the document, so no reading enters meanwhile
-    uses = await repository.uses_of_references(session, company_id=ctx.company_id, reference_ids=[reference.id])
-    locked = await lock_items(session, ctx, {output_item_id} | {use.item_id for use in uses})
+    locked = await lock_items(session, ctx, {output_item_id})
     output = locked[output_item_id]
     if output.kind != ItemKind.SEMI_PREPARED:
         raise InventoryContractError("the output must be a semi-prepared item")
@@ -123,7 +103,6 @@ async def post_production_output(
         code=reference.code,
         request=lot,
         output_quantity=output_quantity,
-        consumed=await _read_lots(session, ctx, reference, [items[item_id] for item_id in ids]),
     )
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=output.id)
     balance = latest.balance_after if latest else _ZERO

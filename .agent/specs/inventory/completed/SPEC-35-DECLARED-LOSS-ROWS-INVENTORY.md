@@ -1,5 +1,7 @@
 # Inventory 35 — Leitura das perdas declaradas para a aba de Movimentações
 
+> **Revisão final (2026-12-07):** removida pela decisão 164 ([Stock-Count 30](../../stock-count/completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8): `get_declared_losses`, `list_declared_loss_rows`, `list_declared_loss_actors` e os tipos só deles saíram do `public.py`.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-03) |

@@ -109,17 +109,19 @@ const REVERSED: ExecutionEvent = { ...VALIDATED, id: '8b8b8b8b-8b8b-4b8b-8b8b-8b
 const REVERSED_COUNT = { ...COMPLETED, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carlos André', reversal_reason: 'Validada com a compra errada.' }
 
 describe('ResultView', () => {
-  it('shows the admin the completed result: values, causes as text, the shortcut, the excluded and the trail', async () => {
+  it('shows the admin the completed result: values, the shortcut, the excluded and the trail, with no cause', async () => {
     // Stock-Count 12 · case 22
     await mountView(COMPLETED)
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
+    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     // Stock-Count 20 · case 7: the validation wrote off the stock
     expect(wrapper!.get('[data-part="result-message"]').text()).toBe('Validada por Carlos André em 24/11 às 10:02. O estoque foi baixado.')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     expect(wrapper!.get('[data-part="summary-net"]').text()).toContain('−R$ 176,40')
-    expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Valor est.', 'Causa', 'Alertas', 'Ações'])
-    expect(wrapper!.findAll('[data-part="cause"]')[0]!.text()).toBe('Não identificada')
+    // Stock-Count 32 D7 and D8: no cause column, "Estoque atual"
+    expect(headers()).toEqual(['Insumos / Grupo', 'Estoque atual', 'Físico', 'Diferença', 'Valor est.', 'Alertas', 'Ações'])
+    expect(wrapper!.findAll('[data-part="cause"]')).toHaveLength(0)
     expect(wrapper!.find('[data-part="adjust-stock"]').exists()).toBe(false)
     // F2 (2026-12-04): no "Nenhuma venda foi lançada ainda" notice, even without sales
     expect(wrapper!.find('[data-part="sales-notice"]').exists()).toBe(false)
@@ -143,7 +145,7 @@ describe('ResultView', () => {
     await mountView(SENT, 'stockist')
 
     expect(wrapper!.get('[data-part="values-notice"]').text()).toBe('Só o administrador confere e valida. Você vê o resultado em modo de leitura.')
-    expect(headers()).toEqual(['Insumos / Grupo', 'Esperado', 'Físico', 'Diferença', 'Alertas'])
+    expect(headers()).toEqual(['Insumos / Grupo', 'Estoque atual', 'Físico', 'Diferença', 'Alertas'])
     expect(wrapper!.get('[data-part="read-only-note"]').text()).toBe('Somente leitura. Dúvidas sobre algum item? Fale com o administrador.')
     expect(wrapper!.find('[data-part="item-menu"]').exists()).toBe(false)
   })
@@ -282,6 +284,30 @@ describe('ResultView', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
+  it('asks to print the new label of each lot whose pot waits for its print, once per lot', async () => {
+    // Stock-Count 32 §10.4, Revisão 14
+    const pot = (n: number, lotCode: string, details: Record<string, unknown>): ExecutionEvent => ({
+      ...VALIDATED,
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+      event_type: 'pot_accepted',
+      item: null,
+      reason: 'Peso acima do saldo.',
+      details: { lot_code: lotCode, label: 'Pote 1', ...details },
+    })
+    vi.mocked(stockCountService.listExecutionEvents).mockResolvedValue(
+      page([
+        pot(1, 'LT-0412', { reissue_label: true, label_pending: true }),
+        pot(2, 'LT-0412', { reissue_label: true, label_pending: true }),
+        pot(3, 'LT-0413', { reissue_label: true, label_pending: false }),
+        pot(4, 'LT-0414', { reissue_label: false, label_pending: true }),
+        VALIDATED,
+        ...EVENTS,
+      ]),
+    )
+    await mountView(COMPLETED)
+    expect(wrapper!.findAll('[data-part="label-reprint"]').map((alert) => alert.text())).toEqual(['Imprima a nova etiqueta do lote LT-0412'])
+  })
+
   it('says the count was already reversed and reads it again', async () => {
     // Stock-Count 20 · case 9
     vi.spyOn(stockCountService, 'reverseExecution').mockRejectedValue(new ApiError(409, 'COUNT_ALREADY_REVERSED', 'Esta contagem já foi estornada.'))
@@ -329,6 +355,51 @@ describe('ResultView', () => {
     await chooseMenu('[data-part="item-menu"]', 'Ver movimentações')
     expect(router.currentRoute.value.name).toBe('movimentacoes')
     expect(router.currentRoute.value.query).toEqual({ busca: 'Cerveja Long Neck 355 ml' })
+  })
+})
+
+describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)', () => {
+  const CLOSING = { ...COMPLETED, kind: 'closing' as const, closing_missing_items: 2 }
+  const LATE = executionInProgress({ id: '7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a', kind: 'late', code: 'CT-0037', closing: { id: COMPLETED.id, code: COMPLETED.code } })
+  const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+
+  it('says "Faltam 2 insumos sem medição" and creates the late count from "Contar os que faltaram" (case 08)', async () => {
+    vi.spyOn(stockCountService, 'createLateCount').mockResolvedValue(LATE)
+    await mountView(CLOSING)
+    expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
+    button('Contar os que faltaram')!.trigger('click')
+    await flushPromises()
+    dialogButton('Criar contagem tardia').click()
+    await flushPromises()
+    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
+    expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+  })
+
+  it('says "Fechamento completo" and offers no late count when the closing left nothing unmeasured', async () => {
+    await mountView({ ...CLOSING, closing_missing_items: 0 })
+    expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Fechamento completo')
+    expect(button('Contar os que faltaram')).toBeUndefined()
+  })
+
+  it('shows the missing count to the stockist with no late count button', async () => {
+    await mountView(CLOSING, 'stockist')
+    expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
+    expect(button('Contar os que faltaram')).toBeUndefined()
+  })
+
+  it('keeps the dialog open and shows the names the server refuses (§11)', async () => {
+    vi.spyOn(stockCountService, 'createLateCount').mockRejectedValue(
+      new ApiError(409, 'LATE_ITEM_COUNTED_AFTER', 'Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles.', {}, [
+        { field: 'items', message: 'Sal grosso' },
+      ]),
+    )
+    await mountView(CLOSING)
+    button('Contar os que faltaram')!.trigger('click')
+    await flushPromises()
+    dialogButton('Criar contagem tardia').click()
+    await flushPromises()
+    expect(dialog().textContent).toContain('Sal grosso')
+    expect(router.currentRoute.value.name).not.toBe(EXECUTION_ROUTE_NAME)
   })
 })
 

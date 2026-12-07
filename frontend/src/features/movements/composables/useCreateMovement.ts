@@ -20,6 +20,8 @@ export interface MovementFeedback {
   dropPackage: boolean
   /** The balance changed: the panel reloads the item (INSUFFICIENT_STOCK, INSUFFICIENT_FREE_STOCK). */
   reloadItem: boolean
+  /** A semi-prepared item with a lot: the panel links to the lots (Transactions 21 §11). */
+  semiLots: boolean
 }
 
 // API field → form field (Transactions 02 §4.1)
@@ -38,7 +40,7 @@ const FIELDS: Record<string, keyof MovementFormValues> = {
 }
 
 export function toMovementFeedback(error: ApiError): MovementFeedback {
-  const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false }
+  const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false, semiLots: false }
   switch (error.code) {
     case 'ITEM_INACTIVE':
       return { ...feedback, alert: 'Este insumo está inativo. Reative-o antes de continuar.', dropItem: true }
@@ -57,6 +59,9 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
       return { ...feedback, fields: { receivedDate: RECEIVED_AT_IN_FUTURE } }
     case 'MANUAL_MOVEMENT_NOT_ALLOWED':
       return { ...feedback, alert: MANUAL_MOVEMENT_GONE }
+    case 'SEMI_LOT_MANUAL_NOT_ALLOWED':
+      // A semi-prepared item leaves only its "Sem lote" by hand: the lots are where its labels are
+      return { ...feedback, alert: error.message, semiLots: true }
     case 'UNIT_NOT_ALLOWED':
     case 'PACKAGE_QUANTITY_NOT_EXACT':
     case 'VALIDATION_ERROR': {

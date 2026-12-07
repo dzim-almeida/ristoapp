@@ -57,9 +57,11 @@ function screen(report: CountReport): Story {
   }
 }
 
-/** G01 with G01f · a closed week. */
+/** G01i-1 · the CMV of a closed cycle and the consumption by item. */
 export const Completa = screen(REPORT)
-/** G02 · a partial count: the week does not close. */
+/** §10.7 · a partial count: it closes no cycle (the layout waits for G02n). */
 export const Parcial = screen(PARTIAL_REPORT)
-/** G06 · no sales to compare. */
-export const SemVendas = screen({ ...REPORT, items: REPORT.items.map((item) => ({ ...item, expected: null, expected_value: null, sales_gaps: ['missing_days'] })) })
+/** §10.7 · the first closing: the CMV starts at the next one. */
+export const PrimeiroFechamento = screen({ ...REPORT, cycle: null, cycle_status: 'first_closing' })
+/** §10.7 · a closing with items without measurement. */
+export const Incompleto = screen({ ...REPORT, cycle: null, cycle_status: 'incomplete' })

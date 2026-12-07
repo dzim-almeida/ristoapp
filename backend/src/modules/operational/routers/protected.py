@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, status
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
@@ -28,10 +28,6 @@ router = APIRouter(prefix="/api/v1/operational", tags=["operational"], dependenc
 
 _OPERATOR_FIELDS = ("operator_id", "pin")
 _CANCELLATION_TAGS = frozenset({"unused", "loss"})
-
-
-class _NoFields(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 def _protected_body(schema: Any, tags: frozenset[str] = frozenset()) -> Callable[..., tuple[ProtectedOperator, Any]]:
@@ -111,16 +107,35 @@ async def cancel_order(
 async def discard_lot(
     lot_id: uuid.UUID,
     device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(_NoFields))],
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.DiscardRequest))],
     counter_session: CounterSession,
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[inventory.AnyLotOut]:
-    operator, _ = body
+    operator, payload = body
     author = await _confirm(session, counter_session, device, operator, "discard_lot", lot_id=lot_id)
-    return SuccessResponse(data=await inventory.discard_lot(session, author.security, lot_id, device_id=author.device_id))
+    return SuccessResponse(
+        data=await inventory.discard_lot(session, author.security, lot_id, payload, device_id=author.device_id)
+    )
 
 
-# --- labels and declared losses (Operational 09) ------------------------------------------------
+@router.post("/inventory/lots/{lot_id}/losses", response_model=SuccessResponse[inventory.AnyLotOut])
+async def register_lot_loss(
+    lot_id: uuid.UUID,
+    device: DeviceContext,
+    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.LotLossRequest))],
+    counter_session: CounterSession,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[inventory.AnyLotOut]:
+    """Count decision 162: the labels lost, or the whole pot, with the cook's PIN. The inventory
+    commits, as in discard_lot; the cook gets LotCookOut. The justification stays out of the event."""
+    operator, payload = body
+    author = await _confirm(session, counter_session, device, operator, "lot_loss", lot_id=lot_id)
+    return SuccessResponse(
+        data=await inventory.register_lot_loss(session, author.security, lot_id, payload, device_id=author.device_id)
+    )
+
+
+# --- labels and the loss of a raw item (Operational 09) ------------------------------------------------
 
 
 @router.post("/labels/batch", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelBatchOut])
@@ -134,7 +149,7 @@ async def label_batch(
     operator, payload = body
     kinds = [operation.kind for operation in payload.operations]
     author = await _confirm(
-        session, counter_session, device, operator, "label_batch", order_id=payload.order_id,
+        session, counter_session, device, operator, "label_batch",
         uses=kinds.count("use"), returns=kinds.count("return"), leftovers=kinds.count("leftover"),
     )  # fmt: skip
     return SuccessResponse(data=await labels.apply_batch(session, author, payload))
@@ -153,31 +168,3 @@ async def declare_loss(
     author = await _confirm(session, counter_session, device, operator, "declare_loss", item_id=payload.item_id)
     loss = await inventory.register_declared_loss(session, author.security, payload, device_id=author.device_id)
     return SuccessResponse(data=loss)
-
-
-@router.patch("/inventory/declared-losses/{loss_id}", response_model=SuccessResponse[inventory.DeclaredLossOut])
-async def update_loss(
-    loss_id: uuid.UUID,
-    device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.UpdateLossRequest))],
-    counter_session: CounterSession,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[inventory.DeclaredLossOut]:
-    """Only its author, known by the PIN (count decision 106)."""
-    operator, payload = body
-    author = await _confirm(session, counter_session, device, operator, "update_loss", loss_id=loss_id)
-    return SuccessResponse(data=await inventory.update_declared_loss(session, author.security, loss_id, payload))
-
-
-@router.post("/inventory/declared-losses/{loss_id}/cancellation", status_code=status.HTTP_204_NO_CONTENT)
-async def cancel_loss(
-    loss_id: uuid.UUID,
-    device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(_NoFields))],
-    counter_session: CounterSession,
-    session: AsyncSession = Depends(get_db),
-) -> None:
-    """D3: a POST, since the PIN goes in the body."""
-    operator, _ = body
-    author = await _confirm(session, counter_session, device, operator, "cancel_loss", loss_id=loss_id)
-    await inventory.cancel_declared_loss(session, author.security, loss_id)

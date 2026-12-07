@@ -30,7 +30,6 @@ async def test_a_pending_order(client, as_admin, kitchen, five_orders):
     ovo = _items(data)["Ovo"]
     assert (ovo["required_quantity"], ovo["read_quantity"], ovo["use_first"], ovo["consumed_lots"]) == ("10.000", None, [], [])
     assert set(ovo) == {"item", "required_quantity", "read_quantity", "use_first", "consumed_lots", "posted_total_value", "posted_unit_cost"}
-    assert data["label_uses"] == []
     assert all(row["posted_total_value"] is None and row["posted_unit_cost"] is None for row in data["items"])
     assert all(data[field] is None for field in COSTS)
     assert (data["output_item"]["name"], data["output_item"]["kind"]) == ("Massa Fresca", "semi_prepared")

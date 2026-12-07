@@ -1,114 +1,123 @@
-import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 
-import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
+import { BaseTooltipProvider } from '@/shared/components'
 
-import { DAVI, executionInProgress, MARCOS, RESPONSIBLES, RESULT_ITEMS, ROUNDS } from '../fixtures'
-import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
-import ExcludeItemDialog from './ExcludeItemDialog.vue'
-import RecountDialog from './RecountDialog.vue'
-import RoundsDrawer from './RoundsDrawer.vue'
+import { PENDINGS } from '../fixtures'
+import type { Pending } from '../types'
+import FoundLabelDialog from './FoundLabelDialog.vue'
+import IrregularPotDialog from './IrregularPotDialog.vue'
+import UsedLabelJustifyDialog from './UsedLabelJustifyDialog.vue'
 
+const USED = PENDINGS.required[2] as Pending
+/** A pot weighed 1,25 kg over a balance of 1 kg: 0,25 kg above, over the 5% (0,05 kg). */
+const POT: Pending = {
+  kind: 'pot_irregular',
+  item: { id: USED.item.id, name: 'Molho de Tomate Rústico' },
+  label: { portion_id: 'd3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f60', lot_code: 'L-0240', label: 'Lote inteiro', label_code: 'L-0240' },
+  quantity: '0.250',
+  tolerance: '0.050',
+  reason: null,
+  exit: null,
+  use_id: null,
+}
 let wrapper: VueWrapper | undefined
 let events: unknown[][] = []
-
-beforeEach(() => {
-  setActivePinia(createPinia())
-  events = []
-})
 
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  events = []
   document.body.innerHTML = ''
-  vi.restoreAllMocks()
 })
 
-async function open(component: object, props: Record<string, unknown>, withRouter = false) {
-  const router = testRouter()
-  router.addRoute({ path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } })
-  await router.push('/contagem')
-  wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(component, { open: true, ...props })) },
-    { attachTo: document.body, global: { plugins: [...(withRouter ? [router] : [router]), [VueQueryPlugin, { queryClient: new QueryClient() }]] } },
-  )
+async function open(component: object, props: Record<string, unknown>) {
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(component, { open: true, ...props })) }, { attachTo: document.body })
   await flushPromises()
-  return router
 }
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
 const button = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
-async function type(text: string) {
-  const textarea = dialog().querySelector<HTMLTextAreaElement>('textarea')!
-  textarea.value = text
-  textarea.dispatchEvent(new Event('input'))
+async function type(selector: string, text: string) {
+  const field = dialog().querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!
+  field.value = text
+  field.dispatchEvent(new Event('input'))
   await flushPromises()
 }
 
-describe('ExcludeItemDialog', () => {
-  it('needs the reason and confirms it', async () => {
-    // Stock-Count 11 · case 20 (the version is read by useExcludeItem, case 24)
-    await open(ExcludeItemDialog, { item: RESULT_ITEMS[0], onConfirm: (reason: string) => events.push([reason]) })
-    expect(dialog().textContent).toContain('Cerveja Long Neck 355 ml · BEB-001 · Bebidas')
-    await type('Quebrou')
-    expect(button('Excluir item').disabled).toBe(true)
-    await type('Garrafa quebrada no transporte')
-    button('Excluir item').click()
-    expect(events).toEqual([['Garrafa quebrada no transporte']])
+describe('FoundLabelDialog (D06c-3b)', () => {
+  it('registers the reversal with a justification and no password: the password is asked at the validation (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06, D5 (decision 172) and revision 4: the modal does not ask for the password
+    await open(FoundLabelDialog, { pending: USED, unit: 'kg', onConfirm: (reason: string) => events.push(['confirm', reason]) })
+    expect(dialog().textContent).toContain('Estorno da leitura pelo admin')
+    expect(dialog().textContent).toContain('A decisão é registrada.')
+    expect(dialog().textContent).toContain('O lançamento sai na validação.')
+    expect(dialog().querySelector('input[type="password"]')).toBeNull()
+    expect(dialog().textContent).toContain('A senha é pedida na validação, junto com o estorno.')
+    button('Registrar estorno').click()
+    await flushPromises()
+    expect(events).toEqual([])
+    await type('textarea', 'Porção achada na geladeira: a leitura foi feita por engano.')
+    button('Registrar estorno').click()
+    await flushPromises()
+    expect(events).toEqual([['confirm', 'Porção achada na geladeira: a leitura foi feita por engano.']])
   })
 })
 
-describe('RecountDialog', () => {
-  it('keeps the responsible without sending one, or sends the one chosen', async () => {
-    // Stock-Count 11 · case 21
-    await open(RecountDialog, {
-      item: RESULT_ITEMS[0],
-      current: MARCOS,
-      responsibles: RESPONSIBLES,
-      onConfirm: (...args: unknown[]) => events.push(args),
-    })
-    expect(dialog().textContent).toContain('Cerveja Long Neck 355 ml · Rodada 1 → 2')
-    const select = wrapper!.getComponent(BaseSelect)
-    expect(select.props('options')[0]).toEqual({ value: MARCOS.id, label: 'Marcos Silva (atual)' })
+describe('UsedLabelJustifyDialog (F04n)', () => {
+  it('justifies with at least 10 characters and offers no "Devolver" (F04n)', async () => {
+    // Stock-Count 32 §10.3 · frame F04n
+    await open(UsedLabelJustifyDialog, { title: 'Porção 3 já foi usada', subtitle: 'Molho de Tomate Rústico', onConfirm: (reason: string) => events.push(['confirm', reason]) })
+    expect(dialog().textContent).toContain('A porção continua usada. Nada é gravado no estoque.')
+    expect(dialog().textContent).not.toContain('Devolver')
+    await type('textarea', 'curta')
+    button('Justificar').click()
+    await flushPromises()
+    expect(events).toEqual([])
+    expect(dialog().textContent).toContain('Mínimo de 10 caracteres')
+    await type('textarea', 'A porção foi achada na geladeira, fechada.')
+    button('Justificar').click()
+    await flushPromises()
+    expect(events).toEqual([['confirm', 'A porção foi achada na geladeira, fechada.']])
+  })
+})
 
-    await type('Diferença grande demais')
-    button('Pedir recontagem').click()
-    select.vm.$emit('update:modelValue', DAVI.id)
+describe('IrregularPotDialog (pot weighed above its balance)', () => {
+  it('says the weight and the balance, and accepts the weight with a reason and a new label, checked by default (case 05)', async () => {
+    // Stock-Count 32 §1 item 2, §10.2 and decision 153; no frame (decision of the user, revision 5)
+    await open(IrregularPotDialog, { pending: POT, unit: 'kg', weight: '1.250', onAccept: (reason: string, reissue: boolean) => events.push(['accept', reason, reissue]) })
+    expect(dialog().textContent).toContain('Pote com peso irregular')
+    expect(dialog().textContent).toContain('O pote pesou 1,25 kg, acima do saldo de 1 kg em mais de 5%.')
+    const reissue = dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    expect(reissue.closest('label')!.textContent).toContain('Emitir nova etiqueta')
+    expect(reissue.checked).toBe(true)
+    await type('textarea', 'curto')
+    button('Aceitar o peso').click()
+    await flushPromises()
+    expect(events).toEqual([])
+    expect(dialog().textContent).toContain('Explique o motivo com ao menos 10 caracteres.')
+    await type('textarea', 'Pote completado com molho do mesmo lote.')
+    button('Aceitar o peso').click()
+    await flushPromises()
+    expect(events).toEqual([['accept', 'Pote completado com molho do mesmo lote.', true]])
+  })
+
+  it('accepts the weight without a new label when unchecked, and asks a recount instead', async () => {
+    // Stock-Count 32 §10.2: "Aceitar o peso" (reason and "Emitir nova etiqueta") or "Pedir recontagem"
+    await open(IrregularPotDialog, {
+      pending: POT,
+      unit: 'kg',
+      weight: '1.250',
+      onAccept: (reason: string, reissue: boolean) => events.push(['accept', reason, reissue]),
+      onRecount: () => events.push(['recount']),
+    })
+    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    await flushPromises()
+    await type('textarea', 'Pote completado com molho do mesmo lote.')
+    button('Aceitar o peso').click()
     await flushPromises()
     button('Pedir recontagem').click()
-    expect(events).toEqual([
-      ['Diferença grande demais', null, 'Marcos Silva'],
-      ['Diferença grande demais', DAVI.id, 'Davi Santos'],
-    ])
-  })
-})
-
-describe('RoundsDrawer', () => {
-  it('lists the rounds from the newest, with their situation and the reason of the recount', async () => {
-    // Stock-Count 11 · case 23
-    vi.spyOn(stockCountService, 'getItemRounds').mockResolvedValue([...ROUNDS].reverse())
-    await open(RoundsDrawer, { executionId: executionInProgress().id, item: RESULT_ITEMS[0] })
-
-    const rounds = [...document.querySelectorAll('[data-part="round"]')]
-    expect(rounds.map((round) => round.querySelector('h3')!.textContent)).toEqual(['Rodada 2', 'Rodada 1'])
-    expect(rounds[0]!.textContent).toContain('Em vigor')
-    expect(rounds[1]!.textContent).toContain('Substituída')
-    expect(rounds[0]!.querySelector('[data-part="round-origin"]')!.textContent?.trim()).toBe(
-      'Recontagem pedida por Carla Lima: "Diferença grande demais para a semana."',
-    )
-    expect(rounds[1]!.querySelector('[data-part="round-origin"]')!.textContent?.trim()).toBe('Contagem inicial')
-  })
-
-  it('shows each part with the unit label of the screen ("L", not "l")', async () => {
-    // Verification V7 (2026-11-26): the drawer showed "12 l" while the rest of the screen shows "12 L"
-    const litres = { ...ROUNDS[1]!.measurements[1]!, quantity: '12.000', unit: 'l' as const }
-    vi.spyOn(stockCountService, 'getItemRounds').mockResolvedValue([{ ...ROUNDS[1]!, measurements: [litres] }])
-    await open(RoundsDrawer, { executionId: executionInProgress().id, item: RESULT_ITEMS[0] })
-
-    const part = document.querySelector('[data-part="round-part"]')!
-    expect(part.textContent?.trim()).toBe('12 L')
+    await flushPromises()
+    expect(events).toEqual([['accept', 'Pote completado com molho do mesmo lote.', false], ['recount']])
   })
 })

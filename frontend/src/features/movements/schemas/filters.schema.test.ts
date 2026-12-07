@@ -27,22 +27,6 @@ describe('movements filters in the URL', () => {
     expect(readMovementsQuery({ periodo: 'personalizado', de: '2026-10-13', ate: '2026-10-01' }).period).toBe('mes')
   })
 
-  it('reads and writes the dashboard period, with instants that carry a time zone', () => {
-    // Transactions 21 · case 1
-    const filters = readMovementsQuery({ periodo: 'painel', de: '2026-11-23T07:00:00.000Z', ate: '2026-11-30T07:00:00.000Z' })
-
-    expect(filters).toMatchObject({ period: 'painel', from: '2026-11-23T07:00:00.000Z', to: '2026-11-30T07:00:00.000Z' })
-    expect(toMovementsQuery(filters)).toEqual({ periodo: 'painel', de: '2026-11-23T07:00:00.000Z', ate: '2026-11-30T07:00:00.000Z' })
-    // Reversed, equal, without a time zone or without one of them: the default period
-    expect(readMovementsQuery({ periodo: 'painel', de: '2026-11-30T07:00:00.000Z', ate: '2026-11-23T07:00:00.000Z' })).toMatchObject({ period: 'mes', from: null, to: null })
-    expect(readMovementsQuery({ periodo: 'painel', de: '2026-11-23T07:00:00.000Z', ate: '2026-11-23T07:00:00.000Z' }).period).toBe('mes')
-    expect(readMovementsQuery({ periodo: 'painel', de: '2026-11-23T04:00:00', ate: '2026-11-30T07:00:00.000Z' }).period).toBe('mes')
-    expect(readMovementsQuery({ periodo: 'painel', de: '2026-11-23T07:00:00.000Z' }).period).toBe('mes')
-    // A day is not an instant, and an instant is not a day of "Personalizado"
-    expect(readMovementsQuery({ periodo: 'painel', de: '2026-11-23', ate: '2026-11-30' }).period).toBe('mes')
-    expect(readMovementsQuery({ periodo: 'personalizado', de: '2026-11-23T07:00:00.000Z', ate: '2026-11-30T07:00:00.000Z' }).period).toBe('mes')
-  })
-
   it('sends the old types of the URL to "Todos os tipos" (§6.2)', () => {
     for (const tipo of ['saida', 'perda', 'ajuste', 'consumo-venda', 'saldo-inicial']) {
       expect(readMovementsQuery({ tipo }).type).toBeNull()
@@ -83,16 +67,6 @@ describe('movements filters in the URL', () => {
     expect(TYPE_FILTERS['saida-sem-leitura']).toEqual({ type: 'count_consumption', itemKind: 'semi_prepared' })
     expect(TYPE_FILTERS['consumo-producao']).toEqual({ type: 'production_use', origin: 'production' })
     expect(TYPE_FILTERS.descarte).toEqual({ type: 'waste' })
-  })
-
-  it('asks the reversals with the type only when told to', () => {
-    // Transactions 21 · case 11
-    expect(toListParams({ ...BASE, type: 'purchase', includeReversals: true })).toMatchObject({
-      movement_type: 'purchase',
-      include_reversals: true,
-    })
-    expect(toListParams({ ...BASE, type: 'purchase' })).not.toHaveProperty('include_reversals')
-    expect(toListParams({ ...BASE, includeReversals: true })).not.toHaveProperty('include_reversals')
   })
 
   it('sends the type, the kind and the origin to the API', () => {

@@ -9,7 +9,6 @@ from src.core.schemas import ErrorDetail
 from src.modules.inventory.constants import (
     CATEGORY_LIMIT_PER_COMPANY,
     CONSERVATION_MODES_ACTIVE_MAX,
-    LABEL_RETURN_HOURS,
     PACKAGES_PER_ITEM_MAX,
 )
 from src.modules.inventory.schemas.items import Unit
@@ -144,12 +143,12 @@ def package_inactive() -> AppError:
     )
 
 
-def manual_movement_not_allowed() -> AppError:
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="MANUAL_MOVEMENT_NOT_ALLOWED",
-        message="Só a Entrada é lançada à mão. Para corrigir o saldo, faça uma contagem.",
-        field="movement_type",
+def semi_lot_manual_not_allowed() -> AppError:
+    """A manual Saída, Perda or Ajuste of a semi-prepared item leaves only the "Sem lote" (count decision 152)."""
+    return ConflictError(
+        code="SEMI_LOT_MANUAL_NOT_ALLOWED",
+        message="Semi-preparado com lote só sai pela etiqueta, pela perda do lote ou pela contagem.",
+        field="quantity",
     )
 
 
@@ -165,24 +164,6 @@ def received_at_in_future() -> AppError:
 # --- declared losses (Inventory 29) -----------------------------------------------------------
 
 
-def declared_loss_raw_only() -> AppError:
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="DECLARED_LOSS_RAW_ONLY",
-        message="A perda declarada é só de insumos comprados. Para o semi-preparado, leia a etiqueta.",
-        field="item_id",
-    )
-
-
-def declared_loss_in_future() -> AppError:
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="DECLARED_LOSS_IN_FUTURE",
-        message="A data da perda não pode ser no futuro.",
-        field="occurred_at",
-    )
-
-
 def declared_loss_quantity_invalid() -> AppError:
     return AppError(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -192,19 +173,39 @@ def declared_loss_quantity_invalid() -> AppError:
     )
 
 
-def declared_loss_closed() -> AppError:
+def loss_exceeds_stock() -> AppError:
+    """No number in the text: the cook never sees the balance (count decisions 122 and 159)."""
     return ConflictError(
-        code="DECLARED_LOSS_CLOSED",
-        message="Este insumo já foi contado depois desta data. Peça a um administrador.",
+        code="LOSS_EXCEEDS_STOCK",
+        message="A quantidade é maior que o estoque registrado. Confira a quantidade ou avise o responsável.",
+        field="quantity",
     )
 
 
-def declared_loss_not_yours() -> AppError:
-    return ForbiddenError(code="DECLARED_LOSS_NOT_YOURS", message="Só quem declarou pode alterar esta perda.")
+def loss_semi_by_lot() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="LOSS_SEMI_BY_LOT",
+        message="Perda de semi-preparado é registrada na tela de lotes.",
+        field="item_id",
+    )
 
 
-def declared_loss_not_found() -> AppError:
-    return NotFoundError(code="DECLARED_LOSS_NOT_FOUND", message="Perda declarada não encontrada.")
+def lot_expired_use_discard() -> AppError:
+    return ConflictError(code="LOT_EXPIRED_USE_DISCARD", message="Lote vencido: use Descartar vencido.")
+
+
+def lot_loss_portions_invalid() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="LOT_LOSS_PORTIONS_INVALID",
+        message="Escolha etiquetas que estejam em estoque neste lote. Em lote inteiro, não escolha etiquetas.",
+        field="portion_numbers",
+    )
+
+
+def loss_reversal_not_allowed() -> AppError:
+    return ConflictError(code="LOSS_REVERSAL_NOT_ALLOWED", message="Uma etiqueta desta perda já foi usada de novo.")
 
 
 def package_quantity_not_exact() -> AppError:
@@ -449,58 +450,21 @@ def label_lot_expired() -> AppError:
     return ConflictError(code="LABEL_LOT_EXPIRED", message="Lote vencido: descarte o lote.")
 
 
-def label_quantity_required() -> AppError:
-    return _unprocessable("LABEL_QUANTITY_REQUIRED", "Informe a quantidade.", "quantity")
-
-
-def label_quantity_not_allowed() -> AppError:
-    return _unprocessable("LABEL_QUANTITY_NOT_ALLOWED", "Esta etiqueta sai inteira.", "quantity")
-
-
-def label_quantity_invalid() -> AppError:
-    return _unprocessable("LABEL_QUANTITY_INVALID", "Use uma quantidade inteira em g ou ml.", "quantity")
-
-
-def label_quantity_exceeds_lot() -> AppError:
-    # Never says what is left: the cook sees no balance (count decision 122)
-    return ConflictError(
-        code="LABEL_QUANTITY_EXCEEDS_LOT", message="O lote não tem essa quantidade.", field="quantity"
-    )
-
-
-def label_correction_invalid() -> AppError:
-    return _unprocessable("LABEL_CORRECTION_INVALID", "Esta leitura não pode ser corrigida.", "corrects_use_id")
-
-
 def label_use_not_found() -> AppError:
     # Also for a reading of another company
     return NotFoundError(code="LABEL_USE_NOT_FOUND", message="Leitura não encontrada.")
 
 
-def label_return_expired() -> AppError:
+def label_use_already_reversed() -> AppError:
+    return ConflictError(code="LABEL_USE_ALREADY_REVERSED", message="Esta leitura já foi estornada.")
+
+
+def label_reversal_not_allowed() -> AppError:
     return ConflictError(
-        code="LABEL_RETURN_EXPIRED",
-        message=(
-            f"Passou do prazo de {LABEL_RETURN_HOURS} horas: só o administrador devolve, com senha e justificativa."
-        ),
+        code="LABEL_REVERSAL_NOT_ALLOWED", message="A etiqueta já voltou ao estoque ou foi usada de novo."
     )
 
 
-def label_return_counted() -> AppError:
-    return ConflictError(
-        code="LABEL_RETURN_COUNTED", message="Este insumo já foi contado depois da leitura: vale a contagem."
-    )
-
-
-def label_return_not_allowed() -> AppError:
-    return ConflictError(code="LABEL_RETURN_NOT_ALLOWED", message="Esta leitura não pode ser devolvida.")
-
-
-def label_return_exceeds_use() -> AppError:
-    return ConflictError(
-        code="LABEL_RETURN_EXCEEDS_USE", message="A quantidade passa do que resta desta leitura.", field="quantity"
-    )
-
-
-def label_leftover_invalid() -> AppError:
-    return _unprocessable("LABEL_LEFTOVER_INVALID", "Não dá para etiquetar esta sobra.", "quantity")
+def typed_code_admin_only() -> AppError:
+    # Decision 168: only the admin types a label or lot code; same code as the auth role check
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

@@ -27,6 +27,8 @@ export function useValidateExecution() {
   const newPendings = ref<NewPending[] | null>(null)
   /** PURCHASES_NOT_ATTESTED: under the box. */
   const purchasesError = ref<string | null>(null)
+  /** INVALID_PASSWORD: under the password field; nothing is written (Stock-Count 16 D5). */
+  const passwordError = ref<string | null>(null)
 
   const action = useExecutionAction(
     (executionId: string, body: ValidateBody) => stockCountService.validateExecution(executionId, body),
@@ -38,12 +40,15 @@ export function useValidateExecution() {
       COUNT_BALANCE_NEGATIVE: 'A baixa deixaria o estoque negativo. Peça a recontagem dos insumos.',
     },
     TRY_AGAIN,
+    // The body may carry the admin password (revision 4): with gcTime 0 it leaves the mutation cache when the screen leaves
+    { gcTime: 0 },
   )
 
   function reset(): void {
     refusedNames.value = []
     newPendings.value = null
     purchasesError.value = null
+    passwordError.value = null
     action.error.value = null
   }
 
@@ -61,6 +66,10 @@ export function useValidateExecution() {
         purchasesError.value = failure.message
         action.error.value = null
         break
+      case 'INVALID_PASSWORD':
+        passwordError.value = 'Senha incorreta.'
+        action.error.value = null
+        break
       case 'VALIDATION_PENDINGS':
         newPendings.value = failure.details.map((detail) => ({ kind: detail.field ?? '', name: detail.message }))
         action.error.value = null
@@ -69,9 +78,7 @@ export function useValidateExecution() {
       case 'COUNT_BALANCE_NEGATIVE':
         refusedNames.value = failure.details.map((detail) => detail.message)
         break
-      // All three name what went wrong in the message of the server; a refused day reads the
-      // execution again (onSettled), with the new choices (Stock-Count 32)
-      case 'COUNT_CLOSING_DAY_INVALID':
+      // Both name what went wrong in the message of the server
       case 'PENDING_ITEM_INVALID':
       case 'ALREADY_CORRECTED':
         action.error.value = failure.message
@@ -80,5 +87,5 @@ export function useValidateExecution() {
     return false
   }
 
-  return { ...action, validate, reset, refusedNames, newPendings, purchasesError }
+  return { ...action, validate, reset, refusedNames, newPendings, purchasesError, passwordError }
 }

@@ -10,6 +10,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
+from src.modules.inventory.schemas.lots import DiscardRequest
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import InventoryItem, StockLot, StockLotPortion, StockMovement
@@ -132,7 +133,7 @@ async def test_a_missing_label_and_the_discard_of_its_lot(committed_company, slo
                     s, _ctx(company), reference(), [line(sauce, missing_portions=(label.id,))], reason="Contagem", cut_at=CUT
                 ),
             ),
-            _run(company, lambda s: lots.discard_lot(s, _ctx(company), lot.id)),
+            _run(company, lambda s: lots.discard_lot(s, _ctx(company), lot.id, DiscardRequest(justification="Validade vencida na câmara"))),
         ),
         timeout=30,
     )

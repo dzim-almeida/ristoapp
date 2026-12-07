@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 12, 13, 22, 24, 25, 35, 40 a 47, 50, 53; previews `svg/01` a `svg/14`, `svg/24` a `svg/27`; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
+> **Revisão 1 (2026-12-07):** a conclusão no aparelho tem duas etapas (dados com o check das etiquetas lidas, e responsável e PIN); a perda pelo lote e o descarte vencido com justificativa usam o `DeviceActionDialog` com o PIN no fim (Production 23 §10.3 e §10.4). O "Declarar perda" do cabeçalho do aparelho sai (Production 23 §3).
+
 ## 1. Objetivo
 
 Levar as telas de produção ao aparelho, dentro de `features/production`, reaproveitando as views, tabelas e formulários do app. As leituras e gravações vão para as rotas `/api/v1/operational/...`, pelo cliente do aparelho. As ações ganham a etapa de identificação:

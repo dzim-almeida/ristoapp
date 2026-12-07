@@ -9,17 +9,27 @@ import type { Role } from '@/features/auth/types'
 import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import CauseSelect from '../components/CauseSelect.vue'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, POT_LABEL, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
 import { LATER_ROUTES, signIn } from '../test-utils'
 import type { Execution, Pending, Pendings } from '../types'
 import ReviewView from './ReviewView.vue'
 
-const SENT = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 }, closing_day: '2026-11-24' })
+const SENT = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 } })
 const [RECOUNT, SURPLUS, LABEL] = PENDINGS.required as [Pending, Pending, Pending]
+/** The pot of POT_LABEL weighed 1,25 kg over a balance of 1 kg (decision 153). */
+const POT: Pending = {
+  kind: 'pot_irregular',
+  item: { id: RESULT_ITEMS[4]!.id, name: RESULT_ITEMS[4]!.item.name },
+  label: { portion_id: POT_LABEL.portion_id, lot_code: POT_LABEL.lot_code, label: POT_LABEL.label, label_code: POT_LABEL.label_code },
+  quantity: '0.250',
+  tolerance: '0.050',
+  reason: null,
+  exit: null,
+  use_id: null,
+}
 /** No pending and no warning: the review of the old cases. */
 const CLEAR: Pendings = { ...PENDINGS, required: [], warnings: [] }
 const EXCLUDED = executionItem({
@@ -91,22 +101,48 @@ async function openPendings() {
 }
 const pendingCard = (kind: Pending['kind']) => document.querySelector<HTMLElement>(`[data-part="pending"][data-kind="${kind}"]`)!
 const buttonIn = (root: ParentNode, text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].filter((node) => node.textContent?.trim() === text)
-async function choose(title: string) {
-  ;[...document.querySelectorAll<HTMLElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.includes(title))!.click()
-  await flushPromises()
-}
 /** Resolves the surplus and the label of PENDINGS on the screen, through the drawer and the dialogs. */
+/** Stock-Count 32 D3 and §10.3: the surplus is entered on its card, and the used label is justified (F04n). */
 async function resolveSurplusAndLabel() {
   await openPendings()
-  buttonIn(pendingCard('surplus_above_tolerance'), 'Resolver')[0]!.click()
+  const surplus = pendingCard('surplus_above_tolerance')
+  await reveal(surplus)
+  ;[...surplus.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Entrada na sobra'))!.click()
   await flushPromises()
-  await choose('Aceitar sem explicação')
-  await type('Sobra conferida na câmara fria.')
-  dialogButton('Aceitar a sobra').click()
+  const reason = surplus.querySelector<HTMLTextAreaElement>('textarea')!
+  reason.value = 'Sobra conferida na câmara fria.'
+  reason.dispatchEvent(new Event('input'))
   await flushPromises()
-  buttonIn(pendingCard('used_label_found'), 'Devolver')[0]!.click()
+  buttonIn(surplus, 'Confirmar')[0]!.click()
   await flushPromises()
-  buttonIn(document.querySelectorAll('[role="dialog"]')[1]!, 'Devolver pela contagem').at(-1)!.click()
+  await reveal(pendingCard('used_label_found'))
+  buttonIn(pendingCard('used_label_found'), 'Justificar')[0]!.click()
+  await flushPromises()
+  const justify = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
+  justify.value = 'A porção continua usada na cozinha.'
+  justify.dispatchEvent(new Event('input'))
+  await flushPromises()
+  // The dialog opens over the drawer, so its button is the last one with that text
+  ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].filter((node) => node.textContent?.trim() === 'Justificar').at(-1)!.click()
+  await flushPromises()
+}
+/** Stock-Count 32 §16 · case 06: "Estornar leitura" on the used label, the justification in the dialog, no password there. */
+async function reverseLabel() {
+  await openPendings()
+  await reveal(pendingCard('used_label_found'))
+  buttonIn(pendingCard('used_label_found'), 'Estornar leitura')[0]!.click()
+  await flushPromises()
+  const reason = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!
+  reason.value = 'Porção achada na geladeira: a leitura foi feita por engano.'
+  reason.dispatchEvent(new Event('input'))
+  await flushPromises()
+  ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].filter((node) => node.textContent?.trim() === 'Registrar estorno').at(-1)!.click()
+  await flushPromises()
+}
+const validatePassword = () => document.querySelector<HTMLInputElement>('[role="dialog"] input[type="password"]')
+async function typeValidatePassword(text: string) {
+  validatePassword()!.value = text
+  validatePassword()!.dispatchEvent(new Event('input'))
   await flushPromises()
 }
 async function openValidate() {
@@ -121,10 +157,14 @@ async function menuOf(rowIndex: number, item: string) {
   ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
   await flushPromises()
 }
-async function menuOfCount(item: string) {
-  await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
+/** "Cancelar contagem" is a button on the screen, no longer in the three dots (pending item 6). */
+async function cancelCount() {
+  await wrapper!.get('[data-part="cancel-action"]').trigger('click')
   await flushPromises()
-  ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((node) => node.textContent?.trim() === item)!.click()
+}
+/** A card of the drawer opens with "Resolver"; the options only show after it (pending item 5). */
+async function reveal(card: ParentNode) {
+  card.querySelector<HTMLButtonElement>('[data-part="resolve"]')!.click()
   await flushPromises()
 }
 async function type(text: string) {
@@ -139,7 +179,8 @@ describe('ReviewView', () => {
     // Stock-Count 11 · case 28
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar · CT-0031')
+    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
     // F2 (2026-12-04): sales are only analysis (decision 118): no notice to post them before validating
@@ -156,13 +197,12 @@ describe('ReviewView', () => {
 
     expect(wrapper!.get('[data-part="cut"]').text()).toBe('Ter 24/11 · 11:10')
     expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
-    // Stock-Count 32 · case 5: no start yet
-    expect(wrapper!.get('[data-part="period"]').text()).toBe('Até 24/11')
     expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
     expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
-    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências para resolver')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências')
     expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('5 avisos')
-    expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('3 etiquetas sem leitura')
+    // Stock-Count 32 §10.2: the foot counts the labels not found of the pendings (F01n-3); PENDINGS has none
+    expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('0 etiquetas não encontradas')
     expect(wrapper!.get('[data-part="without-difference"]').text()).toContain('11 de 14 insumos sem diferença')
 
     const alerts = wrapper!.findAll('[data-part="item-alerts"]').map((node) => node.text())
@@ -188,8 +228,76 @@ describe('ReviewView', () => {
     expect(validateButton().attributes()).toHaveProperty('disabled')
     await resolveSurplusAndLabel()
     expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('2 de 2 resolvidas')
-    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('Pendências resolvidas')
+    expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('2 pendências resolvidas')
     expect(validateButton().attributes()).not.toHaveProperty('disabled')
+  })
+
+  it('shows the items the closing left unmeasured without blocking "Validar e baixar" (Stock-Count 32 §10.2, decision 145)', async () => {
+    vi.mocked(stockCountService.getPendings).mockResolvedValue(CLEAR)
+    await mountView()
+    const without = validateButton().attributes('disabled')
+    expect(wrapper!.find('[data-part="closing-missing"]').exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...CLEAR, missing_at_closing: [{ id: SEMI_ITEM.item.id, name: 'Molho de tomate' }] })
+    await mountView()
+    const block = wrapper!.get('[data-part="closing-missing"]')
+    expect(block.text()).toContain('Sem medição no fechamento')
+    expect(block.text()).toContain('Molho de tomate')
+    expect(validateButton().attributes('disabled')).toBe(without)
+  })
+
+  it('lists the labels not found with the hint, and keeps "Validar e baixar" off until each one is classified (case 03)', async () => {
+    // Stock-Count 32 §16 · case 03; decision 154 and Q4C
+    const unread = {
+      item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+      label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
+      portioning: 'portions' as const,
+      quantity: '1.000',
+      lot_expired: true,
+      suggested: 'discarded' as const,
+    }
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [unread] })
+    await mountView()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+    await openPendings()
+    const card = document.querySelector<HTMLElement>('[data-part="unread-label"]')!
+    await reveal(card)
+    expect(card.querySelector('[data-part="suggested"]')!.textContent).toContain('Sugerida')
+    expect(card.textContent).toContain('Descartada')
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('0 de 1 resolvidas')
+  })
+
+  it('previews the pendings with the label discarded, and lists what is left to classify from the preview (Stock-Count 16, Revisão 12)', async () => {
+    // Stock-Count 32 D4; Stock-Count 16, Revisão 12
+    const expired = {
+      item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+      label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
+      portioning: 'portions' as const,
+      quantity: '1.000',
+      lot_expired: true,
+      suggested: 'discarded' as const,
+    }
+    const fresh = { ...expired, label: { ...expired.label, portion_id: '22222222-3333-4444-8555-666666666666', label_code: 'L-0250-5' }, lot_expired: false, suggested: 'left_without_reading' as const }
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [expired, fresh] })
+    const preview = vi.spyOn(stockCountService, 'previewPendings').mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [fresh], discarded_labels: [expired] })
+    await mountView()
+    await openPendings()
+    const card = document.querySelector<HTMLElement>('[data-part="unread-label"][data-suggested="discarded"]')!
+    await reveal(card)
+    ;[...card.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.includes('Descartada'))!.click()
+    await flushPromises()
+    const textarea = card.querySelector<HTMLTextAreaElement>('textarea')!
+    textarea.value = 'Porção vencida, descartada antes da contagem.'
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    buttonIn(card, 'Confirmar')[0]!.click()
+    await flushPromises()
+
+    expect(preview).toHaveBeenLastCalledWith(expect.any(String), [expired.label.portion_id])
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-part="unread-label"]')]
+    expect(cards.map((node) => node.getAttribute('data-suggested'))).toEqual(['left_without_reading', 'discarded'])
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 2 resolvidas')
   })
 
   it('says why it cannot validate when the pendings cannot be read', async () => {
@@ -209,7 +317,7 @@ describe('ReviewView', () => {
     vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [RECOUNT] })
     await mountView()
     await openPendings()
-    buttonIn(pendingCard('recount'), 'Pedir recontagem')[0]!.click()
+    buttonIn(pendingCard('recount'), 'Recontagem')[0]!.click()
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Cerveja Long Neck 355 ml · Rodada 1 → 2')
   })
@@ -337,7 +445,7 @@ describe('ReviewView', () => {
     const before = vi.mocked(stockCountService.getResult).mock.calls.length
     vi.mocked(stockCountService.getExecution).mockResolvedValue(executionInProgress({ status: 'cancelled' }))
 
-    await menuOfCount('Cancelar contagem')
+    await cancelCount()
     await type('Contagem aberta por engano')
     dialogButton('Cancelar contagem').click()
     await flushPromises()
@@ -362,12 +470,11 @@ describe('ReviewView', () => {
     expect(stockCountService.listExcludedItems).toHaveBeenCalledTimes(2)
   })
 
-  it('validates with the purchases, the cause chosen, "unidentified" for the others and the resolutions', async () => {
-    // Stock-Count 11 · case 37, Stock-Count 19 · case 20
+  it('validates with the purchases, no causes (D7), the surplus entered and the used label justified', async () => {
+    // Stock-Count 11 · case 37, Stock-Count 19 · case 20; Stock-Count 32 D7
     vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [SURPLUS, LABEL] })
     const validate = vi.spyOn(stockCountService, 'validateExecution').mockResolvedValue(executionInProgress({ status: 'completed' }))
     await mountView()
-    wrapper!.findAllComponents(CauseSelect)[0]!.vm.$emit('change', 'breakage')
     await resolveSurplusAndLabel()
     dialogButton('Fechar').click()
     await flushPromises()
@@ -378,17 +485,78 @@ describe('ReviewView', () => {
 
     expect(validate).toHaveBeenCalledWith(SENT.id, {
       purchases_attested: true,
-      causes: [
-        { item_id: RESULT_ITEMS[0]!.id, cause: 'breakage' },
-        { item_id: RESULT_ITEMS[2]!.id, cause: 'unidentified' },
-        { item_id: RESULT_ITEMS[1]!.id, cause: 'unidentified' },
-        { item_id: RESULT_ITEMS[4]!.id, cause: 'unidentified' },
-      ],
+      causes: [],
       accepted_surpluses: [{ item_id: SURPLUS.item.id, reason: 'Sobra conferida na câmara fria.' }],
-      found_labels: [{ portion_id: LABEL.label!.portion_id, action: 'return' }],
-      // Stock-Count 32: the declared day goes with the resolutions
-      closing_day: '2026-11-24',
+      kept_surpluses: [],
+      found_labels: [{ portion_id: LABEL.label!.portion_id, action: 'justify', reason: 'A porção continua usada na cozinha.' }],
+      discards: [],
+      unread_labels: [],
+      irregular_pots: [],
+      read_reversals: [],
     })
+    expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
+  })
+
+  it('keeps "Validar e baixar" off with an irregular pot, and sends the accepted weight with the new label (case 05)', async () => {
+    // Stock-Count 32 §16 · case 05, §10.2, §12 and decision 153 (revision 5: no frame)
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [POT] })
+    const labels = vi.spyOn(stockCountService, 'listItemLabels').mockResolvedValue([POT_LABEL])
+    const validate = vi.spyOn(stockCountService, 'validateExecution').mockResolvedValue(executionInProgress({ status: 'completed' }))
+    await mountView()
+    expect(validateButton().attributes()).toHaveProperty('disabled')
+
+    await openPendings()
+    buttonIn(pendingCard('pot_irregular'), 'Aceitar o peso')[0]!.click()
+    await flushPromises()
+    expect(labels).toHaveBeenCalledWith(SENT.id, POT.item.id)
+    const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1)!
+    expect(dialog.textContent).toContain('O pote pesou 1,25 kg, acima do saldo de 1 kg em mais de 5%.')
+    const reason = dialog.querySelector<HTMLTextAreaElement>('textarea')!
+    reason.value = 'Pote completado com molho do mesmo lote.'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    buttonIn(dialog, 'Aceitar o peso').at(-1)!.click()
+    await flushPromises()
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 1 resolvidas')
+    dialogButton('Fechar').click()
+    await flushPromises()
+    expect(validateButton().attributes()).not.toHaveProperty('disabled')
+
+    await openValidate()
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(validate).toHaveBeenCalledWith(
+      SENT.id,
+      expect.objectContaining({ irregular_pots: [{ portion_id: POT_LABEL.portion_id, reason: 'Pote completado com molho do mesmo lote.', reissue_label: true }] }),
+    )
+  })
+
+  it('sends the reversal with the password typed at the validation; a wrong one writes nothing and clears the field (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06 and revision 4; Stock-Count 16 D5 and decision 172 (INVALID_PASSWORD refuses the whole validation)
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [LABEL] })
+    const validate = vi
+      .spyOn(stockCountService, 'validateExecution')
+      .mockRejectedValueOnce(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.', { password: 'Senha incorreta.' }))
+      .mockResolvedValue(executionInProgress({ status: 'completed' }))
+    await mountView()
+    await reverseLabel()
+    dialogButton('Fechar').click()
+    await flushPromises()
+
+    await openValidate()
+    await typeValidatePassword('senha-errada')
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+
+    expect(validate).toHaveBeenLastCalledWith(SENT.id, expect.objectContaining({ read_reversals: [LABEL.label!.portion_id], password: 'senha-errada', found_labels: [] }))
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Senha incorreta.')
+    expect(validatePassword()!.value).toBe('')
+    expect(router.currentRoute.value.name).toBe(REVIEW_ROUTE_NAME)
+
+    await typeValidatePassword('senha-do-admin')
+    dialogButton('Validar e baixar').click()
+    await flushPromises()
+    expect(validate).toHaveBeenLastCalledWith(SENT.id, expect.objectContaining({ read_reversals: [LABEL.label!.portion_id], password: 'senha-do-admin' }))
     expect(router.currentRoute.value.name).toBe(RESULT_ROUTE_NAME)
   })
 
@@ -449,19 +617,17 @@ describe('ReviewView', () => {
     expect(wrapper!.text()).toMatch(/Exibindo\s*1\s*a\s*5\s*de\s*14\s*itens/)
   })
 
-  it('keeps the validate dialog open with the message when the divergent items cannot be read', async () => {
-    const validate = vi.spyOn(stockCountService, 'validateExecution')
-    vi.mocked(stockCountService.listAllResultItems).mockImplementation(async (_id, divergence) => {
-      if (divergence === 'all') return RESULT_ITEMS
-      throw new Error('Network Error')
-    })
+  it('validates without reading the divergent items: there are no causes to send (D7)', async () => {
+    // Stock-Count 32 D7: the screen has no cause column, so the body goes with `causes: []`
+    vi.mocked(stockCountService.getPendings).mockResolvedValue({ ...PENDINGS, required: [], unread_labels: [] })
+    const validate = vi.spyOn(stockCountService, 'validateExecution').mockResolvedValue(executionInProgress({ status: 'completed' }))
     await mountView()
 
     await openValidate()
     dialogButton('Validar e baixar').click()
     await flushPromises()
-    expect(validate).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Não foi possível validar agora. Tente novamente.')
+    expect(stockCountService.listAllResultItems).not.toHaveBeenCalledWith(expect.anything(), 'shortage')
+    expect(validate).toHaveBeenCalledWith(SENT.id, expect.objectContaining({ causes: [], read_reversals: [] }))
   })
 
   it('shows the trail with the change of responsible (Stock-Count 14 · case 9)', async () => {

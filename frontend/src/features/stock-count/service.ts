@@ -7,14 +7,15 @@ import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { GroupBody } from './schemas/group-form.schema'
 import { executionSchema } from './schemas/execution-detail.schema'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema } from './schemas/item.schema'
-import { pendingsSchema } from './schemas/pendings.schema'
+import { pendingsPreviewSchema, pendingsSchema } from './schemas/pendings.schema'
 import { countReportSchema, type CountReport } from './schemas/report.schema'
-import { cmvPeriodSchema, type PeriodCmv } from './schemas/cmv.schema'
+import { cmvCyclesSchema, cycleDetailSchema, type CmvCycles, type CycleDetail } from './schemas/cmv.schema'
 import { itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { ExcludeItemBody, RecountBody, ReverseCountBody, ValidateBody } from './schemas/review-actions.schema'
 import { roundSchema } from './schemas/round.schema'
 import { eventSchema } from './schemas/event.schema'
 import type { CorrectionBody } from './schemas/correction-form.schema'
+import type { LateCountBody } from './schemas/late-count-form.schema'
 import type { MeasurementsBody } from './schemas/measurement-form.schema'
 import { selectionPreviewSchema } from './schemas/preview.schema'
 import { routinePreviewSchema, routineSchema } from './schemas/routine-detail.schema'
@@ -28,6 +29,7 @@ import type {
   CountLabel,
   CountLabelRead,
   Pendings,
+  PendingsPreview,
   Execution,
   ExecutionEvent,
   ExecutionItem,
@@ -58,7 +60,8 @@ import type {
 
 const overviewEnvelope = successEnvelope(overviewSchema)
 const reportEnvelope = successEnvelope(countReportSchema)
-const periodCmvEnvelope = successEnvelope(cmvPeriodSchema)
+const cmvCyclesEnvelope = successEnvelope(cmvCyclesSchema)
+const cycleDetailEnvelope = successEnvelope(cycleDetailSchema)
 const routinesEnvelope = paginatedEnvelope(routineListSchema)
 const executionsEnvelope = paginatedEnvelope(executionListSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
@@ -81,6 +84,7 @@ const eventsEnvelope = paginatedEnvelope(eventSchema)
 const countLabelReadEnvelope = successEnvelope(countLabelReadSchema)
 const countLabelsEnvelope = successEnvelope(countLabelSchema.array())
 const pendingsEnvelope = successEnvelope(pendingsSchema)
+const pendingsPreviewEnvelope = successEnvelope(pendingsPreviewSchema)
 
 /** POST /executions/{id}/labels: by the typed code or by the QR; the weight only for a whole-lot pot. */
 export type CountLabelBody = ({ code: string } | { lot_id: string; portion_number: number }) & {
@@ -374,9 +378,8 @@ export const stockCountService = {
     return executionEnvelope.parse(data).data
   },
 
-  /** The first submission declares the day the count closes; a new one sends none (Stock-Count 31). */
-  async submitExecution(id: string, closingDay: string | null = null): Promise<Execution> {
-    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`, closingDay ? { closing_day: closingDay } : {})
+  async submitExecution(id: string): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/submit`)
     return executionEnvelope.parse(data).data
   },
 
@@ -410,16 +413,22 @@ export const stockCountService = {
     }
   },
 
-  /** The report of a validated count and its week CMV (Stock-Count 21, admin). */
+  /** The report of a validated count and the cycle it closes (Stock-Count 21 and 32, admin). */
   async getReport(id: string): Promise<CountReport> {
     const { data } = await http.get<unknown>(`/stock-count/executions/${id}/report`)
     return reportEnvelope.parse(data).data
   },
 
-  /** The CMV of a period of operational days, both ends included (Stock-Count 24, admin). */
-  async getPeriodCmv(start: string, end: string): Promise<PeriodCmv> {
+  /** The closed cycles inside a period of operational days, both ends included (Stock-Count 30 and 32, admin). */
+  async getCmvCycles(start: string, end: string): Promise<CmvCycles> {
     const { data } = await http.get<unknown>('/stock-count/cmv', { params: { start, end } })
-    return periodCmvEnvelope.parse(data).data
+    return cmvCyclesEnvelope.parse(data).data
+  },
+
+  /** The cycle that ends at a closing, item by item (Stock-Count 30 and 32, admin). */
+  async getCycle(executionId: string): Promise<CycleDetail> {
+    const { data } = await http.get<unknown>(`/stock-count/cmv/cycles/${executionId}`)
+    return cycleDetailEnvelope.parse(data).data
   },
 
   async getResultSummary(id: string): Promise<ResultSummary> {
@@ -459,6 +468,14 @@ export const stockCountService = {
     return pendingsEnvelope.parse(data).data
   },
 
+  /** The pendings with the labels discarded so far (admin); nothing is written (Stock-Count 16, Revisão 12). */
+  async previewPendings(id: string, discards: string[]): Promise<PendingsPreview> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${id}/preview-pendings`, {
+      discards: discards.map((portion_id) => ({ portion_id })),
+    })
+    return pendingsPreviewEnvelope.parse(data).data
+  },
+
   async validateExecution(id: string, body: ValidateBody): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/validate`, body)
     return executionEnvelope.parse(data).data
@@ -482,6 +499,11 @@ export const stockCountService = {
   /** A correction: an ad hoc count linked to the completed one (admin). */
   async createCorrection(id: string, body: CorrectionBody): Promise<Execution> {
     const { data } = await http.post<unknown>(`/stock-count/executions/${id}/corrections`, body)
+    return executionEnvelope.parse(data).data
+  },
+  /** A late count of a closing: the items it left unmeasured (admin, Stock-Count 29 §5). */
+  async createLateCount(closingId: string, body: LateCountBody): Promise<Execution> {
+    const { data } = await http.post<unknown>(`/stock-count/executions/${closingId}/late-counts`, body)
     return executionEnvelope.parse(data).data
   },
 }

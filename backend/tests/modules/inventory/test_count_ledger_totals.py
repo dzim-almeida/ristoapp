@@ -1,6 +1,6 @@
-"""Totals of the ledger for the count report and the CMV (Stock-Count 18 §10, cases 01 to 03)."""
+"""Totals of the ledger for the count report and the CMV (Stock-Count 18 §10, cases 01 and 03; case 02, by date, left with the Stock-Count 30)."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -37,30 +37,11 @@ async def test_by_entry_with_reversals(db_session, ctx, make_item, add_movement)
     }
 
 
-async def test_by_date_of_the_fact(db_session, ctx, make_item, add_movement):
-    """Case 02: (start, end]."""
-    item = await make_item()
-    await add_movement(item, quantity="10000", total_value=Decimal("200.00"), effective_at=DAY - timedelta(days=1))
-    await add_movement(item, movement_type="waste", quantity="-500", total_value=Decimal("-10.00"), reason="Caiu", effective_at=DAY)
-    await add_movement(item, movement_type="waste", quantity="-100", total_value=Decimal("-2.00"), reason="Caiu", effective_at=DAY + timedelta(days=1))  # fmt: skip
-
-    rows = await public.get_period_ledger_totals(db_session, ctx, start=DAY - timedelta(days=1), end=DAY)
-    open_start = await public.get_period_ledger_totals(db_session, ctx, start=None, end=DAY)
-
-    assert totals(row for row in rows if row.item_id == item.id) == {("waste", False): (Decimal(-500), Decimal("-10.00"))}
-    assert totals(row for row in open_start if row.item_id == item.id) == {
-        ("initial_balance", False): (Decimal(10000), Decimal("200.00")),
-        ("waste", False): (Decimal(-500), Decimal("-10.00")),
-    }
-
-
 async def test_another_company(db_session, ctx, make_item, make_category, add_movement, company_b):
     """Case 03."""
     other = await make_item(company_b, await make_category(company_b, name="Secos B"))
     line = await add_movement(other, quantity="1000", total_value=Decimal("10.00"), effective_at=DAY)
 
     by_entry = await public.get_item_ledger_totals(db_session, ctx, {other.id: public.EntryWindow(after=0, until=line.entry_number)})
-    by_date = await public.get_period_ledger_totals(db_session, ctx, start=None, end=DAY)
 
     assert by_entry == {}
-    assert [row for row in by_date if row.item_id == other.id] == []

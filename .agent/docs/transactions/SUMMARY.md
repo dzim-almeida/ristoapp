@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
+_Última atualização: 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
@@ -26,6 +26,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 | Backend | `lot_id` na Saída e no Ajuste positivo de semi-preparado; `MovementOut.lots` por linha; recusas do separado, do vencido e do guardado | 13 |
 | Frontend | Campo "Lote" (código ou QR) no modal, "Livre para saída", atalho `?novo=saida&insumo&lote` da página do lote, "Consumo em OP" e os lotes no detalhe; mensagens do separado e do vencido iguais às da API. Lote e atalho saíram na Transactions 20 | 14 |
 | Frontend | Só "Nova Entrada", com a data do recebimento. Selos e filtros da contagem e da etiqueta. Abas "Movimentações" e "Perdas declaradas", com cartões, situação na contagem e menu por papel. Diálogos para declarar, corrigir e cancelar, e a ponte `useDeclaredLoss` com o `DeclaredLossHost` | 20 |
+| Frontend | "Nova movimentação" com Entrada, Saída, Perda e Ajuste (admin e estoquista); a lista sem abas; "Perdas declaradas" e "Minhas movimentações" saem da web (ficam no aparelho) | 21 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/movements.py` — `create_movement`, `build_movement_outs`, `list_movements`, `get_summary`, `reverse_movement`
@@ -42,6 +43,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 - A feature `movements` não importa de `features/inventory`; lê da sessão só nome e papel.
 
 ## Pendências conhecidas
+- Transactions 21: Figma conferido em 2026-12-07 (J01 a J03 e `317-2`; divergências na spec, §17). Verificação no navegador não feita.
 - Transactions 20: arquivos sem uso a apagar quando o usuário confirmar (`MovementTypeCards`, `MovementLotField`, `QrScanDialog`, `useItemLots`, e o `earlierExpiring` de `utils.ts`); verificação no navegador não feita.
 - Verificação final do roteiro §4 feita em 2026-10-13 (V1 a V11 ✅; resultado no `CHANGELOG.md`). Falta só conferir o teclado nas stories da UI-06.
 - Embalagem e remodelação (Transactions 08 a 10, UI-07): conferidas no Storybook contra o Figma e no navegador com a API em 2026-10-14 (5 fluxos ✅; `CHANGELOG.md`).

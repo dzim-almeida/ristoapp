@@ -43,6 +43,7 @@ from src.modules.production.schemas.orders import (
     CompletionRequest,
     LossCancellationRequest,
     PortioningRequest,
+    RefOut,
 )
 from src.modules.production.services.lots import is_cook, order_lot_out
 from src.modules.production.services.shelf_lives import copies
@@ -132,7 +133,7 @@ def _portioning(
     return PortioningKind.PORTIONS, portion_base, count
 
 
-def _out(ctx: SecurityContext, order: ProductionOrder, lot=None) -> AnyClosedOrderOut:
+def _out(ctx: SecurityContext, order: ProductionOrder, lot=None, loss_short: list[RefOut] | None = None) -> AnyClosedOrderOut:
     schema = ClosedOrderCookOut if is_cook(ctx) else ClosedOrderOut
     return schema(
         id=order.id,
@@ -141,6 +142,8 @@ def _out(ctx: SecurityContext, order: ProductionOrder, lot=None) -> AnyClosedOrd
         cancel_kind=CancelKind(order.cancel_kind) if order.cancel_kind else None,
         actual_quantity=order.actual_quantity.quantize(QUANTITY_PLACES) if order.actual_quantity is not None else None,
         yield_variance_percent=order.yield_variance_percent,
+        labels_read_confirmed=order.labels_read_confirmed,
+        loss_short=loss_short or [],
         lot=lot,
     )
 
@@ -158,6 +161,11 @@ async def complete_order(
     a completed order means there was some (count decision 88). Inactive recipe and items complete
     normally (decisions 19 and 20); any yield above zero is accepted."""
     order = await lock_pending(session, ctx, order_id)
+    items = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
+    stock = await inventory_public.get_stock_items(session, ctx, [item.item_id for item in items])
+    has_semi = any(stock[item.item_id].kind == ItemKind.SEMI_PREPARED for item in items)
+    if has_semi and not payload.labels_read:
+        raise errors.labels_read_required()  # a statement: nothing is read here (count decision 157)
     now = datetime.now(UTC)  # one instant for the order, the lot and its labels (Inventory 17 D2)
     actual_base = to_base(payload.actual_quantity, factor_to_base(order.unit))
     modes, new_copies = await _shelf_lives(session, ctx, order)
@@ -168,7 +176,6 @@ async def complete_order(
         if mode is None:
             raise errors.conservation_mode_not_allowed()
     portioning, portion_base, portion_count = _portioning(order, payload.portioning, actual_base, payload.actual_quantity)
-    items = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
     posting = await inventory_public.post_production_output(
         session,
         ctx,
@@ -215,6 +222,7 @@ async def complete_order(
     order.portion_quantity_base = portion_base
     order.portion_count = portion_count
     order.lot_id = posting.lot.id
+    order.labels_read_confirmed = payload.labels_read if has_semi else None
     order.closed_device_id = device_id
     _close(order, ctx, now)
     await session.commit()
@@ -233,28 +241,6 @@ async def complete_order(
     return _out(ctx, order, order_lot_out(ctx, lot))
 
 
-async def _loss_cost(
-    session: AsyncSession, ctx: SecurityContext, items: list[ProductionOrderItem], order_id: uuid.UUID
-) -> tuple[Decimal, list[LossLine]]:
-    """What a loss is worth, at the average of now (zero without a cost), and its raw lines: the raw
-    items of the recipe and the labels still read in the order (count decision 92)."""
-    uses = (await inventory_public.get_reference_label_uses(session, ctx, [order_id])).get(order_id, [])
-    stock = await inventory_public.get_stock_items(
-        session, ctx, {item.item_id for item in items} | {use.item_id for use in uses}
-    )
-    raw = [
-        LossLine(item_id=item.item_id, quantity=item.required_base)
-        for item in items
-        if stock[item.item_id].kind != ItemKind.SEMI_PREPARED
-    ]
-    lost = [(line.item_id, line.quantity) for line in raw] + [(use.item_id, use.remaining) for use in uses]
-    values = (
-        (quantity * (stock[item_id].average_cost or Decimal(0))).quantize(_MONEY, rounding=ROUND_HALF_UP)
-        for item_id, quantity in lost
-    )
-    return sum(values, Decimal("0.00")), raw
-
-
 async def cancel_order(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -263,33 +249,37 @@ async def cancel_order(
     *,
     device_id: uuid.UUID | None = None,
 ) -> AnyClosedOrderOut:
-    """Without use: every label read in it was given back (decision 15, count decision 92). With a
-    loss: nothing comes back and nothing leaves; the raw items of the recipe become declared losses
-    and the labels read stay read. device_id: the operational device that cancels it (Production
-    17), None from the app."""
+    """Without use: nothing leaves and no reading is looked at (count decision 157). With a loss: the raw
+    items of the recipe leave the ledger as a loss, each up to the balance it has, and the ones that
+    fell short are told by name (decision 158); the semi-prepared items leave by the reading of their
+    labels, outside the order. device_id: the operational device that cancels it (Production 17),
+    None from the app."""
     order = await lock_pending(session, ctx, order_id)
     now = datetime.now(UTC)
+    loss_short: list[RefOut] = []
     if isinstance(payload, LossCancellationRequest):
         items = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
-        cost, raw = await _loss_cost(session, ctx, items, order.id)
-        await inventory_public.declare_losses(
+        stock = await inventory_public.get_stock_items(session, ctx, [item.item_id for item in items])
+        raw = [
+            LossLine(item_id=item.item_id, quantity=item.required_base)
+            for item in items
+            if stock[item.item_id].kind != ItemKind.SEMI_PREPARED
+        ]
+        loss = await inventory_public.post_order_loss(
             session,
             ctx,
             reference_of(order),
             raw,
             cause=payload.category,
-            occurred_at=now,
-            notes=payload.justification,
+            justification=payload.justification,
             device_id=device_id,
         )
         order.cancel_kind = CancelKind.LOSS
         order.loss_category = payload.category.value
-        order.loss_cost = cost
+        order.loss_cost = loss.value  # R$ written (count decision 158)
+        order.loss_short_item_ids = [str(line.item_id) for line in loss.short]  # shown by name
+        loss_short = [RefOut(id=line.item_id, name=stock[line.item_id].name) for line in loss.short]
     else:
-        uses = (await inventory_public.get_reference_label_uses(session, ctx, [order.id])).get(order.id, [])
-        left = [f"{use.lot_code} · {use.portion_label}" for use in uses if use.remaining > 0]
-        if left:
-            raise errors.order_has_label_uses(left)
         order.cancel_kind = CancelKind.UNUSED
     order.status = OrderStatus.CANCELLED
     order.justification = payload.justification
@@ -306,4 +296,4 @@ async def cancel_order(
             "cancel_kind": order.cancel_kind,
         },
     )
-    return _out(ctx, order)
+    return _out(ctx, order, loss_short=loss_short)

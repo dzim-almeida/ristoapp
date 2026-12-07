@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
-import { EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
+import { CYCLES, EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
+import type { ExecutionEvent } from './types'
 import {
+  cycleNoticeText,
+  executionKindChip,
+  pendingReprintLots,
   timelineEntries,
   cutText,
   enteredExpected,
@@ -37,6 +41,13 @@ import {
   toDisplayTotal,
   cmvDayLabel,
   cmvDaySeal,
+  cmvShare,
+  CYCLE_PARTIAL_NOTE,
+  cycleRevisionNotice,
+  cycleSpan,
+  cycleStamp,
+  lastRevision,
+  shortDate,
   operationalDay,
   periodLabel,
   periodOf,
@@ -330,6 +341,8 @@ describe('occurrenceError', () => {
       'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.',
     )
     expect(occurrenceError(new ApiError(422, 'SELECTION_EMPTY', 'x'))).toBe('Não há insumos ativos, nem inativos com saldo, para contar.')
+    // The server names the closing already open (pending item 7)
+    expect(occurrenceError(new ApiError(409, 'CLOSING_ALREADY_OPEN', 'Já há um fechamento em andamento (CT-0007).'))).toBe('Já há um fechamento em andamento (CT-0007).')
   })
 })
 
@@ -363,7 +376,7 @@ describe('pendings and warnings (Stock-Count 19)', () => {
   it('says the reason of each pending and the title of a label', () => {
     // Stock-Count 19 · case 12
     const [recount, surplus, label] = PENDINGS.required
-    expect(pendingReason(recount!, 'un')).toBe('outra contagem gravou este insumo depois do marco')
+    expect(pendingReason(recount!, 'un')).toBe('o estoque mudou depois que você contou (outra contagem gravou este insumo)')
     expect(pendingReason({ ...recount!, reason: 'no_marker' }, 'un')).toBe('a medição é de antes da série: meça de novo')
     expect(pendingReason(surplus!, 'un')).toBe('sobra acima da tolerância de 2,25 un')
     expect(pendingTitle(label!)).toBe('Porção 3 de Molho de Pimenta Artesanal')
@@ -377,7 +390,7 @@ describe('pendings and warnings (Stock-Count 19)', () => {
       'OP-0112 aberta no corte',
       'OP-0113 concluída durante a medição',
       'Vodka Importada 1 L recontado depois do corte',
-      'Entrada lançada depois do marco: Refrigerante Cola Lata 350 ml',
+      'Entrada lançada depois da contagem: Refrigerante Cola Lata 350 ml',
     ])
     expect(texts[0]!.text).toBe('Saíram 2 un e as OPs estimam 6 un. Falta lançar uma compra?')
     expect(texts[4]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
@@ -420,5 +433,98 @@ describe('the period CMV', () => {
     expect(cmvDaySeal({ status: 'exact', value: '32.00', known: '32.00' })).toBeNull()
     expect(cmvDaySeal({ status: 'estimated', value: '60.00', known: '10.00' })).toBe('Estimado')
     expect(cmvDaySeal({ status: 'none', value: null, known: null })).toBeNull()
+  })
+})
+
+describe('executionKindChip (Stock-Count 32 §10.1)', () => {
+  it('names the closing, the partial that does not close, and the late count with its closing', () => {
+    // Stock-Count 32 §16 · case 01 (chips of the list)
+    expect(executionKindChip(execution({ kind: 'closing' }))).toEqual({ label: 'Fecha o ciclo', tone: 'success' })
+    expect(executionKindChip(execution({ kind: 'regular' }))).toEqual({ label: 'Parcial · não fecha', tone: 'neutral' })
+    expect(executionKindChip(execution({ kind: 'late', closing: { id: '6f7a8b9c-0d1e-4f2a-8b3c-4d5e6f708192', code: 'CT-0036' } }))).toEqual({
+      label: 'Tardia de CT-0036',
+      tone: 'neutral',
+    })
+  })
+})
+
+describe('cycleNoticeText (Stock-Count 32 §10.1)', () => {
+  it('tells how many days ago the last complete count was, when this week has no closing', () => {
+    // Stock-Count 32 §16 · case 07b: 8 days ago
+    expect(cycleNoticeText('2026-11-29T22:48:00Z', '2026-12-07')).toEqual({
+      title: 'O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias.',
+      text: 'Uma contagem completa de todos os insumos fecha o ciclo. O CMV fechado só aparece no relatório depois disso.',
+    })
+    expect(cycleNoticeText('2026-12-06T12:00:00Z', '2026-12-07')!.title).toContain('foi há 1 dia.')
+  })
+
+  it('shows nothing when the count of this week closed the cycle, or when there is no complete count', () => {
+    // 2026-12-07 is a Monday: the week starts today
+    expect(cycleNoticeText('2026-12-07T10:00:00Z', '2026-12-09')).toBeNull()
+    expect(cycleNoticeText('2026-12-06T12:00:00Z', '2026-12-07')).not.toBeNull()
+    expect(cycleNoticeText(null, '2026-12-07')).toBeNull()
+  })
+})
+
+describe('the CMV by closed cycle (Stock-Count 32 §10.5, Revisão 6)', () => {
+  it('writes the span of a cycle with the cuts of its two closings, in São Paulo', () => {
+    // Stock-Count 32 · case 09
+    expect(cycleStamp('2026-11-23T01:40:00Z')).toBe('22/11 22:40')
+    expect(cycleSpan(CYCLES[2]!)).toBe('22/11 22:40 a 29/11 22:48')
+    expect(shortDate('2026-12-06T13:00:00Z')).toBe('06/12')
+  })
+
+  it('says why a cycle was revised, with the item and the reason, and "Era" only when the API gives the difference', () => {
+    // Stock-Count 32 · case 09 (Q2A)
+    const reversed = CYCLES[2]!
+    expect(lastRevision(CYCLES[0]!)).toBeNull()
+    expect(cycleRevisionNotice(CYCLES[0]!)).toBeNull()
+    // G06n: "O ciclo de {dates} foi revisado em {date}." and the reason on the second line, without the time or the count code
+    expect(cycleRevisionNotice(reversed)).toEqual({
+      title: 'O ciclo de 22/11 a 29/11 foi revisado em 06/12.',
+      text: 'Foi corrigido por estorno de Filé mignon: Leitura lançada por engano.',
+    })
+    const base = { at: '2026-12-06T13:00:00Z', reason: null, item: null, movement_type: null, value: null }
+    expect(cycleRevisionNotice({ ...reversed, revisions: [{ ...base, kind: 'closing_reversed' }] })!.text).toBe('Teve o fechamento estornado.')
+    const changed = cycleRevisionNotice({ ...reversed, total: '761.20', revisions: [{ ...base, kind: 'changed_since_validation', item: { id: reversed.start.execution.id, name: 'Tomate italiano' }, value: '-2.50' }] })!
+    expect(changed.text).toBe('Mudou desde a validação (Tomate italiano). Era R$ 763,70 na validação.')
+  })
+
+  it('tells the share of an item in the CMV of the cycle, kept between 0 and 100, and 0 without a CMV', () => {
+    expect(cmvShare('540.00', '775.70')).toBeCloseTo(69.6, 1)
+    expect(cmvShare('10', '0')).toBe(0)
+    expect(cmvShare('-5', '775.70')).toBe(0)
+    expect(cmvShare('900', '775.70')).toBe(100)
+    expect(CYCLE_PARTIAL_NOTE).toContain('Este ciclo teve contagem parcial.')
+  })
+})
+
+describe('the new label of a pot accepted above its balance (Stock-Count 32 Revisão 14)', () => {
+  const EVENT_ID = '9c9c9c9c-9c9c-4c9c-8c9c-9c9c9c9c9c9c'
+  const pot = (lotCode: string, details: Record<string, unknown>): ExecutionEvent => ({
+    id: EVENT_ID,
+    event_type: 'pot_accepted',
+    item: null,
+    actor_name: 'Carlos André',
+    reason: 'Peso acima do saldo.',
+    details: { lot_code: lotCode, label: 'Pote 1', ...details },
+    created_at: '2026-11-24T13:02:00Z',
+  })
+  const other = (eventType: string): ExecutionEvent => ({ ...pot('LT-0001', {}), event_type: eventType, reason: null, details: null })
+
+  it('lists the lot of a pot whose new label waits for its print, once per lot', () => {
+    const events = [
+      pot('LT-0412', { reissue_label: true, label_pending: true }),
+      pot('LT-0412', { reissue_label: true, label_pending: true }),
+      pot('LT-0413', { reissue_label: true, label_pending: false }),
+      pot('LT-0414', { reissue_label: false, label_pending: true }),
+      pot('LT-0415', { reissue_label: true }),
+      other('validated'),
+    ]
+    expect(pendingReprintLots(events)).toEqual(['LT-0412'])
+  })
+
+  it('reads nothing from the other events, even with the same fields', () => {
+    expect(pendingReprintLots([other('validated'), { ...other('reversed'), details: { reissue_label: true, label_pending: true, lot_code: 'LT-0500' } }])).toEqual([])
   })
 })

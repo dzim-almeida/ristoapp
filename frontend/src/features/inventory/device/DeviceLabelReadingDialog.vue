@@ -1,14 +1,8 @@
-<script lang="ts">
-import { ref as moduleRef } from 'vue'
-
-/** The last way of reading on this device (F7): kept while the app is open. */
-const lastReadingMode = moduleRef<'qr' | 'code'>('qr')
-</script>
-
 <script setup lang="ts">
 // "Ler etiqueta" of the shared device (A02 to A14, B01, B02; Operational 10 §11.2): step 1 builds
-// the list without writing; step 2 asks who confirms with the PIN and writes the whole list.
-import { ArrowLeft, ArrowRight, Keyboard, ScanLine, Timer } from '@lucide/vue'
+// the list without writing; step 2 asks who confirms with the PIN and writes the whole list. Only the
+// camera reads here: the typed code is the admin's and the device is never an admin (decision 168).
+import { ArrowLeft, ArrowRight, ScanLine, Timer } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import {
@@ -17,7 +11,6 @@ import {
   BaseButton,
   BaseDialog,
   BaseQrScanner,
-  BaseSegmentedControl,
   OperatorStep,
 } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
@@ -25,11 +18,7 @@ import { useIdleCountdown } from '@/shared/composables/useIdleCountdown'
 import { useOperators } from '@/shared/composables/useOperators'
 import { parseLotQr } from '@/shared/utils/lot-qr'
 
-import LabelCodeLookup from '../components/LabelCodeLookup.vue'
 import LabelDiscardPanel from '../components/LabelDiscardPanel.vue'
-import LabelLeftoverPanel from '../components/LabelLeftoverPanel.vue'
-import LabelReturnPanel from '../components/LabelReturnPanel.vue'
-import LabelWholeLotPanel from '../components/LabelWholeLotPanel.vue'
 import DeviceLabelResult from './DeviceLabelResult.vue'
 import DeviceReadList from './DeviceReadList.vue'
 import { useDeviceLabelReading } from './useDeviceLabelReading'
@@ -46,23 +35,10 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ changed: [changed: boolean] }>()
 
 const reading = useDeviceLabelReading()
-const { stage, panel, feedback, entries, fieldError, lookup, busy, saving, correction, order, outcome, pinError, saveError } = reading
+const { stage, panel, feedback, entries, busy, saving, order, outcome, pinError, saveError } = reading
 
 const { operators, error: operatorsError, reload: reloadOperators } = useOperators(open)
 const operatorId = ref<string | null>(null)
-
-// F7 (2026-12-04): the mode outlives the dialog, so it opens again in the one the cook chose
-const mode = lastReadingMode
-// The portions of the lot on screen already in the list (F7): the grid marks them "lida agora"
-const includedPortions = computed(() => {
-  const lotId = lookup.value.lot?.id
-  if (!lotId) return []
-  return entries.value.flatMap((entry) => (entry.kind !== 'refused' && entry.info.lot.id === lotId ? [entry.info.portion_number] : []))
-})
-const MODES = [
-  { value: 'qr', label: 'Ler QR Code', icon: ScanLine },
-  { value: 'code', label: 'Digitar código', icon: Keyboard },
-]
 
 watch(
   open,
@@ -103,13 +79,12 @@ const header = computed(() => {
   if (stage.value === 'result') {
     return { title: 'Etiquetas gravadas', description: order.value ? `As leituras entraram na ${order.value.code}.` : 'Nada mais precisa do PIN.' }
   }
-  if (correction.value) return { title: 'Ler etiqueta', description: `Leia a etiqueta usada de verdade na ${correction.value.orderCode}.` }
   if (order.value) return { title: 'Ler etiqueta', description: `As leituras entram na ${order.value.code}.` }
-  return { title: 'Ler etiqueta', description: 'Leia tudo o que vai usar ou devolver. O nome e o PIN vêm no fim.' }
+  return { title: 'Ler etiqueta', description: 'Leia tudo o que vai usar. O nome e o PIN vêm no fim.' }
 })
 
 const stepIndex = computed(() => (stage.value === 'reading' ? 1 : 2))
-const scanning = computed(() => open.value && stage.value === 'reading' && panel.value.kind === 'scan' && mode.value === 'qr')
+const scanning = computed(() => open.value && stage.value === 'reading' && panel.value.kind === 'scan')
 
 function onDecode(text: string): void {
   touch()
@@ -136,13 +111,6 @@ const continueLabel = computed(() => {
   return `Continuar · ${count} ${count === 1 ? 'etiqueta' : 'etiquetas'}`
 })
 
-const wholeTab = computed({
-  get: () => (panel.value.kind === 'whole' ? panel.value.tab : 'take'),
-  set: (tab) => {
-    if (panel.value.kind === 'whole') panel.value = { ...panel.value, tab }
-    fieldError.value = null
-  },
-})
 
 function backFromDiscard(): void {
   stage.value = 'reading'
@@ -179,53 +147,12 @@ function backFromDiscard(): void {
       <!-- Step 1: the list -->
       <template v-if="stage === 'reading'">
         <template v-if="panel.kind === 'scan'">
-          <BaseSegmentedControl v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
-          <div v-if="mode === 'qr'" class="flex flex-col gap-2">
-            <BaseQrScanner :active="scanning" :paused="busy || reading.full.value" @decode="onDecode" />
+          <div class="flex flex-col gap-2">
+            <BaseQrScanner :active="scanning" :paused="busy || reading.full.value" :can-type-code="false" @decode="onDecode" />
             <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
           </div>
-          <LabelCodeLookup
-            v-else
-            device
-            :lot="lookup.lot"
-            :included="includedPortions"
-            :error="lookup.error"
-            :disabled="busy"
-            @find="reading.findLot"
-            @read="(lotId, number) => reading.read(lotId, number)"
-          />
         </template>
 
-        <LabelWholeLotPanel
-          v-else-if="panel.kind === 'whole'"
-          v-model:tab="wholeTab"
-          device
-          :info="panel.info"
-          :error="fieldError"
-          :disabled="busy"
-          @take="reading.take"
-          @give-back="(use, quantity) => reading.giveBack(use, quantity)"
-          @back="reading.back"
-        />
-        <LabelReturnPanel
-          v-else-if="panel.kind === 'return'"
-          device
-          :info="panel.info"
-          :use="panel.use"
-          :disabled="busy"
-          @give-back="(use) => reading.giveBack(use)"
-          @leftover="reading.openOldLeftover"
-          @back="reading.back"
-        />
-        <LabelLeftoverPanel
-          v-else-if="panel.kind === 'leftover'"
-          device
-          :entry="panel.target.source"
-          :error="fieldError"
-          :disabled="busy"
-          @save="reading.leftover"
-          @back="reading.back"
-        />
         <LabelDiscardPanel v-else-if="panel.kind === 'discard'" device :info="panel.info" :disabled="busy" @discard="reading.askDiscard" @back="reading.back" />
 
         <BaseAlert v-if="feedback" data-part="reading-feedback" :tone="feedback.tone" :title="feedback.text ? feedback.title : undefined" live>
@@ -235,7 +162,7 @@ function backFromDiscard(): void {
           </template>
         </BaseAlert>
 
-        <DeviceReadList :entries="entries" :mode="mode" :disabled="busy" @leftover="reading.openLeftover" @remove="reading.remove" />
+        <DeviceReadList :entries="entries" :disabled="busy" @remove="reading.remove" />
       </template>
 
       <!-- Step 2: who confirms (A10, A11), or who discards (A14) -->
@@ -264,7 +191,6 @@ function backFromDiscard(): void {
         :outcome="outcome"
         :operator-name="operatorName"
         @close="open = false"
-        @correct="reading.startCorrection"
       />
     </div>
 

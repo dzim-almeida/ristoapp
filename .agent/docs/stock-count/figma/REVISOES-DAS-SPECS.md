@@ -83,3 +83,56 @@ Conferidos na Stock-Count 06 em 2026-11-25. A rodada 3 foi aprovada pelo usuári
 ## 7. Situação do design
 
 Rodadas 1, 2 e 3 aprovadas em 2026-11-25. O que falta, em outra sessão: revisar o acordo e as specs 01 a 06 (itens 1.1, 2.x, 5.x e 6.x acima), escrever as specs de frontend (Stock-Count 07 a 12 e Transactions 19) e o `ROTEIRO-IMPLEMENTACAO.md`, e desenhar a Contagem corretiva com os itens pré-selecionados (decisão 31) e as versões de tablet e celular.
+
+## 8. Execução da revisão de frontend (2026-12-07)
+
+Sessão filha da série ADR-003, item 5 da seção 8.5 do [PROGRESSO](../PROGRESSO-CONTAGEM-E-ETIQUETA.md). Escopo: specs de frontend 07 a 12, 19 e 20 (uma nota de revisão por spec) e a troca "Esperado" → "Estoque atual" no Figma (A3 do acordo). Decisões 168 a 178 (Revisão 9 do acordo) aplicadas onde tocam a spec.
+
+### 8.1. Executado
+
+| Item | O que foi feito | Onde |
+|------|-----------------|------|
+| 5.6 | Menu do item e "Excluir item" entram na Conferência (ExcludeItemDialog) | Stock-Count 11 |
+| 6.5 | Aviso de vendas sai da Conferência (decisão 118: vendas só análise) | Stock-Count 11, Revisão 7 |
+| 6.8 | Três pontos no resultado e no histórico, sem cabeçalho | Stock-Count 12, Revisão 2; Stock-Count 20, Revisão 3 |
+| 6.9 | Gaveta de movimentados sai, trocada pelas pendências de `GET /pendings` | Stock-Count 11, Revisão 6; Stock-Count 19, Revisão 6 |
+| A3 / D8 | Rótulo "Esperado" → "Estoque atual": 11 textos da Rodada 2 · F trocados no Figma (`ESPERADO` → `ESTOQUE ATUAL`, `ESPERADO NO MARCO` → `ESTOQUE ATUAL NO MARCO`, seção `1528:3480`). A Rodada 5 já trazia "ESTOQUE ATUAL" | Figma, página "RistoApp - Contagem e Etiqueta" |
+| 168 a 178 | Decisões aplicadas nas specs 11, 12, 19 e 20 (contrato de validação, texto do QR, devolver pela contagem, sobra sem custo, estorno da leitura) | Notas de revisão de cada spec |
+
+Specs com nota de revisão nesta sessão: 07 (Rev. 5), 08 (Rev. 3), 09 (Rev. 5), 10 (Rev. 6), 11 (Rev. 9), 12 (Rev. 5), 19 (Rev. 8), 20 (Rev. 8). Sem mudança de texto nas specs 07, 08 e 09 (as decisões 168 a 178 não as tocam).
+
+### 8.2. Em aberto, com o motivo
+
+| Item | Motivo |
+|------|--------|
+| Frases "o saldo esperado…" e "Com saldo esperado" nos frames aprovados da Rodada 2 · E (seção `1527:2876`) | Os rótulos "Saldo esperado: X" já foram trocados por "Estoque atual: X" (8.3, item 1). As frases descritivas não foram alteradas: a redação delas segue sem confirmação do usuário |
+| "ESPERADO VENDAS" e "CONSUMO ESPERADO" (Rodada 4 · K, seção `1619:6481`) | Pendência de revisão da feature (8.3, item 2): não decidido agora. Não alterados no Figma nem nas specs |
+| Justificativa mínima de "Devolver ou justificar" | Resolvido pelo usuário: 10 caracteres (8.3, item 3) |
+| Justificativa da "Entrada na sobra" com custo | Resolvido pelo usuário: não exige justificativa (8.3, item 4) |
+| Corpo de "Validar e baixar" com `discards`, `read_reversals` e `password` (Stock-Count 11 e 19) | Contrato aprovado (172) e já no backend, mas o frontend não envia os campos. É implementação, não revisão; fica para a sessão de código |
+| Specs 13, 14, 15 e 32 (frontend) | Fora da lista desta sessão (07 a 12, 19 e 20). Continuam pendentes da seção 8.5, item 5 do PROGRESSO |
+| Item 6.7 (variante da Contagem corretiva com itens pré-selecionados, decisão 31) | Não verificado nesta revisão |
+| Item 6.10 (sinal e cor de diferenças) | Não verificado nesta revisão |
+| Itens 5.1 a 5.4 e 6.1 a 6.4 | Não verificados nesta revisão (ficaram de rodadas anteriores) |
+
+### 8.3. Confirmações do usuário (2026-12-07)
+
+| # | Decisão | Aplicado em |
+|---|---------|-------------|
+| 1 | "Saldo esperado: X" → "Estoque atual: X" na Rodada 2 · E (10 textos no Figma) | Figma; Stock-Count 10 (Revisão 7) e 19 (Revisão 9) |
+| 2 | "ESPERADO VENDAS" e "CONSUMO ESPERADO" não decididos agora: não alterar o Figma nem as specs; registrar como **pendência de revisão da feature** (vamos rever depois) | Esta seção. Sem alteração no Figma |
+| 3 | Justificativa mínima de "Devolver ou justificar" (decisão 174): **10 caracteres**, sem mudar código | Stock-Count 19 (Revisão 9), caso 14 |
+| 4 | "Entrada na sobra" com custo **não exige justificativa** (decisão 175) | Stock-Count 19 (Revisão 9), caso 13, ajustado na implementação |
+
+### 8.4. Confirmações de textos (sessão filha da série, 2026-12-07)
+
+Registro feito a partir do pedido da sessão coordenadora, que relata a confirmação do usuário. Nenhum código foi alterado e o Figma não foi aberto nem alterado nesta sessão.
+
+| # | Texto | Situação | Código (divergências, não alteradas) | Figma |
+|---|-------|----------|--------------------------------------|-------|
+| 1 | "O estoque atual aparece durante a contagem." (cartão "Contagem aberta"; substitui "O saldo esperado aparece durante a contagem.") | Confirmado. Specs: Stock-Count 14, Revisão 4 e 5 | `frontend/src/features/stock-count/components/ModalityCards.vue:38` e o teste `ModalityCards.test.ts:15` ainda trazem "O saldo esperado aparece durante a contagem." | Precisa trocar a frase no frame do cartão "Contagem aberta". Não feito |
+| 2 | "o saldo esperado…" (frase da Medição aberta, Stock-Count 10, Revisão 7) | Mesma frase do item 1: Stock-Count 10, Revisão 8 | Sem código com a frase nova | Mesmo que o item 1 |
+| 3 | "Com saldo esperado" | Relatado como confirmado, **mas a redação confirmada não veio no pedido**. Nada foi registrado como texto novo | Não encontrada no código | Pendente: falta a redação confirmada |
+| 4 | "ESPERADO VENDAS" e "CONSUMO ESPERADO" | **Conflito, não registrado como confirmado.** O item 2 da §8.3 (mesmo dia) diz "não decididos agora". Falta o usuário dizer qual vale | "Consumo esperado" nos cartões de vendas (o `BaseStatCard` deixa em maiúsculas por CSS). "ESPERADO VENDAS" não aparece em tela: `CountReportView` não mostra vendas (decisão 147). Ainda consta na Stock-Count 21 (Frontend, §9.4 `ReportSemiTable`) | Sem alteração. Decisão pendente |
+
+Figma: precisa de atualização para o item 1 (e o item 2, se for a mesma frase). Não verificado nesta sessão.

@@ -173,3 +173,5 @@ Tons e ícones: os do frame J03. Os `tipo` antigos da URL (`saida`, `perda`, `aj
 | 15 | Cancelar | Confirmação; `DELETE`; toast; consultas invalidadas |
 | 16 | Ponte `useDeclaredLoss` | O host abre declarar e corrigir |
 | 17 | Gaveta H05 | Campos; sem valor para o estoquista |
+
+> **Revisão 6 (2026-12-07) — Transactions 21 (decisões 159 e 164):** a gaveta de Entrada virou "Nova movimentação", com os quatro tipos (Transactions 21); a aba "Perdas declaradas" e o diálogo de perda da web saíram. O que sobrou para o aparelho segue nos arquivos do `DeviceDeclaredLossHost`.

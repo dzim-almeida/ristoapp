@@ -30,7 +30,7 @@ const {
   now?: Date
 }>()
 
-const emit = defineEmits<{ clearFilters: []; discard: [lot: AnyLotListItem] }>()
+const emit = defineEmits<{ clearFilters: []; discard: [lot: AnyLotListItem]; loss: [lot: AnyLotListItem] }>()
 
 // The cook and the device get portions, not kg (D01): their list has no "Responsável", so the
 // actions fit 1280 px
@@ -135,7 +135,7 @@ const labelsNoun = (count: number) => (count === 1 ? '1 etiqueta' : `${count} et
       </template>
       <template #cell-actions="{ row }">
         <div class="flex justify-end">
-          <LotActionsMenu :lot="row" @discard="emit('discard', row)" />
+          <LotActionsMenu :lot="row" @loss="emit('loss', row)" @discard="emit('discard', row)" />
         </div>
       </template>
       <template #empty>

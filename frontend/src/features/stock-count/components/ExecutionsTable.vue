@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
+  Check,
   ClipboardCheck,
+  Ban,
   ClipboardPlus,
   EllipsisVertical,
   Eye,
@@ -9,6 +11,7 @@ import {
   Search,
   TriangleAlert,
   Undo2,
+  UserRoundCog,
 } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
@@ -16,6 +19,7 @@ import { RouterLink, useRouter } from "vue-router";
 import { useAuthStore } from "@/features/auth/store";
 import {
   BaseAvatar,
+  BaseBadge,
   BaseButton,
   BaseDropdownMenu,
   BaseDropdownMenuItem,
@@ -28,6 +32,7 @@ import {
 import { usePhone } from "../composables/useScreen";
 import { REPORT_ROUTE_NAME, RESULT_ROUTE_NAME } from "../constants";
 import type { ExecutionListEntry } from "../types";
+import { executionKindChip } from "../utils";
 import {
   executionDate,
   executionDestination,
@@ -60,6 +65,9 @@ const emit = defineEmits<{
   /** The menu of a completed count (F13; Stock-Count 20 §9.5): the view opens the dialogs. */
   correct: [execution: ExecutionListEntry];
   reverse: [execution: ExecutionListEntry];
+  /** The open counts act from the row, with no need to enter them (assign and cancel). */
+  assign: [execution: ExecutionListEntry];
+  cancel: [execution: ExecutionListEntry];
 }>();
 
 const auth = useAuthStore();
@@ -73,21 +81,34 @@ function destination(execution: ExecutionListEntry) {
 
 // The menu of a completed count is the admin's (F13)
 const isAdmin = computed(() => auth.hasRole("admin"));
+// While not concluded (§9.2): the admin assigns and cancels; the stockist cancels only the own count
+const isOpen = (execution: ExecutionListEntry) =>
+  ["draft", "in_progress", "awaiting_validation"].includes(execution.status);
+const canAssign = (execution: ExecutionListEntry) =>
+  isAdmin.value && isOpen(execution);
+const canCancel = (execution: ExecutionListEntry) =>
+  isOpen(execution) &&
+  (isAdmin.value || execution.responsible.id === auth.user?.id);
+const showActions = computed(
+  () => isAdmin.value || executions.some((execution) => canCancel(execution)),
+);
 const columns = computed<TableColumn[]>(() => [
   { key: "code", label: "Código" },
   { key: "origin", label: "Contagem / Origem" },
+  // The kind of the count: the chip that closes the cycle, or not (Stock-Count 32 §10.1)
+  { key: "kind", label: "Composição" },
   // The responsible leaves on tablets and phones (frame 13)
   { key: "responsible", label: "Responsável", class: "hidden lg:table-cell" },
   { key: "status", label: "Situação" },
   { key: "date", label: "Data" },
-  ...(isAdmin.value
+  ...(showActions.value
     ? [
         {
           key: "actions",
           label: "Ações",
           hideLabel: true,
           align: "end" as const,
-          width: "w-14",
+          width: "w-32",
         },
       ]
     : []),
@@ -143,16 +164,52 @@ const details = (execution: ExecutionListEntry) =>
                 class="font-mono text-sm font-semibold text-text-muted"
                 >{{ row.code }}</span
               >
+              <RouterLink
+                v-if="destination(row)"
+                data-part="origin"
+                :to="destination(row)!"
+                class="w-fit font-semibold break-words text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+                >{{ executionOriginText(row) }}</RouterLink
+              >
               <span
+                v-else
                 data-part="origin"
                 class="font-semibold break-words text-text"
                 >{{ executionOriginText(row) }}</span
+              >
+              <BaseBadge
+                data-part="kind"
+                :tone="executionKindChip(row).tone"
+                shape="pill"
+                size="sm"
+                class="w-fit"
+                >{{ executionKindChip(row).label }}</BaseBadge
               >
               <span data-part="details" class="text-xs text-text-muted">{{
                 details(row)
               }}</span>
             </span>
             <span class="flex shrink-0 items-start gap-1">
+              <span
+          v-if="canAssign(row) || canCancel(row)"
+          data-part="row-actions"
+          class="flex items-center gap-1"
+        >
+          <BaseIconButton
+            v-if="canAssign(row)"
+            :icon="UserRoundCog"
+            :label="`Atribuir a contagem ${row.code}`"
+            data-part="row-assign"
+            @click="emit('assign', row)"
+          />
+          <BaseIconButton
+            v-if="canCancel(row)"
+            :icon="Ban"
+            :label="`Cancelar a contagem ${row.code}`"
+            data-part="row-cancel"
+            @click="emit('cancel', row)"
+          />
+        </span>
               <span class="flex flex-col items-end gap-1">
                 <StatusBadge
                   kind="execution"
@@ -212,6 +269,16 @@ const details = (execution: ExecutionListEntry) =>
           </p>
         </div>
       </template>
+      <template #cell-kind="{ row }">
+        <BaseBadge
+          data-part="kind"
+          :tone="executionKindChip(row).tone"
+          shape="pill"
+          size="sm"
+          :icon="executionKindChip(row).tone === 'success' ? Check : undefined"
+          >{{ executionKindChip(row).label }}</BaseBadge
+        >
+      </template>
       <template #cell-code="{ row }">
         <RouterLink
           v-if="destination(row)"
@@ -229,7 +296,14 @@ const details = (execution: ExecutionListEntry) =>
       </template>
       <template #cell-origin="{ row }">
         <span class="flex flex-col gap-0.5">
-          <span data-part="origin" class="font-semibold text-text">{{
+          <RouterLink
+            v-if="destination(row)"
+            data-part="origin"
+            :to="destination(row)!"
+            class="w-fit font-semibold text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            >{{ executionOriginText(row) }}</RouterLink
+          >
+          <span v-else data-part="origin" class="font-semibold text-text">{{
             executionOriginText(row)
           }}</span>
           <span data-part="details" class="text-xs text-text-muted">{{
@@ -265,6 +339,27 @@ const details = (execution: ExecutionListEntry) =>
         </span>
       </template>
       <template #cell-actions="{ row }">
+        <span class="flex items-center justify-end gap-1">
+        <span
+          v-if="canAssign(row) || canCancel(row)"
+          data-part="row-actions"
+          class="flex items-center gap-1"
+        >
+          <BaseIconButton
+            v-if="canAssign(row)"
+            :icon="UserRoundCog"
+            :label="`Atribuir a contagem ${row.code}`"
+            data-part="row-assign"
+            @click="emit('assign', row)"
+          />
+          <BaseIconButton
+            v-if="canCancel(row)"
+            :icon="Ban"
+            :label="`Cancelar a contagem ${row.code}`"
+            data-part="row-cancel"
+            @click="emit('cancel', row)"
+          />
+        </span>
         <BaseDropdownMenu v-if="hasMenu(row)" align="end" width="md">
           <template #trigger>
             <BaseIconButton
@@ -298,6 +393,7 @@ const details = (execution: ExecutionListEntry) =>
             >Estornar contagem</BaseDropdownMenuItem
           >
         </BaseDropdownMenu>
+        </span>
       </template>
       <template #cell-date="{ row }">
         <span class="flex flex-col gap-0.5 whitespace-nowrap">

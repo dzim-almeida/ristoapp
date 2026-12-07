@@ -3,6 +3,8 @@ import { toApiError } from '@/shared/api/errors'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { EXECUTION_ROUTE_NAME, OPERATIONAL_DAY_START_HOUR, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, TIME_ZONE, UNIT_FACTORS, UNIT_LABELS, WEEKDAY_SHORT } from './constants'
+import type { Cycle, CycleRevision } from './schemas/cmv.schema'
+import { potAcceptedDetailsSchema } from './schemas/event.schema'
 import type { MeasurementRowValues } from './schemas/measurement-form.schema'
 import type { AccuracyBand, CountWarning, Pending, ExecutionEvent, ExecutionItem, ExecutionListEntry, ResultItem, TimelineEntry, Unit, GroupProgress, GroupStatus, HistoryPeriod, ItemBadge, ItemPackage, PeriodPreset, RoutineListEntry, RoutineSituation } from './types'
 
@@ -38,33 +40,6 @@ export function formatDay(day: string, now: Date): string {
 export function weekdayDay(day: string): string {
   const [, month, date] = day.split('-')
   return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${date}/${month}`
-}
-
-/** "2026-11-24" → "24/11": a day of the period of a count, never calculated here (Stock-Count 32). */
-export function dayMonth(day: string): string {
-  const [, month, date] = day.split('-')
-  return `${date}/${month}`
-}
-
-/** "Ter, 24/11": an option of the closing day (Stock-Count 32 §5). */
-export function weekdayDayMonth(day: string): string {
-  return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]}, ${dayMonth(day)}`
-}
-
-/** The start only when it is not after the end (ISO days compare as text). */
-export const periodStartOf = (start: string | null, end: string | null): string | null =>
-  start !== null && end !== null && start <= end ? start : null
-
-/** "De 17/11 até 23/11" or "Até 23/11": the period written on a new submission. */
-export function closingPeriodText(start: string | null, end: string): string {
-  const from = periodStartOf(start, end)
-  return from ? `De ${dayMonth(from)} até ${dayMonth(end)}` : `Até ${dayMonth(end)}`
-}
-
-/** "Período: 23/11 a 29/11" or "Até 29/11": the review and the report (Stock-Count 32 §5). */
-export function countPeriodText(start: string | null, end: string): string {
-  const from = periodStartOf(start, end)
-  return from ? `Período: ${dayMonth(from)} a ${dayMonth(end)}` : `Até ${dayMonth(end)}`
 }
 
 /** An instant as "12/11/2026", the day in São Paulo. */
@@ -253,6 +228,7 @@ export function occurrenceError(error: unknown): string {
       return 'A rotina está pausada. Retome-a para iniciar.'
     // The server names the open execution ("Conclua ou cancele a contagem CT-0031...")
     case 'OCCURRENCE_BLOCKED_BY_OPEN':
+    case 'CLOSING_ALREADY_OPEN':
       return apiError.message
     case 'OCCURRENCE_INVALID_DATE':
       return 'Esta data não pode ser iniciada.'
@@ -436,6 +412,16 @@ export function timelineEntries(events: ExecutionEvent[], origin: string, now: D
 
 // --- labels in the count (Stock-Count 19) -----------------------------------------------------------
 
+/** The lots whose new label waits for its print, read from the pots accepted above their balance (Stock-Count 32 Revisão 14). */
+export function pendingReprintLots(events: ExecutionEvent[]): string[] {
+  const lots = events.flatMap((event) => {
+    if (event.event_type !== 'pot_accepted') return []
+    const details = potAcceptedDetailsSchema.safeParse(event.details)
+    return details.success && details.data.reissue_label === true && details.data.label_pending === true ? [details.data.lot_code] : []
+  })
+  return [...new Set(lots)]
+}
+
 export interface LabelTotals {
   labels: number
   pots: number
@@ -480,8 +466,8 @@ export function cutText(cutAt: string | null, now: Date): string {
 // --- pendings and warnings of the review (Stock-Count 19 §9.6) ---------------------------------------
 
 const RECOUNT_REASONS: Record<NonNullable<Pending['reason']>, string> = {
-  other_count: 'outra contagem gravou este insumo depois do marco',
-  reversal: 'um estorno mudou este insumo depois do marco',
+  other_count: 'o estoque mudou depois que você contou (outra contagem gravou este insumo)',
+  reversal: 'o estoque mudou depois que você contou (um estorno)',
   unexplained_line: 'um movimento sem explicação mudou este insumo',
   unlotted_changed: 'o sem lote mudou durante a medição',
   no_marker: 'a medição é de antes da série: meça de novo',
@@ -496,6 +482,8 @@ export function pendingReason(pending: Pending, unit: string | null): string {
       return pending.tolerance === null ? 'sobra acima da tolerância' : `sobra acima da tolerância de ${quantityText(pending.tolerance, unit)}`
     case 'used_label_found':
       return 'Já usada e achada na geladeira'
+    case 'pot_irregular':
+      return 'peso do pote acima do saldo'
   }
 }
 
@@ -506,7 +494,7 @@ export function pendingTitle(pending: Pending): string {
 
 /** The kinds of a pending, as the F06 says them. */
 export const NEW_PENDING_TEXTS: Record<string, { title: (name: string) => string; text: string }> = {
-  recount: { title: (name) => `${name}: meça de novo`, text: 'Outra contagem ou um movimento gravou este insumo depois do marco.' },
+  recount: { title: (name) => `${name}: meça de novo`, text: 'O estoque deste insumo mudou depois que você contou.' },
   surplus_above_tolerance: { title: (name) => `${name}: sobra acima da tolerância`, text: 'Resolva a sobra antes de validar.' },
   used_label_found: { title: (name) => `${name}: etiqueta usada achada`, text: 'Devolva ou justifique a etiqueta.' },
 }
@@ -534,7 +522,7 @@ export function warningText(warning: CountWarning, cutAt: string, unit: string |
     case 'recounted_after_cut':
       return { title: `${item} recontado depois do corte`, text: 'A diferença depois do corte se corrige na semana seguinte.' }
     case 'purchase_after_marker':
-      return { title: `Entrada lançada depois do marco: ${item}`, text: purchaseText(warning, cutAt, unit) }
+      return { title: `Entrada lançada depois da contagem: ${item}`, text: purchaseText(warning, cutAt, unit) }
   }
 }
 
@@ -687,4 +675,86 @@ export function cmvDaySeal(day: { status: string; value: string | null; known: s
   const rest = compareDecimal(cmvRest(day.value, day.known), '0') !== 0
   if (known && rest) return 'Parte conhecida'
   return rest ? 'Rateado' : null
+}
+
+// --- the CMV by closed cycle (Stock-Count 32 §10.5 and §10.7) -----------------------------------------
+
+/** "22/11 22:40": the cut of a closing, as the table of cycles shows it. */
+export const cycleStamp = (instant: string): string => `${formatDate(instant).slice(0, 5)} ${instantTime(instant)}`
+
+/** "22/11 22:40 a 29/11 22:48". */
+export const cycleSpan = (cycle: Pick<Cycle, 'start' | 'end'>): string => `${cycleStamp(cycle.start.cut_at)} a ${cycleStamp(cycle.end.cut_at)}`
+
+/** "06/12", the day of an instant in São Paulo. */
+export const shortDate = (instant: string): string => formatDate(instant).slice(0, 5)
+
+/** "22/11 a 29/11", the days of a cycle, without the time (G06n). */
+export const cycleDates = (cycle: Pick<Cycle, 'start' | 'end'>): string => `${shortDate(cycle.start.cut_at)} a ${shortDate(cycle.end.cut_at)}`
+
+/** "30/11/2026", a day of the period (G06n). */
+export const dayDate = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`
+
+/** ADR-003 §8 (1): shown only in a cycle with a partial count (Stock-Count 32 D3). */
+export const CYCLE_PARTIAL_NOTE =
+  'Este ciclo teve contagem parcial. Com custo médio, a parcial muda o custo das saídas seguintes, e o valor do ciclo pode ser diferente do que seria sem ela. A conta (saldo inicial + entradas − saldo final) continua fechando.'
+
+/** What changed, after "O ciclo de ... (CT-NNNN)": the reversal, the reversed closing or the item that moved (Q2A). */
+export function cycleRevisionTail(revision: CycleRevision): string {
+  const reason = revision.reason ? `: ${revision.reason}` : ''
+  if (revision.kind === 'closing_reversed') return `teve o fechamento estornado${reason}`
+  if (revision.kind === 'changed_since_validation') return `mudou desde a validação${revision.item ? ` (${revision.item.name})` : ''}${reason}`
+  return `foi corrigido por estorno${revision.item ? ` de ${revision.item.name}` : ''}${reason}`
+}
+
+/** The revision that counts for the chip "Revisado em {data}": the latest one (they come oldest first). */
+export const lastRevision = (cycle: Pick<Cycle, 'revisions'>): CycleRevision | null => cycle.revisions[cycle.revisions.length - 1] ?? null
+
+/** G06n: "O ciclo de 22/11 a 29/11 foi revisado em 06/12." and, below it, what changed. */
+export function cycleRevisionNotice(cycle: Cycle): { title: string; text: string } | null {
+  const last = lastRevision(cycle)
+  if (!last) return null
+  const tails = cycle.revisions.map(cycleRevisionTail).join('; ')
+  // "Era R$ ..": only when the API gives the difference since the validation (changed_since_validation)
+  const changed = cycle.revisions.filter((revision) => revision.kind === 'changed_since_validation' && revision.value !== null)
+  const moved = changed.reduce((sum, revision) => addDecimal(sum, revision.value!, 2), '0.00')
+  const was = changed.length > 0 ? ` Era ${formatMoney(addDecimal(cycle.total, moved.startsWith('-') ? moved.slice(1) : `-${moved}`, 2))} na validação.` : ''
+  const sentence = tails.charAt(0).toUpperCase() + tails.slice(1)
+  return { title: `O ciclo de ${cycleDates(cycle)} foi revisado em ${shortDate(last.at)}.`, text: `${sentence}.${was}` }
+}
+
+/** Share of the CMV of the cycle, in percent with one place; 0 when the cycle has no CMV. */
+export function cmvShare(value: string, total: string): number {
+  const base = Number(total)
+  return base > 0 ? Math.max(Math.min((Number(value) / base) * 100, 100), 0) : 0
+}
+
+/**
+ * The kind of a count, as the list says it (Stock-Count 32 §10.1): the closing that closes the cycle,
+ * the partial that does not, and the late count of a closing (dated at its cut, decision 145).
+ */
+export function executionKindChip(execution: Pick<ExecutionListEntry, 'kind' | 'closing'>): { label: string; tone: 'success' | 'neutral' } {
+  if (execution.kind === 'closing') return { label: 'Fecha o ciclo', tone: 'success' }
+  if (execution.kind === 'late') return { label: `Tardia de ${execution.closing?.code ?? ''}`.trim(), tone: 'neutral' }
+  return { label: 'Parcial · não fecha', tone: 'neutral' }
+}
+
+/** Monday of the week of a calendar day (the reference of the cycle, decision 142). */
+function mondayOf(day: string): string {
+  const offset = (calendar(day).getUTCDay() + 6) % 7
+  return addDays(day, -offset)
+}
+
+/**
+ * The cycle notice of the overview (Stock-Count 32 §10.1, E01n): shown when the last complete count is
+ * before the Monday of this week. `null` when this week's cycle already closed or there is no count yet.
+ */
+export function cycleNoticeText(lastCompleteAt: string | null, today: string): { title: string; text: string } | null {
+  if (!lastCompleteAt) return null
+  const lastDay = localDay(new Date(lastCompleteAt))
+  if (lastDay >= mondayOf(today)) return null
+  const days = Math.round((calendar(today).getTime() - calendar(lastDay).getTime()) / 86_400_000)
+  return {
+    title: `O ciclo da semana ainda não fechou: a última contagem completa foi há ${days} ${days === 1 ? 'dia' : 'dias'}.`,
+    text: 'Uma contagem completa de todos os insumos fecha o ciclo. O CMV fechado só aparece no relatório depois disso.',
+  }
 }

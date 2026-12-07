@@ -19,7 +19,6 @@ from tests.modules.stock_count.conftest import (
     unit,
 )
 from tests.modules.team.conftest import bearer, create_member
-from tests.modules.stock_count.conftest import submit_body
 
 pytestmark = pytest.mark.anyio
 
@@ -269,8 +268,9 @@ async def test_another_stockist(client, as_admin, rice, db_session, company_a):
     assert (response.status_code, error(response)["code"]) == (403, "NOT_RESPONSIBLE")
 
 
-async def test_closed_or_not_started_executions(client, as_admin, admin_a, rice, db_session):
+async def test_closed_or_not_started_executions(make_item, client, as_admin, admin_a, rice, db_session):
     """Case 19."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
     draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(rice.id)]}, headers=as_admin)).json()["data"]
     [draft_item] = (await client.get(f"{EXECUTIONS_URL}/{draft['id']}/items", headers=as_admin)).json()["data"]
     assert (await save(client, as_admin, draft, draft_item, unit("1", "kg"))).status_code == 409
@@ -387,8 +387,9 @@ async def test_filters(client, as_admin, make_item, make_group, db_session):
     assert items[0]["groups"] == [{"id": frozen_sweet, "name": "Doces"}]
 
 
-async def test_the_item_in_another_open_count(client, as_admin, rice):
+async def test_the_item_in_another_open_count(make_item, client, as_admin, rice):
     """Case 27."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
     other, _ = await start_count(client, as_admin, [rice])
     execution, [item] = await start_count(client, as_admin, [rice])
 
@@ -415,7 +416,7 @@ async def test_the_cook(client, as_admin, as_cook, rice):
         await client.get(item_url(execution, item), headers=as_cook),
         await save(client, as_cook, execution, item, unit("1", "kg")),
         await client.post(f"{item_url(execution, item)}/exclude", json={"version": 1, "reason": "Motivo qualquer"}, headers=as_cook),
-        await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_cook),
+        await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_cook),
     ]
 
     assert {(answer.status_code, error(answer)["code"]) for answer in answers} == {(403, "FORBIDDEN_ROLE")}
@@ -428,7 +429,7 @@ async def test_isolation(client, as_admin, as_admin_b, rice):
     answers = [
         await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", headers=as_admin_b),
         await save(client, as_admin_b, execution, item, unit("1", "kg")),
-        await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin_b),
+        await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin_b),
     ]
 
     assert [answer.status_code for answer in answers] == [404, 404, 404]

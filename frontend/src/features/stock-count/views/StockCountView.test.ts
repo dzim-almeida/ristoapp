@@ -63,6 +63,14 @@ const headerButtons = () => wrapper!.findAll('[data-part="header-actions"] butto
 const tabs = () => wrapper!.findAll('[data-part="tabs"] [role="radio"]').map((tab) => tab.text())
 
 describe('StockCountView', () => {
+  it('says the cycle is still open, with the days since the last complete count (Stock-Count 32 · case 07b)', async () => {
+    // Stock-Count 32 §16 · case 07b: the last complete count 8 days ago
+    vi.mocked(stockCountService.getOverview).mockResolvedValue({ ...OVERVIEW, today: '2026-12-07', last_complete_count_at: '2026-11-29T22:48:00Z' })
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="cycle-notice"]').text()).toContain('O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias.')
+    expect(wrapper!.get('[data-part="cycle-notice"]').text()).not.toContain('CMV estimado')
+  })
+
   it('shows the admin the three buttons, the indicators and the routines tab', async () => {
     // Stock-Count 07 · case 17
     await mountView('admin')
@@ -194,6 +202,34 @@ describe('StockCountView', () => {
 
 describe('StockCountView on a phone (Stock-Count 13)', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it('cancels an open count straight from its row, staying on the overview with its filters (pending item 15)', async () => {
+    const cancel = vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue({} as never)
+    await mountView('admin', '/contagem?aba=contagens')
+    const path = router.currentRoute.value.fullPath
+
+    await wrapper!.findAll('tbody tr')[0]!.get('[data-part="row-cancel"]').trigger('click')
+    await flushPromises()
+    const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Contagem aberta por engano.'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Cancelar contagem')!.click()
+    await flushPromises()
+
+    expect(cancel).toHaveBeenCalledWith(EXECUTIONS[0]!.id, 'Contagem aberta por engano.')
+    expect(wrapper!.text()).toContain('Contagem cancelada.')
+    expect(router.currentRoute.value.fullPath).toBe(path)
+  })
+
+  it('assigns an open count from its row', async () => {
+    vi.spyOn(stockCountService, 'assignExecution').mockResolvedValue({} as never)
+    await mountView('admin', '/contagem?aba=contagens')
+
+    await wrapper!.findAll('tbody tr')[0]!.get('[data-part="row-assign"]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(EXECUTIONS[0]!.code)
+  })
 
   it('turns the header buttons into a "+" with the menu of the role', async () => {
     // Stock-Count 13 · case 13

@@ -9,7 +9,6 @@ from src.core.context import TenantContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import (
     ItemKind,
-    LabelUseInfo,
     LotRefOut,
     StockItemInfo,
     Unit,
@@ -49,6 +48,7 @@ from src.modules.production.schemas.orders import (
     OrdersSummaryOut,
     OrdersSummaryQuery,
     RecipeRefOut,
+    RefOut,
 )
 
 
@@ -131,28 +131,10 @@ def _item_ref(item: StockItemInfo) -> OrderItemRefOut:
     return OrderItemRefOut(id=item.id, name=item.name, unit=item.unit, kind=item.kind, is_active=item.is_active)
 
 
-def _consumed_of_uses(uses: list[LabelUseInfo], item: StockItemInfo) -> list[ConsumedLotOut]:
-    """What the labels of an item took, by lot and net of what came back, by expiry."""
-    lots: dict[uuid.UUID, LabelUseInfo] = {}
-    totals: dict[uuid.UUID, Decimal] = {}
-    for use in uses:
-        if use.item_id == item.id and use.remaining > 0:
-            lots[use.lot_id] = use
-            totals[use.lot_id] = totals.get(use.lot_id, Decimal(0)) + use.remaining
-    ordered = sorted(lots.values(), key=lambda use: (use.expires_at, use.lot_code))
-    return [
-        ConsumedLotOut(
-            lot=LotRefOut(id=use.lot_id, code=use.lot_code, item_name=item.name, expires_at=use.expires_at),
-            quantity=to_display(totals[use.lot_id], item.unit),
-        )
-        for use in ordered
-    ]
-
-
 async def _consumed_of_lines(
     session: AsyncSession, ctx: TenantContext, order: ProductionOrder, items: dict[uuid.UUID, StockItemInfo]
 ) -> dict[uuid.UUID, list[ConsumedLotOut]]:
-    """The lots of the Saídas of an order completed before Production 20."""
+    """The lots of the Saídas of an order completed before Production 20: the lines are still in the ledger."""
     consumed: dict[uuid.UUID, list[ConsumedLotOut]] = {}
     for allocation in (await inventory_public.get_reference_allocations(session, ctx, [order.id])).get(order.id, []):
         if allocation.movement_type != "production_use" or allocation.item_id not in items:
@@ -174,7 +156,6 @@ async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uui
     if order is None:
         raise errors.order_not_found()
     rows = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
-    uses = (await inventory_public.get_reference_label_uses(session, ctx, [order.id])).get(order.id, [])
     items = await inventory_public.get_stock_items(
         session, ctx, [row.item_id for row in rows] + [order.output_item_id]
     )
@@ -182,18 +163,17 @@ async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uui
     semi = [row.item_id for row in rows if items[row.item_id].kind == ItemKind.SEMI_PREPARED]
     to_use = await inventory_public.list_lots_to_use(session, ctx, semi if pending else [], limit=LOTS_TO_USE_SHOWN)
     old_lines = {}
-    if order.status == OrderStatus.COMPLETED and not uses:
+    if order.status == OrderStatus.COMPLETED:
         old_lines = await _consumed_of_lines(session, ctx, order, items)
 
     def item_out(row: ProductionOrderItem) -> OrderItemCookOut:
         item = items[row.item_id]
-        read = sum((use.remaining for use in uses if use.item_id == item.id), Decimal(0))
         fields = {
             "item": _item_ref(item),
             "required_quantity": to_display(row.required_base, item.unit),
-            "read_quantity": to_display(read, item.unit) if item.kind == ItemKind.SEMI_PREPARED else None,
+            "read_quantity": None,  # nothing is read inside an order (count decision 157)
             "use_first": [lot_ref_out(lot) for lot in to_use.get(item.id, [])],
-            "consumed_lots": [] if pending else _consumed_of_uses(uses, item) or old_lines.get(item.id, []),
+            "consumed_lots": [] if pending else old_lines.get(item.id, []),
         }
         if cook:
             return OrderItemCookOut(**fields)
@@ -225,7 +205,12 @@ async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uui
         "loss_category": LossCategory(order.loss_category) if order.loss_category else None,
         "justification": order.justification,
         "items": [item_out(row) for row in rows],
-        "label_uses": await inventory_public.list_reference_uses(session, ctx, order.id) if uses else [],
+        "labels_read_confirmed": order.labels_read_confirmed,
+        "loss_short": [
+            RefOut(id=item_id, name=items[item_id].name)
+            for item_id in map(uuid.UUID, order.loss_short_item_ids or [])
+            if item_id in items
+        ],
     }
     if cook:
         return OrderCookOut(**detail)

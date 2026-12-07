@@ -11,7 +11,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
-import { COMPLETED, expiryAlert, LOTS_SUMMARY, ORDERS, page, PENDING, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
+import { COMPLETED, LOTS_SUMMARY, ORDERS, page, PENDING, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
 import { productionService } from '../service'
 import ProductionView from './ProductionView.vue'
 
@@ -52,7 +52,6 @@ beforeEach(() => {
     expiring_count: 0,
     expired_with_balance_count: 0,
   })
-  vi.spyOn(productionService, 'listExpiryAlerts').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -88,13 +87,13 @@ describe('ProductionView', () => {
     )
   })
 
-  it('gives the cook the same page, with "Nova Produção"', async () => {
-    // Production 04 · case 11
+  it('gives the cook the same page, without "Nova Produção" (Production 23 §1.5)', async () => {
+    // Production 04 · case 11; the cook of the app only consults
     vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS, 18))
     await mountView('cook')
 
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Produção')
-    expect(button('Nova Produção')).toBeDefined()
+    expect(button('Nova Produção')).toBeUndefined()
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 5 de 18 ordens')
     expect(wrapper!.findAll('[data-part="summary"] > li')).toHaveLength(4)
@@ -154,10 +153,10 @@ describe('ProductionView with the lots (Production 08, Production 21)', () => {
 
     const cards = wrapper!.findAll('[data-part="summary"] > li').map((card) => card.text())
     expect(cards).toEqual([
-      'Ordens pendentes4 aguardando conclusão',
-      'Concluídas hoje14 desde a meia-noite',
-      'Vencem em 24 h2 lotes saem primeiro',
-      'Vencidos com saldo2 aguarda descarte',
+      'Ordens pendentes4',
+      'Concluídas hoje14',
+      'Vencem em 24 h2',
+      'Vencidos com saldo2',
     ])
     await wrapper!.get('[data-part="expired-card"]').trigger('click')
     await flushPromises()
@@ -176,77 +175,15 @@ describe('ProductionView with the lots (Production 08, Production 21)', () => {
     expect(rows[1]!.get('[data-part="lot"]').attributes('href')).toBe(`/producao/lotes/${lot.id}`)
   })
 
-  it('reads a label from the header through the bridge; without a host the button is gone', async () => {
+  it('has no "Ler etiqueta" in the app, with or without a host: the order page does not read (Production 23 §3)', async () => {
     vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
-    await mountView('cook')
+    await mountView('admin')
     expect(button('Ler etiqueta')).toBeUndefined()
     wrapper!.unmount()
 
     host = registerLabelReadingHost()
-    await mountView('cook')
-    await button('Ler etiqueta')!.trigger('click')
-
-    expect(host.pending.value).toEqual({ request: null })
-  })
-})
-
-describe('ProductionView expiry review (Production 21)', () => {
-  const SECOND = expiryAlert({ use_id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c10', label_lot_code: 'OP-2026-071' })
-
-  async function openDrawer() {
-    await button('Ver detalhes')!.trigger('click')
-    await flushPromises()
-    return () => [...document.querySelectorAll<HTMLElement>('[data-part="expiry-alert"]')]
-  }
-  const markFirst = async (cards: HTMLElement[]) => {
-    ;[...cards[0]!.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Marcar como visto')!.click()
-    await flushPromises()
-  }
-
-  it('shows the banner to the admin and marks the alerts as seen; the last one closes the drawer', async () => {
-    // Production 21 · case 6
-    vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
-    vi.mocked(productionService.listExpiryAlerts).mockResolvedValue([expiryAlert(), SECOND])
-    const seen = vi.spyOn(productionService, 'markExpiryAlertSeen').mockResolvedValue()
     await mountView('admin')
 
-    expect(wrapper!.get('[data-part="expiry-review"]').text()).toContain('2 lotes com validade a revisar')
-    expect(wrapper!.get('[data-part="expiry-review"]').text()).toContain('A etiqueta usada na correção da OP vence antes do lote novo.')
-    const cards = await openDrawer()
-    expect(cards()).toHaveLength(2)
-    expect(cards()[0]!.querySelector('[data-part="alert-lot-link"]')!.getAttribute('href')).toBe(`/producao/lotes/${expiryAlert().lot.id}`)
-
-    await markFirst(cards())
-    expect(seen).toHaveBeenCalledWith(expiryAlert().use_id)
-    expect(cards()).toHaveLength(1)
-
-    await markFirst(cards())
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
-    expect(wrapper!.find('[data-part="expiry-review"]').exists()).toBe(false)
-  })
-
-  it('shows the message and reloads when someone else already marked it', async () => {
-    // Production 21 · case 6
-    vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
-    vi.mocked(productionService.listExpiryAlerts).mockResolvedValue([expiryAlert(), SECOND])
-    vi.spyOn(productionService, 'markExpiryAlertSeen').mockRejectedValue(new ApiError(404, 'EXPIRY_ALERT_NOT_FOUND', 'Aviso não encontrado.'))
-    await mountView('admin')
-    const before = vi.mocked(productionService.listExpiryAlerts).mock.calls.length
-
-    const cards = await openDrawer()
-    await markFirst(cards())
-
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Este aviso já foi marcado como visto.')
-    expect(vi.mocked(productionService.listExpiryAlerts).mock.calls.length).toBeGreaterThan(before)
-  })
-
-  it.each(['stockist', 'cook'] as const)('never asks the alerts for the %s', async (role) => {
-    // Production 21 · case 7
-    vi.spyOn(productionService, 'listOrders').mockResolvedValue(page(ORDERS))
-    vi.mocked(productionService.listExpiryAlerts).mockResolvedValue([expiryAlert()])
-    await mountView(role)
-
-    expect(productionService.listExpiryAlerts).not.toHaveBeenCalled()
-    expect(wrapper!.find('[data-part="expiry-review"]').exists()).toBe(false)
+    expect(button('Ler etiqueta')).toBeUndefined()
   })
 })

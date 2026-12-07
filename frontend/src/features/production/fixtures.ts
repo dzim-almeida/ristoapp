@@ -1,6 +1,5 @@
 // Fictitious orders for the tests and the stories (Production 04 §4).
 import type {
-  ExpiryAlert,
   LabelUse,
   Lot,
   LotCook,
@@ -212,7 +211,7 @@ export function orderDetail(fields: Partial<Order> = {}): Order {
     loss_category: null,
     justification: null,
     items: [orderItem('tomate'), orderItem('alho')],
-    label_uses: [],
+    loss_short: [],
     real_cost: null,
     real_missing_cost: null,
     real_unit_cost: null,
@@ -456,15 +455,13 @@ export function labelUse(fields: Partial<LabelUse> = {}): LabelUse {
     unit: 'l',
     quantity: '0.500',
     returned_quantity: '0.000',
-    remaining_quantity: '0.500',
     actor_name: 'Ana Souza',
     used_at: '2026-10-29T17:30:00Z',
     reference: { id: PENDING.id, code: PENDING.code },
     returns: [],
-    can_return: true,
-    needs_password: false,
-    return_refusal: null,
-    can_label_leftover: false,
+    reversed: false,
+    can_reverse: true,
+    reversal_refusal: null,
     ...fields,
   }
 }
@@ -485,16 +482,3 @@ export const LOT_FOR_COOK: LotCook = {
   portions: LOT.portions,
 }
 
-/** "Validade a revisar" (M04): the label of the correction expires before the new lot. */
-export function expiryAlert(fields: Partial<ExpiryAlert> = {}): ExpiryAlert {
-  return {
-    use_id: '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c09',
-    label_item_name: 'Caldo Base',
-    label_lot_code: 'OP-2026-070',
-    label_expires_at: '2026-11-04T12:00:00Z',
-    lot: lotRef('OP-2026-084', '2026-11-06T17:32:00Z', '5f', 'Molho de Tomate Base'),
-    actor_name: 'Rafael Souza',
-    created_at: '2026-11-03T18:00:00Z',
-    ...fields,
-  }
-}

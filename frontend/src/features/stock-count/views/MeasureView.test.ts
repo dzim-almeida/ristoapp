@@ -40,10 +40,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '') {
+async function mountView(execution: Execution, items: ExecutionItem[] = [executionItem(), PENDING_ITEM], role: Role = 'stockist', query = '', wholeCount: ExecutionItem[] = items) {
   signIn(role)
   vi.spyOn(stockCountService, 'getExecution').mockResolvedValue(execution)
   vi.spyOn(stockCountService, 'listExecutionItems').mockResolvedValue(page(items))
+  vi.spyOn(stockCountService, 'listAllExecutionItems').mockResolvedValue(wholeCount)
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -127,6 +128,7 @@ describe('MeasureView', () => {
     inputs()[1]!.vm.$emit('update:modelValue', '7')
     await flushPromises()
     expect(total()).toBe('43 un')
+    // The page keeps "Salvo às" at the top (E05n header); the row loses it (Stock-Count 32 §10.8)
     expect(wrapper!.get('[data-part="save-indicator"]').text()).toBe('Salvo às 07:48')
 
     await vi.advanceTimersByTimeAsync(600)
@@ -172,8 +174,8 @@ describe('MeasureView', () => {
 
     // Stock-Count 19: the blind notice says it is not shown
     const notice = wrapper!.get('[data-part="blind-notice"]').text()
-    expect(notice).toBe('Contagem cega: o saldo esperado não é mostrado. Leia as etiquetas em qualquer ordem: cada uma entra sozinha no insumo dela.')
-    expect(wrapper!.text().replace(notice, '').toLowerCase()).not.toContain('esperado')
+    expect(notice).toBe('Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer categoria.')
+    expect(wrapper!.text().replace(notice, '').toLowerCase()).not.toContain('estoque atual')
     expect(wrapper!.find('[data-part="open-notice"]').exists()).toBe(false)
   })
 
@@ -186,16 +188,27 @@ describe('MeasureView', () => {
     const card = wrapper!.findAll('[data-part="measure-item"]')[1]!
     expect(card.text()).not.toMatch(/esperado|saldo/i)
     expect(card.text()).not.toMatch(/\d+(,\d+)? kg/)
-    await wrapper!.findAll('button').find((node) => node.text() === 'Ler etiquetas')!.trigger('click')
+    await wrapper!.findAll('button').find((node) => node.text() === 'Ler etiquetas da contagem')!.trigger('click')
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ler etiquetas')
+  })
+
+  it('keeps "Ler etiquetas da contagem" while a filter or a group hides the semi-prepared items of the count', async () => {
+    // The reading is for the whole count: the button looks at every item, not at the page in view
+    await mountView(MINE, [executionItem()], 'stockist', '', [executionItem(), { ...SEMI_ITEM, labels_read: 0 }])
+    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ler etiquetas da contagem')).toBe(true)
+  })
+
+  it('has no "Ler etiquetas da contagem" when no item of the count is semi-prepared', async () => {
+    await mountView(MINE, [executionItem()])
+    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ler etiquetas da contagem')).toBe(false)
   })
 
   it('shows the open notice and the expected balance in an open count', async () => {
     await mountView(executionInProgress({ responsible: SELF, modality: 'open' }), [{ ...executionItem(), expected: '48.000' }])
 
-    expect(wrapper!.get('[data-part="open-notice"]').text()).toContain('Contagem aberta: o saldo esperado aparece em cada item.')
-    expect(wrapper!.get('[data-part="expected"]').text()).toBe('Saldo esperado: 48 un')
+    expect(wrapper!.get('[data-part="open-notice"]').text()).toContain('Contagem aberta: o estoque atual aparece em cada insumo.')
+    expect(wrapper!.get('[data-part="expected"]').text()).toBe('Estoque atual: 48 un')
   })
 
   it('cannot remove the last measurement of a counted item: zero is the way', async () => {
@@ -212,20 +225,24 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
   const card = () => wrapper!.get('[data-part="execution-card"]')
   const toggle = () => wrapper!.get('[data-part="toggle-details"]')
 
-  it('folds the card to the responsible and the progress; "Mostrar detalhes" opens the rest', async () => {
-    // Stock-Count 13 · case 20
+  it('folds the card to one line; "Mostrar detalhes" opens the cards (Figma 1881)', async () => {
+    // Stock-Count 13 · case 20; the strip of the Figma on every width (pending item 9)
     mockScreenWidth(768)
     await mountView(executionInProgress())
 
-    expect(card().find('[data-part="responsible"]').exists()).toBe(true)
-    expect(card().find('[data-part="group-progress"]').exists()).toBe(true)
-    expect(card().find('[data-part="modality"]').exists()).toBe(false)
-    expect(card().find('[data-part="instructions"]').exists()).toBe(false)
+    const strip = wrapper!.get('[data-part="execution-strip"]')
+    expect(strip.text()).toContain('Contagem')
+    expect(strip.text()).toContain('Contagem cega')
+    expect(strip.text()).toContain('insumos nesta categoria')
+    expect(wrapper!.find('[data-part="execution-card"] [data-part="modality"]').exists()).toBe(false)
     expect(toggle().attributes('aria-expanded')).toBe('false')
     expect(toggle().text()).toBe('Mostrar detalhes')
     expect(document.getElementById(toggle().attributes('aria-controls')!)).not.toBeNull()
 
     await toggle().trigger('click')
+    expect(wrapper!.find('[data-part="execution-strip"]').exists()).toBe(false)
+    expect(card().find('[data-part="responsible"]').exists()).toBe(true)
+    expect(card().find('[data-part="group-progress"]').exists()).toBe(true)
     expect(card().get('[data-part="modality"]').text()).toBe('Cega')
     expect(card().get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
     expect(card().get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
@@ -258,14 +275,15 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
   })
 
-  it('keeps the save state in the header and the whole card on a desktop', async () => {
+  it('keeps the save state in the header and the folded strip on a desktop', async () => {
     // Stock-Count 13 · case 21
     mockScreenWidth(1280)
     await mountView(executionInProgress())
 
     expect(wrapper!.find('[data-part="save-bar"]').exists()).toBe(false)
     expect(wrapper!.get('header').find('[data-part="save-indicator"]').exists()).toBe(true)
-    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(false)
-    expect(card().find('[data-part="modality"]').exists()).toBe(true)
+    // The folded strip of the Figma on a desktop too (pending item 9)
+    expect(wrapper!.find('[data-part="execution-strip"]').exists()).toBe(true)
+    expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
   })
 })

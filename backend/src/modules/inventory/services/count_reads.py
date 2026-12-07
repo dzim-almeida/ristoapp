@@ -3,17 +3,21 @@ public.py. No commit and no ledger write: what a count writes is in count_ledger
 """
 
 import uuid
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
+from enum import StrEnum
+from itertools import pairwise
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.constants import EXPIRED_LOSS_REASON
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import MovementType, StockOrigin
+from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.services.count_ledger import lock_items
 
 
@@ -223,43 +227,124 @@ async def get_item_ledger_totals(
     return result
 
 
-async def get_period_ledger_totals(
-    session: AsyncSession, ctx: TenantContext, *, start: datetime | None, end: datetime
-) -> list[LedgerTotal]:
-    """Every line of the company with its date of the fact in (start, end], by item and type
-    (count decision 130). `start` None = since ever. One query."""
-    return _totals(await repository.ledger_totals(session, company_id=ctx.company_id, start=start, end=end))
+# --- ledger by cycle, for the CMV by closings (Inventory 37 §6.2 and §6.3) ----------------------
 
 
 @dataclass(frozen=True, slots=True)
-class DailyLedgerTotal:
-    """The lines of one operational day and type, summed in R$ (signed), inside one segment
-    between breaks (Stock-Count 23 §6.1). Purchases and initial balances are never here."""
+class CycleLedgerTotal:
+    """The lines of one item and type inside one segment between closings, summed in R$ (signed).
+    A reversal carries the type of its original. Purchases and initial balances are here."""
 
-    segment: int  # how many breaks come before the lines
-    day: date
-    movement_type: MovementType  # a reversal carries the type of its original
+    segment: int  # lines with the date of the fact in (breaks[segment - 1], breaks[segment]]
+    item_id: uuid.UUID
+    movement_type: MovementType
     value: Decimal
 
 
-async def get_daily_ledger_totals(
+@dataclass(frozen=True, slots=True)
+class DatedReversal:
+    """A reversal dated after its original line (count decision 148)."""
+
+    reversal_id: uuid.UUID
+    item_id: uuid.UUID
+    movement_type: MovementType  # the type of the original
+    original_effective_at: datetime
+    effective_at: datetime  # when the reversal was written
+    value: Decimal  # R$ of the reversal, signed
+    reason: str | None
+    actor_name: str
+
+
+def _checked_breaks(breaks: Sequence[datetime]) -> list[datetime]:
+    if not breaks:
+        raise InventoryContractError("the cycle reads need at least one closing")
+    if any(moment.tzinfo is None for moment in breaks):
+        raise InventoryContractError("the closings need a time zone")
+    if any(later <= earlier for earlier, later in pairwise(breaks)):
+        raise InventoryContractError("the closings must be in increasing order")
+    return list(breaks)
+
+
+async def get_cycle_ledger_totals(
     session: AsyncSession,
     ctx: TenantContext,
     *,
-    start: datetime | None,
-    end: datetime,
-    timezone: str,
-    day_start_hour: int,
-    breaks: Collection[datetime] = (),
-) -> list[DailyLedgerTotal]:
-    """Lines of the company with the date of the fact in (start, end], by operational day (local
-    date of the moment minus day_start_hour), type and segment (count decisions 130 and 131).
-    A line at a break belongs to the segment the break closes. One query."""
-    rows = await repository.daily_ledger_totals(
-        session, company_id=ctx.company_id, start=start, end=end, timezone=timezone,
-        day_start_hour=day_start_hour, breaks=sorted(breaks),
-    )  # fmt: skip
+    breaks: Sequence[datetime],
+    item_ids: Collection[uuid.UUID] | None = None,
+    entries_until: Mapping[uuid.UUID, int] | None = None,
+) -> list[CycleLedgerTotal]:
+    """Every line of the company up to the last break, by segment, item and type. A line at a break
+    belongs to the segment the break closes. entries_until: for each item given, only the lines with
+    entry_number up to it (the ledger as a validation saw it, Q2A); other items as they are. One query."""
+    checked = _checked_breaks(breaks)
+    rows = await repository.cycle_ledger_totals(
+        session,
+        company_id=ctx.company_id,
+        breaks=checked,
+        item_ids=list(item_ids) if item_ids is not None else None,
+        entries_until=dict(entries_until or {}),
+    )
     return [
-        DailyLedgerTotal(segment=segment, day=day, movement_type=MovementType(kind), value=value)
-        for segment, day, kind, value in rows
+        CycleLedgerTotal(segment=segment, item_id=item_id, movement_type=MovementType(kind), value=value)
+        for segment, item_id, kind, value in rows
     ]
+
+
+async def get_dated_reversals(
+    session: AsyncSession, ctx: TenantContext, *, original_after: datetime, original_until: datetime
+) -> list[DatedReversal]:
+    """Reversals whose original has its date of the fact in (original_after, original_until] and
+    that were dated later than it (count decision 148). One query, by original date."""
+    rows = await repository.dated_reversals(
+        session, company_id=ctx.company_id, original_after=original_after, original_until=original_until
+    )
+    return [
+        DatedReversal(
+            reversal_id=reversal.id,
+            item_id=reversal.item_id,
+            movement_type=MovementType(original.movement_type),
+            original_effective_at=original.effective_at,
+            effective_at=reversal.effective_at,
+            value=reversal.total_value or Decimal(0),
+            reason=reversal.reason,
+            actor_name=reversal.actor_name,
+        )
+        for reversal, original in rows
+    ]
+
+
+# --- the last exit of a label (Inventory 38 §6.6) ------------------------------------------------
+
+
+class LabelExitKind(StrEnum):
+    READING = "reading"  # label_use or production_use of a reading: the admin reverses it (152)
+    LOSS = "loss"  # a lot loss (Inventory 39): the admin reverses it (160)
+    DISCARD = "discard"  # an expired lot discarded: not reversible
+    COUNT = "count"  # written off by a validated count
+
+
+@dataclass(frozen=True, slots=True)
+class LabelExit:
+    kind: LabelExitKind
+    use_id: uuid.UUID | None  # READING only
+    movement_id: uuid.UUID  # the line that took it out
+
+
+async def get_label_exits(
+    session: AsyncSession, ctx: TenantContext, portion_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, LabelExit]:
+    """The line that took each used label out of the stock, by its last allocation. Labels in stock,
+    and ids of other companies, are absent. One query."""
+    exits: dict[uuid.UUID, LabelExit] = {}
+    rows = await repository.label_exits(session, company_id=ctx.company_id, portion_ids=list(set(portion_ids)))
+    for portion_id, movement_id, movement_type, origin, reason, use_id in rows:
+        if origin == StockOrigin.STOCK_COUNT:
+            kind = LabelExitKind.COUNT
+        elif use_id is not None:
+            kind = LabelExitKind.READING
+        elif movement_type == MovementType.WASTE:
+            kind = LabelExitKind.DISCARD if reason == EXPIRED_LOSS_REASON else LabelExitKind.LOSS
+        else:
+            continue
+        exits[portion_id] = LabelExit(kind, use_id if kind is LabelExitKind.READING else None, movement_id)
+    return exits

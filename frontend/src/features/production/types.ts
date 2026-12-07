@@ -26,7 +26,6 @@ import type {
   previewOrderSchema,
   subRecipeOptionSchema,
 } from './schemas/new-order.schema'
-import type { expiryAlertSchema } from './schemas/expiry-alert.schema'
 
 import type {
   anyLotListItemSchema,
@@ -162,15 +161,24 @@ export interface LotsFilters {
   page: number
 }
 
-// --- expiry review and returns (Production 21) ---------------------------------------------------
+// --- losses, discards and the reversal of a reading (Production 23) ------------------------------
 
-export type ExpiryAlert = z.infer<typeof expiryAlertSchema>
+/** Body of POST /inventory/lots/{id}/losses: the portions lost, or none for the whole pot (162). */
+export interface LotLossPayload {
+  cause: LossCause
+  justification: string
+  portion_numbers?: number[]
+}
 
-/** Body of POST /inventory/label-uses/{id}/return: the admin past the limit sends both (139). */
-export interface LabelReturnPayload {
-  quantity?: string
-  password?: string
-  justification?: string
+/** Body of POST /inventory/lots/{id}/discard: "Descartar vencido" (163). */
+export interface DiscardPayload {
+  justification: string
+}
+
+/** Body of POST /inventory/label-uses/{id}/reversal: the admin, with the password (152). */
+export interface ReverseReadingPayload {
+  password: string
+  reason: string
 }
 
 // --- completion (Production 10) ----------------------------------------------------------------
@@ -182,6 +190,8 @@ export type OrderLot = z.infer<typeof orderLotSchema>
 export interface CompletionPayload {
   actual_quantity: string
   conservation_mode_id?: string
+  /** Only with a semi-prepared item in the recipe: "Li as etiquetas dos semi-preparados usados" (157). */
+  labels_read?: boolean
   portioning?: { kind: 'whole' } | { kind: 'portions'; portion_quantity: string; portion_unit: Unit; portion_count: number }
 }
 

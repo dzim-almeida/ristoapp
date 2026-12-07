@@ -1,5 +1,9 @@
 # Stock-Count 18 — Relatório da contagem e CMV da semana
 
+> **Revisão final (2026-12-07):** o bloco `week` vira `cycle`, as perdas vêm do livro e as vendas ficam desligadas ([Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.7).
+
+> **Revisão 4 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (backlog) troca o bloco `week` por `cycle` (o ciclo entre fechamentos), passa a ler as perdas pelas linhas `waste` do livro e desliga a comparação com vendas (decisões 146 e 147). O status continua "Concluída" porque o código implementado ainda é o desta spec, até a Stock-Count 30 ser concluída.
+
 > **Revisão 2 (2026-12-03) — extração:** a [Stock-Count 27](./SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md) extrai de `_items` o consumo real e a perda declarada por janela (`ItemWindow`, `consumption_and_losses`), para a aba "Perdas declaradas" usar a mesma regra. `_items` lê os mesmos totais por `_ledger_and_losses`, sem consulta a mais, e a resposta não muda.
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) A D6 entrou durante a implementação: rodada sem marco ou sem `ledger_marker_end` fica fora dos itens. (2) Fora da lista do §3: `tests/test_architecture.py` passa a aceitar `EntryWindow`, `LedgerTotal`, `get_item_ledger_totals` e `get_period_ledger_totals` no contrato do `inventory`. (3) Os testes 04 a 17 reaproveitam os helpers da Stock-Count 16 e 17 (`counted`, `reverse`, `validate`, `read_all`) e o fixture `kitchen` da Production. (4) Perda declarada não escreve no livro: ela só explica, como previsto.

@@ -1,8 +1,9 @@
-// The report of a validated count and its week CMV (Stock-Count 21 §8; backend Stock-Count 18 and 28).
+// The report of a validated count and the cycle it closes (Stock-Count 21 §8 and 32 §10.7; backend Stock-Count 18 and 30).
 // Quantities in the display unit and values in R$ come as text; admin only.
 import { z } from 'zod'
 
-import { codeRefSchema, daySchema, instantSchema, refSchema } from './common.schema'
+import { cycleSchema } from './cmv.schema'
+import { codeRefSchema, instantSchema, refSchema } from './common.schema'
 
 const decimalTextSchema = z.string().regex(/^-?\d+(\.\d+)?$/)
 
@@ -41,25 +42,6 @@ export const reportItemSchema = z.object({
   cost_missing: z.boolean(),
 })
 
-export const weekCmvSchema = z.object({
-  previous: codeRefSchema,
-  start: instantSchema,
-  end: instantSchema,
-  /** Both ends are complete counts. */
-  closed: z.boolean(),
-  raw_counted: decimalTextSchema,
-  semi_produced: decimalTextSchema,
-  semi_out: decimalTextSchema,
-  discards: decimalTextSchema,
-  surpluses: decimalTextSchema,
-  others: decimalTextSchema,
-  total: decimalTextSchema,
-  /** The sales of the window, only when whole postings cover every day (Stock-Count 28). */
-  revenue: decimalTextSchema.nullable(),
-  /** total / revenue × 100; only with revenue and a closed week. */
-  cmv_percent: decimalTextSchema.nullable(),
-})
-
 export const returnNotFoundSchema = z.object({
   returned_by_name: z.string(),
   item: refSchema,
@@ -70,19 +52,17 @@ export const returnNotFoundSchema = z.object({
 export const countReportSchema = z.object({
   execution: codeRefSchema,
   cut_at: instantSchema,
-  /** The day this count closes and, for a complete count after another, the day after it (Stock-Count 31). */
-  closing_day: daySchema,
-  period_start: daySchema.nullable(),
   completeness: z.enum(['complete', 'partial']),
   missing_items: z.number().int(),
-  /** Null: no valid count before this one. */
-  week: weekCmvSchema.nullable(),
+  /** The closed cycle this count ends; null otherwise (Stock-Count 30). */
+  cycle: cycleSchema.nullable(),
+  cycle_status: z.enum(['closed', 'incomplete', 'first_closing', 'not_a_closing']),
   items: z.array(reportItemSchema),
   returns_not_found: z.array(returnNotFoundSchema),
 })
 
 export type ReportBand = z.infer<typeof reportBandSchema>
 export type ReportItem = z.infer<typeof reportItemSchema>
-export type WeekCmv = z.infer<typeof weekCmvSchema>
+export type CycleStatus = CountReport['cycle_status']
 export type ReturnNotFound = z.infer<typeof returnNotFoundSchema>
 export type CountReport = z.infer<typeof countReportSchema>

@@ -171,12 +171,11 @@ describe('LotDetailView', () => {
     await settlePrint()
   })
 
-  it('discards an expired lot; a valid one has no discard', async () => {
-    // case 13
+  it('discards an expired lot with its justification; a valid one has no discard (Production 23 case 08)', async () => {
     await mountView()
     await wrapper!.get('button[aria-label="Mais ações do lote"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    expect(document.body.textContent).not.toContain('Descartar lote')
+    expect(document.body.textContent).not.toContain('Descartar vencido')
     wrapper!.unmount()
 
     vi.mocked(productionService.getLot).mockResolvedValue({ ...LOT, status: 'expired', balance: '3.000' })
@@ -184,28 +183,20 @@ describe('LotDetailView', () => {
     await mountView()
     await wrapper!.get('button[aria-label="Mais ações do lote"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Descartar lote'))!.click()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Descartar vencido'))!.click()
     await flushPromises()
 
-    const dialog = document.querySelector('[role="alertdialog"]')!
-    expect(dialog.textContent).toContain('Lançar perda de 3 L com o motivo "Validade vencida"?')
-    ;[...dialog.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Descartar lote')!.click()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.textContent).toContain('O lote inteiro sai do estoque como perda por validade.')
+    const area = dialog.querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    area.value = 'Venceu na câmara fria'
+    area.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;[...dialog.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Descartar vencido')!.click()
     await flushPromises()
 
-    expect(discard).toHaveBeenCalledWith(LOT_ID)
+    expect(discard).toHaveBeenCalledWith(LOT_ID, { justification: 'Venceu na câmara fria' })
     expect(wrapper!.text()).toContain('Lote OP-2026-084 descartado.')
-  })
-
-  it.each([
-    ['admin', true],
-    ['stockist', true],
-    ['cook', false],
-  ] as const)('shows "Ver em Movimentações" to %s: %s, and no "Registrar Saída" (Production 21 Revisão 5)', async (role, shown) => {
-    // case 14
-    await mountView(role)
-
-    expect(button('Registrar Saída')).toBeUndefined()
-    expect(wrapper!.find('[data-part="movements-link"]').exists()).toBe(shown)
   })
 
   it('lists the recipe inputs from the order: the raw without lot, the semi with the lots read (Production 21 Revisão 5)', async () => {
@@ -305,34 +296,34 @@ describe('LotDetailView without stock (Production 21)', () => {
     expect(menuItem(await rowMenu('Porção 2 de 4'), 'Ler esta etiqueta')).toBeUndefined()
   })
 
-  it('gives back an old reading with the password and the justification; a wrong password stays on its field', async () => {
-    // case 26
-    const old = labelUse({ needs_password: true, used_at: '2026-11-01T10:00:00Z' })
+  it('reverses an old reading with the password and the reason; a wrong password stays on its field (Production 23 §10.5)', async () => {
+    // case 10
+    const old = labelUse({ can_reverse: true, used_at: '2026-11-01T10:00:00Z' })
     vi.mocked(productionService.listLotLabelUses).mockResolvedValue([old])
-    const giveBack = vi
-      .spyOn(productionService, 'returnLabelUse')
+    const reverse = vi
+      .spyOn(productionService, 'reverseReading')
       .mockRejectedValueOnce(new ApiError(401, 'INVALID_PASSWORD', 'Senha incorreta.'))
-      .mockResolvedValueOnce({ ...old, remaining_quantity: '0.000', returned_quantity: '0.500' })
+      .mockResolvedValueOnce({ ...old, reversed: true, can_reverse: false })
     await mountView()
 
-    menuItem(await rowMenu('Porção 2 de 4'), 'Devolver leitura')!.click()
+    menuItem(await rowMenu('Porção 2 de 4'), 'Estornar leitura')!.click()
     await flushPromises()
     const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
-    expect(dialog().textContent).toContain('Devolver leitura')
-    expect(dialog().querySelector('[data-part="late-warning"]')!.textContent).toContain('A porção volta a "Guardada"')
+    expect(dialog().textContent).toContain('Estorno da leitura pelo admin')
+    expect(dialog().querySelector('[data-part="consequence"]')!.textContent).toBe('A etiqueta volta ao estoque e a baixa é desfeita.')
 
-    const area = dialog().querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    const area = dialog().querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
     area.value = 'A porção voltou para a geladeira'
     area.dispatchEvent(new Event('input'))
     const password = dialog().querySelector<HTMLInputElement>('input[name="password"]')!
     password.value = 'errada-123'
     password.dispatchEvent(new Event('input'))
     await flushPromises()
-    const confirm = () => [...dialog().querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Devolver ao estoque')!
+    const confirm = () => [...dialog().querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Estornar leitura')!
     confirm().click()
     await flushPromises()
 
-    expect(giveBack).toHaveBeenCalledWith(old.id, { password: 'errada-123', justification: 'A porção voltou para a geladeira' })
+    expect(reverse).toHaveBeenCalledWith(old.id, { password: 'errada-123', reason: 'A porção voltou para a geladeira' })
     expect(dialog().textContent).toContain('Senha incorreta.')
     expect(dialog().querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('')
 
@@ -344,14 +335,21 @@ describe('LotDetailView without stock (Production 21)', () => {
     await flushPromises()
 
     expect(document.querySelector('[role="dialog"]')).toBeNull()
-    expect(wrapper!.text()).toContain('Leitura devolvida ao estoque.')
+    expect(wrapper!.text()).toContain('Leitura estornada. A etiqueta voltou ao estoque.')
   })
 
-  it('has no "Devolver leitura" for the stockist', async () => {
-    vi.mocked(productionService.listLotLabelUses).mockResolvedValue([labelUse({ needs_password: true })])
+  it('has no "Estornar leitura" for the stockist', async () => {
+    vi.mocked(productionService.listLotLabelUses).mockResolvedValue([labelUse({ can_reverse: true })])
     await mountView('stockist')
 
-    expect(menuItem(await rowMenu('Porção 2 de 4'), 'Devolver leitura')).toBeUndefined()
+    expect(menuItem(await rowMenu('Porção 2 de 4'), 'Estornar leitura')).toBeUndefined()
+  })
+
+  it('shows a reversed reading with the "Estornada" seal', async () => {
+    vi.mocked(productionService.listLotLabelUses).mockResolvedValue([labelUse({ reversed: true, can_reverse: false })])
+    await mountView()
+
+    expect(wrapper!.get('[data-part="reversed"]').text()).toBe('Estornada')
   })
 
   it('highlights the portion of the QR link and writes nothing when it opens', async () => {
@@ -359,7 +357,7 @@ describe('LotDetailView without stock (Production 21)', () => {
     host = registerLabelReadingHost()
     const written = [
       vi.spyOn(productionService, 'registerLabelPrints'),
-      vi.spyOn(productionService, 'returnLabelUse'),
+      vi.spyOn(productionService, 'reverseReading'),
       vi.spyOn(productionService, 'discardLot'),
     ]
     await mountView('cook', '?p=3&q=2')
@@ -386,14 +384,14 @@ describe('LotDetailView without stock (Production 21)', () => {
     expect(host.pending.value?.request).toBeNull()
   })
 
-  it('offers "Descartar lote" on an expired lot and no loss by expiry', async () => {
+  it('offers "Descartar vencido" on an expired lot and no loss by expiry', async () => {
     // case 28
     vi.mocked(productionService.getLot).mockResolvedValue({ ...LOT, status: 'expired' })
     await mountView()
     await wrapper!.get('button[aria-label="Mais ações do lote"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
 
-    expect(document.body.textContent).toContain('Descartar lote')
+    expect(document.body.textContent).toContain('Descartar vencido')
     expect(document.body.textContent).not.toContain('Registrar perda por validade')
   })
 })

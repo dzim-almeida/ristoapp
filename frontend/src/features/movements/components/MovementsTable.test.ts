@@ -57,15 +57,6 @@ describe("MovementsTable", () => {
     expect(outgoing!.get('[data-part="value"]').text()).toBe("R$ 924,04");
   });
 
-  it("shows the date of the fact, not the date it was posted", () => {
-    // Transactions 21 · case 7
-    const [row] = mountTable([movement({ created_at: "2026-10-20T15:00:00Z", effective_at: "2026-10-13T15:00:00Z" })]);
-
-    expect(row!.text()).toMatch(/13\/10\/2026 \d{2}:\d{2}/);
-    expect(row!.text()).not.toContain("20/10/2026");
-    expect(wrapper!.get("thead").text()).toContain("Data do fato");
-  });
-
   it('adds "Estornado" to a reversed line', () => {
     // Transactions 05 · case 10
     const [row] = mountTable([

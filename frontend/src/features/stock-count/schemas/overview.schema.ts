@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { daySchema } from './common.schema'
+import { daySchema, instantSchema } from './common.schema'
 
 /** OverviewOut (Stock-Count 03 §5): the four cards. */
 export const overviewSchema = z.object({
@@ -10,6 +10,8 @@ export const overviewSchema = z.object({
   awaiting_validation: z.number().int(),
   completed_this_month: z.number().int(),
   overdue: z.number().int(),
+  /** The cut of the last complete count, not reversed (Stock-Count 32 §10.1): the cycle notice. */
+  last_complete_count_at: instantSchema.nullable(),
 })
 
 /** GroupOptionOut (Stock-Count 02): the "Todos os grupos" filter. */

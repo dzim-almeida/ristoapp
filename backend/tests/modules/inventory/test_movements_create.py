@@ -1,6 +1,7 @@
 """POST /api/v1/inventory/movements (Transactions 02 §4)."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -378,3 +379,105 @@ async def test_stock_quantity_is_in_the_display_unit(move):
     response = await move("purchase", "500", "g", cost={"unit_price": "0.09"})
 
     assert response.json()["data"]["stock_quantity"] == "0.500"
+
+
+# --- Saída, Perda and Ajuste are back (Inventory 40 §10, cases 01 to 08; count decisions 149 and 164) ---
+
+
+@pytest.fixture
+async def tomato(make_item, with_cost):
+    """10 kg at R$ 8,00/kg."""
+    item = await make_item(name="Tomate")
+    await with_cost(item, 10000, "0.008")
+    return item
+
+
+def manual(client, headers, item, movement_type: str, quantity: str = "1", unit: str = "kg", **fields):
+    body = {"movement_type": movement_type, "item_id": str(item.id), "quantity": quantity, "unit": unit}
+    return client.post(URL, json=body | fields, headers=headers)
+
+
+async def written(db_session, item) -> list[StockMovement]:
+    stmt = select(StockMovement).where(StockMovement.item_id == item.id).order_by(StockMovement.entry_number)
+    return list(await db_session.scalars(stmt))
+
+
+async def test_an_exit_takes_the_average_cost_now(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 01."""
+    response = await manual(client, as_admin, tomato, "production_use", "2", reason="Requisição da cozinha")
+
+    assert response.status_code == 201, response.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.movement_type, line.quantity, line.total_value, line.average_cost_after) == (
+        "production_use", Decimal(-2000), Decimal("-16.00"), Decimal("0.008"),
+    )  # fmt: skip
+    assert abs(line.effective_at - datetime.now(UTC)) < timedelta(minutes=1)
+
+
+async def test_a_loss_takes_the_average_cost(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 02."""
+    response = await manual(client, as_admin, tomato, "waste", "1", reason="Estragou na câmara")
+
+    assert response.status_code == 201, response.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.movement_type, line.quantity, line.total_value) == ("waste", Decimal(-1000), Decimal("-8.00"))
+
+
+async def test_a_negative_adjustment_has_no_price(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 03."""
+    ok = await manual(client, as_admin, tomato, "stock_adjustment", "0.5", direction="decrease", reason="Conferência")
+    priced = await manual(client, as_admin, tomato, "stock_adjustment", "0.5", direction="decrease", unit_price="9.00", reason="Conferência")
+
+    assert ok.status_code == 201, ok.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.movement_type, line.quantity, line.total_value) == ("stock_adjustment", Decimal(-500), Decimal("-4.00"))
+    assert (priced.status_code, error(priced)["code"]) == (422, "VALIDATION_ERROR")
+    assert len(await written(db_session, tomato)) == 2
+
+
+async def test_a_positive_adjustment_recalculates_the_average(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 04."""
+    response = await manual(client, as_admin, tomato, "stock_adjustment", "1", direction="increase", unit_price="9.00", reason="Sobra na contagem")
+
+    assert response.status_code == 201, response.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.quantity, line.total_value, line.unit_cost) == (Decimal(1000), Decimal("9.00"), Decimal("0.009"))
+    assert line.average_cost_after == Decimal("0.00809091")  # (80.00 + 9.00) / 11 000 g
+
+
+async def test_a_positive_adjustment_needs_the_price(client, as_admin, tomato):
+    """Inventory 40 · case 05."""
+    response = await manual(client, as_admin, tomato, "stock_adjustment", "1", direction="increase", reason="Sobra na contagem")
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert "unit_price" in [detail["field"] for detail in error(response)["details"]]
+
+
+async def test_an_exit_larger_than_the_balance_shows_it(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 06."""
+    response = await manual(client, as_admin, tomato, "production_use", "10.001", reason="Requisição da cozinha")
+
+    assert (response.status_code, error(response)["code"]) == (409, "INSUFFICIENT_STOCK")
+    assert "10" in error(response)["message"]
+    assert len(await written(db_session, tomato)) == 1
+
+
+@pytest.mark.parametrize("movement_type", ["production_use", "waste", "stock_adjustment"])
+async def test_the_receipt_date_is_only_the_purchases(client, as_admin, tomato, movement_type):
+    """Inventory 40 · case 07: the other three are dated now."""
+    fields = {"direction": "decrease"} if movement_type == "stock_adjustment" else {}
+
+    response = await manual(
+        client, as_admin, tomato, movement_type, reason="Motivo digitado", received_at=datetime.now(UTC).isoformat(), **fields
+    )
+
+    assert response.status_code == 422, response.text
+
+
+async def test_the_stockist_moves_and_the_cook_does_not(client, as_stockist, as_cook, tomato):
+    """Inventory 40 · case 08."""
+    stockist = await manual(client, as_stockist, tomato, "waste", "1", reason="Estragou na câmara")
+    cook = await manual(client, as_cook, tomato, "waste", "1", reason="Estragou na câmara")
+
+    assert (stockist.status_code, stockist.json()["data"]["actor_name"]) == (201, "Estoquista A")
+    assert (cook.status_code, error(cook)["code"]) == (403, "FORBIDDEN_ROLE")

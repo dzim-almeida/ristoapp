@@ -60,16 +60,15 @@ async def test_the_member_dependency_lets_admin_and_stockist_in(client, headers_
     assert answers["cook"].json()["error"]["code"] == "FORBIDDEN_ROLE"
 
 
-def test_the_public_contract_exposes_no_model():
-    """Case 17, revised by Stock-Count 29: the contract is no longer empty (tests/test_architecture.py
-    fixes its list); it still exposes no model."""
-    assert public.__all__
+def test_the_public_contract_is_empty():
+    """Case 17."""
+    assert public.__all__ == []
     assert not [value for value in vars(public).values() if isinstance(value, type) and issubclass(value, Base)]
 
 
-def test_the_thirteen_tables_are_registered():
+def test_the_fourteen_tables_are_registered():
     """Case 18."""
     import src.modules.stock_count.database.model  # noqa: F401
 
     assert TABLES <= set(Base.metadata.tables)
-    assert len([name for name in Base.metadata.tables if name.startswith("stock_count_")]) == 13
+    assert len([name for name in Base.metadata.tables if name.startswith("stock_count_")]) == 14  # + closing items (Stock-Count 29)

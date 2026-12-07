@@ -44,11 +44,11 @@ async def _wastes(company_data, item) -> int:
 
 
 async def test_two_discards_of_the_same_lot_post_one_loss(committed_company, slow_lot_read):
-    """Two "Descartar lote" at once (decision 69): one loss, the other sees the lot depleted."""
+    """Two "Descartar lote" at once (decision 69; the cook left with Inventory 39): one loss, the other sees the lot depleted."""
     item, lot = await seed_committed_lot(committed_company, expires_in=-1)
     url = f"/api/v1/inventory/lots/{lot.id}/discard"
 
-    responses = await _both(committed_company, (url, None, "admin"), (url, None, "cook"))
+    responses = await _both(committed_company, (url, {"justification": "Validade vencida na câmara"}, "admin"), (url, {"justification": "Validade vencida na câmara"}, "admin"))
 
     assert sorted(r.status_code for r in responses) == [200, 409]
     assert next(r for r in responses if r.status_code == 409).json()["error"]["code"] == "LOT_DEPLETED"

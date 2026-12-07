@@ -5,7 +5,6 @@ import { computed, ref } from 'vue'
 import { BaseAlert, BaseField, BaseOptionCard, BaseOptionCardGroup, BaseSegmentedControl, BaseTextarea, type SegmentedOption } from '@/shared/components'
 
 import type { CloseFeedback } from '../composables/useCloseOrder'
-import { orderLabelUses } from '../composables/useOrderLabelUses'
 import { LOSS_CATEGORY_LABELS, LOSS_CAUSES } from '../constants'
 import { cancelFormSchema, JUSTIFICATION_MAX } from '../schemas/closing-form.schema'
 import type { CancellationPayload, CancelKind, LossCause, Order } from '../types'
@@ -35,7 +34,6 @@ const CAUSE_OPTIONS: SegmentedOption[] = LOSS_CAUSES.map((value) => ({ value, la
 const rawText = computed(() =>
   joinLabels(order.items.filter((row) => row.item.kind === 'raw').map((row) => `${formatQuantity(row.required_quantity, row.item.unit)} de ${row.item.name}`)),
 )
-const readCount = computed(() => orderLabelUses(order).active.length)
 
 const parsed = computed(() =>
   cancelFormSchema.safeParse({ kind: kind.value, category: kind.value === 'loss' ? category.value : null, justification: justification.value }),
@@ -97,14 +95,9 @@ defineExpose({ submit, kind })
       />
     </BaseField>
 
-    <BaseAlert v-if="kind === 'loss' && (rawText || readCount > 0)" data-part="loss-notice" :icon="Info">
+    <BaseAlert v-if="kind === 'loss' && rawText" data-part="loss-notice" :icon="Info">
       <p class="font-semibold">O bruto da ficha vira perda declarada</p>
-      <p>
-        <template v-if="rawText">{{ rawText }}.</template>
-        <template v-if="readCount > 0">
-          {{ readCount === 1 ? 'A etiqueta já lida conta' : `As ${readCount} etiquetas já lidas contam` }} como perda no relatório.
-        </template>
-      </p>
+      <p>{{ rawText }}.</p>
     </BaseAlert>
 
     <BaseField label="Justificativa" hint="Mínimo de 10 caracteres." :error="errorOf('justification')" required>

@@ -1,32 +1,24 @@
 """The Entrada of a completed order by the public contract (Inventory 31 §10)."""
 
-import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 
-from src.main import app
-from src.modules.inventory.database.model import StockLabelUse, StockLot, StockMovement
+from src.modules.inventory.database.model import StockLot, StockMovement
 from src.modules.inventory.public import (
     EstimateLine,
     InventoryContractError,
-    LabelUseRequest,
     LotRequest,
     PortioningKind,
     StockOrigin,
     StockReference,
     post_production_output,
-    use_label,
 )
-from src.modules.inventory.services import production_output
-from tests.modules.inventory.conftest import assert_lot_invariants, seed_committed_lot
-from tests.modules.inventory.test_count_ledger_concurrency import _ctx, _run
-from tests.modules.inventory.test_label_return_api import give_back, leftover
-from tests.modules.inventory.test_label_use_api import URL as USES_URL
+from tests.modules.inventory.conftest import assert_lot_invariants
+from tests.modules.inventory.label_helpers import legacy_return, read_in_order
 from tests.modules.inventory.test_label_use_api import assert_labels_match
 
 pytestmark = pytest.mark.anyio
@@ -82,9 +74,9 @@ async def lines(session, item=None) -> list[StockMovement]:
     return list(await session.scalars(stmt.where(StockMovement.item_id == item.id) if item else stmt))
 
 
-async def take(session, ctx, lot, reference, number: int = 1, **fields):
-    out = await use_label(session, ctx, LabelUseRequest(lot_id=lot.id, portion_number=number, **fields), reference=reference)
-    return {"id": str(out.id)}
+async def take(session, ctx, lot, reference, number: int = 1):
+    """An old reading inside the order (removed in Production 22): its lines stay in the history."""
+    return await read_in_order(session, ctx, lot, number, reference)
 
 
 async def test_the_entry_at_the_recipe_cost(db_session, count_ctx, scene):
@@ -147,44 +139,33 @@ async def test_cents_per_line(db_session, count_ctx, scene, make_item, with_cost
     assert [line.total_value for line in output.lines] == [Decimal("0.01")] * 2 and output.total_value == Decimal("0.02")
 
 
-async def test_the_period_comes_from_the_labels_left(client, as_cook, db_session, count_ctx, scene, base):
-    """Case 05 (decision 91)."""
-    short = await take(db_session, count_ctx, base["portioned"], scene["reference"])
-    await take(db_session, count_ctx, base["whole"], scene["reference"], quantity="1")
-    assert (await give_back(client, as_cook, short)).status_code == 201
+async def test_the_period_is_the_mode_s_whatever_was_read(db_session, count_ctx, scene, base):
+    """Case 05 (decision 156): an old reading of a lot that expires before does not shorten the new one."""
+    await take(db_session, count_ctx, base["portioned"], scene["reference"])  # expires in 20 h
+    await take(db_session, count_ctx, base["whole"], scene["reference"])  # expires in 40 h
 
     output = await complete(db_session, count_ctx, scene, [(base["item"], 1000)])
 
-    assert (output.lot.expires_at, output.lot.limited_by.code) == (base["whole"].expires_at, "OP-2026-311")
-    assert output.lot.origin_unlotted is False
+    lot = await db_session.get(StockLot, output.lot.id)
+    assert output.lot.expires_at == lot.produced_at + timedelta(hours=72) == lot.expires_at
+    assert output.lot.expires_at > base["whole"].expires_at
+    assert lot.limited_by_lot_id is None
 
 
-async def test_the_shortest_of_the_labels(db_session, count_ctx, scene, base):
-    for lot, fields in ((base["portioned"], {}), (base["whole"], {"quantity": "1"})):
-        await take(db_session, count_ctx, lot, scene["reference"], **fields)
-
-    output = await complete(db_session, count_ctx, scene, [(base["item"], 1000)])
-
-    assert (output.lot.expires_at, output.lot.limited_by.code) == (base["portioned"].expires_at, "OP-2026-310")
-
-
-@pytest.mark.parametrize("case", ["raw only", "not read", "read", "returned", "part of a pot", "other semi"])
-async def test_origin_not_informed(client, as_cook, db_session, count_ctx, scene, base, make_item, case):
-    """Case 06 (decision 91, D3)."""
+@pytest.mark.parametrize("case", ["raw only", "not read", "read", "returned", "other semi"])
+async def test_a_new_lot_never_has_an_unknown_origin(db_session, count_ctx, scene, base, make_item, case):
+    """Case 06 (decision 156): the mark is only on the lots made before Production 22."""
     estimate = [(scene["tomato"], 100)] if case == "raw only" else [(scene["tomato"], 100), (base["item"], 1000)]
     if case in ("read", "returned", "other semi"):
         use = await take(db_session, count_ctx, base["portioned"], scene["reference"])
         if case == "returned":
-            await give_back(client, as_cook, use)
-    if case == "part of a pot":
-        use = await take(db_session, count_ctx, base["whole"], scene["reference"], quantity="2")
-        await give_back(client, as_cook, use, quantity="1")
+            await legacy_return(db_session, use)
     if case == "other semi":
         estimate.append((await make_item(name="Outro semi", kind="semi_prepared"), 10))
 
     output = await complete(db_session, count_ctx, scene, estimate)
 
-    assert output.lot.origin_unlotted is (case in ("not read", "returned", "other semi"))
+    assert (await db_session.get(StockLot, output.lot.id)).origin_unlotted is False
 
 
 async def test_portions_date_and_device(db_session, count_ctx, scene):
@@ -239,73 +220,26 @@ async def test_no_commit(db_session, count_ctx, scene):
     assert await db_session.scalar(select(func.count()).where(StockMovement.item_id == sauce_id)) == 0
 
 
-async def test_the_inputs_of_the_lot(client, as_admin, as_cook, db_session, count_ctx, scene, base):
-    """Case 10: net of what came back."""
+async def test_the_inputs_of_the_lot(client, as_admin, db_session, count_ctx, scene, base):
+    """Case 10: net of what came back (a return of the old history)."""
     returned = await take(db_session, count_ctx, base["portioned"], scene["reference"], 1)
-    await give_back(client, as_cook, returned)
-    partly = await take(db_session, count_ctx, base["portioned"], scene["reference"], 2)
-    assert (await leftover(client, as_cook, partly, "0.2")).status_code == 201
-    await take(db_session, count_ctx, base["whole"], scene["reference"], quantity="1")
+    await legacy_return(db_session, returned)
+    await take(db_session, count_ctx, base["portioned"], scene["reference"], 2)
+    await take(db_session, count_ctx, base["whole"], scene["reference"])
     output = await complete(db_session, count_ctx, scene, [(scene["tomato"], 100), (base["item"], 1000)])
 
     data = (await client.get(f"/api/v1/inventory/lots/{output.lot.id}/inputs", headers=as_admin)).json()["data"]
 
-    assert [(row["item"]["name"], row["quantity"]) for row in data] == [("Base", "1.300")]
-    assert [(entry["lot"]["code"], entry["quantity"]) for entry in data[0]["lots"]] == [("OP-2026-310", "0.300"), ("OP-2026-311", "1.000")]
+    assert [(row["item"]["name"], row["quantity"]) for row in data] == [("Base", "5.500")]
+    assert [(entry["lot"]["code"], entry["quantity"]) for entry in data[0]["lots"]] == [("OP-2026-310", "0.500"), ("OP-2026-311", "5.000")]
 
 
-async def test_everything_given_back_is_not_an_input(client, as_admin, as_cook, db_session, count_ctx, scene, base):
+async def test_everything_given_back_is_not_an_input(client, as_admin, db_session, count_ctx, scene, base):
     """Case 10."""
     use = await take(db_session, count_ctx, base["portioned"], scene["reference"])
-    await give_back(client, as_cook, use)
+    await legacy_return(db_session, use)
     output = await complete(db_session, count_ctx, scene, [(base["item"], 1000)])
 
     data = (await client.get(f"/api/v1/inventory/lots/{output.lot.id}/inputs", headers=as_admin)).json()["data"]
 
     assert data == []
-
-
-async def test_a_return_during_the_completion(committed_company, monkeypatch):
-    """Case 11: a return made after the completion read the labels finds the lot and marks it (D2)."""
-    company = committed_company
-    were_read, read_lots = asyncio.Event(), production_output._read_lots
-
-    async def slow(*args):
-        result = await read_lots(*args)
-        were_read.set()
-        await asyncio.sleep(0.5)  # a return without the lock would commit now, before the lot
-        return result
-
-    monkeypatch.setattr(production_output, "_read_lots", slow)
-    _, source = await seed_committed_lot(company, quantity=2000, portions=(4, 500), code="OP-2026-320")
-    made_item, _ = await seed_committed_lot(company, quantity=1000, code="OP-2026-321", expires_in=500)
-    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-322")
-    ctx = _ctx(company)
-    async with company["factory"]() as session:
-        mode_id = await session.scalar(select(StockLot.conservation_mode_id).where(StockLot.id == source.id))
-        out = await use_label(session, ctx, LabelUseRequest(lot_id=source.id, portion_number=1), reference=reference)
-        await session.commit()
-
-    async def finish():
-        async def write(session):
-            output = await post_production_output(
-                session, ctx, reference, output_item_id=made_item.id, output_quantity=Decimal(1000),
-                estimate=[EstimateLine(source.item_id, Decimal(500))], reason=None,
-                lot=LotRequest(mode_id, "Modo", "até 4 °C", 72, PortioningKind.WHOLE, None, None, datetime.now(UTC)),
-            )  # fmt: skip
-            return output
-
-        return await _run(company, write)
-
-    async def return_it():
-        await were_read.wait()
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
-            return await http.post(f"{USES_URL}/{out.id}/return", json={}, headers=company["cook"])
-
-    _, response = await asyncio.wait_for(asyncio.gather(finish(), return_it()), timeout=30)
-
-    assert response.status_code == 201, response.text
-    async with company["factory"]() as session:
-        lot = await session.scalar(select(StockLot).where(StockLot.reference_id == reference.id))
-        assert (lot.expires_at, lot.origin_corrected) == (source.expires_at, True)
-        assert await session.scalar(select(func.count()).select_from(StockLabelUse).where(StockLabelUse.reference_id == reference.id)) == 1

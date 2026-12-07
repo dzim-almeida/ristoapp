@@ -21,6 +21,9 @@ import {
   executionInProgress,
   executionItem,
   COUNT_LABEL_READ,
+  CMV_CYCLES,
+  CYCLE_DETAIL,
+  REPORT,
   ITEM_LABELS,
   PENDINGS,
   SEMI_ITEM,
@@ -292,7 +295,11 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
       purchases_attested: true,
       causes: [{ item_id: itemId, cause: 'breakage' as const }],
       accepted_surpluses: [{ item_id: RESULT_ITEMS[1]!.id, reason: 'Sobra conferida na câmara fria.' }],
-      found_labels: [{ portion_id: ITEM_LABELS[2]!.portion_id, action: 'return' as const }],
+      kept_surpluses: [],
+      found_labels: [{ portion_id: ITEM_LABELS[2]!.portion_id, action: 'justify' as const, reason: 'A porção continua usada na cozinha.' }],
+      discards: [],
+      unread_labels: [],
+      read_reversals: [],
     }
     await stockCountService.validateExecution(id, body)
 
@@ -314,6 +321,16 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
 
     expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 50 })
     expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
+  })
+
+  it('creates a late count of a closing with its responsible, modality and start (Stock-Count 32 §9)', async () => {
+    const closing = executionDetail({ kind: 'closing' }).id
+    mock.onPost(`/stock-count/executions/${closing}/late-counts`).reply(201, { success: true, data: executionDetail({ kind: 'late' }) })
+
+    const created = await stockCountService.createLateCount(closing, { modality: 'blind', start: false })
+
+    expect(created.kind).toBe('late')
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ modality: 'blind', start: false })
   })
 
   it('reads and removes the labels of the count, reads the pendings and restarts a measurement', async () => {
@@ -344,5 +361,22 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     expect(mock.history.delete).toHaveLength(1)
     expect(pendings.required).toHaveLength(3)
     expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ version: 2, measurements: [], restart: true })
+  })
+  it('reads the report, the closed cycles of a period and the cycle that ends at a closing', async () => {
+    // Stock-Count 32 · cases 09, 12 and 13 (the contract of GET /stock-count/cmv)
+    const id = REPORT.execution.id
+    mock.onGet(`/stock-count/executions/${id}/report`).reply(200, { success: true, data: REPORT })
+    mock.onGet('/stock-count/cmv').reply(200, { success: true, data: CMV_CYCLES })
+    mock.onGet(`/stock-count/cmv/cycles/${id}`).reply(200, { success: true, data: CYCLE_DETAIL })
+
+    const report = await stockCountService.getReport(id)
+    const cycles = await stockCountService.getCmvCycles('2026-11-01', '2026-11-30')
+    const detail = await stockCountService.getCycle(id)
+
+    expect(report.cycle?.total).toBe('775.70')
+    expect(report.cycle_status).toBe('closed')
+    expect(mock.history.get[1]!.params).toEqual({ start: '2026-11-01', end: '2026-11-30' })
+    expect(cycles.cycles).toHaveLength(3)
+    expect(detail.items).toHaveLength(4)
   })
 })

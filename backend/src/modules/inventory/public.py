@@ -55,17 +55,21 @@ from src.modules.inventory.services.position_reads import (
 )
 # Reads for the stock count module (Inventory 27)
 from src.modules.inventory.services.count_reads import (
-    DailyLedgerTotal,
+    CycleLedgerTotal,
+    DatedReversal,
     EntryWindow,
     ItemPackageInfo,
+    LabelExit,
+    LabelExitKind,
     LedgerLineInfo,
     LedgerTotal,
     StockMarker,
-    get_daily_ledger_totals,
+    get_cycle_ledger_totals,
+    get_dated_reversals,
     get_item_ledger_totals,
+    get_label_exits,
     get_item_packages,
     get_lines_since,
-    get_period_ledger_totals,
     get_stock_markers,
     get_unlotted_balances,
     list_active_item_ids,
@@ -74,6 +78,7 @@ from src.modules.inventory.services.count_reads import (
 )
 from src.modules.inventory.services.count_ledger import (
     CountBalanceNegativeError,
+    CountDiscard,
     CountLabelStateError,
     CountLine,
     CountLotLine,
@@ -86,31 +91,18 @@ from src.modules.inventory.services.count_ledger import (
     CountSurplusWithoutCostError,
     PostedCountLine,
     ReversedCountLine,
+    post_count_discards,
     post_stock_count,
     reverse_stock_count,
 )
 from src.modules.inventory.database.model import LossCause
-from src.modules.inventory.schemas.declared_losses import (
-    DeclaredLossOut,
-    DeclareLossRequest,
-    UpdateLossRequest,
-)
+from src.modules.inventory.schemas.declared_losses import DeclaredLossOut, DeclareLossRequest
 from src.modules.inventory.services.declared_losses import (
-    CauseTotal,
-    DeclaredLossInfo,
-    DeclaredLossTotals,
-    DeclaredLossRow,
     LossLine,
-    LossRowFilters,
-    LossWindow,
-    cancel_declared_loss,
+    OrderLoss,
     declare_losses,
-    get_declared_loss_totals,
-    get_declared_losses,
-    list_declared_loss_actors,
-    list_declared_loss_rows,
+    post_order_loss,
     register_declared_loss,
-    update_declared_loss,
 )
 from src.modules.inventory.services.production_output import (
     EstimatedLine,
@@ -133,49 +125,40 @@ from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_
 from src.modules.inventory.schemas.categories import CategoryOptionOut
 from src.modules.inventory.schemas.items import ItemCookOut, ItemListOut, ListItemsQuery
 from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
-from src.modules.inventory.schemas.kitchen_movements import KitchenMovementOut
 from src.modules.inventory.schemas.lots import (
     AnyLotListOut,
     AnyLotOut,
+    DiscardRequest,
     ListLotsQuery,
     LotByCodeQuery,
     LotCookListOut,
     LotCookOut,
     LotListOut,
+    LotLossRequest,
     LotOut,
     LotsSummaryOut,
 )
-from src.modules.inventory.services.kitchen_movements import list_kitchen_movements
 from src.modules.inventory.services.categories import list_category_options
 from src.modules.inventory.services.items import list_items
 from src.modules.inventory.schemas.label_uses import (
     LabelInfoOut,
-    LabelLeftoverOut,
-    LabelLeftoverRequest,
     LabelQuery,
-    LabelReturnOut,
-    LabelReturnRequest,
     LabelUseOut,
     LabelUseRequest,
+    LabelUseReversalRequest,
     PortionNumber,
 )
 from src.modules.inventory.schemas.lots import LotPortionOut
 from src.modules.inventory.schemas.movements import MovementQuantity
 from src.modules.inventory.services.label_uses import (
     CountLabel,
-    ExpiryAlert,
-    LabelUseInfo,
-    acknowledge_expiry_alert,
     get_count_labels,
     get_label,
-    get_reference_label_uses,
-    list_reference_uses,
-    label_leftover,
-    list_expiry_alerts,
     list_lot_uses,
     register_label_use,
     resolve_label,
-    return_label,
+    reverse_label_reading,
+    reverse_label_use,
     use_label,
 )
 from src.modules.inventory.services.labels import (
@@ -189,6 +172,7 @@ from src.modules.inventory.services.lots import (
     get_lot_by_code_out,
     get_lot_out,
     list_lots,
+    register_lot_loss,
 )
 from src.modules.inventory.services.lots import get_summary as get_lots_summary
 from src.modules.inventory.units import (
@@ -231,29 +215,25 @@ __all__ = [
     "StockOrigin",
     "StockReference",
     "StockShortage",
-    # Declared losses (Inventory 29)
+    # Losses in the ledger (Inventory 29 and 39)
     "LossCause",
     "DeclaredLossOut",
     "DeclareLossRequest",
-    "UpdateLossRequest",
-    "DeclaredLossInfo",
-    "DeclaredLossRow",
+    "DiscardRequest",
+    "LotLossRequest",
+    "OrderLoss",
+    "post_order_loss",
+    "register_lot_loss",
     "LossLine",
-    "LossRowFilters",
-    "LossWindow",
-    "cancel_declared_loss",
     "declare_losses",
-    "get_declared_losses",
-    "list_declared_loss_actors",
-    "list_declared_loss_rows",
     "register_declared_loss",
-    "update_declared_loss",
     "EstimateLine",
     "EstimatedLine",
     "ProductionOutput",
     "post_production_output",
     # Ledger of validated counts (Inventory 28): the stock count module is the only writer
     "CountBalanceNegativeError",
+    "CountDiscard",
     "CountLabelStateError",
     "CountLine",
     "CountLotLine",
@@ -273,43 +253,40 @@ __all__ = [
     "EntryWindow",
     "LedgerTotal",
     "get_item_ledger_totals",
-    "get_period_ledger_totals",
     # By operational day, for the period CMV (Stock-Count 23)
-    "DailyLedgerTotal",
-    "get_daily_ledger_totals",
+    # By cycle, between closings (Inventory 37 §6.2 and §6.3): the CMV by closings and the reversals dated later
+    "CycleLedgerTotal",
+    "DatedReversal",
+    "get_cycle_ledger_totals",
+    "get_dated_reversals",
     "lock_stock_items",
+    "post_count_discards",
     "post_stock_count",
     "reverse_stock_count",
-    # Labels (Inventory 30): read inside an order, on the device and by the counts. The functions the
+    # Labels (Inventory 30): read on the device and by the counts. The functions the
     # device calls commit, as its other writes (Inventory 22); use_label never does
     "CountLabel",
-    "ExpiryAlert",
+    "LabelExit",
+    "LabelExitKind",
     "LabelInfoOut",
-    "LabelLeftoverOut",
-    "LabelLeftoverRequest",
     "LabelQuery",
-    "LabelReturnOut",
-    "LabelReturnRequest",
-    "LabelUseInfo",
     "LabelUseOut",
     "LabelUseRequest",
+    "LabelUseReversalRequest",
     # The device batch of labels builds its operations with them (Operational 09)
     "LotPortionOut",
     "MovementQuantity",
     "PortionNumber",
     "PortionStatus",
-    "acknowledge_expiry_alert",
     "get_count_labels",
     "get_label",
-    "get_reference_label_uses",
+    "get_label_exits",
     "list_lots_to_use",
-    "list_reference_uses",
-    "label_leftover",
-    "list_expiry_alerts",
     "list_lot_uses",
     "register_label_use",
     "resolve_label",
-    "return_label",
+    "reverse_label_reading",
+    "reverse_label_use",
     "use_label",
     # Resale items (Inventory 24): the sales module marks one while pairing a product
     "ResaleMark",
@@ -359,9 +336,6 @@ __all__ = [
     "LotCookListOut",
     "LotCookOut",
     "ItemCookOut",
-    # Movements of the kitchen (Inventory 33)
-    "KitchenMovementOut",
-    "list_kitchen_movements",
     "LotOut",
     "LotsSummaryOut",
     "LabelPrintRequest",
@@ -390,8 +364,4 @@ __all__ = [
     # The value at an instant, for the stock at the end of a period (Inventory 38)
     "PositionAt",
     "get_stock_position_at",
-    # Declared losses of a period at the recorded cost (Inventory 39)
-    "CauseTotal",
-    "DeclaredLossTotals",
-    "get_declared_loss_totals",
 ]

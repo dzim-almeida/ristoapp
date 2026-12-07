@@ -17,6 +17,8 @@ export function useExecutionAction<A extends unknown[], R = unknown>(
   messages: Record<string, string> = {},
   /** The text of a network or unknown failure. */
   fallback = NETWORK_MESSAGE,
+  /** Mutation options; the validation with a password sets `gcTime: 0`, so it leaves the cache when the screen leaves. */
+  options: { gcTime?: number } = {},
 ) {
   const client = useQueryClient()
   const error = ref<string | null>(null)
@@ -29,6 +31,7 @@ export function useExecutionAction<A extends unknown[], R = unknown>(
 
   const mutation = useMutation({
     mutationFn: (args: A) => run(...args),
+    ...options,
     onSettled: () => client.invalidateQueries({ queryKey: stockCountKeys.all }),
   })
 

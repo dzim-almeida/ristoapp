@@ -4,6 +4,8 @@ Arquivo **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp -
 
 > **Recriado em 2026-12-03 a partir do Figma.** O arquivo original da sessão de design não foi commitado e se perdeu. Os `node-id` vêm da página. O registro R1 a R20 (§2) foi refeito com o acordo (Revisão 6), o [progresso](../PROGRESSO-CONTAGEM-E-ETIQUETA.md) e as specs concluídas.
 
+> **Rodada 5 aprovada em 2026-12-06** (correções da ADR-003, decisões 142 a 178). As specs de frontend 10 a 15 (passos 10 a 15 do roteiro, telas) podem ser revisadas com os frames aprovados. A troca do rótulo "Esperado" por "Estoque atual" vale para os frames aprovados das rodadas 1 a 4 e para as telas da rodada 5, e está **pendente de execução no Figma**: será feita na sessão de revisão das specs de frontend, não na de documentos. Nenhum frame foi alterado nesta data.
+
 ## 1. Situação por rodada
 
 | Rodada | Seções | Frames | Situação |
@@ -12,6 +14,7 @@ Arquivo **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp -
 | 2 · Contagem | E e F | 36 (inclui as cópias "b" da leitura única e duas propostas da Conferência) | ✅ Aprovada; vale a F01b e as cópias "b" (R17) |
 | 3 · Gerência | G e H | 17 (12 telas e 5 propostas do bloco de CMV) | ✅ Aprovada em 2026-12-03; o bloco "CMV da semana" segue a G01f |
 | 4 · Ajustes | I (com J), K, L, M e N | 19 | ✅ Aprovada em 2026-12-03, bloco a bloco |
+| 5 · Correções da ADR-003 | Seção `1823:7192` | 15 (cópias novas; os originais não foram alterados) | ✅ Aprovada em 2026-12-06 (ver §4, "Rodada 5"); a troca de "Esperado" por "Estoque atual" está aprovada e pendente de execução no Figma |
 
 Frames que não valem mais ficam no Figma até o usuário pedir para apagar: E02, E05 a E10 (substituídos pelas cópias "b"), F01c e G01b a G01e (propostas não escolhidas).
 
@@ -291,3 +294,127 @@ Seção `1650:7084`.
 |-------|-----------|------|----------|
 | N01 · Menus por papel (App e aparelho · Light) | `1650:7085` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1650-7085 | Aprovado em 2026-12-03 |
 | N02 · O que cada papel vê (matriz) | `1650:7429` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1650-7429 | Aprovado em 2026-12-03 |
+
+### Rodada 5 · Correções da ADR-003 · CMV por ciclo, estorno da leitura e validação
+
+Seção `1823:7192`, criada em **2026-12-06** e revisada na mesma data. Todos os frames são **cópias** dos originais com as correções das decisões 142 a 167 e das respostas Q1A, Q4C e Q5A. Os originais (G03, D06, D11, F01b, F05, F06, F14 e F15) ficam como estão até a aprovação. Situação de todos: **proposta, aguarda aprovação**.
+
+| Frame | `node-id` | Link | Corrige | Situação |
+|-------|-----------|------|---------|----------|
+| G03a · CMV fechado por ciclo — tabela de ciclos, com banner âmbar da revisão por estorno (proposta A) | `1823:7193` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1823-7193 | G03 (142, 146, 148) | Proposta A. Ajustes do usuário mantidos |
+| G03b · CMV fechado por ciclo — igual ao G03a, com barras por ciclo (proposta B) | `1829:7522` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1829-7522 | G03 (142, 146, 148) | Proposta B. Refeito a partir do G03a |
+| D06c-3 · Estorno da leitura pelo admin — passo a passo | `1830:7608` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1830-7608 | D06 (148, 152) | **Escolhida pelo usuário** (as outras versões do D06 foram apagadas por ele) |
+| D11n · Estados — Lotes, detalhe do lote, QR e estorno da leitura pelo admin | `1825:7341` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1825-7341 | D11 (148, 151, 152) | Proposta |
+| F01n · Conferência — avisos empilhados, "6 pendências", diferença total, sem % e destaques maiores | `1826:7369` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1826-7369 | F01b (154, Q4C) | Não escolhida (cartões grandes; ficou no Figma) |
+| F01o · Conferência — igual ao F01n, sem o campo Causa | `1831:7556` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1831-7556 | F01b (154, Q4C) | Obsoleta: a Causa saiu da alternativa escolhida |
+| F14n · Pendências para resolver, com a classificação das não lidas (Gaveta) | `1833:7632` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1833-7632 | F14 (154, 155, Q4C, Q5A) | Substituída pelas alternativas A e B (o usuário não gostou do design) |
+| F15n · Pendências resolvidas, com a classificação das não lidas (Gaveta) | `1833:7768` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1833-7768 | F15 (154, 155) | Proposta |
+| F07n · Resultado — estoque baixado, sem Causa (Admin · Light) | `1850:7867` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1850-7867 | F07 (R14, decisão do usuário) | Proposta; só tirou a coluna Causa (o F11 do estoquista já não tinha) |
+| F14n-A · Pendências para resolver — Resolver abre a classificação no próprio card (alternativa A) | `1841:7803` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1841-7803 | F14 (154, 155, Q4C, Q5A) | **Escolhida** pelo usuário |
+| F14n-A2 · Resolução inline: sobra positiva (entrada ou manter o estoque) e etiqueta não encontrada (descartada ou saída sem leitura) | `1848:7854` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1848-7854 | F14 (154, 155, Q4C, 49) | Proposta, sobre a opção A |
+| F14n-A3 · Resolução inline: diferença negativa (saída ou perda) | `1845:7997` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1845-7997 | F14 (154, 155, Q4C) | **Obsoleto**: diferença negativa não vira pendência (decisão do usuário) |
+| D06c-3b · Estorno da leitura pelo admin — na conferência: a decisão é registrada e o lançamento sai na validação | `1845:8229` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1845-8229 | D06 (148, 152) | Proposta; usada na pendência da porção já usada |
+| F05n-a · Validar e baixar — com pendências (Diálogo) | `1834:7647` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1834-7647 | F05 (154, Q4C) | Proposta |
+| F05n-b · Validar e baixar — sem pendências, aguardando o aceite (Diálogo) | `1834:7739` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1834-7739 | F05 (154, Q4C) | Proposta |
+| F05n-c · Validar e baixar — aceite marcado (Diálogo) | `1834:7824` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1834-7824 | F05 (154, Q4C) | Proposta |
+| F01n-3 · Conferência com pendências — faixa de resumo (recriado a partir do F02n; Admin · Light) | `1853:7848` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1853-7848 | F01b (154, Q4C) | **Escolhida** (formato da faixa). O original `1837:8067` foi apagado no Figma; este foi recriado em 2026-12-06 |
+| F02n · Conferência — pendências resolvidas, no formato do F01n-3 (Admin · Light) | `1843:7830` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1843-7830 | F02 (154) | Proposta; faixa das etiquetas concluída em verde, sem Causa |
+
+**Rodada 5, segunda revisão (2026-12-06).** O usuário apagou as versões D06a, D06b, D06c e D06c-2 e ficou com a D06c-3 (passo a passo). Editou o modal de conclusão (F05n-a, b e c: por exemplo "histórico" no lugar de "trilha"), e as edições valem. O bloco de etiquetas não lidas e insumos sem diferença do F01n (cartões grandes) não agradou: as alternativas 2, 3 e 4 estão no Figma, e a escolha está pendente. O F02n refaz a F02 no padrão do F01n.
+
+**Rodada 5, terceira revisão (2026-12-06).** O usuário escolheu a alternativa 2 do F01 (abas com contagens) e decidiu **tirar a coluna Causa** (o F01n-2 e o F02n não têm mais a coluna; o campo `causes` da validação e a R14 precisam de revisão formal antes da implementação). Pediu o F14n refeito, com as ações **Resolver** e **Pedir recontagem** (alternativas A e B). Pergunta em aberto: trocar "etiqueta não lida" por **"etiqueta não encontrada"**; os frames novos já usam o novo termo, e o modal de conclusão (F05n) do usuário ainda diz "Não lidas, classificadas".
+
+**Rodada 5, quarta revisão (2026-12-06).** O usuário apagou os frames F01n-2 e F01n-4 e ficou com o **F01n-3** (faixa de resumo). O F02n foi refeito a partir dele. No F14n, escolheu a **opção A** (a classificação abre no próprio card). Pendente: o desenho de "Resolver" para o Queijo (abre o diálogo F03), para a etiqueta no prazo (classificação com uma opção) e para a porção já usada (diálogo de estorno sem contagem validada depois).
+
+**Rodada 5, quinta revisão (2026-12-06).** Decisões do usuário (a confirmar com a análise de coerência pedida à sessão pai): "etiqueta **não encontrada**" no lugar de "não lida" (aplicado em todos os frames da seção); "**diferença**" no lugar de "sobra" na resolução; as opções de resolução ficam no próprio card, sem abrir modal de movimentações (diferença positiva: **entrada** com base no último preço; negativa: **saída** ou **perda**; etiqueta no prazo também pode ter **perda**); o estorno da leitura continua em modal; "os lançamentos só são feitos ao validar a contagem" (texto no rodapé da gaveta). Pendente de análise: "último preço" x custo médio, perda na contagem, e o estorno antes da validação (o livro muda e o insumo pode voltar como "movido").
+
+**Rodada 5, sexta revisão (2026-12-06).** Respostas do usuário à análise da sessão pai: (1) a sobra entra pelo **custo médio** (decisão 87 mantida; sem "último preço"); (2) o termo ideal para a etiqueta fora do estoque físico é **"descartada"** (já usado em Movimentações e no CMV), no lugar de "perda"; (3) **só a sobra positiva** vira pendência, com **entrada ou manter o estoque atual** (a diferença negativa não vira pendência, porque criaria pendências para todo bruto usado em revenda e pratos; o F14n-A3 ficou obsoleto); (4) o **estorno da leitura é uma decisão registrada na pendência**, e o lançamento sai na validação; (5) a revisão da decisão 154 fica como "descartada ou saída sem leitura", com a vencida só como sugestão. Em aberto na sessão pai: o que "manter o estoque atual" grava, a lista de motivos do descarte e se o estorno registrado ainda pede senha.
+
+**Rodada 5, sétima revisão (2026-12-06).** Respostas do usuário: (1) o descarte pede **justificativa** (campo no card); (2) o estorno da leitura continua em **modal, com senha** (D06c-3b); (3) "manter o estoque atual" **sem motivo**; (4) a coluna **Causa sai do Resultado** (F07n). A R14 (§2, linha 28) fica revista: Conferência e Resultado sem Causa. O F07n ainda traz "Líquido", os percentuais, os chips "sem leitura", "Sobra aceita" e o evento "Etiqueta devolvida pela contagem" do histórico, que já não valem nos frames novos (Q5A, decisões da rodada).
+
+**Rodada 5, oitava revisão (2026-12-06).** Respostas do usuário: (1) a senha do estorno da leitura é **conferida na validação** (o modal só registra a decisão; o lançamento e a senha vão juntos na validação); (2) a sobra "mantida" **sem evento próprio** é **risco aceito**; (3) alinhar o F07n com a Conferência **fica para depois**. O rótulo "**Esperado**" virou "**Estoque atual**" em todos os frames da seção desta rodada. Os frames aprovados das rodadas 1 a 4 **não foram alterados** e ainda dizem "Esperado" (F01, F02, F07, F10, F11, F14, F15, F01b e F01c; E05, E06, E05b e E06b; G01 a G02; K01 a K03; C01 e C02; F16): a troca neles fica para o usuário confirmar.
+
+**Rodada 5, nona revisão (2026-12-06): organização da seção por fluxo.** A seção `1823:7192` foi reorganizada em blocos, com passos numerados e setas: **1 · Conferência, pendências e validação** (passos 1 a 9: F01n-3, F14n-A2, D06c-3b, F15n, F02n, F05n-a, F05n-b, F05n-c e F07n), **2 · Estorno da leitura fora da conferência** (D06c-3 e D11n), **3 · CMV por ciclo** (G03a e G03b) e **Não escolhidos e substituídos** (F01n, F01o, F14n, F14n-A e F14n-A3, que ficam até o usuário apagar). Os frames F01n-3 (original) e F14n-B foram apagados pelo usuário; o passo 1 foi recriado (`1853:7848`) e o F14n-B não volta. Dois clones soltos de "Botão · Voltar" que sobraram na página foram removidos.
+
+**Removido da rodada:** F06n (o aviso de pendência nova sai do fluxo, a pedido do usuário). O F06 original continua no Figma até o usuário pedir para apagar.
+
+**Decisões desta rodada (a confirmar com a aprovação):**
+
+- **G03a e G03b.** Sem "Exato", "Rateado", "Estimado", "Dia" e CMV %. O ciclo aparece como "CMV fechado", e o banner âmbar avisa a revisão por estorno (decisão 148). Os dados de exemplo são fictícios.
+- **D06.** O título é "Estorno da leitura pelo admin". Com contagem validada depois da leitura, o estorno entra com a data de hoje e o ciclo fica "revisado em". A regra das 12 horas sai (inferência: não há devolução pela leitura, decisão 151).
+- **F01n e F01o.** As etiquetas não lidas contam como pendências ("6 pendências": 3 pendências de antes e 3 a classificar). O F01o mostra a tabela sem a coluna Causa.
+- **F14n e F15n.** Todos os cards seguem o mesmo padrão: ação principal em vermelho e secundária em branco; resolvido em verde, com "Desfazer". A classificação vale com um clique: o botão principal é a sugestão pela validade (vencida: perda por validade; demais: saída sem leitura). A decisão continua do validador (Q4C). O card da porção lida usa "Estornar leitura", e não "Devolver" (Q5A).
+- **F05n.** O atestado de compras virou o checkbox de aceite no fim do diálogo, abaixo do aviso "A validação é definitiva". Com pendências, aparece o card de pendências e o aceite fica desabilitado. Sem pendências, não há card, só o resumo.
+
+**Ainda não alterado** (aguardam as perguntas dos grupos 2 e 3): G01f (cascata sem vendas, com "ajustes"), G02, G04, G05 e G06, o card de devolução por origem na F14 e o F02 (conferência com pendências resolvidas). As telas de contagem (E01, E02b, E05b, E06b, E07b, F04) têm cópias no bloco 5 (grupo 3, abaixo).
+
+### Rodada 5 · bloco 4 · Relatório da contagem (grupo 2, 2026-12-06)
+
+Bloco "4 · Relatório da contagem (CMV fechado do ciclo)" da seção `1823:7192`, sem a numeração das outras rodadas. As alternativas que o usuário não escolheu (G01g-2 e G01g-3, G01h-A, B, B2 e C, G01i-2 e G01i-3) foram apagadas por ele. Os dados de exemplo são fictícios e fecham entre si: saldo inicial R$ 927,70 + compras R$ 80,00 − saldo final R$ 232,00 = CMV fechado R$ 775,70.
+
+| Frame | `node-id` | Link | Corrige | Situação |
+|-------|-----------|------|---------|----------|
+| G01i-1 · Relatório da contagem — CMV fechado do ciclo, com saldo e gastos e seções em cartões (Admin · Light) | `1867:7980` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1867-7980 | G01f (D2, 142, 146, 147) | **Escolhido** pelo usuário em 2026-12-06 |
+| G02n · Relatório da contagem parcial — aviso sem valor e consumo dos itens contados (Admin · Light) | `1871:7756` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1871-7756 | G02 (143, 146) | Proposta (3A), aguarda aprovação |
+| G06n · Estados — Relatório do CMV fechado e CMV por período | `1874:7996` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1874-7996 | G06 (146, 147, 148, 145) | Proposta, textos a aprovar |
+
+**Decisões do grupo 2 (respostas do usuário, 2026-12-06):**
+
+- **Pergunta 1 (cascata): alternativa A, com "Ajustes".** A linha "Descartes" vira "Descartes e perdas". As linhas ficam em três grupos, cada um com subtotal: Consumo (Bruto contado e Semi que saiu), Perdas e ajustes (Descartes e perdas e Ajustes) e Abatimentos (Semi produzido e Sobras). Vermelho aumenta o CMV e verde o reduz (valor, sinal e barra). Os valores da composição ficam mais discretos (12 px, peso Medium).
+- **Topo do card (pedido do usuário).** A equação do ciclo em quatro blocos (Saldo inicial + Compras − Saldo final = CMV fechado) e a barra proporcional "Valor de estoque": a barra inteira vale R$ 1.007,70 (saldo inicial + compras), com "Gasto no ciclo (CMV)" e "Em estoque (saldo final)" em R$ e %. Substitui o "Confere" do rodapé.
+- **Pergunta 2 (abaixo da cascata): uma tabela só, "Consumo por insumo"**, com Saída, Valor e % do CMV (o rótulo "Semi" marca o semi-preparado) e a linha que fecha com a cascata. Saem os quatro cartões, "Bruto e revenda", "Semi-preparado" e "Devoluções por pessoa".
+- **Pergunta 3 (parcial): alternativa A.** Aviso "Contagem parcial: não fecha ciclo", sem valor nem total no topo. A tabela de consumo dos itens contados tem Saída e Valor, sem a coluna de %.
+- **G06n.** Saem os estados "Sem faturamento para comparar", "Dica ao passar o mouse num dia" e "Relatório sem vendas lançadas". "Nenhuma devolução" virou "Nenhum ciclo fechado no período". "Contagem estornada no meio" virou "Ciclo revisado por estorno". Entram "Contagem parcial" e "Ciclo incompleto (insumo sem medição)", este pela decisão 145.
+
+**Ficam no Figma, desatualizados, até o usuário pedir para apagar:** G01, G01f e G02 (dizem "Exato", "31,1% do faturamento" e "Esperado"), G03, G04 e G05 (Exato, Rateado e Estimado; os G03a e G03b os substituem para o G03, e G04 e G05 ainda não têm substituto), G06 original e o bloco "Devoluções por pessoa".
+
+**Pendências do grupo 2:** a Pergunta 1 mexe no contrato do relatório (componente "Ajustes", "Descartes e perdas", subtotais por grupo, saldo inicial, compras e saldo final no topo) e a Pergunta 2 tira da API o que vem de vendas e de devoluções. O usuário pediu para **não** consultar a sessão pai sobre isso nesta rodada.
+
+### Rodada 5 · bloco 5 · Telas de contagem (grupo 3, 2026-12-06)
+
+Bloco "5 · Telas de contagem (Visão Geral, Progresso, Medição e leitor de etiquetas)" da seção `1823:7192`, abaixo do bloco 4. São **cópias** dos frames da rodada 2; os originais (E01, E02b, E03, E04, E05b, E06b, E07b, E09b, E10b, E11 e F04) não foram alterados. Situação de todos: **proposta, aguarda aprovação**. Os dados de exemplo são fictícios.
+
+| Frame | `node-id` | Link | Corrige | Situação |
+|-------|-----------|------|---------|----------|
+| E01n · Visão Geral de Contagem — "Fecha o ciclo", aviso do ciclo e data única (Admin · Light) | `1879:7854` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1879-7854 | E01 (142, 143, 146) | Proposta (1A) |
+| E02n · Progresso — um passo (Continuar), dois contadores e leitura da contagem inteira (Responsável · Cega · Light) | `1880:7950` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1880-7950 | E02b (R17, D4) | Proposta (2A) |
+| E03n · Enviar contagem — o envio é o corte do ciclo (Diálogo) | `1883:8217` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8217 | E03 (142, 144) | Proposta; só texto |
+| E04n · Enviar contagem — itens pendentes e etiqueta não encontrada (Diálogo) | `1883:8249` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8249 | E04 (D1, D4) | Proposta; só texto |
+| E05n · Medição cega — linha padrão, metadados recolhidos e leitura da contagem inteira (Responsável · Light) | `1881:8035` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1881-8035 | E05b (R17, D8) | Proposta (2A) |
+| E06n · Medição aberta — linha padrão, "Estoque atual" e etiquetas que faltam (Responsável · Light) | `1881:8447` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1881-8447 | E06b (R17, D8) | Proposta (2A) |
+| E07n · Ler etiquetas da contagem — só câmera (Estoquista · Light) | `1883:8283` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8283 | E07b (Q8A, 165) | Proposta (3A) |
+| E07n-admin · Ler etiquetas da contagem — câmera e código digitado (Admin · Light) | `1883:8373` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8373 | E07b (Q8A, 165) | Proposta (3A); igual ao E07b, só renomeado |
+| E09n · Medição no celular — leitura da contagem inteira (Responsável · Light) | `1883:8514` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8514 | E09b (R17) | Proposta; só texto |
+| E10n · Ler etiquetas no celular — só câmera (Estoquista · Light) | `1883:8450` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8450 | E10b (Q8A, 165) | Proposta (3A) |
+| F04n · Etiqueta já usada achada — só justificar (Diálogo) | `1883:8569` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8569 | F04 (Q5A, 151) | Proposta (3A) |
+| E11n · Estados — Medição, etiquetas e pote (etiqueta não encontrada e já usada) | `1883:8616` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1883-8616 | E11 (D1, D4, Q5A) | Proposta; só dois textos |
+
+**Decisões do grupo 3 (respostas do usuário, 2026-12-06):**
+
+- **Pergunta 1 (Visão Geral): alternativa A, com a data única.** O aviso passa a "O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias". Os chips "Completa" e "Parcial" viram "Fecha o ciclo" e "Parcial · não fecha". Os 4 cartões e a tabela ficam. Na coluna Data, o texto pequeno de baixo diz a data de cada situação (Enviada, Iniciada, Validada, Cancelada), e "Corte" sai da coluna.
+- **Pergunta 2 (Progresso e Medição): alternativa A, com os dois detalhes.**
+  - Progresso: botão principal "Continuar em Laticínios" (próxima categoria pendente) e só dois contadores, "96 de 148 insumos contados" e "52 pendentes". "Excluídos" só aparece quando for maior que zero (não aparece no exemplo). "Ler etiquetas da contagem" fica no cabeçalho. Os cartões de categoria perdem o botão (o cartão inteiro é o alvo, com uma seta). O chip da categoria é "CONTADA" ou "FALTAM n", para não repetir "Completa/Parcial". A instrução diz que a etiqueta não encontrada é classificada pelo administrador na validação.
+  - Medição: a ficha de 4 metadados vira uma linha com "Mostrar detalhes". Os chips das etiquetas lidas viram um resumo ("6 etiquetas lidas", "6 de 8 etiquetas lidas · faltam 2"), e só a etiqueta "já usada" continua como chip. O pote vira uma linha de peso igual às outras, e "Sem lote (só se houver)" virou "Quantidade sem etiqueta". Sai o "Salvo às 22:08" de cada linha. "Saldo esperado" virou "Estoque atual" (D8).
+- **Pergunta 3 (leitor e F04): alternativa A.** O estoquista vê só a câmera, com "QR danificado ou ilegível? Chame o administrador para ler a etiqueta." O admin mantém "Digitar código". O F04n não oferece "Devolver pela contagem": só justifica, e a devolução fica no estorno da leitura (D06c-3b, com senha).
+
+**Pendências do grupo 3 (decisão do usuário):**
+
+- **Campo de justificativa do F04n.** O frame traz um campo "Justificativa" com o mínimo de 10 caracteres, por analogia com o descarte (D4). Não estava no F04 original e não foi decidido. Se não houver campo, o diálogo vira só uma confirmação.
+- **"Corte" fora da Visão Geral.** O corte (primeiro envio, decisão 144) não aparece mais na coluna Data. Ele continua no diálogo de envio (E03n). Se o usuário quiser a data do corte na lista, volta como rótulo de uma segunda linha.
+- **Conteúdo da aba "Digitar código" do admin.** O E07n-admin só mostra a aba. O conteúdo (código do lote mais número da porção) segue o A04 (R7) e não foi redesenhado.
+- **Frames de origem.** Os originais continuam no Figma com os textos antigos até o usuário pedir para apagar. E08b (pote pede o peso) não precisou de mudança e vale como está.
+- **Análise de coerência da sessão pai (2026-12-06, só leitura do código).** Coerente: o F04n com a Q5A, os contadores do Progresso com `ProgressOut` (`total`, `counted`, `pending` e `excluded` já existem) e as correções de E04 e E11 com a 154, a D4 e a Q5A. Dependem de aprovação do usuário:
+  - **Chip "Fecha o ciclo".** A lista de contagens (`ExecutionListOut`) não expõe `completeness`, e não há campo "fecha o ciclo". Seria um campo novo (por exemplo `closes_cycle`), mudança de contrato. Falta confirmar se `complete` já segue a regra 150 (insumo inativo com saldo continua exigido). O aviso "a última contagem completa foi há N dias" usa `last_complete_count_at`, sem campo novo.
+  - **Código digitado só para o admin.** A rota `GET /inventory/labels/by-code` já existe, mas não tem guarda de papel. Esconder a aba na tela não impede o estoquista de chamar a rota. Decidir entre guarda no backend (mudança de permissão) e só a tela.
+  - **Specs concluídas que descrevem a aba para todos.** Stock-Count 19 (E07b, linhas 60 e 217) conflita com a Q8A e a 165 e precisa de revisão formal. As specs Components 08, Inventory 32, Production 09 e 10 e Operational 10 também citam a aba e não foram lidas por inteiro. O contador de etiquetas lidas sai do Progresso, e a tela de leitura mantém o contador dela (origem do número não verificada).
+
+**Bloco 5, ajustes de 2026-12-06 (depois do grupo 3).**
+
+- **Botão "Enviar contagem" no E02n.** Saiu do cabeçalho e foi para um rodapé no fim da tela ("Faltam 52 insumos para enviar a contagem." e o botão à direita), como nas outras telas. O cabeçalho ficou só com "Ler etiquetas da contagem" e o menu de três pontos.
+- **Linha de insumo da Medição: o usuário escolheu a alternativa A** (cartão em duas faixas, com seções rotuladas). As alternativas B (tabela com colunas fixas) e C (pendentes primeiro, com legendas acima dos campos) foram apagadas por ele no Figma. O M-A fica na linha de baixo do bloco 5 (`y` 14816) como registro e é igual ao E05n.
+
+| Frame | `node-id` | Link | Como separa as informações |
+|-------|-----------|------|----------------------------|
+| M-A · Medição — alternativa A: cartão em duas faixas, com seções rotuladas (**escolhida**) | `1888:8492` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1888-8492 | Faixa de cima com nome, situação e total. Faixa de baixo com seções rotuladas: ETIQUETAS, SEM ETIQUETA (ou PESO DO CONTEÚDO) e MEDIÇÃO |
+
+**Alternativa A aplicada (2026-12-06).** O E05n (`1881:8035`) e o E06n (`1881:8447`) receberam a lista de insumos em cartões de duas faixas (cabeçalho com nome, situação e total; corpo com seções ETIQUETAS, SEM ETIQUETA ou PESO DO CONTEÚDO e MEDIÇÃO). O E06n mantém "Estoque atual: …" sob o nome e "faltam N" no resumo das etiquetas. O E09n (`1883:8514`, celular) foi refeito com os mesmos cartões, com o rótulo de cada seção acima do conteúdo, mostrando os dois insumos pendentes. As linhas de baixo do bloco 5 desceram 450 px para abrir espaço (rótulos 9 a 12 em `y` 13504, frames em 13550).

@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { BaseAvatar } from '@/shared/components'
 
 import type { Execution, Pendings } from '../types'
-import { countPeriodText, cutMoment, weekdayDay } from '../utils'
+import { cutMoment, weekdayDay } from '../utils'
 
 const { execution, pendings = null, labels = null } = defineProps<{
   execution: Execution
@@ -56,7 +56,6 @@ const LABEL = 'text-2xs font-semibold tracking-wide text-text-muted uppercase'
         <span class="flex flex-col">
           <span data-part="cut" class="font-semibold text-text">{{ cutAt ? cutMoment(cutAt) : '—' }}</span>
           <span class="text-xs text-text-muted">primeiro envio</span>
-          <span v-if="execution.closing_day" data-part="period" class="text-xs text-text-body">{{ countPeriodText(execution.period_start, execution.closing_day) }}</span>
         </span>
       </dd>
     </div>

@@ -1,22 +1,21 @@
 <script setup lang="ts">
-// "Relatório da contagem" (G01, G01f, G02, G06; Stock-Count 21): the consumption of each item between
-// the previous measurement and this one, and the week CMV. Admin only (the route guard, D4).
-import { ArrowLeft, Ban, CalendarRange, RefreshCw, SearchX, ShieldCheck, TriangleAlert } from '@lucide/vue'
+// "Relatório da contagem" (G01i-1; Stock-Count 21 and 32 §10.7): the CMV of the cycle this count closes and
+// the consumption of each item. A partial count (G02n) has no CMV: a notice and the items it counted.
+// No sales, no "não explicado" (decision 147). Admin only (the route guard, D4).
+import { ArrowLeft, Ban, CalendarRange, RefreshCw, SearchX, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
-import ReportRawTable from '../components/ReportRawTable.vue'
-import ReportReturnsTable from '../components/ReportReturnsTable.vue'
-import ReportSemiTable from '../components/ReportSemiTable.vue'
-import ReportSummaryCards from '../components/ReportSummaryCards.vue'
+import PartialCountNotice from '../components/PartialCountNotice.vue'
+import ReportConsumptionTable from '../components/ReportConsumptionTable.vue'
 import WeekCmvCascade from '../components/WeekCmvCascade.vue'
 import { useExecution } from '../composables/useExecution'
 import { useReport } from '../composables/useReport'
 import { CMV_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { countPeriodText, executionOriginText, operationalDay } from '../utils'
+import { executionOriginText } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,25 +28,27 @@ const data = computed(() => report.data.value ?? null)
 const errorCode = computed(() => (report.isError.value ? toApiError(report.error.value).code : null))
 const errorMessage = computed(() => (report.isError.value ? toApiError(report.error.value).message : ''))
 
-const raw = computed(() => data.value?.items.filter((item) => item.kind !== 'semi_prepared') ?? [])
-const semi = computed(() => data.value?.items.filter((item) => item.kind === 'semi_prepared') ?? [])
-const units = computed(() => Object.fromEntries((data.value?.items ?? []).map((item) => [item.stock_item_id, item.unit])))
+const rawCount = computed(() => data.value?.items.filter((item) => item.kind !== 'semi_prepared').length ?? 0)
 
 const code = computed(() => data.value?.execution.code ?? detail.data.value?.code ?? '')
+// A partial count (G02n) closes no cycle and has no CMV, so it has no "Ver CMV por período" either. A regular
+// count that covers every item is "not_a_closing" too, but it is complete: it keeps the cascade.
+const partial = computed(() => data.value?.cycle_status === 'not_a_closing' && data.value?.completeness === 'partial')
+// G01i-1: the subtitle of a closed cycle; the other counts say only whose count it is (G02n for the partial one)
 const subtitle = computed(() => {
-  const name = detail.data.value ? executionOriginText(detail.data.value) : null
-  return [name, code.value, 'consumo de cada insumo entre a medição anterior e a atual.'].filter(Boolean).join(' · ')
+  if (data.value?.cycle_status === 'closed') return 'CMV fechado: soma do consumo de cada insumo no ciclo.'
+  if (partial.value) return 'Contagem parcial · consumo dos itens contados, entre a medição anterior e a atual.'
+  return detail.data.value ? executionOriginText(detail.data.value) : ''
 })
 const resultRoute = computed(() => ({ name: RESULT_ROUTE_NAME, params: { executionId: executionId.value } }))
-// "Ver CMV por período" opens on the week of the report, as free dates (Stock-Count 24)
+// "Ver CMV por período" opens on the cycle of the report, as free dates (Stock-Count 24 and 32)
 const cmvRoute = computed(() => {
-  if (!router.hasRoute(CMV_ROUTE_NAME)) return null
-  const week = data.value?.week
-  return week ? { name: CMV_ROUTE_NAME, query: { modo: 'livre', de: operationalDay(new Date(week.start)), ate: operationalDay(new Date(week.end)) } } : { name: CMV_ROUTE_NAME }
+  if (!router.hasRoute(CMV_ROUTE_NAME) || partial.value) return null
+  const cycle = data.value?.cycle
+  return cycle ? { name: CMV_ROUTE_NAME, query: { modo: 'livre', de: cycle.start.day, ate: cycle.end.day } } : { name: CMV_ROUTE_NAME }
 })
 
-// G06: the notices of the page
-const noSales = computed(() => data.value !== null && data.value.items.length > 0 && data.value.items.every((item) => item.expected === null))
+// The notice of the page
 const costMissing = computed(() => data.value?.items.some((item) => item.cost_missing) ?? false)
 </script>
 
@@ -64,12 +65,11 @@ const costMissing = computed(() => data.value?.items.some((item) => item.cost_mi
 
     <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div class="flex flex-col gap-1">
-        <span class="inline-flex items-center gap-1.5 text-2xs font-semibold tracking-wide text-primary uppercase">
-          <ShieldCheck class="size-3.5" aria-hidden="true" /> Só para o administrador
-        </span>
-        <h1 id="report-title" class="text-2xl font-bold tracking-tight text-text">Relatório da contagem</h1>
-        <p data-part="report-subtitle" class="text-sm text-text-muted">{{ subtitle }}</p>
-        <p v-if="data" data-part="report-period" class="text-sm font-semibold text-text-body">{{ countPeriodText(data.period_start, data.closing_day) }}</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 id="report-title" class="text-2xl font-bold tracking-tight text-text">Relatório da contagem</h1>
+          <span v-if="code" data-part="report-code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ code }}</span>
+        </div>
+        <p v-if="subtitle" data-part="report-subtitle" class="text-sm text-text-muted">{{ subtitle }}</p>
       </div>
       <BaseButton v-if="cmvRoute" data-part="period-cmv" variant="secondary" :leading-icon="CalendarRange" @click="router.push(cmvRoute)">Ver CMV por período</BaseButton>
     </header>
@@ -109,15 +109,10 @@ const costMissing = computed(() => data.value?.items.some((item) => item.cost_mi
     </div>
 
     <template v-else>
-      <WeekCmvCascade :week="data.week" :completeness="data.completeness" :missing-items="data.missing_items" :raw-items="raw.length" />
-      <BaseAlert v-if="noSales" data-part="no-sales" tone="neutral" title="Sem vendas para comparar">
-        Só os insumos de sub-receita são julgados. Os de uso direto mostram o que saiu, sem não explicado.
-      </BaseAlert>
+      <PartialCountNotice v-if="partial" :items="data.items.length" />
+      <WeekCmvCascade v-else :cycle="data.cycle" :status="data.cycle_status" :raw-items="rawCount" />
       <BaseAlert v-if="costMissing" data-part="cost-missing" tone="warning" :icon="TriangleAlert">Há insumo sem custo médio: o CMV pode estar menor.</BaseAlert>
-      <ReportSummaryCards :items="data.items" />
-      <ReportRawTable :items="raw" />
-      <ReportSemiTable v-if="semi.length > 0" :items="semi" />
-      <ReportReturnsTable :returns="data.returns_not_found" :units="units" />
+      <ReportConsumptionTable v-if="partial || (data.cycle_status === 'closed' && data.cycle)" :items="data.items" :cycle="partial ? null : data.cycle" />
     </template>
   </section>
 </template>

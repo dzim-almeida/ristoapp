@@ -2,6 +2,7 @@
 
 import asyncio
 import uuid
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
@@ -17,7 +18,6 @@ from tests.modules.stock_count.conftest import (
     unit,
 )
 from tests.modules.team.conftest import create_member
-from tests.modules.stock_count.conftest import submit_body
 
 pytestmark = pytest.mark.anyio
 
@@ -158,7 +158,7 @@ async def test_recounts_that_are_not_allowed(client, as_admin, pantry):
 
     not_submitted = await recount(client, as_admin, execution, items[0])
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
     excluded = await recount(client, as_admin, execution, items[1])
 
     for response in (not_submitted, excluded):
@@ -214,7 +214,7 @@ async def moved(client, as_admin, pantry, add_movement):
     for row, quantity in zip(items, ("9.5", "5"), strict=True):
         await save_parts(client, as_admin, execution, row, unit(quantity, "kg"))
     await add_movement(pantry["meat"], movement_type="stock_adjustment", reason="Perda", quantity="-500", input_unit="g")
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
     return {"execution": execution, "items": items}
 
 
@@ -260,7 +260,7 @@ async def test_causes(client, as_admin, submitted, pantry, db_session):
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
 
     on_excluded = await validate(client, as_admin, execution, causes=[{"item_id": items[1]["id"], "cause": "waste"}])
     from_another = await validate(client, as_admin, execution, causes=[{"item_id": submitted["items"][0]["id"], "cause": "waste"}])
@@ -325,7 +325,7 @@ async def test_validate_without_countable_or_with_pending(client, as_admin, pant
     """Case 55."""
     execution, items = await start_count(client, as_admin, [pantry["meat"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
     stored = await db_session.get(StockCountItem, uuid.UUID(items[0]["id"]))
     stored.status = "pending"
     await db_session.flush()
@@ -368,7 +368,7 @@ async def test_a_completed_count_is_immutable(client, as_admin, admin_a, submitt
         await client.patch(item_url(execution, item), json={"version": 2, "measurements": [unit("1", "kg")]}, headers=as_admin),
         await client.post(f"{item_url(execution, item)}/exclude", json={"version": 2, "reason": "Fora do estoque hoje"}, headers=as_admin),
         await recount(client, as_admin, execution, item),
-        await client.post(f"{url}/submit", json=submit_body(), headers=as_admin),
+        await client.post(f"{url}/submit", headers=as_admin),
         await client.post(f"{url}/assign", json={"responsible_id": str(admin_a[0].id)}, headers=as_admin),
         await client.post(f"{url}/cancel", json={"reason": "Contagem errada"}, headers=as_admin),
     ]
@@ -468,7 +468,7 @@ async def test_the_summary_of_fifteen_items(client, as_admin, make_item, with_co
     for row, quantity in zip(rows[:14], quantities, strict=True):
         await save_parts(client, as_admin, execution, row, unit(quantity, "g"))
     await client.post(f"{item_url(execution, rows[14])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
 
     data = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result/summary", headers=as_admin)).json()["data"]
 
@@ -483,7 +483,7 @@ async def test_the_result_lists_counted_items_only(client, as_admin, make_item):
     for row in rows[:14]:
         await save_parts(client, as_admin, execution, row, unit("1", "kg"))
     await client.post(f"{item_url(execution, rows[14])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
 
     response = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result", headers=as_admin)).json()
     excluded = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", params={"status": "excluded"}, headers=as_admin)).json()
@@ -513,10 +513,10 @@ async def test_the_trail(client, as_admin, pantry):
     execution, items = await start_count(client, as_admin, [pantry["meat"], pantry["rice"]])
     await save_parts(client, as_admin, execution, items[0], unit("8", "kg"))
     await client.post(f"{item_url(execution, items[1])}/exclude", json={"version": 1, "reason": "Fora do estoque hoje"}, headers=as_admin)
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
     item = (await recount(client, as_admin, execution, items[0])).json()["data"]
     await save_parts(client, as_admin, execution, item, unit("8", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", json=submit_body(), headers=as_admin)
+    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
     await validate(client, as_admin, execution)
 
     data = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/events", headers=as_admin)).json()["data"]
@@ -525,7 +525,7 @@ async def test_the_trail(client, as_admin, pantry):
         "validated", "submitted", "recount_requested", "submitted", "item_excluded", "started",
     ]  # fmt: skip
     assert data[-1]["details"] == {"scope": "items", "modality": "blind", "items": 2, "responsible": "Admin A"}
-    assert data[3]["details"] == {"items": 1, "excluded": 1, "closing_day": submit_body()["closing_day"]}
+    assert data[3]["details"] == {"items": 1, "excluded": 1}
     assert data[2]["item"] == {"id": items[0]["id"], "name": "Carne"}
 
 
@@ -585,3 +585,96 @@ async def test_sc28_nothing_to_record(client, as_admin, pantry):
 
     assert "surplus_accepted" not in types and "label_returned" not in types
     assert types[0] == "validated"
+
+
+# --- Stock-Count 16, Revision 5 (agreement review 8, D3; decisions 172 and 178): keep the current stock --------
+
+
+def keep_cheese(submitted) -> dict:
+    return {"kept_surpluses": [submitted["items"][1]["id"]]}
+
+
+async def ledger_of(client, headers, execution) -> dict[str, dict]:
+    rows = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/result", headers=headers)).json()["data"]
+    return {row["item"]["name"]: row for row in rows}
+
+
+async def test_sc16_keep_the_current_stock_writes_no_surplus_and_no_reason(client, as_admin, submitted, db_session):
+    """D3: the validator keeps the stock; nothing is written for the difference and no reason is kept."""
+    response = await validate(client, as_admin, submitted["execution"], **keep_cheese(submitted))
+
+    assert (response.status_code, response.json()["data"]["status"]) == (200, "completed")
+    rows = await ledger_of(client, as_admin, submitted["execution"])
+    assert Decimal(rows["Queijo"]["written_quantity"] or 0) == 0
+    assert rows["Queijo"]["surplus_status"] is None
+    types = [event["event_type"] for event in await trail(client, as_admin, submitted["execution"])]
+    assert "surplus_accepted" not in types
+    item = await db_session.get(StockCountItem, uuid.UUID(submitted["items"][1]["id"]))
+    assert item.surplus_reason is None
+
+
+async def test_sc16_accepting_still_writes_the_surplus(client, as_admin, submitted):
+    await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
+
+    rows = await ledger_of(client, as_admin, submitted["execution"])
+
+    assert Decimal(rows["Queijo"]["written_quantity"]) == Decimal("1.000")
+
+
+async def test_sc16_a_surplus_with_no_choice_still_blocks(client, as_admin, submitted):
+    response = await validate(client, as_admin, submitted["execution"])
+
+    assert (response.status_code, error(response)["code"]) == (409, "VALIDATION_PENDINGS")
+
+
+async def test_sc16_a_shortage_is_never_a_pendency(client, as_admin, pantry):
+    """D3: only a positive difference becomes a pendency."""
+    execution, _ = await counted(client, as_admin, [(pantry["meat"], [unit("7", "kg")]), (pantry["rice"], [unit("5", "kg")])])
+
+    response = await validate(client, as_admin, execution)
+
+    assert response.status_code == 200
+
+
+async def test_sc16_keep_and_accept_the_same_item_is_refused(client, as_admin, submitted):
+    response = await validate(client, as_admin, submitted["execution"], **keep_cheese(submitted), **accept_cheese(submitted))
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+
+
+async def test_sc16_keep_for_an_item_of_another_count(client, as_admin, submitted, pantry):
+    response = await validate(client, as_admin, submitted["execution"], kept_surpluses=[str(uuid.uuid4())], **accept_cheese(submitted))
+
+    assert (response.status_code, error(response)["code"], error(response)["field"]) == (
+        422, "PENDING_ITEM_INVALID", "kept_surpluses",
+    )  # fmt: skip
+
+
+async def test_sc16_keep_for_an_item_without_a_pendency_is_ignored(client, as_admin, submitted):
+    """A pendency that went away is ignored, as for the accepted surpluses."""
+    meat = submitted["items"][0]["id"]
+
+    response = await validate(client, as_admin, submitted["execution"], kept_surpluses=[meat], **accept_cheese(submitted))
+
+    assert response.status_code == 200
+
+
+def test_sc16_keep_drops_the_unlotted_and_the_pots_but_not_the_labels():
+    from datetime import UTC, datetime
+    from decimal import Decimal as D
+    from types import SimpleNamespace
+
+    from src.modules.stock_count.database.model import LabelOutcome
+    from src.modules.stock_count.services.write_off import ItemPlan, LabelPlan
+
+    portion, lot = uuid.uuid4(), uuid.uuid4()
+    plan = ItemPlan(
+        item=SimpleNamespace(item_id=uuid.uuid4()), round=SimpleNamespace(marked_at=datetime.now(UTC)),
+        quantity=D(100), lots={lot: D(50)},
+        labels=[LabelPlan(row=SimpleNamespace(portion_id=portion), outcome=LabelOutcome.MISSING, quantity=D(-30))],
+    )  # fmt: skip
+
+    kept, normal = plan.line(set(), keep=True), plan.line(set())
+
+    assert (kept.quantity, kept.lots, kept.missing_portions) == (0, (), (portion,))
+    assert (normal.quantity, len(normal.lots)) == (100, 1)

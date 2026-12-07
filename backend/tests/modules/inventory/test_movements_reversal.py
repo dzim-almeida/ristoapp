@@ -298,17 +298,3 @@ async def test_reversal_of_an_entry_by_package(client, headers, filet, make_pack
     assert (data["quantity"], data["quantity_unit"], data["stock_quantity"]) == ("-2.000", "Caixa 12 kg", "-24.000")
     item = (await client.get(f"{ITEMS_URL}/{filet.id}", headers=headers)).json()["data"]
     assert (item["stock"], item["average_cost"], item["last_purchase_cost"]) == ("45.500", "89.9000", "89.9000")
-
-
-@pytest.mark.parametrize("movement_type", ["production_use", "waste", "stock_adjustment"])
-async def test_the_old_manual_lines_are_not_reversible(client, headers, filet, leave, reverse, db_session, movement_type):
-    """Inventory 29 · case 06 (decision 102, D4)."""
-    line = await leave(1000, movement_type)
-    before = await _count_lines(db_session, filet)
-
-    response = await reverse(line.id)
-
-    assert (response.status_code, error(response)["code"]) == (409, "MOVEMENT_NOT_REVERSIBLE")
-    assert await _count_lines(db_session, filet) == before
-    listed = (await client.get(URL, headers=headers)).json()["data"]
-    assert next(row for row in listed if row["id"] == str(line.id))["is_reversible"] is False

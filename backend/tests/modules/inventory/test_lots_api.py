@@ -154,7 +154,7 @@ async def test_discarding_an_expired_lot(client, as_admin, db_session, shelf):
     """Inventory 17 · case 27."""
     lot = shelf["expired"]
 
-    response = await client.post(f"{URL}/{lot.id}/discard", headers=as_admin)
+    response = await client.post(f"{URL}/{lot.id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)
 
     assert response.status_code == 200
     assert (response.json()["data"]["status"], response.json()["data"]["balance"]) == ("depleted", "0.000")
@@ -169,7 +169,7 @@ async def test_discarding_an_expired_lot(client, as_admin, db_session, shelf):
 
 async def test_discarding_a_valid_lot_is_refused(client, as_admin, shelf):
     """Inventory 17 · case 28."""
-    response = await client.post(f"{URL}/{shelf['expiring'].id}/discard", headers=as_admin)
+    response = await client.post(f"{URL}/{shelf['expiring'].id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)
 
     assert response.status_code == 409
     assert error(response)["code"] == "LOT_NOT_EXPIRED"
@@ -177,22 +177,22 @@ async def test_discarding_a_valid_lot_is_refused(client, as_admin, shelf):
 
 async def test_discarding_a_depleted_lot_is_refused(client, as_admin, shelf):
     """Inventory 17 · case 29."""
-    response = await client.post(f"{URL}/{shelf['depleted'].id}/discard", headers=as_admin)
+    response = await client.post(f"{URL}/{shelf['depleted'].id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin)
 
     assert response.status_code == 409
     assert error(response)["code"] == "LOT_DEPLETED"
 
 
-async def test_cook_discards(client, as_cook, shelf):
-    """Inventory 17 · case 30 (decision 69)."""
-    response = await client.post(f"{URL}/{shelf['expired'].id}/discard", headers=as_cook)
+async def test_cook_discard_is_refused_in_the_app(client, as_cook, shelf):
+    """Inventory 17 · case 30 (decision 69), revised by Inventory 39: the cook only reads in the app."""
+    response = await client.post(f"{URL}/{shelf['expired'].id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_cook)
 
-    assert response.status_code == 200
+    assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
 
 
 async def test_discarding_a_lot_of_another_company_is_not_found(client, as_admin_b, shelf):
     """Inventory 17 · case 26 (write)."""
-    response = await client.post(f"{URL}/{shelf['expired'].id}/discard", headers=as_admin_b)
+    response = await client.post(f"{URL}/{shelf['expired'].id}/discard", json={"justification": "Validade vencida na câmara"}, headers=as_admin_b)
 
     assert response.status_code == 404
 

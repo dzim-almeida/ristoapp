@@ -50,13 +50,9 @@ export type MovementTypeFilter =
   | 'estorno'
 /** Who wrote a line through a contract: production (Transactions 11), sales (Transactions 17) or a stock count. */
 export type MovementOrigin = z.infer<typeof movementOriginSchema>
-/** "painel": the exact instants a dashboard shortcut sends (Transactions 21); never chosen by hand. */
-export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado' | 'painel'
+export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'
 
-/**
- * Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD) or
- * "painel" (ISO 8601 instants with a time zone, Transactions 21).
- */
+/** Filters of the page as kept in the URL. from/to only with "personalizado" (YYYY-MM-DD). */
 export interface MovementsFilters {
   search: string
   type: MovementTypeFilter | null
@@ -83,8 +79,6 @@ export interface MovementsQuery {
   origin: MovementOrigin | null
   categoryId: string | null
   period: Period
-  /** With a type: the reversals of lines of that type too (the dashboard shortcut, Transactions 21 D5). */
-  includeReversals?: boolean
   page: number
 }
 
@@ -101,16 +95,29 @@ export interface Paginated<T> {
 }
 
 /** Body of POST /inventory/movements: only the Entrada (Inventory 29, Transactions 20). */
-export type CreateMovementPayload = {
-  movement_type: 'purchase'
+/** Saída, Perda and Ajuste: always in a unit, dated now (Inventory 40, count decision 149). */
+type UnitMovementPayload = {
   item_id: string
   quantity: string
-  cost: { unit_price: string } | { total_value: string }
-  reason?: string
+  unit: Unit
+  reason: string
   notes?: string
-  /** When it arrived, with a time zone; not in the future (count decision 130). */
-  received_at: string
-} & ({ unit: Unit } | { package_id: string })
+}
+
+/** The body of POST /inventory/movements, by kind (Transactions 21 §7). */
+export type CreateMovementPayload =
+  | ({
+      movement_type: 'purchase'
+      item_id: string
+      quantity: string
+      cost: { unit_price: string } | { total_value: string }
+      reason?: string
+      notes?: string
+      /** When it arrived, with a time zone; not in the future (count decision 130). */
+      received_at: string
+    } & ({ unit: Unit } | { package_id: string }))
+  | (UnitMovementPayload & { movement_type: 'production_use' | 'waste' })
+  | (UnitMovementPayload & { movement_type: 'stock_adjustment'; direction: 'increase' | 'decrease'; unit_price?: string })
 
 /** A lot of a semi-prepared item, for the Saída with lot (Transactions 14). */
 
@@ -125,7 +132,7 @@ export type SavedLoss = z.infer<typeof savedLossSchema>
 export type LossItemOption = z.infer<typeof lossItemOptionSchema>
 
 /** "Este mês" first, as H01; "tudo" has no period. */
-export type LossPeriod = 'mes' | '7-dias' | 'hoje' | 'tudo' | 'painel'
+export type LossPeriod = 'mes' | '7-dias' | 'hoje' | 'tudo'
 
 /** Filters of the losses tab as kept in the URL (their own keys: the tabs keep theirs). */
 export interface LossesFilters {
@@ -133,9 +140,6 @@ export interface LossesFilters {
   actorId: string | null
   cause: LossCause | null
   period: LossPeriod
-  /** Instants of the dashboard period (ISO 8601), only with "painel" (Transactions 21). */
-  from: string | null
-  to: string | null
   page: number
 }
 
@@ -161,6 +165,7 @@ export interface DeclareLossPayload {
 /** Body of PATCH /inventory/declared-losses/{id}: the item never changes. */
 export type UpdateLossPayload = Omit<DeclareLossPayload, 'item_id'>
 
-/** A line of "Minhas movimentações" (Inventory 34). */
+/** A line of "Minhas movimentações" (Inventory 34). Kept for its schema test: no screen reads it now. */
 export type MyMovement = z.infer<typeof myMovementSchema>
 export type MyMovementKind = z.infer<typeof myMovementKindSchema>
+

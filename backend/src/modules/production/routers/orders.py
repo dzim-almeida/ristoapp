@@ -8,15 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
-from src.modules.auth.public import AdminContext, CurrentContext
-from src.modules.inventory.public import LabelUseOut, LabelUseRequest
+from src.modules.auth.public import CurrentContext
+from src.modules.production.dependencies import ProductionWriterContext
 from src.modules.production.schemas.orders import (
     AnyClosedOrderOut,
     AnyOrderOut,
     CancellationRequest,
     CompletionRequest,
     CreatedOrderOut,
-    ExpiryAlertOut,
     OrderListOut,
     OrderPreviewOut,
     OrderSelectionRequest,
@@ -24,9 +23,10 @@ from src.modules.production.schemas.orders import (
     OrdersSummaryOut,
     OrdersSummaryQuery,
 )
-from src.modules.production.services import closing, expiry_alerts, label_reading, opening, reading
+from src.modules.production.services import closing, opening, reading
 
-# Every role opens, completes and cancels orders (production decision 17)
+# Every role reads; the app opens, completes and cancels with the admin and the stockist (count decision 159)
+# and the cook does those on the shared device, with the PIN (Operational 05)
 router = APIRouter(prefix="/api/v1/production", tags=["production"])
 
 _cancellation = TypeAdapter(CancellationRequest)
@@ -76,7 +76,7 @@ async def preview_orders(
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[list[CreatedOrderOut]])
 async def open_orders(
-    payload: OrderSelectionRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+    payload: OrderSelectionRequest, ctx: ProductionWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[list[CreatedOrderOut]]:
     return SuccessResponse(data=await opening.open_orders(session, ctx, payload))
 
@@ -90,7 +90,7 @@ async def get_order(
 
 @router.post("/orders/{order_id}/completion", response_model=SuccessResponse[AnyClosedOrderOut])
 async def complete_order(
-    order_id: uuid.UUID, payload: CompletionRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
+    order_id: uuid.UUID, payload: CompletionRequest, ctx: ProductionWriterContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[AnyClosedOrderOut]:
     return SuccessResponse(data=await closing.complete_order(session, ctx, order_id, payload))
 
@@ -99,31 +99,7 @@ async def complete_order(
 async def cancel_order(
     order_id: uuid.UUID,
     payload: Annotated[CancellationRequest, Depends(cancellation_body)],
-    ctx: CurrentContext,
+    ctx: ProductionWriterContext,
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[AnyClosedOrderOut]:
     return SuccessResponse(data=await closing.cancel_order(session, ctx, order_id, payload))
-
-
-# --- labels read in an order, and the alerts of validity (Production 20) -----------------------
-
-
-@router.post(
-    "/orders/{order_id}/label-uses", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[LabelUseOut]
-)
-async def read_label(
-    order_id: uuid.UUID, payload: LabelUseRequest, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[LabelUseOut]:
-    return SuccessResponse(data=await label_reading.read_label(session, ctx, order_id, payload))
-
-
-@router.get("/expiry-alerts", response_model=SuccessResponse[list[ExpiryAlertOut]])
-async def list_expiry_alerts(
-    ctx: AdminContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[list[ExpiryAlertOut]]:
-    return SuccessResponse(data=await expiry_alerts.list_alerts(session, ctx))
-
-
-@router.post("/expiry-alerts/{use_id}/seen", status_code=status.HTTP_204_NO_CONTENT)
-async def mark_expiry_alert_seen(use_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)) -> None:
-    await expiry_alerts.mark_seen(session, ctx, use_id)

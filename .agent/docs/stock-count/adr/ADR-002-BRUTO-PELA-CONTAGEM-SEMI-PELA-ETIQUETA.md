@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | **Aceita** (2026-11-30, pelo usuário), com as Revisões 1 a 5 do acordo. Não implementada |
+| Status | **Aceita** (2026-11-30, pelo usuário), com as Revisões 1 a 5 do acordo. Parcialmente revista pela [ADR-003](./ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) (2026-12-06): corte e CMV por ciclo, perda e leitura. Não implementada |
 | Módulos | `inventory`, `production`, `stock_count`, `sales`, `recipes` (leitura), `operational` |
 | Decisores | Usuário, na conversa de 2026-11-30 |
 | Substitui | [ADR-001](./ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) da Contagem, inteira; em parte a [ADR-001 de `sales`](../../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md), como a anterior já fazia |

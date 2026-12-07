@@ -12,23 +12,10 @@ import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import DeclaredLossDialog from '../components/DeclaredLossDialog.vue'
 import MovementDrawer from '../components/MovementDrawer.vue'
 import { MANUAL_MOVEMENT_GONE } from '../constants'
-import {
-  COUNT_CONSUMPTION,
-  LOSSES_SUMMARY,
-  OUTGOING,
-  PRODUCTION_OUTPUT,
-  SALE_CONSUMPTION,
-  SUMMARY,
-  declaredLoss,
-  movement,
-  movementItem,
-  page,
-} from '../fixtures'
-import { declaredLossesService, movementsService } from '../service'
-import type { DeclaredLoss, Paginated } from '../types'
+import { COUNT_CONSUMPTION, OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY, movement, movementItem, page } from '../fixtures'
+import { movementsService } from '../service'
 import MovementsView from './MovementsView.vue'
 
 let router: Router
@@ -67,10 +54,7 @@ async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin')
 }
 
 const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)!
-const lossesPage = (losses: DeclaredLoss[]): Paginated<DeclaredLoss> => ({
-  data: losses,
-  meta: { page: 1, page_size: 20, total_items: losses.length, total_pages: losses.length ? 1 : 0 },
-})
+const newButton = () => wrapper!.findAll('button').find((node) => node.text() === 'Nova movimentação')
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -93,7 +77,7 @@ describe('MovementsView', () => {
     await mountMovementsView()
 
     expect(wrapper!.get('h1').text()).toBe('Movimentações')
-    expect(wrapper!.text()).toContain('Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram.')
+    expect(wrapper!.text()).toContain('Acompanhe as entradas, as saídas, as perdas e os ajustes do estoque')
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 1.500,00')
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 2 de 2 movimentações')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
@@ -111,30 +95,6 @@ describe('MovementsView', () => {
     const query = list.mock.calls[0]![0]
     expect(query).toMatchObject({ type: 'waste', itemKind: null, search: 'file', page: 1 })
     expect(new Date(query.period.createdFrom).getDate()).toBe(1)
-  })
-
-  it('asks the API the exact instants of the dashboard period, with the reversals of the type', async () => {
-    // Transactions 21 · cases 5 and 13
-    const reversal = movement({
-      id: '4f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c',
-      code: 'MV-4F2A9C1B',
-      movement_type: 'reversal',
-      quantity: '-15.000',
-      total_value: '-1500.00',
-      reversal_of: { id: '3f2a9c1b-0d4e-4a5f-8b6c-7d8e9f0a1b2c', code: 'MV-3F2A9C1B' },
-      is_reversible: false,
-    })
-    const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([movement(), reversal]))
-
-    await mountMovementsView('/movimentacoes?tipo=entrada&periodo=painel&de=2026-11-23T07:00:00.000Z&ate=2026-11-30T07:00:00.000Z')
-
-    const query = list.mock.calls[0]![0]
-    expect(query).toMatchObject({ type: 'purchase', includeReversals: true, period: { createdFrom: '2026-11-23T07:00:00.000Z', createdTo: '2026-11-30T07:00:00.000Z' } })
-    expect(movementsService.getSummary).toHaveBeenCalledWith({ createdFrom: '2026-11-23T07:00:00.000Z', createdTo: '2026-11-30T07:00:00.000Z' })
-    expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper!.text()).toContain('MV-4F2A9C1B')
-    expect(wrapper!.get('[data-part="panel-period"]').text()).toContain('Período do painel')
-    expect(wrapper!.get('[data-part="summary"]').text()).toContain('Entradas no período')
   })
 
   it('asks "Saída sem leitura" as the count consumption of a semi-prepared item', async () => {
@@ -212,27 +172,33 @@ describe('MovementsView', () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Detalhes do lançamento')
   })
 
-  it.each<Role>(['admin', 'stockist'])('opens "Nova Entrada" and "Declarar perda" for the %s', async (role) => {
-    // Transactions 06 · case 19; buttons of Transactions 20 §5.1
+  it.each<Role>(['admin', 'stockist'])('opens "Nova movimentação" for the %s (Transactions 21 · case 06)', async (role) => {
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
     await mountMovementsView('/movimentacoes', role)
 
-    await button('Nova Entrada').trigger('click')
+    await newButton()!.trigger('click')
     await flushPromises()
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nova Entrada')
-    wrapper!.findComponent(MovementDrawer).vm.$emit('update:open', false)
-    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Nova movimentação')
+    // The four kinds in the drawer; no tab and no "Declarar perda" button in the page
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Ajuste')
+    expect(wrapper!.find('[role="tablist"]').exists()).toBe(false)
+    expect(button('Declarar perda')).toBeUndefined()
+  })
 
-    await button('Declarar perda').trigger('click')
-    await flushPromises()
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('A perda só explica a diferença.')
+  it('gives the cook no "Nova movimentação" and no tab (Transactions 21 · case 06)', async () => {
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    await mountMovementsView('/movimentacoes', 'cook')
+
+    expect(newButton()).toBeUndefined()
+    expect(wrapper!.find('[role="radiogroup"][aria-label="Tipo de movimentação"]').exists()).toBe(false)
+    expect(wrapper!.find('[role="tablist"]').exists()).toBe(false)
   })
 
   it('says "Entrada registrada." and names the cut when it was received before it', async () => {
     // Transactions 20 · case 03 (the wording: utils.test.ts)
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
     await mountMovementsView()
-    await button('Nova Entrada').trigger('click')
+    await newButton()!.trigger('click')
     await flushPromises()
 
     const drawer = wrapper!.findComponent(MovementDrawer)
@@ -249,21 +215,6 @@ describe('MovementsView', () => {
     await flushPromises()
     expect(wrapper!.text()).toContain('Ela foi recebida antes do corte de 29/11')
     expect(document.querySelector('[role="dialog"]')).toBeNull()
-  })
-
-  it('says what was declared or corrected (Transactions 20 §5.5)', async () => {
-    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
-    await mountMovementsView()
-    const dialog = wrapper!.findComponent(DeclaredLossDialog)
-    const saved = { id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d', item: { id: movementItem().id, name: 'Tomate', unit: 'kg' }, quantity: '2.000', unit: 'kg' }
-
-    dialog.vm.$emit('saved', saved, 'declare')
-    await flushPromises()
-    expect(wrapper!.text()).toContain('Perda declarada: 2 kg de Tomate.')
-
-    dialog.vm.$emit('saved', { ...saved, quantity: '1.500' }, 'edit')
-    await flushPromises()
-    expect(wrapper!.text()).toContain('Perda corrigida: 1,5 kg de Tomate.')
   })
 
   it('reverses from the row menu and says so', async () => {
@@ -367,65 +318,5 @@ describe('MovementsView with the old shortcuts (Transactions 19 and 20 · case 0
     expect(dialog()).toBeNull()
     expect(wrapper!.text()).not.toContain(MANUAL_MOVEMENT_GONE)
     expect(router.currentRoute.value.query).toEqual({})
-  })
-})
-
-describe('MovementsView tabs (Transactions 20 · case 07)', () => {
-  beforeEach(() => {
-    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
-    vi.spyOn(declaredLossesService, 'listLosses').mockResolvedValue(lossesPage([declaredLoss()]))
-    vi.spyOn(declaredLossesService, 'getSummary').mockResolvedValue(LOSSES_SUMMARY)
-  })
-
-  // H01: the tabs are the segmented control of the inventory (brand tone), not underlined tabs
-  const tab = (name: string) => wrapper!.findAll('[role="radio"]').find((node) => node.text() === name)!
-
-  it('opens the losses tab from the URL', async () => {
-    await mountMovementsView('/movimentacoes?aba=perdas')
-
-    expect(tab('Perdas declaradas').attributes('aria-checked')).toBe('true')
-    expect(wrapper!.find('[role="tab"]').exists()).toBe(false)
-    expect(wrapper!.find('[data-part="losses-banner"]').exists()).toBe(true)
-    // J-2 (H01): the subtitle follows the tab
-    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Acompanhe as entradas do estoque e as perdas declaradas.')
-    expect(wrapper!.find('[aria-label="Histórico de movimentações"]').exists()).toBe(false)
-  })
-
-  it('asks the losses of the dashboard period and cause', async () => {
-    // Transactions 21 · case 6
-    await mountMovementsView('/movimentacoes?aba=perdas&perda-periodo=painel&perda-de=2026-11-23T07:00:00.000Z&perda-ate=2026-11-30T07:00:00.000Z&causa=spoiled')
-
-    expect(declaredLossesService.listLosses).toHaveBeenLastCalledWith(
-      expect.objectContaining({ occurredFrom: '2026-11-23T07:00:00.000Z', occurredTo: '2026-11-30T07:00:00.000Z', cause: 'spoiled' }),
-    )
-    expect(wrapper!.get('[data-part="panel-period"]').text()).toContain('Período do painel: 23/11, 04:00 a 30/11, 04:00')
-  })
-
-  it('keeps the dashboard period of each tab when switching', async () => {
-    // Transactions 21 · case 10 (regression of Transactions 20 · case 07)
-    const movementsKeys = { periodo: 'painel', de: '2026-11-23T07:00:00.000Z', ate: '2026-11-30T07:00:00.000Z' }
-    const lossesKeys = { 'perda-periodo': 'painel', 'perda-de': '2026-11-23T07:00:00.000Z', 'perda-ate': '2026-11-30T07:00:00.000Z' }
-    await mountMovementsView(`/movimentacoes?${new URLSearchParams({ ...movementsKeys, ...lossesKeys })}`)
-
-    await tab('Perdas declaradas').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ ...movementsKeys, ...lossesKeys, aba: 'perdas' })
-
-    await tab('Movimentações').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ ...movementsKeys, ...lossesKeys })
-  })
-
-  it('switches tabs keeping the filters of each one', async () => {
-    await mountMovementsView('/movimentacoes?tipo=entrada&causa=spoiled')
-
-    await tab('Perdas declaradas').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ tipo: 'entrada', causa: 'spoiled', aba: 'perdas' })
-    expect(declaredLossesService.listLosses).toHaveBeenCalledWith(expect.objectContaining({ cause: 'spoiled' }))
-
-    await tab('Movimentações').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ tipo: 'entrada', causa: 'spoiled' })
   })
 })

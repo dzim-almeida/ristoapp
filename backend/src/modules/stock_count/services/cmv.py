@@ -1,112 +1,215 @@
-"""The CMV of a period of days (Stock-Count 23; count decisions 85 and 130 to 135). Admin only,
-computed on read.
+"""The CMV by closed cycle (Stock-Count 30; count decisions 85, 116, 117, 130, 131, 142 to 148; ADR-003).
+Admin only, computed on read from the ledger.
 
-The complete counts, not reversed, cut the time into closed windows. Every line of a window goes to
-its operational day, held inside the days of the window (D1), so the days of a window add up to its
-CMV. The lines that are not of a count, and the raw of the recipe of each completed order, have a
-known day; the rest of the window is spread over its days, by the expected sales or evenly. After
-the last cut, a day is its known part plus the daily rest of the last closed window.
+A cycle goes from one closing to the next, and only exists as a number when both closings are
+complete (146): for each item, `opening + entries - closing = CMV`, and the CMV is the sum of the
+lines that are not a purchase nor an initial balance. `build_cycles` is pure; the readers below it
+add the revisions (148) and the partial counts of each cycle.
 """
 
+import uuid
 from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import MovementType, get_daily_ledger_totals
-from src.modules.production.public import get_completed_order_costs
-from src.modules.sales.public import SalesDay, SalesWindow, get_sales_period
+from src.modules.inventory.public import (
+    CycleLedgerTotal,
+    DatedReversal,
+    ItemKind,
+    MovementType,
+    get_cycle_ledger_totals,
+    get_dated_reversals,
+    get_lines_since,
+    get_stock_items,
+)
+from src.modules.sales.public import SalesWindow, get_sales_period
 from src.modules.stock_count import errors
-from src.modules.stock_count.constants import CMV_PERIOD_MAX_DAYS, DEFAULT_TIMEZONE, OPERATIONAL_DAY_START_HOUR
+from src.modules.stock_count.constants import (
+    CMV_PERIOD_MAX_DAYS,
+    DEFAULT_TIMEZONE,
+    OPERATIONAL_DAY_START_HOUR,
+    SALES_COMPARISON_ENABLED,
+    format_code,
+)
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.schemas.cmv import (
-    CmvDayOut,
-    CmvDayStatus,
-    CmvPeriodOut,
+    CmvCyclesOut,
     CmvQuery,
-    CmvSeal,
-    CmvSpread,
-    CmvWindowOut,
+    CycleDetailOut,
+    CycleEndOut,
+    CycleItemOut,
+    CycleOut,
+    CyclePartsOut,
+    CycleRevisionOut,
+    IncompleteCycleOut,
 )
-from src.modules.stock_count.services.closing_day import Cut, keep_last_cut_per_day, operational_day
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 
 _ZERO = Decimal(0)
 _ZONE = ZoneInfo(DEFAULT_TIMEZONE)  # decision 9
-# Lines written by a count: what is left of a window after the parts with a known day (133)
-_COUNT_TYPES = {MovementType.COUNT_CONSUMPTION, MovementType.COUNT_SURPLUS}
+_SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
+# What enters the stock without being a consumption: never part of the CMV (planning §3)
+_ENTRIES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE})
+
+
+def operational_day(moment: datetime) -> date:
+    """The day from 4 a.m. to 4 a.m., local (count decision 131)."""
+    return (moment.astimezone(_ZONE) - _SHIFT).date()
 
 
 def _day_start(day: date) -> datetime:
     return datetime.combine(day, time(OPERATIONAL_DAY_START_HOUR), tzinfo=_ZONE).astimezone(UTC)
 
 
-def _money(value: Decimal) -> Decimal:
-    return value.quantize(CENTS, rounding=ROUND_HALF_UP)
+# --- the pure core -------------------------------------------------------------------------------
 
 
-def _days(first: date, last: date) -> list[date]:
-    return [first + timedelta(days=n) for n in range((last - first).days + 1)]
+@dataclass(frozen=True, slots=True)
+class ClosingInfo:
+    execution_id: uuid.UUID
+    code: str
+    cut_at: datetime
+    complete: bool
+    reversed_at: datetime | None
+    reversal_reason: str | None
 
 
-@dataclass
-class _Window:
-    """A closed window (cuts[index], cuts[index + 1]] or, with `end` None, the time after the last cut."""
+@dataclass(frozen=True, slots=True)
+class Parts:
+    """What left the stock in R$, by part, with the signs of count decision 85."""
 
-    start: datetime
-    end: datetime | None
-    first_day: date
-    last_day: date | None
-    known: dict[date, Decimal] = field(default_factory=lambda: defaultdict(lambda: _ZERO))
-    total: Decimal = _ZERO
-
-    def place(self, day: date) -> date:
-        """D1: a line is held inside the days of its window."""
-        day = max(day, self.first_day)
-        return min(day, self.last_day) if self.last_day is not None else day
-
-    @property
-    def days(self) -> list[date]:
-        assert self.last_day is not None
-        return _days(self.first_day, self.last_day)
+    raw_counted: Decimal = _ZERO
+    semi_produced: Decimal = _ZERO
+    semi_out: Decimal = _ZERO
+    losses: Decimal = _ZERO
+    surpluses: Decimal = _ZERO
+    adjustments: Decimal = _ZERO
+    others: Decimal = _ZERO
 
     @property
-    def rest(self) -> Decimal:
-        return self.total - sum(self.known.values(), _ZERO)
+    def total(self) -> Decimal:
+        return (
+            self.raw_counted - self.semi_produced + self.semi_out + self.losses - self.surpluses
+            + self.adjustments + self.others
+        )  # fmt: skip
+
+    def __add__(self, other: "Parts") -> "Parts":
+        return Parts(
+            self.raw_counted + other.raw_counted, self.semi_produced + other.semi_produced,
+            self.semi_out + other.semi_out, self.losses + other.losses, self.surpluses + other.surpluses,
+            self.adjustments + other.adjustments, self.others + other.others,
+        )  # fmt: skip
 
 
-def _spread(window: _Window, sales: dict[date, SalesDay]) -> tuple[dict[date, Decimal], CmvSpread]:
-    """Count decision 133: the known part on its day, the rest by the expected sales when every
-    day has a one-day posting, else evenly; the last day takes the cents."""
-    days = window.days
-    weights = {day: sum((item.value for item in sales[day].items), _ZERO) for day in days if day in sales}
-    by_sales = len(weights) == len(days) and all(sales[day].single_day for day in days) and sum(weights.values()) > 0
-    spread = CmvSpread.SALES if by_sales else CmvSpread.EVEN
-    if not by_sales:
-        weights = dict.fromkeys(days, Decimal(1))
-    weight_sum, rest = sum(weights.values(), _ZERO), window.rest
-    values = {day: _money(window.known[day] + rest * weights[day] / weight_sum) for day in days[:-1]}
-    values[days[-1]] = _money(window.total) - sum(values.values(), _ZERO)
-    return values, spread
+@dataclass(frozen=True, slots=True)
+class ItemCycle:
+    item_id: uuid.UUID
+    opening: Decimal  # S0
+    entries: Decimal  # C
+    closing: Decimal  # S1
+    parts: Parts
+
+    @property
+    def cmv(self) -> Decimal:
+        return self.opening + self.entries - self.closing
+
+    @property
+    def negative(self) -> bool:
+        return self.cmv < 0  # a surplus: an alert, never blocking (T8)
 
 
-async def _sales_days(session: AsyncSession, ctx: SecurityContext, windows: list[_Window]) -> dict[date, SalesDay]:
-    """The sales of the days of the windows that may be spread by them, in pieces of up to 366 days."""
-    eligible = [window for window in windows if len(window.days) <= CMV_PERIOD_MAX_DAYS]
-    if not eligible:
-        return {}
-    first, last = min(w.first_day for w in eligible), max(w.last_day for w in eligible if w.last_day is not None)
-    result: dict[date, SalesDay] = {}
-    while first <= last:
-        piece_end = min(last, first + timedelta(days=CMV_PERIOD_MAX_DAYS - 1))
-        period = await get_sales_period(session, ctx, SalesWindow(start=first, end=piece_end))
-        result.update({day.day: day for day in period.days})
-        first = piece_end + timedelta(days=1)
-    return result
+@dataclass(frozen=True, slots=True)
+class Cycle:
+    start: ClosingInfo
+    end: ClosingInfo
+    items: Mapping[uuid.UUID, ItemCycle] = field(default_factory=dict)
+
+    @property
+    def closed(self) -> bool:
+        return self.start.complete and self.end.complete  # T7
+
+    @property
+    def total(self) -> Decimal:
+        return sum((item.cmv for item in self.items.values()), _ZERO)
+
+    @property
+    def parts(self) -> Parts:
+        return sum((item.parts for item in self.items.values()), Parts())
+
+    def _sum(self, name: str) -> Decimal:
+        return sum((getattr(item, name) for item in self.items.values()), _ZERO)
+
+    @property
+    def opening_value(self) -> Decimal:
+        return self._sum("opening")
+
+    @property
+    def entries_value(self) -> Decimal:
+        return self._sum("entries")
+
+    @property
+    def closing_value(self) -> Decimal:
+        return self._sum("closing")
+
+
+def _parts_of(movement_type: MovementType, value: Decimal, *, semi: bool) -> Parts:
+    """One non-entry total as a part: `value` is the ledger value (signed), the part the R$ that left."""
+    match movement_type:
+        case MovementType.PRODUCTION_OUTPUT:
+            return Parts(semi_produced=value)
+        case MovementType.COUNT_SURPLUS:
+            return Parts(surpluses=value)
+        case MovementType.WASTE:
+            return Parts(losses=-value)
+        case MovementType.STOCK_ADJUSTMENT:
+            return Parts(adjustments=-value)
+        case MovementType.COUNT_CONSUMPTION if not semi:
+            return Parts(raw_counted=-value)
+        case MovementType.COUNT_CONSUMPTION | MovementType.LABEL_USE | MovementType.LABEL_RETURN:
+            return Parts(semi_out=-value)
+        case _:
+            return Parts(others=-value)
+
+
+def build_cycles(
+    closings: Sequence[ClosingInfo], totals: Sequence[CycleLedgerTotal], kinds: Mapping[uuid.UUID, ItemKind]
+) -> list[Cycle]:
+    """Pure (no I/O): the cycles between consecutive closings. For each item, S at closing k is the
+    sum of segments 0..k; entries are the purchase and initial balance lines of the segment; the parts
+    are the other lines, with the signs of count decision 85. A cycle is closed when both closings
+    are complete. `totals` come from `get_cycle_ledger_totals(breaks=[closing.cut_at ...])`."""
+    by_item: dict[uuid.UUID, dict[int, list[CycleLedgerTotal]]] = defaultdict(lambda: defaultdict(list))
+    for row in totals:
+        if 0 <= row.segment < len(closings):
+            by_item[row.item_id][row.segment].append(row)
+    cycles = []
+    for k in range(1, len(closings)):
+        items: dict[uuid.UUID, ItemCycle] = {}
+        for item_id, segments in by_item.items():
+            opening = sum((row.value for s, rows in segments.items() if s < k for row in rows), _ZERO)
+            lines = segments.get(k, [])
+            entries = sum((row.value for row in lines if row.movement_type in _ENTRIES), _ZERO)
+            movement = sum((row.value for row in lines), _ZERO)
+            if not lines and opening == 0:
+                continue
+            semi = kinds.get(item_id) == ItemKind.SEMI_PREPARED
+            parts = sum(
+                (_parts_of(row.movement_type, row.value, semi=semi) for row in lines if row.movement_type not in _ENTRIES),
+                Parts(),
+            )
+            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts)
+        cycles.append(Cycle(closings[k - 1], closings[k], items))
+    return cycles
+
+
+# --- readers ---------------------------------------------------------------------------------
 
 
 def _validate(query: CmvQuery) -> None:
@@ -115,112 +218,236 @@ def _validate(query: CmvQuery) -> None:
         raise errors.cmv_period_invalid()
 
 
-async def get_period_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) -> CmvPeriodOut:
-    _validate(query)
-    # The days come from the declared closing day; the lines are still split by the instants (Stock-Count 31)
-    kept = keep_last_cut_per_day(
-        Cut(cut_at=cut_at, closing_day=day or operational_day(cut_at))  # closing_day_of
-        for cut_at, day in await repository.complete_cuts(session, company_id=ctx.company_id)
-    )
-    cuts = [cut.cut_at for cut in kept]
-    windows = [
-        _Window(start=kept[i].cut_at, end=kept[i + 1].cut_at, first_day=kept[i].closing_day + timedelta(days=1), last_day=kept[i + 1].closing_day)
-        for i in range(len(kept) - 1)
+def _end(closing: ClosingInfo) -> CycleEndOut:
+    return CycleEndOut(
+        execution=CodeRefOut(id=closing.execution_id, code=closing.code),
+        cut_at=closing.cut_at, day=operational_day(closing.cut_at),
+    )  # fmt: skip
+
+
+def _parts_out(parts: Parts) -> CyclePartsOut:
+    return CyclePartsOut(
+        raw_counted=parts.raw_counted, semi_produced=parts.semi_produced, semi_out=parts.semi_out,
+        losses=parts.losses, surpluses=parts.surpluses, adjustments=parts.adjustments, others=parts.others,
+    )  # fmt: skip
+
+
+@dataclass(slots=True)
+class _Built:
+    closings: list[ClosingInfo]
+    cycles: list[Cycle]
+    kinds: dict[uuid.UUID, ItemKind]
+    names: dict[uuid.UUID, tuple[str, str, str]]  # item: (name, unit, kind)
+
+
+async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
+    rows = await repository.completed_closings(session, company_id=ctx.company_id)
+    closings = [
+        ClosingInfo(row.execution_id, format_code(row.code_number), row.cut, row.complete, row.reversed_at, row.reversal_reason)
+        for row in rows
     ]  # fmt: skip
-    after = _Window(start=kept[-1].cut_at, end=None, first_day=kept[-1].closing_day + timedelta(days=1), last_day=None) if kept else None
-    estimating = after is not None and bool(windows) and query.end >= after.first_day
-    needed = [i for i, w in enumerate(windows) if w.first_day <= query.end and w.last_day is not None and w.last_day >= query.start]
-    if estimating:
-        needed = sorted({*needed, len(windows) - 1})
-    if needed:
-        await _read_lines(session, ctx, cuts, windows, after, needed, query, estimating)
-    sales = await _sales_days(session, ctx, [windows[i] for i in needed])
-
-    by_day: dict[date, tuple[CmvDayStatus, Decimal | None, Decimal | None]] = {}
-    window_out = []
-    for i in needed:
-        window = windows[i]
-        values, spread = _spread(window, sales)
-        whole = window.first_day >= query.start and window.last_day is not None and window.last_day <= query.end
-        status = CmvDayStatus.EXACT if whole else CmvDayStatus.PRORATED
-        for day, value in values.items():
-            by_day[day] = (status, value, _money(window.known[day]))
-        if window.first_day <= query.end and window.last_day is not None and window.last_day >= query.start:
-            assert window.end is not None and window.last_day is not None
-            window_out.append(
-                CmvWindowOut(
-                    start=window.start, end=window.end, first_day=window.first_day, last_day=window.last_day,
-                    total=_money(window.total), known=_money(sum(window.known.values(), _ZERO)), spread=spread,
-                )  # fmt: skip
-            )
-    if estimating:
-        assert after is not None
-        last = windows[-1]
-        daily_rest = last.rest / len(last.days)
-        for day in _days(max(after.first_day, query.start), query.end):
-            by_day[day] = (CmvDayStatus.ESTIMATED, _money(after.known[day] + daily_rest), _money(after.known[day]))
-
-    days = []
-    for day in _days(query.start, query.end):
-        status, value, known = by_day.get(day, (CmvDayStatus.NONE, None, None))
-        days.append(CmvDayOut(day=day, status=status, value=value, known=known))
-    return await _period(session, ctx, query, days, window_out)
+    if len(closings) < 2:
+        return _Built(closings, [], {}, {})
+    totals = await get_cycle_ledger_totals(session, ctx, breaks=[closing.cut_at for closing in closings])
+    info = await get_stock_items(session, ctx, {row.item_id for row in totals})
+    kinds = {item_id: item.kind for item_id, item in info.items()}
+    names = {item_id: (item.name, item.unit.value, item.kind.value) for item_id, item in info.items()}
+    return _Built(closings, build_cycles(closings, totals, kinds), kinds, names)
 
 
-async def _read_lines(
+async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) -> tuple[Decimal | None, Decimal | None]:
+    """Count decision 147: sales and CMV % are kept, switched off, until the sales module comes back."""
+    if not SALES_COMPARISON_ENABLED:
+        return None, None
+    first, last = operational_day(cycle.start.cut_at) + timedelta(days=1), operational_day(cycle.end.cut_at)
+    if first > last or (last - first).days + 1 > CMV_PERIOD_MAX_DAYS:
+        return None, None
+    revenue = (await get_sales_period(session, ctx, SalesWindow(start=first, end=last))).revenue
+    percent = None
+    if revenue is not None and revenue > 0:
+        percent = (cycle.total / revenue * HUNDRED).quantize(CENTS)
+    return revenue, percent
+
+
+def _reversal_revisions(
+    cycle: Cycle, reversals: Iterable[DatedReversal], names: Mapping[uuid.UUID, tuple[str, str, str]]
+) -> list[CycleRevisionOut]:
+    """Count decision 148: a reversal of a line of the cycle that was dated after its closing."""
+    return [
+        CycleRevisionOut(
+            kind="reversal", at=reversal.effective_at, reason=reversal.reason,
+            item=RefOut(id=reversal.item_id, name=names[reversal.item_id][0]) if reversal.item_id in names else None,
+            movement_type=reversal.movement_type.value, value=reversal.value,
+        )  # fmt: skip
+        for reversal in reversals
+        if cycle.start.cut_at < reversal.original_effective_at <= cycle.end.cut_at
+        and reversal.effective_at > cycle.end.cut_at
+    ]
+
+
+def _closing_revisions(cycle: Cycle) -> list[CycleRevisionOut]:
+    """A closing that was reversed and came back whole by the late counts (Stock-Count 29 D5)."""
+    return [
+        CycleRevisionOut(
+            kind="closing_reversed", at=closing.reversed_at, reason=closing.reversal_reason,
+            item=None, movement_type=None, value=None,
+        )  # fmt: skip
+        for closing in (cycle.start, cycle.end)
+        if closing.reversed_at is not None
+    ]
+
+
+async def _changed_revisions(
     session: AsyncSession,
     ctx: SecurityContext,
-    cuts: list[datetime],
-    windows: list[_Window],
-    after: _Window | None,
-    needed: list[int],
-    query: CmvQuery,
-    estimating: bool,
-) -> None:
-    """Fill the known parts and the totals of the windows from the first needed one on."""
-    low, high = needed[0], needed[-1]
-    start = cuts[low]
-    end = _day_start(query.end + timedelta(days=1)) if estimating else cuts[high + 1]
-    breaks = [cut for cut in cuts[low + 1 :] if cut <= end]
-    every = [*windows, after]
+    built: _Built,
+    cycle: Cycle,
+    markers: Mapping[uuid.UUID, int],
+) -> list[CycleRevisionOut]:
+    """Q2A: per item, the CMV of the cycle with the ledger as the validation that measured the item at
+    the closing saw it (the ledger marker of its round), against the CMV now. The movement of another
+    item never marks the cycle. The date and the reason are those of the latest line the item got
+    after the marker, inside the cycle."""
+    if not markers:
+        return []
+    then = await get_cycle_ledger_totals(
+        session, ctx, breaks=[closing.cut_at for closing in built.closings], item_ids=list(markers), entries_until=markers
+    )
+    index = built.closings.index(cycle.end)
+    before = build_cycles(built.closings, then, built.kinds)[index - 1]
+    changed = [
+        item_id for item_id in markers
+        if (cycle.items[item_id].cmv if item_id in cycle.items else _ZERO)
+        != (before.items[item_id].cmv if item_id in before.items else _ZERO)
+    ]  # fmt: skip
+    if not changed:
+        return []
+    lines = await get_lines_since(session, ctx, {item_id: markers[item_id] for item_id in changed})
+    revisions = []
+    for item_id in changed:
+        now = cycle.items[item_id].cmv if item_id in cycle.items else _ZERO
+        old = before.items[item_id].cmv if item_id in before.items else _ZERO
+        inside = [line for line in lines.get(item_id, []) if cycle.start.cut_at < line.effective_at <= cycle.end.cut_at]
+        latest = max(inside, key=lambda line: line.entry_number, default=None)
+        revisions.append(
+            CycleRevisionOut(
+                kind="changed_since_validation", at=latest.created_at if latest else cycle.end.cut_at,
+                reason=latest.reason if latest else None,
+                item=RefOut(id=item_id, name=built.names[item_id][0]) if item_id in built.names else None,
+                movement_type=latest.movement_type.value if latest else None, value=now - old,
+            )  # fmt: skip
+        )
+    return revisions
 
-    def window_of(segment: int) -> _Window | None:
-        return every[low + segment] if low + segment < len(every) else None
 
-    for line in await get_daily_ledger_totals(
-        session, ctx, start=start, end=end, timezone=DEFAULT_TIMEZONE, day_start_hour=OPERATIONAL_DAY_START_HOUR,
-        breaks=breaks,
-    ):  # fmt: skip
-        window = window_of(line.segment)
-        if window is None:
-            continue
-        window.total -= line.value
-        if line.movement_type not in _COUNT_TYPES:
-            window.known[window.place(line.day)] -= line.value
-    # The raw of the recipe of an order has its day: the day it was completed (D5)
-    for order in await get_completed_order_costs(session, ctx, start=start, end=end):
-        window = window_of(sum(1 for cut in breaks if cut < order.closed_at))
-        if window is not None:
-            window.known[window.place(operational_day(order.closed_at))] += order.raw_value
+async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built, cycles: Sequence[Cycle]) -> list[CycleOut]:
+    """The closed cycles as the screens and the count report show them, oldest first."""
+    if not cycles:
+        return []
+    first, last = min(c.start.cut_at for c in cycles), max(c.end.cut_at for c in cycles)
+    reversals = await get_dated_reversals(session, ctx, original_after=first, original_until=last)
+    closing_markers = await repository.closing_markers(
+        session, company_id=ctx.company_id, closing_ids={c.end.execution_id for c in cycles}
+    )
+    partials = await repository.partial_counts_between(session, company_id=ctx.company_id, after=first, until=last)
+    outs = []
+    for cycle in cycles:
+        revisions = [
+            *_reversal_revisions(cycle, reversals, built.names),
+            *_closing_revisions(cycle),
+            *await _changed_revisions(session, ctx, built, cycle, closing_markers.get(cycle.end.execution_id, {})),
+        ]
+        revisions.sort(key=lambda revision: revision.at)
+        revenue, percent = await _revenue(session, ctx, cycle)
+        outs.append(
+            CycleOut(
+                start=_end(cycle.start), end=_end(cycle.end), total=cycle.total, parts=_parts_out(cycle.parts),
+                opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
+                partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
+                revisions=revisions, revenue=revenue, cmv_percent=percent,
+            )  # fmt: skip
+        )
+    return outs
 
 
-async def _period(
-    session: AsyncSession, ctx: SecurityContext, query: CmvQuery, days: list[CmvDayOut], windows: list[CmvWindowOut]
-) -> CmvPeriodOut:
-    valued = [day for day in days if day.value is not None]
-    inexact = [day for day in valued if day.status in (CmvDayStatus.PRORATED, CmvDayStatus.ESTIMATED)]
-    statuses = {day.status for day in valued}
-    seal = None
-    if valued:
-        seal = CmvSeal.ESTIMATED if CmvDayStatus.ESTIMATED in statuses else CmvSeal.PRORATED if inexact else CmvSeal.EXACT
-    total = _money(sum((day.value for day in valued if day.value is not None), _ZERO)) if valued else None
-    without = len(days) - len(valued)
-    revenue = (await get_sales_period(session, ctx, SalesWindow(start=query.start, end=query.end))).revenue
-    percent = None
-    if total is not None and revenue is not None and revenue > 0 and without == 0:
-        percent = (total / revenue * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
-    return CmvPeriodOut(
-        start=query.start, end=query.end, seal=seal, total=total, inexact_days=len(inexact),
-        inexact_value=_money(sum((day.value for day in inexact if day.value is not None), _ZERO)), days_without_cmv=without,
-        revenue=revenue, cmv_percent=percent, days=days, windows=windows,
+async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) -> CmvCyclesOut:
+    """The closed cycles whole inside the period (D2), and the incomplete ones as a count of what
+    is missing (D4)."""
+    _validate(query)
+    built = await _build(session, ctx)
+    inside = [
+        cycle for cycle in built.cycles
+        if operational_day(cycle.start.cut_at) >= query.start and operational_day(cycle.end.cut_at) <= query.end
+    ]  # fmt: skip
+    closed = [cycle for cycle in inside if cycle.closed]
+    cycles = await _cycle_outs(session, ctx, built, closed)
+    open_ones = [cycle for cycle in inside if not cycle.closed]
+    missing = await repository.unmeasured_items(
+        session, company_id=ctx.company_id,
+        closing_ids={closing.execution_id for cycle in open_ones for closing in (cycle.start, cycle.end)},
     )  # fmt: skip
+    incomplete = [
+        IncompleteCycleOut(
+            start=_end(cycle.start), end=_end(cycle.end),
+            missing_items=len(missing.get(cycle.start.execution_id, set()) | missing.get(cycle.end.execution_id, set())),
+        )
+        for cycle in open_ones
+    ]
+    return CmvCyclesOut(
+        start=query.start, end=query.end, total=sum((cycle.total for cycle in closed), _ZERO) if closed else None,
+        cycles=cycles, incomplete=incomplete,
+    )  # fmt: skip
+
+
+def _find(built: _Built, execution_id: uuid.UUID) -> Cycle | None:
+    return next((cycle for cycle in built.cycles if cycle.end.execution_id == execution_id), None)
+
+
+async def get_cycle(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> CycleDetailOut:
+    """The cycle that ends at the closing asked, item by item (§6.5)."""
+    built = await _build(session, ctx)
+    cycle = _find(built, execution_id)
+    if cycle is None:
+        raise errors.cycle_not_found()
+    if not cycle.closed:
+        raise errors.cycle_not_closed()
+    [out] = await _cycle_outs(session, ctx, built, [cycle])
+    items = sorted(
+        (
+            CycleItemOut(
+                item_id=item.item_id, name=built.names[item.item_id][0], unit=built.names[item.item_id][1],
+                kind=built.names[item.item_id][2], opening_value=item.opening, entries_value=item.entries,
+                closing_value=item.closing, cmv=item.cmv, parts=_parts_out(item.parts), negative=item.negative,
+            )  # fmt: skip
+            for item in cycle.items.values()
+            if item.item_id in built.names and (item.opening != 0 or item.closing != 0 or item.entries != 0 or item.parts != Parts())
+        ),
+        key=lambda item: item.name.lower(),
+    )
+    return CycleDetailOut(**out.model_dump(), items=items)
+
+
+@dataclass(frozen=True, slots=True)
+class ReportCycle:
+    """The cycle a count report shows (§6.7): `cycle` only when `status` is "closed"."""
+
+    status: str
+    cycle: CycleOut | None
+
+
+async def cycle_for_report(
+    session: AsyncSession, ctx: SecurityContext, *, kind: str, execution_id: uuid.UUID, closing_id: uuid.UUID | None
+) -> ReportCycle:
+    """A closing: the cycle that ends in it; a late count: the cycle that ends in its closing; a
+    regular count: none."""
+    target = execution_id if kind == "closing" else closing_id if kind == "late" else None
+    if target is None:
+        return ReportCycle("not_a_closing", None)
+    built = await _build(session, ctx)
+    cycle = _find(built, target)
+    if cycle is None:
+        return ReportCycle("first_closing", None)
+    if not cycle.closed:
+        return ReportCycle("incomplete", None)
+    [out] = await _cycle_outs(session, ctx, built, [cycle])
+    return ReportCycle("closed", out)

@@ -24,10 +24,12 @@ async function open(props: Record<string, unknown> = {}) {
         h(BaseTooltipProvider, () =>
           h(ValidateDialog, {
             open: true,
-            execution: executionInProgress({ status: 'awaiting_validation', closing_day: '2026-11-24', covers_all_items: true, period_start: '2026-11-17' }),
+            execution: executionInProgress({ status: 'awaiting_validation' }),
             summary: RESULT_SUMMARY,
             cutAt: PENDINGS.cut_at,
-            onConfirm: (attested: boolean, day: string | null) => events.push(['confirm', attested, day]),
+            unresolved: 0,
+            classified: null,
+            onConfirm: (...args: unknown[]) => events.push(['confirm', ...args]),
             onPendings: () => events.push(['pendings']),
             ...props,
           }),
@@ -37,27 +39,93 @@ async function open(props: Record<string, unknown> = {}) {
   )
   await flushPromises()
 }
+
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
 const button = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
+const box = () => dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!
+async function type(selector: string, text: string) {
+  const field = dialog().querySelector<HTMLInputElement>(selector)!
+  field.value = text
+  field.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
 
 describe('ValidateDialog', () => {
-  it('shows the cards and validates only with the purchases box', async () => {
-    // Stock-Count 19 · case 16
+  it('lists what will be written: the counted, the shortages, the surpluses and the net difference (F05n)', async () => {
+    // Stock-Count 32 §10.2 · frame F05n-a
     await open()
-    expect(dialog().textContent).toContain('Validar e baixar o estoque?')
-    expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')).toBe('Sai−R$ 214,40Sobras+R$ 38,00Insumos14CorteTer 24/11 · 11:10')
-    // F11 (2026-12-04): the cut breaks into day and time, so the narrow card does not cut it
-    expect(dialog().querySelector('[data-part="validate-cut"] [data-part="validate-cut-time"]')!.textContent).toBe('· 11:10')
-    expect(dialog().querySelector('[data-part="validate-cut"] dd')!.className).not.toContain('whitespace-nowrap')
-    expect(dialog().querySelector('[data-part="window"]')!.textContent?.trim()).toBe('Janela: até Ter 24/11 · 11:10. Fica na trilha com seu nome e a hora.')
-    expect(button('Validar e baixar').disabled).toBe(true)
+    const summary = dialog().querySelector('[data-part="validate-summary"]')!.textContent?.replace(/\s+/g, ' ')
+    expect(summary).toContain('O que vai ser gravado')
+    expect(summary).toContain('Insumos contados')
+    expect(summary).toContain('Faltas')
+    expect(summary).toContain('Sobras')
+    expect(summary).toContain('Diferença total')
+    expect(summary).not.toContain('Não encontradas, classificadas')
+  })
 
-    const box = dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!
-    box.click()
+  it('shows the labels not found already classified, and only then', async () => {
+    // Stock-Count 32 §10.2 · frame F05n-c
+    await open({ classified: '1 descartada · 2 saída sem leitura' })
+    expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent).toContain('Não encontradas, classificadas')
+    expect(dialog().querySelector('[data-part="validate-summary"]')!.textContent).toContain('1 descartada · 2 saída sem leitura')
+  })
+
+  it('with pendings unresolved, shows the card, keeps the box and "Validar e baixar" off, and "Ver pendências" asks the drawer (F05n-a)', async () => {
+    // Stock-Count 32 §10.2 · case 03 and F05n-a
+    await open({ unresolved: 6 })
+    expect(dialog().querySelector('[data-part="unresolved"]')!.textContent).toContain('6 pendências sem resolver')
+    expect(box().disabled).toBe(true)
+    expect(button('Validar e baixar').disabled).toBe(true)
+    button('Ver pendências').click()
+    expect(events).toEqual([['pendings']])
+  })
+
+  it('without pendings, says they are resolved and enables "Validar e baixar" once the box is checked (F05n-b and F05n-c)', async () => {
+    // Stock-Count 32 §15 (acceptance: "Validar" waits for the purchases box)
+    await open()
+    expect(dialog().querySelector('[data-part="unresolved"]')).toBeNull()
+    expect(dialog().textContent).toContain('Todas as pendências estão resolvidas.')
+    expect(button('Validar e baixar').disabled).toBe(true)
+    box().click()
     await flushPromises()
     expect(button('Validar e baixar').disabled).toBe(false)
     button('Validar e baixar').click()
-    expect(events).toEqual([['confirm', true, '2026-11-24']])
+    expect(events).toEqual([['confirm', true, '']])
+  })
+
+  it('asks the admin password only when a reading is reversed, and sends it with the confirmation (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06 and revision 4: the password is asked here, not in the reversal dialog
+    await open({ reversals: 1 })
+    const password = () => dialog().querySelector<HTMLInputElement>('input[type="password"]')
+    expect(password()).not.toBeNull()
+    expect(dialog().textContent).toContain('A senha é pedida porque há estorno de leitura nesta conferência.')
+    box().click()
+    await flushPromises()
+    expect(button('Validar e baixar').disabled).toBe(true)
+    await type('input[type="password"]', 'senha-do-admin')
+    expect(button('Validar e baixar').disabled).toBe(false)
+    button('Validar e baixar').click()
+    expect(events).toEqual([['confirm', true, 'senha-do-admin']])
+  })
+
+  it('asks no password when no reading is reversed', async () => {
+    // Stock-Count 32 §16 · case 06: only a reversal needs the password (the server checks it only then)
+    await open()
+    expect(dialog().querySelector('input[type="password"]')).toBeNull()
+  })
+
+  it('shows "Senha incorreta." under the password field', async () => {
+    // Stock-Count 32 §16 · case 06: INVALID_PASSWORD refuses the validation, nothing is written
+    await open({ reversals: 1, passwordError: 'Senha incorreta.' })
+    expect(dialog().textContent).toContain('Senha incorreta.')
+    expect(dialog().querySelector('[data-part="validate-error"]')).toBeNull()
+  })
+
+  it('says the validation is definitive and writes the window of the purchases', async () => {
+    // Stock-Count 32 F05n-a: "A validação é definitiva."
+    await open()
+    expect(dialog().textContent).toContain('A validação é definitiva.')
+    expect(dialog().querySelector('[data-part="window"]')!.textContent?.trim()).toContain('Fica no histórico com seu nome e a hora.')
   })
 
   it('shows the error of the purchases and the names the API refused', async () => {
@@ -76,41 +144,5 @@ describe('ValidateDialog', () => {
     expect(button('Validar e baixar')).toBeUndefined()
     button('Ver pendências').click()
     expect(events).toEqual([['pendings']])
-  })
-
-  it('marks the declared day; changing it and confirming sends the new one; F06 has no period', async () => {
-    // Stock-Count 32 · case 6
-    await open()
-    const block = () => dialog().querySelector('[data-part="closing-period"]')
-    const radios = () => [...dialog().querySelectorAll<HTMLElement>('[data-part="closing-period"] [role="radio"]')]
-    expect(block()!.textContent).toContain('Período desta contagem')
-    expect(dialog().querySelector('[data-part="period-start"]')!.textContent?.trim()).toBe('De 17/11')
-    expect(radios().map((radio) => radio.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Seg, 23/11Dia anterior', 'Ter, 24/11Dia do corte'])
-    expect(radios()[1]!.getAttribute('aria-checked')).toBe('true')
-    expect(block()!.textContent).toContain('As vendas até o dia marcado entram nesta contagem. Depois de validada, o dia não muda.')
-
-    radios()[0]!.click()
-    await flushPromises()
-    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
-    await flushPromises()
-    button('Validar e baixar').click()
-    expect(events).toEqual([['confirm', true, '2026-11-23']])
-    wrapper!.unmount()
-
-    await open({ newPendings: [{ kind: 'recount', name: 'Batata Inglesa' }] })
-    expect(dialog().querySelector('[data-part="closing-period"]')).toBeNull()
-  })
-
-  it('drops a marked day that is not among the new choices', async () => {
-    // Stock-Count 32 §6.1: after a COUNT_CLOSING_DAY_INVALID the execution is read again
-    await open()
-    await wrapper!.setProps({})
-    wrapper!.unmount()
-    await open({ execution: executionInProgress({ status: 'awaiting_validation', closing_day: '2026-11-22', closing_day_choices: { previous: '2026-11-23', same: '2026-11-24' } }) })
-    const radios = [...dialog().querySelectorAll<HTMLElement>('[data-part="closing-period"] [role="radio"]')]
-    expect(radios.every((radio) => radio.getAttribute('aria-checked') === 'false')).toBe(true)
-    dialog().querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
-    await flushPromises()
-    expect(button('Validar e baixar').disabled).toBe(true)
   })
 })

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from src.modules.inventory.database.model import StockLotPortion, StockMovement
 from src.modules.stock_count.database.model import StockCountLabel
+from tests.modules.inventory.label_helpers import legacy_pot_read
 from tests.modules.inventory.test_label_use_api import read as use
 from tests.modules.inventory.test_label_use_api import set_status
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count
@@ -132,9 +133,9 @@ async def test_one_reading_for_the_whole_count(client, as_admin, sauce, portione
     assert [label["label_code"] for label in await listed(client, as_admin, execution, rows["Caldo"])] == ["OP-2026-091-1"]
 
 
-async def test_a_used_label(client, as_admin, as_cook, sauce, portioned):
+async def test_a_used_label(client, as_admin, as_cook, sauce, portioned, as_stockist):
     """Case 11 (decision 112): recorded, and it changes no difference."""
-    assert (await use(client, as_cook, portioned, 4)).status_code == 201
+    assert (await use(client, as_stockist, portioned, 4)).status_code == 201
     execution, [item] = await start_count(client, as_admin, [sauce])
 
     response = await read(client, as_admin, execution, item, portioned, 4)
@@ -187,8 +188,9 @@ async def test_sc28_pots_weighed(client, as_admin, sauce, portioned, make_lot):
     assert (after["labels_read"], after["pots_weighed"]) == (2, 1)
 
 
-async def test_blind_and_open(client, as_admin, sauce, portioned):
+async def test_blind_and_open(client, as_admin, make_item, sauce, portioned):
     """Case 13 (decision 8)."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing, and one is open at a time
     blind, [blind_item] = await start_count(client, as_admin, [sauce])
     open_count, [open_item] = await start_count(client, as_admin, [sauce], modality="open")
     assert await listed(client, as_admin, blind, blind_item) == []
@@ -208,14 +210,14 @@ async def test_blind_and_open(client, as_admin, sauce, portioned):
     assert "expected" not in blind_row
 
 
-async def test_the_difference_of_labels_and_pots(client, as_admin, as_cook, sauce, portioned, whole):
+async def test_the_difference_of_labels_and_pots(client, as_admin, as_cook, sauce, portioned, whole, db_session):
     """Case 14 (decisions 110, 111 and 120): a reading of the pot before the weighing is not missing."""
     execution, [item] = await start_count(client, as_admin, [sauce])
     for number in range(1, 10):
         await read(client, as_admin, execution, item, portioned, number)
-    assert (await use(client, as_cook, whole, quantity="1")).status_code == 201
+    await legacy_pot_read(db_session, whole, "1")
     await read(client, as_admin, execution, item, whole, weight="3.5", weight_unit="kg")
-    assert (await use(client, as_cook, whole, quantity="0.5")).status_code == 201
+    await legacy_pot_read(db_session, whole, "0.5")
     await save(client, as_admin, execution, item)
     await submit(client, as_admin, execution)
 
@@ -277,8 +279,9 @@ async def test_reading_writes_no_stock(client, as_admin, db_session, sauce, port
     assert set(statuses) == {"stored"}
 
 
-async def test_who_reads_and_when(client, as_admin, as_stockist, as_cook, db_session, sauce, portioned):
+async def test_who_reads_and_when(make_item, client, as_admin, as_stockist, as_cook, db_session, sauce, portioned):
     """Case 17."""
+    await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
     execution, [item] = await start_count(client, as_admin, [sauce])
     other = await read(client, as_stockist, execution, item, portioned)
     undo = await client.delete(f"{labels_url(execution, item)}/{uuid.uuid4()}", headers=as_stockist)
@@ -343,3 +346,15 @@ async def test_the_items_page_has_a_fixed_number_of_queries(client, as_admin, db
     finally:
         event.remove(db_engine.sync_engine, "before_cursor_execute", count)
     assert len(statements) == few
+
+
+async def test_typed_code_is_not_for_stockist(client, as_admin, as_stockist, sauce, portioned):
+    """Decision 168 (option A): the stockist's typed code is refused before the responsibility check, and nothing is written."""
+    execution, [item] = await start_count(client, as_admin, [sauce])
+
+    refused = await read(client, as_stockist, execution, item, code="OP-2026-084-3")
+    admin = await read(client, as_admin, execution, item, code="OP-2026-084-3")
+
+    assert (refused.status_code, error(refused)["code"]) == (403, "FORBIDDEN_ROLE")
+    assert admin.status_code == 201, admin.text
+    assert [label["label_code"] for label in await listed(client, as_admin, execution, item)] == ["OP-2026-084-3"]

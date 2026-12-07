@@ -223,11 +223,12 @@ async def test_create_and_start(client, as_admin, shelf, with_cost, db_session):
     assert round_.reference_balance == Decimal("5000") and round_.reference_average_cost == Decimal("0.01")
 
 
-async def test_who_starts_a_draft(client, as_admin, as_stockist, stockist_a, shelf, db_session, company_a):
+async def test_who_starts_a_draft(make_item, client, as_admin, as_stockist, stockist_a, shelf, db_session, company_a):
     """Case 13."""
+    single = await make_item(name="Outro insumo")  # not a closing: one is open at a time (Stock-Count 29)
     other, _ = await create_member(db_session, company_a, name="Outro estoquista", role="stockist")
     as_other = bearer(other, company_a, "stockist")
-    body = {"scope": "all", "responsible_id": str(stockist_a[0].id)}
+    body = {"scope": "items", "item_ids": [str(single.id)], "responsible_id": str(stockist_a[0].id)}
     drafts = [await create(client, as_admin, body) for _ in range(3)]
 
     by_responsible = await client.post(f"{EXECUTIONS_URL}/{drafts[0]['id']}/start", headers=as_stockist)

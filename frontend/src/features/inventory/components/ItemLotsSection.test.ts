@@ -83,6 +83,16 @@ async function mountSection(item: Item = SEMI) {
 
 const rows = () => wrapper!.findAll('[data-part="lot-row"]')
 const button = (text: string) => wrapper!.findAll('button').find((node) => node.text().startsWith(text))
+const dialogEl = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+const justificationField = () => dialogEl().querySelector('textarea')!
+const confirmButton = () => [...dialogEl().querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Descartar lote')!
+
+async function typeJustification(text: string): Promise<void> {
+  const field = justificationField()
+  field.value = text
+  field.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
 
 beforeEach(() => {
   vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([EXPIRING, VALID, EXPIRED, DEPLETED])
@@ -123,21 +133,52 @@ describe('ItemLotsSection', () => {
     expect(rows()[2]!.text()).toContain('Vencido')
   })
 
-  it('discards an expired lot and reloads', async () => {
+  it('discards an expired lot with the justification (decision 163) and reloads', async () => {
     // case 4
     const discard = vi.spyOn(inventoryService, 'discardLot').mockResolvedValue({ ...EXPIRED, status: 'depleted', balance: '0.000' })
     await mountSection()
 
     await rows()[2]!.get('button').trigger('click')
     await flushPromises()
-    const dialog = document.querySelector('[role="alertdialog"]')!
-    expect(dialog.textContent).toContain('Lançar perda de 2,5 L com o motivo "Validade vencida"?')
-    ;[...dialog.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Descartar lote')!.click()
+    expect(dialogEl().textContent).toContain('Lançar perda de 2,5 L com o motivo "Validade vencida"?')
+    await typeJustification('  Lote vencido sem uso na cozinha  ')
+    confirmButton().click()
     await flushPromises()
 
-    expect(discard).toHaveBeenCalledWith(EXPIRED.id)
+    expect(discard).toHaveBeenCalledWith(EXPIRED.id, 'Lote vencido sem uso na cozinha')
     expect(vi.mocked(inventoryService.listItemLots).mock.calls.length).toBeGreaterThan(1)
     expect(wrapper!.text()).toContain('Lote OP-2026-071 descartado.')
+  })
+
+  it('keeps "Descartar lote" disabled until the justification has 10 characters', async () => {
+    // case 12 (Inventory 20 §8.1, decision 163)
+    await mountSection()
+    await rows()[2]!.get('button').trigger('click')
+    await flushPromises()
+
+    expect(confirmButton().disabled).toBe(true)
+    await typeJustification('Vencido')
+    expect(confirmButton().disabled).toBe(true)
+    await typeJustification('   Vencido   ')
+    expect(confirmButton().disabled).toBe(true)
+    await typeJustification('Vencido ok')
+    expect(confirmButton().disabled).toBe(false)
+  })
+
+  it('shows the API message of the justification field on a 422', async () => {
+    // case 13
+    vi.spyOn(inventoryService, 'discardLot').mockRejectedValue(
+      new ApiError(422, 'VALIDATION_ERROR', 'Verifique os campos destacados.', { justification: 'String should have at least 10 characters' }),
+    )
+    await mountSection()
+    await rows()[2]!.get('button').trigger('click')
+    await flushPromises()
+    await typeJustification('Vencido ok')
+    confirmButton().click()
+    await flushPromises()
+
+    expect(dialogEl().textContent).toContain('Informe a justificativa com de 10 a 500 caracteres.')
+    expect(dialogEl().textContent).not.toContain('String should')
   })
 
   it('prints a valid lot in the lot page with ?imprimir=todas', async () => {
@@ -176,10 +217,10 @@ describe('ItemLotsSection', () => {
     await mountSection()
     await rows()[2]!.get('button').trigger('click')
     await flushPromises()
-    const dialog = document.querySelector('[role="alertdialog"]')!
-    ;[...dialog.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Descartar lote')!.click()
+    await typeJustification('Vencido ok')
+    confirmButton().click()
     await flushPromises()
 
-    expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain('Este lote não tem saldo.')
+    expect(dialogEl().textContent).toContain('Este lote não tem saldo.')
   })
 })

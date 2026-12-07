@@ -6,35 +6,43 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Query, status
 from fastapi.exceptions import RequestValidationError
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext
-from src.modules.inventory import errors
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.movements import (
+    CreateMovementRequest,
     ListMovementsQuery,
     MovementOut,
     MovementsSummaryOut,
     MovementsSummaryQuery,
-    PurchaseRequest,
     ReversalRequest,
 )
 from src.modules.inventory.services import movements
 
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 
-def purchase_body(body: Annotated[dict[str, Any], Body()]) -> PurchaseRequest:
-    """Only the Entrada is made by hand (count decision 102): another known type is refused whatever
-    else the body has, and everything else is the ordinary validation."""
-    if body.get("movement_type") in {"production_use", "waste", "stock_adjustment"}:
-        raise errors.manual_movement_not_allowed()
+_create_movement = TypeAdapter(CreateMovementRequest)
+_MOVEMENT_TAGS = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
+
+
+def create_movement_body(body: Annotated[dict[str, Any], Body()]) -> CreateMovementRequest:
+    """The body discriminated by movement_type. Pydantic puts the tag in the error path
+    ("stock_adjustment.unit_price"); the contract names the field alone ("unit_price"), the
+    one the screen maps (Transactions 02, revision 2)."""
     try:
-        return PurchaseRequest.model_validate(body)
+        return _create_movement.validate_python(body)
     except ValidationError as exc:
-        raise RequestValidationError([{**error, "loc": ("body", *error["loc"])} for error in exc.errors()]) from None
+        errors = []
+        for error in exc.errors():
+            loc = tuple(error["loc"])
+            if loc and loc[0] in _MOVEMENT_TAGS:
+                loc = loc[1:]
+            errors.append({**error, "loc": ("body", *loc)})
+        raise RequestValidationError(errors) from None
 
 
 # Fixed paths before any path with {movement_id}
@@ -60,10 +68,10 @@ async def list_movements(
 @router.post("/movements", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[MovementOut])
 async def create_movement(
     ctx: InventoryWriterContext,  # before the body: the role is refused first
-    payload: Annotated[PurchaseRequest, Depends(purchase_body)],
+    payload: Annotated[CreateMovementRequest, Depends(create_movement_body)],
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[MovementOut]:
-    return SuccessResponse(data=await movements.create_purchase(session, ctx, payload))
+    return SuccessResponse(data=await movements.create_movement(session, ctx, payload))
 
 
 # Only admins reverse, with their own password (decisions 8 and 9)

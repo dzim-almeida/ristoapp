@@ -98,12 +98,9 @@ describe('ExecutionProgressView', () => {
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     // F11 (2026-12-04): before the first send, the cut is the moment of the send
     expect(dialog.textContent).toContain('Corte: ao enviar, hoje (24/11/2026)')
-    // Stock-Count 32: the day the count closes is marked before sending
-    ;[...dialog.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes('Seg, 23/11'))!.click()
-    await flushPromises()
     ;[...dialog.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === 'Enviar contagem')!.click()
     await flushPromises()
-    expect(submit).toHaveBeenCalledWith(MINE.id, '2026-11-23')
+    expect(submit).toHaveBeenCalledWith(MINE.id)
     expect(wrapper!.text()).toContain('Contagem enviada.')
   })
 
@@ -129,7 +126,7 @@ describe('ExecutionProgressView', () => {
     await button('Enviar contagem')!.trigger('click')
     await flushPromises()
     expect(submit).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('8 itens pendentes')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('8 pendências')
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Farinha de Trigo')
 
     ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Ver itens pendentes')!.click()
@@ -156,7 +153,9 @@ describe('ExecutionProgressView', () => {
 
     expect(wrapper!.get('[data-part="status-banner"]').text()).toBe(text)
     expect(button('Enviar contagem')).toBeUndefined()
-    expect(wrapper!.findAll('[data-part="group-card"] button').map((node) => node.text())).toEqual(['Ver', 'Ver', 'Ver'])
+    // Stock-Count 32 §10.8: the whole card opens the category; no button, no "Ver" (E02n)
+    expect(wrapper!.findAll('[data-part="group-card"]')).toHaveLength(3)
+    expect(wrapper!.findAll('[data-part="group-card"] button')).toHaveLength(0)
   })
 
   it('offers "Iniciar contagem" for a draft', async () => {
@@ -180,7 +179,7 @@ describe('ExecutionProgressView', () => {
     const cards = wrapper!.findAll('[data-part="group-card"]')
     expect(cards).toHaveLength(1)
     expect(cards[0]!.text()).toContain('Insumos da contagem')
-    await cards[0]!.get('button').trigger('click')
+    await cards[0]!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe(`/contagem/execucoes/${MINE.id}/grupos/todos`)
   })
@@ -201,15 +200,12 @@ describe('ExecutionProgressView', () => {
     expect(wrapper!.text()).toContain('Ela pode ter sido removida ou não pertence a esta empresa.')
   })
 
-  it('lets the stockist responsible cancel the own count from the menu', async () => {
+  it('lets the stockist responsible cancel the own count from the button on the screen', async () => {
     const cancel = vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue(MINE)
     await mountView(MINE)
 
-    await wrapper!.get('[data-part="execution-menu"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Cancelar contagem'])
-    items[0]!.click()
+    expect(wrapper!.find('[data-part="assign-action"]').exists()).toBe(false)
+    await wrapper!.get('[data-part="cancel-action"]').trigger('click')
     await flushPromises()
     const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
     reason.value = 'Contagem aberta por engano.'
@@ -271,13 +267,15 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
     ])
     await mountView(MINE)
 
-    expect(button('Ler etiquetas')).toBeTruthy()
-    expect(wrapper!.get('[data-part="labels-read"]').text()).toBe('3 Etiquetas lidas')
-    expect(wrapper!.get('[data-part="pots-weighed"]').text()).toBe('1 Potes pesados')
+    expect(button('Ler etiquetas da contagem')).toBeTruthy()
+    // Stock-Count 32 §10.8: the label counters leave the summary; the labels stay on the category card
+    expect(wrapper!.find('[data-part="labels-read"]').exists()).toBe(false)
+    expect(wrapper!.findAll('[data-part="group-labels"]').map((node) => node.text())).toContain('3 etiquetas · 1 pote')
+    expect(wrapper!.find('[data-part="pots-weighed"]').exists()).toBe(false)
     const cards = wrapper!.findAll('[data-part="group-labels"]').map((node) => node.text())
     expect(cards).toEqual(['3 etiquetas · 1 pote', 'sem etiquetas', 'sem etiquetas'])
 
-    await button('Ler etiquetas')!.trigger('click')
+    await button('Ler etiquetas da contagem')!.trigger('click')
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Leia em qualquer ordem.')
   })
@@ -285,11 +283,11 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
   it('hides "Ler etiquetas" without a semi-prepared item and from who is not the responsible', async () => {
     // Stock-Count 19 · case 17
     await mountView(MINE)
-    expect(button('Ler etiquetas')).toBeUndefined()
+    expect(button('Ler etiquetas da contagem')).toBeUndefined()
     wrapper!.unmount()
 
     vi.mocked(stockCountService.listAllExecutionItems).mockResolvedValue([SEMI_ITEM])
     await mountView(executionInProgress(), 'admin')
-    expect(button('Ler etiquetas')).toBeUndefined()
+    expect(button('Ler etiquetas da contagem')).toBeUndefined()
   })
 })

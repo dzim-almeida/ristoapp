@@ -6,6 +6,8 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 > Caminhos com `@/` são relativos a `.agent/`, como no `AGENT.md`.
 
+> **Atualizado em 2026-12-06:** a §7 traz o roteiro da série dos ciclos de fechamento (ADR-003, decisões 142 a 167). As §1 a §6 são da primeira série e ficam como estão.
+
 ---
 
 ## 1. Como usar
@@ -171,3 +173,77 @@ Depois do passo 15, com backend e frontend locais, percorra os fluxos no navegad
 - Desenho de tablet e celular das telas (só descrito).
 
 Se o usuário pedir algo disso durante a série, é escopo novo: pare e pergunte (`AGENT.md` §7).
+
+---
+
+## 7. Série dos ciclos de fechamento (ADR-003)
+
+_Escrito em 2026-12-06, junto com as 15 specs. **Proposta, aguardando a revisão do usuário.** Nenhuma spec foi iniciada. Os passos 10 a 15 (telas) ficam **em espera da rodada de design** (skill `series` §2, fase 3). Total: **257 casos de teste** (com os casos das respostas de 2026-12-06)._
+
+### 7.1. Leitura obrigatória antes do passo 1
+
+| Arquivo | Por quê |
+|---------|---------|
+| [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) | A decisão, o limite do custo médio (§3) e as questões fechadas (§8) |
+| [Acordo, Revisão 7](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) | Decisões 142 a 167, citadas pelo número em cada spec |
+| [Planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) | Identidade (§3), exemplos de teste (§12), regra dos ciclos (§13) e as respostas P1 a P12 (§16) |
+| [Índice do módulo](./README.md#série-dos-ciclos-de-fechamento-adr-003-planejada) | Ordem, regra das remoções entre módulos e as perguntas Q1 a Q10 |
+| [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/PROGRESSO-CONTAGEM-E-ETIQUETA.md) | Banco de testes da branch e como retomar |
+
+### 7.2. Passos
+
+| # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
+|---|------|----------------------|--------|------------|--------|
+| 1 | Inventory 37 — data do estorno e leituras por ciclo | `inventory` | Backend | — | `tdd` |
+| 2 | Stock-Count 29 — fechamento e contagem tardia | `stock-count` | Backend + migração | 1 | `tdd`, `migration`, `environment` |
+| 3 | Inventory 39 — perda no livro | `inventory` | Backend + migração | 1 | `tdd`, `migration` |
+| 4 | Stock-Count 30 — CMV por ciclo e relatório sem vendas | `stock-count` | Backend | 1, 2, 3 | `tdd` |
+| 5 | Inventory 38 — leitura total e estorno da leitura | `inventory` | Backend | 1, 3 | `tdd` |
+| 6 | Stock-Count 31 — não lidas, pote irregular, achada | `stock-count` | Backend + migração | 2, 5 | `tdd`, `migration` |
+| 7 | Production 22 — check, sem leitura na OP, perda no livro | `production` | Backend + migração | 3, 5 | `tdd`, `migration` |
+| 8 | Inventory 40 — movimentações manuais de volta | `inventory` | Backend | 1, 3 | `tdd` |
+| 9 | Operational 12 — perda pelo lote e PIN | `operational` | Backend | 3, 5, 7 | `tdd` |
+| — | Rodada de design | — | Figma | 1 a 9 | `series` (sessão de design), `design` |
+| 10 | Inventory 41 — Estoque do cozinheiro e leitura no app | `inventory` | Frontend | 3, 5, design | `tdd`, `design` |
+| 11 | Inventory 42 — leitor só QR, código para o admin | `inventory` | Frontend | 10 | `tdd`, `design` |
+| 12 | Production 23 — OP, perda pelo lote, descarte, estorno | `production` | Frontend | 3, 5, 7, 9, design | `tdd`, `design` |
+| 13 | Transactions 21 — movimentações do admin | `transactions` | Frontend | 4, 8, 10, 12 | `tdd`, `design` |
+| 14 | Operational 13 — Insumos e menu do aparelho | `operational` | Frontend | 9, 11, 12, 13 | `tdd`, `design` |
+| 15 | Stock-Count 32 — fechamento, conferência e CMV por ciclo | `stock-count` | Frontend | 2, 4, 6, 11 | `tdd`, `design` |
+
+### 7.3. Pontos de atenção por passo
+
+**Antes do passo 1:** nada pendente nas perguntas: Q1 a Q10 foram respondidas em 2026-12-06 e estão aplicadas nas specs. Falta só escrever Q8A e Q9A no acordo e na ADR-003, como as outras.
+
+1. **Inventory 37.** A regra usa `last_counted_at` (marco), não a data de gravação. O estorno da contagem não muda. **Pronto quando:** 16 casos passam e o teste de contrato da 149 fica no `test_architecture.py`.
+2. **Stock-Count 29.** A migração preenche os dados existentes; conferir o `downgrade -1` com a confirmação do usuário (`AGENT.md` §6.2). Um fechamento aberto por empresa também na corrida. **Pronto quando:** 25 casos passam e a migração sobe e desce.
+3. **Inventory 39.** Muda assinatura de funções que o `operational` chama: os chamadores entram no mesmo commit. **Pronto quando:** 29 casos passam e as rotas removidas respondem `404`.
+4. **Stock-Count 30.** `uv add --dev hypothesis` está prevista na spec (167). O núcleo `build_cycles` é puro: as propriedades rodam sem banco. **Pronto quando:** 32 casos passam, entre eles o caso 13 (R$ 85,00 e R$ 91,00) e os da Q2A (30 a 32).
+5. **Inventory 38.** O lote do aparelho perde `return`, `leftover` e `use_index` no mesmo commit. **Pronto quando:** 25 casos passam.
+6. **Stock-Count 31.** A migração refaz `CHECK`s; o `downgrade` recusa com dados novos. **Pronto quando:** 26 casos passam e a migração sobe e desce.
+7. **Production 22.** Apaga o que ficou sem uso no `inventory` (leituras da OP, alertas, validade herdada) e o `order_id` do lote do aparelho. **Pronto quando:** 21 casos passam e o `test_architecture.py` fica verde.
+8. **Inventory 40.** O contrato anterior está no commit `7d4a6d0^`. **Pronto quando:** 20 casos passam.
+9. **Operational 12.** **Pronto quando:** 10 casos passam e o teste "sem PIN não grava" cobre todas as rotas da tabela da spec.
+10. a 15. **Telas.** Só depois dos frames aprovados; cada spec ganha o Inventário do Figma por nota de revisão antes de ativar. **Pronto quando:** os casos da spec passam (7, 6, 12, 7, 8 e 13), com `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+
+### 7.4. Verificação final da série (skill `verify`)
+
+| # | Fluxo | Resultado esperado |
+|---|-------|--------------------|
+| C1 | Fechamento na segunda (rotina "Todos os insumos"), parcial da carne na quarta, fechamento na segunda seguinte (planejamento §12.1); repetir o segundo fechamento numa terça, por grupos que cobrem todos os insumos (Q1A) | Ciclo fechado com R$ 2.400,00; a parcial aparece com a nota do custo médio; a contagem por grupos também fecha o ciclo |
+| C2 | Fechamento com o queijo excluído; tardia no dia seguinte (§12.2) | Antes da tardia: ciclo incompleto, sem valor; depois: ciclos de R$ 600,00 e R$ 840,00 |
+| C3 | Perda do dia 3 estornada depois do fechamento | Estorno com a data de hoje; o ciclo fechado mostra "Revisado em" e não muda de valor |
+| C4 | Ler uma porção e um pote; o admin estorna a porção | Porção e pote baixados sem pedir quantidade; a porção volta a "Guardada" |
+| C5 | Contagem com uma etiqueta não lida (lote vencido), um pote 10% acima do saldo e uma etiqueta lida achada | A não lida mostra a sugestão "perda por validade" e bloqueia até o admin classificar (Q4C); o pote bloqueia até aceitar com nova etiqueta; a achada leva ao estorno |
+| C6 | Concluir OP com semi sem o check; cancelar outra com perda e pouco saldo | Recusa sem o check; aviso com os nomes do que faltou |
+| C7 | Cozinheiro no aparelho: perda pelo insumo, perda pelo lote e descarte, com e sem PIN | Grava só com PIN; nenhuma tela do cozinheiro mostra saldo; o menu não tem Movimentações |
+| C8 | Cozinheiro no app | Vê Estoque com nome e unidade; nenhuma ação de gravação; `403` na API |
+| C9 | Estoquista em Movimentações: Saída, Perda e Ajuste; semi com lote | Gravados com a data de hoje; o semi com lote é recusado |
+| C10 | Leitura de etiqueta como admin e como estoquista, inclusive uma etiqueta que a câmera não lê na contagem | Só o admin vê "Digitar código"; no aparelho, só a câmera; o estoquista vê "Peça ao admin", e o admin assume a contagem e lê pelo código (Q8A) |
+| C11 | Empresa B | `404` em fechamento, ciclo, leitura, perda e estorno da empresa A |
+
+### 7.5. Branches e entrega
+
+- Mesma branch da série anterior, `feat/count-and-label` (decisão 166), **um commit por spec concluída** e **um único PR** para a `develop` no fim. Commit, push e PR só quando o usuário pedir.
+- Quatro migrações novas (Stock-Count 29 e 31, Inventory 39, Production 22), cada uma com o `downgrade -1` verificado com a confirmação do usuário; nenhuma migração existente é editada.
+- Ao concluir: `SUMMARY.md` e `CHANGELOG.md` dos módulos tocados, as notas de revisão finais nas specs concluídas citadas em "Ajustes em outras specs", a linha do `stock-count` no `AGENT.md` §1 e `python3 .agent/tools/check_harness.py` sem achados.

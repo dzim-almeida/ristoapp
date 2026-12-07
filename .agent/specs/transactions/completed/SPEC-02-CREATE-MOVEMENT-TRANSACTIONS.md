@@ -1,5 +1,7 @@
 # Transactions 02 — Lançar movimentação (`POST /movements`)
 
+> **Revisão 9 (2026-12-06) — Inventory 40:** Saída, Perda e Ajuste manuais voltam em `POST /inventory/movements`, sem `lot_id` e com a data de agora; só a Entrada leva `received_at` (decisões 149, 152 e 164). Semi-preparado com lote só mexe no "Sem lote".
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-10-13) |

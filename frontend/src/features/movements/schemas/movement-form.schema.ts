@@ -1,19 +1,23 @@
-// Values, validation and payload of the "Nova Entrada" form (Transactions 06 §6, Transactions 20):
-// only a purchase is written by hand (Inventory 29).
+// Values, validation and payload of the "Nova movimentação" form (Transactions 06 §6, Transactions 21):
+// Entrada (Inventory 29), Saída, Perda and Ajuste (Inventory 40). Only the Entrada takes a date.
 import { z } from 'zod'
 
 import { addDecimal, compareDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { NOTES_MAX, REASON_MAX } from '../constants'
+import { NOTES_MAX, REASON_MAX, REASON_MIN } from '../constants'
 import type { BaseUnit, CreateMovementPayload, MovementPackage, Unit } from '../types'
 import { inputToDisplay, isExactInBase, type MovementInput } from '../utils'
 
-/** The kinds the quantity and cost fields still know; the form writes only the purchase. */
+/** The four kinds of the drawer: Entrada, Saída, Perda and Ajuste (Transactions 21 §10.1). */
 export type MovementKind = 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'
 export type CostMode = 'unit_price' | 'total'
 export type Direction = 'increase' | 'decrease'
 
 export interface MovementFormValues {
+  /** The kind of the movement: the type selector of the drawer. */
+  kind: MovementKind
+  /** Ajuste only: up (with a price) or down (at the average cost). */
+  direction: Direction
   itemId: string | null
   unit: Unit | null
   /** In place of the unit (decision 41). */
@@ -64,6 +68,8 @@ export function toInstant(date: string, time: string): Date | null {
 export const RECEIVED_AT_IN_FUTURE = 'A data do recebimento não pode estar no futuro.'
 
 export const movementFormDefaults = (now: Date = new Date()): MovementFormValues => ({
+  kind: 'purchase',
+  direction: 'increase',
   itemId: null,
   unit: null,
   packageId: null,
@@ -79,6 +85,19 @@ export const movementFormDefaults = (now: Date = new Date()): MovementFormValues
 const isWhole = (value: string) => /^\d+(\.0*)?$/.test(value)
 
 const CHOOSE_INPUT = 'Escolha a unidade ou a embalagem.'
+const CHOOSE_UNIT = 'Escolha a unidade.'
+const REASON_RANGE = `O motivo deve ter de ${REASON_MIN} a ${REASON_MAX} caracteres.`
+
+/** Only the Entrada can take a package and a date; the others move the stock in a unit (Inventory 40). */
+export const isPurchaseKind = (values: Pick<MovementFormValues, 'kind'>): boolean => values.kind === 'purchase'
+
+/** The Ajuste that adds stock: it has a price (the average cost decides the rest). */
+export const isIncreaseAdjustment = (values: Pick<MovementFormValues, 'kind' | 'direction'>): boolean =>
+  values.kind === 'stock_adjustment' && values.direction === 'increase'
+
+/** Whether the form asks for a cost: the Entrada and the Ajuste that adds stock (Inventory 40 D2). */
+export const hasCost = (values: Pick<MovementFormValues, 'kind' | 'direction'>): boolean =>
+  isPurchaseKind(values) || isIncreaseAdjustment(values)
 
 /** The chosen package, only while it is still an active package of the item. */
 export function activePackage(item: MovementContext, packageId: string | null): MovementPackage | null {
@@ -95,13 +114,14 @@ export function movementFormSchema(context: () => MovementContext | null, now: (
     if (!values.itemId) issue('itemId', 'Escolha o insumo.')
 
     const { quantity, unit, packageId } = values
+    const purchase = isPurchaseKind(values)
     const item = context()
-    const chosen = item ? activePackage(item, packageId) : null
-    if (item && packageId && !chosen) issue('packageId', CHOOSE_INPUT)
-    if (item && !unit && !packageId) issue('unit', CHOOSE_INPUT)
+    const chosen = item && purchase ? activePackage(item, packageId) : null
+    if (item && purchase && packageId && !chosen) issue('packageId', CHOOSE_INPUT)
+    if (item && !unit && (!purchase || !packageId)) issue('unit', purchase ? CHOOSE_INPUT : CHOOSE_UNIT)
 
     if (quantity === null || compareDecimal(quantity, '0') <= 0) issue('quantity', 'Informe a quantidade.')
-    else if (packageId) {
+    else if (purchase && packageId) {
       // Whole packages, and a base quantity the API keeps exact (decision 41)
       if (!isWhole(quantity)) issue('quantity', 'Informe a quantidade de embalagens sem casas decimais.')
       else if (item && chosen && !isExactInBase(multiplyDecimal(quantity, chosen.factor, 4), item.baseUnit)) {
@@ -111,35 +131,62 @@ export function movementFormSchema(context: () => MovementContext | null, now: (
       issue('quantity', 'Em g e ml, informe a quantidade sem casas decimais.')
     }
 
-    if (values.cost === null || compareDecimal(values.cost, '0') <= 0) {
+    if (hasCost(values) && (values.cost === null || compareDecimal(values.cost, '0') <= 0)) {
       issue('cost', values.costMode === 'total' ? 'Informe o valor total.' : 'Informe o preço por unidade.')
     }
 
-    const received = toInstant(values.receivedDate, values.receivedTime)
-    if (!received) issue('receivedDate', 'Informe a data e a hora do recebimento.')
-    else if (received.getTime() > now().getTime()) issue('receivedDate', RECEIVED_AT_IN_FUTURE)
+    // Only the Entrada is dated by the person: the others are dated now (Transactions 21 D2)
+    if (purchase) {
+      const received = toInstant(values.receivedDate, values.receivedTime)
+      if (!received) issue('receivedDate', 'Informe a data e a hora do recebimento.')
+      else if (received.getTime() > now().getTime()) issue('receivedDate', RECEIVED_AT_IN_FUTURE)
+    }
 
     const reason = values.reason.trim()
-    if (reason.length > REASON_MAX) issue('reason', `O motivo pode ter até ${REASON_MAX} caracteres.`)
+    if (!purchase && (reason.length < REASON_MIN || reason.length > REASON_MAX)) issue('reason', REASON_RANGE)
+    else if (reason.length > REASON_MAX) issue('reason', `O motivo pode ter até ${REASON_MAX} caracteres.`)
     if (values.notes.length > NOTES_MAX) issue('notes', `As observações podem ter até ${NOTES_MAX} caracteres.`)
   })
 }
 
-/** The body of the Entrada (Transactions 02 §4.1, Inventory 29); empty texts are left out. */
+/**
+ * The body of the movement the drawer sends (Transactions 02 §4.1, Inventory 29 and 40); empty texts
+ * are left out. The Entrada takes the date of the receipt; Saída, Perda and Ajuste are in a unit.
+ */
 export function toCreateMovementPayload(values: MovementFormValues): CreateMovementPayload {
   const reason = values.reason.trim()
   const notes = values.notes.trim()
   const cost = values.cost ?? '0'
-  return {
-    movement_type: 'purchase',
+  const common = {
     item_id: values.itemId ?? '',
     quantity: values.quantity ?? '0',
     ...(notes ? { notes } : {}),
-    ...(values.packageId ? { package_id: values.packageId } : { unit: values.unit as Unit }),
-    cost: values.costMode === 'total' ? { total_value: cost } : { unit_price: cost },
-    ...(reason ? { reason } : {}),
-    received_at: (toInstant(values.receivedDate, values.receivedTime) ?? new Date()).toISOString(),
   }
+  if (isPurchaseKind(values)) {
+    return {
+      movement_type: 'purchase',
+      ...common,
+      ...(values.packageId ? { package_id: values.packageId } : { unit: values.unit as Unit }),
+      cost: values.costMode === 'total' ? { total_value: cost } : { unit_price: cost },
+      ...(reason ? { reason } : {}),
+      received_at: (toInstant(values.receivedDate, values.receivedTime) ?? new Date()).toISOString(),
+    }
+  }
+  const unit = values.unit as Unit
+  if (values.kind === 'stock_adjustment') {
+    return {
+      movement_type: 'stock_adjustment',
+      ...common,
+      unit,
+      direction: values.direction,
+      // The price only goes up: a decrease leaves at the average cost (Inventory 40, decision 21)
+      ...(isIncreaseAdjustment(values) ? { unit_price: cost } : {}),
+      reason,
+    }
+  }
+  // Saída and Perda have the same body; the kind says which one it is (Inventory 40)
+  const movementType: 'production_use' | 'waste' = values.kind === 'waste' ? 'waste' : 'production_use'
+  return { movement_type: movementType, ...common, unit, reason }
 }
 
 /** New balance in the item's display unit: stock + quantity converted (the preview, §9.4). */

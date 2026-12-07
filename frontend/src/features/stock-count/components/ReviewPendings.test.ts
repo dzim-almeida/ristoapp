@@ -5,16 +5,33 @@ import { h, reactive } from 'vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { useReviewState } from '../composables/useReviewState'
-import { MOVEMENTS_ROUTE_NAME, ORDER_ROUTE_NAME } from '../constants'
+import { MOVEMENTS_ROUTE_NAME } from '../constants'
 import { PENDINGS, RESULT_ITEMS } from '../fixtures'
 import { testRouter } from '../test-utils'
-import type { Pending } from '../types'
-import FoundLabelDialog from './FoundLabelDialog.vue'
+import type { Pending, UnreadLabel } from '../types'
 import PendingsDrawer from './PendingsDrawer.vue'
-import ResolveSurplusDialog from './ResolveSurplusDialog.vue'
-import WarningsDrawer from './WarningsDrawer.vue'
 
-const [RECOUNT, SURPLUS, LABEL] = PENDINGS.required as [Pending, Pending, Pending]
+const [, SURPLUS, USED] = PENDINGS.required as [Pending, Pending, Pending]
+const POT: Pending = {
+  kind: 'pot_irregular',
+  item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+  label: { portion_id: 'd3e4f5a6-b7c8-4d9e-8f0a-1b2c3d4e5f60', lot_code: 'L-0240', label: 'Lote inteiro', label_code: 'L-0240' },
+  quantity: '0.250',
+  tolerance: '0.050',
+  reason: null,
+  exit: null,
+  use_id: null,
+}
+const EXPIRED: UnreadLabel = {
+  item: { id: RESULT_ITEMS[4]!.id, name: 'Molho de Tomate Rústico' },
+  label: { portion_id: '11111111-2222-4333-8444-555555555555', lot_code: 'L-0250', label: 'Porção 4', label_code: 'L-0250-4' },
+  portioning: 'portions',
+  quantity: '1.000',
+  lot_expired: true,
+  suggested: 'discarded',
+}
+const FRESH: UnreadLabel = { ...EXPIRED, label: { ...EXPIRED.label, portion_id: '22222222-3333-4444-8555-666666666666', label_code: 'L-0250-5' }, lot_expired: false, suggested: 'left_without_reading' }
+
 let wrapper: VueWrapper | undefined
 let events: unknown[][] = []
 
@@ -26,142 +43,199 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function open(component: object, props: Record<string, unknown>) {
+async function open(props: Record<string, unknown>) {
   const router = testRouter()
   router.addRoute({ path: '/movimentacoes', name: MOVEMENTS_ROUTE_NAME, component: { render: () => null } })
-  router.addRoute({ path: '/producao/ordens/:orderId', name: ORDER_ROUTE_NAME, component: { render: () => null } })
   await router.push('/contagem')
-  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(component, { open: true, ...props })) }, { attachTo: document.body, global: { plugins: [router] } })
+  const drawer: object = PendingsDrawer
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(drawer, { open: true, ...props })) }, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
   return router
 }
-const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
-const buttons = (root: ParentNode, text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].filter((node) => node.textContent?.trim() === text)
-const button = (text: string) => buttons(dialog(), text)[0]!
-async function choose(title: string) {
-  ;[...dialog().querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.includes(title))!.click()
+const root = () => document.body
+const card = (kind: string) => root().querySelector<HTMLElement>(`[data-part="pending"][data-kind="${kind}"]`)!
+const unreadCard = (suggested: string) => root().querySelector<HTMLElement>(`[data-part="unread-label"][data-suggested="${suggested}"]`)!
+const buttonIn = (node: ParentNode, text: string) => [...node.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent?.trim() === text)!
+/** The card opens with "Resolver"; the options only show after it (pending item 5). */
+async function reveal(node: ParentNode) {
+  node.querySelector<HTMLButtonElement>('[data-part="resolve"]')!.click()
   await flushPromises()
 }
-async function type(text: string) {
-  const textarea = dialog().querySelector<HTMLTextAreaElement>('textarea')!
+async function choose(node: ParentNode, title: string) {
+  ;[...node.querySelectorAll<HTMLElement>('[role="radio"]')].find((item) => item.textContent?.includes(title))!.click()
+  await flushPromises()
+}
+async function type(node: ParentNode, text: string) {
+  const textarea = node.querySelector<HTMLTextAreaElement>('textarea')!
   textarea.value = text
   textarea.dispatchEvent(new Event('input'))
   await flushPromises()
 }
 
 describe('PendingsDrawer', () => {
-  it('shows the three kinds, and resolving or undoing changes "{n} de {m} resolvidas"', async () => {
-    // Stock-Count 19 · case 12
+  it('counts the pendings and the labels not found, and says what is left (F14n-A2, F15n)', async () => {
+    // Stock-Count 32 §10.2 · frame F14n-A2
     const state = reactive(useReviewState())
-    const router = await open(PendingsDrawer, {
+    await open({
       pendings: PENDINGS.required,
+      unreadLabels: [EXPIRED, FRESH],
       resultOf: (itemId: string) => RESULT_ITEMS.find((item) => item.id === itemId),
       resolutionOf: (pending: Pending) => state.resolutionOf(pending),
-      onRecount: (pending: Pending) => events.push(['recount', pending.kind]),
-      onResolve: (pending: Pending, choice?: string) => events.push(['resolve', pending.kind, choice]),
-      onUndo: (pending: Pending) => state.undo(pending),
+      labelResolutionOf: (portionId: string) => state.resolutionOfLabel(portionId),
     })
-    const cards = () => [...dialog().querySelectorAll<HTMLElement>('[data-part="pending"]')]
-    expect(cards().map((card) => card.dataset.kind)).toEqual(['recount', 'surplus_above_tolerance', 'used_label_found'])
-    expect(cards()[0]!.querySelector('[data-part="pending-reason"]')!.textContent?.trim()).toBe('Bebidas · outra contagem gravou este insumo depois do marco')
-    expect(cards()[1]!.querySelector('[data-part="pending-reason"]')!.textContent?.trim()).toBe('Bebidas · sobra acima da tolerância de 2,25 un')
-    expect(cards()[2]!.querySelector('h3')!.textContent).toBe('Porção 3 de Molho de Pimenta Artesanal')
-    const link = cards()[0]!.querySelector<HTMLAnchorElement>('[data-part="movements-link"]')!
-    expect(link.target).toBe('_blank')
-    expect(router.resolve(link.getAttribute('href')!).query).toEqual({ busca: 'Cerveja Long Neck 355 ml' })
-    expect(dialog().querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('0 de 3 resolvidas')
-
-    buttons(cards()[0]!, 'Pedir recontagem')[0]!.click()
-    buttons(cards()[1]!, 'Resolver')[0]!.click()
-    buttons(cards()[2]!, 'Justificar')[0]!.click()
-    expect(events).toEqual([
-      ['recount', 'recount'],
-      ['resolve', 'surplus_above_tolerance', undefined],
-      ['resolve', 'used_label_found', 'justify'],
-    ])
-
-    state.acceptSurplus(SURPLUS.item.id, 'Sobra conferida na câmara fria.')
-    state.resolveLabel(LABEL.label!.portion_id, 'return')
-    await flushPromises()
-    expect(dialog().querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('2 de 3 resolvidas')
-    expect([...dialog().querySelectorAll('[data-part="resolution"]')].map((node) => node.textContent?.trim())).toEqual([
-      'Sobra aceita sem explicação',
-      'Devolvida pela contagem',
-    ])
-    buttons(cards()[2]!, 'Desfazer')[0]!.click()
-    await flushPromises()
-    expect(dialog().querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 3 resolvidas')
-    expect(state.resolutionOf(RECOUNT)).toBeNull()
+    expect(root().querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('0 de 5 resolvidas')
+    expect(root().textContent).toContain('Os lançamentos só são feitos ao validar a contagem.')
   })
-})
 
-describe('ResolveSurplusDialog', () => {
-  it('needs the justification to accept, and sends the recount and the exclusion to their dialogs', async () => {
-    // Stock-Count 19 · case 13
-    await open(ResolveSurplusDialog, {
-      pending: SURPLUS,
-      item: RESULT_ITEMS[1],
-      onAccept: (reason: string) => events.push(['accept', reason]),
-      onRecount: () => events.push(['recount']),
-      onExclude: () => events.push(['exclude']),
-      onPurchase: () => events.push(['purchase']),
+  it('a surplus: "Entrada na sobra" needs a reason; "Manter o estoque atual" needs none (case 04b)', async () => {
+    // Stock-Count 32 §10.2, decision 87 and D3
+    const state = reactive(useReviewState())
+    const router = await open({
+      pendings: [SURPLUS],
+      unreadLabels: [],
+      resultOf: (itemId: string) => RESULT_ITEMS.find((item) => item.id === itemId),
+      resolutionOf: (pending: Pending) => state.resolutionOf(pending),
+      labelResolutionOf: (portionId: string) => state.resolutionOfLabel(portionId),
+      'onEntry': (pending: Pending, reason: string) => {
+        state.resolveSurplusEntry(pending.item.id, reason)
+        events.push(['entry', reason])
+      },
+      'onKept': () => events.push(['kept']),
     })
-    expect(dialog().textContent).toContain('Refrigerante Cola Lata 350 ml: sobra de 3 un')
-    expect(dialog().textContent).toContain('Acima da tolerância de 2,25 un (5% do marco).')
-
-    await choose('Aceitar sem explicação')
-    await type('Curta')
-    button('Aceitar a sobra').click()
+    expect(router).toBeTruthy()
+    // Collapsed: "Resolver" and "Recontagem" side by side, no options yet
+    expect(card('surplus_above_tolerance').textContent).not.toContain('Entrada na sobra')
+    expect(buttonIn(card('surplus_above_tolerance'), 'Recontagem')).toBeDefined()
+    await reveal(card('surplus_above_tolerance'))
+    expect(card('surplus_above_tolerance').textContent).toContain('Entrada na sobra')
+    expect(card('surplus_above_tolerance').textContent).toContain('Manter o estoque atual')
+    expect(card('surplus_above_tolerance').querySelector('[data-part="movements-link"]')).not.toBeNull()
+    expect(buttonIn(card('surplus_above_tolerance'), 'Confirmar').disabled).toBe(true)
+    await choose(card('surplus_above_tolerance'), 'Manter o estoque atual')
+    buttonIn(card('surplus_above_tolerance'), 'Confirmar').click()
     await flushPromises()
-    expect(dialog().textContent).toContain('Explique o motivo com ao menos 10 caracteres.')
+    expect(events).toEqual([['kept']])
+    await choose(card('surplus_above_tolerance'), 'Entrada na sobra')
+    buttonIn(card('surplus_above_tolerance'), 'Confirmar').click()
+    await flushPromises()
+    expect(card('surplus_above_tolerance').textContent).toContain('Motivo da entrada')
+    await type(card('surplus_above_tolerance'), 'Entrada conferida com a nota.')
+    buttonIn(card('surplus_above_tolerance'), 'Confirmar').click()
+    await flushPromises()
+    expect(events.at(-1)).toEqual(['entry', 'Entrada conferida com a nota.'])
+  })
+
+  it('lists the labels left to classify apart from the discarded ones, which keep their resolution (Stock-Count 16, Revisão 12)', async () => {
+    await open({
+      pendings: [],
+      unreadLabels: [FRESH],
+      discardedLabels: [EXPIRED],
+      resultOf: () => undefined,
+      resolutionOf: () => null,
+      labelResolutionOf: (portionId: string) => (portionId === EXPIRED.label.portion_id ? { kind: 'discard', cause: 'Vencida', reason: 'Porção vencida, descartada antes da contagem.' } : null),
+    })
+    const cards = [...root().querySelectorAll<HTMLElement>('[data-part="unread-label"]')]
+    expect(cards.map((node) => node.getAttribute('data-suggested'))).toEqual(['left_without_reading', 'discarded'])
+    expect(buttonIn(cards[1]!, 'Desfazer')).toBeTruthy()
+    expect(document.querySelector('[data-part="pendings-resolved"]')!.textContent).toBe('1 de 2 resolvidas')
+  })
+
+  it('a label not found: "Descartada" with a justification of 9 characters does not resolve, and asks no PIN (case 04a)', async () => {
+    // Stock-Count 32 §16 · case 04a
+    await open({ pendings: [], unreadLabels: [EXPIRED], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null, onDiscard: (...args: unknown[]) => events.push(['discard', ...args]) })
+    const node = unreadCard('discarded')
+    expect(node.textContent).not.toContain('Como resolver')
+    await reveal(node)
+    expect(node.textContent).toContain('Sugerida')
+    expect(node.textContent).toContain('Descartada')
+    await choose(node, 'Descartada')
+    expect(node.textContent).toContain('Motivo do descarte')
+    expect(node.textContent).not.toContain('PIN')
+    await type(node, 'x'.repeat(9))
+    expect(buttonIn(node, 'Confirmar').disabled).toBe(false)
+    buttonIn(node, 'Confirmar').click()
+    await flushPromises()
     expect(events).toEqual([])
-    await type('Sobra conferida na câmara fria.')
-    button('Aceitar a sobra').click()
-
-    await choose('Pedir recontagem')
-    button('Pedir recontagem').click()
-    await choose('Excluir o insumo da contagem')
-    button('Excluir o insumo').click()
-    await choose('Lançar a compra que faltou')
-    button('Abrir Movimentações').click()
-    expect(events).toEqual([['accept', 'Sobra conferida na câmara fria.'], ['recount'], ['exclude'], ['purchase']])
+    expect(node.textContent).toContain('Mínimo de 10 caracteres.')
   })
-})
 
-describe('FoundLabelDialog', () => {
-  it('gives the label back or justifies it', async () => {
-    // Stock-Count 19 · case 14
-    await open(FoundLabelDialog, { pending: LABEL, unit: 'kg', onConfirm: (...args: unknown[]) => events.push(args) })
-    expect(dialog().textContent).toContain('Porção 3 já foi usada')
-    expect(dialog().textContent).toContain('Entra 0,5 kg como sobra da contagem e a etiqueta volta a "Guardada".')
-    button('Devolver pela contagem').click()
-
-    await choose('Justificar')
-    await type('Etiqueta caiu da embalagem.')
-    // The option card and the footer button share the text: the footer comes last
-    buttons(dialog(), 'Justificar').at(-1)!.click()
-    expect(events).toEqual([['return'], ['justify', 'Etiqueta caiu da embalagem.']])
+  it('a label not found: a justified discard resolves with the cause of the list, and "Saída sem leitura" needs nothing else (case 04)', async () => {
+    // Stock-Count 32 §10.2 · decision 154 and D4
+    await open({ pendings: [], unreadLabels: [EXPIRED, FRESH], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null, onDiscard: (...args: unknown[]) => events.push(['discard', ...args]), onUnread: (label: UnreadLabel) => events.push(['unread', label.label.portion_id]) })
+    const expired = unreadCard('discarded')
+    await reveal(expired)
+    await choose(expired, 'Descartada')
+    await type(expired, 'Porção vencida, descartada antes da contagem.')
+    buttonIn(expired, 'Confirmar').click()
+    await flushPromises()
+    expect(events[0]).toEqual(['discard', EXPIRED, 'Vencida', 'Porção vencida, descartada antes da contagem.'])
+    const fresh = unreadCard('left_without_reading')
+    await reveal(fresh)
+    await choose(fresh, 'Saída sem leitura')
+    buttonIn(fresh, 'Confirmar').click()
+    await flushPromises()
+    expect(events.at(-1)).toEqual(['unread', FRESH.label.portion_id])
   })
-})
 
-describe('WarningsDrawer', () => {
-  it('shows the five warnings with their texts and links', async () => {
-    // Stock-Count 19 · case 15
-    const opened = vi.spyOn(window, 'open').mockReturnValue(null)
-    await open(WarningsDrawer, { warnings: PENDINGS.warnings, cutAt: PENDINGS.cut_at, unitOf: () => 'un' })
-    const titles = [...dialog().querySelectorAll('[data-part="warning-title"]')].map((node) => node.textContent)
-    expect(titles).toEqual([
-      'Consumo real abaixo do estimado: Suco Integral de Laranja 1 L',
-      'OP-0112 aberta no corte',
-      'OP-0113 concluída durante a medição',
-      'Vodka Importada 1 L recontado depois do corte',
-      'Entrada lançada depois do marco: Refrigerante Cola Lata 350 ml',
+  it('a used label: "Estornar leitura" only when the reading is the way it left; otherwise only "Justificar" (F14n-A2)', async () => {
+    // Stock-Count 32 §10.3 and D5
+    await open({
+      pendings: [USED],
+      unreadLabels: [],
+      resultOf: () => undefined,
+      resolutionOf: () => null,
+      labelResolutionOf: () => null,
+      onReverse: () => events.push(['reverse']),
+      onJustify: () => events.push(['justify']),
+    })
+    await reveal(card('used_label_found'))
+    buttonIn(card('used_label_found'), 'Estornar leitura').click()
+    buttonIn(card('used_label_found'), 'Justificar').click()
+    expect(events).toEqual([['reverse'], ['justify']])
+    expect(card('used_label_found').querySelector('[data-part="movements-link"]')).toBeNull()
+  })
+
+  it('a used label that left by count takes only the justification', async () => {
+    // Stock-Count 32 §10.3 (Revisão 1: "Devolver" sai da F04n)
+    await open({ pendings: [{ ...USED, exit: 'count' }], unreadLabels: [], resultOf: () => undefined, resolutionOf: () => null, labelResolutionOf: () => null })
+    await reveal(card('used_label_found'))
+    expect(buttonIn(card('used_label_found'), 'Estornar leitura')).toBeUndefined()
+    expect(buttonIn(card('used_label_found'), 'Justificar')).toBeDefined()
+  })
+
+  it('a pot weighed above its balance: "Aceitar o peso" opens the dialog and "Recontagem" asks the recount (case 05)', async () => {
+    // Stock-Count 32 §1 item 2, §10.2 and decision 153 (revision 5: no frame)
+    await open({
+      pendings: [POT],
+      unreadLabels: [],
+      resultOf: () => undefined,
+      resolutionOf: () => null,
+      labelResolutionOf: () => null,
+      onPot: (pending: Pending) => events.push(['pot', pending.label!.portion_id]),
+      onRecount: (pending: Pending) => events.push(['recount', pending.item.id]),
+    })
+    expect(card('pot_irregular').textContent).not.toContain('ainda não tem tela')
+    buttonIn(card('pot_irregular'), 'Aceitar o peso').click()
+    buttonIn(card('pot_irregular'), 'Recontagem').click()
+    expect(events).toEqual([
+      ['pot', POT.label!.portion_id],
+      ['recount', POT.item.id],
     ])
-    expect(dialog().querySelectorAll('[data-part="warning-text"]')[0]!.textContent).toBe('Saíram 2 un e as OPs estimam 6 un. Falta lançar uma compra?')
-    expect(dialog().querySelectorAll('[data-part="warning-text"]')[4]!.textContent).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
-    expect([...dialog().querySelectorAll('a')].map((node) => node.textContent?.trim())).toEqual(['Ver OP', 'Ver OP', 'Ver entradas'])
+  })
 
-    button('Nova Entrada').click()
-    expect(opened).toHaveBeenCalledWith('/movimentacoes', '_blank', 'noopener')
+  it('a pot whose weight is accepted is resolved and can be undone', async () => {
+    // Stock-Count 32 §10.2 and §12: the decision stays on the screen until the validation
+    await open({
+      pendings: [POT],
+      unreadLabels: [],
+      resultOf: () => undefined,
+      resolutionOf: () => ({ kind: 'pot', resolution: { reason: 'Pote completado com molho do mesmo lote.', reissueLabel: true } }),
+      labelResolutionOf: () => null,
+      onUndo: (pending: Pending) => events.push(['undo', pending.kind]),
+    })
+    expect(root().querySelector('[data-part="pendings-resolved"]')!.textContent).toContain('1 de 1 resolvidas')
+    expect(card('pot_irregular').querySelector('[data-part="resolution"]')!.textContent).toContain('Peso aceito')
+    buttonIn(card('pot_irregular'), 'Desfazer').click()
+    expect(events).toEqual([['undo', 'pot_irregular']])
   })
 })

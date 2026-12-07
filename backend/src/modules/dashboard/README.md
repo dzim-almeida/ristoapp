@@ -12,11 +12,9 @@ Módulo **só de leitura e só do admin**, sem tabela: não tem `database/` nem 
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o painel) |
 | `router.py` | `APIRouter` do prefixo `/api/v1/dashboard`, só admin, que inclui os roteadores de `routers/` |
-| `routers/` | Uma rota por seção: `context` (cabeçalho e período) |
-| `schemas/` | Corpos de saída e a query do período: `period` (`PeriodMode`, `PeriodQuery`, `PeriodOut`) e `context` |
-| `services/` | Casos de uso: `period` (resolvedor puro do período e da comparação), `instants` (instantes de um período de dias operacionais), `reads` (`load_period`: hoje, contagens completas e período, lido por toda rota) e `context` |
+| `routers/` | Uma rota por seção (vazio até a Dashboard 01 reescrever o contexto por ciclo fechado) |
 | `dependencies.py` | `AdminContext` e `admin_dependency`: só o admin (decisão 29) |
-| `errors.py` | `period_invalid` (`DASHBOARD_PERIOD_INVALID`) |
+| `errors.py` | Fábricas dos erros do módulo (a Dashboard 01 troca o erro do período pelo do ciclo) |
 | `constants.py` | Limites do período e da leitura das contagens |
 
 ## Dependências

@@ -15,33 +15,14 @@ describe('MovementsSummaryCards', () => {
     const [purchases, outgoing, waste, reversals] = cards({})
 
     expect(purchases).toContain('Entradas no mês')
-    expect(purchases).toContain('compras recebidas')
     expect(purchases).toContain('R$ 1.500,00')
     expect(outgoing).toContain('Saídas no mês')
-    expect(outgoing).toContain('contagem, etiqueta e OP')
     expect(outgoing).toContain('R$ 899,00')
     expect(waste).toContain('Descartes no mês')
-    expect(waste).toContain('lotes descartados')
     expect(waste).toContain('R$ 50,00')
     expect(reversals).toContain('Estornos')
-    expect(reversals).toContain('no mês')
+    expect(purchases).not.toContain('compras recebidas')
     expect(reversals).toContain('12 estornos')
-  })
-
-  it.each([
-    ['mes', 'no mês'],
-    ['hoje', 'hoje'],
-    ['7-dias', 'em 7 dias'],
-    ['personalizado', 'no período'],
-    ['painel', 'no período'],
-  ] as const)('says the chosen period %s in the labels ("%s")', (period, suffix) => {
-    // Transactions 21 · case 12
-    const [purchases, outgoing, waste, reversals] = cards({ period })
-
-    expect(purchases).toContain(`Entradas ${suffix}`)
-    expect(outgoing).toContain(`Saídas ${suffix}`)
-    expect(waste).toContain(`Descartes ${suffix}`)
-    expect(reversals.endsWith(suffix)).toBe(true)
   })
 
   it('agrees one reversal and keeps the sign of a negative card', () => {

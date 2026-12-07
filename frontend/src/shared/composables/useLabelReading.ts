@@ -1,7 +1,7 @@
 import { computed, readonly, ref, shallowRef, type ComputedRef, type Ref } from 'vue'
 
 /**
- * The bridge of the label reading dialog (Inventory 32 §12.1), as `useDeclaredLoss`: `shared/`
+ * The bridge of the label reading dialog (Inventory 32 §12.1): `shared/`
  * only declares the contract. A screen (Produções, Minhas movimentações) asks for the dialog and
  * waits for it to close; the dialog and the writes live in `features/inventory`, which registers
  * the host that `App.vue` mounts once. No feature imports another.

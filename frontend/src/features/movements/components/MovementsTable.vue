@@ -44,7 +44,7 @@ const emit = defineEmits<{
 }>();
 
 const columns: TableColumn[] = [
-  { key: "code", label: "Código / Data do fato" },
+  { key: "code", label: "Código / Data" },
   { key: "item", label: "Insumo / Categoria" },
   { key: "type", label: "Tipo" },
   { key: "quantity", label: "Quantidade", align: "end" },

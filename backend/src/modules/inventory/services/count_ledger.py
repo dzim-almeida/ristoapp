@@ -43,6 +43,7 @@ logger = logging.getLogger(__name__)
 _REVERSAL_UNIQUE_INDEX = "uq_stock_movements_reversal_of_id"
 _ZERO = Decimal(0)
 _IN_STOCK = (PortionStatus.STORED, PortionStatus.LABEL_PENDING)
+DISCARD_JUSTIFICATION_MIN_LENGTH = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +52,7 @@ class CountLotLine:
 
     lot_id: uuid.UUID
     quantity: Decimal  # base unit, signed
+    reissue_label: bool = False  # the pot gets a new label, waiting for its print (count decision 153)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +66,17 @@ class CountLine:
     lots: tuple[CountLotLine, ...] = ()  # whole lots
     missing_portions: tuple[uuid.UUID, ...] = ()  # labels that leave without a reading (decision 111)
     found_portions: tuple[uuid.UUID, ...] = ()  # used labels found in the fridge (decision 112)
+
+
+@dataclass(frozen=True, slots=True)
+class CountDiscard:
+    """A label not found that the admin discards (count decisions 171 and D4): a WASTE line of the
+    count. `cause`: the label of the unified list (Estragou, Queda ou quebra...); `justification`:
+    free text of at least DISCARD_JUSTIFICATION_MIN_LENGTH characters."""
+
+    portion_id: uuid.UUID
+    cause: str
+    justification: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,15 +224,19 @@ async def _lock_stock(
     return stock
 
 
-def _settle_whole_label(stock: _Stock, lot: StockLot) -> None:
-    """The label of a whole lot follows its balance: used at zero, stored above it (decision 120)."""
+def _settle_whole_label(stock: _Stock, lot: StockLot, *, reissue: bool = False, undo: bool = False) -> None:
+    """The label of a whole lot follows its balance: used at zero, stored above it (decision 120).
+    `reissue`: a pot with balance gets its new label, waiting for the print (decision 153). `undo`:
+    the reversal of a count puts a label waiting for its print back to stored."""
     labels = [p for p in stock.portions_of(lot) if p.status != PortionStatus.REPLACED]
     if not labels:
         return
     label = labels[-1]
     if lot.balance == 0:
         label.status = PortionStatus.USED
-    elif label.status == PortionStatus.USED:
+    elif reissue:
+        label.status = PortionStatus.LABEL_PENDING
+    elif label.status == PortionStatus.USED or (undo and label.status == PortionStatus.LABEL_PENDING):
         label.status = PortionStatus.STORED
 
 
@@ -239,6 +256,7 @@ class _Part:
     lot: StockLot | None
     portion: StockLotPortion | None
     quantity: Decimal
+    reissue_label: bool = False  # the pot of this whole lot gets a new label (count decision 153)
 
 
 def _check_text(reference: StockReference, reason: str) -> None:
@@ -275,7 +293,7 @@ def _parts_of(stock: _Stock, line: CountLine) -> list[_Part]:
         lot = stock.lots[lot_line.lot_id]
         if lot.item_id != item.id or lot.portioning != PortioningKind.WHOLE:
             raise InventoryContractError("only a whole lot of the item is weighed")
-        parts.append(_Part(item.id, lot, None, lot_line.quantity))
+        parts.append(_Part(item.id, lot, None, lot_line.quantity, lot_line.reissue_label))
     for portion_ids, sign in ((line.missing_portions, -1), (line.found_portions, 1)):
         for portion_id in portion_ids:
             portion = stock.portions[portion_id]
@@ -334,6 +352,65 @@ def _check_balances(stock: _Stock, parts: list[_Part]) -> None:
         raise CountSurplusWithoutCostError(costless)
 
 
+async def _write_part(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    stock: _Stock,
+    part: _Part,
+    *,
+    reference: StockReference,
+    reason: str,
+    cut_at: datetime,
+    waste: bool = False,
+) -> PostedCountLine:
+    """One line of the count at the average cost of the moment; `waste`: a discarded label (171)."""
+    average = stock.averages[part.item_id]
+    assert average is not None  # a positive balance always has one; a surplus was checked above
+    unit = Unit(stock.items[part.item_id].unit)
+    if waste:
+        movement_type = MovementType.WASTE
+    else:
+        movement_type = MovementType.COUNT_CONSUMPTION if part.quantity < 0 else MovementType.COUNT_SURPLUS
+    movement = await ledger.append(
+        session,
+        ctx,
+        StockMovement(
+            item_id=part.item_id,
+            movement_type=movement_type,
+            input_quantity=to_display(part.quantity, unit),
+            input_unit=unit,
+            applied_factor=factor_to_base(unit),
+            quantity=part.quantity,
+            total_value=round_half_up(part.quantity * average, MONEY_PLACES),
+            unit_cost=average,
+            average_cost_after=average,
+            reason=reason,
+            origin=reference.origin,
+            reference_id=reference.id,
+            reference_code=reference.code,
+        ),
+        effective_at=cut_at,
+    )
+    if part.item_id in stock.unlotted:
+        await lots.write_parts(
+            session, ctx, movement, [(part.lot, part.quantity)], portion_id=part.portion.id if part.portion else None
+        )
+    if part.portion is not None:
+        part.portion.status = PortionStatus.USED if part.quantity < 0 else PortionStatus.STORED
+    elif part.lot is not None:
+        _settle_whole_label(stock, part.lot, reissue=part.reissue_label)
+    return PostedCountLine(
+        movement_id=movement.id,
+        item_id=part.item_id,
+        lot_id=part.lot.id if part.lot else None,
+        portion_id=part.portion.id if part.portion else None,
+        quantity=part.quantity,
+        total_value=movement.total_value,
+        unit_cost=average,
+        balance_after=movement.balance_after,
+    )
+
+
 async def post_stock_count(
     session: AsyncSession,
     ctx: SecurityContext,
@@ -365,55 +442,9 @@ async def post_stock_count(
     _check_labels(stock, ordered)
     _check_balances(stock, parts)
 
-    posted = []
-    for part in parts:
-        average = stock.averages[part.item_id]
-        assert average is not None  # a positive balance always has one; a surplus was checked above
-        unit = Unit(stock.items[part.item_id].unit)
-        movement = await ledger.append(
-            session,
-            ctx,
-            StockMovement(
-                item_id=part.item_id,
-                movement_type=MovementType.COUNT_CONSUMPTION if part.quantity < 0 else MovementType.COUNT_SURPLUS,
-                input_quantity=to_display(part.quantity, unit),
-                input_unit=unit,
-                applied_factor=factor_to_base(unit),
-                quantity=part.quantity,
-                total_value=round_half_up(part.quantity * average, MONEY_PLACES),
-                unit_cost=average,
-                average_cost_after=average,
-                reason=reason,
-                origin=reference.origin,
-                reference_id=reference.id,
-                reference_code=reference.code,
-            ),
-            effective_at=cut_at,
-        )
-        if part.item_id in stock.unlotted:
-            await lots.write_parts(
-                session,
-                ctx,
-                movement,
-                [(part.lot, part.quantity)],
-                portion_id=part.portion.id if part.portion else None,
-            )
-        if part.portion is not None:
-            part.portion.status = PortionStatus.USED if part.quantity < 0 else PortionStatus.STORED
-        elif part.lot is not None:
-            _settle_whole_label(stock, part.lot)
-        posted.append(
-            PostedCountLine(
-                movement_id=movement.id,
-                item_id=part.item_id,
-                lot_id=part.lot.id if part.lot else None,
-                portion_id=part.portion.id if part.portion else None,
-                quantity=part.quantity,
-                total_value=movement.total_value,
-                unit_cost=average,
-                balance_after=movement.balance_after,
-            )
-        )
+    posted = [
+        await _write_part(session, ctx, stock, part, reference=reference, reason=reason, cut_at=cut_at) for part in parts
+    ]
     counted = {
         line.item_id: line.measured_at
         for line in ordered
@@ -437,6 +468,83 @@ async def post_stock_count(
         lines=posted,
         consumption_value=-sum((line.total_value for line in posted if line.quantity < 0), Decimal("0.00")),
         surplus_value=sum((line.total_value for line in posted if line.quantity > 0), Decimal("0.00")),
+    )
+
+
+async def post_count_discards(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    reference: StockReference,
+    discards: Sequence[CountDiscard],
+    *,
+    cut_at: datetime,
+) -> CountPosting:
+    """The labels not found that the validation discards (count decision 171): one WASTE line each, at
+    the average cost of the moment, with the reference of the count so that its reversal undoes them.
+    No PIN. All or nothing, and never commits: it runs in the transaction of `post_stock_count`, which
+    writes the rest of the count first. The reason of each line is "<cause>: <justification>"."""
+    if not discards:
+        raise InventoryContractError("the discard needs at least one label")
+    _check_text(reference, "-")  # the reason of each line is built below
+    if cut_at.tzinfo is None or cut_at > datetime.now(UTC):
+        raise InventoryContractError("the cut needs a time zone and is never in the future")
+    portion_ids = [discard.portion_id for discard in discards]
+    if len(set(portion_ids)) != len(portion_ids):
+        raise InventoryContractError("a label appears more than once")
+    reasons = {}
+    for discard in discards:
+        cause, justification = discard.cause.strip(), discard.justification.strip()
+        if not cause or len(justification) < DISCARD_JUSTIFICATION_MIN_LENGTH:
+            raise InventoryContractError(
+                f"a discard needs a cause and a justification of {DISCARD_JUSTIFICATION_MIN_LENGTH} characters or more"
+            )
+        reasons[discard.portion_id] = f"{cause}: {justification}"
+        if len(reasons[discard.portion_id]) > MOVEMENT_REASON_MAX_LENGTH:
+            raise InventoryContractError(f"the reason must have at most {MOVEMENT_REASON_MAX_LENGTH} characters")
+    portions = await repository.portions_by_ids(session, company_id=ctx.company_id, portion_ids=portion_ids)
+    if len(portions) != len(portion_ids):
+        raise InventoryContractError("unknown label")
+    lot_ids = {portion.lot_id for portion in portions}
+    items = {}
+    for lot_id in lot_ids:
+        lot = await repository.get_lot(session, company_id=ctx.company_id, lot_id=lot_id)
+        if lot is None:
+            raise InventoryContractError("unknown lot")
+        items[lot_id] = lot.item_id
+    stock = await _lock_stock(session, ctx, set(items.values()), lot_ids)
+    wrong = [pid for pid in portion_ids if stock.portions[pid].status not in _IN_STOCK]
+    if wrong:
+        raise CountLabelStateError(wrong)
+    parts = []
+    for portion_id in sorted(portion_ids, key=lambda pid: (stock.portions[pid].lot_id, pid)):
+        portion = stock.portions[portion_id]
+        lot = stock.lots[portion.lot_id]
+        if lot.portioning != PortioningKind.PORTIONS:
+            raise InventoryContractError("only the labels of a portioned lot are discarded")
+        if portion.quantity != 0:
+            parts.append(_Part(lot.item_id, lot, portion, -portion.quantity))
+    _check_balances(stock, parts)
+    posted = [
+        await _write_part(
+            session, ctx, stock, part, reference=reference, reason=reasons[part.portion.id], cut_at=cut_at, waste=True
+        )
+        for part in parts
+    ]
+    _check_portioned_lots(stock)
+    await session.flush()
+    logger.info(
+        "inventory_stock_count_discarded",
+        extra={
+            "company_id": str(ctx.company_id),
+            "actor_id": str(ctx.user_id),
+            "reference_id": str(reference.id),
+            "lines": len(posted),
+        },
+    )
+    return CountPosting(
+        lines=posted,
+        consumption_value=-sum((line.total_value for line in posted), Decimal("0.00")),
+        surplus_value=Decimal("0.00"),
     )
 
 
@@ -557,7 +665,7 @@ async def reverse_stock_count(
         if portion is not None:
             portion.status = PortionStatus.STORED if original.quantity < 0 else PortionStatus.USED
         elif lot is not None:
-            _settle_whole_label(stock, lot)
+            _settle_whole_label(stock, lot, undo=True)
         reversed_lines.append(
             ReversedCountLine(
                 movement_id=reversal.id,

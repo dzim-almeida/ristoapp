@@ -1,5 +1,7 @@
 # Stock-Count 21 — Relatório da contagem e CMV da semana (tela)
 
+> **Revisão 6 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em 2026-12-07) troca o "CMV da semana" por "CMV do ciclo", esconde as colunas de vendas e soma "Perda por validade" no semi (decisões 146, 147 e 154). O status continua "Concluída" porque a tela implementada ainda é a desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-04) |
@@ -202,3 +204,5 @@ Os itens `semi_prepared`: LIDO (`semi.read`), SEM LEITURA (`semi.without_reading
 > **Revisão 5 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md):** (1) F4: a tabela "Semi-preparado" ganha a coluna SAIU (`real` e `real_value`, como a do bruto), antes de LIDO. LIDO não inclui as leituras dentro de uma OP, e sem SAIU a conta Lido − Estimado não batia com o não explicado. Desvio do G01, aprovado pelo usuário. (2) G-1: a legenda de "Semi produzido" na cascata era o exemplo do frame ("molho e base") fixo no código; passa a "produção da semana" (a API não traz os semis produzidos).
 
 > **Revisão 6 (2026-12-05), [Stock-Count 30](./SPEC-30-FRONT-UNEXPLAINED-SHORTAGES-STOCK-COUNT.md):** o card "Não explicado" (§9.2) soma só as faltas (valores positivos), conta os insumos com falta, e a legenda traz "sobras de R$ {valor}" quando há sobras. A sobra não abate a falta, como no Painel (acordo do dashboard, decisão 54).
+> **Revisão 7 (2026-12-07), [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em parte):** "CMV do ciclo" e relatório sem vendas ficam para depois, sem tela nesta entrega (bloco 4 fora do pedido); o CMV por ciclo (bloco 3) também não entrou (Stock-Count 32, Revisão 3).
+

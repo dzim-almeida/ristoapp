@@ -5,7 +5,6 @@ calls the other module's public.py with the device's cook profile. The app route
 the device cookie (decision 52)."""
 
 import uuid
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -13,11 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
-from src.modules.auth.public import verify_origin
+from src.modules.auth.public import CompanyRole, verify_origin
 from src.modules.inventory import public as inventory
+from src.modules.operational import errors
 from src.modules.operational.dependencies import DeviceContext, DeviceReadCtx
-from src.modules.operational.constants import DEVICE_MOVEMENTS_WINDOW
-from src.modules.operational.schemas import DeviceMovementsQuery, OperatorOut
+from src.modules.operational.schemas import OperatorOut
 from src.modules.operational.services import operators
 from src.modules.production import public as production
 from src.modules.recipes import public as recipes
@@ -88,6 +87,9 @@ async def lots_summary(ctx: DeviceReadCtx, session: AsyncSession = Depends(get_d
 async def lot_by_code(
     ctx: DeviceReadCtx, query: Annotated[inventory.LotByCodeQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[inventory.LotCookOut]:
+    """The typed lot code is the admin's (decision 168) and a device is never an admin: always refused."""
+    if ctx.role != CompanyRole.ADMIN:
+        raise errors.typed_code_admin_only()
     return SuccessResponse(data=await inventory.get_lot_by_code_out(session, ctx, query.code))
 
 
@@ -110,25 +112,18 @@ async def lot_inputs(
     return SuccessResponse(data=await inventory.list_lot_inputs(session, ctx, lot_id))
 
 
-# --- labels, movements and the items the cook reads (Operational 09) -----------------------------------
+# --- labels and the items the cook reads (Operational 09) -----------------------------------
 
 
 @router.get("/inventory/labels", response_model=SuccessResponse[inventory.LabelInfoOut])
 async def get_label(
     ctx: DeviceReadCtx, query: Annotated[inventory.LabelQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[inventory.LabelInfoOut]:
-    """What a label is now, before it enters the list of the dialog: reading it writes nothing (141)."""
+    """What a label is now, before it enters the list of the dialog: reading it writes nothing (141).
+    A typed code is the admin's (decision 168): the device reads by what the QR carries."""
+    if query.code is not None and ctx.role != CompanyRole.ADMIN:
+        raise errors.typed_code_admin_only()
     return SuccessResponse(data=await inventory.get_label(session, ctx, query))
-
-
-@router.get("/inventory/kitchen-movements", response_model=PaginatedResponse[inventory.KitchenMovementOut])
-async def kitchen_movements(
-    ctx: DeviceReadCtx, query: Annotated[DeviceMovementsQuery, Query()], session: AsyncSession = Depends(get_db)
-) -> PaginatedResponse[inventory.KitchenMovementOut]:
-    """Every cook's actions of the last 12 hours, without PIN (count decision 126)."""
-    since = datetime.now(UTC) - DEVICE_MOVEMENTS_WINDOW
-    page, total = await inventory.list_kitchen_movements(session, ctx, since=since, params=query, actor_name=query.actor_name)
-    return PaginatedResponse.build(page, total, query)
 
 
 @router.get("/inventory/items", response_model=PaginatedResponse[inventory.ItemCookOut])

@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { CalendarDays, FileText, Info, RefreshCcw } from '@lucide/vue'
+import { CalendarDays, FileText, RefreshCcw } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseAlert, BaseBadge, BaseTooltip } from '@/shared/components'
-
-import { correctionNotice } from '../composables/useOrderLabelUses'
+import { BaseBadge, BaseTooltip } from '@/shared/components'
 
 import type { Order } from '../types'
 import { formatDateTime, openedFor, percentBelow } from '../utils'
@@ -17,9 +15,8 @@ const { order, now = new Date() } = defineProps<{
   now?: Date
 }>()
 
-/** A label read in the order was given back after the completion (count decision 125). */
+/** A label read in the order was given back after the completion (count decision 125): the badge only. */
 const corrected = computed(() => order.lot?.origin_corrected === true)
-const notice = computed(() => (corrected.value ? correctionNotice(order) : null))
 </script>
 
 <template>
@@ -54,6 +51,5 @@ const notice = computed(() => (corrected.value ? correctionNotice(order) : null)
       {{ order.status === 'completed' ? 'Concluída' : 'Cancelada' }} em {{ formatDateTime(order.closed_at) }}
       <template v-if="order.closed_by_name">por {{ order.closed_by_name }}</template>
     </p>
-    <BaseAlert v-if="notice" data-part="correction-notice" :icon="Info" title="Origem corrigida" class="mt-4">{{ notice }}</BaseAlert>
   </header>
 </template>

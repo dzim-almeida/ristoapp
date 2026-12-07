@@ -7,8 +7,6 @@ import SessionSplash from '@/features/auth/components/SessionSplash.vue'
 import { useAuthStore } from '@/features/auth/store'
 import LabelReadingHost from '@/features/inventory/components/LabelReadingHost.vue'
 import DeviceLabelReadingHost from '@/features/inventory/device/DeviceLabelReadingHost.vue'
-import DeclaredLossHost from '@/features/movements/components/DeclaredLossHost.vue'
-import DeviceDeclaredLossHost from '@/features/movements/device/DeviceDeclaredLossHost.vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 const auth = useAuthStore()
@@ -55,14 +53,11 @@ async function retry(): Promise<void> {
   <!-- The hosts sit outside the MainLayout and its tooltip provider: the close button of their
        dialogs has a tooltip, so they bring their own (Production 21 Revisão 5) -->
   <BaseTooltipProvider v-if="!deviceArea && auth.isAuthenticated">
-    <!-- The declared loss dialog, asked by Estoque and Minhas movimentações (Transactions 20 §6.1) -->
-    <DeclaredLossHost />
     <!-- The label reading dialog, asked by Produções and Minhas movimentações (Inventory 32 §12.1) -->
     <LabelReadingHost />
   </BaseTooltipProvider>
-  <!-- The same bridges on the shared device, with the PIN at the end (Operational 10 §11.1, §11.6) -->
+  <!-- The label reading bridge on the shared device, with the PIN at the end (Operational 10 §11.1). The loss of the device is on Insumos, with no bridge (Operational 13) -->
   <BaseTooltipProvider v-if="deviceArea">
-    <DeviceDeclaredLossHost />
     <DeviceLabelReadingHost />
   </BaseTooltipProvider>
 

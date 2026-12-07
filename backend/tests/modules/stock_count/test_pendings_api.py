@@ -105,5 +105,5 @@ async def test_who_and_when(client, as_admin, as_stockist, as_admin_b, kitchen):
     assert (open_.status_code, error(open_)["code"]) == (409, "EXECUTION_STATUS_INVALID")
     assert [answer.status_code for answer in answers] == [403, 404, 200]
     data = answers[2].json()["data"]
-    assert set(data) == {"cut_at", "required", "warnings", "completeness", "missing_items"}  # no balance
+    assert set(data) == {"cut_at", "required", "unread_labels", "warnings", "completeness", "missing_items", "missing_at_closing", "closing"}  # no balance
     assert (data["completeness"], data["missing_items"]) == ("partial", 7)

@@ -4,17 +4,18 @@
 
 ## Propósito
 
-Registra, etiqueta e estima: a ordem não reserva, não exige saldo e não baixa o bruto (acordo da contagem e da etiqueta, decisões 88 a 93). A conclusão cria o lote e a Entrada pelo custo da ficha; o semi-preparado sai pela leitura da etiqueta dentro da ordem. Estoque e fichas são lidos só pelo `public.py` de cada um.
+Registra, etiqueta e estima: a ordem não reserva, não exige saldo e não baixa o bruto (acordo da contagem e da etiqueta, decisões 88 a 93). A conclusão cria o lote, com a validade do modo da ficha (156), e a Entrada pelo custo da ficha; com semi-preparado na ficha ela exige o check "etiqueta lida", uma declaração (157). O semi-preparado sai pela leitura comum da etiqueta, fora da ordem. Cancelar com perda grava o bruto da ficha no livro, até o saldo que existe (158). No app só admin e estoquista abrem, concluem e cancelam (159). Estoque e fichas são lidos só pelo `public.py` de cada um.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público, lido por `operational` (aparelho) e `stock_count` (estimativas) |
-| `routers/` | Rotas de `orders` (ordens, leitura na ordem e avisos de validade) |
+| `routers/` | Rotas de `orders` (prévia, abertura, lista, detalhe, conclusão e cancelamento) |
 | `schemas/` | Corpos de entrada e saída das ordens |
-| `services/` | Casos de uso: `opening` (prévia e abertura), `reading`, `closing` (conclusão e cancelamento), `label_reading` (etiqueta lida na ordem), `estimates` (o que a contagem lê), `expiry_alerts`, `lots` (o lote da ordem), `shelf_lives` e `yield_summary` (rendimento do período, para o painel) |
+| `services/` | Casos de uso: `opening` (prévia e abertura), `reading`, `closing` (conclusão com o check e cancelamento com perda no livro), `estimates` (o que a contagem lê), `lots` (o lote da ordem), `shelf_lives` e `yield_summary` (rendimento do período, para o painel) |
 | `database/` | Models (ordens, itens, contador de código e validades) e o repository |
+| `dependencies.py` | `ProductionWriterContext` (admin e estoquista): quem escreve pelo app |
 | `quantities.py` | Quantidades de uma ordem (`required_base`) |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Limites e `format_code` |

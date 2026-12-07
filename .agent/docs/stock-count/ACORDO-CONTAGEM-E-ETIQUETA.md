@@ -1,6 +1,6 @@
 # Acordo — baixa pela contagem e pela etiqueta
 
-_Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02). Não implementado_
+_Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02; Revisão 7 em 2026-12-06). Não implementado_
 
 Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](./ACORDO-BAIXA.md) (decisões 38 a 80).
 
@@ -17,6 +17,14 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 > **Revisão 5 (2026-12-01) — lacunas achadas no levantamento das telas, aprovada pelo usuário:** decisões 136 a 141 e o fato F36. A lista de telas está no [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) §10.1.
 >
 > **Revisão 6 (2026-12-02) — decisões das rodadas 1 e 2 do design, confirmadas pelo usuário à sessão do backend:** (1) **No aparelho, o PIN é a etapa final** (revê a 96; ajusta 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista, gravada junta com um nome e um PIN, **tudo ou nada** (uma etiqueta recusada não deixa gravar nada, e a resposta diz qual); fechar ou 60 s sem uso descarta a lista. No app nada muda. (2) **Leitura única na contagem** (completa a 110): as etiquetas são lidas na contagem inteira, sem escolher o insumo; cada uma entra no insumo dela e o deixa contado; insumo fora da contagem é recusado. Sem etiquetas, "Não há etiquetas" conclui o insumo. (3) Conferência e Resultado **mantêm** acuracidade, faltas, sobras, líquido, causa e alertas, e somam "sem leitura" e "sem diferença". (4) **Cancelar OP com perda usa as cinco causas da 105** (revê a 92). Registro completo: R1 a R20 no arquivo `figma/LINKS-CONTAGEM-E-ETIQUETA.md` da sessão de design.
+
+> **Revisão 7 (2026-12-06) — CMV por ciclos de fechamento comum, correções de baixa e perda, aprovada pelo usuário:** decisões 142 a 167, detalhadas em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md). Revistas no texto: 106, 111, 119, 120, 122 e 130. A perda de semi pela etiqueta da §15.1 do planejamento do CMV fica revista pela 162.
+
+> **Revisão 8 (2026-12-06) — conferência, validação e estorno da leitura, decisões do usuário na rodada 5 do design:** D1 a D8, na [seção própria](#revisão-8--conferência-validação-e-estorno-2026-12-06). Revistas no texto: 154 (D4) e a "perda por validade". Também revisa a R3 e a R14 do registro do Figma (D3 e D7).
+
+> **Revisão 9 (2026-12-06) — fechamento das pendências da Revisão 8, decisões do usuário em grupos de 3:** decisões 168 a 178, na [seção própria](#revisão-9--fechamento-das-pendências-da-revisão-8-2026-12-06). Nenhuma spec foi alterada nesta revisão; as mudanças de texto ficam para a implementação.
+>
+> **Revisão 10 (2026-12-06) — aprovações do usuário:** Revisão 9 aprovada integralmente (inclusive a 172), rodada 5 do design aprovada, rótulo "Estoque atual" aprovado (pendente de execução no Figma) e divergência da decisão 149 resolvida (Inventory 37, Revisão 2). Seção própria: [Revisão 10](#revisão-10--aprovações-de-2026-12-06).
 
 ---
 
@@ -302,3 +310,91 @@ As specs 14, 14a, 15, 17 a 20 e 19a têm tela nova e pedem **sessão de Figma an
 - Botão "foi perda" na leitura; saldo estimado entre contagens (dispensado pelo usuário).
 - Perda por pessoa na análise (o que resta da decisão 78). **Limite da devolução:** uma foto do QR também devolve; a contagem pega a etiqueta que não está na geladeira (128). **Limite da compra:** recebida antes do corte e lançada depois da validação, a semana já fechou com consumo menor; a diferença aparece na seguinte e se corrige (C26). O atestado (51) existe para evitar isso.
 - Contagem automática; importação de compras por XML; tendência entre semanas; tolerâncias configuráveis; resolução em lote. O mês que termina no meio de uma janela sai rateado (132); exato, só com contagem completa no último dia. A rotina mensal no dia 31 já cai no último dia de cada mês.
+
+## Revisão 7 — CMV por ciclos de fechamento comum (2026-12-06)
+
+Origem `[U]`: ditada ou confirmada pelo usuário em 2026-12-06. Detalhes e divergências com o código em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md).
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| 142 | Fechamento: qualquer contagem completa de todos os insumos ativos fecha o ciclo, em qualquer dia (Q1A). A rotina de referência é a segunda-feira. O ciclo vai de um fechamento ao seguinte | [U] |
+| 143 | Contagem parcial avulsa, no meio da semana, para itens caros. Não fecha ciclo; é datada na data da contagem (D7) | [U] |
+| 144 | Corte no primeiro envio da contagem de fechamento; a validação só confirma. Revisa a 119 | [U] |
+| 145 | Insumo ativo sem medição no fechamento: ciclo incompleto, fora do relatório. A validação aponta o insumo, sem bloqueio. Contagem tardia datada no fechamento completa o ciclo | [U] |
+| 146 | Relatório só com ciclos fechados, em R$, como "CMV fechado" (soma dos itens). Sem CMV estimado, cobertura, rateio nem visão diária | [U] |
+| 147 | Vendas fora do relatório, com CMV % suspenso até o módulo de vendas voltar. A comparação fica guardada e escondida | [U] |
+| 148 | Estorno em ciclo já validado entra com a data de hoje, se houve contagem validada depois da linha. O ciclo fica marcado como "revisado em", com data e motivo (P3A) | [U] |
+| 149 | Lançamento retroativo só de entrada. Perda e ajuste entram com a data de hoje | [U] |
+| 150 | Insumo inativo sai do fechamento só com saldo zero; com saldo, continua exigido | [U] |
+| 151 | Leitura de etiqueta é baixa total: sem quantidade, sem sobra e sem devolução pela leitura. Revisa a exigência de quantidade no lote inteiro | [U] |
+| 152 | Correção de leitura feita por engano: estorno da linha pelo admin. Semi com lote não aceita ajuste manual (P2A) | [U] |
+| 153 | Pote inteiro: baixa só ao acabar; a contagem pesa o resto. Pesagem irregular quando o peso passa do saldo, com tolerância de 5% do saldo; sugere nova etiqueta, com opção de imprimir (P5A) | [U] |
+| 154 | Etiqueta não lida: a validação espera a classificação do validador (Q4C, **provisória**; migração para a sugestão automática, Q4A, prevista). O validador classifica como perda por validade ou saída sem leitura. A baixa automática como MISSING sai. Revisa a 111 | [U] |
+| 155 | Etiqueta "usada" achada na contagem: pendência. Devolução pela contagem só para etiqueta que saiu por contagem ou descarte; leitura e perda se corrigem pelo estorno (Q5A) | [U] |
+| 156 | Validade herdada da leitura é ignorada: o lote novo segue a validade da ficha. Risco aceito | [U] |
+| 157 | Concluir OP exige o check "etiqueta lida", declaração que não depende da leitura em si. A leitura de etiqueta acontece só fora da OP (Q6A) | [U] |
+| 158 | Cancelar OP com perda grava o bruto até o saldo que existe, e avisa o restante (P8A) | [U] |
+| 159 | Cozinheiro não vê Movimentações nem "Minhas movimentações". Vê Estoque só com nome e unidade. Lança perda pela linha do insumo, na tela de insumos no aparelho (P7A). Revisa a 122 | [U] |
+| 160 | Perda do cozinheiro grava no livro como Perda, com causa, justificativa e confirmação, com PIN. Correção ou cancelamento só pelo admin, por estorno. Revisa a 106 | [U] |
+| 161 | O cozinheiro cria o próprio PIN, como hoje. Sem PIN, não lança nada no livro (P9B) | [U] |
+| 162 | Perda de semi pela tela de lotes, na linha do lote. "Ler como perda" fica como caminho futuro (P12B). Revisa a perda porção pela etiqueta | [U] |
+| 163 | Descarte de vencido: botão explícito em Lotes e Validade, com confirmação, justificativa e PIN | [U] |
+| 164 | Movimentações do admin volta à versão anterior, sem a aba de perda declarada. Ajuste manual para admin e estoquista (P11A) | [U] |
+| 165 | Leitor só QR, pela câmera do cozinheiro. Código digitado só para o admin (P10C). Código de barras depois, com configuração (19C) | [U] |
+| 166 | Retrabalho na `feat/count-and-label`, com junção à `develop` no fim | [U] |
+| 167 | `hypothesis` autorizada como dependência de teste, fora do código de produção (22A) | [U] |
+
+## Revisão 8 — conferência, validação e estorno da leitura (2026-12-06)
+
+Origem `[U]`: decisões do usuário na sessão de design, rodada 5 do Figma (frame 1823:7192; registro em [LINKS](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) §4, que esta revisão não altera). Análise de código em [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §9.
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| D1 | "Etiqueta não lida" vira **"etiqueta não encontrada"** no texto de tela e nos docs. Enum e nomes internos ficam como estão | [U] |
+| D2 | Na resolução de pendências, "sobra" vira **"diferença"** (só texto) | [U] |
+| D3 | **Só a diferença positiva vira pendência.** Opções no próprio card, sem modal de movimentações: "Entrada na sobra" (pelo custo médio, decisão 87; sem "último preço") ou "Manter o estoque atual" (não lança a diferença, **sem motivo gravado**). Diferença negativa não vira pendência, porque criaria pendência para todo bruto usado em revenda e pratos. Revisa a R3 da análise | [U] |
+| D4 | Etiqueta não encontrada é classificada como **"Descartada"** (qualquer lote, vencido ou no prazo; linha WASTE; motivo da lista unificada: Estragou, Queda ou quebra, Contaminação, Erro de preparo, Outro, mais Vencida; **justificativa obrigatória, mínimo de 10 caracteres; sem PIN**) ou **"Saída sem leitura"**. A validade só sugere. A classificação é obrigatória antes de validar (Q4C, bloqueia). Revisa a 154 e a "perda por validade" | [U] |
+| D5 | **Estorno da leitura pelo admin:** modal com senha que registra a decisão na pendência. O lançamento e a conferência da senha saem **na validação** (`read_reversals` e `password` em `ValidateRequest`). Se a página recarregar antes de validar, o registro se perde | [U] |
+| D6 | Pendências não abrem modal de movimentações ("Lançar a compra que faltou" sai do F03). Lançamentos só são feitos após a validação final da contagem | [U] |
+| D7 | A coluna **Causa sai da Conferência e do Resultado** (F07; o F11 do estoquista já não tinha). O campo `causes` pode continuar no contrato, sem a tela preencher. Revisa a R14 do registro do Figma e a Stock-Count 16 | [U] |
+| D8 | O rótulo "Esperado" vira **"Estoque atual"** nas telas da Rodada 5. Nas telas aprovadas das rodadas 1 a 4, a troca fica para o usuário confirmar | [U] |
+
+**Riscos aceitos pelo usuário**
+- (a) "Manter o estoque atual" não gera evento próprio no histórico (sem `SURPLUS_KEPT`). Nova migração só se o usuário pedir.
+- (b) O estorno registrado no modal se perde se a página recarregar antes da validação.
+
+**Pendente de aprovação:** mudança de contrato da API em `ValidateRequest` (`discards`, `read_reversals` e `password`). Não aprovada por esta revisão; segue o mesmo caminho da Q9A.
+
+**Lista de revisões das specs:** em [Stock-Count, "Revisões pendentes após a Revisão 8"](../../specs/stock-count/README.md#revisões-pendentes-após-a-revisão-8-2026-12-06).
+
+## Revisão 9 — fechamento das pendências da Revisão 8 (2026-12-06)
+
+Origem `[U]`: respostas do usuário aos grupos 1 a 4 da lista de pendências da Revisão 8 (índice de [Stock-Count](../../specs/stock-count/README.md), seção "Pendentes de decisão do usuário").
+
+| Nº | Decisão | Origem |
+|----|---------|--------|
+| 168 | Código digitado (aba "Digitar código" e a rota de etiqueta por código) é só do admin, com **guarda no backend**: `GET /inventory/labels/by-code` e o POST da contagem com `code`. Mudança de permissão; precisa de teste de 403 para o estoquista | [U] (1A) |
+| 169 | "Ativos" para o chip "Fecha o ciclo" e o fechamento = insumos ativos **mais** inativos com saldo (regra 150). Já é o que `list_countable_item_ids` faz e o que decide `complete` e `covers_all` | [U] (2A) |
+| 170 | Estorno da leitura não sobrevive a recarregar a página antes de validar. Risco aceito (D5). Fechado | [U] (3) |
+| 171 | Descarte de etiqueta não encontrada grava linha **WASTE** pelo `inventory`, por função nova em `inventory/public.py`. Mudança em outro módulo | [U] (4A) |
+| 172 | Contratos aprovados: `ValidateRequest` (`discards`, `read_reversals`, `password`), `closes_cycle` em `ExecutionListOut` e a função do `inventory` da 171 | [U] (5A) |
+| 173 | Commit `371d4d3` (revisões das specs) mantido. A sessão de revisão foi instruída a não commitar e publicou; fica registrado | [U] (6A) |
+| 174 | "Devolver pela contagem" em etiqueta usada achada: só para etiqueta que saiu por **contagem ou descarte** (confirma a 155). O diálogo muda conforme a origem; nos demais casos é só justificativa, e a correção é o estorno (D5). Sem frame novo: a implementação infere o diálogo | [U] (7B) |
+| 175 | Sem custo médio, "Entrada na sobra" fica **desabilitada**; só "Manter o estoque atual". A validação não falha por custo (revisa o comportamento de `SURPLUS_WITHOUT_COST` na D6) | [U] (8A) |
+| 176 | O chip "Fecha o ciclo" vem do backend como `closes_cycle`; o front não deriva da combinação de campos | [U] (9A) |
+| 177 | Um texto só para QR danificado, em todas as telas: "Não conseguiu ler? Peça ao admin para ler esta etiqueta." | [U] (10A) |
+| 178 | "Manter o estoque atual" é tratada na **Stock-Count 31** (backlog), que é dona da mudança na validação. A Stock-Count 16 não é reaberta | [U] (11A) |
+
+**Nota:** as specs não foram alteradas nesta revisão. As mudanças de texto e de critério nas specs 16, 19, 20, 31 e 32 entram na implementação de cada uma.
+
+## Revisão 10 — aprovações de 2026-12-06
+
+Origem `[U]`: aprovações do usuário em 2026-12-06 sobre a Revisão 9 e as rodadas de design. Nesta revisão, só a Inventory 37 ganha nota (Revisão 2); as demais mudanças de texto e de código ficam para as sessões de implementação.
+
+| Nº | Aprovação | Origem |
+|----|-----------|--------|
+| A1 | Revisão 9 (decisões 168 a 178) aprovada integralmente, inclusive a 172: contrato de `ValidateRequest` (`discards`, `read_reversals`, `password`) e `closes_cycle` em `ExecutionListOut`. Deixa de estar pendente de aprovação (ADR-003 e índice da Stock-Count) | [U] 2026-12-06 |
+| A2 | Rodada 5 do design (correções da ADR-003, seção `1823:7192` no Figma) aprovada. As specs de frontend 10 a 15 (passos 10 a 15 do roteiro) podem ser revisadas com os frames aprovados | [U] 2026-12-06 |
+| A3 | Troca do rótulo "Esperado" por "Estoque atual" aprovada nos frames aprovados das rodadas 1 a 4 e nas telas da rodada 5. **Pendente de execução no Figma**: será feita na sessão de revisão das specs de frontend, não na de documentos | [U] 2026-12-06 |
+| A4 | Divergência da decisão 149 (Inventory 37, Revisão 1) resolvida pela opção (a): as seis chamadas de `ledger.append` datadas pelo fato ficam como estão, incluindo `items.change_base_unit` e `production_output.post_production_output`. A decisão 149 passa a ter essas duas exceções. Registrado na Inventory 37, Revisão 2 | [U] 2026-12-06 |
+| A5 | Teste de contrato `tests/test_architecture.py`: as duas exceções passam a ser aceitas. A alteração do teste fica para uma sessão de código; nenhum `.py` foi alterado nesta revisão | [U] 2026-12-06 |

@@ -13,7 +13,7 @@ import { authRoutes } from '@/features/auth/route'
 import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryDeviceRoutes, inventoryRoutes } from '@/features/inventory/route'
-import { movementsDeviceRoutes, movementsRoutes } from '@/features/movements/route'
+import { movementsRoutes } from '@/features/movements/route'
 import {
   operationalAccountRoutes,
   operationalDeviceRoutes,
@@ -93,7 +93,6 @@ const deviceShellRoute: RouteRecordRaw = {
   children: [
     ...inventoryDeviceRoutes,
     ...productionDeviceRoutes,
-    ...movementsDeviceRoutes,
     ...recipesDeviceRoutes,
     // An unknown device address stays in the device area
     { path: ':pathMatch(.*)*', redirect: { name: DEVICE_HOME_ROUTE_NAME } },

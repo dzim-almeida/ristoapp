@@ -263,6 +263,13 @@ def items_pending(names: list[str]) -> AppError:
     )
 
 
+def last_item_cannot_be_excluded() -> AppError:
+    return _unprocessable(
+        "LAST_ITEM_CANNOT_BE_EXCLUDED",
+        "Este é o último item da contagem. Para tirá-lo, cancele a contagem.",
+    )
+
+
 def all_items_excluded() -> AppError:
     return _unprocessable("ALL_ITEMS_EXCLUDED", "Todos os itens foram excluídos. Cancele a contagem.")
 
@@ -348,6 +355,17 @@ def pending_item_invalid(field: str) -> AppError:
     )
 
 
+def found_label_reversal_required(exit_kind: str) -> AppError:
+    """A used label found that left by a reading or a lot loss is put back by reversing that line, not by the
+    count (decisions 155 and 174); the server picks the word by how it left."""
+    way = "perda" if exit_kind == "loss" else "leitura"
+    return _unprocessable(
+        "FOUND_LABEL_REVERSAL_REQUIRED",
+        f"Esta etiqueta saiu por {way}. Estorne a linha em vez de devolver pela contagem.",
+        "found_labels",
+    )
+
+
 # --- reversal (Stock-Count 17) ----------------------------------------------------------------
 
 
@@ -400,11 +418,48 @@ def cmv_period_invalid() -> AppError:
     )
 
 
-def closing_day_invalid() -> AppError:
-    """Stock-Count 31: a first submission without the day, or a day outside the two choices."""
-    return AppError(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        code="COUNT_CLOSING_DAY_INVALID",
-        message="Escolha o dia que esta contagem fecha.",
-        field="closing_day",
+# --- CMV by cycle (Stock-Count 30) -------------------------------------------------------------
+
+
+def cycle_not_found() -> AppError:
+    return NotFoundError(code="CYCLE_NOT_FOUND", message="Ciclo não encontrado.")
+
+
+def cycle_not_closed() -> AppError:
+    return ConflictError(code="CYCLE_NOT_CLOSED", message="Este ciclo está incompleto: faltam insumos sem medição.")
+
+
+# --- closing cycles (Stock-Count 29) ----------------------------------------------------------
+
+
+def closing_already_open(code: str) -> AppError:
+    return ConflictError(
+        code="CLOSING_ALREADY_OPEN",
+        message=f"Já há um fechamento em andamento ({code}). Termine ou cancele antes de iniciar outro.",
     )
+
+
+def late_count_not_allowed() -> AppError:
+    return ConflictError(
+        code="LATE_COUNT_NOT_ALLOWED",
+        message="Só um fechamento concluído, sem outro fechamento iniciado depois, aceita contagem tardia.",
+    )
+
+
+def late_count_already_open(code: str) -> AppError:
+    return ConflictError(
+        code="LATE_COUNT_ALREADY_OPEN", message=f"Já há uma contagem tardia aberta para este fechamento ({code})."
+    )
+
+
+def late_item_counted_after(names: list[str]) -> AppError:
+    return ConflictError(
+        code="LATE_ITEM_COUNTED_AFTER",
+        message="Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def typed_code_not_for_stockist() -> AppError:
+    # Decision 168 (option A): the stockist does not type a label code; same code as the auth role check
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

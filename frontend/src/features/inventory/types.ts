@@ -16,6 +16,7 @@ import type {
 } from './schemas/common.schema'
 import type {
   historyEntrySchema,
+  itemCookSchema,
   itemListSchema,
   itemSchema,
   itemsSummarySchema,
@@ -27,8 +28,6 @@ import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
 import type { countOverviewSchema } from './schemas/count-overview.schema'
 import type {
   labelInfoSchema,
-  labelLeftoverResultSchema,
-  labelReturnResultSchema,
   labelUseSchema,
   lotByCodeSchema,
   lotRefSchema,
@@ -44,6 +43,8 @@ export type ItemKind = z.infer<typeof itemKindSchema>
 export type CategoryRef = z.infer<typeof categoryRefSchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
 export type ItemListEntry = z.infer<typeof itemListSchema>
+/** A row of the list for the cook: name, unit, category and kind only (Inventory 41). */
+export type ItemCookEntry = z.infer<typeof itemCookSchema>
 export type ItemsSummary = z.infer<typeof itemsSummarySchema>
 
 export type ItemStatusFilter = 'active' | 'inactive' | 'all'
@@ -80,8 +81,8 @@ export interface Paginated<T> {
 }
 
 /** Actions of a row of the item table (Inventory 05 §10). */
-/** "Declarar perda" only on a raw item, through the bridge of Transactions 20 (Inventory 32 §11.3). */
-export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' } | { kind: 'declare-loss' }
+/** Actions of the item menus. "Declarar perda" left Estoque (Inventory 41, decision 159). */
+export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
 
 // --- categories (Inventory 06) -------------------------------------------------------------
 
@@ -207,8 +208,6 @@ export type PortionStatus = z.infer<typeof portionStatusSchema>
 export type LotRef = z.infer<typeof lotRefSchema>
 export type LabelUse = z.infer<typeof labelUseSchema>
 export type LabelInfo = z.infer<typeof labelInfoSchema>
-export type LabelReturnResult = z.infer<typeof labelReturnResultSchema>
-export type LabelLeftoverResult = z.infer<typeof labelLeftoverResultSchema>
 export type LotByCode = z.infer<typeof lotByCodeSchema>
 
 export interface LabelUsePayload {
@@ -216,7 +215,6 @@ export interface LabelUsePayload {
   portion_number: number
   /** Whole lot only, fixed point. */
   quantity?: string
-  /** "Ler a etiqueta certa" (count decision 125). */
   corrects_use_id?: string
 }
 

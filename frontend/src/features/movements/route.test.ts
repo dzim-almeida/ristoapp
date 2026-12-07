@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MY_MOVEMENTS_ROUTE_NAME, movementsRoutes } from './route'
+import { movementsRoutes } from './route'
 
 describe('movements route', () => {
   it('lets only admins and stockists in', () => {
@@ -11,13 +11,9 @@ describe('movements route', () => {
     expect(route!.meta?.roles).toEqual(['admin', 'stockist'])
   })
 
-  it('opens "Minhas movimentações" to the cook only, in the place of Movimentações', () => {
-    // Inventory 34 · case 3
-    const mine = movementsRoutes.find((route) => route.name === MY_MOVEMENTS_ROUTE_NAME)!
-
-    expect(mine.path).toBe('minhas-movimentacoes')
-    expect(mine.meta?.roles).toEqual(['cook'])
-    expect(mine.meta?.title).toBe('Minhas movimentações')
-    expect(mine.meta?.nav?.order).toBe(movementsRoutes[0]!.meta?.nav?.order)
+  it('has no "Minhas movimentações" route: the cook has no movements item (Transactions 21 §6)', () => {
+    // Transactions 21 case 07; the old link is the not-found page (router.test.ts)
+    expect(movementsRoutes.map((route) => route.path)).toEqual(['movimentacoes'])
+    expect(movementsRoutes[0]!.meta?.roles).toEqual(['admin', 'stockist'])
   })
 })

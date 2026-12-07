@@ -24,7 +24,6 @@ from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.public import (
     ItemKind,
-    LabelUseOut,
     LossCause,
     LotModeOut,
     LotRefOut,
@@ -101,6 +100,8 @@ class CompletionRequest(BaseModel):
     actual_quantity: OrderQuantity  # real yield in the order's unit of control (decision 14)
     conservation_mode_id: uuid.UUID | None = None  # default: the first copied mode (decision 53, D1)
     portioning: PortioningRequest | None = None  # default: whole lot (D1)
+    # Count decision 157: a statement, required when the recipe has a semi-prepared item. Nothing is checked
+    labels_read: bool = False
 
 
 def strip_text(value: object) -> object:
@@ -178,8 +179,8 @@ class OrderLotCookOut(BaseModel):
     conservation_mode: LotModeOut
     label_count: int
     limited_by: LotRefOut | None
-    origin_unlotted: bool  # origin not informed: a semi-prepared item without any reading (count decision 91)
-    origin_corrected: bool  # a label read in the order was given back after it (count decision 125)
+    origin_unlotted: bool  # only on a lot made before Production 22 (count decision 91): origin not informed
+    origin_corrected: bool  # only on a lot made before Production 22 (count decision 125)
 
 
 class OrderLotOut(OrderLotCookOut):
@@ -210,6 +211,13 @@ class CreatedOrderOut(BaseModel):
     recipe: RecipeRefOut
 
 
+class RefOut(BaseModel):
+    """A reference to a record: id and name."""
+
+    id: uuid.UUID
+    name: str
+
+
 class _ClosedOrder(BaseModel):
     """Summary of a closing; the screen reloads the detail (Production 03)."""
 
@@ -219,6 +227,8 @@ class _ClosedOrder(BaseModel):
     cancel_kind: CancelKind | None
     actual_quantity: Decimal | None  # unit of control, 3 places
     yield_variance_percent: Decimal | None  # 2 places
+    labels_read_confirmed: bool | None  # None: the recipe has no semi-prepared item, or not completed
+    loss_short: list[RefOut]  # cancelled with loss: raw items the ledger did not have (names only, 122)
 
 
 class ClosedOrderOut(_ClosedOrder):
@@ -325,9 +335,9 @@ class OrdersSummaryOut(BaseModel):
 class OrderItemCookOut(BaseModel):
     item: OrderItemRefOut  # current name, unit, kind and status of the item
     required_quantity: Decimal  # display unit, 3 places; copied at opening
-    read_quantity: Decimal | None  # read in the order and not given back; semi-prepared only
+    read_quantity: Decimal | None  # always null: nothing is read in an order (Production 22; count decision 157)
     use_first: list[LotRefOut]  # pending and semi-prepared: the lots that expire first
-    consumed_lots: list[ConsumedLotOut]  # completed, net of what came back; empty for raw items
+    consumed_lots: list[ConsumedLotOut]  # completed before Production 20: the lots its Saídas took; else empty
 
 
 class OrderItemOut(OrderItemCookOut):
@@ -344,7 +354,8 @@ class _OrderDetail(OrderListOut):
     loss_category: LossCategory | None
     justification: str | None
     shelf_lives: list[OrderShelfLifeOut]  # copied at opening; empty on an order from before the lots
-    label_uses: list[LabelUseOut]  # read inside the order, in the order made, given back ones included
+    labels_read_confirmed: bool | None  # None: the recipe has no semi-prepared item, or not completed (157)
+    loss_short: list[RefOut]  # cancelled with loss: raw items the ledger did not have (names only, 122)
 
 
 class OrderCookOut(_OrderDetail):
@@ -364,19 +375,7 @@ class OrderOut(_OrderDetail):
     theoretical_cost: Decimal | None
     theoretical_unit_cost: Decimal | None
     theoretical_missing_cost: bool | None
-    loss_cost: Decimal | None  # only when cancelled with loss: the estimate
+    loss_cost: Decimal | None  # only when cancelled with loss: what was written in the ledger (decision 158)
 
 
 AnyOrderOut = OrderOut | OrderCookOut
-
-
-class ExpiryAlertOut(BaseModel):
-    """The right label expires before the lot of a completed order (count decision 140)."""
-
-    use_id: uuid.UUID
-    label_item_name: str
-    label_lot_code: str
-    label_expires_at: datetime
-    lot: LotRefOut  # of the order
-    actor_name: str
-    created_at: datetime
