@@ -50,10 +50,7 @@ from src.modules.inventory.schemas.lots import LotItemOut, LotRefOut, LotStatus
 from src.modules.inventory.schemas.movements import MovementReferenceOut
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
-from src.modules.inventory.services.contract import (
-    InventoryContractError,
-    StockReference,
-)
+from src.modules.inventory.services.contract import InventoryContractError
 from src.modules.inventory.units import factor_to_base, to_display
 from src.modules.inventory.valuation import replay_average, round_half_up
 
@@ -153,11 +150,10 @@ async def _append(
     *,
     movement_type: MovementType,
     quantity: Decimal,
-    reference: StockReference | None,
     device_id: uuid.UUID | None,
     reason: str | None = None,
 ) -> StockMovement:
-    """The ledger line of a reading or a return, all on the lot of the label, at the average cost of
+    """The ledger line of a reading, all on the lot of the label, at the average cost of
     the moment, which does not change (decision 83; agreement C23)."""
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=locked.item.id)
     if latest is None or latest.average_cost_after is None:
@@ -178,9 +174,6 @@ async def _append(
             unit_cost=average,
             average_cost_after=average,
             reason=reason,
-            origin=reference.origin if reference else None,
-            reference_id=reference.id if reference else None,
-            reference_code=reference.code if reference else None,
         ),
         device_id=device_id,
     )
@@ -202,11 +195,11 @@ async def use_label(
     ctx: SecurityContext,
     payload: LabelUseRequest,
     *,
-    reference: StockReference | None = None,
     device_id: uuid.UUID | None = None,
 ) -> LabelUseOut:
-    """One reading, one total write-off (count decisions 83, 94, 97, 151 and 153). Inside an order the
-    line is a production_use with its reference. Inactive items are read too (D5). Never commits."""
+    """One reading, one total write-off (count decisions 83, 94, 97, 151 and 153), always a `label_use`
+    line: no reading is made inside an order (Production 22; decision 157). Inactive items are read
+    too (D5). Never commits."""
     locked = await _lock(session, ctx, payload.lot_id)
     portion = locked.by_number(payload.portion_number)
     label = lots.portion_labels(locked.lot, locked.portions)[portion.id]
@@ -223,9 +216,8 @@ async def use_label(
         ctx,
         locked,
         portion,
-        movement_type=MovementType.PRODUCTION_USE if reference else MovementType.LABEL_USE,
+        movement_type=MovementType.LABEL_USE,
         quantity=-quantity,
-        reference=reference,
         device_id=device_id,
     )
     portion.status = PortionStatus.USED  # always: one reading, the whole label
@@ -242,8 +234,6 @@ async def use_label(
             quantity=quantity,
             actor_name=ctx.name,
             device_id=str(device_id) if device_id else None,
-            reference_id=reference.id if reference else None,
-            reference_code=reference.code if reference else None,
         ),
     )
     # No quantities in the log
@@ -534,132 +524,6 @@ async def list_lot_uses(
         raise errors.lot_not_found()
     uses, total = await repository.label_uses_of_lot(session, company_id=ctx.company_id, lot_id=lot_id, params=params)
     return await build_use_outs(session, ctx, uses), total
-
-
-# --- contract: orders (§6.9) ---------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class LabelUseInfo:
-    """A reading made inside an order, net of what came back or was reversed. Base unit."""
-
-    use_id: uuid.UUID
-    reference_id: uuid.UUID
-    item_id: uuid.UUID
-    lot_id: uuid.UUID
-    lot_code: str
-    expires_at: datetime
-    portion_label: str
-    quantity: Decimal
-    remaining: Decimal
-    actor_name: str
-    used_at: datetime
-
-
-async def get_reference_label_uses(
-    session: AsyncSession, ctx: TenantContext, reference_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, list[LabelUseInfo]]:
-    """The readings made inside each document, in the order made, returned or reversed ones included
-    (with nothing remaining)."""
-    uses = await repository.uses_of_references(
-        session, company_id=ctx.company_id, reference_ids=list(set(reference_ids))
-    )
-    reversed_lines = await repository.reversal_links(
-        session, company_id=ctx.company_id, movement_ids=[use.movement_id for use in uses]
-    )
-    returned: dict[uuid.UUID, Decimal] = {}
-    for entry in await repository.returns_of_uses(session, company_id=ctx.company_id, use_ids=[use.id for use in uses]):
-        returned[entry.use_id] = returned.get(entry.use_id, _ZERO) + entry.quantity
-    lot_ids = list({use.lot_id for use in uses})
-    rows = {row.lot.id: row for row in await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=lot_ids)}
-    portions = await repository.portions_of(session, company_id=ctx.company_id, lot_ids=lot_ids)
-    labels = {lot_id: lots.portion_labels(rows[lot_id].lot, portions.get(lot_id, [])) for lot_id in lot_ids}
-    result: dict[uuid.UUID, list[LabelUseInfo]] = {}
-    for use in uses:
-        assert use.reference_id is not None  # the query only brings these
-        lot = rows[use.lot_id].lot
-        result.setdefault(use.reference_id, []).append(
-            LabelUseInfo(
-                use_id=use.id,
-                reference_id=use.reference_id,
-                item_id=use.item_id,
-                lot_id=lot.id,
-                lot_code=lot.code,
-                expires_at=lot.expires_at,
-                portion_label=labels[lot.id][use.portion_id],
-                quantity=use.quantity,
-                remaining=_ZERO if use.movement_id in reversed_lines else use.quantity - returned.get(use.id, _ZERO),
-                actor_name=use.actor_name,
-                used_at=use.created_at,
-            )
-        )
-    return result
-
-
-async def list_reference_uses(session: AsyncSession, ctx: TenantContext, reference_id: uuid.UUID) -> list[LabelUseOut]:
-    """The readings made inside one document, in the order made, as their reader sees them."""
-    uses = await repository.uses_of_references(session, company_id=ctx.company_id, reference_ids=[reference_id])
-    return await build_use_outs(session, ctx, uses)
-
-
-@dataclass(frozen=True, slots=True)
-class ExpiryAlert:
-    """The right label expires before the lot of the completed order (decision 140)."""
-
-    use_id: uuid.UUID
-    item_name: str  # of the label
-    label_lot_code: str
-    label_expires_at: datetime
-    lot_id: uuid.UUID  # the lot of the order
-    lot_code: str
-    lot_item_name: str
-    lot_expires_at: datetime
-    actor_name: str
-    created_at: datetime
-
-
-async def list_expiry_alerts(session: AsyncSession, ctx: TenantContext) -> list[ExpiryAlert]:
-    """Not yet seen, oldest first."""
-    pairs = await repository.unseen_expiry_alerts(session, company_id=ctx.company_id)
-    made = {
-        use.id: await repository.lot_of_reference(session, company_id=ctx.company_id, reference_id=corrected.reference_id)
-        for use, corrected in pairs
-    }
-    lot_ids = list({use.lot_id for use, _ in pairs} | {lot.id for lot in made.values() if lot})
-    rows = {row.lot.id: row for row in await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=lot_ids)}
-    alerts = []
-    for use, _ in pairs:
-        lot = made[use.id]
-        if lot is None:
-            continue
-        label, target = rows[use.lot_id], rows[lot.id]
-        alerts.append(
-            ExpiryAlert(
-                use_id=use.id,
-                item_name=label.item.name,
-                label_lot_code=label.lot.code,
-                label_expires_at=label.lot.expires_at,
-                lot_id=lot.id,
-                lot_code=lot.code,
-                lot_item_name=target.item.name,
-                lot_expires_at=lot.expires_at,
-                actor_name=use.actor_name,
-                created_at=use.created_at,
-            )
-        )
-    return alerts
-
-
-async def acknowledge_expiry_alert(session: AsyncSession, ctx: SecurityContext, use_id: uuid.UUID) -> bool:
-    """False when the alert does not exist for the company; seeing it twice is fine. Never commits."""
-    use = await repository.get_label_use(session, company_id=ctx.company_id, use_id=use_id, for_update=True)
-    if use is None or not use.expiry_alert:
-        return False
-    if use.alert_seen_at is None:
-        use.alert_seen_at = lots.now_utc()
-        use.alert_seen_by_name = ctx.name
-        await session.flush()
-    return True
 
 
 # --- contract: counts (§6.9) ---------------------------------------------------------------------

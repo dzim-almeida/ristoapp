@@ -1,4 +1,4 @@
-"""What the stock count reads of the orders, and the alerts of validity (Production 20 · cases 13 and 14)."""
+"""What the stock count reads of the orders (Production 20 · case 14; the alerts of validity left in Production 22)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -8,14 +8,11 @@ import pytest
 from sqlalchemy import update
 
 from src.modules.auth.public import CompanyRole, SecurityContext
-from src.modules.inventory.database.model import StockLabelUse
 from src.modules.production import public
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.production.conftest import ORDERS_URL
 
 pytestmark = pytest.mark.anyio
-
-USES_URL = "/api/v1/inventory/label-uses"
 
 
 def ago(**delta) -> datetime:
@@ -100,34 +97,3 @@ async def test_the_orders_cancelled_with_a_loss(db_session, client, as_admin, ct
     assert [order.code for order in found] == [lost["code"]]
     assert await public.get_cancelled_loss_orders(db_session, ctx, start=ago(days=1), end=ago(hours=1)) == []
     assert await public.get_cancelled_loss_orders(db_session, other, start=None, end=datetime.now(UTC)) == []
-
-
-async def test_the_alerts_of_validity(db_session, client, as_admin, as_stockist, as_cook, as_admin_b, risoto, open_order, read_in, make_lot):
-    """Case 13 (count decision 140): alerts of the old corrections; a new one cannot be made any more (Inventory 38)."""
-    wrong = await make_lot(risoto["caldo"], code="OP-2026-070", quantity=1000, portions=(2, "500"), expires_in=500)
-    right = await make_lot(risoto["caldo"], code="OP-2026-071", quantity=1000, portions=(2, "500"), expires_in=5)
-    order = await open_order(risoto["risoto"], "1")
-    mistake = await read_in(order, wrong, 1)
-    await client.post(f"{ORDERS_URL}/{order['id']}/completion", json={"actual_quantity": "1"}, headers=as_admin)
-    corrected = await client.post(USES_URL, json={"lot_id": str(right.id), "portion_number": 1}, headers=as_admin)
-    await db_session.execute(
-        update(StockLabelUse)
-        .where(StockLabelUse.id == uuid.UUID(corrected.json()["data"]["id"]))
-        .values(corrects_use_id=uuid.UUID(mistake["id"]), expiry_alert=True)
-    )  # the shape an old correction left
-    url = "/api/v1/production/expiry-alerts"
-
-    listed = await client.get(url, headers=as_admin)
-    others = [await client.get(url, headers=headers) for headers in (as_stockist, as_cook)]
-    foreign = await client.post(f"{url}/{corrected.json()['data']['id']}/seen", headers=as_admin_b)
-    seen = await client.post(f"{url}/{corrected.json()['data']['id']}/seen", headers=as_admin)
-    unknown = await client.post(f"{url}/{uuid.uuid4()}/seen", headers=as_admin)
-
-    [alert] = listed.json()["data"]
-    assert (alert["label_lot_code"], alert["lot"]["code"], alert["label_item_name"], alert["actor_name"]) == (
-        "OP-2026-071", order["code"], "Caldo de Frango", "Admin A",
-    )  # fmt: skip
-    assert [r.status_code for r in others] == [403, 403]
-    assert (foreign.status_code, seen.status_code, unknown.status_code) == (404, 204, 404)
-    assert foreign.json()["error"]["code"] == "EXPIRY_ALERT_NOT_FOUND"
-    assert (await client.get(url, headers=as_admin)).json()["data"] == []

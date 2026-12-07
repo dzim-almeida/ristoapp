@@ -69,16 +69,16 @@ async def test_readings(client, db_session, device, as_device, bruno, portioned,
     assert {(line.created_by, line.actor_name) for line in lines} == {(bruno.id, "Bruno")}
 
 
-async def test_inside_an_order(client, db_session, as_device, as_admin, bruno, kitchen, portioned):
-    """Case 02."""
+async def test_the_batch_has_no_order(client, db_session, as_device, as_admin, bruno, kitchen, portioned):
+    """Case 02 (revised by Production 22; count decision 157): no reading is made inside an order."""
     opened = await client.post(ORDERS_URL, json={"lines": [{"recipe_id": str(kitchen["molho"].id), "quantity": "15"}]}, headers=as_admin)
     order_id = opened.json()["data"][0]["id"]
 
-    [read] = await results(client, as_device, bruno, [use(portioned, 1)], order_id=order_id)
+    response = await batch(client, as_device, bruno, [use(portioned, 1)], order_id=order_id)
 
-    assert read["use"]["reference"]["id"] == order_id
-    line = await db_session.scalar(select(StockMovement).where(StockMovement.reference_id == uuid.UUID(order_id)))
-    assert (line.movement_type, line.actor_name) == ("production_use", "Bruno")
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert await uses_count(db_session) == 0
+    assert await db_session.scalar(select(func.count()).select_from(StockMovement).where(StockMovement.reference_id == uuid.UUID(order_id))) == 0
 
 
 async def test_all_or_nothing(client, db_session, device, as_device, bruno, portioned):

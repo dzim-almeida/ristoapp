@@ -132,7 +132,7 @@ async def label_batch(
     operator, payload = body
     kinds = [operation.kind for operation in payload.operations]
     author = await _confirm(
-        session, counter_session, device, operator, "label_batch", order_id=payload.order_id,
+        session, counter_session, device, operator, "label_batch",
         uses=kinds.count("use"), returns=kinds.count("return"), leftovers=kinds.count("leftover"),
     )  # fmt: skip
     return SuccessResponse(data=await labels.apply_batch(session, author, payload))

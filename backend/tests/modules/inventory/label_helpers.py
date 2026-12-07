@@ -26,7 +26,7 @@ from src.modules.inventory.database.model import (
     StockMovement,
     StockOrigin,
 )
-from src.modules.inventory.public import LabelUseRequest, StockReference, use_label
+from src.modules.inventory.public import StockReference
 from src.modules.inventory.schemas.items import Unit
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.units import factor_to_base, to_display
@@ -94,8 +94,41 @@ async def order(db_session, make_item, make_lot):
 
 
 async def read_in_order(session, ctx, lot, number, reference) -> dict:
-    out = await use_label(session, ctx, LabelUseRequest(lot_id=lot.id, portion_number=number), reference=reference)
-    return {"id": str(out.id)}
+    """What the removed reading inside an order wrote (Production 22): a `production_use` line with the
+    reference of the order and the reading with the same reference, as the old history keeps them."""
+    portion = await session.scalar(select(StockLotPortion).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number))
+    item = await session.get(InventoryItem, lot.item_id)
+    unit = Unit(item.unit)
+    quantity = lot.balance if lot.portioning == "whole" else portion.quantity
+    latest = await repository.latest_line(session, company_id=item.company_id, item_id=item.id)
+    average = latest.average_cost_after
+    movement = await ledger.append(
+        session,
+        ctx,
+        StockMovement(
+            item_id=item.id,
+            movement_type=MovementType.PRODUCTION_USE,
+            input_quantity=-to_display(quantity, unit),
+            input_unit=unit,
+            applied_factor=factor_to_base(unit),
+            quantity=-quantity,
+            total_value=-round_half_up(quantity * average, 2),
+            unit_cost=average,
+            average_cost_after=average,
+            origin=reference.origin,
+            reference_id=reference.id,
+            reference_code=reference.code,
+        ),
+    )
+    await lots.write_parts(session, ctx, movement, [(lot, -quantity)], portion_id=None if lot.portioning == "whole" else portion.id)
+    portion.status = PortionStatus.USED
+    entry = StockLabelUse(
+        company_id=item.company_id, created_by=ctx.user_id, item_id=item.id, lot_id=lot.id, portion_id=portion.id,
+        movement_id=movement.id, quantity=quantity, actor_name=ctx.name, reference_id=reference.id, reference_code=reference.code,
+    )  # fmt: skip
+    session.add(entry)
+    await session.flush()
+    return {"id": str(entry.id)}
 
 
 async def legacy_pot_read(session, lot, quantity: str, *, actor: str = "Cozinheiro A") -> StockLabelUse:

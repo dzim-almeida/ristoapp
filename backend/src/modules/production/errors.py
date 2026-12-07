@@ -3,7 +3,6 @@
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, NotFoundError
-from src.core.schemas import ErrorDetail
 
 
 def _line_field(index: int) -> str:
@@ -49,17 +48,13 @@ def order_not_pending() -> AppError:
     return ConflictError(code="ORDER_NOT_PENDING", message="Esta ordem de produção já foi concluída ou cancelada.")
 
 
-def order_has_label_uses(labels: list[str]) -> AppError:
-    """One detail per label read and not given back: "OP-2026-084 · Porção 3 de 10" (count decision 92)."""
-    return ConflictError(
-        code="ORDER_HAS_LABEL_USES",
-        message="Devolva as etiquetas lidas nesta ordem antes de cancelar.",
-        details=[ErrorDetail(field="label_uses", message=label) for label in labels],
+def labels_read_required() -> AppError:
+    """A recipe with a semi-prepared item completes only with the statement "labels read" (count decision 157)."""
+    return _unprocessable(
+        "LABELS_READ_REQUIRED",
+        "Confirme que as etiquetas dos semi-preparados usados foram lidas.",
+        "labels_read",
     )
-
-
-def expiry_alert_not_found() -> AppError:
-    return NotFoundError(code="EXPIRY_ALERT_NOT_FOUND", message="Aviso não encontrado.")
 
 
 # --- shelf life and lot (Production 07) -------------------------------------------

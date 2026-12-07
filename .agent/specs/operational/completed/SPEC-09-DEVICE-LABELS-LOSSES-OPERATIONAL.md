@@ -1,5 +1,7 @@
 # Operational 09 — Etiquetas, perdas e movimentações no aparelho
 
+> **Revisão 7 (2026-12-07) — [Production 22](../../production/completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md):** o lote de etiquetas do aparelho perde o `order_id` (nenhuma leitura é feita dentro da OP; decisão 157). Corpo com `order_id` volta `422`, e o evento `label_batch` deixa de levar o `order_id`.
+
 > **Revisão 6 (2026-12-06) — o lote do aparelho fica só com leituras ([Inventory 38](../../inventory/completed/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md)):** saem as operações `return` e `leftover`, a `quantity` e a `corrects_use_id` da leitura; `LabelBatchResultOut` traz só `kind="use"` e a leitura.
 
 > **Revisão 5 (2026-12-06) — Inventory 39:** saem a correção e o cancelamento da perda (`PATCH /inventory/declared-losses/{id}` e `POST .../cancellation`) e as movimentações do aparelho (`GET /inventory/kitchen-movements`). A perda pelo insumo (`POST /inventory/declared-losses`) segue e passa a gravar no livro, com a justificativa no corpo; o descarte do aparelho passa a levar `justification`. `DeviceMovementsQuery` e `DEVICE_MOVEMENTS_WINDOW` ficaram sem uso (limpeza para a Operational 12).

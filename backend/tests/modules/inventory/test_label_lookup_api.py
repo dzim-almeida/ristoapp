@@ -8,7 +8,7 @@ from sqlalchemy import event, func, select
 
 from src.core.errors import AppError
 from src.modules.auth.public import CompanyRole, SecurityContext
-from src.modules.inventory.database.model import StockMovement
+from src.modules.inventory.database.model import StockLabelUse, StockMovement
 from src.modules.inventory.public import (
     LabelUseRequest,
     PortioningKind,
@@ -16,7 +16,6 @@ from src.modules.inventory.public import (
     StockOrigin,
     StockReference,
     get_count_labels,
-    get_reference_label_uses,
     resolve_label,
     use_label,
 )
@@ -164,33 +163,19 @@ async def test_the_code_on_the_print(client, as_cook, portioned):
     assert [label["label_code"] for label in data["labels"]][:2] == ["OP-2026-084-1", "OP-2026-084-2"]
 
 
-async def test_a_reading_inside_an_order(db_session, count_ctx, portioned, order):
-    """Cases 33 and 34."""
+async def test_a_reading_is_never_inside_an_order(db_session, count_ctx, portioned, order):
+    """Cases 33 and 34 (revised by Production 22; decision 157): `use_label` takes no reference and writes a
+    `label_use`; the old readings made in an order keep their reference in the history."""
     device = uuid.uuid4()
-    out = await use_label(
-        db_session, count_ctx, LabelUseRequest(lot_id=portioned.id, portion_number=1), reference=order["reference"], device_id=device
-    )
-    other = await read_in_order(db_session, count_ctx, portioned, 2, order["reference"])
-    await legacy_return(db_session, other)
+    out = await use_label(db_session, count_ctx, LabelUseRequest(lot_id=portioned.id, portion_number=1), device_id=device)
+    old = await read_in_order(db_session, count_ctx, portioned, 2, order["reference"])
 
-    movement = await db_session.scalar(
-        select(StockMovement).where(StockMovement.reference_id == order["reference"].id, StockMovement.movement_type == "production_use").limit(1)
-    )
-    uses = (await get_reference_label_uses(db_session, count_ctx, [order["reference"].id]))[order["reference"].id]
-    assert (movement.origin, movement.reference_code, movement.device_id) == ("production", "OP-2026-100", str(device))
-    assert out.reference is not None and out.reference.code == "OP-2026-100"
-    assert [(u.portion_label, u.quantity, u.remaining, u.lot_code) for u in uses] == [
-        ("Porção 1 de 10", Decimal(500), Decimal(500), "OP-2026-084"),
-        ("Porção 2 de 10", Decimal(500), Decimal(0), "OP-2026-084"),
-    ]
-
-
-async def test_readings_of_orders_of_another_company(db_session, count_ctx, admin_b, company_b, portioned, order):
-    """Case 34."""
-    await read_in_order(db_session, count_ctx, portioned, 1, order["reference"])
-    other = SecurityContext(user_id=admin_b[0].id, company_id=company_b.id, role=CompanyRole.ADMIN, name="Admin B")
-
-    assert await get_reference_label_uses(db_session, other, [order["reference"].id]) == {}
+    stored = await db_session.get(StockLabelUse, out.id)
+    movement = await db_session.get(StockMovement, stored.movement_id)
+    assert (movement.movement_type, movement.origin, movement.reference_id, movement.device_id) == ("label_use", None, None, str(device))
+    assert out.reference is None
+    kept = await db_session.get(StockLabelUse, uuid.UUID(old["id"]))
+    assert (kept.reference_id, kept.reference_code) == (order["reference"].id, "OP-2026-100")
 
 
 async def test_labels_for_a_count(client, as_admin, db_session, count_ctx, sauce, portioned, whole, make_item, admin_b, company_b):

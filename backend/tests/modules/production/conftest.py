@@ -34,6 +34,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     company_a,
     company_b,
     cook_a,
+    count_ctx,
     error,
     headers_of,
     make_category,
@@ -259,9 +260,9 @@ async def seed_committed_molho(setup: dict) -> Recipe:
 
 
 @pytest.fixture
-async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order, add_movement) -> dict:
+async def five_orders(db_session, client, as_admin, as_stockist, kitchen, open_order, add_movement) -> dict:
     """Production 03 §10, in this order: A = Molho 15 L completed with 15 L, B = Molho 10 L
-    (opened by the cook) completed with 7 L (−30%), C = Massa 2 kg pending, D = Molho 5 L
+    (opened by the stockist) completed with 7 L (−30%), C = Massa 2 kg pending, D = Molho 5 L
     cancelled without use, E = Massa 1 kg cancelled with a loss (Queima). 50 kg more Tomate
     at the same average, so the three Molho orders fit. created_at one minute apart: now()
     ties inside the test transaction."""
@@ -279,7 +280,7 @@ async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order
     )
     orders = {}
     orders["A"] = await open_order(kitchen["molho"], "15")
-    orders["B"] = await open_order(kitchen["molho"], "10", headers=as_cook)
+    orders["B"] = await open_order(kitchen["molho"], "10", headers=as_stockist)
     orders["C"] = await open_order(kitchen["massa"], "2")
     orders["D"] = await open_order(kitchen["molho"], "5")
     orders["E"] = await open_order(kitchen["massa"], "1")
@@ -353,16 +354,3 @@ async def risoto(db_session, kitchen_semi):
         )
     await db_session.flush()
     return kitchen_semi
-
-
-@pytest.fixture
-def read_in(client, as_admin):
-    """Read a label of a lot inside an order through the route (Production 20)."""
-
-    async def read(order: dict, lot, number: int = 1, *, headers=None, **body):
-        payload = {"lot_id": str(lot.id), "portion_number": number} | body
-        response = await client.post(f"{ORDERS_URL}/{order['id']}/label-uses", json=payload, headers=headers or as_admin)
-        assert response.status_code == 201, response.text
-        return response.json()["data"]
-
-    return read

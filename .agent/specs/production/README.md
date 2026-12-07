@@ -126,5 +126,5 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 
 | Spec | Arquivo | Camada | Situação |
 |------|---------|--------|----------|
-| Production 22 | [`SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md`](./SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | Backend | Backlog |
+| Production 22 | [`SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md`](./completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | Backend | Concluída (2026-12-07) |
 | Production 23 | [`SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md`](./SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | Frontend | Backlog (aguarda o design) |

@@ -19,7 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
@@ -151,6 +151,11 @@ class ProductionOrder(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     portion_quantity_base: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
     portion_count: Mapped[int | None] = mapped_column(Integer)
     lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id"))
+    # The check "labels read" of a completion whose recipe has a semi-prepared item; a statement,
+    # nothing was read (count decision 157). Null: no semi-prepared item, or not completed
+    labels_read_confirmed: Mapped[bool | None] = mapped_column(Boolean)
+    # Cancelled with a loss: the raw items the ledger did not have (ids, shown by name; decision 158)
+    loss_short_item_ids: Mapped[list[str] | None] = mapped_column(JSONB)
 
 
 class ProductionOrderItem(UUIDPrimaryKeyMixin, TenantMixin, Base):

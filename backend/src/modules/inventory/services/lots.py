@@ -287,8 +287,6 @@ class CreatedLot:
     id: uuid.UUID
     code: str
     expires_at: datetime
-    limited_by: LotAllocationInfo | None  # the consumed lot that set the expiry
-    origin_unlotted: bool  # a semi-prepared line took from "Sem lote" (decision 54)
 
 
 def _portions(request: LotRequest, output_quantity: Decimal) -> tuple[list[StockLotPortion], Decimal | None]:
@@ -320,18 +318,13 @@ async def create_lot(
     code: str,
     request: LotRequest,
     output_quantity: Decimal,
-    consumed: list[LotAllocationInfo],
 ) -> tuple[StockLot, CreatedLot]:
     """The lot of an order, born with balance zero: the Entrada fills it through its allocation
-    (D1). Expiry: the shortest of the mode period and the consumed lots (decision 54, D3)."""
+    (D1). Expiry: the mode period alone (count decision 156); the lots of the labels read are not looked at."""
     if request.shelf_life_hours < 1:
         raise InventoryContractError("the shelf life must be at least one hour")
     portions, remainder = _portions(request, output_quantity)
     expires_at = request.produced_at + timedelta(hours=request.shelf_life_hours)
-    limited_by = None
-    for allocation in consumed:
-        if allocation.lot_id is not None and allocation.expires_at is not None and allocation.expires_at < expires_at:
-            expires_at, limited_by = allocation.expires_at, allocation
     lot = StockLot(
         company_id=ctx.company_id,
         created_by=ctx.user_id,
@@ -345,8 +338,7 @@ async def create_lot(
         shelf_life_hours=request.shelf_life_hours,
         produced_at=request.produced_at,
         expires_at=expires_at,
-        limited_by_lot_id=limited_by.lot_id if limited_by else None,
-        origin_unlotted=any(allocation.lot_id is None for allocation in consumed),
+        origin_unlotted=False,  # only a lot made before Production 22 may be "origin not informed"
         initial_quantity=output_quantity,
         balance=Decimal(0),
         portioning=request.portioning,
@@ -358,9 +350,7 @@ async def create_lot(
     for portion in portions:
         portion.company_id = ctx.company_id
     await repository.add_lot(session, lot, portions)
-    return lot, CreatedLot(
-        id=lot.id, code=lot.code, expires_at=lot.expires_at, limited_by=limited_by, origin_unlotted=lot.origin_unlotted
-    )
+    return lot, CreatedLot(id=lot.id, code=lot.code, expires_at=lot.expires_at)
 
 
 # --- reading (§4) -------------------------------------------------------------------------------

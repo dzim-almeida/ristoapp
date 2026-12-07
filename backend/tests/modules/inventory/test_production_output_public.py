@@ -11,16 +11,14 @@ from src.modules.inventory.database.model import StockLot, StockMovement
 from src.modules.inventory.public import (
     EstimateLine,
     InventoryContractError,
-    LabelUseRequest,
     LotRequest,
     PortioningKind,
     StockOrigin,
     StockReference,
     post_production_output,
-    use_label,
 )
 from tests.modules.inventory.conftest import assert_lot_invariants
-from tests.modules.inventory.label_helpers import legacy_return
+from tests.modules.inventory.label_helpers import legacy_return, read_in_order
 from tests.modules.inventory.test_label_use_api import assert_labels_match
 
 pytestmark = pytest.mark.anyio
@@ -77,8 +75,8 @@ async def lines(session, item=None) -> list[StockMovement]:
 
 
 async def take(session, ctx, lot, reference, number: int = 1):
-    out = await use_label(session, ctx, LabelUseRequest(lot_id=lot.id, portion_number=number), reference=reference)
-    return {"id": str(out.id)}
+    """An old reading inside the order (removed in Production 22): its lines stay in the history."""
+    return await read_in_order(session, ctx, lot, number, reference)
 
 
 async def test_the_entry_at_the_recipe_cost(db_session, count_ctx, scene):
@@ -141,30 +139,22 @@ async def test_cents_per_line(db_session, count_ctx, scene, make_item, with_cost
     assert [line.total_value for line in output.lines] == [Decimal("0.01")] * 2 and output.total_value == Decimal("0.02")
 
 
-async def test_the_period_comes_from_the_labels_left(db_session, count_ctx, scene, base):
-    """Case 05 (decision 91)."""
-    short = await take(db_session, count_ctx, base["portioned"], scene["reference"])
-    await take(db_session, count_ctx, base["whole"], scene["reference"])
-    await legacy_return(db_session, short)  # the label came back before the reversal route existed
+async def test_the_period_is_the_mode_s_whatever_was_read(db_session, count_ctx, scene, base):
+    """Case 05 (decision 156): an old reading of a lot that expires before does not shorten the new one."""
+    await take(db_session, count_ctx, base["portioned"], scene["reference"])  # expires in 20 h
+    await take(db_session, count_ctx, base["whole"], scene["reference"])  # expires in 40 h
 
     output = await complete(db_session, count_ctx, scene, [(base["item"], 1000)])
 
-    assert (output.lot.expires_at, output.lot.limited_by.code) == (base["whole"].expires_at, "OP-2026-311")
-    assert output.lot.origin_unlotted is False
-
-
-async def test_the_shortest_of_the_labels(db_session, count_ctx, scene, base):
-    for lot in (base["portioned"], base["whole"]):
-        await take(db_session, count_ctx, lot, scene["reference"])
-
-    output = await complete(db_session, count_ctx, scene, [(base["item"], 1000)])
-
-    assert (output.lot.expires_at, output.lot.limited_by.code) == (base["portioned"].expires_at, "OP-2026-310")
+    lot = await db_session.get(StockLot, output.lot.id)
+    assert output.lot.expires_at == lot.produced_at + timedelta(hours=72) == lot.expires_at
+    assert output.lot.expires_at > base["whole"].expires_at
+    assert lot.limited_by_lot_id is None
 
 
 @pytest.mark.parametrize("case", ["raw only", "not read", "read", "returned", "other semi"])
-async def test_origin_not_informed(db_session, count_ctx, scene, base, make_item, case):
-    """Case 06 (decision 91, D3)."""
+async def test_a_new_lot_never_has_an_unknown_origin(db_session, count_ctx, scene, base, make_item, case):
+    """Case 06 (decision 156): the mark is only on the lots made before Production 22."""
     estimate = [(scene["tomato"], 100)] if case == "raw only" else [(scene["tomato"], 100), (base["item"], 1000)]
     if case in ("read", "returned", "other semi"):
         use = await take(db_session, count_ctx, base["portioned"], scene["reference"])
@@ -175,7 +165,7 @@ async def test_origin_not_informed(db_session, count_ctx, scene, base, make_item
 
     output = await complete(db_session, count_ctx, scene, estimate)
 
-    assert output.lot.origin_unlotted is (case in ("not read", "returned", "other semi"))
+    assert (await db_session.get(StockLot, output.lot.id)).origin_unlotted is False
 
 
 async def test_portions_date_and_device(db_session, count_ctx, scene):

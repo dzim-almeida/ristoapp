@@ -1,6 +1,6 @@
 """Public contract of the production module.
 
-The operational module uses it (operational decision 51; Production 17 and 20): the reads of the
+The operational module uses it (operational decision 51; Production 17, 20 and 22): the reads of the
 shared device, by TenantContext, and its writes with the device_id. The stock_count module reads
 the estimates of the orders (Production 20 §6.5; count decisions 113, 116 and 133). Rules for this
 file: expose functions and types, never ORM models; functions exposed here commit only as the
@@ -33,7 +33,6 @@ from src.modules.production.services.estimates import (
     get_count_orders,
     get_item_estimates,
 )
-from src.modules.production.services.label_reading import read_label
 from src.modules.production.services.opening import open_orders, preview_orders
 from src.modules.production.services.reading import get_order_out, list_orders
 from src.modules.production.services.reading import get_summary as get_orders_summary
@@ -48,7 +47,6 @@ __all__ = [
     "cancel_order",
     "complete_order",
     "open_orders",
-    "read_label",
     # Bodies and answers of those routes
     "AnyClosedOrderOut",
     "AnyOrderOut",

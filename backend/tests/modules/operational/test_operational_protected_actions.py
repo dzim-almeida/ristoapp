@@ -163,7 +163,9 @@ async def test_cancelling_with_a_loss_posts_it_with_the_device(client, db_sessio
 
     assert response.status_code == 200, response.text
     losses = await db_session.scalars(select(StockDeclaredLoss).where(StockDeclaredLoss.reference_id == order))
-    assert await _lines(db_session, order) == []  # nothing leaves the stock (Production 20)
+    lines = await _lines(db_session, order)  # the raw items leave the ledger as a loss (Production 22; decision 158)
+    assert {line.movement_type for line in lines} == {"waste"} and len(lines) == 4
+    assert {(line.device_id, line.created_by) for line in lines} == {(str(device[0].id), bruno.id)}
     assert {(loss.device_id, loss.created_by) for loss in losses} == {(str(device[0].id), bruno.id)}
     [event] = await _events(db_session, device[0].id)
     assert event.details == {"action": "cancel_order", "order_id": str(order), "kind": "loss"}

@@ -2,6 +2,22 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Production 22 OP com check "etiqueta lida", sem leitura dentro dela, e cancelamento com perda no livro (backend)
+**Módulos afetados:** production, inventory (limpeza), operational (lote de etiquetas). Migração `c8c1681ad041`. Decisões 88, 90 a 92, 125, 127, 140 e 156 a 159 do acordo; contrato aprovado na Q9A (2026-12-06)
+### Adicionado
+- `CompletionRequest.labels_read` e a coluna `labels_read_confirmed`: concluir uma OP cuja ficha tem semi-preparado exige o check "etiqueta lida" (`422 LABELS_READ_REQUIRED`). É uma declaração: a conclusão não confere leitura nenhuma. Sem semi na ficha, `labels_read_confirmed` fica `null`.
+- `loss_short` (nomes dos insumos brutos que o livro não tinha) na resposta do cancelamento e no detalhe da OP; coluna `loss_short_item_ids`.
+- `ProductionWriterContext` (admin e estoquista) em abrir, concluir e cancelar pelo app. O cozinheiro lê (lista, detalhe, prévia) e escreve só no aparelho, com PIN.
+### Alterado
+- Cancelar com perda grava o bruto da ficha no livro como `waste`, com a referência da OP, até o saldo que existe (`post_order_loss`, Inventory 39); o semi-preparado da ficha não sai. `loss_cost` passa a ser o valor gravado, não uma estimativa.
+- Cancelar sem uso não olha mais as leituras (`ORDER_HAS_LABEL_USES` saiu).
+- O lote novo nasce com a validade do modo de conservação (`produced_at + shelf_life_hours`): as leituras de lotes que vencem antes não limitam mais, e não há "origem não informada" em lote novo (decisão 156).
+- Detalhe da OP: `read_quantity` sempre `null` (nada é lido dentro da OP); `consumed_lots` vem das Saídas gravadas no livro (OP concluída antes da Production 20).
+### Removido
+- `POST /production/orders/{id}/label-uses`, `GET /production/expiry-alerts`, `POST /production/expiry-alerts/{use_id}/seen`, `label_uses` do detalhe da OP, o `order_id` do lote de etiquetas do aparelho e, no `inventory`, o parâmetro `reference` de `use_label` e as funções `get_reference_label_uses`, `list_reference_uses`, `list_expiry_alerts` e `acknowledge_expiry_alert`. As linhas antigas `production_use` continuam no livro e são estornáveis pela rota da Inventory 38.
+### Testes
+- Novos: `test_completion_label_check.py` (01 a 06), `test_cancel_loss_ledger.py` (07 a 12), `test_no_reading_in_order.py` (13 a 17), `test_production_cook_app_read_only.py` (18 a 21). Saíram `test_orders_lot_reading.py` e `test_orders_lot_concurrency.py` (leitura na OP contra o fechamento). O helper `read_in_order` de `label_helpers.py` grava a leitura antiga com referência, para os testes do histórico.
+
 ## 2026-12-04 — Componentes da separação apagados
 **Módulos afetados:** production (frontend)
 ### Removido

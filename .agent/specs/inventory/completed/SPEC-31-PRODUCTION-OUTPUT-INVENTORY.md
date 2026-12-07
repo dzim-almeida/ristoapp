@@ -10,6 +10,8 @@
 
 ---
 
+> **Revisão 2 (2026-12-07) — [Production 22](../../production/completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md):** `post_production_output` deixa de ler as leituras da OP e de travar os insumos lidos: só o insumo de saída é travado, e o lote nasce com a validade do modo (decisão 156), sem a marca "origem não informada". `CreatedLot` fica com `id`, `code` e `expires_at`.
+
 > **Revisão 1 (2026-12-01) — implementação:** a trava era das leituras; a prova por mutação mostrou um **impasse** com a devolução (o lote novo aponta para o lote lido, que a devolução segura). Passou a ser dos insumos, na ordem de sempre. Provas por mutação: 12, todas mortas. Sem migração.
 
 ## 1. Objetivo

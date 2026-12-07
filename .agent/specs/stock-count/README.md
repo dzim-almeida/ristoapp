@@ -99,7 +99,7 @@ As de backend primeiro. As de frontend esperam a **rodada de design** da série 
 | 4 | [Stock-Count 30 — CMV por ciclo fechado e relatório sem vendas](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-12-07) | 146 a 148, 164, 167 | 1, 2, 3 |
 | 5 | [Inventory 38 — Leitura como baixa total e estorno da leitura](../inventory/completed/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-06) | 151 a 153, 159 | 1, 3 |
 | 6 | [Stock-Count 31 — Etiqueta não lida, pote irregular e etiqueta usada achada](./completed/SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) | `stock-count` | Backend + migração | Concluída (2026-12-07) | 153 a 155 | 2, 5 |
-| 7 | [Production 22 — Check "etiqueta lida", sem leitura na OP, perda no livro](../production/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | `production` | Backend + migração | Backlog | 156 a 159 | 3, 5 |
+| 7 | [Production 22 — Check "etiqueta lida", sem leitura na OP, perda no livro](../production/completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | `production` | Backend + migração | Concluída (2026-12-07) | 156 a 159 | 3, 5 |
 | 8 | [Inventory 40 — Saída, Perda e Ajuste manuais de volta](../inventory/completed/SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-06) | 149, 152, 164 | 1, 3 |
 | 9 | [Operational 12 — Perda pelo lote no aparelho e PIN em toda gravação](../operational/SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | `operational` | Backend | Backlog | 159 a 163 | 3, 5, 7 |
 | — | **Rodada de design** (sessão separada, skill `series`) | — | Figma | A abrir | 142 a 165 | 1 a 9 |

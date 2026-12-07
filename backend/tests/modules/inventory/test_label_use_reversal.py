@@ -20,6 +20,7 @@ from src.modules.inventory.database.model import (
 )
 from src.modules.inventory.public import LabelUseRequest, StockOrigin, StockReference, reverse_label_reading, use_label
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, assert_lot_invariants, error, seed_committed_lot
+from tests.modules.inventory.label_helpers import read_in_order
 from tests.modules.inventory.test_count_ledger_concurrency import slow_balance_read  # noqa: F401
 from tests.modules.inventory.test_label_use_api import (
     URL,
@@ -214,9 +215,8 @@ async def test_a_reading_inside_an_order(client, admin_password, db_session, cou
     base = await make_item(name="Base", kind="semi_prepared")
     made = await make_lot(base, code="OP-2026-100", quantity=4000, expires_in=48)
     reference = StockReference(origin=StockOrigin.PRODUCTION, id=made.reference_id, code=made.code)
-    out = await use_label(db_session, count_ctx, LabelUseRequest(lot_id=portioned.id, portion_number=1), reference=reference)
-    use = {"id": str(out.id)}
-    stored = await db_session.get(StockLabelUse, out.id)
+    use = await read_in_order(db_session, count_ctx, portioned, 1, reference)  # an old reading inside an order
+    stored = await db_session.get(StockLabelUse, uuid.UUID(use["id"]))
 
     refused = await client.post(f"/api/v1/inventory/movements/{stored.movement_id}/reversal", json=BODY, headers=admin_password["headers"])
     response = await reverse(client, admin_password["headers"], use)

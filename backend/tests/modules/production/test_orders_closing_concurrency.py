@@ -63,7 +63,7 @@ async def test_two_completions_close_the_order_once(opened, slow_order_read):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         responses = await asyncio.gather(
             client.post(url, json={"actual_quantity": "15"}, headers=opened["admin"]),
-            client.post(url, json={"actual_quantity": "14"}, headers=opened["cook"]),
+            client.post(url, json={"actual_quantity": "14"}, headers=opened["admin"]),
         )
 
     assert sorted(response.status_code for response in responses) == [200, 409]
@@ -78,7 +78,7 @@ async def test_a_completion_and_a_cancellation_never_both_win(opened, slow_order
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         completion, cancellation = await asyncio.gather(
             client.post(f"{base}/completion", json={"actual_quantity": "15"}, headers=opened["admin"]),
-            client.post(f"{base}/cancellation", json=UNUSED, headers=opened["cook"]),
+            client.post(f"{base}/cancellation", json=UNUSED, headers=opened["admin"]),
         )
 
     assert sorted([completion.status_code, cancellation.status_code]) == [200, 409]

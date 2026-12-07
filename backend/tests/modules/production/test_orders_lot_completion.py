@@ -48,15 +48,14 @@ async def test_without_mode_nor_portioning_first_mode_and_whole_lot(db_session, 
     assert await _portions(db_session, await _lot(db_session, order["code"])) == [(1, "whole", Decimal("2800.0000"))]
 
 
-async def test_another_copied_mode_sets_the_expiry(db_session, open_order, complete, risoto, read_in):
-    """Production 07 · case 10."""
+async def test_another_copied_mode_sets_the_expiry(db_session, open_order, complete, risoto):
+    """Production 07 · case 10 (the expiry is the mode's alone since Production 22; count decision 156)."""
     order = await open_order(risoto["risoto"], "2")
-    await read_in(order, risoto["later"])
 
-    response = await complete(order, "2", conservation_mode_id=str(risoto["frozen"].id))
+    response = await complete(order, "2", conservation_mode_id=str(risoto["frozen"].id), labels_read=True)
 
     lot = await _lot(db_session, order["code"])
-    assert lot.expires_at == min(lot.produced_at + timedelta(hours=720), risoto["later"].expires_at)
+    assert lot.expires_at == lot.produced_at + timedelta(hours=720)
     assert response.json()["data"]["lot"]["conservation_mode"]["name"] == "Congelado"
 
 
@@ -147,19 +146,6 @@ async def test_portion_not_exact_in_the_base(open_order, complete, kitchen):
 
     assert (in_liters.status_code, error(in_liters)["code"]) == (422, "VALIDATION_ERROR")
     assert (in_ml.status_code, error(in_ml)["code"]) == (422, "VALIDATION_ERROR")
-
-
-async def test_a_consumed_lot_that_expires_first_limits_the_expiry(open_order, complete, risoto, read_in):
-    """Production 07 · case 20 (decision 54): the label read in the order."""
-    order = await open_order(risoto["risoto"], "2")
-    await read_in(order, risoto["soon"])
-
-    response = await complete(order, "2")
-
-    lot = response.json()["data"]["lot"]
-    assert lot["limited_by"]["code"] == "OP-2026-050"
-    assert lot["limited_by"]["item_name"] == "Caldo de Frango"
-    assert lot["expires_at"] == lot["limited_by"]["expires_at"]
 
 
 async def test_lot_has_the_order_code_and_the_order_keeps_its_id(db_session, open_order, complete, kitchen):

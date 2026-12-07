@@ -129,9 +129,9 @@ class LabelUseOperation(_Request):
 
 class LabelBatchRequest(_Request):
     """The body without operator_id and pin, which the router splits off. The batch holds readings
-    only: returns and leftovers are gone (Inventory 38; count decision 151)."""
+    only: returns and leftovers are gone (Inventory 38; count decision 151), and no reading is made
+    inside an order (Production 22; count decision 157)."""
 
-    order_id: uuid.UUID | None = None  # the readings go into this order (D1)
     operations: Annotated[list[LabelUseOperation], Field(min_length=1, max_length=LABEL_BATCH_MAX_OPERATIONS)]
 
 
