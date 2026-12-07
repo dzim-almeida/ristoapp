@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CalendarDays, Check, Clock, Info, TriangleAlert } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { ArrowDown, ArrowUp, CalendarDays, Check, Clock, Info, Scale, Trash2, TriangleAlert } from '@lucide/vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -12,9 +12,12 @@ import {
   BaseDrawer,
   BaseField,
   BaseInput,
+  BaseOptionCard,
+  BaseOptionCardGroup,
   BaseSegmentedControl,
   BaseTextarea,
   type ComboboxOption,
+  type IconTileTone,
   type SegmentedOption,
 } from '@/shared/components'
 
@@ -143,12 +146,12 @@ const purchase = computed(() => isPurchaseKind(values.value))
 const increase = computed(() => isIncreaseAdjustment(values.value))
 const withCost = computed(() => hasCost(values.value))
 
-// The four kinds, in the order of the screen (Transactions 21 §10.1)
-const KIND_OPTIONS: SegmentedOption[] = [
-  { value: 'purchase', label: 'Entrada' },
-  { value: 'production_use', label: 'Saída' },
-  { value: 'waste', label: 'Perda' },
-  { value: 'stock_adjustment', label: 'Ajuste' },
+// The four kinds as cards, in the order of the screen (Transactions 21 §10.1; Figma "Nova Movimentação")
+const KIND_CARDS: { value: MovementKind; title: string; description: string; tone: IconTileTone; icon: Component }[] = [
+  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success', icon: ArrowDown },
+  { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand', icon: ArrowUp },
+  { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand', icon: Trash2 },
+  { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de Auditoria', tone: 'neutral', icon: Scale },
 ]
 const DIRECTION_OPTIONS: SegmentedOption[] = [
   { value: 'increase', label: 'Aumentar' },
@@ -239,13 +242,22 @@ const responsible = computed(() => ({
       </BaseAlert>
 
       <section class="flex flex-col gap-3">
-        <BaseSegmentedControl
+        <BaseOptionCardGroup
           :model-value="values.kind"
-          :options="KIND_OPTIONS"
+          :columns="2"
           legend="Tipo de movimentação"
-          block
-          @update:model-value="chooseKind"
-        />
+          @update:model-value="(next) => next && chooseKind(next)"
+        >
+          <BaseOptionCard
+            v-for="kind in KIND_CARDS"
+            :key="kind.value"
+            :value="kind.value"
+            :title="kind.title"
+            :description="kind.description"
+            :tone="kind.tone"
+            :icon="kind.icon"
+          />
+        </BaseOptionCardGroup>
         <BaseSegmentedControl
           v-if="values.kind === 'stock_adjustment'"
           :model-value="values.direction"

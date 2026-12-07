@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Tipo da movimentação em cartões com ícone (Nova Movimentação)
+
+**Módulos afetados:** transactions (frontend)
+
+### Alterado
+- O seletor "Tipo de movimentação" da gaveta Nova Movimentação deixou de ser abas de texto e virou quatro cartões em grade 2×2 (`BaseOptionCardGroup`), como no frame "Nova Movimentação (Slide Lateral Light)" do Figma (`317:585`): Entrada (seta para baixo, verde, "Recebimento / Compra"), Saída (seta para cima, "Consumo / Requisição"), Perda (lixeira, "Validade / Descarte") e Ajuste (balança, "Balanço de Auditoria").
+- Cada cartão é um rádio com o título e o subtítulo; o selecionado tem a borda na cor do tom. Só aparência: a escolha do tipo, os campos e as regras não mudaram.
+
+### Divergência em aberto
+- O card de perda ainda se chama "Perda" no código e no frame. O pedido de "Perdas/Desperdício" não foi aplicado, a aguardar decisão.
+
 ## 2026-12-07 — Operational 13: sem Movimentações no aparelho
 
 **Módulos afetados:** transactions (frontend), inventory (frontend)

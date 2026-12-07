@@ -78,8 +78,9 @@ async function chooseDirection(panel: HTMLElement, label: string) {
   await flushPromises()
 }
 
+// The kinds are cards with a title and a description: the card starts with its title
 async function chooseKind(panel: HTMLElement, label: string) {
-  const radio = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.trim() === label)!
+  const radio = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.trim().startsWith(label))!
   radio.click()
   await flushPromises()
 }
@@ -93,9 +94,14 @@ describe('MovementDrawer', () => {
     const panel = await openDrawer()
 
     expect(panel.textContent).toContain('Nova movimentação')
-    expect([...panel.querySelectorAll('[role="radio"]')].map((node) => node.textContent?.trim())).toEqual(
-      expect.arrayContaining(['Entrada', 'Saída', 'Perda', 'Ajuste']),
-    )
+    // Figma "Nova Movimentação (Slide Lateral Light)": four cards in a 2×2 grid, each with its description
+    const kinds = [...panel.querySelectorAll<HTMLElement>('[role="radio"]')].filter((node) => /^(Entrada|Saída|Perda|Ajuste)/.test(node.textContent?.trim() ?? ''))
+    expect(kinds).toHaveLength(4)
+    expect(panel.textContent).toContain('Recebimento / Compra')
+    expect(panel.textContent).toContain('Consumo / Requisição')
+    expect(panel.textContent).toContain('Validade / Descarte')
+    expect(panel.textContent).toContain('Balanço de Auditoria')
+    expect(kinds[0]!.getAttribute('aria-checked')).toBe('true')
     expect(fieldValue(panel, 'received-date')).toBe(now.date)
     expect(fieldValue(panel, 'received-time')).toBe(now.time)
 
