@@ -34,6 +34,7 @@ def format_code(number: int) -> str:
 # Validate and write off (Stock-Count 16), provisional values to calibrate with the client
 SURPLUS_TOLERANCE_PERCENT = 1  # of the balance at the marker (write-off decision 50)
 SURPLUS_TOLERANCE_FLOOR = 5  # g or ml; zero for units
+POT_TOLERANCE_PERCENT = 5  # of the balance of the pot, only upwards (count decision 153)
 CONSUMPTION_WARNING_PERCENT = 85  # real below this share of the orders' estimate warns (count decision 113)
 DISCARD_CAUSE_MAX_LENGTH = 60  # the label of the unified cause list (Revision 8 D4)
 FOUND_LABELS_MAX = 5000  # used labels found in one count: bounds the body of the validation

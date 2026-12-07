@@ -16,7 +16,7 @@ from tests.modules.sales.conftest import make_posting  # noqa: F401
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, unit
 from tests.modules.stock_count.test_count_markers_api import live, submit
 from tests.modules.stock_count.test_reversal_api import counted, reverse
-from tests.modules.stock_count.test_write_off_api import EXECUTIONS_URL, measured, read_all, validate
+from tests.modules.stock_count.test_write_off_api import EXECUTIONS_URL, measured, portion_id, read_all, validate
 
 pytestmark = pytest.mark.anyio
 
@@ -171,7 +171,8 @@ async def test_a_semi_prepared_item(client, as_admin, as_cook, db_session, make_
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(2, 10))
     await submit(client, as_admin, execution)
-    assert (await validate(client, as_admin, execution)).status_code == 200
+    unread = [{"portion_id": await portion_id(db_session, portioned, 10)}]
+    assert (await validate(client, as_admin, execution, unread_labels=unread)).status_code == 200
 
     row = row_of(await report_of(client, as_admin, execution), "Molho")
 
@@ -214,7 +215,8 @@ async def test_returned_and_not_found(client, as_admin, as_cook, make_item, make
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, range(1, 10))
     await submit(client, as_admin, execution)
-    await validate(client, as_admin, execution)
+    unread = [{"portion_id": await portion_id(db_session, portioned, 10)}]
+    assert (await validate(client, as_admin, execution, unread_labels=unread)).status_code == 200
 
     data = await report_of(client, as_admin, execution)
 

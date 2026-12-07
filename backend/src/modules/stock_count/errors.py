@@ -348,6 +348,17 @@ def pending_item_invalid(field: str) -> AppError:
     )
 
 
+def found_label_reversal_required(exit_kind: str) -> AppError:
+    """A used label found that left by a reading or a lot loss is put back by reversing that line, not by the
+    count (decisions 155 and 174); the server picks the word by how it left."""
+    way = "perda" if exit_kind == "loss" else "leitura"
+    return _unprocessable(
+        "FOUND_LABEL_REVERSAL_REQUIRED",
+        f"Esta etiqueta saiu por {way}. Estorne a linha em vez de devolver pela contagem.",
+        "found_labels",
+    )
+
+
 # --- reversal (Stock-Count 17) ----------------------------------------------------------------
 
 

@@ -21,6 +21,7 @@ from tests.modules.stock_count.test_write_off_api import (
     count_lines,
     measured,
     pendings,
+    portion_id,
     portion_status,
     read_all,
     validate,
@@ -138,22 +139,26 @@ async def portioned(sauce, make_lot):
     return await make_lot(sauce, code="OP-2026-084", quantity=5000, portions=(10, "500"), cost="0.0128")
 
 
-async def found_and_missing(client, as_admin, as_stockist, sauce, portioned) -> dict:
-    """C24: portion 10 read by the kitchen and found; portion 9 not read."""
-    await used(client, as_stockist, portioned, 10)
+async def found_and_missing(client, as_admin, as_stockist, db_session, sauce, portioned) -> dict:
+    """C24: portion 10 left by an earlier count (not found there) and is found in this one; portion 9 is not read here."""
+    earlier, [row] = await start_count(client, as_admin, [sauce])
+    await read_all(client, as_admin, earlier, row, portioned, range(1, 10))
+    await submit(client, as_admin, earlier)
+    ten, nine = await portion_id(db_session, portioned, 10), await portion_id(db_session, portioned, 9)
+    assert (await validate(client, as_admin, earlier, unread_labels=[{"portion_id": ten}])).status_code == 200
     execution, [item] = await start_count(client, as_admin, [sauce])
     await read_all(client, as_admin, execution, item, portioned, [*range(1, 9), 10])
     await submit(client, as_admin, execution)
-    labels = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items/{item['id']}/labels", headers=as_admin)).json()
-    found = next(label for label in labels["data"] if label["label_code"].endswith("-10"))
-    response = await validate(client, as_admin, execution, found_labels=[{"portion_id": found["portion_id"], "action": "return"}])
+    response = await validate(
+        client, as_admin, execution, found_labels=[{"portion_id": ten, "action": "return"}], unread_labels=[{"portion_id": nine}]
+    )
     assert response.status_code == 200, response.text
     return execution
 
 
 async def test_c24_the_labels_come_back(client, as_admin, as_stockist, manager, db_session, sauce, portioned):
     """Case 04."""
-    execution = await found_and_missing(client, as_admin, as_stockist, sauce, portioned)
+    execution = await found_and_missing(client, as_admin, as_stockist, db_session, sauce, portioned)
     assert (await portion_status(db_session, portioned, 9), await portion_status(db_session, portioned, 10)) == ("used", "stored")
 
     response = await reverse(client, manager, execution)
@@ -166,7 +171,7 @@ async def test_c24_the_labels_come_back(client, as_admin, as_stockist, manager, 
 
 async def test_c25_a_returned_label_read_again(client, as_admin, as_cook, manager, db_session, sauce, portioned, as_stockist):
     """Case 05."""
-    execution = await found_and_missing(client, as_admin, as_stockist, sauce, portioned)
+    execution = await found_and_missing(client, as_admin, as_stockist, db_session, sauce, portioned)
     await used(client, as_stockist, portioned, 10)
 
     response = await reverse(client, manager, execution)
@@ -182,8 +187,8 @@ async def test_a_surplus_already_used(client, as_admin, as_cook, manager, db_ses
     execution, [item] = await start_count(client, as_admin, [sauce])
     assert (await read(client, as_admin, execution, item, whole, weight="5.5", weight_unit="kg")).status_code == 201
     await submit(client, as_admin, execution)
-    accepted = [{"item_id": item["id"], "reason": "Pote mais cheio que o registrado"}]
-    assert (await validate(client, as_admin, execution, accepted_surpluses=accepted)).status_code == 200
+    pot = [{"portion_id": await portion_id(db_session, whole, 1), "reason": "Pote mais cheio que o registrado", "reissue_label": False}]
+    assert (await validate(client, as_admin, execution, irregular_pots=pot)).status_code == 200
     await legacy_pot_read(db_session, whole, "5.5")
     assert await db_session.scalar(select(StockLot.balance).where(StockLot.id == whole.id).execution_options(populate_existing=True)) == 0
 

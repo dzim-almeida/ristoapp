@@ -130,6 +130,7 @@ class EventType(StrEnum):
     REVERSED = "reversed"  # Stock-Count 17
     SURPLUS_ACCEPTED = "surplus_accepted"  # Stock-Count 28
     LABEL_RETURNED = "label_returned"  # Stock-Count 28
+    POT_ACCEPTED = "pot_accepted"  # Stock-Count 31: a pot weighed above its balance, accepted (decision 153)
 
 
 class CauseCode(StrEnum):
@@ -661,7 +662,8 @@ class StockCountLabel(UUIDPrimaryKeyMixin, TenantMixin, Base):
         CheckConstraint(f"outcome IS NULL OR outcome IN ({_values(LabelOutcome)})", name="outcome_valid"),
         CheckConstraint(
             "(outcome IS NULL) = (outcome_quantity IS NULL)"
-            " AND (outcome = 'found_justified') = (outcome_reason IS NOT NULL)",
+            " AND (outcome <> 'found_justified' OR outcome_reason IS NOT NULL)"
+            " AND (outcome_reason IS NULL OR outcome IN ('found_justified', 'pot'))",
             name="outcome_consistent",
         ),
     )
@@ -689,6 +691,8 @@ class StockCountLabel(UUIDPrimaryKeyMixin, TenantMixin, Base):
     outcome: Mapped[str | None] = mapped_column(String(20))
     outcome_quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
     outcome_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    # A pot accepted above its balance that gets a new label, waiting for the print (decision 153)
+    label_reissued: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     returned_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))  # decision 128
 
 

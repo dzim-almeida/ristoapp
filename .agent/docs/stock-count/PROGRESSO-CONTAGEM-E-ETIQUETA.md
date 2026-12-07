@@ -121,6 +121,7 @@ Processo congelado pelo usuário no fim de 2026-12-06. Nenhuma sessão nova foi 
 | `e144626` | Inventory 38: leitura como baixa total e estorno da leitura. Sem migração |
 | `0f3298f` | Stock-Count 30: CMV por ciclo fechado (`GET /cmv`, `GET /cmv/cycles/{id}`), relatório sem vendas, perdas pelo livro. Sem migração. `hypothesis` **não entrou** (o `uv add --dev` foi recusado pelo classificador); os casos 01 a 08 rodam como propriedades com semente fixa |
 | `3c18829` | D5: `read_reversals` e `password` em `ValidateRequest` (decisão 172), estorno da leitura na mesma transação da validação. Sem migração |
+| (commit da Stock-Count 31) | Bloco D, 1ª migração: Stock-Count 31 (etiqueta não encontrada classificada por `unread_labels`/`discards`, pote irregular, devolução só por contagem ou descarte). Migração `c7e41a9b5d08`; `downgrade -1` **verificado** em 2026-12-07 com a autorização do usuário. A Production 22 (2ª migração do bloco) segue pendente |
 
 ### 8.2. Em andamento
 
@@ -143,7 +144,7 @@ Nada rodando. A sessão da Stock-Count 30 (`session_015bxmAW6v934K9urXnZ7Dcx`) t
 
 1. ~~**Concluir a Stock-Count 30 (C)**~~ **Concluído:** no `origin` no commit `0f3298f` (2026-12-07); spec em `completed/`.
 2. ~~**D5 (Sonnet, esforço alto):** `read_reversals` e `password` em `ValidateRequest` (decisão 172).~~ **Concluído (2026-12-07):** código em `3c18829`, merge no `origin` em `464b1fe`. O usuário aceitou a ordem nova do estorno (depois da gravação da baixa, na mesma transação, e não antes do plano): Revisão 9 da Stock-Count 16. A suíte completa do backend rodou em `464b1fe`: 2703 passando, 0 falhando (a falha de fuso de `test_report_api.py::test_direct_use_with_sales` foi corrigida em `631f965`).
-3. **D (Sonnet):** Stock-Count 31 e Production 22. Duas migrações, uma de cada vez. Cada `downgrade` precisa da confirmação do usuário.
+3. **D (Sonnet):** ~~Stock-Count 31~~ **concluída (2026-12-07)**, e Production 22 (pendente, em outra sessão). Duas migrações, uma de cada vez. Cada `downgrade` precisa da confirmação do usuário.
 4. **E (Sonnet):** Operational 12 (perda pelo lote no aparelho, com PIN). Depende de 3, 5 e 7.
 5. **Revisão das specs de frontend 10 a 15 (Haiku):** incorporar os frames aprovados e as decisões 168 a 178. Executar a troca "Esperado" → "Estoque atual" no Figma (aprovada), que **não** foi feita ainda.
 6. **F1 a F4 (Haiku):** Inventory 41 e 42; Production 23 e Transactions 21; Operational 13; Stock-Count 32.

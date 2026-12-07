@@ -1,6 +1,22 @@
 # Stock-Count — Histórico de alterações
 
-> Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-12-04: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+
+## 2026-12-07 — Etiqueta não encontrada classificada, pote irregular e devolução por leitura recusada (Stock-Count 31)
+**Módulos afetados:** stock-count (backend; migração `c7e41a9b5d08`)
+### Adicionado
+- `unread_labels` (lista de `portion_id`) em `POST /executions/{id}/validate`: a "Saída sem leitura" (`count_consumption`, `outcome = 'missing'`) da etiqueta ou do pote não encontrado (Q4C; decisões 154 e 172). Etiqueta ou pote não encontrado que não está em `unread_labels` nem em `discards` ("Descartada") dá `409 VALIDATION_PENDINGS` (campo `unread_label`), sem gravar nada. Um pote nunca é "Descartada" (`422 PENDING_ITEM_INVALID`).
+- `unread_labels` em `GET /executions/{id}/pendings` (etiqueta, `portioning`, quantidade, `lot_expired` e a dica `suggested`: `discarded` para porção de lote vencido, senão `left_without_reading`).
+- Pote irregular (decisão 153): o pote pesado mais de 5% acima do saldo (`POT_TOLERANCE_PERCENT`) vira a pendência `pot_irregular` (`quantity` = o excesso, `tolerance` = os 5%). `irregular_pots` (`portion_id`, `reason`, `reissue_label`, padrão `true`) a aceita: grava a sobra do pote, deixa a etiqueta `label_pending` quando pedido, guarda o motivo em `outcome_reason`, `label_reissued` e o evento `pot_accepted` na trilha. Com "Manter o estoque atual" o pote não é gravado e a nova etiqueta não é pedida.
+- `exit` (`reading`, `loss`, `discard`, `count`) e `use_id` nas pendências `used_label_found` (decisão 155).
+- `422 FOUND_LABEL_REVERSAL_REQUIRED`: `found_labels` com `return` para etiqueta que saiu por leitura ou perda (decisão 174).
+- Migração `c7e41a9b5d08`: coluna `stock_count_labels.label_reissued`, `event_type` `pot_accepted` e o `CHECK outcome_consistent` aceitando motivo no `pot`. O `downgrade` recusa se houver evento `pot_accepted`, motivo de pote ou etiqueta reemitida.
+### Alterado
+- A etiqueta não encontrada deixa de sair sozinha como `missing`: a validação espera a classificação do validador (revisa a 111 e a 154).
+- A pendência `surplus_above_tolerance` do semi-preparado olha só o "Sem lote" (decisões 49 e 50); a diferença dos potes segue a 153 e as etiquetas não entram. `quantity` da pendência é o "Sem lote".
+- "Devolver pela contagem" só vale para etiqueta que saiu por contagem ou descarte.
+### Verificação
+- 38 casos novos (`test_unread_labels`, `test_irregular_pots`, `test_found_labels_reversal`) e 12 testes antigos ajustados; ver a Revisão 2 da spec para o que ficou diferente do texto original. `upgrade head`, `alembic check`, `downgrade -1` (autorizado pelo usuário) e `upgrade head` no banco local; a recusa do `downgrade` com evento `pot_accepted` também foi provada.
 
 ## 2026-12-07 — CMV por ciclo fechado e relatório sem vendas (Stock-Count 30)
 **Módulos afetados:** stock-count (backend; sem migração), inventory e production (só limpeza de leituras sem uso)
@@ -112,78 +128,4 @@
 - No diálogo de movimentação: a linha "Reservado para produção" e o aviso de saldo abaixo do reservado; "Tudo" leva o saldo inteiro em todos os tipos.
 ### Alterado
 - `StockReference` e `StockShortage` passam para `services/contract.py`, sem mudar o `public.py`.
-
-## 2026-12-04 — Stock-Count 24 CMV por período (frontend)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- Tela "CMV por período" (`/contagem/cmv`, só admin): Dia, Semana, Quinzena, Mês e Datas livres no dia operacional (virada às 4 h), com "‹ ›" até hoje e o período na URL (`?modo=&de=&ate=`); abre na semana atual.
-- Cartões CMV DO PERÍODO (selo Exato, Rateado ou Estimado e a legenda), DO FATURAMENTO (percentual e faturamento, ou "sem faturamento para comparar" com "Lançar vendas") e DIAS NÃO EXATOS; avisos de dias rateados e estimados e de "O CMV começa em {data}".
-- "CMV por dia" com a parte conhecida sob o resto, barras estimadas tracejadas e a dica de cada dia; "Dia a dia" com o selo de cada dia.
-- Estados: "Ainda não há CMV" com "Ver contagens", período inválido e erro com "Tentar novamente".
-- Entradas: "CMV por período" no cabeçalho da Visão Geral (admin) e "Ver CMV por período" no relatório, na semana dele.
-
-## 2026-12-04 — Stock-Count 21 Relatório da contagem e CMV da semana (frontend)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- Tela "Relatório da contagem" (`/contagem/execucoes/:id/relatorio`, só admin): o CMV da semana em cascata (Bruto contado, Semi produzido, Semi que saiu, Descartes, Sobras, "Outros" quando houver), com o selo "Exato", o percentual do faturamento e a conferência; "Não fecha" e o aviso na contagem parcial; "Ainda não há CMV" sem contagem anterior.
-- Cartões NÃO EXPLICADO, PERDA DECLARADA, SEM LEITURA e SEM COMPARAÇÃO; "Bruto e revenda" com busca, classe, faixa e ordem, a faixa do não explicado e os avisos da linha; "Semi-preparado"; "Devoluções não encontradas".
-- Estados: contagem estornada (texto da API), contagem não validada, não encontrada, erro com "Tentar novamente", sem vendas para comparar e insumo sem custo.
-### Alterado
-- "Ver relatório" no resultado e no menu da lista leva à tela nova; no resultado, só o admin vê o botão.
-
-## 2026-12-04 — Stock-Count 20 Resultado depois da baixa e estorno da contagem (frontend)
-**Módulos afetados:** stock-count (frontend), transactions (frontend: `StockAdjustmentHost` removido)
-### Adicionado
-- "Estornar contagem" (admin, contagem validada) no menu do cabeçalho do resultado e no menu da linha da lista: justificativa e senha (F08), as recusas com a lista e os links "Ver {código}" e "Ver lote" (F09), e o aviso "Contagem estornada. {n} linhas desfeitas.".
-- Contagem estornada: selo "Estornada" na lista e no resultado, a faixa com a justificativa, "Estornada por X em …" no cabeçalho e "Contagem corretiva" como botão; não oferece estornar de novo.
-- Menu do insumo no resultado (admin): "Ver rodadas", "Ver movimentações" e "Ver etiquetas" (semi-preparado, gaveta em leitura).
-- Trilha com "Contagem estornada", "Sobra aceita sem explicação", "Etiqueta devolvida pela contagem", as linhas gravadas na validação e o primeiro envio marcado como "(corte)".
-### Alterado
-- O resultado validado diz "O estoque foi baixado." e usa os cartões e o rodapé da conferência; "Ver relatório" quando a rota existe e a contagem não foi estornada.
-- O aviso depois de "Validar e baixar" virou "Contagem validada. O estoque foi baixado.".
-### Removido
-- "Ajustar estoque" do resultado (`AdjustStockButton`, `useAdjustStock`, `adjustmentRequest`), a ponte `shared/composables/useStockAdjustment.ts` e o `StockAdjustmentHost` do `App.vue`.
-
-## 2026-12-04 — Stock-Count 19 Medição com etiquetas e conferência com pendências (frontend)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- "Ler etiquetas" no progresso (responsável, contagem em andamento com semi-preparado): leitura pelo QR ou pelo código, lista da sessão com lidas, já usadas e recusadas, e o painel do pote que pede o peso (`LABEL_WEIGHT_REQUIRED`).
-- Progresso com "Etiquetas lidas" e "Potes pesados" e as etiquetas de cada grupo; o envio mostra o corte (`SubmitDialog`).
-- Medição do semi-preparado: etiquetas lidas (chips com "×", a já usada em âmbar), pote com peso editável (relê a etiqueta), "Sem lote (só se houver)" e "Não há etiquetas"; "Medir de novo" quando o insumo mudou durante a medição.
-- Conferência no F01b: cartões RESPONSÁVEL, CORTE, COMPOSIÇÃO e ORIGEM; faixas de pendências e avisos com as gavetas (`PendingsDrawer`, `WarningsDrawer`); "Resolver sobra", etiqueta usada achada (devolver ou justificar) e "Desfazer"; rodapé com etiquetas sem leitura e insumos sem diferença; ESPERADO com "+ entrada" quando a compra entrou antes do corte.
-- "Validar e baixar" com SAI, SOBRAS, INSUMOS, CORTE e a caixa das compras; `VALIDATION_PENDINGS` vira "Apareceu uma pendência" com "Ver pendências"; os nomes de `SURPLUS_WITHOUT_COST` e `COUNT_BALANCE_NEGATIVE`.
-### Alterado
-- Causa da divergência com quatro opções; a coluna "Alertas" mostra os selos das pendências e do `surplus_status`.
-### Removido
-- Aceite dos itens movimentados (`MovedItemsNotice`, `MovedItemsDrawer`) e o envio de `accepted_moved_item_ids`.
-
-## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Stock-Count 26, Revisão 3)
-**Módulos afetados:** stock-count (frontend)
-### Alterado
-- "O que contar": o total de hoje e o aviso "Rotina salva…" na caixa azul de informação; acima de 1.000 insumos, aviso neutro; o controle no tom da marca e na largura do conteúdo.
-- Com a frequência incompleta, o total diz "Preencha a frequência para ver quantos insumos entram hoje." em vez de "Calculando…".
-
-## 2026-12-04 — Stock-Count 26 Rotina com "Todos os insumos" (frontend)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- Seção "O que contar" no formulário da rotina: "Todos os insumos" (padrão da rotina nova) ou "Grupos". Com todos, o total de hoje pela prévia (`all_items`), o aviso acima de 1.000 (salva mesmo assim) e, ao editar uma rotina de grupos, "Os {g} grupos saem desta rotina".
-- Textos de `COUNT_TOO_MANY_ITEMS` e de `SELECTION_EMPTY` (iniciar a ocorrência e a avulsa "todos").
-### Alterado
-- Visão Geral: a coluna "Grupos" virou "O que conta", com selo. Detalhe: o cartão O QUE CONTA mostra "Todos os insumos · {n} hoje".
-- O corpo da rotina manda `all_items` e só manda `group_ids` na rotina de grupos; o aviso do salvar leva o tom (`{ text, tone }`).
-
-## 2026-12-03 — Stock-Count 28 Potes pesados, faturamento da semana e decisões da validação na trilha (backend)
-**Módulos afetados:** stock-count, sales (leitura `get_sales_period`)
-### Adicionado
-- `pots_weighed` no item da contagem: potes de lote inteiro lidos e pesados na rodada; desfazer a leitura tira o pote da conta.
-- `week.revenue` e `week.cmv_percent` no relatório: o faturamento da mesma janela de vendas dos itens (do dia seguinte ao corte anterior ao dia do corte), só com lançamentos inteiros cobrindo todos os dias (135); o percentual só na semana fechada e com faturamento acima de zero.
-- Eventos `surplus_accepted` (com a justificativa, a diferença e a tolerância) e `label_returned` (com o lote, a porção e a quantidade), gravados pela validação logo antes do `validated`. Migração `b3d81f0c6a27` (só o `CHECK` de `event_type`).
-
-## 2026-12-03 — Stock-Count 27 Perdas declaradas vistas pela contagem (backend)
-**Módulos afetados:** stock-count, inventory (leituras `list_declared_loss_rows` e `list_declared_loss_actors`, da Inventory 35)
-### Adicionado
-- `GET /stock-count/declared-losses` (admin e estoquista): as perdas declaradas com as canceladas, filtros (busca, insumo, pessoa, causa e período) e a situação de cada uma: Em aberto, Na contagem (com o código), Maior que a saída (107) ou Cancelada. O valor estimado só para o admin.
-- `GET /stock-count/declared-losses/summary`: os cartões da aba (semana aberta desde o corte da última contagem validada, completa ou parcial; valor só para o admin; causa mais comum no mês; insumos com perda maior que a saída na última contagem) e as pessoas do filtro.
-### Alterado
-- O relatório (Stock-Count 18) passa a ler o consumo real e a perda declarada por `consumption_and_losses`, a mesma regra da aba; a resposta não muda.
 

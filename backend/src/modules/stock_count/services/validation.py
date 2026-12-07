@@ -44,7 +44,13 @@ from src.modules.stock_count.database.model import (
 )
 from src.modules.stock_count.schemas.common import CodeRefOut
 from src.modules.stock_count.schemas.executions import CreateExecutionRequest, ExecutionOut
-from src.modules.stock_count.schemas.results import CorrectionRequest, PendingsOut, ValidateRequest
+from src.modules.stock_count.schemas.results import (
+    CorrectionRequest,
+    FoundLabelIn,
+    IrregularPotIn,
+    PendingsOut,
+    ValidateRequest,
+)
 from src.modules.stock_count.services import closings, movement_check, write_off
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import create_ad_hoc, execution_out, get_or_404
@@ -80,7 +86,7 @@ async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id
     _, _, plan = await _plan(session, ctx, execution, lock=False)
     closing = (await repository.closing_refs(session, company_id=ctx.company_id, executions=[execution])).get(execution.id)
     return PendingsOut(
-        cut_at=execution.cut, required=plan.pendings(), warnings=plan.warnings,
+        cut_at=execution.cut, required=plan.pendings(), unread_labels=plan.unread_labels(), warnings=plan.warnings,
         completeness=plan.completeness.value, missing_items=plan.missing_items,
         missing_at_closing=plan.missing_at_closing, closing=CodeRefOut(id=closing[0], code=format_code(closing[1])) if closing else None,
     )  # fmt: skip
@@ -95,6 +101,27 @@ def _apply_discards(plan: write_off.WriteOffPlan, body: ValidateRequest) -> None
         raise errors.pending_item_invalid("discards")
     for discard in body.discards:
         not_found[discard.portion_id].discarded.add(discard.portion_id)
+
+
+def _apply_classifications(plan: write_off.WriteOffPlan, body: ValidateRequest) -> dict[uuid.UUID, IrregularPotIn]:
+    """After the discards: a label or pot not found that is left without a reading must be one that needs the
+    classification (Q4C); a pot accepted must be an irregular one (decision 153). Any other id is refused."""
+    unread = {label.row.portion_id for item_plan in plan.items for label in item_plan.unread()}
+    if any(label.portion_id not in unread for label in body.unread_labels):
+        raise errors.pending_item_invalid("unread_labels")
+    irregular = {pot.row.portion_id for item_plan in plan.items for pot in item_plan.irregular_pots()}
+    if any(pot.portion_id not in irregular for pot in body.irregular_pots):
+        raise errors.pending_item_invalid("irregular_pots")
+    return {pot.portion_id: pot for pot in body.irregular_pots}
+
+
+def _check_returns(plan: write_off.WriteOffPlan, found: dict[uuid.UUID, FoundLabelIn]) -> None:
+    """"Return by the count" only for a label that left by a count or a discard (decisions 155 and 174)."""
+    for item_plan in plan.items:
+        for label in item_plan.found:
+            resolution = found.get(label.row.portion_id)
+            if resolution is not None and resolution.action == "return" and label.exit in (LabelExitKind.READING, LabelExitKind.LOSS):
+                raise errors.found_label_reversal_required(label.exit.value)
 
 
 async def _reading_reversals(
@@ -151,7 +178,10 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             raise errors.invalid_password()
     counted, rounds, plan = await _plan(session, ctx, execution, lock=True)
     _apply_discards(plan, body)
+    pots = _apply_classifications(plan, body)
+    _check_returns(plan, found)
     readings = await _reading_reversals(session, ctx, plan, body)
+    classified = {label.portion_id for label in body.unread_labels}
     unresolved = []
     for item_plan in plan.items:
         name = item_plan.item.item_name
@@ -164,9 +194,26 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
             for f in item_plan.found
             if f.row.portion_id not in found and f.row.portion_id not in readings
         )
+        unresolved.extend(
+            ("pot_irregular", f"{name}: {pot.row.label_code}")
+            for pot in item_plan.irregular_pots()
+            if pot.row.portion_id not in pots
+        )
+        unresolved.extend(
+            ("unread_label", f"{name}: {label.row.label_code}")
+            for label in item_plan.unread()
+            if label.row.portion_id not in classified
+        )
     if unresolved:
         raise errors.validation_pendings(unresolved)  # nothing written
     returned = {portion_id for portion_id, resolution in found.items() if resolution.action == "return"}
+    reissued = frozenset(  # an item the admin keeps writes no pot, so no new label either
+        pot.row.lot_id
+        for item_plan in plan.items
+        if item_plan.item.id not in kept
+        for pot in item_plan.irregular_pots()
+        if pots[pot.row.portion_id].reissue_label
+    )
     code = format_code(execution.code_number)
     cut_at = execution.cut
     if execution.kind == ExecutionKind.LATE.value:  # dated at the cut of its closing (decision 145)
@@ -175,7 +222,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         async with session.begin_nested():  # all or nothing, even where the session outlives the request
             posting = await post_stock_count(
                 session, ctx, StockReference(origin=StockOrigin.STOCK_COUNT, id=execution.id, code=code),
-                [item_plan.line(returned, keep=item_plan.item.id in kept) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=cut_at,
+                [item_plan.line(returned, keep=item_plan.item.id in kept, reissued=reissued) for item_plan in plan.items], reason=f"Contagem {code}", cut_at=cut_at,
             )  # fmt: skip
             if body.discards:  # the same transaction: all or nothing (decision 171)
                 discarded = await post_count_discards(
@@ -205,7 +252,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         item.tolerance = item_plan.tolerance
         if item_plan.surplus_above_tolerance and item.id in kept:
             pass  # "Manter o estoque atual": nothing written, no status and no reason (D3, risk 178/(a))
-        elif item_plan.difference > item_plan.tolerance:
+        elif item_plan.surplus_above_tolerance:
             item.surplus_status, item.surplus_reason = SurplusStatus.ACCEPTED.value, accepted[item.id]
             totals["accepted_surpluses"] += 1
             unit = Unit(item.unit)
@@ -227,6 +274,22 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
                 continue  # a WASTE line of its own (D4): no outcome, it is not "sem leitura"
             label.row.outcome, label.row.outcome_quantity = label.outcome.value, label.quantity
             label.row.returned_by_name = label.returned_by_name
+            if label.irregular:  # a pot accepted above its balance (decision 153)
+                pot = pots[label.row.portion_id]
+                reissue = pot.reissue_label and item.id not in kept
+                label.row.outcome_reason, label.row.label_reissued = pot.reason, reissue
+                unit = Unit(item.unit)
+                decisions.append(
+                    (
+                        EventType.POT_ACCEPTED, item.id, pot.reason,
+                        {
+                            "lot_code": label.row.lot_code, "label": label.row.label,
+                            "weight": str(to_display(label.row.weight, unit)),
+                            "balance": str(to_display(label.row.pot_reference, unit)), "unit": unit.value,
+                            "reissue_label": reissue,
+                        },
+                    )  # fmt: skip
+                )
         for found_label in item_plan.found:
             if found_label.row.portion_id in readings:
                 continue  # the reading was reversed: the label is back in stock, no outcome (D5)

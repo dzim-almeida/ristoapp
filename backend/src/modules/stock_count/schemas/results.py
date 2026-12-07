@@ -55,6 +55,25 @@ class DiscardIn(BaseModel):
     reason: Reason
 
 
+class UnreadLabelIn(BaseModel):
+    """A label not found that leaves without a reading (Stock-Count 31, Q4C): "Saída sem leitura". The
+    other classification, "Descartada", is `discards`; a label not found is in one of the two."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    portion_id: uuid.UUID
+
+
+class IrregularPotIn(BaseModel):
+    """Count decision 153: accept the weight above the balance; a new label is suggested."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    portion_id: uuid.UUID
+    reason: Reason
+    reissue_label: bool = True
+
+
 class SurplusAcceptanceIn(BaseModel):
     """A surplus above the tolerance, accepted without an explanation (write-off decision 49)."""
 
@@ -94,6 +113,10 @@ class ValidateRequest(BaseModel):
     found_labels: Annotated[list[FoundLabelIn], Field(max_length=FOUND_LABELS_MAX)] = []
     # Labels not found that are discarded instead of leaving without a reading (Revision 8 D4, decision 172)
     discards: Annotated[list[DiscardIn], Field(max_length=FOUND_LABELS_MAX)] = []
+    # Labels and pots not found that leave without a reading ("Saída sem leitura", Stock-Count 31, Q4C)
+    unread_labels: Annotated[list[UnreadLabelIn], Field(max_length=FOUND_LABELS_MAX)] = []
+    # Pots weighed more than the tolerance above their balance, accepted (decision 153)
+    irregular_pots: Annotated[list[IrregularPotIn], Field(max_length=EXECUTION_ITEMS_MAX)] = []
 
     # Readings of used labels found in the count that the admin reverses, written with the validation
     # and confirmed by `password` (Revision 8 D5, decision 172); both come together
@@ -106,6 +129,18 @@ class ValidateRequest(BaseModel):
     def _one_discard_per_label(self) -> Self:
         if len({discard.portion_id for discard in self.discards}) != len(self.discards):
             raise ValueError("A label is discarded once")
+        return self
+
+    @model_validator(mode="after")
+    def _one_classification_per_label(self) -> Self:
+        unread = [label.portion_id for label in self.unread_labels]
+        if len(set(unread)) != len(unread):
+            raise ValueError("A label not found is classified once")
+        if set(unread) & {discard.portion_id for discard in self.discards}:
+            raise ValueError("A label not found is discarded or leaves without a reading, not both")
+        pots = [pot.portion_id for pot in self.irregular_pots]
+        if len(set(pots)) != len(pots):
+            raise ValueError("A pot is accepted once")
         return self
 
     @model_validator(mode="after")
@@ -135,12 +170,15 @@ class PendingLabelOut(BaseModel):
 class PendingOut(BaseModel):
     """What stops the validation (count decision 113). Quantities in the display unit."""
 
-    kind: Literal["recount", "surplus_above_tolerance", "used_label_found"]
+    kind: Literal["recount", "surplus_above_tolerance", "used_label_found", "pot_irregular"]
     item: RefOut  # the count item
     label: PendingLabelOut | None
-    quantity: Decimal | None  # the surplus, or what the label is worth
-    tolerance: Decimal | None
+    quantity: Decimal | None  # the surplus, what the label is worth, or the weight above the balance of the pot
+    tolerance: Decimal | None  # the 5% of the balance of the pot, for "pot_irregular"
     reason: Literal["other_count", "reversal", "unexplained_line", "unlotted_changed", "no_marker"] | None
+    # "used_label_found" only: how the label left the stock, and the reading to reverse (Stock-Count 31, decision 155)
+    exit: Literal["reading", "loss", "discard", "count"] | None = None
+    use_id: uuid.UUID | None = None
 
 
 class OrderRefOut(BaseModel):
@@ -166,9 +204,23 @@ class WarningOut(BaseModel):
     received_at: datetime | None
 
 
+class UnreadLabelOut(BaseModel):
+    """A label in stock at the marker, not read in the count and still in stock now (count decision 154).
+    Shown as "etiqueta não encontrada": the validator classifies it, discarded or left without a reading."""
+
+    item: RefOut  # the count item
+    label: PendingLabelOut
+    portioning: Literal["portions", "whole"]
+    quantity: Decimal  # display unit: the portion, or what is left of the pot
+    lot_expired: bool
+    # A hint only, never applied (Q4C): a portion of an expired lot is suggested for discard. A pot is never discarded here.
+    suggested: Literal["discarded", "left_without_reading"]
+
+
 class PendingsOut(BaseModel):
     cut_at: datetime
     required: list[PendingOut]
+    unread_labels: list[UnreadLabelOut]  # block the validation until each is classified (Q4C)
     warnings: list[WarningOut]
     completeness: Literal["complete", "partial"]
     missing_items: int
