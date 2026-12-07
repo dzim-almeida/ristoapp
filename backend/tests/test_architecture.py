@@ -486,10 +486,8 @@ SALES_PUBLIC_API = {
     "MenuRanking",
     "Rhythm",
     "SalesStatusOut",
-    "SalesTotal",
     "get_menu_ranking",
     "get_sales_status",
-    "get_sales_totals",
 }
 
 

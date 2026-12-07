@@ -13,11 +13,9 @@ from src.modules.sales.services.expected import (
     SalesDay,
     SalesGap,
     SalesPeriod,
-    SalesTotal,
     SalesWindow,
     get_expected_consumption,
     get_sales_period,
-    get_sales_totals,
 )
 from src.modules.sales.services.ranking import MenuGroup, MenuKind, MenuRanking, get_menu_ranking
 from src.modules.sales.services.status import get_status as get_sales_status
@@ -37,8 +35,6 @@ __all__ = [
     "MenuRanking",
     "Rhythm",
     "SalesStatusOut",
-    "SalesTotal",
     "get_menu_ranking",
     "get_sales_status",
-    "get_sales_totals",
 ]

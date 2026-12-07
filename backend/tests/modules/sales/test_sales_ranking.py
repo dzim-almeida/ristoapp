@@ -1,4 +1,4 @@
-"""The ranking of the menu and the sales status read by the dashboard (Sales 22 §10, cases 01 to 17)."""
+"""The ranking of the menu and the sales status read by the dashboard (Sales 22 §10, cases 01 to 17 and 26)."""
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -247,3 +247,27 @@ async def test_overdue_by_the_rhythm(db_session, ctx, sold, dishes, monkeypatch,
     data = await sales.get_sales_status(db_session, ctx)
 
     assert (data.rhythm, data.overdue) == (sales.Rhythm.WEEKLY, overdue)
+
+
+async def test_the_ranking_follows_the_window_of_a_cycle(db_session, ctx, dishes, sold):
+    """Case 26 (decision 86): the window of cuts on a Monday at 10:00 is Tuesday to Monday; a posting of Monday
+    to Sunday starts before it and is left out."""
+    from datetime import time
+    from zoneinfo import ZoneInfo
+
+    from src.modules.stock_count.public import CycleEndOut, sales_window_of
+    from src.modules.stock_count.schemas.common import CodeRefOut
+
+    def cut(day: date) -> CycleEndOut:
+        moment = datetime.combine(day, time(10), tzinfo=ZoneInfo("America/Sao_Paulo"))
+        return CycleEndOut(execution=CodeRefOut(id=uuid.uuid4(), code="CT-0001"), cut_at=moment.astimezone(UTC), day=day)
+
+    window = sales_window_of(cut(d(0)), cut(d(7)))
+    assert (window.start, window.end) == (d(1), d(7))
+    await sold(d(1), d(7), [(dishes["pizza"], "4", "120.00")])  # Tuesday to Monday: whole inside
+    await sold(d(0), d(6), [(dishes["burger"], "9", "270.00")])  # Monday to Sunday: crosses the left edge
+
+    result = await ranking(db_session, ctx, window)
+
+    assert rows(result) == [(sales.MenuKind.RECIPE, "Pizza", Decimal("4.000"), Decimal("120.00"))]
+    assert (result.counted_postings, result.left_out_postings) == (1, 1)

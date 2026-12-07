@@ -1,5 +1,12 @@
 # Sales — Histórico de alterações
 
+## 2026-12-07 — Sales 22 (ajuste) Sai o Teórico em R$ do contrato do painel
+**Módulos afetados:** sales (contrato); dashboard (consumidor)
+### Removido
+- `get_sales_totals` e `SalesTotal`: a comparação com o Teórico fica suspensa (`SALES_COMPARISON_ENABLED` desligada; decisão 82 do dashboard), e nenhum consumidor sobrou.
+### Adicionado
+- Caso de teste do ranking pela janela de um ciclo (`sales_window_of`, Stock-Count 33): lançamento inteiro entra, o que cruza a borda fica fora.
+
 ## 2026-12-05 — Sales 22 Contrato de vendas para o painel
 **Módulos afetados:** sales (contrato), dashboard (consumidor)
 ### Adicionado

@@ -16,7 +16,7 @@ Backend primeiro (B), frontend depois (F), como no roteiro. "Atalhos" são os de
 | — | [Inventory 47](../inventory/completed/SPEC-47-FRONT-DASHBOARD-FILTERS-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-05): filtros do Estoque (destino de atalho) |
 | B1 | [Stock-Count 33](../stock-count/completed/SPEC-33-DASHBOARD-CYCLES-CONTRACT-STOCK-COUNT.md) | `stock_count` | Backend | Concluída (2026-12-07) |
 | B2 | [Inventory 45](../inventory/completed/SPEC-45-LOSSES-BY-CAUSE-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-07) |
-| B3 | [Sales 22](../sales/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Backlog (ajustada em 2026-12-07) |
+| B3 | [Sales 22](../sales/completed/SPEC-22-DASHBOARD-CONTRACT-SALES.md) | `sales` | Backend | Concluída (2026-12-07) |
 | B4 | [Dashboard 01](SPEC-01-MODULE-CYCLE-CONTEXT-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07 pelo ciclo fechado) |
 | B5 | [Dashboard 02](SPEC-02-FINANCIAL-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
 | B6 | [Dashboard 13](SPEC-13-COUNT-HISTORY-DASHBOARD.md) | `dashboard` | Backend | Backlog (reescrita em 2026-12-07) |
