@@ -26,7 +26,7 @@ Frontend do motor de movimentações (`transactions`), cujo backend vive no mód
 - Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
-- Nenhuma outra feature importa esta. O `App.vue` não monta mais o `DeviceDeclaredLossHost` (removido pela Operational 13). Nenhuma tela pede o diálogo de perda pela ponte `shared/composables/useDeclaredLoss.ts`, que ficou sem consumidor (decisão a do usuário, mantida). A gaveta leva aos lotes pelo nome da rota (`producao-lotes`; no aparelho, `dispositivo-producao-lotes`).
+- Nenhuma outra feature importa esta. O `App.vue` não monta mais o `DeviceDeclaredLossHost` (removido pela Operational 13). A gaveta leva aos lotes pelo nome da rota (`producao-lotes`; no aparelho, `dispositivo-producao-lotes`).
 
 ## Testes
 

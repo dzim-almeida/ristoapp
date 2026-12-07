@@ -12,7 +12,6 @@ Só entram aqui composables sem regra de nenhuma feature.
 |---------|------------------|
 | `useLabelPrint.ts` | `useLabelPrint`: monta e imprime `BaseLabel` pelo navegador (`print.css`) |
 | `useTouchInput.ts` | `useTouchInput`: `true` em telas de toque; o teclado de PIN só aparece nelas |
-| `useDeclaredLoss.ts` (sem consumidor desde a Operational 13; mantido por decisão do usuário) | Ponte do diálogo de perda declarada (Transactions 20 §6.1): uma tela pede para declarar ou corrigir (`useDeclaredLoss`, `requestDeclaredLoss`) e espera `saved`, `cancelled` ou `unavailable`; a feature `movements` registra o host (`registerDeclaredLossHost`) |
 | `useOperators.ts` | `useOperators(open)`: os cozinheiros de um diálogo do aparelho, lidos a cada abertura e congelados enquanto ele fica aberto (Operational 10 D2) |
 | `usePinErrors.ts` | `usePinErrors`, `isPinError` e `formatCountdown`: as recusas do PIN do aparelho como estados de tela (movido da `production`, Operational 10 D2) |
 | `useDeviceSound.ts` | `useDeviceSound().play('ok' \| 'refused')`: os dois sons da leitura no aparelho, pelo Web Audio, sem arquivo (Operational 10 D7) |

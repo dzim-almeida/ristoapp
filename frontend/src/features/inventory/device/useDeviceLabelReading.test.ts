@@ -169,7 +169,7 @@ describe('useDeviceLabelReading (Operational 10 §12)', () => {
     expect(play).toHaveBeenCalledWith('refused')
     expect(api.changed.value).toBe(false)
     expect(invalidate).not.toHaveBeenCalled()
-    const state = [api.entries, api.feedback, api.outcome, api.pinError, api.saveError, api.correction, api.lookup].map((ref) => ref.value)
+    const state = [api.entries, api.feedback, api.outcome, api.pinError, api.saveError, api.lookup].map((ref) => ref.value)
     expect(JSON.stringify(state)).not.toContain('1234')
   })
 
@@ -232,19 +232,4 @@ describe('useDeviceLabelReading (Operational 10 §12)', () => {
     expect(api.feedback.value?.title).toBe('Lote OP-2026-084 descartado. A perda foi lançada com o motivo "Validade vencida".')
   })
 
-  it('reads the right label after a return of a completed order with corrects_use_id', async () => {
-    // case 17 (the state)
-    const returned = labelUse({ reference: { id: ORDER_ID, code: 'OP-2026-070' } })
-    vi.spyOn(deviceInventoryService, 'getLabel').mockResolvedValue(labelInfo())
-    const batch = vi.spyOn(deviceInventoryService, 'labelBatch').mockResolvedValue(BATCH)
-    const { api } = setup()
-
-    api.startCorrection({ kind: 'return', use: returned, corrected_lot: returned.lot, portion: null })
-    expect(api.correction.value).toEqual({ useId: returned.id, orderCode: 'OP-2026-070' })
-    await api.read(LOT_ID, 4)
-    api.toIdentify()
-    await api.save({ operator_id: COOK, pin: '1234' })
-
-    expect(batch.mock.calls[0]![0].operations).toEqual([{ kind: 'use', lot_id: LOT_ID, portion_number: 4, corrects_use_id: returned.id }])
-  })
 })

@@ -5,11 +5,9 @@ import { ApiError } from '@/shared/api/errors'
 import { LOT_ID, WHOLE_LOT_ID, labelInfo, wholeInfo } from '../label-reading.fixtures'
 import { batchSummary, labelCount, refusalIndex, toOperations, type DraftEntry } from './label-batch'
 
-const USE_ID = '66666666-6666-4666-8666-000000000001'
-
 const refused: DraftEntry = { key: 'r', kind: 'refused', title: null, text: 'Lote não encontrado.', label: 'Etiqueta desconhecida' }
-const portion: DraftEntry = { key: 'a', kind: 'use', info: labelInfo(), correctsUseId: null }
-const whole: DraftEntry = { key: 'b', kind: 'use', info: wholeInfo(), correctsUseId: null }
+const portion: DraftEntry = { key: 'a', kind: 'use', info: labelInfo() }
+const whole: DraftEntry = { key: 'b', kind: 'use', info: wholeInfo() }
 
 describe('toOperations', () => {
   it('turns the readings into use operations only, without quantity, and leaves out the refused lines', () => {
@@ -21,14 +19,6 @@ describe('toOperations', () => {
       { kind: 'use', lot_id: WHOLE_LOT_ID, portion_number: 1 },
     ])
     expect(keys).toEqual(['a', 'b'])
-  })
-
-  it('sends the correction of a reading with corrects_use_id, still without quantity', () => {
-    const corrected: DraftEntry = { ...portion, key: 'e', correctsUseId: USE_ID }
-    const { operations, keys } = toOperations([corrected])
-
-    expect(operations).toEqual([{ kind: 'use', lot_id: LOT_ID, portion_number: 4, corrects_use_id: USE_ID }])
-    expect(keys).toEqual(['e'])
   })
 })
 

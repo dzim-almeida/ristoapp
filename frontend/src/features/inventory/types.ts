@@ -213,7 +213,6 @@ export interface LabelUsePayload {
   portion_number: number
   /** Whole lot only, fixed point. */
   quantity?: string
-  /** "Ler a etiqueta certa" (count decision 125). */
   corrects_use_id?: string
 }
 

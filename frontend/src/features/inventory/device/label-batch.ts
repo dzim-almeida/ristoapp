@@ -11,7 +11,7 @@ export const LABEL_BATCH_MAX = 50
 
 /** A line of "Lidas agora": nothing of it is written before the PIN. */
 export type DraftEntry =
-  | { key: string; kind: 'use'; info: LabelInfo; correctsUseId: string | null }
+  | { key: string; kind: 'use'; info: LabelInfo }
   | { key: string; kind: 'refused'; title: string | null; text: string; label: string }
 
 export interface BatchOperations {
@@ -30,7 +30,6 @@ export function toOperations(entries: readonly DraftEntry[]): BatchOperations {
       kind: 'use',
       lot_id: entry.info.lot.id,
       portion_number: entry.info.portion_number,
-      ...(entry.correctsUseId ? { corrects_use_id: entry.correctsUseId } : {}),
     })
     keys.push(entry.key)
   }

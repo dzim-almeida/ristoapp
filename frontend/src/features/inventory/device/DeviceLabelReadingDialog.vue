@@ -43,7 +43,7 @@ const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ changed: [changed: boolean] }>()
 
 const reading = useDeviceLabelReading()
-const { stage, panel, feedback, entries, lookup, busy, saving, correction, order, outcome, pinError, saveError } = reading
+const { stage, panel, feedback, entries, lookup, busy, saving, order, outcome, pinError, saveError } = reading
 
 const { operators, error: operatorsError, reload: reloadOperators } = useOperators(open)
 const operatorId = ref<string | null>(null)
@@ -100,7 +100,6 @@ const header = computed(() => {
   if (stage.value === 'result') {
     return { title: 'Etiquetas gravadas', description: order.value ? `As leituras entraram na ${order.value.code}.` : 'Nada mais precisa do PIN.' }
   }
-  if (correction.value) return { title: 'Ler etiqueta', description: `Leia a etiqueta usada de verdade na ${correction.value.orderCode}.` }
   if (order.value) return { title: 'Ler etiqueta', description: `As leituras entram na ${order.value.code}.` }
   return { title: 'Ler etiqueta', description: 'Leia tudo o que vai usar. O nome e o PIN vêm no fim.' }
 })
@@ -224,7 +223,6 @@ function backFromDiscard(): void {
         :outcome="outcome"
         :operator-name="operatorName"
         @close="open = false"
-        @correct="reading.startCorrection"
       />
     </div>
 

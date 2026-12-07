@@ -53,8 +53,6 @@ export function useDeviceLabelReading() {
   /** A refusal of the write that is neither of the PIN nor of a line ("Sem conexão."). */
   const saveError = shallowRef<{ title: string | null; text: string } | null>(null)
   const order = shallowRef<{ id: string; code: string; responsibleName: string | null } | null>(null)
-  /** "Ler a etiqueta certa" (A13): the next reading goes with corrects_use_id. */
-  const correction = shallowRef<{ useId: string; orderCode: string } | null>(null)
   const lookup = shallowRef<{ lot: LotByCode | null; error: string | null }>({ lot: null, error: null })
   const outcome = shallowRef<BatchOutcome | null>(null)
   /** A refusal that is not of the PIN clears the digits of the step: the dialog remounts it. */
@@ -76,7 +74,6 @@ export function useDeviceLabelReading() {
     changed.value = false
     pinError.value = null
     saveError.value = null
-    correction.value = null
     lookup.value = { lot: null, error: null }
     outcome.value = null
     order.value =
@@ -111,9 +108,7 @@ export function useDeviceLabelReading() {
 
   /** A reading of the list: a total take, with no quantity (decision 151). */
   function addUse(info: LabelInfo): void {
-    const correcting = correction.value
-    entries.value.unshift({ key: key(), kind: 'use', info, correctsUseId: correcting?.useId ?? null })
-    correction.value = null
+    entries.value.unshift({ key: key(), kind: 'use', info })
     panel.value = { kind: 'scan' }
     show('success', `Lida: ${info.portioning === 'whole' ? 'Lote inteiro' : info.portion_label}`, `${info.item.name} · lote ${info.lot.code}`)
   }
@@ -139,7 +134,7 @@ export function useDeviceLabelReading() {
     const same = entries.value.find(
       (entry) => entry.kind === 'use' && entry.info.portioning !== 'whole' && entry.info.lot.id === lotId && entry.info.portion_number === portionNumber,
     )
-    if (same && same.kind === 'use' && !correction.value) {
+    if (same && same.kind === 'use') {
       show('warning', 'Já lida agora', `${same.info.portion_label} de ${same.info.item.name}. Nada mudou.`, { kind: 'remove', key: same.key })
       return
     }
@@ -306,16 +301,6 @@ export function useDeviceLabelReading() {
     })
   }
 
-  /** "Ler a etiqueta certa" (A13): back to step 1 with an empty list. */
-  function startCorrection(result: LabelBatchResult): void {
-    correction.value = { useId: result.use.id, orderCode: result.use.reference?.code ?? '' }
-    entries.value = []
-    outcome.value = null
-    feedback.value = null
-    panel.value = { kind: 'scan' }
-    stage.value = 'reading'
-  }
-
   return {
     stage,
     panel,
@@ -325,7 +310,6 @@ export function useDeviceLabelReading() {
     pinError,
     saveError,
     order,
-    correction,
     lookup,
     outcome,
     stepKey,
@@ -347,7 +331,6 @@ export function useDeviceLabelReading() {
     toIdentify,
     backToReading,
     save,
-    startCorrection,
     summary: computed(() => batchSummary(entries.value, 'present')),
   }
 }
