@@ -1,4 +1,4 @@
-import type { BadgeTone, IconTileTone, SelectOption } from '@/shared/components'
+import type { BadgeTone, SelectOption } from '@/shared/components'
 
 import type { ItemKind, LossCause, MyMovementKind, LossesQuery, LossPeriod, LossSituation, MovementOrigin, MovementsQuery, MovementType, MovementTypeFilter, Period, PeriodPreset, Unit } from './types'
 
@@ -122,7 +122,7 @@ export const SALE_NOT_REVERSIBLE =
 export const COUNT_NOT_REVERSIBLE = 'Lançamentos da contagem só são desfeitos pelo estorno da contagem inteira.'
 
 /** Saída, Perda and Ajuste left the app (Inventory 29): the old shortcuts and the bridge say so (J03). */
-export const MANUAL_MOVEMENT_GONE = 'Saída, Perda e Ajuste não existem mais. O bruto só baixa na contagem.'
+export const MANUAL_MOVEMENT_GONE = 'Este atalho não abre mais a gaveta. Use o botão "Nova movimentação".'
 
 /** "Este mês", as the J01 frame. */
 export const DEFAULT_PERIOD: PeriodPreset = 'mes'
@@ -150,14 +150,6 @@ export const DRAWER_DESCRIPTION = 'Entrada, saída, perda ou ajuste do estoque, 
 export const DRAWER_NOTICE = 'Saída, Perda e Ajuste entram no livro com a data de hoje e com o nome de quem lançou.'
 export const RECEIVED_HINT =
   'A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro.'
-
-/** The four cards of the modal (§9.2): value, title, description and tone. */
-export const KIND_CARDS: { value: 'purchase' | 'production_use' | 'waste' | 'stock_adjustment'; title: string; description: string; tone: IconTileTone }[] = [
-  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success' },
-  { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand' },
-  { value: 'waste', title: 'Perda', description: 'Validade / Descarte', tone: 'brand' },
-  { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de inventário', tone: 'violet' },
-]
 
 /** Description of the "Entrada" card for a semi-prepared item (Inventory 13 §3). */
 export const PURCHASE_DISABLED_HINT = 'Insumos semi-preparados não recebem entrada por compra.'

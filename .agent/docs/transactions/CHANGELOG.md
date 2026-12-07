@@ -12,7 +12,7 @@
 - Ficou para o aparelho compartilhado (Operational 10): `DeclaredLossFields`, `useLossItemSearch`, `MyMovement*`, `DeviceDeclaredLossHost` e `DeviceDeclaredLossDialog`, e a ponte `useDeclaredLoss`.
 ### Testes
 - `movements`: 28 arquivos e 181 testes verdes. Suíte completa do frontend sem `LabelReadingHost.test.ts`: 335 arquivos e 2502 testes verdes. Lint e `vue-tsc` sem erro.
-- Figma e navegador não verificados (ver a spec, §17).
+- Figma conferido em 2026-12-07 (divergências na spec, §17); navegador não verificado. Ajustes desta conferência: a mensagem dos atalhos antigos e o `KIND_CARDS` sem uso (saiu).
 
 ## 2026-12-04 — Correções da verificação ponta a ponta
 **Módulos afetados:** transactions (feature `movements`). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)

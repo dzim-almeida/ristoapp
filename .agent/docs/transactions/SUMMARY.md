@@ -43,7 +43,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 - A feature `movements` não importa de `features/inventory`; lê da sessão só nome e papel.
 
 ## Pendências conhecidas
-- Transactions 21: frames do Figma (`317-1186`, `317-585`, `317-2`, J01 a J03) não comparados, e verificação no navegador não feita (ver a spec, §17).
+- Transactions 21: Figma conferido em 2026-12-07 (J01 a J03 e `317-2`; divergências na spec, §17). Verificação no navegador não feita.
 - Transactions 20: arquivos sem uso a apagar quando o usuário confirmar (`MovementTypeCards`, `MovementLotField`, `QrScanDialog`, `useItemLots`, e o `earlierExpiring` de `utils.ts`); verificação no navegador não feita.
 - Verificação final do roteiro §4 feita em 2026-10-13 (V1 a V11 ✅; resultado no `CHANGELOG.md`). Falta só conferir o teclado nas stories da UI-06.
 - Embalagem e remodelação (Transactions 08 a 10, UI-07): conferidas no Storybook contra o Figma e no navegador com a API em 2026-10-14 (5 fluxos ✅; `CHANGELOG.md`).

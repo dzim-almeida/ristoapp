@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (frontend, 2026-12-07). Figma não comparado nesta rodada e verificação no navegador não feita: ver §17 |
+| Status       | Concluída (frontend, 2026-12-07). Figma conferido em 2026-12-07 (§17); verificação no navegador não feita |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 40, Inventory 39, Stock-Count 30 (aba removida no backend); Inventory 41 e Production 23 (tiram do app os botões que abriam o diálogo de perda) |
 | Bloqueia     | — |
@@ -45,7 +45,7 @@ A tela de Movimentações do admin e do estoquista **volta à versão anterior �
 
 ## 4. Inventário do Figma
 
-**Pendente (não comparado nesta implementação, §17).** A rodada de design da série ADR-003 deve trazer: a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
+**Conferido em 2026-12-07 (§17).** Divergências com os frames antigos registradas. A rodada de design da série ADR-003 deve trazer: a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
 
 ## 5. Estrutura de arquivos
 
@@ -156,7 +156,13 @@ Sem abas. Os selos dos tipos da Transactions 20 continuam; "Perda" cobre perda d
 - Apagados da web: `CancelLossDialog`, `DeclaredLossActionsMenu`, `DeclaredLossDialog`, `DeclaredLossDrawer`, `DeclaredLossHost`, `DeclaredLossesFilters`, `DeclaredLossesSummaryCards`, `DeclaredLossesTab`, `DeclaredLossesTable`, `MyMovementsView` (com stories e teste), `useMyMovements`, `useDeclaredLossesFilters`. Ficaram para o aparelho (Operational 10): `DeclaredLossFields`, `useLossItemSearch`, `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeviceDeclaredLossHost`, `DeviceDeclaredLossDialog`, `useDeclaredLoss` (ponte) e `useDeclaredLosses`.
 - O `App.vue` deixou de montar o `DeclaredLossHost`; a ponte e o host do aparelho ficam.
 - Os textos de tela (título, subtítulo, avisos, botões "Registrar entrada / saída / perda / ajuste") são os **propostos** da §10, a confirmar na rodada de design.
-- **Figma não comparado nesta rodada.** Os frames `317-1186`, `317-585`, `317-2` e J01 a J03 não foram lidos nesta implementação; a §4 segue "Pendente".
+- **Conferência do Figma (2026-12-07, lida pelo `node-id`, sem edição no Figma):**
+  - **J03 (`1557-7347`, aprovado):** os nove rótulos de "Tipos novos" são os de `TYPE_BADGES` e `TYPE_FILTERS`; "Saída", "Perda" e "Ajuste" ficam só no histórico, como na lista; "Descarte" (filtro) traz as duas perdas. A mensagem de `RECEIVED_AT_IN_FUTURE` é a mesma. Divergência: o texto do cozinheiro ("As ações dele ficam em Minhas movimentações") segue da decisão 159 e não vale mais para a web (Transactions 21 tirou a tela da web).
+  - **J02 (`1557-7265`, aprovado em 2026-12-03):** a gaveta de Entrada é a mesma. O aviso "Saída, Perda e Ajuste saíram…" está superado pela decisão de 2026-12-06 (Q7A) e não foi usado.
+  - **J01 (`1557-6793`, aprovado em 2026-12-03):** tem as abas "Movimentações | Perdas declaradas", "Declarar perda" e "Nova Entrada". Superado por esta spec (§10.2, sem abas) e não usado.
+  - **`317-2` (Saída, frame antigo) e `317-1186` (lista antiga):** divergências que não foram adotadas. (a) O seletor de tipo do `317-2` tem cartões com descrição ("Consumo / Requisição", "Validade / Descarte", "Balanço de inventário"); a implementação usa o `BaseSegmentedControl` com o rótulo, que é o que a §10.1 pede (`5df7336^`). Recomendação: manter o seletor e levar os cartões à rodada de design. (b) O botão "Confirmar Saída de Estoque" do `317-2` não foi adotado: a implementação usa "Registrar saída", no mesmo padrão do "Registrar entrada" do J02. (c) "Responsável e destino" e "Observações adicionais" do `317-2` não foram conferidos campo a campo. (d) O `317-1186` é a lista antiga (cabeçalho "Histórico de Auditoria"); a §10.2 e a Transactions 10 já tiram esse cabeçalho.
+  - **Correção feita nesta conferência:** a mensagem de `?novo=saida` e `?novo=ajuste` dizia "Saída, Perda e Ajuste não existem mais", que deixou de ser verdade. Agora diz: "Este atalho não abre mais a gaveta. Use o botão "Nova movimentação"." O atalho continua recusado (D3). Também saiu da `constants.ts` o `KIND_CARDS`, que não tinha uso.
+- **Verificação no navegador não feita.** Sem Docker no ambiente, e o Postgres do sistema não respondia nesta sessão. A skill `verify` (fluxo ponta a ponta com API e contas de teste) fica para a rodada de verificação da série.
 - **Verificação no navegador não feita** (skill `verify`), inclusive a gaveta e a recusa do semi com lote.
 - Caso 05 (menu): o teste existente cobre "Estornar" para o admin; o caso do estoquista não foi acrescentado.
 
