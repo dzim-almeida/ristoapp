@@ -1,9 +1,11 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 
@@ -12,6 +14,17 @@ import { inventoryService } from '../service'
 import LabelReadingDialog from './LabelReadingDialog.vue'
 
 let wrapper: VueWrapper | undefined
+
+/** A session with the given role: the dialog reads it from the auth store (Inventory 42). */
+function signIn(role: 'admin' | 'stockist') {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+}
 
 async function mountDialog(request: LabelReadingRequest | null = null) {
   const router = createRouter({
@@ -53,6 +66,8 @@ afterEach(() => {
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
+
+beforeEach(() => signIn('admin'))
 
 describe('LabelReadingDialog (Inventory 41 §10.3 · total take)', () => {
   it('opens with the title, the description and both tabs; "Concluir" only with readings', async () => {
@@ -170,5 +185,23 @@ describe('LabelReadingDialog (Inventory 41 §10.3 · total take)', () => {
     expect(text()).not.toContain('Ver lote')
     await click('Concluir · 1 etiqueta lida')
     expect(open.value).toBe(false)
+  })
+})
+
+describe('LabelReadingDialog · who types the code (Inventory 42)', () => {
+  it('the stockist reads by camera only, and a damaged QR goes to the admin', async () => {
+    signIn('stockist')
+    await mountDialog()
+
+    expect(document.querySelector('[role="radio"]')).toBeNull()
+    expect(text()).toContain('Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.')
+  })
+
+  it('the admin keeps "Digitar código" next to the camera, with no help line', async () => {
+    signIn('admin')
+    await mountDialog()
+
+    expect(text()).toContain('Digitar código')
+    expect(text()).not.toContain('Não conseguiu ler?')
   })
 })

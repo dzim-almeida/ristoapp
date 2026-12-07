@@ -4,6 +4,7 @@
 import { Check, Keyboard, ScanLine } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BaseDialog, BaseQrScanner, BaseSegmentedControl } from '@/shared/components'
 import type { LabelReadingRequest } from '@/shared/composables/useLabelReading'
 import { parseLotQr } from '@/shared/utils/lot-qr'
@@ -22,6 +23,9 @@ const emit = defineEmits<{ changed: [changed: boolean] }>()
 
 const reading = useLabelReading()
 const { panel, feedback, entries, fieldError, lookup, busy, order } = reading
+
+// Only the admin types a label code (decision 165, Inventory 42): the other roles read by the camera
+const canType = computed(() => useAuthStore().hasRole('admin'))
 
 const mode = ref<'qr' | 'code'>('qr')
 const MODES = [
@@ -51,7 +55,8 @@ const description = computed(() => {
   return 'As leituras ficam no seu nome.'
 })
 
-const scanning = computed(() => open.value && panel.value.kind === 'scan' && mode.value === 'qr')
+const activeMode = computed(() => (canType.value ? mode.value : 'qr'))
+const scanning = computed(() => open.value && panel.value.kind === 'scan' && activeMode.value === 'qr')
 
 function onDecode(text: string): void {
   const qr = parseLotQr(text)
@@ -80,13 +85,14 @@ const doneLabel = computed(() => {
   <BaseDialog v-model:open="open" title="Ler etiqueta" :description="description" :icon="ScanLine" size="lg">
     <div data-part="label-reading" class="flex flex-col gap-5">
       <template v-if="panel.kind === 'scan'">
-        <BaseSegmentedControl v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
-        <div v-if="mode === 'qr'" class="flex flex-col gap-2">
+        <BaseSegmentedControl v-if="canType" v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
+        <div v-if="activeMode === 'qr'" class="flex flex-col gap-2">
           <BaseQrScanner :active="scanning" :paused="busy" @decode="onDecode" />
           <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
+          <p v-if="!canType" class="text-xs text-text-muted">Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.</p>
         </div>
         <LabelCodeLookup
-          v-else
+          v-else-if="canType"
           :lot="lookup.lot"
           :error="lookup.error"
           :disabled="busy"

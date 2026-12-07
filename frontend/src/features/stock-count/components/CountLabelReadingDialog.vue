@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseDialog, BaseInput, BaseLotCodeInput, BaseQrScanner, BaseSegmentedControl } from '@/shared/components'
+import { useAuthStore } from '@/features/auth/store'
 import { formatDecimal } from '@/shared/utils/decimal'
 import { parseLotQr } from '@/shared/utils/lot-qr'
 
@@ -24,6 +25,9 @@ const reading = useCountLabelReading(executionId, {
 })
 const { rows, notice, weightRequest, busy, readCount, itemCount } = reading
 
+// Only the admin types a label code (decision 165, Inventory 42): the other roles read by the camera
+const canType = computed(() => useAuthStore().hasRole('admin'))
+
 const mode = ref<'qr' | 'code'>('qr')
 const MODES = [
   { value: 'qr', label: 'Ler QR Code', icon: ScanLine },
@@ -39,7 +43,8 @@ watch(open, (isOpen) => {
   mode.value = 'qr'
 })
 
-const scanning = computed(() => open.value && mode.value === 'qr' && !weightRequest.value)
+const activeMode = computed(() => (canType.value ? mode.value : 'qr'))
+const scanning = computed(() => open.value && activeMode.value === 'qr' && !weightRequest.value)
 
 function onDecode(text: string): void {
   const qr = parseLotQr(text)
@@ -107,12 +112,13 @@ const ROW_ICONS = { ok: Check, used: TriangleAlert, refused: CircleX } as const
         @skip="reading.skipWeight"
       />
       <template v-else>
-        <BaseSegmentedControl v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
-        <div v-if="mode === 'qr'" class="flex flex-col gap-2">
+        <BaseSegmentedControl v-if="canType" v-model="mode" :options="MODES" legend="Como ler a etiqueta" tone="brand" block />
+        <div v-if="activeMode === 'qr'" class="flex flex-col gap-2">
           <BaseQrScanner :active="scanning" :paused="busy" @decode="onDecode" />
           <p class="text-xs text-text-muted">Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.</p>
+          <p v-if="!canType" class="text-xs text-text-muted">Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.</p>
         </div>
-        <div v-else data-part="code-entry" class="flex flex-col gap-3">
+        <div v-else-if="canType" data-part="code-entry" class="flex flex-col gap-3">
           <BaseLotCodeInput v-model:prefix="prefix" v-model:number="number" :disabled="busy" @submit="readCode">
             <template #append="{ submit }">
               <BaseInput v-model="portion" aria-label="Número da porção" placeholder="Porção" inputmode="numeric" class="w-24" :disabled="busy" @keydown.enter.prevent="submit" />

@@ -2,6 +2,22 @@
 
 > Entradas anteriores a 2026-12-03: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Inventory 42 Leitor só QR; "Digitar código" só para o admin (tela e guarda do código no servidor)
+**Módulos afetados:** inventory (frontend e backend), stock-count (backend, só a guarda do `code`)
+### Alterado
+- `LabelReadingDialog` (app) e `CountLabelReadingDialog` (contagem): a aba "Digitar código" só aparece para o admin (sessão em `features/auth/store.ts`, `hasRole('admin')`). Para os outros papéis não há seletor de modo: a câmera fica direto, e aparece a linha "Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código." (D3, texto da §11 da spec). Sem campo de código fora do admin.
+- Backend, por decisão 168 (opção A, autorizada pelo usuário na sessão): `GET /inventory/labels/by-code` com `code` e `POST /stock-count/executions/{id}/labels` com `code` respondem 403 `FORBIDDEN_ROLE` para o estoquista, antes da checagem de responsável. A leitura pela câmera (`lot_id` e porção) não muda.
+### Não alterado
+- Aparelho (`features/inventory/device/`, `DeviceLabelReadingDialog`): a aba segue até a Operational 13, por instrução do coordenador.
+- `BaseQrScanner` e `qr-decoder.ts`: sem mudança. O texto de câmera negada ou ausente (§11) não foi trocado: o componente escreve o próprio texto, que diz "ou use Digitar código".
+### Pendente
+- O estoquista ainda digita pelo caminho do lote do app (`GET /inventory/lots/by-code` e leitura por `lot_id`). A guarda pedida não cobre esse caminho; ver a decisão em `docs/inventory/SUMMARY.md`.
+- O cozinheiro segue lendo por `code` em `labels/by-code`, como antes; a 168 diz "só o admin".
+### Verificação
+- Backend: `test_typed_code_is_not_for_stockist` nos dois arquivos (403 do estoquista com `code`, leitura pela câmera ainda 200 para o estoquista, e admin com `code`); suíte completa `TEST_DB=local uv run pytest`: 2769 passando, 0 falhando.
+- Frontend: `LabelReadingDialog.test.ts` e `CountLabelReadingDialog.test.ts` (sessão de admin nos testes antigos; casos de estoquista novos): 14 passando nos dois arquivos. Suíte completa do frontend: 2535 testes passando nas linhas do reporter, 0 falhando; o resumo do vitest não saiu (o processo travou na finalização). `npm run lint` e `vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- Navegador não verificado (critérios de navegador não rodados nesta sessão).
+
 ## 2026-12-07 — Inventory 41 Estoque do cozinheiro e leitura no app como baixa total (tela)
 **Módulos afetados:** inventory (frontend), e os arquivos do aparelho que parseiam o contrato da Inventory 38 (sem mudança de comportamento)
 ### Adicionado

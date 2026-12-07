@@ -1,8 +1,10 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
 
+import { useAuthStore } from '@/features/auth/store'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
@@ -13,6 +15,17 @@ import CountLabelReadingDialog from './CountLabelReadingDialog.vue'
 const ID = 'b5c6d7e8-f9a0-4b1c-8d2e-3f4a5b6c7d8e'
 const OTHER_ITEM = { id: '0f1a2b3c-4d5e-4f6a-8b7c-8d9e0f1a2b3c', name: 'Creme de Confeiteiro', status: 'counted' as const, version: 1 }
 let wrapper: VueWrapper | undefined
+
+/** A session with the given role: the dialog reads it from the auth store (Inventory 42). */
+function signIn(role: 'admin' | 'stockist') {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+}
 
 async function mountDialog() {
   const open = ref(true)
@@ -54,6 +67,8 @@ afterEach(() => {
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
+
+beforeEach(() => signIn('admin'))
 
 describe('CountLabelReadingDialog', () => {
   it('reads by the typed code and counts the readings and the items', async () => {
@@ -116,5 +131,24 @@ describe('CountLabelReadingDialog', () => {
     await typeCode('77', '1')
     expect(dialog().querySelector('[data-status="refused"]')!.textContent).toContain('Esta etiqueta é de Fundo de Peixe, que não está nesta contagem.')
     expect(button('Fechar')).toBeTruthy()
+  })
+})
+
+describe('CountLabelReadingDialog · who types the code (Inventory 42)', () => {
+  it('the stockist reads by camera only, with no code field, and a damaged QR goes to the admin', async () => {
+    signIn('stockist')
+    await mountDialog()
+
+    expect(document.querySelector('[role="radio"]')).toBeNull()
+    expect(document.querySelector('[data-part="code-entry"]')).toBeNull()
+    expect(text()).toContain('Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código.')
+  })
+
+  it('the admin keeps "Digitar código"', async () => {
+    signIn('admin')
+    await mountDialog()
+
+    expect(text()).toContain('Digitar código')
+    expect(text()).not.toContain('Não conseguiu ler?')
   })
 })

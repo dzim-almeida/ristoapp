@@ -19,6 +19,8 @@
 
 > **Revisão 4 (2026-12-04) — verificação ponta a ponta, F6 e F7:** na conclusão da OP no aparelho, a conferência das etiquetas explica como devolver uma ("leia a etiqueta dela de novo em "Ler etiqueta"") e oferece "Ler etiqueta para devolver". "Ler etiqueta" abre no último modo usado (QR ou código) enquanto o app está aberto; com o código, a grade marca "lida agora" nas porções já na lista, a escolha se limpa depois de incluir, e a lista vazia diz "Digite o código da primeira etiqueta.".
 
+> **Revisão 5 (2026-12-07) — Inventory 42:** "Digitar código" só para o admin no app e na contagem (decisão 165; a guarda no servidor para o estoquista é a 168, opção A). Este texto mostra a aba para todos até a Inventory 42, que aplica a regra no app e na contagem. A aba do aparelho sai só na Operational 13, que tem o `device/`.
+
 ## 1. Objetivo
 
 Levar ao aparelho compartilhado da cozinha o que o app ganhou na série: ler etiquetas (tirar, devolver, etiquetar sobra, descartar o lote vencido) com o **PIN no fim** e a lista gravada de uma vez, **tudo ou nada** (revisão 6 do acordo); ler etiquetas dentro da OP; declarar, corrigir e cancelar a perda com PIN; e ver as movimentações da cozinha das últimas 12 horas. O menu do aparelho fica com Ler etiqueta, Produções, Lotes e Validade, Movimentações e Fichas Técnicas (127).
