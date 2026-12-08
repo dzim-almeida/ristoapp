@@ -17,6 +17,7 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 | `health.py` | `GET /health`, fora do envelope |
 | `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo |
 | `schemas.py` | Envelopes genéricos: `SuccessResponse`, `PaginatedResponse`, `ErrorResponse` e `PaginationParams` |
+| `tabular.py` | Leitura limitada de CSV e XLSX compartilhada pelas importações, sem regras de negócio |
 | `validators/` | Normalização e validação de CNPJ, decimal, senha e telefone, e os tipos Pydantic que as aplicam (`types.py`) |
 
 ## Dependências

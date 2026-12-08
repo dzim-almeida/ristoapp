@@ -1,0 +1,133 @@
+"""Import preview: no writes, tenant category lookup and duplicate handling."""
+
+import uuid
+from io import BytesIO
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from openpyxl import Workbook
+
+from src.core.errors import ConflictError
+from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.services import imports
+
+
+class _Result:
+    def __init__(self, values):
+        self.values = values
+
+    def all(self):
+        return self.values
+
+
+class _Session:
+    def __init__(self, categories, items):
+        self.responses = iter((_Result(categories), _Result(items)))
+        self.queries = []
+
+    async def scalars(self, statement):
+        self.queries.append(statement)
+        return next(self.responses)
+
+
+@pytest.mark.anyio
+async def test_preview_detects_duplicate_invalid_and_valid_rows():
+    company_id = uuid.uuid4()
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name=normalize_name("Secos"), is_active=True)
+    existing = SimpleNamespace(normalized_name=normalize_name("Farinha"), normalized_sku="far-001")
+    session = _Session([category], [existing])
+    data = (
+        "Nome;SKU;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
+        "Farinha;FAR-001;Secos;kg;1;20;5;35,00\n"
+        "Açúcar;ACU-001;Secos;kg;1;20;5;35,00\n"
+        "Sal;SAL-001;Secos;kg;1;20;4;\n"
+    ).encode()
+    result = await imports.preview(session, SimpleNamespace(company_id=company_id), "itens.csv", data, {})
+    assert [row["status"] for row in result["rows"]] == ["duplicate", "valid", "invalid"]
+    assert set(result["payloads"]) == {3}
+    assert result["payloads"][3].initial_cost.total_value == 35
+    assert all(company_id in query.compile().params.values() for query in session.queries)
+
+
+@pytest.mark.anyio
+async def test_preview_rejects_missing_required_mapping_and_never_selects_rows():
+    result = await imports.preview(_Session([], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", b"Produto;Unidade\nSal;kg\n", {})
+    assert "name" in result["missing"]
+    assert result["rows"] == []
+
+
+def test_template_has_bom_and_csv_header():
+    assert imports.template().decode("utf-8-sig").startswith("Nome;SKU;Categoria;")
+
+
+@pytest.mark.anyio
+async def test_xlsx_uses_first_sheet_and_validates_unit_and_balance():
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["Nome", "Categoria", "Unidade", "Estoque mínimo", "Estoque máximo", "Saldo inicial", "Custo inicial total"])
+    sheet.append(["Tomate", "Hortifrúti", "kg", 1, 20, 0, None])
+    output = BytesIO()
+    workbook.save(output)
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="hortifruti", is_active=True)
+    result = await imports.preview(_Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.xlsx", output.getvalue(), {})
+    assert result["rows"][0]["status"] == "valid"
+    assert result["payloads"][2].initial_cost is None
+
+
+@pytest.mark.anyio
+async def test_confirmation_requires_the_same_file_and_mapping():
+    company_id = uuid.uuid4()
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    row = b"Nome;Categoria;Unidade;Estoque minimo;Estoque maximo;Saldo inicial\nSal;Secos;kg;1;20;0\n"
+    mapping = {"min_stock": "Estoque minimo", "max_stock": "Estoque maximo"}
+    initial = await imports.preview(_Session([category], []), SimpleNamespace(company_id=company_id), "itens.csv", row, mapping)
+    with pytest.raises(ConflictError) as raised:
+        await imports.confirm(
+            _Session([category], []), SimpleNamespace(company_id=company_id), "itens.csv", row,
+            {**mapping, "min_stock": "Estoque maximo", "max_stock": "Estoque minimo"},
+            initial["file_hash"], [2],
+        )
+    assert raised.value.code == "IMPORT_CHANGED"
+
+
+@pytest.mark.anyio
+async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypatch, caplog):
+    company_id = uuid.uuid4()
+    ctx = SimpleNamespace(company_id=company_id, user_id=uuid.uuid4())
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
+        "Sal de teste;Secos;kg;1;20;0\n"
+    ).encode()
+    initial = await imports.preview(_Session([category], []), ctx, "itens.csv", data, {})
+    session = _Session([category], [])
+    session.commit = AsyncMock()
+    session.rollback = AsyncMock()
+    stage = AsyncMock()
+    monkeypatch.setattr(imports.items, "stage_item", stage)
+
+    with caplog.at_level("INFO", logger=imports.logger.name):
+        result = await imports.confirm(session, ctx, "itens.csv", data, initial["mapping"], initial["file_hash"], [2])
+
+    assert result == {"created": 1}
+    stage.assert_awaited_once()
+    session.commit.assert_awaited_once()
+    session.rollback.assert_not_awaited()
+    assert any(record.created_count == 1 for record in caplog.records if record.name == imports.logger.name)
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("limits_header", "limits_value", "expected"),
+    [("", "", (None, None)), (";Estoque máximo", ";12", (None, 12)), (";Estoque mínimo;Estoque máximo", ";;", (None, None))],
+)
+async def test_preview_accepts_missing_stock_limits(limits_header, limits_value, expected):
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    data = f"Nome;Categoria;Unidade;Saldo inicial{limits_header}\nSal;Secos;kg;0{limits_value}\n".encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert result.get("missing", []) == []
+    assert result["rows"][0]["status"] == "valid"
+    payload = result["payloads"][2]
+    assert (payload.min_stock, payload.max_stock) == expected

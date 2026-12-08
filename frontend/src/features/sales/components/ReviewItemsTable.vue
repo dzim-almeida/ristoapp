@@ -38,7 +38,7 @@ const pageRows = computed(() => visible.value.slice((page.value - 1) * REVIEW_PA
 const subtitle = (item: PreviewItem) => (item.kind === 'semi_prepared' ? `Semi-preparado · ${lotLabel(item.lots)}` : item.category)
 function detail(item: PreviewItem): string | null {
   const situation = itemSituation(item)
-  if (situation === 'below_minimum') return `mínimo ${formatQuantity(item.min_stock, item.unit)}`
+  if (situation === 'below_minimum' && item.min_stock !== null) return `mínimo ${formatQuantity(item.min_stock, item.unit)}`
   return situation === 'posted' ? null : shortfallText(item)
 }
 const isEmpty = (value: string) => compareDecimal(value, '0') <= 0

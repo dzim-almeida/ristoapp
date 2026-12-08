@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-08 (Inventory 27); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -34,6 +34,7 @@ _Última atualização: 2026-11-06 (Inventory 16 a 20, série da parte 3 do `pro
 | Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta | 18 |
 | Backend | Etiquetas, impressões (`stock_lot_label_prints`), histórico e origem do lote; concorrência dos lotes travada | 19 |
 | Frontend | Bloco "Lotes" no detalhe do semi-preparado (com "Sem lote" e esgotados) e "Ver lotes" na Visão Geral filtrada por semi-preparado | 20 |
+| Importação | CSV/XLSX pode deixar mínimo e/ou máximo pendentes. A prévia avisa e a Visão Geral oferece lista filtrada para editar no detalhe. Pendências ficam fora do indicador abaixo do mínimo. | 27 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/items.py` — `create_item`, `get_item_out`, `build_item_out`, `find_similar`, `list_items`, `get_summary`, `can_view_costs`, helpers de auditoria de insumo e embalagem

@@ -93,7 +93,7 @@ def _item_out(line: SalePostingLine, info: StockItemInfo) -> PostingItemOut:
         posted=to_display(line.posted, unit),
         shortfall=to_display(line.shortfall, unit),
         resolved=to_display(line.resolved_quantity, unit),
-        min_stock=to_display(info.min_stock, unit),
+        min_stock=to_display(info.min_stock, unit) if info.min_stock is not None else None,
         balance_after=to_display(line.balance_after, unit),
         reason=line.shortfall_reason,
         total_value=line.total_value,

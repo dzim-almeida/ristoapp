@@ -10,11 +10,13 @@ Exibe saldo, faixa de estoque, custo médio, embalagens, lotes, reservas e hist�
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base) |
-| `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ItemDetailView` e `BaseUnitChangeView` |
+| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, importação, detalhe, troca de unidade base) |
+| `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ImportItemsView`, `ItemDetailView` e `BaseUnitChangeView` |
 | `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, reservas, histórico), selos de nível e de lote e diálogos de categoria e embalagem |
 | `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useItemHistory`, `useItemLots`...) e ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) |
 | `service.ts` | `inventoryService`: chamadas de `/inventory`, montagem dos parâmetros de listagem e `GET /sales/status` (aviso de saldo, Inventory 26) |
+| `import-service.ts` | Upload CSV/XLSX, prévia e confirmação de insumos |
+| `IMPORTACAO.md` | Guia rápido de uso, colunas aceitas e fluxo da importação |
 | `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |
