@@ -135,7 +135,7 @@ class PreviewItemOut(BaseModel):
     category: str  # the item's category name (revision 1)
     unit: Unit  # display unit; every quantity below is in it
     kind: ItemKind
-    min_stock: Decimal  # display unit, 3 places
+    min_stock: Decimal | None  # display unit, 3 places
     requested: Decimal
     posted: Decimal
     shortfall: Decimal
@@ -177,7 +177,7 @@ class PostingItemOut(BaseModel):
     posted: Decimal
     shortfall: Decimal
     resolved: Decimal  # filled by the shortfall resolutions (Sales 07)
-    min_stock: Decimal  # display unit
+    min_stock: Decimal | None  # display unit
     balance_after: Decimal  # the item's balance right after the posting's write-off (stored)
     reason: Literal["NO_STOCK", "ONLY_EXPIRED"] | None
     total_value: Decimal  # 2 places, what was written off

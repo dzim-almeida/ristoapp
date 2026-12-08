@@ -2,6 +2,23 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-03 — Conferência de importação de insumos
+
+- Removido o passo a passo. A prévia usa o rodapé padrão e exibe 20 linhas por página.
+- A seleção em lote prioriza insumos com limites pendentes. O cadastro confirmado volta automaticamente para a Visão Geral do Estoque.
+
+## 2026-12-02 — Limites de estoque pendentes na importação
+**Módulos afetados:** inventory, sales e recipes
+### Alterado
+- Mínimo e máximo ausentes deixam de bloquear a importação. A prévia mostra as pendências e o Estoque oferece um aviso com acesso à lista filtrada.
+- A lista, os indicadores, Vendas e Fichas Técnicas passam a reconhecer o estado de limites pendentes.
+
+## 2026-12-02 — Padronização da importação de insumos
+**Módulo afetado:** inventory (frontend)
+### Alterado
+- Envio de CSV e Excel por seletor ou arraste, com leitura automática, cartão do arquivo e opção de troca no padrão de Vendas.
+- Seletores do sistema para associar colunas e prévia paginada com situação por linha, valores de estoque e contador da seleção.
+
 ## 2026-12-01 — Importação de insumos CSV e Excel
 **Módulos afetados:** inventory, core (leitor tabular), sales (adaptador do leitor)
 ### Adicionado

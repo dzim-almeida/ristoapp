@@ -85,8 +85,8 @@ class ItemState:
 
     id: uuid.UUID
     is_active: bool
-    min_stock: Decimal
-    max_stock: Decimal
+    min_stock: Decimal | None
+    max_stock: Decimal | None
 
 
 def escape_like(value: str) -> str:
@@ -709,6 +709,7 @@ _LEVEL_SEVERITY_FILTER = {
     StockLevelFilter.LOW: 2,
     StockLevelFilter.IDEAL: 3,
     StockLevelFilter.EXCESS: 4,
+    StockLevelFilter.PENDING_LIMITS: 5,
 }
 _BELOW_MINIMUM_MAX_SEVERITY = 2
 
@@ -720,6 +721,7 @@ async def list_items(
     latest = _latest_of_each_item(company_id)
     balance = func.coalesce(latest.c.balance_after, 0)
     severity = case(
+        (or_(InventoryItem.min_stock.is_(None), InventoryItem.max_stock.is_(None)), 5),
         (balance <= 0, 0),
         (balance <= InventoryItem.min_stock * CRITICAL_RATIO, 1),
         (balance < InventoryItem.min_stock, 2),

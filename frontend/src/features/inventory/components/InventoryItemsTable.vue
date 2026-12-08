@@ -128,7 +128,7 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
         </span>
       </template>
       <template #cell-minStock="{ row }">
-        <span class="whitespace-nowrap text-text-muted tabular-nums">{{ formatQuantity(row.min_stock, row.unit) }}</span>
+        <span class="whitespace-nowrap text-text-muted tabular-nums">{{ row.min_stock === null ? '—' : formatQuantity(row.min_stock, row.unit) }}</span>
       </template>
       <template #cell-value="{ row }">
         <!-- The cost goes under the value, not under the name (decision 21); it may wrap after

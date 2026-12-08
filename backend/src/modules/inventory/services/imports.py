@@ -18,11 +18,11 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.database.model import InventoryCategory, InventoryItem
 from src.modules.inventory.normalization import normalize_name
-from src.modules.inventory.schemas.items import CreateItemRequest
+from src.modules.inventory.schemas.items import ImportItemRequest
 from src.modules.inventory.services import items
 
 FIELDS = ("name", "sku", "category", "unit", "min_stock", "max_stock", "initial_stock", "initial_cost")
-REQUIRED = ("name", "category", "unit", "min_stock", "max_stock", "initial_stock")
+REQUIRED = ("name", "category", "unit", "initial_stock")
 HEADERS = {
     "name": "Nome", "sku": "SKU", "category": "Categoria", "unit": "Unidade",
     "min_stock": "Estoque mínimo", "max_stock": "Estoque máximo",
@@ -81,7 +81,7 @@ async def preview(
     missing = []
     for field in FIELDS:
         requested = mapping[field] if field in mapping else HEADERS[field]
-        matching = [i for i, header in enumerate(headers) if normalize_name(header) == normalize_name(requested)]
+        matching = [i for i, header in enumerate(headers) if requested and normalize_name(header) == normalize_name(requested)]
         if not matching and field in REQUIRED:
             missing.append(field)
         if matching:
@@ -107,9 +107,11 @@ async def preview(
     seen_names: set[str] = set()
     seen_skus: set[str] = set()
     rows = []
-    payloads: dict[int, CreateItemRequest] = {}
+    payloads: dict[int, ImportItemRequest] = {}
     for line, cells in enumerate(table[1:], start=2):
         raw = {field: _cell(cells[index]) if index < len(cells) else "" for field, index in indices.items()}
+        raw.setdefault("min_stock", "")
+        raw.setdefault("max_stock", "")
         raw.setdefault("sku", "")
         raw.setdefault("initial_cost", "")
         row_errors = []
@@ -121,14 +123,14 @@ async def preview(
         try:
             quantity = _number(raw["initial_stock"])
             cost = _number(raw["initial_cost"]) if raw["initial_cost"] else None
-            payload = CreateItemRequest.model_validate(
+            payload = ImportItemRequest.model_validate(
                 {
                     "name": raw["name"],
                     "sku": raw["sku"] or None,
                     "category_id": category.id if category else uuid.UUID(int=0),
                     "unit": raw["unit"].lower(),
-                    "min_stock": _number(raw["min_stock"]),
-                    "max_stock": _number(raw["max_stock"]),
+                    "min_stock": _number(raw["min_stock"]) if raw["min_stock"] else None,
+                    "max_stock": _number(raw["max_stock"]) if raw["max_stock"] else None,
                     "initial_stock": {"quantity": quantity, "unit": raw["unit"].lower()},
                     "initial_cost": {"total_value": cost} if cost is not None else None,
                 }

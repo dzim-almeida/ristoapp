@@ -115,3 +115,19 @@ async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypa
     session.commit.assert_awaited_once()
     session.rollback.assert_not_awaited()
     assert any(record.created_count == 1 for record in caplog.records if record.name == imports.logger.name)
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("limits_header", "limits_value", "expected"),
+    [("", "", (None, None)), (";Estoque máximo", ";12", (None, 12)), (";Estoque mínimo;Estoque máximo", ";;", (None, None))],
+)
+async def test_preview_accepts_missing_stock_limits(limits_header, limits_value, expected):
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    data = f"Nome;Categoria;Unidade;Saldo inicial{limits_header}\nSal;Secos;kg;0{limits_value}\n".encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert result.get("missing", []) == []
+    assert result["rows"][0]["status"] == "valid"
+    payload = result["payloads"][2]
+    assert (payload.min_stock, payload.max_stock) == expected
