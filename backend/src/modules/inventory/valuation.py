@@ -73,8 +73,10 @@ def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:
     return round_half_up(balance * cost, MONEY_PLACES)
 
 
-def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal) -> StockLevel:
+def stock_level(balance: Decimal, minimum: Decimal | None, maximum: Decimal | None) -> StockLevel:
     """Decision 11, evaluated in this order."""
+    if minimum is None or maximum is None:
+        return StockLevel.PENDING_LIMITS
     if balance <= 0:
         return StockLevel.OUT_OF_STOCK
     if balance <= minimum * CRITICAL_RATIO:
@@ -93,5 +95,6 @@ STOCK_LEVEL_SEVERITY: dict[StockLevel, int] = {
     StockLevel.LOW: 2,
     StockLevel.IDEAL: 3,
     StockLevel.EXCESS: 4,
+    StockLevel.PENDING_LIMITS: 5,
 }
 BELOW_MINIMUM_LEVELS = frozenset({StockLevel.OUT_OF_STOCK, StockLevel.CRITICAL, StockLevel.LOW})

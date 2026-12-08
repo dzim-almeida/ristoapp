@@ -20,7 +20,7 @@ const COLUMNS: TableColumn[] = [
   { key: 'link', label: 'Ver no estoque', hideLabel: true, align: 'end' },
 ]
 // Local level badges: a feature never imports another (D5)
-const TONES: Record<StockLevel, BadgeTone> = { out_of_stock: 'danger', critical: 'danger', low: 'amber', ideal: 'success', excess: 'info' }
+const TONES: Record<StockLevel, BadgeTone> = { out_of_stock: 'danger', critical: 'danger', low: 'amber', ideal: 'success', excess: 'info', pending_limits: 'amber' }
 
 const router = useRouter()
 const linksStock = computed(() => router.hasRoute(STOCK_ITEM_ROUTE_NAME))
@@ -52,7 +52,7 @@ const subtitle = (item: PostingItem) => (item.kind === 'semi_prepared' ? 'Semi-p
           </span>
         </template>
         <template #cell-minimum="{ row }">
-          <span class="whitespace-nowrap text-text-muted">{{ formatQuantity(row.min_stock, row.unit) }}</span>
+          <span class="whitespace-nowrap text-text-muted">{{ row.min_stock === null ? '—' : formatQuantity(row.min_stock, row.unit) }}</span>
         </template>
         <template #cell-level="{ row }">
           <BaseBadge :tone="TONES[row.level_now]" shape="pill" size="sm" uppercase dot data-part="level">{{ LEVEL_LABELS[row.level_now] }}</BaseBadge>
