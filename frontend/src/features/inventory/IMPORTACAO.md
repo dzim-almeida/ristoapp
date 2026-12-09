@@ -6,7 +6,7 @@ Na tela **Estoque → Importar insumos**, baixe o modelo CSV e arraste ou escolh
 | --- | --- |
 | Nome | Obrigatório; único por restaurante, mesmo entre inativos. |
 | SKU | Opcional; único por restaurante. Preserve zeros à esquerda formatando a coluna como texto. |
-| Categoria | Obrigatória; nome de categoria ativa já cadastrada. |
+| Categoria | Obrigatória; nome de uma categoria ativa. A prévia associa grafias equivalentes e pode sugerir criar ou reativar a categoria. |
 | Unidade | `kg`, `g`, `l`, `ml` ou `un`. |
 | Estoque mínimo / máximo | Opcionais na importação. Quando ambos forem preenchidos, o máximo deve ser maior que o mínimo. |
 | Saldo inicial | Obrigatório; pode ser zero. |
