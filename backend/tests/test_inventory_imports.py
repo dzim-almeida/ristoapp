@@ -34,7 +34,7 @@ class _Session:
 @pytest.mark.anyio
 async def test_preview_detects_duplicate_invalid_and_valid_rows():
     company_id = uuid.uuid4()
-    category = SimpleNamespace(id=uuid.uuid4(), normalized_name=normalize_name("Secos"), is_active=True)
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name=normalize_name("Secos"), name="Secos", is_active=True)
     existing = SimpleNamespace(normalized_name=normalize_name("Farinha"), normalized_sku="far-001")
     session = _Session([category], [existing])
     data = (
@@ -69,7 +69,7 @@ async def test_xlsx_uses_first_sheet_and_validates_unit_and_balance():
     sheet.append(["Tomate", "Hortifrúti", "kg", 1, 20, 0, None])
     output = BytesIO()
     workbook.save(output)
-    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="hortifruti", is_active=True)
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="hortifruti", name="Hortifrúti", is_active=True)
     result = await imports.preview(_Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.xlsx", output.getvalue(), {})
     assert result["rows"][0]["status"] == "valid"
     assert result["payloads"][2].initial_cost is None
@@ -78,7 +78,7 @@ async def test_xlsx_uses_first_sheet_and_validates_unit_and_balance():
 @pytest.mark.anyio
 async def test_confirmation_requires_the_same_file_and_mapping():
     company_id = uuid.uuid4()
-    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
     row = b"Nome;Categoria;Unidade;Estoque minimo;Estoque maximo;Saldo inicial\nSal;Secos;kg;1;20;0\n"
     mapping = {"min_stock": "Estoque minimo", "max_stock": "Estoque maximo"}
     initial = await imports.preview(_Session([category], []), SimpleNamespace(company_id=company_id), "itens.csv", row, mapping)
@@ -95,7 +95,7 @@ async def test_confirmation_requires_the_same_file_and_mapping():
 async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypatch, caplog):
     company_id = uuid.uuid4()
     ctx = SimpleNamespace(company_id=company_id, user_id=uuid.uuid4())
-    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
     data = (
         "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
         "Sal de teste;Secos;kg;1;20;0\n"
@@ -122,7 +122,7 @@ async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypa
     [("", "", (None, None)), (";Estoque máximo", ";12", (None, 12)), (";Estoque mínimo;Estoque máximo", ";;", (None, None))],
 )
 async def test_preview_accepts_missing_stock_limits(limits_header, limits_value, expected):
-    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
     data = f"Nome;Categoria;Unidade;Saldo inicial{limits_header}\nSal;Secos;kg;0{limits_value}\n".encode()
     result = await imports.preview(
         _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
@@ -131,3 +131,60 @@ async def test_preview_accepts_missing_stock_limits(limits_header, limits_value,
     assert result["rows"][0]["status"] == "valid"
     payload = result["payloads"][2]
     assert (payload.min_stock, payload.max_stock) == expected
+
+@pytest.mark.anyio
+async def test_preview_resolves_active_category_equivalents_or_suggests_category_actions():
+    from src.modules.auth.public import CompanyRole
+
+    active = SimpleNamespace(id=uuid.uuid4(), normalized_name="carnes", name="Carnes", is_active=True)
+    inactive = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=False)
+    ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole.ADMIN)
+    data = (
+        "Nome;Categoria;Unidade;Saldo inicial\n"
+        "Patinho;CARNES;kg;0\n"
+        "Acém;Carne;kg;0\n"
+        "Aveia;Seco;kg;0\n"
+        "Sal;Temperos;kg;0\n"
+        "Feijão;;kg;0\n"
+    ).encode()
+    result = await imports.preview(_Session([active, inactive], []), ctx, "itens.csv", data, {})
+    exact, singular, disabled, unknown, empty = result["rows"]
+    assert exact["values"]["category"] == singular["values"]["category"] == "Carnes"
+    assert singular["original_category"] == "Carne"
+    assert {payload.category_id for payload in result["payloads"].values()} == {active.id}
+    assert len(result["payloads"]) == 2
+    assert (disabled["status"], disabled["category_action"]) == ("invalid", "reactivate")
+    assert (unknown["status"], unknown["category_action"]) == ("invalid", "create")
+    assert unknown["can_manage_category"]
+    assert "category_action" not in empty
+
+    ctx.role = CompanyRole.STOCKIST
+    result = await imports.preview(_Session([active, inactive], []), ctx, "itens.csv", data, {})
+    assert not result["rows"][3]["can_manage_category"]
+    assert result["rows"][3]["errors"][0].startswith("Peça a um administrador.")
+
+@pytest.mark.anyio
+async def test_preview_reports_actual_validation_fields_for_invalid_rows():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
+        f"{'Azeite ' * 20}premium;Secos;l;;;0\n"
+        "Açúcar;Secos;un;0;0;0\n"
+        "Aveia;Secos;pacote;0;5;0\n"
+        "Arroz;Secos;kg;0;abc;0\n"
+        "Sal;Secos;kg;5;1;0\n"
+        "Farinha;Secos;kg;0;1;0\n"
+    ).encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["invalid"] * 5 + ["valid"]
+    assert [row["errors"] for row in result["rows"]] == [
+        ["Nome: Use no máximo 120 caracteres."],
+        ["Estoque máximo: Informe um valor maior que 0."],
+        ["Unidade: Use kg, g, l, ml ou un."],
+        ["Estoque máximo: informe um número válido."],
+        ["Estoque máximo: O estoque máximo deve ser maior que o mínimo."],
+        [],
+    ]
+    assert set(result["payloads"]) == {7}

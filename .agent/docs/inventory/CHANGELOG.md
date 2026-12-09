@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-09 — Categorias na importação de insumos
+
+- A prévia reconhece categorias ativas com grafia equivalente, sugere criar ou reativar as demais e pode ser atualizada após o ajuste.
+- A prévia mostra o campo e o motivo da validação em português, incluindo nome longo e limites de estoque inválidos.
+
 ## 2026-12-03 — Conferência de importação de insumos
 
 - Removido o passo a passo. A prévia usa o rodapé padrão e exibe 20 linhas por página.
