@@ -10,7 +10,7 @@ import {
 
 import ImportItemsUpload from '../components/ImportItemsUpload.vue'
 import { hasPendingLimits, useItemImport } from '../composables/useItemImport'
-import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 
 const fields = [
   { key: 'name', label: 'Nome' },
@@ -71,6 +71,7 @@ const orderedRows = computed(() => {
     ...reviewedRows.value.filter((row) => !selectedPending.value.has(row.line)),
   ]
 })
+const needsCategoryReview = computed(() => reviewedRows.value.some((row) => row.category_action))
 const pageRows = computed(() => orderedRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 const rowsNoun = (total: number) => total === 1 ? 'linha' : 'linhas'
 watch(reviewedRows, () => {
@@ -150,7 +151,7 @@ function columnError(field: string): string | undefined {
         </BaseField>
       </div>
       <BaseAlert v-if="mappingChanged" tone="warning" live>Atualize a prévia para conferir as linhas antes de cadastrar.</BaseAlert>
-      <BaseButton v-if="mappingChanged || preview.missing.length" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
+      <BaseButton v-if="mappingChanged || preview.missing.length || needsCategoryReview" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
         Atualizar prévia
       </BaseButton>
     </section>
@@ -188,7 +189,10 @@ function columnError(field: string): string | undefined {
             <p class="font-semibold text-text">{{ row.values.name || '—' }}</p>
             <p v-if="row.values.sku" class="text-xs text-text-muted">SKU {{ row.values.sku }}</p>
           </template>
-          <template #cell-category="{ row }">{{ row.values.category || '—' }}</template>
+          <template #cell-category="{ row }">
+            <p>{{ row.values.category || '—' }}</p>
+            <p v-if="row.original_category" class="text-xs text-text-muted">Na planilha: {{ row.original_category }}</p>
+          </template>
           <template #cell-unit="{ row }">{{ row.values.unit || '—' }}</template>
           <template #cell-stock="{ row }">
             <div
@@ -207,6 +211,15 @@ function columnError(field: string): string | undefined {
                 Limites pendentes
               </BaseBadge>
               <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
+              <RouterLink
+                v-if="row.category_action && row.can_manage_category"
+                :to="{ name: CATEGORIES_ROUTE_NAME }"
+                target="_blank"
+                rel="noopener"
+                class="inline-block text-xs font-semibold text-primary underline"
+              >
+                {{ row.category_action === 'reactivate' ? 'Reativar categoria' : 'Criar categoria' }} (nova aba)
+              </RouterLink>
             </div>
           </template>
         </BaseTable>
