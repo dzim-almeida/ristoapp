@@ -52,6 +52,7 @@ async function mountView(role: Role = 'admin', path = '/fichas-tecnicas') {
       { path: '/fichas-tecnicas/categorias', name: 'fichas-tecnicas-categorias', component: { render: () => null } },
       { path: '/fichas-tecnicas/modos-conservacao', name: 'fichas-tecnicas-modos-conservacao', component: { render: () => null } },
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
+      { path: '/fichas-tecnicas/importar', name: 'fichas-tecnicas-importar', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
     ],
   })

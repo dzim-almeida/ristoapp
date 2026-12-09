@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, NotebookText, Plus, Snowflake } from '@lucide/vue'
+import { FileText, NotebookText, Plus, Snowflake, Upload } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -16,10 +16,13 @@ import { useRecipesFilters } from '../composables/useRecipesFilters'
 import { useRecipesSummary } from '../composables/useRecipesSummary'
 import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
 import { RECIPES_PAGE_SIZE } from '../constants'
-import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
+import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_IMPORT_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
 
 // The API also answers null values and 403: the role here is a convenience (decision 31). On the
 // shared device the reader is the cook profile, read only (Tech-spec 16)
+const recipeImportNotice = typeof history.state?.recipeImportNotice === 'string' ? history.state.recipeImportNotice : ''
+if (recipeImportNotice) history.replaceState({ ...history.state, recipeImportNotice: undefined }, '')
+
 const { device, canEdit, isAdmin, canViewCosts, detailRouteName } = useRecipesApi()
 
 const {
@@ -109,12 +112,16 @@ const deactivateOpen = computed({
             Modos de conservação
           </BaseButton>
         </RouterLink>
+        <RouterLink v-if="canEdit && !device" v-slot="{ navigate }" :to="{ name: RECIPE_IMPORT_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Upload" @click="navigate">Importar fichas</BaseButton>
+        </RouterLink>
         <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: RECIPE_NEW_ROUTE_NAME }" custom>
           <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Ficha técnica</BaseButton>
         </RouterLink>
       </div>
     </header>
 
+    <BaseAlert v-if="recipeImportNotice" tone="success" live>{{ recipeImportNotice }}</BaseAlert>
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <RecipesSummaryCards

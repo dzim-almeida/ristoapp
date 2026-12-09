@@ -35,6 +35,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | Tech-spec 15 | [`SPEC-15-TENANT-READS-TECH-SPEC.md`](./completed/SPEC-15-TENANT-READS-TECH-SPEC.md) | Backend | Concluída | Leituras de fichas por `TenantContext` e exportação no `public.py` |
 | Tech-spec 16 | [`SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md`](./completed/SPEC-16-FRONT-DEVICE-READ-TECH-SPEC.md) | Frontend | Concluída | Fichas em leitura no aparelho |
+| Tech-spec 17 | [Importação pelo template](./completed/SPEC-17-IMPORT-TECH-SPEC.md) | Backend e frontend | Concluída (2026-12-08) | Importa pratos finais de blocos Excel com associação de colunas e conferência. |
 
 ## 2. Dependências
 

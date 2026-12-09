@@ -255,6 +255,14 @@ async def _create_semi_prepared(
 
 
 async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> RecipeOut:
+    recipe = await stage_recipe(session, ctx, payload)
+    await session.commit()
+    _log("recipes_recipe_created", ctx, recipe.id, recipe_type=recipe.recipe_type, line_count=len(payload.items))
+    return await get_recipe_out(session, ctx, recipe.id)
+
+
+async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> Recipe:
+    """Add one recipe using the normal business rules; the caller owns the commit."""
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
     await _check_category(session, ctx, payload.category_id)
     normalized_name = inventory_public.normalize_name(payload.name)
@@ -316,9 +324,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
     await repository.replace_steps(session, recipe, payload.steps)
     if shelf_lives:
         await replace_shelf_lives(session, recipe, shelf_lives)
-    await session.commit()
-    _log("recipes_recipe_created", ctx, recipe.id, recipe_type=recipe_type.value, line_count=len(lines))
-    return await get_recipe_out(session, ctx, recipe.id)
+    return recipe
 
 
 # --- update -------------------------------------------------------------------------------------
