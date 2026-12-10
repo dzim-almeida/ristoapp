@@ -5,7 +5,7 @@
 | Status | **Aceita** (2026-11-30, pelo usuário), com as Revisões 1 a 5 do acordo. Parcialmente revista pela [ADR-003](./ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) (2026-12-06): corte e CMV por ciclo, perda e leitura. Não implementada |
 | Módulos | `inventory`, `production`, `stock_count`, `sales`, `recipes` (leitura), `operational` |
 | Decisores | Usuário, na conversa de 2026-11-30 |
-| Substitui | [ADR-001](./ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) da Contagem, inteira; em parte a [ADR-001 de `sales`](../../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md), como a anterior já fazia |
+| Substitui | [ADR-001](../archive/adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) da Contagem, inteira; em parte a [ADR-001 de `sales`](../../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md), como a anterior já fazia |
 | Reverte | Reserva, bloqueio e baixa da OP ([acordo da produção](../../production/ACORDO.md), decisões 4, 5 e 14; a 16 e a 21 mudam) e a separação ([acordo dos lotes](../../production/ACORDO-LOTES.md), decisões 59 a 64, 70 e 73; a 80 muda). Revê as decisões 1, 3, 4, 6, 7, 14, 21, 29 e 34 do [acordo da Contagem](../ACORDO.md) e as 28, 35, 42, 43 e 46 do [acordo do `operational`](../../operational/ACORDO.md) |
 | Decisões detalhadas | [Acordo da contagem e da etiqueta](../ACORDO-CONTAGEM-E-ETIQUETA.md), decisões 81 a 141 (86, 98 e 103 removidas) |
 
@@ -102,7 +102,7 @@ Antes de dados reais: não aplicar a migração que remove reservas e separaçõ
 ## 9. Atualizações aplicadas na aceitação (2026-11-30)
 
 - `AGENT.md` §1, `rules/backend-architecture.md` §4 e `docs/stock-count/README.md`.
-- Status da [ADR-001](./ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md), do [acordo da baixa](../ACORDO-BAIXA.md) e do [planejamento anterior](../PLANEJAMENTO-BAIXA.md): substituídos.
+- Status da [ADR-001](../archive/adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md), do [acordo da baixa](../archive/ACORDO-BAIXA.md) e do [planejamento anterior](../archive/PLANEJAMENTO-BAIXA.md): substituídos.
 - Notas de revisão nos acordos de `production` (os dois), `operational`, `sales` e Contagem, e na ADR-001 de `sales`.
 - Índices das specs de `stock-count` e `inventory`.
 

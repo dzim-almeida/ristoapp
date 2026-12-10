@@ -163,7 +163,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22): schema igual ao da revisão anterior e conversão de `separated` para `stored` com dados.
 
 ## 2026-12-04 — Correções da verificação ponta a ponta (fase 2)
-**Módulos afetados:** stock-count (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+**Módulos afetados:** stock-count (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Corrigido
 - **F3:** "Ler etiquetas" da contagem lê o código do erro com `toApiError`. O pote de lote inteiro volta a pedir o peso, e as recusas mostram a mensagem certa, no lugar de "Tente novamente" (Stock-Count 19, Revisão 4).
 - **F1:** o semi-preparado contado pelas etiquetas, ou por "Não há etiquetas", aparece como "Contado" na medição. O TOTAL mostra "{n} etiquetas · {m} potes" ou "Sem etiquetas" (Stock-Count 19, Revisão 4).
@@ -331,7 +331,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 **Módulos afetados:** stock-count, inventory, production, sales, operational, tech-spec, transactions (planejamento)
 ### Adicionado
 - [ADR-002](../adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) (aceita) e [acordo da contagem e da etiqueta](../ACORDO-CONTAGEM-E-ETIQUETA.md) (fechado, decisões 81 a 141, 29 specs propostas, 31 casos simulados).
-- [Planejamento](../PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md), [documento explicativo](../COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e [PDF do cliente](../anexos/Como_Funciona_Producao_e_Contagem.pdf). Os dois últimos são anteriores às Revisões 4 e 5 (CMV por período e lacunas das telas).
+- [Planejamento](../COMO-FUNCIONA.md), [documento explicativo](COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e [PDF do cliente](anexos/Como_Funciona_Producao_e_Contagem.pdf). Os dois últimos são anteriores às Revisões 4 e 5 (CMV por período e lacunas das telas).
 ### Alterado
 - ADR-001, acordo da baixa (38 a 80) e planejamento anterior: substituídos, guardados como registro.
 - Notas de revisão nos acordos de `production` (dois), `operational`, `sales` e Contagem, na ADR-001 de `sales`, no `AGENT.md`, na regra do backend e nos índices das specs.

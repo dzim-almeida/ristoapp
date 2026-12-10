@@ -1,9 +1,11 @@
 # Verificação do caso C8 — compra mais cara depois da OP
 
-_Feita em 2026-12-07 (skill `verify`), a pedido do usuário, no computador dele (`C:/dev/ristoapp`), com Docker. Fecha a pendência "C8 no navegador" do [PROGRESSO](./PROGRESSO-CONTAGEM-E-ETIQUETA.md) §8.5, item 7, e completa o C8 da [verificação C1 a C11](./VERIFICACAO-C1-C11.md). Só verificação: nenhum código mudou._
+> **Arquivado em 2026-12-10.** Verificação já concluída. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [SUMMARY.md](../SUMMARY.md).
+
+_Feita em 2026-12-07 (skill `verify`), a pedido do usuário, no computador dele (`C:/dev/ristoapp`), com Docker. Fecha a pendência "C8 no navegador" do [PROGRESSO](PROGRESSO-CONTAGEM-E-ETIQUETA.md) §8.5, item 7, e completa o C8 da [verificação C1 a C11](VERIFICACAO-C1-C11.md). Só verificação: nenhum código mudou._
 
 - **Commit verificado:** `bd830f9` (`feat/count-and-label`, igual ao `origin`).
-- **Caso:** [acordo §3.2](./ACORDO-CONTAGEM-E-ETIQUETA.md) e [planejamento §6](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md): "Compra mais cara depois da OP · CMV R$ 69,00 · físico igual · R$ 12,00 de diferença de preço caem no CMV".
+- **Caso:** [acordo §3.2](../ACORDO-CONTAGEM-E-ETIQUETA.md) e [planejamento §6](../COMO-FUNCIONA.md): "Compra mais cara depois da OP · CMV R$ 69,00 · físico igual · R$ 12,00 de diferença de preço caem no CMV".
 
 ## Resumo
 
@@ -68,7 +70,7 @@ Qualquer compra que leve a média a R$ 9,50 dá o mesmo resultado (por exemplo, 
 
 ## Suíte completa do backend
 
-Não rodada nesta sessão. Uma rodada local começou e foi interrompida porque o usuário já tinha rodado a suíte completa em outro lugar. O resultado dessa rodada não está registrado aqui. A última registrada no repositório é a da [verificação C1 a C11](./VERIFICACAO-C1-C11.md) (`3c7e0b2`: 2702 passando, 0 falhando). Depois dela, o backend recebeu commits (decisão 168, prévia das pendências, perda pelo lote no aparelho).
+Não rodada nesta sessão. Uma rodada local começou e foi interrompida porque o usuário já tinha rodado a suíte completa em outro lugar. O resultado dessa rodada não está registrado aqui. A última registrada no repositório é a da [verificação C1 a C11](VERIFICACAO-C1-C11.md) (`3c7e0b2`: 2702 passando, 0 falhando). Depois dela, o backend recebeu commits (decisão 168, prévia das pendências, perda pelo lote no aparelho).
 
 ## Achados
 

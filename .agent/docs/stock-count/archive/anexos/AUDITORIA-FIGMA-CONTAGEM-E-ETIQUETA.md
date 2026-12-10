@@ -1,5 +1,7 @@
 # Auditoria Figma x frontend — série "contagem e etiqueta"
 
+> **Arquivado em 2026-12-10.** Auditoria de uma rodada já encerrada. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../../SUMMARY.md); decisões: [SUMMARY.md](../../SUMMARY.md).
+
 Branch `feat/count-and-label`, HEAD `f3d3cdf`. Figma `uQ1EIUdvEy6pG1Uu570cXb`, página `1504:1190`. Método: captura (`get_screenshot`) ou metadados de cada frame, comparados com a leitura do código Vue. Sem navegador. Desvios já aceitos em notas de revisão das specs ou no commit `50c6274` aparecem como "já registrado" e não contam nos totais.
 
 Gravidade: **alta** = muda significado/fluxo ou expõe dado proibido; **média** = texto/elemento visível diferente; **baixa** = detalhe visual.

@@ -20,7 +20,7 @@
 
 > **Revisão 3 (2026-12-04) — Production 21:** a conclusão não confere mais o separado: sai a lista de cobertura e o bloqueio. Depois de "Dados" vem a etapa "Confira as etiquetas lidas" (no app, duas etapas; no aparelho, três, com Responsável e PIN). A validade prevista é limitada pelos lotes das leituras ativas da OP.
 
-> **Revisão 4 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F5:** a conclusão (app e aparelho) não vem mais com "Lote inteiro" marcado: nenhuma opção começa escolhida, e "Continuar" sem escolha mostra "Escolha "Lote inteiro" ou "Porcionar"." Evita o lote sem porções por um clique distraído. A porção continua sem vir da ficha (decisão 46), por decisão do usuário. O padrão da API (D1: lote inteiro quando `portioning` falta) não muda.
+> **Revisão 4 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F5:** a conclusão (app e aparelho) não vem mais com "Lote inteiro" marcado: nenhuma opção começa escolhida, e "Continuar" sem escolha mostra "Escolha "Lote inteiro" ou "Porcionar"." Evita o lote sem porções por um clique distraído. A porção continua sem vir da ficha (decisão 46), por decisão do usuário. O padrão da API (D1: lote inteiro quando `portioning` falta) não muda.
 
 ---
 

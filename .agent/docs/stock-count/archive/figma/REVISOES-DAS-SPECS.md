@@ -1,6 +1,8 @@
 # Revisões pendentes nas specs — `stock-count`
 
-Registro das mudanças que a sessão de Figma da rodada 1 (2026-11-24 e 2026-11-25) pede nas specs e no acordo. **Nada aqui foi executado nas specs**: elas serão revisadas em outra sessão. As telas estão em [`LINKS.md`](./LINKS.md); as decisões numeradas, no [acordo](../ACORDO.md).
+> **Arquivado em 2026-12-10.** Revisões das specs de 2026-11-25, já executadas nas próprias specs. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../../SUMMARY.md); decisões: [README.md](../../../../specs/stock-count/README.md).
+
+Registro das mudanças que a sessão de Figma da rodada 1 (2026-11-24 e 2026-11-25) pede nas specs e no acordo. **Nada aqui foi executado nas specs**: elas serão revisadas em outra sessão. As telas estão em [`LINKS.md`](LINKS.md); as decisões numeradas, no [acordo](../../ACORDO.md).
 
 Ao executar, siga a regra do Harness: spec com divergência recebe uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`), nunca uma correção silenciosa; a revisão de cada spec segue a skill `code-review` (§3) antes do commit.
 

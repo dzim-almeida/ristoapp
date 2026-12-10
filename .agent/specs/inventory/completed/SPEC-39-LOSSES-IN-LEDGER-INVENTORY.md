@@ -10,7 +10,7 @@
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 37 (data do estorno) |
 | Bloqueia     | Stock-Count 30, Production 22, Inventory 40, Operational 12, Production 23, Operational 13 |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 149, 158 a 163 (Revisão 7; revisam a 106 e a 122); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §5.3; [planejamento do CMV](../../../docs/stock-count/PLANEJAMENTO-CMV.md) §8.1, §15.1 e §15.6; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 149, 158 a 163 (Revisão 7; revisam a 106 e a 122); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §5.3; [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §8.1, §15.1 e §15.6; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 

@@ -1,10 +1,12 @@
 # Baixa de estoque por contagem — como o sistema vai se comportar
 
-> **Substituído (2026-11-30)** pelo [planejamento da contagem e da etiqueta](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md). Descreve o modelo anterior. O [PDF da proposta](./anexos/Proposta_e_Riscos_Baixa_por_Contagem.pdf) também é do modelo anterior.
+> **Arquivado em 2026-12-10.** Substituído pelo funcionamento atual. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [COMO-FUNCIONA.md](../COMO-FUNCIONA.md).
+
+> **Substituído (2026-11-30)** pelo [planejamento da contagem e da etiqueta](../COMO-FUNCIONA.md). Descreve o modelo anterior. O [PDF da proposta](anexos/Proposta_e_Riscos_Baixa_por_Contagem.pdf) também é do modelo anterior.
 
 _2026-11-30 · Roteiro de validação do planejamento aprovado. **Nada disto está implementado.**_
 
-Este documento explica o planejamento e serve para validá-lo passo a passo. Não cria regra: em caso de diferença, vale o [acordo da baixa](./ACORDO-BAIXA.md) (decisões 38 a 80) e a [ADR-001](./adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md).
+Este documento explica o planejamento e serve para validá-lo passo a passo. Não cria regra: em caso de diferença, vale o [acordo da baixa](ACORDO-BAIXA.md) (decisões 38 a 80) e a [ADR-001](adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md).
 
 **Como validar.** Cada passo tem um código: **S** (semana simulada), **E** (caso especial), **T** (tela) e **A** (ponto que a simulação abriu). Para mudar algo, responda pelo código, por exemplo "E7 muda: ...". Os números entre parênteses são as decisões do acordo. Os exemplos são fictícios.
 
@@ -299,13 +301,13 @@ flowchart LR
 | Telas | Transactions 20, Inventory 30, Sales 21, Stock-Count 19 a 21, Operational 10 | Tudo visível |
 | Fechamento | Stock-Count 22 | Dados de demonstração e documentação |
 
-São 17 specs. Só a [Inventory 28](../../specs/inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) está escrita e aguarda aprovação. O backend pode começar sem o Figma.
+São 17 specs. Só a [Inventory 28](../../../specs/inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) está escrita e aguarda aprovação. O backend pode começar sem o Figma.
 
 ## 13. Segunda entrega e evolução
 
 **Segunda entrega, em acordo próprio (78):** cozinheiro sem ver estoque, aba das próprias movimentações, estorno das próprias baixas, perda do bruto com PIN, perda por pessoa na análise.
 
-**Evolução possível** para o plano original (sacola para tudo, OP sem reserva nem bloqueio), se OPs forem bloqueadas com frequência com insumo na prateleira, se a cozinha concluir OPs com atraso, ou se o cliente exigir nunca bloquear. Caminho na [ADR-001](./adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) §6.
+**Evolução possível** para o plano original (sacola para tudo, OP sem reserva nem bloqueio), se OPs forem bloqueadas com frequência com insumo na prateleira, se a cozinha concluir OPs com atraso, ou se o cliente exigir nunca bloquear. Caminho na [ADR-001](adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) §6.
 
 **Fora do escopo:** painel de CMV, tendência entre contagens, saldo estimado, contagem do semi por QR, resolução em lote, tolerâncias configuráveis, importação de compras por XML.
 
@@ -326,7 +328,7 @@ São 17 specs. Só a [Inventory 28](../../specs/inventory/completed/SPEC-28-COUN
 
 ## 15. Como chegamos aqui
 
-1. A [análise](./anexos/Analise_Baixa_de_Estoque_por_Contagem.md) fechou um plano em nove rodadas.
+1. A [análise](anexos/Analise_Baixa_de_Estoque_por_Contagem.md) fechou um plano em nove rodadas.
 2. A conferência contra o código achou quatro falhas: baixa em dobro, custo da OP, falta de estorno e livro sem a data do fato.
 3. Comparadas as alternativas, foi escolhida a que mantém a OP e evolui a separação, com caminho para o plano original.
 4. A ADR-001 e o acordo da baixa foram aprovados em 2026-11-30.

@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) + migração Alembic; ajuste pequeno no frontend (`movements`, `inventory`) |
 | Dependências | Inventory 31 (contrato novo da OP, `post_production_output`), Production 20 (OP sem reserva), Operational 09 (separação fora do aparelho e desativada no app), Inventory 32 e Transactions 20 (telas sem reservado nem separado), Operational 10 (última spec de tela da série) |
 | Bloqueia     | — (fecha a série da contagem e da etiqueta) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88 e 101, §5 linha 21; [planejamento](../../../docs/stock-count/PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) §10; [Operational 09](../../operational/completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) revisão 2 e D4; [Inventory 32](../../inventory/completed/SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md) D10 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88 e 101, §5 linha 21; [planejamento](../../../docs/stock-count/COMO-FUNCIONA.md) §10; [Operational 09](../../operational/completed/SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) revisão 2 e D4; [Inventory 32](../../inventory/completed/SPEC-32-FRONT-STOCK-LABEL-READING-INVENTORY.md) D10 |
 
 > **Revisão 1 (2026-12-04) — escrita e implementação na mesma sessão:** o usuário escolheu "Escrever e implementar" para esta spec, sabendo que a migração apaga tabelas.
 

@@ -122,7 +122,7 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 
 ### Série dos ciclos de fechamento
 
-[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), decisões 156 a 163. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), decisões 156 a 163. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-concluída).
 
 | Spec | Arquivo | Camada | Situação |
 |------|---------|--------|----------|

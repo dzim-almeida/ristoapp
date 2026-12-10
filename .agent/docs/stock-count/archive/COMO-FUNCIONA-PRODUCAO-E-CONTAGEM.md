@@ -1,8 +1,10 @@
 # Como vão funcionar a produção e a contagem no RistoApp
 
+> **Arquivado em 2026-12-10.** Substituído pelo funcionamento atual. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [COMO-FUNCIONA.md](../COMO-FUNCIONA.md).
+
 _2026-12-01 · Modelo aprovado. **Ainda não implementado.**_
 
-Explica o novo modelo para quem vai usar o sistema: cozinha, estoque e gerência. Os exemplos são fictícios, e os textos de tela são ilustrativos. As regras completas estão no [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) e no [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md); em caso de diferença, vale o acordo.
+Explica o novo modelo para quem vai usar o sistema: cozinha, estoque e gerência. Os exemplos são fictícios, e os textos de tela são ilustrativos. As regras completas estão no [planejamento](../COMO-FUNCIONA.md) e no [acordo](../ACORDO-CONTAGEM-E-ETIQUETA.md); em caso de diferença, vale o acordo.
 
 | Parte | Para quem |
 |-------|-----------|

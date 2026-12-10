@@ -1,10 +1,10 @@
-# Planejamento final — baixa pela contagem e pela etiqueta
+# Como funciona — baixa pela contagem e pela etiqueta, e CMV por ciclo
 
-_2026-11-30 · Modelo e recomendações **aprovados pelo usuário**. **Nada disto está implementado.** Revisto no mesmo dia com três correções do usuário: corte do CMV (119), quantidade no lote inteiro (120) e fim do Ajuste do semi (121); e com o modo operacional e o que o cozinheiro vê (122 a 128). Em 2026-12-01, com as etiquetas no estorno (129) o CMV por período (130 a 135) e as lacunas das telas (136 a 141)._
+_Atualizado em 2026-12-10. Modelo aprovado em 2026-11-30, revisto até a Revisão 10 do acordo (2026-12-06) e o CMV por ciclo pela ADR-003. **Implementado** nas specs da série (ver o [SUMMARY](./SUMMARY.md)). Os exemplos são fictícios._
 
-Reúne o planejamento num só lugar. Não cria regra: o detalhe está no [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141) e na [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Os números entre parênteses são as decisões. Os exemplos são fictícios.
+Documento único de funcionamento. Não cria regra: o detalhe está no [acordo da contagem e da etiqueta](ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141) e na [ADR-002](adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Os números entre parênteses são as decisões. Os exemplos são fictícios.
 
-> O acordo está **fechado** e a ADR-002, **aceita**. O [planejamento anterior](./PLANEJAMENTO-BAIXA.md), o [acordo da baixa](./ACORDO-BAIXA.md) e a [ADR-001](./adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) foram substituídos.
+> O acordo está **fechado**, a ADR-002 está **aceita** e a ADR-003 (ciclos de fechamento e CMV) está **aceita e implementada**. O planejamento anterior, o acordo da baixa e a ADR-001 foram arquivados em [archive](./archive/).
 
 ---
 
@@ -21,7 +21,7 @@ Reúne o planejamento num só lugar. Não cria regra: o detalhe está no [acordo
 
 **Ganho.** Cada insumo tem uma regra de baixa, a produção nunca trava por saldo e a gerência vê quanto saiu, quanto era esperado e quanto ficou sem explicação.
 
-**Custo.** O saldo do bruto só vale logo após contar, e a série é grande: 29 specs propostas.
+**Custo.** O saldo do bruto só vale logo após contar, e a série é grande: 29 specs na primeira versão do plano.
 
 ## 2. O fluxo
 
@@ -209,39 +209,18 @@ Até a validação, quem declarou corrige. Depois, só o admin. Perda maior que 
 - **Estorno:** o admin estorna a contagem inteira, com senha. A etiqueta que a contagem baixou volta a "Guardada", e a que ela devolveu volta a "Usada" (129). Recusa se uma contagem posterior já baixou algum dos insumos, se uma etiqueta devolvida já foi lida de novo ou descartada, ou se um lote ficaria negativo.
 - **Contagem completa** = todo o bruto, todas as etiquetas e os potes pesados. Só ela fecha o CMV da semana; as demais mostram "parcial: faltam N insumos".
 
-### 5.6. CMV (85, 117 e 119)
+### 5.6. CMV por ciclo de fechamento (ADR-003)
 
 > **CMV** = bruto contado − semi produzido + semi que saiu + descartes − sobras
 
-É o mesmo que estoque inicial + compras − estoque final. **Fecha no corte, o primeiro envio da contagem.** O que acontece entre o envio e a validação é da semana seguinte: com a OP do molho e 1 kg lido na segunda, a semana continua em R$ 140,00. Sem o corte, daria R$ 88,80.
+É o mesmo que estoque inicial + compras − estoque final.
 
-Só aparece fechado quando as duas pontas são contagens completas; as do meio podem ser parciais.
-
-### 5.7. CMV por período (130 a 135)
-
-Dia, semana, quinzena, mês ou datas livres, até 366 dias. O selo diz a precisão:
-
-| Selo | Quando | O que é |
-|------|--------|---------|
-| **Exato** | As duas pontas são contagens completas | Soma do livro |
-| **Rateado** | Uma ponta cai dentro de uma semana já fechada | Os dias somam exatamente o CMV da semana |
-| **Estimado** | Há dia depois da última contagem completa | Média da última semana; muda ao fechar |
-
-A tela mostra quantos dias não são exatos e o valor deles.
-
-**Por dia.** O semi lido, os descartes e as devoluções têm dia certo. O resto da semana é dividido pelos dias: pelas vendas, se lançadas dia a dia; senão, em partes iguais. Na semana de R$ 140,00, R$ 32,00 são da quarta e R$ 108,00 são rateados:
-
-| Seg | Ter | Qua | Qui | Sex | Sáb | Dom | Total |
-|---|---|---|---|---|---|---|---|
-| 8,64 | 10,80 | 44,96 | 15,12 | 21,60 | 25,92 | 12,96 | **R$ 140,00** |
-
-Serve para ver tendência, não para cobrar um dia.
-
-**Data do fato.** Cada linha do livro guarda quando o fato aconteceu: a contagem, no corte; a compra, no recebimento; a leitura, na hora. Por isso a contagem enviada no dia 31 e validada no dia 1º fica no mês certo. O dia vira às 4 h. Saldo e custo médio seguem a ordem de gravação, como hoje.
-
-**Para fechar exato:** contagem completa no último dia do mês (a rotina mensal no dia 31 já cai nele) e no dia 15, para a quinzena. O CMV em % do faturamento aparece quando as vendas cobrem o período inteiro.
-
-**Limite.** Contar menos não muda a quantidade, mas pode mudar o valor se o preço mudar no meio (C28).
+- **Ciclo** é o período entre dois fechamentos. Fechamento é qualquer contagem completa de todos os insumos ativos, em qualquer dia (decisões 142 e 144).
+- **Corte** é o primeiro envio da contagem de fechamento. O que acontece entre o envio e a validação entra no ciclo seguinte (decisão 144, que revisa a 119).
+- **Só ciclo fechado** aparece no relatório, como "CMV fechado" em R$. Não há CMV estimado, rateio por dia nem visão diária (decisões 146 e 147).
+- **Contagem parcial** atualiza o estoque e não fecha ciclo. Um insumo sem medição no fechamento fica como pendência, e uma contagem tardia dele, datada no dia do fechamento, completa o ciclo (decisão 145).
+- **Correção em ciclo já fechado:** o estorno entra com a data de hoje quando já houve contagem validada depois. O ciclo fica marcado como "revisado em", com data e motivo (decisão 148).
+- **Limite do custo médio:** uma parcial no meio do ciclo pode mudar o valor do consumo, porque muda o custo médio usado na saída seguinte. O caso de referência é R$ 85,00 com a parcial e R$ 91,00 sem ela. A questão está registrada na [ADR-003, §3](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md).
 
 ## 6. Casos especiais
 
@@ -322,56 +301,21 @@ C1 é a semana do capítulo 4.
 
 Fixos no código. Calibrar com o cliente antes da produção.
 
-## 10. Entrega
+## 10. Entrega e situação
 
-Série única: uma branch, um commit por spec e um PR para a `develop`. As vendas e a OP param de baixar **no mesmo PR** em que a contagem passa a baixar.
+A série foi implementada pelas specs da [pasta de specs](../../specs/stock-count/README.md): backend e frontend de `stock-count`, com as specs de `inventory`, `production`, `operational`, `sales`, `tech-spec` e `transactions` que ela pede. A ordem, as dependências e a situação de cada spec estão no índice. As telas foram desenhadas no Figma; os frames vigentes estão em [LINKS-CONTAGEM-E-ETIQUETA](./figma/LINKS-CONTAGEM-E-ETIQUETA.md).
 
-| Bloco | Specs | Resultado |
-|-------|-------|-----------|
-| Estoque | Inventory 28 a 31 e 33 | Livro da contagem, recebimento e perda declarada, leitura e devolução, contrato da OP, leituras do cozinheiro |
-| Produção | Production 20 | OP sem reserva nem bloqueio |
-| Leituras | Sales 20, Tech-spec 17 e 18 | Vendas só análise; uso direto ou só em sub-receita; ficha sem estoque para o cozinheiro |
-| Contagem | Stock-Count 15 a 18, 23 e 25 | Marco e etiquetas, validar, estorno, relatório, CMV por período, rotina completa |
-| Aparelho | Operational 09 | Leitura, devolução e perda com PIN; movimentações |
-| Telas | Transactions 20, Inventory 32 e 34, Production 21, Tech-spec 19, Sales 21, Stock-Count 19 a 21, 24 e 26, Operational 10 | Tudo visível |
-| Fechamento | Stock-Count 22 | Remoção das tabelas de reserva e separação, dados de demonstração e docs |
+O que ficou pendente está no [SUMMARY](./SUMMARY.md).
 
-São 29 specs; a ordem e as dependências estão na §5 do acordo. Oito specs de tela pedem Figma antes: Inventory 32 e 34, Production 21, Stock-Count 19, 20, 21 e 24 e Operational 10. A Inventory 28 existente é do modelo anterior e está suspensa.
+## 11. Pendências com o cliente e fora do escopo
 
-### 10.1. Telas
+| Ponto | Com quem |
+|-------|----------|
+| Ritmo de importação das vendas (P17) | Cliente |
+| Valores provisórios (P23) | Cliente |
+| Passa de 1.000 insumos? (P25) | Cliente |
 
-| Ação | Telas |
-|------|-------|
-| **Criar (6)** | Ler etiqueta; Declarar perda; Movimentações (aparelho); Minhas movimentações; Relatório da contagem; CMV por período |
-| **Refatorar, produção** | Visão Geral; Nova Produção; Detalhe da OP (com concluir e cancelar); Lotes e Validade; Detalhe do lote |
-| **Refatorar, contagem** | Visão Geral; Progresso; Medição; Conferência; Resultado; formulário e detalhe da Rotina |
-| **Refatorar, estoque e fichas** | Visão Geral do estoque; Detalhe do insumo; Movimentações (com a aba "Perdas declaradas"); Ficha técnica |
-| **Refatorar, vendas** | Histórico; Novo lançamento; Conferência; Detalhe |
-| **Menus** | App do cozinheiro sem Estoque; menu do aparelho |
-| **Remover (2)** | Separação, com os diálogos dela; Divergências de vendas |
-
-Ordem para o Figma: **1. Cozinha** (Ler etiqueta, perda, movimentações, OP, lotes e menu do aparelho); **2. Contagem** (medição, conferência, resultado e progresso); **3. Gerência** (relatório, CMV e perdas declaradas); **4. Ajustes** (estoque, movimentações, vendas, rotina e fichas).
-
-Regras das telas que o levantamento acrescentou:
-
-- **Rotina "Todos os insumos"** (136): sem ela, um insumo novo fora dos grupos deixaria a semana parcial.
-- **Ficha técnica** sem nível de estoque para o cozinheiro (137).
-- **Perdas declaradas** em Movimentações (138).
-- **Devolução pelo admin** no detalhe do lote, com senha (139).
-- **Aviso de validade** nos alertas da Produção (140).
-- **QR aberto pela câmera comum** mostra o lote e nunca baixa nada (141).
-
-## 11. O que falta
-
-| Ponto | Com quem | Trava? |
-|-------|----------|--------|
-| Ritmo de importação das vendas (P17) | Cliente | Não |
-| Valores provisórios (P23) | Cliente | Não |
-| Passa de 1.000 insumos? (P25) | Cliente | Só a Stock-Count 25 |
-| Telas no Figma | Projeto | Só as oito specs de tela |
-| Reescrever a Inventory 28, a primeira spec | Usuário autoriza | Sim, para começar a implementar |
-
-Resolvidos em 2026-11-30: decisões [P] aprovadas e leitura semanal de todas as etiquetas confirmada (P18).
+Os três estavam com o cliente em 2026-12-04, segundo o [SUMMARY](./SUMMARY.md).
 
 **Fora desta série:** botão "foi perda" na leitura, saldo estimado, perda por pessoa, importação de compras por XML, tendência entre semanas e tolerâncias configuráveis.
 
@@ -389,6 +333,6 @@ Resolvidos em 2026-11-30: decisões [P] aprovadas e leitura semanal de todas as 
 | Saída sem leitura | Etiqueta guardada no sistema que não estava na geladeira |
 | Contagem completa | Todo o bruto, todas as etiquetas e os potes pesados |
 | Corte | Primeiro envio da contagem, onde o CMV da semana fecha |
-| Janela | Período entre dois cortes completos |
+| Ciclo | Período entre dois fechamentos (contagens completas) |
 | Data do fato | Quando aconteceu, e não quando foi gravado |
 | Lote inteiro | Lote com uma etiqueta só, que sai por quantidade |

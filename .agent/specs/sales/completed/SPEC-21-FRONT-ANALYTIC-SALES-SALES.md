@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 20 (backend: lançamento sem escrita no livro, sem divergência, cancelamento sem senha) |
 | Bloqueia     | — (vai no mesmo PR da Sales 20: sem esta spec, Conferência, Resultado e Histórico falham no zod) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §4 e §5.1; Figma K01 a K05 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "K · Vendas") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 59 a 62; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §4 e §5.1; Figma K01 a K05 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "K · Vendas") |
 
 > **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) "Cancelar lançamento" fica no cabeçalho do resultado e também no menu da linha (D2); (2) a URL antiga `/vendas/divergencias` vira um redirecionamento para Vendas com o aviso do K05 (D3); (3) o filtro de situação passa a `?situacao=cancelado` e aceita `estornado` dos links antigos (D4).
 

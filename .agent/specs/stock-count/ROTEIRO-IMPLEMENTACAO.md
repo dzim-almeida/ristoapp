@@ -1,6 +1,6 @@
 # Roteiro de implementação — Contagens de estoque (`stock-count`)
 
-_Criado em 2026-11-25. **Proposta, aguardando a revisão do usuário.** As 15 specs estão escritas e aprovadas (backend em 2026-11-24, com a Revisão 1 de 2026-11-25; frontend em 2026-11-25, com as confirmações do mesmo dia), com **565 casos de teste** no total. Nenhuma foi iniciada. Numeração e nomes de arquivo definitivos, em [`README.md`](./README.md)._
+_Criado em 2026-11-25. **Concluído.** As specs estão escritas, aprovadas e concluídas (backend em 2026-11-24, com a Revisão 1 de 2026-11-25; frontend em 2026-11-25, com as confirmações do mesmo dia), com **565 casos de teste** no total. Todas estão concluídas (ver o índice). Numeração e nomes de arquivo definitivos, em [`README.md`](./README.md)._
 
 Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo** cada passo ativa na skill `doc` e **o que conferir** antes de passar para o próximo. Ele não substitui as specs: o que fazer está nelas; aqui estão só a ordem, as dependências e os pontos de atenção.
 
@@ -20,12 +20,14 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 ### 1.1. Leitura obrigatória antes do passo 1
 
+> Registro de 2026-11-25. Os arquivos desta lista que mudaram de lugar estão agora em [`docs/stock-count/archive/`](../../docs/stock-count/archive/), fora do índice do módulo. O estado atual está no [SUMMARY](../../docs/stock-count/SUMMARY.md).
+
 | Arquivo | Por quê |
 |---------|---------|
 | [`@/docs/stock-count/ACORDO.md`](../../docs/stock-count/ACORDO.md) | Decisões numeradas (1 a 37) citadas pelas specs, fatos do sistema (F1 a F10) e as confirmações da §6.1.1 |
-| [`@/docs/stock-count/figma/LINKS.md`](../../docs/stock-count/figma/LINKS.md) | Os frames aprovados, com `node-id`; as telas de frontend se leem por eles (skill `design`) |
-| [`@/docs/stock-count/figma/REVISOES-DAS-SPECS.md`](../../docs/stock-count/figma/REVISOES-DAS-SPECS.md) | O que o design mudou nas specs de backend e o que ainda não tem frame |
-| [`@/docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md`](../../docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md) | A origem das regras; o acordo §6.2 lista o que mudou em relação a ela |
+| [`@/docs/stock-count/figma/LINKS.md`](../../docs/stock-count/archive/figma/LINKS.md) | Os frames aprovados, com `node-id`; as telas de frontend se leem por eles (skill `design`) |
+| [`@/docs/stock-count/figma/REVISOES-DAS-SPECS.md`](../../docs/stock-count/archive/figma/REVISOES-DAS-SPECS.md) | O que o design mudou nas specs de backend e o que ainda não tem frame |
+| [`@/docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md`](../../docs/stock-count/archive/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md) | A origem das regras; o acordo §6.2 lista o que mudou em relação a ela |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md), [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) e [`@/docs/sales/SUMMARY.md`](../../docs/sales/SUMMARY.md) | O livro-razão, as unidades, os lotes e o `GET /sales/status` que a Contagem lê; o `sales` é o modelo de módulo que cruza outros |
 | [`@/docs/_shared/learn/README.md`](../../docs/_shared/learn/README.md) | Ambiente do agente (Postgres local sem Docker, `alembic` do host apontando ao Neon, nomes de teste únicos, painel do navegador oculto): abrir os aprendizados da área de cada passo |
 
@@ -178,7 +180,7 @@ Se o usuário pedir algo disso durante a série, é escopo novo: pare e pergunte
 
 ## 7. Série dos ciclos de fechamento (ADR-003)
 
-_Escrito em 2026-12-06, junto com as 15 specs. **Proposta, aguardando a revisão do usuário.** Nenhuma spec foi iniciada. Os passos 10 a 15 (telas) ficam **em espera da rodada de design** (skill `series` §2, fase 3). Total: **257 casos de teste** (com os casos das respostas de 2026-12-06)._
+_Escrito em 2026-12-06, junto com as 15 specs. **Concluído.** As specs estão em `completed/`, e a rodada de design foi aprovada (Stock-Count 32, Revisão 2). Os passos 10 a 15 (telas) seguiram a rodada de design (skill `series` §2, fase 3). Total: **257 casos de teste** (com os casos das respostas de 2026-12-06)._
 
 ### 7.1. Leitura obrigatória antes do passo 1
 
@@ -186,9 +188,9 @@ _Escrito em 2026-12-06, junto com as 15 specs. **Proposta, aguardando a revisão
 |---------|---------|
 | [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) | A decisão, o limite do custo médio (§3) e as questões fechadas (§8) |
 | [Acordo, Revisão 7](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) | Decisões 142 a 167, citadas pelo número em cada spec |
-| [Planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) | Identidade (§3), exemplos de teste (§12), regra dos ciclos (§13) e as respostas P1 a P12 (§16) |
-| [Índice do módulo](./README.md#série-dos-ciclos-de-fechamento-adr-003-planejada) | Ordem, regra das remoções entre módulos e as perguntas Q1 a Q10 |
-| [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/PROGRESSO-CONTAGEM-E-ETIQUETA.md) | Banco de testes da branch e como retomar |
+| [Planejamento do CMV](../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) | Identidade (§3), exemplos de teste (§12), regra dos ciclos (§13) e as respostas P1 a P12 (§16) |
+| [Índice do módulo](./README.md#série-dos-ciclos-de-fechamento-adr-003-concluída) | Ordem, regra das remoções entre módulos e as perguntas Q1 a Q10 |
+| [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/archive/PROGRESSO-CONTAGEM-E-ETIQUETA.md) | Banco de testes da branch e como retomar |
 
 ### 7.2. Passos
 

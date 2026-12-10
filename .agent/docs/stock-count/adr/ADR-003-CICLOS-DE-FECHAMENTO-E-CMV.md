@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | **Aceita** (2026-12-06, pelo usuário), com as decisões 142 a 167 do [acordo](../ACORDO-CONTAGEM-E-ETIQUETA.md). Não implementada |
+| Status | **Aceita** (2026-12-06, pelo usuário), com as decisões 142 a 167 do [acordo](../ACORDO-CONTAGEM-E-ETIQUETA.md). Implementada pelas specs 29 a 32 (2026-12-06 e 2026-12-07) |
 | Módulos | `stock_count`, `inventory`, `production`, `operational`, `auth` (PIN, leitura), `sales` (suspensa) |
 | Decisores | Usuário, na conversa de 2026-12-06 (análise de impacto P1 a P12, D6 e D7) |
 | Revisa | [ADR-002](./ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), nas partes listadas em §2.3 e §2.9. O restante da ADR-002 segue valendo: o bruto sai pela contagem, o semi sai pela etiqueta e a OP não baixa o bruto |
-| Decisões detalhadas | [Acordo, Revisão 7](../ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 142 a 167). Histórico em [planejamento do CMV](../PLANEJAMENTO-CMV.md), §15 e §16 |
+| Decisões detalhadas | [Acordo, Revisão 7](../ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 142 a 167). Histórico em [planejamento do CMV](../archive/PLANEJAMENTO-CMV.md), §15 e §16 |
 
 ---
 
@@ -179,13 +179,15 @@ Respostas de 2026-12-06 às perguntas das specs: Q1A (qualquer contagem completa
 
 ## 9. Atualizações aplicadas e pendentes
 
+> Registro de 2026-12-06. O estado atual está no [SUMMARY](../SUMMARY.md).
+
 **Aplicadas em 2026-12-06:**
 - [Acordo da contagem e da etiqueta](../ACORDO-CONTAGEM-E-ETIQUETA.md): Revisão 7, com as decisões 142 a 167.
 - [ADR-002](./ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md): status atualizado com a revisão desta ADR.
-- [Planejamento do CMV](../PLANEJAMENTO-CMV.md): §14 (rotina definida) e §15.1 (perda de semi revista pela 162).
+- [Planejamento do CMV](../archive/PLANEJAMENTO-CMV.md): §14 (rotina definida) e §15.1 (perda de semi revista pela 162).
 
 **Aplicadas em 2026-12-06 (sessão das specs):**
-- 15 specs escritas, em backlog: Inventory 37 a 42, Stock-Count 29 a 32, Production 22 e 23, Operational 12 e 13 e Transactions 21. Ordem, dependências e as perguntas Q1 a Q10 no [índice do `stock-count`](../../../specs/stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
+- 15 specs escritas e, depois, concluídas (2026-12-06 e 2026-12-07): Inventory 37 a 42, Stock-Count 29 a 32, Production 22 e 23, Operational 12 e 13 e Transactions 21. Ordem, dependências e as perguntas Q1 a Q10 no [índice do `stock-count`](../../../specs/stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-concluída).
 - §5.3 conferida no código: os caminhos valem, com duas correções. `stock_count/services/cmv.py:104` a `:110` é o fatiamento das vendas; as janelas e o rateio estão nas linhas 87 a 99 e 134 a 137, e a estimativa em 164 a 169. `CMV_PERIOD_MAX_DAYS` vale **366** no código (e na decisão 131), não 135 como diz o §8 (2): pergunta Q3 do índice. Também conferidos: o cancelamento da OP com perda só declara, sem gravar no livro (`production/services/closing.py`, `declare_losses`), e o descarte existe no app e no aparelho, sem justificativa (`inventory/services/lots.py:546`; `operational/routers/protected.py`, `_NoFields`).
 
 **Aplicadas em 2026-12-06 (Revisão 8 do acordo, decisões D1 a D8 do usuário na rodada 5 do design):**

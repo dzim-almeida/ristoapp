@@ -16,7 +16,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 16, Stock-Count 17, Production 20, Sales 20, Tech-spec 17, Inventory 29 |
 | Bloqueia     | Stock-Count 23, Stock-Count 21 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 115 a 119, 128 e a revisão R19 do design; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 59 a 62, 72, 73 e 75 (mantidas pela 118); casos C1 a C9, C12, C14, C20 e C26 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 115 a 119, 128 e a revisão R19 do design; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 59 a 62, 72, 73 e 75 (mantidas pela 118); casos C1 a C9, C12, C14, C20 e C26 |
 
 ## 1. Objetivo
 

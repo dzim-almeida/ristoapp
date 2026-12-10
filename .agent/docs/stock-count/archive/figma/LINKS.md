@@ -1,6 +1,8 @@
 # Links dos frames no Figma — `stock-count`
 
-Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp - Board"** (`0:1`), à direita das telas de Vendas, a partir de `x=38460`. Os frames ficam em três seções, uma por rodada: **Rodada 1** (`1150:2`, em `y=294`), **Rodada 2** (`1150:3`) e **Rodada 3** (`1150:4`), cada uma com os frames em grade de cinco por linha. Desenhados pelo agente em 2026-11-24 e 2026-11-25 a partir das telas de inspiração que já existiam no board (apagadas depois), do [acordo](../ACORDO.md) e dos tokens de `frontend/src/shared/assets/style.css`. Foram desenhados numa página temporária, "Contagens (stock-count)" (`1072:2`), movidos para o board principal em 2026-11-25 (os `node-id` não mudaram) e a página foi apagada a pedido do usuário, como no `sales`. Frames de 1280 px de largura, na casca do Histórico de Vendas (`640:2` do board).
+> **Arquivado em 2026-12-10.** Frames das rodadas 1 a 3 (2026-11-25). Os vigentes estão em LINKS-CONTAGEM-E-ETIQUETA. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../../SUMMARY.md); decisões: [LINKS-CONTAGEM-E-ETIQUETA.md](../../figma/LINKS-CONTAGEM-E-ETIQUETA.md).
+
+Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp - Board"** (`0:1`), à direita das telas de Vendas, a partir de `x=38460`. Os frames ficam em três seções, uma por rodada: **Rodada 1** (`1150:2`, em `y=294`), **Rodada 2** (`1150:3`) e **Rodada 3** (`1150:4`), cada uma com os frames em grade de cinco por linha. Desenhados pelo agente em 2026-11-24 e 2026-11-25 a partir das telas de inspiração que já existiam no board (apagadas depois), do [acordo](../../ACORDO.md) e dos tokens de `frontend/src/shared/assets/style.css`. Foram desenhados numa página temporária, "Contagens (stock-count)" (`1072:2`), movidos para o board principal em 2026-11-25 (os `node-id` não mudaram) e a página foi apagada a pedido do usuário, como no `sales`. Frames de 1280 px de largura, na casca do Histórico de Vendas (`640:2` do board).
 
 Situação: **rodada 1 aprovada pelo usuário em 2026-11-25.** Rodadas 1, 2 e 3 aprovadas em 2026-11-25: o design do módulo está fechado. Próximo passo: as specs de frontend (Stock-Count 07 a 12 e Transactions 19) e o roteiro de implementação. Enquanto um frame não for aprovado, as specs de frontend que dependem dele não começam (série `stock-count`, specs 07 a 12).
 
@@ -29,7 +31,7 @@ Situação: **rodada 1 aprovada pelo usuário em 2026-11-25.** Rodadas 1, 2 e 3 
 
 O frame `_Casca (Light)` (`1074:2`) era só a casca de partida (sidebar da Contagem, barra superior e rodapé do Histórico de Vendas) e foi apagado junto com a página temporária; não era tela.
 
-As revisões que o desenho pede nas specs e no acordo estão registradas em [`REVISOES-DAS-SPECS.md`](./REVISOES-DAS-SPECS.md), para outra sessão.
+As revisões que o desenho pede nas specs e no acordo estão registradas em [`REVISOES-DAS-SPECS.md`](REVISOES-DAS-SPECS.md), para outra sessão.
 
 ## Rodada 2 — Contagem avulsa, Progresso e Medição
 

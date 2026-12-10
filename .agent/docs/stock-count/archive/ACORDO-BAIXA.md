@@ -1,14 +1,16 @@
 # Acordo — baixa de estoque por contagem
 
-> **Substituído (2026-11-30)** pelo [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md), que diz quais decisões se mantêm (§3.1 e decisão 114). O resto fica como registro. **Não implementar por aqui.**
+> **Arquivado em 2026-12-10.** Substituído pelo acordo da contagem e da etiqueta. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [ACORDO-CONTAGEM-E-ETIQUETA.md](../ACORDO-CONTAGEM-E-ETIQUETA.md).
+
+> **Substituído (2026-11-30)** pelo [acordo da contagem e da etiqueta](../ACORDO-CONTAGEM-E-ETIQUETA.md), que diz quais decisões se mantêm (§3.1 e decisão 114). O resto fica como registro. **Não implementar por aqui.**
 
 _Última atualização: 2026-11-30 · Status: **substituído** (decisões 38 a 80 aprovadas pelo usuário em 2026-11-30, as marcadas [P] em bloco, e substituídas no mesmo dia). Não implementado_
 
-Registra o planejamento da série que tira das vendas a baixa do estoque. Premissas e alternativas: [ADR-001](./adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md). Explicação passo a passo, com exemplos: [planejamento da baixa](./PLANEJAMENTO-BAIXA.md).
+Registra o planejamento da série que tira das vendas a baixa do estoque. Premissas e alternativas: [ADR-001](adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md). Explicação passo a passo, com exemplos: [planejamento da baixa](PLANEJAMENTO-BAIXA.md).
 
-**Numeração:** continua a do [acordo da Contagem](./ACORDO.md) (decisões 1 a 37). Este arquivo começa na **38**.
+**Numeração:** continua a do [acordo da Contagem](../ACORDO.md) (decisões 1 a 37). Este arquivo começa na **38**.
 
-**Origem:** `[U]` confirmada pelo usuário na [análise](./anexos/Analise_Baixa_de_Estoque_por_Contagem.md) ou na conversa de 2026-11-30; `[P]` proposta do agente, aceita em bloco pelo usuário em 2026-11-30. Valor **provisório** é constante fixa, a calibrar com o cliente.
+**Origem:** `[U]` confirmada pelo usuário na [análise](anexos/Analise_Baixa_de_Estoque_por_Contagem.md) ou na conversa de 2026-11-30; `[P]` proposta do agente, aceita em bloco pelo usuário em 2026-11-30. Valor **provisório** é constante fixa, a calibrar com o cliente.
 
 ---
 
@@ -18,8 +20,8 @@ Registra o planejamento da série que tira das vendas a baixa do estoque. Premis
 
 | Material | Conteúdo |
 |----------|----------|
-| [Análise consolidada](./anexos/Analise_Baixa_de_Estoque_por_Contagem.md) | Plano original e decisões das nove rodadas |
-| [Acordo da Contagem](./ACORDO.md), acordos de [`operational`](../operational/ACORDO.md) e [`production`](../production/ACORDO.md), [ADR-001 de `sales`](../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) | Decisões vigentes. Nos de `operational` e `production`, só as seções que a série toca |
+| [Análise consolidada](anexos/Analise_Baixa_de_Estoque_por_Contagem.md) | Plano original e decisões das nove rodadas |
+| [Acordo da Contagem](../ACORDO.md), acordos de [`operational`](../../operational/ACORDO.md) e [`production`](../../production/ACORDO.md), [ADR-001 de `sales`](../../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) | Decisões vigentes. Nos de `operational` e `production`, só as seções que a série toca |
 | `rules/backend-architecture.md` §4 | Fronteiras e contratos públicos |
 | Código | `inventory` (`model`, `movements`, `production_ledger`, `sales_ledger`, `reservations`, `separations`, `lots`, `count_reads`, `public`), `production` (`opening`, `closing`), `sales` (`model`, `planning`, `periods`, `status`), `stock_count` (`model`, `measurements`, `validation`, `movement_check`, `divergence`), `operational` (`actions`, rotas declaradas e protegidas), `recipes` (`production_recipes`) |
 
@@ -218,6 +220,6 @@ As specs 11, 13, 14, 15 e 16 têm tela nova e pedem **sessão de Figma antes**. 
 
 ## 7. Fora do escopo (registrado)
 
-- **Evolução para o plano da análise** (OP sem reserva nem bloqueio, sacola com destino produção, falta de OP): gatilhos e caminho na [ADR-001](./adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) §6.
+- **Evolução para o plano da análise** (OP sem reserva nem bloqueio, sacola com destino produção, falta de OP): gatilhos e caminho na [ADR-001](adr/ADR-001-CONTAGEM-COMO-DONA-DA-BAIXA.md) §6.
 - Painel de CMV, tendência entre contagens, saldo estimado, contagem do semi por QR, resolução em lote, tolerância e faixas configuráveis, ponto de corte da contagem, aprovação de perda por valor, importação de compras por XML.
 - Data do fato no livro-razão (F14): a pergunta "antes ou depois" (47) resolve o caso da contagem.

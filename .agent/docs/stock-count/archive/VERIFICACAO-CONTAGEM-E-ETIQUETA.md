@@ -1,6 +1,8 @@
 # Verificação ponta a ponta — série da baixa pela contagem e pela etiqueta
 
-_Feita em 2026-12-04 (skill `verify`), a pedido do usuário, na `feat/count-and-label`. Fase 1: só o relatório, sem corrigir código. Fase 2: correções aprovadas pelo usuário (seção abaixo do resumo). Cenário: [planejamento §4](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md). Auditoria das telas contra o Figma: [anexo](./anexos/AUDITORIA-FIGMA-CONTAGEM-E-ETIQUETA.md)._
+> **Arquivado em 2026-12-10.** Verificação já concluída. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [SUMMARY.md](../SUMMARY.md).
+
+_Feita em 2026-12-04 (skill `verify`), a pedido do usuário, na `feat/count-and-label`. Fase 1: só o relatório, sem corrigir código. Fase 2: correções aprovadas pelo usuário (seção abaixo do resumo). Cenário: [planejamento §4](../COMO-FUNCIONA.md). Auditoria das telas contra o Figma: [anexo](anexos/AUDITORIA-FIGMA-CONTAGEM-E-ETIQUETA.md)._
 
 ## Resumo
 
@@ -14,7 +16,7 @@ _Feita em 2026-12-04 (skill `verify`), a pedido do usuário, na `feat/count-and-
 
 ## Fase 2 (2026-12-04): correções
 
-O usuário escolheu corrigir F1–F5 e o G-1. No F5, escolheu "sem padrão" no lugar da sugestão da tabela: a sugestão contrariava a decisão 46 do [acordo dos lotes](../production/ACORDO-LOTES.md). Só frontend; nada commitado.
+O usuário escolheu corrigir F1–F5 e o G-1. No F5, escolheu "sem padrão" no lugar da sugestão da tabela: a sugestão contrariava a decisão 46 do [acordo dos lotes](../../production/ACORDO-LOTES.md). Só frontend; nada commitado.
 
 | Achado | Correção | Verificado |
 |--------|----------|------------|
@@ -138,7 +140,7 @@ Ordem: o que impede o uso no restaurante, depois o que engana o usuário, depois
 
 ### Auditoria contra o Figma
 
-Feita lendo o código e capturando os frames, sem rodar o app. Relatório completo no [anexo](./anexos/AUDITORIA-FIGMA-CONTAGEM-E-ETIQUETA.md): 2 altas (G-1 e I-1, acima), 17 médias e 26 baixas. As médias, em resumo:
+Feita lendo o código e capturando os frames, sem rodar o app. Relatório completo no [anexo](anexos/AUDITORIA-FIGMA-CONTAGEM-E-ETIQUETA.md): 2 altas (G-1 e I-1, acima), 17 médias e 26 baixas. As médias, em resumo:
 
 - **Aparelho, leitura (A-2, A-3, A-6, A-8, A-10, A-11):** os painéis não substituem a lista; a lista não mostra o código do lote; "Incluir a devolução" × "Devolver ao estoque"; o descarte não tem "Sai como perda" e usa "Descartar lote" × "Continuar"; os cabeçalhos depois do PIN diferem.
 - **OP (C-2, C-4):** os cartões da OP concluída e o subtítulo "O bruto não saiu do estoque: ele sai na contagem." diferem do C09.
@@ -160,4 +162,4 @@ Feita lendo o código e capturando os frames, sem rodar o app. Relatório comple
 
 ## Pendências com o cliente
 
-P23 (valores provisórios) e P25 (mais de 1.000 insumos), do [registro de progresso](./PROGRESSO-CONTAGEM-E-ETIQUETA.md) §6. A P17 e as decisões I-1, E-1 e F9 foram respondidas em 2026-12-04 (fase 2, acima).
+P23 (valores provisórios) e P25 (mais de 1.000 insumos), do [registro de progresso](PROGRESSO-CONTAGEM-E-ETIQUETA.md) §6. A P17 e as decisões I-1, E-1 e F9 foram respondidas em 2026-12-04 (fase 2, acima).

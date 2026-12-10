@@ -1,6 +1,8 @@
 # Verificação ponta a ponta — Contagens (`stock-count`), V1 a V16
 
-_Feita em 2026-11-26 pela sessão de verificação (skill `verify`), a pedido da sessão orquestradora. Roteiro: [`ROTEIRO-IMPLEMENTACAO.md` §4](../../specs/stock-count/ROTEIRO-IMPLEMENTACAO.md)._
+> **Arquivado em 2026-12-10.** Verificação já concluída. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [SUMMARY.md](../SUMMARY.md).
+
+_Feita em 2026-11-26 pela sessão de verificação (skill `verify`), a pedido da sessão orquestradora. Roteiro: [`ROTEIRO-IMPLEMENTACAO.md` §4](../../../specs/stock-count/ROTEIRO-IMPLEMENTACAO.md)._
 
 ## Resumo
 
@@ -151,7 +153,7 @@ Medido em 768 e 390 px, contra as anotações dos frames 13 (`1101:2`), 20 (`110
 
 ### Responsivo fechado em 2026-11-26
 
-_Acrescentado pela sessão do responsivo ([Stock-Count 13](../../specs/stock-count/completed/SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md)), sem reescrever o resto do relatório._
+_Acrescentado pela sessão do responsivo ([Stock-Count 13](../../../specs/stock-count/completed/SPEC-13-FRONT-RESPONSIVE-STOCK-COUNT.md)), sem reescrever o resto do relatório._
 
 **Como:** backend e Vite locais (Postgres 16 do sistema, `ristoapp_dev`, destino conferido antes do `alembic upgrade head`; nada no Neon), dados fictícios da "Cantina Teste Responsivo" (seeds do projeto e um script no scratchpad: 4 grupos, 3 rotinas, uma com responsável de nome longo, CT-0001 e CT-0002 em andamento, CT-0003 enviada com item movimentado, excluído e semi-preparado, CT-0004 concluída pelo estoquista, CT-0005 da rotina diária). Chromium e Playwright pré-instalados, um contexto por largura com login pela API; em cada tela e largura: `scrollWidth` da página e da área de cada tabela, `axe-core` 4 (regra `region` desligada) em 1280, 768 e 390 px, console e respostas `4xx/5xx` da API, screenshots. Fuso `America/Sao_Paulo`. Commits `ea7b7db` a `249a376`.
 
@@ -203,7 +205,7 @@ _Acrescentado pela sessão do responsivo ([Stock-Count 13](../../specs/stock-cou
 
 ## Correções de 2026-11-26 (Stock-Count 14)
 
-_Acrescentado pela sessão das correções, sem reescrever o resto. Spec: [Stock-Count 14](../../specs/stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md)._
+_Acrescentado pela sessão das correções, sem reescrever o resto. Spec: [Stock-Count 14](../../../specs/stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md)._
 
 **Ambiente:** container novo (os dados da verificação anterior não existiam mais). Postgres 16 do sistema (`ristoapp_dev`, só local; destino conferido antes do `alembic upgrade head`), backend `fastapi dev` em `127.0.0.1:8000`, Vite em `127.0.0.1:5173` com `VITE_API_BASE_URL`; Chromium + Playwright por script no scratchpad, login pela API em cada contexto, 1280 px, fuso `America/Sao_Paulo`. Contas e dados fictícios recriados pela API (empresa "Cantina Teste Contagem", admin e dois estoquistas). **Atalho de dados só no banco local:** o insumo "Molho Teste" virou `semi_prepared` por `UPDATE` e recebeu dois lotes por `INSERT` (`OP-TESTE-001` com saldo zero e `OP-TESTE-002` com 3 kg), porque um semi-preparado com lotes exige ficha técnica e produção. Contagens: CT-0001 em andamento (Bruna → Davi), CT-0002 concluída (4 itens, 2 divergentes, 50%) e CT-0003 enviada, as duas com a troca de responsável.
 

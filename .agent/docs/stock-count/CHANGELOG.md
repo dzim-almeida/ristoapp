@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Documentação enxugada: arquivo, funcionamento unificado e status atualizado (docs)
+**Módulos afetados:** nenhum código.
+### Alterado
+- Documentos superados e registros de verificação movidos para [`archive/`](./archive/), fora do índice: acordo e planejamento da baixa, o CMV por período antigo, ADR-001, verificações V1–V16 e C1–C11, progresso, coordenação da ADR-003, anexos e os links de Figma de rodadas antigas.
+- `PLANEJAMENTO-CONTAGEM-E-ETIQUETA` virou [`COMO-FUNCIONA`](./COMO-FUNCIONA.md), o documento único de funcionamento. O CMV por ciclo (ADR-003) substitui o CMV por período da versão anterior (§5.6).
+- README e SUMMARY reescritos com o estado atual: implementado, série dos ciclos de fechamento concluída e pendências listadas.
+- Status "planejada" e "backlog" corrigido no índice das specs, no roteiro e na ADR-003 (specs 29 a 32 concluídas).
+- `AGENT.md`: situação da tabela de módulos encurtada; o detalhe fica no SUMMARY de cada módulo.
+
 ## 2026-12-07 — CMV por período: gráfico de barras por ciclo (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado
@@ -53,7 +62,7 @@
 - Rodapé da tabela: o frame traz "Iguais ao estoque atual." e o código, "iguais ao estoque atual".
 
 ## 2026-12-07 — Verificação C8 feita no computador do usuário, com o navegador (docs)
-**Módulos afetados:** nenhum código. Relatório: [`VERIFICACAO-C8.md`](./VERIFICACAO-C8.md)
+**Módulos afetados:** nenhum código. Relatório: [`VERIFICACAO-C8.md`](archive/VERIFICACAO-C8.md)
 ### Verificado
 - C8 com o valor do acordo: CMV fechado **R$ 69,00** na API, no relatório da contagem e no CMV por período, e R$ 57,00 na contraprova com a compra antes da OP (os R$ 12,00 de diferença de preço). O C8 passa de "✅ parcial" a ✅. Fecha a pendência abaixo.
 - Relatório, CMV por período, Movimentações e Estoque abrem com os contratos novos, sem erro, no commit `bd830f9`.

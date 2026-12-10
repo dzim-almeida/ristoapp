@@ -1,5 +1,7 @@
 # RistoApp — Módulo Contagens
 
+> **Arquivado em 2026-12-10.** Proposta de origem do módulo. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../../SUMMARY.md); decisões: [ACORDO.md](../../ACORDO.md).
+
 **Documento de visão funcional e integração | Versão 2.0 (revisão da v0.1)**  
 **Data:** 24/11/2026  
 **Status:** versão final da proposta para abertura do acordo — não constitui acordo aprovado nem spec de implementação.

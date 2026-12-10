@@ -1,6 +1,8 @@
 # Como continuar a série ADR-003 com coordenação de sessões
 
-_Criado em 2026-12-07, a partir da dinâmica usada no chat de 2026-12-06. Complementa o [PROGRESSO](./PROGRESSO-CONTAGEM-E-ETIQUETA.md) (§8, o estado atual) e a skill [`series`](../../skills/series/SKILL.md). Este arquivo ensina **como operar**; o estado do trabalho fica no PROGRESSO._
+> **Arquivado em 2026-12-10.** Processo da série ADR-003, concluída. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [SUMMARY.md](../SUMMARY.md).
+
+_Criado em 2026-12-07, a partir da dinâmica usada no chat de 2026-12-06. Complementa o [PROGRESSO](PROGRESSO-CONTAGEM-E-ETIQUETA.md) (§8, o estado atual) e a skill [`series`](../../../skills/series/SKILL.md). Este arquivo ensina **como operar**; o estado do trabalho fica no PROGRESSO._
 
 ---
 
@@ -113,7 +115,7 @@ Chegam como `<task-notification>` com as mensagens de verificação agendada e d
 
 - **Uma migração por vez.** Cada sessão que cria migração começa depois que a anterior termina, com a cabeça atual do Alembic (`uv run alembic heads`). Duas sessões com migração ao mesmo tempo criam duas cabeças.
 - **Sessões sem migração** podem rodar em paralelo só se mexem em arquivos diferentes. Na dúvida, sequencial.
-- **Antes de criar uma sessão**, confirmar no `origin` as dependências dela (a tabela de dependências está no [roteiro](../../specs/stock-count/ROTEIRO-IMPLEMENTACAO.md), §7.2, e no PROGRESSO §8.5).
+- **Antes de criar uma sessão**, confirmar no `origin` as dependências dela (a tabela de dependências está no [roteiro](../../../specs/stock-count/ROTEIRO-IMPLEMENTACAO.md), §7.2, e no PROGRESSO §8.5).
 - **Downgrade** de migração nova: só com confirmação explícita do usuário, e só no banco local. Se o classificador da sessão recusar, registrar como não verificado. Isso não bloqueia a fila, mas o usuário precisa aceitar ou rodar localmente.
 
 ---
@@ -181,7 +183,7 @@ Quando o usuário pedir para congelar, ou quando o limite passar de 88–90%:
 
 ## 11. Onde estamos
 
-O estado atual, com as pendências e a fila, está no [PROGRESSO §8](./PROGRESSO-CONTAGEM-E-ETIQUETA.md). Ao retomar:
+O estado atual, com as pendências e a fila, está no [PROGRESSO §8](PROGRESSO-CONTAGEM-E-ETIQUETA.md). Ao retomar:
 
 1. Ler o PROGRESSO §8.
 2. `git pull` e `git log -5` no `origin/feat/count-and-label`.

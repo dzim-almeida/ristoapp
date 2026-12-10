@@ -10,7 +10,7 @@
 | Camada       | Backend (FastAPI) + migração Alembic |
 | Dependências | Stock-Count 15 (peso do pote), Stock-Count 16 (validação com `accepted_surpluses` e `found_labels`), Stock-Count 18 (relatório e `WeekCmvOut`), Stock-Count 23 (faturamento por período, `get_sales_period`) |
 | Bloqueia     | Stock-Count 19 ("Potes pesados"), Stock-Count 20 (trilha com sobra aceita e etiqueta devolvida), Stock-Count 21 ("% do faturamento" da semana) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 112, 115, 117, 120 e 135; do [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md), 49 e 62; Figma E02b, F07 e G01 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 112, 115, 117, 120 e 135; do [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md), 49 e 62; Figma E02b, F07 e G01 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
 > **Revisão 2 (2026-12-03) — implementação:** os casos 07 (parte da etiqueta) e 09 ficaram em `test_write_off_api.py`, onde já está a fixture da etiqueta usada achada (`found`); a parte da sobra do caso 07 e o 08 estão em `test_validation_api.py`. Um caso a mais: as duas contagens no mesmo dia deixam a janela de vendas vazia, e `revenue` volta nulo, sem erro. Migração `b3d81f0c6a27`; `upgrade head` e `alembic check` limpos no banco local. Com a confirmação do usuário, `upgrade` → `downgrade -1` → `upgrade` no banco local, sem erro.
 

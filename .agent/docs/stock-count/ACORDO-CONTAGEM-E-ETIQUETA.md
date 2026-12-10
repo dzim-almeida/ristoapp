@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02; Revisão 7 em 2026-12-06). Não implementado_
 
-Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](./ACORDO-BAIXA.md) (decisões 38 a 80).
+Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](archive/ACORDO-BAIXA.md) (decisões 38 a 80).
 
 **Numeração:** começa na **81**. **Origem:** `[U]` dita ou confirmada pelo usuário em 2026-11-30; `[R]` recomendação apresentada e coberta pelo "Sim, preparar"; `[P]` proposta deste texto, aceita em bloco pelo usuário. Valor **provisório** é constante fixa, a calibrar com o cliente.
 
@@ -14,7 +14,7 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 >
 > **Revisão 4 (2026-12-01) — CMV por período e data do fato, aprovada pelo usuário:** decisões 130 a 135. Revistas no texto: 104, 115, 117 e 119. Casos C27 a C31 na §3.2.
 >
-> **Revisão 5 (2026-12-01) — lacunas achadas no levantamento das telas, aprovada pelo usuário:** decisões 136 a 141 e o fato F36. A lista de telas está no [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md) §10.1.
+> **Revisão 5 (2026-12-01) — lacunas achadas no levantamento das telas, aprovada pelo usuário:** decisões 136 a 141 e o fato F36. A lista de telas está no [planejamento](COMO-FUNCIONA.md) §10.1.
 >
 > **Revisão 6 (2026-12-02) — decisões das rodadas 1 e 2 do design, confirmadas pelo usuário à sessão do backend:** (1) **No aparelho, o PIN é a etapa final** (revê a 96; ajusta 94, 97, 123 e 127 no aparelho): leituras, devoluções e sobras formam uma lista, gravada junta com um nome e um PIN, **tudo ou nada** (uma etiqueta recusada não deixa gravar nada, e a resposta diz qual); fechar ou 60 s sem uso descarta a lista. No app nada muda. (2) **Leitura única na contagem** (completa a 110): as etiquetas são lidas na contagem inteira, sem escolher o insumo; cada uma entra no insumo dela e o deixa contado; insumo fora da contagem é recusado. Sem etiquetas, "Não há etiquetas" conclui o insumo. (3) Conferência e Resultado **mantêm** acuracidade, faltas, sobras, líquido, causa e alertas, e somam "sem leitura" e "sem diferença". (4) **Cancelar OP com perda usa as cinco causas da 105** (revê a 92). Registro completo: R1 a R20 no arquivo `figma/LINKS-CONTAGEM-E-ETIQUETA.md` da sessão de design.
 
@@ -57,7 +57,7 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 | F36 | A rotina só aceita grupos, e uma contagem aceita até 1.000 itens. A ficha técnica envia o nível de estoque de cada ingrediente a todos os papéis. O QR da etiqueta abre `/l/{lote}?p={porção}` no app | `stock_count/schemas/routines.py`, `stock_count/constants.py`; `recipes/schemas/recipes.py` (`stock_level`); `frontend/.../production/labels.ts` e `route.ts` |
 | F32 | `stock_count` não depende de `production`, e nenhum desses módulos importa o `stock_count` | `rules/backend-architecture.md` §4 |
 
-Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](./ACORDO-BAIXA.md).
+Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](archive/ACORDO-BAIXA.md).
 
 ---
 
@@ -198,7 +198,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](./AC
 
 ### 3.2. Simulação
 
-Executada em 2026-11-30 por um script fora do repositório: livro com custo médio contra estoque físico. Em todos os casos, CMV = inicial + compras − final **do livro**. A coluna "físico" diz se o livro terminou igual à prateleira. Dados da [semana simulada](./PLANEJAMENTO-BAIXA.md) (tomate, refrigerante, molho e base).
+Executada em 2026-11-30 por um script fora do repositório: livro com custo médio contra estoque físico. Em todos os casos, CMV = inicial + compras − final **do livro**. A coluna "físico" diz se o livro terminou igual à prateleira. Dados da [semana simulada](archive/PLANEJAMENTO-BAIXA.md) (tomate, refrigerante, molho e base).
 
 | # | Caso | CMV | Físico | O que se aprende |
 |---|------|-----|--------|------------------|
@@ -383,7 +383,7 @@ Origem `[U]`: respostas do usuário aos grupos 1 a 4 da lista de pendências da 
 | 175 | Sem custo médio, "Entrada na sobra" fica **desabilitada**; só "Manter o estoque atual". A validação não falha por custo (revisa o comportamento de `SURPLUS_WITHOUT_COST` na D6) | [U] (8A) |
 | 176 | O chip "Fecha o ciclo" vem do backend como `closes_cycle`; o front não deriva da combinação de campos | [U] (9A) |
 | 177 | Um texto só para QR danificado, em todas as telas: "Não conseguiu ler? Peça ao admin para ler esta etiqueta." | [U] (10A) |
-| 178 | "Manter o estoque atual" é tratada na **Stock-Count 31** (backlog), que é dona da mudança na validação. A Stock-Count 16 não é reaberta | [U] (11A) |
+| 178 | "Manter o estoque atual" é tratada na **Stock-Count 31** (concluída em 2026-12-07), que é dona da mudança na validação. A Stock-Count 16 não é reaberta | [U] (11A) |
 
 **Nota:** as specs não foram alteradas nesta revisão. As mudanças de texto e de critério nas specs 16, 19, 20, 31 e 32 entram na implementação de cada uma.
 

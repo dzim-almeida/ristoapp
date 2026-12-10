@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md), [Transactions 19](../../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
 | Bloqueia     | — (última spec da série; depois vêm o roteiro e a verificação final) |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -209,6 +209,6 @@ Criar a corretiva mostra "Contagem corretiva criada." e leva ao progresso. `404`
 
 > **Revisão 3 (2026-12-04), [Stock-Count 20](./SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md):** "Ajustar estoque" saiu do resultado, com `adjustmentRequest`, `useAdjustStock`, `AdjustStockButton`, a ponte `shared/composables/useStockAdjustment.ts` e o `StockAdjustmentHost` (a validação já baixa o estoque). O cabeçalho diz "O estoque foi baixado.", a contagem validada tem o menu "Contagem corretiva" e "Estornar contagem" (admin) e a trilha marca o primeiro envio como "(corte)".
 
-> **Revisão 4 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F2:** o Resultado não mostra mais o aviso de vendas (`SalesStatusNotice`), nem na contagem concluída ou estornada. Motivo: decisão 118 (vendas só análise), como na Revisão 7 da Stock-Count 11.
+> **Revisão 4 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F2:** o Resultado não mostra mais o aviso de vendas (`SalesStatusNotice`), nem na contagem concluída ou estornada. Motivo: decisão 118 (vendas só análise), como na Revisão 7 da Stock-Count 11.
 
 > **Revisão 5 (2026-12-07), revisão de frontend da série ADR-003 (decisões 168 a 178; A3 do acordo):** (1) **Rótulo:** onde esta spec cita o cabeçalho "Esperado" da tabela do resultado, ele vira "Estoque atual" (A3). A troca já foi feita no Figma nos frames aprovados da Rodada 2 · F, em 2026-12-07. (2) As decisões 168 a 178 não mudam o histórico nem o resultado desta spec.

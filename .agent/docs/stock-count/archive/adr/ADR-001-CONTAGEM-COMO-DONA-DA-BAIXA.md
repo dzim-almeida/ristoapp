@@ -1,13 +1,15 @@
 # ADR-001 — Contagem como dona da baixa do bruto, vendas só analíticas e saída de serviço do semi-preparado
 
+> **Arquivado em 2026-12-10.** Substituída pela ADR-002. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../../SUMMARY.md); decisões: [ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md](../../adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md).
+
 | Campo | Valor |
 |-------|-------|
-| Status | **Aceita** (2026-11-30, pelo usuário) e **substituída** no mesmo dia pela [ADR-002](./ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Nunca implementada. O texto abaixo fica como registro e não foi corrigido |
+| Status | **Aceita** (2026-11-30, pelo usuário) e **substituída** no mesmo dia pela [ADR-002](../../adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Nunca implementada. O texto abaixo fica como registro e não foi corrigido |
 | Módulos | `stock_count`, `inventory`, `sales`, `recipes` (leitura), `operational`; `production` só no consumo do separado |
 | Decisores | Usuário, na conversa de 2026-11-30 |
-| Substitui | Em parte a [ADR-001 de `sales`](../../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md): o lançamento de vendas deixa de gravar no livro-razão |
-| Reverte | Decisões 1, 3, 4, 6, 14, 29 e 34 do [acordo da Contagem](../ACORDO.md) (total ou em parte); revê as decisões 28, 42, 43 e 46 do [acordo do `operational`](../../operational/ACORDO.md) |
-| Mantém | Reserva, bloqueio e custo real da OP ([acordo da produção](../../production/ACORDO.md), decisões 4 e 14) |
+| Substitui | Em parte a [ADR-001 de `sales`](../../../sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md): o lançamento de vendas deixa de gravar no livro-razão |
+| Reverte | Decisões 1, 3, 4, 6, 14, 29 e 34 do [acordo da Contagem](../../ACORDO.md) (total ou em parte); revê as decisões 28, 42, 43 e 46 do [acordo do `operational`](../../../operational/ACORDO.md) |
+| Mantém | Reserva, bloqueio e custo real da OP ([acordo da produção](../../../production/ACORDO.md), decisões 4 e 14) |
 | Afeta | `AGENT.md` §1; `rules/backend-architecture.md` §4 |
 | Origem | [Análise consolidada](../anexos/Analise_Baixa_de_Estoque_por_Contagem.md) e a comparação de alternativas de 2026-11-30. Decisões detalhadas: [acordo da baixa](../ACORDO-BAIXA.md) |
 
@@ -107,6 +109,6 @@ Antes de dados reais: parar de gravar na validação, voltar a gravar as vendas 
 
 - `AGENT.md` §1 (linhas de `stock-count` e `sales`: série aprovada, ainda não implementada).
 - `rules/backend-architecture.md` §4: dependências aprovadas `stock_count` → `sales` e `stock_count` → `recipes`.
-- Notas de revisão no [acordo da Contagem](../ACORDO.md), nos acordos de `operational` e `sales` e na ADR-001 de `sales`, e `docs/stock-count/README.md`.
+- Notas de revisão no [acordo da Contagem](../../ACORDO.md), nos acordos de `operational` e `sales` e na ADR-001 de `sales`, e `docs/stock-count/README.md`.
 
 O contrato do `inventory` na regra e o `CODEMAP.md` mudam com cada spec, porque descrevem o código existente.

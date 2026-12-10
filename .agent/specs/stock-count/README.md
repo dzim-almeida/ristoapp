@@ -1,6 +1,6 @@
 # `stock-count` — Contagens de estoque
 
-Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24) e a visão geral no [README do módulo](../../docs/stock-count/README.md). **As sete specs de backend** foram escritas e aprovadas em 2026-11-24 (motivos com até 500 caracteres) e receberam a **Revisão 1** em 2026-11-25, com o que o design aprovado pediu ([`REVISOES-DAS-SPECS.md`](../../docs/stock-count/figma/REVISOES-DAS-SPECS.md)). As **oito de frontend** (Stock-Count 07 a 12, UI 17 e Transactions 19) foram escritas em 2026-11-25 a partir dos frames aprovados ([`LINKS.md`](../../docs/stock-count/figma/LINKS.md)) e aguardam a aprovação do usuário. A ordem de implementação, os pontos de atenção de cada passo e a verificação final estão no [roteiro](./ROTEIRO-IMPLEMENTACAO.md) (escrito em 2026-11-25, aguardando a revisão do usuário).
+Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24), no [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 178) e no [funcionamento](../../docs/stock-count/COMO-FUNCIONA.md). A visão geral está no [README do módulo](../../docs/stock-count/README.md). **Todas as specs do módulo estão concluídas** (em `completed/`): a primeira série (01 a 14, UI 17 e Transactions 19), a baixa pela contagem e pela etiqueta (15 a 28) e os ciclos de fechamento (29 a 32). As pendências estão no [SUMMARY](../../docs/stock-count/SUMMARY.md). O roteiro da primeira série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ## Mapa
 
@@ -46,10 +46,10 @@ flowchart LR
 ## Referências
 
 - [Acordo](../../docs/stock-count/ACORDO.md): decisões, endpoints, erros e a lista de telas para o Figma (§3.1).
-- [Proposta funcional v2](../../docs/stock-count/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
+- [Proposta funcional v2](../../docs/stock-count/archive/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
 - [Roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md): ordem dos 15 passos, o que conferir em cada um e a verificação final ponta a ponta (V1 a V16).
 
-## Série da baixa por contagem (planejada)
+## Série da baixa por contagem (concluída)
 
 [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141, fechado em 2026-11-30) e [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). A ordem das 29 specs está na §5 do acordo. A [Inventory 28](../inventory/completed/SPEC-28-COUNT-LEDGER-INVENTORY.md) foi reescrita em 2026-12-01. As Stock-Count 16, 17, 18 e 23 foram escritas e concluídas em 2026-12-02; e as de frontend foram escritas em 2026-12-03 e aguardam a revisão do usuário.
 
@@ -83,9 +83,9 @@ flowchart LR
 | Stock-Count 18 | C1 a C9, C12, C14, C20, C26 |
 | Stock-Count 23 | C27 a C31 |
 
-## Série dos ciclos de fechamento (ADR-003, planejada)
+## Série dos ciclos de fechamento (ADR-003, concluída)
 
-[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: [planejamento do CMV](../../docs/stock-count/PLANEJAMENTO-CMV.md) §3 a §16. **15 specs escritas em 2026-12-06, todas em backlog; nada implementado.** Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06 e implementada pelas specs 29 a 32, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: [planejamento do CMV](../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §3 a §16. **15 specs escritas em 2026-12-06 e concluídas em 2026-12-06 e 2026-12-07** (ver a tabela). Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
 
 ### Ordem de execução
 
@@ -102,7 +102,7 @@ As de backend primeiro. As de frontend esperam a **rodada de design** da série 
 | 7 | [Production 22 — Check "etiqueta lida", sem leitura na OP, perda no livro](../production/completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | `production` | Backend + migração | Concluída (2026-12-07) | 156 a 159 | 3, 5 |
 | 8 | [Inventory 40 — Saída, Perda e Ajuste manuais de volta](../inventory/completed/SPEC-40-MANUAL-MOVEMENTS-BACK-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-06) | 149, 152, 164 | 1, 3 |
 | 9 | [Operational 12 — Perda pelo lote no aparelho e PIN em toda gravação](../operational/completed/SPEC-12-DEVICE-LOSSES-PIN-OPERATIONAL.md) | `operational` | Backend | Concluída (2026-12-07) | 159 a 163 | 3, 5, 7 |
-| — | **Rodada de design** (sessão separada, skill `series`) | — | Figma | A abrir | 142 a 165 | 1 a 9 |
+| — | **Rodada de design** (sessão separada, skill `series`) | — | Figma | Concluída (rodadas 1 a 5 aprovadas, Stock-Count 32, Revisão 2) | 142 a 165 | 1 a 9 |
 | 10 | [Inventory 41 — Estoque do cozinheiro e leitura no app (tela)](../inventory/completed/SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-07) | 151, 152, 159 | 3, 5 |
 | 11 | [Inventory 42 — Leitor só QR, código digitado só para o admin (tela)](../inventory/completed/SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-07), com pendências | 165 | 10 |
 | 12 | [Production 23 — OP, perda pelo lote, descarte e estorno da leitura (telas)](../production/completed/SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | `production` | Frontend | Concluída (2026-12-07); navegador não verificado | 151, 152, 156 a 163 | 3, 5, 7, 9 |
@@ -193,7 +193,7 @@ Quando uma spec remove ou muda uma função pública, ela atualiza no mesmo comm
 | Estorno datado hoje (148) | Inventory 37 (casos 02 e 06), Inventory 38 (17), Inventory 39 (08), Inventory 40 (17) |
 | Sem PIN não grava (161) | Operational 12 (casos 07 a 09) |
 
-### Perguntas abertas (antes de aprovar as specs)
+### Perguntas respondidas (2026-12-06)
 
 Respostas do usuário de 2026-12-06, registradas no [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (142, 154, 155 e 157) e na [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) (§2.1, §2.2, §2.4, §2.5 e §8), e aplicadas nas specs. **Todas as perguntas estão respondidas.** Q8A e Q9A chegaram depois, pela sessão coordenadora, e ainda não estão escritas no acordo nem na ADR-003.
 
@@ -214,6 +214,8 @@ Respostas do usuário de 2026-12-06, registradas no [acordo](../../docs/stock-co
 
 ### Revisões pendentes após a Revisão 8 (2026-12-06)
 
+> Registro da Revisão 8. A situação de cada spec está no cabeçalho dela e no [SUMMARY](../../docs/stock-count/SUMMARY.md).
+
 Decisões D1 a D8 do [acordo, Revisão 8](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06). As concluídas (16, 19, 20 e Inventory 30) pedem revisão formal antes de qualquer mudança de código. As do backlog (31 e 32) são ajustadas antes da implementação.
 
 **Revisões aplicadas em 2026-12-06 (só documento):** Stock-Count 16 (Revisão 4), 19 (Revisão 6) e 20 (Revisão 6); Inventory 30 (Revisão 5, sem impacto); Stock-Count 31 e 32 (Revisão 1 de cada, com o corpo ajustado). A 19 e a 32 também registram o grupo 3 da rodada 5 (1A, 2A e 3A). O que ficou pendente está nas próprias revisões e na tabela abaixo.
@@ -225,7 +227,7 @@ Decisões D1 a D8 do [acordo, Revisão 8](../../docs/stock-count/ACORDO-CONTAGEM
 | Stock-Count 20 (resultado e estorno da contagem) | Concluída | Coluna Causa sai do Resultado (D7; revisa a R14). Rótulo "Estoque atual" (D8) |
 | Inventory 30 (leitura, devolução e sobra) | Concluída | Verificar se o estorno da leitura pela validação (D5) muda a devolução ou a sobra desta spec. Sobra continua pelo custo médio (decisão 87; sem mudança de custo) |
 | Stock-Count 31 (etiqueta não encontrada e validação) | Concluída (2026-12-07; `unread_labels` = "Saída sem leitura", `discards` = "Descartada", migração `c7e41a9b5d08`, ver a Revisão 2 da spec) | Classificação "Descartada" ou "Saída sem leitura", obrigatória antes de validar (Q4C; D4). Justificativa de 10 caracteres ou mais, sem PIN. Sem baixa automática como MISSING. Textos (D1, D2) |
-| Stock-Count 32 (telas de fechamento e conferência) | Backlog | Textos (D1, D2). Sem Causa no Resultado (D7). Sem modal de movimentações (D6). "Estoque atual" (D8) |
+| Stock-Count 32 (telas de fechamento e conferência) | Concluída (2026-12-07; ver as Revisões 1 a 17 da spec) | Textos (D1, D2). Sem Causa no Resultado (D7). Sem modal de movimentações (D6). "Estoque atual" (D8) |
 | Contrato da API (Q11) | **Aprovado em 2026-12-06** (decisão 172) | `ValidateRequest` ganha `discards` (`portion_id`, `cause`, `reason`), `read_reversals` (`portion_id`) e `password`. Os detalhes do corpo para a "Saída sem leitura" (Q4C) e a "Manter o estoque atual" (D3) ficam na Stock-Count 31 (decisão 178) |
 | Contrato da API, grupo 3 | **Aprovado em 2026-12-06** (decisão 172) | `closes_cycle` (bool) em `ExecutionListOut` (`stock_count/schemas/executions.py`), para o chip "Fecha o ciclo" (Stock-Count 32, Revisão 1); o front não deriva o chip (decisão 176) |
 

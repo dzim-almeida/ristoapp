@@ -45,7 +45,7 @@
 - `PortionChips.vue` e `LeftoverLabelDialog.vue`, sem uso desde a Production 21.
 
 ## 2026-12-04 — Conclusão sem porcionamento padrão (F5 da verificação)
-**Módulos afetados:** production (frontend; app e aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+**Módulos afetados:** production (frontend; app e aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Alterado
 - Concluir a OP não vem mais com "Lote inteiro" marcado. O cozinheiro escolhe "Lote inteiro" ou "Porcionar", e sem escolha aparece "Escolha "Lote inteiro" ou "Porcionar"." A porção segue sem vir da ficha (decisão 46). Ver a Revisão 4 da Production 10.
 ### Corrigido

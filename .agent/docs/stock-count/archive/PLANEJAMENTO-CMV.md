@@ -1,10 +1,12 @@
 # Planejamento do CMV — proposta para validação
 
+> **Arquivado em 2026-12-10.** O modelo de ciclos está em COMO-FUNCIONA (§5.6) e na ADR-003. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md](../adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md).
+
 | Campo | Valor |
 |-------|-------|
 | Status | **Modelo de ciclos aprovado em 2026-12-06.** Parâmetros de fechamento e ADR-003 pendentes. Não é spec, não altera código |
 | Data | 2026-12-06 |
-| Relação | Revê o método de [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](./PROGRESSO-CONTAGEM-E-ETIQUETA.md) e as decisões 117 a 135 do [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md). Parte da [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+| Relação | Revê o método de [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](PROGRESSO-CONTAGEM-E-ETIQUETA.md) e as decisões 117 a 135 do [acordo](../ACORDO-CONTAGEM-E-ETIQUETA.md). Parte da [ADR-002](../adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
 
 ---
 

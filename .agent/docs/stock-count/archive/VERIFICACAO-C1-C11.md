@@ -1,11 +1,13 @@
 # Verificação final C1 a C11 — contagem e etiqueta (ADR-003)
 
-_Feita em 2026-12-07 pela sessão filha da série (skill `verify`, item 7 da §8.5 do [PROGRESSO](./PROGRESSO-CONTAGEM-E-ETIQUETA.md)). Cenários: tabela do capítulo 4 do [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md) (§3.2) e §6 do [planejamento](./PLANEJAMENTO-CONTAGEM-E-ETIQUETA.md). Semana-base: tomate 20 kg a R$ 8,00, refrigerante 48 un a R$ 3,00, molho e base zerados._
+> **Arquivado em 2026-12-10.** Verificação já concluída. Lido só para histórico, fora do índice. Estado atual: [SUMMARY](../SUMMARY.md); decisões: [SUMMARY.md](../SUMMARY.md).
+
+_Feita em 2026-12-07 pela sessão filha da série (skill `verify`, item 7 da §8.5 do [PROGRESSO](PROGRESSO-CONTAGEM-E-ETIQUETA.md)). Cenários: tabela do capítulo 4 do [acordo](../ACORDO-CONTAGEM-E-ETIQUETA.md) (§3.2) e §6 do [planejamento](../COMO-FUNCIONA.md). Semana-base: tomate 20 kg a R$ 8,00, refrigerante 48 un a R$ 3,00, molho e base zerados._
 
 - **Commit verificado:** `3c7e0b2` (`feat/count-and-label`, sem alteração de código, teste, migração ou spec).
 - **Escopo:** só este relatório e o PROGRESSO. Nada de produção foi alterado.
 
-> **Revisão 1 (2026-12-07):** o C8 foi refeito no computador do usuário, com Docker e o navegador, no commit `bd830f9`: dados reconstruídos chegam aos **R$ 69,00** do acordo, com R$ 12,00 de diferença de preço (contraprova R$ 57,00), na API e nas telas. O C8 passa a ✅. Relatório e CMV por período abrem com os contratos novos, então os "Bloqueios de tela" abaixo valem só para o commit `3c7e0b2`. Detalhes em [`VERIFICACAO-C8.md`](./VERIFICACAO-C8.md).
+> **Revisão 1 (2026-12-07):** o C8 foi refeito no computador do usuário, com Docker e o navegador, no commit `bd830f9`: dados reconstruídos chegam aos **R$ 69,00** do acordo, com R$ 12,00 de diferença de preço (contraprova R$ 57,00), na API e nas telas. O C8 passa a ✅. Relatório e CMV por período abrem com os contratos novos, então os "Bloqueios de tela" abaixo valem só para o commit `3c7e0b2`. Detalhes em [`VERIFICACAO-C8.md`](VERIFICACAO-C8.md).
 
 ## Resumo
 

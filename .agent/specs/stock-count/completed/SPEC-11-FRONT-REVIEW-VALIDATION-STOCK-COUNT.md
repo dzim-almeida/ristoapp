@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) e [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 4, 5, 6, 7, 8, 13, 24, 29, 30 e 34; Figma "21 · Conferência e validação" (`1123:2`), "21-1 · Menu do item" (`1115:459`), "21-2 · Revisar itens movimentados" (`1123:504`), "22 · Diálogos" (`1116:2`, diálogos 3, 5 e 6), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 4, 5, 6, 7, 8, 13, 24, 29, 30 e 34; Figma "21 · Conferência e validação" (`1123:2`), "21-1 · Menu do item" (`1115:459`), "21-2 · Revisar itens movimentados" (`1123:504`), "22 · Diálogos" (`1116:2`, diálogos 3, 5 e 6), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -246,7 +246,7 @@ Excluir, recontar e validar mostram a confirmação no próprio diálogo; falha 
 
 > **Revisão 6 (2026-12-04), [Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md):** sai o aceite dos itens movimentados (`MovedItemsNotice`, `MovedItemsDrawer`, rodapé "{n} de {m} itens movimentados revisados" e `accepted_moved_item_ids`), trocado pelas pendências e avisos de `GET /pendings`. A conferência tem os cartões do F01b, as faixas de pendências e avisos e o rodapé da tabela; "Validar contagem" vira "Validar e baixar", com a caixa das compras e o corpo `{ purchases_attested, causes, accepted_surpluses, found_labels }`. A causa tem só quatro opções (sem "Entrada não lançada" e "Erro de contagem"; as antigas são lidas como "Não identificada"). A coluna "Alertas" mostra os selos das pendências e do `surplus_status`, sem "Movimentado".
 
-> **Revisão 7 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F2:** a Conferência não mostra mais o aviso de vendas (`SalesStatusNotice`, UI-14) nem lê `/sales/status`. Pela decisão 118 da série da contagem e da etiqueta, as vendas são só análise; o aviso "Lance as vendas antes de ajustar o estoque" levava o admin a lançar vendas antes de validar. O F01b não tem o aviso.
+> **Revisão 7 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F2:** a Conferência não mostra mais o aviso de vendas (`SalesStatusNotice`, UI-14) nem lê `/sales/status`. Pela decisão 118 da série da contagem e da etiqueta, as vendas são só análise; o aviso "Lance as vendas antes de ajustar o estoque" levava o admin a lançar vendas antes de validar. O F01b não tem o aviso.
 
 > **Revisão 8 (2026-12-04) — verificação ponta a ponta, F10 e F11:** sem composição gravada, o cartão "Composição" diz "Definida na validação" enquanto a contagem aguarda a validação (antes: "—"). No diálogo de validar, o cartão do corte mostra o dia da semana e a data, e a hora vem depois, sem quebrar ("· 15:34").
 

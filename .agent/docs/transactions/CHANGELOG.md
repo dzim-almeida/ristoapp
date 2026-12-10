@@ -46,7 +46,7 @@
 - Figma conferido em 2026-12-07 (divergências na spec, §17); navegador não verificado. Ajustes desta conferência: a mensagem dos atalhos antigos e o `KIND_CARDS` sem uso (saiu).
 
 ## 2026-12-04 — Correções da verificação ponta a ponta
-**Módulos afetados:** transactions (feature `movements`). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+**Módulos afetados:** transactions (feature `movements`). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
 ### Alterado
 - As abas "Movimentações | Perdas declaradas" viram o `BaseSegmentedControl` do Figma; a aba Perdas tem subtítulo próprio (Transactions 20, Revisão 5).
 - **F13:** a linha de leitura de etiqueta mostra "Lote {código}" na coluna Motivo, e a lista (`GET /inventory/movements`) segue a data mostrada, desempatada pela ordem do livro. Saldo e custo médio não mudam (Inventory 29, Revisão 4).

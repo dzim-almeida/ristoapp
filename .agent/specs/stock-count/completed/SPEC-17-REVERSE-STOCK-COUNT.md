@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 16, Inventory 28 (`reverse_stock_count`) |
 | Bloqueia     | Stock-Count 18, Stock-Count 20 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 114, 129 e 130; [acordo da baixa](../../../docs/stock-count/ACORDO-BAIXA.md) decisões 56 a 58 (mantidas pela 114); casos C24 e C25 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 114, 129 e 130; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 56 a 58 (mantidas pela 114); casos C24 e C25 |
 
 > **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `37914b890e16` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
 
