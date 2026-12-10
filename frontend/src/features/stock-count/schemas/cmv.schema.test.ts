@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CMV_CYCLES, CMV_EMPTY, CYCLE_DETAIL, CYCLES } from '../fixtures'
+import { CMV_CYCLES, CMV_EMPTY, CYCLE_DETAIL, CYCLES } from '../test-support/fixtures'
 import { cmvCyclesSchema, cycleDetailSchema, cycleRevisionSchema } from './cmv.schema'
 
 describe('cmvCyclesSchema', () => {

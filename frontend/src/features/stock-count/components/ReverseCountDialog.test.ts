@@ -5,7 +5,7 @@ import { h, reactive } from 'vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { LOTS_ROUTE_NAME } from '../constants'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import ReverseCountDialog from './ReverseCountDialog.vue'
 
 let wrapper: VueWrapper | undefined

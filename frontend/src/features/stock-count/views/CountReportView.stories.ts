@@ -7,9 +7,9 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { REPORT_ROUTE_NAME, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionDetail, PARTIAL_REPORT, REPORT } from '../fixtures'
+import { executionDetail, PARTIAL_REPORT, REPORT } from '../test-support/fixtures'
 import type { CountReport } from '../schemas/report.schema'
-import { STORY_VIEWPORTS } from '../test-utils'
+import { STORY_VIEWPORTS } from '../test-support/test-utils'
 import CountReportView from './CountReportView.vue'
 
 function signIn(): void {

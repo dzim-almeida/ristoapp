@@ -1,18 +1,5 @@
 <script setup lang="ts">
-import {
-  Check,
-  ClipboardCheck,
-  Ban,
-  ClipboardPlus,
-  EllipsisVertical,
-  Eye,
-  FileText,
-  RefreshCw,
-  Search,
-  TriangleAlert,
-  Undo2,
-  UserRoundCog,
-} from "@lucide/vue";
+import { Check, ClipboardCheck, RefreshCw, Search, TriangleAlert } from "@lucide/vue";
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 
@@ -21,16 +8,12 @@ import {
   BaseAvatar,
   BaseBadge,
   BaseButton,
-  BaseDropdownMenu,
-  BaseDropdownMenuItem,
   BaseEmptyState,
-  BaseIconButton,
   BaseTable,
   type TableColumn,
 } from "@/shared/components";
 
 import { usePhone } from "../composables/useScreen";
-import { REPORT_ROUTE_NAME, RESULT_ROUTE_NAME } from "../constants";
 import type { ExecutionListEntry } from "../types";
 import { executionKindChip } from "../utils";
 import {
@@ -40,6 +23,7 @@ import {
   executionOriginText,
   executionStage,
 } from "../utils";
+import ExecutionRowMenu from "./ExecutionRowMenu.vue";
 import StatusBadge from "./StatusBadge.vue";
 
 const {
@@ -113,20 +97,9 @@ const columns = computed<TableColumn[]>(() => [
       ]
     : []),
 ]);
+// Everything the row offers lives in the three dots (ExecutionRowMenu), the same in the table and the card
 const isDone = (execution: ExecutionListEntry) =>
   isAdmin.value && execution.status === "completed";
-// Everything the row offers lives in the three dots: assign and cancel an open count, the menu of a completed one
-const hasMenu = (execution: ExecutionListEntry) =>
-  isDone(execution) || canAssign(execution) || canCancel(execution);
-const resultRoute = (execution: ExecutionListEntry) =>
-  router.hasRoute(RESULT_ROUTE_NAME)
-    ? { name: RESULT_ROUTE_NAME, params: { executionId: execution.id } }
-    : undefined;
-// A reversed count is no cut of CMV: it has no report
-const reportRoute = (execution: ExecutionListEntry) =>
-  !execution.reversed_at && router.hasRoute(REPORT_ROUTE_NAME)
-    ? { name: REPORT_ROUTE_NAME, params: { executionId: execution.id } }
-    : undefined;
 
 // Each row turns into a card on phones (frame 13)
 const phone = usePhone();
@@ -207,55 +180,16 @@ const details = (execution: ExecutionListEntry) =>
                   {{ itemCount(row.progress.total) }}</span
                 >
               </span>
-              <BaseDropdownMenu v-if="hasMenu(row)" align="end" width="md">
-                <template #trigger>
-                  <BaseIconButton
-                    :icon="EllipsisVertical"
-                    :label="`Ações da contagem ${row.code}`"
-                    data-part="row-menu"
-                  />
-                </template>
-                <BaseDropdownMenuItem
-                  v-if="canAssign(row)"
-                  :icon="UserRoundCog"
-                  data-part="row-assign"
-                  @select="emit('assign', row)"
-                  >Atribuir contagem</BaseDropdownMenuItem
-                >
-                <BaseDropdownMenuItem
-                  v-if="canCancel(row)"
-                  :icon="Ban"
-                  data-part="row-cancel"
-                  @select="emit('cancel', row)"
-                  >Cancelar contagem</BaseDropdownMenuItem
-                >
-                <template v-if="isDone(row)">
-                  <BaseDropdownMenuItem
-                    v-if="resultRoute(row)"
-                    :icon="Eye"
-                    :to="resultRoute(row)"
-                    >Ver resultado</BaseDropdownMenuItem
-                  >
-                  <BaseDropdownMenuItem
-                    v-if="reportRoute(row)"
-                    :icon="FileText"
-                    :to="reportRoute(row)"
-                    >Ver relatório</BaseDropdownMenuItem
-                  >
-                  <BaseDropdownMenuItem
-                    v-if="!row.corrected_by"
-                    :icon="ClipboardPlus"
-                    @select="emit('correct', row)"
-                    >Contagem corretiva</BaseDropdownMenuItem
-                  >
-                  <BaseDropdownMenuItem
-                    v-if="!row.reversed_at"
-                    :icon="Undo2"
-                    @select="emit('reverse', row)"
-                    >Estornar contagem</BaseDropdownMenuItem
-                  >
-                </template>
-              </BaseDropdownMenu>
+              <ExecutionRowMenu
+                :execution="row"
+                :can-assign="canAssign(row)"
+                :can-cancel="canCancel(row)"
+                :done="isDone(row)"
+                @assign="emit('assign', $event)"
+                @cancel="emit('cancel', $event)"
+                @correct="emit('correct', $event)"
+                @reverse="emit('reverse', $event)"
+              />
             </span>
           </div>
           <p class="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -339,55 +273,16 @@ const details = (execution: ExecutionListEntry) =>
       </template>
       <template #cell-actions="{ row }">
         <span class="flex items-center justify-end gap-1">
-          <BaseDropdownMenu v-if="hasMenu(row)" align="end" width="md">
-            <template #trigger>
-              <BaseIconButton
-                :icon="EllipsisVertical"
-                :label="`Ações da contagem ${row.code}`"
-                data-part="row-menu"
-              />
-            </template>
-            <BaseDropdownMenuItem
-              v-if="canAssign(row)"
-              :icon="UserRoundCog"
-              data-part="row-assign"
-              @select="emit('assign', row)"
-              >Atribuir contagem</BaseDropdownMenuItem
-            >
-            <BaseDropdownMenuItem
-              v-if="canCancel(row)"
-              :icon="Ban"
-              data-part="row-cancel"
-              @select="emit('cancel', row)"
-              >Cancelar contagem</BaseDropdownMenuItem
-            >
-            <template v-if="isDone(row)">
-              <BaseDropdownMenuItem
-                v-if="resultRoute(row)"
-                :icon="Eye"
-                :to="resultRoute(row)"
-                >Ver resultado</BaseDropdownMenuItem
-              >
-              <BaseDropdownMenuItem
-                v-if="reportRoute(row)"
-                :icon="FileText"
-                :to="reportRoute(row)"
-                >Ver relatório</BaseDropdownMenuItem
-              >
-              <BaseDropdownMenuItem
-                v-if="!row.corrected_by"
-                :icon="ClipboardPlus"
-                @select="emit('correct', row)"
-                >Contagem corretiva</BaseDropdownMenuItem
-              >
-              <BaseDropdownMenuItem
-                v-if="!row.reversed_at"
-                :icon="Undo2"
-                @select="emit('reverse', row)"
-                >Estornar contagem</BaseDropdownMenuItem
-              >
-            </template>
-          </BaseDropdownMenu>
+          <ExecutionRowMenu
+            :execution="row"
+            :can-assign="canAssign(row)"
+            :can-cancel="canCancel(row)"
+            :done="isDone(row)"
+            @assign="emit('assign', $event)"
+            @cancel="emit('cancel', $event)"
+            @correct="emit('correct', $event)"
+            @reverse="emit('reverse', $event)"
+          />
         </span>
       </template>
       <template #cell-date="{ row }">

@@ -16,7 +16,7 @@ from tests.modules.sales.conftest import make_posting  # noqa: F401
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, unit
 from tests.modules.stock_count.test_count_markers_api import live, submit
 from tests.modules.stock_count.test_reversal_api import counted, reverse
-from tests.modules.stock_count.test_write_off_api import EXECUTIONS_URL, measured, portion_id, read_all, validate
+from tests.modules.stock_count.write_off_helpers import EXECUTIONS_URL, measured, portion_id, read_all, validate
 
 pytestmark = pytest.mark.anyio
 

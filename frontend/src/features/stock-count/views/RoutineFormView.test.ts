@@ -14,10 +14,10 @@ import {
   ROUTINE_NEW_ROUTE_NAME,
   ROUTINE_ROUTE_NAME,
 } from '../constants'
-import { ALL_ITEMS_PREVIEW, GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
+import { ALL_ITEMS_PREVIEW, GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../test-support/fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
-import { signIn } from '../test-utils'
+import { signIn } from '../test-support/test-utils'
 import type { GroupOption } from '../types'
 import RoutineFormView from './RoutineFormView.vue'
 

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import { SELECTION_PREVIEW } from '../fixtures'
+import { SELECTION_PREVIEW } from '../test-support/fixtures'
 import SelectionSummary from './SelectionSummary.vue'
 
 describe('SelectionSummary', () => {

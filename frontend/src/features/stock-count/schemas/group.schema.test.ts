@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { CATEGORIES, GROUPS, ITEM_OPTIONS, group, page } from '../fixtures'
+import { CATEGORIES, GROUPS, ITEM_OPTIONS, group, page } from '../test-support/fixtures'
 import { groupListSchema, groupSchema } from './group.schema'
 import { categoryOptionSchema, itemOptionSchema } from './item-option.schema'
 

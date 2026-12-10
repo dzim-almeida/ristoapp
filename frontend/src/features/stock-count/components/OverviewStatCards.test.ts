@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseStatCard } from '@/shared/components'
 
-import { OVERVIEW } from '../fixtures'
+import { OVERVIEW } from '../test-support/fixtures'
 import OverviewStatCards from './OverviewStatCards.vue'
 
 describe('OverviewStatCards', () => {

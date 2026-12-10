@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { RESULT_ITEMS, RESULT_SUMMARY, resultItem } from '../fixtures'
+import { RESULT_ITEMS, RESULT_SUMMARY, resultItem } from '../test-support/fixtures'
 import { resultItemSchema, resultSummarySchema } from './result.schema'
 
 describe('result schema', () => {

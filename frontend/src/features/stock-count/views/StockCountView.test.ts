@@ -8,10 +8,10 @@ import type { Router } from 'vue-router'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
+import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import StockCountView from './StockCountView.vue'
 
 let wrapper: VueWrapper | undefined
@@ -203,13 +203,20 @@ describe('StockCountView', () => {
 describe('StockCountView on a phone (Stock-Count 13)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  // Assign and cancel of an open count live in the three dots of its row (c05037c)
+  const chooseInRowMenu = async (row: number, text: string) => {
+    await wrapper!.findAll('tbody tr')[row]!.get('[data-part="row-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === text)!.click()
+    await flushPromises()
+  }
+
   it('cancels an open count straight from its row, staying on the overview with its filters (pending item 15)', async () => {
     const cancel = vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue({} as never)
     await mountView('admin', '/contagem?aba=contagens')
     const path = router.currentRoute.value.fullPath
 
-    await wrapper!.findAll('tbody tr')[0]!.get('[data-part="row-cancel"]').trigger('click')
-    await flushPromises()
+    await chooseInRowMenu(0, 'Cancelar contagem')
     const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
     reason.value = 'Contagem aberta por engano.'
     reason.dispatchEvent(new Event('input'))
@@ -226,8 +233,7 @@ describe('StockCountView on a phone (Stock-Count 13)', () => {
     vi.spyOn(stockCountService, 'assignExecution').mockResolvedValue({} as never)
     await mountView('admin', '/contagem?aba=contagens')
 
-    await wrapper!.findAll('tbody tr')[0]!.get('[data-part="row-assign"]').trigger('click')
-    await flushPromises()
+    await chooseInRowMenu(0, 'Atribuir contagem')
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain(EXECUTIONS[0]!.code)
   })
 

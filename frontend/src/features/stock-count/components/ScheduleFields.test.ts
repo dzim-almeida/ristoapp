@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseChipGroup } from '@/shared/components'
 
-import { ROUTINE_PREVIEW } from '../fixtures'
+import { ROUTINE_PREVIEW } from '../test-support/fixtures'
 import ScheduleFields from './ScheduleFields.vue'
 
 function mountFields(props: Record<string, unknown>) {

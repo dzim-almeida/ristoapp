@@ -11,6 +11,29 @@
 - Status "planejada" e "backlog" corrigido no índice das specs, no roteiro e na ADR-003 (specs 29 a 32 concluídas).
 - `AGENT.md`: situação da tabela de módulos encurtada; o detalhe fica no SUMMARY de cada módulo.
 
+## 2026-12-10 — Arquivos de código divididos (sem mudança de comportamento)
+**Módulos afetados:** stock-count (backend e frontend)
+### Alterado
+- **Backend:** `database/repository.py` vira a pasta `repository/` (um arquivo por agregado), `database/model.py` vira `model/` e `services/executions.py` vira `executions/`; os `__init__.py` reexportam tudo, então os imports de fora não mudam. O `alembic check` não acusa operação e o DDL gerado é o mesmo.
+- **Testes do backend:** `test_write_off_api`, `test_validation_api`, `test_routines_api` e `test_groups_api` viram pastas com um arquivo por cenário. Os auxiliares compartilhados estão em `write_off_helpers.py` e `routine_helpers.py`. A suíte coleta os mesmos 2793 testes.
+- **Frontend:** `utils.ts` vira `utils/` e `service.ts` vira `service/` (um arquivo por assunto ou tela, com `index.ts`). A lógica da `ReviewView` vai para `useReviewPendings`, `usePendingDialogs` e `useReviewValidation`; `usePendings` e `usePendingsPreview` passam a fazer parte do `useReviewPendings`.
+- **Apoio de teste do frontend:** `fixtures.ts` (dividido por tela), `test-utils.ts` e `test-screen.ts` saem da pasta de produção para `test-support/`. Os testes sem fonte de mesmo nome (`ResultParts`, `ReviewDialogs`, `useReviewActions` e outros) passam a ter um arquivo por componente, composable ou schema.
+
+## 2026-12-10 — Ajustes da revisão antes do merge na `develop`
+**Módulos afetados:** stock-count (backend e frontend), ferramentas do frontend
+### Corrigido
+- **Testes da Visão Geral:** `ExecutionsTable.test.ts` e `StockCountView.test.ts` voltam a passar. Eles ainda procuravam "Atribuir" e "Cancelar" como botões soltos na linha, que o `c05037c` levou para o menu de três pontos. Os testes agora abrem o menu, e o caso do estoquista confere que ele só cancela a contagem da qual é responsável.
+- **Teste instável do backend:** `test_a_batch_recount_asks_every_item_at_once` (`test_validation_api.py`) falhava em cerca de metade das rodadas. O serviço devolve os itens do lote na ordem dos ids (a ordem das travas), e o teste esperava a ordem do pedido, com UUIDs aleatórios. O teste agora compara sem depender da ordem. O contrato não mudou.
+- **Build:** `vue-router` travado em `~5.6.1` no `frontend/package.json`. A 5.7.0 (2026-12-10) tipa `router.options.history` sem `state`, e o `vue-tsc` dava 32 erros. O `package-lock.json` não é versionado, então o CI pegaria a versão nova.
+- **CMV % do ciclo:** arredonda para cima a partir da metade (`ROUND_HALF_UP`), como os demais percentuais do módulo. Antes usava o arredondamento bancário do `Decimal`. O caminho segue desligado por `SALES_COMPARISON_ENABLED` (decisão 147).
+### Alterado
+- **`ExecutionRowMenu`:** o menu de três pontos da linha da contagem (atribuir, cancelar, ver resultado, ver relatório, corretiva e estorno) passa a ser um componente só, usado na tabela e no cartão do celular. Antes estava escrito duas vezes no `ExecutionsTable.vue`.
+### Removido
+- `ResolveSurplusDialog.vue`, `RecountDialog.vue` e `CauseSelect.vue`, que estavam sem uso (Stock-Count 32, Revisão 3), e a constante `CAUSE_LABELS`, que só o `CauseSelect` usava.
+- `# noqa: F401` desnecessário em `backend/src/modules/stock_count/errors.py`.
+### Docs
+- `SUMMARY.md`, README do frontend da feature e `AGENT.md` §1: a Contagem escreve no livro-razão desde a série da baixa, e a série ADR-003 está implementada.
+
 ## 2026-12-07 — CMV por período: gráfico de barras por ciclo (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado
@@ -62,7 +85,7 @@
 - Rodapé da tabela: o frame traz "Iguais ao estoque atual." e o código, "iguais ao estoque atual".
 
 ## 2026-12-07 — Verificação C8 feita no computador do usuário, com o navegador (docs)
-**Módulos afetados:** nenhum código. Relatório: [`VERIFICACAO-C8.md`](archive/VERIFICACAO-C8.md)
+**Módulos afetados:** nenhum código. Relatório: [`VERIFICACAO-C8.md`](./archive/VERIFICACAO-C8.md)
 ### Verificado
 - C8 com o valor do acordo: CMV fechado **R$ 69,00** na API, no relatório da contagem e no CMV por período, e R$ 57,00 na contraprova com a compra antes da OP (os R$ 12,00 de diferença de preço). O C8 passa de "✅ parcial" a ✅. Fecha a pendência abaixo.
 - Relatório, CMV por período, Movimentações e Estoque abrem com os contratos novos, sem erro, no commit `bd830f9`.

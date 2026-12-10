@@ -14,7 +14,7 @@ from tests.modules.inventory.conftest import ADMIN_PASSWORD, admin_password  # n
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, committed_item, error, start_count, today, unit
 from tests.modules.stock_count.test_count_markers_api import submit
 from tests.modules.stock_count.test_occurrences_api import start as start_occurrence
-from tests.modules.stock_count.test_write_off_api import EXECUTIONS_URL, count_lines, measured, pendings, validate
+from tests.modules.stock_count.write_off_helpers import EXECUTIONS_URL, count_lines, measured, pendings, validate
 
 pytestmark = pytest.mark.anyio
 

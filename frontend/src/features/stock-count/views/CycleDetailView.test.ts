@@ -10,10 +10,10 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { CMV_ROUTE_NAME, CYCLE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { CYCLE_DETAIL } from '../fixtures'
+import { CYCLE_DETAIL } from '../test-support/fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
-import { signIn } from '../test-utils'
+import { signIn } from '../test-support/test-utils'
 import CycleDetailView from './CycleDetailView.vue'
 
 const ID = CYCLE_DETAIL.end.execution.id

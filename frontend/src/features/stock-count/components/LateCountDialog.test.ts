@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseCheckbox, BaseTooltipProvider } from '@/shared/components'
 
-import { RESPONSIBLES } from '../fixtures'
+import { RESPONSIBLES } from '../test-support/fixtures'
 import LateCountDialog from './LateCountDialog.vue'
 
 const SELF = RESPONSIBLES[2]!.id

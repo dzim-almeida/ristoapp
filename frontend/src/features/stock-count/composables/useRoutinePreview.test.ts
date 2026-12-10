@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 
-import { ALL_ITEMS_PREVIEW, ROUTINE_PREVIEW } from '../fixtures'
+import { ALL_ITEMS_PREVIEW, ROUTINE_PREVIEW } from '../test-support/fixtures'
 import { stockCountService, type RoutinePreviewBody } from '../service'
 import { routineFormDefaults, toPreviewBody } from './useRoutineForm'
 import { useRoutinePreview } from './useRoutinePreview'

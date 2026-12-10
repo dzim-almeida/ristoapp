@@ -9,8 +9,8 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { toPreviewBody, fromRoutine } from '../composables/useRoutineForm'
 import { OVERVIEW_ROUTE_NAME, ROUTINE_EDIT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { ALL_ITEMS_PREVIEW, ALL_ITEMS_ROUTINE, GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { ALL_ITEMS_PREVIEW, ALL_ITEMS_ROUTINE, GROUP_OPTIONS, RESPONSIBLES, ROUTINE_PREVIEW, routineDetail } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Routine } from '../types'
 import RoutineFormView from './RoutineFormView.vue'
 

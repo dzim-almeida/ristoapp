@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseIconButton, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { BOX_12 } from '../fixtures'
+import { BOX_12 } from '../test-support/fixtures'
 import type { BaseUnit, ItemPackage } from '../types'
 import MeasurementRow from './MeasurementRow.vue'
 

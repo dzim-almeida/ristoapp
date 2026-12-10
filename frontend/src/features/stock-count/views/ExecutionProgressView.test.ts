@@ -10,10 +10,10 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { LATER_ROUTES, signIn } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { LATER_ROUTES, signIn } from '../test-support/test-utils'
 import type { Execution } from '../types'
 import ExecutionProgressView from './ExecutionProgressView.vue'
 

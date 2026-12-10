@@ -5,9 +5,9 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { executionInProgress, RESULT_ITEMS } from '../fixtures'
+import { executionInProgress, RESULT_ITEMS } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useCreateCorrection } from './useCreateCorrection'
 
 const ID = executionInProgress().id

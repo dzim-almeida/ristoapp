@@ -4,7 +4,7 @@ import { h, ref } from 'vue'
 
 import { BaseButton, BaseInput, BaseTooltipProvider } from '@/shared/components'
 
-import { mockScreenWidth } from '../test-screen'
+import { mockScreenWidth } from '../test-support/test-screen'
 import type { GroupFormItem } from '../types'
 import OrderedItemsList from './OrderedItemsList.vue'
 

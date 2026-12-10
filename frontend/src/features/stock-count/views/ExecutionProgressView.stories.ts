@@ -7,8 +7,8 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionInProgress, executionItem, RESPONSIBLES, SEMI_ITEM } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { executionInProgress, executionItem, RESPONSIBLES, SEMI_ITEM } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Execution } from '../types'
 import ExecutionProgressView from './ExecutionProgressView.vue'
 

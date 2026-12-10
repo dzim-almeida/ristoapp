@@ -6,9 +6,9 @@ import { h } from 'vue'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { NOW, ROUTINES } from '../fixtures'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { NOW, ROUTINES } from '../test-support/fixtures'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import RoutinesTable from './RoutinesTable.vue'
 
 let wrapper: VueWrapper | undefined

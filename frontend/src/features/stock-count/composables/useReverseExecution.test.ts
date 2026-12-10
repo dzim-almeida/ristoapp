@@ -5,7 +5,7 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { executionDetail } from '../fixtures'
+import { executionDetail } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { useReverseExecution } from './useReverseExecution'
 

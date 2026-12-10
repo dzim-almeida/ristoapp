@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { executionInProgress, PENDINGS, RESULT_SUMMARY } from '../fixtures'
+import { executionInProgress, PENDINGS, RESULT_SUMMARY } from '../test-support/fixtures'
 import ValidateDialog from './ValidateDialog.vue'
 
 let wrapper: VueWrapper | undefined

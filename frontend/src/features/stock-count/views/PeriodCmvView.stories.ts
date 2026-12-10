@@ -7,9 +7,9 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { CMV_ROUTE_NAME, CYCLE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
-import { CMV_CYCLES, CMV_EMPTY } from '../fixtures'
+import { CMV_CYCLES, CMV_EMPTY } from '../test-support/fixtures'
 import type { CmvCycles } from '../schemas/cmv.schema'
-import { STORY_VIEWPORTS } from '../test-utils'
+import { STORY_VIEWPORTS } from '../test-support/test-utils'
 import PeriodCmvView from './PeriodCmvView.vue'
 
 function signIn(): void {

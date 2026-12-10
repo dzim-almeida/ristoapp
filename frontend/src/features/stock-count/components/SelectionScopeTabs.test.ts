@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BaseCheckbox, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 import { h, ref } from 'vue'
 
-import { CATEGORIES, GROUP_OPTIONS, SELECTION_PREVIEW } from '../fixtures'
-import { mockScreenWidth } from '../test-screen'
+import { CATEGORIES, GROUP_OPTIONS, SELECTION_PREVIEW } from '../test-support/fixtures'
+import { mockScreenWidth } from '../test-support/test-screen'
 import SelectionScopeTabs from './SelectionScopeTabs.vue'
 
 describe('SelectionScopeTabs', () => {

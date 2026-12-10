@@ -8,7 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { COUNT_LABEL_READ, countLabel, POT_LABEL } from '../fixtures'
+import { COUNT_LABEL_READ, countLabel, POT_LABEL } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import CountLabelReadingDialog from './CountLabelReadingDialog.vue'
 

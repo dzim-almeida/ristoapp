@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 
-import { CYCLES } from "../fixtures";
+import { CYCLES } from "../test-support/fixtures";
 import type { Cycle } from "../schemas/cmv.schema";
 import CmvCyclesChart from "./CmvCyclesChart.vue";
 

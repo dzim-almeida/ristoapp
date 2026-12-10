@@ -10,9 +10,9 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, ROUTINE_ROUTE_NAME } from '../constants'
-import { execution, executionDetail, MARCOS, page, RESPONSIBLES, routineDetail } from '../fixtures'
+import { execution, executionDetail, MARCOS, page, RESPONSIBLES, routineDetail } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { LATER_ROUTES, signIn } from '../test-utils'
+import { LATER_ROUTES, signIn } from '../test-support/test-utils'
 import type { Routine } from '../types'
 import RoutineDetailView from './RoutineDetailView.vue'
 

@@ -5,10 +5,10 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { ALL_ITEMS_ROUTINE, GROUP_OPTIONS, MARCOS, routineDetail } from '../fixtures'
+import { ALL_ITEMS_ROUTINE, GROUP_OPTIONS, MARCOS, routineDetail } from '../test-support/fixtures'
 import { routineFormSchema } from '../schemas/routine-form.schema'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { fromRoutine } from './useRoutineForm'
 import { useSaveRoutine } from './useSaveRoutine'
 

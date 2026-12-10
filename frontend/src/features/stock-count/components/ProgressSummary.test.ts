@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseProgress } from '@/shared/components'
 
-import { executionInProgress } from '../fixtures'
+import { executionInProgress } from '../test-support/fixtures'
 import ProgressSummary from './ProgressSummary.vue'
 
 describe('ProgressSummary', () => {
