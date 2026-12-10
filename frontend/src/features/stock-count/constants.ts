@@ -23,7 +23,6 @@ import type {
   ResultFilters,
   RoutinesFilters,
   Unit,
-  CauseCode,
   Divergence,
 } from './types'
 
@@ -258,16 +257,6 @@ export const GROUP_STATUS_BADGES: Record<GroupStatus, { label: string; tone: Bad
 }
 
 // --- review and validation (Stock-Count 11) -----------------------------------------------------------
-
-/** The six causes of the agreement (decision 34), with the labels confirmed on 2026-11-25. */
-export const CAUSE_LABELS: Record<CauseCode, string> = {
-  breakage: 'Quebra',
-  waste: 'Perda',
-  unlogged_consumption: 'Consumo não lançado',
-  unlogged_entry: 'Entrada não lançada',
-  count_error: 'Erro de contagem',
-  unidentified: 'Não identificada',
-}
 
 export const DIVERGENCE_OPTIONS: { value: Divergence; label: string; adminOnly?: boolean }[] = [
   { value: 'all', label: 'Todas as divergências' },

@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -265,7 +265,7 @@ async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) ->
     revenue = (await get_sales_period(session, ctx, SalesWindow(start=first, end=last))).revenue
     percent = None
     if revenue is not None and revenue > 0:
-        percent = (cycle.total / revenue * HUNDRED).quantize(CENTS)
+        percent = (cycle.total / revenue * HUNDRED).quantize(CENTS, rounding=ROUND_HALF_UP)
     return revenue, percent
 
 

@@ -1,8 +1,8 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-06 (série dos ciclos de fechamento, ADR-003: só planejada, 15 specs em backlog); 2026-12-04 (série da baixa pela contagem e pela etiqueta, Stock-Count 15 a 28 com as specs de outros módulos; blocos anteriores mantidos); 2026-11-26 (Stock-Count 14)_
+_Última atualização: 2026-12-10 (revisão antes do merge na `develop`: estado do topo e do bloco ADR-003 corrigidos); 2026-12-06 (série dos ciclos de fechamento, ADR-003: planejamento); 2026-12-04 (série da baixa pela contagem e pela etiqueta, Stock-Count 15 a 28 com as specs de outros módulos; blocos anteriores mantidos); 2026-11-26 (Stock-Count 14)_
 
-**Backend implementado; frontend pendente** (UI 17, Transactions 19 e Stock-Count 07 a 12, na branch `feat/stock-count-front`). A Contagem observa e informa: nenhuma rota escreve no livro-razão (decisão 1, caso 34 da Stock-Count 06).
+**Backend e frontend implementados** na `feat/count-and-label` (séries da baixa pela contagem e pela etiqueta, ADR-002, e dos ciclos de fechamento, ADR-003). **A validação da contagem escreve no livro-razão** (a baixa do bruto pela contagem e das etiquetas; o estorno a desfaz) e o CMV sai por ciclo fechado. Os blocos abaixo foram escritos em ordem e não foram reescritos: os dois primeiros descrevem a fase em que a Contagem só observava (decisão 1, caso 34 da Stock-Count 06), que as séries seguintes substituíram. Estado detalhado e pendências: [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](./PROGRESSO-CONTAGEM-E-ETIQUETA.md) §8.
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -106,7 +106,9 @@ _Última atualização: 2026-12-06 (série dos ciclos de fechamento, ADR-003: s�
 - ~~As cinco perguntas sobre o `shared`~~: fechadas pelo usuário e implementadas em 2026-12-04 (ícones no `BaseSegmentedControl`, tom `info` no `BaseAlert`, espaço `caption` no `BaseStatCard`, rótulo curto "Movimentações" no menu do cozinheiro, `PortionChips` e `LeftoverLabelDialog` apagados). O §9.5 da Stock-Count 24 passou a descrever os selos do G03 (escolha já registrada na Revisão 3).
 - **Conferência com o Figma:** no navegador, para Inventory 32, Production 21 e Stock-Count 26 (L01, L03), e no responsivo para a Operational 10. A série inteira teve uma auditoria lendo o código contra os frames ([verificação](./VERIFICACAO-CONTAGEM-E-ETIQUETA.md), [anexo](./anexos/AUDITORIA-FIGMA-CONTAGEM-E-ETIQUETA.md)): das 2 altas, a G-1 foi corrigida e a I-1 ficou como está (decisão do usuário); as 17 médias e as 26 baixas seguem abertas; cerca de 45 frames secundários, os responsivos e os estados de erro e vazios não foram conferidos.
 
-## Ciclos de fechamento e CMV fechado (ADR-003) — planejado, não implementado
+## Ciclos de fechamento e CMV fechado (ADR-003) — implementado
+
+> **Atualização (2026-12-10):** a série foi implementada na `feat/count-and-label` (backend e frontend; verificação final C1 a C11 em 2026-12-07, com C8 ⛔). O texto abaixo é o do planejamento e foi mantido como registro; o estado real está no [`PROGRESSO-CONTAGEM-E-ETIQUETA.md`](./PROGRESSO-CONTAGEM-E-ETIQUETA.md) §8.
 
 > Bloco acrescentado em 2026-12-06 pela sessão de planejamento, sem reescrever os anteriores. **Nada desta série está implementado**: o código continua como descrito no bloco "Baixa pela contagem e pela etiqueta". Decisões: [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) e o [acordo](./ACORDO-CONTAGEM-E-ETIQUETA.md), Revisão 7 (142 a 167). Specs, ordem, dependências e perguntas abertas: [índice do módulo](../../specs/stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-planejada).
 

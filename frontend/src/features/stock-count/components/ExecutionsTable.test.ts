@@ -45,6 +45,19 @@ async function mountTable(props: Record<string, unknown> = {}, role: Role = 'adm
 
 const rows = () => wrapper!.findAll('tbody tr')
 const part = (row: number, name: string) => rows()[row]!.find(`[data-part="${name}"]`)
+// The three dots of a row: its items render in a portal, so they are read from the document
+async function menuOf(row: number) {
+  await rows()[row]!.get('[data-part="row-menu"]').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+  return {
+    texts: items.map((node) => node.textContent?.trim()),
+    click: async (text: string) => {
+      items.find((node) => node.textContent?.trim() === text)!.click()
+      await flushPromises()
+    },
+  }
+}
 
 describe('ExecutionsTable', () => {
   it('shows each execution as the frame', async () => {
@@ -150,18 +163,11 @@ describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
 })
 
 describe('ExecutionsTable after Stock-Count 20', () => {
-  const menuOf = async (row: number) => {
-    await rows()[row]!.get('[data-part="row-menu"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    return { texts: items.map((node) => node.textContent?.trim()), click: (text: string) => items.find((node) => node.textContent?.trim() === text)!.click() }
-  }
-
   it('offers the menu of a completed count to the admin, with "Estornar contagem" only before the reversal', async () => {
     // Stock-Count 20 · case 13
     const reversed = { ...EXECUTIONS[5]!, reversed_at: '2026-11-25T12:00:00Z' }
     const { events } = await mountTable({ executions: [...EXECUTIONS.slice(0, 5), reversed] })
-    expect(rows()[0]!.find('[data-part="row-menu"]').exists()).toBe(false)
+    expect(rows()[4]!.find('[data-part="row-menu"]').exists()).toBe(false)
     expect((await menuOf(3)).texts).toEqual(['Ver resultado', 'Estornar contagem'])
     wrapper!.unmount()
     document.body.innerHTML = ''
@@ -192,9 +198,9 @@ describe('ExecutionsTable after Stock-Count 20', () => {
       { attachTo: document.body, global: { plugins: [router] } },
     )
     await flushPromises()
-    ;(await menuOf(5)).click('Estornar contagem')
+    await (await menuOf(5)).click('Estornar contagem')
     await flushPromises()
-    ;(await menuOf(5)).click('Contagem corretiva')
+    await (await menuOf(5)).click('Contagem corretiva')
     expect(asked).toEqual([
       ['reverse', 'CT-0026'],
       ['correct', 'CT-0026'],
@@ -235,23 +241,27 @@ describe('ExecutionsTable after Stock-Count 21', () => {
     expect(part(4, 'origin').element.tagName).not.toBe('A')
   })
 
-  it('offers "Atribuir" and "Cancelar" in the row of every open count of the admin, and the view asks the dialogs', async () => {
+  it('offers "Atribuir" and "Cancelar" in the menu of every open count of the admin, and the view asks the dialogs', async () => {
     const { events } = await mountTable()
-    // in progress, draft and awaiting validation: both; completed and cancelled: none
-    for (const row of [0, 1, 2]) {
-      expect(part(row, 'row-assign').exists()).toBe(true)
-      expect(part(row, 'row-cancel').exists()).toBe(true)
-    }
-    for (const row of [3, 4]) expect(part(row, 'row-actions').exists()).toBe(false)
+    // in progress, draft and awaiting validation: both; the cancelled day: no menu
+    const inProgress = await menuOf(0)
+    expect(inProgress.texts).toEqual(['Atribuir contagem', 'Cancelar contagem'])
+    await inProgress.click('Atribuir contagem')
+    const draft = await menuOf(1)
+    expect(draft.texts).toEqual(['Atribuir contagem', 'Cancelar contagem'])
+    await draft.click('Cancelar contagem')
+    expect((await menuOf(2)).texts).toEqual(['Atribuir contagem', 'Cancelar contagem'])
+    expect(rows()[4]!.find('[data-part="row-menu"]').exists()).toBe(false)
 
-    await part(0, 'row-assign').trigger('click')
-    await part(1, 'row-cancel').trigger('click')
     expect(events.assign![0]![0]).toMatchObject({ id: EXECUTIONS[0]!.id })
     expect(events.cancel![0]![0]).toMatchObject({ id: EXECUTIONS[1]!.id })
   })
 
   it('never offers "Atribuir" to the stockist, who only cancels the own count', async () => {
-    await mountTable({}, 'stockist')
-    expect(wrapper!.find('[data-part="row-assign"]').exists()).toBe(false)
+    const own = { ...EXECUTIONS[0]!, responsible: { ...EXECUTIONS[0]!.responsible, id: '99999999-9999-4999-8999-999999999999' } }
+    await mountTable({ executions: [own, ...EXECUTIONS.slice(1)] }, 'stockist')
+    expect((await menuOf(0)).texts).toEqual(['Cancelar contagem'])
+    // Someone else's open count: nothing to offer
+    expect(rows()[1]!.find('[data-part="row-menu"]').exists()).toBe(false)
   })
 })

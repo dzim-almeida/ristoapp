@@ -193,9 +193,10 @@ async def test_a_batch_recount_asks_every_item_at_once(client, as_admin, submitt
 
     data = response.json()["data"]
     assert response.status_code == 200
-    assert [(row["id"], row["status"], row["version"], row["measurements"]) for row in data] == [
+    # The items come back in id order (the lock order), not in the order of the request
+    assert sorted((row["id"], row["status"], row["version"], row["measurements"]) for row in data) == sorted([
         (items[0]["id"], "pending", 3, []), (items[1]["id"], "pending", 3, []),
-    ]  # fmt: skip
+    ])  # fmt: skip
     for item in items[:2]:
         first, second = await rounds_of(db_session, item)
         assert (first.status, second.status, second.kind, second.request_reason) == ("superseded", "open", "recount", "Conferir de novo")

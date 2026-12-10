@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Ajustes da revisão antes do merge na `develop`
+**Módulos afetados:** stock-count (backend e frontend), ferramentas do frontend
+### Corrigido
+- **Testes da Visão Geral:** `ExecutionsTable.test.ts` e `StockCountView.test.ts` voltam a passar. Eles ainda procuravam "Atribuir" e "Cancelar" como botões soltos na linha, que o `c05037c` levou para o menu de três pontos. Os testes agora abrem o menu, e o caso do estoquista confere que ele só cancela a contagem da qual é responsável.
+- **Teste instável do backend:** `test_a_batch_recount_asks_every_item_at_once` (`test_validation_api.py`) falhava em cerca de metade das rodadas. O serviço devolve os itens do lote na ordem dos ids (a ordem das travas), e o teste esperava a ordem do pedido, com UUIDs aleatórios. O teste agora compara sem depender da ordem. O contrato não mudou.
+- **Build:** `vue-router` travado em `~5.6.1` no `frontend/package.json`. A 5.7.0 (2026-12-10) tipa `router.options.history` sem `state`, e o `vue-tsc` dava 32 erros. O `package-lock.json` não é versionado, então o CI pegaria a versão nova.
+- **CMV % do ciclo:** arredonda para cima a partir da metade (`ROUND_HALF_UP`), como os demais percentuais do módulo. Antes usava o arredondamento bancário do `Decimal`. O caminho segue desligado por `SALES_COMPARISON_ENABLED` (decisão 147).
+### Alterado
+- **`ExecutionRowMenu`:** o menu de três pontos da linha da contagem (atribuir, cancelar, ver resultado, ver relatório, corretiva e estorno) passa a ser um componente só, usado na tabela e no cartão do celular. Antes estava escrito duas vezes no `ExecutionsTable.vue`.
+### Removido
+- `ResolveSurplusDialog.vue`, `RecountDialog.vue` e `CauseSelect.vue`, que estavam sem uso (Stock-Count 32, Revisão 3), e a constante `CAUSE_LABELS`, que só o `CauseSelect` usava.
+- `# noqa: F401` desnecessário em `backend/src/modules/stock_count/errors.py`.
+### Docs
+- `SUMMARY.md`, README do frontend da feature e `AGENT.md` §1: a Contagem escreve no livro-razão desde a série da baixa, e a série ADR-003 está implementada.
+
 ## 2026-12-07 — CMV por período: gráfico de barras por ciclo (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

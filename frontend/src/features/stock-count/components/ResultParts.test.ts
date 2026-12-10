@@ -6,7 +6,6 @@ import { h } from 'vue'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { executionInProgress, executionItem, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
-import CauseSelect from './CauseSelect.vue'
 import ExcludedItemsBlock from './ExcludedItemsBlock.vue'
 import ItemAlerts from './ItemAlerts.vue'
 import ResultFilters from './ResultFilters.vue'
@@ -60,20 +59,6 @@ describe('ResultSummaryCards', () => {
     const stockist = mount(ResultSummaryCards, { props: { summary: read } })
     expect(stockist.text()).not.toContain('R$')
     expect(stockist.find('[data-part="summary-net"]').exists()).toBe(false)
-  })
-})
-
-describe('CauseSelect', () => {
-  it('emits the cause chosen and shows "Não identificada" without one', () => {
-    // Stock-Count 11 · case 14 (the item without divergence has no select: ResultTable)
-    const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(CauseSelect, { cause: 'unidentified', itemName: 'Cerveja' })) })
-    const select = wrapper.getComponent(BaseSelect)
-    expect(select.props('modelValue')).toBe('unidentified')
-    expect(select.props('options').find((option: { value: string | null }) => option.value === 'unidentified')!.label).toBe('Não identificada')
-    // Only the four causes of the validation (Stock-Count 19 §9.5)
-    expect(select.props('options').map((option: { value: string | null }) => option.value)).toEqual(['breakage', 'waste', 'unlogged_consumption', 'unidentified'])
-    select.vm.$emit('update:modelValue', 'breakage')
-    expect(wrapper.getComponent(CauseSelect).emitted('change')).toEqual([['breakage']])
   })
 })
 
