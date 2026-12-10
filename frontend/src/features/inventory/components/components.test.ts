@@ -447,9 +447,9 @@ describe('resale item (Inventory 25)', () => {
 
   it('shows RESALE_NOT_ALLOWED under the box', () => {
     // Inventory 25 · case 08
-    const wrapper = mountDetails({ serverErrors: { isResale: 'Só insumos brutos podem ser itens de revenda.' } })
+    const wrapper = mountDetails({ serverErrors: { isResale: 'Só insumos comprados podem ser itens de revenda.' } })
 
-    expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos brutos podem ser itens de revenda.')
+    expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos comprados podem ser itens de revenda.')
     wrapper.unmount()
   })
 })

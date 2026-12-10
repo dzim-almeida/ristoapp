@@ -3,10 +3,10 @@
 | Campo | Valor |
 |-------|-------|
 | Status | Aceita (2026-12-10) |
-| Módulos | `inventory`, `tech-spec` (código em `recipes`), `production`; `sales` e `movements` só no texto |
+| Módulos | `inventory`, `tech-spec` (código em `recipes`), `production`; `sales` e `movements` só no texto; mensagens de erro do backend dos quatro módulos (Inventory 28) |
 | Decisores | Usuário do projeto (sessão de 2026-12-10) |
 | Substitui | Nada. Troca o vocabulário de tela de várias specs concluídas (lista em "Afeta") |
-| Afeta | Telas das Inventory 13, 20 e 21, Tech-spec 05 a 08 e 14, Production 04, 05, 08 e 13; o filtro de lotes (Inventory 17 e Production 14, ver §2.5) |
+| Afeta | Telas das Inventory 13, 20 e 21, Tech-spec 05 a 08 e 14, Production 04, 05, 08 e 13; o filtro de lotes (Inventory 17 e Production 14, ver §2.6) |
 
 ---
 
@@ -59,7 +59,11 @@ O texto das telas misturava termos técnicos e termos de cozinha para o mesmo co
 
 A data de abertura da ordem e a de fabricação do lote continuam na célula, como linha secundária.
 
-### 2.5. Lotes esgotados fora da tabela por padrão
+### 2.5. Mensagens de erro do backend
+
+As mensagens de erro mostradas ao usuário seguem o mesmo vocabulário (Inventory 28): "insumos brutos" vira "insumos comprados", "semi-preparados" vira "produzidos", "prato final" vira "prato", "sub-receita" vira "produção" (e "processo" na abertura de ordem, como na tela Nova Produção). Só o texto muda; códigos, rotas e contrato não.
+
+### 2.6. Lotes esgotados fora da tabela por padrão
 
 Em "Lotes e Validade", o lote esgotado só aparece quando há busca, situação ou categoria escolhida. Como a API só aceitava um filtro de situação, o que **tornaria impreciso o total e a paginação se feito no navegador**, o backend ganha o filtro opcional `exclude_depleted` em `GET /inventory/lots` (Inventory 27); o padrão da API não muda. A tela manda o parâmetro só sem filtro nem busca (Production 20).
 
@@ -68,7 +72,7 @@ Esta é a única parte que sai do "só frontend" combinado no início da tarefa;
 ## 3. O que não muda
 
 - **Identificadores e URLs.** `raw`, `semi_prepared`, `final_dish`, `sub_recipe`, os componentes (`SemiPreparedStockSection`...), os arquivos e os parâmetros de URL (`?tipo=bruto`, `?tipo=semi-preparado`, `?tipo=sub-receita`) ficam como estão: o código é em inglês (`AGENT.md` §7) e trocar a URL quebraria links salvos.
-- **Dados e mensagens da API.** A categoria "Semi-preparados" (criada pelo backend) e as mensagens de erro do backend ("Só insumos brutos...", "Separe os semi-preparados...") continuam com o termo antigo até uma spec de backend.
+- **Dados gravados.** A categoria "Semi-preparados" (criada pelo backend para cada empresa) continua com esse nome: é dado do banco, não mensagem, e renomeá-la exigiria migração. Códigos de erro (`ITEM_NOT_MARKABLE`, `RECIPE_NOT_SUB_RECIPE`...) também não mudam.
 - **Specs e docs concluídos.** Os textos das specs e dos docs antigos mantêm o vocabulário da época; vale o que está aqui. Esta ADR é a referência nova.
 - **Movimentações.** A coluna "Código / Data" da tabela de movimentações não foi pedida e não mudou.
 
@@ -92,9 +96,8 @@ Esta é a única parte que sai do "só frontend" combinado no início da tarefa;
 ### 5.2. Negativas e limitações conhecidas
 
 - **"Produção" tem três sentidos na tela**: a ordem de produção (módulo `production`), o tipo de ficha e, em Nova Produção, o "processo" que se escolhe. Foi uma escolha consciente; se confundir, a próxima revisão de nomes deve resolvê-lo.
-- **Pratos antigos com porções maiores que 1 ou com "Outras taxas"**: o campo e o cartão saem da tela, mas os valores gravados continuam entrando no custo. Quem abrir e salvar um desses pratos mantém os valores sem poder editá-los. Para zerar, é preciso uma spec (backend para migrar os dados, ou regra do frontend para forçar 1). **Pendente de decisão.**
+- **Pratos antigos com porções maiores que 1 ou com "Outras taxas"**: o campo e o cartão saem da tela, mas os valores gravados continuam entrando no custo, e quem salva um desses pratos os mantém sem poder editá-los. O usuário decidiu que isso não é problema (2026-12-10): nenhuma migração nem regra de forçar 1.
 - A coluna "Custo porção (CMV)" da lista de fichas continua com esse nome (vale também para o prato, onde porção = prato).
-- As mensagens de erro do backend ainda falam em "insumos brutos" e "semi-preparados".
 
 ## 6. O que muda
 
@@ -102,9 +105,10 @@ Esta é a única parte que sai do "só frontend" combinado no início da tarefa;
 |------|---------|------|
 | Frontend | Troca de textos das seções 2.1 a 2.4 (estoque, fichas, produção, vendas e movimentações) e remoção do campo e dos cartões do prato (2.3) | Revisão de nomenclatura (trilha leve, sem spec própria) |
 | Backend | `exclude_depleted` em `GET /inventory/lots` | Inventory 27 |
+| Backend | Textos das mensagens de erro (2.5) | Inventory 28 |
 | Frontend | `exclude_depleted` na lista de Lotes e Validade | Production 20 |
 | Docs | `CHANGELOG.md` de `inventory`, `tech-spec` e `production` | — |
 
 ## 7. Como reverter
 
-Os textos voltam por `git revert` do commit da troca; o filtro `exclude_depleted` é opcional e pode ficar sem uso. Nada de banco nem de contrato obrigatório muda.
+Os textos (telas e mensagens) voltam por `git revert` dos commits da troca; o filtro `exclude_depleted` é opcional e pode ficar sem uso. Nada de banco nem de contrato obrigatório muda.

@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 17 |
 | Bloqueia     | Production 20 |
-| Referência   | [ADR-002](../../../docs/inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md) §2.5 |
+| Referência   | [ADR-002](../../../docs/inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md) §2.6 |
 
 ## 1. Objetivo
 

@@ -34,7 +34,7 @@ def recipe_not_found(index: int) -> AppError:
 
 
 def recipe_not_sub_recipe(index: int) -> AppError:
-    return _unprocessable("RECIPE_NOT_SUB_RECIPE", "Só sub-receitas abrem ordem de produção.", _line_field(index))
+    return _unprocessable("RECIPE_NOT_SUB_RECIPE", "Só processos abrem ordem de produção.", _line_field(index))
 
 
 def recipe_inactive(index: int) -> AppError:
@@ -148,5 +148,5 @@ def separated_stock_insufficient(
         lack = format_quantity(to_display(shortage.required - max(shortage.available, 0), item.unit), item.unit)
         details.append(ErrorDetail(field=str(item.id), message=f"{item.name}: faltam {lack} separados"))
     return ConflictError(
-        code="SEPARATED_STOCK_INSUFFICIENT", message="Separe os semi-preparados antes de concluir.", details=details
+        code="SEPARATED_STOCK_INSUFFICIENT", message="Separe os produzidos antes de concluir.", details=details
     )

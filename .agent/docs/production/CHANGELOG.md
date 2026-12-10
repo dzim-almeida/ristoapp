@@ -7,6 +7,7 @@
 ### Alterado
 - Visão Geral: coluna "Código / Data" vira **"Código"** (a data continua abaixo do código). Lotes e Validade: "Lote / Fabricação" vira **"Lote"**.
 - "Semi-preparado" vira "Produzido" nas tabelas, selos e textos; Nova Produção troca "sub-receita" por **"processo"**.
+- Mensagens de erro da produção: "Só processos abrem ordem de produção." e "Separe os produzidos antes de concluir." (Inventory 28).
 - Lotes e Validade abre sem os lotes esgotados; eles aparecem com busca, situação (inclusive "Esgotado") ou categoria. A tela manda `exclude_depleted=true` só sem filtro nem busca.
 
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)

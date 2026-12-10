@@ -252,7 +252,7 @@ describe('CompleteOrderDialog with shelf life and separation', () => {
 
   it('reloads and shows what is missing on SEPARATED_STOCK_INSUFFICIENT', async () => {
     // case 10
-    const error = new ApiError(409, 'SEPARATED_STOCK_INSUFFICIENT', 'Separe os semi-preparados antes de concluir.', {}, [
+    const error = new ApiError(409, 'SEPARATED_STOCK_INSUFFICIENT', 'Separe os produzidos antes de concluir.', {}, [
       { field: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', message: 'Fundo de Legumes: faltam 2 L separados' },
     ])
     vi.spyOn(productionService, 'completeOrder').mockRejectedValue(error)

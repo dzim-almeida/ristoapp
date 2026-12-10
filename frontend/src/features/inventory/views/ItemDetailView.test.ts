@@ -579,7 +579,7 @@ describe('ItemDetailView of a resale item (Inventory 25)', () => {
   it('shows RESALE_NOT_ALLOWED under the box', async () => {
     // Inventory 25 · case 12
     vi.spyOn(inventoryService, 'updateItem').mockRejectedValue(
-      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos brutos podem ser itens de revenda.', 'is_resale'),
+      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos comprados podem ser itens de revenda.', 'is_resale'),
     )
     await mountView('admin')
 
@@ -587,7 +587,7 @@ describe('ItemDetailView of a resale item (Inventory 25)', () => {
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos brutos podem ser itens de revenda.')
+    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos comprados podem ser itens de revenda.')
   })
 })
 

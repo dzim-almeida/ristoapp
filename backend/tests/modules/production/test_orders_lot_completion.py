@@ -158,7 +158,7 @@ async def test_semi_prepared_without_separated_is_refused(db_session, client, as
 
     assert response.status_code == 409
     body = error(response)
-    assert (body["code"], body["message"]) == ("SEPARATED_STOCK_INSUFFICIENT", "Separe os semi-preparados antes de concluir.")
+    assert (body["code"], body["message"]) == ("SEPARATED_STOCK_INSUFFICIENT", "Separe os produzidos antes de concluir.")
     assert [detail["message"] for detail in body["details"]] == ["Caldo de Frango: faltam 1 L separados"]
     detail = (await client.get(f"{ORDERS_URL}/{order['id']}", headers=as_admin)).json()["data"]
     assert detail["status"] == "pending"

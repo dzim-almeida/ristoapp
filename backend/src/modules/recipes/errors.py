@@ -67,7 +67,7 @@ def circular_reference(path: str, index: int) -> AppError:
 def max_depth_exceeded() -> AppError:
     return _unprocessable(
         "MAX_DEPTH_EXCEEDED",
-        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de sub-receitas.",
+        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de produções.",
         "items",
     )
 
@@ -151,7 +151,7 @@ def field_not_applicable(field: str) -> AppError:
 
 def final_dish_yield_fixed(field: str) -> AppError:
     # Tech-spec 13: a dish is always 1 dish; dishes saved before keep what they had
-    return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato final rende sempre 1 prato.", field)
+    return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato rende sempre 1 prato.", field)
 
 
 # --- list (Tech-spec 04) ----------------------------------------------------------------------

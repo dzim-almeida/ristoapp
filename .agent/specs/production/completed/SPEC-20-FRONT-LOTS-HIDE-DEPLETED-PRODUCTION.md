@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 27, Production 14 |
 | Bloqueia     | — |
-| Referência   | [ADR-002](../../../docs/inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md) §2.5 |
+| Referência   | [ADR-002](../../../docs/inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md) §2.6 |
 
 ## 1. Objetivo
 

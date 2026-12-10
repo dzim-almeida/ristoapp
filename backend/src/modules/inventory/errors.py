@@ -100,7 +100,7 @@ def unit_not_allowed(field: str, message: str = UNIT_NOT_ALLOWED_MESSAGE) -> App
 
 def resale_not_allowed() -> AppError:
     """Only raw items are resale items (sales decision 28)."""
-    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos brutos podem ser itens de revenda.", "is_resale")
+    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos comprados podem ser itens de revenda.", "is_resale")
 
 
 def initial_cost_required() -> AppError:
@@ -237,14 +237,14 @@ def semi_prepared_managed_by_recipe(field: str | None = None) -> AppError:
     # Name, status, packages and base unit of a sub-recipe item follow the recipe (tech-spec decision 9)
     return ConflictError(
         code="SEMI_PREPARED_MANAGED_BY_RECIPE",
-        message="Este insumo é de uma sub-receita. Altere-o pela ficha técnica.",
+        message="Este insumo é de uma produção. Altere-o pela ficha técnica.",
         field=field,
     )
 
 
 def semi_prepared_purchase_not_allowed() -> AppError:
     return ConflictError(
-        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED", message="Insumos semi-preparados não recebem entrada por compra."
+        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED", message="Insumos produzidos não recebem entrada por compra."
     )
 
 
@@ -386,7 +386,7 @@ def insufficient_stored_stock(available: Decimal, unit: Unit, *, in_lot: bool = 
 
 
 def item_not_semi_prepared() -> AppError:
-    return _unprocessable("ITEM_NOT_SEMI_PREPARED", "Só insumo semi-preparado é separado.", "item_id")
+    return _unprocessable("ITEM_NOT_SEMI_PREPARED", "Só insumo produzido é separado.", "item_id")
 
 
 def return_total_mismatch(returned: Decimal, separated: Decimal, unit: Unit) -> AppError:
