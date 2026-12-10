@@ -10,7 +10,8 @@ from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.stock_count.database.model import ExecutionStatus
 
 
-logger = logging.getLogger(__name__)
+# The package name, as before the split: the log records keep the same logger name
+logger = logging.getLogger(__package__)
 
 RESPONSIBLE_ROLES = (CompanyRole.ADMIN, CompanyRole.STOCKIST)
 RESULT_STATUSES = (ExecutionStatus.AWAITING_VALIDATION.value, ExecutionStatus.COMPLETED.value)

@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Arquivos de código divididos (sem mudança de comportamento)
+**Módulos afetados:** stock-count (backend e frontend)
+### Alterado
+- **Backend:** `database/repository.py` vira a pasta `repository/` (um arquivo por agregado), `database/model.py` vira `model/` e `services/executions.py` vira `executions/`; os `__init__.py` reexportam tudo, então os imports de fora não mudam. O `alembic check` não acusa operação e o DDL gerado é o mesmo.
+- **Testes do backend:** `test_write_off_api`, `test_validation_api`, `test_routines_api` e `test_groups_api` viram pastas com um arquivo por cenário. Os auxiliares compartilhados estão em `write_off_helpers.py` e `routine_helpers.py`. A suíte coleta os mesmos 2793 testes.
+- **Frontend:** `utils.ts` vira `utils/` e `service.ts` vira `service/` (um arquivo por assunto ou tela, com `index.ts`). A lógica da `ReviewView` vai para `useReviewPendings`, `usePendingDialogs` e `useReviewValidation`; `usePendings` e `usePendingsPreview` passam a fazer parte do `useReviewPendings`.
+- **Apoio de teste do frontend:** `fixtures.ts` (dividido por tela), `test-utils.ts` e `test-screen.ts` saem da pasta de produção para `test-support/`. Os testes sem fonte de mesmo nome (`ResultParts`, `ReviewDialogs`, `useReviewActions` e outros) passam a ter um arquivo por componente, composable ou schema.
+
 ## 2026-12-10 — Ajustes da revisão antes do merge na `develop`
 **Módulos afetados:** stock-count (backend e frontend), ferramentas do frontend
 ### Corrigido
