@@ -6,6 +6,7 @@
 
 - A prévia reconhece categorias ativas com grafia equivalente, sugere criar ou reativar as demais e pode ser atualizada após o ajuste.
 - A prévia mostra o campo e o motivo da validação em português, incluindo nome longo e limites de estoque inválidos.
+- Insumos em unidades (un) exigem números inteiros no mínimo, máximo e saldo inicial da planilha.
 
 ## 2026-12-03 — Conferência de importação de insumos
 

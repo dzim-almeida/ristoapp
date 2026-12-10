@@ -188,3 +188,23 @@ async def test_preview_reports_actual_validation_fields_for_invalid_rows():
         [],
     ]
     assert set(result["payloads"]) == {7}
+
+@pytest.mark.anyio
+async def test_preview_blocks_fractional_counts_but_accepts_fractional_weight_and_volume():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
+        "Ovos;Secos;un;;;1,5;6\n"
+        "Copos;Secos;un;1,5;10;0;\n"
+        "Pratos;Secos;un;1;10,5;0;\n"
+        "Caixas;Secos;un;0;10,0;2,0;6\n"
+        "Farinha;Secos;kg;1,5;10,5;1,5;6\n"
+        "Óleo;Secos;l;1,5;10,5;1,5;6\n"
+    ).encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["invalid"] * 3 + ["valid"] * 3
+    for row, field in zip(result["rows"][:3], ("Saldo inicial", "Estoque mínimo", "Estoque máximo"), strict=True):
+        assert row["errors"] == [f"{field}: Informe uma quantidade inteira para a unidade un."]
+    assert set(result["payloads"]) == {5, 6, 7}
