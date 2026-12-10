@@ -290,18 +290,18 @@ async def test_a_stockist_cannot_cancel_a_day(client, as_stockist, stocked):
 
 async def test_a_failing_item_leaves_nothing(client, as_admin, stocked, db_session, monkeypatch, company_a):
     """Case 49: an item vanished between the composition and the insert."""
-    from src.modules.stock_count.services import executions
+    from src.modules.stock_count.services.executions import occurrences
 
-    real = executions.compose_routine
+    real = occurrences.compose_routine
 
     async def with_a_ghost(*args, **kwargs):
         composition = await real(*args, **kwargs)
         composition.items.append(_ghost(composition.items[-1]))
         return composition
 
-    monkeypatch.setattr(executions, "compose_routine", with_a_ghost)
+    monkeypatch.setattr(occurrences, "compose_routine", with_a_ghost)
     failed = await start(client, as_admin, stocked["routine"])
-    monkeypatch.setattr(executions, "compose_routine", real)
+    monkeypatch.setattr(occurrences, "compose_routine", real)
     ok = await start(client, as_admin, stocked["routine"])
 
     assert (failed.status_code, error(failed)["code"]) == (422, "SELECTION_INVALID")
