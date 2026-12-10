@@ -31,8 +31,8 @@ import {
   RESULT_ITEMS,
   page,
   routineDetail,
-} from './test-support/fixtures'
-import { stockCountService } from './service'
+} from '@/features/stock-count/test-support/fixtures'
+import { stockCountService } from '.'
 
 const GROUP = GROUP_OPTIONS[0]!.id
 const PERSON = RESPONSIBLES[0]!.id
