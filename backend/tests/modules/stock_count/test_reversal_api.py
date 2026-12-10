@@ -16,7 +16,7 @@ from tests.modules.recipes.conftest import make_recipe, make_recipe_category  # 
 from tests.modules.stock_count.conftest import error, start_count, unit
 from tests.modules.stock_count.test_count_labels_api import read
 from tests.modules.stock_count.test_count_markers_api import live, submit
-from tests.modules.stock_count.test_write_off_api import (
+from tests.modules.stock_count.write_off_helpers import (
     EXECUTIONS_URL,
     count_lines,
     measured,

@@ -16,7 +16,7 @@ from src.modules.stock_count.services.cmv import operational_day
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, start_count, unit
 from tests.modules.stock_count.test_closings_api import late_counts, start_closing
 from tests.modules.stock_count.test_count_markers_api import submit
-from tests.modules.stock_count.test_write_off_api import EXECUTIONS_URL, measured, validate
+from tests.modules.stock_count.write_off_helpers import EXECUTIONS_URL, measured, validate
 
 ZONE = ZoneInfo("America/Sao_Paulo")
 TODAY = operational_day(datetime.now(UTC))

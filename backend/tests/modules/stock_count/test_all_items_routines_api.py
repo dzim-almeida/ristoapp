@@ -6,7 +6,7 @@ from sqlalchemy import event, func, select
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem, StockCountRoutineGroup
 from src.modules.stock_count.services import composition
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, today
-from tests.modules.stock_count.test_routines_api import ROUTINES_URL, create, routine_body
+from tests.modules.stock_count.routine_helpers import ROUTINES_URL, create, routine_body
 
 pytestmark = pytest.mark.anyio
 

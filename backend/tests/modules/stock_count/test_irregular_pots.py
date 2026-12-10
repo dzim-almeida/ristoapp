@@ -11,7 +11,7 @@ from src.modules.stock_count.database.model import StockCountEvent
 from tests.modules.stock_count.conftest import error, start_count, unit
 from tests.modules.stock_count.test_count_labels_api import read
 from tests.modules.stock_count.test_count_markers_api import submit
-from tests.modules.stock_count.test_write_off_api import (  # noqa: F401
+from tests.modules.stock_count.write_off_helpers import (  # noqa: F401
     EXECUTIONS_URL,
     count_lines,
     label_row,
