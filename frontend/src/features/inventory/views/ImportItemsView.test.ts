@@ -22,8 +22,12 @@ it('confirms only selected valid rows and immediately returns to stock', async (
     file_hash: 'preview-hash',
     missing: [],
     rows: [
-      { line: 2, status: 'valid', values: { name: 'Tomate' }, errors: [] },
+      { line: 2, status: 'valid', values: { name: 'Tomate', category: 'Hortifrúti' }, original_category: 'HORTIFRÚTI', errors: [] },
       { line: 3, status: 'duplicate', values: { name: 'Cebola' }, errors: ['Nome já cadastrado.'] },
+      {
+        line: 4, status: 'invalid', values: { name: 'Sal', category: 'Temperos' }, category_action: 'create',
+        can_manage_category: true, errors: ['Cadastre a categoria «Temperos» para importar este insumo.'],
+      },
     ],
   })
   vi.mocked(importService.confirm).mockResolvedValueOnce(1)
@@ -33,6 +37,7 @@ it('confirms only selected valid rows and immediately returns to stock', async (
     history,
     routes: [
       { path: '/estoque/importar', component: ImportItemsView },
+      { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { template: '<div />' } },
     ],
   })
@@ -45,6 +50,9 @@ it('confirms only selected valid rows and immediately returns to stock', async (
   expect(wrapper.text()).toContain(file.name)
   expect(wrapper.text()).toContain('Nome já cadastrado.')
   expect(wrapper.text()).toContain('Limites pendentes')
+  expect(wrapper.text()).toContain('Na planilha: HORTIFRÚTI')
+  expect(wrapper.get('a[target="_blank"]').attributes('href')).toBe('/estoque/categorias')
+  expect(wrapper.findAll('button').some((button) => button.text() === 'Atualizar prévia')).toBe(true)
   expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(1)
   await wrapper.get('input[type="checkbox"]').setValue(true)
   await wrapper.findAll('button').find((button) => button.text() === 'Cadastrar 1 insumo')!.trigger('click')
