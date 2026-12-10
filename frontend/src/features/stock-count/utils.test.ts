@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
 
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from './constants'
-import { CYCLES, EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './fixtures'
+import { CYCLES, EXECUTIONS, NOW, PENDINGS, ROUTINES, execution, routine } from './test-support/fixtures'
 import type { ExecutionEvent } from './types'
 import {
   cycleNoticeText,

@@ -10,10 +10,10 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
+import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { LATER_ROUTES, signIn } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { LATER_ROUTES, signIn } from '../test-support/test-utils'
 import type { Execution, ExecutionEvent, ResultItem, ResultSummary } from '../types'
 import ResultView from './ResultView.vue'
 

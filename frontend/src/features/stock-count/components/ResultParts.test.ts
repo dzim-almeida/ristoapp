@@ -5,7 +5,7 @@ import { h } from 'vue'
 
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { executionInProgress, executionItem, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
+import { executionInProgress, executionItem, RESULT_ITEMS, RESULT_SUMMARY } from '../test-support/fixtures'
 import ExcludedItemsBlock from './ExcludedItemsBlock.vue'
 import ItemAlerts from './ItemAlerts.vue'
 import ResultFilters from './ResultFilters.vue'

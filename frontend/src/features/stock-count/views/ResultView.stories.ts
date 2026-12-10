@@ -9,8 +9,8 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
-import { EVENTS, executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { EVENTS, executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Execution, ResultItem } from '../types'
 import ResultView from './ResultView.vue'
 

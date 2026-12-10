@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { DAVI, executionInProgress, MARCOS, RESPONSIBLES } from '../fixtures'
+import { DAVI, executionInProgress, MARCOS, RESPONSIBLES } from '../test-support/fixtures'
 import AssignDialog from './AssignDialog.vue'
 
 const SELF = '99999999-9999-4999-8999-999999999999'

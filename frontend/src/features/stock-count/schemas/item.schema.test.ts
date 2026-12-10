@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { COUNT_LABEL_READ, executionItem, POT_LABEL, SEMI_ITEM } from '../fixtures'
+import { COUNT_LABEL_READ, executionItem, POT_LABEL, SEMI_ITEM } from '../test-support/fixtures'
 import { countLabelReadSchema, countLabelSchema, executionItemSchema, itemSchema } from './item.schema'
 
 describe('item schema', () => {

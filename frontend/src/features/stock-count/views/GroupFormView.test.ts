@@ -9,9 +9,9 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseInput, BaseTooltipProvider } from '@/shared/components'
 
 import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME, GROUPS_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { CATEGORIES, group, groupItem, GROUP_ITEMS } from '../fixtures'
+import { CATEGORIES, group, groupItem, GROUP_ITEMS } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { signIn } from '../test-utils'
+import { signIn } from '../test-support/test-utils'
 import GroupFormView from './GroupFormView.vue'
 
 let wrapper: VueWrapper | undefined

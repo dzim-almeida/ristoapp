@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { EXECUTIONS, executionDetail, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
+import { EXECUTIONS, executionDetail, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../test-support/fixtures'
 import { executionSchema } from './execution-detail.schema'
 import { executionListSchema } from './execution.schema'
 import { groupOptionSchema, overviewSchema, responsibleSchema } from './overview.schema'

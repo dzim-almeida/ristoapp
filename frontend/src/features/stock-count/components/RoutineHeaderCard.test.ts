@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseProgress } from '@/shared/components'
 
-import { ALL_ITEMS_ROUTINE, execution, executionDetail, routineDetail } from '../fixtures'
+import { ALL_ITEMS_ROUTINE, execution, executionDetail, routineDetail } from '../test-support/fixtures'
 import RoutineHeaderCard from './RoutineHeaderCard.vue'
 
 describe('RoutineHeaderCard', () => {

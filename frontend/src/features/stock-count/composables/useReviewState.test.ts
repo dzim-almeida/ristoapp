@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PENDINGS } from '../fixtures'
+import { PENDINGS } from '../test-support/fixtures'
 import type { Pending } from '../types'
 import { useReviewState } from './useReviewState'
 

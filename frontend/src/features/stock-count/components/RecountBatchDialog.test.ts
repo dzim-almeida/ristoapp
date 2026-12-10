@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { RESPONSIBLES, RESULT_ITEMS } from '../fixtures'
+import { RESPONSIBLES, RESULT_ITEMS } from '../test-support/fixtures'
 import RecountBatchDialog from './RecountBatchDialog.vue'
 
 let wrapper: VueWrapper | undefined

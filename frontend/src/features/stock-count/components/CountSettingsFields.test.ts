@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseSelect } from '@/shared/components'
 
-import { CARLA, RESPONSIBLES } from '../fixtures'
+import { CARLA, RESPONSIBLES } from '../test-support/fixtures'
 import CountSettingsFields from './CountSettingsFields.vue'
 import ModalityCards from './ModalityCards.vue'
 

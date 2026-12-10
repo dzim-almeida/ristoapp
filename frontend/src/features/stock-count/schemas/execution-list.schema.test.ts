@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EXECUTIONS, execution } from '../fixtures'
+import { EXECUTIONS, execution } from '../test-support/fixtures'
 import { executionListSchema } from './execution.schema'
 
 describe('execution list schema', () => {

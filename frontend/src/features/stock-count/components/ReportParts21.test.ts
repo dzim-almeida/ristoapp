@@ -4,8 +4,8 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { REPORT } from '../fixtures'
-import { testRouter } from '../test-utils'
+import { REPORT } from '../test-support/fixtures'
+import { testRouter } from '../test-support/test-utils'
 import WeekCmvCascade from './WeekCmvCascade.vue'
 
 let wrapper: VueWrapper | undefined

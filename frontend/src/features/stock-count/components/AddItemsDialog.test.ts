@@ -5,7 +5,7 @@ import { h } from 'vue'
 
 import { BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { CATEGORIES, GROUP_ITEMS, ITEM_OPTIONS, page } from '../fixtures'
+import { CATEGORIES, GROUP_ITEMS, ITEM_OPTIONS, page } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { ItemOption } from '../types'
 import AddItemsDialog from './AddItemsDialog.vue'

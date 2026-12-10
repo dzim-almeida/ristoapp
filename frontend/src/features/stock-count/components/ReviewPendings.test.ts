@@ -6,8 +6,8 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { useReviewState } from '../composables/useReviewState'
 import { MOVEMENTS_ROUTE_NAME } from '../constants'
-import { PENDINGS, RESULT_ITEMS } from '../fixtures'
-import { testRouter } from '../test-utils'
+import { PENDINGS, RESULT_ITEMS } from '../test-support/fixtures'
+import { testRouter } from '../test-support/test-utils'
 import type { Pending, UnreadLabel } from '../types'
 import PendingsDrawer from './PendingsDrawer.vue'
 

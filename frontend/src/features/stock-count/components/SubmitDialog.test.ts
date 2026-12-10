@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { NOW } from '../fixtures'
+import { NOW } from '../test-support/fixtures'
 import SubmitDialog from './SubmitDialog.vue'
 
 let wrapper: VueWrapper | undefined

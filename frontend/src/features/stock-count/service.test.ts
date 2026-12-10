@@ -31,7 +31,7 @@ import {
   RESULT_ITEMS,
   page,
   routineDetail,
-} from './fixtures'
+} from './test-support/fixtures'
 import { stockCountService } from './service'
 
 const GROUP = GROUP_OPTIONS[0]!.id

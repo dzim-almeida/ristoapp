@@ -5,9 +5,9 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { DAVI, executionInProgress } from '../fixtures'
+import { DAVI, executionInProgress } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useAssignExecution } from './useAssignExecution'
 import { useCancelExecution } from './useCancelExecution'
 import { useStartExecution } from './useStartExecution'

@@ -8,10 +8,10 @@ import type { Router } from 'vue-router'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
+import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import StockCountView from './StockCountView.vue'
 
 let wrapper: VueWrapper | undefined

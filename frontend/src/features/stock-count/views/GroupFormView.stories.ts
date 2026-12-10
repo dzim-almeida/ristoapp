@@ -8,8 +8,8 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { GROUP_EDIT_ROUTE_NAME, GROUP_NEW_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { CATEGORIES, GROUP_ITEMS, ITEM_OPTIONS, group, groupItem, page } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { CATEGORIES, GROUP_ITEMS, ITEM_OPTIONS, group, groupItem, page } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Group } from '../types'
 import GroupFormView from './GroupFormView.vue'
 

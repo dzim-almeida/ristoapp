@@ -5,10 +5,10 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { executionInProgress } from '../fixtures'
+import { executionInProgress } from '../test-support/fixtures'
 import type { ValidateBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useValidateExecution } from './useValidateExecution'
 
 const ID = executionInProgress().id

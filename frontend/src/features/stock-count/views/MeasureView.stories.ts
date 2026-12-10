@@ -8,8 +8,8 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionInProgress, executionItem, ITEM_LABELS, page, PENDING_ITEM, SEMI_ITEM } from '../fixtures'
-import { onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { executionInProgress, executionItem, ITEM_LABELS, page, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
+import { onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Execution, ExecutionItem } from '../types'
 import MeasureView from './MeasureView.vue'
 

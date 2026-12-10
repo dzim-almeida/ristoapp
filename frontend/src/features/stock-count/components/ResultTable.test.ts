@@ -5,10 +5,10 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { ITEM_LOTS, RESULT_ITEMS } from '../fixtures'
+import { ITEM_LOTS, RESULT_ITEMS } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { testRouter } from '../test-support/test-utils'
 import type { ResultItem } from '../types'
 import { resultAlerts } from '../utils'
 import ResultTable from './ResultTable.vue'

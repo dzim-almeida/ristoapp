@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseButton } from '@/shared/components'
 
-import { ROUTINE_PREVIEW } from '../fixtures'
+import { ROUTINE_PREVIEW } from '../test-support/fixtures'
 import type { RoutineFormGroup } from '../types'
 import RoutineGroupsSection from './RoutineGroupsSection.vue'
 

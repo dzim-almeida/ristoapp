@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BaseDecimalInput } from '@/shared/components'
 
-import { countLabel, ITEM_LABELS, POT_LABEL, SEMI_ITEM } from '../fixtures'
+import { countLabel, ITEM_LABELS, POT_LABEL, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { ExecutionItem } from '../types'
 import ItemLabelsBlock from './ItemLabelsBlock.vue'

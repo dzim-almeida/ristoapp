@@ -8,7 +8,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { executionItem, PENDING_ITEM, SEMI_ITEM } from '../fixtures'
+import { executionItem, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { ExecutionItem } from '../types'
 import MeasureItemCard from './MeasureItemCard.vue'

@@ -8,10 +8,10 @@ import { RouterView } from 'vue-router'
 import type { Role } from '@/features/auth/types'
 import { BaseCheckbox, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
-import { CATEGORIES, executionDetail, GROUP_OPTIONS, ITEM_OPTIONS, page, RESPONSIBLES, SELECTION_PREVIEW } from '../fixtures'
+import { CATEGORIES, executionDetail, GROUP_OPTIONS, ITEM_OPTIONS, page, RESPONSIBLES, SELECTION_PREVIEW } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import AdHocView from './AdHocView.vue'
 
 const SELF_ID = '99999999-9999-4999-8999-999999999999'

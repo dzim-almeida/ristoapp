@@ -5,8 +5,8 @@ import { h, ref } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { EVENTS, executionInProgress, NOW, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../fixtures'
-import { testRouter } from '../test-utils'
+import { EVENTS, executionInProgress, NOW, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../test-support/fixtures'
+import { testRouter } from '../test-support/test-utils'
 import CorrectedNotice from './CorrectedNotice.vue'
 import CorrectionDialog from './CorrectionDialog.vue'
 import EventTimeline from './EventTimeline.vue'

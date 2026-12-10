@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { PENDINGS } from '../fixtures'
+import { PENDINGS } from '../test-support/fixtures'
 import type { Pending } from '../types'
 import FoundLabelDialog from './FoundLabelDialog.vue'
 import IrregularPotDialog from './IrregularPotDialog.vue'

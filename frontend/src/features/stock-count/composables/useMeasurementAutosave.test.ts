@@ -3,7 +3,7 @@ import { effectScope, ref } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { BOX_12, executionItem, PENDING_ITEM } from '../fixtures'
+import { BOX_12, executionItem, PENDING_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { ExecutionItem } from '../types'
 import { useMeasurementAutosave } from './useMeasurementAutosave'

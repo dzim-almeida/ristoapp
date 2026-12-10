@@ -5,9 +5,9 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { DAVI, executionInProgress, executionItem } from '../fixtures'
+import { DAVI, executionInProgress, executionItem } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useExcludeItem } from './useExcludeItem'
 import { useRequestRecount } from './useRequestRecount'
 import { useValidateExecution } from './useValidateExecution'

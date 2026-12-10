@@ -8,10 +8,10 @@ import type { HistoryState, Router } from 'vue-router'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { CATEGORIES, GROUPS, group, page } from '../fixtures'
+import { CATEGORIES, GROUPS, group, page } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import GroupsView from './GroupsView.vue'
 
 let wrapper: VueWrapper | undefined

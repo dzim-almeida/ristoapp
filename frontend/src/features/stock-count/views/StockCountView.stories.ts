@@ -8,9 +8,9 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { EXECUTIONS, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
+import { EXECUTIONS, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../test-support/fixtures'
 import { EXECUTIONS_DEFAULTS, ROUTINES_DEFAULTS } from '../schemas/filters.schema'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { ExecutionListEntry, RoutineListEntry } from '../types'
 import StockCountView from './StockCountView.vue'
 

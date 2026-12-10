@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BOX_12 } from '../fixtures'
+import { BOX_12 } from '../test-support/fixtures'
 import { measurementRowSchema, toMeasurementsBody } from './measurement-form.schema'
 
 describe('measurement form schema', () => {

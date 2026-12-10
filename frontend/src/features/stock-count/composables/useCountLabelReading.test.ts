@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { COUNT_LABEL_READ, countLabel, POT_LABEL, SEMI_ITEM } from '../fixtures'
+import { COUNT_LABEL_READ, countLabel, POT_LABEL, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { useCountLabelReading } from './useCountLabelReading'
 

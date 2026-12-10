@@ -10,10 +10,10 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, POT_LABEL, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, NOW, page, PENDINGS, POT_LABEL, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
-import { LATER_ROUTES, signIn } from '../test-utils'
+import { LATER_ROUTES, signIn } from '../test-support/test-utils'
 import type { Execution, Pending, Pendings } from '../types'
 import ReviewView from './ReviewView.vue'
 

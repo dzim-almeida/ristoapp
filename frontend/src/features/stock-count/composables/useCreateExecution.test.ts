@@ -5,10 +5,10 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { CARLA, executionDetail, GROUP_OPTIONS } from '../fixtures'
+import { CARLA, executionDetail, GROUP_OPTIONS } from '../test-support/fixtures'
 import type { AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useCreateExecution } from './useCreateExecution'
 
 const VALUES: AdHocFormOutput = {

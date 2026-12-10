@@ -10,10 +10,10 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { CMV_ROUTE_NAME, OVERVIEW_ROUTE_NAME, REPORT_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { executionDetail, PARTIAL_REPORT, REPORT } from '../fixtures'
+import { executionDetail, PARTIAL_REPORT, REPORT } from '../test-support/fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
-import { signIn } from '../test-utils'
+import { signIn } from '../test-support/test-utils'
 import CountReportView from './CountReportView.vue'
 
 const ID = REPORT.execution.id

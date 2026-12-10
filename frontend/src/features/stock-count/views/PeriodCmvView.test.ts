@@ -9,10 +9,10 @@ import type { Role } from '@/features/auth/types'
 import { BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { CMV_ROUTE_NAME, CYCLE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { CMV_CYCLES, CMV_EMPTY, CT0041_END } from '../fixtures'
+import { CMV_CYCLES, CMV_EMPTY, CT0041_END } from '../test-support/fixtures'
 import { requireAdmin } from '../route'
 import { stockCountService } from '../service'
-import { signIn } from '../test-utils'
+import { signIn } from '../test-support/test-utils'
 import PeriodCmvView from './PeriodCmvView.vue'
 import StockCountView from './StockCountView.vue'
 

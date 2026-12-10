@@ -18,7 +18,7 @@ import {
   ROUTINE_EDIT_ROUTE_NAME,
   ROUTINE_NEW_ROUTE_NAME,
   ROUTINE_ROUTE_NAME,
-} from './constants'
+} from '@/features/stock-count/constants'
 
 export function signIn(role: Role): void {
   useAuthStore().setSession({

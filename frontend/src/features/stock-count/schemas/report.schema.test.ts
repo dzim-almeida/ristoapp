@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { successEnvelope } from '@/shared/api/envelope'
 
-import { PARTIAL_REPORT, REPORT } from '../fixtures'
+import { PARTIAL_REPORT, REPORT } from '../test-support/fixtures'
 import { countReportSchema } from './report.schema'
 
 describe('countReportSchema', () => {

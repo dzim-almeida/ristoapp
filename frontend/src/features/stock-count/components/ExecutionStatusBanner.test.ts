@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import { executionInProgress } from '../fixtures'
+import { executionInProgress } from '../test-support/fixtures'
 import ExecutionStatusBanner from './ExecutionStatusBanner.vue'
 
 describe('ExecutionStatusBanner', () => {

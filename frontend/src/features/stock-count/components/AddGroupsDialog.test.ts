@@ -5,7 +5,7 @@ import { h } from 'vue'
 
 import { BaseInput, BaseTooltipProvider } from '@/shared/components'
 
-import { GROUP_OPTIONS } from '../fixtures'
+import { GROUP_OPTIONS } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { GroupOption } from '../types'
 import AddGroupsDialog from './AddGroupsDialog.vue'

@@ -6,9 +6,9 @@ import { h } from 'vue'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { GROUPS } from '../fixtures'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { GROUPS } from '../test-support/fixtures'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import GroupsTable from './GroupsTable.vue'
 
 let wrapper: VueWrapper | undefined

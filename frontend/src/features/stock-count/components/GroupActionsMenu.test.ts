@@ -5,8 +5,8 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { GROUPS } from '../fixtures'
-import { signIn, testRouter } from '../test-utils'
+import { GROUPS } from '../test-support/fixtures'
+import { signIn, testRouter } from '../test-support/test-utils'
 import type { GroupListEntry } from '../types'
 import GroupActionsMenu from './GroupActionsMenu.vue'
 

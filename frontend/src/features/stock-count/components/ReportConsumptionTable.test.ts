@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { CYCLE_CT0041, REPORT, reportItem } from '../fixtures'
+import { CYCLE_CT0041, REPORT, reportItem } from '../test-support/fixtures'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { ReportItem } from '../schemas/report.schema'
 import ReportConsumptionTable from './ReportConsumptionTable.vue'

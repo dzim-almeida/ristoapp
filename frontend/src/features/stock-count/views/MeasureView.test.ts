@@ -9,10 +9,10 @@ import type { Role } from '@/features/auth/types'
 import { BaseDecimalInput, BaseIconButton, BaseInput, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { executionInProgress, executionItem, ITEM_LABELS, SEMI_ITEM, NOW, page, PENDING_ITEM } from '../fixtures'
+import { executionInProgress, executionItem, ITEM_LABELS, SEMI_ITEM, NOW, page, PENDING_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn } from '../test-support/test-utils'
 import type { Execution, ExecutionItem } from '../types'
 import MeasureView from './MeasureView.vue'
 

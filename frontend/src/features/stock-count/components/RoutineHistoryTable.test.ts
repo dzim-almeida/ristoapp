@@ -6,10 +6,10 @@ import { h } from 'vue'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { DAVI, execution, NOW, RESPONSIBLES } from '../fixtures'
+import { DAVI, execution, NOW, RESPONSIBLES } from '../test-support/fixtures'
 import { HISTORY_DEFAULTS } from '../schemas/filters.schema'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import RoutineHistoryTable from './RoutineHistoryTable.vue'
 
 const ROWS = [

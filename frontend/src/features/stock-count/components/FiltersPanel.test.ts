@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { mockScreenWidth } from '../test-screen'
+import { mockScreenWidth } from '../test-support/test-screen'
 import FiltersPanel from './FiltersPanel.vue'
 
 let wrapper: VueWrapper | undefined
