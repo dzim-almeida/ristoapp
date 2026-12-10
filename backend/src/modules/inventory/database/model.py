@@ -142,8 +142,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     description: Mapped[str | None] = mapped_column(Text)
     base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
     unit: Mapped[str] = mapped_column(String(2), nullable=False)  # display unit (decision 9)
-    min_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
-    max_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
+    min_stock: Mapped[Decimal | None] = mapped_column(Numeric(14, 4), nullable=True)  # base unit
+    max_stock: Mapped[Decimal | None] = mapped_column(Numeric(14, 4), nullable=True)  # base unit
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
     kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))

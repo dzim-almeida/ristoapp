@@ -138,6 +138,7 @@ export const LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Baixo',
   ideal: 'Ideal',
   excess: 'Excesso',
+  pending_limits: 'Limites pendentes',
 }
 
 // --- shortfalls and reversal (Sales 15) ---------------------------------------------------------------

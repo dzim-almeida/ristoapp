@@ -1,12 +1,18 @@
+import json
 import uuid
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.responses import StreamingResponse
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import CurrentContext
+from src.modules.inventory import errors
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.history import HistoryEntryOut
 from src.modules.inventory.schemas.items import (
@@ -23,9 +29,73 @@ from src.modules.inventory.schemas.items import (
     UpdateItemStatusRequest,
 )
 from src.modules.inventory.services import history, items
+from src.modules.inventory.services import imports as item_imports
 
 # Reads for every role (cooks without values in R$); writes for admins and stockists (decision 16)
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
+
+
+async def _limited(stream: AsyncGenerator[bytes, None]) -> AsyncGenerator[bytes, None]:
+    total = 0
+    async for chunk in stream:
+        total += len(chunk)
+        if total > item_imports.MAX_BYTES + 64 * 1024:
+            raise errors.import_file_too_large()
+        yield chunk
+
+
+async def _upload(request: Request) -> tuple[str, bytes, dict[str, str], str | None, list[int] | None]:
+    if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+        raise errors.import_file_unsupported()
+    try:
+        form = await MultiPartParser(request.headers, _limited(request.stream()), max_files=1, max_fields=4).parse()
+    except MultiPartException:
+        raise errors.import_file_unsupported("Formulário de importação inválido.") from None
+    try:
+        file = form.get("file")
+        if not isinstance(file, UploadFile):
+            raise errors.import_file_unsupported("Selecione um arquivo.")
+        data = await file.read()
+        if len(data) > item_imports.MAX_BYTES:
+            raise errors.import_file_too_large()
+        try:
+            mapping = json.loads(str(form.get("mapping") or "{}"))
+            lines = json.loads(str(form.get("lines"))) if form.get("lines") is not None else None
+        except (ValueError, TypeError):
+            raise errors.import_selection("Dados de importação inválidos.") from None
+        if not isinstance(mapping, dict) or any(
+            k not in item_imports.FIELDS or not isinstance(v, str) for k, v in mapping.items()
+        ):
+            raise errors.import_headers("Associação de colunas inválida.")
+        if lines is not None and (not isinstance(lines, list) or any(type(n) is not int or n < 2 for n in lines)):
+            raise errors.import_selection("Linhas selecionadas inválidas.")
+        file_hash = form.get("file_hash")
+        if file_hash is not None and (not isinstance(file_hash, str) or len(file_hash) != 64):
+            raise errors.import_selection("Identificação do arquivo inválida.")
+        return file.filename or "", data, mapping, file_hash, lines
+    finally:
+        await form.close()
+
+
+IMPORT_OPENAPI = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file"],
+                    "properties": {
+                        "file": {"type": "string", "format": "binary"},
+                        "mapping": {"type": "string"},
+                        "file_hash": {"type": "string"},
+                        "lines": {"type": "string"},
+                    },
+                }
+            }
+        },
+    }
+}
 
 
 @router.get("/items", response_model=PaginatedResponse[ItemListOut])
@@ -39,6 +109,34 @@ async def list_items(
 
 
 # Static paths come before any /items/{item_id} route
+@router.get("/items/import/template")
+async def import_template(ctx: InventoryWriterContext) -> StreamingResponse:
+    return StreamingResponse(
+        iter([item_imports.template()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="modelo-insumos.csv"'},
+    )
+
+
+@router.post("/items/import/preview", response_model=SuccessResponse[dict], openapi_extra=IMPORT_OPENAPI)
+async def preview_import(
+    request: Request, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[dict]:
+    name, data, mapping, _, _ = await _upload(request)
+    result = await item_imports.preview(session, ctx, name, data, mapping)
+    return SuccessResponse(data=item_imports.public_preview(result))
+
+
+@router.post("/items/import/confirm", response_model=SuccessResponse[dict], openapi_extra=IMPORT_OPENAPI)
+async def confirm_import(
+    request: Request, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[dict]:
+    name, data, mapping, file_hash, lines = await _upload(request)
+    if file_hash is None or lines is None:
+        raise errors.import_selection("Faça a prévia antes de confirmar.")
+    return SuccessResponse(data=await item_imports.confirm(session, ctx, name, data, mapping, file_hash, lines))
+
+
 @router.get("/items/summary", response_model=SuccessResponse[ItemsSummaryOut])
 async def get_items_summary(
     ctx: CurrentContext,

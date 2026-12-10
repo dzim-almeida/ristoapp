@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Box, Info, Layers, Plus, Tags } from '@lucide/vue'
+import { Box, Info, Layers, Plus, Tags, Upload } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -18,7 +18,7 @@ import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
 import { useSalesStatus } from '../composables/useSalesStatus'
 import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME, NEW_POSTING_ROUTE_NAME } from '../constants'
-import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME } from '../route'
+import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
 import { itemsNoun } from '../utils'
 
@@ -59,6 +59,7 @@ if (inventoryNotice) {
   history.replaceState({ ...history.state, inventoryNotice: undefined }, '')
 }
 
+const pendingLimits = computed(() => summary.data.value?.pending_limits ?? 0)
 const page = computed(() => items.data.value)
 const loadError = computed(() => (items.error.value ? toApiError(items.error.value).message : null))
 
@@ -118,6 +119,9 @@ const confirmOpen = computed({
         <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: CATEGORIES_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Tags" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>
         </RouterLink>
+        <RouterLink v-if="canEdit && filters.kind !== 'semi_prepared'" v-slot="{ navigate }" :to="{ name: IMPORT_ITEMS_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Upload" class="w-full sm:w-auto" @click="navigate">Importar insumos</BaseButton>
+        </RouterLink>
         <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: ADD_ITEM_ROUTE_NAME }" custom>
           <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Novo Insumo</BaseButton>
         </RouterLink>
@@ -125,6 +129,17 @@ const confirmOpen = computed({
     </header>
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
+
+    <BaseAlert v-if="pendingLimits" tone="warning" live data-part="pending-stock-limits">
+      <div class="flex flex-wrap items-center gap-3">
+        <span>{{ pendingLimits === 1 ? 'Há 1 insumo com limites de estoque pendentes.' : `Há ${pendingLimits} insumos com limites de estoque pendentes.` }}</span>
+        <RouterLink v-slot="{ navigate }" :to="{ query: { nivel: 'pending_limits' } }" custom>
+          <BaseButton variant="secondary" size="sm" @click="navigate">
+            {{ canEdit ? 'Editar insumos' : 'Ver insumos' }}
+          </BaseButton>
+        </RouterLink>
+      </div>
+    </BaseAlert>
 
     <StaleBalanceReminder v-if="salesStatus.showReminder.value && salesStatus.state.value" :state="salesStatus.state.value">
       <template v-if="canPostSales" #actions>

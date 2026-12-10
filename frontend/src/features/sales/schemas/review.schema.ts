@@ -9,7 +9,7 @@ import { daySchema, decimalTextSchema } from './posting.schema'
 const instantSchema = z.iso.datetime({ offset: true })
 export const unitSchema = z.enum(['kg', 'g', 'l', 'ml', 'un'])
 export const itemKindSchema = z.enum(['raw', 'semi_prepared'])
-export const stockLevelSchema = z.enum(['out_of_stock', 'critical', 'low', 'ideal', 'excess'])
+export const stockLevelSchema = z.enum(['out_of_stock', 'critical', 'low', 'ideal', 'excess', 'pending_limits'])
 export const shortfallReasonSchema = z.enum(['NO_STOCK', 'ONLY_EXPIRED']).nullable()
 
 export const previewLotSchema = z.object({
@@ -25,7 +25,7 @@ export const previewItemSchema = z.object({
   category: z.string(),
   unit: unitSchema,
   kind: itemKindSchema,
-  min_stock: decimalTextSchema,
+  min_stock: decimalTextSchema.nullable(),
   requested: decimalTextSchema,
   posted: decimalTextSchema,
   shortfall: decimalTextSchema,
@@ -67,7 +67,7 @@ export const postingItemSchema = z.object({
   posted: decimalTextSchema,
   shortfall: decimalTextSchema,
   resolved: decimalTextSchema,
-  min_stock: decimalTextSchema,
+  min_stock: decimalTextSchema.nullable(),
   balance_after: decimalTextSchema,
   reason: shortfallReasonSchema,
   total_value: decimalTextSchema,

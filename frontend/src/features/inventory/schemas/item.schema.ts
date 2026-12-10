@@ -11,7 +11,7 @@ export const itemListSchema = z.object({
   category: categoryRefSchema,
   unit: unitSchema,
   stock: decimalTextSchema,
-  min_stock: decimalTextSchema,
+  min_stock: decimalTextSchema.nullable(),
   stock_level: stockLevelSchema,
   // null for cooks (decision 16) and for an item without a known cost (ADR-001: average only)
   average_cost: decimalTextSchema.nullable(),
@@ -27,6 +27,7 @@ export const itemsSummarySchema = z.object({
   total_stock_value: decimalTextSchema.nullable(),
   active_items: z.number().int().nonnegative(),
   below_minimum: z.number().int().nonnegative(),
+  pending_limits: z.number().int().nonnegative().optional(),
   active_categories: z.number().int().nonnegative(),
 })
 
@@ -59,8 +60,8 @@ export const itemSchema = z.object({
   category: categoryRefSchema,
   unit: unitSchema,
   base_unit: baseUnitSchema,
-  min_stock: decimalTextSchema,
-  max_stock: decimalTextSchema,
+  min_stock: decimalTextSchema.nullable(),
+  max_stock: decimalTextSchema.nullable(),
   stock: decimalTextSchema,
   stock_level: stockLevelSchema,
   // valuation_method and current_cost removed (ADR-001)

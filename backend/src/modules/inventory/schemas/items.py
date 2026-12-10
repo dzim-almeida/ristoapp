@@ -99,6 +99,7 @@ class StockLevel(StrEnum):
     LOW = "low"
     IDEAL = "ideal"
     EXCESS = "excess"
+    PENDING_LIMITS = "pending_limits"
 
 
 class UnitQuantity(BaseModel):
@@ -158,7 +159,7 @@ class UnitDependentRequest(BaseModel):
     @model_validator(mode="after")
     def cross_field_rules(self) -> Self:
         title = type(self).__name__
-        if self.max_stock <= self.min_stock:
+        if self.min_stock is not None and self.max_stock is not None and self.max_stock <= self.min_stock:
             raise field_error(
                 title, ("max_stock",), "O estoque máximo deve ser maior que o mínimo.", str(self.max_stock)
             )
@@ -188,6 +189,29 @@ class CreateItemRequest(UnitDependentRequest):
     # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
     # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
+
+
+class ImportItemRequest(CreateItemRequest):
+    """A spreadsheet can defer one or both limits until after registration."""
+
+    min_stock: Quantity | None
+    max_stock: Annotated[Quantity, Field(gt=0)] | None
+
+    @model_validator(mode="after")
+    def whole_counts_for_import(self) -> Self:
+        if self.unit is not Unit.UN:
+            return self
+        quantities = (
+            (("min_stock",), self.min_stock),
+            (("max_stock",), self.max_stock),
+            (("initial_stock", "quantity"), self.initial_stock.quantity),
+        )
+        for field, quantity in quantities:
+            if quantity is not None and quantity != quantity.to_integral_value():
+                raise field_error(
+                    type(self).__name__, field, "Informe uma quantidade inteira para a unidade un.", str(quantity)
+                )
+        return self
 
 
 class BaseUnitChangeRequest(UnitDependentRequest):
@@ -267,8 +291,8 @@ class ItemOut(BaseModel):
     category: CategoryRefOut
     unit: Unit
     base_unit: BaseUnit
-    min_stock: Decimal
-    max_stock: Decimal
+    min_stock: Decimal | None
+    max_stock: Decimal | None
     stock: Decimal
     stock_level: StockLevel
     average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
@@ -324,6 +348,7 @@ class StockLevelFilter(StrEnum):
     LOW = "low"
     IDEAL = "ideal"
     EXCESS = "excess"
+    PENDING_LIMITS = "pending_limits"
     BELOW_MINIMUM = "below_minimum"  # out_of_stock + critical + low
 
 
@@ -361,7 +386,7 @@ class ItemListOut(BaseModel):
     category: CategoryRefOut
     unit: Unit
     stock: Decimal
-    min_stock: Decimal
+    min_stock: Decimal | None
     stock_level: StockLevel
     average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
     stock_value: Decimal | None
@@ -383,4 +408,5 @@ class ItemsSummaryOut(BaseModel):
     total_stock_value: Decimal | None  # null for cooks
     active_items: int
     below_minimum: int
+    pending_limits: int
     active_categories: int

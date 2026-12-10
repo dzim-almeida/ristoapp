@@ -39,6 +39,7 @@ const LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Estoque baixo',
   ideal: 'Estoque normal',
   excess: 'Estoque alto',
+  pending_limits: 'Limites pendentes',
 }
 
 // The tones of the stock screen (inventory stock-level-presentation): copied, features do not
@@ -49,6 +50,7 @@ const LEVEL_TONES: Record<StockLevel, BadgeTone> = {
   low: 'amber',
   ideal: 'success',
   excess: 'info',
+  pending_limits: 'amber',
 }
 
 const unitOptions = computed<SelectOption[]>(() =>
