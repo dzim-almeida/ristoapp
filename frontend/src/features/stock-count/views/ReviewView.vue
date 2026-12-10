@@ -36,15 +36,14 @@ import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExcludeItem } from '../composables/useExcludeItem'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
-import { useItemLabels } from '../composables/useItemLabels'
-import { usePendings } from '../composables/usePendings'
-import { usePendingsPreview } from '../composables/usePendingsPreview'
+import { usePendingDialogs } from '../composables/usePendingDialogs'
 import { useRequestRecount } from '../composables/useRequestRecount'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
+import { useReviewPendings } from '../composables/useReviewPendings'
 import { useReviewState } from '../composables/useReviewState'
-import { useValidateExecution } from '../composables/useValidateExecution'
+import { useReviewValidation } from '../composables/useReviewValidation'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { DiscardCause } from '../schemas/review-actions.schema'
@@ -92,7 +91,6 @@ const summary = useResultSummary(executionId, reading)
 const excluded = useExcludedItems(executionId, reading)
 // Every row of the result: the pendings and the warnings show the expected and the counted of their item
 const allResults = useResultItems(executionId, 'all', reading)
-const pendings = usePendings(executionId, reading)
 // The labels read in the whole count, for the composition card
 const countItems = useQuery({
   queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
@@ -104,7 +102,6 @@ const state = useReviewState()
 
 const excludeAction = useExcludeItem()
 const recountAction = useRequestRecount()
-const validateAction = useValidateExecution()
 const assigning = useAssignExecution()
 const cancelling = useCancelExecution()
 
@@ -116,30 +113,8 @@ const loadFailed = computed(() => !notAvailable.value && (detail.isError.value |
 const notice = ref<string | null>(null)
 
 // --- pendings and warnings (Stock-Count 19 §9.5, §9.6; Stock-Count 32 §10.3) -------------------------
-const required = computed(() => pendings.data.value?.required ?? [])
-// The labels the admin discards here (D4): the preview lists them apart, and the ones left to classify without them (Stock-Count 16, Revisão 12)
-const discardIds = computed(() =>
-  (pendings.data.value?.unread_labels ?? []).map((label) => label.label.portion_id).filter((portionId) => state.resolutionOfLabel(portionId)?.kind === 'discard'),
-)
-const preview = usePendingsPreview(executionId, discardIds, reading)
-const previewed = computed(() => (discardIds.value.length > 0 ? (preview.data.value ?? null) : null))
-const unreadLabels = computed(() => previewed.value?.unread_labels ?? pendings.data.value?.unread_labels ?? [])
-const discardedLabels = computed(() => previewed.value?.discarded_labels ?? [])
-// Every label not found of the screen, the discarded ones included
-const notFoundLabels = computed(() => [...unreadLabels.value, ...discardedLabels.value])
-const warnings = computed(() => pendings.data.value?.warnings ?? [])
-// Stock-Count 32 §10.2: the items a closing left unmeasured; a notice, never a pending (decision 145)
-const missingAtClosing = computed(() => pendings.data.value?.missing_at_closing ?? [])
-const cutAt = computed(() => pendings.data.value?.cut_at ?? execution.value?.cut_at ?? null)
-// A pending that left the answer loses its resolution; the others stay (§10.2)
-// The portions of the labels not found that the count still has: a decision for another one is dropped (pending item 12)
-const listedPortions = computed(
-  () => new Set([...(pendings.data.value?.unread_labels ?? []), ...discardedLabels.value].map((label) => label.label.portion_id)),
-)
-watch([required, listedPortions], ([current, listed]) => {
-  // Only once the pendings are read: before them nothing is listed and every decision would be dropped
-  if (pendings.data.value) state.prune(current, listed)
-})
+const { pendings, required, unreadLabels, discardedLabels, notFoundLabels, warnings, missingAtClosing, cutAt, totalPendings, resolved, unresolved, classifiedText, notFoundCounts } =
+  useReviewPendings(executionId, reading, execution, state)
 // An item that left the result (excluded) leaves the marks too
 watch(
   () => allResults.data.value,
@@ -147,28 +122,6 @@ watch(
     if (rows) state.pruneRecounts(new Set(rows.map((row) => row.id)))
   },
 )
-// The pendings and the labels not found: each one is resolved on its card (Stock-Count 32 D3, D4)
-const totalPendings = computed(() => required.value.length + notFoundLabels.value.length)
-// An item marked for the recount leaves its pendings to the new round: they count as resolved (pending item 16)
-const resolved = computed(
-  () =>
-    required.value.filter((pending) => state.resolutionOf(pending) !== null || state.recountMarked(pending.item.id)).length +
-    notFoundLabels.value.filter((label) => state.resolutionOfLabel(label.label.portion_id) !== null || state.recountMarked(label.item.id)).length,
-)
-const unresolved = computed(() => totalPendings.value - resolved.value)
-/** "1 descartada · 2 saída sem leitura": the labels not found already classified (F05n-c). */
-const classifiedText = computed(() => {
-  const kinds = notFoundLabels.value.map((label) => state.resolutionOfLabel(label.label.portion_id)?.kind)
-  const discarded = kinds.filter((kind) => kind === 'discard').length
-  const unread = kinds.filter((kind) => kind === 'unread').length
-  const parts = [discarded > 0 ? `${discarded} descartada${discarded > 1 ? 's' : ''}` : null, unread > 0 ? `${unread} saída${unread > 1 ? 's' : ''} sem leitura` : null]
-  return parts.filter(Boolean).join(' · ') || null
-})
-/** The labels not found and how many are classified, for the foot of the table (F01n-3, F02n). */
-const notFoundCounts = computed(() => {
-  const kinds = notFoundLabels.value.map((label) => state.resolutionOfLabel(label.label.portion_id)?.kind)
-  return { total: notFoundLabels.value.length, discarded: kinds.filter((kind) => kind === 'discard').length, unread: kinds.filter((kind) => kind === 'unread').length }
-})
 const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
 const resultOf = (itemId: string) => allResults.data.value?.find((item) => item.id === itemId)
 const unitOf = (itemId: string) => resultOf(itemId)?.item.unit ?? null
@@ -202,47 +155,9 @@ function recountPending(pending: Pending): void {
 function recountItem(itemId: string): void {
   toggleRecount(itemId)
 }
-// The used label: the reversal of the reading (D06c-3b) or the justification (F04n), each one a dialog
-const reversalTarget = ref<Pending | null>(null)
-const reversalOpen = ref(false)
-const justifyTarget = ref<Pending | null>(null)
-const justifyOpen = ref(false)
-function openReversal(pending: Pending): void {
-  reversalTarget.value = pending
-  reversalOpen.value = true
-}
-function openJustify(pending: Pending): void {
-  justifyTarget.value = pending
-  justifyOpen.value = true
-}
-function confirmReversal(reason: string): void {
-  if (reversalTarget.value?.label) state.registerReversal(reversalTarget.value.label.portion_id, reason)
-  reversalOpen.value = false
-}
-function confirmJustify(reason: string): void {
-  if (justifyTarget.value?.label) state.justifyUsed(justifyTarget.value.label.portion_id, reason)
-  justifyOpen.value = false
-}
-// The pot weighed above its balance (decision 153): its weight comes from the label read in the count
-const potTarget = ref<Pending | null>(null)
-const potOpen = ref(false)
-const potLabels = useItemLabels(
-  executionId,
-  computed(() => potTarget.value?.item.id ?? ''),
-  computed(() => potTarget.value !== null),
-)
-const potWeight = computed(() => potLabels.labels.data.value?.find((label) => label.portion_id === potTarget.value?.label?.portion_id)?.weight ?? null)
-function openPot(pending: Pending): void {
-  potTarget.value = pending
-  potOpen.value = true
-}
-function acceptPot(reason: string, reissueLabel: boolean): void {
-  if (potTarget.value?.label && state.acceptPot(potTarget.value.label.portion_id, reason, reissueLabel)) potOpen.value = false
-}
-function recountPot(): void {
-  potOpen.value = false
-  if (potTarget.value && !state.recountMarked(potTarget.value.item.id)) recountPending(potTarget.value)
-}
+// The used label (D06c-3b, F04n) and the pot weighed above its balance (decision 153), each one a dialog
+const { reversalTarget, reversalOpen, justifyTarget, justifyOpen, openReversal, openJustify, confirmReversal, confirmJustify, potTarget, potOpen, potWeight, openPot, acceptPot, recountPot } =
+  usePendingDialogs(executionId, state, recountPending)
 /** A surplus above the tolerance resolved on its card: "Entrada na sobra" needs a reason (the backend's rule). */
 function enterSurplus(pending: Pending, reason: string): void {
   state.resolveSurplusEntry(pending.item.id, reason)
@@ -258,43 +173,16 @@ function leaveLabel(label: UnreadLabel): void {
 }
 
 // --- validation --------------------------------------------------------------------------------------
-const allExcluded = computed(() => summary.data.value !== undefined && summary.data.value.items_counted === 0)
-const noDivergence = computed(() => summary.data.value !== undefined && summary.data.value.items_counted > 0 && summary.data.value.items_with_difference === 0)
-// "Validar e baixar" waits for every pending and every label not found: a recount is never resolved on this screen
-const marked = computed(() => (allResults.data.value ?? []).filter((row) => state.recountMarked(row.id)))
-const validateBlocked = computed(
-  () =>
-    marked.value.length > 0 ||
-    unresolved.value > 0 ||
-    allExcluded.value ||
-    (execution.value?.progress.pending ?? 0) > 0 ||
-    validateAction.pending.value ||
-    pendings.isPending.value ||
-    pendings.isError.value,
-)
-const validateHint = computed(() => {
-  if (marked.value.length > 0) {
-    return `${marked.value.length} ${marked.value.length === 1 ? 'item marcado' : 'itens marcados'} para recontagem. Peça a recontagem para a contagem voltar ao responsável.`
-  }
-  if (allExcluded.value) return 'Todos os itens foram excluídos. Cancele a contagem.'
-  if (unresolved.value > 0) return `${unresolved.value} ${unresolved.value === 1 ? 'pendência' : 'pendências'} para resolver antes de validar.`
-  return 'Os lançamentos só são feitos ao validar a contagem.'
+const { validateAction, allExcluded, noDivergence, marked, validateBlocked, validateHint, validateOpen, openValidate, reversals, validate, showPendings } = useReviewValidation({
+  executionId,
+  execution,
+  summary: summary.data,
+  rows: allResults.data,
+  pendings,
+  unresolved,
+  state,
+  pendingsOpen,
 })
-const validateOpen = ref(false)
-function openValidate(): void {
-  validateAction.reset()
-  validateOpen.value = true
-}
-// D7: the screen has no cause column, so the body goes with no causes. The password is the one typed here (revision 4).
-const reversals = computed(() => state.reversalCount())
-async function validate(purchasesAttested: boolean, password: string): Promise<void> {
-  await validateAction.validate(executionId.value, state.body(purchasesAttested, [], password))
-}
-/** F06: "Ver pendências" closes the dialog and opens the drawer, with the pendings read again. */
-function showPendings(): void {
-  validateOpen.value = false
-  pendingsOpen.value = true
-}
 
 // --- per item ------------------------------------------------------------------------------------------
 const target = ref<ResultItem | null>(null)
