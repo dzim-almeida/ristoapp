@@ -11,7 +11,7 @@ import { createAppRouter, routes } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { BASE_UNIT_CHANGE_ROUTE_NAME, CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
+import { BASE_UNIT_CHANGE_ROUTE_NAME, CATEGORIES_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
@@ -19,6 +19,7 @@ vi.mock('./views/InventoryView.vue', () => ({ default: { render: () => null } })
 vi.mock('./views/CategoriesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -138,6 +139,18 @@ describe('inventory route', () => {
 
     await router.push('/estoque/categorias')
 
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it.each(['admin', 'stockist'] as const)('allows the import for a %s', async (role) => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+    await router.push('/estoque/insumos/importar')
+    expect(router.currentRoute.value.name).toBe(IMPORT_ITEMS_ROUTE_NAME)
+  })
+
+  it('denies the import to a cook', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    await router.push('/estoque/insumos/importar')
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 

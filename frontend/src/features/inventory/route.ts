@@ -5,6 +5,7 @@ import type { RouteRecordRaw } from 'vue-router'
 export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
 export const CATEGORIES_ROUTE_NAME = 'estoque-categorias'
 export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
+export const IMPORT_ITEMS_ROUTE_NAME = 'estoque-importar-insumos'
 export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'
 export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
 
@@ -58,6 +59,12 @@ export const inventoryRoutes: RouteRecordRaw[] = [
         name: ADD_ITEM_ROUTE_NAME,
         component: () => import('./views/AddItemView.vue'),
         meta: { title: 'Novo Insumo', roles: ['admin', 'stockist'] },
+      },
+      {
+        path: 'insumos/importar',
+        name: IMPORT_ITEMS_ROUTE_NAME,
+        component: () => import('./views/ImportItemsView.vue'),
+        meta: { title: 'Importar insumos', roles: ['admin', 'stockist'] },
       },
       {
         // No dynamic title: the navigation contract reads a static meta.title (D1)

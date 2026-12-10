@@ -31,6 +31,7 @@
 | Inventory 18 | [`SPEC-18-STOCK-SEPARATION-INVENTORY.md`](./completed/SPEC-18-STOCK-SEPARATION-INVENTORY.md) | Backend | Concluída (2026-11-05) | Separação, devolução com sobra, perda por validade, movimentações só no guardado (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | Inventory 19 | [`SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md`](./completed/SPEC-19-LABELS-LOT-HISTORY-INVENTORY.md) | Backend | Concluída (2026-11-05) | Etiquetas, impressões, histórico e origem do lote (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](./completed/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Concluída (2026-11-06) | Lotes no detalhe do insumo e "Ver lotes" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
+| Inventory 43 | [`SPEC-43-IMPORT-LIMITS-INVENTORY.md`](./completed/SPEC-43-IMPORT-LIMITS-INVENTORY.md) | Backend e frontend | Concluída (2026-12-08) | Spec avulsa (veio da `develop` como 27): importa insumos com limites ausentes e permite revisar as pendências no Estoque |
 
 Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 

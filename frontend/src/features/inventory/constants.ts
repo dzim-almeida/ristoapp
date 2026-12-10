@@ -51,6 +51,7 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Baixo',
   ideal: 'Ideal',
   excess: 'Excesso',
+  pending_limits: 'Limites pendentes',
 }
 
 /** Kinds of item, in the order of the selector (Inventory 13 §3). */

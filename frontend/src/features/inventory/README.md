@@ -10,12 +10,14 @@ Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalage
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, detalhe, troca de unidade base); `inventoryDeviceRoutes` ("Ler etiqueta" e "Insumos" do menu do aparelho) |
+| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, importação, detalhe, troca de unidade base); `inventoryDeviceRoutes` ("Ler etiqueta" e "Insumos" do menu do aparelho) |
 | `device/` | A leitura da etiqueta no aparelho (Operational 10): `service.ts` (`deviceInventoryService`), `label-batch.ts` (lista → operações do lote, resumo, recusa), `useDeviceLabelReading`, `DeviceLabelReadingHost`, `DeviceLabelReadingDialog`, `DeviceReadList`, `DeviceLabelResult` e `DeviceLabelReadingView`; `DeviceItemsView` (Insumos, Operational 13), `DeviceLossDialog` (perda do bruto: sem corrigir nem cancelar, PIN no fim) e `constants.ts` (rota dos lotes, causas, página) |
-| `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ItemDetailView` e `BaseUnitChangeView` |
+| `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ImportItemsView`, `ItemDetailView` e `BaseUnitChangeView` |
 | `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, histórico), selos de nível e de lote, `CountedAgo`, `LastCountBanner`, diálogos de categoria e embalagem, e o diálogo "Ler etiqueta" do app (`LabelReadingHost`, `LabelReadingDialog`: baixa total, sem quantidade, devolução nem sobra; `LabelDiscardPanel` com a justificativa) |
 | `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useCookItem` (o detalhe do cozinheiro), `useItemHistory`, `useItemLots`, `useCountOverview`...), ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) e o estado do diálogo de leitura (`useLabelReading`) |
 | `service.ts` | `inventoryService`: chamadas de `/inventory` (inclusive a leitura da etiqueta), montagem dos parâmetros de listagem e `GET /stock-count/overview` (aviso da última contagem completa, Inventory 32) |
+| `import-service.ts` | Upload CSV/XLSX, prévia e confirmação de insumos |
+| `IMPORTACAO.md` | Guia rápido de uso, colunas aceitas e fluxo da importação |
 | `schemas/` | `item-cook.schema.ts` (o insumo como o cozinheiro vê, sem saldo) e `device-loss.schema.ts` (formulário e corpo da perda do aparelho); Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), lote de leituras do aparelho (`label-batch.schema.ts`), resumo da contagem, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |

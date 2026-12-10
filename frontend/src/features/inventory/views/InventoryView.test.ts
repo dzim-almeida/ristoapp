@@ -58,6 +58,7 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
+      { path: '/estoque/insumos/importar', name: 'estoque-importar-insumos', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
       { path: '/contagem', name: 'contagem-visao-geral', component: { render: () => null } },
     ],
@@ -387,4 +388,20 @@ describe('InventoryView for the cook (Inventory 41)', () => {
     expect(wrapper!.text()).not.toContain('Novo Insumo')
     expect(wrapper!.text()).not.toContain('Saldo')
   })
+})
+
+it('shows the pending limits alert and opens the pending inventory filter', async () => {
+  vi.mocked(inventoryService.getSummary).mockResolvedValue({
+    total_stock_value: '129.00',
+    active_items: 1,
+    below_minimum: 0,
+    pending_limits: 1,
+    active_categories: 1,
+  })
+  await mountView('/estoque?busca=outro')
+  const alert = wrapper!.get('[data-part="pending-stock-limits"]')
+  expect(alert.text()).toContain('Há 1 insumo com limites de estoque pendentes.')
+  await alert.get('button').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.query).toEqual({ nivel: 'pending_limits' })
 })

@@ -461,3 +461,37 @@ def label_reversal_not_allowed() -> AppError:
 def typed_code_admin_only() -> AppError:
     # Decision 168: only the admin types a label or lot code; same code as the auth role check
     return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")
+
+
+# --- ingredient spreadsheet import ------------------------------------------------------------
+
+def import_file_unsupported(message: str = "Envie um CSV ou Excel (.xlsx) válido.") -> AppError:
+    return _unprocessable("IMPORT_FILE_UNSUPPORTED", message, "file")
+
+
+def import_file_too_large() -> AppError:
+    return _unprocessable("IMPORT_FILE_TOO_LARGE", "O arquivo excede 5 MB.", "file")
+
+
+def import_too_many_rows() -> AppError:
+    return _unprocessable("IMPORT_TOO_MANY_ROWS", "O arquivo excede 5.000 linhas.", "file")
+
+
+def import_empty() -> AppError:
+    return _unprocessable("IMPORT_EMPTY", "O arquivo está vazio.", "file")
+
+
+def import_headers(message: str) -> AppError:
+    return _unprocessable("IMPORT_HEADERS", message, "mapping")
+
+
+def import_selection(message: str) -> AppError:
+    return _unprocessable("IMPORT_SELECTION", message, "lines")
+
+
+def import_changed() -> AppError:
+    return ConflictError(code="IMPORT_CHANGED", message="O arquivo ou os dados da prévia mudaram. Faça a prévia novamente.")
+
+
+def import_review_required() -> AppError:
+    return ConflictError(code="IMPORT_REVIEW_REQUIRED", message="Alguma linha mudou ou já existe. Revise a prévia novamente.")
