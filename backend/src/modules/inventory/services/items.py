@@ -201,6 +201,23 @@ def item_integrity_error(exc: IntegrityError) -> Exception:
 
 async def create_item(session: AsyncSession, ctx: SecurityContext, payload: CreateItemRequest) -> ItemOut:
     """Item, packages and initial balance in one transaction (§6.7.1)."""
+    item = await stage_item(session, ctx, payload)
+    await session.commit()
+    logger.info(
+        "inventory_item_created",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(item.id),
+            "actor_id": str(ctx.user_id),
+            "packages": len(payload.packages),
+            "has_initial_balance": payload.initial_stock.quantity > 0,
+        },
+    )
+    return await get_item_out(session, ctx, item.id)
+
+
+async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: CreateItemRequest) -> InventoryItem:
+    """The same registration rules, without committing: bulk imports use one transaction."""
     base = base_unit_of(payload.unit)
     _check_units(payload, base)
     has_stock = payload.initial_stock.quantity > 0
@@ -242,18 +259,7 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
     if has_stock:
         await _add_requested_balance(session, ctx, item, payload, packages)
 
-    await session.commit()
-    logger.info(
-        "inventory_item_created",
-        extra={
-            "company_id": str(ctx.company_id),
-            "item_id": str(item.id),
-            "actor_id": str(ctx.user_id),
-            "packages": len(packages),
-            "has_initial_balance": has_stock,
-        },
-    )
-    return await get_item_out(session, ctx, item.id)
+    return item
 
 
 async def add_initial_balance(

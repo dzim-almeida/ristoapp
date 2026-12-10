@@ -440,3 +440,37 @@ LOT_EXPIRED_PRINT_MESSAGE = "Lote vencido: não imprime etiqueta nova."
 
 def portion_not_printable() -> AppError:
     return ConflictError(code="PORTION_NOT_PRINTABLE", message=PORTION_NOT_PRINTABLE_MESSAGE)
+
+
+# --- ingredient spreadsheet import ------------------------------------------------------------
+
+def import_file_unsupported(message: str = "Envie um CSV ou Excel (.xlsx) válido.") -> AppError:
+    return _unprocessable("IMPORT_FILE_UNSUPPORTED", message, "file")
+
+
+def import_file_too_large() -> AppError:
+    return _unprocessable("IMPORT_FILE_TOO_LARGE", "O arquivo excede 5 MB.", "file")
+
+
+def import_too_many_rows() -> AppError:
+    return _unprocessable("IMPORT_TOO_MANY_ROWS", "O arquivo excede 5.000 linhas.", "file")
+
+
+def import_empty() -> AppError:
+    return _unprocessable("IMPORT_EMPTY", "O arquivo está vazio.", "file")
+
+
+def import_headers(message: str) -> AppError:
+    return _unprocessable("IMPORT_HEADERS", message, "mapping")
+
+
+def import_selection(message: str) -> AppError:
+    return _unprocessable("IMPORT_SELECTION", message, "lines")
+
+
+def import_changed() -> AppError:
+    return ConflictError(code="IMPORT_CHANGED", message="O arquivo mudou. Faça a prévia novamente.")
+
+
+def import_review_required() -> AppError:
+    return ConflictError(code="IMPORT_REVIEW_REQUIRED", message="Alguma linha mudou ou já existe. Revise a prévia novamente.")
