@@ -43,7 +43,7 @@ import {
   UNIT_OPTIONS,
 } from '../constants'
 import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
-import { itemEditSchema, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
+import { itemEditSchemaFor, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { itemFormDefaults, readInventoryNotice, sameQuantity } from '../schemas/item-form.schema'
 import type { HistoryContext, Item, ItemPackage, Unit } from '../types'
 import { convertDisplayQuantity, normalizeName } from '../utils'
@@ -99,7 +99,7 @@ const alert = ref<string | null>(null)
 const serverErrors = ref<ItemFieldErrors>({})
 
 const form = useItemForm({
-  schema: itemEditSchema,
+  schema: itemEditSchemaFor(() => item.value),
   defaultValues: itemFormDefaults(),
   onSubmit: async (values) => {
     const current = item.value
@@ -375,6 +375,9 @@ const supportLine = computed(() => {
                 description="Mínimo e máximo usados no nível de estoque."
                 :icon="TrendingUp"
               />
+              <BaseAlert v-if="item.stock_level === 'pending_limits'" tone="warning">
+                Defina o mínimo e o máximo para que o sistema calcule o nível de estoque deste insumo.
+              </BaseAlert>
               <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
             </section>
 

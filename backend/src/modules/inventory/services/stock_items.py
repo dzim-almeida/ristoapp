@@ -30,7 +30,7 @@ class StockItemInfo:
     correction_factor: Decimal  # default FC, 2 places
     balance: Decimal  # base unit
     stock_level: StockLevel
-    min_stock: Decimal  # base unit (Inventory 24 rev. 3)
+    min_stock: Decimal | None  # base unit (Inventory 24 rev. 3)
     average_cost: Decimal | None  # per base unit, 8 places; None without any cost entry
 
 

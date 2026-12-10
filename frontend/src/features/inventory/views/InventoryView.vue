@@ -59,6 +59,7 @@ if (inventoryNotice) {
   history.replaceState({ ...history.state, inventoryNotice: undefined }, '')
 }
 
+const pendingLimits = computed(() => summary.data.value?.pending_limits ?? 0)
 const page = computed(() => items.data.value)
 const loadError = computed(() => (items.error.value ? toApiError(items.error.value).message : null))
 
@@ -128,6 +129,17 @@ const confirmOpen = computed({
     </header>
 
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
+
+    <BaseAlert v-if="pendingLimits" tone="warning" live data-part="pending-stock-limits">
+      <div class="flex flex-wrap items-center gap-3">
+        <span>{{ pendingLimits === 1 ? 'Há 1 insumo com limites de estoque pendentes.' : `Há ${pendingLimits} insumos com limites de estoque pendentes.` }}</span>
+        <RouterLink v-slot="{ navigate }" :to="{ query: { nivel: 'pending_limits' } }" custom>
+          <BaseButton variant="secondary" size="sm" @click="navigate">
+            {{ canEdit ? 'Editar insumos' : 'Ver insumos' }}
+          </BaseButton>
+        </RouterLink>
+      </div>
+    </BaseAlert>
 
     <StaleBalanceReminder v-if="salesStatus.showReminder.value && salesStatus.state.value" :state="salesStatus.state.value">
       <template v-if="canPostSales" #actions>

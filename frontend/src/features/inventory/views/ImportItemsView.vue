@@ -1,162 +1,239 @@
 <script setup lang="ts">
-import { ArrowLeft, Download, Upload } from '@lucide/vue'
-import { useQueryClient } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { ArrowLeft, Download } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 
-import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton } from '@/shared/components'
+import {
+  BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter,
+  type TableColumn,
+} from '@/shared/components'
 
-import { inventoryKeys } from '../constants'
-import { importService, type ImportPreview } from '../import-service'
+import ImportItemsUpload from '../components/ImportItemsUpload.vue'
+import { hasPendingLimits, useItemImport } from '../composables/useItemImport'
 import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 
 const fields = [
-  ['name', 'Nome'], ['sku', 'SKU (opcional)'], ['category', 'Categoria'], ['unit', 'Unidade'],
-  ['min_stock', 'Estoque mínimo'], ['max_stock', 'Estoque máximo'], ['initial_stock', 'Saldo inicial'],
-  ['initial_cost', 'Custo inicial total (obrigatório se houver saldo)'],
-] as const
-const required = new Set(['name', 'category', 'unit', 'min_stock', 'max_stock', 'initial_stock'])
-const file = ref<File | null>(null)
-const mapping = ref<Record<string, string>>({})
-const preview = ref<ImportPreview | null>(null)
-const selected = ref<number[]>([])
-const busy = ref(false)
-const error = ref('')
-const success = ref('')
-const queryClient = useQueryClient()
-const valid = computed(() => preview.value?.rows.filter((row) => row.status === 'valid') ?? [])
-const allSelected = computed(() => valid.value.length > 0 && selected.value.length === valid.value.length)
+  { key: 'name', label: 'Nome' },
+  { key: 'sku', label: 'SKU (opcional)', optional: true },
+  { key: 'category', label: 'Categoria' },
+  { key: 'unit', label: 'Unidade' },
+  { key: 'min_stock', label: 'Estoque mínimo', optional: true },
+  { key: 'max_stock', label: 'Estoque máximo', optional: true },
+  { key: 'initial_stock', label: 'Saldo inicial' },
+  { key: 'initial_cost', label: 'Custo inicial total', optional: true },
+]
+const columns: TableColumn[] = [
+  { key: 'select', label: 'Importar' },
+  { key: 'line', label: 'Linha' },
+  { key: 'name', label: 'Nome' },
+  { key: 'category', label: 'Categoria' },
+  { key: 'unit', label: 'Unidade' },
+  { key: 'stock', label: 'Estoque' },
+  { key: 'status', label: 'Situação' },
+]
+const statuses = {
+  valid: { label: 'Válida', tone: 'success' },
+  duplicate: { label: 'Repetida', tone: 'amber' },
+  invalid: { label: 'Corrigir', tone: 'danger' },
+} as const
 
-function chooseFile(event: Event): void {
-  file.value = (event.target as HTMLInputElement).files?.[0] ?? null
-  preview.value = null
-  mapping.value = {}
-  selected.value = []
-  error.value = ''
-  success.value = ''
+const {
+  file, mapping, preview, selected, mappingChanged, reading, confirming, downloading, uploadError,
+  error, busy, reviewedRows, valid, allSelected, choose, changeMapping, refresh, toggle,
+  toggleAll, downloadTemplate, confirm,
+} = useItemImport()
+
+const router = useRouter()
+
+async function saveImport(): Promise<void> {
+  const notice = await confirm()
+  if (notice) {
+    await router.replace({ name: INVENTORY_OVERVIEW_ROUTE_NAME, state: { inventoryNotice: notice } })
+  }
 }
 
-async function downloadTemplate(): Promise<void> {
-  try {
-    const blob = await importService.template()
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'modelo-insumos.csv'
-    link.click()
-    URL.revokeObjectURL(url)
-  } catch (cause) { error.value = toApiError(cause).message }
+const headerOptions = computed(() => (preview.value?.headers ?? [])
+  .filter(Boolean)
+  .map((header) => ({ label: header, value: encodeHeader(header) })))
+const optionalOptions = computed(() => [{ label: 'Não importar', value: null }, ...headerOptions.value])
+const limitOptions = computed(() => [{ label: 'Preencher depois', value: null }, ...headerOptions.value])
+const isLimit = (field: string) => field === 'min_stock' || field === 'max_stock'
+const page = ref(1)
+const pageSize = 20
+const prioritizePending = ref(false)
+const selectedPending = computed(() => new Set(
+  valid.value.filter((row) => selected.value.has(row.line) && hasPendingLimits(row.values)).map((row) => row.line),
+))
+const orderedRows = computed(() => {
+  if (!prioritizePending.value || !selectedPending.value.size) return reviewedRows.value
+  return [
+    ...reviewedRows.value.filter((row) => selectedPending.value.has(row.line)),
+    ...reviewedRows.value.filter((row) => !selectedPending.value.has(row.line)),
+  ]
+})
+const pageRows = computed(() => orderedRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const rowsNoun = (total: number) => total === 1 ? 'linha' : 'linhas'
+watch(reviewedRows, () => {
+  page.value = 1
+  prioritizePending.value = false
+})
+
+function toggleValidSelection(): void {
+  prioritizePending.value = !allSelected.value
+  toggleAll()
+  page.value = 1
 }
 
-async function inspect(): Promise<void> {
-  if (!file.value || busy.value) return
-  busy.value = true
-  error.value = ''
-  success.value = ''
-  try {
-    preview.value = await importService.preview(file.value, mapping.value)
-    mapping.value = { ...preview.value.mapping }
-    selected.value = []
-  } catch (cause) { error.value = toApiError(cause).message }
-  finally { busy.value = false }
+// Spreadsheet headers are user input and can match a sentinel used by BaseSelect.
+function encodeHeader(header: string | undefined): string | null {
+  return header ? `column:${header}` : null
 }
 
-function changeMapping(field: string, event: Event): void {
-  mapping.value = { ...mapping.value, [field]: (event.target as HTMLSelectElement).value }
-  if (preview.value) preview.value = { ...preview.value, rows: [], missing: [] }
-  selected.value = []
+function chooseColumn(field: string, value: string | null): void {
+  changeMapping(field, value?.slice('column:'.length) ?? null)
 }
 
-function toggle(line: number): void {
-  selected.value = selected.value.includes(line) ? selected.value.filter((n) => n !== line) : [...selected.value, line]
-}
-
-function toggleAll(): void {
-  selected.value = allSelected.value ? [] : valid.value.map((row) => row.line)
-}
-
-async function confirm(): Promise<void> {
-  if (!file.value || !preview.value || !selected.value.length || busy.value) return
-  busy.value = true
-  error.value = ''
-  try {
-    const count = await importService.confirm(file.value, mapping.value, preview.value.file_hash, selected.value)
-    success.value = `${count} insumo${count === 1 ? '' : 's'} cadastrado${count === 1 ? '' : 's'} com sucesso.`
-    preview.value = null
-    selected.value = []
-    await queryClient.invalidateQueries({ queryKey: inventoryKeys.all, refetchType: 'none' })
-  } catch (cause) {
-    error.value = toApiError(cause).message
-    preview.value = null // A changed item needs a fresh review before retrying.
-    selected.value = []
-  } finally { busy.value = false }
+function columnError(field: string): string | undefined {
+  return !mappingChanged.value && preview.value?.missing.includes(field) ? 'Selecione uma coluna.' : undefined
 }
 </script>
 
 <template>
-  <section class="flex flex-col gap-6" aria-labelledby="import-title">
+  <section aria-labelledby="import-title" class="flex min-w-0 flex-col gap-6">
     <header>
-      <RouterLink :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" class="inline-flex min-h-11 items-center gap-2 text-sm text-primary hover:underline">
-        <ArrowLeft class="size-4" aria-hidden="true" /> Voltar ao estoque
+      <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+        <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" :disabled="confirming" @click="navigate">Voltar para Estoque</BaseButton>
       </RouterLink>
-      <h1 id="import-title" class="text-2xl font-bold text-text">Importar insumos</h1>
-      <p class="mt-1 text-sm text-text-muted">Envie um CSV ou Excel (.xlsx), associe as colunas e confira cada insumo antes de cadastrar.</p>
+      <h1 id="import-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Importar insumos</h1>
+      <p class="mt-1 text-sm text-text-muted">
+        Envie sua planilha, associe as colunas e confira os insumos antes de cadastrar.
+      </p>
     </header>
 
     <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
-    <BaseAlert v-if="success" tone="success" live>{{ success }}</BaseAlert>
 
-    <div class="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-field">
+    <section aria-labelledby="import-file-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-semibold text-text">1. Escolha o arquivo</h2>
-          <p class="text-sm text-text-muted">Até 5 MB e 5.000 linhas. Categorias devem existir e estar ativas.</p>
+          <h2 id="import-file-title" class="text-sm font-bold text-text">Arquivo de insumos</h2>
+          <p class="text-xs text-text-muted">Use a primeira linha para os cabeçalhos. As categorias devem estar ativas no Estoque.</p>
         </div>
-        <BaseButton variant="secondary" :leading-icon="Download" @click="downloadTemplate">Baixar modelo CSV</BaseButton>
+        <BaseButton variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" @click="downloadTemplate">
+          Baixar modelo CSV
+        </BaseButton>
       </div>
-      <label class="block text-sm font-medium text-text" for="ingredient-file">Arquivo CSV ou XLSX</label>
-      <input id="ingredient-file" type="file" accept=".csv,.xlsx" class="block w-full rounded-xl border border-border p-3 text-sm text-text file:mr-4" @change="chooseFile" />
-      <BaseButton :leading-icon="Upload" :disabled="!file || busy" @click="inspect">{{ busy ? 'Processando…' : 'Ler e conferir arquivo' }}</BaseButton>
-    </div>
+      <ImportItemsUpload :file="file" :reading="reading" :disabled="busy" :error="uploadError" @choose="choose" />
+    </section>
 
-    <div v-if="preview" class="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-field">
-      <h2 class="font-semibold text-text">2. Associe as colunas</h2>
-      <p class="text-sm text-text-muted">Selecione a coluna correspondente a cada campo e atualize a prévia. Campos opcionais podem ficar vazios.</p>
+    <section v-if="preview" aria-labelledby="import-columns-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <div>
+        <h2 id="import-columns-title" class="text-sm font-bold text-text">Colunas da planilha</h2>
+        <p class="text-xs text-text-muted">Confira as colunas reconhecidas e associe os campos que faltam.</p>
+      </div>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <label v-for="[field, label] in fields" :key="field" class="flex flex-col gap-1 text-sm font-medium text-text">
-          {{ label }}
-          <select :value="mapping[field] ?? ''" class="min-h-11 rounded-xl border border-border bg-surface px-3 text-text" @change="changeMapping(field, $event)">
-            <option value="">{{ required.has(field) ? 'Selecione uma coluna' : 'Não importar' }}</option>
-            <option v-for="header in preview.headers" :key="header" :value="header">{{ header }}</option>
-          </select>
-        </label>
+        <BaseField
+          v-for="field in fields"
+          :key="field.key"
+          :label="field.label"
+          :required="!field.optional"
+          :error="columnError(field.key)"
+          :hint="field.key === 'initial_cost' ? 'Obrigatório quando houver saldo inicial.' : undefined"
+        >
+          <BaseSelect
+            :model-value="encodeHeader(mapping[field.key])"
+            :options="isLimit(field.key) ? limitOptions : field.optional ? optionalOptions : headerOptions"
+            :placeholder="isLimit(field.key) ? 'Preencher depois' : field.optional ? 'Não importar' : 'Selecione uma coluna'"
+            :disabled="busy"
+            :invalid="Boolean(columnError(field.key))"
+            @update:model-value="chooseColumn(field.key, $event)"
+          />
+        </BaseField>
       </div>
-      <BaseButton variant="secondary" :disabled="busy" @click="inspect">Atualizar prévia</BaseButton>
-      <BaseAlert v-if="preview.missing.length" tone="warning" live>Associe os campos obrigatórios para visualizar as linhas.</BaseAlert>
-    </div>
+      <BaseAlert v-if="mappingChanged" tone="warning" live>Atualize a prévia para conferir as linhas antes de cadastrar.</BaseAlert>
+      <BaseButton v-if="mappingChanged || preview.missing.length" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
+        Atualizar prévia
+      </BaseButton>
+    </section>
 
-    <div v-if="preview?.rows.length" class="overflow-hidden rounded-2xl border border-border bg-surface shadow-field">
-      <div class="flex flex-wrap items-center justify-between gap-3 p-5">
+    <section v-if="reviewedRows.length" aria-labelledby="import-review-title" class="flex min-w-0 flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-semibold text-text">3. Revise e selecione</h2>
-          <p class="text-sm text-text-muted">{{ valid.length }} válidas · {{ preview.rows.length - valid.length }} repetidas ou com erros. Repetidas não serão alteradas.</p>
+          <h2 id="import-review-title" class="text-sm font-bold text-text">Conferência dos insumos</h2>
+          <p class="text-xs text-text-muted">{{ valid.length }} válidas de {{ reviewedRows.length }} linhas. Selecione as que deseja cadastrar.</p>
         </div>
-        <BaseButton variant="secondary" :disabled="!valid.length" @click="toggleAll">{{ allSelected ? 'Desmarcar válidas' : 'Selecionar válidas' }}</BaseButton>
+        <BaseButton variant="secondary" size="sm" :disabled="!valid.length || busy" @click="toggleValidSelection">
+          {{ allSelected ? 'Desmarcar válidas' : 'Selecionar válidas' }}
+        </BaseButton>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[650px] text-left text-sm">
-          <thead class="border-y border-border bg-surface-muted text-text-muted"><tr><th class="p-3">Importar</th><th class="p-3">Linha</th><th class="p-3">Nome</th><th class="p-3">Categoria</th><th class="p-3">Unidade</th><th class="p-3">Situação</th></tr></thead>
-          <tbody>
-            <tr v-for="row in preview.rows" :key="row.line" class="border-b border-border text-text">
-              <td class="p-3"><input v-if="row.status === 'valid'" type="checkbox" :checked="selected.includes(row.line)" :aria-label="`Selecionar linha ${row.line}`" class="size-5" @change="toggle(row.line)" /></td>
-              <td class="p-3">{{ row.line }}</td><td class="p-3">{{ row.values.name }}</td><td class="p-3">{{ row.values.category }}</td><td class="p-3">{{ row.values.unit }}</td>
-              <td class="p-3"><span :class="row.status === 'valid' ? 'text-primary' : 'text-danger'">{{ row.status === 'valid' ? 'Válida' : row.status === 'duplicate' ? 'Repetida' : 'Corrigir' }}</span><p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p></td>
-            </tr>
-          </tbody>
-        </table>
+
+      <BaseAlert v-if="valid.some((row) => hasPendingLimits(row.values))" tone="warning" live>
+        <template v-if="selectedPending.size">
+          {{ selectedPending.size === 1 ? '1 insumo selecionado está' : `${selectedPending.size} insumos selecionados estão` }} sem mínimo ou máximo.
+          Você pode preencher os limites depois.
+        </template>
+        <template v-else>
+          Alguns insumos estão sem mínimo ou máximo. Você pode importá-los e preencher os limites depois.
+        </template>
+      </BaseAlert>
+
+      <div class="overflow-hidden rounded-2xl border border-border bg-surface">
+        <BaseTable class="rounded-none! border-0!" :columns="columns" :rows="pageRows" :row-key="(row) => String(row.line)" caption="Prévia da importação de insumos">
+          <template #cell-select="{ row }">
+            <BaseCheckbox v-if="row.status === 'valid'" :model-value="selected.has(row.line)" :disabled="busy" @update:model-value="toggle(row.line, $event)">
+              <span class="sr-only">Selecionar linha {{ row.line }}</span>
+            </BaseCheckbox>
+            <span v-else class="text-text-muted">—</span>
+          </template>
+          <template #cell-name="{ row }">
+            <p class="font-semibold text-text">{{ row.values.name || '—' }}</p>
+            <p v-if="row.values.sku" class="text-xs text-text-muted">SKU {{ row.values.sku }}</p>
+          </template>
+          <template #cell-category="{ row }">{{ row.values.category || '—' }}</template>
+          <template #cell-unit="{ row }">{{ row.values.unit || '—' }}</template>
+          <template #cell-stock="{ row }">
+            <div
+              class="min-w-28 rounded-md text-xs"
+              :class="{ 'bg-amber-soft px-2 py-1': selectedPending.has(row.line) }"
+            >
+              <p>Mín. {{ row.values.min_stock || '—' }} · Máx. {{ row.values.max_stock || '—' }}</p>
+              <p>Saldo inicial {{ row.values.initial_stock || '—' }}</p>
+              <p v-if="row.values.initial_cost">Custo total {{ row.values.initial_cost }}</p>
+            </div>
+          </template>
+          <template #cell-status="{ row }">
+            <div class="min-w-36 space-y-1">
+              <BaseBadge :tone="statuses[row.status].tone" dot>{{ statuses[row.status].label }}</BaseBadge>
+              <BaseBadge v-if="row.status === 'valid' && hasPendingLimits(row.values)" tone="amber" class="ml-1" :class="{ 'ring-2 ring-amber': selectedPending.has(row.line) }">
+                Limites pendentes
+              </BaseBadge>
+              <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
+            </div>
+          </template>
+        </BaseTable>
+        <BaseTableFooter
+          v-model:page="page"
+          :page-size="pageSize"
+          :count="pageRows.length"
+          :total="reviewedRows.length"
+          :noun="rowsNoun"
+          label="Paginação da prévia"
+        />
       </div>
-      <div class="p-5"><BaseButton :disabled="!selected.length || busy" @click="confirm">{{ busy ? 'Cadastrando…' : `Cadastrar ${selected.length} selecionados` }}</BaseButton></div>
-    </div>
+
+      <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" size="sm" :disabled="confirming" @click="navigate">Cancelar</BaseButton>
+        </RouterLink>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <p class="text-xs text-text-muted" aria-live="polite">{{ selected.size }} de {{ valid.length }} linhas válidas selecionadas</p>
+          <BaseButton :disabled="!selected.size || busy" :loading="confirming" @click="saveImport">
+            {{ selected.size === 0 ? 'Cadastrar insumos' : selected.size === 1 ? 'Cadastrar 1 insumo' : `Cadastrar ${selected.size} insumos` }}
+          </BaseButton>
+        </div>
+      </footer>
+    </section>
+    <BaseAlert v-else-if="preview && !mappingChanged && !preview.missing.length" tone="warning" live>
+      O arquivo não contém linhas para importar.
+    </BaseAlert>
   </section>
 </template>

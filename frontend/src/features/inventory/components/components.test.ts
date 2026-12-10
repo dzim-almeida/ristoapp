@@ -336,6 +336,7 @@ describe('InventoryFilters', () => {
     expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',
+      'Limites pendentes',
       'Sem estoque',
       'Crítico',
       'Baixo',

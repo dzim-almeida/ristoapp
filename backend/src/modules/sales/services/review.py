@@ -62,7 +62,7 @@ def item_out(line: SaleConsumptionLine, info: StockItemInfo) -> PreviewItemOut:
         category=info.category,
         unit=unit,
         kind=info.kind,
-        min_stock=to_display(info.min_stock, unit),
+        min_stock=to_display(info.min_stock, unit) if info.min_stock is not None else None,
         requested=to_display(line.requested, unit),
         posted=to_display(line.posted, unit),
         shortfall=to_display(line.shortfall, unit),

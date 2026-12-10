@@ -240,8 +240,8 @@ async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: Creat
         description=payload.description,
         base_unit=base,
         unit=payload.unit,
-        min_stock=to_base(payload.min_stock, display_factor),
-        max_stock=to_base(payload.max_stock, display_factor),
+        min_stock=to_base(payload.min_stock, display_factor) if payload.min_stock is not None else None,
+        max_stock=to_base(payload.max_stock, display_factor) if payload.max_stock is not None else None,
         is_active=True,
         kind=ItemKind.RAW,  # semi-prepared items come only from a recipe (tech-spec decision 38)
         correction_factor=payload.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
@@ -341,8 +341,8 @@ def build_item_out(
         category=CategoryRefOut(id=item.category.id, name=item.category.name, is_active=item.category.is_active),
         unit=unit,
         base_unit=BaseUnit(item.base_unit),
-        min_stock=to_display(item.min_stock, unit),
-        max_stock=to_display(item.max_stock, unit),
+        min_stock=to_display(item.min_stock, unit) if item.min_stock is not None else None,
+        max_stock=to_display(item.max_stock, unit) if item.max_stock is not None else None,
         stock=to_display(snapshot.balance, unit),
         stock_level=stock_level(snapshot.balance, item.min_stock, item.max_stock),
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
@@ -447,7 +447,7 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         category=CategoryRefOut(id=row.category.id, name=row.category.name, is_active=row.category.is_active),
         unit=unit,
         stock=to_display(row.balance, unit),
-        min_stock=to_display(item.min_stock, unit),
+        min_stock=to_display(item.min_stock, unit) if item.min_stock is not None else None,
         stock_level=stock_level(row.balance, item.min_stock, item.max_stock),
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
         stock_value=stock_value(row.balance, snapshot.average_cost) if show_costs else None,
@@ -495,6 +495,7 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsS
         total_stock_value=total_value,
         active_items=len(active),
         below_minimum=below_minimum,
+        pending_limits=sum(state.min_stock is None or state.max_stock is None for state in states),
         active_categories=await repository.count_active_categories(session, company_id=ctx.company_id),
     )
 
