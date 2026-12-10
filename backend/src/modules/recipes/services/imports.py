@@ -221,14 +221,34 @@ def _active_category(name, categories):
     return categories.get(key) or categories.get(singular_or_plural) or categories.get(CATEGORY_GROUPS.get(key))
 
 
+def _column_indices(headers: list[str], mapping: dict[str, str]) -> dict[str, int]:
+    keys = [_key(header) for header in headers]
+    indices = {}
+    for field, column in mapping.items():
+        if not column:
+            continue
+        chosen = _key(column)
+        matches = [index for index, key in enumerate(keys) if key == chosen]
+        aliases = {_key(alias) for alias in FIELDS[field]}
+        # Standard aliases can vary per block. A custom association must match exactly.
+        if not matches and chosen in aliases:
+            matches = [index for index, key in enumerate(keys) if key in aliases]
+        if len(matches) > 1:
+            raise ValueError(f"Há mais de uma coluna correspondente a «{column}» nesta ficha.")
+        if matches:
+            indices[field] = matches[0]
+    if any(field not in indices for field in REQUIRED):
+        raise ValueError("A tabela do bloco precisa ter as colunas de insumo, unidade e quantidade bruta associadas.")
+    if len(indices.values()) != len(set(indices.values())):
+        raise ValueError("Cada coluna de ingredientes deve ser associada a um único campo nesta ficha.")
+    return indices
+
+
 async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, cache, warnings):
     category = _active_category(meta.get("category", ""), categories)
     if category is None:
         raise ValueError("A categoria da ficha deve estar cadastrada e ativa.")
-    indices = {field: next((index for index, header in enumerate(headers) if _key(header) == _key(column)), None)
-               for field, column in mapping.items() if column}
-    if any(indices.get(field) is None for field in REQUIRED):
-        raise ValueError("A tabela do bloco precisa ter as colunas de insumo, unidade e quantidade bruta associadas.")
+    indices = _column_indices(headers, mapping)
     merged = {}
     for row in raw_items:
         def cell(field):
@@ -323,7 +343,6 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
     if len(assigned) != len(set(assigned)):
         raise BadRequestError(message="Associe cada coluna a um único campo.")
     missing = [field for field in REQUIRED if not resolved[field]]
-    fingerprint = hashlib.sha256(data + b"\0" + json.dumps(resolved, sort_keys=True).encode()).hexdigest()
     rows, payloads = [], {}
     if not missing:
         categories = {category.normalized_name: category for category in
@@ -381,6 +400,11 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                 row.update(status="invalid", errors=[f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors()][:8])
             except (ValueError, AppError) as error:
                 row.update(status="invalid", errors=[error.message if isinstance(error, AppError) else str(error)])
+    snapshot = {
+        "mapping": resolved,
+        "recipes": {index: payload.model_dump(mode="json") for index, payload in payloads.items()},
+    }
+    fingerprint = hashlib.sha256(data + b"\0" + json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
     return {"headers": headers, "mapping": resolved, "missing": missing, "rows": rows, "file_hash": fingerprint}, payloads
 
 

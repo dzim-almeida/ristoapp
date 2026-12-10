@@ -3,6 +3,11 @@
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 
+## 2026-12-10 — Conferência da importação de fichas
+
+- Cabeçalhos padrão equivalentes são reconhecidos por bloco. Duas colunas que disputam o mesmo campo são sinalizadas na prévia.
+- A confirmação pede nova prévia quando os vínculos dos insumos ou das categorias mudam depois da conferência.
+
 ## 2026-12-09 — Separação de abas na importação
 
 - Abas sem título de ficha e blocos vazios do modelo deixam de carregar dados para a ficha anterior. A prévia mantém a associação de colunas ao percorrer as abas.
