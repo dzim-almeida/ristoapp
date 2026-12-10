@@ -177,7 +177,7 @@ async def confirm(
         raise
     logger.info(
         "inventory_import_confirmed",
-        extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "created": len(lines)},
+        extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "created_count": len(lines)},
     )
     return {"created": len(lines)}
 

@@ -3,6 +3,7 @@
 import uuid
 from io import BytesIO
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from openpyxl import Workbook
@@ -88,3 +89,29 @@ async def test_confirmation_requires_the_same_file_and_mapping():
             initial["file_hash"], [2],
         )
     assert raised.value.code == "IMPORT_CHANGED"
+
+
+@pytest.mark.anyio
+async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypatch, caplog):
+    company_id = uuid.uuid4()
+    ctx = SimpleNamespace(company_id=company_id, user_id=uuid.uuid4())
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
+        "Sal de teste;Secos;kg;1;20;0\n"
+    ).encode()
+    initial = await imports.preview(_Session([category], []), ctx, "itens.csv", data, {})
+    session = _Session([category], [])
+    session.commit = AsyncMock()
+    session.rollback = AsyncMock()
+    stage = AsyncMock()
+    monkeypatch.setattr(imports.items, "stage_item", stage)
+
+    with caplog.at_level("INFO", logger=imports.logger.name):
+        result = await imports.confirm(session, ctx, "itens.csv", data, initial["mapping"], initial["file_hash"], [2])
+
+    assert result == {"created": 1}
+    stage.assert_awaited_once()
+    session.commit.assert_awaited_once()
+    session.rollback.assert_not_awaited()
+    assert any(record.created_count == 1 for record in caplog.records if record.name == imports.logger.name)
