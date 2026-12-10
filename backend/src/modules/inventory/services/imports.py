@@ -29,6 +29,7 @@ HEADERS = {
     "min_stock": "Estoque mínimo", "max_stock": "Estoque máximo",
     "initial_stock": "Saldo inicial", "initial_cost": "Custo inicial total",
 }
+DECIMAL_FIELDS = frozenset({"min_stock", "max_stock", "initial_stock", "initial_cost"})
 MAX_BYTES = 5 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,10 @@ def template() -> bytes:
     return ("\ufeff" + output.getvalue()).encode("utf-8")
 
 
-def _cell(value: Cell) -> str:
+def _cell(value: Cell, *, numeric: bool = False) -> str:
+    if numeric and isinstance(value, float):
+        # XLSX numeric cells can include binary float noise beyond Excel's 15 significant digits.
+        return format(Decimal(format(value, ".15g")), "f")
     return "" if value is None else str(value).strip()
 
 
@@ -144,7 +148,10 @@ async def preview(
     rows = []
     payloads: dict[int, ImportItemRequest] = {}
     for line, cells in enumerate(table[1:], start=2):
-        raw = {field: _cell(cells[index]) if index < len(cells) else "" for field, index in indices.items()}
+        raw = {
+            field: _cell(cells[index], numeric=field in DECIMAL_FIELDS) if index < len(cells) else ""
+            for field, index in indices.items()
+        }
         raw.setdefault("min_stock", "")
         raw.setdefault("max_stock", "")
         raw.setdefault("sku", "")

@@ -1,9 +1,11 @@
 """Import preview: no writes, tenant category lookup and duplicate handling."""
 
 import uuid
+from decimal import Decimal
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook
@@ -208,3 +210,33 @@ async def test_preview_blocks_fractional_counts_but_accepts_fractional_weight_an
     for row, field in zip(result["rows"][:3], ("Saldo inicial", "Estoque mínimo", "Estoque máximo"), strict=True):
         assert row["errors"] == [f"{field}: Informe uma quantidade inteira para a unidade un."]
     assert set(result["payloads"]) == {5, 6, 7}
+
+@pytest.mark.anyio
+async def test_xlsx_normalizes_numeric_noise_but_rejects_real_subcent_costs():
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["Nome", "Categoria", "Unidade", "Saldo inicial", "Custo inicial total"])
+    sheet.append(["Provolone", "Secos", "KG", 7.713, 462.78])
+    sheet["E2"].number_format = '"R$" #,##0.00'
+    sheet.append(["Parmesão", "Secos", "kg", 1, 462.781])
+    sheet.append(["Mussarela", "Secos", "kg", 1, "462.78000000000003"])
+    original = BytesIO()
+    book.save(original)
+    file = BytesIO()
+    with ZipFile(original) as source, ZipFile(file, "w") as target:
+        for entry in source.infolist():
+            content = source.read(entry)
+            if entry.filename == "xl/worksheets/sheet1.xml":
+                assert b">462.78<" in content
+                content = content.replace(b">462.78<", b">462.78000000000003<", 1)
+            target.writestr(entry, content)
+
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.xlsx", file.getvalue(), {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["valid", "invalid", "invalid"]
+    assert result["rows"][0]["values"]["initial_cost"] == "462.78"
+    assert result["payloads"][2].initial_cost.total_value == Decimal("462.78")
+    assert result["payloads"][2].initial_stock.quantity == Decimal("7.713")
+    assert all(row["errors"] == ["Custo inicial total: Use no máximo 2 casas decimais."] for row in result["rows"][1:])
