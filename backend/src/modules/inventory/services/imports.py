@@ -97,10 +97,15 @@ def _validation_messages(error: ValidationError) -> list[str]:
     return list(dict.fromkeys(messages))
 
 
-def _fingerprint(data: bytes, mapping: dict[str, str]) -> str:
-    """The preview is tied to both the bytes and the exact column choices."""
-    columns = json.dumps(mapping, sort_keys=True, ensure_ascii=False).encode()
-    return hashlib.sha256(data + b"\0" + columns).hexdigest()
+def _fingerprint(
+    data: bytes, mapping: dict[str, str], payloads: dict[int, ImportItemRequest] | None = None,
+) -> str:
+    """Bind the reviewed file and columns to the exact records and quantities it will create."""
+    snapshot = {
+        "mapping": mapping,
+        "items": {line: payload.model_dump(mode="json") for line, payload in (payloads or {}).items()},
+    }
+    return hashlib.sha256(data + b"\0" + json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
 
 
 async def preview(
@@ -220,7 +225,7 @@ async def preview(
         if status == "valid" and payload is not None:
             payloads[line] = payload
     return {
-        "file_hash": _fingerprint(data, resolved), "headers": headers,
+        "file_hash": _fingerprint(data, resolved, payloads), "headers": headers,
         "mapping": resolved, "rows": rows, "payloads": payloads,
     }
 

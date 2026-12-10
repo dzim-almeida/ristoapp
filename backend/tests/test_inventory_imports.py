@@ -240,3 +240,56 @@ async def test_xlsx_normalizes_numeric_noise_but_rejects_real_subcent_costs():
     assert result["payloads"][2].initial_cost.total_value == Decimal("462.78")
     assert result["payloads"][2].initial_stock.quantity == Decimal("7.713")
     assert all(row["errors"] == ["Custo inicial total: Use no máximo 2 casas decimais."] for row in result["rows"][1:])
+
+@pytest.mark.anyio
+async def test_confirmation_refuses_when_category_resolves_to_a_different_record(monkeypatch):
+    from src.modules.auth.public import CompanyRole
+
+    ctx = SimpleNamespace(company_id=uuid.uuid4(), user_id=uuid.uuid4(), role=CompanyRole.ADMIN)
+    fallback = SimpleNamespace(id=uuid.uuid4(), normalized_name="carnes", name="Carnes", is_active=True)
+    exact = SimpleNamespace(id=uuid.uuid4(), normalized_name="carne", name="Carne", is_active=True)
+    data = b"Nome;Categoria;Unidade;Saldo inicial\nPatinho;Carne;kg;0\n"
+    shown = await imports.preview(_Session([fallback], []), ctx, "itens.csv", data, {})
+    assert shown["payloads"][2].category_id == fallback.id
+    stage = AsyncMock()
+    monkeypatch.setattr(imports.items, "stage_item", stage)
+    session = _Session([fallback, exact], [])
+    session.commit = AsyncMock()
+    with pytest.raises(ConflictError) as raised:
+        await imports.confirm(session, ctx, "itens.csv", data, shown["mapping"], shown["file_hash"], [2])
+    assert raised.value.code == "IMPORT_CHANGED"
+    stage.assert_not_awaited()
+    session.commit.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_cp1252_csv_supports_custom_headers_and_decimal_comma():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = "Produto;Família;Medida;Quantidade disponível;Custo\nAçúcar;Secos;KG;1,25;8,50\n".encode("cp1252")
+    mapping = {"name": "Produto", "category": "Família", "unit": "Medida",
+               "initial_stock": "Quantidade disponível", "initial_cost": "Custo"}
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, mapping,
+    )
+    [row] = result["rows"]
+    assert row["status"] == "valid"
+    assert row["values"]["name"] == "Açúcar"
+    assert result["payloads"][2].initial_stock.quantity == Decimal("1.25")
+    assert result["payloads"][2].initial_cost.total_value == Decimal("8.50")
+
+@pytest.mark.anyio
+async def test_confirmation_rolls_back_when_a_later_item_cannot_be_created(monkeypatch):
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    ctx = SimpleNamespace(company_id=uuid.uuid4(), user_id=uuid.uuid4())
+    data = b"Nome;Categoria;Unidade;Saldo inicial\nSal;Secos;kg;0\nFarinha;Secos;kg;0\n"
+    result = await imports.preview(_Session([category], []), ctx, "itens.csv", data, {})
+    session = _Session([category], [])
+    session.commit = AsyncMock()
+    session.rollback = AsyncMock()
+    stage = AsyncMock(side_effect=[None, ConflictError(message="Conflito após a primeira gravação.")])
+    monkeypatch.setattr(imports.items, "stage_item", stage)
+    with pytest.raises(ConflictError):
+        await imports.confirm(session, ctx, "itens.csv", data, result["mapping"], result["file_hash"], [2, 3])
+    assert stage.await_count == 2
+    session.commit.assert_not_awaited()
+    session.rollback.assert_awaited_once()
