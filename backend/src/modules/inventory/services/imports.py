@@ -29,6 +29,7 @@ HEADERS = {
     "min_stock": "Estoque mínimo", "max_stock": "Estoque máximo",
     "initial_stock": "Saldo inicial", "initial_cost": "Custo inicial total",
 }
+DECIMAL_FIELDS = frozenset({"min_stock", "max_stock", "initial_stock", "initial_cost"})
 MAX_BYTES = 5 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,10 @@ def template() -> bytes:
     return ("\ufeff" + output.getvalue()).encode("utf-8")
 
 
-def _cell(value: Cell) -> str:
+def _cell(value: Cell, *, numeric: bool = False) -> str:
+    if numeric and isinstance(value, float):
+        # XLSX numeric cells can include binary float noise beyond Excel's 15 significant digits.
+        return format(Decimal(format(value, ".15g")), "f")
     return "" if value is None else str(value).strip()
 
 
@@ -93,10 +97,15 @@ def _validation_messages(error: ValidationError) -> list[str]:
     return list(dict.fromkeys(messages))
 
 
-def _fingerprint(data: bytes, mapping: dict[str, str]) -> str:
-    """The preview is tied to both the bytes and the exact column choices."""
-    columns = json.dumps(mapping, sort_keys=True, ensure_ascii=False).encode()
-    return hashlib.sha256(data + b"\0" + columns).hexdigest()
+def _fingerprint(
+    data: bytes, mapping: dict[str, str], payloads: dict[int, ImportItemRequest] | None = None,
+) -> str:
+    """Bind the reviewed file and columns to the exact records and quantities it will create."""
+    snapshot = {
+        "mapping": mapping,
+        "items": {line: payload.model_dump(mode="json") for line, payload in (payloads or {}).items()},
+    }
+    return hashlib.sha256(data + b"\0" + json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
 
 
 async def preview(
@@ -144,7 +153,10 @@ async def preview(
     rows = []
     payloads: dict[int, ImportItemRequest] = {}
     for line, cells in enumerate(table[1:], start=2):
-        raw = {field: _cell(cells[index]) if index < len(cells) else "" for field, index in indices.items()}
+        raw = {
+            field: _cell(cells[index], numeric=field in DECIMAL_FIELDS) if index < len(cells) else ""
+            for field, index in indices.items()
+        }
         raw.setdefault("min_stock", "")
         raw.setdefault("max_stock", "")
         raw.setdefault("sku", "")
@@ -213,7 +225,7 @@ async def preview(
         if status == "valid" and payload is not None:
             payloads[line] = payload
     return {
-        "file_hash": _fingerprint(data, resolved), "headers": headers,
+        "file_hash": _fingerprint(data, resolved, payloads), "headers": headers,
         "mapping": resolved, "rows": rows, "payloads": payloads,
     }
 

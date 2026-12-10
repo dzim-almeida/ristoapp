@@ -2,10 +2,19 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Conferência antes de confirmar a importação
+
+- A confirmação pede uma nova prévia se o cadastro de categorias mudar o vínculo de um insumo depois da conferência.
+
+## 2026-12-10 — Precisão numérica na importação Excel
+
+- Remove resíduos de ponto flutuante das células numéricas, mantendo a validação de casas decimais e o texto informado na planilha.
+
 ## 2026-12-09 — Categorias na importação de insumos
 
 - A prévia reconhece categorias ativas com grafia equivalente, sugere criar ou reativar as demais e pode ser atualizada após o ajuste.
 - A prévia mostra o campo e o motivo da validação em português, incluindo nome longo e limites de estoque inválidos.
+- Insumos em unidades (un) exigem números inteiros no mínimo, máximo e saldo inicial da planilha.
 
 ## 2026-12-03 — Conferência de importação de insumos
 

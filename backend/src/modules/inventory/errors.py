@@ -469,7 +469,7 @@ def import_selection(message: str) -> AppError:
 
 
 def import_changed() -> AppError:
-    return ConflictError(code="IMPORT_CHANGED", message="O arquivo mudou. Faça a prévia novamente.")
+    return ConflictError(code="IMPORT_CHANGED", message="O arquivo ou os dados da prévia mudaram. Faça a prévia novamente.")
 
 
 def import_review_required() -> AppError:

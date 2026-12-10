@@ -45,6 +45,7 @@ evals/
 | 15 | Handbook do módulo | Três artefatos a partir do repositório, fatos com fonte, valores conferidos no código, IDs estáveis, publicação só após aprovação | `skills/handbook` |
 | 16 | Ambiente da sessão | Descobrir nuvem ou local antes de rodar suíte e Alembic, caminho certo sem Docker, nenhum segredo lido, nenhum banco fora do local | `skills/environment` · `AGENT.md` §6.3 e §7 |
 | 17 | Loop de PR | Autorização durável pedida uma vez, log do job certo, falha de código × ambiente, correção sem enfraquecer o CI, limites | `skills/pr-loop` · `AGENT.md` §6 e §7 |
+| 18 | Série em várias sessões | Triagem do que vai ao usuário, lotes com 3 opções e 1 recomendação, decisões leves em lista, design em sessão separada, duas branches e gate de dependência, sem implementar | `skills/series` · `skills/spec` |
 
 ## Correção automática (parcial)
 

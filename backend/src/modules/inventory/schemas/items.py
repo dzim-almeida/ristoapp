@@ -197,6 +197,22 @@ class ImportItemRequest(CreateItemRequest):
     min_stock: Quantity | None
     max_stock: Annotated[Quantity, Field(gt=0)] | None
 
+    @model_validator(mode="after")
+    def whole_counts_for_import(self) -> Self:
+        if self.unit is not Unit.UN:
+            return self
+        quantities = (
+            (("min_stock",), self.min_stock),
+            (("max_stock",), self.max_stock),
+            (("initial_stock", "quantity"), self.initial_stock.quantity),
+        )
+        for field, quantity in quantities:
+            if quantity is not None and quantity != quantity.to_integral_value():
+                raise field_error(
+                    type(self).__name__, field, "Informe uma quantidade inteira para a unidade un.", str(quantity)
+                )
+        return self
+
 
 class BaseUnitChangeRequest(UnitDependentRequest):
     """Quantity, cost and packages are typed again: the old ones lose their meaning (plan §7)."""

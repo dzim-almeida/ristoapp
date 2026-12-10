@@ -14,3 +14,6 @@ No CI o passo é `npm install --no-audit --no-fund`, e o `setup-node` não conse
 ## Como aplicar
 - Ao ver o CI vermelho por erro de dependência ou de tipo vindo de `node_modules`, suspeite primeiro de uma versão nova instalada, antes de procurar o bug no código.
 - A saída estrutural é versionar o lock (tirar do `.gitignore`) e trocar por `npm ci`. É decisão do usuário (mexe em dependências), por isso a CI-01 só a registra como pendência.
+
+## Ocorrência (2026-12-10)
+O `vue-router` 5.7.0 saiu em 2026-12-10 e tirou `state` do tipo de `router.options.history`. O `vue-tsc -b` do `npm run build` passou a falhar em `NewPostingView.vue`, `PostingDetailView.vue` e em 7 testes. A Vercel também instala sem lock: o mesmo commit da `develop` (`5c38a5e`), que tinha feito deploy em 2026-11-26, falhou no redeploy desse dia. A correção imediata foi fixar `"vue-router": "~5.6.1"` no `package.json`. Para achar a causa: compare a data dos builds com a data das versões (`npm view <pacote> time`) e reproduza com uma instalação limpa.
