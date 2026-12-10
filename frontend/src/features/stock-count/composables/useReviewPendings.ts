@@ -1,9 +1,41 @@
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, watch, type Ref } from 'vue'
 
+import { stockCountKeys } from '../constants'
+import { stockCountService } from '../service'
 import type { Execution } from '../types'
-import { usePendings } from './usePendings'
-import { usePendingsPreview } from './usePendingsPreview'
 import type { useReviewState } from './useReviewState'
+
+/**
+ * GET /pendings of the review (admin, awaiting validation; Stock-Count 19 §10.2). Read again on the
+ * focus of the window: an Entry launched in the other tab (D2) changes them.
+ */
+function usePendings(executionId: Ref<string>, enabled: Ref<boolean>) {
+  return useQuery({
+    queryKey: computed(() => stockCountKeys.pendings(executionId.value)),
+    queryFn: () => stockCountService.getPendings(executionId.value),
+    enabled,
+    refetchOnWindowFocus: true,
+  })
+}
+
+/**
+ * The pendings with the labels the admin discards (Stock-Count 16, Revisão 12). Read only while there is a discard:
+ * without one, GET /pendings is the answer. The previous answer stays on screen while the next one is read.
+ */
+function usePendingsPreview(executionId: Ref<string>, discards: Ref<string[]>, enabled: Ref<boolean>) {
+  const ids = computed(() => [...new Set(discards.value)].sort())
+  return useQuery({
+    queryKey: computed(() => stockCountKeys.pendingsPreview(executionId.value, ids.value)),
+    queryFn: () => stockCountService.previewPendings(executionId.value, ids.value),
+    enabled: computed(() => enabled.value && ids.value.length > 0),
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+/** The query of the pendings, as the screen and the validation read it. */
+export type PendingsQuery = ReturnType<typeof usePendings>
 
 /**
  * The pendings and warnings of the review (Stock-Count 19 §9.5, §9.6; Stock-Count 32 §10.3): the

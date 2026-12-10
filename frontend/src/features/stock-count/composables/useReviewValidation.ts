@@ -1,7 +1,7 @@
 import { computed, ref, type Ref } from 'vue'
 
 import type { Execution, ResultItem, ResultSummary } from '../types'
-import type { usePendings } from './usePendings'
+import type { PendingsQuery } from './useReviewPendings'
 import type { useReviewState } from './useReviewState'
 import { useValidateExecution } from './useValidateExecution'
 
@@ -11,7 +11,7 @@ export interface ReviewValidationInput {
   summary: Ref<ResultSummary | undefined>
   /** Every row of the result, to find the items marked for the recount. */
   rows: Ref<ResultItem[] | undefined>
-  pendings: ReturnType<typeof usePendings>
+  pendings: PendingsQuery
   unresolved: Ref<number>
   state: ReturnType<typeof useReviewState>
   /** The drawer of the pendings, opened by "Ver pendências" of the dialog (F06). */
