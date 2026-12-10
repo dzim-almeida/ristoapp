@@ -96,7 +96,7 @@ describe('LotDetailView', () => {
     const rows = wrapper!.get('[aria-labelledby="lot-inputs-title"]').findAll('tbody tr')
     expect(rows[0]!.text()).toContain('Tomate Pelado')
     expect(rows[0]!.text()).toContain('Sem lote')
-    expect(rows[1]!.text()).toContain('Semi-preparado')
+    expect(rows[1]!.text()).toContain('Produzido')
     expect(rows[1]!.text()).toContain('OP-2026-082')
     expect(rows[1]!.text()).toContain('Sem lote · 0,5 L')
   })

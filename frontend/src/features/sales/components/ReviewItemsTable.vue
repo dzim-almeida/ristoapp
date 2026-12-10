@@ -35,7 +35,7 @@ const page = ref(1)
 watch(tab, () => (page.value = 1))
 const pageRows = computed(() => visible.value.slice((page.value - 1) * REVIEW_PAGE_SIZE, page.value * REVIEW_PAGE_SIZE))
 
-const subtitle = (item: PreviewItem) => (item.kind === 'semi_prepared' ? `Semi-preparado · ${lotLabel(item.lots)}` : item.category)
+const subtitle = (item: PreviewItem) => (item.kind === 'semi_prepared' ? `Produzido · ${lotLabel(item.lots)}` : item.category)
 function detail(item: PreviewItem): string | null {
   const situation = itemSituation(item)
   if (situation === 'below_minimum') return `mínimo ${formatQuantity(item.min_stock, item.unit)}`

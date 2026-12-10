@@ -163,7 +163,7 @@ describe('RecipesTable', () => {
     const wrapper = mountRecipes([recipe({ recipe_type: 'sub_recipe', menu_price: null, cmv_percent: null, health: null })])
 
     const cells = wrapper.findAll('tbody td').map((td) => td.text())
-    expect(cells.slice(3, 7)).toEqual(['R$ 26,80', '—', '—', 'Sub-receita'])
+    expect(cells.slice(3, 7)).toEqual(['R$ 26,80', '—', '—', 'Produção'])
     wrapper.unmount()
   })
 
@@ -175,6 +175,18 @@ describe('RecipesTable', () => {
     expect(row.text()).toContain('Inativa')
     expect(row.text()).not.toContain('Alerta CMV')
     expect(cell(row, 'cost').classes()).not.toContain('text-danger')
+    wrapper.unmount()
+  })
+
+  it('names the columns "Código" and "Receita"', () => {
+    // review of the nomenclature
+    const wrapper = mountRecipes([recipe({})])
+
+    const headers = wrapper.findAll('th').map((th) => th.text())
+    expect(headers).toContain('Código')
+    expect(headers).toContain('Receita')
+    expect(headers).not.toContain('Código / ID')
+    expect(headers).not.toContain('Prato / Receita')
     wrapper.unmount()
   })
 
@@ -286,7 +298,7 @@ describe('RecipeCompositionRow', () => {
     const wrapper = mountRow(compositionLine({ kind: 'semi_prepared', isActive: false }))
 
     const detail = wrapper.get('[data-part="line-detail"]').text()
-    expect(detail).toContain('Sub-receita')
+    expect(detail).toContain('Produção')
     expect(detail).toContain('Insumo inativo')
     wrapper.unmount()
   })
@@ -583,6 +595,21 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
     wrapper.unmount()
   })
 
+  it('has no portions field in a dish, and keeps it in a sub-recipe', async () => {
+    // review of the nomenclature: a dish is only a dish
+    const dish = dishForm({})
+    await flushPromises()
+    expect(dish.wrapper.find('[data-field="portions"]').exists()).toBe(false)
+    dish.wrapper.unmount()
+
+    const sub = mountWithForm((form) =>
+      h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),
+    )
+    await flushPromises()
+    expect(sub.wrapper.find('[data-field="portions"]').exists()).toBe(true)
+    sub.wrapper.unmount()
+  })
+
   it('keeps the yield field of a sub-recipe', async () => {
     // case 2
     const { wrapper } = mountWithForm((form) =>
@@ -600,7 +627,7 @@ describe('RecipeDataSection of a final dish (Tech-spec 14)', () => {
     const old = dishForm({ yieldQuantity: '0.450', yieldUnit: 'kg' }, true)
     await flushPromises()
     expect(old.wrapper.get('[data-part="old-dish-yield"]').text()).toBe(
-      'Este prato foi cadastrado com rendimento de 0,45 kg. Pratos finais agora rendem 1 prato; o valor antigo fica só como registro e não entra no custo.',
+      'Este prato foi cadastrado com rendimento de 0,45 kg. Pratos agora rendem 1 prato; o valor antigo fica só como registro e não entra no custo.',
     )
     old.wrapper.unmount()
 
@@ -615,7 +642,7 @@ describe('FinalDishFinancials after the manual test (2026-10-26)', () => {
   it('labels the price "Preço no cardápio" only', async () => {
     // item 10
     const { wrapper } = mountWithForm(
-      (form) => h(FinalDishFinancials, { form, financials: null, portions: 1, serverErrors: {}, submitted: false }),
+      (form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false }),
       { recipeType: 'final_dish' },
     )
     await flushPromises()
@@ -652,14 +679,29 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
 
   it('shows the costs of the final dish as optional money', async () => {
     const { wrapper } = mountWithForm(
-      (form) => h(FinalDishFinancials, { form, financials: null, portions: 1, serverErrors: {}, submitted: false }),
+      (form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false }),
       { recipeType: 'final_dish' },
     )
     await flushPromises()
 
     expectOptionalMoney(wrapper, 'laborCost', 'Mão de obra (opcional)')
     expectOptionalMoney(wrapper, 'additionalCosts', 'Gastos adicionais (opcional)')
-    expectOptionalMoney(wrapper, 'otherFees', 'Outras taxas (opcional)')
+    wrapper.unmount()
+  })
+
+  it('has no card of cost per portion nor of other fees in the final dish', async () => {
+    // review of the nomenclature
+    const { wrapper } = mountWithForm(
+      (form) => h(FinalDishFinancials, { form, financials: null, serverErrors: {}, submitted: false }),
+      { recipeType: 'final_dish' },
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-part="cost-per-portion"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="otherFees"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Custo por porção')
+    expect(wrapper.text()).not.toContain('Outras taxas')
+    expect(wrapper.find('[data-part="consolidated-cost"]').exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -677,7 +719,7 @@ describe('money and optional fields (manual test 2026-10-26)', () => {
 
   it.each([
     ['final_dish', ['Tipo de embalagem (opcional)', 'Descrição do item (opcional)']],
-    ['sub_recipe', ['Descrição do insumo semi-preparado / observações (opcional)']],
+    ['sub_recipe', ['Descrição do insumo produzido / observações (opcional)']],
   ] as const)('marks the optional data of a %s', async (recipeType, labels) => {
     const { wrapper } = mountWithForm(
       (form) => h(RecipeDataSection, { form, serverErrors: {}, submitted: false, canManageCategories: false }),

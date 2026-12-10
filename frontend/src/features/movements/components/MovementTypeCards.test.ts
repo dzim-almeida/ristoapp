@@ -37,6 +37,6 @@ describe('MovementTypeCards with the entry blocked (Inventory 13)', () => {
 
     const entry = wrapper.findAll('[role="radio"]')[0]!
     expect(entry.attributes('aria-disabled')).toBe('true')
-    expect(entry.text()).toContain('Insumos semi-preparados não recebem entrada por compra.')
+    expect(entry.text()).toContain('Insumos produzidos não recebem entrada por compra.')
   })
 })

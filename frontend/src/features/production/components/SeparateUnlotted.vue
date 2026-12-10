@@ -69,7 +69,7 @@ defineExpose({ submit })
 <template>
   <div class="flex flex-col gap-5">
     <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
-    <BaseField label="Insumo semi-preparado">
+    <BaseField label="Insumo produzido">
       <BaseSelect v-model="chosenId" :options="options" placeholder="Escolha o insumo" />
     </BaseField>
 

@@ -87,7 +87,7 @@ const unitCost = (row: OrderItem) =>
     </header>
 
     <BaseAlert v-if="suggestions.length > 0" data-part="separation-hint" :icon="Info" class="mt-4">
-      <strong>Separe os semi-preparados antes de concluir.</strong> Leia o QR da etiqueta ou digite o código do lote. Sugestão pela
+      <strong>Separe os produzidos antes de concluir.</strong> Leia o QR da etiqueta ou digite o código do lote. Sugestão pela
       validade:
       <template v-for="(row, index) in suggestions" :key="row.item.id">
         <strong>{{ row.item.name }}</strong> <span class="font-mono font-bold text-primary">{{ row.suggested_lot!.code }}</span
@@ -101,7 +101,7 @@ const unitCost = (row: OrderItem) =>
           <template #cell-item="{ row }">
             <span class="flex flex-wrap items-center gap-1.5">
               <span class="font-semibold text-text">{{ row.item.name }}</span>
-              <BaseBadge v-if="row.item.kind === 'semi_prepared'" tone="violet" shape="pill">Semi-preparado</BaseBadge>
+              <BaseBadge v-if="row.item.kind === 'semi_prepared'" tone="violet" shape="pill">Produzido</BaseBadge>
               <BaseBadge v-if="!row.item.is_active" shape="pill">Inativo</BaseBadge>
             </span>
             <!-- What the PVPS will use (pending) or used (completed) of a semi-prepared item (V3) -->

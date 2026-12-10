@@ -40,6 +40,15 @@ async function menuItems(row: ReturnType<VueWrapper['find']>): Promise<string[]>
 }
 
 describe('OrdersTable', () => {
+  it('names the first column "Código" only', async () => {
+    // review of the nomenclature
+    await mountTable([PENDING])
+
+    const headers = wrapper!.findAll('thead th').map((cell) => cell.text())
+    expect(headers[0]).toBe('Código')
+    expect(headers).not.toContain('Código / Data')
+  })
+
   it('shows a pending order with the time it has been open and three actions', async () => {
     // Production 04 · case 07
     const [row] = await mountTable([PENDING])

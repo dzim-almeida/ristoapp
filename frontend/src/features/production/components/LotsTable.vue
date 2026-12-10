@@ -32,7 +32,7 @@ const emit = defineEmits<{ clearFilters: []; discard: [lot: LotListItem] }>()
 
 // Frame 533-2; ordered by the API (expiry first, PVPS)
 const columns: TableColumn[] = [
-  { key: 'code', label: 'Lote / Fabricação' },
+  { key: 'code', label: 'Lote' },
   { key: 'item', label: 'Insumo' },
   { key: 'expiry', label: 'Validade / Conservação' },
   { key: 'balance', label: 'Saldo', align: 'end' },

@@ -24,7 +24,7 @@ const TONES: Record<StockLevel, BadgeTone> = { out_of_stock: 'danger', critical:
 
 const router = useRouter()
 const linksStock = computed(() => router.hasRoute(STOCK_ITEM_ROUTE_NAME))
-const subtitle = (item: PostingItem) => (item.kind === 'semi_prepared' ? 'Semi-preparado' : item.category)
+const subtitle = (item: PostingItem) => (item.kind === 'semi_prepared' ? 'Produzido' : item.category)
 </script>
 
 <template>

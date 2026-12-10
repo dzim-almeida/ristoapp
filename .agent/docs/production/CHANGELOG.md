@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Revisão de nomenclatura e lotes esgotados fora da tabela (Production 20, [ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
+**Módulos afetados:** production (frontend), inventory (Inventory 27)
+### Alterado
+- Visão Geral: coluna "Código / Data" vira **"Código"** (a data continua abaixo do código). Lotes e Validade: "Lote / Fabricação" vira **"Lote"**.
+- "Semi-preparado" vira "Produzido" nas tabelas, selos e textos; Nova Produção troca "sub-receita" por **"processo"**.
+- Lotes e Validade abre sem os lotes esgotados; eles aparecem com busca, situação (inclusive "Esgotado") ou categoria. A tela manda `exclude_depleted=true` só sem filtro nem busca.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** production (frontend), components
 ### Alterado

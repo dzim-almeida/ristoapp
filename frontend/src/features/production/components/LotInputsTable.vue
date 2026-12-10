@@ -28,7 +28,7 @@ const dateOnly = (iso: string) => formatDateTime(iso).split(' ')[0]
       <BaseIconTile :icon="Box" tone="brand" size="sm" />
       <div>
         <h2 id="lot-inputs-title" class="text-base font-semibold text-text">Insumos Utilizados</h2>
-        <p class="text-xs text-text-muted">De onde veio este lote. Semi-preparados mostram o lote consumido.</p>
+        <p class="text-xs text-text-muted">De onde veio este lote. Produzidos mostram o lote consumido.</p>
       </div>
     </header>
     <div class="border-t border-divider [&>div]:rounded-none [&>div]:border-0">
@@ -39,7 +39,7 @@ const dateOnly = (iso: string) => formatDateTime(iso).split(' ')[0]
         </template>
         <template #cell-kind="{ row }">
           <BaseBadge :tone="row.kind === 'semi_prepared' ? 'violet' : 'neutral'" shape="pill" class="whitespace-nowrap">
-            {{ row.kind === 'semi_prepared' ? 'Semi-preparado' : 'Insumo' }}
+            {{ row.kind === 'semi_prepared' ? 'Produzido' : 'Comprado' }}
           </BaseBadge>
         </template>
         <template #cell-origin="{ row }">

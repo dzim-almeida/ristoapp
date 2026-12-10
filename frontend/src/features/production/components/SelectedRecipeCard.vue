@@ -41,7 +41,7 @@ const quantityMessage = computed(() => line.quantityError ?? (line.quantity === 
   >
     <div class="min-w-0 flex-1">
       <p class="flex flex-wrap items-center gap-2">
-        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Sub-receita • {{ line.recipe.category.name }}</span>
+        <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Processo • {{ line.recipe.category.name }}</span>
         <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-2xs font-semibold text-text-body">{{ line.recipe.code }}</span>
         <StockStatusBadge v-if="status" :status="status" variant="recipe" />
       </p>

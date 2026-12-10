@@ -228,7 +228,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
     expect(errors(molho({ maxStock: '1.000' })).maxStock).toBe('O estoque máximo deve ser maior que o mínimo.')
     expect(errors(molho({ minStock: null })).minStock).toBe('Informe o estoque mínimo.')
     expect(errors(molho({ controlUnit: null })).controlUnit).toBe('Escolha a unidade de controle.')
-    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo semi-preparado.')
+    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo produzido.')
     // No markup nor price for a sub-recipe (decision 22)
     expect(errors(molho({ markup: null, menuPrice: null }))).toEqual({})
     expect(errors(molho({ yieldQuantity: '0' })).yieldQuantity).toBe('Informe o rendimento.')

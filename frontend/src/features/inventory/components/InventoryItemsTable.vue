@@ -104,7 +104,7 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
              (manual test 2026-10-26) -->
         <span v-if="row.kind === 'semi_prepared'" class="flex max-w-32 items-center gap-1.5 text-sm text-text-body">
           <Tag class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="truncate">Semi-preparado</span>
+          <span class="truncate">Produzido</span>
         </span>
         <span
           v-else
@@ -166,8 +166,8 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
         </BaseEmptyState>
         <BaseEmptyState
           v-else-if="semiPreparedView"
-          title="Nenhum insumo semi-preparado"
-          description="Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas."
+          title="Nenhum insumo produzido"
+          description="Os insumos produzidos são criados pelas produções das fichas técnicas."
           as="h3"
         />
         <BaseEmptyState

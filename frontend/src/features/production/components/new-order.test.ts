@@ -25,7 +25,7 @@ describe('SelectedRecipeCard', () => {
     const none = badge(null)
     for (const label of ['Insumos validados em estoque', 'Saldo parcial', 'Insumos em falta']) expect(none).not.toContain(label)
     expect(none).toContain('Rendimento da ficha: 3 L')
-    expect(none).toContain('Sub-receita • Bases, Molhos & Caldos')
+    expect(none).toContain('Processo • Bases, Molhos & Caldos')
   })
 
   it('explains an invalid volume and the error of the API on the recipe', () => {
@@ -82,7 +82,7 @@ describe('OrderPreviewTable', () => {
     const [alho, caldo] = wrapper.findAll('tbody tr')
 
     expect(alho!.text()).toContain('Inativo')
-    expect(caldo!.text()).toContain('Semi-preparado')
+    expect(caldo!.text()).toContain('Produzido')
   })
 })
 

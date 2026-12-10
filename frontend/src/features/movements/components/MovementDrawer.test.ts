@@ -259,7 +259,7 @@ describe('MovementDrawer with a semi-prepared item (Inventory 13)', () => {
 
   it('shows the API message when an entry of a semi-prepared item is refused', () => {
     // Inventory 13 §6.4
-    const message = 'Insumos semi-preparados não recebem entrada por compra.'
+    const message = 'Insumos produzidos não recebem entrada por compra.'
     expect(toMovementFeedback(new ApiError(409, 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED', message)).alert).toBe(message)
   })
 })

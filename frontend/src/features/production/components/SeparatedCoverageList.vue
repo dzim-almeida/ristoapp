@@ -25,7 +25,7 @@ const coverage = (row: OrderItem) =>
   <!-- Preview "Cobertura do Separado" (V3): the lot and the portion the PVPS will consume -->
   <section aria-labelledby="coverage-title" class="flex flex-col gap-2">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 id="coverage-title" class="text-xs font-semibold tracking-wider text-text-body uppercase">Semi-preparados separados</h3>
+      <h3 id="coverage-title" class="text-xs font-semibold tracking-wider text-text-body uppercase">Produzidos separados</h3>
       <span class="text-xs text-text-muted">A ordem consome o separado que vence primeiro</span>
     </div>
     <ul class="divide-y divide-divider overflow-hidden rounded-xl border border-border">

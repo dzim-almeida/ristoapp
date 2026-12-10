@@ -656,7 +656,7 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(true)
     expect(button('Adicionar embalagem')).toBeUndefined()
     expect(text()).toContain(
-      'Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
+      'Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
     )
   })
 

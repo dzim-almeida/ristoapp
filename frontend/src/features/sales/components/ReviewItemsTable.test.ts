@@ -61,11 +61,11 @@ describe('ReviewItemsTable', () => {
       'Divergênciafaltam 2,3 kg',
     ])
     const sauce = rowOf('Molho da casa')
-    expect(sauce.get('[data-part="subtitle"]').text()).toBe('Semi-preparado · lote OP-2026-084 (vence 20/11)')
+    expect(sauce.get('[data-part="subtitle"]').text()).toBe('Produzido · lote OP-2026-084 (vence 20/11)')
     expect(sauce.text()).toContain('Abaixo do mínimo')
     expect(sauce.text()).toContain('mínimo 2 L')
     const tomato = rowOf('Molho de tomate rústico')
-    expect(tomato.get('[data-part="subtitle"]').text()).toBe('Semi-preparado · lote OP-2026-071 vencido')
+    expect(tomato.get('[data-part="subtitle"]').text()).toBe('Produzido · lote OP-2026-071 vencido')
     expect(tomato.text()).toContain('só havia lote vencido')
     expect(tomato.text()).toContain('R$ 0,00')
   })

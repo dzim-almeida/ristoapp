@@ -101,7 +101,7 @@ async function registerLoss(operator?: OperatorIdentity): Promise<void> {
         </p>
         <h1 id="separation-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Separação</h1>
         <p class="mt-1 text-sm text-text-muted">
-          Insumos semi-preparados lidos e prontos para as produções. As ordens consomem o separado que vence primeiro.
+          Insumos produzidos lidos e prontos para as produções. As ordens consomem o separado que vence primeiro.
         </p>
       </div>
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -161,7 +161,7 @@ async function registerLoss(operator?: OperatorIdentity): Promise<void> {
           <BaseEmptyState
             v-else
             title="Nada separado ainda."
-            description="Leia o QR Code das etiquetas dos semi-preparados que vão para as produções."
+            description="Leia o QR Code das etiquetas dos produzidos que vão para as produções."
             as="h3"
           >
             <template #actions>

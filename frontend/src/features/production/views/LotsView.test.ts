@@ -66,6 +66,9 @@ describe('LotsView', () => {
     vi.spyOn(productionService, 'listLots').mockResolvedValue(page(LOTS))
     await mountView()
 
+    const headers = wrapper!.findAll('thead th').map((cell) => cell.text())
+    expect(headers[0]).toBe('Lote')
+    expect(headers).not.toContain('Lote / Fabricação')
     const rows = wrapper!.findAll('tbody tr')
     expect(rows).toHaveLength(3)
     expect(rows[0]!.text()).toContain('OP-2026-079')
@@ -107,7 +110,7 @@ describe('LotsView', () => {
     await alert.get('button').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ situacao: 'vencido' })
-    expect(wrapper!.get('[data-part="unlotted-alert"]').text()).toContain('1 insumo semi-preparado tem saldo sem lote')
+    expect(wrapper!.get('[data-part="unlotted-alert"]').text()).toContain('1 insumo produzido tem saldo sem lote')
   })
 
   it('hides the alerts when there is nothing to tell', async () => {
@@ -198,7 +201,7 @@ describe('LotsView after the review (Production 14)', () => {
 
     const alert = wrapper!.get('[data-part="unlotted-alert"]')
     expect(alert.classes()).toContain('bg-amber-soft')
-    expect(alert.text()).toContain('2 insumos semi-preparados têm saldo sem lote, de antes dos lotes')
+    expect(alert.text()).toContain('2 insumos produzidos têm saldo sem lote, de antes dos lotes')
     expect(alert.text()).toContain('na separação, use o sem lote antes dos lotes')
     // Read only when asked for
     expect(unlotted).not.toHaveBeenCalled()

@@ -20,7 +20,7 @@ describe('PostingItemsTable', () => {
     expect(chicken.text()).toContain('Divergência')
     expect(chicken.text()).toContain('faltaram 2,3 kg')
     expect(rows().find((row) => row.text().includes('Chopp'))!.get('[data-part="subtitle"]').text()).toBe('Revenda · Bebidas')
-    expect(rows().find((row) => row.text().includes('Molho da casa'))!.get('[data-part="subtitle"]').text()).toBe('Semi-preparado')
+    expect(rows().find((row) => row.text().includes('Molho da casa'))!.get('[data-part="subtitle"]').text()).toBe('Produzido')
     expect(wrapper.text()).toContain('Página 1 de 2')
     expect(wrapper.text()).toContain('Exibindo 8 insumos')
 

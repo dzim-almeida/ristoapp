@@ -26,7 +26,7 @@ const pageRows = computed(() => items.slice((page.value - 1) * POSTING_ITEMS_PAG
 
 // The written posting keeps no lot (D6)
 function subtitle(item: PostingItem): string {
-  if (item.kind === 'semi_prepared') return 'Semi-preparado'
+  if (item.kind === 'semi_prepared') return 'Produzido'
   return item.is_resale ? `Revenda · ${item.category}` : item.category
 }
 const hasShortfall = (item: PostingItem) => compareDecimal(item.shortfall, '0') > 0

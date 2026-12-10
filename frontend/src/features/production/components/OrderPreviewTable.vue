@@ -65,7 +65,7 @@ const shortText = computed(() =>
             <template #cell-item="{ row }">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span class="font-semibold text-text">{{ row.item.name }}</span>
-                <BaseBadge v-if="row.item.kind === 'semi_prepared'" tone="violet" shape="pill">Semi-preparado</BaseBadge>
+                <BaseBadge v-if="row.item.kind === 'semi_prepared'" tone="violet" shape="pill">Produzido</BaseBadge>
                 <BaseBadge v-if="!row.item.is_active" shape="pill">Inativo</BaseBadge>
               </span>
             </template>
@@ -94,7 +94,7 @@ const shortText = computed(() =>
       </template>
 
       <p v-if="hasSemiPrepared && !error" data-part="separated-note" class="border-t border-divider px-4 py-3 text-xs text-text-muted">
-        "Separado" mostra o que já está pronto para uso. Depois de abrir, separe os semi-preparados que faltam para poder concluir.
+        "Separado" mostra o que já está pronto para uso. Depois de abrir, separe os produzidos que faltam para poder concluir.
       </p>
       <footer
         v-if="error"

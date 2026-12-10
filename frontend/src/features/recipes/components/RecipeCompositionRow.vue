@@ -93,7 +93,7 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
         </p>
         <!-- The detail line of the Figma ("(Shimeji/Paris)") carries the kind and the warnings (D7) -->
         <p data-part="line-detail" class="flex flex-wrap gap-x-2 text-2xs">
-          <span v-if="line.kind === 'semi_prepared'" class="text-text-muted">Sub-receita</span>
+          <span v-if="line.kind === 'semi_prepared'" class="text-text-muted">Produção</span>
           <span v-if="!line.isActive" class="font-semibold text-danger">Insumo inativo</span>
           <span v-if="missingCost" class="font-semibold text-amber">Sem custo registrado</span>
         </p>

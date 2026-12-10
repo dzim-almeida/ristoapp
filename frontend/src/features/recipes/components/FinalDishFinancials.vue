@@ -11,12 +11,10 @@ import { formatPercent } from '../utils'
 import FinancialCard from './FinancialCard.vue'
 import MarginBar from './MarginBar.vue'
 
-const { form, financials, portions, stale = false, failed = false, serverErrors, submitted } = defineProps<{
+const { form, financials, stale = false, failed = false, serverErrors, submitted } = defineProps<{
   form: RecipeForm
   /** The preview, or the saved recipe until the first change; null before any cost. */
   financials: FinalDishFinancials | null
-  /** Valid portions of the form, for the badge; null while invalid. */
-  portions: number | null
   /** A new preview is on its way: the values shown are the previous ones. */
   stale?: boolean
   /** The last preview failed (network): the values shown are older. */
@@ -33,7 +31,6 @@ type Meta = Parameters<typeof fieldMessage>[0]
 const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[name], submitted)
 
 const money = (value: string | null | undefined) => formatMoney(value ?? null)
-const portionsBadge = computed(() => (portions === null ? undefined : portions === 1 ? '1 porção' : `${portions} porções`))
 const markupBadge = computed(() => (markup.value ? `Markup ${formatDecimal(markup.value, { maxPlaces: 2 })}x` : undefined))
 
 const profitNegative = computed(() => financials?.profit != null && compareDecimal(financials.profit, '0') < 0)
@@ -57,14 +54,11 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
 
     <BaseAlert v-if="failed" tone="danger" live>Não foi possível atualizar os custos.</BaseAlert>
 
-    <!-- Eight cards in two rows of four (Figma 398:821, 398:860); the computed values dim while a
-         new preview is on its way -->
-    <div data-part="financial-cards" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" :class="stale && 'opacity-60'">
+    <!-- Six cards in two rows of three (the cost per portion and the other fees left, review of
+         the nomenclature); the computed values dim while a new preview is on its way -->
+    <div data-part="financial-cards" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="stale && 'opacity-60'">
       <FinancialCard label="Custo dos insumos" badge="Auto" hint="Soma dos insumos listados">
         <p data-part="ingredients-cost" class="font-mono text-base font-semibold text-text">{{ money(financials?.ingredients_cost) }}</p>
-      </FinancialCard>
-      <FinancialCard label="Custo por porção" :badge="portionsBadge" hint="Dividido pelas porções">
-        <p data-part="cost-per-portion" class="font-mono text-base font-semibold text-text">{{ money(financials?.cost_per_portion) }}</p>
       </FinancialCard>
       <form.Field v-for="card in INPUT_CARDS.slice(0, 2)" :key="card.name" :name="card.name">
         <template #default="{ field }">
@@ -89,30 +83,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
           </FinancialCard>
         </template>
       </form.Field>
-      <!-- "Outras taxas" opens the second row, as the Figma -->
-      <form.Field name="otherFees">
-        <template #default="{ field }">
-          <FinancialCard label="Outras taxas (opcional)" hint="Taxa de maquininha, perdas" look="input" :error="message(field.state.meta, 'otherFees')" data-field="otherFees">
-            <BaseDecimalInput
-              :model-value="field.state.value"
-              name="otherFees"
-              aria-label="Outras taxas (opcional)"
-              :places="2"
-              fixed
-              suffix="R$"
-              placeholder="0,00"
-              @update:model-value="
-                (value) => {
-                  field.handleChange(value)
-                  emit('edited', 'otherFees')
-                }
-              "
-              @blur="field.handleBlur"
-            />
-          </FinancialCard>
-        </template>
-      </form.Field>
-      <FinancialCard label="Custo total consolidado" hint="Insumos + Mão de obra + Gastos + Taxas" look="total">
+      <FinancialCard label="Custo total consolidado" hint="Insumos + Mão de obra + Gastos" look="total">
         <p data-part="consolidated-cost" class="font-mono text-base font-semibold text-danger">{{ money(financials?.consolidated_cost) }}</p>
       </FinancialCard>
       <form.Field name="markup">
@@ -181,7 +152,7 @@ const INPUT_CARDS: { name: MoneyField; label: string; hint: string }[] = [
             <span class="font-mono text-lg font-semibold" :class="profitNegative ? 'text-danger' : 'text-success-text'">
               {{ money(financials?.profit) }}
             </span>
-            <span class="text-2xs font-medium text-text-muted">/ porção vendida</span>
+            <span class="text-2xs font-medium text-text-muted">/ prato vendido</span>
           </p>
         </div>
         <div class="flex flex-col items-end gap-1">

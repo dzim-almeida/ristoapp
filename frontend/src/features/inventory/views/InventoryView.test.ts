@@ -216,7 +216,7 @@ describe('InventoryView kind selector (Inventory 13)', () => {
     const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
     await mountView('/estoque?pagina=2')
 
-    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Insumo semi-preparado')!
+    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Produzidos')!
     await radio.trigger('click')
     await flushPromises()
 
@@ -238,7 +238,7 @@ describe('InventoryView with the lots (Inventory 20)', () => {
 
     await mountView('/estoque?tipo=semi-preparado')
     const verLotes = wrapper!.findAll('button').find((node) => node.text() === 'Ver lotes')!
-    expect(wrapper!.get('[data-part="lots-note"]').text()).toContain('Semi-preparados têm lote e validade.')
+    expect(wrapper!.get('[data-part="lots-note"]').text()).toContain('Produzidos têm lote e validade.')
     expect(wrapper!.findAll('thead th').map((cell) => cell.text())).toEqual(columns)
     await verLotes.trigger('click')
     await flushPromises()

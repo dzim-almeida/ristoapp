@@ -69,7 +69,7 @@ describe('NewProductionView', () => {
     // Production 05 · case 10
     await mountView()
 
-    expect(wrapper!.get('[data-part="empty"]').text()).toBe('Nenhuma sub-receita selecionada. Use a busca acima para começar.')
+    expect(wrapper!.get('[data-part="empty"]').text()).toBe('Nenhum processo selecionado. Use a busca acima para começar.')
     expect(wrapper!.find('[data-part="preview"]').exists()).toBe(false)
     expect(confirmButton().attributes()).toHaveProperty('disabled')
     expect(wrapper!.text()).toContain('Ana Souza')

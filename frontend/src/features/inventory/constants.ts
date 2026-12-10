@@ -51,8 +51,8 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
 
 /** Kinds of item, in the order of the selector (Inventory 13 §3). */
 export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
-  { value: 'raw', label: 'Insumo bruto' },
-  { value: 'semi_prepared', label: 'Insumo semi-preparado' },
+  { value: 'raw', label: 'Comprados' },
+  { value: 'semi_prepared', label: 'Produzidos' },
 ]
 
 /** Mirror of the API (inventory constants): the category every semi-prepared item is in. */

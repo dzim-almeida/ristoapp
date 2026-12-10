@@ -44,6 +44,32 @@ async def test_list_by_expiry_with_depleted_included(client, as_admin, shelf):
     assert await _codes(client, as_admin) == ["OP-2026-060", "OP-2026-070", "OP-2026-079", "OP-2026-084"]
 
 
+async def test_exclude_depleted_leaves_the_depleted_lot_out_of_the_page_and_the_total(client, as_admin, shelf):
+    """Inventory 27 · cases 1 and 2: the page and the total agree."""
+    response = await client.get(URL, params={"exclude_depleted": "true", "page_size": 2}, headers=as_admin)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [row["code"] for row in body["data"]] == ["OP-2026-070", "OP-2026-079"]
+    assert body["meta"]["total_items"] == 3
+
+
+async def test_exclude_depleted_false_and_absent_keep_the_depleted_lot(client, as_admin, shelf):
+    """Inventory 27 · case 3."""
+    everything = ["OP-2026-060", "OP-2026-070", "OP-2026-079", "OP-2026-084"]
+    assert await _codes(client, as_admin, exclude_depleted="false") == everything
+    assert await _codes(client, as_admin) == everything
+
+
+async def test_exclude_depleted_with_the_depleted_status_returns_nothing(client, as_admin, shelf):
+    """Inventory 27 · case 4: the two filters are independent, the depleted status wins nothing back."""
+    assert await _codes(client, as_admin, status="depleted", exclude_depleted="true") == []
+
+
+async def test_exclude_depleted_keeps_the_other_filters(client, as_admin, shelf):
+    """Inventory 27 · case 5."""
+    assert await _codes(client, as_admin, exclude_depleted="true", status="expired") == ["OP-2026-070"]
+
+
 @pytest.mark.parametrize(
     ("status", "codes"),
     [

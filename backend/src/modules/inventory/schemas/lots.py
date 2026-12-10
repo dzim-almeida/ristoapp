@@ -46,6 +46,8 @@ class ListLotsQuery(PaginationParams):
 
     search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=LOT_SEARCH_MAX_LENGTH)] = None
     status: LotStatus | None = None
+    # Leaves out the lots with balance zero; independent of `status` (Inventory 27)
+    exclude_depleted: bool = False
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
 
