@@ -52,6 +52,7 @@ async function mountView(role: Role = 'admin', path = '/fichas-tecnicas') {
       { path: '/fichas-tecnicas/categorias', name: 'fichas-tecnicas-categorias', component: { render: () => null } },
       { path: '/fichas-tecnicas/modos-conservacao', name: 'fichas-tecnicas-modos-conservacao', component: { render: () => null } },
       { path: '/fichas-tecnicas/nova', name: 'ficha-tecnica-nova', component: { render: () => null } },
+      { path: '/fichas-tecnicas/importar', name: 'fichas-tecnicas-importar', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
     ],
   })
@@ -129,6 +130,8 @@ describe('RecipesView', () => {
     expect(wrapper!.text()).not.toContain('Toda saúde financeira')
     expect(button('Ficha técnica')).toBeUndefined()
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ health: null }))
+    // F15 (2026-12-04): the cook does not see costs, so the subtitle does not promise them
+    expect(wrapper!.get('header p.text-text-muted').text()).toBe('Padronização de receitas e rendimento da cozinha.')
   })
 
   it('offers the first recipe to who writes when the company has none', async () => {

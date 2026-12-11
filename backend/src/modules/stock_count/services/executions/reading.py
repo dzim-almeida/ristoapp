@@ -1,0 +1,160 @@
+"""Listing and reading executions (Stock-Count 04 §6.2)."""
+
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import normalize_name, search_item_ids
+from src.modules.stock_count import errors
+from src.modules.stock_count.constants import format_code
+from src.modules.stock_count.database import repository
+from src.modules.stock_count.database.model import ExecutionKind, ExecutionStatus, StockCountExecution
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
+from src.modules.stock_count.schemas.executions import (
+    ExecutionListOut,
+    ExecutionOrigin,
+    ExecutionOut,
+    GroupProgressOut,
+    ListExecutionsQuery,
+    OverlapOut,
+    ProgressOut,
+)
+from src.modules.stock_count.services.divergence import accuracy
+from src.modules.stock_count.services.executions.common import RESULT_STATUSES, _CODE_SEARCH
+
+
+def _origin(execution: StockCountExecution) -> ExecutionOrigin:
+    if execution.routine_id is not None:
+        return ExecutionOrigin.ROUTINE
+    if execution.corrects_execution_id is not None:
+        return ExecutionOrigin.CORRECTION
+    return ExecutionOrigin.AD_HOC
+
+
+def _code_ref(ref: tuple[uuid.UUID, int] | None) -> CodeRefOut | None:
+    return CodeRefOut(id=ref[0], code=format_code(ref[1])) if ref else None
+
+
+async def _list_fields(
+    session: AsyncSession, ctx: SecurityContext, executions: list[StockCountExecution]
+) -> dict[uuid.UUID, dict]:
+    """The list fields of many executions in a fixed number of queries."""
+    ids = [execution.id for execution in executions]
+    progress = await repository.executions_progress(session, company_id=ctx.company_id, execution_ids=ids)
+    moved = await repository.moved_counts(session, company_id=ctx.company_id, execution_ids=ids)
+    corrects, corrected_by = await repository.correction_links(session, company_id=ctx.company_id, executions=executions)
+    closing_of = await repository.closing_refs(session, company_id=ctx.company_id, executions=executions)
+    validated_closings = [
+        execution.id
+        for execution in executions
+        if execution.kind == ExecutionKind.CLOSING.value and execution.status == ExecutionStatus.COMPLETED.value
+    ]
+    missing_at = await repository.missing_counts(session, company_id=ctx.company_id, closing_ids=validated_closings)
+    reviewable = [execution.id for execution in executions if execution.status in RESULT_STATUSES]
+    accuracies = await repository.accuracy_counts(session, company_id=ctx.company_id, execution_ids=reviewable)
+    result = {}
+    for execution in executions:
+        total, counted, excluded = progress.get(execution.id, (0, 0, 0))
+        result[execution.id] = {
+            "id": execution.id,
+            "code": format_code(execution.code_number),
+            "scope": execution.scope,
+            "kind": execution.kind,
+            "origin": _origin(execution),
+            "status": execution.status,
+            "modality": execution.modality,
+            "routine": RefOut(id=execution.routine_id, name=execution.routine_name) if execution.routine_id else None,
+            "scheduled_for": execution.scheduled_for,
+            "responsible": RefOut(id=execution.responsible_id, name=execution.responsible_name),
+            "progress": ProgressOut(total=total, counted=counted, pending=total - counted - excluded, excluded=excluded),
+            "moved_count": moved.get(execution.id, 0),
+            "day_cancelled": execution.status == ExecutionStatus.CANCELLED.value
+            and execution.routine_id is not None
+            and execution.started_at is None,
+            "created_at": execution.created_at,
+            "started_at": execution.started_at,
+            "submitted_at": execution.submitted_at,
+            "cut_at": execution.cut,
+            "validated_at": execution.validated_at,
+            "cancelled_at": execution.cancelled_at,
+            "completeness": execution.completeness,
+            "missing_items": execution.missing_items,
+            "reversed_at": execution.reversed_at,
+            "corrects": _code_ref(corrects.get(execution.id)),
+            "corrected_by": _code_ref(corrected_by.get(execution.id)),
+            # Same count as the result summary (Stock-Count 06); None before the submission
+            "accuracy": accuracy(*accuracies[execution.id]) if execution.id in accuracies else None,
+            "closing": _code_ref(closing_of.get(execution.id)),
+            "closing_missing_items": missing_at.get(execution.id, 0) if execution.id in validated_closings else None,
+        }
+    return result
+
+
+async def list_executions(
+    session: AsyncSession, ctx: SecurityContext, query: ListExecutionsQuery
+) -> tuple[list[ExecutionListOut], int]:
+    code_match = _CODE_SEARCH.match(query.search) if query.search else None
+    item_ids = await search_item_ids(session, ctx, query.search) if query.search else set()
+    executions, total = await repository.list_executions(
+        session,
+        company_id=ctx.company_id,
+        status=query.status.value if query.status else None,
+        scope=query.scope.value if query.scope else None,
+        kind=query.kind.value if query.kind else None,
+        routine_id=query.routine_id,
+        responsible_id=query.responsible_id,
+        date_from=query.date_from,
+        date_to=query.date_to,
+        origin=query.origin.value if query.origin else None,
+        code_number=int(code_match.group(1)) if code_match else None,
+        normalized_search=normalize_name(query.search) if query.search else None,
+        search_item_ids=item_ids,
+        sort=query.sort.value,
+        offset=query.offset,
+        limit=query.page_size,
+    )
+    fields = await _list_fields(session, ctx, executions)
+    return [ExecutionListOut(**fields[execution.id]) for execution in executions], total
+
+
+async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> ExecutionOut:
+    await session.refresh(execution)  # server-side timestamps after a write
+    fields = (await _list_fields(session, ctx, [execution]))[execution.id]
+    groups = await repository.groups_progress(session, company_id=ctx.company_id, execution_id=execution.id)
+    overlaps = await repository.overlaps(session, company_id=ctx.company_id, execution_id=execution.id)
+    return ExecutionOut(
+        **fields,
+        timezone=execution.timezone,
+        instructions=execution.instructions,
+        created_by_name=execution.created_by_name,
+        validated_by_name=execution.validated_by_name,
+        cancelled_by_name=execution.cancelled_by_name,
+        cancel_reason=execution.cancel_reason,
+        reversed_by_name=execution.reversed_by_name,
+        reversal_reason=execution.reversal_reason,
+        last_saved_at=await repository.last_saved_at(session, company_id=ctx.company_id, execution_id=execution.id),
+        groups=[
+            GroupProgressOut(id=group.id, name=group.group_name, position=group.position, total=total, counted=counted, excluded=excluded)
+            for group, total, counted, excluded in groups
+        ],
+        overlaps=[
+            OverlapOut(execution=CodeRefOut(id=other_id, code=format_code(number)), item_count=count)
+            for other_id, number, count in overlaps
+        ],
+    )
+
+
+async def get_or_404(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, *, for_update: bool = False
+) -> StockCountExecution:
+    execution = await repository.get_execution(
+        session, company_id=ctx.company_id, execution_id=execution_id, for_update=for_update
+    )
+    if execution is None:
+        raise errors.execution_not_found()
+    return execution
+
+
+async def get_execution(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
+    return await execution_out(session, ctx, await get_or_404(session, ctx, execution_id))

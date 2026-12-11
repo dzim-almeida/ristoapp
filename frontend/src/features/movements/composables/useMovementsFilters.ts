@@ -2,8 +2,8 @@ import { refDebounced } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
-import { readMovementsQuery, toMovementsQuery } from '../schemas/filters.schema'
+import { DEFAULT_PERIOD, SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
+import { MOVEMENTS_QUERY_KEYS, readMovementsQuery, toMovementsQuery } from '../schemas/filters.schema'
 import type { MovementOrigin, MovementsFilters, MovementTypeFilter, PeriodPreset } from '../types'
 
 const DEFAULTS: MovementsFilters = {
@@ -11,7 +11,7 @@ const DEFAULTS: MovementsFilters = {
   type: null,
   origin: null,
   categoryId: null,
-  period: 'hoje',
+  period: DEFAULT_PERIOD,
   from: null,
   to: null,
   page: 1,
@@ -36,8 +36,10 @@ export function useMovementsFilters() {
   const searchText = ref(filters.value.search)
   const debouncedSearch = refDebounced(searchText, SEARCH_DEBOUNCE_MS)
 
+  // The keys of the other tab (aba, the losses filters) stay: each tab keeps its own (Transactions 20)
   async function write(next: MovementsFilters): Promise<void> {
-    await router.replace({ query: toMovementsQuery(next) })
+    const others = Object.fromEntries(Object.entries(route.query).filter(([key]) => !MOVEMENTS_QUERY_KEYS.has(key)))
+    await router.replace({ query: { ...others, ...toMovementsQuery(next) } })
   }
 
   async function applySearch(): Promise<void> {
@@ -77,7 +79,7 @@ export function useMovementsFilters() {
     searchText,
     hasActiveFilters: computed(() => {
       const { search, type, origin, categoryId, period } = filters.value
-      return Boolean(search || type || origin || categoryId || period !== 'hoje')
+      return Boolean(search || type || origin || categoryId || period !== DEFAULT_PERIOD)
     }),
     applySearch,
     setType: (type: MovementTypeFilter | null) => write({ ...filters.value, type, page: 1 }),

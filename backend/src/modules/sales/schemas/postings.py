@@ -8,7 +8,7 @@ from typing import Annotated, Literal, Self
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from src.core.validators import DecimalText
-from src.modules.inventory.public import ItemKind, StockLevel, Unit
+from src.modules.inventory.public import ItemKind, Unit
 from src.modules.sales.constants import (
     IMPORT_FILE_NAME_MAX_LENGTH,
     IMPORT_MAX_BYTES,
@@ -117,16 +117,7 @@ class PreviewSummaryOut(BaseModel):
     posted_products: int  # with a recipe or a resale item
     ignored_products: int
     items: int  # items that have a requirement
-    consumption_value: Decimal  # 2 places: what would be written off, at the average cost of the moment
-    items_with_shortfall: int
-    items_below_minimum: int  # below_minimum_after
-
-
-class PreviewLotOut(BaseModel):
-    lot_id: uuid.UUID | None  # None = "Sem lote"
-    code: str | None
-    expires_at: datetime | None
-    quantity: Decimal  # item display unit, 3 places
+    consumption_value: Decimal  # 2 places: what the recipes expect, at the average cost of the moment
 
 
 class PreviewItemOut(BaseModel):
@@ -135,17 +126,9 @@ class PreviewItemOut(BaseModel):
     category: str  # the item's category name (revision 1)
     unit: Unit  # display unit; every quantity below is in it
     kind: ItemKind
-    min_stock: Decimal | None  # display unit, 3 places
-    requested: Decimal
-    posted: Decimal
-    shortfall: Decimal
-    reason: Literal["NO_STOCK", "ONLY_EXPIRED"] | None
-    total_value: Decimal  # 2 places
+    requested: Decimal  # expected by the recipes
+    total_value: Decimal  # 2 places, at the average cost of the moment
     unit_cost: Decimal | None  # per display unit, 4 places
-    balance_after: Decimal
-    level_after: StockLevel
-    below_minimum_after: bool
-    lots: list[PreviewLotOut]  # semi-prepared: where it would come from, in the order of the Saída
 
 
 class PreviewWarningOut(BaseModel):
@@ -160,7 +143,7 @@ class PreviewOut(BaseModel):
     coverage: CoverageOut
     summary: PreviewSummaryOut
     warnings: list[PreviewWarningOut]  # decision 12: inactive recipes still count
-    items: list[PreviewItemOut]  # problems first (§6.4)
+    items: list[PreviewItemOut]  # by name
 
 
 # --- the confirmed posting (Sales 06 §5) -------------------------------------------------------
@@ -172,18 +155,9 @@ class PostingItemOut(BaseModel):
     category: str
     kind: ItemKind
     is_resale: bool
-    unit: Unit  # display unit; the quantities are in it
-    requested: Decimal
-    posted: Decimal
-    shortfall: Decimal
-    resolved: Decimal  # filled by the shortfall resolutions (Sales 07)
-    min_stock: Decimal | None  # display unit
-    balance_after: Decimal  # the item's balance right after the posting's write-off (stored)
-    reason: Literal["NO_STOCK", "ONLY_EXPIRED"] | None
-    total_value: Decimal  # 2 places, what was written off
-    balance_now: Decimal  # the item's balance as of this response
-    level_now: StockLevel
-    below_minimum: bool
+    unit: Unit  # display unit of `requested`
+    requested: Decimal  # expected by the recipes of the confirmation day
+    total_value: Decimal  # 2 places, at the average cost of that moment
 
 
 class PostingProductOut(BaseModel):
@@ -217,8 +191,6 @@ class PostingOut(BaseModel):
     confirmed_at: datetime
     created_by_name: str
     coverage: CoverageOut  # stored at the posting
-    consumption_value: Decimal  # 2 places, written off at the confirmation
-    items: list[PostingItemOut]  # problems first: shortfall, then below minimum, then by name
+    consumption_value: Decimal  # 2 places, expected at the confirmation
+    items: list[PostingItemOut]  # by name
     products: list[PostingProductOut]  # file order
-    below_minimum: list[uuid.UUID]  # item ids below the minimum now (the result screen links to the stock)
-    shortfalls_pending: int  # items with a pending shortfall

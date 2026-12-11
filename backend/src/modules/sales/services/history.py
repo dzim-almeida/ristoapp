@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.inventory.public import get_stock_items, normalize_name, to_display
+from src.modules.inventory.public import normalize_name
 from src.modules.sales import errors
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import PostingStatus, SalePosting
@@ -19,7 +19,6 @@ from src.modules.sales.schemas.history import (
     PostingsQuery,
     PostingsSummaryOut,
     PostingsSummaryQuery,
-    ResolutionLineOut,
 )
 from src.modules.sales.services import confirming
 
@@ -69,7 +68,6 @@ async def list_postings(session: AsyncSession, ctx: TenantContext, query: Postin
             revenue_percent=_percent(posting.covered_revenue, posting.total_revenue),
             units_percent=_percent(posting.covered_units, posting.total_units),
             items_count=aggregates[posting.id][1],
-            items_with_shortfall=aggregates[posting.id][2] if posting.status == PostingStatus.CONFIRMED else 0,
             reversed_at=posting.reversed_at,
             reversed_by_name=posting.reversed_by_name,
         )
@@ -82,7 +80,6 @@ async def get_summary(session: AsyncSession, ctx: TenantContext, query: Postings
     now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     last = await repository.last_confirmed(session, company_id=ctx.company_id)
-    pending = await repository.pending_lines(session, company_id=ctx.company_id)
     return PostingsSummaryOut(
         month_postings=await repository.confirmed_count_since(session, company_id=ctx.company_id, since=month_start),
         last_period_start=last.period_start if last else None,
@@ -93,37 +90,18 @@ async def get_summary(session: AsyncSession, ctx: TenantContext, query: Postings
             )
         ).quantize(Decimal("0.01")),
         last_revenue_percent=_percent(last.covered_revenue, last.total_revenue) if last else None,
-        open_shortfall_items=len({line.item_id for line, _ in pending}),
-        open_shortfall_postings=len({posting.id for _, posting in pending}),
     )
 
 
 async def detail_out(session: AsyncSession, ctx: TenantContext, posting: SalePosting) -> PostingDetailOut:
-    """The posting as stored, its resolutions and the items' balances of now (D6 of Sales 06)."""
     base = await confirming.build_posting_out(session, ctx, posting)
-    resolutions = await repository.resolutions_of(session, company_id=ctx.company_id, posting_id=posting.id)
-    infos = await get_stock_items(session, ctx, {line.item_id for _, line in resolutions})
     reversal = None
     if posting.status == PostingStatus.REVERSED:
         assert posting.reversed_at and posting.reversed_by_name and posting.reversal_reason
         reversal = PostingReversalOut(
             reversed_at=posting.reversed_at, reversed_by_name=posting.reversed_by_name, reason=posting.reversal_reason
         )
-    return PostingDetailOut(
-        **base.model_dump(),
-        reversal=reversal,
-        resolutions=[
-            ResolutionLineOut(
-                item_id=line.item_id,
-                name=line.item_name,
-                quantity=to_display(resolution.quantity, infos[line.item_id].unit),
-                total_value=resolution.total_value,
-                resolved_by_name=resolution.resolved_by_name,
-                created_at=resolution.created_at,
-            )
-            for resolution, line in resolutions
-        ],
-    )
+    return PostingDetailOut(**base.model_dump(), reversal=reversal)
 
 
 async def get_posting(session: AsyncSession, ctx: TenantContext, posting_id: uuid.UUID) -> PostingDetailOut:

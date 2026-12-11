@@ -79,25 +79,6 @@ async def test_an_old_order_whose_recipe_has_no_shelf_life(db_session, client, a
     )
 
 
-async def test_preview_shows_the_separated_of_semi_prepared_items_only(client, as_admin, risoto, separate_for):
-    """Production 07 · case 07 (V4)."""
-    await separate_for(item=risoto["caldo"], quantity="0.3")
-
-    data = (await client.post(f"{ORDERS_URL}/preview", json=selection((risoto["risoto"], "2")), headers=as_admin)).json()["data"]
-
-    by_name = {row["item"]["name"]: row for row in data["items"]}
-    assert by_name["Caldo de Frango"]["separated_quantity"] == "0.300"
-    assert by_name["Tomate Italiano"]["separated_quantity"] is None
-
-
-async def test_preview_status_stays_by_the_free_stock(client, as_admin, risoto):
-    """Production 07 · case 08: nothing separated, the order still opens."""
-    data = (await client.post(f"{ORDERS_URL}/preview", json=selection((risoto["risoto"], "2")), headers=as_admin)).json()["data"]
-
-    caldo = next(row for row in data["items"] if row["item"]["name"] == "Caldo de Frango")
-    assert (caldo["separated_quantity"], caldo["status"], data["can_open"]) == ("0.000", "available", True)
-
-
 async def test_a_mode_copied_by_an_order_cannot_be_deleted(db_session, client, as_admin, open_order, risoto):
     """Production decision 93 A: the production reports its use of the mode to the inventory."""
     await open_order(risoto["risoto"], "2")

@@ -7,10 +7,10 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 - the inventory never imports another business module (tech-spec decision 5).
 
 Used by the recipes module (Inventory 12 and 16), the production module (Inventory 14) and the
-sales module (Inventory 23).
+sales module (Inventory 24).
 """
 
-from src.modules.inventory.database.model import StockOrigin
+from src.modules.inventory.database.model import MovementType, StockOrigin
 from src.modules.inventory.normalization import clean_name, normalize_name
 from src.modules.inventory.schemas.conservation_modes import (
     ShelfLifeOut,
@@ -28,7 +28,7 @@ from src.modules.inventory.services.conservation_modes import (
     get_conservation_modes,
     register_usage_check,
 )
-from src.modules.inventory.schemas.lots import LotModeOut, LotRefOut, LotStatus, PortioningKind
+from src.modules.inventory.schemas.lots import LotModeOut, LotRefOut, LotStatus, PortioningKind, PortionStatus
 from src.modules.inventory.services.lots import (
     CreatedLot,
     LotAllocationInfo,
@@ -38,45 +38,67 @@ from src.modules.inventory.services.lots import (
     ReferenceAllocation,
     get_lots,
     get_reference_allocations,
-)
-from src.modules.inventory.services.production_ledger import (
-    InsufficientStockError,
-    SeparatedStockInsufficientError,
-    PostedLine,
-    ProductionPosting,
-    post_production_completion,
-    post_production_loss,
+    list_lots_to_use,
 )
 from src.modules.inventory.services.resale import ResaleMark, mark_resale
-from src.modules.inventory.services.sales_ledger import (
-    ReversedSaleLine,
-    SaleReversal,
-    SaleReversalConflictError,
-    reverse_sale_posting,
-    SaleConsumption,
-    SaleConsumptionLine,
-    SaleConsumptionRequest,
-    SaleShortfallReason,
-    post_sale_consumption,
-    preview_sale_consumption,
+# Reads for the stock count module (Inventory 27)
+from src.modules.inventory.services.count_reads import (
+    CycleLedgerTotal,
+    DatedReversal,
+    EntryWindow,
+    ItemPackageInfo,
+    LabelExit,
+    LabelExitKind,
+    LedgerLineInfo,
+    LedgerTotal,
+    StockMarker,
+    get_cycle_ledger_totals,
+    get_dated_reversals,
+    get_item_ledger_totals,
+    get_label_exits,
+    get_item_packages,
+    get_lines_since,
+    get_stock_markers,
+    get_unlotted_balances,
+    list_active_item_ids,
+    list_countable_item_ids,
+    lock_stock_items,
 )
-from src.modules.inventory.services.separations import (
-    SeparationCoverage,
-    SeparationSuggestion,
-    get_separation_coverage,
-    suggest_lots_to_separate,
+from src.modules.inventory.services.count_ledger import (
+    CountBalanceNegativeError,
+    CountDiscard,
+    CountLabelStateError,
+    CountLine,
+    CountLotLine,
+    CountPosting,
+    CountReversal,
+    CountReversalBalanceError,
+    CountReversalConflictError,
+    CountReversalLabelError,
+    CountSupersededError,
+    CountSurplusWithoutCostError,
+    PostedCountLine,
+    ReversedCountLine,
+    post_count_discards,
+    post_stock_count,
+    reverse_stock_count,
 )
-from src.modules.inventory.services.reservations import (
-    FreeStock,
-    InsufficientFreeStockError,
-    ReservationLine,
-    ReservationRequest,
-    StockReference,
-    StockShortage,
-    get_free_stock,
-    release_reservations,
-    reserve_stock,
+from src.modules.inventory.database.model import LossCause
+from src.modules.inventory.schemas.declared_losses import DeclaredLossOut, DeclareLossRequest
+from src.modules.inventory.services.declared_losses import (
+    LossLine,
+    OrderLoss,
+    declare_losses,
+    post_order_loss,
+    register_declared_loss,
 )
+from src.modules.inventory.services.production_output import (
+    EstimatedLine,
+    EstimateLine,
+    ProductionOutput,
+    post_production_output,
+)
+from src.modules.inventory.services.contract import StockReference, StockShortage
 from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
     SemiPreparedNameTakenError,
@@ -89,21 +111,44 @@ from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_
 # Operational mode (Inventory 22): the reads the device makes, by TenantContext, and its writes,
 # which take the device_id. Implementation in the services; this file only re-exports.
 from src.modules.inventory.schemas.categories import CategoryOptionOut
-from src.modules.inventory.schemas.items import ItemListOut, ListItemsQuery
+from src.modules.inventory.schemas.items import ItemCookOut, ItemListOut, ListItemsQuery
 from src.modules.inventory.schemas.labels import LabelPrintRequest, LotInputOut, LotLabelsOut, LotMovementOut
-from src.modules.inventory.schemas.lots import ListLotsQuery, LotByCodeQuery, LotListOut, LotOut, LotsSummaryOut
-from src.modules.inventory.schemas.separations import (
-    ExpiredLossRequest,
-    ListSeparationsQuery,
-    ReturnRequest,
-    ReturnResultOut,
-    SeparateRequest,
-    SeparationGroupOut,
-    SeparationResultOut,
-    SeparationsSummaryOut,
+from src.modules.inventory.schemas.lots import (
+    AnyLotListOut,
+    AnyLotOut,
+    DiscardRequest,
+    ListLotsQuery,
+    LotByCodeQuery,
+    LotCookListOut,
+    LotCookOut,
+    LotListOut,
+    LotLossRequest,
+    LotOut,
+    LotsSummaryOut,
 )
 from src.modules.inventory.services.categories import list_category_options
 from src.modules.inventory.services.items import list_items
+from src.modules.inventory.schemas.label_uses import (
+    LabelInfoOut,
+    LabelQuery,
+    LabelUseOut,
+    LabelUseRequest,
+    LabelUseReversalRequest,
+    PortionNumber,
+)
+from src.modules.inventory.schemas.lots import LotPortionOut
+from src.modules.inventory.schemas.movements import MovementQuantity
+from src.modules.inventory.services.label_uses import (
+    CountLabel,
+    get_count_labels,
+    get_label,
+    list_lot_uses,
+    register_label_use,
+    resolve_label,
+    reverse_label_reading,
+    reverse_label_use,
+    use_label,
+)
 from src.modules.inventory.services.labels import (
     get_lot_labels,
     list_lot_inputs,
@@ -115,20 +160,15 @@ from src.modules.inventory.services.lots import (
     get_lot_by_code_out,
     get_lot_out,
     list_lots,
+    register_lot_loss,
 )
 from src.modules.inventory.services.lots import get_summary as get_lots_summary
-from src.modules.inventory.services.separations import get_summary as get_separations_summary
-from src.modules.inventory.services.separations import (
-    list_separations,
-    register_expired_loss,
-    return_separated,
-    separate,
-)
 from src.modules.inventory.units import (
     base_unit_of,
     factor_to_base,
     format_quantity,
     is_compatible,
+    round_to_base,
     to_base,
     to_display,
 )
@@ -144,6 +184,7 @@ __all__ = [
     "factor_to_base",
     "format_quantity",  # messages of other modules speak quantities as the inventory (Production 01)
     "is_compatible",
+    "round_to_base",  # the sales round the expected consumption as the stock does (Sales 20)
     "normalize_name",
     "to_base",
     "to_display",
@@ -158,38 +199,86 @@ __all__ = [
     "create_semi_prepared",
     "rename_semi_prepared",
     "set_semi_prepared_status",
-    # Reservations of a production order (Inventory 14)
+    # References to another module's document and shortages of a posting
     "StockOrigin",
     "StockReference",
-    "ReservationLine",
-    "ReservationRequest",
-    "FreeStock",
     "StockShortage",
-    "InsufficientFreeStockError",
-    "reserve_stock",
-    "release_reservations",
-    "get_free_stock",
-    # Ledger lines of a production order (Transactions 11)
-    "PostedLine",
-    "ProductionPosting",
-    "InsufficientStockError",
-    "post_production_completion",
-    "post_production_loss",
+    # Losses in the ledger (Inventory 29 and 39)
+    "LossCause",
+    "DeclaredLossOut",
+    "DeclareLossRequest",
+    "DiscardRequest",
+    "LotLossRequest",
+    "OrderLoss",
+    "post_order_loss",
+    "register_lot_loss",
+    "LossLine",
+    "declare_losses",
+    "register_declared_loss",
+    "EstimateLine",
+    "EstimatedLine",
+    "ProductionOutput",
+    "post_production_output",
+    # Ledger of validated counts (Inventory 28): the stock count module is the only writer
+    "CountBalanceNegativeError",
+    "CountDiscard",
+    "CountLabelStateError",
+    "CountLine",
+    "CountLotLine",
+    "CountPosting",
+    "CountReversal",
+    "CountReversalBalanceError",
+    "CountReversalConflictError",
+    "CountReversalLabelError",
+    "CountSupersededError",
+    "CountSurplusWithoutCostError",
+    "LedgerLineInfo",
+    "MovementType",
+    "PostedCountLine",
+    "ReversedCountLine",
+    "get_lines_since",
+    # Totals of the ledger for the count report and the CMV (Stock-Count 18)
+    "EntryWindow",
+    "LedgerTotal",
+    "get_item_ledger_totals",
+    # By operational day, for the period CMV (Stock-Count 23)
+    # By cycle, between closings (Inventory 37 §6.2 and §6.3): the CMV by closings and the reversals dated later
+    "CycleLedgerTotal",
+    "DatedReversal",
+    "get_cycle_ledger_totals",
+    "get_dated_reversals",
+    "lock_stock_items",
+    "post_count_discards",
+    "post_stock_count",
+    "reverse_stock_count",
+    # Labels (Inventory 30): read on the device and by the counts. The functions the
+    # device calls commit, as its other writes (Inventory 22); use_label never does
+    "CountLabel",
+    "LabelExit",
+    "LabelExitKind",
+    "LabelInfoOut",
+    "LabelQuery",
+    "LabelUseOut",
+    "LabelUseRequest",
+    "LabelUseReversalRequest",
+    # The device batch of labels builds its operations with them (Operational 09)
+    "LotPortionOut",
+    "MovementQuantity",
+    "PortionNumber",
+    "PortionStatus",
+    "get_count_labels",
+    "get_label",
+    "get_label_exits",
+    "list_lots_to_use",
+    "list_lot_uses",
+    "register_label_use",
+    "resolve_label",
+    "reverse_label_reading",
+    "reverse_label_use",
+    "use_label",
     # Resale items (Inventory 24): the sales module marks one while pairing a product
     "ResaleMark",
     "mark_resale",
-    # Ledger lines of a sale posting (Inventory 23): the sales module is the only writer
-    "SaleShortfallReason",
-    "SaleConsumptionRequest",
-    "SaleConsumptionLine",
-    "SaleConsumption",
-    "preview_sale_consumption",
-    "post_sale_consumption",
-    # The whole sale posting is reversed, never a loose line (Transactions 18)
-    "ReversedSaleLine",
-    "SaleReversal",
-    "SaleReversalConflictError",
-    "reverse_sale_posting",
     # Conservation modes and shelf lives (Inventory 16): recipes and orders use the same periods
     "ConservationModeInfo",
     "ConservationModeUsage",
@@ -215,12 +304,6 @@ __all__ = [
     "ReferenceAllocation",
     "get_lots",
     "get_reference_allocations",
-    # Separated stock (Inventory 18): what an order may consume, and what to read first
-    "SeparatedStockInsufficientError",
-    "SeparationCoverage",
-    "SeparationSuggestion",
-    "get_separation_coverage",
-    "suggest_lots_to_separate",
     # Operational mode (Inventory 22)
     "list_lots",
     "get_lots_summary",
@@ -229,33 +312,33 @@ __all__ = [
     "get_lot_labels",
     "list_lot_movements",
     "list_lot_inputs",
-    "list_separations",
-    "get_separations_summary",
     "list_items",
     "list_category_options",
-    "separate",
-    "return_separated",
     "register_label_prints",
     "discard_lot",
-    "register_expired_loss",
     "ListLotsQuery",
     "LotByCodeQuery",
     "LotListOut",
+    "AnyLotListOut",
+    "AnyLotOut",
+    "LotCookListOut",
+    "LotCookOut",
+    "ItemCookOut",
     "LotOut",
     "LotsSummaryOut",
     "LabelPrintRequest",
     "LotInputOut",
     "LotLabelsOut",
     "LotMovementOut",
-    "ListSeparationsQuery",
-    "SeparationGroupOut",
-    "SeparationsSummaryOut",
-    "SeparateRequest",
-    "SeparationResultOut",
-    "ReturnRequest",
-    "ReturnResultOut",
-    "ExpiredLossRequest",
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",
+    # Reads for the stock count module (Inventory 27)
+    "StockMarker",
+    "ItemPackageInfo",
+    "get_stock_markers",
+    "get_unlotted_balances",
+    "get_item_packages",
+    "list_active_item_ids",
+    "list_countable_item_ids",
 ]

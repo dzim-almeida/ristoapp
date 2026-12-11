@@ -3,9 +3,15 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
-import { salesStatusSchema } from './schemas/sales-status.schema'
+import { countOverviewSchema } from './schemas/count-overview.schema'
+import {
+  labelInfoSchema,
+  labelUseSchema,
+  lotByCodeSchema,
+} from './schemas/label.schema'
 import {
   historyEntrySchema,
+  itemCookSchema,
   itemListSchema,
   itemSchema,
   itemsSummarySchema,
@@ -14,7 +20,11 @@ import {
 } from './schemas/item.schema'
 import type {
   BaseUnitChangePayload,
-  SalesStatus,
+  CountOverview,
+  LabelInfo,
+  LabelUse,
+  LabelUsePayload,
+  LotByCode,
   Category,
   CategoryFilters,
   CreateItemPayload,
@@ -24,6 +34,7 @@ import type {
   CategoryOption,
   InventoryFilters,
   ItemKind,
+  ItemCookEntry,
   ItemListEntry,
   ItemsSummary,
   Paginated,
@@ -36,7 +47,12 @@ import type {
 import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
-const salesStatusEnvelope = successEnvelope(salesStatusSchema)
+const cookListEnvelope = paginatedEnvelope(itemCookSchema)
+const cookItemEnvelope = successEnvelope(itemCookSchema)
+const countOverviewEnvelope = successEnvelope(countOverviewSchema)
+const labelInfoEnvelope = successEnvelope(labelInfoSchema)
+const labelUseEnvelope = successEnvelope(labelUseSchema)
+const lotByCodeEnvelope = successEnvelope(lotByCodeSchema)
 const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
@@ -90,15 +106,27 @@ export const inventoryService = {
     return itemLotsEnvelope.parse(data).data
   },
 
-  /** "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69). */
-  async discardLot(lotId: string): Promise<ItemLot> {
-    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`)
+  /**
+   * "Descartar lote": the Perda "Validade vencida" of the whole balance (decision 69), with the
+   * justification the API asks (count decision 163). Optional only while the label reading
+   * (A14) has no field for it: the API then answers 422.
+   */
+  async discardLot(lotId: string, justification?: string): Promise<ItemLot> {
+    const body = justification === undefined ? undefined : { justification }
+    const { data } = await http.post<unknown>(`/inventory/lots/${encodeURIComponent(lotId)}/discard`, body)
     return lotEnvelope.parse(data).data
   },
 
   async listItems(filters: InventoryFilters): Promise<Paginated<ItemListEntry>> {
     const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
     const parsed = listEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** The cook's list: the same page, validated by the cook schema (Inventory 41 §9). */
+  async listCookItems(filters: InventoryFilters): Promise<Paginated<ItemCookEntry>> {
+    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
+    const parsed = cookListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
 
@@ -177,6 +205,12 @@ export const inventoryService = {
     return itemEnvelope.parse(data).data
   },
 
+  /** The cook's detail: name, unit, category and kind (Inventory 41 §10.2). */
+  async getCookItem(itemId: string): Promise<ItemCookEntry> {
+    const { data } = await http.get<unknown>(itemUrl(itemId))
+    return cookItemEnvelope.parse(data).data
+  },
+
   async updateItem(itemId: string, body: UpdateItemPayload): Promise<Item> {
     const { data } = await http.patch<unknown>(itemUrl(itemId), body)
     return itemEnvelope.parse(data).data
@@ -227,11 +261,38 @@ export const inventoryService = {
     return recipeByItemEnvelope.parse(data).data
   },
 
-  // --- stale balance notice (Inventory 26) ---------------------------------------------------
+  // --- counts and label reading (Inventory 32) ------------------------------------------------
 
-  /** Route of the sales module, called here: features do not import each other (D1). */
-  async getSalesStatus(): Promise<SalesStatus> {
-    const { data } = await http.get<unknown>('/sales/status')
-    return salesStatusEnvelope.parse(data).data
+  /** Route of the stock-count module, called here: features do not import each other. */
+  async getCountOverview(): Promise<CountOverview> {
+    const { data } = await http.get<unknown>('/stock-count/overview')
+    return countOverviewEnvelope.parse(data).data
   },
+
+  /** What the label is now; never writes (count decision 141). */
+  async getLabel(lotId: string, portionNumber: number): Promise<LabelInfo> {
+    const { data } = await http.get<unknown>('/inventory/labels/by-code', {
+      params: { lot_id: lotId, portion_number: portionNumber },
+    })
+    return labelInfoEnvelope.parse(data).data
+  },
+
+  /** The lot and its portions, for "Digitar código" (A04). */
+  async getLotByCode(code: string): Promise<LotByCode> {
+    const { data } = await http.get<unknown>('/inventory/lots/by-code', { params: { code } })
+    return lotByCodeEnvelope.parse(data).data
+  },
+
+  /** A reading takes the label out of the stock at once (count decision 94). */
+  async useLabel(payload: LabelUsePayload): Promise<LabelUse> {
+    const { data } = await http.post<unknown>('/inventory/label-uses', payload)
+    return labelUseEnvelope.parse(data).data
+  },
+
+  /** A reading inside an order (Production 21 D1): route of the production module, same body and answer. */
+  async useLabelInOrder(orderId: string, payload: LabelUsePayload): Promise<LabelUse> {
+    const { data } = await http.post<unknown>(`/production/orders/${encodeURIComponent(orderId)}/label-uses`, payload)
+    return labelUseEnvelope.parse(data).data
+  },
+
 }

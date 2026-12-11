@@ -8,11 +8,15 @@
 | Bloqueia     | Transactions 13, Production 07, Inventory 19, Production 09 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 69, 70, 73, 80, V1 e V2; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 4; previews do grupo 1 em [`previews/`](../../../docs/production/previews/README.md) |
 
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](./SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira as ações manuais, e com elas as recusas por separado e vencido.
+
 ---
 
 > **Revisão 1 (2026-11-05) — implementação:** (1) **Lote inteiro (decisão 93 D):** separado por quantidade, várias vezes (só o guardado é conferido); a etiqueta do pote fica Separada; a leitura da etiqueta do lote inteiro (ou da sobra dele) separa todo o guardado; na devolução em parte, a sobra é o devolvido mais o guardado do pote ("Sobra do Lote inteiro"). Lote porcionado por quantidade → `422 PORTIONS_REQUIRED` (**código novo**, campo `portion_numbers`). (2) `PORTION_ALREADY_SEPARATED`: a mensagem traz a porção e quem separou ("Porção 2 de 4 já separada por Ana Souza."); a data vai em `details` (`separated_at`, ISO em UTC) para a tela mostrar no fuso do aparelho (decisão 41). (3) Devolução: a soma conferida é a das porções declaradas contra o que resta separado delas; depois de um consumo, a lista tem de cobrir todas as porções separadas do lote. Devolução e perda por validade de lote sem nada separado → `409 NOTHING_SEPARATED` (**código novo**). Devolução do "Sem lote" acima do separado → `RETURN_TOTAL_MISMATCH`. (4) Separação fechada zera `remaining` (`CHECK closed_without_remaining`). (5) `SeparatedStockInsufficientError` mora em `services/production_ledger.py` (quem a lança). (6) A separação sem lote e a do lote inteiro aceitam `separation_ids` com uma linha; o rótulo de sobra de porção é "Sobra da Porção 2" (sem "de 4"). (7) Lista: grupos dos semi-preparados com separação ativa ou reserva ativa (insumo só pedido aparece com `missing`), paginados depois do filtro; `use_first` na primeira entrada não vencida (o "Sem lote" é consumido primeiro). Fora da lista: `make_separation` no `conftest.py`; `test_items_create.py` ganhou `separated_quantity`.
 
 > **Revisão 2 (2026-11-05) — concorrência provada:** caso 43 falha só com as três travas desligadas (insumo, lote, porções) — qualquer uma sozinha segura; caso 44 falha sem as travas (as duas OPs consomem o mesmo separado) e, sem só a do insumo, as travas secundárias recusam com erro interno. Corridas de devolução e de perda por validade em `test_lots_races.py`.
+
+> **Revisão 4 (2026-12-04) — Stock-Count 22:** a separação foi removida (decisão 101 do acordo da contagem): saem `stock_separations`, as rotas `/inventory/separations`, o estado `separated` das etiquetas (as antigas voltam para `stored`), o `ItemOut.separated_quantity` e `unlotted_stored_quantity`, e o `separated_quantity` e `stored_quantity` do lote.
 
 ## 1. Objetivo
 

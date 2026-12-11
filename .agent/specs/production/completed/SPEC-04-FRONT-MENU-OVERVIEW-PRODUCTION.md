@@ -217,3 +217,5 @@ Nenhuma escrita nesta spec.
 | 14 | `router.test.ts` | Itens do menu | "Produções" entre "Fichas Técnicas" e "Movimentações" |
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão 3 (2026-12-04) — Production 21:** a Visão Geral passa a ter quatro cartões (Ordens pendentes, Concluídas hoje, Vencem em 24 h, Vencidos com saldo; os dois de validade levam aos lotes filtrados), a faixa "Validade a revisar" do admin com a gaveta, o botão "Ler etiqueta" (app com o host da ponte) e a tabela sem o selo de separação. Os alertas de lotes (`ProductionAlerts`) viraram `ExpiryReviewBanner`.

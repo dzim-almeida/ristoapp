@@ -38,3 +38,10 @@ _Última atualização: 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `pro
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
 - A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
+
+
+## Importação de pratos finais
+
+Em Fichas Técnicas, use **Importar fichas** para baixar o modelo e enviar um `.xlsx` de até 5 MB. Repita o bloco começando em **Ficha técnica:** na mesma aba ou em abas separadas. Associe os cabeçalhos da tabela de ingredientes, confira as fichas e selecione o que deseja cadastrar.
+
+O rendimento é importado como número de porções. Peso, tamanho e código informado integram os detalhes do prato. O código interno é gerado pelo sistema. O preço de venda ideal pode preencher o preço de venda quando não houver valor explícito, com aviso na prévia. O preço da embalagem compõe os gastos adicionais. A ficha usa os custos do Estoque.

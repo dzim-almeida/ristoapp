@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-10-23) — Inventory 13:** o detalhe do insumo do modal traz `kind`; com insumo semi-preparado, o cartão "Entrada" fica desabilitado com a dica "Insumos semi-preparados não recebem entrada por compra." e uma Entrada marcada passa para "Saída"; `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` mostra a mensagem da API no topo.
 
+> **Revisão (2026-12-03) — Transactions 20:** o painel vira "Nova Entrada": sem os cartões de tipo, sem Saída, Perda e Ajuste (Inventory 29), com "Recebida em" e "Hora" (padrão agora; no futuro, erro no campo) e o botão "Registrar entrada". O aviso depois de lançar é "Entrada registrada.", com o corte da contagem quando ela foi recebida antes dele. Ver [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md).
+
 ---
 
 ## 1. Objetivo

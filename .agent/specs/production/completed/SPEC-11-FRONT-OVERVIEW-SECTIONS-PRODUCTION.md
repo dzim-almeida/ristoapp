@@ -12,6 +12,8 @@
 
 > **Revisão 1 (2026-11-10) — implementação:** (1) **Botões de seção (imagens 5 e 6):** as seções são links de rota, então o `ProductionTabs.vue` não usa o `BaseSegmentedControl` (um grupo de rádio); repete as classes dele no tom `brand`: moldura com borda e a seção atual em vermelho claro com borda. Vale para as três páginas de Produções. (2) **Cabeçalho:** o que faltava na Visão Geral era a linha "Módulo de produção" com ícone, que Lotes e Validade e Separação já tinham; não mudou nenhum componente base (UI 10 revisão 1). (3) **"Falta separar" (imagem 7):** o selo entrou na mesma linha do selo "Pendente"; só quebra se a coluna não couber. O `OrderItemsTable.vue` não mudou. Testes no `ProductionView.test.ts`.
 
+> **Revisão 2 (2026-12-04) — Production 21:** sai a aba "Separação" e o botão "Separar insumo" do cabeçalho; ficam "Visão Geral" e "Lotes e Validade".
+
 ## 1. Objetivo
 
 Alinhar a Visão Geral de Produção ao padrão dos módulos já revisados: botões de seção com o mesmo estilo do Estoque, cabeçalho no padrão dos demais módulos e a tag "Falta separar" na mesma linha do insumo (R10, R11).

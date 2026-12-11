@@ -2,6 +2,58 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Revisão de nomenclatura das fichas e prato sem porção ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Tipos: "Prato Final" vira **"Prato"** e "Sub-receita" vira **"Produção"** (cadastro, filtro, selo, composição, avisos, "Salvar Produção"). "Insumo semi-preparado" vira "insumo produzido" nos textos.
+- Lista de fichas: colunas "Código / ID" e "Prato / Receita" viram **"Código"** e **"Receita"**.
+- Ingredientes e composição: "Insumo / Sub-receita" vira "Insumo / Produção".
+### Alterado (backend)
+- Mensagens de erro de `recipes`: "Prato rende sempre 1 prato." e "níveis de produções" (Inventory 45). Códigos não mudam.
+### Removido
+- Prato: o campo "Nº de porções" (a Produção mantém) e os cartões "Custo por porção" e "Outras taxas"; a grade financeira fica com 6 cartões. A API e os valores gravados não mudam; um prato novo grava 1 porção.
+
+## 2026-12-10 — Conferência da importação de fichas
+
+- Cabeçalhos padrão equivalentes são reconhecidos por bloco. Duas colunas que disputam o mesmo campo são sinalizadas na prévia.
+- A confirmação pede nova prévia quando os vínculos dos insumos ou das categorias mudam depois da conferência.
+
+## 2026-12-09 — Separação de abas na importação
+
+- Abas sem título de ficha e blocos vazios do modelo deixam de carregar dados para a ficha anterior. A prévia mantém a associação de colunas ao percorrer as abas.
+- Cabeçalhos de utensílios e equipamentos encerram a composição. O leitor aceita rendimentos como “14 porções”, e os erros aparecem antes dos avisos na prévia.
+- A quantidade líquida ausente ou zerada usa a bruta sem aviso quando não há fator de correção.
+- A importação associa categorias ativas por grafia equivalente, singular ou plural, e sugere criar ou reativar uma categoria quando não encontra correspondência.
+
+## 2026-12-08 — Importação de fichas técnicas (Tech-spec 17)
+
+- Admin e estoquista podem importar pratos finais em Excel, com um bloco por ficha e associação das colunas de ingredientes.
+- A prévia paginada mostra a composição e os avisos. A confirmação cadastra as fichas válidas selecionadas e retorna à lista.
+- A importação usa categorias e insumos ativos da empresa. O custo dos ingredientes vem do Estoque.
+
+## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`)
+### Alterado
+- O cozinheiro e o aparelho leem "Padronização de receitas e rendimento da cozinha." (Tech-spec 19, Revisão 3).
+
+## 2026-12-03 — Tech-spec 19 Ficha sem nível de estoque para o cozinheiro (tela)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`), operational (aparelho, mesma tela)
+### Alterado
+- `recipeLineSchema.inventory_item.stock_level` opcional: a ficha abre para o cozinheiro e no aparelho com a resposta da Tech-spec 18, sem erro do zod.
+- O selo de nível da composição só aparece quando a linha traz o nível (`CompositionLineValues.stockLevel` aceita `null`).
+- "Ver insumo no estoque" no aviso da sub-receita só para quem edita (admin e estoquista); o texto e a unidade de controle ficam para todos.
+
+## 2026-12-01 — Tech-spec 17 Uso direto ou só em sub-receita
+**Módulos afetados:** tech-spec (código em `recipes`)
+### Adicionado
+- `get_item_recipe_use` e `ItemRecipeUse` no `recipes/public.py`: para cada insumo, se entra direto em prato final ou só em sub-receita, pelas fichas ativas. Lido pela Stock-Count 18.
+
+## 2026-12-01 — Tech-spec 18 Ficha sem nível de estoque para o cozinheiro
+**Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
+### Alterado
+- `GET /recipes/recipes/{id}` e a leitura do aparelho: o cozinheiro recebe `RecipeCookOut`, sem a chave `stock_level` nos ingredientes (decisão 137 da contagem). Admin e estoquista, sem mudança.
+### Decisões
+- Classe própria por papel, da qual a do admin herda: campo novo de estoque só entra na classe do admin.
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** tech-spec (frontend), components
 ### Alterado

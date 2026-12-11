@@ -6,8 +6,6 @@ import type {
   PostingPeriod,
   PostingsQuery,
   Rhythm,
-  ShortfallsFilters,
-  StockLevel,
 } from './types'
 
 // --- routes (Sales 10 §5) ------------------------------------------------------------------------
@@ -21,7 +19,11 @@ export const PAIRING_ROUTE_NAME = 'vendas-pareamento'
 export const REVIEW_ROUTE_NAME = 'vendas-conferencia'
 /** Also written as text by the movements feature (Transactions 17). */
 export const POSTING_ROUTE_NAME = 'vendas-lancamento'
+/** The old shortfalls screen: only a redirect to the history now (Sales 21 D3). */
 export const SHORTFALLS_ROUTE_NAME = 'vendas-divergencias'
+/** The history notice the redirect asks for (`?aviso=divergencias`). */
+export const NOTICE_QUERY = 'aviso'
+export const SHORTFALLS_NOTICE = 'divergencias'
 
 // --- cache --------------------------------------------------------------------------------------
 
@@ -35,8 +37,6 @@ export const salesKeys = {
   periodCheck: (period: PostingPeriod | null) => ['sales', 'period-check', period] as const,
   options: (term: string) => ['sales', 'options', term] as const,
   posting: (id: string) => ['sales', 'posting', id] as const,
-  shortfalls: (filters: ShortfallsFilters) => ['sales', 'shortfalls', filters] as const,
-  shortfallsSummary: ['sales', 'shortfalls', 'summary'] as const,
 }
 
 // --- history ------------------------------------------------------------------------------------
@@ -48,7 +48,7 @@ export const SEARCH_DEBOUNCE_MS = 300
 export const STATUS_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todas as situações' },
   { value: 'confirmed', label: 'Confirmado' },
-  { value: 'reversed', label: 'Estornado' },
+  { value: 'reversed', label: 'Cancelado' },
 ]
 
 export const SOURCE_OPTIONS: SelectOption[] = [
@@ -124,35 +124,24 @@ export const ITEM_GONE = 'Este insumo não existe mais.'
 
 export const REVIEW_PAGE_SIZE = 6
 export const POSTING_ITEMS_PAGE_SIZE = 6
-export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, não geram baixa e ficam fora da cobertura.'
+export const COVERAGE_HINT = 'Produtos em Ignorar, como contadores e marcadores, não entram na comparação e ficam fora da cobertura.'
 export const PREVIEW_FAILED = 'Não foi possível calcular a conferência.'
 export const CONFIRM_FAILED = 'Não foi possível confirmar o lançamento. Nada foi baixado.'
 export const POSTING_FAILED = 'Não foi possível carregar o lançamento.'
 export const POSTING_GONE = 'Lançamento não encontrado.'
 /** The inventory item detail: written as text, a feature never imports another (D5). */
 export const STOCK_ITEM_ROUTE_NAME = 'estoque-insumo'
-/** Written in capitals by the badge (uppercase), as the other badges. */
-export const LEVEL_LABELS: Record<StockLevel, string> = {
-  out_of_stock: 'Sem estoque',
-  critical: 'Crítico',
-  low: 'Baixo',
-  ideal: 'Ideal',
-  excess: 'Excesso',
-  pending_limits: 'Limites pendentes',
-}
-
-// --- shortfalls and reversal (Sales 15) ---------------------------------------------------------------
-
-export const SHORTFALLS_PAGE_SIZE = 20
-export const REASON_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Todos os motivos' },
-  { value: 'NO_STOCK', label: 'Sem saldo' },
-  { value: 'ONLY_EXPIRED', label: 'Só lote vencido' },
+/** The kind filter of the review and of the result (Sales 21 §9). */
+export const KIND_OPTIONS: SelectOption[] = [
+  { value: null, label: 'Todos os tipos' },
+  { value: 'raw', label: 'Bruto' },
+  { value: 'semi_prepared', label: 'Produzido' },
+  { value: 'resale', label: 'Revenda' },
 ]
-export const SHORTFALLS_HELP =
-  '"Resolver" baixa a quantidade pendente do lançamento mais antigo para o mais novo, até onde o saldo atual cobrir, ao custo médio de hoje. Se o saldo não cobrir tudo, a diferença continua pendente.'
-export const SHORTFALLS_FAILED = 'Não foi possível carregar as divergências.'
-export const RESOLVE_FAILED = 'Não foi possível resolver a divergência.'
-export const SHORTFALL_GONE = 'Esta divergência já foi resolvida.'
-export const REVERSE_FAILED = 'Não foi possível estornar o lançamento. Nada foi alterado.'
-export const ALREADY_REVERSED = 'Este lançamento já foi estornado.'
+
+// --- cancellation (Sales 21) ------------------------------------------------------------------------
+
+export const REVERSE_FAILED = 'Não foi possível cancelar o lançamento. Nada foi alterado.'
+export const ALREADY_REVERSED = 'Este lançamento já foi cancelado.'
+export const SHORTFALLS_GONE = 'As divergências não existem mais: as vendas só comparam com a contagem.'
+export const POSTINGS_EMPTY = 'Nenhum lançamento ainda. Lance as vendas do caixa para a contagem comparar o consumo.'

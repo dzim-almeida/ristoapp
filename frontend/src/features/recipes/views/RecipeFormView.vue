@@ -62,7 +62,7 @@ const { query, recipe, notFound, loadError } = useRecipe(id)
 const containers = useServingContainers(canEdit)
 const { create, update, reactivate, isPending } = useSaveRecipe()
 
-// "nova?tipo=sub-receita" opens on "Sub-receita" (§5)
+// "nova?tipo=sub-receita" opens on "Produção" (§5); the URL slug is code and keeps its name
 const initialType: RecipeType = route.query.tipo === 'sub-receita' ? 'sub_recipe' : 'final_dish'
 
 // --- notice ----------------------------------------------------------------------------------
@@ -333,7 +333,7 @@ async function onReactivate(): Promise<void> {
 }
 
 // --- texts -----------------------------------------------------------------------------------
-const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato Final', sub_recipe: 'Sub-receita' }
+const TYPE_LABELS: Record<RecipeType, string> = { final_dish: 'Prato', sub_recipe: 'Produção' }
 const title = computed(() => (isNew.value ? 'Cadastro de Ficha Técnica' : (recipe.value?.name ?? '')))
 const subtitle = computed(() =>
   isNew.value || !recipe.value
@@ -343,11 +343,11 @@ const subtitle = computed(() =>
 // Active modes for the "Validade" block; the cook reads the saved ones only
 const modeOptions = useConservationModeOptions(computed(() => canEdit.value && recipeType.value === 'sub_recipe'))
 
-const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar Prato' : 'Salvar Sub-receita'))
+const saveLabel = computed(() => (recipeType.value === 'final_dish' ? 'Salvar Prato' : 'Salvar Produção'))
 const isSubRecipe = computed(() => recipeType.value === 'sub_recipe')
 const savedMessage = computed(() =>
   saved.value?.subRecipe
-    ? `${saved.value.name} foi salva com o código ${saved.value.code}, e o insumo semi-preparado já está no estoque.`
+    ? `${saved.value.name} foi salva com o código ${saved.value.code}, e o insumo produzido já está no estoque.`
     : `${saved.value?.name} foi salva com o código ${saved.value?.code}.`,
 )
 </script>
@@ -435,6 +435,7 @@ const savedMessage = computed(() =>
             :item-id="recipe.inventory_item.id"
             :name="recipe.name"
             :control-unit="(values.controlUnit ?? 'kg') as ControlUnit"
+            :show-link="canEdit"
           />
         </template>
 
@@ -500,7 +501,6 @@ const savedMessage = computed(() =>
           <FinalDishFinancials
             :form="form"
             :financials="financials"
-            :portions="readPortions(values.portions)"
             :stale="costing.loading.value"
             :failed="costing.failed.value"
             :server-errors="serverErrors"

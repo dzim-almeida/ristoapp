@@ -1,5 +1,7 @@
 # Transactions 02 — Lançar movimentação (`POST /movements`)
 
+> **Revisão 9 (2026-12-06) — Inventory 40:** Saída, Perda e Ajuste manuais voltam em `POST /inventory/movements`, sem `lot_id` e com a data de agora; só a Entrada leva `received_at` (decisões 149, 152 e 164). Semi-preparado com lote só mexe no "Sem lote".
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-10-13) |
@@ -7,6 +9,8 @@
 | Dependências | Transactions 01 |
 | Bloqueia     | Transactions 03, Transactions 04, Transactions 06 |
 | Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 2, 5, 16 a 23, 25 e 28; [documento do módulo](../../../docs/transactions/README.md) §3; [ADR-001 do `inventory`](../../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
+
+> **Revisão 8 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) deixa só a Entrada nesta rota, com `received_at`; Saída, Perda e Ajuste respondem `MANUAL_MOVEMENT_NOT_ALLOWED`.
 
 > **Revisão 1 (2026-10-13) — quantidade inteira em g e ml; código depende de `uuid4` (análise pré-aprovação, decisão do usuário):** em `g` e `ml` a quantidade só aceita inteiros (acordo, decisão 22 revisada), para o saldo sempre caber nas 3 casas de kg e L e o "Tudo" zerar exatamente. Validador em `_MovementRequest` (§5.1), caso 18 ampliado, D7 e D8 novas.
 

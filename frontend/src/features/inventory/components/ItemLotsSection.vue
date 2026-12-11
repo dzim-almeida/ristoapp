@@ -1,13 +1,28 @@
 <script setup lang="ts">
-import { Layers, Printer, Snowflake } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { Layers, Printer, Snowflake, TriangleAlert } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { BaseAlert, BaseBadge, BaseButton, BaseCard, BaseConfirmDialog, BaseLink, BaseSectionHeader } from '@/shared/components'
+import {
+  BaseAlert,
+  BaseBadge,
+  BaseButton,
+  BaseCard,
+  BaseDialog,
+  BaseField,
+  BaseLink,
+  BaseSectionHeader,
+  BaseTextarea,
+} from '@/shared/components'
 import { addDecimal, compareDecimal } from '@/shared/utils/decimal'
 
 import { useDiscardItemLot, useItemLots } from '../composables/useItemLots'
 import { LOT_ROUTE_NAME, LOTS_ROUTE_NAME } from '../constants'
+import {
+  LOT_DISCARD_JUSTIFICATION_MAX,
+  LOT_DISCARD_JUSTIFICATION_MIN,
+  lotDiscardJustificationSchema,
+} from '../schemas/lot-discard-form.schema'
 import type { Item, ItemLot } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
 import LotSituationBadge from './LotSituationBadge.vue'
@@ -27,13 +42,14 @@ const hasUnlotted = computed(() => compareDecimal(unlotted.value, '0') > 0)
 const inLots = computed(() => lots.value.reduce((sum, lot) => addDecimal(sum, lot.balance, 3), '0'))
 
 const show = (value: string) => formatQuantity(value, item.unit)
-const stored = (lot: ItemLot) => addDecimal(lot.balance, `-${lot.separated_quantity}`, 3)
 const hasBalance = (lot: ItemLot) => compareDecimal(lot.balance, '0') > 0
 
-// --- discard of an expired lot (decision 69) ---------------------------------------------------
+// --- discard of an expired lot (decision 69), with the justification (decision 163) ---------------
 const target = ref<ItemLot | null>(null)
+const justification = ref('')
 const discardError = ref<string | null>(null)
 const notice = ref<string | null>(null)
+const justificationValid = computed(() => lotDiscardJustificationSchema.safeParse(justification.value).success)
 const confirmOpen = computed({
   get: () => target.value !== null,
   set: (value) => {
@@ -41,17 +57,30 @@ const confirmOpen = computed({
   },
 })
 
+// The justification is for one discard: closing the dialog clears it
+watch(target, (lot) => {
+  if (!lot) justification.value = ''
+})
+
 function requestDiscard(lot: ItemLot): void {
   discardError.value = null
+  justification.value = ''
   target.value = lot
+}
+
+function editJustification(value: string | undefined): void {
+  justification.value = value ?? ''
+  discarding.justificationError.value = null
 }
 
 async function confirmDiscard(): Promise<void> {
   const lot = target.value
-  if (!lot) return
-  const error = await discarding.discard(lot.id)
+  const parsed = lotDiscardJustificationSchema.safeParse(justification.value)
+  if (!lot || !parsed.success) return
+  const error = await discarding.discard(lot.id, parsed.data)
+  // A 422 on the justification is already under its field
   if (error) {
-    discardError.value = error
+    if (!discarding.justificationError.value) discardError.value = error
     return
   }
   notice.value = `Lote ${lot.code} descartado. A perda foi lançada com o motivo "Validade vencida".`
@@ -63,7 +92,7 @@ async function confirmDiscard(): Promise<void> {
   <!-- Preview "Detalhe do Insumo - Lotes": only on a semi-prepared item -->
   <BaseCard as="section" data-part="item-lots" aria-labelledby="item-lots-title">
     <div class="flex flex-col gap-4">
-      <BaseSectionHeader id="item-lots-title" title="Lotes" description="Saldo de cada produção. Saídas tiram primeiro do sem lote e do que vence antes." :icon="Layers">
+      <BaseSectionHeader id="item-lots-title" title="Lotes" description="Saldo de cada produção. A leitura da etiqueta tira do lote a porção lida." :icon="Layers">
         <template #aside>
           <BaseLink data-part="lots-link" :to="{ name: LOTS_ROUTE_NAME, query: { busca: item.name } }" size="sm">Ver em Lotes e Validade</BaseLink>
         </template>
@@ -76,10 +105,9 @@ async function confirmDiscard(): Promise<void> {
           <caption class="sr-only">Lotes do insumo</caption>
           <thead>
             <tr class="bg-surface-muted text-2xs font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase">
-              <th scope="col" class="px-4 py-3 text-left">Lote / Fabricação</th>
+              <th scope="col" class="px-4 py-3 text-left">Lote</th>
               <th scope="col" class="px-4 py-3 text-left">Validade / Conservação</th>
-              <th scope="col" class="px-4 py-3 text-right">Guardado</th>
-              <th scope="col" class="px-4 py-3 text-right">Separado</th>
+              <th scope="col" class="px-4 py-3 text-right">Saldo</th>
               <th scope="col" class="px-4 py-3 text-left">Situação</th>
               <th scope="col" class="px-4 py-3 text-right"><span class="sr-only">Ações</span></th>
             </tr>
@@ -93,7 +121,6 @@ async function confirmDiscard(): Promise<void> {
               </td>
               <td class="px-4 py-3 text-text-muted">Validade desconhecida</td>
               <td class="px-4 py-3 text-right whitespace-nowrap text-text tabular-nums">{{ show(unlotted) }}</td>
-              <td class="px-4 py-3 text-right text-text-muted">—</td>
               <td class="px-4 py-3"><BaseBadge shape="pill">Regularizar</BaseBadge></td>
               <td class="px-4 py-3" />
             </tr>
@@ -118,8 +145,7 @@ async function confirmDiscard(): Promise<void> {
                   <Snowflake class="size-3" aria-hidden="true" />{{ lot.conservation_mode.name }} · {{ lot.conservation_mode.temperature_range }}
                 </p>
               </td>
-              <td class="px-4 py-3 text-right whitespace-nowrap text-text tabular-nums">{{ show(stored(lot)) }}</td>
-              <td class="px-4 py-3 text-right whitespace-nowrap text-text-body tabular-nums">{{ show(lot.separated_quantity) }}</td>
+              <td class="px-4 py-3 text-right whitespace-nowrap text-text tabular-nums">{{ show(lot.balance) }}</td>
               <td class="px-4 py-3"><LotSituationBadge :status="lot.status" /></td>
               <td class="px-4 py-3 text-right">
                 <!-- The labels are printed in the lot page (D1) -->
@@ -143,7 +169,7 @@ async function confirmDiscard(): Promise<void> {
               </td>
             </tr>
             <tr v-if="!hasUnlotted && shown.length === 0" class="border-t border-divider">
-              <td colspan="6" class="px-4 py-6 text-center text-sm text-text-muted">
+              <td colspan="5" class="px-4 py-6 text-center text-sm text-text-muted">
                 {{ lotsQuery.isPending.value ? 'Carregando os lotes…' : 'Nenhum lote com saldo.' }}
               </td>
             </tr>
@@ -155,25 +181,45 @@ async function confirmDiscard(): Promise<void> {
         <p data-part="lots-total" class="text-text-body">
           Saldo do insumo <strong class="text-text">{{ show(item.stock) }}</strong> = {{ show(unlotted) }} sem lote + {{ show(inLots) }} em lotes
         </p>
-        <div class="flex items-center gap-3">
-          <BaseButton v-if="depleted.length > 0" variant="ghost" size="sm" :aria-pressed="showDepleted" @click="showDepleted = !showDepleted">
-            {{ showDepleted ? 'Ocultar esgotados' : `Mostrar esgotados (${depleted.length})` }}
-          </BaseButton>
-          <span class="text-text-muted">Vencido não conta no saldo livre</span>
-        </div>
+        <BaseButton v-if="depleted.length > 0" variant="ghost" size="sm" :aria-pressed="showDepleted" @click="showDepleted = !showDepleted">
+          {{ showDepleted ? 'Ocultar esgotados' : `Mostrar esgotados (${depleted.length})` }}
+        </BaseButton>
       </div>
     </div>
 
-    <BaseConfirmDialog
+    <BaseDialog
       v-model:open="confirmOpen"
       :title="target ? `Descartar o lote ${target.code}?` : ''"
-      confirm-label="Descartar lote"
-      tone="danger"
-      :loading="discarding.pending.value"
-      @confirm="confirmDiscard"
+      :icon="TriangleAlert"
+      icon-tone="amber"
+      size="md"
+      :dismissible="!discarding.pending.value"
     >
-      <p v-if="target">Lançar perda de {{ show(target.balance) }} com o motivo "Validade vencida"?</p>
-      <BaseAlert v-if="discardError" tone="danger" live class="mt-4">{{ discardError }}</BaseAlert>
-    </BaseConfirmDialog>
+      <div v-if="target" class="flex flex-col gap-5">
+        <p class="text-sm text-text-body">Lançar perda de {{ show(target.balance) }} com o motivo "Validade vencida"?</p>
+        <BaseAlert v-if="discardError" tone="danger" live>{{ discardError }}</BaseAlert>
+        <BaseField
+          label="Justificativa"
+          :hint="`Explique por que o lote está sendo descartado. De ${LOT_DISCARD_JUSTIFICATION_MIN} a ${LOT_DISCARD_JUSTIFICATION_MAX} caracteres.`"
+          :error="discarding.justificationError.value ?? undefined"
+          required
+        >
+          <BaseTextarea
+            :model-value="justification"
+            name="justification"
+            :rows="3"
+            counter
+            :maxlength="LOT_DISCARD_JUSTIFICATION_MAX"
+            @update:model-value="editJustification"
+          />
+        </BaseField>
+      </div>
+      <template #footer>
+        <BaseButton variant="secondary" :disabled="discarding.pending.value" @click="confirmOpen = false">Cancelar</BaseButton>
+        <BaseButton :loading="discarding.pending.value" :disabled="!justificationValid || discarding.pending.value" @click="confirmDiscard">
+          Descartar lote
+        </BaseButton>
+      </template>
+    </BaseDialog>
   </BaseCard>
 </template>

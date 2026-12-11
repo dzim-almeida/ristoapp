@@ -1,6 +1,7 @@
 """POST /api/v1/inventory/movements (Transactions 02 §4)."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -72,6 +73,7 @@ async def test_purchase_by_unit_price(client, as_admin, filet, move):
         "sku": "PROD-0012",
         "category_name": "Secos",
         "unit": "kg",
+        "kind": "raw",
     }
     item = await _item(client, as_admin, filet)
     assert (item["average_cost"], item["last_purchase_cost"]) == ("92.4041", "100.0000")
@@ -97,75 +99,20 @@ async def test_purchase_needs_exactly_one_cost(move, cost):
     assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
 
 
-async def test_production_use_leaves_by_the_average_cost(client, as_admin, filet, move):
-    """Transactions 02 · case 04."""
-    response = await move("production_use", "10", reason="Requisição cozinha principal")
-
-    data = response.json()["data"]
-    assert (data["quantity"], data["total_value"], data["unit_cost"], data["balance_after"]) == (
-        "-10.000",
-        "-899.00",
-        "89.9000",
-        "35.500",
-    )
-    assert (await _item(client, as_admin, filet))["average_cost"] == "89.9000"
-
-
-async def test_waste(move):
-    """Transactions 02 · case 05."""
-    response = await move("waste", "2.45", reason="Validade vencida")
-
-    data = response.json()["data"]
-    assert (data["movement_type"], data["balance_after"], data["reason"]) == ("waste", "43.050", "Validade vencida")
-
-
-async def test_taking_the_whole_balance_empties_the_item(client, as_admin, filet, move):
-    """Transactions 02 · case 06."""
-    response = await move("production_use", "45.5", reason="Evento fechado")
-
-    assert response.status_code == 201
-    assert response.json()["data"]["balance_after"] == "0.000"
-    assert (await _item(client, as_admin, filet))["stock_level"] == "out_of_stock"
-
-
-async def test_more_than_the_balance_is_refused(move, db_session, filet):
-    """Transactions 02 · case 07."""
-    response = await move("production_use", "50", reason="Requisição")
-
-    assert response.status_code == 409
-    body = error(response)
-    assert (body["code"], body["message"], body["field"]) == (
-        "INSUFFICIENT_STOCK",
-        "Saldo insuficiente. Disponível: 45,5 kg.",
-        "quantity",
-    )
-    assert await _lines(db_session, filet) == 1
-
-
 async def test_a_movement_in_grams_of_an_item_shown_in_kg(move):
     """Transactions 02 · case 08."""
-    response = await move("production_use", "500", "g", reason="Requisição")
+    response = await move("purchase", "500", "g", cost={"unit_price": "0.09"})
 
     data = response.json()["data"]
-    assert (data["quantity"], data["quantity_unit"], data["balance_after"]) == ("-500.000", "g", "45.000")
+    assert (data["quantity"], data["quantity_unit"], data["balance_after"]) == ("500.000", "g", "46.000")
 
 
 async def test_a_unit_of_another_quantity_is_refused(move):
     """Transactions 02 · case 09."""
-    response = await move("production_use", "500", "ml", reason="Requisição")
+    response = await move("purchase", "500", "ml", cost={"unit_price": "0.09"})
 
     assert response.status_code == 422
     assert (error(response)["code"], error(response)["field"]) == ("UNIT_NOT_ALLOWED", "unit")
-
-
-@pytest.mark.parametrize("reason", [None, "  ab  ", "x" * 201])
-async def test_outgoing_movements_need_a_reason(move, reason):
-    """Transactions 02 · case 10."""
-    fields = {} if reason is None else {"reason": reason}
-
-    response = await move("production_use", "1", **fields)
-
-    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
 
 
 async def test_a_purchase_may_have_no_reason(move):
@@ -174,50 +121,6 @@ async def test_a_purchase_may_have_no_reason(move):
 
     assert response.status_code == 201
     assert response.json()["data"]["reason"] is None
-
-
-async def test_increase_adjustment_enters_the_average_but_not_the_last_purchase(client, as_admin, filet, move):
-    """Transactions 02 · case 12."""
-    response = await move(
-        "stock_adjustment", "2", direction="increase", unit_price="95.00", reason="Sobra encontrada na contagem"
-    )
-
-    data = response.json()["data"]
-    assert (data["quantity"], data["total_value"]) == ("2.000", "190.00")
-    item = await _item(client, as_admin, filet)
-    assert (item["average_cost"], item["last_purchase_cost"]) == ("90.1147", "89.9000")
-
-
-async def test_increase_adjustment_needs_a_price(move):
-    """Transactions 02 · case 13."""
-    response = await move("stock_adjustment", "2", direction="increase", reason="Sobra na contagem")
-
-    assert response.status_code == 422
-    assert error(response)["details"][0]["field"] == "unit_price"
-
-
-async def test_decrease_adjustment_leaves_by_the_average_cost(client, as_admin, filet, move):
-    """Transactions 02 · case 14."""
-    response = await move("stock_adjustment", "1", direction="decrease", reason="Falta na contagem")
-
-    data = response.json()["data"]
-    assert (data["quantity"], data["total_value"], data["unit_cost"]) == ("-1.000", "-89.90", "89.9000")
-    assert (await _item(client, as_admin, filet))["average_cost"] == "89.9000"
-
-
-async def test_decrease_adjustment_refuses_a_price(move):
-    """Transactions 02 · case 15."""
-    response = await move("stock_adjustment", "1", direction="decrease", unit_price="95.00", reason="Falta")
-
-    assert response.status_code == 422
-    assert error(response)["details"][0]["field"] == "unit_price"
-
-
-async def test_decrease_adjustment_beyond_the_balance_is_refused(move):
-    """Transactions 02 · case 16."""
-    response = await move("stock_adjustment", "46", direction="decrease", reason="Falta na contagem")
-
-    assert (response.status_code, error(response)["code"]) == (409, "INSUFFICIENT_STOCK")
 
 
 @pytest.mark.parametrize("movement_type", ["initial_balance", "reversal"])
@@ -231,16 +134,16 @@ async def test_ledger_only_types_are_refused(move, movement_type):
 @pytest.mark.parametrize(("quantity", "unit"), [("0", "kg"), ("-1", "kg"), ("1.0001", "kg"), (1, "kg")])
 async def test_invalid_quantities_are_refused(move, quantity, unit):
     """Transactions 02 · case 18."""
-    response = await move("production_use", quantity, unit, reason="Requisição")
+    response = await move("purchase", quantity, unit, cost={"unit_price": "90.00"})
 
     assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
 
 
 async def test_grams_and_milliliters_take_whole_quantities(move):
     """Transactions 02 · case 18 (revision 1)."""
-    refused = await move("production_use", "500.5", "g", reason="Requisição")
-    whole = await move("production_use", "500.000", "g", reason="Requisição")
-    half_kg = await move("production_use", "0.5", "kg", reason="Requisição")
+    refused = await move("purchase", "500.5", "g", cost={"unit_price": "0.09"})
+    whole = await move("purchase", "500.000", "g", cost={"unit_price": "0.09"})
+    half_kg = await move("purchase", "0.5", "kg", cost={"unit_price": "90.00"})
 
     assert refused.status_code == 422
     [detail] = error(refused)["details"]
@@ -262,7 +165,7 @@ async def test_item_of_another_company_is_not_found(client, as_admin, make_item,
     """Transactions 02 · case 20."""
     item_b = await make_item(company_b, await make_category(company_b, name="Carnes"))
     await add_balance(item_b, 1000)
-    body = {"movement_type": "production_use", "item_id": str(item_b.id), "quantity": "1", "unit": "g", "reason": "Uso"}
+    body = {"movement_type": "purchase", "item_id": str(item_b.id), "quantity": "1", "unit": "g", "cost": {"unit_price": "1"}}
 
     response = await client.post(URL, json=body, headers=as_admin)
 
@@ -271,14 +174,14 @@ async def test_item_of_another_company_is_not_found(client, as_admin, make_item,
 
 async def test_cook_cannot_move_stock(move, as_cook):
     """Transactions 02 · case 21."""
-    response = await move("production_use", "1", headers=as_cook, reason="Uso")
+    response = await move("purchase", "1", headers=as_cook, cost={"unit_price": "90.00"})
 
     assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
 
 
 async def test_stockist_moves_stock_under_their_name(move, as_stockist):
     """Transactions 02 · case 22."""
-    response = await move("production_use", "1", headers=as_stockist, reason="Requisição")
+    response = await move("purchase", "1", headers=as_stockist, cost={"unit_price": "90.00"})
 
     assert response.status_code == 201
     assert response.json()["data"]["actor_name"] == "Estoquista A"
@@ -457,21 +360,6 @@ async def test_a_package_quantity_must_be_exact_in_the_base_unit(
     assert two.json()["data"]["stock_quantity"] == "5.001"
 
 
-@pytest.mark.parametrize(
-    ("movement_type", "fields"),
-    [
-        ("production_use", {"reason": "Requisição"}),
-        ("waste", {"reason": "Validade vencida"}),
-        ("stock_adjustment", {"reason": "Contagem", "direction": "decrease"}),
-    ],
-)
-async def test_only_entries_take_a_package(box, move, movement_type, fields):
-    """Transactions 08 · case 34."""
-    response = await move(movement_type, "1", package_id=str(box.id), **fields)
-
-    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
-
-
 async def test_a_new_factor_applies_to_later_entries_only(client, as_admin, filet, box, move, db_session):
     """Transactions 08 · case 35."""
     first = await move("purchase", "2", unit=None, package_id=str(box.id), cost={"unit_price": "1080.00"})
@@ -488,6 +376,108 @@ async def test_a_new_factor_applies_to_later_entries_only(client, as_admin, file
 
 async def test_stock_quantity_is_in_the_display_unit(move):
     """Transactions 08 · case 36 (revision 1)."""
-    response = await move("production_use", "500", "g", reason="Requisição")
+    response = await move("purchase", "500", "g", cost={"unit_price": "0.09"})
 
-    assert response.json()["data"]["stock_quantity"] == "-0.500"
+    assert response.json()["data"]["stock_quantity"] == "0.500"
+
+
+# --- Saída, Perda and Ajuste are back (Inventory 40 §10, cases 01 to 08; count decisions 149 and 164) ---
+
+
+@pytest.fixture
+async def tomato(make_item, with_cost):
+    """10 kg at R$ 8,00/kg."""
+    item = await make_item(name="Tomate")
+    await with_cost(item, 10000, "0.008")
+    return item
+
+
+def manual(client, headers, item, movement_type: str, quantity: str = "1", unit: str = "kg", **fields):
+    body = {"movement_type": movement_type, "item_id": str(item.id), "quantity": quantity, "unit": unit}
+    return client.post(URL, json=body | fields, headers=headers)
+
+
+async def written(db_session, item) -> list[StockMovement]:
+    stmt = select(StockMovement).where(StockMovement.item_id == item.id).order_by(StockMovement.entry_number)
+    return list(await db_session.scalars(stmt))
+
+
+async def test_an_exit_takes_the_average_cost_now(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 01."""
+    response = await manual(client, as_admin, tomato, "production_use", "2", reason="Requisição da cozinha")
+
+    assert response.status_code == 201, response.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.movement_type, line.quantity, line.total_value, line.average_cost_after) == (
+        "production_use", Decimal(-2000), Decimal("-16.00"), Decimal("0.008"),
+    )  # fmt: skip
+    assert abs(line.effective_at - datetime.now(UTC)) < timedelta(minutes=1)
+
+
+async def test_a_loss_takes_the_average_cost(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 02."""
+    response = await manual(client, as_admin, tomato, "waste", "1", reason="Estragou na câmara")
+
+    assert response.status_code == 201, response.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.movement_type, line.quantity, line.total_value) == ("waste", Decimal(-1000), Decimal("-8.00"))
+
+
+async def test_a_negative_adjustment_has_no_price(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 03."""
+    ok = await manual(client, as_admin, tomato, "stock_adjustment", "0.5", direction="decrease", reason="Conferência")
+    priced = await manual(client, as_admin, tomato, "stock_adjustment", "0.5", direction="decrease", unit_price="9.00", reason="Conferência")
+
+    assert ok.status_code == 201, ok.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.movement_type, line.quantity, line.total_value) == ("stock_adjustment", Decimal(-500), Decimal("-4.00"))
+    assert (priced.status_code, error(priced)["code"]) == (422, "VALIDATION_ERROR")
+    assert len(await written(db_session, tomato)) == 2
+
+
+async def test_a_positive_adjustment_recalculates_the_average(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 04."""
+    response = await manual(client, as_admin, tomato, "stock_adjustment", "1", direction="increase", unit_price="9.00", reason="Sobra na contagem")
+
+    assert response.status_code == 201, response.text
+    [_, line] = await written(db_session, tomato)
+    assert (line.quantity, line.total_value, line.unit_cost) == (Decimal(1000), Decimal("9.00"), Decimal("0.009"))
+    assert line.average_cost_after == Decimal("0.00809091")  # (80.00 + 9.00) / 11 000 g
+
+
+async def test_a_positive_adjustment_needs_the_price(client, as_admin, tomato):
+    """Inventory 40 · case 05."""
+    response = await manual(client, as_admin, tomato, "stock_adjustment", "1", direction="increase", reason="Sobra na contagem")
+
+    assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
+    assert "unit_price" in [detail["field"] for detail in error(response)["details"]]
+
+
+async def test_an_exit_larger_than_the_balance_shows_it(client, as_admin, db_session, tomato):
+    """Inventory 40 · case 06."""
+    response = await manual(client, as_admin, tomato, "production_use", "10.001", reason="Requisição da cozinha")
+
+    assert (response.status_code, error(response)["code"]) == (409, "INSUFFICIENT_STOCK")
+    assert "10" in error(response)["message"]
+    assert len(await written(db_session, tomato)) == 1
+
+
+@pytest.mark.parametrize("movement_type", ["production_use", "waste", "stock_adjustment"])
+async def test_the_receipt_date_is_only_the_purchases(client, as_admin, tomato, movement_type):
+    """Inventory 40 · case 07: the other three are dated now."""
+    fields = {"direction": "decrease"} if movement_type == "stock_adjustment" else {}
+
+    response = await manual(
+        client, as_admin, tomato, movement_type, reason="Motivo digitado", received_at=datetime.now(UTC).isoformat(), **fields
+    )
+
+    assert response.status_code == 422, response.text
+
+
+async def test_the_stockist_moves_and_the_cook_does_not(client, as_stockist, as_cook, tomato):
+    """Inventory 40 · case 08."""
+    stockist = await manual(client, as_stockist, tomato, "waste", "1", reason="Estragou na câmara")
+    cook = await manual(client, as_cook, tomato, "waste", "1", reason="Estragou na câmara")
+
+    assert (stockist.status_code, stockist.json()["data"]["actor_name"]) == (201, "Estoquista A")
+    assert (cook.status_code, error(cook)["code"]) == (403, "FORBIDDEN_ROLE")

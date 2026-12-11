@@ -8,9 +8,13 @@
 | Bloqueia     | Sales 10, Sales 15 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 8, 23, 32 e 34; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Histórico de Vendas" (`640:2`), "Resultado do Lançamento" (`654:2`) e "Estornar Lançamento - Diálogo" (`654:419`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o cancelamento pede só a justificativa, sem senha, e não toca no livro-razão; histórico, cartões e resultado sem estoque nem divergência (Sales 20).
+
 > **Revisão 1 (2026-11-19) — implementação:** (1) **Senha vazia ou longa demais:** o §5 declarava `password` com `min_length=1` e `max_length`, o que daria `VALIDATION_ERROR`, mas o caso 20 e o critério de aceite pedem `INVALID_PASSWORD` nos três. Venceu o caso: o schema aceita qualquer texto e o serviço confere o tamanho antes do Argon2 (senha acima de 128 nunca chega ao hash). (2) A busca casa o código ("VD-2026-004", "2026-004", sem caixa) e o nome do arquivo sem acento, com `translate` no banco e o termo normalizado por `normalize_name`. (3) `items_with_shortfall` é 0 para lançamento estornado (as linhas canceladas não contam). (4) Concorrência: o caso 34 (estorno × resolução) foi provado falhando sem a trava das linhas antes dos insumos; o caso 33 continua passando sem a trava do lançamento, porque a trava das linhas e o `SaleReversalConflictError` (índice único do estorno, Transactions 18) também barram o segundo estorno. (5) O caso 32 usa um segundo admin com senha real (o Admin A das fixtures não tem hash Argon2). (6) Fora da lista: `schemas/history.py` (os schemas do §5), `tests/modules/sales/conftest.py` sem mudança.
 
 > **Revisão 2 (2026-11-19) — revisão de código:** a busca do histórico escapa `%` e `_` (`escape_like`, como os outros módulos): buscar "%" não traz mais tudo. Teste novo em `test_sales_history_api.py`.
+
+> **Revisão 4 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** no caso 29, o estorno do lançamento passa a contar uma vez em `reversals_count` (Transactions 03, Revisão 4).
 
 ---
 

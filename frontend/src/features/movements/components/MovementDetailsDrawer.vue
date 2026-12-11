@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
-import { LOT_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, SALE_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
+import { COUNT_NOT_REVERSIBLE, LOT_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, SALE_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
 import type { Movement } from '../types'
 import {
   formatAbsoluteMoney,
@@ -41,10 +41,11 @@ function requestReversal(): void {
 const notReversibleNote = computed(() => {
   if (movement?.origin === 'production') return PRODUCTION_NOT_REVERSIBLE
   if (movement?.origin === 'sales') return SALE_NOT_REVERSIBLE
+  if (movement?.origin === 'stock_count') return COUNT_NOT_REVERSIBLE
   return null
 })
 
-const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.created_at)}` : ''))
+const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.effective_at)}` : ''))
 const balanceAfter = computed(() =>
   movement?.balance_after != null ? formatQuantity(movement.balance_after, UNIT_LABELS[movement.item.unit] ?? '') : '—',
 )
@@ -61,7 +62,7 @@ const balanceAfter = computed(() =>
   >
     <dl v-if="movement" data-part="details" class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
       <dt class="text-text-muted">Tipo</dt>
-      <dd><MovementTypeBadge :type="movement.movement_type" :origin="movement.origin" /></dd>
+      <dd><MovementTypeBadge :type="movement.movement_type" :origin="movement.origin" :kind="movement.item.kind" /></dd>
       <dt class="text-text-muted">Insumo</dt>
       <dd class="font-semibold text-text">{{ itemLabel(movement) }}</dd>
       <dt class="text-text-muted">Categoria</dt>
@@ -78,7 +79,7 @@ const balanceAfter = computed(() =>
       <dd class="text-text-body">{{ movement.actor_name }}</dd>
       <template v-if="movement.reference && movement.origin">
         <dt data-part="reference-label" class="text-text-muted">
-          {{ movement.origin === 'sales' ? 'Lançamento de vendas' : 'Ordem de produção' }}
+          {{ movement.origin === 'sales' ? 'Lançamento de vendas' : movement.origin === 'stock_count' ? 'Contagem' : 'Ordem de produção' }}
         </dt>
         <dd>
           <MovementReference :reference="movement.reference" :origin="movement.origin" class="font-semibold" />

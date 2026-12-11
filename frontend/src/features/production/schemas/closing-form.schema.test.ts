@@ -19,7 +19,14 @@ describe('closing forms', () => {
     expect(messages({ kind: 'unused', category: null, justification: 'x'.repeat(401) })).toEqual({
       justification: 'Use no máximo 400 caracteres.',
     })
-    expect(messages({ kind: 'loss', category: 'burn', justification: 'Molho queimou no fundo' })).toEqual({})
+    expect(messages({ kind: 'loss', category: 'spoiled', justification: 'Molho azedou na geladeira' })).toEqual({})
+  })
+
+  it('takes only the five causes of the count series (Production 21)', () => {
+    for (const category of ['spoiled', 'dropped', 'contamination', 'prep_error', 'other'] as const) {
+      expect(messages({ kind: 'loss', category, justification: 'Perdeu na cozinha hoje' })).toEqual({})
+    }
+    expect(messages({ kind: 'loss', category: 'burn' as never, justification: 'Molho queimou no fundo' })).toHaveProperty('category')
   })
 
   it('takes a real yield above zero with up to 3 places', () => {

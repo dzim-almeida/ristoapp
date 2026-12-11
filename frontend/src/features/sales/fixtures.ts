@@ -14,9 +14,6 @@ import type {
   PreviewItem,
   ProductOptions,
   SalesStatus,
-  Shortfall,
-  ShortfallPosting,
-  ShortfallsSummary,
   Suggestion,
 } from './types'
 
@@ -35,7 +32,6 @@ export function posting(overrides: Partial<PostingListEntry> = {}): PostingListE
     revenue_percent: '92.0',
     units_percent: '88.4',
     items_count: 48,
-    items_with_shortfall: 3,
     reversed_at: null,
     reversed_by_name: null,
     ...overrides,
@@ -56,7 +52,6 @@ export const POSTINGS: PostingListEntry[] = [
     revenue_percent: '94.2',
     units_percent: '91.0',
     items_count: 51,
-    items_with_shortfall: 0,
   }),
   posting({
     id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e05',
@@ -72,7 +67,6 @@ export const POSTINGS: PostingListEntry[] = [
     revenue_percent: '100.0',
     units_percent: '100.0',
     items_count: 12,
-    items_with_shortfall: 0,
     reversed_at: '2026-10-27T13:41:00Z',
     reversed_by_name: 'Marcos Silva',
   }),
@@ -87,7 +81,6 @@ export const POSTINGS: PostingListEntry[] = [
     revenue_percent: '91.0',
     units_percent: '89.0',
     items_count: 47,
-    items_with_shortfall: 2,
   }),
   posting({
     id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e03',
@@ -100,7 +93,6 @@ export const POSTINGS: PostingListEntry[] = [
     revenue_percent: '93.0',
     units_percent: '90.0',
     items_count: 49,
-    items_with_shortfall: 0,
   }),
 ]
 
@@ -117,8 +109,6 @@ export const SUMMARY: PostingsSummary = {
   last_period_end: '2026-11-09',
   consumption_value: '18432.50',
   last_revenue_percent: '92.0',
-  open_shortfall_items: 7,
-  open_shortfall_postings: 3,
 }
 
 export function salesStatus(overrides: Partial<SalesStatus> = {}): SalesStatus {
@@ -271,7 +261,7 @@ export function manualLine(overrides: Partial<ManualLine> = {}): ManualLine {
   return { key: `${kind}:${id}`, kind, id, name: 'Pizza de Calabresa G', subtitle: 'REC-014 · Pizzas', quantity: '6.500', ...overrides }
 }
 
-// --- review and result (Sales 14) --------------------------------------------------------------------
+// --- review and result (Sales 14; Sales 21: expected consumption, nothing leaves the stock) ----------
 
 const uuid = (tail: number) => `6e7f8091-a2b3-4c4d-8e5f-${String(tail).padStart(12, '0')}`
 
@@ -282,115 +272,29 @@ export function previewItem(overrides: Partial<PreviewItem> = {}): PreviewItem {
     category: 'Proteínas',
     unit: 'kg',
     kind: 'raw',
-    min_stock: '5.000',
     requested: '8.700',
-    posted: '6.400',
-    shortfall: '2.300',
-    reason: 'NO_STOCK',
     total_value: '217.50',
-    unit_cost: '33.9844',
-    balance_after: '0.000',
-    level_after: 'out_of_stock',
-    below_minimum_after: true,
-    lots: [],
+    unit_cost: '25.0000',
     ...overrides,
   }
 }
 
-/** The six rows of the frame 653:327, then two plain ones. */
+/** The six rows of the frame K02, then two more for the second page. */
 export function previewItems(): PreviewItem[] {
   return [
     previewItem(),
-    previewItem({
-      item_id: uuid(2),
-      name: 'Molho da casa',
-      category: 'Molhos',
-      unit: 'l',
-      kind: 'semi_prepared',
-      min_stock: '2.000',
-      requested: '1.200',
-      posted: '1.200',
-      shortfall: '0.000',
-      reason: null,
-      total_value: '38.40',
-      balance_after: '1.800',
-      level_after: 'low',
-      lots: [{ lot_id: uuid(90), code: 'OP-2026-084', expires_at: '2099-11-20T12:00:00-03:00', quantity: '1.200' }],
-    }),
-    previewItem({
-      item_id: uuid(3),
-      name: 'Molho de tomate rústico',
-      category: 'Molhos',
-      unit: 'l',
-      kind: 'semi_prepared',
-      min_stock: '1.000',
-      requested: '0.800',
-      posted: '0.000',
-      shortfall: '0.800',
-      reason: 'ONLY_EXPIRED',
-      total_value: '0.00',
-      balance_after: '2.000',
-      level_after: 'ideal',
-      below_minimum_after: false,
-      lots: [{ lot_id: uuid(91), code: 'OP-2026-071', expires_at: '2026-11-01T12:00:00-03:00', quantity: '0.000' }],
-    }),
-    previewItem({ item_id: uuid(4), name: 'Camarão limpo', category: 'Frutos do mar', requested: '5.800', posted: '5.000', shortfall: '0.800', total_value: '410.00' }),
-    previewItem({
-      item_id: uuid(5),
-      name: 'Azeite de oliva',
-      category: 'Mercearia',
-      unit: 'l',
-      min_stock: '3.000',
-      requested: '2.600',
-      posted: '2.600',
-      shortfall: '0.000',
-      reason: null,
-      total_value: '98.80',
-      balance_after: '1.400',
-      level_after: 'critical',
-    }),
-    previewItem({
-      item_id: uuid(6),
-      name: 'Queijo muçarela',
-      category: 'Laticínios',
-      min_stock: '10.000',
-      requested: '5.600',
-      posted: '5.600',
-      shortfall: '0.000',
-      reason: null,
-      total_value: '224.00',
-      balance_after: '8.600',
-      level_after: 'low',
-    }),
-    previewItem({
-      item_id: uuid(7),
-      name: 'Farinha de trigo',
-      category: 'Secos',
-      requested: '11.300',
-      posted: '11.300',
-      shortfall: '0.000',
-      reason: null,
-      total_value: '113.00',
-      balance_after: '28.700',
-      level_after: 'ideal',
-      below_minimum_after: false,
-    }),
-    previewItem({
-      item_id: uuid(8),
-      name: 'Chopp Brahma 350 ml',
-      category: 'Bebidas',
-      unit: 'un',
-      requested: '19.000',
-      posted: '19.000',
-      shortfall: '0.000',
-      reason: null,
-      total_value: '91.20',
-      balance_after: '101.000',
-      level_after: 'ideal',
-      below_minimum_after: false,
-    }),
+    previewItem({ item_id: uuid(2), name: 'Molho da casa', category: 'Molhos', unit: 'l', kind: 'semi_prepared', requested: '1.200', total_value: '38.40', unit_cost: '32.0000' }),
+    previewItem({ item_id: uuid(4), name: 'Camarão limpo', category: 'Frutos do mar', requested: '5.000', total_value: '410.00', unit_cost: '82.0000' }),
+    previewItem({ item_id: uuid(5), name: 'Azeite de oliva', category: 'Mercearia', unit: 'l', requested: '2.600', total_value: '98.80', unit_cost: '38.0000' }),
+    previewItem({ item_id: uuid(6), name: 'Queijo muçarela', category: 'Laticínios', requested: '5.600', total_value: '224.00', unit_cost: '40.0000' }),
+    previewItem({ item_id: uuid(8), name: 'Chopp claro 350 ml', category: 'Bebidas', unit: 'un', requested: '19.000', total_value: '91.20', unit_cost: '4.8000' }),
+    previewItem({ item_id: uuid(7), name: 'Farinha de trigo', category: 'Secos', requested: '11.300', total_value: '113.00', unit_cost: '10.0000' }),
+    previewItem({ item_id: uuid(3), name: 'Molho de tomate rústico', category: 'Molhos', unit: 'l', kind: 'semi_prepared', requested: '0.800', total_value: '0.00', unit_cost: null }),
   ]
 }
+
+/** The resale item of the frame K02 (the pairing sent it to an item). */
+export const RESALE_ITEM_ID = uuid(8)
 
 export function preview(overrides: Partial<Preview> = {}): Preview {
   const items = previewItems()
@@ -399,15 +303,7 @@ export function preview(overrides: Partial<Preview> = {}): Preview {
     overlaps: [],
     reversed_postings: [],
     coverage: { revenue: { covered: '17000.00', total: '18478.00', percent: '92.0' }, units: { covered: '880.000', total: '1000.000', percent: '88.0' } },
-    summary: {
-      products: 169,
-      posted_products: 150,
-      ignored_products: 19,
-      items: items.length,
-      consumption_value: '18432.50',
-      items_with_shortfall: 3,
-      items_below_minimum: 5,
-    },
+    summary: { products: 169, posted_products: 150, ignored_products: 19, items: items.length, consumption_value: '18432.50' },
     warnings: [],
     items,
     ...overrides,
@@ -416,37 +312,28 @@ export function preview(overrides: Partial<Preview> = {}): Preview {
 
 export function postingItem(overrides: Partial<PostingItem> = {}): PostingItem {
   return {
-    item_id: uuid(7),
-    name: 'Farinha de trigo',
-    category: 'Secos',
+    item_id: uuid(1),
+    name: 'Frango (peito)',
+    category: 'Proteínas',
     kind: 'raw',
     is_resale: false,
     unit: 'kg',
-    requested: '11.300',
-    posted: '11.300',
-    shortfall: '0.000',
-    resolved: '0.000',
-    min_stock: '5.000',
-    balance_after: '28.700',
-    reason: null,
-    total_value: '113.00',
-    balance_now: '28.700',
-    level_now: 'ideal',
-    below_minimum: false,
+    requested: '8.700',
+    total_value: '217.50',
     ...overrides,
   }
 }
 
-/** The posting of the frame 654:2. */
+/** The posting of the frame K03. */
 export function postingDetail(overrides: Partial<PostingDetail> = {}): PostingDetail {
   const items = [
     postingItem(),
-    postingItem({ item_id: uuid(6), name: 'Queijo muçarela', category: 'Laticínios', requested: '5.600', posted: '5.600', total_value: '224.00', min_stock: '10.000', balance_after: '8.600', balance_now: '8.600', level_now: 'low', below_minimum: true }),
-    postingItem({ item_id: uuid(1), name: 'Frango (peito)', category: 'Proteínas', requested: '8.700', posted: '6.400', shortfall: '2.300', reason: 'NO_STOCK', total_value: '217.50', balance_after: '0.000', balance_now: '0.000', level_now: 'out_of_stock', below_minimum: true }),
-    postingItem({ item_id: uuid(4), name: 'Camarão limpo', category: 'Frutos do mar', requested: '5.800', posted: '5.000', shortfall: '0.800', reason: 'NO_STOCK', total_value: '410.00', min_stock: '2.000', balance_after: '0.000', balance_now: '0.000', level_now: 'out_of_stock', below_minimum: true }),
-    postingItem({ item_id: uuid(2), name: 'Molho da casa', category: 'Molhos', kind: 'semi_prepared', unit: 'l', requested: '1.200', posted: '1.200', total_value: '38.40', min_stock: '2.000', balance_after: '1.800', balance_now: '1.800', level_now: 'low', below_minimum: true }),
-    postingItem({ item_id: uuid(8), name: 'Chopp Brahma 350 ml', category: 'Bebidas', is_resale: true, unit: 'un', requested: '19.000', posted: '19.000', total_value: '91.20', balance_after: '101.000', balance_now: '101.000' }),
-    postingItem({ item_id: uuid(5), name: 'Azeite de oliva', category: 'Mercearia', unit: 'l', requested: '2.600', posted: '2.600', total_value: '98.80', min_stock: '3.000', balance_after: '1.400', balance_now: '1.400', level_now: 'critical', below_minimum: true }),
+    postingItem({ item_id: uuid(2), name: 'Molho da casa', category: 'Molhos', kind: 'semi_prepared', unit: 'l', requested: '1.200', total_value: '38.40' }),
+    postingItem({ item_id: uuid(4), name: 'Camarão limpo', category: 'Frutos do mar', requested: '5.000', total_value: '410.00' }),
+    postingItem({ item_id: uuid(5), name: 'Azeite de oliva', category: 'Mercearia', unit: 'l', requested: '2.600', total_value: '98.80' }),
+    postingItem({ item_id: uuid(6), name: 'Queijo muçarela', category: 'Laticínios', requested: '5.600', total_value: '224.00' }),
+    postingItem({ item_id: uuid(8), name: 'Chopp claro 350 ml', category: 'Bebidas', is_resale: true, unit: 'un', requested: '19.000', total_value: '91.20' }),
+    postingItem({ item_id: uuid(7), name: 'Farinha de trigo', category: 'Secos', requested: '11.300', total_value: '113.00' }),
   ]
   return {
     id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e07',
@@ -461,72 +348,28 @@ export function postingDetail(overrides: Partial<PostingDetail> = {}): PostingDe
     coverage: { revenue: { covered: '17000.00', total: '18478.00', percent: '92.0' }, units: { covered: '880.000', total: '1000.000', percent: '88.0' } },
     consumption_value: '18432.50',
     items,
-    products: [],
-    below_minimum: [uuid(2), uuid(5), uuid(6), uuid(1), uuid(4)],
-    shortfalls_pending: 3,
+    products: [
+      postingProduct({ position: 1 }),
+      postingProduct({ position: 2, code: '2001', name: 'Chopp claro 350 ml', quantity: '19.000', target_kind: 'resale_item', recipe_code: null, recipe_name: null, item_id: uuid(8) }),
+      postingProduct({ position: 3, code: '9001', name: 'Couvert', quantity: '40.000', target_kind: 'ignore', recipe_code: null, recipe_name: null }),
+    ],
     reversal: null,
-    resolutions: [],
     ...overrides,
   }
 }
 
-// --- shortfalls (Sales 15) ---------------------------------------------------------------------------
-
-export function shortfallPosting(overrides: Partial<ShortfallPosting> = {}): ShortfallPosting {
+export function postingProduct(overrides: Partial<PostingDetail['products'][number]> = {}): PostingDetail['products'][number] {
   return {
-    posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e07',
-    code: 'VD-2026-007',
-    period_start: '2026-11-03',
-    period_end: '2026-11-09',
-    confirmed_at: '2026-11-10T09:12:00-03:00',
-    pending: '2.300',
-    reason: 'NO_STOCK',
+    position: 1,
+    code: '1001',
+    name: 'Pizza de Calabresa G',
+    quantity: '12.000',
+    unit_price: '59.90',
+    revenue: '718.80',
+    target_kind: 'recipe',
+    recipe_code: 'REC-014',
+    recipe_name: 'Pizza de Calabresa G',
+    item_id: null,
     ...overrides,
   }
-}
-
-export function shortfall(overrides: Partial<Shortfall> = {}): Shortfall {
-  return {
-    item_id: uuid(1),
-    name: 'Frango (peito)',
-    unit: 'kg',
-    pending: '2.300',
-    reason: 'NO_STOCK',
-    balance: '10.000',
-    coverable: '2.300',
-    coverable_value: '71.76',
-    average_cost: '31.2000',
-    postings: [shortfallPosting()],
-    ...overrides,
-  }
-}
-
-/** The four rows of the frame 659:2. */
-export function shortfalls(): Shortfall[] {
-  const older = shortfallPosting({ posting_id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e04', code: 'VD-2026-004', period_start: '2026-10-27', period_end: '2026-11-02', confirmed_at: '2026-11-03T09:00:00-03:00', pending: '1.500' })
-  return [
-    shortfall(),
-    shortfall({ item_id: uuid(7), name: 'Farinha de trigo', pending: '3.500', balance: '40.000', coverable: '3.500', coverable_value: '35.00', average_cost: '10.0000', postings: [older, shortfallPosting({ pending: '2.000' })] }),
-    shortfall({ item_id: uuid(4), name: 'Camarão limpo', pending: '0.800', balance: '0.000', coverable: '0.000', coverable_value: '0.00', postings: [shortfallPosting({ pending: '0.800' })] }),
-    shortfall({
-      item_id: uuid(3),
-      name: 'Molho de tomate rústico',
-      unit: 'l',
-      pending: '2.000',
-      reason: 'ONLY_EXPIRED',
-      balance: '2.000',
-      coverable: '0.000',
-      coverable_value: '0.00',
-      postings: [shortfallPosting({ pending: '2.000', reason: 'ONLY_EXPIRED' })],
-    }),
-  ]
-}
-
-export const SHORTFALLS_SUMMARY: ShortfallsSummary = {
-  items: 4,
-  postings: 2,
-  posting_codes: ['VD-2026-004', 'VD-2026-007'],
-  oldest_posting_code: 'VD-2026-004',
-  oldest_confirmed_at: '2026-11-03T09:00:00-03:00',
-  resolvable_items: 2,
 }

@@ -41,7 +41,7 @@ const emit = defineEmits<{ clearFilters: [] }>()
 
 // Decision 32: no values in R$ here (decision 26)
 const columns: TableColumn[] = [
-  { key: 'code', label: 'Código / Data' },
+  { key: 'code', label: 'Código' },
   // The recipe name stays while the table scrolls: it is what the cook reads (audit ENH-007)
   { key: 'recipe', label: 'Ficha técnica', sticky: true },
   { key: 'planned', label: 'Previsto', align: 'end' },
@@ -102,16 +102,6 @@ const columns: TableColumn[] = [
               <BaseBadge :tone="LOW_YIELD_BADGE.tone" :icon="LOW_YIELD_BADGE.icon" shape="pill">{{ LOW_YIELD_BADGE.label }}</BaseBadge>
             </span>
           </BaseTooltip>
-          <!-- Pending with semi-prepared items: what is separated for it (V6), on the line of the
-               status while it fits (production review R11) -->
-          <BaseBadge
-            v-if="row.status === 'pending' && row.separation_status"
-            data-part="separation"
-            :tone="row.separation_status === 'separated' ? 'success' : 'neutral'"
-            shape="pill"
-          >
-            {{ row.separation_status === 'separated' ? 'Separado' : 'Falta separar' }}
-          </BaseBadge>
         </div>
         <!-- Completed after the lots: the lot it became (Production 07) -->
         <RouterLink

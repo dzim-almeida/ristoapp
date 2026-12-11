@@ -58,13 +58,9 @@ async def test_inactive_item_counts_in_value_but_not_in_counts(client, as_admin,
 
 async def test_cook_gets_counts_without_value(client, as_admin, as_cook, level_scenario):
     """Inventory 03 · case 26."""
-    admin = (await client.get(URL, headers=as_admin)).json()["data"]
-    cook = (await client.get(URL, headers=as_cook)).json()["data"]
-
-    assert cook["total_stock_value"] is None
-    assert {k: v for k, v in cook.items() if k != "total_stock_value"} == {
-        k: v for k, v in admin.items() if k != "total_stock_value"
-    }
+    """Revised by Inventory 33: the cook sees no stock card at all."""
+    assert (await client.get(URL, headers=as_admin)).status_code == 200
+    assert (await client.get(URL, headers=as_cook)).status_code == 403
 
 
 async def test_other_company_data_does_not_count(
@@ -147,6 +143,23 @@ async def test_summary_without_kind_counts_every_item(client, as_admin, make_ite
         "active_categories": 1,
         "pending_limits": 0,
     }
+
+
+async def test_item_without_minimum_is_never_below_it(client, as_admin, make_item, add_balance):
+    """F12 (2026-12-04): an item with minimum 0 and nothing in stock is out of stock, not below the minimum."""
+    await make_item(name="Sal grosso", min_stock=Decimal(0), max_stock=Decimal(1000))
+    await add_balance(await make_item(name="Tomate"), 0)
+
+    summary = (await client.get(URL, headers=as_admin)).json()["data"]
+    listed = (
+        await client.get(
+            "/api/v1/inventory/items", params={"stock_level": "below_minimum"}, headers=as_admin
+        )
+    ).json()
+
+    assert summary["below_minimum"] == 1
+    assert [row["name"] for row in listed["data"]] == ["Tomate"]
+
 
 async def test_imported_limits_remain_pending_until_both_are_saved(committed_company):
     headers = committed_company["admin"]

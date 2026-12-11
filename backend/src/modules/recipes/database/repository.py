@@ -427,3 +427,23 @@ async def get_recipe_by_item(session: AsyncSession, *, company_id: uuid.UUID, it
     """The sub-recipe of a semi-prepared item."""
     stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.inventory_item_id == item_id)
     return await session.scalar(stmt)
+
+
+async def recipe_types_using_items(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, str]]:
+    """Distinct (item, recipe type) of the active recipes whose lines use the item (Tech-spec 17)."""
+    if not item_ids:
+        return []
+    stmt = (
+        select(RecipeItem.inventory_item_id, Recipe.recipe_type)
+        .join(Recipe, Recipe.id == RecipeItem.recipe_id)
+        .where(
+            RecipeItem.company_id == company_id,
+            RecipeItem.inventory_item_id.in_(list(item_ids)),
+            Recipe.company_id == company_id,
+            Recipe.is_active.is_(True),
+        )
+        .distinct()
+    )
+    return list((await session.execute(stmt)).tuples().all())

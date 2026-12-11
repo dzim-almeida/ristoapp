@@ -19,7 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
@@ -48,10 +48,16 @@ class CancelKind(StrEnum):
 
 
 class LossCategory(StrEnum):
-    BURN = "burn"  # Queima
+    """The cause of a cancellation with a loss: the five of a declared loss (count decision 105,
+    revision 6), and the four of before, kept for the history."""
+
+    SPOILED = "spoiled"  # Estragou
+    DROPPED = "dropped"  # Queda ou quebra
     CONTAMINATION = "contamination"  # Contaminação
-    WEIGHING_ERROR = "weighing_error"  # Erro de Pesagem
+    PREP_ERROR = "prep_error"  # Erro de preparo
     OTHER = "other"  # Outro
+    BURN = "burn"  # Queima (before Production 20)
+    WEIGHING_ERROR = "weighing_error"  # Erro de Pesagem (before Production 20)
 
 
 def _values(enum: type[StrEnum]) -> str:
@@ -122,6 +128,8 @@ class ProductionOrder(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     theoretical_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     theoretical_unit_cost_base: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
     theoretical_missing_cost: Mapped[bool | None] = mapped_column(Boolean)
+    # Some item of the recipe never had a cost: it counted as zero (count decision 84)
+    real_missing_cost: Mapped[bool | None] = mapped_column(Boolean)
     # Cancellation (Production 02)
     cancel_kind: Mapped[str | None] = mapped_column(String(10))
     loss_category: Mapped[str | None] = mapped_column(String(20))
@@ -143,10 +151,15 @@ class ProductionOrder(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
     portion_quantity_base: Mapped[Decimal | None] = mapped_column(Numeric(20, 4))
     portion_count: Mapped[int | None] = mapped_column(Integer)
     lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id"))
+    # The check "labels read" of a completion whose recipe has a semi-prepared item; a statement,
+    # nothing was read (count decision 157). Null: no semi-prepared item, or not completed
+    labels_read_confirmed: Mapped[bool | None] = mapped_column(Boolean)
+    # Cancelled with a loss: the raw items the ledger did not have (ids, shown by name; decision 158)
+    loss_short_item_ids: Mapped[list[str] | None] = mapped_column(JSONB)
 
 
 class ProductionOrderItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
-    """Requirement of one item, copied at opening (decision 12); posted values at closing."""
+    """Requirement of one item, copied at opening (decision 12); its estimated value at closing."""
 
     __tablename__ = "production_order_items"
     __table_args__ = (

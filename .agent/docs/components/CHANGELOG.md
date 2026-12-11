@@ -2,6 +2,40 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Câmera indisponível por papel (ADR-003)
+**Módulos afetados:** components (`shared/components/BaseQrScanner`), consumidores: `inventory` (app) e `stock-count` (contagem)
+### Alterado
+- `BaseQrScanner`: texto de câmera indisponível e de fora de HTTPS depende da prop `canTypeCode` (padrão `true`). Com `true` (admin): "Use Digitar código."; com `false` (cozinheiro e estoquista): "Chame o administrador para ler a etiqueta.". Os demais textos não mudaram. Revisão 12 da SPEC-32.
+### Decisões
+- O diálogo do aparelho não passa a prop: a aba "Digitar código" não existe nele. Ele segue com o texto do admin até decisão própria.
+
+## 2026-12-04 — Perguntas do `shared` da série da contagem e da etiqueta
+**Módulos afetados:** components (`shared/components`, `shared/layout`), consumidores: `inventory`, `stock-count`, `movements`
+### Adicionado
+- `BaseSegmentedControl`: ícone opcional em cada opção (`icon`), antes do rótulo; o rótulo longo continua terminando em reticências.
+- `BaseAlert`: tom `info` (azul dos tokens `info`, ícone `Info` por padrão), para aviso informativo.
+- `BaseStatCard`: espaço `caption`, no lugar da legenda em texto, para uma legenda com cor e ícone próprios.
+- `meta.nav.label`: rótulo mais curto na barra lateral quando o título não cabe; o título segue na trilha.
+
+## 2026-11-26 — Ponte do painel de ajuste de estoque (Stock-Count 14)
+**Módulos afetados:** components (`shared/composables`), consumidores: `stock-count` (pede) e `movements` (host)
+### Adicionado
+- `shared/composables/useStockAdjustment.ts`: `useStockAdjustment` (`available`, `request`), `requestStockAdjustment` e `registerStockAdjustmentHost`. Só o contrato, sem regra de negócio, como a ponte de sessão; nenhum import de `features/`.
+
+## 2026-11-26 — `BaseTable` em cartões (Stock-Count 13)
+**Módulos afetados:** components (consumidor: `stock-count`)
+### Adicionado
+- `BaseTable` com `stacked` e o slot `card`: as linhas viram cartões, com os mesmos estados de carregando e vazio; opt-in, nenhuma tela que não passe a prop muda. Story `Cartoes`. Revisão 7 da UI-04.
+
+## 2026-11-25 — UI 17 Componentes base das telas de contagem
+**Módulos afetados:** components (consumidores na série `stock-count`: Stock-Count 09 e 10)
+### Adicionado
+- `BaseProgress`: barra de progresso com `role="progressbar"`, rótulo obrigatório, tons `brand`, `success`, `amber` e `danger` e tamanhos `md` (8 px) e `sm` (4 px); preenchimento e `aria-valuenow` limitados a 0–`max`, barra vazia com `max <= 0`.
+- `BaseChipGroup`: chips de seleção múltipla sobre o `ToggleGroup` da Reka (setas, Espaço e Enter), valor na ordem das opções, zero marcados aceito, `invalid` com contorno vermelho e `aria-invalid`, quebra em duas linhas no celular.
+- `BaseButton` `variant="dashed"`: contorno tracejado neutro, a cor da marca só no hover; story `Tracejado`.
+### Decisões
+- Na aparência, a spec foi seguida onde o frame diverge (chips, trilho da barra, raio do tracejado): lista na Revisão 1 da UI 17, para rever na verificação das telas.
+
 ## 2026-11-22 — UI 16 Linha expansível no `BaseTable`
 **Módulos afetados:** components, sales
 ### Adicionado

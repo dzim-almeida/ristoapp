@@ -1,26 +1,25 @@
-# `frontend/src/features/production/` — Produção: ordens, lotes e separação
+# `frontend/src/features/production/` — Produção: ordens, lotes e leituras de etiqueta
 
-> Ordens de produção, lotes e validade, separação e etiquetas.
+> Ordens de produção, lotes e validade, etiquetas e as leituras feitas na OP.
 
 ## Propósito
 
-Abre a ordem com prévia de estoque, acompanha, conclui ou cancela, mostra rendimento e custo, gerencia lotes (QR, etiquetas, descarte, perda por validade) e a separação para a cozinha. Parte das ações roda também no aparelho compartilhado, com operador e PIN.
+Abre a ordem com a prévia do que a ficha pede e dos lotes a usar primeiro (sem reservar nem conferir saldo), conclui (com o check "etiqueta lida" quando a ficha tem semi-preparado) ou cancela (com o aviso do que faltou no estoque), mostra rendimento e custo, gerencia lotes (QR, etiquetas, última leitura, perda pelo lote, descarte vencido com justificativa, estorno da leitura pelo admin). O cozinheiro do app só consulta; o aparelho veem porções, nunca o saldo em kg. Parte das ações roda também no aparelho compartilhado, com operador e PIN.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `productionRoutes` e os nomes das rotas (ordens, nova ordem, ordem, lotes, lote, separação, QR do lote) |
-| `views/` | `ProductionView`, `NewProductionView`, `OrderDetailView`, `LotsView`, `LotDetailView` e `SeparationView` |
-| `components/` | Ordens (tabela, filtros, cartões, cabeçalho, itens, rendimento, custo, diálogos de conclusão e cancelamento), lotes (tabelas, QR, etiquetas, descarte, perda por validade), separação (por código, por QR, sem lote) e passos do aparelho (operador e PIN), mais `lot-presentation.ts` e `order-status-presentation.ts` |
-| `composables/` | `useOrders`, `useOrder`, `useCloseOrder`, `useLots`, `useLot`, `useSeparate`, `useExpiredLoss`, `useLotLabels`, `useOperators`, `usePinErrors`... |
+| `route.ts` | `productionRoutes` e os nomes das rotas (ordens, nova ordem só para admin e estoquista, ordem, lotes, lote, QR do lote); `productionDeviceRoutes` (Produções e, como item próprio do menu do aparelho, Lotes e Validade) |
+| `views/` | `ProductionView`, `NewProductionView`, `OrderDetailView`, `LotsView` e `LotDetailView` (com o modo QR, `?p=`) |
+| `components/` | Ordens (tabela, filtros, cartões, cabeçalho, itens, rendimento, custo, diálogos de conclusão com o check e de cancelamento), lotes (tabelas, QR, etiquetas, perda pelo lote `LotLossDialog`, descarte vencido `LotDiscardDialog`, estorno da leitura `ReverseReadingDialog`) e passos do aparelho (`DeviceActionDialog`, `DeclaredOperatorDialog`; o `OperatorStep` está em `shared/components`), mais `lot-presentation.ts` e `order-status-presentation.ts` |
+| `composables/` | `useOrders`, `useOrder`, `useCloseOrder`, `useLots`, `useLot`, `useLotLabels`, `useLotLabelUses` (com `useReverseReading`), `useLotLoss`, `useDiscardLot`, `useProductionApi`... (`useOperators` e `usePinErrors` estão em `shared/composables`) |
 | `service.ts` | `productionService` e `createProductionService`: chamadas de `/production`, reaproveitadas pelo aparelho |
 | `device/` | `service.ts`: o serviço pelo cliente do aparelho compartilhado |
-| `schemas/` | Schemas zod de ordem, nova ordem, fechamento, lote, separação, operador e filtros |
+| `schemas/` | Schemas zod de ordem, nova ordem, fechamento (com o check), formulários de perda, descarte e estorno (`lot-action-form.schema.ts`), lote (do gestor e do cozinheiro) e filtros |
 | `types.ts` | `OrderStatus`, `CancelKind`, `ControlUnit`, `OrderListItem`, `OrdersFilters`... |
-| `constants.ts` | Tamanhos de página, debounce e chaves de cache de ordens, lotes e separações |
+| `constants.ts` | Tamanhos de página, debounce e chaves de cache de ordens, lotes, leituras e avisos de validade |
 | `fixtures.ts` | Ordens fictícias para testes e stories |
-| `labels.ts` | Lote para etiquetas da impressão do navegador: funções puras (`lotLabels`, `labelQrValue`) |
 | `utils.ts` | Quantidade, período, tempo aberto e variação de rendimento |
 
 ## Dependências

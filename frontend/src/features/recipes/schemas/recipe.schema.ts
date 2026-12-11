@@ -19,7 +19,8 @@ export const recipeLineSchema = z.object({
     kind: itemKindSchema,
     unit: unitSchema,
     is_active: z.boolean(),
-    stock_level: stockLevelSchema,
+    // Absent for cooks and the device (count decision 137, Tech-spec 18)
+    stock_level: stockLevelSchema.optional(),
     sub_recipe_id: z.uuid().nullable(),
   }),
   unit: unitSchema,

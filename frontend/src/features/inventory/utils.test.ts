@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { convertDisplayQuantity, formatQuantity, formatUnitCost } from './utils'
+import { convertDisplayQuantity, countedAgo, formatQuantity, formatUnitCost } from './utils'
 
 describe('inventory utils', () => {
   it('formats quantities in the display unit', () => {
@@ -26,5 +26,28 @@ describe('inventory utils', () => {
     expect(convertDisplayQuantity('5', 'kg', 'g')).toBe('5000.000')
     expect(convertDisplayQuantity('1500', 'g', 'kg')).toBe('1.500')
     expect(convertDisplayQuantity('1234.567', 'g', 'kg')).toBe('1.235')
+  })
+
+  it('says nothing was counted yet', () => {
+    // Inventory 32 case 6
+    expect(countedAgo(null)).toEqual({ text: 'ainda não contado', tone: 'muted' })
+  })
+
+  it('counts local calendar days, with the tone of each band', () => {
+    // Inventory 32 case 7
+    const now = new Date(2026, 11, 20, 10)
+    const ago = (days: number) => countedAgo(new Date(2026, 11, 20 - days, 9).toISOString(), now)
+    expect(ago(0)).toEqual({ text: 'contado hoje', tone: 'muted' })
+    expect(ago(1)).toEqual({ text: 'contado ontem', tone: 'muted' })
+    expect(ago(7)).toEqual({ text: 'contado há 7 dias', tone: 'muted' })
+    expect(ago(8)).toEqual({ text: 'contado há 8 dias', tone: 'warning' })
+    expect(ago(14)).toEqual({ text: 'contado há 14 dias', tone: 'warning' })
+    expect(ago(15)).toEqual({ text: 'contado há 15 dias', tone: 'danger' })
+  })
+
+  it('counts 23:50 of the day before as yesterday', () => {
+    // Inventory 32 case 8
+    const now = new Date(2026, 11, 20, 0, 5)
+    expect(countedAgo(new Date(2026, 11, 19, 23, 50).toISOString(), now).text).toBe('contado ontem')
   })
 })

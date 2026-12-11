@@ -1,16 +1,31 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { LOST, LOW_YIELD, PENDING, PRODUCTION_TEST_ROUTES } from '../fixtures'
-import type { OrderListItem } from '../types'
+import { LOST, LOTS_SUMMARY, LOW_YIELD, PENDING, PRODUCTION_TEST_ROUTES, SUMMARY } from '../fixtures'
+import type { LotsSummary, OrderListItem, OrdersSummary } from '../types'
 import OrdersSummaryCards from './OrdersSummaryCards.vue'
 import OrdersTable from './OrdersTable.vue'
 
 let wrapper: VueWrapper | undefined
+
+/** The admin of the app: the write actions of the menus show (Production 23 §1.5). */
+function adminSession() {
+  setActivePinia(createPinia())
+  useAuthStore().setSession({
+    access_token: 't',
+    token_type: 'bearer',
+    user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Restaurante Bella Massa', role: 'admin' },
+  })
+}
+
+beforeEach(() => adminSession())
 
 afterEach(() => {
   wrapper?.unmount()
@@ -40,6 +55,15 @@ async function menuItems(row: ReturnType<VueWrapper['find']>): Promise<string[]>
 }
 
 describe('OrdersTable', () => {
+  it('names the first column "Código" only', async () => {
+    // review of the nomenclature
+    await mountTable([PENDING])
+
+    const headers = wrapper!.findAll('thead th').map((cell) => cell.text())
+    expect(headers[0]).toBe('Código')
+    expect(headers).not.toContain('Código / Data')
+  })
+
   it('shows a pending order with the time it has been open and three actions', async () => {
     // Production 04 · case 07
     const [row] = await mountTable([PENDING])
@@ -82,24 +106,54 @@ describe('OrdersTable', () => {
   })
 })
 
+describe('OrdersTable without separation (Production 21)', () => {
+  it('has no badge of separation on a pending order', async () => {
+    // Production 21 · case 32
+    const [row] = await mountTable([PENDING])
+
+    expect(row!.find('[data-part="separation"]').exists()).toBe(false)
+    for (const label of ['Separado', 'Falta separar']) expect(row!.text()).not.toContain(label)
+  })
+})
+
 describe('OrdersSummaryCards', () => {
-  it('shows the counts, and "—" in the three cards after an error', () => {
-    // Production 04 · case 10
-    const values = (props: { summary: null | { pending_count: number; completed_count: number; cancelled_count: number }; error: boolean }) => {
-      wrapper = mount(OrdersSummaryCards, { props: { ...props, loading: false } })
+  it('shows the four cards, the counts of the day and of the lots; "—" in the orders after an error', async () => {
+    // Production 04 · case 10; Production 21 · case 5
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: PRODUCTION_TEST_ROUTES.map(([path, name]) => ({ path, name, component: { render: () => null } })),
+    })
+    await router.push('/producao')
+    const values = (props: { summary: OrdersSummary | null; lots?: LotsSummary | null; error: boolean }) => {
+      wrapper = mount(OrdersSummaryCards, { props: { ...props, loading: false }, global: { plugins: [router] } })
       const texts = wrapper.findAll('[data-part="summary"] > li').map((card) => card.text())
       wrapper.unmount()
       wrapper = undefined
       return texts
     }
 
-    const ok = values({ summary: { pending_count: 4, completed_count: 14, cancelled_count: 2 }, error: false })
-    expect(ok[0]).toContain('Ordens pendentes')
-    expect(ok[0]).toContain('4')
-    expect(ok[1]).toContain('Concluídas hoje')
-    expect(ok[1]).toContain('14')
-    expect(ok[2]).toContain('Canceladas hoje')
-    expect(ok[2]).toContain('2')
-    expect(values({ summary: null, error: true }).every((text) => text.includes('—'))).toBe(true)
+    const ok = values({ summary: { pending_count: 4, completed_count: 14, cancelled_count: 2 }, lots: LOTS_SUMMARY, error: false })
+    expect(ok).toEqual([
+      'Ordens pendentes4',
+      'Concluídas hoje14',
+      'Vencem em 24 h2',
+      'Vencidos com saldo2',
+    ])
+    const failed = values({ summary: null, error: true })
+    expect(failed.slice(0, 2).every((text) => text.includes('—'))).toBe(true)
+    // Zero without the summary of the lots
+    expect(failed[2]).toContain('Vencem em 24 h0')
+  })
+
+  it('links the two cards of expiry to the lots with the filter', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: PRODUCTION_TEST_ROUTES.map(([path, name]) => ({ path, name, component: { render: () => null } })),
+    })
+    await router.push('/producao')
+    wrapper = mount(OrdersSummaryCards, { props: { summary: SUMMARY, lots: LOTS_SUMMARY, loading: false, error: false }, global: { plugins: [router] } })
+
+    expect(wrapper.get('[data-part="expiring-card"]').attributes('href')).toBe('/producao/lotes?situacao=vence-em-breve')
+    expect(wrapper.get('[data-part="expired-card"]').attributes('href')).toBe('/producao/lotes?situacao=vencido')
   })
 })

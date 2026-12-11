@@ -76,7 +76,7 @@ def _cell(value: object) -> Cell:
     return str(value)
 
 
-def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load_workbook) -> Table:
+def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load_workbook, *, all_sheets: bool = False) -> Table:
     if not data.startswith(_ZIP_SIGNATURE):
         raise errors.import_file_unsupported()
     try:
@@ -91,30 +91,40 @@ def _read_xlsx(data: bytes, errors: FileErrors, workbook_loader: Callable = load
     except Exception:  # noqa: BLE001 - any failure to open the workbook is a file we cannot read
         raise errors.import_file_unsupported() from None
     table: Table = []
+    populated_rows = 0
     try:
-        sheet = workbook.worksheets[0]
-        # The loop stops past the limit, never trusting max_row (§6.5)
-        for row in sheet.iter_rows(values_only=True):
-            cells = [_cell(value) for value in row]
-            if _is_empty(cells):
-                continue
-            table.append(cells)
-            if len(table) - 1 > IMPORT_MAX_ROWS:
+        sheets = workbook.worksheets if all_sheets else workbook.worksheets[:1]
+        for sheet in sheets:
+            start = len(table)
+            if all_sheets and table and table[-1]:
+                table.append([])
+            for row in sheet.iter_rows(values_only=True, **({"max_col": min(sheet.max_column or 128, 128)} if all_sheets else {})):
+                cells = [_cell(value) for value in row]
+                if _is_empty(cells):
+                    continue
+                table.append(cells)
+                populated_rows += 1
+                if populated_rows - 1 > IMPORT_MAX_ROWS:
+                    break
+            if len(table) == start + 1 and not table[-1]:
+                table.pop()
+            if populated_rows - 1 > IMPORT_MAX_ROWS:
                 break
     except Exception:  # noqa: BLE001 - a malformed sheet (bad XML, entity expansion refused)
         raise errors.import_file_unsupported() from None
     finally:
         workbook.close()
-    _check_rows(table, errors)
+    if populated_rows - 1 > IMPORT_MAX_ROWS:
+        raise errors.import_too_many_rows()
     return table
 
 
 def read_rows(
-    data: bytes, extension: str, errors: FileErrors, *, workbook_loader: Callable = load_workbook
+    data: bytes, extension: str, errors: FileErrors, *, workbook_loader: Callable = load_workbook, all_sheets: bool = False
 ) -> tuple[Literal["csv", "xlsx"], Table]:
-    """The table of the file by its extension; content that does not match it is unsupported."""
+    """Read the table. With all_sheets, an empty row separates populated XLSX worksheets."""
     if extension == ".csv":
         return "csv", _read_csv(data, errors)
     if extension == ".xlsx":
-        return "xlsx", _read_xlsx(data, errors, workbook_loader)
+        return "xlsx", _read_xlsx(data, errors, workbook_loader, all_sheets=all_sheets)
     raise errors.import_file_unsupported()

@@ -14,16 +14,17 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 |--------|----------|------|-------|
 | `core` (infra do backend) | Implementado (CORE-01; logging por módulo) | `@/docs/core/` | `@/specs/core/` |
 | `auth` | Implementado (Specs 01–15) | `@/docs/auth/` | `@/specs/auth/` |
-| `components` (UI base e layout) | Implementado (UI-01 a UI-09; leitor de QR e etiquetas: UI-08 e UI-09; aviso de saldo desatualizado: UI-14; barra de filtros e rodapé da tabela: UI 15; linha expansível do `BaseTable`: UI 16) | `@/docs/components/` | `@/specs/components/` |
+| `components` (UI base e layout) | Implementado (UI-01 a UI-17) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
-| `team` (gestão de equipe) | Implementado (Team 01–05; empresa única pela ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Implementado (fase 1: Inventory 01–08; custo médio único: Inventory 09–10; tipo, FC e insumo semi-preparado: Inventory 11–13; lotes, separação e etiquetas: Inventory 16–20) | `@/docs/inventory/` | `@/specs/inventory/` |
-| `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (11 specs na `feat/transactions`; verificação final feita; lote nas movimentações: Transactions 13–14) | `@/docs/transactions/` | `@/specs/transactions/` |
-| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (backend: Inventory 11–12, Tech-spec 01–04; telas: Inventory 13, Tech-spec 05–08; verificação final feita; validade por modo de conservação: Tech-spec 10–11) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
-| `production` (ordens de produção da cozinha) | Implementado (Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06; parte 3, lotes, validade e etiquetas: Production 07–10 com as specs do roteiro; verificação final das duas partes feita) | `@/docs/production/` | `@/specs/production/` |
-| `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (backend: Operational 01–05 com CORE-02, Auth 17, Transactions 15, Inventory 22, Tech-spec 15 e Production 17; frontend: UI 11–13, NAV-02, Operational 06–08, Production 18–19 e Tech-spec 16; verificação final em parte, ver o SUMMARY) | `@/docs/operational/` | `@/specs/operational/` |
-| `sales` (vendas e baixa de estoque) | Implementado (backend: Transactions 18, Inventory 24, Sales 01–09; frontend: Transactions 17, Inventory 25, Sales 10–15, UI-14 e Inventory 26; verificação final V1–V14 feita; pareamento em lote e v2: Sales 16–19 com UI 16, ver o SUMMARY) | `@/docs/sales/` | `@/specs/sales/` |
-| `ci` (integração contínua e loop de PR) | Implementado (CI-01: workflow do GitHub Actions; CI-02: skill `pr-loop`; primeira execução real no GitHub ainda não verificada, ver o SUMMARY) | `@/docs/ci/` | `@/specs/ci/` |
+| `team` (gestão de equipe) | Implementado (Team 01–05; empresa única, ADR-001) | `@/docs/team/` | `@/specs/team/` |
+| `inventory` | Implementado (até Inventory 42) | `@/docs/inventory/` | `@/specs/inventory/` |
+| `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (até Transactions 21) | `@/docs/transactions/` | `@/specs/transactions/` |
+| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 19) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `production` (ordens de produção da cozinha) | Implementado (até Production 23) | `@/docs/production/` | `@/specs/production/` |
+| `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (até Operational 13) | `@/docs/operational/` | `@/specs/operational/` |
+| `sales` (vendas e baixa de estoque) | Implementado (até Sales 21) | `@/docs/sales/` | `@/specs/sales/` |
+| `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–32; ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
+| `ci` (integração contínua e loop de PR) | Implementado (CI-01 e CI-02) | `@/docs/ci/` | `@/specs/ci/` |
 
 ### Stack
 

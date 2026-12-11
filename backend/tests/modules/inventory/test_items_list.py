@@ -30,8 +30,10 @@ async def test_list_hides_costs_only_from_the_cook(client, headers_of, level_sce
 
     assert response.status_code == 200
     [item] = response.json()["data"]
-    expected = ("10.0000", "15.00") if sees_costs else (None, None)
-    assert (item["average_cost"], item["stock_value"]) == expected
+    if sees_costs:
+        assert (item["average_cost"], item["stock_value"]) == ("10.0000", "15.00")
+    else:  # Inventory 33: no stock figure at all
+        assert set(item) == {"id", "name", "unit", "kind", "category", "is_active", "is_resale", "correction_factor"}
 
 
 async def test_default_list_has_the_active_items_of_the_company_by_name(
@@ -66,6 +68,7 @@ async def test_list_item_fields(client, as_admin, level_scenario, category_a):
         "kind": "raw",  # Inventory 11
         "correction_factor": "1.00",
         "is_resale": False,  # Inventory 24
+        "last_counted_at": None,  # Inventory 28
     }
 
 

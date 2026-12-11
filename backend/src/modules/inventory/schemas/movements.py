@@ -31,7 +31,7 @@ from src.modules.inventory.constants import (
     REVERSAL_REASON_MIN_LENGTH,
 )
 from src.modules.inventory.database.model import MovementType, StockOrigin
-from src.modules.inventory.schemas.items import InitialCostRequest, Unit, UnitPrice, blank_to_none, field_error
+from src.modules.inventory.schemas.items import InitialCostRequest, ItemKind, Unit, UnitPrice, blank_to_none, field_error
 
 # g and ml are base units: whole numbers keep every balance exact in kg and L (decision 22).
 # Here, not in constants.py: Unit comes from schemas/items.py, which imports constants.py
@@ -70,33 +70,21 @@ def _whole_base_quantity(title: str, quantity: Decimal, unit: Unit) -> None:
         raise field_error(title, ("quantity",), "Em g e ml, informe a quantidade sem casas decimais.", str(quantity))
 
 
-class _MovementRequest(BaseModel):
-    # No company_id, created_by nor cost of an outgoing movement: they come from the token
-    # and from the ledger
+class PurchaseRequest(BaseModel):
+    """The Entrada, the one that takes the date of the receipt (count decisions 104 and 149)."""
+
+    # No company_id nor created_by: they come from the token
     model_config = ConfigDict(extra="forbid")
 
+    movement_type: Literal["purchase"]
     item_id: uuid.UUID
     quantity: MovementQuantity
     notes: NotesText = None
-
-
-class _UnitMovementRequest(_MovementRequest):
-    """Saída, Perda and Ajuste: always in a unit (decision 41 keeps packages out of them)."""
-
-    unit: Unit
-
-    @model_validator(mode="after")
-    def whole_quantity_in_base_units(self) -> Self:
-        _whole_base_quantity(type(self).__name__, self.quantity, self.unit)
-        return self
-
-
-class PurchaseRequest(_MovementRequest):
-    movement_type: Literal["purchase"]
     unit: Unit | None = None
     package_id: uuid.UUID | None = None  # a package in place of the unit (decision 41)
     cost: InitialCostRequest  # unit_price per typed unit or per package (decisions 20 and 41)
     reason: OptionalReason = None
+    received_at: AwareDatetime | None = None  # when it arrived; default now (count decision 104)
 
     @model_validator(mode="after")
     def unit_or_package(self) -> Self:
@@ -116,10 +104,29 @@ class PurchaseRequest(_MovementRequest):
         return self
 
 
+class _MovementRequest(BaseModel):
+    # No company_id, created_by nor cost of an outgoing movement: they come from the token and the ledger
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: uuid.UUID
+    quantity: MovementQuantity
+    notes: NotesText = None
+
+
+class _UnitMovementRequest(_MovementRequest):
+    """Saída, Perda and Ajuste: always in a unit, dated now (count decision 149); no lot (decision 152)."""
+
+    unit: Unit
+
+    @model_validator(mode="after")
+    def whole_quantity_in_base_units(self) -> Self:
+        _whole_base_quantity(type(self).__name__, self.quantity, self.unit)
+        return self
+
+
 class ProductionUseRequest(_UnitMovementRequest):
     movement_type: Literal["production_use"]
     reason: RequiredReason
-    lot_id: uuid.UUID | None = None  # the pot in hand: the Saída takes only from it (decision 68)
 
 
 class WasteRequest(_UnitMovementRequest):
@@ -130,21 +137,16 @@ class WasteRequest(_UnitMovementRequest):
 class StockAdjustmentRequest(_UnitMovementRequest):
     movement_type: Literal["stock_adjustment"]
     direction: AdjustmentDirection
-    unit_price: UnitPrice | None = None  # per typed unit; the screen fills in the average (decision 21)
+    unit_price: UnitPrice | None = None  # increase only; the screen fills in the average (decision 21)
     reason: RequiredReason
-    lot_id: uuid.UUID | None = None  # increase only: where the difference was found (decision 49)
 
     @model_validator(mode="after")
     def price_follows_direction(self) -> Self:
         title = type(self).__name__
-        if self.direction is AdjustmentDirection.DECREASE and self.lot_id is not None:
-            raise field_error(title, ("lot_id",), "A retirada segue a ordem automática: não informe o lote.", None)
         if self.direction is AdjustmentDirection.INCREASE and self.unit_price is None:
             raise field_error(title, ("unit_price",), "Informe o preço por unidade.", None)
         if self.direction is AdjustmentDirection.DECREASE and self.unit_price is not None:
-            raise field_error(
-                title, ("unit_price",), "A retirada sai pelo custo médio: não informe o preço.", None
-            )
+            raise field_error(title, ("unit_price",), "A retirada sai pelo custo médio: não informe o preço.", None)
         return self
 
 
@@ -160,6 +162,7 @@ class MovementItemOut(BaseModel):
     sku: str | None
     category_name: str
     unit: Unit  # the item's display unit
+    kind: ItemKind  # splits the count consumption: raw vs. "Saída sem leitura" (Inventory 36)
 
 
 class MovementRefOut(BaseModel):
@@ -183,6 +186,7 @@ class MovementOut(BaseModel):
     id: uuid.UUID
     code: str  # "MV-" + first 8 hex chars of the id, upper case (decision 29)
     created_at: datetime
+    effective_at: datetime  # when the fact happened: the receipt of an Entrada (count decision 130)
     movement_type: MovementType  # the six ledger types
     item: MovementItemOut
     quantity: Decimal  # as typed, signed, 3 places
@@ -232,6 +236,7 @@ class ListMovementsQuery(PaginationParams, MovementPeriod):
     origin: StockOrigin | None = None  # production decision 27; "production" or "sales"
     category_id: uuid.UUID | None = None
     item_id: uuid.UUID | None = None
+    item_kind: ItemKind | None = None  # Inventory 36
 
     @field_validator("search")
     @classmethod

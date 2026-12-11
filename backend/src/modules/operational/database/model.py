@@ -31,7 +31,7 @@ class DeviceEventType(StrEnum):
     DEVICE_BLOCKED = "device_blocked"
     PIN_CHANGED = "pin_changed"  # in the personal account: no device
     # Writes of the device (Operational 04 and 05)
-    DECLARED_ACTION = "declared_action"  # opening, separation, return, label prints: no PIN
+    DECLARED_ACTION = "declared_action"  # opening, return, label prints: no PIN
     PROTECTED_ACTION = "protected_action"  # completion, cancellation, discard, expired loss: PIN
 
 
