@@ -178,13 +178,13 @@ function columnError(field: string): string | undefined {
               <BaseBadge :tone="statuses[row.status].tone" dot>{{ statuses[row.status].label }}</BaseBadge>
               <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
               <RouterLink
-                v-if="row.category_action && row.can_manage_category"
+                v-if="row.category_action === 'reactivate' && row.can_manage_category"
                 :to="{ name: RECIPE_CATEGORIES_ROUTE_NAME }"
                 target="_blank"
                 rel="noopener"
                 class="inline-block text-xs font-semibold text-primary underline"
               >
-                {{ row.category_action === 'reactivate' ? 'Reativar categoria' : 'Criar categoria' }} (nova aba)
+                Reativar categoria (nova aba)
               </RouterLink>
               <p v-for="warning in row.warnings" :key="warning" class="text-xs text-amber">{{ warning }}</p>
             </div>

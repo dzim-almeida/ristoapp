@@ -1,4 +1,4 @@
-"""Preview and atomically import the repeated Excel blocks of the recipe template."""
+"""Preview and atomically import the repeated spreadsheet blocks of the recipe template."""
 
 import hashlib
 import io
@@ -58,7 +58,7 @@ class FileErrors:
         return BadRequestError(message="O arquivo excede o limite de 5.000 linhas.")
 
     def import_file_unsupported(self):
-        return BadRequestError(message="Envie um arquivo Excel (.xlsx) no modelo de ficha técnica.")
+        return BadRequestError(message="Envie um arquivo CSV ou Excel (.xlsx) no modelo de ficha técnica.")
 
 
 def template() -> bytes:
@@ -95,6 +95,14 @@ def _text(value: object) -> str:
 
 def _key(value: str) -> str:
     return inventory.normalize_name(value)
+
+
+def _format_name(value: str) -> str:
+    name = " ".join(value.split()).lower()
+    for index, character in enumerate(name):
+        if character.isalpha():
+            return name[:index] + character.upper() + name[index + 1:]
+    return name
 
 
 def _label(cell: str) -> tuple[str | None, str]:
@@ -295,14 +303,12 @@ async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, 
             merged[item.id] = (unit, gross, net)
 
     price = meta.get("price") or meta.get("suggested_price", "")
-    if not meta.get("price") and price:
-        warnings.append("Preço de venda preenchido com o preço de venda ideal do template.")
     details = [meta.get("description", "")]
     for key, label in (("weight", "Peso"), ("product_code", "Código do produto"), ("size", "Tamanho")):
         if value := meta.get(key):
             details.append(f"{label}: {value}")
     return CreateFinalDishRequest.model_validate({
-        "recipe_type": "final_dish", "name": meta["name"], "category_id": category.id,
+        "recipe_type": "final_dish", "name": _format_name(meta["name"]), "category_id": category.id,
         "portions": _integer(meta.get("portions", ""), "rendimento"),
         "serving_container": meta.get("container") or None,
         "description": " · ".join(filter(None, details)) or None,
@@ -324,9 +330,8 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
     errors = FileErrors()
     if len(data) > MAX_BYTES:
         raise errors.import_file_too_large()
-    if not filename.lower().endswith(".xlsx"):
-        raise errors.import_file_unsupported()
-    _, table = read_rows(data, ".xlsx", errors, all_sheets=True)
+    extension = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    _, table = read_rows(data, extension, errors)
     blocks = _blocks(table, mapping)
     if not blocks:
         raise BadRequestError(message="Nenhum bloco identificado. Confira o campo Ficha técnica no cabeçalho.")
@@ -349,7 +354,8 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                       await repository.list_active_categories(session, company_id=ctx.company_id)}
         seen, cache, unmatched_categories = set(), {}, {}
         for index, (meta, block_headers, raw_items) in enumerate(blocks, 1):
-            row = {"id": index, "name": meta["name"], "category": meta.get("category", ""),
+            written_category = meta.get("category", "")
+            row = {"id": index, "name": _format_name(meta["name"]), "category": _format_name(written_category),
                    "portions": meta.get("portions", ""), "items": len(raw_items), "price": meta.get("price") or meta.get("suggested_price", ""),
                    "status": "valid", "errors": [], "warnings": [], "composition": []}
             rows.append(row)
@@ -360,7 +366,6 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                 row.update(status="duplicate", errors=["Já existe uma ficha com este nome no arquivo ou no sistema."])
                 continue
             seen.add(key)
-            written_category = row["category"]
             category = _active_category(written_category, categories)
             if category is None:
                 if not written_category:
@@ -381,9 +386,7 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                     guidance = f"Peça a um administrador. {guidance}"
                 row.update(status="invalid", errors=[guidance])
                 continue
-            row["category"] = category.name
-            if category.name != written_category:
-                row["warnings"].append(f"Categoria da planilha «{written_category}» associada a «{category.name}».")
+            row["category"] = _format_name(category.name)
             try:
                 payload = await _payload(session, ctx, meta, block_headers, raw_items, resolved, categories, cache, row["warnings"])
                 lines = await validate_lines(session, ctx, payload.items)
