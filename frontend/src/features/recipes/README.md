@@ -11,9 +11,10 @@ O formulário monta a composição (bruto, líquido e fator de correção: dois 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `recipesRoutes` e as rotas do aparelho compartilhado (`DEVICE_RECIPE*`) |
-| `views/` | `RecipesView`, `RecipeFormView`, `RecipeCategoriesView` e `ConservationModesView` |
+| `views/` | `RecipesView`, `RecipeFormView`, `RecipeCategoriesView` `ConservationModesView` e `ImportRecipesView` |
 | `components/` | Tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
 | `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`...) |
+| `import-service.ts` | Modelo Excel, prévia e confirmação da importação |
 | `service.ts` | `recipesService`: chamadas de `/recipes` |
 | `device/` | `service.ts`: o serviço das mesmas leituras pelo cliente do aparelho compartilhado |
 | `schemas/` | Schemas zod de ficha, lista, categoria, modo de conservação e filtros |
