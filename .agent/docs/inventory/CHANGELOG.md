@@ -21,9 +21,18 @@
 - Visão Geral: o aviso de limites pendentes fica acima da faixa da última contagem. O lembrete de saldo de vendas continua fora (Inventory 32), e o cozinheiro não vê o aviso (não busca o resumo).
 - Vendas: a prévia e o resultado seguem sem mínimo, nível nem falta (Sales 20 e 21). Os ajustes da `develop` para mínimo pendente nesses campos saem junto com eles, e `BelowMinimumTable.vue` continua removido.
 
+## 2026-12-11 — Confirmação de nova categoria na importação de insumos
+
+- A prévia exibe os nomes de categorias com inicial maiúscula e reconhece grafias equivalentes em qualquer caixa.
+- A ação Criar categoria abre uma confirmação com o nome formatado e atualiza a prévia após o cadastro.
+
 ## 2026-12-10 — Conferência antes de confirmar a importação
 
 - A confirmação pede uma nova prévia se o cadastro de categorias mudar o vínculo de um insumo depois da conferência.
+
+## 2026-12-11 — Fator de Correção na importação de insumos
+
+- O modelo, a associação de colunas e a prévia incluem o Fator de Correção. Quando ausente, o cadastro usa 1,00.
 
 ## 2026-12-10 — Precisão numérica na importação Excel
 

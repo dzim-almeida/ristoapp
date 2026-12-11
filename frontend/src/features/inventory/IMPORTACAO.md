@@ -6,10 +6,11 @@ Na tela **Estoque → Importar insumos**, baixe o modelo CSV e arraste ou escolh
 | --- | --- |
 | Nome | Obrigatório; único por restaurante, mesmo entre inativos. |
 | SKU | Opcional; único por restaurante. Preserve zeros à esquerda formatando a coluna como texto. |
-| Categoria | Obrigatória; nome de uma categoria ativa. A prévia associa grafias equivalentes e pode sugerir criar ou reativar a categoria. |
+| Categoria | Obrigatória; nome de uma categoria ativa. A prévia associa grafias equivalentes em qualquer caixa. Ao clicar em **Criar categoria**, confirme o nome já formatado com inicial maiúscula e o restante em minúsculas. A prévia é atualizada após o cadastro. A prévia também pode sugerir reativar uma categoria. |
 | Unidade | `kg`, `g`, `l`, `ml` ou `un`. |
 | Estoque mínimo / máximo | Opcionais na importação. Quando ambos forem preenchidos, o máximo deve ser maior que o mínimo. |
 | Saldo inicial | Obrigatório; pode ser zero. |
+| Fator de Correção | Opcional. De 1,00 a 99,99, com até duas casas decimais. Quando ausente, usa 1,00. |
 | Custo inicial total | Obrigatório quando saldo inicial é maior que zero; vazio quando saldo é zero. |
 
 A prévia paginada mostra **válida**, **repetida** (nome ou SKU já existente ou repetido no arquivo) e **corrigir** (erro de cadastro). Selecione somente as válidas que deseja cadastrar. Nessa primeira versão, registros repetidos nunca atualizam insumos existentes, nem reativam insumos inativos. Embalagens de compra não fazem parte da planilha. Se faltar um limite, a prévia sinaliza a pendência e permite cadastrar a linha válida. Use **Editar insumos** para abrir a lista de pendências e **Definir limites** no insumo. O aviso também aparece na Visão Geral do Estoque até que os limites sejam preenchidos.
