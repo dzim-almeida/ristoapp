@@ -22,7 +22,7 @@ const { itemId, name, controlUnit, showLink } = defineProps<{
   <BaseAlert :icon="Warehouse" data-part="semi-prepared-link">
     <div class="flex flex-col gap-1">
       <p>
-        Esta sub-receita é o insumo <strong class="font-semibold text-text">{{ name }}</strong> do estoque. Saldo, mínimo e
+        Esta produção é o insumo <strong class="font-semibold text-text">{{ name }}</strong> do estoque. Saldo, mínimo e
         máximo são geridos lá.
       </p>
       <p data-part="control-unit">Unidade de controle: {{ CONTROL_UNIT_LABELS[controlUnit] }}</p>

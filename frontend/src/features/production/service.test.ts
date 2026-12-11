@@ -7,7 +7,7 @@ import { configureSession } from '@/shared/api/session'
 import { labelUse, LOT, LOT_FOR_COOK, LOT_ID, lotCookItem, lotItem, page } from './fixtures'
 import { readLotsQuery } from './schemas/lots-filters.schema'
 import { isManagerLot } from './utils'
-import { productionService } from './service'
+import { productionService, toLotsParams } from './service'
 
 const mock = new MockAdapter(http)
 
@@ -87,5 +87,21 @@ describe('productionService losses, discards and the reversal of a reading (Prod
     await productionService.registerLotLoss(LOT_ID, { cause: 'other', justification: 'Caiu no chão da cozinha' }, { operator_id: 'op-1', pin: '1234' } as never)
 
     expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ cause: 'other', justification: 'Caiu no chão da cozinha', operator_id: 'op-1', pin: '1234' })
+  })
+})
+
+describe('toLotsParams (Production 24)', () => {
+  const base = { search: '', status: null, categoryId: null, page: 1 } as const
+
+  it('leaves the depleted lots out when nothing is filtered or searched', () => {
+    expect(toLotsParams({ ...base })).toMatchObject({ exclude_depleted: 'true' })
+  })
+
+  it('brings the depleted lots back with a search, a status or a category', () => {
+    expect(toLotsParams({ ...base, search: 'molho' })).not.toHaveProperty('exclude_depleted')
+    expect(toLotsParams({ ...base, status: 'depleted' })).toMatchObject({ status: 'depleted' })
+    expect(toLotsParams({ ...base, status: 'depleted' })).not.toHaveProperty('exclude_depleted')
+    expect(toLotsParams({ ...base, status: 'valid' })).not.toHaveProperty('exclude_depleted')
+    expect(toLotsParams({ ...base, categoryId: '0b0b0b0b-0000-4000-8000-000000000001' })).not.toHaveProperty('exclude_depleted')
   })
 })

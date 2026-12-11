@@ -69,7 +69,7 @@ describe('NewProductionView', () => {
     // Production 05 · case 10
     await mountView()
 
-    expect(wrapper!.get('[data-part="empty"]').text()).toBe('Nenhuma sub-receita selecionada. Use a busca acima para começar.')
+    expect(wrapper!.get('[data-part="empty"]').text()).toBe('Nenhum processo selecionado. Use a busca acima para começar.')
     expect(wrapper!.find('[data-part="preview"]').exists()).toBe(false)
     expect(confirmButton().attributes()).toHaveProperty('disabled')
     expect(wrapper!.text()).toContain('Ana Souza')
@@ -83,7 +83,7 @@ describe('NewProductionView', () => {
 
     expect(wrapper!.find('[data-part="confirm-hint"]').exists()).toBe(false)
     expect(confirmButton().attributes()).not.toHaveProperty('disabled')
-    expect(wrapper!.text()).toContain('Escolha as sub-receitas e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.')
+    expect(wrapper!.text()).toContain('Escolha os processos e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.')
   })
 
   it('opens two orders and goes back with their codes', async () => {

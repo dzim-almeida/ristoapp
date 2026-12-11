@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Revisão de nomenclatura: "Comprados" e "Produzidos" ([ADR-002](./adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md)) e Inventory 44
+**Módulos afetados:** inventory (frontend e backend), production, sales, movements
+### Alterado
+- O seletor e o filtro de tipo passam de "Insumo bruto" / "Insumo semi-preparado" para **"Comprados"** / **"Produzidos"**; selos e textos "Semi-preparado" viram "Produzido" (estoque, vendas, movimentações, lotes). Identificadores e URLs (`?tipo=bruto`, `?tipo=semi-preparado`) não mudam.
+- Tabela de lotes do insumo: coluna "Lote / Fabricação" vira "Lote".
+### Adicionado
+- Inventory 45 (backend): mensagens de erro com o vocabulário novo ("insumos comprados", "produzidos", "produção"); códigos e contrato não mudam. Vale também para `sales`, `tech-spec` (`recipes`) e `production`.
+- Inventory 44 (backend): `GET /inventory/lots?exclude_depleted=true` deixa os lotes de saldo zero fora da página e do total. O padrão da API não muda.
+
 ## 2026-12-10 — Merge da `develop` (importação de insumos) na série da contagem
 **Módulos afetados:** inventory (backend, frontend e docs), sales (frontend)
 ### Corrigido

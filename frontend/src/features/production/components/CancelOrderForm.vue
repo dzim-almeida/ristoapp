@@ -30,7 +30,7 @@ const submitted = ref(false)
 // The five causes of a declared loss (C08); the two of before only in the history
 const CAUSE_OPTIONS: SegmentedOption[] = LOSS_CAUSES.map((value) => ({ value, label: LOSS_CATEGORY_LABELS[value] }))
 
-/** "O bruto da ficha vira perda declarada": the raw items with the order's quantities (C08). */
+/** "O comprado da ficha vira perda declarada": the raw items with the order's quantities (C08). */
 const rawText = computed(() =>
   joinLabels(order.items.filter((row) => row.item.kind === 'raw').map((row) => `${formatQuantity(row.required_quantity, row.item.unit)} de ${row.item.name}`)),
 )
@@ -96,7 +96,7 @@ defineExpose({ submit, kind })
     </BaseField>
 
     <BaseAlert v-if="kind === 'loss' && rawText" data-part="loss-notice" :icon="Info">
-      <p class="font-semibold">O bruto da ficha vira perda declarada</p>
+      <p class="font-semibold">O comprado da ficha vira perda declarada</p>
       <p>{{ rawText }}.</p>
     </BaseAlert>
 

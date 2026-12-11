@@ -184,11 +184,11 @@ defineExpose({ submit, deviates, hasSemi, labelsRead })
     <CompletionSummary v-if="summary && !summary.error" :summary="summary" :expiry="expiry" />
 
     <BaseCheckbox v-if="hasSemi" v-model="labelsRead" data-part="labels-read">
-      Li as etiquetas dos semi-preparados usados nesta produção.
+      Li as etiquetas dos produzidos usados nesta produção.
     </BaseCheckbox>
 
     <p class="text-xs text-text-muted">
-      {{ order.output_item.name }} entra no estoque com o rendimento informado. O bruto sai na contagem; o semi-preparado já saiu
+      {{ order.output_item.name }} entra no estoque com o rendimento informado. O comprado sai na contagem; o produzido já saiu
       na leitura da etiqueta. A ordem não pode ser editada depois.
     </p>
   </form>

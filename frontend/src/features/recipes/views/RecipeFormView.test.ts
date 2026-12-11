@@ -287,7 +287,7 @@ describe('RecipeFormView edition', () => {
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
 
     expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos Trufado')
-    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe('REC-004 · Prato Final')
+    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe('REC-004 · Prato')
     expect(wrapper!.find('[data-field="recipeType"]').exists()).toBe(false)
     expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(2)
   })
@@ -425,7 +425,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     )
     expect(create.mock.calls[0]![0]).not.toHaveProperty('menu_price')
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
-      'Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo semi-preparado já está no estoque.',
+      'Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo produzido já está no estoque.',
     )
   }, 15_000)
 
@@ -485,8 +485,8 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(notice.get('a').attributes('href')).toBe('/estoque/insumos/44444444-4444-4444-8444-444444444444')
     expect(notice.get('[data-part="control-unit"]').text()).toBe('Unidade de controle: Quilograma (KG)')
     expect(wrapper!.find('input[name="minStock"]').exists()).toBe(false)
-    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear a sub-receita também renomeia o insumo semi-preparado.')
-    expect(button('Salvar Sub-receita')).toBeDefined()
+    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear a produção também renomeia o insumo produzido.')
+    expect(button('Salvar Produção')).toBeDefined()
   })
 
   it('switches the fields and keeps name, composition and steps', async () => {
@@ -496,11 +496,11 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     await addItem('arr')
     expect(text()).toContain('Dados Financeiros da Ficha')
 
-    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Sub-receita'))!.click()
+    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Produção'))!.click()
     await flushPromises()
 
-    expect(text()).toContain('Dados Financeiros do Insumo Semi-preparado')
-    expect(text()).toContain('Estoque do insumo semi-preparado')
+    expect(text()).toContain('Dados Financeiros do Insumo Produzido')
+    expect(text()).toContain('Estoque do insumo produzido')
     expect(wrapper!.find('input[name="menuPrice"]').exists()).toBe(false)
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Molho da casa')
     expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(1)

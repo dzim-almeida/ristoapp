@@ -103,9 +103,9 @@ describe('useCreateMovement', () => {
   })
 
   it('points a refused lot of a semi-prepared item to the lots (Transactions 21 §11)', () => {
-    const feedback = toMovementFeedback(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Semi-preparado com lote não pode ser lançado à mão.'))
+    const feedback = toMovementFeedback(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Produzido com lote não pode ser lançado à mão.'))
     expect(feedback).toEqual({
-      alert: 'Semi-preparado com lote não pode ser lançado à mão.',
+      alert: 'Produzido com lote não pode ser lançado à mão.',
       fields: {},
       dropItem: false,
       dropPackage: false,

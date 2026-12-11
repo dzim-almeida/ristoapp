@@ -54,7 +54,7 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
       return { ...feedback, alert: 'Seu acesso mudou. Recarregue a página.' }
     case 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED':
       // The search offers raw items only: only a stale screen gets here (J03)
-      return { ...feedback, alert: 'Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.', dropItem: true }
+      return { ...feedback, alert: 'Produzido entra pela produção. Escolha um insumo comprado ou de revenda.', dropItem: true }
     case 'RECEIVED_AT_IN_FUTURE':
       return { ...feedback, fields: { receivedDate: RECEIVED_AT_IN_FUTURE } }
     case 'MANUAL_MOVEMENT_NOT_ALLOWED':

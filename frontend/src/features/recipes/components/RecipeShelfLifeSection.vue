@@ -239,7 +239,7 @@ const period = (line: ShelfLifeLineValues): string =>
     </div>
 
     <p class="text-xs text-text-muted">
-      Sub-receita só salva com pelo menos um modo. Editar a validade não muda as ordens já abertas: elas copiaram os prazos na
+      Produção só salva com pelo menos um modo. Editar a validade não muda as ordens já abertas: elas copiaram os prazos na
       abertura.
     </p>
   </section>

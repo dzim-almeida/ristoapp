@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Revisão de nomenclatura e lotes esgotados fora da tabela (Production 24, [ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
+**Módulos afetados:** production (frontend), inventory (Inventory 44)
+### Alterado
+- Visão Geral: coluna "Código / Data" vira **"Código"** (a data continua abaixo do código). Lotes e Validade: "Lote / Fabricação" vira **"Lote"**.
+- "Semi-preparado" vira "Produzido" nas tabelas, selos e textos; Nova Produção troca "sub-receita" por **"processo"**.
+- Mensagens de erro da produção: "Só processos abrem ordem de produção." e "Separe os produzidos antes de concluir." (Inventory 45).
+- Lotes e Validade abre sem os lotes esgotados; eles aparecem com busca, situação (inclusive "Esgotado") ou categoria. A tela manda `exclude_depleted=true` só sem filtro nem busca.
+
 ## 2026-12-07 — Production 23 OP com check "etiqueta lida", perda pelo lote, descarte com justificativa e estorno da leitura (frontend)
 **Módulos afetados:** production (frontend); transactions e inventory só nos contratos consumidos. Decisões 151, 152 e 156 a 163 do acordo; Figma aprovado nas rodadas C e D (divergências em §4 da spec).
 ### Adicionado

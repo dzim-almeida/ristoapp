@@ -285,7 +285,7 @@ const supportLine = computed(() => {
         <h1 id="item-detail-title" class="text-2xl font-semibold text-text">{{ cookQuery.data.value.name }}</h1>
         <p class="text-sm text-text-muted">
           {{ cookQuery.data.value.unit }} · {{ cookQuery.data.value.category.name }} ·
-          {{ cookQuery.data.value.kind === 'semi_prepared' ? 'Semi-preparado' : 'Insumo bruto' }}
+          {{ cookQuery.data.value.kind === 'semi_prepared' ? 'Produzido' : 'Comprado' }}
         </p>
       </header>
       <RouterLink
@@ -364,7 +364,7 @@ const supportLine = computed(() => {
       <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
       <!-- The raw item only goes down in a count (Inventory 32, I02) -->
       <BaseAlert v-if="item.kind === 'raw'" data-part="raw-balance-note" :icon="Info">
-        O saldo do bruto é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima
+        O saldo do comprado é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima
         contagem.
       </BaseAlert>
       <!-- Inventory 20: the lots of a semi-prepared item, every role -->
@@ -418,7 +418,7 @@ const supportLine = computed(() => {
 
       <BaseCard v-if="isSemiPrepared" size="lg" as="div">
         <p data-part="no-packages" class="text-sm text-text-muted">
-          Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
+          Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
         </p>
       </BaseCard>
       <BaseCard v-else size="lg" as="div">

@@ -41,8 +41,8 @@ export const WrapOnPhone = story(
   {
     options: [
       { value: 'all', label: 'Todos' },
-      { value: 'raw', label: 'Insumo bruto' },
-      { value: 'semi_prepared', label: 'Insumo semi-preparado' },
+      { value: 'raw', label: 'Comprados' },
+      { value: 'semi_prepared', label: 'Produzidos' },
     ],
     modelValue: 'all',
     legend: 'Tipo de insumo',

@@ -354,7 +354,7 @@ describe('InventoryKindSelector (Inventory 13)', () => {
     const wrapper = mount(InventoryKindSelector, { props: { modelValue: null } })
 
     const radios = wrapper.findAll('[role="radio"]')
-    expect(radios.map((radio) => radio.text())).toEqual(['Todos', 'Insumo bruto', 'Insumo semi-preparado'])
+    expect(radios.map((radio) => radio.text())).toEqual(['Todos', 'Comprados', 'Produzidos'])
     expect(radios[0]!.attributes('aria-checked')).toBe('true')
 
     await radios[2]!.trigger('click')
@@ -378,11 +378,11 @@ describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
     const wrapper = mountTable([ITEM, SEMI])
 
     const rows = wrapper.findAll('tbody tr')
-    expect(rows[0]!.text()).not.toContain('Semi-preparado')
+    expect(rows[0]!.text()).not.toContain('Produzido')
     // Only in the category column (manual test 2026-10-26, item 3)
     const [, name, category] = rows[1]!.findAll('td')
-    expect(name!.text()).not.toContain('Semi-preparado')
-    expect(category!.text()).toBe('Semi-preparado')
+    expect(name!.text()).not.toContain('Produzido')
+    expect(category!.text()).toBe('Produzido')
     // Plain text as any category, no tag (manual test 2026-10-26, round 2)
     expect(category!.findComponent({ name: 'BaseBadge' }).exists()).toBe(false)
     expect(category!.find('svg').exists()).toBe(true)
@@ -392,8 +392,8 @@ describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
     // Inventory 13 revision 1
     const wrapper = mountTable([], { semiPreparedView: true })
 
-    expect(wrapper.text()).toContain('Nenhum insumo semi-preparado')
-    expect(wrapper.text()).toContain('Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas.')
+    expect(wrapper.text()).toContain('Nenhum insumo produzido')
+    expect(wrapper.text()).toContain('Os insumos produzidos são criados pelas produções das fichas técnicas.')
   })
 
   it('leaves only "Ver detalhes" in its menu', async () => {
@@ -449,9 +449,9 @@ describe('resale item (Inventory 25)', () => {
 
   it('shows RESALE_NOT_ALLOWED under the box', () => {
     // Inventory 25 · case 08
-    const wrapper = mountDetails({ serverErrors: { isResale: 'Só insumos brutos podem ser itens de revenda.' } })
+    const wrapper = mountDetails({ serverErrors: { isResale: 'Só insumos comprados podem ser itens de revenda.' } })
 
-    expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos brutos podem ser itens de revenda.')
+    expect(wrapper.get('[data-field="isResale"] [data-part="error"]').text()).toBe('Só insumos comprados podem ser itens de revenda.')
     wrapper.unmount()
   })
 })

@@ -258,9 +258,9 @@ describe('review and result utils (Sales 14)', () => {
 describe('expected consumption utils (Sales 21)', () => {
   it('names the kind of an item: raw, resale or semi-prepared', () => {
     // Sales 21 · cases 7 and 10
-    expect(itemSubtitle(previewItem(), false)).toBe('Proteínas · bruto')
+    expect(itemSubtitle(previewItem(), false)).toBe('Proteínas · comprado')
     expect(itemSubtitle(previewItem({ category: 'Bebidas' }), true)).toBe('Bebidas · revenda')
-    expect(itemSubtitle(previewItem({ kind: 'semi_prepared' }), true)).toBe('Semi-preparado')
+    expect(itemSubtitle(previewItem({ kind: 'semi_prepared' }), true)).toBe('Produzido')
     expect([itemKindOf(previewItem(), false), itemKindOf(previewItem(), true), itemKindOf(previewItem({ kind: 'semi_prepared' }), false)]).toEqual([
       'raw',
       'resale',

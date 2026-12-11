@@ -277,7 +277,7 @@ const responsible = computed(() => ({
             :loading="suggestions.loading.value"
             placeholder="Buscar insumo por nome ou SKU"
             hint="Digite ao menos 2 letras."
-            empty-text="Nenhum insumo bruto ativo encontrado."
+            empty-text="Nenhum insumo comprado ativo encontrado."
             @update:model-value="chooseItem"
             @update:search="search = $event"
           />
@@ -289,8 +289,8 @@ const responsible = computed(() => ({
           class="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted p-4 text-xs leading-relaxed text-text-body"
         >
           <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p v-if="purchase">Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.</p>
-          <p v-else>Semi-preparado: este lançamento mexe só no "Sem lote".</p>
+          <p v-if="purchase">Produzido entra pela produção. Escolha um insumo comprado ou de revenda.</p>
+          <p v-else>Produzido: este lançamento mexe só no "Sem lote".</p>
         </div>
       </section>
 

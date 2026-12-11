@@ -219,7 +219,7 @@ describe('InventoryView kind selector (Inventory 13)', () => {
     const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
     await mountView('/estoque?pagina=2')
 
-    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Insumo semi-preparado')!
+    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Produzidos')!
     await radio.trigger('click')
     await flushPromises()
 
@@ -241,7 +241,7 @@ describe('InventoryView with the lots (Inventory 20)', () => {
 
     await mountView('/estoque?tipo=semi-preparado')
     const verLotes = wrapper!.findAll('button').find((node) => node.text() === 'Ver lotes')!
-    expect(wrapper!.get('[data-part="lots-note"]').text()).toContain('Semi-preparados têm lote e validade.')
+    expect(wrapper!.get('[data-part="lots-note"]').text()).toContain('Produzidos têm lote e validade.')
     expect(wrapper!.findAll('thead th').map((cell) => cell.text())).toEqual(columns)
     await verLotes.trigger('click')
     await flushPromises()
@@ -295,7 +295,7 @@ describe('last complete count (Inventory 32)', () => {
     await mountView()
     expect(banner().attributes('data-tone')).toBe('warning')
     expect(banner().get('[data-part="title"]').text()).toBe('Última contagem completa há 8 dias')
-    expect(banner().text()).toContain('O bruto só baixa na contagem: até a próxima, o saldo dele é o da última contagem mais as compras.')
+    expect(banner().text()).toContain('O comprado só baixa na contagem: até a próxima, o saldo dele é o da última contagem mais as compras.')
     wrapper!.unmount()
 
     vi.mocked(inventoryService.getCountOverview).mockResolvedValue({ last_complete_count_at: daysAgo(15) })

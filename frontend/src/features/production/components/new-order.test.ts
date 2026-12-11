@@ -17,7 +17,7 @@ describe('SelectedRecipeCard', () => {
 
     for (const label of ['Insumos validados em estoque', 'Saldo parcial', 'Insumos em falta']) expect(text).not.toContain(label)
     expect(text).toContain('Rendimento da ficha: 3 L')
-    expect(text).toContain('Sub-receita • Bases, Molhos & Caldos')
+    expect(text).toContain('Processo • Bases, Molhos & Caldos')
   })
 
   it('explains an invalid volume and the error of the API on the recipe', () => {
@@ -57,7 +57,7 @@ describe('OrderPreviewTable', () => {
     const text = wrapper.text()
     for (const label of ['Saldo livre', 'Estoque OK', 'Atenção necessária', 'Status estoque']) expect(text).not.toContain(label)
     expect(wrapper.get('[data-part="preview-note"]').text()).toBe(
-      'Abrir não reserva nem confere saldo. O semi-preparado sai do estoque quando a etiqueta é lida na OP; o bruto, na contagem.',
+      'Abrir não reserva nem confere saldo. O produzido sai do estoque quando a etiqueta é lida na OP; o comprado, na contagem.',
     )
   })
 
@@ -71,7 +71,7 @@ describe('OrderPreviewTable', () => {
     const [alho, caldo] = wrapper.findAll('tbody tr')
 
     expect(alho!.text()).toContain('Inativo')
-    expect(caldo!.text()).toContain('Semi-preparado')
+    expect(caldo!.text()).toContain('Produzido')
   })
 })
 

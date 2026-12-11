@@ -53,6 +53,8 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 24 | [`SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md`](./completed/SPEC-24-ITEM-RESALE-FLAG-INVENTORY.md) | Backend | Concluída | `is_resale` no insumo bruto, filtro, auditoria e `mark_resale` no contrato público |
 | Inventory 25 | [`SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md`](./completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md) | Frontend | Concluída | Campo, selo e filtro de item de revenda no cadastro, no detalhe e na lista |
 | Inventory 26 | [`SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md`](./completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado na Visão Geral e no detalhe do insumo |
+| Inventory 44 | [`SPEC-44-LOTS-EXCLUDE-DEPLETED-INVENTORY.md`](./completed/SPEC-44-LOTS-EXCLUDE-DEPLETED-INVENTORY.md) | Backend | Concluída | Filtro `exclude_depleted` em `GET /inventory/lots` (ADR-002) |
+| Inventory 45 | [`SPEC-45-API-MESSAGES-NOMENCLATURE-INVENTORY.md`](./completed/SPEC-45-API-MESSAGES-NOMENCLATURE-INVENTORY.md) | Backend | Concluída | Mensagens de erro do `inventory`, `sales`, `recipes` e `production` com a nomenclatura do ADR-002 |
 
 ### Série do `stock-count` (planejada)
 

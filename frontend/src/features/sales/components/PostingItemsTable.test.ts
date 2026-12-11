@@ -23,7 +23,7 @@ describe('PostingItemsTable', () => {
 
     expect(wrapper.findAll('thead th').map((header) => header.text())).toEqual(['Insumo', 'Esperado', 'Valor'])
     expect(wrapper.findAll('tbody tr')).toHaveLength(6)
-    expect(rowOf('Frango (peito)').get('[data-part="subtitle"]').text()).toBe('Proteínas · bruto')
+    expect(rowOf('Frango (peito)').get('[data-part="subtitle"]').text()).toBe('Proteínas · comprado')
     expect(rowOf('Frango (peito)').get('[data-part="expected"]').text()).toBe('8,7 kg')
     expect(rowOf('Frango (peito)').get('[data-part="value"]').text()).toBe('R$ 217,50')
     expect(rowOf('Chopp claro 350 ml').get('[data-part="subtitle"]').text()).toBe('Bebidas · revenda')

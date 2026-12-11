@@ -29,7 +29,7 @@ def recipe_not_found(index: int) -> AppError:
 
 
 def recipe_not_sub_recipe(index: int) -> AppError:
-    return _unprocessable("RECIPE_NOT_SUB_RECIPE", "Só sub-receitas abrem ordem de produção.", _line_field(index))
+    return _unprocessable("RECIPE_NOT_SUB_RECIPE", "Só processos abrem ordem de produção.", _line_field(index))
 
 
 def recipe_inactive(index: int) -> AppError:
@@ -52,7 +52,7 @@ def labels_read_required() -> AppError:
     """A recipe with a semi-prepared item completes only with the statement "labels read" (count decision 157)."""
     return _unprocessable(
         "LABELS_READ_REQUIRED",
-        "Confirme que as etiquetas dos semi-preparados usados foram lidas.",
+        "Confirme que as etiquetas dos produzidos usados foram lidas.",
         "labels_read",
     )
 

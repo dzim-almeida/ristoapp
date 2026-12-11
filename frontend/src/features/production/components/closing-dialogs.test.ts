@@ -106,7 +106,7 @@ describe('CompleteOrderDialog', () => {
     const { dialog, emitted } = await openDialog(CompleteOrderDialog, null, orderDetail({ items: [SEMI] }))
     await typeYield('15')
 
-    expect(dialog().querySelector('[data-part="labels-read"]')!.textContent).toContain('Li as etiquetas dos semi-preparados usados nesta produção.')
+    expect(dialog().querySelector('[data-part="labels-read"]')!.textContent).toContain('Li as etiquetas dos produzidos usados nesta produção.')
     expect(button('Concluir')!.disabled).toBe(true)
 
     await tickCheck()
@@ -169,7 +169,7 @@ describe('CancelOrderDialog', () => {
       'Outro',
     ])
     const notice = dialog().querySelector('[data-part="loss-notice"]')!.textContent
-    expect(notice).toContain('O bruto da ficha vira perda declarada')
+    expect(notice).toContain('O comprado da ficha vira perda declarada')
     expect(notice).toContain('45 kg de Tomate Italiano')
     expect(notice).not.toContain('Caldo Base')
     expect(notice).not.toContain('etiqueta')

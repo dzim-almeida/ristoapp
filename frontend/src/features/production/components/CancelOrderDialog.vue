@@ -47,7 +47,7 @@ const identify = computed(() =>
   loss.value
     ? {
         title: 'Registrar perda',
-        description: `Quem está declarando a perda da ${order.code}? O bruto da ficha vira perda declarada. O registro identifica quem declarou, não quem causou.`,
+        description: `Quem está declarando a perda da ${order.code}? O comprado da ficha vira perda declarada. O registro identifica quem declarou, não quem causou.`,
         hint: 'Ao completar o PIN, a perda é gravada.',
       }
     : { title: 'Quem está cancelando?', description: `Digite o PIN para cancelar a ${order.code}.`, hint: 'Ao completar o PIN, a ordem é cancelada.' },

@@ -135,7 +135,7 @@ async function discard(justification: string, operator?: OperatorIdentity): Prom
         <h1 id="lots-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Lotes e Validade</h1>
         <p class="mt-1 text-sm text-text-muted">
           <template v-if="device">Lotes produzidos e o que vence primeiro. Descartar pede o PIN de quem executa.</template>
-          <template v-else>Acompanhe o saldo e a validade de cada lote de insumo semi-preparado e descarte o que venceu.</template>
+          <template v-else>Acompanhe o saldo e a validade de cada lote de insumo produzido e descarte o que venceu.</template>
         </p>
       </div>
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">

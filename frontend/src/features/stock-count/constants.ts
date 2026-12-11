@@ -199,7 +199,7 @@ export const GROUP_STATUS_OPTIONS: SelectOption[] = [
 ]
 
 /** "Tipo" of the add items dialog (§9.4) and the badge of each item. */
-export const ITEM_TYPE_LABELS: Record<ItemTypeFilter, string> = { raw: 'Bruto', resale: 'Revenda', semi_prepared: 'Semi-preparado' }
+export const ITEM_TYPE_LABELS: Record<ItemTypeFilter, string> = { raw: 'Bruto', resale: 'Revenda', semi_prepared: 'Produzido' }
 export const ITEM_TYPE_TONES: Record<ItemTypeFilter, BadgeTone> = { raw: 'neutral', resale: 'info', semi_prepared: 'violet' }
 export const ITEM_TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Tipo' },

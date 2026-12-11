@@ -576,7 +576,7 @@ describe('ItemDetailView of a resale item (Inventory 25)', () => {
   it('shows RESALE_NOT_ALLOWED under the box', async () => {
     // Inventory 25 · case 12
     vi.spyOn(inventoryService, 'updateItem').mockRejectedValue(
-      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos brutos podem ser itens de revenda.', 'is_resale'),
+      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos comprados podem ser itens de revenda.', 'is_resale'),
     )
     await mountView('admin')
 
@@ -584,7 +584,7 @@ describe('ItemDetailView of a resale item (Inventory 25)', () => {
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos brutos podem ser itens de revenda.')
+    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos comprados podem ser itens de revenda.')
   })
 })
 
@@ -651,7 +651,7 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(true)
     expect(button('Adicionar embalagem')).toBeUndefined()
     expect(text()).toContain(
-      'Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
+      'Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
     )
   })
 
@@ -721,7 +721,7 @@ describe('ItemDetailView after the count series (Inventory 32)', () => {
     // case 37
     await mountView('admin')
     expect(wrapper!.get('[data-part="raw-balance-note"]').text()).toBe(
-      'O saldo do bruto é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima contagem.',
+      'O saldo do comprado é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima contagem.',
     )
     wrapper!.unmount()
 

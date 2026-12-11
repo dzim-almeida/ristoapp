@@ -33,9 +33,9 @@ const more = computed(() => (usages.value ? usages.value.total - usages.value.re
       <p>{{ pending.recipe.name }} sai dos indicadores do painel. Você pode reativá-la depois.</p>
       <!-- A sub-recipe: its semi-prepared item goes with it, and the recipes that use it are named -->
       <template v-if="usages">
-        <p v-if="usages.total === 0">O insumo semi-preparado também será inativado.</p>
+        <p v-if="usages.total === 0">O insumo produzido também será inativado.</p>
         <template v-else>
-          <p>Esta sub-receita é usada por {{ usages.total }} ficha(s) ativa(s):</p>
+          <p>Esta produção é usada por {{ usages.total }} ficha(s) ativa(s):</p>
           <ul data-part="usages" class="list-disc pl-5">
             <li v-for="user in usages.recipes" :key="user.id">{{ user.name }}</li>
             <li v-if="more > 0">e mais {{ more }}</li>

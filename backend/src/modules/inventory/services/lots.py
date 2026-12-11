@@ -511,6 +511,7 @@ async def list_lots(
         company_id=ctx.company_id,
         search=query.search,
         status=query.status,
+        exclude_depleted=query.exclude_depleted,
         category_id=query.category_id,
         item_id=query.item_id,
         now=now,

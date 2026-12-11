@@ -82,6 +82,9 @@ describe('LotsView', () => {
     vi.spyOn(productionService, 'listLots').mockResolvedValue(page(LOTS))
     await mountView()
 
+    const headers = wrapper!.findAll('thead th').map((cell) => cell.text())
+    expect(headers[0]).toBe('Lote')
+    expect(headers).not.toContain('Lote / Fabricação')
     const rows = wrapper!.findAll('tbody tr')
     expect(rows).toHaveLength(3)
     expect(rows[0]!.text()).toContain('OP-2026-079')

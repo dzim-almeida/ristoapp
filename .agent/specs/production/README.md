@@ -33,6 +33,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Production 17 | [`SPEC-17-DEVICE-CONTRACT-PRODUCTION.md`](./completed/SPEC-17-DEVICE-CONTRACT-PRODUCTION.md) | Backend | Concluída | Leituras por `TenantContext`, `opened_device_id`, `closed_device_id`, `responsible_name`, exportação no `public.py` |
 | Production 18 | [`SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md`](./completed/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | Frontend | Concluída | "Responsável" no app e formulários de ação reutilizáveis |
 | Production 19 | [`SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md`](./completed/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | Frontend | Concluída | Produção no aparelho: telas, identificação e diálogos de duas etapas |
+| Production 24 | [`SPEC-24-FRONT-LOTS-HIDE-DEPLETED-PRODUCTION.md`](./completed/SPEC-24-FRONT-LOTS-HIDE-DEPLETED-PRODUCTION.md) | Frontend | Concluída | Lotes esgotados fora da tabela de Lotes e Validade por padrão (ADR-002) |
 
 ## 2. Dependências
 

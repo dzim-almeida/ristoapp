@@ -1314,6 +1314,7 @@ async def list_lots(
     company_id: uuid.UUID,
     search: str | None,
     status: str | None,
+    exclude_depleted: bool = False,
     category_id: uuid.UUID | None,
     item_id: uuid.UUID | None,
     now: datetime,
@@ -1336,6 +1337,8 @@ async def list_lots(
         )
     if status is not None:
         stmt = stmt.where(lot_status_filter(status, now))
+    if exclude_depleted:
+        stmt = stmt.where(StockLot.balance > 0)
     if category_id is not None:
         stmt = stmt.where(InventoryItem.category_id == category_id)
     if item_id is not None:

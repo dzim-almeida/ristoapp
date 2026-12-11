@@ -212,7 +212,7 @@ describe('ReviewView', () => {
     expect(wrapper!.text()).toContain('Etapa 2 de 3')
     expect(wrapper!.text()).toContain('Voltar para o registro')
     expect(wrapper!.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper!.findAll('[data-part="subtitle"]').map((node) => node.text())).toEqual(['Bebidas · revenda', 'Secos · bruto'])
+    expect(wrapper!.findAll('[data-part="subtitle"]').map((node) => node.text())).toEqual(['Bebidas · revenda', 'Secos · comprado'])
   })
 
   it('asks for the period instead of a blank page', async () => {

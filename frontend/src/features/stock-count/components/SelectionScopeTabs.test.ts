@@ -42,7 +42,7 @@ describe('SelectionScopeTabs', () => {
 
     wrapper.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'all')
     await flushPromises()
-    expect(help()).toBe('Todos os insumos ativos entram na contagem: bruto, revenda e semi-preparado.')
+    expect(help()).toBe('Todos os insumos ativos entram na contagem: comprado, revenda e produzido.')
     expect(wrapper.get('[data-part="scope-total"]').text()).toBe('38 insumos ativos')
 
     wrapper.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'groups')

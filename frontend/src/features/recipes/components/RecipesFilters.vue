@@ -36,8 +36,8 @@ const categoryOptions = computed<SelectOption[]>(() => [
 
 const TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
-  { value: 'final_dish', label: 'Prato Final' },
-  { value: 'sub_recipe', label: 'Sub-receita' },
+  { value: 'final_dish', label: 'Prato' },
+  { value: 'sub_recipe', label: 'Produção' },
 ]
 
 const STATUS_OPTIONS: SelectOption[] = [

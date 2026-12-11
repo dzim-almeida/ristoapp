@@ -69,7 +69,7 @@ function clear(): void {
 
 const count = computed(() => {
   const total = selection.lines.value.length
-  return total === 1 ? '1 sub-receita selecionada' : `${total} sub-receitas selecionadas`
+  return total === 1 ? '1 processo selecionado' : `${total} processos selecionados`
 })
 
 // On the device the opening carries the declared responsible, no PIN (decisions 47 and 50)
@@ -104,19 +104,19 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
       </RouterLink>
       <h1 id="new-production-title" class="mt-4 text-3xl font-bold tracking-tight text-text">Nova Produção</h1>
       <p class="mt-1 text-sm text-text-muted">
-        Escolha as sub-receitas e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.
+        Escolha os processos e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.
       </p>
     </div>
 
     <!-- "Buscar Ficha Técnica" (Figma 480:286) -->
     <section aria-labelledby="search-title" class="rounded-2xl border border-border/90 bg-surface p-6 shadow-field">
       <h2 id="search-title" class="text-base font-semibold text-text">Buscar Ficha Técnica</h2>
-      <p class="text-xs text-text-muted">Selecione sub-receitas ativas para adicionar à produção</p>
+      <p class="text-xs text-text-muted">Selecione processos ativos para adicionar à produção</p>
       <!-- The label stays for screen readers only: the Figma has the field alone under the title -->
       <BaseField
-        label="Buscar sub-receita"
+        label="Buscar processo"
         class="mt-4 [&>div:first-child>label]:sr-only"
-        :hint="selection.full.value ? `Limite de ${SELECTION_MAX} sub-receitas por produção.` : undefined"
+        :hint="selection.full.value ? `Limite de ${SELECTION_MAX} processos por produção.` : undefined"
         :error="loadError ?? undefined"
       >
         <BaseCombobox
@@ -126,9 +126,9 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
           :search="search"
           :loading="suggestions.loading.value || selection.adding.value"
           :disabled="selection.full.value"
-          placeholder="Buscar sub-receita por nome, categoria ou ingrediente..."
+          placeholder="Buscar processo por nome, categoria ou ingrediente..."
           hint="Digite ao menos 2 letras."
-          empty-text="Nenhuma sub-receita ativa encontrada."
+          empty-text="Nenhum processo ativo encontrado."
           @update:model-value="choose"
           @update:search="search = $event"
         />
@@ -157,11 +157,11 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
         <!-- "1 receitas selecionadas" of the Figma, with the number in bold -->
         <p data-part="selected-count" class="text-xs text-text-body">
           <strong class="font-bold text-text">{{ selection.lines.value.length }}</strong>
-          {{ selection.lines.value.length === 1 ? 'sub-receita selecionada' : 'sub-receitas selecionadas' }}
+          {{ selection.lines.value.length === 1 ? 'processo selecionado' : 'processos selecionados' }}
         </p>
       </header>
       <p v-if="selection.lines.value.length === 0" data-part="empty" class="py-8 text-center text-sm text-text-muted">
-        Nenhuma sub-receita selecionada. Use a busca acima para começar.
+        Nenhum processo selecionado. Use a busca acima para começar.
       </p>
       <ul v-else class="mt-4 flex flex-col gap-3">
         <li v-for="(line, index) in selection.lines.value" :key="line.recipe.id">

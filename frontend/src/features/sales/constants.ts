@@ -135,7 +135,7 @@ export const STOCK_ITEM_ROUTE_NAME = 'estoque-insumo'
 export const KIND_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
   { value: 'raw', label: 'Bruto' },
-  { value: 'semi_prepared', label: 'Semi-preparado' },
+  { value: 'semi_prepared', label: 'Produzido' },
   { value: 'resale', label: 'Revenda' },
 ]
 

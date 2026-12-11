@@ -37,11 +37,11 @@ describe('ReviewItemsTable', () => {
 
     expect(headers()).toEqual(['Insumo', 'Esperado', 'Custo médio', 'Valor'])
     const chicken = rowOf('Frango (peito)')
-    expect(chicken.get('[data-part="subtitle"]').text()).toBe('Proteínas · bruto')
+    expect(chicken.get('[data-part="subtitle"]').text()).toBe('Proteínas · comprado')
     expect(chicken.get('[data-part="expected"]').text()).toBe('8,7 kg')
     expect(chicken.get('[data-part="unit-cost"]').text()).toBe('R$ 25,00/kg')
     expect(chicken.get('[data-part="value"]').text()).toBe('R$ 217,50')
-    expect(rowOf('Molho da casa').get('[data-part="subtitle"]').text()).toBe('Semi-preparado')
+    expect(rowOf('Molho da casa').get('[data-part="subtitle"]').text()).toBe('Produzido')
     expect(rowOf('Chopp claro 350 ml').get('[data-part="subtitle"]').text()).toBe('Bebidas · revenda')
     expect(wrapper!.text()).not.toMatch(/Saldo|Situação|divergência/)
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 6 de 8 insumos')
@@ -63,7 +63,7 @@ describe('ReviewItemsTable', () => {
 
     await search('')
     const kind = wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por tipo')!
-    expect(kind.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os tipos', 'Bruto', 'Semi-preparado', 'Revenda'])
+    expect(kind.props('options').map((option: { label: string }) => option.label)).toEqual(['Todos os tipos', 'Bruto', 'Produzido', 'Revenda'])
     kind.vm.$emit('update:modelValue', 'resale')
     await flushPromises()
     expect(names()).toEqual(['Chopp claro 350 ml'])
