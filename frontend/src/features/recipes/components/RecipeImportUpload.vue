@@ -20,7 +20,7 @@ const metadata = computed(() => {
   const size = file.size < 1024 * 1024
     ? `${Math.max(1, Math.round(file.size / 1024))} KB`
     : `${sizeFormatter.format(file.size / (1024 * 1024))} MB`
-  return `${size} · Excel`
+  return `${size} · ${file.name.toLowerCase().endsWith('.csv') ? 'CSV' : 'Excel'}`
 })
 
 function take(chosen: File | undefined): void {
@@ -41,7 +41,7 @@ function onDrop(event: DragEvent): void {
 
 <template>
   <div class="flex flex-col gap-4">
-    <input ref="input" type="file" accept=".xlsx" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="disabled" @change="onChange" />
+    <input ref="input" type="file" accept=".csv,.xlsx" class="sr-only" tabindex="-1" aria-hidden="true" :disabled="disabled" @change="onChange" />
 
     <div
       data-part="dropzone"
@@ -74,6 +74,6 @@ function onDrop(event: DragEvent): void {
     </div>
 
     <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
-    <p class="text-xs text-text-muted">Até 5 MB e 5.000 linhas, em Excel (.xlsx).</p>
+    <p class="text-xs text-text-muted">Até 5 MB e 5.000 linhas, em CSV ou Excel (.xlsx). No Excel, só a primeira aba é importada.</p>
   </div>
 </template>

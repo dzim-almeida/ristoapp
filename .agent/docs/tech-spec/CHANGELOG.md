@@ -3,6 +3,20 @@
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 
+## 2026-12-11 — Primeira aba na importação Excel
+
+- A prévia e o cadastro de fichas técnicas leem somente a primeira aba de arquivos Excel. Vários blocos nessa aba continuam aceitos.
+
+## 2026-12-11 — Importação de fichas técnicas em CSV
+
+- A importação aceita CSV com os mesmos blocos do modelo Excel e mantém a associação de colunas de ingredientes.
+
+## 2026-12-11 — Nomes e categorias na importação
+
+- Os nomes das fichas ficam com inicial maiúscula e o restante em minúsculas na prévia e no cadastro pela importação.
+- A prévia exibe as categorias com inicial maiúscula e reconhece registros ativos em qualquer caixa.
+- A associação de categorias e o uso do preço de venda ideal dispensam avisos. O cadastro de categorias fica na tela de categorias.
+
 ## 2026-12-10 — Conferência da importação de fichas
 
 - Cabeçalhos padrão equivalentes são reconhecidos por bloco. Duas colunas que disputam o mesmo campo são sinalizadas na prévia.

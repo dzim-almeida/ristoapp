@@ -14,8 +14,8 @@ vi.mock('../import-service', () => ({
   recipeImportService: { preview: vi.fn(), confirm: vi.fn() },
 }))
 
-it('maps ingredient columns, selects only valid dishes and returns to recipes after saving', async () => {
-  const file = new File(['template'], 'fichas.xlsx')
+it.each(['xlsx', 'csv'])('maps %s ingredient columns, selects valid dishes and returns after saving', async (extension) => {
+  const file = new File(['template'], `fichas.${extension}`)
   const mapping = { ingredient: 'Ingrediente', unit: 'Unidade', gross: 'Quantidade Bruta' }
   const row = { id: 1, name: 'Croqueta', category: 'Entrada', portions: '16', items: 5, price: '11,41',
     status: 'valid' as const, errors: [], warnings: [], composition: [] }
@@ -50,7 +50,8 @@ it('maps ingredient columns, selects only valid dishes and returns to recipes af
   await flushPromises()
   expect(recipeImportService.preview).toHaveBeenLastCalledWith(file, mapping)
   expect(wrapper.text()).toContain('Insumo ativo não encontrado')
-  expect(wrapper.get('a[target="_blank"]').attributes('href')).toBe('/fichas-tecnicas/categorias')
+  expect(wrapper.text()).toContain('Cadastre a categoria «Doces»')
+  expect(wrapper.find('a[target="_blank"]').exists()).toBe(false)
   expect(button('Atualizar prévia')).toBeDefined()
   expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(1)
   await button('Selecionar válidas').trigger('click')
