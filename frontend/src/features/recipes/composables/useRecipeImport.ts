@@ -44,8 +44,8 @@ export function useRecipeImport() {
 
   async function choose(chosen: File): Promise<void> {
     if (busy.value) return
-    if (!/\.xlsx$/i.test(chosen.name)) {
-      uploadError.value = 'Escolha um arquivo Excel (.xlsx).'
+    if (!/\.(csv|xlsx)$/i.test(chosen.name)) {
+      uploadError.value = 'Escolha um arquivo CSV ou Excel (.xlsx).'
       return
     }
     if (chosen.size > 5 * 1024 * 1024) {
