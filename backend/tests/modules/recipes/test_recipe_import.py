@@ -1,3 +1,4 @@
+import csv
 import io
 import json
 
@@ -13,7 +14,10 @@ URL = "/api/v1/recipes/recipes/import"
 
 
 @pytest.mark.anyio
-async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes(committed_recipes_company, monkeypatch):
+@pytest.mark.parametrize("extension", ["xlsx", "csv"])
+async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes(
+    committed_recipes_company, monkeypatch, extension,
+):
     from src.modules.auth.database.model import CompanyRole
     from src.modules.auth.dependencies import SecurityContext
     from src.modules.inventory.schemas.items import CreateItemRequest
@@ -33,6 +37,7 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
 
     book = load_workbook(io.BytesIO(template()))
     first = book.active
+    first["B1"] = "EXEMPLO DE PRATO"
     first["A12"] = "Matéria-prima"
     first.insert_rows(14)
     for column, value in enumerate(["Farinha de trigo", None, "kg", 0.2, 0.18], 1):
@@ -42,9 +47,23 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
     second["A13"] = "Insumo inexistente"
     third = book.copy_worksheet(first)
     third["B1"] = "Outra ficha válida"
-    output = io.BytesIO()
-    book.save(output)
-    upload = {"file": ("fichas.xlsx", output.getvalue())}
+    duplicate = book.copy_worksheet(first)
+    duplicate["B1"] = "eXeMpLo de PrAtO"
+    for block in (second, third, duplicate):
+        for row in block.values:
+            first.append(row)
+    if extension == "csv":
+        csv_output = io.StringIO(newline="")
+        writer = csv.writer(csv_output, delimiter=";")
+        writer.writerows(first.values)
+        data = csv_output.getvalue().encode("utf-8-sig")
+    else:
+        second["B1"] = "Ficha ignorada da segunda aba"
+        book.active = second
+        output = io.BytesIO()
+        book.save(output)
+        data = output.getvalue()
+    upload = {"file": (f"fichas.{extension}", data)}
     headers = company["admin"]
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         unmapped = await client.post(f"{URL}/preview", headers=headers, files=upload)
@@ -53,7 +72,8 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
                                    data={"mapping": json.dumps({"ingredient": "Matéria-prima"})})
         assert mapped.status_code == 200, mapped.text
         review = mapped.json()["data"]
-        assert [row["status"] for row in review["rows"]] == ["valid", "invalid", "valid"]
+        assert [row["status"] for row in review["rows"]] == ["valid", "invalid", "valid", "duplicate"]
+        assert review["rows"][0]["name"] == "Exemplo de prato"
         assert review["rows"][0]["items"] == 1
         assert "consolidadas" in review["rows"][0]["warnings"][0]
         form = {"mapping": json.dumps(review["mapping"]), "file_hash": review["file_hash"], "ids": "[1, 2]"}
@@ -80,7 +100,7 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
         result = await client.get("/api/v1/recipes/recipes", headers=headers)
         assert [row["name"] for row in result.json()["data"]] == ["Exemplo de prato"]
 
-def test_empty_templates_and_titleless_sheets_do_not_extend_previous_recipe():
+def test_empty_template_blocks_do_not_extend_previous_recipe():
     from src.core.tabular import read_rows
     from src.modules.recipes.services.imports import FileErrors, _blocks
 
@@ -93,14 +113,13 @@ def test_empty_templates_and_titleless_sheets_do_not_extend_previous_recipe():
     empty.append(["Rendimento:", 101])
     empty.append(["Item Insumo", "Unidade", "Quantidade Bruta"])
     empty.append(["Sal", "g", 300])
-    next_sheet = book.create_sheet("Segunda ficha")
-    next_sheet.append(["Ficha técnica:", "Segundo prato"])
-    next_sheet.append(["Item Insumo", "Unidade", "Quantidade Bruta"])
-    next_sheet.append(["Tomate", "g", 50])
+    first.append(["Ficha técnica:", "Segundo prato"])
+    first.append(["Item Insumo", "Unidade", "Quantidade Bruta"])
+    first.append(["Tomate", "g", 50])
     output = io.BytesIO()
     book.save(output)
 
-    _, rows = read_rows(output.getvalue(), ".xlsx", FileErrors(), all_sheets=True)
+    _, rows = read_rows(output.getvalue(), ".xlsx", FileErrors())
     first_block, second_block = _blocks(rows, {})
     assert first_block[0]["portions"] == "4"
     assert first_block[0]["steps"] == "Misture os ingredientes."
@@ -160,7 +179,9 @@ async def test_preview_resolves_active_categories_or_suggests_creation_and_react
     from src.modules.inventory import public as inventory
     from src.modules.recipes.services import imports
 
-    category = SimpleNamespace(id=uuid.uuid4(), name="Sobremesas", normalized_name="sobremesas")
+    from decimal import Decimal
+
+    category = SimpleNamespace(id=uuid.uuid4(), name="SOBREMESAS DA CASA", normalized_name="sobremesas da casa")
     inactive = SimpleNamespace(name="Doces Regionais")
     item = SimpleNamespace(id=uuid.uuid4(), name="Farinha de trigo", base_unit=inventory.BaseUnit("g"))
     monkeypatch.setattr(imports.repository, "list_active_categories", AsyncMock(return_value=[category]))
@@ -172,19 +193,25 @@ async def test_preview_resolves_active_categories_or_suggests_creation_and_react
     monkeypatch.setattr(imports, "validate_lines", AsyncMock(return_value=[]))
     monkeypatch.setattr(imports, "check_depth", AsyncMock())
     book = load_workbook(io.BytesIO(template()))
-    for idx, name in enumerate(["SOBREMESAS", "SOBREMESA", "Festivos", "DOCES REGIONAIS"]):
+    template_rows = book.active.max_row
+    for idx, name in enumerate(["SOBREMESAS DA CASA", "sObReMeSaS da CASA", "Festivos", "DOCES REGIONAIS"]):
         sheet = book.active if idx == 0 else book.copy_worksheet(book.active)
         sheet["B1"] = f"Ficha {idx}"
         sheet["B3"] = name
+        sheet["A6"] = "Preço de venda ideal:"
+        if idx > 0:
+            for row in sheet.iter_rows(max_row=template_rows, values_only=True):
+                book.worksheets[0].append(row)
     output = io.BytesIO()
     book.save(output)
     ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole.ADMIN)
 
     result, payloads = await imports.preview(None, ctx, "fichas.xlsx", output.getvalue(), {})
     exact, singular, unknown, disabled = result["rows"]
-    assert [exact["category"], singular["category"]] == ["Sobremesas", "Sobremesas"]
+    assert [exact["category"], singular["category"]] == ["Sobremesas da casa", "Sobremesas da casa"]
     assert [payload.category_id for payload in payloads.values()] == [category.id, category.id]
-    assert "associada a «Sobremesas»" in singular["warnings"][0]
+    assert exact["warnings"] == singular["warnings"] == []
+    assert [payload.menu_price for payload in payloads.values()] == [Decimal("19.9")] * 2
     assert (unknown["status"], unknown["category_action"]) == ("invalid", "create")
     assert (disabled["status"], disabled["category_action"]) == ("invalid", "reactivate")
     assert unknown["can_manage_category"]
@@ -195,7 +222,7 @@ async def test_preview_resolves_active_categories_or_suggests_creation_and_react
     assert result["rows"][2]["errors"][0].startswith("Peça a um administrador.")
 
 @pytest.mark.anyio
-async def test_preview_matches_known_header_variants_between_sheets_and_rejects_ambiguous_columns(monkeypatch):
+async def test_preview_matches_known_header_variants_between_blocks_and_rejects_ambiguous_columns(monkeypatch):
     import uuid
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
@@ -220,6 +247,9 @@ async def test_preview_matches_known_header_variants_between_sheets_and_rejects_
     ambiguous = book.copy_worksheet(alternate)
     ambiguous["B1"] = "Prato com cabeçalho repetido"
     ambiguous["B12"] = "INGREDIENTE"
+    for block in (alternate, ambiguous):
+        for row in block.values:
+            book.active.append(row)
     output = io.BytesIO()
     book.save(output)
     ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole.ADMIN)
