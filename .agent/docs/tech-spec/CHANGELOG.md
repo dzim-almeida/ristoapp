@@ -13,6 +13,24 @@
 ### Removido
 - Prato: o campo "Nº de porções" (a Produção mantém) e os cartões "Custo por porção" e "Outras taxas"; a grade financeira fica com 6 cartões. A API e os valores gravados não mudam; um prato novo grava 1 porção.
 
+## 2026-12-10 — Conferência da importação de fichas
+
+- Cabeçalhos padrão equivalentes são reconhecidos por bloco. Duas colunas que disputam o mesmo campo são sinalizadas na prévia.
+- A confirmação pede nova prévia quando os vínculos dos insumos ou das categorias mudam depois da conferência.
+
+## 2026-12-09 — Separação de abas na importação
+
+- Abas sem título de ficha e blocos vazios do modelo deixam de carregar dados para a ficha anterior. A prévia mantém a associação de colunas ao percorrer as abas.
+- Cabeçalhos de utensílios e equipamentos encerram a composição. O leitor aceita rendimentos como “14 porções”, e os erros aparecem antes dos avisos na prévia.
+- A quantidade líquida ausente ou zerada usa a bruta sem aviso quando não há fator de correção.
+- A importação associa categorias ativas por grafia equivalente, singular ou plural, e sugere criar ou reativar uma categoria quando não encontra correspondência.
+
+## 2026-12-08 — Importação de fichas técnicas (Tech-spec 17)
+
+- Admin e estoquista podem importar pratos finais em Excel, com um bloco por ficha e associação das colunas de ingredientes.
+- A prévia paginada mostra a composição e os avisos. A confirmação cadastra as fichas válidas selecionadas e retorna à lista.
+- A importação usa categorias e insumos ativos da empresa. O custo dos ingredientes vem do Estoque.
+
 ## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
 **Módulos afetados:** tech-spec (frontend em `features/recipes`)
 ### Alterado
@@ -36,7 +54,6 @@
 - `GET /recipes/recipes/{id}` e a leitura do aparelho: o cozinheiro recebe `RecipeCookOut`, sem a chave `stock_level` nos ingredientes (decisão 137 da contagem). Admin e estoquista, sem mudança.
 ### Decisões
 - Classe própria por papel, da qual a do admin herda: campo novo de estoque só entra na classe do admin.
-
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** tech-spec (frontend), components
 ### Alterado
