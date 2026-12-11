@@ -22,14 +22,15 @@ from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import ImportItemRequest
 from src.modules.inventory.services import items
 
-FIELDS = ("name", "sku", "category", "unit", "min_stock", "max_stock", "initial_stock", "initial_cost")
+FIELDS = ("name", "sku", "category", "unit", "min_stock", "max_stock", "initial_stock", "initial_cost", "correction_factor")
 REQUIRED = ("name", "category", "unit", "initial_stock")
 HEADERS = {
     "name": "Nome", "sku": "SKU", "category": "Categoria", "unit": "Unidade",
     "min_stock": "Estoque mínimo", "max_stock": "Estoque máximo",
     "initial_stock": "Saldo inicial", "initial_cost": "Custo inicial total",
+    "correction_factor": "Fator de Correção",
 }
-DECIMAL_FIELDS = frozenset({"min_stock", "max_stock", "initial_stock", "initial_cost"})
+DECIMAL_FIELDS = frozenset({"min_stock", "max_stock", "initial_stock", "initial_cost", "correction_factor"})
 MAX_BYTES = 5 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ def template() -> bytes:
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
     writer.writerow([HEADERS[field] for field in FIELDS])
-    writer.writerow(["Farinha de trigo", "FAR-001", "Secos", "kg", "1", "20", "5", "35,00"])
+    writer.writerow(["Farinha de trigo", "FAR-001", "Secos", "kg", "1", "20", "5", "35,00", "1,00"])
     return ("\ufeff" + output.getvalue()).encode("utf-8")
 
 
@@ -161,6 +162,7 @@ async def preview(
         raw.setdefault("max_stock", "")
         raw.setdefault("sku", "")
         raw.setdefault("initial_cost", "")
+        raw.setdefault("correction_factor", "")
         row_errors = []
         status = "valid"
         written_category = raw["category"]
@@ -186,6 +188,7 @@ async def preview(
         try:
             quantity = _number(raw["initial_stock"], "initial_stock")
             cost = _number(raw["initial_cost"], "initial_cost") if raw["initial_cost"] else None
+            factor = raw["correction_factor"]
             payload = ImportItemRequest.model_validate(
                 {
                     "name": raw["name"],
@@ -196,6 +199,7 @@ async def preview(
                     "max_stock": _number(raw["max_stock"], "max_stock") if raw["max_stock"] else None,
                     "initial_stock": {"quantity": quantity, "unit": raw["unit"].lower()},
                     "initial_cost": {"total_value": cost} if cost is not None else None,
+                    **({"correction_factor": _number(factor, "correction_factor")} if factor else {}),
                 }
             )
             if Decimal(quantity) > 0 and cost is None:
@@ -223,6 +227,8 @@ async def preview(
             row["original_category"] = written_category
         rows.append(row)
         if status == "valid" and payload is not None:
+            if not raw["correction_factor"]:
+                raw["correction_factor"] = format(payload.correction_factor, "f")
             payloads[line] = payload
     return {
         "file_hash": _fingerprint(data, resolved, payloads), "headers": headers,

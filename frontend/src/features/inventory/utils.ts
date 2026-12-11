@@ -55,6 +55,11 @@ export function suggestedNotice(result: SuggestedCategories): string {
   return `${head} ${skipped} já ${skipped === 1 ? 'existia' : 'existiam'}.`
 }
 
+export function formatCategoryName(value: string): string {
+  const normalized = value.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('pt-BR')
+  return normalized.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase('pt-BR'))
+}
+
 /** Same rule as the backend normalize_name: no accents, case-folded, collapsed spaces. */
 export function normalizeName(value: string): string {
   return value

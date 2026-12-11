@@ -8,6 +8,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import ImportItemsView from './ImportItemsView.vue'
 import { importService } from '../import-service'
+import { inventoryService } from '../service'
 
 vi.mock('../import-service', () => ({
   importService: { preview: vi.fn(), confirm: vi.fn() },
@@ -22,7 +23,7 @@ it('confirms only selected valid rows and immediately returns to stock', async (
     file_hash: 'preview-hash',
     missing: [],
     rows: [
-      { line: 2, status: 'valid', values: { name: 'Tomate', category: 'Hortifrúti' }, original_category: 'HORTIFRÚTI', errors: [] },
+      { line: 2, status: 'valid', values: { name: 'Tomate', category: 'Hortifrúti', correction_factor: '1,25' }, original_category: 'HORTIFRÚTI', errors: [] },
       { line: 3, status: 'duplicate', values: { name: 'Cebola' }, errors: ['Nome já cadastrado.'] },
       {
         line: 4, status: 'invalid', values: { name: 'Sal', category: 'Temperos' }, category_action: 'create',
@@ -51,7 +52,9 @@ it('confirms only selected valid rows and immediately returns to stock', async (
   expect(wrapper.text()).toContain('Nome já cadastrado.')
   expect(wrapper.text()).toContain('Limites pendentes')
   expect(wrapper.text()).toContain('Na planilha: HORTIFRÚTI')
-  expect(wrapper.get('a[target="_blank"]').attributes('href')).toBe('/estoque/categorias')
+  expect(wrapper.text()).toContain('Fator de Correção')
+  expect(wrapper.text()).toContain('1,25')
+  expect(wrapper.findAll('button').some((button) => button.text() === 'Criar categoria')).toBe(true)
   expect(wrapper.findAll('button').some((button) => button.text() === 'Atualizar prévia')).toBe(true)
   expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(1)
   await wrapper.get('input[type="checkbox"]').setValue(true)
@@ -62,6 +65,57 @@ it('confirms only selected valid rows and immediately returns to stock', async (
   expect(router.currentRoute.value.path).toBe('/estoque')
   expect(history.state.inventoryNotice).toBe('1 insumo cadastrado com sucesso.')
   wrapper.unmount()
+})
+
+it('confirms the formatted category before creating it and refreshes the same spreadsheet', async () => {
+  const file = new File(['Nome,Categoria'], 'insumos.csv')
+  const mapping = { name: 'Nome', category: 'Categoria' }
+  const preview = { headers: ['Nome', 'Categoria'], mapping, file_hash: 'preview-hash', missing: [] }
+  vi.mocked(importService.preview)
+    .mockResolvedValueOnce({
+      ...preview,
+      rows: [{
+        line: 2, status: 'invalid', values: { name: 'Sal', category: 'tEMPEROS E ERVAS' },
+        category_action: 'create', can_manage_category: true, errors: ['Cadastre a categoria.'],
+      }],
+    })
+    .mockResolvedValueOnce({
+      ...preview,
+      rows: [{
+        line: 2, status: 'valid', values: { name: 'Sal', category: 'Temperos e ervas' }, errors: [],
+      }],
+    })
+  const create = vi.spyOn(inventoryService, 'createCategory').mockResolvedValue({
+    id: 'category-id', name: 'Temperos e ervas', is_active: true, item_count: 0,
+    created_at: '2026-12-11T12:00:00Z', updated_at: '2026-12-11T12:00:00Z',
+  })
+  const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(ImportItemsView)) }, {
+    attachTo: document.body,
+    global: { plugins: [VueQueryPlugin], stubs: { RouterLink: true }, provide: { [routerKey]: { replace: vi.fn() } } },
+  })
+  try {
+    await wrapper.get('[data-part="dropzone"]').trigger('drop', { dataTransfer: { files: [file] } })
+    await flushPromises()
+    expect(wrapper.get('tbody tr').text()).toContain('Temperos e ervas')
+    await wrapper.findAll('button').find((button) => button.text() === 'Criar categoria')!.trigger('click')
+    await flushPromises()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Confirmar nova categoria')
+    expect(dialog.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Temperos e ervas')
+    expect(create).not.toHaveBeenCalled()
+
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith('Temperos e ervas')
+    expect(importService.preview).toHaveBeenLastCalledWith(file, mapping)
+    expect(wrapper.get('tbody tr').text()).toContain('Temperos e ervas')
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(true)
+  } finally {
+    wrapper.unmount()
+    create.mockRestore()
+  }
 })
 
 it('rejects an unsupported file and requires a new preview after remapping', async () => {
