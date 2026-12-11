@@ -8,9 +8,11 @@ import {
   type TableColumn,
 } from '@/shared/components'
 
+import CategoryFormDialog from '../components/CategoryFormDialog.vue'
 import ImportItemsUpload from '../components/ImportItemsUpload.vue'
 import { hasPendingLimits, useItemImport } from '../composables/useItemImport'
 import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { formatCategoryName } from '../utils'
 
 const fields = [
   { key: 'name', label: 'Nome' },
@@ -21,6 +23,7 @@ const fields = [
   { key: 'max_stock', label: 'Estoque máximo', optional: true },
   { key: 'initial_stock', label: 'Saldo inicial' },
   { key: 'initial_cost', label: 'Custo inicial total', optional: true },
+  { key: 'correction_factor', label: 'Fator de Correção', optional: true },
 ]
 const columns: TableColumn[] = [
   { key: 'select', label: 'Importar' },
@@ -28,6 +31,7 @@ const columns: TableColumn[] = [
   { key: 'name', label: 'Nome' },
   { key: 'category', label: 'Categoria' },
   { key: 'unit', label: 'Unidade' },
+  { key: 'correctionFactor', label: 'Fator de Correção' },
   { key: 'stock', label: 'Estoque' },
   { key: 'status', label: 'Situação' },
 ]
@@ -44,6 +48,13 @@ const {
 } = useItemImport()
 
 const router = useRouter()
+const categoryDialogOpen = ref(false)
+const suggestedCategory = ref('')
+
+function proposeCategory(name: string): void {
+  suggestedCategory.value = name
+  categoryDialogOpen.value = true
+}
 
 async function saveImport(): Promise<void> {
   const notice = await confirm()
@@ -190,10 +201,11 @@ function columnError(field: string): string | undefined {
             <p v-if="row.values.sku" class="text-xs text-text-muted">SKU {{ row.values.sku }}</p>
           </template>
           <template #cell-category="{ row }">
-            <p>{{ row.values.category || '—' }}</p>
+            <p>{{ formatCategoryName(row.values.category ?? '') || '—' }}</p>
             <p v-if="row.original_category" class="text-xs text-text-muted">Na planilha: {{ row.original_category }}</p>
           </template>
           <template #cell-unit="{ row }">{{ row.values.unit || '—' }}</template>
+          <template #cell-correctionFactor="{ row }">{{ row.values.correction_factor || '—' }}</template>
           <template #cell-stock="{ row }">
             <div
               class="min-w-28 rounded-md text-xs"
@@ -211,14 +223,23 @@ function columnError(field: string): string | undefined {
                 Limites pendentes
               </BaseBadge>
               <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
+              <BaseButton
+                v-if="row.category_action === 'create' && row.can_manage_category"
+                variant="secondary"
+                size="sm"
+                :disabled="busy"
+                @click="proposeCategory(row.values.category ?? '')"
+              >
+                Criar categoria
+              </BaseButton>
               <RouterLink
-                v-if="row.category_action && row.can_manage_category"
+                v-else-if="row.category_action === 'reactivate' && row.can_manage_category"
                 :to="{ name: CATEGORIES_ROUTE_NAME }"
                 target="_blank"
                 rel="noopener"
                 class="inline-block text-xs font-semibold text-primary underline"
               >
-                {{ row.category_action === 'reactivate' ? 'Reativar categoria' : 'Criar categoria' }} (nova aba)
+                Reativar categoria (nova aba)
               </RouterLink>
             </div>
           </template>
@@ -248,5 +269,6 @@ function columnError(field: string): string | undefined {
     <BaseAlert v-else-if="preview && !mappingChanged && !preview.missing.length" tone="warning" live>
       O arquivo não contém linhas para importar.
     </BaseAlert>
+    <CategoryFormDialog v-model:open="categoryDialogOpen" :suggested-name="suggestedCategory" @saved="refresh" />
   </section>
 </template>
