@@ -56,6 +56,18 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | 17 | [`SPEC-17-OPERATIONAL-CONTRACT-AUTH.md`](./completed/SPEC-17-OPERATIONAL-CONTRACT-AUTH.md) | Backend | Concluída | `verify_origin`, `hash_password`, `verify_password` e `get_active_member_by_user` no `public.py` |
 
+### Série da recuperação e troca de senha (planejada)
+
+Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-03 → 18 → 19 → 20 → 21 (acordo §5). Branch `feat/auth`.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| [CORE-03](../core/SPEC-03-EMAIL-CORE.md) | — | Backend | Backlog | `core/email` com os motores `console`, `memory` e `resend` |
+| 18 | [`SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md`](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) | Backend | Backlog | `POST /auth/me/password`: troca logado, mantém a sessão atual, aviso por e-mail ao admin |
+| 19 | [`SPEC-19-PASSWORD-RESET-AUTH.md`](./SPEC-19-PASSWORD-RESET-AUTH.md) | Backend | Backlog | `password_reset_codes` e `POST /auth/password-reset/{request,verify,confirm}` (só admin, código de 6 dígitos por e-mail) |
+| 20 | — | Frontend | A escrever | Página "Alterar senha" (`/minha-conta/senha`) |
+| 21 | — | Frontend | A escrever | Fluxo `/recuperar-senha` e o link "Esqueci minha senha" do login |
+
 ## 2. Dependências e ordem de implementação
 
 ```mermaid

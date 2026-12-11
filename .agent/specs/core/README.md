@@ -16,6 +16,14 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 |------|---------|--------|----------|---------------|
 | CORE-02 | [`SPEC-02-TENANT-CONTEXT-CORE.md`](./completed/SPEC-02-TENANT-CONTEXT-CORE.md) | Backend | Concluída | `TenantContext`, segredo do pareamento, parâmetros do cookie do aparelho, IP real atrás do proxy |
 
+### Série da recuperação e troca de senha do `auth` (planejada)
+
+Ordem da série no [acordo do `auth`](../../docs/auth/ACORDO.md) §5.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| CORE-03 | [`SPEC-03-EMAIL-CORE.md`](./SPEC-03-EMAIL-CORE.md) | Backend | Backlog | `core/email` (mensagem, interface, motores `console`, `memory` e `resend`), variáveis `EMAIL_*` e checagem de produção |
+
 ## 2. Dependências
 
 CORE-01 não depende de nada. Ela **altera** o formato de resposta das specs de auth 04 a 09 (notas de revisão nessas specs).
