@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): o marcador ao lado de "Saldo" no cabeçalho da tabela (admin e estoquista) e o lembrete de atraso com "Lançar vendas" acima do seletor de tipo (só admin).
 
+> **Revisão 7 (2026-12-03) — Inventory 34:** a rota-mãe `/estoque` passa a ter `roles: ['admin', 'stockist']`: o cozinheiro não vê o Estoque no menu e recebe "Acesso negado" pela URL (decisão 122 da contagem). Os casos do cozinheiro nesta tela montam a view direto e continuam valendo como defesa em profundidade. Ver [Inventory 34](./SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
+
 ---
 
 ## 1. Objetivo

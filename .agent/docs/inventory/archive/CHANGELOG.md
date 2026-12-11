@@ -2,6 +2,380 @@
 
 Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/tools/rotate_changelogs.py`, da mais nova para a mais antiga.
 
+## 2026-12-07 — Operational 13: Insumos no aparelho, perda pela linha e leitura só de baixa
+
+**Módulos afetados:** inventory (frontend), transactions (frontend: rota e tela de Movimentações do aparelho saíram)
+
+### Alterado
+- Aparelho: o menu tem **Insumos** (ordem 17) e não tem **Movimentações** (decisão 159). `DeviceItemsView` lista os insumos com nome, unidade e categoria, sem saldo, com busca e filtro de categoria.
+- Insumo bruto: "Registrar perda" abre `DeviceLossDialog` (quantidade, causa, justificativa de 10 a 500 caracteres, confirmação e PIN no fim). A perda grava como Perda no livro (decisão 160). Sem corrigir nem cancelar: só o admin estorna. Semi-preparado: "Ver lotes" leva à lista de lotes do aparelho.
+- Ler etiqueta do aparelho: cada leitura entra como "Porção baixada" ou "Pote baixado" (decisão 151). Sem devolução, sem sobra e sem quantidade do pote. Etiqueta já usada é recusada. O lote só manda operações `use`.
+
+### Removido
+- `features/movements/device/` (Movimentações e perda do aparelho), `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeclaredLossFields`, `useLossItemSearch` e `useDeclaredLosses`. O `App.vue` deixa de montar o `DeviceDeclaredLossHost`.
+
+### Não alterado
+- `shared/composables/useDeclaredLoss.ts` segue no código por decisão do usuário (a), sem consumidor de produção.
+- Sem migração e sem mudança de API. Verificação no navegador do aparelho: não feita.
+
+## 2026-12-07 — Inventory 42 Leitor só QR; "Digitar código" só para o admin (tela e guarda do código no servidor)
+**Módulos afetados:** inventory (frontend e backend), stock-count (backend, só a guarda do `code`)
+### Alterado
+- `LabelReadingDialog` (app) e `CountLabelReadingDialog` (contagem): a aba "Digitar código" só aparece para o admin (sessão em `features/auth/store.ts`, `hasRole('admin')`). Para os outros papéis não há seletor de modo: a câmera fica direto, e aparece a linha "Não conseguiu ler? Peça ao admin para ler esta etiqueta pelo código." (D3, texto da §11 da spec). Sem campo de código fora do admin.
+- Backend, por decisão 168 (opção A, autorizada pelo usuário na sessão): `GET /inventory/labels/by-code` com `code` e `POST /stock-count/executions/{id}/labels` com `code` respondem 403 `FORBIDDEN_ROLE` para o estoquista, antes da checagem de responsável. A leitura pela câmera (`lot_id` e porção) não muda.
+### Não alterado
+- Aparelho (`features/inventory/device/`, `DeviceLabelReadingDialog`): a aba segue até a Operational 13, por instrução do coordenador.
+- `BaseQrScanner` e `qr-decoder.ts`: sem mudança. O texto de câmera negada ou ausente (§11) não foi trocado: o componente escreve o próprio texto, que diz "ou use Digitar código".
+### Pendente
+- O estoquista ainda digita pelo caminho do lote do app (`GET /inventory/lots/by-code` e leitura por `lot_id`). A guarda pedida não cobre esse caminho; ver a decisão em `docs/inventory/SUMMARY.md`.
+- O cozinheiro segue lendo por `code` em `labels/by-code`, como antes; a 168 diz "só o admin".
+### Verificação
+- Backend: `test_typed_code_is_not_for_stockist` nos dois arquivos (403 do estoquista com `code`, leitura pela câmera ainda 200 para o estoquista, e admin com `code`); suíte completa `TEST_DB=local uv run pytest`: 2769 passando, 0 falhando.
+- Frontend: `LabelReadingDialog.test.ts` e `CountLabelReadingDialog.test.ts` (sessão de admin nos testes antigos; casos de estoquista novos): 14 passando nos dois arquivos. Suíte completa do frontend: 2535 testes passando nas linhas do reporter, 0 falhando; o resumo do vitest não saiu (o processo travou na finalização). `npm run lint` e `vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- Navegador não verificado (critérios de navegador não rodados nesta sessão).
+
+## 2026-12-07 — Inventory 41 Estoque do cozinheiro e leitura no app como baixa total (tela)
+**Módulos afetados:** inventory (frontend), e os arquivos do aparelho que parseiam o contrato da Inventory 38 (sem mudança de comportamento)
+### Adicionado
+- Visão do cozinheiro no Estoque: lista com Insumo, Unidade e Categoria (`InventoryItemsTable` com `cook`), sem cartões, nível, aviso de contagem nem ações; detalhe com nome, unidade, categoria e tipo, e "Ver lotes" para o semi-preparado (`ItemDetailView` com `cookMode`).
+- `useCookItem` (`GET /inventory/items/{id}` com `ItemCookOut`), `inventoryService.listCookItems`, `getCookItem`; `itemCookSchema`. O descarte do vencido pelo diálogo de leitura usa o `discardLot(lotId, justification)` da Inventory 20 Revisão 3.
+- Justificativa do descarte no diálogo de leitura, de 10 a 500 caracteres (decisão 163); fecha a pendência da Inventory 20 Revisão 3 para a leitura da etiqueta.
+### Alterado
+- Rota `estoque` aberta ao cozinheiro (`roles: admin, stockist, cook`); categorias e troca de unidade continuam restritas.
+- `LabelReadingDialog` e `useLabelReading` são leitura de baixa total: sem quantidade, devolução, sobra nem "Desfazer". Mensagens "Porção baixada." e "Pote baixado: o lote acabou.".
+- `labelUseSchema` e `labelInfoSchema` seguem o contrato da Inventory 38 (sem os seis campos; com `reversed`, `can_reverse` e `reversal_refusal`).
+- Aparelho: só para parsear o contrato novo. O passo de quantidade do pote e a devolução e a sobra do aparelho ficam como estavam (decisão do usuário, opção B; mudança fica para a Operational 13).
+### Removido
+- "Declarar perda" do menu do insumo e do detalhe (decisão 159).
+- `returnLabel` e `labelLeftover` do serviço do app, e os tipos `LabelReturnResult` e `LabelLeftoverResult`.
+### Verificação
+- Suíte completa do frontend: 342 arquivos e 2531 testes passando, depois da última mudança de código (com o merge da `origin`); `npm run lint` e `vue-tsc` sem erros. Navegador não verificado (fica para a skill `verify`).
+## 2026-12-07 — Descarte de lote com justificativa (Inventory 20 Revisão 3)
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- "Descartar lote" do bloco Lotes do insumo pede a justificativa (decisão 163): campo de 10 a 500 caracteres, sem espaços nas pontas, e o botão só habilita com ela. O texto vai no corpo de `POST /inventory/lots/{id}/discard`. Um 422 na justificativa aparece sob o campo.
+### Pendente
+- A leitura da etiqueta (A14, `useLabelReading`) ainda descarta sem justificativa: a API recusa com 422 até o painel de descarte ganhar o campo.
+### Verificação
+- `ItemLotsSection.test.ts` (campo, botão, envio e 422) e `service.test.ts` (corpo do descarte); sem migração nem backend.
+
+## 2026-12-06 — Inventory 38 Leitura como baixa total e estorno da leitura
+**Módulos afetados:** inventory (backend), operational (lote do aparelho), production e stock_count (só testes)
+### Adicionado
+- `POST /inventory/label-uses/{id}/reversal` (admin, com senha e motivo): estorna a leitura feita por engano com uma linha `reversal` pelo valor da original, na data da decisão 148; a etiqueta volta a "Guardada" e o saldo volta ao lote, inclusive de lote vencido e de leitura dentro de uma OP. Recusas: `LABEL_USE_ALREADY_REVERSED`, `LABEL_REVERSAL_NOT_ALLOWED`.
+- `LabelUseOut.reversed`, `can_reverse` e `reversal_refusal`; `reverse_label_use` no `public.py`.
+- `get_label_exits` (`LabelExit`, `LabelExitKind`): a linha que tirou cada etiqueta usada do estoque (leitura, perda do lote, descarte ou contagem), para a Stock-Count 31.
+- `CountLotLine.reissue_label`: o pote pesado na contagem fica com a etiqueta aguardando impressão; o estorno da contagem a devolve a "Guardada".
+### Alterado
+- A leitura é baixa total: a porção sai inteira e o pote sai com o saldo inteiro do lote (`POST /label-uses` sem `quantity` nem `corrects_use_id`). Só admin e estoquista leem pelo app (cozinheiro: `403`).
+- O lote do aparelho (`POST /operational/labels/batch`) tem só leituras.
+### Removido
+- Devolução e sobra etiquetada (`/return`, `/leftover`, `return_label`, `label_leftover`, `LABEL_RETURN_HOURS` e os erros só deles). As linhas e a tabela `stock_label_returns` antigas continuam como histórico.
+### Verificação
+- 25 casos novos e a suíte completa passando; sem migração.
+
+## 2026-12-06 — Inventory 40 Saída, Perda e Ajuste manuais de volta
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- `POST /inventory/movements` aceita de novo Saída (`production_use`), Perda (`waste`) e Ajuste (`stock_adjustment`) para admin e estoquista, sem `lot_id` e com a data de agora; só a Entrada leva `received_at`. Saída e Perda saem pelo custo médio do momento; o Ajuste positivo leva o preço digitado.
+- Semi-preparado: o movimento manual mexe só no "Sem lote"; sem saldo nele, `409 SEMI_LOT_MANUAL_NOT_ALLOWED`, mesmo que os lotes tenham saldo.
+- O admin estorna os quatro tipos sem origem; a data do estorno segue a decisão 148.
+### Removido
+- `MANUAL_MOVEMENT_NOT_ALLOWED` e `purchase_body` (a rota volta a ler o corpo por `create_movement_body`).
+### Verificação
+- 20 casos novos e a suíte completa passando; sem migração.
+
+## 2026-12-06 — Inventory 39 Perda no livro; o app do cozinheiro só consulta
+**Módulos afetados:** inventory (backend e migração), operational (aparelho)
+### Adicionado
+- `register_declared_loss` grava a linha `waste` agora, pelo custo médio, com causa e justificativa (10 a 500 caracteres), e a perda declarada ligada a ela (`movement_id`); recusa sem mostrar o saldo (`LOSS_EXCEEDS_STOCK`) e recusa semi-preparado (`LOSS_SEMI_BY_LOT`).
+- `POST /inventory/lots/{id}/losses` (admin e estoquista): perda das etiquetas escolhidas de um lote porcionado ou do pote inteiro; lote vencido aponta o descarte (`LOT_EXPIRED_USE_DISCARD`); `register_lot_loss` no `public.py`.
+- `post_order_loss` e `OrderLoss` no `public.py`: a perda da OP cancelada sai até o saldo e devolve o que faltou.
+- Estorno de `waste` pelo admin: a perda pelo lote devolve as etiquetas (`LOSS_REVERSAL_NOT_ALLOWED` quando uma já foi usada de novo); o descarte de vencido não se estorna.
+- Migração `d9eac3448fcc`: `stock_declared_losses.movement_id` (único) e `lot_id`.
+### Alterado
+- `POST /lots/{id}/discard` pede `justification` e vira `notes` da linha; descarte, perda pelo lote e reimpressão de etiquetas passam a admin e estoquista (cozinheiro: `403`). No aparelho, o descarte leva a justificativa junto do PIN.
+### Removido
+- `POST`, `GET`, `PATCH` e `DELETE /inventory/declared-losses`, `GET /inventory/my-movements`, e no aparelho a correção e o cancelamento da perda e `GET /inventory/kitchen-movements` (respondem `404`).
+### Verificação
+- 29 casos novos (38 testes) passando; `downgrade -1` não verificado (recusado pelo classificador da sessão).
+
+## 2026-12-04 — Ajustes das perguntas do `shared`
+**Módulos afetados:** inventory (frontend), movements (frontend)
+### Alterado
+- Leitura da etiqueta: "Ler QR Code"/"Digitar código" e "Tirar"/"Devolver" com os ícones dentro do controle (A04), também no aparelho.
+- Detalhe do insumo: "contado há…" dentro do cartão "Saldo atual" (I02).
+- Menu do cozinheiro: "Movimentações" no lugar de "Minhas movimentações", que saía cortado; o título da página não muda.
+
+## 2026-12-06 — Inventory 37 Data do estorno em ciclo fechado e leituras do livro por ciclo
+**Módulos afetados:** inventory (backend)
+### Alterado
+- Estorno manual (`reverse_movement`): a linha de estorno leva a data da linha original, salvo quando uma contagem validada mediu o insumo depois dela (`last_counted_at`); então leva a data de agora e cai no ciclo aberto (decisão 148). Saldo, custo médio e ordem do livro não mudam. O estorno da contagem não muda.
+### Adicionado
+- `get_cycle_ledger_totals` (`public.py`): R$ por trecho entre fechamentos, insumo e tipo, com compras e saldo inicial; `entries_until` limita cada insumo ao marcador da validação.
+- `get_dated_reversals` (`public.py`): estornos datados depois da linha original, com a data da original.
+- Teste de contrato da decisão 149 em `test_architecture.py`: `ledger.append` com data do fato só nos caminhos registrados.
+### Pendente
+- Divergência da decisão 149 (Inventory 37, Revisão 1): `items.change_base_unit` e `production_output.post_production_output` também datam a linha pelo fato. Aguardando decisão do usuário.
+
+## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
+**Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../../stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+### Corrigido
+- **F12:** o insumo com mínimo 0 deixa de contar como "abaixo do mínimo" quando está sem estoque, no card do resumo e no filtro da lista (`valuation.is_below_minimum`). O nível segue "Sem estoque" (Inventory 03, Revisão 5).
+- **F7:** "Ler etiqueta" do aparelho abre no último modo usado; pelo código, a grade marca "lida agora" e a escolha se limpa depois de incluir (`LabelCodeLookup` ganha `included`; Operational 10, Revisão 4).
+
+## 2026-12-04 — Stock-Count 22 Fim da reserva e da separação
+**Módulos afetados:** inventory (backend, migração e frontend)
+### Removido
+- Reserva (Inventory 14) e separação (Inventory 18): código, rotas, tabelas `stock_reservations` e `stock_separations` (migração `76c98ea50f7d`) e o estado `separated` das etiquetas (as antigas viram `stored`).
+- Do insumo: `reserved_quantity`, `free_quantity`, `reservations`, `separated_quantity`, `unlotted_stored_quantity`. Do lote: `separated_quantity`, `stored_quantity`. O `portionStatusSchema` do frontend recusa `separated`.
+### Alterado
+- `StockReference` e `StockShortage` em `services/contract.py`.
+
+## 2026-12-04 — Ajustes da verificação no navegador e no Figma (Inventory 32, Revisão 6)
+**Módulos afetados:** inventory (frontend), `App.vue` (hosts das pontes; conserta também a Transactions 20 e a Stock-Count 14)
+### Corrigido
+- Os diálogos abertos pelas pontes ("Ler etiqueta", "Declarar perda" e o painel de movimentação) não abriam no app: os hosts do `App.vue` ganham um `BaseTooltipProvider`.
+- A tabela do Estoque cabe em 960 px de novo: "contado há…" quebra em até duas linhas, e o menu ⋮ volta a aparecer sem rolagem.
+- "Digitar código": depois de cada leitura, a grade do lote mostra a porção como "usada" e limpa a escolha.
+### Alterado
+- Faixa da última contagem com o ícone de relógio; "Ler QR Code" / "Digitar código" no tom da marca.
+
+## 2026-12-03 — Inventory 34 Cozinheiro sem Estoque e "Minhas movimentações" (frontend)
+**Módulos afetados:** inventory e movements (frontend), auth (guard), nav (menu do cozinheiro)
+### Adicionado
+- Tela "Minhas movimentações" (`/minhas-movimentacoes`, só o cozinheiro, `order: 30` no menu): o que a pessoa registrou nos últimos 7 dias (`GET /inventory/my-movements`), agrupado por dia ("Hoje, 03/12", "Ontem, 02/12"), com os selos Leitura, Devolução, Sobra, Produção concluída, Perda declarada e Descarte, 50 linhas por página.
+- Botões "Declarar perda" e "Ler etiqueta" (pela ponte); menu da linha com "Ver lote" (lotes com a busca), "Devolver" (a leitura pela ponte, com o código do lote e a porção) e, na perda ainda editável, "Corrigir perda" e "Cancelar a declaração".
+### Alterado
+- O Estoque (`/estoque` e filhas) passa a ser só do admin e do estoquista: sai do menu do cozinheiro e a URL mostra "Acesso negado" (decisão 122).
+- `CancelLossDialog` aceita `CancellableLoss` (id, item, quantidade, unidade e data), que a aba de perdas e a tela nova preenchem.
+- Guard de rotas (`features/auth/route.ts`): cada rota do caminho com `roles` precisa aceitar o papel; uma filha mais estreita que a mãe continua estreita.
+
+## 2026-12-03 — Inventory 32 Estoque sem reserva e leitura da etiqueta no app (frontend)
+**Módulos afetados:** inventory (frontend), shared (ponte), App.vue
+### Adicionado
+- Diálogo "Ler etiqueta" (`LabelReadingDialog`) atrás da ponte `shared/composables/useLabelReading` e do `LabelReadingHost` no `App.vue`: leitura pelo QR e pelo código do lote com a grade de porções, lote inteiro por quantidade ("Tirar" e "Devolver"), devolução, "Desfazer", sobra etiquetada com "Ver lote", descarte do lote vencido, correção da OP concluída e leitura dentro de uma OP. Cada leitura grava na hora.
+- "contado há X dias" abaixo do saldo na Visão Geral e no detalhe, em cinza, âmbar e vermelho; faixa "Última contagem completa há X dias" com "Ver contagens".
+- "Declarar perda" no menu da linha e no menu "Ações" do insumo bruto, pela ponte da perda declarada.
+- Detalhe do bruto: legendas "média das entradas" e "saldo × custo médio" e o aviso de que o saldo do bruto é o da última contagem mais as entradas.
+### Removido
+- Reservas do detalhe (`ItemReservations`), a coluna "Separado" do bloco Lotes e o aviso de saldo desatualizado das vendas no Estoque (`useSalesStatus`, `getSalesStatus`); os schemas deixam de ler reserva, livre, separado e vencido.
+
+## 2026-12-03 — Inventory 36 Tipo do insumo nas movimentações (backend)
+**Módulos afetados:** inventory
+### Adicionado
+- `MovementOut.item.kind` (`raw` ou `semi_prepared`) e o filtro `item_kind` em `GET /inventory/movements`, para separar "Consumo da contagem" de "Saída sem leitura" (J03).
+
+## 2026-12-03 — Inventory 35 Leitura das perdas declaradas para a aba de Movimentações (backend)
+**Módulos afetados:** inventory (contrato), stock-count (próximo consumidor)
+### Adicionado
+- `list_declared_loss_rows` no `public.py`: perdas com canceladas opcionais, categoria, busca pelo nome do insumo, filtros por insumo, pessoa, causa e período, `from_device` e o valor estimado pelo custo médio de agora; paginação opcional.
+- `list_declared_loss_actors`: quem já declarou, para o filtro de pessoas.
+### Alterado
+- `can_edit` passa a ser `False` em perda cancelada (só visível na leitura nova; a rota da Inventory 29 continua sem canceladas).
+
+## 2026-12-02 — Separação desativada no app (Operational 09, revisão 2)
+**Módulos afetados:** inventory (rotas), operational
+### Removido
+- As rotas da separação deixam de ser registradas no app (decisão 101 da contagem): `GET /inventory/separations`, `.../summary`, `POST /inventory/separations`, `.../returns` e `.../expired-losses` respondem `404`. Nada foi apagado: router, serviços, schemas, testes e tabelas ficam até a Stock-Count 22, e os testes montam o router só durante a execução (`separation_routes`).
+
+## 2026-12-02 — Inventory 33 Leituras do cozinheiro sem quantidade e movimentações dos cozinheiros (backend)
+### Adicionado
+- `GET /inventory/my-movements`: o que a pessoa fez nos últimos 7 dias (leituras, devoluções, sobras, produções, descartes e perdas declaradas), com a quantidade da própria ação; `list_kitchen_movements` para o aparelho.
+### Alterado
+- Cozinheiro (e aparelho): insumos e lotes sem estoque, saldo nem R$; lotes com "7 de 10 porções de 0,5 kg" e lote inteiro sem quantidade. Resumo, histórico do insumo e histórico do lote passam a `403` para ele; o aparelho perde o histórico do lote.
+
+## 2026-12-01 — Inventory 29 Data do recebimento, Movimentações restritas e perda declarada (backend)
+### Adicionado
+- `received_at` na Entrada, gravado como data do fato, e `effective_at` em `MovementOut`.
+- Perda declarada do bruto (`/inventory/declared-losses`): todos declaram; corrige e cancela quem declarou até a contagem seguinte do insumo, depois só o admin; lista para admin (com valor) e estoquista. Só explica: não baixa. Migração `d1f90a52c6b8`.
+### Removido
+- Saída, Perda e Ajuste manuais (`MANUAL_MOVEMENT_NOT_ALLOWED`) e o estorno deles. O estorno manual é só da Entrada. **O frontend atual ainda mostra essas ações até a Transactions 20.**
+
+## 2026-12-01 — Inventory 31 Contrato da OP: Entrada pelo custo da ficha (backend)
+### Adicionado
+- `post_production_output`: lote, etiquetas e Entrada pelo último custo médio conhecido da ficha, sem saída e sem saldo exigido; "custo incompleto"; validade herdada das etiquetas ainda lidas na OP; "origem não informada" quando um semi da ficha não teve leitura.
+### Alterado
+- `GET /inventory/lots/{id}/inputs` mostra cada insumo uma vez, descontadas as devoluções e as sobras.
+
+## 2026-12-01 — Inventory 30 Leitura da etiqueta, devolução e sobra
+**Módulos afetados:** inventory
+### Adicionado
+- `POST /label-uses`, `GET /labels/by-code`, `POST /label-uses/{id}/return`, `POST /label-uses/{id}/leftover` e `GET /lots/{id}/label-uses`, para todos os papéis, sem saldo nem R$ (migração `9b3e6f12c8d4`).
+- Contrato para a OP, o aparelho e a Contagem; `label_code` na impressão; `origin_corrected` no lote.
+- Em lote porcionado, saldo = soma das etiquetas em estoque, conferido na leitura, na devolução, na sobra e na contagem.
+### Decisões
+- Código digitável `lote-número`; a etiqueta que gerou sobra fica `replaced`.
+
+## 2026-12-01 — Inventory 28 Livro-razão da contagem
+**Módulos afetados:** inventory, transactions (código em `inventory`), production (data das linhas da OP)
+### Adicionado
+- **Data do fato** (`effective_at`) em toda linha do livro, com índice por empresa; linhas antigas recebem o `created_at` e o estorno, a data da linha estornada (migração `7d20b5c9e6f1`).
+- Tipos `count_consumption`, `count_surplus`, `label_use` e `label_return`; origem `stock_count`; `portion_id` na alocação; `last_counted_at` no insumo (lista e detalhe).
+- Contrato `post_stock_count`, `reverse_stock_count`, `lock_stock_items` e `get_lines_since`, para o `stock_count`.
+### Alterado
+- `POST /movements/{id}/reversal` recusa linha de contagem; o card "Saídas" inclui contagem e etiquetas, líquidas.
+### Decisões
+- Uma linha por parte (insumo, pote ou etiqueta). No estorno com saldo refeito zero, o último custo médio conhecido fica (o fato F27 do acordo não valia nesse caso).
+
+## 2026-12-01 — Sales 20 Sai o contrato de vendas
+**Módulos afetados:** inventory, sales
+### Removido
+- `services/sales_ledger.py` e os dez nomes de vendas do `public.py`: as vendas não baixam mais o estoque. `sale_consumption` e a origem `sales` ficam no livro para o histórico.
+### Adicionado
+- `round_to_base` no `public.py`.
+
+## 2026-11-25 — Inventory 27 Leituras para contagens
+**Módulos afetados:** inventory (backend), stock-count
+### Adicionado
+- `public.py`: `get_stock_markers` (marcador do livro-razão, `entry_number` da última linha, com o saldo e o custo médio da mesma linha, numa consulta; `(0, 0, None)` sem lançamentos; inativos incluídos), `get_item_packages` (embalagens ativas e inativas por nome) e `list_active_item_ids` (ativos, por categoria e nome, com `limit` e filtro de categorias), com os DTOs `StockMarker` e `ItemPackageInfo`. Só leitura, sem trava e sem `commit`. Implementação em `services/count_reads.py`.
+### Alterado
+- `StockItemInfo` ganha `sku` (no fim do dataclass).
+
+## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
+**Módulos afetados:** inventory (frontend), components
+### Alterado
+- Insumos e Categorias: a barra usa o `BaseFilterBar` (busca na largura total quando os filtros não cabem) e o contador saiu dela; o rodapé da tabela mostra "Exibindo 1 a 10 de 124 insumos" (`BaseTableFooter`).
+
+## 2026-11-20 — Ajuda do "Item de revenda" lida com a caixa
+**Módulos afetados:** inventory (frontend), components
+### Corrigido
+- A ajuda do "Item de revenda" passou para a prop `hint` do `BaseCheckbox` e é lida pelos leitores de tela junto com a caixa.
+
+## 2026-11-20 — Inventory 26 Aviso de saldo desatualizado
+**Módulos afetados:** inventory (frontend), série do `sales`
+### Adicionado
+- Visão Geral: relógio ao lado de "Saldo" com o tooltip "Vendas lançadas até 09/11 · há 9 dias" (admin e estoquista) e, só para o admin, o lembrete "Última venda lançada há N dias" com "Lançar vendas".
+- Detalhe do insumo: a legenda sob "Saldo atual" (admin e estoquista).
+- `inventoryService.getSalesStatus` com schema próprio e a chave `['sales', 'status']`: o cozinheiro e o aparelho não chamam; qualquer falha some em silêncio.
+### Alterado
+- A grade dos cartões do detalhe alinha pelo topo (a legenda não empurra os outros cartões).
+
+## 2026-11-19 — Inventory 25 Item de revenda no cadastro, no detalhe e na lista
+**Módulos afetados:** inventory (frontend), série do `sales`
+### Adicionado
+- Caixa "Item de revenda" com a ajuda, no cadastro e no detalhe do insumo bruto (oculta para semi-preparado; desabilitada para o cozinheiro); `RESALE_NOT_ALLOWED` aparece embaixo dela.
+- Selo "Revenda" (tom `info`) na lista e no título do detalhe.
+- Filtro "Revenda e demais / Só revenda / Sem revenda" na Visão Geral, guardado em `?revenda=sim|nao` e enviado como `is_resale`; some e é limpo na visão "Insumo semi-preparado".
+- Histórico: "Item de revenda: Não → Sim" e "Sim → Não".
+### Alterado
+- `is_resale` obrigatório em `itemSchema` e `itemListSchema`; `isResale` nos valores do formulário, enviado no cadastro e, no `PATCH`, só quando muda.
+- A faixa de filtros da Visão Geral quebra linha no `xl` com o quinto controle (como Movimentações).
+### Decisões
+- D4: implementado sem frame novo; o usuário aprova pelas capturas no fim da série (decisão de 2026-11-19). Ver [Inventory 25](../../../specs/inventory/completed/SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md), revisão 1.
+
+## 2026-11-19 — Inventory 24 revisão 5: categoria no `StockItemInfo`
+**Módulos afetados:** inventory (contrato), sales (consumidor)
+### Adicionado
+- `StockItemInfo.category` (nome da categoria), carregado por `get_stock_items` numa consulta a mais por chamada (`get_items_by_ids(with_category=True)`). Pedido pela conferência das vendas (Sales 05); decisão do usuário.
+
+## 2026-11-19 — Inventory 24 Insumo de revenda (`is_resale`)
+**Módulos afetados:** inventory (backend), operational (leitura), série do `sales`
+### Adicionado
+- Coluna `inventory_items.is_resale` (padrão `false`) com o `CHECK resale_only_raw`; migração `2189bbaa3a5c` (validada com `upgrade`, `downgrade -1`, `upgrade` e `alembic check` no banco local).
+- `POST /items` e `PATCH /items/{id}` aceitam `is_resale` (auditado; `null` recusado; semi-preparado marcado → `422 RESALE_NOT_ALLOWED`); `ItemOut` e `ItemListOut` trazem o campo; `GET /items` filtra por `is_resale` e por `base_unit`.
+- `services/resale.py`: `mark_resale` (bruto ativo, idempotente, auditado, sem `commit`) e `ResaleMark`, exportados no `public.py`. `StockItemInfo` ganha `is_resale` e `min_stock`.
+- Testes: `test_item_resale_api.py` (casos 01 a 13 e 20), `test_item_resale_public.py` (15 a 17 e 19), caso 14 em `test_item_models.py`.
+### Alterado
+- O histórico de criação e de exclusão do insumo guarda `is_resale` (o texto do campo no histórico vem na Inventory 25).
+
+## 2026-11-19 — Inventory 23 Contrato de consumo por venda: prévia e baixa parcial
+**Módulos afetados:** inventory (backend), série do `sales`
+### Adicionado
+- `services/sales_ledger.py`: `preview_sale_consumption` (sem gravar e sem trava) e `post_sale_consumption` (insumos travados um por vez em ordem de id; uma linha `sale_consumption` por insumo com cobertura, origem `sales` e a referência do lançamento). Uma só conta para as duas (`_plan`): cobertura da Saída manual sem reservas (separado e lote vencido intocados), arredondamento único half up, falta com motivo `NO_STOCK` ou `ONLY_EXPIRED`, custo médio do momento, nível depois da baixa. Nunca recusa por falta de saldo; insumo sem cobertura não gera linha.
+- `units.round_to_base`; `lots.plan_outgoing_parts` (alocação PVPS sem gravar); `_outgoing_parts` com `lock`.
+- `public.py` e `test_architecture`: `SaleShortfallReason`, `SaleConsumptionRequest`, `SaleConsumptionLine`, `SaleConsumption`, `preview_sale_consumption`, `post_sale_consumption`.
+- Testes: `test_sale_ledger_public.py` (casos 01 a 16, com a paridade com a Saída manual) e `test_sale_ledger_concurrency.py` (casos 17 a 20, provados falhando sem a trava do insumo).
+### Decisões
+- A cobertura é arredondada **para baixo** à precisão da base (g e ml inteiros, `un` com 3 casas) antes de comparar com o pedido: um saldo legado fracionário nunca gera uma linha inexata. Sem efeito nos saldos exatos (revisão 1 da spec).
+
+## 2026-11-13 — Inventory 22 Contrato do estoque para o Modo Operacional
+**Módulos afetados:** inventory, operational (consumidor), production (lançamentos)
+### Adicionado
+- `public.py` exporta as leituras do aparelho (lotes, etiquetas, histórico e insumos do lote, separação, insumos e opções de categoria), as gravações (`separate`, `return_separated`, `register_label_prints`, `discard_lot`, `register_expired_loss`) e os schemas que elas usam.
+- `device_id` opcional em `discard_lot`, `register_expired_loss`, `post_production_completion` e `post_production_loss`, gravado nas linhas do livro-razão.
+- `tests/modules/inventory/test_inventory_device_contract.py`.
+### Alterado
+- Leituras de lotes, separação, insumos, categorias, reservas e da produção tipam `TenantContext` (CORE-02). Nenhuma regra mudou.
+### Decisões
+- Separação, devolução e reimpressão não ganham `device_id` (não gravam livro-razão nem auditoria); o rastro do aparelho fica no evento `declared_action` do `operational` (decisão do usuário, 2026-11-13).
+
+## 2026-11-11 — Auditoria de responsividade: forma do custo inicial sem corte
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Forma do custo inicial do insumo usa `wrap`, então "Preço por ..." e "Valor total" aparecem inteiros no celular. O filtro de tipo passa a usar `wrap` (ISSUE-002), sem o ajuste local de antes.
+
+## 2026-11-11 — Auditoria de responsividade: enhancements de insumos e categorias
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Tabela de insumos: no celular saem as colunas Código e Categoria; o nome do insumo fica visível ao rolar (ENH-001).
+- Tabela de categorias: a coluna "Criada em" some no celular (até 768 px), para as ações ficarem ao alcance (ENH-002).
+- Mensagens de sucesso de categorias: passam a flutuar na parte de baixo da tela e não empurram filtros e tabela (ENH-003).
+- Aviso de nome semelhante no cadastro de insumo: flutua sobre os campos abaixo, sem deslocá-los (ENH-004). Mensagem de nome idêntico continua embaixo do campo.
+
+## 2026-11-11 — Auditoria de responsividade: filtro de tipo de insumo no celular
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Filtro "Todos / Insumo bruto / Insumo semi-preparado" (`InventoryKindSelector`): no celular os rótulos quebram em duas linhas em vez de terminar em "To..." ou "Insumo ...". O ajuste fica no componente da feature, sem mudar `BaseSegmentedControl`.
+
+## 2026-11-10 — Inventory 21 Semi-preparados: filtros, custo e detalhe (telas)
+**Módulos afetados:** inventory (frontend), série da revisão de estoque, fichas e produções
+### Alterado
+- Custo unitário com 2 casas na lista e no detalhe; insumo em g ou ml mostra o custo por kg ou L (`displayUnitCost`). O valor guardado e as contas não mudam.
+- Filtro de nível antes do de status. Na visão de semi-preparados, a categoria oferece só "Semi-preparados"; trocar o tipo limpa a categoria escolhida.
+- Detalhe do semi-preparado sem "Última compra" (fica o custo teórico da ficha).
+### Decisões
+- As movimentações continuam com o custo por unidade digitada em até 4 casas (fora do pedido da revisão).
+
+## 2026-11-06 — Inventory 20 Lotes no detalhe do insumo e "Ver lotes" (telas)
+**Módulos afetados:** inventory (frontend), série da parte 3 do `production`
+### Adicionado
+- Bloco "Lotes" no detalhe do insumo semi-preparado: "Sem lote" primeiro com "Regularizar", lotes por validade com guardado, separado e situação, "Imprimir" (leva ao lote com `?imprimir=todas`), "Descartar lote" no vencido, "Mostrar esgotados", rodapé com a conta do saldo e "Ver em Lotes e Validade".
+- Botão "Ver lotes" e a nota na Visão Geral do Estoque com o seletor em "Semi-preparado"; a lista não muda (V7).
+- `item.schema.ts`: `unlotted_quantity`, `expired_quantity`, `separated_quantity`.
+### Verificado
+- 12 testes novos; suíte do `inventory` com 247 testes verdes; `vue-tsc` e lint limpos; axe sem violações na story "com lotes"; bloco conferido contra o preview.
+
+## 2026-11-05 — Concorrência dos lotes provada e corrigida
+**Módulos afetados:** inventory (backend), production (testes)
+### Corrigido
+- Leituras com trava (`get_lot`, `lots_with_balance`, `active_separations`, `portions_for_update`, `get_conservation_mode`) relêem a linha (`populate_existing`): antes, um lote lido antes da trava voltava com o saldo antigo, e dois "Descartar lote" simultâneos gravavam a segunda Perda (recusada pelo banco com erro 500).
+### Adicionado
+- `test_lots_races.py`: dois descartes, separação × Saída com lote, duas devoluções e duas perdas por validade do mesmo lote; e conclusão × devolução do mesmo separado na produção. Todos os testes de concorrência da série foram provados falhando com as travas desligadas.
+
+## 2026-11-05 — Inventory 19 Etiquetas, impressões e histórico do lote
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- Tabela `stock_lot_label_prints` (migração `f0803b682216`): uma linha por etiqueta pedida, com quem e quando.
+- `GET /lots/{id}/labels`: dados de cada etiqueta (rótulo, quantidade, situação da porção, datas do lote, modo e faixa, responsável, quantidade do lote), `printable` com o motivo e o resumo de impressões (`print_count`, última e quem); substituídas por último. Sem o nome da empresa (vem da sessão, decisão 91).
+- `POST /lots/{id}/label-prints`: registra a impressão das etiquetas pedidas (todos os papéis) e devolve só elas; lote vencido (`LOT_EXPIRED`), esgotado (`LOT_DEPLETED`) e porção Usada ou Substituída (`PORTION_NOT_PRINTABLE`) não imprimem; a sobra em "Etiqueta pendente" vira Guardada.
+- `GET /lots/{id}/movements`: histórico do lote, mais recente primeiro, com o rótulo ("Entrada de produção", "Consumo em OP", "Saída", "Perda", "Ajuste", "Estorno"), a OP de referência e o saldo corrido do lote.
+- `GET /lots/{id}/inputs`: origem do lote — insumos consumidos pela OP e, no semi-preparado, de quais lotes (ou "Sem lote") vieram.
+
+## 2026-11-05 — Inventory 18 Separação e devolução
+**Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
+### Adicionado
+- Tabela `stock_separations` (migração `67bb664ff881`): quantidade separada e o que resta dela, por lote e porção ou do "Sem lote", com autor; sem lançamento no livro-razão.
+- Rotas (todos os papéis): `POST /separations` (porções lidas pelo QR ou escolhidas, quantidade de lote inteiro, quantidade do "Sem lote"), `POST /separations/returns` (intacta → Guardada; em parte → porção Substituída e sobra nova em "Etiqueta pendente", com as datas do lote; usada → Usada; "Sem lote" por quantidade), `POST /separations/expired-losses` (Perda "Validade vencida" do separado vencido), `GET /separations` (um grupo por insumo com a cobertura das reservas, entradas pelo PVPS, "Use primeiro") e `GET /separations/summary`.
+- Recusas: `PORTION_NOT_FOUND`, `PORTION_ALREADY_SEPARATED` (com quem e quando em `details`), `PORTION_USED`, `PORTION_REPLACED`, `PORTION_LABEL_PENDING`, `INSUFFICIENT_STORED_STOCK`, `ITEM_NOT_SEMI_PREPARED`, `RETURN_TOTAL_MISMATCH`, `SEPARATED_EXPIRED_NOT_RETURNABLE`, `SEPARATED_NOT_EXPIRED`, `LOT_EXPIRED`, e os novos `PORTIONS_REQUIRED` e `NOTHING_SEPARATED`.
+- Contrato: `get_separation_coverage`, `suggest_lots_to_separate`, `SeparationCoverage`, `SeparationSuggestion`, `SeparatedStockInsufficientError`; `use_separated` em `post_production_completion` (consome o separado pelo PVPS; porções Usadas quando o separado do lote zera) e em `post_production_loss` (separado primeiro).
+### Alterado
+- Saída, Perda e Ajuste negativo manuais só sobre o guardado (`409 SEPARATED_STOCK_LOCKED`); livre da Saída = guardado válido − max(reservas − separado válido, 0); a alocação manual tira só do guardado.
+- "Descartar lote" lança guardado e separado juntos e fecha as separações.
+- `ItemOut.separated_quantity`, `LotListOut.separated_quantity`, `LotOut.stored_quantity`.
+
+## 2026-11-05 — Inventory 17 Lotes, porções e alocações
+**Módulos afetados:** inventory (backend), transactions (motor), série da produção parte 3
+### Adicionado
+- Tabelas `stock_lots` (saldo gravado, validade, cópia do modo, porcionamento, "Origem sem lote", lote que limitou a validade), `stock_lot_portions` (etiquetas, sem saldo) e `stock_lot_allocations` (somente-inserção por gatilho; `lot_id` nulo = "Sem lote") e a FK de `stock_movements.lot_id` (migração `3ce6e0259042`). Índices da decisão 50; o `downgrade` recusa se houver lote.
+- Toda linha de insumo semi-preparado aloca nos lotes logo depois do `ledger.append`, com o insumo travado: Saída tira do "Sem lote" e dos lotes válidos pela validade (empate: produzido antes), nunca do vencido; Perda e Ajuste negativo tiram dos vencidos primeiro; Ajuste positivo e saldo inicial entram no "Sem lote"; estorno devolve aos mesmos lotes (lote esgotado volta a ter saldo; vencido continua vencido).
+- `409 EXPIRED_STOCK_ONLY` na Saída quando o vencido está no caminho; saldo livre sem o vencido no `ItemOut`, na Saída e na reserva; `ItemOut.unlotted_quantity` e `expired_quantity` (semi-preparado).
+- Rotas `GET /lots` (busca por insumo ou código, situação, categoria, insumo; ordem PVPS), `GET /lots/summary`, `GET /lots/by-code`, `GET /lots/{id}` (porções e rótulos) e `POST /lots/{id}/discard` (Perda "Validade vencida" do saldo do lote vencido, todos os papéis).
+- Contrato: `post_production_completion(..., lot=LotRequest)` cria o lote com o código da OP, porções e restante, validade pelo menor prazo e "Origem sem lote"; `PostedLine.allocations`, `ProductionPosting.lot`; leituras `get_lots` e `get_reference_allocations` para a produção.
+### Alterado
+- Excluir modo de conservação usado por lote → `409 CONSERVATION_MODE_IN_USE`.
+- `InventoryContractError` mora em `services/contract.py` (mesmo nome no `public.py`).
+
 ## 2026-11-05 — Inventory 16 Modos de conservação
 **Módulos afetados:** inventory (backend), série da produção parte 3
 ### Adicionado

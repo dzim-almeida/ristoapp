@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { BOX, ITEM_ID, OLD_BUNDLE } from '../fixtures'
 import {
+  localDateTime,
   movementFormDefaults,
   movementFormSchema,
+  RECEIVED_AT_IN_FUTURE,
   toCreateMovementPayload,
+  toInstant,
   type MovementFormValues,
 } from './movement-form.schema'
 
@@ -14,8 +17,6 @@ const CONTEXT = {
   stock: '45.500',
   baseUnit: 'g' as const,
   packages: [BOX, OLD_BUNDLE, JAR],
-  reserved: '0.000',
-  free: '45.500',
 }
 const schema = movementFormSchema(() => CONTEXT)
 
@@ -24,6 +25,7 @@ const values = (overrides: Partial<MovementFormValues> = {}): MovementFormValues
   itemId: ITEM_ID,
   unit: 'kg',
   quantity: '15',
+  cost: '100.00',
   ...overrides,
 })
 
@@ -38,74 +40,61 @@ describe('movement form schema', () => {
     // Transactions 06 · case 04
     expect(errors(values({ cost: null }))).toEqual({ cost: 'Informe o preço por unidade.' })
     expect(errors(values({ costMode: 'total', cost: null }))).toEqual({ cost: 'Informe o valor total.' })
-    expect(errors(values({ movementType: 'production_use', quantity: '10' }))).toEqual({
-      reason: 'Informe o motivo (mínimo de 3 caracteres).',
-    })
-    expect(errors(values({ movementType: 'production_use', quantity: '50', reason: 'Evento' }))).toEqual({
-      quantity: 'Saldo insuficiente: disponível 45,5 kg',
-    })
-    expect(errors(values({ movementType: 'production_use', unit: 'g', quantity: '500.5', reason: 'Evento' }))).toEqual({
+    expect(errors(values({ unit: 'g', quantity: '500.5' }))).toEqual({
       quantity: 'Em g e ml, informe a quantidade sem casas decimais.',
     })
-    expect(errors(values({ itemId: null, quantity: null, cost: '100' }))).toEqual({
+    expect(errors(values({ itemId: null, quantity: null }))).toEqual({
       itemId: 'Escolha o insumo.',
       quantity: 'Informe a quantidade.',
     })
+    // The reason is optional on an Entrada
+    expect(errors(values({ reason: '' }))).toEqual({})
   })
 
-  it('limits a Saída to the free stock, after the physical balance', () => {
-    // Transactions 12 · cases 07 and 08: 50 kg, 45 kg reserved, 5 kg free
-    const reserved = movementFormSchema(() => ({ ...CONTEXT, stock: '50.000', reserved: '45.000', free: '5.000' }))
+  it('checks the receipt: a real date and time, not in the future (Transactions 20 · case 02)', () => {
+    const now = new Date(2026, 11, 3, 14, 20)
+    const at = movementFormSchema(() => CONTEXT, () => now)
     const issues = (input: MovementFormValues) => {
-      const result = reserved.safeParse(input)
+      const result = at.safeParse(input)
       return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), issue.message]))
     }
 
-    expect(issues(values({ movementType: 'production_use', quantity: '6', reason: 'Evento' }))).toEqual({
-      quantity: 'Saldo livre insuficiente: livre 5 kg (45 kg reservados para produção)',
+    expect(issues(values({ receivedDate: '03/12/2026', receivedTime: '14:20' }))).toEqual({})
+    expect(issues(values({ receivedDate: '29/11/2026', receivedTime: '08:00' }))).toEqual({})
+    expect(issues(values({ receivedDate: '03/12/2026', receivedTime: '14:21' }))).toEqual({ receivedDate: RECEIVED_AT_IN_FUTURE })
+    expect(issues(values({ receivedDate: '31/02/2026', receivedTime: '10:00' }))).toEqual({
+      receivedDate: 'Informe a data e a hora do recebimento.',
     })
-    expect(issues(values({ movementType: 'production_use', quantity: '60', reason: 'Evento' }))).toEqual({
-      quantity: 'Saldo insuficiente: disponível 50 kg',
+    expect(issues(values({ receivedDate: '03/12/2026', receivedTime: '25:00' }))).toEqual({
+      receivedDate: 'Informe a data e a hora do recebimento.',
     })
-    expect(issues(values({ movementType: 'production_use', quantity: '5', reason: 'Evento' }))).toEqual({})
-    expect(issues(values({ movementType: 'waste', quantity: '10', reason: 'Validade' }))).toEqual({})
+    expect(issues(values({ receivedDate: '03/12', receivedTime: '' }))).toEqual({
+      receivedDate: 'Informe a data e a hora do recebimento.',
+    })
   })
 
-  it('explains the separated and the expired stock of a semi-prepared item, in the order of the API', () => {
-    // Final verification V7: 3,5 kg in stock, 0,5 kg separated, 1 kg expired stored, no reservation, 2 kg free
-    const semi = movementFormSchema(() => ({ ...CONTEXT, stock: '3.500', separated: '0.500', expired: '1.000', free: '2.000' }))
-    const issues = (input: MovementFormValues) => {
-      const result = semi.safeParse(input)
-      return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), issue.message]))
-    }
-
-    const separated = { quantity: '0,5 kg separados. Devolva ou registre a perda na tela de Separação.' }
-    expect(issues(values({ movementType: 'production_use', quantity: '3.5', reason: 'Evento' }))).toEqual(separated)
-    expect(issues(values({ movementType: 'waste', quantity: '3.2', reason: 'Validade' }))).toEqual(separated)
-    expect(issues(values({ movementType: 'stock_adjustment', direction: 'decrease', quantity: '3.2', reason: 'Balanço' }))).toEqual(separated)
-    expect(issues(values({ movementType: 'production_use', quantity: '2.5', reason: 'Evento' }))).toEqual({
-      quantity: 'Só 2 kg válido. 1 kg está vencido: descarte antes de usar.',
-    })
-    // Perda and Ajuste take the expired too (decision 70)
-    expect(issues(values({ movementType: 'waste', quantity: '3', reason: 'Validade' }))).toEqual({})
-    expect(issues(values({ movementType: 'production_use', quantity: '2', reason: 'Evento' }))).toEqual({})
+  it('reads the typed day and time in the browser and back (Transactions 20)', () => {
+    const instant = toInstant('03/12/2026', '14:20')!
+    expect(instant.getTime()).toBe(new Date(2026, 11, 3, 14, 20).getTime())
+    expect(localDateTime(instant)).toEqual({ date: '03/12/2026', time: '14:20' })
+    expect(toInstant('2026-12-03', '14:20')).toBeNull()
   })
 
-  it('accepts an outgoing movement of the whole balance and in whole grams', () => {
-    expect(errors(values({ movementType: 'waste', quantity: '45.5', reason: 'Validade' }))).toEqual({})
-    expect(errors(values({ movementType: 'waste', unit: 'g', quantity: '500', reason: 'Validade' }))).toEqual({})
-  })
-
-  it('builds the bodies of Transactions 02 §4.1', () => {
-    // Transactions 06 · case 05
-    expect(toCreateMovementPayload(values({ cost: '100.00', reason: '  ', notes: '' }))).toEqual({
+  it('builds the body of the Entrada (Transactions 02 §4.1, Inventory 29)', () => {
+    // Transactions 06 · case 05; received_at of Transactions 20
+    const receivedAt = new Date(2026, 10, 29, 8, 30).toISOString()
+    const receipt = { receivedDate: '29/11/2026', receivedTime: '08:30' }
+    expect(toCreateMovementPayload(values({ ...receipt, reason: '  ', notes: '' }))).toEqual({
       movement_type: 'purchase',
       item_id: ITEM_ID,
       quantity: '15',
       unit: 'kg',
       cost: { unit_price: '100.00' },
+      received_at: receivedAt,
     })
-    expect(toCreateMovementPayload(values({ costMode: 'total', cost: '1500.00', reason: 'Fornecedor JB', notes: ' Pedido ' }))).toEqual({
+    expect(
+      toCreateMovementPayload(values({ ...receipt, costMode: 'total', cost: '1500.00', reason: 'Fornecedor JB', notes: ' Pedido ' })),
+    ).toEqual({
       movement_type: 'purchase',
       item_id: ITEM_ID,
       quantity: '15',
@@ -113,34 +102,7 @@ describe('movement form schema', () => {
       cost: { total_value: '1500.00' },
       reason: 'Fornecedor JB',
       notes: 'Pedido',
-    })
-    expect(toCreateMovementPayload(values({ movementType: 'waste', quantity: '2', reason: ' Validade vencida ' }))).toEqual({
-      movement_type: 'waste',
-      item_id: ITEM_ID,
-      quantity: '2',
-      unit: 'kg',
-      reason: 'Validade vencida',
-    })
-    expect(
-      toCreateMovementPayload(values({ movementType: 'stock_adjustment', direction: 'increase', quantity: '2', cost: '95.00', reason: 'Sobra' })),
-    ).toEqual({
-      movement_type: 'stock_adjustment',
-      item_id: ITEM_ID,
-      quantity: '2',
-      unit: 'kg',
-      direction: 'increase',
-      unit_price: '95.00',
-      reason: 'Sobra',
-    })
-    expect(
-      toCreateMovementPayload(values({ movementType: 'stock_adjustment', direction: 'decrease', quantity: '1', cost: '95.00', reason: 'Falta' })),
-    ).toEqual({
-      movement_type: 'stock_adjustment',
-      item_id: ITEM_ID,
-      quantity: '1',
-      unit: 'kg',
-      direction: 'decrease',
-      reason: 'Falta',
+      received_at: receivedAt,
     })
   })
 
@@ -163,11 +125,11 @@ describe('movement form schema', () => {
 
   it('sends package_id or unit, never both (Transactions 09)', () => {
     // Transactions 09 · case 05
-    const purchase = toCreateMovementPayload(values({ unit: null, packageId: BOX.id, quantity: '2', cost: '1080' }))
-    const outgoing = toCreateMovementPayload(values({ movementType: 'production_use', quantity: '10', reason: 'Evento' }))
-    expect(purchase).toMatchObject({ movement_type: 'purchase', package_id: BOX.id, quantity: '2' })
-    expect(purchase).not.toHaveProperty('unit')
-    expect(outgoing).toMatchObject({ unit: 'kg' })
-    expect(outgoing).not.toHaveProperty('package_id')
+    const byPackage = toCreateMovementPayload(values({ unit: null, packageId: BOX.id, quantity: '2', cost: '1080' }))
+    const byUnit = toCreateMovementPayload(values())
+    expect(byPackage).toMatchObject({ movement_type: 'purchase', package_id: BOX.id, quantity: '2' })
+    expect(byPackage).not.toHaveProperty('unit')
+    expect(byUnit).toMatchObject({ unit: 'kg' })
+    expect(byUnit).not.toHaveProperty('package_id')
   })
 })

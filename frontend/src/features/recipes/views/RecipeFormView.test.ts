@@ -454,6 +454,27 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(wrapper!.get('[data-field="initialStock"]').text()).toContain(message)
   }, 15_000)
 
+  it('shows the cook the sub-recipe without the stock level nor the link to the stock (Tech-spec 19 · case 4)', async () => {
+    const items = SUB.items.map(({ inventory_item: { stock_level: _level, ...item }, ...rest }) => ({ ...rest, inventory_item: item, cost: null }))
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...SUB, financials: null, items })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'cook')
+
+    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(SUB.items.length)
+    expect(wrapper!.find('[data-part="stock-level"]').exists()).toBe(false)
+    const notice = wrapper!.get('[data-part="semi-prepared-link"]')
+    expect(notice.text()).toContain('Saldo, mínimo e máximo são geridos lá.')
+    expect(notice.text()).not.toContain('Ver insumo no estoque')
+    expect(notice.find('a').exists()).toBe(false)
+  })
+
+  it('keeps the stock level and the link for the admin (Tech-spec 19 · case 5)', async () => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(wrapper!.findAll('[data-part="stock-level"]')).toHaveLength(SUB.items.length)
+    expect(wrapper!.get('[data-part="semi-prepared-link"]').text()).toContain('Ver insumo no estoque')
+  })
+
   it('links the edition to its item, without the stock card', async () => {
     // case 10
     vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB)

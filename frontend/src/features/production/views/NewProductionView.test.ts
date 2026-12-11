@@ -75,14 +75,15 @@ describe('NewProductionView', () => {
     expect(wrapper!.text()).toContain('Ana Souza')
   })
 
-  it('keeps confirm off with the hint when items are short', async () => {
-    // Production 05 · case 11
-    vi.spyOn(productionService, 'previewOrders').mockResolvedValue(preview([previewItem('tomate', { status: 'partial' })]))
+  it('keeps confirm on with a valid recipe, whatever the stock (Production 21)', async () => {
+    // Production 05 · case 11; Production 21 · case 9
+    vi.spyOn(productionService, 'previewOrders').mockResolvedValue(preview([previewItem('tomate')]))
     await mountView()
     await choose(CHOSEN_MOLHO.id)
 
-    expect(wrapper!.get('[data-part="confirm-hint"]').text()).toBe('Há insumos sem saldo livre suficiente.')
-    expect(confirmButton().attributes()).toHaveProperty('disabled')
+    expect(wrapper!.find('[data-part="confirm-hint"]').exists()).toBe(false)
+    expect(confirmButton().attributes()).not.toHaveProperty('disabled')
+    expect(wrapper!.text()).toContain('Escolha os processos e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.')
   })
 
   it('opens two orders and goes back with their codes', async () => {
@@ -109,24 +110,18 @@ describe('NewProductionView', () => {
     })
   })
 
-  it('lists the items short of free stock and reloads the preview', async () => {
-    // Production 05 · case 13
-    const ask = vi.spyOn(productionService, 'previewOrders').mockResolvedValue(preview([previewItem('tomate')]))
-    vi.spyOn(productionService, 'openOrders').mockRejectedValue(
-      new ApiError(409, 'INSUFFICIENT_FREE_STOCK', 'Saldo livre insuficiente para abrir a produção.', {
-        '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c01': 'Tomate Italiano: necessário 60 kg, livre 50 kg.',
-      }),
-    )
+  it('shows the message of a refused opening above the footer', async () => {
+    // Production 05 · case 13 (no stock refusal since Production 21)
+    vi.spyOn(productionService, 'previewOrders').mockResolvedValue(preview([previewItem('tomate')]))
+    vi.spyOn(productionService, 'openOrders').mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE', 'Tente de novo em instantes.'))
     await mountView()
     await choose(CHOSEN_MOLHO.id)
-    const before = ask.mock.calls.length
 
     await confirmButton().trigger('click')
     await flushPromises()
 
-    expect(wrapper!.text()).toContain('Saldo livre insuficiente para abrir a produção.')
-    expect(wrapper!.get('[data-part="shortages"]').text()).toBe('Tomate Italiano: necessário 60 kg, livre 50 kg.')
-    expect(ask.mock.calls.length).toBeGreaterThan(before)
+    expect(wrapper!.text()).toContain('Tente de novo em instantes.')
+    expect(wrapper!.find('[data-part="shortages"]').exists()).toBe(false)
   })
 
   it('puts a refused recipe on its card and keeps confirm off', async () => {

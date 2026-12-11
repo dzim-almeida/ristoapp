@@ -7,6 +7,8 @@ Other modules import from here and nowhere else in `recipes`. Rules for this fil
 - the recipes module never imports the production module (production decision 1).
 """
 
+# Stock count (Tech-spec 17)
+from src.modules.recipes.services.item_use import ItemRecipeUse, get_item_recipe_use
 from src.modules.recipes.services.production_recipes import (
     ProductionRecipe,
     ProductionRecipeLine,
@@ -21,7 +23,7 @@ from src.modules.recipes.services.shelf_lives import conservation_mode_usage
 
 # Operational mode (Tech-spec 15): the recipe reads of the device, by TenantContext
 from src.modules.recipes.schemas.categories import RecipeCategoryOptionOut
-from src.modules.recipes.schemas.recipes import ListRecipesQuery, RecipeListOut, RecipeOut
+from src.modules.recipes.schemas.recipes import ListRecipesQuery, RecipeCookOut, RecipeListOut, RecipeOut
 from src.modules.recipes.services.categories import list_category_options as list_recipe_category_options
 from src.modules.recipes.services.listing import list_recipes
 from src.modules.recipes.services.recipes import get_recipe_out
@@ -37,11 +39,15 @@ __all__ = [
     "get_theoretical_costs",
     # The category filter of the order list
     "get_recipe_ids_in_category",
+    # Direct use or only in sub-recipes, for the stock count report (Tech-spec 17)
+    "ItemRecipeUse",
+    "get_item_recipe_use",
     # How the recipes use a conservation mode, registered in the inventory by main.py (Tech-spec 10)
     "conservation_mode_usage",
     # The recipe reads of the operational device (Tech-spec 15)
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
+    "RecipeCookOut",  # what the cook and the device read (Tech-spec 18)
     "RecipeListOut",
     "RecipeOut",
     "get_recipe_out",

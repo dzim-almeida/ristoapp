@@ -8,6 +8,8 @@
 | Bloqueia     | Transactions 18, Sales 01 |
 | Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 3, 5 a 7, 11, 13 a 16 e fatos F2, F5 e F6; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisões 3 e 4; [Transactions 11](../../transactions/completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) (o contrato que este repete); [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.3 |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** contrato removido: o `sales` não grava no livro (Sales 20). O tipo `sale_consumption` fica para o histórico.
+
 > **Revisão 1 (2026-11-19):** na implementação, a cobertura é arredondada para baixo à precisão da base (g e ml inteiros, `un` com 3 casas) antes de `posted = min(requested, available)`, para um saldo legado fracionário nunca gerar linha inexata (§6.2 passo 4). Sem efeito nos saldos exatos. Fora da lista "Arquivos afetados": `backend/src/modules/inventory/README.md` (novo arquivo em `services/` e o `sales` como consumidor) e `rules/backend-architecture.md` §4 (pedido pela §8).
 
 ---

@@ -8,7 +8,8 @@ vi.mock('./qr-decoder', () => ({ createQrDecoder: async () => ({ detect }) }))
 
 const SCANNING = 'Aponte a câmera para o QR Code da etiqueta. A leitura é contínua.'
 const DENIED = 'A câmera foi bloqueada. Libere nas configurações do navegador ou use Digitar código.'
-const UNAVAILABLE = 'Este aparelho não tem câmera disponível. Use Digitar código.'
+const UNAVAILABLE_ADMIN = 'Este aparelho não tem câmera disponível. Use Digitar código.'
+const UNAVAILABLE_OPERATOR = 'Este aparelho não tem câmera disponível. Chame o administrador para ler a etiqueta.'
 
 const stopTrack = vi.fn()
 const getUserMedia = vi.fn()
@@ -21,7 +22,7 @@ function setEnvironment({ secure = true, camera = true } = {}) {
   })
 }
 
-async function mountScanner(props: { active: boolean; paused?: boolean }) {
+async function mountScanner(props: { active: boolean; paused?: boolean; canTypeCode?: boolean }) {
   const wrapper = mount(BaseQrScanner, { props })
   await flushPromises()
   return wrapper
@@ -66,13 +67,13 @@ describe('BaseQrScanner', () => {
     // case 3
     setEnvironment({ camera: false })
     const wrapper = await mountScanner({ active: true })
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE)
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_ADMIN)
   })
 
   it('shows the unavailable state when the device has no camera', async () => {
     getUserMedia.mockRejectedValue(new DOMException('none', 'NotFoundError'))
     const wrapper = await mountScanner({ active: true })
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE)
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_ADMIN)
   })
 
   it('shows the insecure state, with the unavailable text, outside HTTPS', async () => {
@@ -81,7 +82,37 @@ describe('BaseQrScanner', () => {
     const wrapper = await mountScanner({ active: true })
     expect(getUserMedia).not.toHaveBeenCalled()
     expect(wrapper.get('[data-state]').attributes('data-state')).toBe('insecure')
-    expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE)
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_ADMIN)
+  })
+
+  describe('when the camera is unavailable, by role', () => {
+    it('tells the admin to type the code when canTypeCode is true (unavailable)', async () => {
+      setEnvironment({ camera: false })
+      const wrapper = await mountScanner({ active: true, canTypeCode: true })
+      expect(wrapper.get('[data-state]').attributes('data-state')).toBe('unavailable')
+      expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_ADMIN)
+    })
+
+    it('tells the admin to type the code when canTypeCode is true (insecure)', async () => {
+      setEnvironment({ secure: false })
+      const wrapper = await mountScanner({ active: true, canTypeCode: true })
+      expect(wrapper.get('[data-state]').attributes('data-state')).toBe('insecure')
+      expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_ADMIN)
+    })
+
+    it('tells the cook and the stockist to call the admin when canTypeCode is false (unavailable)', async () => {
+      setEnvironment({ camera: false })
+      const wrapper = await mountScanner({ active: true, canTypeCode: false })
+      expect(wrapper.get('[data-state]').attributes('data-state')).toBe('unavailable')
+      expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_OPERATOR)
+    })
+
+    it('tells the cook and the stockist to call the admin when canTypeCode is false (insecure)', async () => {
+      setEnvironment({ secure: false })
+      const wrapper = await mountScanner({ active: true, canTypeCode: false })
+      expect(wrapper.get('[data-state]').attributes('data-state')).toBe('insecure')
+      expect(wrapper.get('[aria-live="polite"]').text()).toBe(UNAVAILABLE_OPERATOR)
+    })
   })
 
   it('emits a QR once and not again within 2 s', async () => {

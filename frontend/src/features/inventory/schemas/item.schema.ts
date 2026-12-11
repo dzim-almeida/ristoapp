@@ -11,7 +11,7 @@ export const itemListSchema = z.object({
   category: categoryRefSchema,
   unit: unitSchema,
   stock: decimalTextSchema,
-  min_stock: decimalTextSchema,
+  min_stock: decimalTextSchema.nullable(),
   stock_level: stockLevelSchema,
   // null for cooks (decision 16) and for an item without a known cost (ADR-001: average only)
   average_cost: decimalTextSchema.nullable(),
@@ -21,12 +21,15 @@ export const itemListSchema = z.object({
   correction_factor: decimalTextSchema, // 2 places (Inventory 11)
   /** Sold as it comes; raw items only (sales decision 28). */
   is_resale: z.boolean(),
+  /** The last validated count of the item (Inventory 28); null when never counted. */
+  last_counted_at: z.iso.datetime({ offset: true }).nullable(),
 })
 
 export const itemsSummarySchema = z.object({
   total_stock_value: decimalTextSchema.nullable(),
   active_items: z.number().int().nonnegative(),
   below_minimum: z.number().int().nonnegative(),
+  pending_limits: z.number().int().nonnegative().optional(),
   active_categories: z.number().int().nonnegative(),
 })
 
@@ -41,15 +44,6 @@ export const packageSchema = z.object({
   in_use: z.boolean(),
 })
 
-/** An active reservation of a production order (Inventory 14 §5): quantity in the display unit. */
-export const itemReservationSchema = z.object({
-  origin: z.literal('production'),
-  reference_id: z.uuid(),
-  reference_code: z.string(),
-  quantity: decimalTextSchema,
-  created_at: z.iso.datetime({ offset: true }),
-})
-
 /** ItemOut of Inventory 02 §4.3. */
 export const itemSchema = z.object({
   id: z.uuid(),
@@ -59,8 +53,8 @@ export const itemSchema = z.object({
   category: categoryRefSchema,
   unit: unitSchema,
   base_unit: baseUnitSchema,
-  min_stock: decimalTextSchema,
-  max_stock: decimalTextSchema,
+  min_stock: decimalTextSchema.nullable(),
+  max_stock: decimalTextSchema.nullable(),
   stock: decimalTextSchema,
   stock_level: stockLevelSchema,
   // valuation_method and current_cost removed (ADR-001)
@@ -77,20 +71,25 @@ export const itemSchema = z.object({
   /** Sold as it comes; raw items only (sales decision 28). */
   is_resale: z.boolean(),
   packages: z.array(packageSchema),
-  /** Production reservations (Inventory 15): sum of the active ones, and the stock left for manual outgoings. */
-  reserved_quantity: decimalTextSchema,
-  /** Never below zero: a loss may take the balance under the reservations. */
-  free_quantity: decimalTextSchema,
-  /** Active ones, oldest first. */
-  reservations: z.array(itemReservationSchema),
-  // Semi-prepared only, null on a raw item (Inventory 17 and 18)
-  /** "Sem lote": stock − the lots (production decision 45). */
+  // No reservation nor separation since the count series (count decisions 88 and 101, D10)
+  /** Semi-prepared only, null on a raw item: "Sem lote", stock − the lots (production decision 45). */
   unlotted_quantity: decimalTextSchema.nullish(),
-  /** In expired lots: out of the free stock (decision 70). */
-  expired_quantity: decimalTextSchema.nullish(),
-  separated_quantity: decimalTextSchema.nullish(),
+  /** The last validated count of the item (Inventory 28); null when never counted. */
+  last_counted_at: z.iso.datetime({ offset: true }).nullable(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
+})
+
+/** ItemCookOut (Inventory 41 §7): what the cook sees of an item, no stock, level nor R$ (decision 122). */
+export const itemCookSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  unit: unitSchema,
+  kind: itemKindSchema,
+  category: categoryRefSchema,
+  is_active: z.boolean(),
+  is_resale: z.boolean(),
+  correction_factor: decimalTextSchema,
 })
 
 export const similarItemSchema = z.object({

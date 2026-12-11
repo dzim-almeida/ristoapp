@@ -35,6 +35,7 @@ const ITEM: ItemListEntry = {
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
+  last_counted_at: null,
 }
 
 function mountCards(props: Partial<InstanceType<typeof InventorySummaryCards>['$props']> = {}) {
@@ -90,7 +91,7 @@ describe('InventoryItemsTable', () => {
     expect(cells[0]).toBe('PROD-0042')
     expect(cells[1]).toBe('Peito de frango')
     expect(cells[2]).toBe('Carnes')
-    expect(cells[3]).toBe('45,5 kg')
+    expect(cells[3]).toBe('45,5 kg ainda não contado')
     expect(cells[4]).toBe('20 kg')
     expect(cells[5]).toContain('R$ 910,00')
     expect(row(wrapper).get('[data-part="cost"]').text()).toBe('Custo médio: R$ 20,00 / kg')
@@ -336,6 +337,7 @@ describe('InventoryFilters', () => {
     expect(selects[1]!.props('options').map((option: { label: string }) => option.label)).toEqual([
       'Todos os níveis',
       'Abaixo do mínimo',
+      'Limites pendentes',
       'Sem estoque',
       'Crítico',
       'Baixo',
@@ -454,21 +456,32 @@ describe('resale item (Inventory 25)', () => {
   })
 })
 
-describe('stale balance notice (Inventory 26)', () => {
-  const LATE = { postedUntil: '2026-11-09', daysBehind: 9, overdue: true }
-  const OK = { postedUntil: '2026-11-17', daysBehind: 1, overdue: false }
-  const NEVER = { postedUntil: null, daysBehind: null, overdue: false }
+describe('counted ago (Inventory 32)', () => {
+  const daysAgo = (days: number) => {
+    const at = new Date()
+    at.setDate(at.getDate() - days)
+    return at.toISOString()
+  }
 
-  it('puts the marker beside "Saldo" only with the state', () => {
-    // Inventory 26 · case 08
-    const marked = mountTable([ITEM], { staleBalance: LATE })
-    const header = marked.findAll('th').find((cell) => cell.text().includes('Saldo'))!
-    expect(header.get('[data-part="stale-marker"]').attributes('aria-label')).toBe('Vendas lançadas até 09/11 · há 9 dias')
-    marked.unmount()
-    const plain = mountTable([ITEM])
-    expect(plain.find('[data-part="stale-marker"]').exists()).toBe(false)
-    expect(plain.findAll('th').some((cell) => cell.text() === 'Saldo')).toBe(true)
-    plain.unmount()
+  it('writes "contado há X dias" under each balance, in the tone of its band', () => {
+    // case 30
+    const nine = { ...ITEM, last_counted_at: daysAgo(9) }
+    const old = { ...ITEM, id: '3fa85f64-5717-4562-b3fc-2c963f66afa8', last_counted_at: daysAgo(21) }
+    const fresh = { ...ITEM, id: '3fa85f64-5717-4562-b3fc-2c963f66afa9', last_counted_at: daysAgo(2) }
+    const wrapper = mountTable([nine, old, fresh, { ...ITEM, id: '3fa85f64-5717-4562-b3fc-2c963f66afa0' }])
+
+    const marks = wrapper.findAll('[data-part="counted-ago"]')
+    expect(marks.map((mark) => [mark.text(), mark.attributes('data-tone')])).toEqual([
+      ['contado há 9 dias', 'warning'],
+      ['contado há 21 dias', 'danger'],
+      ['contado há 2 dias', 'muted'],
+      ['ainda não contado', 'muted'],
+    ])
+    expect(marks[0]!.classes()).toContain('text-amber')
+    expect(marks[1]!.classes()).toContain('text-danger')
+    expect(marks[0]!.find('svg').exists()).toBe(true)
+    expect(marks[2]!.find('svg').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   const DETAIL = {
@@ -489,23 +502,21 @@ describe('stale balance notice (Inventory 26)', () => {
     kind: 'raw',
     correction_factor: '1.00',
     is_resale: false,
+    last_counted_at: daysAgo(2),
   }
-  const mountSummary = (staleBalance?: unknown) =>
-    mount(ItemSummaryCards, { props: { item: DETAIL as never, showCosts: true, ...(staleBalance ? { staleBalance: staleBalance as never } : {}) } })
+  const mountSummary = (showCosts = true) => mount(ItemSummaryCards, { props: { item: DETAIL as never, showCosts } })
 
-  it('writes the caption under the balance card in each tone', () => {
-    // Inventory 26 · case 09
-    const late = mountSummary(LATE).get('li [data-part="stale-caption"]')
-    expect(late.text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
-    expect(late.classes()).toContain('text-amber')
-    const ok = mountSummary(OK).get('[data-part="stale-caption"]')
-    expect(ok.text()).toBe('Vendas lançadas até 17/11 · ontem')
-    expect(ok.classes()).toContain('text-text-muted')
-    expect(mountSummary(NEVER).get('[data-part="stale-caption"]').text()).toBe('Nenhuma venda lançada ainda')
-  })
-
-  it('writes no caption without the state', () => {
-    // Inventory 26 · case 10
-    expect(mountSummary().find('[data-part="stale-caption"]').exists()).toBe(false)
+  it('captions the three cards; the cook sees the balance with its caption', () => {
+    // case 36
+    const admin = mountSummary()
+    expect(admin.get('li [data-part="counted-ago"]').text()).toBe('contado há 2 dias')
+    // Inside the balance card, as the I02 (shared questions of the count series, 2026-12-04)
+    expect(admin.find('li [data-part="caption"] [data-part="counted-ago"]').exists()).toBe(true)
+    expect(admin.text()).toContain('média das entradas')
+    expect(admin.text()).toContain('saldo × custo médio')
+    const cook = mountSummary(false)
+    expect(cook.findAll('li')).toHaveLength(1)
+    expect(cook.get('[data-part="counted-ago"]').text()).toBe('contado há 2 dias')
+    expect(cook.text()).not.toContain('média das entradas')
   })
 })

@@ -47,12 +47,8 @@ async def test_the_review_of_24_pizzas(client, as_admin, kitchen, pizza_file):
     data = await preview(client, as_admin, pizza_file)
 
     farinha = by_name(data)["Farinha"]
-    assert (farinha["unit"], farinha["requested"], farinha["posted"], farinha["shortfall"], farinha["reason"]) == (
-        "kg", "7.200", "6.000", "1.200", "NO_STOCK",
-    )  # fmt: skip
-    assert (farinha["category"], farinha["min_stock"], farinha["unit_cost"]) == ("Secos", "5.000", "10.0000")
-    queijo = by_name(data)["Queijo"]
-    assert (queijo["shortfall"], queijo["reason"]) == ("0.000", None)
+    assert (farinha["unit"], farinha["requested"], farinha["total_value"]) == ("kg", "7.200", "72.00")
+    assert (farinha["category"], farinha["unit_cost"]) == ("Secos", "10.0000")
     total = sum(Decimal(item["total_value"]) for item in data["items"])
     assert Decimal(data["summary"]["consumption_value"]) == total
     assert data["period"]["days"] == 1
@@ -74,28 +70,14 @@ async def test_nothing_is_written(client, as_admin, db_session, pizza_file):
     assert await _counts(db_session) == before
 
 
-async def test_the_semi_prepared_lots(client, as_admin, kitchen, link_recipe):
-    """Case 17."""
-    await link_recipe("1", kitchen["pizza"])
-    data = await preview(client, as_admin, file_body(sold("1", "PIZZA", "24")))
-    molho = by_name(data)["Molho Base"]
-
-    big = await preview(client, as_admin, manual_body(recipe_line(kitchen["half"], "87.5")))  # 3500 ml
-
-    assert (molho["posted"], [lot["code"] for lot in molho["lots"]]) == ("1.920", ["OP-2026-080"])
-    big_molho = by_name(big)["Molho Base"]
-    assert (big_molho["shortfall"], big_molho["reason"]) == ("0.500", "ONLY_EXPIRED")
-
-
-async def test_problems_first(client, as_admin, kitchen, make_recipe):
-    """Cases 18, 19 and 33."""
-    dish = await make_recipe("Prato", lines=[(kitchen["farinha"], 6500), (kitchen["queijo"], 6000), (kitchen["coca"], 1)])
+async def test_items_by_name(client, as_admin, kitchen, make_recipe):
+    """Case 18, as of Sales 20: no problem of stock to show first."""
+    dish = await make_recipe("Prato", lines=[(kitchen["queijo"], 6000), (kitchen["farinha"], 6500), (kitchen["coca"], 1)])
 
     data = await preview(client, as_admin, manual_body(recipe_line(dish, "1")))
 
-    assert [item["name"] for item in data["items"]] == ["Farinha", "Queijo", "Coca Lata"]
-    assert (data["summary"]["items_with_shortfall"], data["summary"]["items_below_minimum"]) == (1, 2)
-    assert by_name(data)["Queijo"]["below_minimum_after"] is True
+    assert [item["name"] for item in data["items"]] == ["Coca Lata", "Farinha", "Queijo"]
+    assert data["summary"]["items"] == 3
 
 
 @pytest.mark.parametrize(
@@ -186,7 +168,7 @@ async def test_unlinked_and_all_ignored(client, as_admin, kitchen, make_link):
     assert (ignored.status_code, error(ignored)["code"]) == (422, "NOTHING_TO_POST")
 
 
-async def test_an_inactive_recipe_still_writes_off(client, as_admin, kitchen, pizza_file, db_session):
+async def test_an_inactive_recipe_still_counts(client, as_admin, kitchen, pizza_file, db_session):
     """Case 27."""
     kitchen["pizza"].is_active = False
     await db_session.flush()
@@ -204,7 +186,7 @@ async def test_an_item_without_ledger_lines(client, as_admin, kitchen, make_item
 
     sal_out = by_name(await preview(client, as_admin, manual_body(recipe_line(dish, "2"))))["Sal"]
 
-    assert (sal_out["posted"], sal_out["shortfall"], sal_out["unit_cost"], sal_out["total_value"]) == ("0.000", "0.020", None, "0.00")
+    assert (sal_out["requested"], sal_out["unit_cost"], sal_out["total_value"]) == ("0.020", None, "0.00")
 
 
 async def test_roles(client, as_stockist, as_cook, pizza_file):

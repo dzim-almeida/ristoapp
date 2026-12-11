@@ -86,6 +86,17 @@ function table(props: string, rows: Sample[] = ROWS): Story {
             <template #expanded="{ row }">
               <p class="text-sm text-text-body">Faixa aberta abaixo de {{ row.name }}: um campo, um aviso ou um formulário curto.</p>
             </template>
+            <template #card="{ row }">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="truncate font-semibold">{{ row.name }}</p>
+                  <p class="truncate text-xs text-text-muted">{{ row.detail }}</p>
+                </div>
+                <BaseBadge :tone="row.status === 'on' ? 'success' : 'neutral'" shape="pill" uppercase dot>
+                  {{ row.status === 'on' ? 'Ativo' : 'Inativo' }}
+                </BaseBadge>
+              </div>
+            </template>
             <template #empty>
               <BaseEmptyState title="Nada encontrado" description="Ajuste a busca ou os filtros." as="h3" />
             </template>
@@ -103,3 +114,5 @@ export const Phone: Story = { ...table(':row-muted="muted"'), globals: { viewpor
 export const Grouped = table(':group-of="byKind"')
 /** A full-width band under the first row (UI 16). */
 export const ComLinhaExpandida = table(':row-expanded="firstExpanded"')
+/** `stacked`: each row as a card, the screen decides when (Stock-Count 13). */
+export const Cartoes: Story = { ...table('stacked :row-muted="muted"'), globals: { viewport: { value: 'phone', isRotated: false } } }

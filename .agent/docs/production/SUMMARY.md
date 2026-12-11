@@ -1,11 +1,11 @@
 # Production — Resumo da implementação
 
-_Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
+_Última atualização: 2026-12-07 (Production 23: check "etiqueta lida", perda pelo lote, descarte com justificativa e estorno da leitura no frontend); 2026-12-04 (Stock-Count 22: o contrato antigo da OP, a reserva e a separação removidos); 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
-| Backend | Reservas de saldo e saldo livre no estoque; Saída manual barrada pela reserva | Inventory 14 |
+| Backend | Reservas de saldo e saldo livre no estoque (removidas na Production 20 e na Stock-Count 22) | Inventory 14 |
 | Backend | Tipo `production_output`, origem e referência da OP no livro-razão, estorno recusado, filtro de origem | Transactions 11 |
 | Backend | `recipes/public.py` com a ficha para a OP e o custo teórico dos insumos | Tech-spec 09 |
 | Backend | Módulo `production`: prévia e abertura em lote (`OP-AAAA-NNN`), concluir com custo real, cancelar sem uso, registrar perda, lista, cards e detalhe | Production 01–03 |
@@ -16,10 +16,11 @@ _Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: P
 | Frontend | Abas da Produção, "Lotes e Validade", detalhe do lote (etiquetas, impressão, descarte), link do QR `/l/:lotId` e alertas da Visão Geral | Production 08 |
 | Frontend | Página "Separação" e modal "Separar insumo" (QR, código, sem lote), devolução e etiqueta da sobra | Production 09 |
 | Frontend | Conclusão com modo, porcionamento e separados; prévia das etiquetas; validade e lote no detalhe da OP; "Sem validade" na Nova Produção | Production 10 |
+| Frontend | Concluir com o check "etiqueta lida" (semi na ficha), sem leitura dentro da OP; perda pelo lote; "Descartar vencido" com justificativa; "Estornar leitura" do admin; cozinheiro do app só consulta | Production 23 |
 
 ## Arquivos principais
 - `backend/src/modules/production/` — `services/opening.py`, `services/closing.py`, `services/reading.py`, `database/`, `routers/orders.py`
-- `backend/src/modules/inventory/services/reservations.py` e `production_ledger.py` — contrato usado pelo `production`
+- `backend/src/modules/inventory/services/production_output.py` — contrato usado pelo `production` (Entrada do lote, Inventory 31); o contrato antigo (`reservations.py`, `production_ledger.py`) saiu na Stock-Count 22
 - `frontend/src/features/production/` — views, componentes, composables (`useOrderSelection`, `useOrderPreview`, `useOpenOrders`, `useOrder`, `useCloseOrder`)
 
 ## Como usar / integrar
@@ -31,6 +32,8 @@ _Última atualização: 2026-11-10 (revisão de estoque, fichas e produções: P
 Dez specs do [roteiro de ajustes](../../specs/production/ROTEIRO-AJUSTES-REVISAO.md), concluídas, com o [acordo da revisão](ACORDO-REVISAO.md). Na produção: seções no visual do Estoque, "Falta separar" na linha do status, Separação em cartões por insumo, modal "Separar insumo" com a busca por código corrigida, lote vencido bloqueado, resumo em linhas e "Sem lote" só com saldo guardado; ações e aviso âmbar em Lotes e Validade; "Foi X% do previsto" no detalhe da OP. Nas fichas: prato final com 1 prato de rendimento e a composição do preço redesenhada. No estoque: custo com 2 casas por kg ou L.
 
 ## Pendências conhecidas
+- Production 23 não verificada no navegador (`verify` ao fim da série): a tela do check, a perda pelo lote e o estorno foram cobertos só por testes de componente.
+- Production 23: frames aprovados de antes da série (C02, C04, C07, C08, C10, D05, D06c-3) divergem da spec em pontos listados em §4 da spec; a validade "limitada pela leitura" e as quatro consequências do estorno não foram feitas.
 - Rolagem horizontal a 768 px nas páginas com tabela (também nas fichas técnicas).
 - Ponto da OP pendente com o token `amber` em vez do `#F59E0B` do Figma (Production 04, Revisão 1).
 - `formatDateTime` em três features (unificar em `shared/`).

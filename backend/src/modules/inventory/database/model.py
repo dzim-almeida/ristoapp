@@ -31,6 +31,7 @@ from src.modules.inventory.constants import (
     ACTOR_NAME_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
     CONSERVATION_MODE_NAME_MAX_LENGTH,
+    DECLARED_LOSS_NOTES_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
@@ -142,8 +143,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     description: Mapped[str | None] = mapped_column(Text)
     base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
     unit: Mapped[str] = mapped_column(String(2), nullable=False)  # display unit (decision 9)
-    min_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
-    max_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
+    min_stock: Mapped[Decimal | None] = mapped_column(Numeric(14, 4), nullable=True)  # base unit
+    max_stock: Mapped[Decimal | None] = mapped_column(Numeric(14, 4), nullable=True)  # base unit
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
     kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))
@@ -153,6 +154,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     correction_factor: Mapped[Decimal] = mapped_column(
         Numeric(4, 2), nullable=False, server_default=text("1.00")
     )
+    # When the item was last measured by a validated count (write-off decision 55)
+    last_counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     category: Mapped[InventoryCategory] = relationship(lazy="raise")
     packages: Mapped[list[InventoryItemPackage]] = relationship(
@@ -181,10 +184,11 @@ class StockOrigin(StrEnum):
 
     PRODUCTION = "production"
     SALES = "sales"  # sale postings (sales decision 5)
+    STOCK_COUNT = "stock_count"  # validated counts (count decision 83)
 
 
-# Reservations and lots are written only by production orders (sales decision 5)
-_RESERVATION_ORIGINS = _members(StockOrigin.PRODUCTION)
+# Lots are written only by production orders (sales decision 5)
+_LOT_ORIGINS = _members(StockOrigin.PRODUCTION)
 
 
 class MovementType(StrEnum):
@@ -195,7 +199,11 @@ class MovementType(StrEnum):
     WASTE = "waste"
     STOCK_ADJUSTMENT = "stock_adjustment"
     PRODUCTION_OUTPUT = "production_output"  # output of a production order (production decision 23)
-    SALE_CONSUMPTION = "sale_consumption"  # consumption of a sale posting (sales decision 5)
+    SALE_CONSUMPTION = "sale_consumption"  # history only: the sales no longer write (Sales 20)
+    COUNT_CONSUMPTION = "count_consumption"  # what a validated count takes out; always negative (count decision 83)
+    COUNT_SURPLUS = "count_surplus"  # what a validated count puts back; always positive
+    LABEL_USE = "label_use"  # a label read; always negative (Inventory 30)
+    LABEL_RETURN = "label_return"  # a label or a leftover put back; always positive (Inventory 30)
 
 
 class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
@@ -239,6 +247,28 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
             "origin IS DISTINCT FROM 'sales' OR movement_type IN ('sale_consumption', 'reversal')",
             name="sales_origin_types",
         ),
+        # Only a validated count writes these types, always with its reference (count decision 83)
+        CheckConstraint(
+            "movement_type NOT IN ('count_consumption', 'count_surplus')"
+            " OR (origin IS NOT NULL AND origin = 'stock_count')",
+            name="count_types_have_count_origin",
+        ),
+        CheckConstraint(
+            "origin IS DISTINCT FROM 'stock_count'"
+            " OR movement_type IN ('count_consumption', 'count_surplus', 'waste', 'reversal')",  # waste: a discarded label
+            name="count_origin_types",
+        ),
+        CheckConstraint(
+            "(movement_type <> 'count_consumption' OR quantity < 0)"
+            " AND (movement_type <> 'count_surplus' OR quantity > 0)",
+            name="count_line_signs",
+        ),
+        CheckConstraint(
+            "(movement_type <> 'label_use' OR quantity < 0) AND (movement_type <> 'label_return' OR quantity > 0)",
+            name="label_line_signs",
+        ),
+        # Cost of goods by the date of the fact (count decisions 130 and 131)
+        Index("ix_stock_movements_company_effective", "company_id", "effective_at"),
         Index(
             "ix_stock_movements_company_reference",
             "company_id",
@@ -277,50 +307,14 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     origin: Mapped[str | None] = mapped_column(String(20))
     reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     reference_code: Mapped[str | None] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH))
+    # When the fact happened, never in the future (ledger.append checks). It does not change the
+    # order of the ledger, the balance nor the average cost (count decision 130)
+    effective_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-
-
-class ReservationStatus(StrEnum):
-    ACTIVE = "active"
-    RELEASED = "released"  # cancelled without use
-    CONSUMED = "consumed"  # turned into ledger lines (Transactions 11)
-
-
-class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """Stock promised to a document of another module (production decision 4). Not a ledger
-    line: the balance only changes when the reservation is consumed."""
-
-    __tablename__ = "stock_reservations"
-    __table_args__ = (
-        CheckConstraint("quantity > 0", name="quantity_positive"),
-        CheckConstraint(f"status IN ({_values(ReservationStatus)})", name="status_valid"),
-        CheckConstraint(f"origin IN ({_RESERVATION_ORIGINS})", name="origin_valid"),
-        CheckConstraint("(status = 'active') = (settled_at IS NULL)", name="settled_when_not_active"),
-        UniqueConstraint("company_id", "reference_id", "item_id", name="uq_stock_reservations_reference_item"),
-        # Free stock reads only the active ones
-        Index(
-            "ix_stock_reservations_active_item",
-            "company_id",
-            "item_id",
-            postgresql_where=text("status = 'active'"),
-        ),
-        # Release and consumption by document
-        Index("ix_stock_reservations_company_reference", "company_id", "reference_id"),
-    )
-
-    # RESTRICT: an item with reservations is never "newly created" and cannot be deleted (Inventory 14 D3)
-    item_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False
-    )
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
-    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
-    origin: Mapped[str] = mapped_column(String(20), nullable=False)
-    # No FK: the inventory knows nothing of the other module's tables (production decision 1)
-    reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    reference_code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)
-    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ConservationMode(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
@@ -364,8 +358,7 @@ class LotPortionKind(StrEnum):
 
 
 class PortionStatus(StrEnum):
-    STORED = "stored"  # "Guardada"; the others come with Inventory 18
-    SEPARATED = "separated"
+    STORED = "stored"  # "Guardada"
     USED = "used"
     REPLACED = "replaced"
     LABEL_PENDING = "label_pending"
@@ -383,7 +376,7 @@ class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
         CheckConstraint("initial_quantity > 0", name="initial_positive"),
         CheckConstraint("expires_at > produced_at", name="expiry_after_production"),
         CheckConstraint(f"portioning IN ({_values(PortioningKind)})", name="portioning_valid"),
-        CheckConstraint(f"origin IN ({_RESERVATION_ORIGINS})", name="origin_valid"),
+        CheckConstraint(f"origin IN ({_LOT_ORIGINS})", name="origin_valid"),
         # PVPS: the lots with balance of an item by expiry (decision 50, annex A)
         Index("ix_stock_lots_pvps", "company_id", "item_id", "expires_at", postgresql_where=text("balance > 0")),
         Index("ix_stock_lots_company_expires", "company_id", "expires_at"),
@@ -405,6 +398,8 @@ class StockLot(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     limited_by_lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="SET NULL"))
     origin_unlotted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # A label read in the order was returned after its completion (count decision 125)
+    origin_corrected: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     initial_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
     balance: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
     portioning: Mapped[str] = mapped_column(String(10), nullable=False)
@@ -443,47 +438,16 @@ class StockLotAllocation(UUIDPrimaryKeyMixin, TenantMixin, Base):
         CheckConstraint("quantity <> 0", name="quantity_not_zero"),
         Index("ix_stock_lot_allocations_lot", "lot_id", "created_at", postgresql_where=text("lot_id IS NOT NULL")),
         Index("ix_stock_lot_allocations_movement", "movement_id"),
+        Index("ix_stock_lot_allocations_portion", "portion_id", postgresql_where=text("portion_id IS NOT NULL")),
+        CheckConstraint("portion_id IS NULL OR lot_id IS NOT NULL", name="portion_with_lot"),
     )
 
     movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
     lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))
+    # The label the line took out or put back, in a portioned lot (Inventory 28 D4)
+    portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-
-
-# --- separation (Inventory 18) -----------------------------------------------------------------
-
-
-class SeparationStatus(StrEnum):
-    ACTIVE = "active"
-    RETURNED = "returned"
-    CONSUMED = "consumed"  # used by orders
-    LOST = "lost"  # expired loss or discard
-
-
-class StockSeparation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """A quantity of a lot (or of the unlotted balance) taken to production (decision 59).
-    No ledger line: the balance of the item does not change. `remaining` is what is still
-    separated; it is zero once the separation is closed."""
-
-    __tablename__ = "stock_separations"
-    __table_args__ = (
-        CheckConstraint("quantity > 0 AND remaining >= 0 AND remaining <= quantity", name="quantities_valid"),
-        CheckConstraint(f"status IN ({_values(SeparationStatus)})", name="status_valid"),
-        CheckConstraint("(status = 'active') = (closed_at IS NULL)", name="closed_when_not_active"),
-        CheckConstraint("status = 'active' OR remaining = 0", name="closed_without_remaining"),
-        Index("ix_stock_separations_active", "company_id", "item_id", postgresql_where=text("status = 'active'")),
-        Index("ix_stock_separations_lot", "lot_id", postgresql_where=text("status = 'active'")),
-    )
-
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))  # null = unlotted
-    portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, separated
-    remaining: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, still separated
-    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
-    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
-    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # --- label prints (Inventory 19) ---------------------------------------------------------------
@@ -500,3 +464,141 @@ class StockLotLabelPrint(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     portion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False)
     printed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     printed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+
+
+# --- label readings (Inventory 30) -------------------------------------------------------------
+
+
+class LabelReturnKind(StrEnum):
+    RETURN = "return"  # "Devolver"
+    LEFTOVER = "leftover"  # "Etiquetar sobra"
+
+
+class StockLabelUse(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """One reading of a label, with the ledger line it wrote (count decisions 83 and 94). Never
+    edited: only the alert of a correction is marked as seen (decision 140)."""
+
+    __tablename__ = "stock_label_uses"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("(reference_id IS NULL) = (reference_code IS NULL)", name="reference_consistent"),
+        CheckConstraint(
+            "(alert_seen_at IS NULL) = (alert_seen_by_name IS NULL) AND (alert_seen_at IS NULL OR expiry_alert)",
+            name="alert_seen_consistent",
+        ),
+        UniqueConstraint("movement_id", name="uq_stock_label_uses_movement"),
+        Index("ix_stock_label_uses_lot_created", "lot_id", "created_at"),
+        Index("ix_stock_label_uses_portion_created", "portion_id", "created_at"),
+        Index("ix_stock_label_uses_company_created", "company_id", "created_at"),
+        Index(
+            "ix_stock_label_uses_company_reference",
+            "company_id",
+            "reference_id",
+            postgresql_where=text("reference_id IS NOT NULL"),
+        ),
+        Index(
+            "ix_stock_label_uses_unseen_alert",
+            "company_id",
+            postgresql_where=text("expiry_alert AND alert_seen_at IS NULL"),
+        ),
+    )
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
+    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False)
+    portion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False)
+    movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(100))
+    # The order it was read in; no FK: the inventory knows nothing of the other module's tables
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reference_code: Mapped[str | None] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH))
+    corrects_use_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_label_uses.id", ondelete="SET NULL"))
+    expiry_alert: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    alert_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    alert_seen_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("clock_timestamp()")
+    )
+
+
+class StockLabelReturn(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """What came back of a reading (count decisions 99 and 123), with its ledger line."""
+
+    __tablename__ = "stock_label_returns"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint(f"kind IN ({_values(LabelReturnKind)})", name="kind_valid"),
+        CheckConstraint("(kind = 'leftover') = (leftover_portion_id IS NOT NULL)", name="leftover_consistent"),
+        UniqueConstraint("movement_id", name="uq_stock_label_returns_movement"),
+        Index("ix_stock_label_returns_use", "use_id", "created_at"),
+        Index("ix_stock_label_returns_company_created", "company_id", "created_at"),
+        # One leftover per reading, also on a double click (decision 99)
+        Index(
+            "uq_stock_label_returns_leftover",
+            "use_id",
+            unique=True,
+            postgresql_where=text("kind = 'leftover'"),
+        ),
+    )
+
+    use_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_label_uses.id", ondelete="CASCADE"), nullable=False)
+    movement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_movements.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    leftover_portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
+    justification: Mapped[str | None] = mapped_column(String(MOVEMENT_REASON_MAX_LENGTH))
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("clock_timestamp()")
+    )
+
+
+class LossCause(StrEnum):
+    SPOILED = "spoiled"  # Estragou
+    DROPPED = "dropped"  # Queda ou quebra
+    CONTAMINATION = "contamination"  # Contaminação
+    PREP_ERROR = "prep_error"  # Erro de preparo
+    OTHER = "other"  # Outro
+
+
+class StockDeclaredLoss(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """The cause and the justification of a loss (count decisions 105 and 160). Since Inventory 39 a
+    new one is linked to the `waste` line it wrote (movement_id), of a raw item or of a lot (lot_id).
+    The old ones, without a line, were only an explanation: both columns are null. Cancelled ones
+    stay (Inventory 29 D3); a loss is now undone by reversing its line."""
+
+    __tablename__ = "stock_declared_losses"
+    __table_args__ = (
+        CheckConstraint("quantity > 0 AND input_quantity > 0", name="quantity_positive"),
+        CheckConstraint(
+            f"cause IN ({_values(LossCause)})", name="cause_valid"
+        ),
+        CheckConstraint("(reference_id IS NULL) = (reference_code IS NULL)", name="reference_consistent"),
+        CheckConstraint(
+            "(cancelled_at IS NULL) = (cancelled_by IS NULL) AND (cancelled_at IS NULL) = (cancelled_by_name IS NULL)",
+            name="cancelled_consistent",
+        ),
+        Index("ix_stock_declared_losses_company_occurred", "company_id", "occurred_at"),
+        Index("ix_stock_declared_losses_company_item_occurred", "company_id", "item_id", "occurred_at"),
+    )
+
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
+    input_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)
+    input_unit: Mapped[str] = mapped_column(String(2), nullable=False)
+    cause: Mapped[str] = mapped_column(String(20), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    notes: Mapped[str | None] = mapped_column(String(DECLARED_LOSS_NOTES_MAX_LENGTH))
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    device_id: Mapped[str | None] = mapped_column(String(100))
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reference_code: Mapped[str | None] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    movement_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_movements.id", ondelete="RESTRICT"), unique=True
+    )
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="RESTRICT"))

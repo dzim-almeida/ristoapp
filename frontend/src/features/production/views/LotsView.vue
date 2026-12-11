@@ -1,24 +1,25 @@
 <script setup lang="ts">
-import { ChevronDown, Plus, Tag, TriangleAlert } from '@lucide/vue'
+import { Plus, ScanLine, Tag, TriangleAlert } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import type { ApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
 import LotDiscardDialog from '../components/LotDiscardDialog.vue'
+import LotLossDialog from '../components/LotLossDialog.vue'
 import LotsFilters from '../components/LotsFilters.vue'
 import LotsSummaryCards from '../components/LotsSummaryCards.vue'
 import LotsTable from '../components/LotsTable.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
-import SeparateButton from '../components/SeparateButton.vue'
 import { useDiscardLot } from '../composables/useDiscardLot'
+import { useLotLoss } from '../composables/useLotLoss'
 import { useItemCategoryOptions, useLots, useLotsFilters, useLotsSummary } from '../composables/useLots'
-import { useUnlottedItems } from '../composables/useSeparate'
 import { LOTS_PAGE_SIZE, NOTICE_MS } from '../constants'
 import { NEW_PRODUCTION_ROUTE_NAME } from '../route'
-import type { LotListItem, OperatorIdentity } from '../types'
-import { formatQuantity } from '../utils'
+import type { AnyLotListItem, LotLossPayload, OperatorIdentity } from '../types'
+import { lotStockText } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
 // The device has its own lines (previews 02 and 26)
@@ -31,7 +32,6 @@ const categories = useItemCategoryOptions()
 const page = computed(() => lots.data.value)
 const rows = computed(() => (lots.isError.value ? [] : (page.value?.data ?? [])))
 const expired = computed(() => summary.data.value?.expired_with_balance_count ?? 0)
-const unlotted = computed(() => summary.data.value?.unlotted_items_count ?? 0)
 
 watch(page, (current) => {
   const totalPages = current?.meta.total_pages ?? 0
@@ -50,13 +50,16 @@ const shown = computed(() => {
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
 
-// The items behind the "Sem lote" alert, read only when asked for (production review R14)
-const unlottedOpen = ref(false)
-const unlottedItems = useUnlottedItems(unlottedOpen)
+// "Ler etiqueta" through the bridge of Inventory 32: the app with the host (Production 21 D2)
+const canRead = computed(() => !device && isLabelReadingAvailable())
+async function readLabel(): Promise<void> {
+  const answer = await requestLabelReading()
+  if (answer.status === 'closed' && answer.changed) retry()
+}
 
-// "Descartar lote" from the row (review R15): the loss "Validade vencida" of the detail page
+// "Descartar vencido" from the row (review R15, Production 23 §10.4): the whole balance of an expired lot
 const discarding = useDiscardLot()
-const discardTarget = ref<LotListItem | null>(null)
+const discardTarget = ref<AnyLotListItem | null>(null)
 const discardOpen = ref(false)
 const discardError = ref<string | null>(null)
 /** A refusal of the PIN on the device (Production 19): the dialog stays on the identification. */
@@ -64,19 +67,50 @@ const discardPinError = shallowRef<ApiError | null>(null)
 const discardedNotice = ref<string | null>(null)
 let discardedTimer: ReturnType<typeof setTimeout> | undefined
 
-function openDiscard(lot: LotListItem): void {
+function openDiscard(lot: AnyLotListItem): void {
   discardTarget.value = lot
   discardError.value = null
   discardPinError.value = null
   discardOpen.value = true
 }
 
+// "Registrar perda" of a lot not expired (Production 23 §10.3): the cause and the justification
+const lossing = useLotLoss()
+const lossTarget = ref<AnyLotListItem | null>(null)
+const lossOpen = ref(false)
+const lossError = ref<string | null>(null)
+const lossPinError = shallowRef<ApiError | null>(null)
+
+function openLoss(lot: AnyLotListItem): void {
+  lossTarget.value = lot
+  lossError.value = null
+  lossPinError.value = null
+  lossOpen.value = true
+}
+
 // On the device, with who confirms with the PIN (Production 19)
-async function discard(operator?: OperatorIdentity): Promise<void> {
+async function loss(payload: LotLossPayload, operator?: OperatorIdentity): Promise<void> {
+  const lot = lossTarget.value
+  if (!lot) return
+  lossError.value = null
+  const result = await lossing.register(lot.id, payload, operator)
+  if ('error' in result) {
+    if (result.pin) lossPinError.value = result.pin
+    else lossError.value = result.error
+    return
+  }
+  lossOpen.value = false
+  clearTimeout(discardedTimer)
+  discardedNotice.value = `Perda registrada no lote ${lot.code}.`
+  discardedTimer = setTimeout(() => (discardedNotice.value = null), NOTICE_MS)
+}
+
+// On the device, with who confirms with the PIN (Production 19); the justification goes with it (163)
+async function discard(justification: string, operator?: OperatorIdentity): Promise<void> {
   const lot = discardTarget.value
   if (!lot) return
   discardError.value = null
-  const result = await discarding.discard(lot.id, operator)
+  const result = await discarding.discard(lot.id, justification, operator)
   if ('error' in result) {
     if (result.pin) discardPinError.value = result.pin
     else discardError.value = result.error
@@ -84,18 +118,10 @@ async function discard(operator?: OperatorIdentity): Promise<void> {
   }
   discardOpen.value = false
   clearTimeout(discardedTimer)
-  discardedNotice.value = `Lote ${lot.code} descartado: perda de ${formatQuantity(lot.balance, lot.item.unit)} lançada.`
+  discardedNotice.value = `Lote ${lot.code} descartado: perda de ${lotStockText(lot)} lançada.`
   discardedTimer = setTimeout(() => (discardedNotice.value = null), NOTICE_MS)
 }
 
-// "Separar insumo" in the header (Production 09 §1): its notice stays a moment
-const separatedNotice = ref<string | null>(null)
-let separatedTimer: ReturnType<typeof setTimeout> | undefined
-function announceSeparated(message: string): void {
-  clearTimeout(separatedTimer)
-  separatedNotice.value = message
-  separatedTimer = setTimeout(() => (separatedNotice.value = null), NOTICE_MS)
-}
 </script>
 
 <template>
@@ -113,7 +139,9 @@ function announceSeparated(message: string): void {
         </p>
       </div>
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <SeparateButton @separated="announceSeparated" />
+        <BaseButton v-if="canRead" variant="secondary" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">
+          Ler etiqueta
+        </BaseButton>
         <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
           <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
         </RouterLink>
@@ -122,8 +150,6 @@ function announceSeparated(message: string): void {
 
     <ProductionTabs />
 
-    <BaseAlert v-if="separatedNotice" tone="success" live>{{ separatedNotice }}</BaseAlert>
-
     <!-- Frame 533-2: the expired lots with balance, blocked until the discard (decision 70) -->
     <BaseAlert v-if="expired > 0" data-part="expired-alert" tone="danger" :icon="TriangleAlert">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -131,50 +157,13 @@ function announceSeparated(message: string): void {
           <p class="font-semibold">
             {{ expired === 1 ? '1 lote vencido ainda tem saldo' : `${expired} lotes vencidos ainda têm saldo` }}
           </p>
-          <p>Lote vencido fica bloqueado para uso e fora do saldo livre. Descarte para lançar a perda com o motivo "Validade vencida".</p>
+          <p>Lote vencido fica bloqueado para uso. Descarte para lançar a perda com o motivo "Validade vencida".</p>
         </div>
         <BaseButton variant="secondary" size="sm" @click="setStatus('expired')">Ver vencidos</BaseButton>
       </div>
     </BaseAlert>
 
     <BaseAlert v-if="discardedNotice" data-part="discarded-notice" tone="success" live>{{ discardedNotice }}</BaseAlert>
-
-    <!-- Decision 49 (adjustment of decision 85): balance from before the lots. In amber, with the
-         items and what to do with them (production review R14) -->
-    <BaseAlert v-if="unlotted > 0" data-part="unlotted-alert" tone="warning">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="font-semibold">
-            {{
-              unlotted === 1
-                ? '1 insumo produzido tem saldo sem lote, de antes dos lotes'
-                : `${unlotted} insumos produzidos têm saldo sem lote, de antes dos lotes`
-            }}
-          </p>
-          <p>Ele não tem validade conhecida: na separação, use o sem lote antes dos lotes.</p>
-        </div>
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          :trailing-icon="ChevronDown"
-          :aria-expanded="unlottedOpen"
-          aria-controls="unlotted-items"
-          @click="unlottedOpen = !unlottedOpen"
-        >
-          {{ unlottedOpen ? 'Ocultar insumos' : 'Ver insumos sem lote' }}
-        </BaseButton>
-      </div>
-      <div v-if="unlottedOpen" id="unlotted-items" data-part="unlotted-items" class="mt-3 border-t border-amber-border pt-3">
-        <p v-if="!unlottedItems.loaded.value">Carregando…</p>
-        <p v-else-if="unlottedItems.items.value.length === 0">Todo o saldo sem lote já está separado.</p>
-        <ul v-else class="flex flex-col gap-1">
-          <li v-for="item in unlottedItems.items.value" :key="item.id" class="flex flex-wrap items-baseline justify-between gap-x-4">
-            <span class="font-medium">{{ item.name }}</span>
-            <span class="tabular-nums">{{ formatQuantity(item.unlotted_stored_quantity!, item.unit) }} guardados sem lote</span>
-          </li>
-        </ul>
-      </div>
-    </BaseAlert>
 
     <LotsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
 
@@ -197,7 +186,7 @@ function announceSeparated(message: string): void {
         @update:status="setStatus"
         @update:category-id="setCategory"
       />
-      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear" @discard="openDiscard">
+      <LotsTable :lots="rows" :loading="lots.isPending.value" :busy="lots.isPlaceholderData.value" :has-filters="hasActiveFilters || filters.page > 1" @clear-filters="clear" @discard="openDiscard" @loss="openLoss">
         <template #empty-actions>
           <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
             <BaseButton :leading-icon="Plus" @click="navigate">Nova Produção</BaseButton>
@@ -231,6 +220,15 @@ function announceSeparated(message: string): void {
       :error="discardError"
       :pin-error="discardPinError"
       @confirm="discard"
+    />
+    <LotLossDialog
+      v-if="lossTarget"
+      v-model:open="lossOpen"
+      :lot="lossTarget"
+      :busy="lossing.pending.value"
+      :error="lossError"
+      :pin-error="lossPinError"
+      @confirm="loss"
     />
   </section>
 </template>

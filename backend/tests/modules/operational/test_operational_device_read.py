@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 import pytest
 from sqlalchemy import func, select
 
-from src.modules.inventory.database.model import StockReservation
 from src.modules.operational.database.model import OperatorSelection
 from src.modules.production.database.model import ProductionOrder
 from tests.modules.operational.conftest import API, ORDERS_URL, device_cookie, error, selection
@@ -43,23 +42,17 @@ async def test_orders_read_by_the_device_match_a_cook(client, kitchen, open_orde
         assert await _get(client, f"{API}{path}", as_device) == await _get(client, f"/api/v1{path}", as_cook), path
 
 
-async def test_lots_separation_items_and_recipes_read_by_the_device(
-    client, kitchen, make_lot, make_separation, as_cook, as_device
-):
-    """Operational 03 · case 2."""
+async def test_lots_items_and_recipes_read_by_the_device(client, kitchen, make_lot, as_cook, as_device):
+    """Operational 03 · case 2. `/inventory/lots/by-code` left the list: the app route is the admin's now (decision 168,
+    Inventory 42 Revision 3), so there is no cook answer to mirror; the device route is checked apart."""
     molho = kitchen["molho_item"]
     lot = await make_lot(molho, code="OP-2026-301", quantity=4000, portions=(2, "2000"))
-    await make_separation(molho, quantity=2000, lot=lot, number=1)
     paths = [
         "/inventory/lots",
         "/inventory/lots/summary",
-        f"/inventory/lots/by-code?code={lot.code}",
         f"/inventory/lots/{lot.id}",
         f"/inventory/lots/{lot.id}/labels",
-        f"/inventory/lots/{lot.id}/movements",
         f"/inventory/lots/{lot.id}/inputs",
-        "/inventory/separations",
-        "/inventory/separations/summary",
         "/inventory/items",
         "/inventory/categories/options",
         "/recipes/recipes",
@@ -69,6 +62,15 @@ async def test_lots_separation_items_and_recipes_read_by_the_device(
 
     for path in paths:
         assert await _get(client, f"{API}{path}", as_device) == await _get(client, f"/api/v1{path}", as_cook), path
+    # The typed lot code is the admin's, in the app and on the device (decision 168, Inventory 42 Revisions 3 and 4)
+    assert (await client.get(f"/api/v1/inventory/lots/by-code?code={lot.code}", headers=as_cook)).status_code == 403
+    assert (await client.get(f"{API}/inventory/lots/by-code?code={lot.code}", headers=as_device)).status_code == 403
+    # Inventory 33: the history of a lot brings balances; closed to the cook and gone from the device
+    assert (await client.get(f"{API}/inventory/lots/{lot.id}/movements", headers=as_device)).status_code in (404, 405)
+    assert (await client.get(f"/api/v1/inventory/lots/{lot.id}/movements", headers=as_cook)).status_code == 403
+    # Operational 09: the separation left the device (count decision 101)
+    for path in ("/inventory/separations", "/inventory/separations/summary"):
+        assert (await client.get(f"{API}{path}", headers=as_device)).status_code in (404, 405), path
 
 
 async def test_preview_answers_and_writes_nothing(client, db_session, kitchen, as_device, as_cook):
@@ -80,7 +82,6 @@ async def test_preview_answers_and_writes_nothing(client, db_session, kitchen, a
     assert response.status_code == 200
     assert response.json() == (await client.post(f"{ORDERS_URL}/preview", json=body, headers=as_cook)).json()
     assert await db_session.scalar(select(func.count()).select_from(ProductionOrder)) == 0
-    assert await db_session.scalar(select(func.count()).select_from(StockReservation)) == 0
 
 
 async def test_app_routes_refuse_the_device_cookie(client, kitchen, open_order, as_device):
@@ -103,8 +104,11 @@ async def test_values_hidden_from_the_cook_stay_hidden_on_the_device(client, kit
     recipe_admin = await _get(client, f"/api/v1/recipes/recipes/{kitchen['molho'].id}", as_admin)
 
     assert by_admin["data"]["real_cost"] is not None
-    assert by_device["data"]["real_cost"] is None
+    assert "real_cost" not in by_device["data"] and "balance" not in by_device["data"]["lot"]  # Production 20
     assert recipe_device != recipe_admin
+    # Tech-spec 18 · case 06: no stock information in a recipe
+    assert "stock_level" not in str(recipe_device)
+    assert "stock_level" in str(recipe_admin)
 
 
 # --- operators and LIFO (cases 6 to 8) ------------------------------------------------------------------------

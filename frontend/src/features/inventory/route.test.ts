@@ -7,11 +7,11 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import { installAuthGuard } from '@/features/auth/route'
 import { authService } from '@/features/auth/service'
 import type { AuthResponse, Role } from '@/features/auth/types'
-import { createAppRouter } from '@/router'
+import { createAppRouter, routes } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { BASE_UNIT_CHANGE_ROUTE_NAME, CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
+import { BASE_UNIT_CHANGE_ROUTE_NAME, CATEGORIES_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
@@ -19,6 +19,7 @@ vi.mock('./views/InventoryView.vue', () => ({ default: { render: () => null } })
 vi.mock('./views/CategoriesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -61,6 +62,20 @@ function navigation(accessRole: string) {
   return result
 }
 
+describe('device menu (Operational 13 §6)', () => {
+  it('has Ler etiqueta, Produções, Lotes e Validade, Insumos and Fichas, in this order, and no Movimentações', () => {
+    // case 01
+    const device = routes.find((record) => record.path === '/dispositivo')!
+    const titles = (device.children ?? [])
+      .filter((child) => child.meta?.nav)
+      .sort((a, b) => (a.meta!.nav as { order: number }).order - (b.meta!.nav as { order: number }).order)
+      .map((child) => child.meta!.title)
+
+    expect(titles).toEqual(['Ler etiqueta', 'Produções', 'Lotes e Validade', 'Insumos', 'Fichas Técnicas'])
+    expect(titles).not.toContain('Movimentações')
+  })
+})
+
 describe('inventory route', () => {
   it('reaches the overview by path and by the parent name', async () => {
     // case 12
@@ -86,13 +101,23 @@ describe('inventory route', () => {
     expect(document.title).toBe('Estoque · RistoApp')
   })
 
-  it('opens for a cook', async () => {
-    // case 14
+  it.each(['/estoque', '/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b'])('opens %s for a cook, in query mode', async (path) => {
+    // case 01 (Inventory 41 §16): the cook sees Estoque with name, unit and category only (decision 159)
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
 
-    await router.push('/estoque')
+    await router.push(path)
 
+    expect(router.currentRoute.value.name).not.toBe('forbidden')
+  })
+
+  it('opens the overview and the item detail for a stockist', async () => {
+    // Inventory 34 · case 1
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+
+    await router.push('/estoque')
     expect(router.currentRoute.value.name).toBe(INVENTORY_OVERVIEW_ROUTE_NAME)
+    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b')
+    expect(router.currentRoute.value.name).toBe(ITEM_DETAIL_ROUTE_NAME)
   })
 
   it('opens the categories for an admin, inside Estoque', async () => {
@@ -117,12 +142,24 @@ describe('inventory route', () => {
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 
-  it('opens the item detail for a cook, as "Insumo" in the breadcrumb', async () => {
-    // Inventory 08 §5
+  it.each(['admin', 'stockist'] as const)('allows the import for a %s', async (role) => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+    await router.push('/estoque/insumos/importar')
+    expect(router.currentRoute.value.name).toBe(IMPORT_ITEMS_ROUTE_NAME)
+  })
+
+  it('denies the import to a cook', async () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+    await router.push('/estoque/insumos/importar')
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+
+  it('opens the item detail for an admin, as "Insumo" in the breadcrumb', async () => {
+    // Inventory 08 §5
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
     await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b')
 
-    const { breadcrumb } = navigation('cook')
+    const { breadcrumb } = navigation('admin')
 
     expect(router.currentRoute.value.name).toBe(ITEM_DETAIL_ROUTE_NAME)
     expect(router.currentRoute.value.params.itemId).toBe('65fe7946-bb26-4a36-9c59-322acdeb072b')

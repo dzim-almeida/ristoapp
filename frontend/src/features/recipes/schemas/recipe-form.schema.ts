@@ -309,7 +309,7 @@ export function recipeFormValues(recipe: Recipe): RecipeFormValues {
       itemName: line.inventory_item.name,
       itemUnit: line.inventory_item.unit,
       kind: line.inventory_item.kind,
-      stockLevel: line.inventory_item.stock_level,
+      stockLevel: line.inventory_item.stock_level ?? null,
       isActive: line.inventory_item.is_active,
       unit: line.unit,
       gross: line.gross_quantity,

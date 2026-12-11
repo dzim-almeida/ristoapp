@@ -50,13 +50,31 @@ describe('PostingsTable', () => {
     expect(first.get('[data-part="revenue"]').text()).toBe('92%')
     expect(first.get('[data-part="units"]').text()).toBe('88% unidades')
     expect(first.get('[data-part="items"]').text()).toBe('48')
-    expect(first.get('[data-part="shortfall"]').text()).toBe('3 com divergência')
+    expect(first.find('[data-part="shortfall"]').exists()).toBe(false)
     expect(first.get('[data-part="status"]').text()).toBe('Confirmado')
     expect(first.text()).toContain('Carlos André')
-    expect(rows[1]!.get('[data-part="shortfall"]').text()).toBe('sem divergência')
     const reversed = rows[2]!.getComponent({ name: 'PostingStatusBadge' }).getComponent({ name: 'BaseBadge' })
-    expect(reversed.text()).toBe('Estornado')
-    expect(reversed.props('tone')).toBe('amber')
+    expect(reversed.text()).toBe('Cancelado')
+    expect(reversed.props('tone')).toBe('neutral')
+    expect(view.text()).not.toContain('divergência')
+  })
+
+  it('offers "Cancelar lançamento" in the menu only on a confirmed posting', async () => {
+    // Sales 21 · case 6
+    const view = await mountTable({ postings: POSTINGS }, { withPostingRoute: true })
+    const menuOf = async (index: number) => {
+      await view.findAll('tbody tr')[index]!.get('button[aria-label^="Ações para"]').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      return [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    }
+
+    expect(await menuOf(0)).toEqual(['Ver lançamento', 'Cancelar lançamento'])
+    const cancel = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Cancelar'))!
+    cancel.click()
+    await flushPromises()
+    expect(view.findComponent(PostingsTable).emitted('cancel')).toEqual([[POSTINGS[0]]])
+
+    expect(await menuOf(2)).toEqual(['Ver lançamento'])
   })
 
   it('links the code to the posting only when its route exists', async () => {
@@ -73,7 +91,8 @@ describe('PostingsTable', () => {
     // Sales 10 · case 07
     const empty = await mountTable({ postings: [] })
     expect(empty.text()).toContain('Nenhum lançamento ainda.')
-    expect(empty.text()).toContain('Envie o relatório do caixa para começar.')
+    // Sales 21 · case 6
+    expect(empty.text()).toContain('Lance as vendas do caixa para a contagem comparar o consumo.')
     empty.unmount()
 
     const filtered = await mountTable({ postings: [], hasFilters: true })

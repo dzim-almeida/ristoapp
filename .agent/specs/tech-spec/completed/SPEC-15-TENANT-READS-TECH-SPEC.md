@@ -8,6 +8,8 @@
 | Bloqueia     | Operational 03 |
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 9, 29, 35; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** `get_recipe_out` devolve `RecipeCookOut`, sem nível de estoque, ao cozinheiro e ao aparelho (Tech-spec 18).
+
 > **Revisão 1 (2026-11-13):** implementação.
 > - Leituras com `TenantContext`: `list_recipes` (`listing.py`), `get_recipe_out` (`recipes.py`) e `list_category_options` (`categories.py`), com os auxiliares que elas chamam (`compute_costs` e `_load_graph` em `costing.py`, `shelf_lives_out` em `shelf_lives.py`). Também `get_production_recipes`, `get_recipe_ids_in_category` e `get_theoretical_costs` (`production_recipes.py`), que a leitura e a prévia de OP chamam. Nenhuma usa `user_id` ou `name`.
 > - `public.py` exporta as três leituras (a de categorias como `list_recipe_category_options`) e os schemas `ListRecipesQuery`, `RecipeListOut`, `RecipeOut` e `RecipeCategoryOptionOut`.

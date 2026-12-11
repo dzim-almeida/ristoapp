@@ -235,6 +235,8 @@ def _zip_without_workbook() -> bytes:
         (_zip_without_workbook(), ".xlsx"),
         (XLSX_SAMPLE[: len(XLSX_SAMPLE) // 2], ".xlsx"),
     ],
+    # Short ids: the bytes as an id overflow PYTEST_CURRENT_TEST on Windows
+    ids=["pdf-as-csv", "ole-as-csv", "pdf-as-xlsx", "zip-without-workbook", "truncated-xlsx"],
 )
 def test_contents_that_do_not_match_are_unsupported(data, extension):
     """Case 16."""

@@ -39,6 +39,7 @@ const LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Estoque baixo',
   ideal: 'Estoque normal',
   excess: 'Estoque alto',
+  pending_limits: 'Limites pendentes',
 }
 
 // The tones of the stock screen (inventory stock-level-presentation): copied, features do not
@@ -49,6 +50,7 @@ const LEVEL_TONES: Record<StockLevel, BadgeTone> = {
   low: 'amber',
   ideal: 'success',
   excess: 'info',
+  pending_limits: 'amber',
 }
 
 const unitOptions = computed<SelectOption[]>(() =>
@@ -87,7 +89,8 @@ const factorText = (value: string | null) => (value === null ? '—' : formatDec
       <div class="flex min-w-40 flex-col gap-0.5">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-sm font-medium text-text">{{ line.itemName }}</span>
-          <BaseBadge data-part="stock-level" :tone="LEVEL_TONES[line.stockLevel]" shape="pill" size="sm" uppercase dot>
+          <!-- Cooks and the device get no stock level (count decision 137) -->
+          <BaseBadge v-if="line.stockLevel" data-part="stock-level" :tone="LEVEL_TONES[line.stockLevel]" shape="pill" size="sm" uppercase dot>
             {{ LEVEL_LABELS[line.stockLevel] }}
           </BaseBadge>
         </p>

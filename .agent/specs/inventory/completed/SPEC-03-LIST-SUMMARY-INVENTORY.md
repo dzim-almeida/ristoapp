@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 05 |
 | Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 11, 16, 18, 21, 26; plano do time ([`README.md`](../../../docs/inventory/README.md)) §3 ("Listagem") e §6 ("Desempenho"); Figma "Visão Geral de Estoque (Light)" (`259-2`, [`LINKS.md`](../../../docs/inventory/figma/LINKS.md)) |
 
+> **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 33](./SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) fecha o resumo e tira o estoque da lista para o cozinheiro.
+
 > **Revisão 1 (2026-10-13) — ADR-001 (Inventory 09):** lista e resumo valoram pelo custo médio; `valuation_method` saiu de `ItemListOut` e `current_cost` virou `average_cost`.
 
 > **Revisão 2 (2026-10-13) — Transactions 01:** `list_items` e `get_stock_snapshots` leem o saldo pelo `balance_after` da última linha (`LATERAL` sobre `(item_id, entry_number)`), não mais por `SUM`; resultados iguais.
@@ -377,3 +379,5 @@ Empresa B com insumos próprios.
 | 28 | Chamado com filtros na query (`?status=all`) | `200` com os mesmos números (a rota não declara parâmetros, e o FastAPI ignora os que não conhece) |
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão 5 (2026-12-04) — verificação ponta a ponta, F12:** o insumo com mínimo 0 nunca está "abaixo do mínimo", nem sem estoque: o card `below_minimum` do resumo e o filtro `stock_level=below_minimum` da lista deixam esse insumo de fora (`valuation.is_below_minimum` e `min_stock > 0` no SQL). O nível dele segue "Sem estoque".

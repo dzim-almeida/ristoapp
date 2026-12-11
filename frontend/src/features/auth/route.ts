@@ -7,6 +7,7 @@ import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/n
 
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
+import type { Role } from './types'
 
 export const authRoutes: RouteRecordRaw[] = [
   {
@@ -68,8 +69,12 @@ function isGuestOnly(to: RouteLocationNormalized): boolean {
   return to.matched.some((record) => record.meta.guestOnly)
 }
 
-function requiredRoles(to: RouteLocationNormalized) {
-  return to.matched.flatMap((record) => record.meta.roles ?? [])
+/**
+ * Every route of the path that declares roles must allow one of the user's: a child narrower than
+ * its parent stays narrow (Inventory 34: Estoque for admin and stockist, Categorias admin only).
+ */
+function hasRequiredRoles(to: RouteLocationNormalized, allows: (roles: Role[]) => boolean): boolean {
+  return to.matched.every((record) => !record.meta.roles?.length || allows(record.meta.roles))
 }
 
 /** Login that brings the user back to `to`. The dashboard needs no redirect: it is already the default. */
@@ -104,8 +109,7 @@ export function installAuthGuard(router: Router): void {
 
     if (!isPublic(to) && !auth.isAuthenticated) return loginFor(to)
 
-    const roles = requiredRoles(to)
-    if (roles.length > 0 && !auth.hasRole(...roles)) {
+    if (!hasRequiredRoles(to, (roles) => auth.hasRole(...roles))) {
       return { name: 'forbidden', replace: true }
     }
 

@@ -12,7 +12,7 @@ import {
 import { authRoutes } from '@/features/auth/route'
 import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
-import { inventoryRoutes } from '@/features/inventory/route'
+import { inventoryDeviceRoutes, inventoryRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
 import {
   operationalAccountRoutes,
@@ -88,7 +88,10 @@ const deviceShellRoute: RouteRecordRaw = {
   // The home of the device is its production overview (Production 19); only /dispositivo itself
   redirect: { name: DEVICE_PRODUCTION_HOME_ROUTE_NAME },
   meta: { device: true, public: true },
+  // The menu order comes from meta.nav: Ler etiqueta, Produções, Lotes e Validade, Movimentações,
+  // Fichas Técnicas (Operational 10 §5)
   children: [
+    ...inventoryDeviceRoutes,
     ...productionDeviceRoutes,
     ...recipesDeviceRoutes,
     // An unknown device address stays in the device area

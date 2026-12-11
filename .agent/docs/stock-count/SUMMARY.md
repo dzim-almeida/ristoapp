@@ -1,0 +1,52 @@
+# Stock-Count — Resumo da implementação
+
+_Última atualização: 2026-12-10 (documentação enxugada: documentos superados arquivados e o funcionamento unificado em [COMO-FUNCIONA](./COMO-FUNCIONA.md)). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07._
+
+**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 32 do módulo concluídas, em `specs/stock-count/completed/`.
+
+## O que está pronto
+
+| Área | Entrega | Specs |
+|------|---------|-------|
+| Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
+| Grupos e rotinas | Grupos, rotinas com quatro frequências, agenda calculada na leitura, rotina "Todos os insumos" | 02, 03, 25, 26 |
+| Execução | Avulsa, por categoria, grupo ou item; composição congelada; ocorrência de rotina; atribuir e cancelar | 04 |
+| Medição | Parcelas por unidade ou embalagem, envio com movimento marcado, contagem cega para o estoquista | 05, 10 |
+| Conferência | Recontagem (inclusive em lote), validação com pendências, causas em lista fechada, trilha de eventos | 06, 11, 19 |
+| Baixa | "Validar e baixar" grava a baixa do bruto e, pela etiqueta, do semi-preparado; estorno com senha | 15, 16, 17, 20, 22 |
+| Relatório | Consumo e CMV da semana, CMV por período, perdas declaradas, potes e faturamento | 18, 21, 23, 24, 27, 28 |
+| Fechamento | Ciclo de fechamento, contagem tardia, CMV por ciclo sem estimativa, relatório da contagem parcial | 29, 30, 32 |
+| Etiquetas e potes | Etiqueta não lida, descarte, saída sem leitura, pote irregular, nova etiqueta do lote | 31, 32 |
+| Telas | Visão Geral, grupos, rotinas, progresso, conferência, resultado, relatório, CMV, responsivo | 07 a 14, 19 a 21, 24, 26, 32 e UI 17 |
+| Verificação | Ponta a ponta V1 a V16 e C1 a C11, com as correções que ela pediu | Registros em [archive/](./archive/) |
+
+Mudanças em outros módulos que a série pede estão nas specs deles (`inventory`, `production`, `operational`, `sales`, `tech-spec` e `transactions`), com o índice em [specs/stock-count](../../specs/stock-count/README.md).
+
+## Onde está o código
+
+- `backend/src/modules/stock_count/database/model.py`: tabelas, enums e constraints.
+- `backend/src/modules/stock_count/services/`: `recurrence.py` e `schedule.py` (datas e agenda), `composition.py` e `executions.py` (ciclo de vida), `measurements.py` e `movement_check.py` (medição), `review.py`, `divergence.py`, `recount.py` e `validation.py` (conferência e validação), `write_off.py` e `reversal.py` (baixa e estorno), `cmv.py` e `closings.py` (CMV e ciclos), `report.py`.
+- `backend/src/modules/inventory/services/count_reads.py`: leituras públicas usadas pela contagem.
+- `frontend/src/features/stock-count/`: `views/`, `components/`, `composables/`, `schemas/`, `service.ts` e `route.ts`.
+- API em `/api/v1/stock-count`. Papéis: admin e estoquista entram; escrita de rotinas, atribuir, recontar, validar e corrigir é do admin. O estoquista não vê valores.
+
+## Pendências conhecidas
+
+Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das specs. Nada aqui bloqueia o uso.
+
+- **Gaveta de pendências:** a última mudança não foi reverificada no navegador, porque o banco local não tinha contagem com pendências.
+- **Prévia das pendências:** se a prévia falhar (por exemplo, etiqueta já classificada em outra aba), a gaveta volta ao `GET`, sem aviso próprio.
+- **Aviso "Imprima a nova etiqueta do lote":** lê só a primeira página da trilha (50 eventos). Uma contagem com mais eventos depois da validação pode deixar um pote de fora.
+- **Relatório:** a contagem regular completa ainda mostra "Contagem parcial" no cartão do CMV (pré-existente, ver a Revisão 13 da [Stock-Count 32](../../specs/stock-count/completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md)).
+- **Figma:** há divergências com o frame, algumas ainda aguardando decisão do usuário. Estão no [CHANGELOG de 2026-12-07](./CHANGELOG.md), nas seções "Divergências".
+- **Suíte contra o Neon:** não rodada antes do PR. O usuário dispensou por ora (2026-12-04).
+- **Cabeçalho da Stock-Count 32:** diz "parcial". As Revisões 6, 13, 16 e 17 da própria spec registram o CMV por ciclo, o relatório e os avisos como implementados.
+- **Outros módulos ligados à série:** navegador não verificado em Production 23 e Transactions 21; Inventory 42 com pendências; Operational 13 sem frames aprovados. Situação na spec de cada uma.
+
+**Fora do escopo** (registrado em [COMO-FUNCIONA](./COMO-FUNCIONA.md), §11): botão "foi perda" na leitura, saldo estimado, perda por pessoa, importação de compras por XML, tendência entre semanas e tolerâncias configuráveis.
+
+## Decisões em vigor
+
+- Base do módulo: [ACORDO](./ACORDO.md), decisões 1 a 33.
+- Baixa pela contagem e pela etiqueta, CMV por ciclo e revisões: [ACORDO-CONTAGEM-E-ETIQUETA](./ACORDO-CONTAGEM-E-ETIQUETA.md), decisões 81 a 178.
+- [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) (bruto pela contagem, semi pela etiqueta) e [ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) (ciclos e CMV).

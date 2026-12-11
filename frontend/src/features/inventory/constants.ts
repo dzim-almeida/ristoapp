@@ -30,11 +30,15 @@ export const inventoryKeys = {
   recipeByItem: (itemId: string) => ['inventory', 'item', itemId, 'recipe'] as const,
   // Inventory 20 §7
   itemLots: (itemId: string) => ['inventory', 'items', itemId, 'lots'] as const,
+  // Inventory 32: the count overview is read here under 'inventory', so a write of the stock reloads it
+  countOverview: () => ['inventory', 'count-overview'] as const,
 }
 
 /** The lots page and the lot detail of Produções, written as text (Inventory 20 §5). */
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 export const LOT_ROUTE_NAME = 'producao-lote'
+/** The device home (production overview), written as text: features do not import each other. */
+export const DEVICE_PRODUCTION_HOME_ROUTE_NAME = 'dispositivo-producao-visao-geral'
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
 
@@ -47,6 +51,7 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Baixo',
   ideal: 'Ideal',
   excess: 'Excesso',
+  pending_limits: 'Limites pendentes',
 }
 
 /** Kinds of item, in the order of the selector (Inventory 13 §3). */
@@ -146,10 +151,11 @@ export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamen
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
 export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
 
-// --- stale balance notice (Inventory 26) ----------------------------------------------------------
+// --- counts and label reading (Inventory 32) -------------------------------------------------------
 
-/** The sales feature owns this key: when it reloads ['sales'], the notice follows (D4). Text only. */
-export const SALES_STATUS_KEY = ['sales', 'status'] as const
-export const SALES_STATUS_STALE_MS = 60_000
-/** The new posting of the sales feature, written as text (no import from another feature, D5). */
-export const NEW_POSTING_ROUTE_NAME = 'vendas-novo'
+/** The count overview of the stock-count feature, written as text (no import from another feature). */
+export const COUNT_OVERVIEW_ROUTE_NAME = 'contagem-visao-geral'
+export const COUNT_OVERVIEW_STALE_MS = 60_000
+/** "contado há X dias": amber past 7 days and red past 14 (count decision 55, provisional, P23). */
+export const COUNTED_AGO_WARNING_DAYS = 7
+export const COUNTED_AGO_DANGER_DAYS = 14

@@ -19,6 +19,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const TARGET = { id: postingDetail().id, code: 'VD-2026-007', period_start: '2026-11-03', period_end: '2026-11-09', items_count: 48 }
+
 function mountDialog() {
   const open = ref(true)
   const events = { reversed: [] as unknown[], gone: [] as unknown[] }
@@ -27,7 +29,7 @@ function mountDialog() {
       render: () =>
         h(BaseTooltipProvider, () =>
           h(ReversePostingDialog, {
-            posting: postingDetail({ items: Array.from({ length: 48 }, (_, index) => ({ ...postingDetail().items[0]!, item_id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}` })) }),
+            posting: TARGET,
             open: open.value,
             'onUpdate:open': (value: boolean) => (open.value = value),
             onReversed: (value: unknown) => events.reversed.push(value),
@@ -42,58 +44,76 @@ function mountDialog() {
 
 const dialog = () => document.querySelector('[role="dialog"]')!
 const confirmButton = () => dialog().querySelector<HTMLButtonElement>('[data-part="confirm-reversal"]')!
-async function type(selector: string, value: string) {
-  const field = dialog().querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!
+async function typeReason(value: string) {
+  const field = dialog().querySelector<HTMLInputElement>('input[name="reason"]')!
   field.value = value
   field.dispatchEvent(new Event('input'))
   await flushPromises()
 }
-const REASON = 'Arquivo do período errado: o caixa gerou o relatório de 10 a 16/11.'
+const REASON = 'Arquivo do caixa de outra semana, enviado por engano'
 
 describe('ReversePostingDialog', () => {
-  it('summarizes the posting and confirms only with a valid justification and password', async () => {
-    // Sales 15 · case 11
-    mountDialog()
-    await flushPromises()
-
-    expect(dialog().querySelector('[data-part="summary"]')!.textContent).toBe('48 insumos · 3 divergências pendentes')
-    expect(dialog().querySelector('[data-part="effect"]')!.textContent).toBe(
-      'O estoque dos 48 insumos volta ao que era antes deste lançamento e o custo médio é refeito. As 3 divergências pendentes serão encerradas.',
-    )
-    expect(dialog().textContent).toContain('R$ 18.432,50')
-    expect(confirmButton().disabled).toBe(true)
-
-    await type('textarea', 'curta')
-    expect(dialog().textContent).toContain('A justificativa deve ter pelo menos 10 caracteres.')
-    await type('textarea', REASON)
-    expect(confirmButton().disabled).toBe(true)
-    await type('input[type="password"]', 'segredo')
-    expect(confirmButton().disabled).toBe(false)
-  })
-
-  it('keeps the justification and clears the password after a wrong one; closes when already reversed', async () => {
-    // Sales 15 · case 11
-    vi.spyOn(salesService, 'reversePosting').mockRejectedValueOnce(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.', { password: 'Senha incorreta.' }))
+  it('asks only for the justification and sends { reason } (frame K04)', async () => {
+    // Sales 21 · case 12
+    const reverse = vi.spyOn(salesService, 'reversePosting').mockResolvedValue(postingDetail({ status: 'reversed' }))
     const { open, events } = mountDialog()
     await flushPromises()
-    await type('textarea', REASON)
-    await type('input[type="password"]', 'errada')
 
+    expect(dialog().textContent).toContain('Cancelar o lançamento VD-2026-007?')
+    expect(dialog().textContent).toContain('Vendas de 03/11 a 09/11/2026 · 48 insumos')
+    expect(dialog().textContent).toContain(
+      'O estoque não muda. O lançamento sai da comparação das contagens, inclusive das já validadas, e fica no histórico como "Cancelado".',
+    )
+    expect(dialog().textContent).toContain('Obrigatória, de 10 a 400 caracteres.')
+    expect(dialog().querySelector('input[type="password"]')).toBeNull()
+    expect(confirmButton().textContent?.trim()).toBe('Cancelar lançamento')
+    expect(confirmButton().disabled).toBe(true)
+
+    await typeReason('curta')
+    expect(dialog().textContent).toContain('Escreva ao menos 10 caracteres.')
+    await typeReason(`  ${REASON}  `)
     confirmButton().click()
     await flushPromises()
 
-    expect(salesService.reversePosting).toHaveBeenCalledWith(postingDetail().id, { reason: REASON, password: 'errada' })
-    expect(dialog().textContent).toContain('Senha incorreta.')
-    expect(dialog().querySelector<HTMLTextAreaElement>('textarea')!.value).toBe(REASON)
-    expect(dialog().querySelector<HTMLInputElement>('input[type="password"]')!.value).toBe('')
+    expect(reverse).toHaveBeenCalledWith(TARGET.id, { reason: REASON })
+    expect(events.reversed).toHaveLength(1)
+    expect(open.value).toBe(false)
+  })
+
+  it('says in the dialog that the posting was already cancelled', async () => {
+    // Sales 21 · case 12
+    vi.spyOn(salesService, 'reversePosting').mockRejectedValue(
+      new ApiError(409, 'POSTING_ALREADY_REVERSED', 'Already reversed.'),
+    )
+    const { open } = mountDialog()
+    await flushPromises()
+    await typeReason(REASON)
+    confirmButton().click()
+    await flushPromises()
+
+    expect(dialog().querySelector('[data-part="reverse-error"]')!.textContent).toContain('Este lançamento já foi cancelado.')
     expect(open.value).toBe(true)
+  })
 
-    vi.mocked(salesService.reversePosting).mockRejectedValueOnce(new ApiError(409, 'POSTING_ALREADY_REVERSED', 'Este lançamento já foi estornado.'))
-    await type('input[type="password"]', 'certa')
+  it('shows the field error of a VALIDATION_ERROR and closes on a posting not found', async () => {
+    // Sales 21 §7
+    const reverse = vi
+      .spyOn(salesService, 'reversePosting')
+      .mockRejectedValueOnce(new ApiError(422, 'VALIDATION_ERROR', 'Invalid.', { reason: 'too short' }))
+      .mockRejectedValueOnce(new ApiError(404, 'POSTING_NOT_FOUND', 'Not found.'))
+    const { open, events } = mountDialog()
+    await flushPromises()
+    await typeReason(REASON)
+
     confirmButton().click()
     await flushPromises()
+    expect(dialog().textContent).toContain('Escreva ao menos 10 caracteres.')
 
-    expect(events.gone).toEqual(['Este lançamento já foi estornado.'])
+    await typeReason(`${REASON}.`)
+    confirmButton().click()
+    await flushPromises()
+    expect(reverse).toHaveBeenCalledTimes(2)
+    expect(events.gone).toEqual(['Lançamento não encontrado.'])
     expect(open.value).toBe(false)
   })
 })

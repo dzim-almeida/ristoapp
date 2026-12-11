@@ -28,6 +28,8 @@
 
 > **Revisão 10 (2026-11-20) — Inventory 26:** aviso de saldo desatualizado na Visão Geral e no detalhe (Inventory 26): a legenda "Vendas lançadas até ..." sob o cartão "Saldo atual" (admin e estoquista); a grade dos três cartões passa a alinhar pelo topo (`items-start`).
 
+> **Revisão 11 (2026-12-03) — Inventory 34:** o detalhe do insumo herda os papéis da rota-mãe do Estoque (admin e estoquista): o cozinheiro recebe "Acesso negado". O modo só leitura do cozinheiro fica na view e nos testes, que a montam direto. Ver [Inventory 34](./SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
+
 ---
 
 ## 1. Objetivo

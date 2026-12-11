@@ -73,8 +73,10 @@ def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:
     return round_half_up(balance * cost, MONEY_PLACES)
 
 
-def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal) -> StockLevel:
+def stock_level(balance: Decimal, minimum: Decimal | None, maximum: Decimal | None) -> StockLevel:
     """Decision 11, evaluated in this order."""
+    if minimum is None or maximum is None:
+        return StockLevel.PENDING_LIMITS
     if balance <= 0:
         return StockLevel.OUT_OF_STOCK
     if balance <= minimum * CRITICAL_RATIO:
@@ -93,5 +95,13 @@ STOCK_LEVEL_SEVERITY: dict[StockLevel, int] = {
     StockLevel.LOW: 2,
     StockLevel.IDEAL: 3,
     StockLevel.EXCESS: 4,
+    StockLevel.PENDING_LIMITS: 5,
 }
 BELOW_MINIMUM_LEVELS = frozenset({StockLevel.OUT_OF_STOCK, StockLevel.CRITICAL, StockLevel.LOW})
+
+
+def is_below_minimum(balance: Decimal, minimum: Decimal | None, maximum: Decimal | None) -> bool:
+    """The "below minimum" card and filter: an item without a minimum is never below it,
+    even when it is out of stock (F12, 2026-12-04); neither is one with pending limits
+    (Inventory 43)."""
+    return minimum is not None and minimum > 0 and stock_level(balance, minimum, maximum) in BELOW_MINIMUM_LEVELS

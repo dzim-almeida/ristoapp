@@ -88,7 +88,7 @@ const dayMonth = (iso: string) => {
   return `${String(moment.getDate()).padStart(2, '0')}/${String(moment.getMonth() + 1).padStart(2, '0')}`
 }
 const reversedText = (notice: PostingNotice) =>
-  `Este arquivo já foi lançado em ${dayMonth(notice.confirmed_at)} e estornado em ${dayMonth(notice.reversed_at)} (${notice.code}).`
+  `Este arquivo já foi lançado em ${dayMonth(notice.confirmed_at)} e cancelado em ${dayMonth(notice.reversed_at)} (${notice.code}).`
 
 // --- footer ------------------------------------------------------------------------------------------
 const canContinue = computed(() =>

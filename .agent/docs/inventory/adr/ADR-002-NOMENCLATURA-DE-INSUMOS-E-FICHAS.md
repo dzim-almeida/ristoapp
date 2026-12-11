@@ -61,11 +61,11 @@ A data de abertura da ordem e a de fabricação do lote continuam na célula, co
 
 ### 2.5. Mensagens de erro do backend
 
-As mensagens de erro mostradas ao usuário seguem o mesmo vocabulário (Inventory 28): "insumos brutos" vira "insumos comprados", "semi-preparados" vira "produzidos", "prato final" vira "prato", "sub-receita" vira "produção" (e "processo" na abertura de ordem, como na tela Nova Produção). Só o texto muda; códigos, rotas e contrato não.
+As mensagens de erro mostradas ao usuário seguem o mesmo vocabulário (Inventory 45): "insumos brutos" vira "insumos comprados", "semi-preparados" vira "produzidos", "prato final" vira "prato", "sub-receita" vira "produção" (e "processo" na abertura de ordem, como na tela Nova Produção). Só o texto muda; códigos, rotas e contrato não.
 
 ### 2.6. Lotes esgotados fora da tabela por padrão
 
-Em "Lotes e Validade", o lote esgotado só aparece quando há busca, situação ou categoria escolhida. Como a API só aceitava um filtro de situação, o que **tornaria impreciso o total e a paginação se feito no navegador**, o backend ganha o filtro opcional `exclude_depleted` em `GET /inventory/lots` (Inventory 27); o padrão da API não muda. A tela manda o parâmetro só sem filtro nem busca (Production 20).
+Em "Lotes e Validade", o lote esgotado só aparece quando há busca, situação ou categoria escolhida. Como a API só aceitava um filtro de situação, o que **tornaria impreciso o total e a paginação se feito no navegador**, o backend ganha o filtro opcional `exclude_depleted` em `GET /inventory/lots` (Inventory 44); o padrão da API não muda. A tela manda o parâmetro só sem filtro nem busca (Production 24).
 
 Esta é a única parte que sai do "só frontend" combinado no início da tarefa; o usuário escolheu a mudança no backend (2026-12-10).
 
@@ -104,9 +104,9 @@ Esta é a única parte que sai do "só frontend" combinado no início da tarefa;
 | Onde | Mudança | Spec |
 |------|---------|------|
 | Frontend | Troca de textos das seções 2.1 a 2.4 (estoque, fichas, produção, vendas e movimentações) e remoção do campo e dos cartões do prato (2.3) | Revisão de nomenclatura (trilha leve, sem spec própria) |
-| Backend | `exclude_depleted` em `GET /inventory/lots` | Inventory 27 |
-| Backend | Textos das mensagens de erro (2.5) | Inventory 28 |
-| Frontend | `exclude_depleted` na lista de Lotes e Validade | Production 20 |
+| Backend | `exclude_depleted` em `GET /inventory/lots` | Inventory 44 |
+| Backend | Textos das mensagens de erro (2.5) | Inventory 45 |
+| Frontend | `exclude_depleted` na lista de Lotes e Validade | Production 24 |
 | Docs | `CHANGELOG.md` de `inventory`, `tech-spec` e `production` | — |
 
 ## 7. Como reverter

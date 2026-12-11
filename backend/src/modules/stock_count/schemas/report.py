@@ -1,0 +1,75 @@
+"""The report of a validated count and the cycle it closes (Stock-Count 18 §5; Stock-Count 30). Admin only: it has money."""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel
+
+from src.modules.stock_count.schemas.cmv import CycleOut
+from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
+
+
+class ReportBand(StrEnum):
+    """Unexplained over the real consumption (write-off decision 73)."""
+
+    GREEN = "green"
+    AMBER = "amber"
+    RED = "red"
+
+
+class SemiReportOut(BaseModel):
+    """Display unit; what left the semi-prepared item in the window, by way."""
+
+    read: Decimal  # labels read, less the ones returned
+    without_reading: Decimal  # written off by a count
+    discarded: Decimal
+    surplus: Decimal  # put back by a count
+
+
+class ReportItemOut(BaseModel):
+    """Quantities in the display unit, positive when they left; values in R$, 2 places."""
+
+    item: RefOut  # the count item
+    stock_item_id: uuid.UUID
+    kind: str
+    unit: str
+    use: Literal["direct", "sub_recipe_only"] | None
+    window_start: datetime | None  # the marker of the previous count of the item; None = since ever
+    window_end: datetime
+    real: Decimal
+    real_value: Decimal
+    estimated: Decimal  # the orders completed in the window
+    estimated_value: Decimal
+    expected: Decimal | None  # the sales; None without comparison
+    expected_value: Decimal | None
+    sales_gaps: list[str]
+    losses: Decimal
+    losses_value: Decimal
+    unexplained: Decimal | None
+    unexplained_value: Decimal | None
+    unexplained_percent: Decimal | None
+    band: ReportBand | None
+    judged: bool  # False: direct use without sales to compare (count decision 118)
+    semi: SemiReportOut | None
+    cost_missing: bool
+
+
+class ReturnNotFoundOut(BaseModel):
+    returned_by_name: str
+    item: RefOut
+    labels: int
+    quantity: Decimal  # display unit
+
+
+class CountReportOut(BaseModel):
+    execution: CodeRefOut
+    cut_at: datetime
+    completeness: str
+    missing_items: int
+    cycle: CycleOut | None  # the closed cycle this count ends (Stock-Count 30); None otherwise
+    cycle_status: Literal["closed", "incomplete", "first_closing", "not_a_closing"]
+    items: list[ReportItemOut]
+    returns_not_found: list[ReturnNotFoundOut]

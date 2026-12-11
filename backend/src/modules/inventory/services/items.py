@@ -32,8 +32,6 @@ from src.modules.inventory.database.model import (
     InventoryItemPackage,
     MovementType,
     StockMovement,
-    StockOrigin,
-    StockReservation,
 )
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
@@ -42,13 +40,13 @@ from src.modules.inventory.schemas.items import (
     CategoryRefOut,
     CreateItemRequest,
     ItemKind,
+    ItemCookOut,
     ItemListOut,
     ItemOut,
     ItemsSummaryOut,
     ItemsSummaryQuery,
     ListItemsQuery,
     PackageOut,
-    ReservationOut,
     SimilarItemOut,
     SimilarItemsQuery,
     Unit,
@@ -60,8 +58,8 @@ from src.modules.inventory.services import audit, ledger, lots
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.units import base_unit_of, factor_to_base, is_compatible, to_base, to_display
 from src.modules.inventory.valuation import (
-    BELOW_MINIMUM_LEVELS,
     entry_total,
+    is_below_minimum,
     moving_average_after,
     round_half_up,
     stock_level,
@@ -79,10 +77,7 @@ async def is_newly_created(session: AsyncSession, ctx: SecurityContext, item_id:
     """Only initial balances and reversals, or no line at all (decision 12): the item may
     still be deleted or have its base unit changed."""
     types = await repository.movement_types(session, company_id=ctx.company_id, item_id=item_id)
-    if not types <= _NEWLY_CREATED_TYPES:
-        return False
-    # Reservations are stored in the base unit and hold the item by a RESTRICT key (Inventory 14 D3)
-    return not await repository.has_reservations(session, company_id=ctx.company_id, item_id=item_id)
+    return types <= _NEWLY_CREATED_TYPES
 
 
 def can_view_costs(ctx: TenantContext) -> bool:
@@ -201,6 +196,23 @@ def item_integrity_error(exc: IntegrityError) -> Exception:
 
 async def create_item(session: AsyncSession, ctx: SecurityContext, payload: CreateItemRequest) -> ItemOut:
     """Item, packages and initial balance in one transaction (§6.7.1)."""
+    item = await stage_item(session, ctx, payload)
+    await session.commit()
+    logger.info(
+        "inventory_item_created",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(item.id),
+            "actor_id": str(ctx.user_id),
+            "packages": len(payload.packages),
+            "has_initial_balance": payload.initial_stock.quantity > 0,
+        },
+    )
+    return await get_item_out(session, ctx, item.id)
+
+
+async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: CreateItemRequest) -> InventoryItem:
+    """The same registration rules, without committing: bulk imports use one transaction."""
     base = base_unit_of(payload.unit)
     _check_units(payload, base)
     has_stock = payload.initial_stock.quantity > 0
@@ -223,8 +235,8 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
         description=payload.description,
         base_unit=base,
         unit=payload.unit,
-        min_stock=to_base(payload.min_stock, display_factor),
-        max_stock=to_base(payload.max_stock, display_factor),
+        min_stock=to_base(payload.min_stock, display_factor) if payload.min_stock is not None else None,
+        max_stock=to_base(payload.max_stock, display_factor) if payload.max_stock is not None else None,
         is_active=True,
         kind=ItemKind.RAW,  # semi-prepared items come only from a recipe (tech-spec decision 38)
         correction_factor=payload.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
@@ -242,18 +254,7 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
     if has_stock:
         await _add_requested_balance(session, ctx, item, payload, packages)
 
-    await session.commit()
-    logger.info(
-        "inventory_item_created",
-        extra={
-            "company_id": str(ctx.company_id),
-            "item_id": str(item.id),
-            "actor_id": str(ctx.user_id),
-            "packages": len(packages),
-            "has_initial_balance": has_stock,
-        },
-    )
-    return await get_item_out(session, ctx, item.id)
+    return item
 
 
 async def add_initial_balance(
@@ -309,24 +310,13 @@ def build_item_out(
     *,
     show_costs: bool,
     newly_created: bool,
-    reservations: list[StockReservation],
     lot_figures: repository.LotFigures | None = None,
-    separated: repository.SeparatedFigures | None = None,
 ) -> ItemOut:
-    """`lot_figures` and `separated` of a semi-prepared item (Inventory 17 and 18); None for a
-    raw one. Free = stored valid − max(reserved − separated valid, 0) (decision 62)."""
+    """`lot_figures` of a semi-prepared item (Inventory 17); None for a raw one."""
     unit = Unit(item.unit)
-    reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
     semi = item.kind == ItemKind.SEMI_PREPARED
     figures = lot_figures or repository.LotFigures(lotted=Decimal(0), expired=Decimal(0))
-    expired = figures.expired if semi else Decimal(0)
-    held_total = separated.total if separated and semi else Decimal(0)
-    held_valid = separated.valid if separated and semi else Decimal(0)
-    held_expired = separated.expired if separated and semi else Decimal(0)
     unlotted = snapshot.balance - figures.lotted
-    # What a new separation "Sem lote" can still take, as `separate` checks it (Production 12)
-    unlotted_stored = max(unlotted - (separated.unlotted if separated else Decimal(0)), Decimal(0))
-    free = snapshot.balance - held_total - (expired - held_expired) - max(reserved - held_valid, Decimal(0))
     return ItemOut(
         id=item.id,
         name=item.name,
@@ -335,8 +325,8 @@ def build_item_out(
         category=CategoryRefOut(id=item.category.id, name=item.category.name, is_active=item.category.is_active),
         unit=unit,
         base_unit=BaseUnit(item.base_unit),
-        min_stock=to_display(item.min_stock, unit),
-        max_stock=to_display(item.max_stock, unit),
+        min_stock=to_display(item.min_stock, unit) if item.min_stock is not None else None,
+        max_stock=to_display(item.max_stock, unit) if item.max_stock is not None else None,
         stock=to_display(snapshot.balance, unit),
         stock_level=stock_level(snapshot.balance, item.min_stock, item.max_stock),
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
@@ -358,32 +348,21 @@ def build_item_out(
             )
             for package in item.packages
         ],
-        reserved_quantity=to_display(reserved, unit),
-        # The expired part of a semi-prepared item is never free (decision 70)
-        free_quantity=to_display(max(free, Decimal(0)), unit),
-        separated_quantity=to_display(held_total, unit) if semi else None,
         unlotted_quantity=to_display(unlotted, unit) if semi else None,
-        unlotted_stored_quantity=to_display(unlotted_stored, unit) if semi else None,
-        expired_quantity=to_display(expired, unit) if semi else None,
-        reservations=[
-            ReservationOut(
-                origin=StockOrigin(reservation.origin),
-                reference_id=reservation.reference_id,
-                reference_code=reservation.reference_code,
-                quantity=to_display(reservation.quantity, unit),
-                created_at=reservation.created_at,
-            )
-            for reservation in reservations
-        ],
+        expired_quantity=to_display(figures.expired, unit) if semi else None,
+        last_counted_at=item.last_counted_at,
         created_at=item.created_at,
         updated_at=item.updated_at,
     )
 
 
-async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> ItemOut:
+async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> ItemOut | ItemCookOut:
     item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id)
     if item is None:
         raise errors.item_not_found()
+    if is_cook(ctx):
+        [row] = await repository.get_items_by_ids(session, company_id=ctx.company_id, item_ids=[item.id], with_category=True)
+        return _cook_out(row, row.category)
     snapshots = await repository.get_stock_snapshots(session, company_id=ctx.company_id, item_ids=[item.id])
     in_use = await repository.packages_in_use(
         session, company_id=ctx.company_id, package_ids=[package.id for package in item.packages]
@@ -394,14 +373,8 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
         in_use,
         show_costs=can_view_costs(ctx),
         newly_created=await is_newly_created(session, ctx, item.id),
-        reservations=await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id),
         lot_figures=(
             await repository.lot_figures_by_item(
-                session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
-            )
-        ).get(item.id),
-        separated=(
-            await repository.separated_figures(
                 session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
             )
         ).get(item.id),
@@ -441,7 +414,7 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         category=CategoryRefOut(id=row.category.id, name=row.category.name, is_active=row.category.is_active),
         unit=unit,
         stock=to_display(row.balance, unit),
-        min_stock=to_display(item.min_stock, unit),
+        min_stock=to_display(item.min_stock, unit) if item.min_stock is not None else None,
         stock_level=stock_level(row.balance, item.min_stock, item.max_stock),
         average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
         stock_value=stock_value(row.balance, snapshot.average_cost) if show_costs else None,
@@ -449,13 +422,34 @@ def _to_list_out(row: repository.ItemRow, snapshot: repository.StockSnapshot, sh
         kind=ItemKind(item.kind),
         correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
         is_resale=item.is_resale,
+        last_counted_at=item.last_counted_at,
+    )
+
+
+def is_cook(ctx: TenantContext) -> bool:
+    """A cook sees no stock figure (count decision 122); the device reads as a cook (CORE-02)."""
+    return ctx.role == CompanyRole.COOK
+
+
+def _cook_out(item: InventoryItem, category) -> ItemCookOut:
+    return ItemCookOut(
+        id=item.id,
+        name=item.name,
+        unit=Unit(item.unit),
+        kind=ItemKind(item.kind),
+        category=CategoryRefOut(id=category.id, name=category.name, is_active=category.is_active),
+        is_active=item.is_active,
+        is_resale=item.is_resale,
+        correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
     )
 
 
 async def list_items(
     session: AsyncSession, ctx: TenantContext, query: ListItemsQuery
-) -> tuple[list[ItemListOut], int]:
+) -> tuple[list[ItemListOut] | list[ItemCookOut], int]:
     rows, total = await repository.list_items(session, company_id=ctx.company_id, query=query)
+    if is_cook(ctx):
+        return [_cook_out(row.item, row.category) for row in rows], total
     # One query for the costs of the whole page, never one per row
     snapshots = await repository.get_stock_snapshots(
         session, company_id=ctx.company_id, item_ids=[row.item.id for row in rows]
@@ -477,7 +471,7 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsS
     below_minimum = sum(
         1
         for state in active
-        if stock_level(snapshots[state.id].balance, state.min_stock, state.max_stock) in BELOW_MINIMUM_LEVELS
+        if is_below_minimum(snapshots[state.id].balance, state.min_stock, state.max_stock)
     )
     total_value: Decimal | None = None
     if can_view_costs(ctx):
@@ -489,6 +483,7 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, query: ItemsS
         total_stock_value=total_value,
         active_items=len(active),
         below_minimum=below_minimum,
+        pending_limits=sum(state.min_stock is None or state.max_stock is None for state in states),
         active_categories=await repository.count_active_categories(session, company_id=ctx.company_id),
     )
 
@@ -643,7 +638,7 @@ async def change_base_unit(
     # 1. Reverse the current initial balance (pair original + reversal sums zero)
     original = await repository.current_initial_balance(session, company_id=ctx.company_id, item_id=item.id)
     if original is not None:
-        await ledger.append(session, ctx, _reversal_of(original))
+        await ledger.append(session, ctx, _reversal_of(original), effective_at=original.effective_at)
 
     # 2. Old packages: factors lose their meaning. Used ones are kept inactive, the others go
     old_packages = list(item.packages)

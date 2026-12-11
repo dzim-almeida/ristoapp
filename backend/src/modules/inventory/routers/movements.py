@@ -29,9 +29,7 @@ _create_movement = TypeAdapter(CreateMovementRequest)
 _MOVEMENT_TAGS = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
 
 
-def create_movement_body(
-    body: Annotated[dict[str, Any], Body()],
-) -> CreateMovementRequest:
+def create_movement_body(body: Annotated[dict[str, Any], Body()]) -> CreateMovementRequest:
     """The body discriminated by movement_type. Pydantic puts the tag in the error path
     ("stock_adjustment.unit_price"); the contract names the field alone ("unit_price"), the
     one the screen maps (Transactions 02, revision 2)."""
@@ -69,8 +67,8 @@ async def list_movements(
 
 @router.post("/movements", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[MovementOut])
 async def create_movement(
+    ctx: InventoryWriterContext,  # before the body: the role is refused first
     payload: Annotated[CreateMovementRequest, Depends(create_movement_body)],
-    ctx: InventoryWriterContext,
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[MovementOut]:
     return SuccessResponse(data=await movements.create_movement(session, ctx, payload))

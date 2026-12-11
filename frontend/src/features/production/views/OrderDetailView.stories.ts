@@ -78,15 +78,12 @@ function screen(order: Order, role: Role = 'admin'): Story {
 }
 
 export const Pending = screen(orderDetail())
-export const PendingShort = screen(
-  orderDetail({ items: [orderItem('tomate', { balance_quantity: '40.000', status: 'partial' }), orderItem('alho')] }),
-)
 export const CompletedAdmin = screen(COMPLETED_DETAIL)
 export const CompletedCook = screen(COMPLETED_FOR_COOK, 'cook')
 export const CancelledUnused = screen(UNUSED_DETAIL)
 export const CancelledWithLoss = screen(LOST_DETAIL)
 
-// --- Production 10: the shelf life, the separation and the lot ---------------------------------
+// --- Production 10 and 21: the shelf life, the labels read and the lot ---------------------------
 
 const REFRIGERADO = {
   conservation_mode_id: '0b8f2c1e-4d5a-4b6c-8d7e-9f0a1b2c3d41',
@@ -102,31 +99,26 @@ const CONGELADO = {
 }
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
 const FUNDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e87', code: 'OP-2026-087', item_name: 'Fundo de Legumes', expires_at: inHours(9) }
-const CALDO_LOT = { id: '7d0f3c4e-1a2b-4c5d-8e9f-0a1b2c3d4e89', code: 'OP-2026-089', item_name: 'Caldo de Frango', expires_at: inHours(30) }
 const semiItem = (id: string, name: string, required: string) => ({ id, name, unit: 'l' as const, kind: 'semi_prepared' as const, is_active: true, required })
 
 const FUNDO = semiItem('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c02', 'Fundo de Legumes', '2.000')
 const CALDO = semiItem('1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c04', 'Caldo de Frango', '1.000')
 
-export const PendingSeparation = screen(
+/** Pending: the items with their lots to use first; nothing is read inside the order (Production 23 §1.1). */
+export const PendingWithLabels = screen(
   orderDetail({
     planned_quantity: '10.000',
     shelf_lives: [REFRIGERADO, CONGELADO],
-    separation_status: 'missing',
     items: [
       orderItem('tomate', {
         item: { id: FUNDO.id, name: FUNDO.name, unit: 'l', kind: 'semi_prepared', is_active: true },
         required_quantity: FUNDO.required,
-        separated_quantity: '2.000',
-        missing_quantity: '0.000',
-        planned_lots: [{ lot: FUNDO_LOT, quantity: '2.000', portions_label: 'Porção 1 de 6' }],
+        read_quantity: null,
+        use_first: [FUNDO_LOT],
       }),
       orderItem('tomate', {
         item: { id: CALDO.id, name: CALDO.name, unit: 'l', kind: 'semi_prepared', is_active: true },
         required_quantity: CALDO.required,
-        separated_quantity: '0.000',
-        missing_quantity: '1.000',
-        suggested_lot: CALDO_LOT,
       }),
       orderItem('tomate'),
       orderItem('alho'),
@@ -148,6 +140,7 @@ export const CompletedWithLot = screen(
       balance: '10.500',
       limited_by: FUNDO_LOT,
       origin_unlotted: false,
+      origin_corrected: false,
     },
   }),
 )

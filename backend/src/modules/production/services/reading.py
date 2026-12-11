@@ -6,12 +6,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory_public
 from src.modules.inventory.public import (
     ItemKind,
     LotRefOut,
-    SeparationCoverage,
     StockItemInfo,
     Unit,
     factor_to_base,
@@ -19,7 +17,13 @@ from src.modules.inventory.public import (
     to_display,
 )
 from src.modules.production import errors
-from src.modules.production.constants import DISPLAY_COST_PLACES, LOW_YIELD_PERCENT, QUANTITY_PLACES, format_code
+from src.modules.production.constants import (
+    DISPLAY_COST_PLACES,
+    LOTS_TO_USE_SHOWN,
+    LOW_YIELD_PERCENT,
+    QUANTITY_PLACES,
+    format_code,
+)
 from src.modules.production.database import repository
 from src.modules.production.database.model import (
     CancelKind,
@@ -28,11 +32,13 @@ from src.modules.production.database.model import (
     ProductionOrder,
     ProductionOrderItem,
 )
-from src.modules.production.quantities import stock_status
-from src.modules.production.services.lots import lot_ref_out, order_lot_out
+from src.modules.production.services.lots import is_cook, lot_ref_out, order_lot_out
 from src.modules.recipes import public as recipes_public
 from src.modules.production.schemas.orders import (
+    AnyOrderOut,
     ConsumedLotOut,
+    OrderCookOut,
+    OrderItemCookOut,
     OrderItemOut,
     OrderShelfLifeOut,
     OrderItemRefOut,
@@ -42,12 +48,8 @@ from src.modules.production.schemas.orders import (
     OrdersSummaryOut,
     OrdersSummaryQuery,
     RecipeRefOut,
+    RefOut,
 )
-
-
-def _can_view_costs(ctx: TenantContext) -> bool:
-    # The inventory's rule (its can_view_costs is not in the contract): cooks never see R$
-    return ctx.role != CompanyRole.COOK
 
 
 def _per_display_unit(cost_per_base: Decimal | None, unit: Unit) -> Decimal | None:
@@ -63,7 +65,7 @@ def _responsible_name(order: ProductionOrder) -> str:
     return order.created_by_name
 
 
-def _list_fields(order: ProductionOrder, separation_status: str | None = None, lot: LotRefOut | None = None) -> dict:
+def _list_fields(order: ProductionOrder, lot: LotRefOut | None = None) -> dict:
     variance = order.yield_variance_percent
     actual = order.actual_quantity
     return {
@@ -83,7 +85,6 @@ def _list_fields(order: ProductionOrder, separation_status: str | None = None, l
         "yield_variance_percent": variance,
         "author_name": order.created_by_name,
         "responsible_name": _responsible_name(order),
-        "separation_status": separation_status,
         "lot": lot,
     }
 
@@ -99,14 +100,12 @@ async def list_orders(
     orders, total = await repository.list_orders(
         session, company_id=ctx.company_id, query=query, recipe_ids=recipe_ids
     )
-    statuses = await _separation_statuses(session, ctx, [o for o in orders if o.status == OrderStatus.PENDING])
     lot_ids = [o.lot_id for o in orders if o.lot_id]
     lots = await inventory_public.get_lots(session, ctx, lot_ids)
     return [
         OrderListOut(
             **_list_fields(
                 order,
-                statuses.get(order.id),
                 lot_ref_out(_ref_of(lots[order.lot_id])) if order.lot_id in lots else None,
             )
         )
@@ -118,26 +117,6 @@ def _ref_of(info):
     return inventory_public.LotRef(
         id=info.id, code=info.code, item_id=info.item_id, item_name=info.item_name, expires_at=info.expires_at
     )
-
-
-async def _separation_statuses(
-    session: AsyncSession, ctx: TenantContext, pending: list[ProductionOrder]
-) -> dict[uuid.UUID, str]:
-    """"separated" when the separated valid stock covers each semi-prepared item of the order on
-    its own, "missing" otherwise (decision 59: between orders, whoever completes first takes it).
-    One call to the contract per page (D4)."""
-    rows = await repository.items_of_orders(session, company_id=ctx.company_id, order_ids=[o.id for o in pending])
-    item_ids = {row.item_id for items in rows.values() for row in items}
-    infos = await inventory_public.get_stock_items(session, ctx, item_ids)
-    semi = [item_id for item_id in item_ids if infos[item_id].kind == ItemKind.SEMI_PREPARED]
-    coverage = await inventory_public.get_separation_coverage(session, ctx, semi)
-    result = {}
-    for order_id, items in rows.items():
-        needed = [row for row in items if row.item_id in coverage]
-        if needed:
-            covered = all(coverage[row.item_id].separated_valid >= row.required_base for row in needed)
-            result[order_id] = "separated" if covered else "missing"
-    return result
 
 
 async def get_summary(session: AsyncSession, ctx: TenantContext, query: OrdersSummaryQuery) -> OrdersSummaryOut:
@@ -152,60 +131,27 @@ def _item_ref(item: StockItemInfo) -> OrderItemRefOut:
     return OrderItemRefOut(id=item.id, name=item.name, unit=item.unit, kind=item.kind, is_active=item.is_active)
 
 
-def _planned(coverage: SeparationCoverage, required, unit: Unit) -> list[ConsumedLotOut]:
-    """The separated entries an order would consume now, by PVPS, cut at its requirement (V3)."""
-    planned, left = [], required
-    for entry in coverage.entries:
-        if left <= 0:
-            break
-        take = min(left, entry.quantity)
-        left -= take
-        planned.append(
+async def _consumed_of_lines(
+    session: AsyncSession, ctx: TenantContext, order: ProductionOrder, items: dict[uuid.UUID, StockItemInfo]
+) -> dict[uuid.UUID, list[ConsumedLotOut]]:
+    """The lots of the Saídas of an order completed before Production 20: the lines are still in the ledger."""
+    consumed: dict[uuid.UUID, list[ConsumedLotOut]] = {}
+    for allocation in (await inventory_public.get_reference_allocations(session, ctx, [order.id])).get(order.id, []):
+        if allocation.movement_type != "production_use" or allocation.item_id not in items:
+            continue
+        consumed.setdefault(allocation.item_id, []).append(
             ConsumedLotOut(
-                lot=LotRefOut(id=entry.lot_id, code=entry.code, item_name="", expires_at=entry.expires_at)
-                if entry.lot_id
-                else None,
-                quantity=to_display(take, unit),
-                portions_label=entry.portions_label,
+                lot=lot_ref_out(allocation.lot) if allocation.lot else None,
+                quantity=to_display(allocation.quantity, items[allocation.item_id].unit),
             )
         )
-    return planned
+    for entries in consumed.values():
+        entries.sort(key=lambda e: (e.lot is not None, e.lot.expires_at if e.lot else None or 0))
+    return consumed
 
 
-def _item_out(
-    row: ProductionOrderItem,
-    item: StockItemInfo,
-    *,
-    pending: bool,
-    show_costs: bool,
-    coverage: SeparationCoverage | None = None,
-    suggested: LotRefOut | None = None,
-    consumed: list[ConsumedLotOut] | None = None,
-) -> OrderItemOut:
-    semi_pending = pending and coverage is not None
-    planned = _planned(coverage, row.required_base, item.unit) if semi_pending else []
-    for entry in planned:
-        if entry.lot is not None:
-            entry.lot.item_name = item.name
-    return OrderItemOut(
-        item=_item_ref(item),
-        required_quantity=to_display(row.required_base, item.unit),
-        # The physical balance: it is what the completion needs (D1)
-        balance_quantity=to_display(item.balance, item.unit) if pending else None,
-        status=stock_status(item.balance, row.required_base) if pending else None,
-        posted_total_value=row.posted_total_value if show_costs else None,
-        posted_unit_cost=_per_display_unit(row.posted_unit_cost, item.unit) if show_costs else None,
-        separated_quantity=to_display(coverage.separated_valid, item.unit) if semi_pending else None,
-        missing_quantity=(
-            to_display(max(row.required_base - coverage.separated_valid, 0), item.unit) if semi_pending else None
-        ),
-        suggested_lot=suggested if semi_pending else None,
-        planned_lots=planned,
-        consumed_lots=consumed or [],
-    )
-
-
-async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uuid.UUID) -> OrderOut:
+async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uuid.UUID) -> AnyOrderOut:
+    """The cook (and the device) gets another schema, without R$ nor stock figures (count decision 122)."""
     order = await repository.get_order(session, company_id=ctx.company_id, order_id=order_id)
     if order is None:
         raise errors.order_not_found()
@@ -213,45 +159,37 @@ async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uui
     items = await inventory_public.get_stock_items(
         session, ctx, [row.item_id for row in rows] + [order.output_item_id]
     )
-    pending = order.status == OrderStatus.PENDING
-    show_costs = _can_view_costs(ctx)
-    unit = Unit(order.unit)
+    pending, cook = order.status == OrderStatus.PENDING, is_cook(ctx)
     semi = [row.item_id for row in rows if items[row.item_id].kind == ItemKind.SEMI_PREPARED]
-    coverage, suggestions, consumed = {}, {}, {}
-    if pending and semi:
-        coverage = await inventory_public.get_separation_coverage(session, ctx, semi)
-        for item_id, suggestion in (await inventory_public.suggest_lots_to_separate(session, ctx, semi)).items():
-            if suggestion.lot is not None:
-                suggestions[item_id] = LotRefOut(
-                    id=suggestion.lot.lot_id,
-                    code=suggestion.lot.code,
-                    item_name=items[item_id].name,
-                    expires_at=suggestion.lot.expires_at,
-                )
+    to_use = await inventory_public.list_lots_to_use(session, ctx, semi if pending else [], limit=LOTS_TO_USE_SHOWN)
+    old_lines = {}
     if order.status == OrderStatus.COMPLETED:
-        for allocation in (await inventory_public.get_reference_allocations(session, ctx, [order.id])).get(order.id, []):
-            if allocation.movement_type != "production_use":
-                continue
-            consumed.setdefault(allocation.item_id, []).append(
-                ConsumedLotOut(
-                    lot=lot_ref_out(allocation.lot) if allocation.lot else None,
-                    quantity=to_display(allocation.quantity, items[allocation.item_id].unit),
-                    portions_label=None,
-                )
-            )
-        for entries in consumed.values():
-            entries.sort(key=lambda e: (e.lot is not None, e.lot.expires_at if e.lot else None or 0))
+        old_lines = await _consumed_of_lines(session, ctx, order, items)
+
+    def item_out(row: ProductionOrderItem) -> OrderItemCookOut:
+        item = items[row.item_id]
+        fields = {
+            "item": _item_ref(item),
+            "required_quantity": to_display(row.required_base, item.unit),
+            "read_quantity": None,  # nothing is read inside an order (count decision 157)
+            "use_first": [lot_ref_out(lot) for lot in to_use.get(item.id, [])],
+            "consumed_lots": [] if pending else old_lines.get(item.id, []),
+        }
+        if cook:
+            return OrderItemCookOut(**fields)
+        return OrderItemOut(
+            **fields,
+            posted_total_value=row.posted_total_value,
+            posted_unit_cost=_per_display_unit(row.posted_unit_cost, item.unit),
+        )
+
     lot = None
     if order.lot_id:
-        lot = order_lot_out((await inventory_public.get_lots(session, ctx, [order.lot_id]))[order.lot_id])
+        lot = order_lot_out(ctx, (await inventory_public.get_lots(session, ctx, [order.lot_id]))[order.lot_id])
     copied = (await repository.shelf_lives_of(session, company_id=ctx.company_id, order_ids=[order.id])).get(order.id, [])
-    statuses = await _separation_statuses(session, ctx, [order]) if pending else {}
-    fields = _list_fields(order, statuses.get(order.id))
-    fields.pop("lot")
-    return OrderOut(
-        **fields,
-        lot=lot,
-        shelf_lives=[
+    detail = _list_fields(order) | {
+        "lot": lot,
+        "shelf_lives": [
             OrderShelfLifeOut(
                 conservation_mode_id=row.conservation_mode_id,
                 name=row.conservation_mode_name,
@@ -260,28 +198,30 @@ async def get_order_out(session: AsyncSession, ctx: TenantContext, order_id: uui
             )
             for row in copied
         ],
-        recipe_yield_quantity=order.recipe_yield_quantity.quantize(QUANTITY_PLACES),
-        output_item=_item_ref(items[order.output_item_id]),
-        closed_at=order.closed_at,
-        closed_by_name=order.closed_by_name,
-        loss_category=LossCategory(order.loss_category) if order.loss_category else None,
-        justification=order.justification,
-        items=[
-            _item_out(
-                row,
-                items[row.item_id],
-                pending=pending,
-                show_costs=show_costs,
-                coverage=coverage.get(row.item_id),
-                suggested=suggestions.get(row.item_id),
-                consumed=consumed.get(row.item_id),
-            )
-            for row in rows
+        "recipe_yield_quantity": order.recipe_yield_quantity.quantize(QUANTITY_PLACES),
+        "output_item": _item_ref(items[order.output_item_id]),
+        "closed_at": order.closed_at,
+        "closed_by_name": order.closed_by_name,
+        "loss_category": LossCategory(order.loss_category) if order.loss_category else None,
+        "justification": order.justification,
+        "items": [item_out(row) for row in rows],
+        "labels_read_confirmed": order.labels_read_confirmed,
+        "loss_short": [
+            RefOut(id=item_id, name=items[item_id].name)
+            for item_id in map(uuid.UUID, order.loss_short_item_ids or [])
+            if item_id in items
         ],
-        real_cost=order.real_cost if show_costs else None,
-        real_unit_cost=_per_display_unit(order.real_unit_cost_base, unit) if show_costs else None,
-        theoretical_cost=order.theoretical_cost if show_costs else None,
-        theoretical_unit_cost=_per_display_unit(order.theoretical_unit_cost_base, unit) if show_costs else None,
-        theoretical_missing_cost=order.theoretical_missing_cost if show_costs else None,
-        loss_cost=order.loss_cost if show_costs else None,
+    }
+    if cook:
+        return OrderCookOut(**detail)
+    unit = Unit(order.unit)
+    return OrderOut(
+        **detail,
+        real_cost=order.real_cost,
+        real_unit_cost=_per_display_unit(order.real_unit_cost_base, unit),
+        real_missing_cost=order.real_missing_cost,
+        theoretical_cost=order.theoretical_cost,
+        theoretical_unit_cost=_per_display_unit(order.theoretical_unit_cost_base, unit),
+        theoretical_missing_cost=order.theoretical_missing_cost,
+        loss_cost=order.loss_cost,
     )

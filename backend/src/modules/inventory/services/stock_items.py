@@ -30,8 +30,9 @@ class StockItemInfo:
     correction_factor: Decimal  # default FC, 2 places
     balance: Decimal  # base unit
     stock_level: StockLevel
-    min_stock: Decimal  # base unit (Inventory 24 rev. 3)
+    min_stock: Decimal | None  # base unit (Inventory 24 rev. 3)
     average_cost: Decimal | None  # per base unit, 8 places; None without any cost entry
+    sku: str | None  # the stock count keeps it in its snapshot (Inventory 27)
 
 
 async def get_stock_items(
@@ -64,6 +65,7 @@ async def get_stock_items(
             stock_level=stock_level(snapshots[item.id].balance, item.min_stock, item.max_stock),
             min_stock=item.min_stock,
             average_cost=snapshots[item.id].average_cost,
+            sku=item.sku,
         )
         for item in items
     }

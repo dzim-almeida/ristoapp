@@ -1,20 +1,18 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, Info } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
-import BelowMinimumTable from '../components/BelowMinimumTable.vue'
 import PostingHeader from '../components/PostingHeader.vue'
 import PostingItemsTable from '../components/PostingItemsTable.vue'
 import PostingResultCards from '../components/PostingResultCards.vue'
 import ReversePostingDialog from '../components/ReversePostingDialog.vue'
-import ShortfallsNotice from '../components/ShortfallsNotice.vue'
 import { usePosting } from '../composables/usePosting'
 import { POSTING_FAILED, POSTING_GONE, SALES_ROUTE_NAME } from '../constants'
-import { formatDateAt } from '../utils'
+import { formatDateAt, formatShortPeriod } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,22 +30,28 @@ const errorText = computed(() => {
   return toApiError(query.error.value).code === 'POSTING_NOT_FOUND' ? POSTING_GONE : POSTING_FAILED
 })
 const notFound = computed(() => errorText.value === POSTING_GONE)
-const belowMinimum = computed(() => {
-  const data = posting.value
-  if (!data) return []
-  const ids = new Set(data.below_minimum)
-  return data.items.filter((item) => ids.has(item.item_id))
-})
-// --- reversal (Sales 15) -------------------------------------------------------------------------------
-const reversing = ref(false)
-const notice = ref<{ tone: 'success' | 'warning'; text: string } | null>(null)
+
+// --- cancellation (Sales 21) ------------------------------------------------------------------------
+const cancelling = ref(false)
+const notice = ref<{ tone: 'info' | 'warning'; text: string } | null>(null)
+const cancelTarget = computed(() =>
+  posting.value
+    ? {
+        id: posting.value.id,
+        code: posting.value.code,
+        period_start: posting.value.period_start,
+        period_end: posting.value.period_end,
+        items_count: posting.value.items.length,
+      }
+    : null,
+)
 
 function onReversed(reversed: { code: string }): void {
   confirmedCode.value = null
-  notice.value = { tone: 'success', text: `Lançamento ${reversed.code} estornado.` }
+  notice.value = { tone: 'info', text: `Lançamento ${reversed.code} cancelado. O estoque não mudou.` }
 }
 
-// The reversal already reloaded ['sales'] (useReversePosting): the posting is read again
+// The cancellation already reloaded ['sales'] (useReversePosting): the posting is read again
 function onGone(text: string): void {
   notice.value = { tone: 'warning', text }
 }
@@ -58,7 +62,7 @@ const reversalText = computed(() => {
   if (!reversal) return null
   // The justification may already end the sentence (V10): no double period
   const reason = /[.!?…]$/.test(reversal.reason) ? reversal.reason : `${reversal.reason}.`
-  return `Estornado em ${formatDateAt(reversal.reversed_at)} por ${reversal.reversed_by_name}. Justificativa: ${reason}`
+  return `Cancelado em ${formatDateAt(reversal.reversed_at)} por ${reversal.reversed_by_name}. Justificativa: ${reason}`
 })
 </script>
 
@@ -84,16 +88,26 @@ const reversalText = computed(() => {
     </BaseEmptyState>
 
     <template v-else-if="posting">
-      <PostingHeader :posting="posting" can-reverse @reverse="reversing = true" />
-      <BaseAlert v-if="notice" :tone="notice.tone" live data-part="notice">{{ notice.text }}</BaseAlert>
+      <PostingHeader :posting="posting" @cancel="cancelling = true" />
+      <BaseAlert
+        v-if="notice"
+        :tone="notice.tone === 'info' ? 'neutral' : 'warning'"
+        :icon="notice.tone === 'info' ? Info : undefined"
+        live
+        data-part="notice"
+      >
+        {{ notice.text }}
+      </BaseAlert>
       <BaseAlert v-if="confirmedCode" tone="success" live data-part="confirmed">Lançamento {{ confirmedCode }} confirmado.</BaseAlert>
-      <BaseAlert v-if="reversalText" tone="warning" data-part="reversed">{{ reversalText }}</BaseAlert>
-      <!-- The open shortfalls of this posting and their action in sight (user review 2026-11-23) -->
-      <ShortfallsNotice v-if="posting.status === 'confirmed'" :items="posting.shortfalls_pending" />
+      <BaseAlert v-if="reversalText" tone="neutral" data-part="reversed">{{ reversalText }}</BaseAlert>
+      <!-- The frame K03: the sales only compare (Sales 21) -->
+      <BaseAlert v-else tone="neutral" :icon="Info" data-part="no-write-off">
+        Este lançamento não baixou nada do estoque. Ele entra na comparação das contagens que cobrem
+        {{ formatShortPeriod(posting.period_start, posting.period_end) }}, como consumo esperado.
+      </BaseAlert>
       <PostingResultCards :posting="posting" />
-      <BelowMinimumTable v-if="belowMinimum.length" :items="belowMinimum" />
       <PostingItemsTable :items="posting.items" />
-      <ReversePostingDialog v-model:open="reversing" :posting="posting" @reversed="onReversed" @gone="onGone" />
+      <ReversePostingDialog v-if="cancelTarget" v-model:open="cancelling" :posting="cancelTarget" @reversed="onReversed" @gone="onGone" />
     </template>
 
     <div v-else role="status" aria-label="Carregando o lançamento" class="flex flex-col gap-4">

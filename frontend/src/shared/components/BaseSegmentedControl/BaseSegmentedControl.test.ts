@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { Keyboard, ScanLine } from '@lucide/vue'
 import { describe, expect, it } from 'vitest'
 
 import BaseSegmentedControl from './BaseSegmentedControl.vue'
@@ -85,5 +86,19 @@ describe('BaseSegmentedControl', () => {
     expect(long!.classes()).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
     expect(long!.attributes('title')).toBe(label)
     expect(wrapper.get('[role="radiogroup"]').classes()).toContain('max-w-full')
+  })
+
+  it('draws an optional icon before the label', () => {
+    // Shared questions of the count series (2026-12-04): the icons of the A04 and L01 frames
+    const withIcons = [
+      { value: 'scan', label: 'Ler QR Code', icon: ScanLine },
+      { value: 'type', label: 'Digitar código', icon: Keyboard },
+      { value: 'plain', label: 'Sem ícone' },
+    ]
+    const wrapper = mount(BaseSegmentedControl, { props: { options: withIcons, modelValue: 'scan' } })
+
+    const radios = wrapper.findAll('[role="radio"]')
+    expect(radios.map((radio) => radio.findAll('svg[aria-hidden="true"]').length)).toEqual([1, 1, 0])
+    expect(radios[0]!.text()).toBe('Ler QR Code')
   })
 })
