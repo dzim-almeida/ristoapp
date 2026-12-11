@@ -45,7 +45,7 @@ async def test_the_fields_of_a_low_yield_order(client, as_cook, kitchen, five_or
         "-30.00",
         True,
     )
-    assert row["author_name"] == "Cozinheiro A"
+    assert row["author_name"] == "Estoquista A"
     assert row["recipe"] == {
         "id": str(kitchen["molho"].id),
         "code": "REC-001",

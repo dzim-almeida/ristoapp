@@ -82,4 +82,13 @@ describe('BaseAlert', () => {
     expect(without.find('[data-part="actions"]').exists()).toBe(false)
     expect(without.classes()).not.toContain('flex-wrap')
   })
+
+  it('has an info tone, blue, with the Info icon by default', () => {
+    // Shared questions of the count series (2026-12-04): the informative notices
+    const wrapper = mount(BaseAlert, { props: { tone: 'info', live: true }, slots: { default: 'Rotina salva.' } })
+
+    expect(wrapper.attributes('role')).toBe('status')
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['border-info-border', 'bg-info-soft']))
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
+  })
 })

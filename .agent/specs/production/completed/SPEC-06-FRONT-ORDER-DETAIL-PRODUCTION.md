@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-10-29) — implementação, conferência visual e verificação final:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Produção de Molho de Tomate Rústico - RistoApp.svg` (frame `480-868`) renderizado a 1280 px e comparado com a tela real; ajustes: "Cancelar produção" com contorno e texto vermelhos e ícone `X`, "Concluir produção" com check simples. Sem frame (decisão 7): card de custos, informação do cancelamento e os dois diálogos, nos layouts da §9. (2) Os diálogos só emitem `confirm`; a página chama a API pelo `useCloseOrder` e passa o `feedback` de volta (regra do frontend §2). (3) "Cancelada sem uso" não mostra o card de custos (não há valor); a perda mostra "Valor da perda". (4) Testes agrupados: componentes de leitura em `components/order-detail.test.ts` e diálogos em `components/closing-dialogs.test.ts`; os casos 01 e 02 em `order.schema.test.ts` e `closing-form.schema.test.ts`. (5) Fora da lista: `utils.ts` ganhou `yieldVariance` e `formatVariance`; `constants.ts`, `MOVEMENTS_ROUTE_NAME` e `RECIPE_ROUTE_NAME` como texto; `fixtures.ts` com os detalhes. (6) **Verificação final do roteiro (§4), skill `verify`, opção A com a configuração `frontend-api`:** V1 a V8 ✅ com uma conta de cada papel e uma segunda empresa (detalhes no `CHANGELOG.md`).
 
+> **Revisão 2 (2026-12-04) — Production 21:** o detalhe da OP não mostra saldo nem bloqueia "Concluir produção" por estoque. Os insumos pendentes mostram Quantidade da receita, Usar primeiro e Etiquetas lidas; os fechados, Estimado da ficha, Lido na OP e Custo da ficha. Entra a seção "Etiquetas lidas nesta OP" com "Devolver". O cancelamento com perda usa as cinco causas novas, e o sem uso exige devolver as leituras antes.
+
 ---
 
 ## 1. Objetivo

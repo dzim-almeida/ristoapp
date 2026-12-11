@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-12-08 (Inventory 27); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -31,10 +31,12 @@ _Última atualização: 2026-12-08 (Inventory 27); 2026-11-06 (Inventory 16 a 20
 | Frontend | Seletor de tipo na Visão Geral (parâmetro `tipo`), selo "Semi-preparado", campo FC no cadastro e no detalhe, insumo semi-preparado travado com o custo teórico da ficha e o link "Ver ficha técnica", Entrada indisponível no modal | 13 |
 | Backend | Modos de conservação (`conservation_modes`, sugeridos, teto do prazo) | 16 |
 | Backend | Lotes, porções e alocações dos semi-preparados (`stock_lots`, `stock_lot_portions`, `stock_lot_allocations`); saldo "Sem lote"; PVPS nas saídas | 17 |
-| Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta | 18 |
+| Backend | Separação e devolução (`stock_separations`), perda do separado vencido, sobra com "Etiqueta pendente"; livre = guardado válido − reserva não coberta. **Removida na Stock-Count 22** (código, rotas, `stock_separations` e o estado `separated` das etiquetas), depois de desativada na Operational 09 | 18 |
 | Backend | Etiquetas, impressões (`stock_lot_label_prints`), histórico e origem do lote; concorrência dos lotes travada | 19 |
 | Frontend | Bloco "Lotes" no detalhe do semi-preparado (com "Sem lote" e esgotados) e "Ver lotes" na Visão Geral filtrada por semi-preparado | 20 |
-| Importação | CSV/XLSX pode deixar mínimo e/ou máximo pendentes. A prévia avisa e a Visão Geral oferece lista filtrada para editar no detalhe. Pendências ficam fora do indicador abaixo do mínimo. | 27 |
+| Frontend | Leitor só QR pela câmera; "Digitar código" (aba e campo) só para o admin, no app e na contagem; estoquista vê o aviso "Não conseguiu ler?" (com o aparelho fora da mudança, ver as pendências) | 42 |
+| Frontend | Estoque do cozinheiro: lista e detalhe só com nome, unidade, categoria e tipo (sem saldo, nível, histórico nem ações); leitura no app como baixa total, sem quantidade, devolução nem sobra; descarte do vencido com justificativa (10 a 500 caracteres); "Declarar perda" sai do Estoque | 41 |
+| Importação | CSV/XLSX pode deixar mínimo e/ou máximo pendentes. A prévia avisa e a Visão Geral oferece lista filtrada para editar no detalhe. Pendências ficam fora do indicador abaixo do mínimo. | 43 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/items.py` — `create_item`, `get_item_out`, `build_item_out`, `find_similar`, `list_items`, `get_summary`, `can_view_costs`, helpers de auditoria de insumo e embalagem
@@ -69,8 +71,14 @@ _Última atualização: 2026-12-08 (Inventory 27); 2026-11-06 (Inventory 16 a 20
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
+- Inventory 42 (2026-12-07; Revisões 3 e 4 aplicaram a decisão 168 no servidor):
+  - O código digitado é só do admin: `GET /inventory/labels/by-code` com `code` e `GET /inventory/lots/by-code` respondem 403 ao estoquista e ao cozinheiro. O aparelho não tem mais a aba "Digitar código".
+  - A Revisão 4 aplicou a mesma guarda no aparelho: `GET /operational/inventory/lots/by-code` sempre 403 e o `code` em `GET /operational/inventory/labels` 403. Resta no frontend o `readByLabel` do aparelho, sem chamador, que passaria a receber 403: remover numa limpeza futura.
+  - O texto de câmera negada ou ausente (§11, teste 04) não entrou: o `BaseQrScanner` escreve o próprio texto ("Use Digitar código"), que o estoquista e o aparelho não têm. Precisa de decisão para mudar o componente compartilhado.
+  - Frames A02 e B02 (aparelho) e D08, D09, E07b e E10b (app e contagem) ainda mostram a aba para todos; o E10n não foi conferido.
+- Inventory 41 (2026-12-07): o aparelho mantém devolução e sobra até a Operational 13, por decisão do usuário (opção B). O "Descartar lote" da tela de Lotes e Validade ainda não manda a justificativa, que o backend exige desde a Inventory 39 (outra sessão). Os frames I01 e I02 só têm a versão do admin: não existe frame do cozinheiro.
 - `CreateItemRequest.valuation_method` aceito e ignorado (Inventory 09 D3): remover quando a Inventory 10 estiver em produção.
 - Histórico: a unidade base "da época" só considera a página na tela (Inventory 08, Revisão 1). Mesmo `created_at` numa transação desempata por `id` (aleatório) no backend.
 - Duplicações pequenas a unificar quando aparecer a terceira: `lostTheRole` (`useCreateItem` e `useItemCache`), as conversões fixas (`ItemPackagesSection` e `ItemPackagesList`) e o watcher de unidade (`AddItemView` e `BaseUnitChangeView`).
 - Sem índice GIN para a similaridade (volume por empresa pequeno, Inventory 02 §6.7.4) ; o saldo saiu do `SUM` para o `balance_after` da última linha (Transactions 01).
-- A lista `GET /items` não traz os números dos lotes (`unlotted_quantity`, `separated_quantity`, `expired_quantity`): só o detalhe. A aba "Sem lote" da separação lê o detalhe de cada semi-preparado com estoque (Production 09, revisão 2); se a lista crescer, levar `unlotted_quantity` para a lista.
+- A lista `GET /items` não traz os números dos lotes (`unlotted_quantity`, `expired_quantity`): só o detalhe. Se uma tela da lista precisar deles, levar `unlotted_quantity` para a lista.

@@ -1,23 +1,13 @@
-"""The review of a sale posting: what it would write off, without writing (Sales 05 §6.4;
-decisions 15, 23, 24 and 34)."""
+"""The review of a sale posting: what it would expect of the stock, without writing (Sales 05 §6.4;
+Sales 20; decisions 23, 24 and 34)."""
 
 import logging
-import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
-from src.modules.inventory.public import (
-    SaleConsumption,
-    SaleConsumptionLine,
-    StockItemInfo,
-    factor_to_base,
-    get_stock_items,
-    normalize_name,
-    preview_sale_consumption,
-    to_display,
-)
+from src.modules.inventory.public import StockItemInfo, factor_to_base, get_stock_items, normalize_name, to_display
 from src.modules.sales import errors
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import LinkTarget, PostingStatus
@@ -25,7 +15,6 @@ from src.modules.sales.schemas.imports import PostingNoticeOut
 from src.modules.sales.schemas.postings import (
     PostingRequest,
     PreviewItemOut,
-    PreviewLotOut,
     PreviewOut,
     PreviewPeriodOut,
     PreviewSummaryOut,
@@ -53,7 +42,7 @@ async def reversed_notices(session: AsyncSession, ctx: TenantContext, request: P
     return notices
 
 
-def item_out(line: SaleConsumptionLine, info: StockItemInfo) -> PreviewItemOut:
+def item_out(line: planning.ExpectedLine, info: StockItemInfo) -> PreviewItemOut:
     """Quantities in the item's display unit (D5); the unit cost per display unit, 4 places."""
     unit = info.unit
     return PreviewItemOut(
@@ -62,44 +51,21 @@ def item_out(line: SaleConsumptionLine, info: StockItemInfo) -> PreviewItemOut:
         category=info.category,
         unit=unit,
         kind=info.kind,
-        min_stock=to_display(info.min_stock, unit) if info.min_stock is not None else None,
         requested=to_display(line.requested, unit),
-        posted=to_display(line.posted, unit),
-        shortfall=to_display(line.shortfall, unit),
-        reason=line.reason.value if line.reason else None,
         total_value=line.total_value,
         unit_cost=(line.unit_cost * factor_to_base(unit)).quantize(_DISPLAY_COST, rounding=ROUND_HALF_UP)
         if line.unit_cost is not None
         else None,
-        balance_after=to_display(line.balance_after, unit),
-        level_after=line.level_after,
-        below_minimum_after=line.below_minimum_after,
-        lots=[
-            PreviewLotOut(lot_id=a.lot_id, code=a.code, expires_at=a.expires_at, quantity=to_display(a.quantity, unit))
-            for a in line.allocations
-        ],
     )
 
 
-def problems_first(lines: list[SaleConsumptionLine], infos: dict[uuid.UUID, StockItemInfo]) -> list[SaleConsumptionLine]:
-    """Shortfalls (largest first), then below the minimum, then the rest; by name, then id (§6.4 step 7)."""
-
-    def key(line: SaleConsumptionLine) -> tuple:
-        group = 0 if line.shortfall > 0 else 1 if line.below_minimum_after else 2
-        return (group, -line.shortfall if group == 0 else Decimal(0), normalize_name(infos[line.item_id].name), str(line.item_id))
-
-    return sorted(lines, key=key)
-
-
-def summary_out(plan: planning.Plan, consumption: SaleConsumption) -> PreviewSummaryOut:
+def summary_out(plan: planning.Plan, lines: list[planning.ExpectedLine]) -> PreviewSummaryOut:
     return PreviewSummaryOut(
         products=len(plan.products),
         posted_products=sum(1 for p in plan.products if p.target_kind != LinkTarget.IGNORE),
         ignored_products=sum(1 for p in plan.products if p.target_kind == LinkTarget.IGNORE),
-        items=len(consumption.lines),
-        consumption_value=consumption.total_value,
-        items_with_shortfall=sum(1 for line in consumption.lines if line.shortfall > 0),
-        items_below_minimum=sum(1 for line in consumption.lines if line.below_minimum_after),
+        items=len(lines),
+        consumption_value=sum((line.total_value for line in lines), Decimal("0.00")),
     )
 
 
@@ -108,9 +74,9 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
     periods.validate_period(request.period)
     notices = await reversed_notices(session, ctx, request)
     plan = await planning.build_plan(session, ctx, request)
-    consumption = await preview_sale_consumption(session, ctx, plan.requests)
+    infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
+    lines = planning.expected_lines(plan.requests, infos)
     overlaps = await periods.find_overlaps(session, company_id=ctx.company_id, period=request.period)
-    infos = await get_stock_items(session, ctx, [line.item_id for line in consumption.lines])
     logger.info(
         "sales_preview",
         extra={
@@ -118,8 +84,7 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
             "actor_id": str(ctx.user_id),
             "source": request.source,
             "products": len(plan.products),
-            "items": len(consumption.lines),
-            "items_with_shortfall": sum(1 for line in consumption.lines if line.shortfall > 0),
+            "items": len(lines),
         },
     )
     return PreviewOut(
@@ -129,7 +94,10 @@ async def preview_posting(session: AsyncSession, ctx: TenantContext, request: Po
         overlaps=overlaps,
         reversed_postings=notices,
         coverage=plan.coverage,
-        summary=summary_out(plan, consumption),
+        summary=summary_out(plan, lines),
         warnings=plan.warnings,
-        items=[item_out(line, infos[line.item_id]) for line in problems_first(consumption.lines, infos)],
+        items=[
+            item_out(line, infos[line.item_id])
+            for line in sorted(lines, key=lambda line: (normalize_name(infos[line.item_id].name), line.item_id))
+        ],
     )

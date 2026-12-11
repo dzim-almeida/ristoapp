@@ -4,31 +4,35 @@
 
 ## Propósito
 
-Exibe saldo, faixa de estoque, custo médio, embalagens, lotes, reservas e histórico do insumo. A API não envia valores em R$ ao cozinheiro. As movimentações do estoque vivem na feature `movements`.
+Exibe saldo (com "contado há X dias"), faixa de estoque, custo médio, embalagens, lotes e histórico do insumo, e o aviso da última contagem completa. Hospeda o diálogo "Ler etiqueta" do app e o do aparelho compartilhado (Operational 10: lista sem gravar, PIN no fim, tudo ou nada), que outras features abrem pela ponte `shared/composables/useLabelReading`. As telas do Estoque são do admin e do estoquista: o cozinheiro não as vê no menu e recebe "Acesso negado" pela URL (Inventory 34). As movimentações do estoque vivem na feature `movements`.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, importação, detalhe, troca de unidade base) |
+| `route.ts` | `inventoryRoutes` e os nomes das rotas (visão geral, categorias, novo insumo, importação, detalhe, troca de unidade base); `inventoryDeviceRoutes` ("Ler etiqueta" e "Insumos" do menu do aparelho) |
+| `device/` | A leitura da etiqueta no aparelho (Operational 10): `service.ts` (`deviceInventoryService`), `label-batch.ts` (lista → operações do lote, resumo, recusa), `useDeviceLabelReading`, `DeviceLabelReadingHost`, `DeviceLabelReadingDialog`, `DeviceReadList`, `DeviceLabelResult` e `DeviceLabelReadingView`; `DeviceItemsView` (Insumos, Operational 13), `DeviceLossDialog` (perda do bruto: sem corrigir nem cancelar, PIN no fim) e `constants.ts` (rota dos lotes, causas, página) |
 | `views/` | `InventoryView`, `CategoriesView`, `AddItemView`, `ImportItemsView`, `ItemDetailView` e `BaseUnitChangeView` |
-| `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, reservas, histórico), selos de nível e de lote e diálogos de categoria e embalagem |
-| `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useItemHistory`, `useItemLots`...) e ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) |
-| `service.ts` | `inventoryService`: chamadas de `/inventory`, montagem dos parâmetros de listagem e `GET /sales/status` (aviso de saldo, Inventory 26) |
+| `components/` | Tabelas e filtros de insumos e categorias, cartões de resumo, seções do detalhe (estoque, embalagens, lotes, histórico), selos de nível e de lote, `CountedAgo`, `LastCountBanner`, diálogos de categoria e embalagem, e o diálogo "Ler etiqueta" do app (`LabelReadingHost`, `LabelReadingDialog`: baixa total, sem quantidade, devolução nem sobra; `LabelDiscardPanel` com a justificativa) |
+| `composables/` | Leitura e filtros (`useInventoryItems`, `useItem`, `useCookItem` (o detalhe do cozinheiro), `useItemHistory`, `useItemLots`, `useCountOverview`...), ações (`useCreateItem`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`...) e o estado do diálogo de leitura (`useLabelReading`) |
+| `service.ts` | `inventoryService`: chamadas de `/inventory` (inclusive a leitura da etiqueta), montagem dos parâmetros de listagem e `GET /stock-count/overview` (aviso da última contagem completa, Inventory 32) |
 | `import-service.ts` | Upload CSV/XLSX, prévia e confirmação de insumos |
 | `IMPORTACAO.md` | Guia rápido de uso, colunas aceitas e fluxo da importação |
-| `schemas/` | Schemas zod de insumo, categoria, embalagem, lote, filtros e troca de unidade base |
+| `schemas/` | `item-cook.schema.ts` (o insumo como o cozinheiro vê, sem saldo) e `device-loss.schema.ts` (formulário e corpo da perda do aparelho); Schemas zod de insumo, categoria, embalagem, lote, etiqueta (`label.schema.ts`), lote de leituras do aparelho (`label-batch.schema.ts`), resumo da contagem, filtros e troca de unidade base |
 | `types.ts` | `Unit`, `BaseUnit`, `StockLevel`, `ItemKind`, `ItemListEntry`... |
 | `constants.ts` | Tamanho de página, limites, chaves de cache e nomes de rota |
 | `history.ts` | Textos do histórico do insumo: funções puras (`describeHistoryEntry`) |
-| `utils.ts` | Formatação de quantidade e custo, substantivos no plural e `normalizeName` |
+| `label-reading.ts` | Textos das recusas da leitura da etiqueta e funções puras do diálogo (`refusalText`, `toLabelError`, `useMoment`, `portionShort`) |
+| `label-reading.fixtures.ts` | Corpos de exemplo da leitura da etiqueta, para os testes e as stories |
+| `utils.ts` | Formatação de quantidade e custo, "contado há X dias" (`countedAgo`), substantivos no plural e `normalizeName` |
 
 ## Dependências
 
 - Camadas, em uma direção só: `views → components/composables → store/service → schemas/types → shared/api` ([regras do frontend](../../../../.agent/rules/frontend-architecture.md)).
 - Usa `shared/` (componentes `Base*`, cliente HTTP, utilitários).
 - Da feature `auth`, só `store.ts` e `types.ts` (a sessão), como a regra 3 permite.
-- Nenhuma outra feature importa esta.
+- Nenhuma outra feature importa esta: o diálogo de leitura é aberto pela ponte de `shared/composables` e o `App.vue` monta o `LabelReadingHost` (app) ou o `DeviceLabelReadingHost` (aparelho).
+- Não abre o diálogo de perda da feature `movements`: a perda do aparelho é a `DeviceLossDialog`, aberta pela tela Insumos, sem ponte (Operational 13).
 
 ## Testes
 

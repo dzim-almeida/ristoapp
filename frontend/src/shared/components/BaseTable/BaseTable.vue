@@ -13,6 +13,7 @@ const {
   groupOf,
   rowExpanded,
   stickyFirstColumn = true,
+  stacked = false,
 } = defineProps<{
   columns: TableColumn[]
   rows: Row[]
@@ -32,6 +33,9 @@ const {
   rowExpanded?: (row: Row) => boolean
   /** First column fixed while the table scrolls sideways (UI-04 D7). */
   stickyFirstColumn?: boolean
+  /** Rows as cards (the `card` slot) instead of a table; the screen decides when, e.g. on a phone
+   * (Stock-Count 13). Without the `card` slot the table stays. groupOf and rowExpanded are table only. */
+  stacked?: boolean
 }>()
 
 defineSlots<
@@ -48,6 +52,8 @@ defineSlots<
     group?: (props: { group: string; row: Row }) => unknown
     /** The band under an expanded row (see rowExpanded). */
     expanded?: (props: { row: Row }) => unknown
+    /** One row as a card, when `stacked`. */
+    card?: (props: { row: Row }) => unknown
   }
 >()
 
@@ -82,7 +88,32 @@ function text(row: Row, key: string): unknown {
 </script>
 
 <template>
-  <div class="@container relative overflow-x-auto rounded-2xl border border-border bg-surface">
+  <div v-if="stacked && $slots.card" data-part="stacked" class="rounded-2xl border border-border bg-surface">
+    <!-- Cards: the same box, loading and empty states, one list item per row -->
+    <div v-if="loading && rows.length === 0" class="flex flex-col gap-3 p-4" aria-busy="true">
+      <BaseSkeleton v-for="index in Math.min(skeletonRows, 3)" :key="index" shape="block" />
+    </div>
+    <div v-else-if="rows.length === 0" class="px-4 py-10">
+      <slot name="empty" />
+    </div>
+    <ul
+      v-else
+      :aria-label="caption"
+      :aria-busy="loading || undefined"
+      :class="['divide-y divide-divider transition-opacity motion-reduce:transition-none', loading && 'opacity-60']"
+    >
+      <li
+        v-for="row in rows"
+        :key="rowKey(row)"
+        :data-key="rowKey(row)"
+        data-part="card"
+        :class="['p-4', rowMuted?.(row) && 'text-text-muted']"
+      >
+        <slot name="card" :row="row" />
+      </li>
+    </ul>
+  </div>
+  <div v-else class="@container relative overflow-x-auto rounded-2xl border border-border bg-surface">
     <!-- Measures of the team list (Figma 225:209): 11 px uppercase header, 64 px rows, 24 px gutters -->
     <table class="w-full border-collapse text-sm" :aria-busy="loading || undefined">
       <caption v-if="caption" class="sr-only">{{ caption }}</caption>

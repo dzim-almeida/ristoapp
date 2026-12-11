@@ -5,9 +5,10 @@ import { createMemoryHistory, type Router } from 'vue-router'
 
 import { installAuthGuard } from '@/features/auth/route'
 import { authService } from '@/features/auth/service'
+import { useAuthStore } from '@/features/auth/store'
 import { createAppRouter } from '@/router'
 
-import { LOT_ROUTE_NAME, LOTS_ROUTE_NAME } from './route'
+import { LOT_ROUTE_NAME, LOTS_ROUTE_NAME, NEW_PRODUCTION_ROUTE_NAME, PRODUCTION_OVERVIEW_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
@@ -48,6 +49,31 @@ describe('production lot routes', () => {
       'Produções',
       'Lotes e Validade',
     ])
+  })
+
+  it('keeps the new order to the admin and the stockist; the cook of the app reads the orders only (Production 23 §6)', async () => {
+    const session = (role: 'cook' | 'stockist') =>
+      vi.spyOn(authService, 'refresh').mockResolvedValue({
+        access_token: 'a',
+        token_type: 'bearer',
+        user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
+        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+      })
+    session('cook')
+    await router.push('/producao/nova')
+    expect(router.currentRoute.value.name).not.toBe(NEW_PRODUCTION_ROUTE_NAME)
+
+    await router.push('/producao')
+    expect(router.currentRoute.value.name).toBe(PRODUCTION_OVERVIEW_ROUTE_NAME)
+
+    useAuthStore().setSession({
+      access_token: 'a',
+      token_type: 'bearer',
+      user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Ana Souza', email: 'ana@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist' },
+    })
+    await router.push('/producao/nova')
+    expect(router.currentRoute.value.name).toBe(NEW_PRODUCTION_ROUTE_NAME)
   })
 
   it('sends the QR link to the lot, keeping the portion and the quantity', async () => {

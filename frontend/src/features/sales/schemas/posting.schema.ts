@@ -26,21 +26,17 @@ export const postingListSchema = z.object({
   revenue_percent: decimalTextSchema.nullable(),
   units_percent: decimalTextSchema.nullable(),
   items_count: z.number().int().nonnegative(),
-  /** Items with a pending shortfall now. */
-  items_with_shortfall: z.number().int().nonnegative(),
   reversed_at: z.iso.datetime({ offset: true }).nullable(),
   reversed_by_name: z.string().nullable(),
 })
 
-/** PostingsSummaryOut: the four cards. */
+/** PostingsSummaryOut: the three cards of the K01. */
 export const postingsSummarySchema = z.object({
   month_postings: z.number().int().nonnegative(),
   last_period_start: daySchema.nullable(),
   last_period_end: daySchema.nullable(),
   consumption_value: decimalTextSchema,
   last_revenue_percent: decimalTextSchema.nullable(),
-  open_shortfall_items: z.number().int().nonnegative(),
-  open_shortfall_postings: z.number().int().nonnegative(),
 })
 
 /** SalesStatusOut (Sales 09): how far the sales are posted. */

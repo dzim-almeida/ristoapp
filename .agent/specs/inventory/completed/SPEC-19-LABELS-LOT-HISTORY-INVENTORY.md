@@ -8,6 +8,12 @@
 | Bloqueia     | Production 08, Production 10 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 65, 72, 74, 76, 77, 79, 80, 91; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 7; frames `535-2` e `537-2`; preview `Etiqueta da Sobra (Light).svg` |
 
+> **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 33](./SPEC-33-COOK-READS-MOVEMENTS-INVENTORY.md) fecha o histórico do lote ao cozinheiro.
+
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 31](./SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) soma os insumos do lote por insumo e lote, descontadas as devoluções das etiquetas lidas na OP.
+
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** `LabelOut` traz `label_code` ("OP-2026-084-3") e `PORTION_LABEL_PENDING` diz "Imprima a etiqueta antes de usar." (Inventory 30).
+
 ---
 
 > **Revisão 1 (2026-11-05) — implementação:** (1) `LotInputOut.lots` usa `LotSourceOut` (lote ou "Sem lote" e quantidade), schema do próprio `inventory`: o `ConsumedLotOut` da Production 07 é do `production`, que o `inventory` não importa. (2) O histórico soma o saldo corrido na ordem do livro-razão (`entry_number`), não por `created_at`, que empata dentro de uma transação; os rótulos ficam em `services/labels.py` ("Consumo em OP" para `production_use` com origem de produção). (3) A impressão trava insumo, lote e porções nessa ordem, como a separação, e ignora `portion_id` repetido no mesmo pedido. (4) `stock_lot_label_prints` sem gatilho de somente-inserção: a aplicação só insere (a spec não pediu gatilho). Serviço em `services/labels.py` (a §3 listava `services/lots.py` para o histórico).

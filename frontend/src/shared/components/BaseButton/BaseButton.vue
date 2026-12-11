@@ -3,7 +3,7 @@ import { computed, type Component } from 'vue'
 
 import BaseSpinner from '../BaseSpinner/BaseSpinner.vue'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'dashed'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const props = withDefaults(
@@ -28,6 +28,9 @@ const variants: Record<ButtonVariant, string> = {
     'bg-primary text-white shadow-primary hover:bg-primary-hover active:bg-primary-active',
   secondary: 'border border-border bg-surface text-text hover:bg-surface-muted',
   ghost: 'text-text-body hover:bg-surface-subtle',
+  // Neutral dashed outline, the brand color only on hover ("Adicionar grupo", UI 17 §6.3)
+  dashed:
+    'border border-dashed border-border-strong bg-transparent text-text-body hover:border-primary hover:bg-primary-soft hover:text-primary',
 }
 
 const sizes: Record<ButtonSize, string> = {

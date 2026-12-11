@@ -16,8 +16,8 @@ import type {
 } from './schemas/common.schema'
 import type {
   historyEntrySchema,
+  itemCookSchema,
   itemListSchema,
-  itemReservationSchema,
   itemSchema,
   itemsSummarySchema,
   packageSchema,
@@ -25,7 +25,15 @@ import type {
   similarItemSchema,
 } from './schemas/item.schema'
 import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
-import type { salesStatusSchema } from './schemas/sales-status.schema'
+import type { countOverviewSchema } from './schemas/count-overview.schema'
+import type {
+  labelInfoSchema,
+  labelUseSchema,
+  lotByCodeSchema,
+  lotRefSchema,
+  portionStatusSchema,
+} from './schemas/label.schema'
+import type { labelBatchResultSchema, labelBatchSchema, lotPortionSchema, printLabelsSchema } from './schemas/label-batch.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -35,6 +43,8 @@ export type ItemKind = z.infer<typeof itemKindSchema>
 export type CategoryRef = z.infer<typeof categoryRefSchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
 export type ItemListEntry = z.infer<typeof itemListSchema>
+/** A row of the list for the cook: name, unit, category and kind only (Inventory 41). */
+export type ItemCookEntry = z.infer<typeof itemCookSchema>
 export type ItemsSummary = z.infer<typeof itemsSummarySchema>
 
 export type ItemStatusFilter = 'active' | 'inactive' | 'all'
@@ -69,6 +79,7 @@ export interface Paginated<T> {
 }
 
 /** Actions of a row of the item table (Inventory 05 §10). */
+/** Actions of the item menus. "Declarar perda" left Estoque (Inventory 41, decision 159). */
 export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
 
 // --- categories (Inventory 06) -------------------------------------------------------------
@@ -96,7 +107,6 @@ export type CategoryAction =
 
 export type Item = z.infer<typeof itemSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
-export type ItemReservation = z.infer<typeof itemReservationSchema>
 export type SimilarItem = z.infer<typeof similarItemSchema>
 
 /** Unit of the initial stock: a unit of the same quantity or a package of the form list. */
@@ -189,6 +199,39 @@ export interface HistoryContext {
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type LotSituation = z.infer<typeof lotSituationSchema>
 
+// --- label reading (Inventory 32) ------------------------------------------------------------
 
-/** GET /sales/status, for the stale balance notice (Inventory 26). */
-export type SalesStatus = z.infer<typeof salesStatusSchema>
+export type CountOverview = z.infer<typeof countOverviewSchema>
+export type PortionStatus = z.infer<typeof portionStatusSchema>
+export type LotRef = z.infer<typeof lotRefSchema>
+export type LabelUse = z.infer<typeof labelUseSchema>
+export type LabelInfo = z.infer<typeof labelInfoSchema>
+export type LotByCode = z.infer<typeof lotByCodeSchema>
+
+export interface LabelUsePayload {
+  lot_id: string
+  portion_number: number
+  /** Whole lot only, fixed point. */
+  quantity?: string
+  corrects_use_id?: string
+}
+
+// --- the device label reading (Operational 10) ---------------------------------------------------
+
+export type LotPortion = z.infer<typeof lotPortionSchema>
+export type LabelBatchResult = z.infer<typeof labelBatchResultSchema>
+export type LabelBatch = z.infer<typeof labelBatchSchema>
+export type PrintLabels = z.infer<typeof printLabelsSchema>
+
+/** One operation of POST /operational/labels/batch (Operational 09 §4, Operational 11). */
+export type LabelOperation =
+  | { kind: 'use'; lot_id: string; portion_number: number; quantity?: string; corrects_use_id?: string }
+  | { kind: 'return'; use_id: string; quantity?: string }
+  | { kind: 'leftover'; use_id?: string; use_index?: number; quantity: string }
+
+export interface LabelBatchPayload {
+  operator_id: string
+  pin: string
+  order_id?: string
+  operations: LabelOperation[]
+}

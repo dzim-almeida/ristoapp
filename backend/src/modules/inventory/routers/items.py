@@ -18,6 +18,7 @@ from src.modules.inventory.schemas.history import HistoryEntryOut
 from src.modules.inventory.schemas.items import (
     BaseUnitChangeRequest,
     CreateItemRequest,
+    ItemCookOut,
     ItemListOut,
     ItemOut,
     ItemsSummaryOut,
@@ -98,12 +99,12 @@ IMPORT_OPENAPI = {
 }
 
 
-@router.get("/items", response_model=PaginatedResponse[ItemListOut])
+@router.get("/items", response_model=PaginatedResponse[ItemListOut | ItemCookOut])
 async def list_items(
     ctx: CurrentContext,
     query: Annotated[ListItemsQuery, Query()],
     session: AsyncSession = Depends(get_db),
-) -> PaginatedResponse[ItemListOut]:
+) -> PaginatedResponse[ItemListOut | ItemCookOut]:
     page, total = await items.list_items(session, ctx, query)
     return PaginatedResponse.build(page, total, query)
 
@@ -139,7 +140,7 @@ async def confirm_import(
 
 @router.get("/items/summary", response_model=SuccessResponse[ItemsSummaryOut])
 async def get_items_summary(
-    ctx: CurrentContext,
+    ctx: InventoryWriterContext,  # cooks see no stock (count decision 122)
     query: Annotated[ItemsSummaryQuery, Query()],
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[ItemsSummaryOut]:
@@ -165,10 +166,10 @@ async def create_item(
 # --- routes with {item_id}: after every static /items/... path --------------------------------
 
 
-@router.get("/items/{item_id}", response_model=SuccessResponse[ItemOut])
+@router.get("/items/{item_id}", response_model=SuccessResponse[ItemOut | ItemCookOut])
 async def get_item(
     item_id: uuid.UUID, ctx: CurrentContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[ItemOut]:
+) -> SuccessResponse[ItemOut | ItemCookOut]:
     return SuccessResponse(data=await items.get_item_out(session, ctx, item_id))
 
 
@@ -193,7 +194,7 @@ async def delete_item(
 @router.get("/items/{item_id}/history", response_model=PaginatedResponse[HistoryEntryOut])
 async def get_item_history(
     item_id: uuid.UUID,
-    ctx: CurrentContext,
+    ctx: InventoryWriterContext,
     params: Annotated[PaginationParams, Query()],
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[HistoryEntryOut]:

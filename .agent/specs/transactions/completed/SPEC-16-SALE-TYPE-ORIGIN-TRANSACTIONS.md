@@ -8,7 +8,11 @@
 | Bloqueia     | Transactions 17, Inventory 23, Transactions 18 |
 | Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 5 e 8 e fatos F1, F3 e F17; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.1 |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** o card "Saídas" soma também contagem e etiquetas, líquidas do que volta (Inventory 28 D7).
+
 > **Revisão 1 (2026-11-19) — implementação:** (1) o `CHECK sale_consumption_has_sales_origin` virou `movement_type <> 'sale_consumption' OR (origin IS NOT NULL AND origin = 'sales')`: com `origin = 'sales'` sozinho a origem nula dava `NULL` e o banco aceitava a linha sem origem (pego pelo caso 08). (2) A migração é a `3c7a91d4e5b2`. (3) `upgrade` e `alembic check` validados no banco local; o `downgrade -1` **não foi rodado** (pede confirmação, `AGENT.md` §6.2). (4) Fora da lista: `schemas/movements.py` só nos comentários (já previsto).
+
+> **Revisão 3 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** o estorno de documento passa a contar uma vez em `reversals_count` (Transactions 03, Revisão 4). O caso 05 espera 2: o documento e o estorno à mão.
 
 ---
 

@@ -17,6 +17,8 @@
 
 > **Revisão 2 (2026-11-06):** correção da verificação final (roteiro §4, V7). A checagem da tela barrava a Saída acima do guardado com a mensagem da reserva ("0 kg reservados"), e a mensagem da Separação nunca aparecia. `movementFormSchema` segue a ordem da API: acima do guardado (Saída, Perda e Ajuste "Retirar") mostra "0,5 kg separados. Devolva ou registre a perda na tela de Separação."; na Saída sem reserva, acima do válido mostra "Só 2 kg válido. 1 kg está vencido: descarte antes de usar."; o resto fica com a mensagem da reserva. O contexto do formulário ganha `separated` e `expired` do insumo. Teste novo em `movement-form.schema.test.ts`.
 
+> **Revisão (2026-12-03) — Transactions 20:** o campo "Lote", a leitura de QR e o "Livre para saída" saem do painel, que só lança Entrada (Inventory 29). O atalho `?novo=saida` da página do lote não abre mais nada: a página mostra por que Saída, Perda e Ajuste saíram. Os lotes continuam no detalhe das linhas antigas, e "Consumo em OP" passou a "Consumo em produção". Ver [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md).
+
 ---
 
 ## 1. Objetivo

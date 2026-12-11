@@ -13,6 +13,7 @@ Sem Vue e sem estado. Decimais são sempre texto de ponto fixo, nunca `Number`, 
 | `cnpj.ts` | `normalizeCnpj` e `isValidCnpj` (numérico e alfanumérico), com o mesmo algoritmo do backend |
 | `decimal.ts` | `formatDecimal`, `formatMoney`, `multiplyDecimal`, `addDecimal` e `compareDecimal` |
 | `lot-qr.ts` | `parseLotQr`: lê o link impresso no QR da etiqueta do lote |
+| `lot-label.ts` | `lotLabels`, `labelQrValue` e `shortDateTime`: o lote vira etiquetas da impressão do navegador (movido da `production`, Operational 10 D6) |
 | `phone.ts` | `normalizePhone`, `isValidPhone`, `formatPhone` e `PHONE_MASK` |
 
 ## Dependências

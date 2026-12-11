@@ -7,31 +7,36 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { ApiError } from '@/shared/api/errors'
-import { BaseCombobox, BaseQrScanner, BaseTooltipProvider } from '@/shared/components'
+import { operatorsService } from '@/shared/api/operators'
+import { BaseCombobox, BaseTooltipProvider } from '@/shared/components'
+import { registerLabelReadingHost } from '@/shared/composables/useLabelReading'
 
 import OrderActionsMenu from '../components/OrderActionsMenu.vue'
 import { useProductionApi } from '../composables/useProductionApi'
 import { deviceProductionService } from '../device/service'
 import {
   CHOSEN_MOLHO,
-  LOT,
+  COMPLETED_FOR_COOK,
+  LOT_FOR_COOK,
   LOT_ID,
+  LOT_LABELS,
+  LOT_MOVEMENTS,
   orderDetail,
   page,
   PENDING,
   preview,
   previewItem,
   PRODUCTION_TEST_ROUTES,
-  SEPARATIONS,
-  SEPARATIONS_SUMMARY,
 } from '../fixtures'
-import { deviceRouteName } from '../route'
+import { deviceRouteName, productionDeviceRoutes, productionRoutes } from '../route'
 import { productionService } from '../service'
-import type { Lot, Operator, Order } from '../types'
+import type { Operator, Order } from '../types'
+import LotDetailView from './LotDetailView.vue'
+import LotDiscardDialog from '../components/LotDiscardDialog.vue'
+import LotLossDialog from '../components/LotLossDialog.vue'
 import NewProductionView from './NewProductionView.vue'
 import OrderDetailView from './OrderDetailView.vue'
 import ProductionView from './ProductionView.vue'
-import SeparationView from './SeparationView.vue'
 
 // Production 19: the production views on the shared device, with the identification step
 
@@ -65,6 +70,7 @@ const ROUTES = [
 
 let wrapper: VueWrapper | undefined
 let router: Router
+let host: ReturnType<typeof registerLabelReadingHost> | undefined
 
 async function mountAt(path: string, view: Component, props: Record<string, unknown> = {}) {
   router = createRouter({ history: createMemoryHistory(), routes: ROUTES })
@@ -111,21 +117,32 @@ async function toCompletionPin(order: Order = orderDetail({ shelf_lives: [REFRIG
   await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
   await click(wrapper!.findAll('button').find((node) => node.text() === 'Concluir produção')?.element as HTMLButtonElement)
   await typeDecimal('actualQuantity', '9,5')
+  await chooseWholeLot()
   await click(button('Continuar', dialog()), 'Continuar')
 }
+
+/** No portioning comes chosen (F5): the tests that complete a whole lot choose it. */
+async function chooseWholeLot() {
+  const radio = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="radio"]')].find((node) => node.textContent?.trim() === 'Lote inteiro')!
+  radio.click()
+  await flushPromises()
+}
+
 
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.stubGlobal('print', vi.fn())
-  vi.spyOn(deviceProductionService, 'listOperators').mockResolvedValue(OPERATORS)
+  vi.spyOn(operatorsService, 'listOperators').mockResolvedValue(OPERATORS)
   // The app never answers on the device
-  for (const name of ['listOrders', 'getOrder', 'completeOrder', 'openOrders', 'separate', 'listSeparations'] as const) vi.spyOn(productionService, name)
+  for (const name of ['listOrders', 'getOrder', 'completeOrder', 'openOrders', 'getLot', 'reverseReading'] as const) vi.spyOn(productionService, name)
 })
 
 afterEach(() => {
   window.dispatchEvent(new Event('afterprint'))
   wrapper?.unmount()
   wrapper = undefined
+  host?.unregister()
+  host = undefined
   document.body.innerHTML = ''
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -175,28 +192,122 @@ describe('production on the device', () => {
     expect(productionService.openOrders).not.toHaveBeenCalled()
   })
 
-  it('separates two reads of one dialog with the same declared cook', async () => {
-    // Production 19 · case 3
-    vi.spyOn(deviceProductionService, 'listSeparations').mockResolvedValue(page(SEPARATIONS))
-    vi.spyOn(deviceProductionService, 'getSeparationsSummary').mockResolvedValue(SEPARATIONS_SUMMARY)
-    const separatedLot: Lot = { ...LOT, portions: LOT.portions.map((portion) => ({ ...portion, status: 'separated' as const })) }
-    const separate = vi
-      .spyOn(deviceProductionService, 'separate')
-      .mockResolvedValue({ separation_ids: ['11111111-1111-4111-8111-111111111111'], lot: separatedLot, item_separated_quantity: '2.000' })
-    await mountAt('/dispositivo/producao/separacao', SeparationView)
-    await click(button('Separar insumo'))
+  it('completes in two steps: the data, with the check of the labels read when there is a semi, then who confirms', async () => {
+    // Production 23 §10.1 on the device (the step of the labels read is gone)
+    vi.spyOn(deviceProductionService, 'getOrder').mockResolvedValue(orderDetail({ shelf_lives: [REFRIGERADO], planned_quantity: '10.000' }))
+    await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
+    await click(wrapper!.findAll('button').find((node) => node.text() === 'Concluir produção')?.element as HTMLButtonElement)
+    const steps = () => dialog().querySelector('[data-part="steps"]')!.textContent
 
-    expect(dialog().textContent).toContain('Quem está separando?')
-    expect(wrapper!.findComponent(BaseQrScanner).exists()).toBe(false)
-    await click(operatorButton('Bruno Costa'))
-    const scanner = wrapper!.findComponent(BaseQrScanner)
-    scanner.vm.$emit('decode', `https://app.ristoapp.com.br/l/${LOT_ID}?p=2&q=2L`)
-    await flushPromises()
-    scanner.vm.$emit('decode', `https://app.ristoapp.com.br/l/${LOT_ID}?p=3&q=2L`)
+    expect(steps()).toContain('Etapa 1 de 2')
+    expect(steps()).toContain('Dados')
+    expect(steps()).toContain('Responsável e PIN')
+    expect(steps()).not.toContain('Etiquetas lidas')
+    expect(dialog().textContent).not.toContain('Confira as etiquetas lidas')
+    await typeDecimal('actualQuantity', '9,5')
+    await chooseWholeLot()
+    await click(button('Continuar', dialog()), 'Continuar')
+    expect(steps()).toContain('Etapa 2 de 2')
+    expect(dialog().textContent).toContain('Quem está concluindo?')
+  })
+
+  it('reads labels on the device from the overview header only, with its host; the pending order has none (Production 23 §3)', async () => {
+    // Operational 10 · case 30 (Production 23: the reading is not inside the order)
+    host = registerLabelReadingHost()
+    vi.spyOn(deviceProductionService, 'getOrder').mockResolvedValue(orderDetail())
+    await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
+    expect(button('Ler etiquetas')).toBeUndefined()
+    wrapper!.unmount()
+
+    vi.spyOn(deviceProductionService, 'listOrders').mockResolvedValue(page([PENDING]))
+    vi.spyOn(deviceProductionService, 'getSummary').mockResolvedValue({ pending_count: 1, completed_count: 0, cancelled_count: 0 })
+    vi.spyOn(deviceProductionService, 'listCategoryOptions').mockResolvedValue([])
+    vi.spyOn(deviceProductionService, 'getLotsSummary').mockResolvedValue({ valid_count: 0, expiring_count: 0, expired_with_balance_count: 0 })
+    await mountAt('/dispositivo/producao', ProductionView)
+    const header = document.querySelector('header')!
+    expect(buttons(header).map((node) => node.textContent?.trim())).toEqual(['Nova Produção', 'Ler etiqueta'])
+    expect(document.querySelector('[data-part="expiry-review"]')).toBeNull()
+    await click(button('Ler etiqueta')!, 'Ler etiqueta')
+    expect(host.pending.value).toEqual({ request: null })
+  })
+
+  it('opens the order and the lot with the answers of the cook', async () => {
+    // Production 21 · case 30
+    vi.spyOn(deviceProductionService, 'getOrder').mockResolvedValue(COMPLETED_FOR_COOK)
+    await mountAt(`/dispositivo/producao/${PENDING.id}`, OrderDetailView, { orderId: PENDING.id })
+    expect(wrapper!.find('[data-part="cost-card"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="value"]').exists()).toBe(false)
+    wrapper!.unmount()
+
+    vi.spyOn(deviceProductionService, 'getLot').mockResolvedValue(LOT_FOR_COOK)
+    vi.spyOn(deviceProductionService, 'getLotLabels').mockResolvedValue(LOT_LABELS)
+    vi.spyOn(deviceProductionService, 'listLotMovements').mockResolvedValue(LOT_MOVEMENTS)
+    await mountAt(`/dispositivo/producao/lotes/${LOT_ID}`, LotDetailView, { lotId: LOT_ID })
+
+    expect(wrapper!.find('[data-part="lot-balance"]').exists()).toBe(false)
+    expect(wrapper!.get('[data-part="lot-portions"]').text()).toBe('3 de 4 porções de 2 L')
+    expect(productionService.getLot).not.toHaveBeenCalled()
+  })
+
+  it('registers a portion loss on the device with the PIN as the last step (Production 23 case 09)', async () => {
+    // Production 23 §10.3 and §12: the device asks the PIN at the end, through its own route
+    vi.spyOn(deviceProductionService, 'getLot').mockResolvedValue({ ...LOT_FOR_COOK, portioning: 'portions' } as never)
+    vi.spyOn(deviceProductionService, 'getLotLabels').mockResolvedValue(LOT_LABELS)
+    const loss = vi.spyOn(deviceProductionService, 'registerLotLoss').mockResolvedValue(LOT_FOR_COOK as never)
+    const emitted: unknown[] = []
+    await mountAt(`/dispositivo/producao/lotes/${LOT_ID}`, LotLossDialog, {
+      open: true,
+      'onUpdate:open': () => {},
+      lot: LOT_FOR_COOK,
+      onConfirm: (payload: unknown, operator: unknown) => emitted.push([payload, operator]),
+    })
     await flushPromises()
 
-    expect(separate).toHaveBeenNthCalledWith(1, { lot_id: LOT_ID, portion_numbers: [2] }, { operator_id: BRUNO })
-    expect(separate).toHaveBeenNthCalledWith(2, { lot_id: LOT_ID, portion_numbers: [3] }, { operator_id: BRUNO })
+    const portions = () => [...dialog().querySelectorAll<HTMLElement>('[data-part="portions"] input')]
+    portions()[0]!.click()
+    await flushPromises()
+    ;[...dialog().querySelectorAll<HTMLElement>('[role="radio"]')].find((node) => node.textContent?.trim() === 'Estragou')!.click()
+    const area = dialog().querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    area.value = 'Caiu no chão da cozinha'
+    area.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await click(button('Continuar', dialog()), 'Continuar')
+    expect(dialog().textContent).toContain('Quem está registrando a perda?')
+    await click(operatorButton('Marcos Silva'), 'Marcos Silva')
+    await typePin('1234')
+
+    expect(emitted).toEqual([
+      [{ cause: 'spoiled', justification: 'Caiu no chão da cozinha', portion_numbers: [expect.any(Number)] }, { operator_id: MARCOS, pin: '1234' }],
+    ])
+    expect(loss).not.toHaveBeenCalled()
+  })
+
+  it('discards an expired lot on the device with its justification and the PIN last (Production 23 §10.4)', async () => {
+    const emitted: unknown[] = []
+    await mountAt(`/dispositivo/producao/lotes/${LOT_ID}`, LotDiscardDialog, {
+      open: true,
+      'onUpdate:open': () => {},
+      lot: { ...LOT_FOR_COOK, status: 'expired' },
+      onConfirm: (justification: unknown, operator: unknown) => emitted.push([justification, operator]),
+    })
+    const area = dialog().querySelector<HTMLTextAreaElement>('textarea[name="justification"]')!
+    area.value = 'Venceu na câmara fria'
+    area.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await click(button('Continuar', dialog()), 'Continuar')
+    await click(operatorButton('Marcos Silva'), 'Marcos Silva')
+    await typePin('1234')
+
+    expect(emitted).toEqual([['Venceu na câmara fria', { operator_id: MARCOS, pin: '1234' }]])
+  })
+
+  it('has no route of the separation (D3)', () => {
+    // Production 21 · case 31
+    const names = (routes: typeof productionRoutes): string[] =>
+      routes.flatMap((route) => [String(route.name ?? ''), ...names(route.children ?? [])])
+    const all = [...names(productionRoutes), ...names(productionDeviceRoutes)]
+
+    expect(all.some((name) => name.includes('separacao'))).toBe(false)
   })
 
   it('marks who opened and completes with the fourth digit', async () => {
@@ -262,7 +373,7 @@ describe('production on the device', () => {
 
   it('tells how to set a PIN when no cook has one', async () => {
     // Production 19 · case 8
-    vi.mocked(deviceProductionService.listOperators).mockResolvedValue([])
+    vi.mocked(operatorsService.listOperators).mockResolvedValue([])
     await toCompletionPin()
 
     expect(dialog().querySelector('[data-part="no-operators"]')!.textContent).toContain(
@@ -307,12 +418,12 @@ describe('production on the device', () => {
     vi.mocked(productionService.listOrders).mockResolvedValue(page([PENDING]))
     vi.spyOn(productionService, 'getSummary').mockResolvedValue({ pending_count: 1, completed_count: 0, cancelled_count: 0 })
     vi.spyOn(productionService, 'listCategoryOptions').mockResolvedValue([])
-    vi.spyOn(productionService, 'getLotsSummary').mockResolvedValue({ valid_count: 0, expiring_count: 0, expired_with_balance_count: 0, unlotted_items_count: 0 })
+    vi.spyOn(productionService, 'getLotsSummary').mockResolvedValue({ valid_count: 0, expiring_count: 0, expired_with_balance_count: 0 })
     await mountAt('/producao', ProductionView)
     await click(wrapper!.find(`button[aria-label="Ações para ${PENDING.code}"]`).element as HTMLButtonElement)
 
     expect(wrapper!.findComponent({ name: 'OperatorStep' }).exists()).toBe(false)
     expect(document.querySelector('[data-part="pin-lock"]')).toBeNull()
-    expect(deviceProductionService.listOperators).not.toHaveBeenCalled()
+    expect(operatorsService.listOperators).not.toHaveBeenCalled()
   })
 })

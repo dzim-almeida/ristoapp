@@ -63,7 +63,7 @@ async def test_a_resale_item_is_one_to_one(db_session, ctx, kitchen):
 
 
 async def test_the_plan_is_unrounded(db_session, ctx, kitchen, make_recipe):
-    """Case 06: the inventory rounds once (Inventory 23 D1)."""
+    """Case 06: expected_lines rounds once."""
     a = await make_recipe("Prato A", lines=[(kitchen["farinha"], "33.3333")])
     b = await make_recipe("Prato B", lines=[(kitchen["farinha"], "0.4")])
 
@@ -72,7 +72,7 @@ async def test_the_plan_is_unrounded(db_session, ctx, kitchen, make_recipe):
     assert needs(plan, kitchen) == {"farinha": Decimal("100.3999")}
 
 
-async def test_ignored_products_write_off_nothing(db_session, ctx, kitchen, link_recipe, make_link):
+async def test_ignored_products_expect_nothing(db_session, ctx, kitchen, link_recipe, make_link):
     """Case 07."""
     await link_recipe("1", kitchen["pizza"])
     await make_link(key="2", code="2", name="RODIZIO")

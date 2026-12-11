@@ -4,16 +4,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
+import { labelUse, LOT, LOT_FOR_COOK, LOT_ID, lotCookItem, lotItem, page } from './fixtures'
+import { readLotsQuery } from './schemas/lots-filters.schema'
+import { isManagerLot } from './utils'
 import { productionService } from './service'
 
 const mock = new MockAdapter(http)
-
-const SAUCE = '5564f4cf-7c4f-447f-95fe-1682dd30f730'
-const BROTH = 'd0d84541-016b-4e5f-b966-cde7f8b82fe7'
-const EMPTY = '69c712ea-e318-4720-b808-b5cbb26e8aa5'
-
-const listRow = (id: string, name: string, stock: string) => ({ id, name, unit: 'kg', stock })
-const meta = { page: 1, page_size: 50, total_items: 3, total_pages: 1 }
 
 beforeEach(() => {
   configureSession({
@@ -27,22 +23,69 @@ afterEach(() => {
   mock.reset()
 })
 
-describe('productionService.searchUnlottedItems', () => {
-  it('reads the "Sem lote" balance in the detail of each semi-prepared item with stock', async () => {
-    // Final verification V11: the list of items does not carry unlotted_quantity
-    mock.onGet('/inventory/items').reply(200, {
-      success: true,
-      data: [listRow(SAUCE, 'Molho de tomate', '2.000'), listRow(BROTH, 'Caldo', '1.000'), listRow(EMPTY, 'Vazio', '0.000')],
-      meta,
-    })
-    mock.onGet(`/inventory/items/${SAUCE}`).reply(200, { success: true, data: { ...listRow(SAUCE, 'Molho de tomate', '2.000'), unlotted_quantity: '2.000', unlotted_stored_quantity: '2.000' } })
-    mock.onGet(`/inventory/items/${BROTH}`).reply(200, { success: true, data: { ...listRow(BROTH, 'Caldo', '1.000'), unlotted_quantity: '1.000', unlotted_stored_quantity: '0.000' } })
+describe('productionService lots (Production 21)', () => {
+  it('reads the lot of the admin and the lot of the cook, and tells them apart', async () => {
+    // Production 21 · case 3
+    mock.onGet(`/inventory/lots/${LOT_ID}`).replyOnce(200, { success: true, data: LOT })
+    mock.onGet(`/inventory/lots/${LOT_ID}`).replyOnce(200, { success: true, data: LOT_FOR_COOK })
 
-    const items = await productionService.searchUnlottedItems('')
+    const manager = await productionService.getLot(LOT_ID)
+    const cook = await productionService.getLot(LOT_ID)
 
-    expect(mock.history.get[0]!.params).toEqual({ kind: 'semi_prepared', status: 'active', page: 1, page_size: 50 })
-    // The item without stock is not read; the one whose "Sem lote" is all separated is left out (Production 12)
-    expect(mock.history.get.map((request) => request.url)).not.toContain(`/inventory/items/${EMPTY}`)
-    expect(items).toEqual([{ id: SAUCE, name: 'Molho de tomate', unit: 'kg', unlotted_stored_quantity: '2.000' }])
+    expect(isManagerLot(manager)).toBe(true)
+    expect(isManagerLot(cook)).toBe(false)
+  })
+
+  it('reads the rows of the list of both roles', async () => {
+    mock.onGet('/inventory/lots').reply(200, { success: true, ...page([lotItem(), lotCookItem()]) })
+
+    const rows = await productionService.listLots(readLotsQuery({}))
+
+    expect(rows.data.map((row) => isManagerLot(row))).toEqual([true, false])
+  })
+
+  it('reads the readings of a lot in a single page of 100', async () => {
+    mock.onGet(`/inventory/lots/${LOT_ID}/label-uses`).reply(200, { success: true, ...page([labelUse()]) })
+
+    const uses = await productionService.listLotLabelUses(LOT_ID)
+
+    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 100 })
+    expect(uses).toEqual([labelUse()])
+  })
+})
+
+describe('productionService losses, discards and the reversal of a reading (Production 23)', () => {
+  it('reverses a reading with the password and the reason, and returns the reading', async () => {
+    const use = labelUse({ reversed: true, can_reverse: false })
+    mock.onPost(`/inventory/label-uses/${use.id}/reversal`).reply(201, { success: true, data: use })
+
+    const answer = await productionService.reverseReading(use.id, { password: 'secret-123', reason: 'Leitura feita por engano' })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ password: 'secret-123', reason: 'Leitura feita por engano' })
+    expect(answer).toEqual(use)
+  })
+
+  it('discards an expired lot with its justification', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/discard`).reply(200, { success: true, data: LOT })
+
+    await productionService.discardLot(LOT_ID, { justification: 'Venceu na geladeira' })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ justification: 'Venceu na geladeira' })
+  })
+
+  it('registers the loss of a lot with the portions, the cause and the justification', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/losses`).reply(200, { success: true, data: LOT })
+
+    await productionService.registerLotLoss(LOT_ID, { cause: 'spoiled', justification: 'Azedou na geladeira', portion_numbers: [2, 3] })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ cause: 'spoiled', justification: 'Azedou na geladeira', portion_numbers: [2, 3] })
+  })
+
+  it('sends the operator with the body of a device loss, for the PIN (Production 19)', async () => {
+    mock.onPost(`/inventory/lots/${LOT_ID}/losses`).reply(200, { success: true, data: LOT })
+
+    await productionService.registerLotLoss(LOT_ID, { cause: 'other', justification: 'Caiu no chão da cozinha' }, { operator_id: 'op-1', pin: '1234' } as never)
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ cause: 'other', justification: 'Caiu no chão da cozinha', operator_id: 'op-1', pin: '1234' })
   })
 })

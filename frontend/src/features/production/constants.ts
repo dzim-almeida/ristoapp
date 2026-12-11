@@ -2,12 +2,11 @@ import type {
   CancelKind,
   DayPeriod,
   LotsFilters,
-  SeparationsFilters,
   LossCategory,
+  LossCause,
   OrderLinePayload,
   OrdersQuery,
   PeriodPreset,
-  StockStatus,
   Unit,
 } from './types'
 
@@ -22,8 +21,8 @@ export const ORDERS_PAGE_SIZE = 20
 /** The API accepts searches of up to 120 characters (Production 03 §4). */
 export const ORDER_SEARCH_MAX = 120
 
-// Every key starts with 'production'. After opening, completing or cancelling, invalidate it and
-// ['inventory'] too: reservations and balances change (Production 04 §8)
+// Every key starts with 'production'. After completing or cancelling, invalidate it and
+// ['inventory'] too: lots and balances change (Production 04 §8)
 export const productionKeys = {
   all: ['production'] as const,
   list: (query: OrdersQuery) => ['production', 'list', query] as const,
@@ -34,6 +33,7 @@ export const productionKeys = {
   recipe: (recipeId: string) => ['production', 'recipe', recipeId] as const,
   categoryOptions: ['production', 'category-options'] as const,
   itemCategoryOptions: ['production', 'item-category-options'] as const,
+  /** "Validade a revisar" (admin, Production 21). */
 }
 
 // The lots are a resource of the inventory (Production 08 §8): invalidating ['inventory'] after a
@@ -45,17 +45,12 @@ export const lotKeys = {
   lot: (lotId: string) => ['inventory', 'lots', 'lot', lotId] as const,
   labels: (lotId: string) => ['inventory', 'lots', 'labels', lotId] as const,
   movements: (lotId: string, page: number) => ['inventory', 'lots', 'movements', lotId, page] as const,
-  inputs: (lotId: string) => ['inventory', 'lots', 'inputs', lotId] as const,
+  /** The readings of the lot: "Última leitura" of each label (Production 21 D6). */
+  labelUses: (lotId: string) => ['inventory', 'lots', 'label-uses', lotId] as const,
 }
 
-export const separationKeys = {
-  all: ['inventory', 'separations'] as const,
-  list: (filters: SeparationsFilters) => ['inventory', 'separations', 'list', filters] as const,
-  summary: ['inventory', 'separations', 'summary'] as const,
-  unlottedItems: (search: string) => ['inventory', 'separations', 'unlotted-items', search] as const,
-}
-
-export const SEPARATIONS_PAGE_SIZE = 20
+/** The readings of a lot read at once: one page holds every label of an order (100). */
+export const LOT_LABEL_USES_PAGE_SIZE = 100
 
 export const LOTS_PAGE_SIZE = 20
 export const LOT_MOVEMENTS_PAGE_SIZE = 20
@@ -84,17 +79,8 @@ export const RECIPE_SEARCH_SIZE = 10
 /** Typing a volume does not send one preview per key (Production 05 D4). */
 export const PREVIEW_DEBOUNCE_MS = 400
 
-/** Badge of a stock status in a table and in the card of a recipe (decision 33, Production 05 D5). */
-export const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
-  available: 'Disponível',
-  partial: 'Parcial',
-  missing: 'Em falta',
-}
-export const RECIPE_STATUS_LABELS: Record<StockStatus, string> = {
-  available: 'Insumos validados em estoque',
-  partial: 'Saldo parcial',
-  missing: 'Insumos em falta',
-}
+/** "Usar primeiro" shows up to 3 lots (M02). */
+export const USE_FIRST_MAX = 3
 
 /** Roles shown as the "Responsável" (own labels: no import from features/team, as movements). */
 export const ROLE_LABELS: Record<string, string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }
@@ -102,11 +88,17 @@ export const ROLE_LABELS: Record<string, string> = { admin: 'Administrador', sto
 // --- detail and closing (Production 06) -------------------------------------------------------
 
 export const LOSS_CATEGORY_LABELS: Record<LossCategory, string> = {
-  burn: 'Queima',
+  spoiled: 'Estragou',
+  dropped: 'Queda ou quebra',
   contamination: 'Contaminação',
-  weighing_error: 'Erro de Pesagem',
+  prep_error: 'Erro de preparo',
   other: 'Outro',
+  // Before Production 20: only in the history
+  burn: 'Queima',
+  weighing_error: 'Erro de Pesagem',
 }
+/** The causes the cancellation offers, in the order of the C08. */
+export const LOSS_CAUSES: LossCause[] = ['spoiled', 'dropped', 'contamination', 'prep_error', 'other']
 export const CANCEL_KIND_LABELS: Record<CancelKind, string> = { unused: 'Insumos não usados', loss: 'Houve perda' }
 
 /** Above it, the completion asks for a confirmation (decision 14); compared in 2 places (D2). */

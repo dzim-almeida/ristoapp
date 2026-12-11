@@ -2,6 +2,30 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`)
+### Alterado
+- O cozinheiro e o aparelho leem "Padronização de receitas e rendimento da cozinha." (Tech-spec 19, Revisão 3).
+
+## 2026-12-03 — Tech-spec 19 Ficha sem nível de estoque para o cozinheiro (tela)
+**Módulos afetados:** tech-spec (frontend em `features/recipes`), operational (aparelho, mesma tela)
+### Alterado
+- `recipeLineSchema.inventory_item.stock_level` opcional: a ficha abre para o cozinheiro e no aparelho com a resposta da Tech-spec 18, sem erro do zod.
+- O selo de nível da composição só aparece quando a linha traz o nível (`CompositionLineValues.stockLevel` aceita `null`).
+- "Ver insumo no estoque" no aviso da sub-receita só para quem edita (admin e estoquista); o texto e a unidade de controle ficam para todos.
+
+## 2026-12-01 — Tech-spec 17 Uso direto ou só em sub-receita
+**Módulos afetados:** tech-spec (código em `recipes`)
+### Adicionado
+- `get_item_recipe_use` e `ItemRecipeUse` no `recipes/public.py`: para cada insumo, se entra direto em prato final ou só em sub-receita, pelas fichas ativas. Lido pela Stock-Count 18.
+
+## 2026-12-01 — Tech-spec 18 Ficha sem nível de estoque para o cozinheiro
+**Módulos afetados:** tech-spec (código em `recipes`), operational (consumidor)
+### Alterado
+- `GET /recipes/recipes/{id}` e a leitura do aparelho: o cozinheiro recebe `RecipeCookOut`, sem a chave `stock_level` nos ingredientes (decisão 137 da contagem). Admin e estoquista, sem mudança.
+### Decisões
+- Classe própria por papel, da qual a do admin herda: campo novo de estoque só entra na classe do admin.
+
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** tech-spec (frontend), components
 ### Alterado

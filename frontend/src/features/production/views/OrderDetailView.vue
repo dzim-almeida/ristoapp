@@ -18,12 +18,11 @@ import OrderLotCard from '../components/OrderLotCard.vue'
 import OrderShelfLifeCard from '../components/OrderShelfLifeCard.vue'
 import OrderRecipeCard from '../components/OrderRecipeCard.vue'
 import OrderYieldCard from '../components/OrderYieldCard.vue'
-import SeparateDialog from '../components/SeparateDialog.vue'
 import { useCloseOrder, type CloseFeedback, type CloseResult } from '../composables/useCloseOrder'
 import { useOrder } from '../composables/useOrder'
 import { MOVEMENTS_ROUTE_NAME, NOTICE_MS } from '../constants'
 import { PRODUCTION_OVERVIEW_ROUTE_NAME } from '../route'
-import type { CancellationPayload, CompletionPayload, OperatorIdentity, SeparatePreset } from '../types'
+import type { CancellationPayload, CompletionPayload, OperatorIdentity } from '../types'
 import { formatQuantity } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
@@ -36,6 +35,8 @@ const router = useRouter()
 // R$ and the movements page: admin and stockist (decisions 26 and 37)
 // Never on the device: it reads no user session there (operational decision 34)
 const canSeeValues = computed(() => !device && auth.hasRole('admin', 'stockist'))
+// Concluir and Cancelar are writes: the app's cook only consults (decision 159); the device asks the PIN
+const canWrite = computed(() => device || auth.hasRole('admin', 'stockist'))
 
 const { order, loading, notFound, error, refetch } = useOrder(computed(() => props.orderId))
 const closing = useCloseOrder()
@@ -54,14 +55,14 @@ function announce(text: string, tone: 'success' | 'neutral'): void {
 }
 
 const pending = computed(() => order.value?.status === 'pending')
-/** The API refuses a completion with an item short (decision 14): the button says it first (D5). */
-const short = computed(() => order.value?.items.some((row) => row.status !== null && row.status !== 'available') ?? false)
 
 function openComplete(): void {
+  if (!canWrite.value) return
   feedback.value = null
   completeOpen.value = true
 }
 function openCancel(): void {
+  if (!canWrite.value) return
   feedback.value = null
   cancelOpen.value = true
 }
@@ -116,23 +117,10 @@ async function complete(payload: CompletionPayload, operator?: OperatorIdentity)
       lotId: lot.id,
       // Who completed prints the labels of the lot on the device (decision 50)
       operator: operator ? { operator_id: operator.operator_id } : undefined,
-      message: `Produção concluída. O lote ${lot.code} entrou no estoque com ${formatQuantity(result.closed.actual_quantity ?? lot.balance, order.value.unit)}.`,
+      message: `Produção concluída. O lote ${lot.code} entrou no estoque com ${formatQuantity(result.closed.actual_quantity ?? lot.balance ?? '0', order.value.unit)}.`,
     }
     labelsOpen.value = true
   }
-}
-
-// --- separation from the order (Production 09 reused, D2) ------------------------------------
-const separateOpen = ref(false)
-const separatePreset = ref<SeparatePreset | null>(null)
-function openSeparate(preset: SeparatePreset): void {
-  separatePreset.value = preset
-  separateOpen.value = true
-}
-// The coverage changed: the detail (and the dialog of completion) reloads
-function onSeparated(message: string): void {
-  announce(message, 'success')
-  void refetch()
 }
 
 const labelsOpen = ref(false)
@@ -205,11 +193,11 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
       <OrderCostCard v-if="canSeeValues && !pending && order.cancel_kind !== 'unused'" :order="order" />
       <OrderCancellationInfo v-if="order.status === 'cancelled'" :order="order" />
 
-      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" @separate="openSeparate" />
+      <OrderItemsTable :order="order" :show-values="canSeeValues" :movements-link="movementsLink" />
 
       <!-- Only on a pending order, as the Figma (480:868): the red outline of "Cancelar" overrides the
            secondary variant -->
-      <footer v-if="pending" class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <footer v-if="pending && canWrite" class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <BaseButton
           variant="secondary"
           :leading-icon="X"
@@ -218,10 +206,8 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
         >
           Cancelar produção
         </BaseButton>
-        <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-          <p v-if="short" data-part="complete-hint" class="text-xs text-danger-text">Há insumos com saldo insuficiente.</p>
-          <BaseButton :leading-icon="Check" :disabled="short" @click="openComplete">Concluir produção</BaseButton>
-        </div>
+        <!-- Never blocked by stock: the order reserves and checks nothing (count decision 88) -->
+        <BaseButton :leading-icon="Check" @click="openComplete">Concluir produção</BaseButton>
       </footer>
 
       <CompleteOrderDialog
@@ -230,11 +216,15 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
         :busy="closing.isPending.value"
         :feedback="feedback"
         @confirm="complete"
-        @separate="openSeparate"
       />
-      <SeparateDialog v-model:open="separateOpen" :preset="separatePreset" @separated="onSeparated" />
       <LabelsPreviewDialog v-if="labelsPreview" v-model:open="labelsOpen" :lot-id="labelsPreview.lotId" :message="labelsPreview.message" :operator="labelsPreview.operator" />
-      <CancelOrderDialog v-model:open="cancelOpen" :order="order" :busy="closing.isPending.value" :feedback="feedback" @confirm="cancel" />
+      <CancelOrderDialog
+        v-model:open="cancelOpen"
+        :order="order"
+        :busy="closing.isPending.value"
+        :feedback="feedback"
+        @confirm="cancel"
+      />
     </template>
   </section>
 </template>

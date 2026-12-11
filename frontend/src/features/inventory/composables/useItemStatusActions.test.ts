@@ -23,6 +23,7 @@ const ITEM: ItemListEntry = {
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
+  last_counted_at: null,
 }
 
 function apiError(status: number, code: string, message: string): AxiosError {

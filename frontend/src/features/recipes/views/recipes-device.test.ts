@@ -147,6 +147,29 @@ describe('recipes on the device', () => {
     expect(text()).not.toContain('Dados Financeiros da Ficha')
   })
 
+  it('opens a recipe whose lines have no stock level, without the badge (Tech-spec 19 · case 6)', async () => {
+    vi.mocked(deviceRecipesService.getRecipe).mockResolvedValue({
+      ...RECIPE,
+      items: [
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          position: 1,
+          inventory_item: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Arroz Arbóreo', kind: 'raw', unit: 'kg', is_active: true, sub_recipe_id: null },
+          unit: 'kg',
+          gross_quantity: '0.120',
+          net_quantity: '0.120',
+          correction_factor: '1.0000',
+          cost: null,
+          missing_cost: false,
+        },
+      ],
+    })
+    await mountAt(`/dispositivo/fichas/${RECIPE_ID}`)
+
+    expect(text()).toContain('Arroz Arbóreo')
+    expect(document.querySelector('[data-part="stock-level"]')).toBeNull()
+  })
+
   it('keeps the actions of the app for who could see them', async () => {
     // Tech-spec 16 · case 4
     useAuthStore().setSession({

@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { itemSchema } from './item.schema'
-
-const RESERVATION = (code: string, quantity: string) => ({
-  origin: 'production',
-  reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c0' + code.slice(-1),
-  reference_code: code,
-  quantity,
-  created_at: '2026-10-29T16:00:00Z',
-})
+import { itemListSchema, itemSchema } from './item.schema'
 
 const ITEM = {
   id: '65fe7946-bb26-4a36-9c59-322acdeb072b',
@@ -27,9 +19,7 @@ const ITEM = {
   stock_value: '400.00',
   is_active: true,
   is_newly_created: false,
-  reserved_quantity: '48.000',
-  free_quantity: '2.000',
-  reservations: [RESERVATION('OP-2026-084', '45.000'), RESERVATION('OP-2026-085', '3.000')],
+  last_counted_at: null,
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
@@ -38,23 +28,20 @@ const ITEM = {
   updated_at: '2026-10-08T17:00:37.762082Z',
 }
 
-describe('itemSchema reservations', () => {
-  it('accepts an item with two reservations', () => {
-    // Inventory 15 · case 01
-    const parsed = itemSchema.parse(ITEM)
+describe('itemSchema', () => {
+  it('reads last_counted_at, null or a date, and drops the reservation fields', () => {
+    // Inventory 32 · case 15
+    expect(itemSchema.parse(ITEM).last_counted_at).toBeNull()
+    const counted = { ...ITEM, last_counted_at: '2026-12-01T13:00:00Z', reserved_quantity: '48.000', reservations: [] }
+    const parsed = itemSchema.parse(counted)
+    expect(parsed.last_counted_at).toBe('2026-12-01T13:00:00Z')
+    expect(parsed).not.toHaveProperty('reserved_quantity')
+    expect(parsed).not.toHaveProperty('reservations')
 
-    expect(parsed.reservations.map((reservation) => [reservation.reference_code, reservation.quantity])).toEqual([
-      ['OP-2026-084', '45.000'],
-      ['OP-2026-085', '3.000'],
-    ])
-    expect([parsed.reserved_quantity, parsed.free_quantity]).toEqual(['48.000', '2.000'])
-  })
-
-  it('refuses an item without the new fields', () => {
-    // Inventory 15 · case 02
-    const { reserved_quantity: _reserved, free_quantity: _free, reservations: _list, ...without } = ITEM
-
-    expect(itemSchema.safeParse(without).success).toBe(false)
+    const row = itemListSchema.parse({ ...ITEM, last_counted_at: '2026-12-01T13:00:00-03:00', free_quantity: '2.000' })
+    expect(row.last_counted_at).toBe('2026-12-01T13:00:00-03:00')
+    expect(row).not.toHaveProperty('free_quantity')
+    expect(itemListSchema.safeParse({ ...ITEM, last_counted_at: undefined }).success).toBe(false)
   })
 
   it('requires is_resale, true or false', () => {

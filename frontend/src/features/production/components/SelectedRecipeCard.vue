@@ -7,13 +7,10 @@ import { formatDecimal } from '@/shared/utils/decimal'
 
 import { volumeError } from '../composables/useOrderSelection'
 import { UNIT_LABELS } from '../constants'
-import type { SelectionLine, StockStatus } from '../types'
-import StockStatusBadge from './StockStatusBadge.vue'
+import type { SelectionLine } from '../types'
 
-const { line, status, disabled = false } = defineProps<{
+const { line, disabled = false } = defineProps<{
   line: SelectionLine
-  /** Worst status of the recipe's items in the preview; null before the first preview. */
-  status: StockStatus | null
   disabled?: boolean
 }>()
 
@@ -43,7 +40,6 @@ const quantityMessage = computed(() => line.quantityError ?? (line.quantity === 
       <p class="flex flex-wrap items-center gap-2">
         <span class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Sub-receita • {{ line.recipe.category.name }}</span>
         <span class="rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-2xs font-semibold text-text-body">{{ line.recipe.code }}</span>
-        <StockStatusBadge v-if="status" :status="status" variant="recipe" />
       </p>
       <h3 class="mt-1.5 text-base font-semibold text-text">{{ line.recipe.name }}</h3>
       <p class="mt-1 flex items-center gap-1.5 text-xs text-text-muted">

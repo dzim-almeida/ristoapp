@@ -435,6 +435,7 @@ const savedMessage = computed(() =>
             :item-id="recipe.inventory_item.id"
             :name="recipe.name"
             :control-unit="(values.controlUnit ?? 'kg') as ControlUnit"
+            :show-link="canEdit"
           />
         </template>
 

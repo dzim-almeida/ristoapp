@@ -89,6 +89,7 @@ export function useItemStatusActions() {
       pending.value = item
       return
     }
+    if (action.kind !== 'reactivate') return
     // Reactivating loses nothing and is undone with one click: no confirmation (D6)
     void (async () => {
       const result = await run(() => inventoryService.setItemStatus(item.id, true))

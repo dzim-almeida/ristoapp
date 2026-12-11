@@ -1,20 +1,20 @@
-# `backend/src/modules/sales/` — Vendas e baixa de estoque
+# `backend/src/modules/sales/` — Vendas (só análise)
 
-> Lançamentos de vendas (arquivo do caixa ou registro manual), pareamento de produtos e baixa dos insumos pelas fichas técnicas.
+> Lançamentos de vendas (arquivo do caixa ou registro manual), pareamento de produtos e consumo esperado dos insumos pelas fichas técnicas.
 
 ## Propósito
 
-O administrador lança as vendas de um período e o módulo baixa os insumos no livro-razão do `inventory`, sempre pelo `public.py` dele (o `sales` nunca grava no livro). Fichas e insumos são lidos só pelo `public.py` de `recipes` e `inventory`. Todas as rotas são do admin, menos a leitura do estado das vendas.
+O administrador lança as vendas de um período e o módulo guarda o consumo esperado pelas fichas do dia da confirmação. O `sales` **não grava no estoque** (decisão 118 da Contagem; Sales 20): a Contagem lê o esperado e o faturamento pelo `public.py`. Fichas e insumos são lidos só pelo `public.py` de `recipes` e `inventory`. Todas as rotas são do admin, menos a leitura do estado das vendas.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `public.py` | Contrato público (vazio: nenhum módulo consome o `sales`) |
+| `public.py` | Contrato público: consumo esperado por insumo numa janela e vendas de um período, por dia quando houver |
 | `router.py` | Router do admin (`/api/v1/sales`), sem cache, e o `status_router` (admin e estoquista, só `GET /status`) |
 | `schemas/` | Corpos de entrada e saída |
-| `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers` e `codes`), `pairing` e `links` (pareamento e vínculos, com `similarity`), `options` e `periods` (registro manual e período), `planning`, `review` e `confirming` (plano, conferência e confirmação), `shortfalls` (divergências), `history` e `reversing` (histórico, resultado e estorno), `status` (estado das vendas e ritmo) |
-| `database/` | Models (lançamentos, produtos, linhas por insumo, resoluções de divergência, vínculos, perfil de colunas e contador `VD`) e o repository |
+| `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers` e `codes`), `pairing` e `links` (pareamento e vínculos, com `similarity`), `options` e `periods` (registro manual e período), `planning`, `review` e `confirming` (plano, conferência e confirmação), `expected` (leituras para a Contagem), `history` e `reversing` (histórico, resultado e cancelamento), `status` (estado das vendas e ritmo) |
+| `database/` | Models (lançamentos, produtos, linhas por insumo, vínculos, perfil de colunas e contador `VD`) e o repository |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Limites e `format_code` |
 | `__init__.py` | Marca o pacote |
@@ -24,7 +24,7 @@ O administrador lança as vendas de um período e o módulo baixa os insumos no 
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende de `auth`, `inventory` e `recipes`, sempre por `public.py`.
-- Quem usa, por `public.py`: nenhum módulo.
+- Quem usa, por `public.py`: o `stock_count` (a partir da Stock-Count 18).
 
 ## Testes
 

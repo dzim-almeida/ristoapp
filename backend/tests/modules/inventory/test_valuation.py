@@ -7,6 +7,7 @@ from src.modules.inventory.schemas.items import InitialCostRequest, StockLevel
 from src.modules.inventory.valuation import (
     ReplayLine,
     entry_total,
+    is_below_minimum,
     moving_average_after,
     replay_average,
     stock_level,
@@ -148,3 +149,11 @@ def test_replay_with_one_id_keeps_its_behaviour():
     sale_a, _, lines = _sale_history()
 
     assert replay_average(lines, skip=sale_a.id) == D("0.01428571")
+
+
+@pytest.mark.parametrize(
+    ("minimum", "maximum"), [(None, None), (None, D(1000)), (D(500), None)], ids=["both", "minimum", "maximum"]
+)
+def test_item_with_pending_limits_is_never_below_minimum(minimum, maximum):
+    """Merge of the item import (Inventory 43) into F12: a pending limit is not a minimum."""
+    assert is_below_minimum(D(0), minimum, maximum) is False

@@ -1,0 +1,75 @@
+// Tests of utils/events.ts.
+import { describe, expect, it } from 'vitest'
+
+import { NOW } from '@/features/stock-count/test-support/fixtures'
+
+import { eventText, timelineEntries } from './events'
+
+describe('eventText', () => {
+  const event = (event_type: string, overrides: Record<string, unknown> = {}) => ({
+    id: '1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a',
+    event_type,
+    item: { id: '3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071', name: 'Vodka Importada 1 L' },
+    actor_name: 'Carlos André',
+    reason: 'Garrafa quebrada.',
+    details: null,
+    created_at: '2026-11-24T13:02:00Z',
+    ...overrides,
+  })
+
+  it('writes the eight types', () => {
+    // Stock-Count 12 · case 05
+    expect(eventText(event('started', { details: { modality: 'blind' } }), 'Bebidas e Bar')).toEqual({ title: 'Contagem iniciada', detail: 'Bebidas e Bar, modalidade cega.' })
+    expect(eventText(event('submitted', { details: { items: 15, excluded: 1 } }), '')).toEqual({ title: 'Contagem enviada', detail: '15 itens, 1 excluído.' })
+    expect(eventText(event('assigned', { details: { from: 'Marcos Silva', to: 'Davi Santos' } }), '')).toEqual({ title: 'Responsável alterado', detail: 'De Marcos Silva para Davi Santos.' })
+    expect(eventText(event('item_excluded'), '')).toEqual({ title: 'Item excluído', detail: 'Vodka Importada 1 L: "Garrafa quebrada."' })
+    expect(eventText(event('recount_requested', { details: { round: 2 } }), '')).toEqual({ title: 'Recontagem pedida', detail: 'Vodka Importada 1 L: "Garrafa quebrada." Rodada 2.' })
+    expect(eventText(event('validated', { details: { accepted_moved: 2 } }), '')).toEqual({ title: 'Contagem validada', detail: '2 itens movimentados aceitos.' })
+    expect(eventText(event('cancelled'), '')).toEqual({ title: 'Contagem cancelada', detail: 'Garrafa quebrada.' })
+    expect(eventText(event('day_cancelled'), '')).toEqual({ title: 'Dia cancelado', detail: 'Garrafa quebrada.' })
+  })
+
+  it('names the responsible when the count starts, and who it passed from and to', () => {
+    // Stock-Count 14 · case 4
+    expect(eventText(event('started', { details: { modality: 'open', responsible: 'Bruna Lima' } }), 'Contagem avulsa').detail).toBe(
+      'Contagem avulsa, modalidade aberta. Responsável: Bruna Lima.',
+    )
+    expect(eventText(event('assigned', { details: { from: 'Bruna Lima', to: 'Davi Santos' } }), '').detail).toBe('De Bruna Lima para Davi Santos.')
+  })
+
+  it('writes the events of the write-off and of the reversal', () => {
+    // Stock-Count 20 · case 12
+    expect(eventText(event('validated', { details: { items: 12, lines: 18, purchases_attested: true } }), '')).toEqual({
+      title: 'Contagem validada',
+      detail: 'Atestado: todas as compras da janela estão lançadas. 18 linhas gravadas.',
+    })
+    expect(eventText(event('reversed', { reason: 'Contagem feita no depósito errado.', details: { items: 12, lines: 1 } }), '')).toEqual({
+      title: 'Contagem estornada',
+      detail: '"Contagem feita no depósito errado.". 1 linha desfeita.',
+    })
+    expect(eventText(event('surplus_accepted', { reason: 'Sobra conferida.', details: { difference: '2', tolerance: '1', unit: 'un' } }), '').title).toBe(
+      'Sobra aceita sem explicação',
+    )
+    expect(eventText(event('surplus_accepted', { reason: 'Sobra conferida.', details: { difference: '2', tolerance: '1', unit: 'un' } }), '').detail).toContain(
+      'Vodka Importada 1 L: "Sobra conferida."',
+    )
+    const returned = eventText(event('label_returned', { reason: null, details: { lot_code: 'L-0231', label: 'L-0231-03', quantity: '500', unit: 'g' } }), '')
+    expect(returned.title).toBe('Etiqueta devolvida pela contagem')
+    expect(returned.detail).toContain('L-0231-03, lote L-0231')
+  })
+
+  it('marks the first sending as the cut', () => {
+    // Stock-Count 20 · case 12 (newest first: the oldest "submitted" is the cut)
+    const entries = timelineEntries(
+      [event('validated'), event('submitted', { id: 'b' }), event('recount_requested', { details: { round: 2 } }), event('submitted', { id: 'a' })],
+      '',
+      NOW,
+    )
+    expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Contagem enviada', 'Recontagem pedida', 'Contagem enviada (corte)'])
+  })
+
+  it('writes "Evento registrado" for a type it does not know', () => {
+    // Stock-Count 12 · case 06
+    expect(eventText(event('exported'), '').title).toBe('Evento registrado')
+  })
+})

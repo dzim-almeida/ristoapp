@@ -31,3 +31,7 @@ OPERATOR_BLOCK_DURATIONS = (timedelta(minutes=5), timedelta(minutes=15), timedel
 DEVICE_PIN_MAX_FAILURES = 20
 DEVICE_PIN_WINDOW = timedelta(minutes=10)
 DEVICE_BLOCK_DURATION = timedelta(minutes=10)
+
+# Device labels and movements (Operational 09)
+LABEL_BATCH_MAX_OPERATIONS = 50  # readings, returns and leftovers written with one PIN (D2)
+DEVICE_MOVEMENTS_WINDOW = timedelta(hours=12)  # count decision 126, provisional

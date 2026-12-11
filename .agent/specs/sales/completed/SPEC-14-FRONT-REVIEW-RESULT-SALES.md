@@ -21,6 +21,8 @@
 
 > **Revisão 6 (2026-11-23) — divergências à vista (pedido do usuário):** "Resolver divergências (N)" sai do menu "Ações" do resultado (revisão 4), que fica só com "Estornar lançamento". No lugar, o aviso `ShortfallsNotice` acima dos cartões ("N insumos com divergência neste lançamento", a consequência e o botão), só num lançamento confirmado com divergência pendente.
 
+
+> **Revisão 7 (2026-12-04) — Sales 21:** conferência e resultado mostram o consumo esperado pelas fichas, sem saldo, mínimo, situação nem lote: as abas "Todos os insumos"/"Só com problema" dão lugar à busca e ao filtro de tipo, o cartão "Atenção" a "Fichas inativas", e o resultado perde a tabela de abaixo do mínimo. O aviso de sobreposição da conferência volta a dizer o efeito (agora na comparação da contagem). Ver a [Sales 21](./SPEC-21-FRONT-ANALYTIC-SALES-SALES.md).
 ---
 
 ## 1. Objetivo

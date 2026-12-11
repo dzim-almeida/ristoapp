@@ -1,0 +1,89 @@
+"""Ad hoc counts: preview, create and start."""
+
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.auth.public import SecurityContext
+from src.modules.stock_count import errors
+from src.modules.stock_count.constants import DEFAULT_TIMEZONE
+from src.modules.stock_count.database import repository
+from src.modules.stock_count.database.model import (
+    ExecutionKind,
+    ExecutionStatus,
+    Modality,
+    StockCountExecution,
+)
+from src.modules.stock_count.schemas.executions import (
+    CreateExecutionRequest,
+    ExecutionOut,
+    PreviewGroupOut,
+    PreviewOut,
+    SelectionBody,
+)
+from src.modules.stock_count.services import access
+from src.modules.stock_count.services.composition import check_size, compose, covers_all
+from src.modules.stock_count.services.executions.common import _log
+from src.modules.stock_count.services.executions.reading import execution_out, get_or_404
+from src.modules.stock_count.services.executions.writing import _guarded, _start, freeze, responsible_name
+
+
+async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBody) -> PreviewOut:
+    """The deduplicated summary before opening (decision 22). Writes nothing."""
+    composition = await compose(session, ctx, body)
+    return PreviewOut(
+        item_count=len(composition.items),
+        skipped_inactive=composition.skipped_inactive,
+        groups=[PreviewGroupOut(id=group.group_id, name=group.name, item_count=len(group.item_ids)) for group in composition.groups],
+        too_large=composition.too_large,
+        closing=await covers_all(session, ctx, composition),
+    )
+
+
+async def create_ad_hoc(
+    session: AsyncSession, ctx: SecurityContext, body: CreateExecutionRequest, *, corrects: StockCountExecution | None = None,
+    late_of: StockCountExecution | None = None,
+) -> ExecutionOut:
+    """A draft with the frozen composition, or in progress with `start` (D1 and D2). The stockist
+    only creates for himself and blind (decisions 13 and 17)."""
+    if not access.is_admin(ctx):
+        if body.modality is Modality.OPEN or (body.responsible_id is not None and body.responsible_id != ctx.user_id):
+            raise errors.execution_action_forbidden()
+    responsible_id = body.responsible_id or ctx.user_id
+    name = await responsible_name(session, ctx, responsible_id)
+    composition = await compose(session, ctx, body)
+    check_size(composition)
+    execution = StockCountExecution(
+        id=uuid.uuid4(), company_id=ctx.company_id, created_by=ctx.user_id, scope=body.scope,
+        timezone=DEFAULT_TIMEZONE, modality=(body.modality or Modality.BLIND).value, instructions=body.instructions,
+        status=ExecutionStatus.DRAFT.value, responsible_id=responsible_id, responsible_name=name,
+        created_by_name=ctx.name, corrects_execution_id=corrects.id if corrects else None,
+        kind=ExecutionKind.LATE.value if late_of else ExecutionKind.REGULAR.value,
+        closing_execution_id=late_of.id if late_of else None,
+    )  # fmt: skip
+
+    async def write() -> None:
+        execution.code_number = await repository.next_code_number(session, company_id=ctx.company_id)
+        await repository.add_execution(session, execution)
+        items = await freeze(session, ctx, execution, composition)
+        if body.start:
+            await _start(session, ctx, execution, items)
+
+    await _guarded(session, ctx, write)
+    await session.commit()
+    _log("stock_count_execution_created", ctx, execution_id=str(execution.id), items=len(composition.items))
+    return await execution_out(session, ctx, execution)
+
+
+async def start(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
+    execution = await get_or_404(session, ctx, execution_id, for_update=True)
+    if execution.status == ExecutionStatus.IN_PROGRESS.value:
+        return await execution_out(session, ctx, execution)  # a resend never duplicates (D3)
+    if execution.status != ExecutionStatus.DRAFT.value:
+        raise errors.execution_status_invalid(execution.status)
+    access.require_responsible_or_admin(execution, ctx)
+    items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    await _guarded(session, ctx, lambda: _start(session, ctx, execution, items))
+    await session.commit()
+    _log("stock_count_execution_started", ctx, execution_id=str(execution.id))
+    return await execution_out(session, ctx, execution)

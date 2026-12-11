@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, ScanLine } from '@lucide/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import type { ApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { BaseAlert, BaseBadge, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
 import DeclaredOperatorDialog from '../components/DeclaredOperatorDialog.vue'
 import LotDetailsCard from '../components/LotDetailsCard.vue'
@@ -16,12 +17,16 @@ import LotLabelsTable from '../components/LotLabelsTable.vue'
 import LotMovementsTable from '../components/LotMovementsTable.vue'
 import LotQrCard from '../components/LotQrCard.vue'
 import LotSummaryCards from '../components/LotSummaryCards.vue'
+import ReverseReadingDialog from '../components/ReverseReadingDialog.vue'
+import { PORTION_STATUS_PRESENTATION } from '../components/lot-presentation'
 import { useDiscardLot } from '../composables/useDiscardLot'
 import { useLot } from '../composables/useLot'
+import { useLotLabelUses, useReverseReading } from '../composables/useLotLabelUses'
 import { useLotLabels } from '../composables/useLotLabels'
 import { MOVEMENTS_ROUTE_NAME } from '../constants'
 import { LOTS_ROUTE_NAME } from '../route'
-import type { LotLabel, OperatorIdentity } from '../types'
+import type { LabelUse, LotLabel, OperatorIdentity, ReverseReadingPayload } from '../types'
+import { formatDateTime, formatQuantity } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
 const { routeName, device } = useProductionApi()
@@ -36,9 +41,83 @@ const canSeeMovements = computed(() => !device && auth.hasRole('admin', 'stockis
 
 const { lot, loading, notFound, error, refetch, labels, inputs, inputsLoading, movements, movementsLoading, movementsPage } = useLot(
   computed(() => props.lotId),
+  canSeeMovements,
 )
 const printing = useLotLabels()
 const discarding = useDiscardLot()
+
+// --- readings (Production 21): the last one of each label, read and give back -------------------
+const lotLabelUses = useLotLabelUses(
+  computed(() => props.lotId),
+  computed(() => !device),
+)
+// The app with the reading host (D2); "Estornar leitura" is the admin's (Production 23, decision 152)
+const canRead = computed(() => !device && isLabelReadingAvailable())
+const canReverse = computed(() => !device && auth.hasRole('admin'))
+// "Descartar vencido" is a write: the app's cook only consults (decision 159)
+const canDiscard = computed(() => device || auth.hasRole('admin', 'stockist'))
+
+function reload(): void {
+  void refetch()
+  void lotLabelUses.refetch()
+}
+
+async function read(label?: LotLabel): Promise<void> {
+  const portionNumber = label?.portion_number ?? highlight.value
+  if (portionNumber === null) return
+  const answer = await requestLabelReading({ lotId: props.lotId, portionNumber })
+  if (answer.status === 'closed' && answer.changed) reload()
+}
+
+/** The header's "Ler etiqueta" (D05): the dialog opens on the scan, any label of any lot. */
+async function scan(): Promise<void> {
+  const answer = await requestLabelReading()
+  if (answer.status === 'closed' && answer.changed) reload()
+}
+
+const reversing = useReverseReading()
+const reversedUse = ref<LabelUse | null>(null)
+const reverseOpen = ref(false)
+const reversePasswordError = ref<string | null>(null)
+const reverseError = ref<string | null>(null)
+
+/** "Estornar leitura" (admin, decision 152): the password and the reason, in the dialog. */
+function openReverse(use: LabelUse): void {
+  notice.value = null
+  reversedUse.value = use
+  reversePasswordError.value = null
+  reverseError.value = null
+  reverseOpen.value = true
+}
+
+async function reverse(payload: ReverseReadingPayload): Promise<void> {
+  const use = reversedUse.value
+  if (!use) return
+  reversePasswordError.value = null
+  reverseError.value = null
+  const result = await reversing.reverse(use.id, payload)
+  if ('use' in result) {
+    reverseOpen.value = false
+    notice.value = 'Leitura estornada. A etiqueta voltou ao estoque.'
+    reload()
+    return
+  }
+  if (result.error.code === 'INVALID_PASSWORD') reversePasswordError.value = result.error.message
+  else reverseError.value = result.error.message
+}
+
+// --- the QR page (D07): "?p=" highlights a portion; opening it never writes ---------------------
+const highlight = computed<number | null>(() => {
+  const value = Number(route.query.p)
+  return Number.isInteger(value) && value > 0 ? value : null
+})
+const highlighted = computed(() => labels.value?.labels.find((label) => label.portion_number === highlight.value) ?? null)
+/** "Porção 3 de 10"; the remainder, a leftover or the whole lot keep their own label. */
+const qrTitle = computed(() => {
+  const label = highlighted.value?.label ?? ''
+  const total = lot.value?.portion_count
+  return label.startsWith('Porção ') && total ? `${label} de ${total}` : label
+})
 
 /** The lot only, without a portion (D3). */
 const qrValue = computed(() => `${window.location.origin}/l/${props.lotId}`)
@@ -90,10 +169,10 @@ function openDiscard(): void {
   discardOpen.value = true
 }
 
-// On the device, with who confirms with the PIN (Production 19)
-async function discard(operator?: OperatorIdentity): Promise<void> {
+// On the device, with who confirms with the PIN (Production 19); the justification goes with it (163)
+async function discard(justification: string, operator?: OperatorIdentity): Promise<void> {
   discardError.value = null
-  const result = await discarding.discard(props.lotId, operator)
+  const result = await discarding.discard(props.lotId, justification, operator)
   if ('error' in result) {
     if (result.pin) discardPinError.value = result.pin
     else discardError.value = result.error
@@ -101,13 +180,6 @@ async function discard(operator?: OperatorIdentity): Promise<void> {
   }
   discardOpen.value = false
   notice.value = `Lote ${result.lot.code} descartado. A perda foi lançada com o motivo "Validade vencida".`
-}
-
-/** Movements: Saída with the lot already chosen (Transactions 14 opens the modal filled). */
-function registerExit(): void {
-  const current = lot.value
-  if (!current) return
-  void router.push({ name: MOVEMENTS_ROUTE_NAME, query: { novo: 'saida', insumo: current.item.id, lote: current.id } })
 }
 
 const movementsLink = computed<RouteLocationRaw | null>(() =>
@@ -153,15 +225,37 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
     <template v-else-if="lot">
       <LotHeader
         :lot="lot"
-        :can-register-exit="canSeeMovements"
+        :can-read="canRead"
         :can-print="printableCount > 0"
         :printing="printing.busy.value"
+        :can-discard="canDiscard"
         @print="printAll"
         @discard="openDiscard"
-        @register-exit="registerExit"
+        @read="scan()"
       />
 
+      <!-- D07: the portion of the QR on top; reading it is a choice of the person -->
+      <section
+        v-if="highlighted && labels"
+        data-part="qr-portion"
+        aria-labelledby="qr-portion-title"
+        class="flex flex-col gap-3 rounded-2xl border-2 border-primary/40 bg-primary-soft/40 p-5"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="qr-portion-title" class="text-lg font-bold text-text">
+            {{ qrTitle }}
+          </h2>
+          <BaseBadge :tone="PORTION_STATUS_PRESENTATION[highlighted.status].tone" shape="pill">
+            {{ PORTION_STATUS_PRESENTATION[highlighted.status].label }}
+          </BaseBadge>
+        </div>
+        <p class="text-sm text-text-body">{{ formatQuantity(highlighted.quantity, labels.unit) }} · vence {{ formatDateTime(lot.expires_at) }}</p>
+        <BaseButton v-if="canRead" :leading-icon="ScanLine" class="w-full" @click="read()">Ler etiqueta</BaseButton>
+        <p data-part="qr-no-write" class="text-xs text-text-muted">Abrir este link não tira nada do estoque.</p>
+      </section>
+
       <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="reverseError && !reverseOpen" data-part="reverse-error" tone="danger" live>{{ reverseError }}</BaseAlert>
       <BaseAlert v-if="printing.error.value" data-part="print-error" tone="danger" live>{{ printing.error.value }}</BaseAlert>
 
       <LotSummaryCards :lot="lot" />
@@ -171,9 +265,22 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
         <LotQrCard :code="lot.code" :qr-value="qrValue" />
       </div>
 
-      <LotInputsTable :inputs="inputs ?? []" :loading="inputsLoading" />
-      <LotLabelsTable v-if="labels" :labels="labels" :busy="printing.busy.value" @print-all="printAll" @print="printOne" />
+      <LotInputsTable :items="inputs ?? []" :loading="inputsLoading" />
+      <LotLabelsTable
+        v-if="labels"
+        :labels="labels"
+        :busy="printing.busy.value || reversing.pending.value"
+        :last-uses="lotLabelUses.lastUses.value"
+        :can-read="canRead"
+        :can-reverse="canReverse"
+        :highlight="highlight"
+        @print-all="printAll"
+        @print="printOne"
+        @read="read"
+        @reverse="openReverse"
+      />
       <LotMovementsTable
+        v-if="canSeeMovements"
         v-model:page="movementsPage"
         :movements="movements"
         :unit="lot.item.unit"
@@ -182,6 +289,14 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
       />
 
       <LotDiscardDialog v-model:open="discardOpen" :lot="lot" :busy="discarding.pending.value" :error="discardError" :pin-error="discardPinError" @confirm="discard" />
+      <ReverseReadingDialog
+        v-model:open="reverseOpen"
+        :use="reversedUse"
+        :busy="reversing.pending.value"
+        :password-error="reversePasswordError"
+        :error="reverseError"
+        @confirm="reverse"
+      />
       <DeclaredOperatorDialog
         v-if="device"
         v-model:open="reprintOpen"

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ArrowRight, CircleCheck } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, CircleCheck } from '@lucide/vue'
 import { ref, watch } from 'vue'
 
 import { BaseButton, BaseDialog } from '@/shared/components'
 
 import type { CloseFeedback } from '../composables/useCloseOrder'
 import { useProductionApi } from '../composables/useProductionApi'
-import type { CompletionPayload, OperatorIdentity, Order, SeparatePreset } from '../types'
+import type { CompletionPayload, OperatorIdentity, Order } from '../types'
 import CompleteOrderForm from './CompleteOrderForm.vue'
 import DeviceActionDialog from './DeviceActionDialog.vue'
 
@@ -26,7 +26,7 @@ const {
 
 const open = defineModel<boolean>('open', { required: true })
 // The dialog only asks: the page calls the API (frontend rule §2). On the device, with who confirms
-const emit = defineEmits<{ confirm: [payload: CompletionPayload, operator?: OperatorIdentity]; separate: [preset: SeparatePreset] }>()
+const emit = defineEmits<{ confirm: [payload: CompletionPayload, operator?: OperatorIdentity] }>()
 
 const { device } = useProductionApi()
 
@@ -48,7 +48,7 @@ watch(
 </script>
 
 <template>
-  <!-- The device (Production 19): the same form, then who confirms with the PIN (previews 02 to 04) -->
+  <!-- The device (Production 19): the data (with the check of the labels read, 157), then who confirms with the PIN -->
   <DeviceActionDialog
     v-if="device"
     ref="deviceDialog"
@@ -66,31 +66,26 @@ watch(
     :preferred-name="order.responsible_name"
     :busy="busy"
     :pin-error="feedback?.pin ?? null"
-    @confirm="(payload, operator) => emit('confirm', payload as CompletionPayload, operator)"
+    @confirm="(data, operator) => emit('confirm', data as CompletionPayload, operator)"
   >
     <template #default="{ next }">
-      <CompleteOrderForm
-        :key="formKey"
-        ref="form"
-        :order="order"
-        :busy="busy"
-        :feedback="feedback"
-        :now="now"
-        @confirm="next"
-        @separate="emit('separate', $event)"
-      />
+      <CompleteOrderForm :key="formKey" ref="form" :order="order" :busy="busy" :feedback="feedback" :now="now" @confirm="next" />
     </template>
-    <template #note>
-      <p v-if="form?.blockReason" data-part="block-reason" class="mr-auto text-xs text-amber">{{ form.blockReason }}</p>
+    <template #back>
+      <BaseButton variant="secondary" :disabled="busy" @click="open = false">Voltar</BaseButton>
     </template>
     <template #continue>
-      <BaseButton :trailing-icon="ArrowRight" :disabled="busy || Boolean(form?.blockReason)" @click="form?.submit()">
+      <BaseButton
+        :trailing-icon="ArrowRight"
+        :disabled="busy || (form?.hasSemi && !form?.labelsRead)"
+        @click="form?.submit()"
+      >
         {{ form?.deviates ? 'Continuar mesmo assim' : 'Continuar' }}
       </BaseButton>
     </template>
   </DeviceActionDialog>
 
-  <!-- Frame 536-2 with the coverage of the separated (preview, V3) -->
+  <!-- The app: the data and the check of the labels read, then the completion -->
   <BaseDialog
     v-else
     v-model:open="open"
@@ -101,22 +96,17 @@ watch(
     size="lg"
     :dismissible="!busy"
   >
-    <CompleteOrderForm
-      :key="formKey"
-      ref="form"
-      :order="order"
-      :busy="busy"
-      :feedback="feedback"
-      :now="now"
-      @confirm="emit('confirm', $event)"
-      @separate="emit('separate', $event)"
-    />
+    <CompleteOrderForm :key="formKey" ref="form" :order="order" :busy="busy" :feedback="feedback" :now="now" @confirm="emit('confirm', $event)" />
 
     <template #footer>
-      <p v-if="form?.blockReason" data-part="block-reason" class="mr-auto text-xs text-amber">{{ form.blockReason }}</p>
-      <BaseButton variant="secondary" :disabled="busy" @click="open = false">Voltar</BaseButton>
-      <BaseButton :leading-icon="CircleCheck" :loading="busy" :disabled="busy || Boolean(form?.blockReason)" @click="form?.submit()">
-        {{ form?.deviates ? 'Concluir mesmo assim' : 'Concluir produção' }}
+      <BaseButton variant="secondary" :leading-icon="ArrowLeft" :disabled="busy" @click="open = false">Voltar</BaseButton>
+      <BaseButton
+        :leading-icon="CircleCheck"
+        :loading="busy"
+        :disabled="busy || (form?.hasSemi && !form?.labelsRead)"
+        @click="form?.submit()"
+      >
+        {{ form?.deviates ? 'Concluir mesmo assim' : 'Concluir' }}
       </BaseButton>
     </template>
   </BaseDialog>
