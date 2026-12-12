@@ -64,7 +64,7 @@ Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-
 |------|---------|--------|----------|---------------|
 | [CORE-03](../core/completed/SPEC-03-EMAIL-CORE.md) | — | Backend | Concluída | `core/email` com os motores `console`, `memory` e `resend` |
 | 18 | [`SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md`](./completed/SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) | Backend | Concluída | `POST /auth/me/password`: troca logado, mantém a sessão atual, aviso por e-mail ao admin |
-| 19 | [`SPEC-19-PASSWORD-RESET-AUTH.md`](./SPEC-19-PASSWORD-RESET-AUTH.md) | Backend | Backlog | `password_reset_codes` e `POST /auth/password-reset/{request,verify,confirm}` (só admin, código de 6 dígitos por e-mail) |
+| 19 | [`SPEC-19-PASSWORD-RESET-AUTH.md`](./completed/SPEC-19-PASSWORD-RESET-AUTH.md) | Backend | Concluída | `password_reset_codes` e `POST /auth/password-reset/{request,verify,confirm}` (só admin, código de 6 dígitos por e-mail) |
 | 20 | [`SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md`](./SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md) | Frontend | Backlog | Página "Alterar senha" (`/minha-conta/senha`) para todos os papéis; rota-mãe "Minha conta" no `router.ts` |
 | 21 | [`SPEC-21-FRONT-PASSWORD-RESET-AUTH.md`](./SPEC-21-FRONT-PASSWORD-RESET-AUTH.md) | Frontend | Backlog | Fluxo `/recuperar-senha` em três passos, link "Esqueci minha senha" do login e saída do `VITE_PASSWORD_HELP_URL` |
 

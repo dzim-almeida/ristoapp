@@ -94,3 +94,43 @@ class ChangeOwnPasswordRequest(BaseModel):
 
     current_password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)]
     new_password: Password
+
+
+# --- password reset (Auth 19) ------------------------------------------------------------------
+
+LookupEmail = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=255)]
+
+
+class PasswordResetRequest(BaseModel):
+    """Lookup only, like the login: no e-mail format rule that could tell accounts apart."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: LookupEmail
+
+
+class PasswordResetVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: LookupEmail
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    challenge_token: Annotated[str, StringConstraints(min_length=1, max_length=2048)]
+    new_password: Password
+
+
+class PasswordResetRequestedOut(BaseModel):
+    expires_in: int
+
+
+class PasswordResetVerifiedOut(BaseModel):
+    challenge_token: str
+    expires_in: int
+
+
+class PasswordResetCompletedOut(BaseModel):
+    email: str

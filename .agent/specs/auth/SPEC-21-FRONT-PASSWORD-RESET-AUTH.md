@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 19 (API `/auth/password-reset/*`), Auth 20 (regra de confirmação em `password.schema.ts`), Spec 15 (prazo da etapa, aviso no login), Spec 10 (tela de login) |
 | Bloqueia     | — (última spec da série) |
-| Referência   | [acordo](../../docs/auth/ACORDO.md) decisões 1.1, 2.3, 3.1, 3.2, 3.5, 4.1, 4.3 e 4.4, leves L2, L4, L7, L9 e L17, "Telas e estados"; [Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md) §4 |
+| Referência   | [acordo](../../docs/auth/ACORDO.md) decisões 1.1, 2.3, 3.1, 3.2, 3.5, 4.1, 4.3 e 4.4, leves L2, L4, L7, L9 e L17, "Telas e estados"; [Auth 19](./completed/SPEC-19-PASSWORD-RESET-AUTH.md) §4 |
 
 ---
 

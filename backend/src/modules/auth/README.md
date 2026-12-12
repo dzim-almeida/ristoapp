@@ -11,17 +11,17 @@ Dono das tabelas de usuário, empresa, vínculo e refresh token. Entrega aos out
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público do módulo: o único ponto de import para os outros módulos |
-| `router.py` | Rotas `register`, `login`, `change_password`, `refresh`, `logout` e `me/password` |
+| `router.py` | Rotas `register`, `login`, `change_password`, `refresh`, `logout`, `me/password` e `password-reset/{request,verify,confirm}` |
 | `schema.py` | Corpos de entrada e saída (`RegisterRequest`, `LoginRequest`, `AuthResponse`...) |
 | `service.py` | Casos de uso: abrir sessão, cadastrar, entrar, trocar senha, renovar e sair |
 | `dependencies.py` | `SecurityContext`, `get_security_context`, `require_roles` e `verify_origin` |
 | `credentials.py` | `verify_user_password`: confere a senha de quem está logado, para ações que pedem a senha de novo |
-| `emails.py` | E-mails do módulo (aviso de senha alterada; código de recuperação na Auth 19) e o envio em background que só registra a falha no log |
+| `emails.py` | E-mails do módulo (aviso de senha alterada e código de recuperação) e o envio em background que só registra a falha no log |
 | `members.py` | Funções de membros do contrato público, usadas pelo `team` |
 | `constants.py` | `LoginStep`: etapas do login |
 | `errors.py` | Fábricas dos erros do módulo (`invalid_credentials`, `session_invalid`...) |
-| `security/` | `password.py` (Argon2id), `tokens.py` (tokens de acesso e de refresh) e `cookies.py` (cookie de refresh) |
-| `database/` | Models `User`, `Company`, `CompanyMember`, `RefreshToken` e o repository |
+| `security/` | `password.py` (Argon2id), `tokens.py` (tokens de acesso, de refresh e de etapa), `reset_codes.py` (código de recuperação em HMAC) e `cookies.py` (cookie de refresh) |
+| `database/` | Models `User`, `Company`, `CompanyMember`, `RefreshToken`, `PasswordResetCode` e o repository |
 
 ## Dependências
 

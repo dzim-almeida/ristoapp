@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from src.core.email import EmailMessage, EmailSender, EmailSendError
+from src.modules.auth.constants import PASSWORD_RESET_CODE_TTL_MINUTES
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,34 @@ def password_changed_email(*, to: str, name: str, changed_at: datetime) -> Email
         subject="Sua senha do RistoApp foi alterada",
         text="\n\n".join(lines),
         html="".join(f"<p>{html.escape(line)}</p>" for line in lines),
+    )
+
+
+def password_reset_code_email(*, to: str, name: str, code: str) -> EmailMessage:
+    """The subject never carries the code: phones show it on the lock screen (L11)."""
+    first = _first_name(name)
+    before = [
+        f"Olá, {first}.",
+        "Use este código para redefinir a senha da sua conta no RistoApp:",
+    ]
+    after = [
+        f"Ele vale por {PASSWORD_RESET_CODE_TTL_MINUTES} minutos e só pode ser usado uma vez.",
+        "Se você não pediu a redefinição, ignore este e-mail: sua senha continua a mesma.",
+        "Este é um e-mail automático. Não responda.",
+    ]
+    # The code is digits only (generated here): it needs no escaping
+    code_html = f'<p style="font-size:28px;font-weight:700;letter-spacing:6px">{code}</p>'
+    return EmailMessage(
+        to=to,
+        subject="Código para redefinir sua senha — RistoApp",
+        text="\n\n".join([*before, code, *after]),
+        html="".join(
+            [
+                *(f"<p>{html.escape(line)}</p>" for line in before),
+                code_html,
+                *(f"<p>{html.escape(line)}</p>" for line in after),
+            ]
+        ),
     )
 
 

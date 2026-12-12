@@ -1,9 +1,17 @@
 import uuid
+from datetime import datetime
 
 from sqlalchemy import Select, and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
+from src.modules.auth.database.model import (
+    Company,
+    CompanyMember,
+    CompanyRole,
+    PasswordResetCode,
+    RefreshToken,
+    User,
+)
 
 # add_* functions flush so ids and database defaults become available.
 # None of them commits: the service owns the transaction.
@@ -293,3 +301,75 @@ async def revoke_company_user_tokens(
 async def delete_user(session: AsyncSession, user_id: uuid.UUID) -> None:
     # The database cascades remove the memberships and the refresh tokens
     await session.execute(delete(User).where(User.id == user_id))
+
+
+# --- password reset (Auth 19) ------------------------------------------------------------------
+
+
+async def get_password_reset_candidate(session: AsyncSession, email: str) -> User | None:
+    """The user may get a reset code: active, active admin link, active company, terms
+    accepted once (L1; Auth 19 D2). Anyone else gets nothing, with the same answer."""
+    stmt = (
+        select(User)
+        .join(CompanyMember, CompanyMember.user_id == User.id)
+        .join(Company, Company.id == CompanyMember.company_id)
+        .where(
+            User.email == email,
+            User.is_active.is_(True),
+            User.terms_accepted_at.is_not(None),
+            CompanyMember.is_active.is_(True),
+            CompanyMember.role == CompanyRole.ADMIN,
+            Company.is_active.is_(True),
+        )
+    )
+    return await session.scalar(stmt)
+
+
+async def count_reset_codes_since(session: AsyncSession, user_id: uuid.UUID, since: datetime) -> int:
+    """Every code issued in the window, revoked ones included (L7)."""
+    stmt = select(func.count()).select_from(PasswordResetCode).where(
+        PasswordResetCode.user_id == user_id, PasswordResetCode.created_at >= since
+    )
+    return (await session.scalar(stmt)) or 0
+
+
+async def add_reset_code(session: AsyncSession, row: PasswordResetCode) -> PasswordResetCode:
+    session.add(row)
+    await session.flush()
+    return row
+
+
+async def revoke_open_reset_codes(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Every code not used yet, confirmed or not (new request, L6)."""
+    await session.execute(
+        update(PasswordResetCode)
+        .where(
+            PasswordResetCode.user_id == user_id,
+            PasswordResetCode.used_at.is_(None),
+            PasswordResetCode.revoked_at.is_(None),
+        )
+        .values(revoked_at=func.now(), updated_at=func.now())
+    )
+
+
+async def get_open_reset_code_for_update(session: AsyncSession, user_id: uuid.UUID) -> PasswordResetCode | None:
+    """The code waiting to be typed. A new request revokes the others, so there is one at most."""
+    stmt = (
+        select(PasswordResetCode)
+        .where(
+            PasswordResetCode.user_id == user_id,
+            PasswordResetCode.verified_at.is_(None),
+            PasswordResetCode.used_at.is_(None),
+            PasswordResetCode.revoked_at.is_(None),
+            PasswordResetCode.expires_at > func.now(),
+        )
+        .order_by(PasswordResetCode.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    return await session.scalar(stmt.execution_options(populate_existing=True))
+
+
+async def get_reset_code_for_update(session: AsyncSession, reset_id: uuid.UUID) -> PasswordResetCode | None:
+    stmt = select(PasswordResetCode).where(PasswordResetCode.id == reset_id).with_for_update()
+    return await session.scalar(stmt.execution_options(populate_existing=True))

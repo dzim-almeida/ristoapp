@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-12) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-03 (envio de e-mail), Auth 18 (`emails.py`, `password_same_as_current`, `change_own_password`), Auth 14 (token de etapa) |
 | Bloqueia     | Auth 21 (tela) |
-| Referência   | [acordo do `auth`](../../docs/auth/ACORDO.md) decisões 1.1, 1.2, 2.1 (revisão 1), 2.2, 2.3, 3.1, 3.2, 3.4 e 3.5; L1 a L7, L10, L11, L14 a L16 |
+| Referência   | [acordo do `auth`](../../../docs/auth/ACORDO.md) decisões 1.1, 1.2, 2.1 (revisão 1), 2.2, 2.3, 3.1, 3.2, 3.4 e 3.5; L1 a L7, L10, L11, L14 a L16 |
+
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Migração `1af3ac05cf25`, gerada pelo autogenerate e revisada (só a tabela nova, os dois `CHECK` nomeados, o `server_default` do contador e o índice; `downgrade` na ordem inversa). Fora da lista (arquivos de apoio): testes extras para o `request` com e-mail vazio (`VALIDATION_ERROR`), o token com `purpose` do primeiro acesso mas com `rid` (recusado) e o padrão do `test_models` (valores padrão e `CASCADE` com o usuário); nos testes de `verify` e `request`, as linhas criadas na mesma transação do teste compartilham o `now()`, então o teste do caso 07 distingue as linhas pelo estado, não pela ordem. Notas de revisão registradas na [Auth 18](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) (Revisão 2), na [Spec 02](./SPEC-02-MODELS-AUTH.md) (Revisão 7) e na [Spec 10](./SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md) (Revisão 5).
 
 ---
 
@@ -609,13 +611,13 @@ O aviso sai sempre na recuperação: só admins chegam aqui (L1, L10).
 
 ## 9. Critérios de aceite
 
-- [ ] Migração sobe, desce (`downgrade -1`, com confirmação do usuário) e sobe de novo no banco local; `uv run alembic check` sem diferenças.
-- [ ] As três rotas no Swagger com os corpos e as respostas da §4.
-- [ ] Mesma resposta no `request` para admin, membro, e-mail inexistente e conta acima do limite (casos 01 a 05).
-- [ ] O código nunca aparece em resposta, log, exceção ou no banco em claro (casos 06 e 29).
-- [ ] Todas as sessões revogadas ao concluir (caso 21) e os códigos abertos invalidados (casos 22 e 40).
-- [ ] `tests/test_architecture.py` verde (`public.py` inalterado).
-- [ ] Casos da §10 passando; suíte completa do backend verde.
+- [x] Migração sobe, desce (`downgrade -1`, com confirmação do usuário) e sobe de novo no banco local; `uv run alembic check` sem diferenças. _(Feito no `ristoapp_dev` local, revisão `1af3ac05cf25`, com a confirmação do usuário.)_
+- [x] As três rotas no Swagger com os corpos e as respostas da §4.
+- [x] Mesma resposta no `request` para admin, membro, e-mail inexistente e conta acima do limite (casos 01 a 05).
+- [x] O código nunca aparece em resposta, log, exceção ou no banco em claro (casos 06 e 29).
+- [x] Todas as sessões revogadas ao concluir (caso 21) e os códigos abertos invalidados (casos 22 e 40).
+- [x] `tests/test_architecture.py` verde (`public.py` inalterado).
+- [x] Casos da §10 passando; suíte completa do backend verde. _(Casos 01 a 40 passando em testes parciais: 43 testes novos de recuperação, mais o `test_models`, o `test_own_password_change` e os existentes que a spec toca. A suíte completa roda uma vez no fim da série, a pedido do usuário.)_
 
 ## 10. Casos de teste
 

@@ -8,6 +8,8 @@
 | Bloqueia     | Auth 19 (invalida os códigos de recuperação nesta rota), Auth 20 (tela) |
 | Referência   | [acordo do `auth`](../../../docs/auth/ACORDO.md) decisões 2.4 e 3.3; L8, L9, L10, L14 e L15 |
 
+> **Revisão 2 (2026-12-12) — Auth 19 (L6):** `service.change_own_password` ganhou `repository.revoke_open_reset_codes` no passo 5, depois de trocar o hash, para invalidar os códigos de recuperação abertos. Caso 40 da Auth 19 em `test_own_password_change.py`.
+
 > **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): o teste do caso 13 e o do 16 conferem o `user_id` pelo atributo do registro de log (`record.user_id`), não pelo texto formatado, porque o `extra` não entra no `caplog.text`; um teste a mais cobre o cookie de outro usuário (§6.2: o filtro por `user_id` o torna inofensivo). Os helpers `create_company`, `create_member`, `bearer` e `issue_refresh_token` vêm de `tests/modules/team/conftest.py` por `from tests.modules.team.conftest import ...`, como nos testes do `sales`.
 
 ---

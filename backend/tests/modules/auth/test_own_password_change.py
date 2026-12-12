@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.core.database.session import get_db
 from src.core.email import EmailSendError, get_email_sender
 from src.main import app
-from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
+from src.modules.auth.database.model import Company, CompanyMember, PasswordResetCode, RefreshToken, User
 from src.modules.auth.security.password import hash_password, verify_password
 from src.modules.auth.security.tokens import hash_refresh_token
 from tests.modules.team.conftest import bearer, create_company, create_member, issue_refresh_token
@@ -341,3 +342,26 @@ async def test_a_foreign_cookie_does_not_keep_this_users_sessions(client, db_ses
     foreign_tokens = await open_sessions(db_session, other_user)
     assert all(t.revoked_at is None for t in foreign_tokens)
 
+
+async def test_changing_the_password_invalidates_open_reset_codes(client, db_session, email_outbox):
+    """Auth 19 · case 40 (L6)."""
+    from datetime import UTC, datetime
+
+    from src.modules.auth.constants import TERMS_VERSION
+
+    company, user = await make_user(db_session)
+    user.terms_accepted_at = datetime.now(UTC)
+    user.terms_version = TERMS_VERSION
+    await db_session.flush()
+    await client.post("/api/v1/auth/password-reset/request", json={"email": user.email})
+    code = re.search(r"\b(\d{6})\b", email_outbox[-1].text).group(1)
+
+    response = await post(client, company, user)
+
+    assert response.status_code == 204
+    row = await db_session.scalar(select(PasswordResetCode).where(PasswordResetCode.user_id == user.id))
+    await db_session.refresh(row)
+    assert row.revoked_at is not None
+    late = await client.post("/api/v1/auth/password-reset/verify", json={"email": user.email, "code": code})
+    assert late.status_code == 422
+    assert error(late)["code"] == "RESET_CODE_INVALID"

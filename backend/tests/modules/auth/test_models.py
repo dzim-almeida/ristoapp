@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.base import Base
-from src.modules.auth.database.model import Company, CompanyMember, RefreshToken, User
+from src.modules.auth.database.model import Company, CompanyMember, PasswordResetCode, RefreshToken, User
 
 pytestmark = pytest.mark.anyio
 
@@ -410,3 +410,51 @@ async def test_models_and_migrated_schema_are_in_sync(db_session):
     )
 
     assert diff == []
+
+
+# --- password_reset_codes (Auth 19) ----------------------------------------
+
+
+def make_reset_code(user: User, **overrides) -> PasswordResetCode:
+    values = {
+        "user_id": user.id,
+        "code_hash": "0" * 64,
+        "expires_at": datetime.now(UTC) + timedelta(minutes=15),
+    }
+    return PasswordResetCode(**{**values, **overrides})
+
+
+async def test_reset_code_attempts_above_five_are_rejected(db_session):
+    """Auth 19 · case 38."""
+    user = make_user()
+    await add(db_session, user)
+
+    await assert_violates(
+        db_session, "ck_password_reset_codes_failed_attempts_range", make_reset_code(user, failed_attempts=6)
+    )
+
+
+async def test_reset_code_used_without_being_verified_is_rejected(db_session):
+    """Auth 19 · case 39."""
+    user = make_user()
+    await add(db_session, user)
+
+    await assert_violates(
+        db_session, "ck_password_reset_codes_used_after_verified", make_reset_code(user, used_at=PAST)
+    )
+
+
+async def test_reset_code_defaults_and_cascade_with_the_user(db_session):
+    """Auth 19 §6.1: the counter starts at 0 and the rows go with the user."""
+    user = make_user()
+    await add(db_session, user)
+    code = make_reset_code(user)
+    await add(db_session, code)
+    await db_session.refresh(code)
+
+    assert code.failed_attempts == 0
+    assert code.verified_at is None and code.used_at is None and code.revoked_at is None
+
+    await db_session.delete(user)
+    await db_session.flush()
+    assert await count(db_session, PasswordResetCode, user_id=user.id) == 0

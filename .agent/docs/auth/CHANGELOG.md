@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Auth 19 Recuperar a senha por código (admin)
+**Módulos afetados:** auth (backend), core (consumidor do `core/email`)
+### Adicionado
+- Tabela `password_reset_codes` (`user_id` com `CASCADE`, `code_hash` HMAC-SHA256, `expires_at`, `failed_attempts` de 0 a 5, `verified_at`, `used_at`, `revoked_at`; sem `company_id`) e a migração `1af3ac05cf25`. Model `PasswordResetCode`.
+- `POST /api/v1/auth/password-reset/request` (sempre `200 { expires_in: 900 }`; código só para admin ativo, com termos aceitos e empresa ativa; no máximo 3 por hora; e-mail em background), `/verify` (`{ email, code }` → token de etapa `reset_password` de 10 min; `422 RESET_CODE_INVALID` igual para todo motivo; 5 erros invalidam o código) e `/confirm` (`{ challenge_token, new_password }` → `200 { email }`; `401 STEP_TOKEN_INVALID`, `422 PASSWORD_REUSED`). Sem `verify_origin`.
+- Ao confirmar: senha trocada, senha provisória pendente limpa, código usado, demais códigos invalidados, todas as sessões revogadas e aviso de senha alterada ao admin.
+- `security/reset_codes.py` (`generate_reset_code`, `hash_reset_code`, `reset_codes_match`), `ChallengePurpose.RESET_PASSWORD` com `create_reset_challenge_token` e `decode_reset_challenge_token` (claim `rid`), `password_reset_code_email` (o assunto não traz o código) e as consultas e erros da recuperação.
+- Logs `password_reset_requested`, `password_reset_code_failed` (com `attempts`), `password_reset_completed`, `password_reset_rate_limited` e `password_reset_email_failed`; só `user_id`, nunca e-mail nem código.
+- Testes: `test_password_reset.py` (casos 01 a 30), `test_reset_codes.py` (31 a 37), casos 38 e 39 no `test_models.py` e caso 40 no `test_own_password_change.py`.
+### Alterado
+- `change_own_password` (Auth 18) invalida os códigos de recuperação abertos.
+### Decisões
+- D2 (só elegível quem aceitou os termos) e D3 (tempo de resposta do pedido aceito como está) aprovadas pelo usuário em 2026-12-11.
+- Notas de revisão nas Specs 02, 10 e Auth 18.
+
 ## 2026-12-12 — Auth 18 Trocar a própria senha (logado)
 **Módulos afetados:** auth (backend), core (consumidor do `core/email`)
 ### Adicionado

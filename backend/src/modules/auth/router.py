@@ -7,7 +7,7 @@ from src.core.email import EmailSender, get_email_sender
 from src.core.errors import AppError, app_error_handler
 from src.core.schemas import SuccessResponse
 from src.modules.auth import emails, service
-from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
+from src.modules.auth.constants import PASSWORD_RESET_CODE_TTL_MINUTES, USER_AGENT_MAX_LENGTH
 from src.modules.auth.dependencies import CurrentContext, verify_origin
 from src.modules.auth.schema import (
     AuthResponse,
@@ -16,6 +16,12 @@ from src.modules.auth.schema import (
     LoginRequest,
     LoginResponse,
     LoginSessionResponse,
+    PasswordResetCompletedOut,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
+    PasswordResetRequestedOut,
+    PasswordResetVerifiedOut,
+    PasswordResetVerifyRequest,
     RegisterRequest,
 )
 from src.modules.auth.security.cookies import (
@@ -172,3 +178,48 @@ async def change_own_password(
             failure_event="password_changed_notice_failed",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/password-reset/request", response_model=SuccessResponse[PasswordResetRequestedOut])
+async def request_password_reset(
+    data: PasswordResetRequest,
+    background: BackgroundTasks,
+    session: AsyncSession = Depends(get_db),
+    sender: EmailSender = Depends(get_email_sender),
+) -> SuccessResponse[PasswordResetRequestedOut]:
+    """Same answer for every e-mail (agreement 2.2). The code leaves after the commit."""
+    issued = await service.request_password_reset(session, data)
+    if issued is not None:
+        background.add_task(
+            emails.send_auth_email,
+            sender,
+            emails.password_reset_code_email(to=issued.email, name=issued.name, code=issued.code),
+            user_id=issued.user_id,
+            failure_event="password_reset_email_failed",
+        )
+    return SuccessResponse(data=PasswordResetRequestedOut(expires_in=PASSWORD_RESET_CODE_TTL_MINUTES * 60))
+
+
+@router.post("/password-reset/verify", response_model=SuccessResponse[PasswordResetVerifiedOut])
+async def verify_password_reset(
+    data: PasswordResetVerifyRequest, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PasswordResetVerifiedOut]:
+    return SuccessResponse(data=await service.verify_password_reset(session, data))
+
+
+@router.post("/password-reset/confirm", response_model=SuccessResponse[PasswordResetCompletedOut])
+async def confirm_password_reset(
+    data: PasswordResetConfirmRequest,
+    background: BackgroundTasks,
+    session: AsyncSession = Depends(get_db),
+    sender: EmailSender = Depends(get_email_sender),
+) -> SuccessResponse[PasswordResetCompletedOut]:
+    completed = await service.confirm_password_reset(session, data)
+    background.add_task(
+        emails.send_auth_email,
+        sender,
+        emails.password_changed_email(to=completed.email, name=completed.name, changed_at=completed.changed_at),
+        user_id=completed.user_id,
+        failure_event="password_changed_notice_failed",
+    )
+    return SuccessResponse(data=PasswordResetCompletedOut(email=completed.email))

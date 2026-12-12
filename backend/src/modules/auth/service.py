@@ -9,12 +9,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.errors import AppError
 from src.modules.auth.constants import (
     CHALLENGE_TOKEN_TTL_MINUTES,
+    PASSWORD_RESET_CODE_TTL_MINUTES,
+    PASSWORD_RESET_MAX_CODES_PER_HOUR,
+    PASSWORD_RESET_MAX_FAILED_ATTEMPTS,
     REFRESH_REUSE_GRACE_SECONDS,
     TERMS_VERSION,
 )
 from src.modules.auth.credentials import verify_user_password
 from src.modules.auth.database import repository
-from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
+from src.modules.auth.database.model import (
+    Company,
+    CompanyMember,
+    CompanyRole,
+    PasswordResetCode,
+    RefreshToken,
+    User,
+)
 from src.modules.auth.dependencies import SecurityContext
 from src.modules.auth.errors import (
     account_disabled,
@@ -26,6 +36,8 @@ from src.modules.auth.errors import (
     password_reused,
     password_same_as_current,
     refresh_race,
+    reset_code_invalid,
+    reset_step_invalid,
     session_invalid,
     step_token_invalid,
     temporary_password_expired,
@@ -38,6 +50,10 @@ from src.modules.auth.schema import (
     ChangePasswordRequest,
     LoginChallengeResponse,
     LoginRequest,
+    PasswordResetConfirmRequest,
+    PasswordResetRequest,
+    PasswordResetVerifiedOut,
+    PasswordResetVerifyRequest,
     RegisterRequest,
 )
 from src.modules.auth.security.password import (
@@ -45,12 +61,19 @@ from src.modules.auth.security.password import (
     verify_dummy_password,
     verify_password,
 )
+from src.modules.auth.security.reset_codes import (
+    generate_reset_code,
+    hash_reset_code,
+    reset_codes_match,
+)
 from src.modules.auth.security.tokens import (
     ChallengePurpose,
     TokenError,
     create_access_token,
     create_challenge_token,
+    create_reset_challenge_token,
     decode_challenge_token,
+    decode_reset_challenge_token,
     generate_refresh_token,
     hash_refresh_token,
     refresh_token_expires_at,
@@ -339,6 +362,7 @@ async def change_own_password(
 
     # 5. Password, then every other session out (all of them without the cookie, L8).
     user.password_hash = new_hash
+    await repository.revoke_open_reset_codes(session, user.id)  # L6 (Auth 19)
     if raw_refresh_token:
         await repository.revoke_user_tokens_except(session, user.id, hash_refresh_token(raw_refresh_token))
     else:
@@ -353,6 +377,135 @@ async def change_own_password(
         changed_at=datetime.now(UTC),
         notify=ctx.role == CompanyRole.ADMIN,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class PasswordResetIssued:
+    """A code to send by e-mail after the commit. Never logged, never returned by the API."""
+
+    user_id: uuid.UUID
+    name: str
+    email: str
+    code: str
+
+
+@dataclass(frozen=True, slots=True)
+class PasswordResetCompleted:
+    user_id: uuid.UUID
+    name: str
+    email: str
+    changed_at: datetime
+
+
+async def request_password_reset(
+    session: AsyncSession, data: PasswordResetRequest
+) -> PasswordResetIssued | None:
+    """A new code for an eligible admin within the hourly limit; None in every other case."""
+    candidate = await repository.get_password_reset_candidate(session, data.email)
+    if candidate is None:
+        return None
+
+    # Lock the user: two requests at once count the same window one after the other
+    user = await repository.get_user_for_update(session, candidate.id)
+    if user is None:
+        return None
+    now = datetime.now(UTC)
+    issued = await repository.count_reset_codes_since(session, user.id, now - timedelta(hours=1))
+    if issued >= PASSWORD_RESET_MAX_CODES_PER_HOUR:
+        logger.info("password_reset_rate_limited", extra={"user_id": str(user.id)})
+        return None
+
+    await repository.revoke_open_reset_codes(session, user.id)
+    code = generate_reset_code()
+    await repository.add_reset_code(
+        session,
+        PasswordResetCode(
+            user_id=user.id,
+            code_hash=hash_reset_code(user.id, code),
+            expires_at=now + timedelta(minutes=PASSWORD_RESET_CODE_TTL_MINUTES),
+        ),
+    )
+    await session.commit()
+    logger.info("password_reset_requested", extra={"user_id": str(user.id)})
+    return PasswordResetIssued(user_id=user.id, name=user.name, email=user.email, code=code)
+
+
+async def verify_password_reset(
+    session: AsyncSession, data: PasswordResetVerifyRequest
+) -> PasswordResetVerifiedOut:
+    user = await repository.get_password_reset_candidate(session, data.email)
+    if user is None:
+        hash_reset_code(uuid.uuid4(), data.code)  # the same HMAC work as a real check
+        raise reset_code_invalid()
+
+    row = await repository.get_open_reset_code_for_update(session, user.id)
+    if row is None:
+        raise reset_code_invalid()
+
+    if not reset_codes_match(row.code_hash, user.id, data.code):
+        row.failed_attempts += 1
+        if row.failed_attempts >= PASSWORD_RESET_MAX_FAILED_ATTEMPTS:
+            row.revoked_at = datetime.now(UTC)
+        await session.commit()  # the counter survives the error
+        logger.info(
+            "password_reset_code_failed",
+            extra={"user_id": str(user.id), "attempts": row.failed_attempts},
+        )
+        raise reset_code_invalid()
+
+    row.verified_at = datetime.now(UTC)
+    await session.commit()
+    return PasswordResetVerifiedOut(
+        challenge_token=create_reset_challenge_token(user_id=user.id, reset_id=row.id),
+        expires_in=CHALLENGE_TOKEN_TTL_MINUTES * 60,
+    )
+
+
+async def confirm_password_reset(
+    session: AsyncSession, data: PasswordResetConfirmRequest
+) -> PasswordResetCompleted:
+    # 1. Token first: no database access with an invalid token.
+    try:
+        claims = decode_reset_challenge_token(data.challenge_token)
+    except TokenError:
+        raise reset_step_invalid() from None
+
+    # 2. Hash before any lock.
+    new_hash = await hash_password(data.new_password)
+
+    # 3. Lock the user and the code row; both must still match the step.
+    user = await repository.get_user_for_update(session, claims.user_id)
+    row = await repository.get_reset_code_for_update(session, claims.reset_id)
+    if (
+        user is None
+        or row is None
+        or row.user_id != user.id
+        or row.verified_at is None
+        or row.used_at is not None
+        or row.revoked_at is not None
+        or await repository.get_password_reset_candidate(session, user.email) is None
+    ):
+        raise reset_step_invalid()
+
+    # 4. Not the same password again (L4).
+    same, _ = await verify_password(data.new_password, user.password_hash)
+    if same:
+        raise password_same_as_current()
+
+    # 5. Password; a pending temporary password is over (L5). issued_at and issued_by stay as history.
+    now = datetime.now(UTC)
+    user.password_hash = new_hash
+    if user.must_change_password:
+        user.must_change_password = False
+        user.temporary_password_expires_at = None
+    row.used_at = now
+
+    # 6. Other codes and every session out (L6, agreement 2.3).
+    await repository.revoke_open_reset_codes(session, user.id)
+    await repository.revoke_all_user_tokens(session, user.id)
+    await session.commit()
+    logger.info("password_reset_completed", extra={"user_id": str(user.id)})
+    return PasswordResetCompleted(user_id=user.id, name=user.name, email=user.email, changed_at=now)
 
 
 async def refresh(
