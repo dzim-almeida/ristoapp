@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { suggestedNotice } from '../utils'
-import { categoryFormSchema, categorySchema, suggestedCategoriesSchema } from './category.schema'
+import { categoryFormSchema, categorySchema } from './category.schema'
 
 const CATEGORY = {
   id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
@@ -20,11 +19,6 @@ describe('category schemas', () => {
     expect(categorySchema.safeParse(withoutCount).success).toBe(false)
   })
 
-  it('accepts suggested categories with nothing created', () => {
-    // case 02
-    expect(suggestedCategoriesSchema.safeParse({ created: [], skipped: ['Carnes'] }).success).toBe(true)
-  })
-
   it('validates the category name of the form', () => {
     // case 03
     expect(categoryFormSchema.parse({ name: '  Carnes  ' })).toEqual({ name: 'Carnes' })
@@ -32,20 +26,5 @@ describe('category schemas', () => {
     expect(message('')).toBe('Informe o nome da categoria.')
     expect(message('   ')).toBe('Informe o nome da categoria.')
     expect(message('x'.repeat(81))).toBe('O nome pode ter no máximo 80 caracteres.')
-  })
-
-  it('builds the notice of the suggested categories', () => {
-    // case 05
-    const created = (count: number) => Array.from({ length: count }, () => CATEGORY)
-    const skipped = (count: number) => Array.from({ length: count }, () => 'Carnes')
-
-    expect(suggestedNotice({ created: created(6), skipped: [] })).toBe('6 categorias sugeridas foram criadas.')
-    expect(suggestedNotice({ created: created(4), skipped: skipped(2) })).toBe(
-      '4 categorias sugeridas foram criadas. 2 já existiam.',
-    )
-    expect(suggestedNotice({ created: created(1), skipped: skipped(5) })).toBe(
-      '1 categoria sugerida foi criada. 5 já existiam.',
-    )
-    expect(suggestedNotice({ created: [], skipped: skipped(6) })).toBe('Todas as categorias sugeridas já existem.')
   })
 })

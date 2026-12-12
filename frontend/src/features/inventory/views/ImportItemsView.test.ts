@@ -1,18 +1,35 @@
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { createMemoryHistory, createRouter, routerKey } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import ImportItemsView from './ImportItemsView.vue'
 import { importService } from '../import-service'
-import { inventoryService } from '../service'
 
 vi.mock('../import-service', () => ({
   importService: { preview: vi.fn(), confirm: vi.fn() },
 }))
+
+type Role = 'admin' | 'stockist' | 'cook'
+
+function signIn(role: Role): void {
+  useAuthStore().setSession({
+    access_token: 'a.b.c',
+    token_type: 'bearer',
+    user: { id: '3fa85f64-5717-4562-b3fc-2c963f66afa6', name: 'Helena', email: 'h@ristoapp.com' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
+  })
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  signIn('admin')
+})
 
 it('confirms only selected valid rows and immediately returns to stock', async () => {
   const file = new File(['Nome'], 'insumos.csv')
@@ -23,11 +40,14 @@ it('confirms only selected valid rows and immediately returns to stock', async (
     file_hash: 'preview-hash',
     missing: [],
     rows: [
-      { line: 2, status: 'valid', values: { name: 'Tomate', category: 'Hortifrúti', correction_factor: '1,25' }, original_category: 'HORTIFRÚTI', errors: [] },
+      {
+        line: 2, status: 'valid', values: { name: 'Tomate', group: 'Carnes e Aves', category: 'Hortifrúti', correction_factor: '1,25' },
+        original_group: 'CARNES', original_category: 'HORTIFRÚTI', errors: [],
+      },
       { line: 3, status: 'duplicate', values: { name: 'Cebola' }, errors: ['Nome já cadastrado.'] },
       {
-        line: 4, status: 'invalid', values: { name: 'Sal', category: 'Temperos' }, category_action: 'create',
-        can_manage_category: true, errors: ['Cadastre a categoria «Temperos» para importar este insumo.'],
+        line: 4, status: 'invalid', values: { name: 'Sal', group: 'Mercearia' },
+        errors: ['Cadastre o grupo «Mercearia» em Grupos para importar este insumo.'],
       },
     ],
   })
@@ -51,11 +71,13 @@ it('confirms only selected valid rows and immediately returns to stock', async (
   expect(wrapper.text()).toContain(file.name)
   expect(wrapper.text()).toContain('Nome já cadastrado.')
   expect(wrapper.text()).toContain('Limites pendentes')
+  expect(wrapper.text()).toContain('Na planilha: CARNES')
   expect(wrapper.text()).toContain('Na planilha: HORTIFRÚTI')
   expect(wrapper.text()).toContain('Fator de Correção')
   expect(wrapper.text()).toContain('1,25')
-  expect(wrapper.findAll('button').some((button) => button.text() === 'Criar categoria')).toBe(true)
-  expect(wrapper.findAll('button').some((button) => button.text() === 'Atualizar prévia')).toBe(true)
+  // Case 38: the import creates and reactivates nothing
+  expect(wrapper.text()).not.toContain('Criar categoria')
+  expect(wrapper.text()).not.toContain('Reativar categoria')
   expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(1)
   await wrapper.get('input[type="checkbox"]').setValue(true)
   await wrapper.findAll('button').find((button) => button.text() === 'Cadastrar 1 insumo')!.trigger('click')
@@ -67,55 +89,58 @@ it('confirms only selected valid rows and immediately returns to stock', async (
   wrapper.unmount()
 })
 
-it('confirms the formatted category before creating it and refreshes the same spreadsheet', async () => {
-  const file = new File(['Nome,Categoria'], 'insumos.csv')
-  const mapping = { name: 'Nome', category: 'Categoria' }
-  const preview = { headers: ['Nome', 'Categoria'], mapping, file_hash: 'preview-hash', missing: [] }
-  vi.mocked(importService.preview)
-    .mockResolvedValueOnce({
-      ...preview,
-      rows: [{
-        line: 2, status: 'invalid', values: { name: 'Sal', category: 'tEMPEROS E ERVAS' },
-        category_action: 'create', can_manage_category: true, errors: ['Cadastre a categoria.'],
-      }],
-    })
-    .mockResolvedValueOnce({
-      ...preview,
-      rows: [{
-        line: 2, status: 'valid', values: { name: 'Sal', category: 'Temperos e ervas' }, errors: [],
-      }],
-    })
-  const create = vi.spyOn(inventoryService, 'createCategory').mockResolvedValue({
-    id: 'category-id', name: 'Temperos e ervas', is_active: true, item_count: 0,
-    created_at: '2026-12-11T12:00:00Z', updated_at: '2026-12-11T12:00:00Z',
+const GROUP_ERROR_PREVIEW = {
+  headers: ['Nome', 'Grupo', 'Categoria'],
+  mapping: { name: 'Nome', group: 'Grupo', category: 'Categoria' },
+  file_hash: 'preview-hash',
+  missing: [],
+  rows: [{
+    line: 2, status: 'invalid' as const, values: { name: 'Sal', group: 'Inexistente', category: '' },
+    errors: ['Cadastre o grupo «Inexistente» em Grupos para importar este insumo.'],
+  }],
+}
+
+async function mountWithGroupError(role: Role) {
+  signIn(role)
+  vi.mocked(importService.preview).mockResolvedValueOnce(GROUP_ERROR_PREVIEW)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/estoque/importar', component: ImportItemsView },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
+      { path: '/estoque', name: 'estoque-visao-geral', component: { template: '<div />' } },
+    ],
   })
-  const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(ImportItemsView)) }, {
-    attachTo: document.body,
-    global: { plugins: [VueQueryPlugin], stubs: { RouterLink: true }, provide: { [routerKey]: { replace: vi.fn() } } },
-  })
-  try {
-    await wrapper.get('[data-part="dropzone"]').trigger('drop', { dataTransfer: { files: [file] } })
-    await flushPromises()
-    expect(wrapper.get('tbody tr').text()).toContain('Temperos e ervas')
-    await wrapper.findAll('button').find((button) => button.text() === 'Criar categoria')!.trigger('click')
-    await flushPromises()
+  await router.push('/estoque/importar')
+  const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(ImportItemsView)) }, { global: { plugins: [VueQueryPlugin, router] } })
+  await wrapper.get('[data-part="dropzone"]').trigger('drop', { dataTransfer: { files: [new File(['Nome'], 'insumos.csv')] } })
+  await flushPromises()
+  return wrapper
+}
 
-    const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain('Confirmar nova categoria')
-    expect(dialog.querySelector<HTMLInputElement>('input[name="name"]')?.value).toBe('Temperos e ervas')
-    expect(create).not.toHaveBeenCalled()
+it('shows the API text of a group error and "Abrir Grupos" only to the admin', async () => {
+  // Inventory 49 · case 37
+  const admin = await mountWithGroupError('admin')
+  expect(admin.text()).toContain('Cadastre o grupo «Inexistente» em Grupos')
+  expect(admin.findAll('a').find((anchor) => anchor.text().includes('Abrir Grupos'))?.attributes('href')).toBe('/estoque/grupos')
+  admin.unmount()
 
-    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
-    await flushPromises()
+  const stockist = await mountWithGroupError('stockist')
+  expect(stockist.text()).toContain('Cadastre o grupo «Inexistente» em Grupos')
+  expect(stockist.text()).not.toContain('Abrir Grupos')
+  stockist.unmount()
+})
 
-    expect(create).toHaveBeenCalledWith('Temperos e ervas')
-    expect(importService.preview).toHaveBeenLastCalledWith(file, mapping)
-    expect(wrapper.get('tbody tr').text()).toContain('Temperos e ervas')
-    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(true)
-  } finally {
-    wrapper.unmount()
-    create.mockRestore()
-  }
+it('maps the "Grupo" column as required and the "Categoria" one as optional', async () => {
+  // Inventory 49 · case 36
+  const wrapper = await mountWithGroupError('admin')
+  const labels = wrapper.findAll('label').map((label) => label.text())
+
+  expect(labels).toContain('Grupo')
+  expect(labels.find((text) => text.startsWith('Categoria'))).toContain('opcional')
+  expect(wrapper.find('th').exists()).toBe(true)
+  expect(wrapper.findAll('th').map((cell) => cell.text())).toContain('Grupo')
+  wrapper.unmount()
 })
 
 it('rejects an unsupported file and requires a new preview after remapping', async () => {
@@ -184,38 +209,4 @@ it('paginates at 20 rows and brings selected rows with missing limits to the top
   expect(wrapper.text()).toContain('1 insumo selecionado está sem mínimo ou máximo')
   expect(wrapper.text()).toContain('21 de 21 linhas válidas selecionadas')
   wrapper.unmount()
-})
-
-it('points "Reativar categoria" to the groups screen', async () => {
-  // Inventory 48 · case 72 (transitional: Inventory 49 rewrites the block)
-  const file = new File(['Nome,Categoria'], 'insumos.csv')
-  vi.mocked(importService.preview).mockResolvedValueOnce({
-    headers: ['Nome', 'Categoria'],
-    mapping: { name: 'Nome', category: 'Categoria' },
-    file_hash: 'preview-hash',
-    missing: [],
-    rows: [{
-      line: 2, status: 'invalid', values: { name: 'Sal', category: 'Temperos' },
-      category_action: 'reactivate', can_manage_category: true, errors: ['A categoria está inativa.'],
-    }],
-  })
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      { path: '/estoque/importar', component: ImportItemsView },
-      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
-      { path: '/estoque', name: 'estoque-visao-geral', component: { template: '<div />' } },
-    ],
-  })
-  await router.push('/estoque/importar')
-  const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(ImportItemsView)) }, { global: { plugins: [VueQueryPlugin, router] } })
-  try {
-    await wrapper.get('[data-part="dropzone"]').trigger('drop', { dataTransfer: { files: [file] } })
-    await flushPromises()
-
-    const link = wrapper.findAll('a').find((anchor) => anchor.text().includes('Reativar categoria'))
-    expect(link?.attributes('href')).toBe('/estoque/grupos')
-  } finally {
-    wrapper.unmount()
-  }
 })

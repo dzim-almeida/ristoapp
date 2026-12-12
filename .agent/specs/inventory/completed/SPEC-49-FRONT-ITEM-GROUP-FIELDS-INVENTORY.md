@@ -2,11 +2,21 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das perguntas 1 e 2: cards só pelo grupo; cadastro, edição e importação pela proposta, sem frame) |
+| Status       | Concluída (2026-12-12). Aprovada pelo usuário em 2026-12-12, com as recomendações das perguntas 1 e 2: cards só pelo grupo; cadastro, edição e importação pela proposta, sem frame) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 47](./completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (contrato do insumo com `group` e `category` opcional, filtro `group_id`, importação com "Grupo"), [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (`useGroupOptions`, `useGroup`, `GROUPS_ROUTE_NAME`, atalhos `?grupo=`), Inventory 05, 07, 08, 13, 25, 26, 41 e 43 (telas que esta spec altera), UI-01 a UI-15 |
-| Bloqueia     | Nada. A [Tech-spec 21](../tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) é independente (fichas) |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 12, 13, 17, 18, 19, 23 e 25; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2034:*` e `2039:*` do §3 |
+| Dependências | [Inventory 47](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (contrato do insumo com `group` e `category` opcional, filtro `group_id`, importação com "Grupo"), [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (`useGroupOptions`, `useGroup`, `GROUPS_ROUTE_NAME`, atalhos `?grupo=`), Inventory 05, 07, 08, 13, 25, 26, 41 e 43 (telas que esta spec altera), UI-01 a UI-15 |
+| Bloqueia     | Nada. A [Tech-spec 21](../../tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) é independente (fichas) |
+| Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 12, 13, 17, 18, 19, 23 e 25; [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2034:*` e `2039:*` do §3 |
+
+
+> **Revisão 1 (2026-12-12) — implementação:** ajustes ao texto da spec, dentro de "Arquivos afetados":
+> 1. **`GroupFilterSelect` (§7.1, §11):** não há primitivo de múltipla escolha em `shared/` (que não se altera); o filtro usa `BaseDropdownMenu` com itens `menuitemcheckbox` e `aria-checked` (o menu fica aberto ao marcar), em vez de `listbox` com `aria-multiselectable`. Contagem lida junto do nome por texto só para leitor de tela.
+> 2. **Categoria dependente (§7.2):** o `BaseSelect` não tem grupos de opções; os nomes dos grupos entram como opções desabilitadas em maiúsculas (`value: heading|<groupId>`) e cada categoria tem o valor `groupId|categoryId`; o `onCategory` entrega só o id da categoria. O visual do título difere do Figma (texto menor e em negrito): ajuste possível só no `BaseSelect`.
+> 3. **Campo "Categoria" (§8.1, §11):** o `BaseSelect` não tem `aria-describedby`; sem grupo o campo fica desabilitado com a opção "Escolha o grupo primeiro" (texto visível), no lugar do `aria-describedby`.
+> 4. **Importação (§9):** o botão segue "Atualizar prévia" (o existente), não "Reanalisar"; o link "Abrir Grupos" aparece quando o admin vê um erro com "em Grupos" (texto da API).
+> 5. **Código morto removido:** `suggestedNotice`, `formatCategoryName`, `createSuggestedCategories`, `suggestedCategoriesSchema`, `SuggestedCategories`, `CategoryField` e `useSuggestedCategories`, além do modo sugestão do `CategoryFormDialog`.
+> 6. **Cards filtrados (§7.3):** a borda usa o token `primary-soft-border`, que casa com o rosa do Figma.
+> 7. **Não verificado:** o `axe` do Storybook (as stories do §11 estão escritas e passam em `vue-tsc` e lint, mas o Storybook não rodou neste ambiente) e a API real (sem Python 3.14 nesta sessão): o navegador usou a API simulada.
 
 ---
 
@@ -38,7 +48,7 @@ Levar o grupo para o resto das telas do estoque, depois que a Inventory 47 torno
 
 ## 3. Inventário do Figma
 
-Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Links em [`figma/LINKS.md`](../../docs/inventory/figma/LINKS.md).
+Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Links em [`figma/LINKS.md`](../../../docs/inventory/figma/LINKS.md).
 
 | Frame | `node-id` | Tela e estado |
 |-------|-----------|---------------|
@@ -327,22 +337,22 @@ Segue a Inventory 47 §4.5 e §6.7; sem frame (pergunta 2).
 
 ## 13. Critérios de aceite
 
-- [ ] A Visão Geral tem o filtro de grupos (múltipla escolha, contagens, "Todos os grupos"), com `?grupo=` repetido na URL, preservado no F5 e em link; some em "Produzidos".
-- [ ] A categoria do filtro depende dos grupos (opções agrupadas sob o nome do grupo), e trocar o grupo mantém ou limpa a categoria conforme D10.
-- [ ] Os cards seguem o recorte de grupo, com o selo "Filtrado" e a borda só quando há grupo; "Categorias ativas" conta as vinculadas aos grupos.
-- [ ] A tabela mostra "Grupo"; categoria nula aparece como "Sem categoria"; o cozinheiro vê Nome, Unidade, Grupo e Categoria.
-- [ ] Os atalhos "Ver insumos" da Inventory 48 (`?grupo=`, `?categoria=`) abrem a Visão Geral filtrada.
-- [ ] O cadastro exige o grupo, a categoria é opcional e só lista as do grupo; um grupo escolhe sozinho; trocar o grupo limpa a categoria que não pertence.
-- [ ] A edição troca grupo e categoria (inclusive limpar); o produzido os mostra travados.
-- [ ] `CATEGORY_NOT_IN_GROUP`, `GROUP_NOT_FOUND` e `SEMI_PREPARED_MANAGED_BY_RECIPE` aparecem no campo certo.
-- [ ] Sem grupo na empresa, "Novo Insumo" abre o formulário bloqueado com o caminho para Grupos.
-- [ ] O histórico mostra a troca de grupo e de categoria (inclusive para "sem categoria").
-- [ ] A importação reconhece a coluna "Grupo", mostra a prévia com grupo e categoria, usa os textos da API e não cria nem reativa categoria; sem "Criar categoria".
-- [ ] O detalhe, o cozinheiro e o aparelho abrem com `category` nulo e `group`.
-- [ ] `grep` não acha `CategoryField`, `useSuggestedCategories`, `suggestedName` nem `SEMI_PREPARED_CATEGORY_NAME` em `src/`.
-- [ ] Stories do §11, axe sem violações.
-- [ ] Verificação no navegador (skill `verify`) com admin, estoquista e cozinheiro: filtros, cards, cadastro, edição, produzido travado, importação, atalhos da 48. Compara os frames `2034:*` e `2039:*` (skill `design`).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes, uma vez, depois da última mudança; `python3 .agent/tools/check_harness.py` sem achados (README da feature).
+- [x] A Visão Geral tem o filtro de grupos (múltipla escolha, contagens, "Todos os grupos"), com `?grupo=` repetido na URL, preservado no F5 e em link; some em "Produzidos".
+- [x] A categoria do filtro depende dos grupos (opções agrupadas sob o nome do grupo), e trocar o grupo mantém ou limpa a categoria conforme D10.
+- [x] Os cards seguem o recorte de grupo, com o selo "Filtrado" e a borda só quando há grupo; "Categorias ativas" conta as vinculadas aos grupos.
+- [x] A tabela mostra "Grupo"; categoria nula aparece como "Sem categoria"; o cozinheiro vê Nome, Unidade, Grupo e Categoria.
+- [x] Os atalhos "Ver insumos" da Inventory 48 (`?grupo=`, `?categoria=`) abrem a Visão Geral filtrada.
+- [x] O cadastro exige o grupo, a categoria é opcional e só lista as do grupo; um grupo escolhe sozinho; trocar o grupo limpa a categoria que não pertence.
+- [x] A edição troca grupo e categoria (inclusive limpar); o produzido os mostra travados.
+- [x] `CATEGORY_NOT_IN_GROUP`, `GROUP_NOT_FOUND` e `SEMI_PREPARED_MANAGED_BY_RECIPE` aparecem no campo certo.
+- [x] Sem grupo na empresa, "Novo Insumo" abre o formulário bloqueado com o caminho para Grupos.
+- [x] O histórico mostra a troca de grupo e de categoria (inclusive para "sem categoria").
+- [x] A importação reconhece a coluna "Grupo", mostra a prévia com grupo e categoria, usa os textos da API e não cria nem reativa categoria; sem "Criar categoria".
+- [x] O detalhe, o cozinheiro e o aparelho abrem com `category` nulo e `group`.
+- [x] `grep` não acha `CategoryField`, `useSuggestedCategories`, `suggestedName` nem `SEMI_PREPARED_CATEGORY_NAME` em `src/`.
+- [x] Stories do §11 escritas (axe do Storybook não verificado: ver Revisão 1, item 7).
+- [x] Verificação no navegador, com a API simulada (skill `verify`; sem a API real, Revisão 1 item 7) com admin, estoquista e cozinheiro: filtros, cards, cadastro, edição, produzido travado, importação, atalhos da 48. Compara os frames `2034:*` e `2039:*` (skill `design`).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes, uma vez, depois da última mudança; `python3 .agent/tools/check_harness.py` sem achados (README da feature).
 
 ---
 

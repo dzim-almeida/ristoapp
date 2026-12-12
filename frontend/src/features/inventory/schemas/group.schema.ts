@@ -15,6 +15,9 @@ export const groupSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 })
 
+// The group of an item as the item list and detail carry it (Inventory 47 §4.4, Inventory 49 §5.1)
+export const itemGroupRefSchema = z.object({ id: z.uuid(), name: z.string().min(1), is_system: z.boolean() })
+
 export const groupOptionSchema = z.object({ id: z.uuid(), name: z.string().min(1), is_system: z.boolean() })
 
 export const groupCategorySchema = z.object({

@@ -17,6 +17,7 @@ export const itemFormDefaults = (): ItemFormValues => ({
   name: '',
   sku: '',
   description: '',
+  groupId: null,
   categoryId: null,
   unit: null,
   initialQuantity: null,
@@ -37,7 +38,7 @@ const above = (value: string, max: string) => compareDecimal(value, max) > 0
 
 // --- rules ---------------------------------------------------------------------------------
 
-/** Name, SKU, description, category and unit. */
+/** Name, SKU, description, group and unit; the category is optional (Inventory 47). */
 export function checkDetails(values: ItemFormValues, issue: Issue): void {
   const name = values.name.trim()
   if (name.length < 2) issue('Informe o nome do insumo.', ['name'])
@@ -48,7 +49,7 @@ export function checkDetails(values: ItemFormValues, issue: Issue): void {
   if (values.description.trim().length > ITEM_LIMITS.descriptionMax) {
     issue('A descrição pode ter no máximo 1000 caracteres.', ['description'])
   }
-  if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
+  if (!values.groupId) issue('Escolha o grupo.', ['groupId'])
   if (!values.unit) issue('Escolha a unidade de medida.', ['unit'])
 }
 
@@ -153,7 +154,8 @@ export function toCreateItemPayload(values: ItemFormValues): CreateItemPayload {
   const payload: CreateItemPayload = {
     name: values.name.trim(),
     sku: blankToNull(values.sku),
-    category_id: values.categoryId ?? '',
+    group_id: values.groupId ?? '',
+    category_id: values.categoryId,
     description: blankToNull(values.description),
     unit: values.unit as Unit,
     min_stock: values.minStock ?? '0',

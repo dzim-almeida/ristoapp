@@ -1,7 +1,7 @@
 import { formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
 import { COUNTED_AGO_DANGER_DAYS, COUNTED_AGO_WARNING_DAYS, UNIT_LABELS, UNIT_TO_BASE } from './constants'
-import type { BaseUnit, SuggestedCategories, Unit } from './types'
+import type { BaseUnit, Unit } from './types'
 
 /** "45.500" + kg → "45,5 kg" (no trailing zeros). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -73,21 +73,6 @@ export function categoryNotice(kind: CategoryNoticeKind, name: string): string {
   return `${name} ${text}`
 }
 
-/** Notice after "Usar categorias sugeridas" (Inventory 06 §9.5). */
-export function suggestedNotice(result: SuggestedCategories): string {
-  const created = result.created.length
-  const skipped = result.skipped.length
-  if (created === 0) return 'Todas as categorias sugeridas já existem.'
-  const head = created === 1 ? '1 categoria sugerida foi criada.' : `${created} categorias sugeridas foram criadas.`
-  if (skipped === 0) return head
-  return `${head} ${skipped} já ${skipped === 1 ? 'existia' : 'existiam'}.`
-}
-
-export function formatCategoryName(value: string): string {
-  const normalized = value.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('pt-BR')
-  return normalized.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase('pt-BR'))
-}
-
 /** Same rule as the backend normalize_name: no accents, case-folded, collapsed spaces. */
 export function normalizeName(value: string): string {
   return value
@@ -150,4 +135,17 @@ export function countedAgo(iso: string | null, now: Date = new Date()): { text: 
   if (days === 0) return { text: 'contado hoje', tone: 'muted' }
   if (days === 1) return { text: 'contado ontem', tone: 'muted' }
   return { text: `contado há ${days} dias`, tone: countedAgoTone(days) }
+}
+
+/** The category of an item as the list and the header show it: optional since Inventory 47. */
+export function categoryLabel(category: { name: string; is_active: boolean } | null): string {
+  if (category === null) return 'Sem categoria'
+  return category.is_active ? category.name : `${category.name} (inativa)`
+}
+
+/** The group filter's trigger: "Todos os grupos", the group's name or "N grupos" (Inventory 49 §6.3). */
+export function groupsLabel(ids: readonly string[], options: readonly { id: string; name: string }[]): string {
+  if (ids.length === 0) return 'Todos os grupos'
+  if (ids.length === 1) return options.find((option) => option.id === ids[0])?.name ?? '1 grupo'
+  return `${ids.length} grupos`
 }

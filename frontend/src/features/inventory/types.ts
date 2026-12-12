@@ -5,10 +5,10 @@ import type {
   categoryOptionSchema,
   categoryRefSchema,
   categorySchema,
-  suggestedCategoriesSchema,
 } from './schemas/category.schema'
 import type {
   groupCategorySchema,
+  itemGroupRefSchema,
   groupDetailSchema,
   groupFormSchema,
   groupOptionSchema,
@@ -49,6 +49,8 @@ export type StockLevelFilter = z.infer<typeof stockLevelFilterSchema>
 export type ItemKind = z.infer<typeof itemKindSchema>
 export type CategoryRef = z.infer<typeof categoryRefSchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
+/** The group an item belongs to, as the item reads carry it (Inventory 47 §4.4). */
+export type ItemGroupRef = z.infer<typeof itemGroupRefSchema>
 export type ItemListEntry = z.infer<typeof itemListSchema>
 /** A row of the list for the cook: name, unit, category and kind only (Inventory 41). */
 export type ItemCookEntry = z.infer<typeof itemCookSchema>
@@ -60,6 +62,8 @@ export interface InventoryFilters {
   /** '' = no search */
   search: string
   categoryId: string | null
+  /** [] = every group (Inventory 49 §5.2) */
+  groupIds: string[]
   status: ItemStatusFilter
   level: StockLevelFilter | null
   /** null = every kind; a view of the page, not a filter of the bar (Inventory 13 D2) */
@@ -92,7 +96,6 @@ export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
 // --- categories (Inventory 06) -------------------------------------------------------------
 
 export type Category = z.infer<typeof categorySchema>
-export type SuggestedCategories = z.infer<typeof suggestedCategoriesSchema>
 export type CategoryFormValues = z.input<typeof categoryFormSchema>
 
 /** Status filter of the categories of a group, kept on screen only (Inventory 48 D8). */
@@ -104,6 +107,14 @@ export type Group = z.infer<typeof groupSchema>
 export type GroupOption = z.infer<typeof groupOptionSchema>
 export type GroupCategory = z.infer<typeof groupCategorySchema>
 export type GroupDetail = z.infer<typeof groupDetailSchema>
+
+/** A group of the filter of the item list, with the items it holds (Inventory 49 D3). */
+export interface GroupFilterOption {
+  id: string
+  name: string
+  isSystem: boolean
+  itemCount: number
+}
 export type GroupFormValues = z.input<typeof groupFormSchema>
 
 export interface GroupFilters {
@@ -143,6 +154,9 @@ export interface ItemFormValues {
   name: string
   sku: string
   description: string
+  /** Required (Inventory 47: the group is the classification of an item). */
+  groupId: string | null
+  /** Optional, and only one linked to the group. */
   categoryId: string | null
   unit: Unit | null
   initialQuantity: string | null
@@ -162,7 +176,8 @@ export interface ItemFormValues {
 export interface CreateItemPayload {
   name: string
   sku: string | null
-  category_id: string
+  group_id: string
+  category_id: string | null
   description: string | null
   unit: Unit
   min_stock: string
@@ -183,7 +198,8 @@ export type RecipeByItem = z.infer<typeof recipeByItemSchema>
 export interface UpdateItemPayload {
   name?: string
   sku?: string | null
-  category_id?: string
+  group_id?: string
+  category_id?: string | null
   description?: string | null
   unit?: Unit
   min_stock?: string
@@ -210,6 +226,8 @@ export interface HistoryContext {
   baseUnit: BaseUnit
   /** Name of a category id, or null when it is not among the options (inactive, deleted). */
   categoryName: (categoryId: string) => string | null
+  /** Name of a group id, or null when it is not known (Inventory 49 §8.4). */
+  groupName: (groupId: string) => string | null
 }
 
 // --- lots of a semi-prepared item (Inventory 20) -------------------------------------------------

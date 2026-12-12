@@ -15,14 +15,17 @@ export const NOTICE_MS = 6000
 
 /** Category options change little and serve the list and the registration (Inventory 07). */
 export const CATEGORY_OPTIONS_STALE_MS = 60_000
+/** Groups in the filter of the list: a company has at most 11 (Inventory 49 §5.2). */
+export const GROUP_FILTER_MAX = 10
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
-  summary: (kind: ItemKind | null) => ['inventory', 'summary', kind] as const,
+  summary: (kind: ItemKind | null, groupIds: readonly string[] = []) => ['inventory', 'summary', kind, [...groupIds].sort()] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
   groups: (filters: GroupFilters) => ['inventory', 'groups', filters] as const,
   groupOptions: ['inventory', 'group-options'] as const,
+  groupFilterOptions: ['inventory', 'group-filter-options'] as const,
   group: (groupId: string) => ['inventory', 'group', groupId] as const,
   linkableCategories: (search: string) => ['inventory', 'linkable-categories', search] as const,
   similar: (normalizedName: string, excludeItemId: string | null) =>
@@ -62,9 +65,6 @@ export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
   { value: 'raw', label: 'Comprados' },
   { value: 'semi_prepared', label: 'Produzidos' },
 ]
-
-/** Mirror of the API (inventory constants): the category every semi-prepared item is in. */
-export const SEMI_PREPARED_CATEGORY_NAME = 'Semi-preparados'
 
 /** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
 export const AVERAGE_COST_LABEL = 'Custo médio'
@@ -130,6 +130,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'name',
   'sku',
   'description',
+  'groupId',
   'categoryId',
   'unit',
   'correctionFactor',

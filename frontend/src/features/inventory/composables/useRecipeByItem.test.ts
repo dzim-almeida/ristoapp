@@ -53,15 +53,15 @@ describe('useInventorySummary', () => {
     })
     const kind: Ref<ItemKind | null> = ref('semi_prepared')
 
-    mountWith(() => useInventorySummary(kind))
+    mountWith(() => useInventorySummary(kind, ref([])))
     await flushPromises()
 
     expect(mock.history.get[0]!.params).toEqual({ kind: 'semi_prepared' })
-    expect(queryClient.getQueryData(['inventory', 'summary', 'semi_prepared'])).toBeDefined()
+    expect(queryClient.getQueryData(['inventory', 'summary', 'semi_prepared', []])).toBeDefined()
 
     kind.value = null
     await flushPromises()
-    expect(mock.history.get[1]!.params).toBeUndefined()
+    expect(mock.history.get[1]!.params).toEqual({})
   })
 })
 

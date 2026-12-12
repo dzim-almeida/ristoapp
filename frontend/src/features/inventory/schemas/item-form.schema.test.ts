@@ -5,6 +5,7 @@ import { basePreview, normalizeName } from '../utils'
 import { itemFormDefaults, itemFormSchema, toCreateItemPayload } from './item-form.schema'
 
 const CATEGORY_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
+const GROUP_ID = '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b'
 
 /** The example of Inventory 02 §4.2. */
 function milho(overrides: Partial<ItemFormValues> = {}): ItemFormValues {
@@ -13,6 +14,7 @@ function milho(overrides: Partial<ItemFormValues> = {}): ItemFormValues {
     name: 'Milho em conserva',
     sku: 'PRD-00124',
     description: 'Peso drenado. Marca preferida: Exemplo.',
+    groupId: GROUP_ID,
     categoryId: CATEGORY_ID,
     unit: 'kg',
     minStock: '5.000',
@@ -49,6 +51,7 @@ describe('item form schema', () => {
     expect(toCreateItemPayload(milho())).toEqual({
       name: 'Milho em conserva',
       sku: 'PRD-00124',
+      group_id: GROUP_ID,
       category_id: CATEGORY_ID,
       description: 'Peso drenado. Marca preferida: Exemplo.',
       unit: 'kg',
@@ -84,11 +87,14 @@ describe('item form schema', () => {
     expect(errors(milho({ description: 'x'.repeat(1001) })).description).toBe('A descrição pode ter no máximo 1000 caracteres.')
   })
 
-  it('requires the category and the unit', () => {
-    // case 03
-    const result = errors(milho({ categoryId: null, unit: null }))
-    expect(result.categoryId).toBe('Escolha a categoria.')
+  it('requires the group and the unit, but not the category', () => {
+    // case 03; Inventory 49 · case 09
+    const result = errors(milho({ groupId: null, categoryId: null, unit: null }))
+    expect(result.groupId).toBe('Escolha o grupo.')
+    expect(result.categoryId).toBeUndefined()
     expect(result.unit).toBe('Escolha a unidade de medida.')
+    expect(errors(milho({ categoryId: null }))).toEqual({})
+    expect(toCreateItemPayload(milho({ categoryId: null })).category_id).toBeNull()
   })
 
   it('requires the initial stock and its cost when above zero', () => {

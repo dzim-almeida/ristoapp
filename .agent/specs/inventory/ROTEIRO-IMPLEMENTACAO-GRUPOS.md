@@ -55,7 +55,7 @@ Dois ramos que não dependem um do outro: **insumos** (46 → 47 → 48 → 49) 
 | 2 | [Inventory 47](./completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) — grupo obrigatório no insumo, categoria opcional | `inventory` | Backend | 46 | `tdd`, `migration` |
 | 3 | [Tech-spec 20](../tech-spec/completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) — categorias de ficha por grupo, categoria do produzido, resumo por tipo | `tech-spec` | Backend | 47 | `tdd`, `migration` |
 | 4 | [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) — telas de grupos | `inventory` | Frontend | 46 | `tdd`, `design` |
-| 5 | [Inventory 49](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) — grupo no insumo: filtro, coluna, cadastro, edição, importação | `inventory` | Frontend | 47 e 48 | `tdd`, `design` |
+| 5 | [Inventory 49](./completed/SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) — grupo no insumo: filtro, coluna, cadastro, edição, importação | `inventory` | Frontend | 47 e 48 | `tdd`, `design` |
 | 6 | [Tech-spec 21](../tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) — abas Pratos e Produção e categorias por grupo | `tech-spec` | Frontend | 20 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela (4, 5 e 6) terminam também com a skill `verify` no fluxo da própria tela (a verificação ponta a ponta de toda a série fica na §5).

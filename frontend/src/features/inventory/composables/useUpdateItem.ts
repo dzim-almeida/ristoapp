@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
 import { toApiError } from '@/shared/api/errors'
@@ -6,7 +6,7 @@ import { toApiError } from '@/shared/api/errors'
 import { toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { inventoryService } from '../service'
 import type { Item, ItemFormValues } from '../types'
-import { toFeedback, type ItemFeedback } from './useCreateItem'
+import { reloadChoices, toFeedback, type ItemFeedback } from './useCreateItem'
 import { useItemCache } from './useItem'
 
 /** The saved item; what to show; or nothing to show (gone: the page shows "not found"). */
@@ -15,6 +15,7 @@ export type ItemSaveResult = { item: Item } | { feedback: ItemFeedback } | { gon
 /** Save the registration data (Inventory 08 §10.1). */
 export function useUpdateItem() {
   const cache = useItemCache()
+  const queryClient = useQueryClient()
   const mutation = useMutation({ mutationFn: (run: () => Promise<Item>) => run(), gcTime: 0 })
 
   async function run(itemId: string, work: () => Promise<Item>): Promise<ItemSaveResult> {
@@ -31,6 +32,7 @@ export function useUpdateItem() {
       }
       // The item became a recipe's semi-prepared item meanwhile: the page shows it locked
       if (apiError.code === 'SEMI_PREPARED_MANAGED_BY_RECIPE') await cache.refresh(itemId)
+      reloadChoices(queryClient, apiError.code)
       return { feedback: toFeedback(apiError) }
     } finally {
       mutation.reset()

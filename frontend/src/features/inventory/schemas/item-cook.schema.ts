@@ -1,4 +1,4 @@
-// What a cook sees of an item on the shared device (Operational 13 §7): name, unit, kind and category.
+// What a cook sees of an item on the shared device (Operational 13 §7): name, unit, kind, group and category (optional).
 // No stock, level nor R$ (count decision 122).
 import { z } from 'zod'
 
@@ -9,7 +9,8 @@ export const itemCookSchema = z.object({
   name: z.string(),
   unit: unitSchema,
   kind: itemKindSchema,
-  category: z.object({ id: z.string(), name: z.string() }),
+  category: z.object({ id: z.string(), name: z.string() }).nullable(),
+  group: z.object({ id: z.string(), name: z.string() }),
   is_resale: z.boolean(),
 })
 

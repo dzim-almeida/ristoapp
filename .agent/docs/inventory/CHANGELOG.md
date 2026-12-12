@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Inventory 49: grupo no insumo, filtro e importação (frontend)
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- Filtro de grupos na Visão Geral (múltipla escolha com contagens, `?grupo=` repetido na URL, some em "Produzidos"); os cards seguem o recorte (`group_id` repetido) com o selo "Filtrado" e a borda; a categoria do filtro depende dos grupos, com as opções sob o nome do grupo; coluna "Grupo" (cozinheiro: Nome, Unidade, Grupo e Categoria).
+- Cadastro e edição com Grupo obrigatório e Categoria opcional (só as vinculadas ao grupo): um grupo único é escolhido sozinho, trocar o grupo limpa a categoria que não pertence, "Sem categoria" limpa a escolha e sem grupo na empresa o formulário abre bloqueado com o caminho para Grupos; o produzido mostra os dois campos travados. Erros `CATEGORY_NOT_IN_GROUP` e `GROUP_NOT_FOUND` no campo certo, recarregando as opções.
+- Histórico com "Grupo: A → B" e "Categoria: X → sem categoria"; detalhe, cozinheiro e aparelho com `group` e `category` nulo.
+- Importação com a coluna "Grupo" (obrigatória) e "Categoria" (opcional), prévia com grupo e categoria, textos de erro da API e "Abrir Grupos" para o administrador.
+- Stories (`InventoryView` com grupos, `AddItemView`, `ImportItemsView`, `GroupFilterSelect`).
+### Removido
+- "Criar categoria" e "Reativar categoria" da importação; "Nova categoria" e "Usar categorias sugeridas" do cadastro (`CategoryField`, `useSuggestedCategories`, modo sugestão do `CategoryFormDialog`).
+
 ## 2026-12-12 — Inventory 48: telas de grupos de insumos (frontend)
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

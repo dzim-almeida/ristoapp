@@ -12,7 +12,8 @@ import InventoryItemsTable from '../components/InventoryItemsTable.vue'
 import InventoryKindSelector from '../components/InventoryKindSelector.vue'
 import InventorySummaryCards from '../components/InventorySummaryCards.vue'
 import LastCountBanner from '../components/LastCountBanner.vue'
-import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useGroupedCategoryOptions } from '../composables/useGroupedCategoryOptions'
+import { useGroupFilterOptions } from '../composables/useGroupFilterOptions'
 import { useInventoryFilters } from '../composables/useInventoryFilters'
 import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
@@ -35,6 +36,7 @@ const {
   hasActiveFilters,
   applySearch,
   setCategory,
+  setGroups,
   setStatus,
   setLevel,
   setResale,
@@ -43,8 +45,21 @@ const {
   clear,
 } = useInventoryFilters()
 const items = useInventoryItems(filters, cookMode)
-const summary = useInventorySummary(computed(() => filters.value.kind), computed(() => !cookMode.value))
-const categoryOptions = useCategoryOptions()
+const summary = useInventorySummary(
+  computed(() => filters.value.kind),
+  computed(() => filters.value.groupIds),
+  computed(() => !cookMode.value),
+)
+const groupOptions = useGroupFilterOptions()
+const groups = computed(() => groupOptions.data.value ?? [])
+// The semi-prepared view has no group filter: its categories are the system group's (Inventory 49 D4)
+const semiPreparedView = computed(() => filters.value.kind === 'semi_prepared')
+const categoryGroupIds = computed(() => {
+  if (!semiPreparedView.value) return filters.value.groupIds
+  const system = groups.value.find((group) => group.isSystem)
+  return system ? [system.id] : []
+})
+const { sections: categorySections } = useGroupedCategoryOptions(categoryGroupIds)
 const actions = useItemStatusActions()
 
 // Notice of the page left behind (registration), brought by history.state: read once and
@@ -70,12 +85,29 @@ watch(page, (current) => {
   if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
 })
 
-// A category of the URL that is no longer an option (old link, deactivated): the filter
-// goes away instead of an empty list without explanation (Inventory 05 D5)
+// A group of the URL that is no longer one (old link, deleted): it leaves the filter, and a
+// semi-prepared view has none (Inventory 49 D4, D10)
 watch(
-  [() => categoryOptions.data.value, () => filters.value.categoryId],
-  ([options, categoryId]) => {
-    if (options && categoryId && !options.some((option) => option.id === categoryId)) void setCategory(null)
+  [() => groupOptions.data.value, () => filters.value.groupIds, semiPreparedView],
+  ([options, groupIds, semiPrepared]) => {
+    if (semiPrepared) {
+      if (groupIds.length > 0) void setGroups([])
+      return
+    }
+    if (!options) return
+    const known = groupIds.filter((id) => options.some((option) => option.id === id))
+    if (known.length !== groupIds.length) void setGroups(known)
+  },
+)
+
+// A category of the URL that is no longer an option (old link, deactivated, or not in the chosen
+// groups): the filter goes away instead of an empty list without explanation (Inventory 05 D5, 49 D10)
+watch(
+  [categorySections, () => filters.value.categoryId],
+  ([sections, categoryId]) => {
+    if (sections && categoryId && !sections.some((section) => section.categories.some((category) => category.id === categoryId))) {
+      void setCategory(null)
+    }
   },
 )
 
@@ -103,7 +135,7 @@ const confirmOpen = computed({
           Módulo de suprimentos
         </p>
         <h1 id="inventory-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Estoque</h1>
-        <p class="mt-1 text-sm text-text-muted">{{ cookMode ? 'Nome, unidade e categoria dos insumos do restaurante.' : 'Saldo, valor e nível de estoque dos insumos do restaurante.' }}</p>
+        <p class="mt-1 text-sm text-text-muted">{{ cookMode ? 'Nome, unidade, grupo e categoria dos insumos do restaurante.' : 'Saldo, valor e nível de estoque dos insumos do restaurante.' }}</p>
       </div>
       <!-- "Grupos" (the three roles read them, Inventory 48 D13) and "Novo Insumo" (admin and stockist, Inventory 07) -->
       <div data-part="header-actions" class="flex flex-wrap gap-3">
@@ -148,6 +180,7 @@ const confirmOpen = computed({
       :loading="summary.isPending.value"
       :error="summary.isError.value"
       :show-value="canViewCosts"
+      :filtered="filters.groupIds.length > 0"
     />
 
     <!-- The list does not change (V7): the lots live in Produções -->
@@ -161,15 +194,19 @@ const confirmOpen = computed({
       <InventoryFilters
         v-model:search-text="searchText"
         :category-id="filters.categoryId"
+        :group-ids="filters.groupIds"
+        :groups="groups"
+        :groups-ready="groupOptions.isSuccess.value"
         :status="filters.status"
         :level="filters.level"
         :resale="filters.resale"
         :kind="filters.kind"
-        :categories="categoryOptions.data.value ?? []"
+        :categories="categorySections"
         :show-level="!cookMode"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"
+        @update:group-ids="setGroups"
         @update:status="setStatus"
         @update:level="setLevel"
         @update:resale="setResale"

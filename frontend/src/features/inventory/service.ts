@@ -2,7 +2,7 @@ import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { GROUPS_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE, LINKABLE_CATEGORIES_PAGE_SIZE } from './constants'
-import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
+import { categoryOptionSchema, categorySchema } from './schemas/category.schema'
 import { countOverviewSchema } from './schemas/count-overview.schema'
 import { groupDetailSchema, groupOptionSchema, groupSchema } from './schemas/group.schema'
 import {
@@ -38,13 +38,13 @@ import type {
   ItemListEntry,
   ItemsSummary,
   GroupDetail,
+  GroupFilterOption,
   GroupFilters,
   GroupOption,
   Group,
   Paginated,
   PackagePayload,
   RecipeByItem,
-  SuggestedCategories,
   UpdateItemPayload,
   ItemLot,
 } from './types'
@@ -61,7 +61,6 @@ const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
 const categoryListEnvelope = paginatedEnvelope(categorySchema)
-const suggestedEnvelope = successEnvelope(suggestedCategoriesSchema)
 const groupEnvelope = successEnvelope(groupSchema)
 const groupListEnvelope = paginatedEnvelope(groupSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
@@ -71,12 +70,16 @@ const similarEnvelope = successEnvelope(similarItemSchema.array())
 const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
 
+// axios writes group_id[]=a by default; the API reads the repeated form group_id=a&group_id=b (Inventory 47 §4.3)
+const REPEATED_PARAMS = { indexes: null } as const
+
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
-export function toListParams(filters: InventoryFilters): Record<string, string | number | boolean> {
-  const params: Record<string, string | number | boolean> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
+export function toListParams(filters: InventoryFilters): Record<string, string | number | boolean | string[]> {
+  const params: Record<string, string | number | boolean | string[]> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
   if (filters.categoryId) params.category_id = filters.categoryId
+  if (filters.groupIds.length > 0) params.group_id = filters.groupIds
   if (filters.status !== 'active') params.status = filters.status
   if (filters.level) {
     params.stock_level = filters.level
@@ -127,22 +130,33 @@ export const inventoryService = {
   },
 
   async listItems(filters: InventoryFilters): Promise<Paginated<ItemListEntry>> {
-    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
+    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters), paramsSerializer: REPEATED_PARAMS })
     const parsed = listEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
 
   /** The cook's list: the same page, validated by the cook schema (Inventory 41 §9). */
   async listCookItems(filters: InventoryFilters): Promise<Paginated<ItemCookEntry>> {
-    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
+    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters), paramsSerializer: REPEATED_PARAMS })
     const parsed = cookListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  /** The cards follow the chosen kind (decision 37); without one, the whole stock. */
-  async getSummary(kind: ItemKind | null = null): Promise<ItemsSummary> {
-    const { data } = await http.get<unknown>('/inventory/items/summary', kind ? { params: { kind } } : undefined)
+  /** The cards follow the chosen kind (decision 37) and the groups of the filter (Inventory 47 §4.4). */
+  async getSummary(kind: ItemKind | null = null, groupIds: readonly string[] = []): Promise<ItemsSummary> {
+    const params: Record<string, string | string[]> = {}
+    if (kind) params.kind = kind
+    if (groupIds.length > 0) params.group_id = [...groupIds]
+    const { data } = await http.get<unknown>('/inventory/items/summary', { params, paramsSerializer: REPEATED_PARAMS })
     return summaryEnvelope.parse(data).data
+  },
+
+  /** The groups with their item count, for the filter of the list (Inventory 49 D3): at most 11, one page. */
+  async listGroupFilterOptions(): Promise<GroupFilterOption[]> {
+    const { data } = await http.get<unknown>('/inventory/groups', { params: { page: 1, page_size: 100 } })
+    return groupListEnvelope
+      .parse(data)
+      .data.map(({ id, name, is_system, item_count }) => ({ id, name, isSystem: is_system, itemCount: item_count }))
   },
 
   async listCategoryOptions(): Promise<CategoryOption[]> {
@@ -211,11 +225,6 @@ export const inventoryService = {
   async createCategory(name: string): Promise<Category> {
     const { data } = await http.post<unknown>('/inventory/categories', { name })
     return categoryEnvelope.parse(data).data
-  },
-
-  async createSuggestedCategories(): Promise<SuggestedCategories> {
-    const { data } = await http.post<unknown>('/inventory/categories/suggested')
-    return suggestedEnvelope.parse(data).data
   },
 
   async renameCategory(categoryId: string, name: string): Promise<Category> {

@@ -16,6 +16,7 @@ import { useCreateItem } from './useCreateItem'
 const VALUES: ItemFormValues = {
   ...itemFormDefaults(),
   name: 'Milho em conserva',
+  groupId: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b',
   categoryId: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
   unit: 'kg',
   minStock: '5.000',
@@ -127,8 +128,8 @@ describe('useCreateItem', () => {
     })
   })
 
-  it('reloads the category options on an inactive category', async () => {
-    // case 36
+  it('reloads the group detail on an inactive or foreign category', async () => {
+    // case 36; Inventory 49 · case 29
     const message = 'Esta categoria está inativa. Escolha outra ou reative-a.'
     vi.spyOn(inventoryService, 'createItem').mockRejectedValue(apiError(422, 'CATEGORY_INACTIVE', message, 'category_id'))
     const { api, invalidate } = await setup()
@@ -136,7 +137,32 @@ describe('useCreateItem', () => {
     const result = await api.submit(VALUES)
 
     expect(result).toEqual({ feedback: { alert: null, fields: { categoryId: message }, focus: 'categoryId' } })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'category-options'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group'] })
+  })
+
+  it('puts CATEGORY_NOT_IN_GROUP on the category and reloads the group detail', async () => {
+    // Inventory 49 · case 28
+    const message = 'A categoria não pertence ao grupo escolhido.'
+    vi.spyOn(inventoryService, 'createItem').mockRejectedValue(apiError(422, 'CATEGORY_NOT_IN_GROUP', message, 'category_id'))
+    const { api, invalidate } = await setup()
+
+    const result = await api.submit(VALUES)
+
+    expect(result).toEqual({ feedback: { alert: null, fields: { categoryId: message }, focus: 'categoryId' } })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group'] })
+  })
+
+  it('puts GROUP_NOT_FOUND on the group and reloads the group lists', async () => {
+    // Inventory 49 · case 30
+    const message = 'Grupo não encontrado.'
+    vi.spyOn(inventoryService, 'createItem').mockRejectedValue(apiError(404, 'GROUP_NOT_FOUND', message, 'group_id'))
+    const { api, invalidate } = await setup()
+
+    const result = await api.submit(VALUES)
+
+    expect(result).toEqual({ feedback: { alert: null, fields: { groupId: message }, focus: 'groupId' } })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group-options'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventory', 'group-filter-options'] })
   })
 
   it('shows a network failure in the alert', async () => {

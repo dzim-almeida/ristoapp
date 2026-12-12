@@ -12,6 +12,7 @@ const ITEM = {
   name: 'Tomate Cereja Orgânico',
   sku: 'PROD-0112',
   category: { id: UUID, name: 'Hortifrúti', is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   stock: '1.500',
   min_stock: '5.000',
@@ -32,6 +33,7 @@ describe('itemSchema', () => {
     sku: null,
     description: null,
     category: { id: UUID, name: 'Secos', is_active: true },
+    group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
     unit: 'kg',
     base_unit: 'g',
     min_stock: '5.000',
@@ -111,14 +113,14 @@ describe('itemsSummarySchema', () => {
 describe('inventory filters in the URL', () => {
   it('reads the defaults from an empty query', () => {
     // case 05
-    expect(readInventoryQuery({})).toEqual({ search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+    expect(readInventoryQuery({})).toEqual({ search: '', groupIds: [], categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
   })
 
   it('reads every filter, the search trimmed', () => {
     // case 06
     expect(
       readInventoryQuery({ busca: ' tomate ', categoria: UUID, status: 'all', nivel: 'below_minimum', pagina: '3' }),
-    ).toEqual({ search: 'tomate', categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, resale: null, page: 3 })
+    ).toEqual({ search: 'tomate', groupIds: [], categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, resale: null, page: 3 })
   })
 
   it('falls back field by field and cuts the search at 120', () => {
@@ -131,7 +133,29 @@ describe('inventory filters in the URL', () => {
       busca: 'x'.repeat(130),
     })
 
-    expect(filters).toEqual({ search: 'x'.repeat(120), categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+    expect(filters).toEqual({ search: 'x'.repeat(120), groupIds: [], categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+  })
+
+  it('reads every repeated grupo, valid, without duplicates', () => {
+    // Inventory 49 · cases 01 and 02
+    const OTHER = '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f'
+    expect(readInventoryQuery({ grupo: [UUID, OTHER, UUID, 'abc'] }).groupIds).toEqual([UUID, OTHER])
+    expect(readInventoryQuery({ grupo: UUID }).groupIds).toEqual([UUID])
+    expect(readInventoryQuery({ grupo: 'abc' }).groupIds).toEqual([])
+    expect(readInventoryQuery({}).groupIds).toEqual([])
+  })
+
+  it('keeps at most 10 groups', () => {
+    // Inventory 49 · case 03
+    const ids = Array.from({ length: 12 }, (_, index) => `00000000-0000-4000-8000-0000000000${String(index).padStart(2, '0')}`)
+    expect(readInventoryQuery({ grupo: ids }).groupIds).toEqual(ids.slice(0, 10))
+  })
+
+  it('writes the groups as a repeated grupo, and nothing when there are none', () => {
+    // Inventory 49 · case 04
+    const OTHER = '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f'
+    expect(toInventoryQuery({ ...readInventoryQuery({}), groupIds: [UUID, OTHER] })).toEqual({ grupo: [UUID, OTHER] })
+    expect(toInventoryQuery({ ...readInventoryQuery({}), groupIds: [] })).toEqual({})
   })
 
   it('takes the first value of a repeated parameter', () => {

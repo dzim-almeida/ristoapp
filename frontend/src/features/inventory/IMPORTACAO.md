@@ -6,7 +6,8 @@ Na tela **Estoque → Importar insumos**, baixe o modelo CSV e arraste ou escolh
 | --- | --- |
 | Nome | Obrigatório; único por restaurante, mesmo entre inativos. |
 | SKU | Opcional; único por restaurante. Preserve zeros à esquerda formatando a coluna como texto. |
-| Categoria | Obrigatória; nome de uma categoria ativa. A prévia associa grafias equivalentes em qualquer caixa. Ao clicar em **Criar categoria**, confirme o nome já formatado com inicial maiúscula e o restante em minúsculas. A prévia é atualizada após o cadastro. A prévia também pode sugerir reativar uma categoria. |
+| Grupo | Obrigatório; nome de um grupo já cadastrado em **Grupos**. A prévia associa grafias equivalentes em qualquer caixa e mostra o nome cadastrado, com "Na planilha: …" quando a grafia difere. A importação não cria grupo; para o administrador, o erro traz o link **Abrir Grupos**. |
+| Categoria | Opcional; nome de uma categoria já vinculada ao grupo da linha. A importação não cria, reativa nem vincula categoria: se ela não pertencer ao grupo, o texto do erro explica e o administrador resolve em **Grupos**, depois usa **Atualizar prévia**. Em branco, o insumo fica sem categoria. |
 | Unidade | `kg`, `g`, `l`, `ml` ou `un`. |
 | Estoque mínimo / máximo | Opcionais na importação. Quando ambos forem preenchidos, o máximo deve ser maior que o mínimo. |
 | Saldo inicial | Obrigatório; pode ser zero. |

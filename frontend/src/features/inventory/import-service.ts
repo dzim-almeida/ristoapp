@@ -8,9 +8,9 @@ const rowSchema = z.object({
   status: z.enum(['valid', 'duplicate', 'invalid']),
   values: z.record(z.string(), z.string()),
   errors: z.array(z.string()),
+  // What the spreadsheet wrote when it differs from the name registered (Inventory 47 §6.7)
+  original_group: z.string().optional(),
   original_category: z.string().optional(),
-  category_action: z.enum(['create', 'reactivate']).optional(),
-  can_manage_category: z.boolean().optional(),
 })
 const previewSchema = z.object({
   file_hash: z.string(),
