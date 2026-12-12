@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações; D9 aprovada) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 46 (grupos, vínculos, `group_id` nulo preenchido pela migração) |
 | Bloqueia     | Tech-spec 20, Inventory 49 |
@@ -28,7 +28,7 @@ Tornar o grupo obrigatório no insumo e a categoria opcional, presa ao grupo (de
 - Todas as leituras do módulo que juntam a categoria do insumo (lista, contagem, livro-razão, lotes, etiquetas): junção externa com a categoria e o nome do grupo quando ela falta (§6.4).
 - Importação de insumos com "Grupo" (§6.7).
 - `create_semi_prepared` com o grupo Produção, criado sob demanda (§6.6).
-- Uma linha do `sales` (pergunta 1, §7 D9).
+- Uma linha do `sales` (§7 D9, aprovada).
 
 **Fora do escopo**
 - Categoria do insumo produzido vinda da sub-receita e o fim de "Semi-preparados" no código: **Tech-spec 20**. Até lá o produzido novo continua em "Semi-preparados", agora vinculada ao grupo Produção (§6.6).
@@ -54,7 +54,7 @@ Tornar o grupo obrigatório no insumo e a categoria opcional, presa ao grupo (de
 | `backend/src/modules/inventory/services/{movements,lots,labels,label_uses}.py` | alterar | `category_name` das saídas pelo rótulo da §6.4 |
 | `backend/src/modules/inventory/services/imports.py` | alterar | Coluna "Grupo" e regras da §6.7 |
 | `backend/src/modules/inventory/errors.py` | alterar | `group_not_found_for_item`, `category_not_in_group` (§4.7) |
-| `backend/src/modules/sales/services/options.py` | alterar | **Outro módulo** (pergunta 1): `category` com o nome do grupo quando o insumo não tem categoria |
+| `backend/src/modules/sales/services/options.py` | alterar | **Outro módulo** (D9, aprovada): `category` com o nome do grupo quando o insumo não tem categoria |
 | `backend/scripts/seed_count_and_label.py`, `backend/scripts/seed_verification.py` | alterar | Corpos de `POST /inventory/items` ganham `group_id` (um grupo "Geral" criado antes pela rota de grupos, com as categorias vinculadas) |
 | `backend/tests/modules/inventory/conftest.py` | alterar | `group_a` e `group_b` (vinculados a `category_a` e à categoria de B); `make_item` com `group`; `item_payload` com `group_id`; helpers `insert_group` e `insert_link` para as outras pastas |
 | `backend/tests/modules/{production,sales,stock_count}/conftest.py`, `tests/modules/inventory/test_count_ledger_concurrency.py`, `tests/modules/recipes/test_recipes_concurrency.py` | alterar | Todo `InventoryItem(...)` direto ganha `group_id` (pelos helpers do `conftest` do `inventory`) |
@@ -309,7 +309,7 @@ async def production_group(session: AsyncSession, ctx: SecurityContext) -> Inven
 | D6 | `active_categories` passa a contar só categorias vinculadas a grupos | Decisão 13 ("categorias ativas vinculadas aos grupos escolhidos"); sem recorte, "todos os grupos" |
 | D7 | A contagem ordena o insumo sem categoria pelo nome do grupo | É o texto que ela grava em `category_name` (decisão 8); a contagem não muda (decisão 23) |
 | D8 | `group_id` no filtro: até 100, sem `404` para id desconhecido | Mesmo comportamento do `category_id`; o teto só barra abuso |
-| D9 | `sales/services/options.py` passa a usar o nome do grupo quando o insumo não tem categoria | `ItemListOut.category` pode ficar nulo. **Pergunta 1**: a decisão 8 diz que nenhum consumidor muda |
+| D9 | `sales/services/options.py` passa a usar o nome do grupo quando o insumo não tem categoria | `ItemListOut.category` pode ficar nulo. Aprovado pelo usuário em 2026-12-12 (a decisão 8 dizia que nenhum consumidor muda) |
 | D10 | Saídas com `category` nulo e `group` novo já nesta spec; o frontend na 49 | Nenhuma tela atual cadastra insumo sem categoria, então o nulo só aparece pela API até a 49, que vem no mesmo PR |
 | D11 | Teste da migração em banco próprio | Mesmo motivo da Inventory 46 D12 |
 | D12 | A importação não oferece mais criar ou reativar categoria pela prévia | Decisão 12: a importação não cria grupo nem categoria; o lugar é a tela de grupos |

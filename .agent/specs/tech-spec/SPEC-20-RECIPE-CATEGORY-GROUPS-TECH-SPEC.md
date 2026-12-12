@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações de D1 e D4) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 47 (grupo Produção sob demanda, `ensure_system_link`) |
 | Bloqueia     | Tech-spec 21 (abas Pratos e Produção) |
@@ -27,7 +27,7 @@
 **Fora do escopo**
 - Telas (abas "Pratos" e "Produção", formulário, "Categorias de Ficha" com abas): **Tech-spec 21**.
 - Cards do painel por aba (acordo §6, pendente do design): entra por "Revisão N" depois da volta do design, se for o caso.
-- Renomear a categoria de ficha não renomeia a categoria do estoque (D4, pergunta 2).
+- Renomear a categoria de ficha não renomeia a categoria do estoque (D4, aprovada).
 - Auditoria de categoria de ficha: continua sem (Tech-spec decisão 33).
 
 ---
@@ -47,7 +47,7 @@
 | `backend/src/modules/recipes/services/recipes.py` | alterar | `_check_category` com o grupo do tipo; sincronismo da categoria do produzido (§6.6) |
 | `backend/src/modules/recipes/services/imports.py` | alterar | Só categorias de Pratos; sem `category_action` (§6.7) |
 | `backend/src/modules/recipes/errors.py` | alterar | Fábricas novas (§4.8) |
-| `backend/src/modules/inventory/services/semi_prepared.py` | alterar | **Outro módulo** (D1, pergunta 1): `category_name` no pedido, `set_semi_prepared_category`, sai `_semi_prepared_category` |
+| `backend/src/modules/inventory/services/semi_prepared.py` | alterar | **Outro módulo** (D1, aprovada): `category_name` no pedido, `set_semi_prepared_category`, sai `_semi_prepared_category` |
 | `backend/src/modules/inventory/public.py` | alterar | Exporta `set_semi_prepared_category` |
 | `backend/src/modules/inventory/constants.py` | alterar | Sai `SEMI_PREPARED_CATEGORY_NAME` (os literais ficam nas migrações) |
 | `.agent/rules/backend-architecture.md` | alterar | Contrato do `inventory` (insumo da sub-receita) cita `set_semi_prepared_category` |
@@ -269,10 +269,10 @@ A importação só cria prato final. A categoria da planilha precisa ser ativa e
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | O lado `inventory` do sincronismo (`SemiPreparedRequest.category_name`, `set_semi_prepared_category`) fica nesta spec | O acordo §5 (linha 3) põe o sincronismo na Tech-spec 20. **Pergunta 1**: a skill `spec` §2.4 diz que mudança no contrato de outro módulo é spec desse módulo |
+| D1 | O lado `inventory` do sincronismo (`SemiPreparedRequest.category_name`, `set_semi_prepared_category`) fica nesta spec | O acordo §5 (linha 3) põe o sincronismo na Tech-spec 20. Aprovado pelo usuário em 2026-12-12, apesar da skill `spec` §2.4 (mudança no contrato de outro módulo é spec desse módulo) |
 | D2 | `group` obrigatório no `POST /categories` | Categoria sem grupo não serve a nenhuma ficha; a tela cria sempre dentro de uma aba (decisão 20) |
 | D3 | Na troca de categoria da sub-receita, a categoria antiga sai do grupo Produção quando nenhum produzido a usa mais | O grupo de sistema não aceita desvincular pela API (Inventory 46 D7), então o sistema faz a limpeza que o admin não pode fazer |
-| D4 | Renomear a categoria de ficha não renomeia a categoria do estoque | São registros diferentes, e a categoria do estoque pode ser usada por insumos comprados. **Pergunta 2** |
+| D4 | Renomear a categoria de ficha não renomeia a categoria do estoque | São registros diferentes, e a categoria do estoque pode ser usada por insumos comprados. Aprovado pelo usuário em 2026-12-12 |
 | D5 | Sugeridas: cinco em Pratos e "Bases, Molhos & Caldos" em Produção | É o uso de cada uma na lista atual (Tech-spec decisão 25) |
 | D6 | Coluna `recipe_group` no banco, campo `group` na API | `group` é palavra reservada do SQL |
 | D7 | Categoria de ficha sem uso fica sem grupo na migração | Mesmo critério aprovado para o estoque (Inventory 46 D3); a lista sem `group` a mostra para vincular |
