@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 46 (grupos, vínculos, `group_id` nulo preenchido pela migração) |
 | Bloqueia     | Tech-spec 20, Inventory 49 |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 5, 7, 8, 10, 12, 13, 18, 23 e 25, §4 e §5 (linha 2); [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5; [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) §6.6 e §8; padrão: [Inventory 02](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) e [Inventory 03](./completed/SPEC-03-LIST-SUMMARY-INVENTORY.md) |
+| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 5, 7, 8, 10, 12, 13, 18, 23 e 25, §4 e §5 (linha 2); [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5; [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) §6.6 e §8; padrão: [Inventory 02](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) e [Inventory 03](./completed/SPEC-03-LIST-SUMMARY-INVENTORY.md) |
 
 ---
 

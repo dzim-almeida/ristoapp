@@ -25,6 +25,8 @@ from src.modules.inventory.database.model import (
     StockLabelUse,
     StockLotLabelPrint,
     InventoryCategory,
+    InventoryGroup,
+    InventoryGroupCategory,
     InventoryItem,
     InventoryItemPackage,
     MovementType,
@@ -215,6 +217,188 @@ async def count_items_by_category(
         .group_by(InventoryItem.category_id)
     )
     return {category_id: count for category_id, count in (await session.execute(stmt)).all()}
+
+
+# --- item groups (Inventory 46) --------------------------------------------------------------
+
+
+async def lock_company_groups(session: AsyncSession, *, company_id: uuid.UUID) -> None:
+    """Serializes the group creations of a company until the commit (D10): two creations can't
+    both pass the limit or the name check."""
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"inventory_groups:{company_id}", 0))))
+
+
+async def count_groups(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    """Every group of the company, the system one included."""
+    stmt = select(func.count()).select_from(InventoryGroup).where(InventoryGroup.company_id == company_id)
+    return await session.scalar(stmt) or 0
+
+
+async def get_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, for_update: bool = False
+) -> InventoryGroup | None:
+    stmt = select(InventoryGroup).where(InventoryGroup.id == group_id, InventoryGroup.company_id == company_id)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt)
+
+
+async def find_group_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> InventoryGroup | None:
+    stmt = select(InventoryGroup).where(
+        InventoryGroup.company_id == company_id, InventoryGroup.normalized_name == normalized_name
+    )
+    return await session.scalar(stmt)
+
+
+async def list_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, search: str | None, params: PaginationParams
+) -> tuple[list[InventoryGroup], int]:
+    stmt = select(InventoryGroup).where(InventoryGroup.company_id == company_id)
+    if search:
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        stmt = stmt.where(InventoryGroup.normalized_name.ilike(pattern, escape="\\"))
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(InventoryGroup.normalized_name, InventoryGroup.id)
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
+
+
+async def list_group_options(session: AsyncSession, *, company_id: uuid.UUID) -> list[InventoryGroup]:
+    stmt = (
+        select(InventoryGroup)
+        .where(InventoryGroup.company_id == company_id)
+        .order_by(InventoryGroup.normalized_name, InventoryGroup.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_group(session: AsyncSession, group: InventoryGroup) -> InventoryGroup:
+    session.add(group)
+    await session.flush()
+    return group
+
+
+async def delete_group(session: AsyncSession, group: InventoryGroup) -> None:
+    await session.delete(group)
+    await session.flush()
+
+
+async def count_items_by_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Active and inactive items per group; groups without items are absent."""
+    if not group_ids:
+        return {}
+    stmt = (
+        select(InventoryItem.group_id, func.count())
+        .where(InventoryItem.company_id == company_id, InventoryItem.group_id.in_(group_ids))
+        .group_by(InventoryItem.group_id)
+    )
+    return {group_id: count for group_id, count in (await session.execute(stmt)).all()}
+
+
+async def count_categories_by_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Linked categories per group, active and inactive; groups without links are absent."""
+    if not group_ids:
+        return {}
+    stmt = (
+        select(InventoryGroupCategory.group_id, func.count())
+        .where(InventoryGroupCategory.company_id == company_id, InventoryGroupCategory.group_id.in_(group_ids))
+        .group_by(InventoryGroupCategory.group_id)
+    )
+    return {group_id: count for group_id, count in (await session.execute(stmt)).all()}
+
+
+async def list_group_categories(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID
+) -> list[tuple[InventoryCategory, int]]:
+    """Linked categories with the items of THIS group in each; active first, then by name."""
+    items = (
+        select(InventoryItem.category_id, func.count().label("item_count"))
+        .where(InventoryItem.company_id == company_id, InventoryItem.group_id == group_id)
+        .group_by(InventoryItem.category_id)
+        .subquery()
+    )
+    stmt = (
+        select(InventoryCategory, func.coalesce(items.c.item_count, 0))
+        .join(InventoryGroupCategory, InventoryGroupCategory.category_id == InventoryCategory.id)
+        .outerjoin(items, items.c.category_id == InventoryCategory.id)
+        .where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryCategory.company_id == company_id,
+        )
+        .order_by(case((InventoryCategory.is_active, 0), else_=1), InventoryCategory.normalized_name, InventoryCategory.id)
+    )
+    return [(category, count) for category, count in (await session.execute(stmt)).all()]
+
+
+async def count_group_categories(session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(InventoryGroupCategory).where(
+        InventoryGroupCategory.company_id == company_id, InventoryGroupCategory.group_id == group_id
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def is_category_linked(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> bool:
+    stmt = select(
+        exists().where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryGroupCategory.category_id == category_id,
+        )
+    )
+    return bool(await session.scalar(stmt))
+
+
+async def add_group_category(session: AsyncSession, link: InventoryGroupCategory) -> InventoryGroupCategory:
+    session.add(link)
+    await session.flush()
+    return link
+
+
+async def delete_group_category(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> bool:
+    """False when there was no link."""
+    stmt = (
+        delete(InventoryGroupCategory)
+        .where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryGroupCategory.category_id == category_id,
+        )
+        .returning(InventoryGroupCategory.id)
+    )
+    return (await session.execute(stmt)).first() is not None
+
+
+async def count_items_in_group_category(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> int:
+    stmt = select(func.count()).select_from(InventoryItem).where(
+        InventoryItem.company_id == company_id,
+        InventoryItem.group_id == group_id,
+        InventoryItem.category_id == category_id,
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def category_names_of_group(session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID) -> list[str]:
+    """Names in normalized order, for the snapshot of a deletion."""
+    stmt = (
+        select(InventoryCategory.name)
+        .join(InventoryGroupCategory, InventoryGroupCategory.category_id == InventoryCategory.id)
+        .where(InventoryGroupCategory.company_id == company_id, InventoryGroupCategory.group_id == group_id)
+        .order_by(InventoryCategory.normalized_name, InventoryCategory.id)
+    )
+    return list(await session.scalars(stmt))
 
 
 # --- items ------------------------------------------------------------------------------------

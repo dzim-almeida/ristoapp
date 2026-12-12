@@ -19,6 +19,8 @@ from src.modules.inventory.database.model import (
     StockLotAllocation,
     StockLotPortion,
     InventoryCategory,
+    InventoryGroup,
+    InventoryGroupCategory,
     InventoryItem,
     InventoryItemPackage,
     StockMovement,
@@ -119,6 +121,52 @@ def make_category(db_session, admin_a, admin_b, company_a):
     return factory
 
 
+async def insert_group(
+    session: AsyncSession, company: Company, created_by, *, name: str, is_system: bool = False
+) -> InventoryGroup:
+    group = InventoryGroup(
+        company_id=company.id,
+        created_by=created_by,
+        name=name,
+        normalized_name=normalize_name(name),
+        is_system=is_system,
+    )
+    session.add(group)
+    await session.flush()
+    return group
+
+
+async def insert_link(session: AsyncSession, group: InventoryGroup, category: InventoryCategory) -> InventoryGroupCategory:
+    link = InventoryGroupCategory(
+        company_id=group.company_id, created_by=group.created_by, group_id=group.id, category_id=category.id
+    )
+    session.add(link)
+    await session.flush()
+    return link
+
+
+@pytest.fixture
+def make_group(db_session, admin_a, admin_b, company_a):
+    """Insert an item group straight into the database (company A by default, Inventory 46)."""
+
+    async def factory(company: Company | None = None, *, name: str, is_system: bool = False) -> InventoryGroup:
+        company = company or company_a
+        creator = admin_a[0].id if company.id == company_a.id else admin_b[0].id
+        return await insert_group(db_session, company, creator, name=name, is_system=is_system)
+
+    return factory
+
+
+@pytest.fixture
+def link_category(db_session):
+    """Link a category to a group straight in the database (Inventory 46)."""
+
+    async def factory(group: InventoryGroup, category: InventoryCategory) -> InventoryGroupCategory:
+        return await insert_link(db_session, group, category)
+
+    return factory
+
+
 @pytest.fixture
 def audit_rows(db_session):
     """Audit log of a company, oldest first."""
@@ -149,8 +197,15 @@ def make_item(db_session, company_a, admin_a, admin_b, category_a):
     """Insert an item straight into the database (company A, base g shown in kg by default).
     min_stock and max_stock are in the base unit."""
 
-    async def factory(company: Company | None = None, category: InventoryCategory | None = None, **overrides):
+    async def factory(
+        company: Company | None = None,
+        category: InventoryCategory | None = None,
+        group: InventoryGroup | None = None,
+        **overrides,
+    ):
         company = company or company_a
+        if group is not None:
+            overrides["group_id"] = group.id
         name = overrides.pop("name", "Milho em conserva")
         sku = overrides.pop("sku", None)
         values = {
@@ -354,6 +409,8 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(delete(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id))
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
+    # After the items (RESTRICT); the links go with the groups (CASCADE, Inventory 46)
+    await session.execute(delete(InventoryGroup).where(InventoryGroup.company_id == company_id))
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))
     # After the recipes and orders that hold them (RESTRICT, Tech-spec 10 and Production 07)
     await session.execute(delete(ConservationMode).where(ConservationMode.company_id == company_id))

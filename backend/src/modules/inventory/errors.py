@@ -7,7 +7,10 @@ from decimal import Decimal
 from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
 from src.core.schemas import ErrorDetail
 from src.modules.inventory.constants import (
+    CATEGORIES_PER_GROUP_MAX,
     CATEGORY_LIMIT_PER_COMPANY,
+    GROUPS_PER_COMPANY_MAX,
+    PRODUCTION_GROUP_NAME,
     CONSERVATION_MODES_ACTIVE_MAX,
     PACKAGES_PER_ITEM_MAX,
 )
@@ -63,6 +66,77 @@ def category_not_found_for_item() -> AppError:
 def category_inactive() -> AppError:
     return _unprocessable(
         "CATEGORY_INACTIVE", "Esta categoria está inativa. Escolha outra ou reative-a.", "category_id"
+    )
+
+
+# --- item groups (Inventory 46) --------------------------------------------------------------
+
+
+def group_not_found() -> AppError:
+    # Also for a group of another company: nothing about it is revealed
+    return NotFoundError(code="GROUP_NOT_FOUND", message="Grupo não encontrado.")
+
+
+def group_name_already_exists(*, reserved: bool = False) -> AppError:
+    message = (
+        f"O nome {PRODUCTION_GROUP_NAME} é reservado para o grupo dos insumos produzidos."
+        if reserved
+        else "Já existe um grupo com este nome."
+    )
+    return ConflictError(code="GROUP_NAME_ALREADY_EXISTS", message=message, field="name")
+
+
+def group_limit_reached() -> AppError:
+    return ConflictError(
+        code="GROUP_LIMIT_REACHED",
+        message=(
+            f"Limite de {GROUPS_PER_COMPANY_MAX} grupos atingido. "
+            "Exclua um grupo sem insumos ou reaproveite um existente."
+        ),
+    )
+
+
+def group_in_use(item_count: int) -> AppError:
+    if item_count == 1:
+        message = "Este grupo tem 1 insumo e não pode ser excluído. Mova o insumo para outro grupo antes."
+    else:
+        message = (
+            f"Este grupo tem {item_count} insumos e não pode ser excluído. "
+            "Mova os insumos para outro grupo antes."
+        )
+    return ConflictError(code="GROUP_IN_USE", message=message)
+
+
+def group_system_locked() -> AppError:
+    return ConflictError(
+        code="GROUP_SYSTEM_LOCKED",
+        message=f"O grupo {PRODUCTION_GROUP_NAME} é mantido pelo sistema e não pode ser alterado.",
+    )
+
+
+def group_category_limit_reached() -> AppError:
+    return ConflictError(
+        code="GROUP_CATEGORY_LIMIT_REACHED",
+        message=(
+            f"Limite de {CATEGORIES_PER_GROUP_MAX} categorias neste grupo atingido. "
+            "Desvincule uma categoria antes de adicionar outra."
+        ),
+    )
+
+
+def category_already_in_group() -> AppError:
+    return ConflictError(
+        code="CATEGORY_ALREADY_IN_GROUP", message="Esta categoria já está neste grupo.", field="category_id"
+    )
+
+
+def category_in_use_in_group() -> AppError:
+    return ConflictError(
+        code="CATEGORY_IN_USE_IN_GROUP",
+        message=(
+            "Esta categoria tem insumos neste grupo e não pode ser desvinculada. "
+            "Troque a categoria desses insumos antes."
+        ),
     )
 
 

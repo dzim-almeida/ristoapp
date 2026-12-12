@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Inventory 46: grupos de insumos (backend)
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tabelas `inventory_groups` (nome único sem acento e sem maiúsculas, `is_system` com um por empresa) e `inventory_group_categories` (vínculo N:N grupo ↔ categoria, `CASCADE` dos dois lados); `inventory_items.group_id`, ainda nulo; tipo `group` na auditoria.
+- Migração `097ca7dd5579` com os dados: um grupo por categoria de insumo comprado; o grupo de sistema **Produção** para os produzidos, que passam à categoria de estoque com o nome da categoria da sub-receita (criada se faltar); um vínculo por par em uso; "Semi-preparados" vazia excluída; "Produção" de insumo comprado vira o grupo "Produção (comprados)". O `downgrade` recusa quando há auditoria de grupo.
+- Rotas `GET /groups`, `GET /groups/options`, `GET /groups/{id}` (todos os papéis) e `POST`/`PATCH`/`DELETE /groups`, `POST /groups/{id}/categories` (criar e vincular, ou vincular existente, inclusive inativa) e `DELETE /groups/{id}/categories/{category_id}` (só admin). Limites de 10 grupos (trava por empresa) e 15 categorias por grupo (`FOR UPDATE` no grupo); "Produção" reservado; grupo de sistema travado; auditoria de cada escrita.
+### Alterado
+- `services/categories.py`: `insert_category` extraído de `create_category` (sem mudança de comportamento das rotas de categoria).
+### Decisões
+- Caso 53 testado com a troca de categoria de um insumo já no grupo (Revisão 2 da spec): o `INSERT` esperaria a trava do grupo.
+
 ## 2026-12-10 — Revisão de nomenclatura: "Comprados" e "Produzidos" ([ADR-002](./adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md)) e Inventory 44
 **Módulos afetados:** inventory (frontend e backend), production, sales, movements
 ### Alterado

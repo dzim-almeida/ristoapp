@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: vincular categoria inativa (Revisão 1 da Inventory 46), breadcrumb estático e botão "Grupos" para os três papéis) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) (rotas de grupos e vínculos), Inventory 05 (feature, rota-mãe), Inventory 06 (diálogo e ações de categoria que esta spec reaproveita e substitui), UI-01 a UI-15, Spec 12 (guarda por papel) |
+| Dependências | [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) (rotas de grupos e vínculos), Inventory 05 (feature, rota-mãe), Inventory 06 (diálogo e ações de categoria que esta spec reaproveita e substitui), UI-01 a UI-15, Spec 12 (guarda por papel) |
 | Bloqueia     | [Inventory 49](../../docs/inventory/ACORDO-GRUPOS.md#5-mapeamento-das-specs) (Visão Geral, cadastro e importação com grupo) |
 | Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 7, 10, 11, 15, 16, 17, 24 e §3; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames do §3 |
 
@@ -182,7 +182,7 @@ export const GROUP_DETAIL_ROUTE_NAME = 'estoque-grupo'
 
 ## 6. Contrato consumido e schemas
 
-Prefixo `/api/v1/inventory`. Todas as respostas seguem o envelope de `@/rules/api-contract.md`. Contrato completo: [Inventory 46 §4](./SPEC-46-ITEM-GROUPS-INVENTORY.md).
+Prefixo `/api/v1/inventory`. Todas as respostas seguem o envelope de `@/rules/api-contract.md`. Contrato completo: [Inventory 46 §4](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md).
 
 | Rota | Uso nesta spec | Papéis |
 |------|----------------|--------|

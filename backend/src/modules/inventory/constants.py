@@ -10,6 +10,12 @@ SUGGESTED_CATEGORIES = ("Laticínios", "Carnes", "Hortifrúti", "Secos", "Bebida
 # Category of the items of sub-recipes, created on demand (tech-spec decision 36)
 SEMI_PREPARED_CATEGORY_NAME = "Semi-preparados"
 
+# Item groups (Inventory 46; groups decisions 2 and 10)
+GROUP_NAME_MAX_LENGTH = 80  # = CATEGORY_NAME_MAX_LENGTH: a migrated group takes its category's name
+GROUPS_PER_COMPANY_MAX = 10  # the system group counts; only the system may go past it
+CATEGORIES_PER_GROUP_MAX = 15
+PRODUCTION_GROUP_NAME = "Produção"  # system group of the produced items; the name is reserved
+
 ITEM_NAME_MAX_LENGTH = 120
 SKU_MAX_LENGTH = 40
 SKU_PATTERN = r"^[A-Za-z0-9 ._/-]+$"

@@ -51,7 +51,7 @@ Dois ramos que não dependem um do outro: **insumos** (46 → 47 → 48 → 49) 
 
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
-| 1 | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) — grupos, vínculos e migração dos dados | `inventory` | Backend | — | `tdd`, `migration` |
+| 1 | [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) — grupos, vínculos e migração dos dados | `inventory` | Backend | — | `tdd`, `migration` |
 | 2 | [Inventory 47](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) — grupo obrigatório no insumo, categoria opcional | `inventory` | Backend | 46 | `tdd`, `migration` |
 | 3 | [Tech-spec 20](../tech-spec/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) — categorias de ficha por grupo, categoria do produzido, resumo por tipo | `tech-spec` | Backend | 47 | `tdd`, `migration` |
 | 4 | [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) — telas de grupos | `inventory` | Frontend | 46 | `tdd`, `design` |

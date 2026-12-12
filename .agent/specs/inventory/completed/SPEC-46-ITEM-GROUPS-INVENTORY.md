@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações de D1, D2, D3 e D6) |
+| Status       | Concluída (2026-12-12) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 01 (categorias e auditoria), Inventory 12 (insumo produzido), Tech-spec 02 (`recipes.inventory_item_id`) — todas concluídas |
 | Bloqueia     | Inventory 47 (grupo obrigatório no insumo), Inventory 48 (telas de grupos) |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 6, 7, 10, 11, 15, 22, 24 e 25, §4 e §6; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5 (proposta, aguarda aprovação); padrão de estilo: [Inventory 01](./completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) e [Inventory 16](./completed/SPEC-16-CONSERVATION-MODES-INVENTORY.md). Sem Figma: as telas são da Inventory 48 |
+| Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 6, 7, 10, 11, 15, 22, 24 e 25, §4 e §6; [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5 (proposta, aguarda aprovação); padrão de estilo: [Inventory 01](SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) e [Inventory 16](SPEC-16-CONSERVATION-MODES-INVENTORY.md). Sem Figma: as telas são da Inventory 48 |
 
-> **Revisão 1 (2026-12-12) — vincular categoria inativa (decisão do usuário, ao aprovar a [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md)):** `POST /groups/{id}/categories` com `category_id` de categoria **inativa** passa a vincular, em vez de `422 CATEGORY_INACTIVE` (D11, §4.7, §6.5 e caso 41). Motivo: sem a tela de categorias, uma categoria inativa fora de qualquer grupo não teria onde ser reativada. Também: a mensagem `CATEGORY_ALREADY_EXISTS` de categoria inativa ("Reative-a na lista de categorias.") cita uma tela que sai; o diálogo de vínculo mostra texto próprio (Inventory 48 D4) e a mensagem da API só muda quando a Inventory 49 decidir o cadastro.
+> **Revisão 1 (2026-12-12) — vincular categoria inativa (decisão do usuário, ao aprovar a [Inventory 48](../SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md)):** `POST /groups/{id}/categories` com `category_id` de categoria **inativa** passa a vincular, em vez de `422 CATEGORY_INACTIVE` (D11, §4.7, §6.5 e caso 41). Motivo: sem a tela de categorias, uma categoria inativa fora de qualquer grupo não teria onde ser reativada. Também: a mensagem `CATEGORY_ALREADY_EXISTS` de categoria inativa ("Reative-a na lista de categorias.") cita uma tela que sai; o diálogo de vínculo mostra texto próprio (Inventory 48 D4) e a mensagem da API só muda quando a Inventory 49 decidir o cadastro.
+
+> **Revisão 2 (2026-12-12) — implementação:** migração `097ca7dd5579`. **Caso 53:** a outra conexão não **insere** um insumo novo em G1. O desvincular segura o grupo com `FOR UPDATE`, e a checagem da FK do `INSERT` pede `FOR KEY SHARE` na mesma linha: as duas esperariam uma pela outra. Ela troca para "Molhos" a categoria de um insumo que **já está** em G1, o que não toca a linha do grupo e exercita do mesmo jeito o "apaga, depois conta" (§6.6). O caso 53 fica em `test_item_groups_concurrency.py`, junto com o 57 a 59, porque precisa de commits reais. **Fora da lista:** nenhum arquivo de produção. Do lado dos testes, só os previstos na §3 e o `conftest.py` do `inventory`, que ganhou `insert_group`, `insert_link`, `make_group`, `link_category` e o `make_item(group=...)`.
 
 ---
 
@@ -425,13 +427,13 @@ def downgrade() -> None:
 
 #### 6.2.4. Validação da migração (skill `migration` §1.6; aprendizados de `_shared`)
 
-Na ordem, cada passo num comando próprio, sem pipe ([aprendizado](../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md)), contra banco local ou de testes:
+Na ordem, cada passo num comando próprio, sem pipe ([aprendizado](../../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md)), contra banco local ou de testes:
 
-1. `uv run alembic heads` com uma head só (a revisão nova) ([aprendizado do merge](../../docs/_shared/learn/2026-12-10-alembic-merge-point-downgrade-ambiguous.md)). O `downgrade -1` desta revisão volta para `a5ec30c7b330` sem ambiguidade: a revisão nova tem um pai só; ambígua é a descida a partir da revisão de merge.
+1. `uv run alembic heads` com uma head só (a revisão nova) ([aprendizado do merge](../../../docs/_shared/learn/2026-12-10-alembic-merge-point-downgrade-ambiguous.md)). O `downgrade -1` desta revisão volta para `a5ec30c7b330` sem ambiguidade: a revisão nova tem um pai só; ambígua é a descida a partir da revisão de merge.
 2. `upgrade head` → `alembic current` igual à revisão nova → `downgrade -1` (**com a confirmação do usuário**, `AGENT.md` §6.2: o `downgrade` apaga os grupos e os vínculos) → `upgrade head` → `alembic check` sem diferença.
-3. **Schema:** `pg_dump --schema-only --no-owner` do banco depois do `downgrade` contra um banco de referência só em `a5ec30c7b330`; diferença esperada só no token do `\restrict` ([aprendizado](../../docs/_shared/learn/2026-12-04-downgrade-checked-by-schema-diff.md)).
+3. **Schema:** `pg_dump --schema-only --no-owner` do banco depois do `downgrade` contra um banco de referência só em `a5ec30c7b330`; diferença esperada só no token do `\restrict` ([aprendizado](../../../docs/_shared/learn/2026-12-04-downgrade-checked-by-schema-diff.md)).
 4. **Dados:** os casos 60 a 62 (§10.4) sobem e descem a migração com dados reais de teste num banco próprio.
-5. Na nuvem, se a camada de permissões recusar o `downgrade -1`, não insista nem contorne: registre "não verificado" com o motivo e peça ao usuário que rode localmente ([aprendizado](../../docs/_shared/learn/2026-11-25-cloud-downgrade-blocked-by-permission.md)).
+5. Na nuvem, se a camada de permissões recusar o `downgrade -1`, não insista nem contorne: registre "não verificado" com o motivo e peça ao usuário que rode localmente ([aprendizado](../../../docs/_shared/learn/2026-11-25-cloud-downgrade-blocked-by-permission.md)).
 
 ### 6.3. `inventory/database/model.py`
 
@@ -619,17 +621,17 @@ A aplicar quando as specs forem escritas (a coordenadora registra no índice e n
 
 ## 9. Critérios de aceite
 
-- [ ] A migração cria as duas tabelas, a coluna, os índices e o `CHECK` do §6.2.1; os passos 1 a 9 do §6.2.2 rodam sem erro num banco com dados (casos 60 a 62).
-- [ ] `upgrade head` → `downgrade -1` (com a confirmação do usuário) → `upgrade head` no banco local; `alembic check` sem diferença; schema depois do `downgrade` igual ao de um banco em `a5ec30c7b330` (§6.2.4). Se a permissão do ambiente recusar o `downgrade`, registrado como "não verificado".
-- [ ] Leituras de grupo funcionam para os três papéis; escritas recusam estoquista e cozinheiro com `403 FORBIDDEN_ROLE`; sem token, `401`.
-- [ ] Nenhuma rota lê ou altera grupo, vínculo ou categoria de outra empresa (`404`).
-- [ ] Limites de 10 grupos e 15 categorias por grupo valem também sob concorrência real (casos 57 a 59).
-- [ ] Nome único sem acento e sem maiúsculas; "Produção" reservado; o grupo de sistema não renomeia, não exclui e não aceita vincular nem desvincular.
-- [ ] Excluir grupo com insumos e desvincular categoria em uso no grupo respondem `409`, inclusive na corrida (casos 40 e 53).
-- [ ] Toda escrita efetiva gera exatamente os registros de auditoria do §6.5; escrita sem mudança não gera.
-- [ ] As rotas de categoria (Inventory 01 e 02) continuam com o mesmo comportamento.
-- [ ] `python3 .agent/tools/check_harness.py` sem achados (README do módulo atualizado).
-- [ ] Suíte completa do backend verde com `TEST_DB=local` (os casos da migração só rodam com o Postgres local).
+- [x] A migração cria as duas tabelas, a coluna, os índices e o `CHECK` do §6.2.1; os passos 1 a 9 do §6.2.2 rodam sem erro num banco com dados (casos 60 a 62).
+- [x] `upgrade head` → `downgrade -1` (com a confirmação do usuário) → `upgrade head` no banco local; `alembic check` sem diferença; schema depois do `downgrade` igual ao de um banco em `a5ec30c7b330` (§6.2.4). Se a permissão do ambiente recusar o `downgrade`, registrado como "não verificado".
+- [x] Leituras de grupo funcionam para os três papéis; escritas recusam estoquista e cozinheiro com `403 FORBIDDEN_ROLE`; sem token, `401`.
+- [x] Nenhuma rota lê ou altera grupo, vínculo ou categoria de outra empresa (`404`).
+- [x] Limites de 10 grupos e 15 categorias por grupo valem também sob concorrência real (casos 57 a 59).
+- [x] Nome único sem acento e sem maiúsculas; "Produção" reservado; o grupo de sistema não renomeia, não exclui e não aceita vincular nem desvincular.
+- [x] Excluir grupo com insumos e desvincular categoria em uso no grupo respondem `409`, inclusive na corrida (casos 40 e 53).
+- [x] Toda escrita efetiva gera exatamente os registros de auditoria do §6.5; escrita sem mudança não gera.
+- [x] As rotas de categoria (Inventory 01 e 02) continuam com o mesmo comportamento.
+- [x] `python3 .agent/tools/check_harness.py` sem achados (README do módulo atualizado).
+- [x] Suíte completa do backend verde com `TEST_DB=local` (os casos da migração só rodam com o Postgres local). Por instrução do usuário (2026-12-12), a suíte completa roda uma vez ao fim das três specs do backend da série (46, 47 e Tech-spec 20); nesta spec, os testes dela e os de categoria (132 passed)
 
 ## 10. Casos de teste
 
