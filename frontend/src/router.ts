@@ -9,7 +9,8 @@ import {
   type RouterScrollBehavior,
 } from 'vue-router'
 
-import { authRoutes } from '@/features/auth/route'
+import { ACCOUNT_PASSWORD_ROUTE_NAME } from '@/features/auth/constants'
+import { authAccountRoutes, authRoutes } from '@/features/auth/route'
 import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
 import { inventoryRoutes } from '@/features/inventory/route'
@@ -48,6 +49,15 @@ declare module 'vue-router' {
 
 export const NOT_FOUND_ROUTE_NAME = 'nao-encontrada'
 
+/** "Minha conta", in the user menu: each feature adds its pages (Auth 20 §6.1). */
+const accountRoute: RouteRecordRaw = {
+  path: 'minha-conta',
+  meta: { title: 'Minha conta' },
+  // Every role has the password page; "Meu PIN" is only for cooks
+  redirect: { name: ACCOUNT_PASSWORD_ROUTE_NAME },
+  children: [...authAccountRoutes, ...operationalAccountRoutes],
+}
+
 /**
  * Signed-in area (NAV-01 §10.2): the MainLayout with one child route per module.
  * Protected by the auth guard like every route without `public`/`guestOnly` (Spec 12).
@@ -67,7 +77,7 @@ const appShellRoute: RouteRecordRaw = {
     ...stockCountRoutes,
     ...purchasingRoutes,
     ...createSettingsRoutes([...teamRoutes, ...operationalSettingsRoutes]),
-    ...operationalAccountRoutes,
+    accountRoute,
     {
       path: ':pathMatch(.*)*',
       name: NOT_FOUND_ROUTE_NAME,

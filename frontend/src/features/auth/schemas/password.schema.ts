@@ -1,5 +1,5 @@
-// Rule of a new password, shared by the registration and the first-access password
-// change (Spec 15 §5.2). Same limits as the backend (Spec 03 §5.1).
+// Rule of a new password, shared by the registration, the first-access password change
+// (Spec 15 §5.2), the signed-in change (Auth 20) and the reset (Auth 21). Same limits as the backend (Spec 03 §5.1).
 import { z } from 'zod'
 
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../constants'
@@ -12,3 +12,13 @@ export const newPasswordSchema = z
   .min(PASSWORD_MIN, `A senha precisa ter pelo menos ${PASSWORD_MIN} caracteres.`)
   .max(PASSWORD_MAX, `A senha pode ter no máximo ${PASSWORD_MAX} caracteres.`)
   .refine((v) => v.trim().length > 0, 'A senha não pode ser composta só de espaços.')
+
+/** Confirmation of a new password. Compared only once filled (Spec 15 §5.3). */
+export const confirmPasswordSchema = z.string().min(1, 'Repita a nova senha.')
+
+/** Refinement shared by every form with `newPassword` + `confirmPassword`. */
+export const passwordsMatch = [
+  (v: { newPassword: string; confirmPassword: string }) =>
+    v.confirmPassword.length === 0 || v.confirmPassword === v.newPassword,
+  { path: ['confirmPassword'], message: 'As senhas não conferem.' },
+] as const

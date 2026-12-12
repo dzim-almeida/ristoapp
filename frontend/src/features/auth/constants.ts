@@ -4,6 +4,9 @@ import type { BrandStat } from './types'
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
 
+/** "Minha conta › Alterar senha" (Auth 20). Portuguese, like the other signed-in routes. */
+export const ACCOUNT_PASSWORD_ROUTE_NAME = 'minha-senha'
+
 /** Support channel. Without it, the support links are hidden (a broken link is worse). */
 export const SUPPORT_URL: string | null = import.meta.env.VITE_SUPPORT_URL || null
 

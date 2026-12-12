@@ -2,6 +2,20 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Auth 20 Tela "Alterar senha" (usuário logado)
+**Módulos afetados:** auth (frontend), operational (rota-mãe "Minha conta"), nav (`router.ts`)
+### Adicionado
+- Página `/minha-conta/senha` ("Alterar senha"), para qualquer papel, no menu do usuário acima de "Meu PIN": `OwnPasswordView`, `OwnPasswordForm` (senha atual, nova com medidor de força, confirmação, campo oculto `username` para o gerenciador de senhas), `useOwnPasswordChange` (`gcTime: 0` e `reset()`: nenhuma senha no cache), `ownPasswordFormSchema` e `authService.changeOwnPassword` (rota com Bearer, sem `skipAuthRefresh`).
+- `ACCOUNT_PASSWORD_ROUTE_NAME` (`minha-senha`) e `authAccountRoutes`.
+- Erros: `INVALID_PASSWORD` no campo "Senha atual" (só ela apagada), `PASSWORD_REUSED` em "Nova senha" (nova e confirmação apagadas), falha de rede ou servidor em alerta.
+- Testes: schema (casos 01 a 08), serviço (09), composable (10 a 16), formulário (17 a 23) e tela, rota e menu (24 a 28).
+### Alterado
+- A rota-mãe `minha-conta` saiu de `operational/route.ts` e passou ao `router.ts` (`accountRoute`), com redirect para "Alterar senha" (antes, o admin que abrisse `/minha-conta` caía em "Acesso negado"). `operationalAccountRoutes` exporta só a página `meu-pin`.
+- `confirmPasswordSchema` e `passwordsMatch` foram para `password.schema.ts`, e o primeiro acesso passou a usá-los (sem mudança de comportamento).
+### Decisões
+- D1 a D7 aprovadas pelo usuário em 2026-12-12 (inclusive mover a rota-mãe, que altera o `operational/route.ts`).
+- Verificação no navegador (sessão que continua, outros aparelhos que caem, entrar com a senha nova, gerenciador de senhas) adiada para o fim da série.
+
 ## 2026-12-12 — Auth 19 Recuperar a senha por código (admin)
 **Módulos afetados:** auth (backend), core (consumidor do `core/email`)
 ### Adicionado

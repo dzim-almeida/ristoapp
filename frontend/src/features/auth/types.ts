@@ -31,6 +31,11 @@ export interface ChangePasswordPayload {
   accept_terms: true
 }
 
+export interface ChangeOwnPasswordPayload {
+  current_password: string
+  new_password: string
+}
+
 export interface RegisterPayload {
   name: string
   email: string

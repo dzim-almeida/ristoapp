@@ -15,20 +15,13 @@ export const operationalSettingsRoutes: RouteRecordRaw[] = [
   },
 ]
 
-/** "Minha conta › Meu PIN", only for cooks, in the user menu (Operational 07). */
+/** "Minha conta › Meu PIN", only for cooks, in the user menu (Operational 07). The parent lives in router.ts (Auth 20). */
 export const operationalAccountRoutes: RouteRecordRaw[] = [
   {
-    path: 'minha-conta',
-    meta: { title: 'Minha conta' },
-    redirect: { name: MY_PIN_ROUTE_NAME },
-    children: [
-      {
-        path: 'meu-pin',
-        name: MY_PIN_ROUTE_NAME,
-        component: () => import('./views/MyPinView.vue'),
-        meta: { title: 'Meu PIN', roles: ['cook'], accountMenu: { icon: KeyRound, order: 10 } },
-      },
-    ],
+    path: 'meu-pin',
+    name: MY_PIN_ROUTE_NAME,
+    component: () => import('./views/MyPinView.vue'),
+    meta: { title: 'Meu PIN', roles: ['cook'], accountMenu: { icon: KeyRound, order: 10 } },
   },
 ]
 

@@ -4,6 +4,7 @@ import { successEnvelope } from '@/shared/api/envelope'
 import { authResponseSchema, loginResponseSchema, sessionStepSchema } from './schemas/session.schema'
 import type {
   AuthResponse,
+  ChangeOwnPasswordPayload,
   ChangePasswordPayload,
   LoginPayload,
   LoginResponse,
@@ -35,6 +36,14 @@ export const authService = {
   async changePassword(payload: ChangePasswordPayload): Promise<SessionStep> {
     const { data } = await http.post<unknown>('/auth/change-password', payload, AUTH)
     return sessionStepEnvelope.parse(data).data
+  },
+
+  /**
+   * Signed-in password change (Auth 18 §4). A Bearer route: no skipAuthRefresh, an expired
+   * access token is renewed and the request repeated. 204 without body: nothing to validate.
+   */
+  async changeOwnPassword(payload: ChangeOwnPasswordPayload): Promise<void> {
+    await http.post('/auth/me/password', payload)
   },
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {

@@ -1,12 +1,25 @@
 // Routes of the auth feature and the authentication guard: both answer the same
 // question (who may enter which route). Protected by default (Spec 12 §4).
+import { LockKeyhole } from '@lucide/vue'
 import { watch } from 'vue'
 import type { RouteLocationNormalized, RouteRecordRaw, Router } from 'vue-router'
 
 import { HOME_ROUTE_NAME, LOGOUT_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
+import { ACCOUNT_PASSWORD_ROUTE_NAME } from './constants'
 import { parseRedirect } from './schemas/redirect.schema'
 import { useAuthStore } from './store'
+
+/** Pages of "Minha conta" owned by auth; router.ts mounts the parent (Auth 20 §6.1). */
+export const authAccountRoutes: RouteRecordRaw[] = [
+  {
+    path: 'senha',
+    name: ACCOUNT_PASSWORD_ROUTE_NAME,
+    component: () => import('./views/OwnPasswordView.vue'),
+    // No roles: every signed-in user changes their own password (agreement 4.2)
+    meta: { title: 'Alterar senha', accountMenu: { icon: LockKeyhole, order: 5 } },
+  },
+]
 
 export const authRoutes: RouteRecordRaw[] = [
   {

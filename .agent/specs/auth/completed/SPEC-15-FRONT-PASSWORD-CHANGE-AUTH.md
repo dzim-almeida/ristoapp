@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-01) — implementação:** (1) o `password.schema.ts` reaproveita `PASSWORD_MIN_LENGTH`/`PASSWORD_MAX_LENGTH` do `constants.ts` (o login também os usa) e expõe `PASSWORD_MIN`/`PASSWORD_MAX`, que o `register.schema.ts` reexporta; (2) o `BasePasswordInput` já traz o cadeado, então os campos não recebem `leadingIcon`; (3) no formulário de troca, o erro do servidor aparece antes do erro local até o campo ser editado: depois de `PASSWORD_REUSED` os dois campos ficam vazios, e o "mínimo de 8" do campo vazio esconderia o motivo; (4) o campo oculto de usuário tem `name="username"`; (5) a §10 não pede mapa de telas no `specs/auth/README.md`, e ele não existe: nada a acrescentar ali; (6) no teste de rota, a rota real (com o `beforeEnter`) usa um componente vazio, porque carregar a view sob demanda estourava o tempo do teste.
 
+> **Revisão 3 (2026-12-12) — Auth 20:** a confirmação da senha (`confirmPasswordSchema`, `passwordsMatch`) foi para `password.schema.ts`, usada também por "Alterar senha" e pela recuperação. Sem mudança visível: os casos 06 a 10 passam sem edição.
+
 ---
 
 ## 1. Objetivo

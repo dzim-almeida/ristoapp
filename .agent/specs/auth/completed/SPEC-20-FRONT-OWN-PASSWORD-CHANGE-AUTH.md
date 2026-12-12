@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-12), com a verificação no navegador pendente para o fim da série |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 18 (API `POST /auth/me/password`), Spec 15 (formulário de senha nova, medidor), Operational 07 (menu "Minha conta" e "Meu PIN"), UI-03 (menu do usuário) |
 | Bloqueia     | Auth 21 (reaproveita a regra de confirmação extraída aqui, §5.1) |
-| Referência   | [acordo](../../docs/auth/ACORDO.md) decisões 2.4, 3.3, 4.2 e 4.4, leves L8 e L9, "Telas e estados"; [Auth 18](./completed/SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) §4 |
+| Referência   | [acordo](../../../docs/auth/ACORDO.md) decisões 2.4, 3.3, 4.2 e 4.4, leves L8 e L9, "Telas e estados"; [Auth 18](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) §4 |
+
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `service.test.ts` (caso 09), `README.md` da feature `auth` e as notas de revisão da Operational 07 (Revisão 4) e da Spec 15 (Revisão 3), pedidas na §11. O teste do caso 16 espera o `gcTime: 0` esvaziar o cache de mutações (`vi.waitFor`) em vez de olhar o cache no mesmo tick. Casos 24 a 28 ficaram juntos no `OwnPasswordView.test.ts`, com o menu do usuário montado como no `MyPinView.test.ts`.
 
 ---
 
@@ -380,19 +382,20 @@ Notas de revisão a acrescentar quando esta spec for implementada:
 
 ## 12. Critérios de aceite
 
-- [ ] Os três papéis veem "Alterar senha" no menu do usuário; o cozinheiro vê "Alterar senha" acima de "Meu PIN".
-- [ ] `/minha-conta` leva a `/minha-conta/senha` para admin, estoquista e cozinheiro.
-- [ ] `/minha-conta/meu-pin` continua só do cozinheiro (testes da Operational 07 passando sem edição).
-- [ ] Trocar a senha mostra o alerta de sucesso, limpa o formulário e mantém o usuário logado na mesma página; recarregar a página continua logado.
-- [ ] Outro aparelho logado na mesma conta cai para o login no próximo refresh (skill `verify`, com duas janelas: anônima e normal).
-- [ ] Entrar com a senha nova funciona; com a antiga, não (skill `verify`).
-- [ ] Senha atual errada: erro abaixo de "Senha atual", só ela apagada.
-- [ ] Nova igual à atual: erro abaixo de "Nova senha" sem pedido à API (digitada) e com o `422` da API (caso do servidor).
-- [ ] Confirmação diferente: "As senhas não conferem." e nada é enviado.
-- [ ] Access token vencido no momento de salvar: o cliente renova e o pedido é repetido sem erro na tela.
-- [ ] Nenhuma senha fica no cache do vue-query depois do envio.
-- [ ] O navegador oferece atualizar a senha salva da conta (conferência manual).
-- [ ] Testes da Spec 15 (schema e formulário de primeiro acesso) passando sem edição depois da extração.
+- [x] Os três papéis veem "Alterar senha" no menu do usuário; o cozinheiro vê "Alterar senha" acima de "Meu PIN".
+- [x] `/minha-conta` leva a `/minha-conta/senha` para admin, estoquista e cozinheiro.
+- [x] `/minha-conta/meu-pin` continua só do cozinheiro (testes da Operational 07 passando sem edição).
+- [x] Trocar a senha mostra o alerta de sucesso, limpa o formulário e mantém o usuário logado na mesma página (casos 19 e 27).
+- [ ] Recarregar a página continua logado: _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
+- [ ] Outro aparelho logado na mesma conta cai para o login no próximo refresh (skill `verify`, com duas janelas: anônima e normal). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
+- [ ] Entrar com a senha nova funciona; com a antiga, não (skill `verify`). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
+- [x] Senha atual errada: erro abaixo de "Senha atual", só ela apagada.
+- [x] Nova igual à atual: erro abaixo de "Nova senha" sem pedido à API (digitada) e com o `422` da API (caso do servidor).
+- [x] Confirmação diferente: "As senhas não conferem." e nada é enviado.
+- [x] Access token vencido no momento de salvar: o cliente renova e o pedido é repetido sem erro na tela. _(A rota não leva `skipAuthRefresh` (caso 09); a renovação e a repetição são do cliente de `shared/api`, coberto em `client.test.ts`.)_
+- [x] Nenhuma senha fica no cache do vue-query depois do envio.
+- [ ] O navegador oferece atualizar a senha salva da conta (conferência manual). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
+- [x] Testes da Spec 15 (schema e formulário de primeiro acesso) passando sem edição depois da extração.
 
 ## 13. Casos de teste
 

@@ -20,6 +20,8 @@
 > - Fora da lista: `composables/useMyPin.ts`, `constants.ts`, `shared/layout/MainLayout/AppUserMenu.vue`, `navigation.ts`.
 > - Verificação no app com o backend local, como cozinheiro: PIN salvo, mensagem "PIN atualizado." e campos limpos; 390 × 844 com toque (teclado na tela, coluna única), 768 × 1024, 1280 × 800 e 1440 × 900 sem teclado e sem rolagem horizontal. A abertura do menu do usuário no navegador não foi conferida (painel oculto); o teste de componente cobre o item só para `cook`.
 
+> **Revisão 4 (2026-12-12) — Auth 20:** a rota-mãe `minha-conta` sai de `operational/route.ts` e passa ao `router.ts`, com redirect para "Alterar senha" (`/minha-conta/senha`); `operationalAccountRoutes` exporta só a página `meu-pin`. Caminho, nome e papéis de "Meu PIN" iguais, e os testes do `MyPinView` seguem sem edição. No menu do usuário, "Alterar senha" (ordem 5) vem antes de "Meu PIN" (ordem 10).
+
 ## 1. Objetivo
 
 Tela na conta pessoal do cozinheiro para cadastrar e trocar o PIN de 4 dígitos, pedindo a senha da conta. A tela é só para papel `cook`.

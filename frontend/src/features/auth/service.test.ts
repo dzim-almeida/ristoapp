@@ -104,4 +104,15 @@ describe('authService', () => {
 
     expect(mock.history.post.every((request) => request.skipAuthRefresh === true)).toBe(true)
   })
+
+  it('changes the own password on a Bearer route, with no skipAuthRefresh', async () => {
+    // Auth 20 · case 09
+    mock.onPost('/auth/me/password').reply(204)
+
+    const result = await authService.changeOwnPassword({ current_password: 'Senha@2026', new_password: 'Nova@2027x' })
+
+    expect(result).toBeUndefined()
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({ current_password: 'Senha@2026', new_password: 'Nova@2027x' })
+    expect(mock.history.post[0].skipAuthRefresh).toBeUndefined()
+  })
 })
