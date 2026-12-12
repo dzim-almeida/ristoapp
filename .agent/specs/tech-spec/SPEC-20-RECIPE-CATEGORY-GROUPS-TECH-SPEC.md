@@ -10,6 +10,8 @@
 
 ---
 
+> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` passa a aceitar `recipe_type` e a devolver `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo. O restante da spec não muda.
+
 ## 1. Objetivo
 
 - Ligar as categorias de ficha aos dois **grupos fixos**, `dish` (Pratos) e `production` (Produção), pela tabela `recipe_category_groups` (decisão 9), até **15 categorias por grupo** (decisão 2).
@@ -26,7 +28,7 @@
 
 **Fora do escopo**
 - Telas (abas "Pratos" e "Produção", formulário, "Categorias de Ficha" com abas): **Tech-spec 21**.
-- Cards do painel por aba (acordo §6, pendente do design): entra por "Revisão N" depois da volta do design, se for o caso.
+- Cards do painel por aba: entraram pela **Revisão 1** (§4.9).
 - Renomear a categoria de ficha não renomeia a categoria do estoque (D4, aprovada).
 - Auditoria de categoria de ficha: continua sem (Tech-spec decisão 33).
 
@@ -42,6 +44,7 @@
 | `backend/src/modules/recipes/database/model.py` | alterar | `RecipeGroup`, `RecipeCategoryGroup`, `GROUP_OF_TYPE` (§6.3) |
 | `backend/src/modules/recipes/database/repository.py` | alterar | Vínculos, contagens, trava por grupo, filtro por grupo (§6.4) |
 | `backend/src/modules/recipes/schemas/categories.py` | alterar | `group` nas entradas, filtros e saída (§5) |
+| `backend/src/modules/recipes/schemas/recipes.py`, `services/listing.py`, `database/repository.py`, `routers/recipes.py` | alterar | Resumo por tipo: `RecipesSummaryQuery.recipe_type`, `without_shelf_life` e `counts` (Revisão 1, §4.9 e §6.8) |
 | `backend/src/modules/recipes/services/categories.py` | alterar | Criar com grupo, sugeridas, vincular, desvincular, opções por grupo (§6.5) |
 | `backend/src/modules/recipes/routers/categories.py` | alterar | Duas rotas novas (§4.5, §4.6) |
 | `backend/src/modules/recipes/services/recipes.py` | alterar | `_check_category` com o grupo do tipo; sincronismo da categoria do produzido (§6.6) |
@@ -55,6 +58,7 @@
 | `backend/tests/modules/recipes/test_recipe_categories.py`, `test_recipes_create.py`, `test_recipes_update.py`, `test_recipe_import.py`, `test_recipe_category_models.py` | alterar | Casos 01 a 44 e os ajustes da §10.0 |
 | `backend/tests/modules/inventory/test_inventory_public.py`, `test_semi_prepared_rules.py` | alterar | Casos 45 a 50 |
 | `backend/tests/modules/recipes/test_recipe_category_groups_migration.py` | criar | Casos 51 a 53 |
+| `backend/tests/modules/recipes/test_recipes_summary.py` | alterar | Casos 54 a 60 (Revisão 1) |
 | `backend/src/modules/recipes/README.md` | alterar | Linha de `database/` cita os vínculos de grupo |
 
 Conferido no código:
@@ -112,7 +116,20 @@ Cria as que faltam, já vinculadas: "Entradas", "Pratos Principais", "Massas", "
 ### 4.8. Códigos de erro — `recipes/errors.py`
 
 | Código | Status | Mensagem (tela) | `field` |
-|--------|--------|-----------------|---------|
+|### 4.9. `GET /recipes/summary` por tipo (Revisão 1)
+
+Ganha `recipe_type` (opcional, `final_dish` ou `sub_recipe`; fora do enum: `422`). Sem ele, o corpo de hoje, com os campos novos abaixo. A saída `RecipesSummaryOut` ganha:
+
+| Campo | Regra |
+|-------|-------|
+| `total_recipes` | Fichas **ativas** do tipo pedido (sem tipo, todas as ativas, como hoje) |
+| `average_cmv_percent`, `average_profit` | Média dos pratos ativos, como hoje. Com `recipe_type=sub_recipe`: `null`. Cozinheiro: `null`, como hoje |
+| `without_shelf_life` | `int`: sub-receitas **ativas** sem nenhuma validade (sem linha em `recipe_shelf_lives`, o `has_shelf_life = false` da lista). `null` quando o tipo pedido é `final_dish`; sem tipo, a contagem das sub-receitas. Não é valor de custo: o cozinheiro também recebe |
+| `counts` | `{ "final_dish": int, "sub_recipe": int }`: total de fichas, **ativas e inativas**, de cada tipo, **sempre os dois**, mesmo com `recipe_type` (é o número das abas e do rodapé da lista) |
+
+Sem parâmetro de grupo: o grupo é o tipo (`final_dish` → `dish`, `sub_recipe` → `production`). O resumo continua da empresa inteira, sem os filtros da lista (decisão 32 do módulo).
+
+--------|--------|-----------------|---------|
 | `RECIPE_GROUP_CATEGORY_LIMIT_REACHED` | `409` | "Limite de 15 categorias neste grupo atingido. Desvincule uma categoria antes de adicionar outra." | — |
 | `CATEGORY_ALREADY_IN_RECIPE_GROUP` | `409` | "Esta categoria já está neste grupo." | — |
 | `CATEGORY_IN_USE_IN_RECIPE_GROUP` | `409` | "Esta categoria tem fichas deste grupo e não pode ser desvinculada. Troque a categoria dessas fichas antes." | — |
@@ -263,6 +280,13 @@ A importação só cria prato final. A categoria da planilha precisa ser ativa e
 
 `category_action` e `can_manage_category` saem da prévia (como a Inventory 47 D12); o `import-service.ts` do `recipes` os tinha como opcionais.
 
+### 6.8. Resumo por tipo — `recipes/services/listing.py` (Revisão 1)
+
+- `RecipesSummaryQuery` ganha `recipe_type: RecipeType | None = None`; o router passa a consulta ao `get_summary(session, ctx, query)`.
+- `repository.count_active_recipes(..., recipe_type=None)` filtra por tipo quando dado; `count_recipes_by_type(session, *, company_id) -> dict[RecipeType, int]` (um `GROUP BY recipe_type`, ativas e inativas) e `count_active_sub_recipes_without_shelf_life(session, *, company_id) -> int` (`NOT EXISTS` em `recipe_shelf_lives`).
+- `get_summary`: com `recipe_type=sub_recipe` não calcula custo (média `null`); com `final_dish` ou sem tipo, a média dos pratos ativos como hoje (D4 da Tech-spec 04). `without_shelf_life` pela regra do §4.9; `counts` sempre.
+- Sem migração e sem mudança de contrato para o aparelho (o aparelho não tem resumo).
+
 ---
 
 ## 7. Decisões desta spec
@@ -392,3 +416,15 @@ Banco próprio `ristoapp_migration_recipe_groups_test`; `PREVIOUS` = revisão da
 | 51 | Categoria com pratos e sub-receitas, outra só com pratos, outra sem fichas; `upgrade` até `<rev1>` | Vínculos `dish` e `production` na primeira, `dish` na segunda, nenhum na terceira; sem duplicata |
 | 52 | Produzido em "Semi-preparados" com ficha de categoria "Bases"; `upgrade` até `<rev2>` | Insumo em "Bases" vinculada ao grupo Produção; "Semi-preparados" excluída se vazia; rodar o SQL de novo não muda nada |
 | 53 | `downgrade` até `PREVIOUS` | Tabela ausente; insumos como ficaram (a revisão de dados não desfaz) |
+
+### 10.7. Resumo por tipo — `test_recipes_summary.py` (Revisão 1)
+
+| # | Cenário | Esperado |
+|---|---------|----------|
+| 54 | Resumo sem `recipe_type` com pratos e sub-receitas | `total_recipes` e médias como hoje; `counts` com os dois tipos (ativas e inativas); `without_shelf_life` das sub-receitas |
+| 55 | `recipe_type=final_dish` | `total_recipes` só de pratos ativos; `without_shelf_life = null`; médias de pratos |
+| 56 | `recipe_type=sub_recipe` | `total_recipes` só de sub-receitas ativas; médias `null`; `without_shelf_life` com a contagem |
+| 57 | Sub-receita ativa com validade, ativa sem, inativa sem | `without_shelf_life = 1` |
+| 58 | `counts` com `recipe_type` dado | Sempre os dois totais, inclusive inativas |
+| 59 | Cozinheiro com `recipe_type=sub_recipe` | `average_*` nulos; `without_shelf_life` e `counts` presentes |
+| 60 | `recipe_type` inválido; empresa B | `422`; contagens só da empresa do usuário |

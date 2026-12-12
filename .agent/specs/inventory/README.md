@@ -33,7 +33,7 @@
 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](./completed/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Concluída (2026-11-06) | Lotes no detalhe do insumo e "Ver lotes" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | Inventory 43 | [`SPEC-43-IMPORT-LIMITS-INVENTORY.md`](./completed/SPEC-43-IMPORT-LIMITS-INVENTORY.md) | Backend e frontend | Concluída (2026-12-08) | Spec avulsa (veio da `develop` como 27): importa insumos com limites ausentes e permite revisar as pendências no Estoque |
 
-Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md). Série dos grupos (Inventory 46 a 49 e Tech-spec 20 e 21): [roteiro dos grupos](./ROTEIRO-IMPLEMENTACAO-GRUPOS.md).
 
 ### Série do `operational` (planejada)
 
@@ -58,7 +58,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 46 | [`SPEC-46-ITEM-GROUPS-INVENTORY.md`](./SPEC-46-ITEM-GROUPS-INVENTORY.md) | Backend | Backlog (aprovada 2026-12-12) | Grupos de insumos: tabelas `inventory_groups` e `inventory_group_categories`, migração dos dados, rotas de grupos e vínculos (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
 | Inventory 47 | [`SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md`](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) | Backend | Backlog (aprovada 2026-12-12) | Grupo obrigatório no insumo e categoria opcional presa ao grupo; filtro e resumo por grupo; importação com grupo; fallback do `category` no `public.py`; produzido com grupo e categoria travados |
 | Inventory 48 | [`SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md`](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) | Frontend | Backlog (aprovada 2026-12-12) | Telas de grupos: lista, detalhe com as categorias vinculadas, criar, renomear e excluir; botão "Grupos" no lugar de "Categorias" (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
-| Inventory 49 | [`SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md`](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) | Frontend | Backlog (aguarda aprovação) | Grupo no insumo: filtro de grupos e cards, coluna "Grupo", cadastro e edição com grupo e categoria opcional, histórico, importação com "Grupo" |
+| Inventory 49 | [`SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md`](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) | Frontend | Backlog (aprovada 2026-12-12) | Grupo no insumo: filtro de grupos e cards, coluna "Grupo", cadastro e edição com grupo e categoria opcional, histórico, importação com "Grupo" |
 
 ### Série do `stock-count` (planejada)
 

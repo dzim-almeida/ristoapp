@@ -2,9 +2,9 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: Revisão 1 da Tech-spec 20, telas sem frame pela proposta e aparelho sem abas) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 20](./SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categorias por grupo, `group` nas rotas, `CATEGORY_NOT_IN_RECIPE_GROUP`) **e a Revisão 1 proposta no §12** (cards e contagens por aba; precisa de aprovação), Tech-spec 05 (tela de categorias), 06 (painel), 07 e 08 (formulário), 11 (selo "Sem validade"), 16 e 19 (aparelho e cozinheiro), 17 (importação), UI-01 a UI-15 |
+| Dependências | [Tech-spec 20](./SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categorias por grupo, `group` nas rotas, `CATEGORY_NOT_IN_RECIPE_GROUP`) **e a Revisão 1 (aprovada, §12)** (cards e contagens por aba), Tech-spec 05 (tela de categorias), 06 (painel), 07 e 08 (formulário), 11 (selo "Sem validade"), 16 e 19 (aparelho e cozinheiro), 17 (importação), UI-01 a UI-15 |
 | Bloqueia     | Nada |
 | Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 9, 20, 21 e 23 e §6; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2042:*` do §3 |
 
@@ -56,7 +56,7 @@ Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu57
 | Ponto | Frame | Esta spec |
 |-------|-------|-----------|
 | Cards por aba, com "Sem validade" | `2042:1606` | O resumo de hoje (`GET /recipes/recipes/summary`) não aceita tipo e não conta "sem validade". Vale com a **Revisão 1** do §12 (**Pergunta 1**) |
-| Contagem nas abas | "38" e "12" | Vem do mesmo resumo (`counts`); soma ativas e inativas, como o total de hoje |
+| Contagem nas abas | "38" e "12" | Vem do mesmo resumo (`counts`); soma ativas e inativas, o total da lista; o card "Total de …" continua só das ativas (`total_recipes`) |
 | Seletor das abas | Abas sublinhadas com selo de contagem | `BaseSegmentedControl`, o padrão do sistema; o desenho de referência não muda (§7.1) |
 | Select "Todos os tipos" | Some | O tipo é a aba (D1) |
 | Aparelho | Não desenhado | Sem abas, com o select de tipo de hoje (D7) |
@@ -275,7 +275,7 @@ Segue a Tech-spec 20 §6.7.
 
 **Escritas e papéis:** inalterados. Categorias: admin. Ficha: admin e estoquista (o cozinheiro lê). **Acessibilidade:** seletor com `role="radiogroup"` do `BaseSegmentedControl` e teclado; contagem lida ("Pratos, 38"); chip de limite com texto; foco na tabela depois de trocar a aba. **Stories:** `RecipesView` (Pratos, Produção, vazias, filtro de categoria), `RecipeCategoriesView` (abas, limite, vincular), `RecipeGroupSwitch`.
 
-**Perguntas ao usuário (com a recomendação):**
+**Perguntas ao usuário (respondidas em 2026-12-12: aprovadas as recomendações):**
 
 1. **Os cards por aba (com "Sem validade") e a contagem das abas exigem uma Revisão na Tech-spec 20** (backend: `GET /recipes/summary` com `recipe_type`, mais `without_shelf_life` e `counts`; texto no §12). *Recomendo aprovar*: o desenho já pede os números, e a alternativa (cards da empresa inteira, abas sem contagem) trocaria o que o design escolheu. A Tech-spec 20 já prevê isso ("entra por Revisão N depois da volta do design").
 2. **Formulário, "Categorias de Ficha" com abas e importação não têm frame.** Posso seguir o §8 a §10 e confirmar na verificação no navegador? *Recomendo seguir* (reaproveita as telas de hoje, só com a aba e o vínculo); se preferir, peço o desenho antes.
@@ -285,7 +285,7 @@ Segue a Tech-spec 20 §6.7.
 
 ## 12. Ajustes em outras specs
 
-- **Tech-spec 20 — Revisão 1 (proposta, não aplicada até o usuário aprovar a Pergunta 1):** `GET /recipes/recipes/summary` (hoje sem parâmetros, `RecipesSummaryQuery` com `extra="forbid"`) passa a aceitar `recipe_type` (opcional; sem ele, como hoje). A saída `RecipesSummaryOut` ganha:
+- **Tech-spec 20 — Revisão 1 (aprovada pelo usuário e aplicada na Tech-spec 20 em 2026-12-12; texto completo no §4.9 e §6.8 dela):** `GET /recipes/recipes/summary` (hoje sem parâmetros, `RecipesSummaryQuery` com `extra="forbid"`) passa a aceitar `recipe_type` (opcional; sem ele, como hoje). A saída `RecipesSummaryOut` ganha:
   - `without_shelf_life: int | None`: sub-receitas **ativas** sem validade (`has_shelf_life = false`); `null` quando `recipe_type` não é `sub_recipe`;
   - `counts: { final_dish: int, sub_recipe: int }`: total de fichas (ativas e inativas) de cada tipo, **independente** de `recipe_type`;
   - `total_recipes`, `average_cmv_percent` e `average_profit` passam a valer para o tipo pedido (hoje, para a empresa; a média de CMV e de lucro só tem sentido em pratos; para `sub_recipe`, `null`).

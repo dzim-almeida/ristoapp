@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda aprovação) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das perguntas 1 e 2: cards só pelo grupo; cadastro, edição e importação pela proposta, sem frame) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Inventory 47](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (contrato do insumo com `group` e `category` opcional, filtro `group_id`, importação com "Grupo"), [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (`useGroupOptions`, `useGroup`, `GROUPS_ROUTE_NAME`, atalhos `?grupo=`), Inventory 05, 07, 08, 13, 25, 26, 41 e 43 (telas que esta spec altera), UI-01 a UI-15 |
 | Bloqueia     | Nada. A [Tech-spec 21](../tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) é independente (fichas) |
@@ -300,7 +300,7 @@ Segue a Inventory 47 §4.5 e §6.7; sem frame (pergunta 2).
 | D12 | Sem grupo cadastrado, "Novo Insumo" abre o formulário bloqueado, com o caminho para Grupos | O botão não some (a regra "sem categoria" de hoje também não escondia) e o motivo fica explicado |
 | D13 | A importação não ganha botão para cadastrar grupo ou categoria; só o link "Abrir Grupos" | Decisão 12: a importação não cria nem reativa |
 
-**Perguntas ao usuário (com a recomendação):**
+**Perguntas ao usuário (respondidas em 2026-12-12: aprovadas as recomendações):**
 
 1. **Cards recalculando com busca, nível, categoria e revenda** (frames `2039:1954`, `2039:2321`, `2039:2780`) ou só com o grupo (contrato aprovado)? *Recomendo só grupo* (D2): o contrato e a decisão 13 já estão aprovados, e os cards seguem o "estado do estoque no recorte do grupo", enquanto a busca e o nível são consulta da tabela. Se você quiser o desenho, é uma Revisão da Inventory 47 (backend: o resumo aceita busca, nível, categoria e revenda) e uma nota nesta spec.
 2. **Cadastro, edição e importação não têm frame com grupo.** Posso seguir a proposta do §8 e §9 (Grupo antes de Categoria; "Sem categoria"; "Opcional"; sem "Nova categoria")? *Recomendo seguir*, e o design confirma na verificação no navegador; se preferir, peço o desenho antes de implementar.
