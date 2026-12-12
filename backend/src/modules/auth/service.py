@@ -363,10 +363,8 @@ async def change_own_password(
     # 5. Password, then every other session out (all of them without the cookie, L8).
     user.password_hash = new_hash
     await repository.revoke_open_reset_codes(session, user.id)  # L6 (Auth 19)
-    if raw_refresh_token:
-        await repository.revoke_user_tokens_except(session, user.id, hash_refresh_token(raw_refresh_token))
-    else:
-        await repository.revoke_all_user_tokens(session, user.id)
+    keep = hash_refresh_token(raw_refresh_token) if raw_refresh_token else None
+    await repository.delete_user_tokens_except(session, user.id, keep)
 
     await session.commit()
     logger.info("password_changed", extra={"user_id": str(user.id)})
@@ -502,7 +500,8 @@ async def confirm_password_reset(
 
     # 6. Other codes and every session out (L6, agreement 2.3).
     await repository.revoke_open_reset_codes(session, user.id)
-    await repository.revoke_all_user_tokens(session, user.id)
+    # Deleted, not revoked: see delete_user_tokens_except
+    await repository.delete_user_tokens_except(session, user.id, None)
     await session.commit()
     logger.info("password_reset_completed", extra={"user_id": str(user.id)})
     return PasswordResetCompleted(user_id=user.id, name=user.name, email=user.email, changed_at=now)

@@ -1,0 +1,8 @@
+# Índice — aprendizados do `auth`
+
+Leia este índice no início de toda tarefa do módulo (skill `doc` §2) e abra só os aprendizados cuja área bate com a tarefa. Regra de manutenção: `@/rules/session-learnings.md` §4.
+
+| Aprendizado | Área | Quando abrir |
+|-------------|------|--------------|
+| [Encerrar sessões marcando `revoked_at` derruba a sessão que devia ficar](./2026-12-12-revoked-session-reuse-kills-kept-session.md) | backend · sessão · refresh | Ao encerrar sessões de um usuário que continua com acesso (troca de senha, recuperação) e ao mexer na detecção de reuso do `refresh` |
+| [`maxlength` corta o código colado antes do filtro de dígitos](./2026-12-12-code-field-maxlength-cuts-paste.md) | frontend · formulários | Ao criar um campo de código (OTP) com filtro de caracteres e `maxlength`, e ao testar "colar" |

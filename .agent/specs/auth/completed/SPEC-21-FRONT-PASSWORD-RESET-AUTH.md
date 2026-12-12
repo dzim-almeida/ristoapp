@@ -8,6 +8,8 @@
 | Bloqueia     | — (última spec da série) |
 | Referência   | [acordo](../../../docs/auth/ACORDO.md) decisões 1.1, 2.3, 3.1, 3.2, 3.5, 4.1, 4.3 e 4.4, leves L2, L4, L7, L9 e L17, "Telas e estados"; [Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md) §4 |
 
+> **Revisão 2 (2026-12-12) — colar o código (achado na verificação no navegador):** o campo do código ganhou um tratamento de `paste` (`onCodePaste`, §8.2): o texto colado inteiro passa pelo filtro de dígitos. Só com o filtro, o `maxlength="6"` cortava "482 913" em "482 91" antes dele. Caso 35 ganhou o teste com o evento `paste`. Aprendizado: [code-field-maxlength](../../../docs/auth/learn/2026-12-12-code-field-maxlength-cuts-paste.md).
+
 > **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): testes de componente e de tela além dos casos da §13 (e-mail inválido, código curto, caminho completo dos três passos na tela e token fora de storage, URL e histórico), os testes existentes de `readLoginPrefill` ajustados para o campo `noticeTone`, e o `.storybook/preview.ts` com a rota `recover-password`. O teste do caso 31 confere que nenhum prazo dispara depois de desmontar (o contador de timers do vitest inclui os do vue-query). O botão de código usa `monospace` e o placeholder `000000`. Notas de revisão nas Specs 10 (Revisão 6), 12 (Revisão 5) e 15 (Revisão 4).
 
 ---

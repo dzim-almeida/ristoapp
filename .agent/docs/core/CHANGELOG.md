@@ -8,7 +8,7 @@
 - `httpx>=0.28.1` como dependência direta (já vinha pelo `fastapi[standard]`).
 - Fixture `email_outbox` no `tests/conftest.py`; `tests/core/test_email.py`; casos 11 a 15 em `tests/core/test_config.py`.
 ### Alterado
-- `tests/conftest.py` fixa `EMAIL_BACKEND=memory` e descarta `RESEND_API_KEY` do ambiente; fixtures de produção de `test_app.py` e `test_tenant_context.py` com as variáveis de e-mail; `backend/.env.example` com o bloco de e-mail.
+- `tests/conftest.py` fixa `EMAIL_BACKEND=memory` e descarta `RESEND_API_KEY` do ambiente; fixtures de produção de `test_app.py`, `test_tenant_context.py` e `test_seed.py` com as variáveis de e-mail; `backend/.env.example` com o bloco de e-mail.
 ### Decisões
 - A `RESEND_API_KEY` só existe no `.env` e no Render; nenhum valor entra em código, testes ou docs.
 

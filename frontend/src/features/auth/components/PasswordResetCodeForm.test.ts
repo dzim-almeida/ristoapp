@@ -57,6 +57,15 @@ describe('PasswordResetCodeForm', () => {
     expect(code(wrapper).element.value).toBe('482913')
   })
 
+  it('takes the whole code from a paste with a space, past the maxlength cut', async () => {
+    // Auth 21 · case 35 (found in the browser check: maxlength cuts a pasted "482 913" to "482 91")
+    const wrapper = mountForm()
+
+    await code(wrapper).trigger('paste', { clipboardData: { getData: () => ' 482 913 ' } })
+
+    expect(code(wrapper).element.value).toBe('482913')
+  })
+
   it('shows the wait and blocks the resend while it lasts', () => {
     // Auth 21 · case 36
     const wrapper = mountForm({ resendIn: 42 })

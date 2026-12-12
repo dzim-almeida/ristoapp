@@ -86,10 +86,11 @@ async def test_current_session_stays_and_the_others_are_revoked(client, db_sessi
     response = await post(client, company, user, raw=current)
 
     assert response.status_code == 204
+    # The others are deleted, not revoked: a revoked token coming back would read as a theft and
+    # end the session that stays (Spec 06 reuse detection)
     tokens = {t.token_hash: t for t in await open_sessions(db_session, user)}
-    assert len(tokens) == 3
+    assert set(tokens) == {hash_refresh_token(current)}
     assert tokens[hash_refresh_token(current)].revoked_at is None
-    assert all(t.revoked_at is not None for h, t in tokens.items() if h != hash_refresh_token(current))
 
 
 async def test_without_the_cookie_every_session_is_revoked(client, db_session):
@@ -101,7 +102,7 @@ async def test_without_the_cookie_every_session_is_revoked(client, db_session):
     response = await post(client, company, user)
 
     assert response.status_code == 204
-    assert all(t.revoked_at is not None for t in await open_sessions(db_session, user))
+    assert await open_sessions(db_session, user) == []
 
 
 async def test_wrong_current_password_changes_nothing(client, db_session):
@@ -338,7 +339,7 @@ async def test_a_foreign_cookie_does_not_keep_this_users_sessions(client, db_ses
 
     assert response.status_code == 204
     tokens = {t.token_hash: t for t in await open_sessions(db_session, user)}
-    assert tokens[hash_refresh_token(own)].revoked_at is not None  # the foreign cookie keeps none of this user's sessions
+    assert hash_refresh_token(own) not in tokens  # the foreign cookie keeps none of this user's sessions
     foreign_tokens = await open_sessions(db_session, other_user)
     assert all(t.revoked_at is None for t in foreign_tokens)
 
@@ -365,3 +366,21 @@ async def test_changing_the_password_invalidates_open_reset_codes(client, db_ses
     late = await client.post("/api/v1/auth/password-reset/verify", json={"email": user.email, "code": code})
     assert late.status_code == 422
     assert error(late)["code"] == "RESET_CODE_INVALID"
+
+
+async def test_the_other_device_coming_back_does_not_end_the_session_that_stays(client, db_session):
+    """Auth 18 §6.2 (found in the browser check): the old cookie is an unknown session, not a theft."""
+    company, user = await make_user(db_session)
+    kept = await issue_refresh_token(db_session, user, company)
+    gone = await issue_refresh_token(db_session, user, company)
+    await post(client, company, user, raw=kept)
+
+    async def refresh(raw: str):
+        client.cookies.clear()
+        return await client.post("/api/v1/auth/refresh", headers={**ORIGIN, "Cookie": f"refresh_token={raw}"})
+
+    stale = await refresh(gone)
+    assert stale.status_code == 401
+    assert error(stale)["code"] == "SESSION_INVALID"
+    still = await refresh(kept)
+    assert still.status_code == 200

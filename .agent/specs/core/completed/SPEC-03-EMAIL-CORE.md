@@ -8,7 +8,7 @@
 | Bloqueia     | Auth 18, Auth 19 |
 | Referência   | [acordo do `auth`](../../../docs/auth/ACORDO.md) decisões 1.3 e 3.4, L11, L12, L13; pendências P1 a P3 |
 
-> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `tests/core/test_email.py` ganhou um caso extra (a chave da API nunca aparece no `repr` do `Settings`); `tests/conftest.py` importa `EmailMessage` só sob `TYPE_CHECKING`, para a anotação da fixture `email_outbox`. Notas de revisão registradas na [CORE-02](./SPEC-02-TENANT-CONTEXT-CORE.md) (Revisão 2) e na [Spec 01 do `auth`](../../auth/completed/SPEC-01-CONFIG-AUTH.md) (Revisão 6), como pede a §8.
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `tests/scripts/test_seed.py` (caso 45 da Spec 03 do `auth`, `test_main_refuses_to_run_in_production`) também precisou das variáveis de e-mail, como o `production_app`; a suíte completa do fim da série o achou, e ele foi corrigido ali. `tests/core/test_email.py` ganhou um caso extra (a chave da API nunca aparece no `repr` do `Settings`); `tests/conftest.py` importa `EmailMessage` só sob `TYPE_CHECKING`, para a anotação da fixture `email_outbox`. Notas de revisão registradas na [CORE-02](./SPEC-02-TENANT-CONTEXT-CORE.md) (Revisão 2) e na [Spec 01 do `auth`](../../auth/completed/SPEC-01-CONFIG-AUTH.md) (Revisão 6), como pede a §8.
 
 ---
 

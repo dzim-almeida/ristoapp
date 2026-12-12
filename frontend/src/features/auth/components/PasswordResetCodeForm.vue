@@ -79,6 +79,15 @@ function onCodeInput(field: { handleChange: (value: string) => void }, value: st
   if (serverErrors.value.code) serverErrors.value = { ...serverErrors.value, code: undefined }
 }
 
+/**
+ * A paste replaces the whole code. The browser would cut the text at `maxlength` before our
+ * filter runs, so "482 913" (7 characters) would lose its last digit.
+ */
+function onCodePaste(event: ClipboardEvent, field: { handleChange: (value: string) => void }): void {
+  event.preventDefault()
+  onCodeInput(field, event.clipboardData?.getData('text') ?? '')
+}
+
 async function onResend(): Promise<void> {
   alert.value = null
   alert.value = await props.resend()
@@ -108,6 +117,7 @@ onMounted(() => focusField('code'))
                 placeholder="000000"
                 monospace
                 @update:model-value="onCodeInput(field, $event)"
+                @paste="onCodePaste($event, field)"
                 @blur="field.handleBlur"
               />
             </BaseField>

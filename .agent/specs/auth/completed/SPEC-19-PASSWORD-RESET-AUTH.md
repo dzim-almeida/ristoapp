@@ -8,6 +8,8 @@
 | Bloqueia     | Auth 21 (tela) |
 | Referência   | [acordo do `auth`](../../../docs/auth/ACORDO.md) decisões 1.1, 1.2, 2.1 (revisão 1), 2.2, 2.3, 3.1, 3.2, 3.4 e 3.5; L1 a L7, L10, L11, L14 a L16 |
 
+> **Revisão 2 (2026-12-12) — sessões apagadas (mesma causa da [Auth 18](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md), Revisão 3):** o passo 6 do `confirm_password_reset` (§6.7) apaga as sessões (`delete_user_tokens_except(..., None)`) em vez de `revoke_all_user_tokens`, para o aparelho antigo, ao renovar depois do login com a senha nova, não ser lido como roubo e derrubar a sessão nova. O caso 21 espera as linhas apagadas. Mudança de uma linha no mesmo código desta spec, junto da decisão do usuário para a Auth 18.
+
 > **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Migração `1af3ac05cf25`, gerada pelo autogenerate e revisada (só a tabela nova, os dois `CHECK` nomeados, o `server_default` do contador e o índice; `downgrade` na ordem inversa). Fora da lista (arquivos de apoio): testes extras para o `request` com e-mail vazio (`VALIDATION_ERROR`), o token com `purpose` do primeiro acesso mas com `rid` (recusado) e o padrão do `test_models` (valores padrão e `CASCADE` com o usuário); nos testes de `verify` e `request`, as linhas criadas na mesma transação do teste compartilham o `now()`, então o teste do caso 07 distingue as linhas pelo estado, não pela ordem. Notas de revisão registradas na [Auth 18](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) (Revisão 2), na [Spec 02](./SPEC-02-MODELS-AUTH.md) (Revisão 7) e na [Spec 10](./SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md) (Revisão 5).
 
 ---

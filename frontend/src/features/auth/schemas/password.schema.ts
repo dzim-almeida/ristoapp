@@ -17,8 +17,11 @@ export const newPasswordSchema = z
 export const confirmPasswordSchema = z.string().min(1, 'Repita a nova senha.')
 
 /** Refinement shared by every form with `newPassword` + `confirmPassword`. */
-export const passwordsMatch = [
-  (v: { newPassword: string; confirmPassword: string }) =>
-    v.confirmPassword.length === 0 || v.confirmPassword === v.newPassword,
+// An explicit tuple type (not `as const`): zod's refine wants a mutable `path`
+export const passwordsMatch: [
+  check: (v: { newPassword: string; confirmPassword: string }) => boolean,
+  params: { path: string[]; message: string },
+] = [
+  (v) => v.confirmPassword.length === 0 || v.confirmPassword === v.newPassword,
   { path: ['confirmPassword'], message: 'As senhas não conferem.' },
-] as const
+]

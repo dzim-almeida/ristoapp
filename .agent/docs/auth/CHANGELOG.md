@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Correções da verificação no navegador (Auth 18, 19 e 21)
+**Módulos afetados:** auth (backend e frontend)
+### Corrigido
+- Auth 18 e 19: as outras sessões (troca logado) e todas as sessões (recuperação) passam a ser **apagadas** (`delete_user_tokens_except`) em vez de revogadas. Antes, o refresh do outro aparelho depois de 30 s disparava a detecção de roubo (Spec 06) e derrubava todas as sessões, a que devia ficar aberta incluída. Decisão do usuário.
+- Auth 21: colar "482 913" no campo do código dava `48291` (o `maxlength` corta o texto antes do filtro); o campo trata o `paste` e usa o texto inteiro.
+- `passwordsMatch` (Auth 20) com tipo de tupla explícito: o `as const` não passava no `vue-tsc`.
+- `tests/scripts/test_seed.py` com as variáveis de e-mail de produção (CORE-03).
+### Verificado no navegador (local, backend `console`)
+- Fluxo completo da recuperação, troca da própria senha, sessão mantida e outras derrubadas, F5, reenvio de 60 s, código errado e esgotado, sem token em storage, URL ou histórico. Ver o resumo da sessão.
+
 ## 2026-12-12 — Auth 21 Tela de recuperação de senha (`/recuperar-senha`)
 **Módulos afetados:** auth (frontend), infraestrutura (`.env.example`, Storybook)
 ### Adicionado

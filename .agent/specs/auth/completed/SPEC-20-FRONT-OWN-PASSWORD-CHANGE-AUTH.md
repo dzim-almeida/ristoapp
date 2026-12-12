@@ -8,7 +8,7 @@
 | Bloqueia     | Auth 21 (reaproveita a regra de confirmação extraída aqui, §5.1) |
 | Referência   | [acordo](../../../docs/auth/ACORDO.md) decisões 2.4, 3.3, 4.2 e 4.4, leves L8 e L9, "Telas e estados"; [Auth 18](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) §4 |
 
-> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `service.test.ts` (caso 09), `README.md` da feature `auth` e as notas de revisão da Operational 07 (Revisão 4) e da Spec 15 (Revisão 3), pedidas na §11. O teste do caso 16 espera o `gcTime: 0` esvaziar o cache de mutações (`vi.waitFor`) em vez de olhar o cache no mesmo tick. Casos 24 a 28 ficaram juntos no `OwnPasswordView.test.ts`, com o menu do usuário montado como no `MyPinView.test.ts`.
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `service.test.ts` (caso 09), `README.md` da feature `auth` e as notas de revisão da Operational 07 (Revisão 4) e da Spec 15 (Revisão 3), pedidas na §11. O teste do caso 16 espera o `gcTime: 0` esvaziar o cache de mutações (`vi.waitFor`) em vez de olhar o cache no mesmo tick. `passwordsMatch` (§5.1) ganhou um tipo de tupla explícito em vez de `as const`: o `path` `readonly` não passa no `refine` do zod (`vue-tsc`); o comportamento é o mesmo. Casos 24 a 28 ficaram juntos no `OwnPasswordView.test.ts`, com o menu do usuário montado como no `MyPinView.test.ts`.
 
 ---
 

@@ -450,11 +450,9 @@ async def test_confirm_revokes_every_session(client, db_session, email_outbox):
 
     await confirm(client, token)
 
+    # Deleted, not revoked: a revoked token coming back later would read as a theft (Spec 06)
     tokens = (await db_session.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id))).all()
-    assert len(tokens) == 3
-    for t in tokens:
-        await db_session.refresh(t)
-        assert t.revoked_at is not None
+    assert tokens == []
 
 
 async def test_confirm_after_a_new_request_is_refused(client, db_session, email_outbox):
