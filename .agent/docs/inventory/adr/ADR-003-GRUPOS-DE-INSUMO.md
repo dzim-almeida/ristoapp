@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2026-12-12), aguarda a aprovação do usuário |
+| Status | Aceita (2026-12-12), aprovada pelo usuário |
 | Módulos | `inventory`, `tech-spec` (código em `recipes`) |
 | Decisores | Usuário do projeto (sessão de 2026-12-12) |
 | Substitui | Nada. Muda a premissa "todo insumo tem uma categoria obrigatória" (Inventory 01 e 02) |
@@ -52,7 +52,7 @@ Antes de a série ir para `main`, basta descartar a branch. Depois, o `downgrade
 
 > **Revisão 1 (2026-12-12):** a spec Inventory 46 (D6, aprovada pelo usuário) decidiu que o `downgrade` **recusa** quando já existe auditoria de grupo, porque o log é somente-inserção (Inventory 01, decisão 3). Não há perda silenciosa: sem auditoria de grupo a descida funciona; com ela, é preciso tratar a auditoria antes. Vale o que está na spec.
 
-## 6. Atualizações propostas (só depois da aprovação desta ADR)
+## 6. Atualizações decorrentes (aplicadas na aprovação, 2026-12-12)
 
 - `AGENT.md` §1: linha do módulo `inventory` e do `tech-spec` com a série de grupos; `CODEMAP.md`.
 - `@/rules/` não muda.

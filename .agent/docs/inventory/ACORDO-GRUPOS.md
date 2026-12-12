@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-12-12 · Status: fechado (lotes 1 a 4 e decisões leves confirmadas pelo usuário). Pendências do desenho em §6._
 
-Decisão de arquitetura: [ADR-003](./adr/ADR-003-GRUPOS-DE-INSUMO.md) (proposta).
+Decisão de arquitetura: [ADR-003](./adr/ADR-003-GRUPOS-DE-INSUMO.md) (aceita em 2026-12-12).
 
 ## 1. Contexto
 

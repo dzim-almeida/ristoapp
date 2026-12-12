@@ -1,6 +1,6 @@
 # Roteiro de implementação — Grupos de insumos (série `inventory` e `tech-spec`)
 
-_Criado em 2026-12-12. As seis specs da série estão escritas e **aprovadas pelo usuário** (46, 47 e Tech-spec 20 em 2026-12-12; 48, 49 e Tech-spec 21 em 2026-12-12, com a Revisão 1 da Inventory 46 e a Revisão 1 da Tech-spec 20). Implementação **não iniciada**. O funcionamento e as decisões estão no [acordo](../../docs/inventory/ACORDO-GRUPOS.md) e na [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)._
+_Criado em 2026-12-12. As seis specs da série estão escritas e **aprovadas pelo usuário** (46, 47 e Tech-spec 20 em 2026-12-12; 48, 49 e Tech-spec 21 em 2026-12-12, com a Revisão 1 da Inventory 46 e a Revisão 1 da Tech-spec 20). Implementação conduzida **em uma sessão só, em sequência** (opção C da skill `series`), no Opus 5.5. O funcionamento e as decisões estão no [acordo](../../docs/inventory/ACORDO-GRUPOS.md) e na [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)._
 
 Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo** cada passo ativa na skill `doc`, **o que conferir** antes de passar ao próximo e **o que fazer ao fechar**. Ele não substitui as specs: o que fazer está nelas.
 
@@ -16,15 +16,9 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 4. **Branch:** `feat/inventory-groups`, a série inteira; **um commit por spec concluída** e **um único PR** para a `develop` no fim (`AGENT.md` §7; o PR só com pedido do usuário).
 5. **Escopo:** qualquer código de produção fora de "Arquivos afetados" da spec é divergência: pare e pergunte (`AGENT.md` §7). As specs já aprovaram os pontos que cruzam módulos (Inventory 47 D9: `sales/services/options.py`; Tech-spec 20 D1: contrato do `inventory`).
 
-### 1.1. Pré-requisito: aprovar a ADR-003
+### 1.1. ADR-003 aceita
 
-A [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) ainda está **"Proposta (2026-12-12), aguarda a aprovação do usuário"**. As specs já a seguem e foram aprovadas, mas o status da ADR precisa mudar para "Aceita" **antes do passo 1**. Quando isso acontecer, na mesma sessão:
-
-- atualizar a linha de `inventory` e `tech-spec` no `AGENT.md` §1 (próximo número de spec e a premissa "grupo no insumo");
-- atualizar o `@/CODEMAP.md` (`GET/POST /groups`, `recipe_category_groups`, telas de grupos);
-- rodar `python3 .agent/tools/check_harness.py`.
-
-Se o usuário preferir deixar a ADR para o fim, registre isso aqui e siga; ela **bloqueia só o fechamento** (§6).
+A [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) foi **aceita pelo usuário em 2026-12-12**. As linhas de `inventory` e `tech-spec` do `AGENT.md` §1 já dizem que a série está em implementação (o `CODEMAP.md` é por módulo e não muda). Ao concluir a série, ajuste as duas linhas do `AGENT.md` §1 para "Implementado (até Inventory 49)" e "(até Tech-spec 21)" (§6).
 
 ### 1.2. Leitura obrigatória antes do passo 1
 
@@ -142,7 +136,7 @@ Suítes completas **uma vez**, depois da última mudança de cada lado: `TEST_DB
 - [ ] Todas as seis specs em `completed/` do módulo certo; índices (`README.md` de `inventory` e `tech-spec`) com "Concluída".
 - [ ] `CHANGELOG.md` de `inventory` e `tech-spec` por spec; `SUMMARY.md` de cada módulo no fim da série.
 - [ ] Aprendizados registrados (regra `session-learnings`), em `docs/inventory/learn/` e `docs/tech-spec/learn/`.
-- [ ] ADR-003 "Aceita"; `AGENT.md` §1 e `CODEMAP.md` atualizados (§1.1); README de cada pasta de código tocada atualizado.
+- [ ] `AGENT.md` §1 com as linhas de `inventory` e `tech-spec` "Implementado" até a 49 e a 21 (§1.1); README de cada pasta de código tocada atualizado.
 - [ ] Notas de revisão da §4 aplicadas.
 - [ ] `python3 .agent/tools/check_harness.py` sem achados.
 - [ ] Resumo final ao usuário: trilha, o que foi feito e verificado, o que ficou "não verificado" (e por quê), pendências. O PR para a `develop` só se o usuário pedir.

@@ -17,9 +17,9 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `components` (UI base e layout) | Implementado (UI-01 a UI-17) | `@/docs/components/` | `@/specs/components/` |
 | `nav` (rotas da área autenticada) | Implementado (NAV-01) | `@/docs/nav/` | `@/specs/nav/` |
 | `team` (gestão de equipe) | Implementado (Team 01–05; empresa única, ADR-001) | `@/docs/team/` | `@/specs/team/` |
-| `inventory` | Implementado (até Inventory 42) | `@/docs/inventory/` | `@/specs/inventory/` |
+| `inventory` | Implementado (até Inventory 45; série dos grupos 46–49 em implementação, [ADR-003](./docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)) | `@/docs/inventory/` | `@/specs/inventory/` |
 | `transactions` (motor de movimentações; código dentro do `inventory`) | Implementado (até Transactions 21) | `@/docs/transactions/` | `@/specs/transactions/` |
-| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 19) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
+| `tech-spec` (fichas técnicas; código no módulo `recipes`) | Implementado (até Tech-spec 19; Tech-spec 20 e 21, grupos de categoria de ficha, em implementação) | `@/docs/tech-spec/` | `@/specs/tech-spec/` |
 | `production` (ordens de produção da cozinha) | Implementado (até Production 23) | `@/docs/production/` | `@/specs/production/` |
 | `operational` (dispositivo compartilhado da cozinha e PIN) | Implementado (até Operational 13) | `@/docs/operational/` | `@/specs/operational/` |
 | `sales` (vendas e baixa de estoque) | Implementado (até Sales 21) | `@/docs/sales/` | `@/specs/sales/` |
