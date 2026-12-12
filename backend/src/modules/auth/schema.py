@@ -85,3 +85,12 @@ class ChangePasswordRequest(BaseModel):
     challenge_token: Annotated[str, StringConstraints(min_length=1, max_length=2048)]
     new_password: Password
     accept_terms: Literal[True]
+
+
+class ChangeOwnPasswordRequest(BaseModel):
+    """The current password is only compared (like the login): no creation policy on it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)]
+    new_password: Password

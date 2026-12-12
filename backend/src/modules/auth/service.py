@@ -1,4 +1,5 @@
 import logging
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -11,15 +12,19 @@ from src.modules.auth.constants import (
     REFRESH_REUSE_GRACE_SECONDS,
     TERMS_VERSION,
 )
+from src.modules.auth.credentials import verify_user_password
 from src.modules.auth.database import repository
 from src.modules.auth.database.model import Company, CompanyMember, CompanyRole, RefreshToken, User
+from src.modules.auth.dependencies import SecurityContext
 from src.modules.auth.errors import (
     account_disabled,
     cnpj_already_registered,
     email_already_registered,
     invalid_credentials,
+    invalid_current_password,
     no_active_company,
     password_reused,
+    password_same_as_current,
     refresh_race,
     session_invalid,
     step_token_invalid,
@@ -29,6 +34,7 @@ from src.modules.auth.schema import (
     AuthCompany,
     AuthResponse,
     AuthUser,
+    ChangeOwnPasswordRequest,
     ChangePasswordRequest,
     LoginChallengeResponse,
     LoginRequest,
@@ -292,6 +298,61 @@ async def change_password(
     await session.commit()
     logger.info("password_changed_first_access", extra={"user_id": str(user.id)})
     return issued
+
+
+@dataclass(frozen=True, slots=True)
+class OwnPasswordChanged:
+    """What the router needs for the notice e-mail, sent after the commit (L10)."""
+
+    user_id: uuid.UUID
+    name: str
+    email: str
+    changed_at: datetime
+    notify: bool
+
+
+async def change_own_password(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    data: ChangeOwnPasswordRequest,
+    raw_refresh_token: str | None,
+) -> OwnPasswordChanged:
+    """New password for the signed-in user. Keeps this session, ends the others (agreement 2.4)."""
+    # 1. Hash before any lock (Argon2 is slow).
+    new_hash = await hash_password(data.new_password)
+
+    # 2. Lock the user: two changes at once run one after the other, and the second one
+    #    then fails on the current password.
+    user = await repository.get_user_for_update(session, ctx.user_id)
+
+    # 3. Current password plus session validity, with the time of a real check (Auth 16).
+    valid = user is not None and await verify_user_password(
+        session, user_id=ctx.user_id, company_id=ctx.company_id, password=data.current_password
+    )
+    if user is None or not valid:
+        raise invalid_current_password()
+
+    # 4. Not the same password again.
+    same, _ = await verify_password(data.new_password, user.password_hash)
+    if same:
+        raise password_same_as_current()
+
+    # 5. Password, then every other session out (all of them without the cookie, L8).
+    user.password_hash = new_hash
+    if raw_refresh_token:
+        await repository.revoke_user_tokens_except(session, user.id, hash_refresh_token(raw_refresh_token))
+    else:
+        await repository.revoke_all_user_tokens(session, user.id)
+
+    await session.commit()
+    logger.info("password_changed", extra={"user_id": str(user.id)})
+    return OwnPasswordChanged(
+        user_id=user.id,
+        name=user.name,
+        email=user.email,
+        changed_at=datetime.now(UTC),
+        notify=ctx.role == CompanyRole.ADMIN,
+    )
 
 
 async def refresh(

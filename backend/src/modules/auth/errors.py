@@ -100,3 +100,25 @@ def password_reused() -> AppError:
         message="A nova senha precisa ser diferente da senha provisória.",
         field="new_password",
     )
+
+
+# --- own password change (Auth 18) -----------------------------------------------------------
+
+
+def invalid_current_password() -> AppError:
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="INVALID_PASSWORD",
+        message="Senha atual incorreta.",
+        field="current_password",
+    )
+
+
+def password_same_as_current() -> AppError:
+    # Same code as the first access (Spec 14); the message names the current password
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="PASSWORD_REUSED",
+        message="A nova senha precisa ser diferente da senha atual.",
+        field="new_password",
+    )

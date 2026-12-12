@@ -1,15 +1,17 @@
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
+from src.core.email import EmailSender, get_email_sender
 from src.core.errors import AppError, app_error_handler
 from src.core.schemas import SuccessResponse
-from src.modules.auth import service
+from src.modules.auth import emails, service
 from src.modules.auth.constants import USER_AGENT_MAX_LENGTH
-from src.modules.auth.dependencies import verify_origin
+from src.modules.auth.dependencies import CurrentContext, verify_origin
 from src.modules.auth.schema import (
     AuthResponse,
+    ChangeOwnPasswordRequest,
     ChangePasswordRequest,
     LoginRequest,
     LoginResponse,
@@ -144,3 +146,29 @@ async def logout(request: Request, session: AsyncSession = Depends(get_db)) -> R
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     clear_refresh_cookie(response)
     return response
+
+
+@router.post(
+    "/me/password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(verify_origin)],
+)
+async def change_own_password(
+    data: ChangeOwnPasswordRequest,
+    ctx: CurrentContext,
+    request: Request,
+    background: BackgroundTasks,
+    session: AsyncSession = Depends(get_db),
+    sender: EmailSender = Depends(get_email_sender),
+) -> Response:
+    """Origin check: the route reads the refresh cookie to keep the current session (L14)."""
+    changed = await service.change_own_password(session, ctx, data, read_refresh_cookie(request))
+    if changed.notify:
+        background.add_task(
+            emails.send_auth_email,
+            sender,
+            emails.password_changed_email(to=changed.email, name=changed.name, changed_at=changed.changed_at),
+            user_id=changed.user_id,
+            failure_event="password_changed_notice_failed",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

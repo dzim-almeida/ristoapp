@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 18 (API `POST /auth/me/password`), Spec 15 (formulário de senha nova, medidor), Operational 07 (menu "Minha conta" e "Meu PIN"), UI-03 (menu do usuário) |
 | Bloqueia     | Auth 21 (reaproveita a regra de confirmação extraída aqui, §5.1) |
-| Referência   | [acordo](../../docs/auth/ACORDO.md) decisões 2.4, 3.3, 4.2 e 4.4, leves L8 e L9, "Telas e estados"; [Auth 18](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) §4 |
+| Referência   | [acordo](../../docs/auth/ACORDO.md) decisões 2.4, 3.3, 4.2 e 4.4, leves L8 e L9, "Telas e estados"; [Auth 18](./completed/SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) §4 |
 
 ---
 

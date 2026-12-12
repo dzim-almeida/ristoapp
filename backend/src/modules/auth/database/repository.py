@@ -137,6 +137,21 @@ async def revoke_all_user_tokens(session: AsyncSession, user_id: uuid.UUID) -> N
     )
 
 
+async def revoke_user_tokens_except(
+    session: AsyncSession, user_id: uuid.UUID, keep_token_hash: str
+) -> None:
+    """Every open session of the user but the one of this cookie (Auth 18)."""
+    await session.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.token_hash != keep_token_hash,
+        )
+        .values(revoked_at=func.now(), updated_at=func.now())
+    )
+
+
 # --- members (Spec 13 §6.5) ------------------------------------------------------------------
 # Every query below filters by company_id: a member of another company does not exist.
 

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-12) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-03 (envio de e-mail), Auth 16 (`verify_user_password`), Auth 06 (`verify_origin`), Auth 08 (`CurrentContext`) |
 | Bloqueia     | Auth 19 (invalida os códigos de recuperação nesta rota), Auth 20 (tela) |
-| Referência   | [acordo do `auth`](../../docs/auth/ACORDO.md) decisões 2.4 e 3.3; L8, L9, L10, L14 e L15 |
+| Referência   | [acordo do `auth`](../../../docs/auth/ACORDO.md) decisões 2.4 e 3.3; L8, L9, L10, L14 e L15 |
+
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): o teste do caso 13 e o do 16 conferem o `user_id` pelo atributo do registro de log (`record.user_id`), não pelo texto formatado, porque o `extra` não entra no `caplog.text`; um teste a mais cobre o cookie de outro usuário (§6.2: o filtro por `user_id` o torna inofensivo). Os helpers `create_company`, `create_member`, `bearer` e `issue_refresh_token` vêm de `tests/modules/team/conftest.py` por `from tests.modules.team.conftest import ...`, como nos testes do `sales`.
 
 ---
 
@@ -290,12 +292,12 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Rota no Swagger (`/docs`) com `204` e o corpo `ChangeOwnPasswordRequest`.
-- [ ] Sessão atual mantida e as outras revogadas (caso 02); sem cookie, todas (caso 03).
-- [ ] Aviso por e-mail só para admin, depois do commit, sem atrasar a resposta (casos 11, 12 e 16).
-- [ ] Nenhuma senha nem e-mail em claro nos logs capturados (caso 13).
-- [ ] `tests/test_architecture.py` verde (`public.py` inalterado).
-- [ ] Casos da §10 passando; suíte completa do backend verde.
+- [x] Rota no Swagger (`/docs`) com `204` e o corpo `ChangeOwnPasswordRequest`.
+- [x] Sessão atual mantida e as outras revogadas (caso 02); sem cookie, todas (caso 03).
+- [x] Aviso por e-mail só para admin, depois do commit, sem atrasar a resposta (casos 11, 12 e 16).
+- [x] Nenhuma senha nem e-mail em claro nos logs capturados (caso 13).
+- [x] `tests/test_architecture.py` verde (`public.py` inalterado).
+- [x] Casos da §10 passando; suíte completa do backend verde. _(Casos 01 a 20 passando em testes parciais: 22 testes novos e 62 existentes que a spec toca. A suíte completa roda uma vez no fim da série, a pedido do usuário.)_
 
 ## 10. Casos de teste
 

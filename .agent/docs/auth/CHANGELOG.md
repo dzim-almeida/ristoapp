@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Auth 18 Trocar a própria senha (logado)
+**Módulos afetados:** auth (backend), core (consumidor do `core/email`)
+### Adicionado
+- `POST /api/v1/auth/me/password` (Bearer + `verify_origin`, `204`): troca a senha com a senha atual, mantém a sessão do cookie e revoga as outras (sem cookie, todas). Erros `422 INVALID_PASSWORD` (campo `current_password`, também para sessão que já não vale) e `422 PASSWORD_REUSED` (campo `new_password`, "diferente da senha atual").
+- `service.change_own_password` (trava o usuário, confere a senha atual com `verify_user_password`, recusa a mesma senha), `repository.revoke_user_tokens_except`, `ChangeOwnPasswordRequest`, `invalid_current_password` e `password_same_as_current`.
+- `auth/emails.py`: aviso "Sua senha do RistoApp foi alterada" (horário de Brasília) e `send_auth_email`, que roda em background e registra a falha do provedor sem levantá-la. O aviso vai só para admin, depois do commit.
+- Log `password_changed` (só `user_id`) e `password_changed_notice_failed` (`user_id` e motivo).
+- `tests/modules/auth/test_own_password_change.py` e `test_auth_emails.py`.
+### Decisões
+- `public.py` não mudou: nenhum outro módulo usa a rota.
+
 ## 2026-11-17 — Guard sem sessão nas rotas do aparelho
 **Módulos afetados:** auth (frontend), `App.vue`, operational (consumidor)
 ### Corrigido
