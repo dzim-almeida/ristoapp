@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-10-08) — filtros (decisão do usuário, como a Inventory 05 Revisão 3):** sem o selo "Filtro ativo"; o seletor de status fica destacado quando em uso (`BaseSelect` `highlighted`) e a busca tem o X do design (`BaseInput` `clearable`), que limpa e aplica na hora. O status já começava em "Todos os status". Teste em `categories.test.ts`.
 
+> **Revisão 4 (2026-12-12) — Inventory 48:** a tela de categorias (`/estoque/categorias`) foi substituída pelas telas de grupos; `CategoryFormDialog` e `useSaveCategory` seguem em uso (renomear no detalhe do grupo) e o status da categoria passa a ser alterado no detalhe do grupo. Ver [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md).
+
 ---
 
 ## 1. Objetivo

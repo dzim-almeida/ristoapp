@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Box, Info, Layers, Plus, Tags, Upload } from '@lucide/vue'
+import { Box, Info, Layers, Plus, Upload } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -18,14 +18,13 @@ import { useInventoryItems } from '../composables/useInventoryItems'
 import { useInventorySummary } from '../composables/useInventorySummary'
 import { useItemStatusActions } from '../composables/useItemStatusActions'
 import { INVENTORY_PAGE_SIZE, LOTS_ROUTE_NAME } from '../constants'
-import { ADD_ITEM_ROUTE_NAME, CATEGORIES_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME } from '../route'
+import { ADD_ITEM_ROUTE_NAME, GROUPS_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME } from '../route'
 import { readInventoryNotice } from '../schemas/item-form.schema'
 import { itemsNoun } from '../utils'
 
 const auth = useAuthStore()
 // The API also answers null values and 403: the role here is a convenience (decision 16)
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
-const isAdmin = computed(() => auth.hasRole('admin'))
 const canViewCosts = computed(() => !auth.hasRole('cook'))
 // The cook sees name, unit and category only: no cards, no level, no banner (Inventory 41 §10.1)
 const cookMode = computed(() => !canEdit.value)
@@ -106,15 +105,15 @@ const confirmOpen = computed({
         <h1 id="inventory-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Estoque</h1>
         <p class="mt-1 text-sm text-text-muted">{{ cookMode ? 'Nome, unidade e categoria dos insumos do restaurante.' : 'Saldo, valor e nível de estoque dos insumos do restaurante.' }}</p>
       </div>
-      <!-- "Categorias" (admin, Inventory 06) and "Novo Insumo" (admin and stockist, Inventory 07) -->
+      <!-- "Grupos" (the three roles read them, Inventory 48 D13) and "Novo Insumo" (admin and stockist, Inventory 07) -->
       <div data-part="header-actions" class="flex flex-wrap gap-3">
-        <!-- Decision 88 (V7): the lots of the semi-prepared items, before "Categorias" -->
+        <!-- Decision 88 (V7): the lots of the semi-prepared items, before "Grupos" -->
         <RouterLink v-if="filters.kind === 'semi_prepared'" v-slot="{ navigate }" :to="{ name: LOTS_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Layers" class="w-full sm:w-auto" @click="navigate">Ver lotes</BaseButton>
         </RouterLink>
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
-        <RouterLink v-if="isAdmin" v-slot="{ navigate }" :to="{ name: CATEGORIES_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" :leading-icon="Tags" class="w-full sm:w-auto" @click="navigate">Categorias</BaseButton>
+        <RouterLink v-slot="{ navigate }" :to="{ name: GROUPS_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Layers" class="w-full sm:w-auto" @click="navigate">Grupos</BaseButton>
         </RouterLink>
         <RouterLink v-if="canEdit && filters.kind !== 'semi_prepared'" v-slot="{ navigate }" :to="{ name: IMPORT_ITEMS_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Upload" class="w-full sm:w-auto" @click="navigate">Importar insumos</BaseButton>

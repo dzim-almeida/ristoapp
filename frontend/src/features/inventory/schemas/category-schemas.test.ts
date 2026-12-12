@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { suggestedNotice } from '../utils'
-import { readCategoryQuery, toCategoryQuery } from './category-filters.schema'
 import { categoryFormSchema, categorySchema, suggestedCategoriesSchema } from './category.schema'
 
 const CATEGORY = {
@@ -33,23 +32,6 @@ describe('category schemas', () => {
     expect(message('')).toBe('Informe o nome da categoria.')
     expect(message('   ')).toBe('Informe o nome da categoria.')
     expect(message('x'.repeat(81))).toBe('O nome pode ter no máximo 80 caracteres.')
-  })
-
-  it('reads and writes the filters of the URL', () => {
-    // case 04
-    expect(readCategoryQuery({})).toEqual({ search: '', status: null, page: 1 })
-    expect(readCategoryQuery({ busca: ' carnes ', status: 'inactive', pagina: '2' })).toEqual({
-      search: 'carnes',
-      status: 'inactive',
-      page: 2,
-    })
-    expect(readCategoryQuery({ busca: 'x'.repeat(90), status: 'deleted', pagina: '-1' })).toEqual({
-      search: 'x'.repeat(80),
-      status: null,
-      page: 1,
-    })
-    expect(readCategoryQuery({ status: ['active', 'inactive'] }).status).toBe('active')
-    expect(toCategoryQuery({ search: '', status: null, page: 1 })).toEqual({})
   })
 
   it('builds the notice of the suggested categories', () => {

@@ -3,20 +3,22 @@ import { ArrowLeft, Box, Plus } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseDialog, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseBadge, BaseButton, BaseConfirmDialog, BaseDialog, BaseTableFooter } from '@/shared/components'
 
-import CategoriesTable from '../components/CategoriesTable.vue'
-import CategoryFilters from '../components/CategoryFilters.vue'
-import CategoryFormDialog from '../components/CategoryFormDialog.vue'
-import { useCategories } from '../composables/useCategories'
-import { useCategoryActions } from '../composables/useCategoryActions'
-import { useCategoryFilters } from '../composables/useCategoryFilters'
-import { useSuggestedCategories } from '../composables/useSuggestedCategories'
-import { CATEGORIES_PAGE_SIZE, CATEGORY_GONE_NOTICE } from '../constants'
-import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
-import type { Category, CategoryAction } from '../types'
-import { categoriesNoun } from '../utils'
+import GroupFilters from '../components/GroupFilters.vue'
+import GroupFormDialog from '../components/GroupFormDialog.vue'
+import GroupsTable from '../components/GroupsTable.vue'
+import { useGroupActions } from '../composables/useGroupActions'
+import { useGroupFilters } from '../composables/useGroupFilters'
+import { useGroupOptions } from '../composables/useGroupOptions'
+import { useGroups } from '../composables/useGroups'
+import { GROUP_GONE_NOTICE, GROUPS_PAGE_SIZE } from '../constants'
+import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { GROUP_LIMIT } from '../schemas/group.schema'
+import type { Group, GroupAction } from '../types'
+import { groupNotice, groupsNoun } from '../utils'
 
 // "Voltar para Estoque" only when the user came from the inventory module: vue-router keeps
 // the page left behind in history.state.back (an F5 keeps it too). The button goes back to
@@ -28,18 +30,27 @@ const backToInventory = ((): string | null => {
   if (typeof back !== 'string') return null
   const left = router.resolve(back)
   const inInventory = left.path === inventoryPath || left.path.startsWith(`${inventoryPath}/`)
-  return inInventory && left.name !== CATEGORIES_ROUTE_NAME ? back : null
+  return inInventory && left.name !== GROUPS_ROUTE_NAME ? back : null
 })()
 
-const { filters, searchText, hasActiveFilters, applySearch, setStatus, setPage, clear } = useCategoryFilters()
-const categories = useCategories(filters)
-const actions = useCategoryActions()
-const suggested = useSuggestedCategories()
+const auth = useAuthStore()
+// Everyone who sees Estoque reads the groups; only the admin writes (decision 15). The API
+// answers 403 to the others: the role here only hides the controls
+const isAdmin = computed(() => auth.hasRole('admin'))
 
-const page = computed(() => categories.data.value)
-const loadError = computed(() => (categories.error.value ? toApiError(categories.error.value).message : null))
+const { filters, searchText, hasActiveFilters, applySearch, setPage, clear } = useGroupFilters()
+const groups = useGroups(filters)
+const options = useGroupOptions()
+const actions = useGroupActions()
 
-// The page asked is past the end (e.g. the last category of the last page was deleted)
+const page = computed(() => groups.data.value)
+const loadError = computed(() => (groups.error.value ? toApiError(groups.error.value).message : null))
+
+// The counter is the company's, not the search's (D3): it comes from the options
+const groupCount = computed(() => options.data.value?.length ?? null)
+const atLimit = computed(() => (groupCount.value ?? 0) >= GROUP_LIMIT)
+
+// The page asked is past the end (e.g. the last group of the last page was deleted)
 watch(page, (current) => {
   const totalPages = current?.meta.total_pages ?? 0
   if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
@@ -48,38 +59,33 @@ watch(page, (current) => {
 // After a deletion the row is gone: the focus goes to the table title
 watch(actions.removals, async () => {
   await nextTick()
-  document.getElementById('categories-title')?.focus()
+  document.getElementById('groups-title')?.focus()
 })
 
 // --- form dialog (new and rename) ----------------------------------------------------------
 const formOpen = ref(false)
-const editing = shallowRef<Category | null>(null)
+const editing = shallowRef<Group | null>(null)
 
 function openCreate(): void {
   editing.value = null
   formOpen.value = true
 }
 
-function onRequest(action: CategoryAction, category: Category): void {
+function onRequest(action: GroupAction, group: Group): void {
   if (action.kind === 'rename') {
-    editing.value = category
+    editing.value = group
     formOpen.value = true
     return
   }
-  actions.request(action, category)
+  actions.request(action, group)
 }
 
-function onSaved(category: Category, created: boolean): void {
-  actions.announce(`${category.name} foi ${created ? 'criada' : 'renomeada'}.`)
+function onSaved(group: Group, created: boolean): void {
+  actions.announce(groupNotice(created ? 'created' : 'renamed', group.name))
 }
 
 function onGone(): void {
-  actions.announce(CATEGORY_GONE_NOTICE)
-}
-
-async function useSuggested(): Promise<void> {
-  const outcome = await suggested.suggest()
-  actions.announce(outcome.message, outcome.tone)
+  actions.announce(GROUP_GONE_NOTICE)
 }
 
 const confirmOpen = computed({
@@ -95,12 +101,18 @@ const explanationOpen = computed({
     if (!value) actions.closeExplanation()
   },
 })
+
+function viewItems(): void {
+  const target = actions.explanation.value?.action.to
+  actions.closeExplanation()
+  if (target) void router.push(target)
+}
 </script>
 
 <template>
-  <section aria-labelledby="categories-page-title" class="flex flex-col gap-6">
+  <section aria-labelledby="groups-page-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
-      <div class="max-w-2xl">
+      <div class="min-w-0 flex-1 basis-80">
         <div v-if="backToInventory" class="pb-3">
           <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
           <RouterLink v-slot="{ navigate }" :to="backToInventory" custom>
@@ -111,55 +123,57 @@ const explanationOpen = computed({
           <Box class="size-3.5" aria-hidden="true" />
           Módulo de suprimentos
         </p>
-        <h1 id="categories-page-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Categorias de Insumo</h1>
-        <p class="mt-1 text-sm text-text-muted">
-          Organize os insumos do restaurante. Categorias com insumos vinculados podem ser inativadas, mas não excluídas.
+        <h1 id="groups-page-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Grupos de Insumo</h1>
+        <p class="mt-1 max-w-[560px] text-sm text-text-muted">
+          Organize os insumos do restaurante em até {{ GROUP_LIMIT }} grupos. Cada grupo tem as suas categorias.
         </p>
       </div>
-      <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="openCreate">Nova Categoria</BaseButton>
+      <div v-if="isAdmin" data-part="header-actions" class="flex flex-wrap items-center gap-3">
+        <BaseBadge v-if="groupCount !== null" size="md" :tone="atLimit ? 'amber' : 'neutral'">
+          {{ groupCount }} de {{ GROUP_LIMIT }} grupos
+        </BaseBadge>
+        <BaseButton :leading-icon="Plus" :disabled="atLimit" class="w-full sm:w-auto" @click="openCreate">Novo Grupo</BaseButton>
+      </div>
     </header>
 
+    <BaseAlert v-if="isAdmin && atLimit" tone="warning" title="Limite de grupos atingido">
+      Exclua um grupo sem insumos para poder criar outro.
+    </BaseAlert>
+
     <!-- Floats over the bottom of the screen: the message does not push the filters and the table (audit ENH-003).
-         It clears itself after a few seconds (useCategoryActions) -->
+         It clears itself after a few seconds (useNotice) -->
     <div v-if="actions.notice.value" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
       <BaseAlert class="pointer-events-auto shadow-popover" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-      <h2 id="categories-title" tabindex="-1" class="sr-only">Categorias</h2>
-      <CategoryFilters
-        v-model:search-text="searchText"
-        :status="filters.status"
-        class="border-b border-divider bg-surface-muted/40 p-5"
-        @apply-search="applySearch"
-        @update:status="setStatus"
-      />
-      <CategoriesTable
-        :categories="loadError ? [] : (page?.data ?? [])"
-        :loading="categories.isPending.value"
-        :busy="categories.isPlaceholderData.value"
+      <h2 id="groups-title" tabindex="-1" class="sr-only">Grupos</h2>
+      <GroupFilters v-model:search-text="searchText" class="border-b border-divider bg-surface-muted/40 p-5" @apply-search="applySearch" />
+      <GroupsTable
+        :groups="loadError ? [] : (page?.data ?? [])"
+        :can-write="isAdmin"
+        :loading="groups.isPending.value"
+        :busy="groups.isPlaceholderData.value"
         :actions-disabled="actions.busy.value"
         :error="loadError"
         :has-filters="hasActiveFilters || filters.page > 1"
-        :suggesting="suggested.pending.value"
         @request="onRequest"
         @clear-filters="clear"
-        @retry="categories.refetch()"
-        @suggest="useSuggested"
+        @retry="groups.refetch()"
         @create="openCreate"
       />
       <BaseTableFooter
         v-if="page && !loadError"
         :page="filters.page"
-        :page-size="CATEGORIES_PAGE_SIZE"
+        :page-size="GROUPS_PAGE_SIZE"
         :count="page.data.length"
         :total="page.meta.total_items"
-        :noun="categoriesNoun"
+        :noun="groupsNoun"
         @update:page="setPage"
       />
     </div>
 
-    <CategoryFormDialog v-model:open="formOpen" :category="editing" @saved="onSaved" @gone="onGone" />
+    <GroupFormDialog v-model:open="formOpen" :group="editing" @saved="onSaved" @gone="onGone" />
 
     <BaseConfirmDialog
       v-model:open="confirmOpen"
@@ -176,6 +190,7 @@ const explanationOpen = computed({
     <BaseDialog v-model:open="explanationOpen" :title="actions.explanation.value?.title ?? ''" size="sm">
       <p class="text-sm text-text-body">{{ actions.explanation.value?.body }}</p>
       <template #footer>
+        <BaseButton variant="secondary" size="sm" @click="viewItems">{{ actions.explanation.value?.action.label }}</BaseButton>
         <BaseButton size="sm" @click="explanationOpen = false">Entendi</BaseButton>
       </template>
     </BaseDialog>

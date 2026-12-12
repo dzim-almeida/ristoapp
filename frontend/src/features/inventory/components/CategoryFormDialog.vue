@@ -12,8 +12,8 @@ import type { Category, CategoryFormValues } from '../types'
 import { formatCategoryName } from '../utils'
 
 const { category = null, suggestedName } = defineProps<{
-  /** null = new category; otherwise rename this one. */
-  category?: Category | null
+  /** null = new category; otherwise rename this one (a GroupCategory row has no created_at: id and name are enough). */
+  category?: Pick<Category, 'id' | 'name'> | null
   /** Confirm a category read from a spreadsheet. */
   suggestedName?: string
 }>()

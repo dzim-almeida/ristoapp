@@ -1,9 +1,10 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
+import { GROUPS_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE, LINKABLE_CATEGORIES_PAGE_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
 import { countOverviewSchema } from './schemas/count-overview.schema'
+import { groupDetailSchema, groupOptionSchema, groupSchema } from './schemas/group.schema'
 import {
   labelInfoSchema,
   labelUseSchema,
@@ -26,7 +27,6 @@ import type {
   LabelUsePayload,
   LotByCode,
   Category,
-  CategoryFilters,
   CreateItemPayload,
   HistoryEntry,
   Item,
@@ -37,6 +37,10 @@ import type {
   ItemCookEntry,
   ItemListEntry,
   ItemsSummary,
+  GroupDetail,
+  GroupFilters,
+  GroupOption,
+  Group,
   Paginated,
   PackagePayload,
   RecipeByItem,
@@ -58,6 +62,10 @@ const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
 const categoryListEnvelope = paginatedEnvelope(categorySchema)
 const suggestedEnvelope = successEnvelope(suggestedCategoriesSchema)
+const groupEnvelope = successEnvelope(groupSchema)
+const groupListEnvelope = paginatedEnvelope(groupSchema)
+const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
+const groupDetailEnvelope = successEnvelope(groupDetailSchema)
 const itemEnvelope = successEnvelope(itemSchema)
 const similarEnvelope = successEnvelope(similarItemSchema.array())
 const historyEnvelope = paginatedEnvelope(historyEntrySchema)
@@ -84,11 +92,12 @@ export const itemUrl = (itemId: string) => `/inventory/items/${encodeURIComponen
 const packageUrl = (itemId: string, packageId: string) => `${itemUrl(itemId)}/packages/${encodeURIComponent(packageId)}`
 const categoryUrl = (categoryId: string) => `/inventory/categories/${encodeURIComponent(categoryId)}`
 
-function toCategoryParams(filters: CategoryFilters): Record<string, string | number> {
-  const params: Record<string, string | number> = { page: filters.page, page_size: CATEGORIES_PAGE_SIZE }
+const groupUrl = (groupId: string) => `/inventory/groups/${encodeURIComponent(groupId)}`
+
+function toGroupParams(filters: GroupFilters): Record<string, string | number> {
+  const params: Record<string, string | number> = { page: filters.page, page_size: GROUPS_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
-  if (filters.status) params.status = filters.status
   return params
 }
 
@@ -141,10 +150,60 @@ export const inventoryService = {
     return categoryOptionsEnvelope.parse(data).data
   },
 
-  // --- categories (Inventory 06) ---------------------------------------------------------
+  // --- groups (Inventory 48) -------------------------------------------------------------
 
-  async listCategories(filters: CategoryFilters): Promise<Paginated<Category>> {
-    const { data } = await http.get<unknown>('/inventory/categories', { params: toCategoryParams(filters) })
+  async listGroups(filters: GroupFilters): Promise<Paginated<Group>> {
+    const { data } = await http.get<unknown>('/inventory/groups', { params: toGroupParams(filters) })
+    const parsed = groupListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async listGroupOptions(): Promise<GroupOption[]> {
+    const { data } = await http.get<unknown>('/inventory/groups/options')
+    return groupOptionsEnvelope.parse(data).data
+  },
+
+  async getGroup(groupId: string): Promise<GroupDetail> {
+    const { data } = await http.get<unknown>(groupUrl(groupId))
+    return groupDetailEnvelope.parse(data).data
+  },
+
+  async createGroup(name: string): Promise<Group> {
+    const { data } = await http.post<unknown>('/inventory/groups', { name })
+    return groupEnvelope.parse(data).data
+  },
+
+  async renameGroup(groupId: string, name: string): Promise<Group> {
+    const { data } = await http.patch<unknown>(groupUrl(groupId), { name })
+    return groupEnvelope.parse(data).data
+  },
+
+  async deleteGroup(groupId: string): Promise<void> {
+    // 204 without body: nothing to validate
+    await http.delete(groupUrl(groupId))
+  },
+
+  async createAndLinkCategory(groupId: string, name: string): Promise<GroupDetail> {
+    const { data } = await http.post<unknown>(`${groupUrl(groupId)}/categories`, { name })
+    return groupDetailEnvelope.parse(data).data
+  },
+
+  async linkCategory(groupId: string, categoryId: string): Promise<GroupDetail> {
+    const { data } = await http.post<unknown>(`${groupUrl(groupId)}/categories`, { category_id: categoryId })
+    return groupDetailEnvelope.parse(data).data
+  },
+
+  async unlinkCategory(groupId: string, categoryId: string): Promise<void> {
+    await http.delete(`${groupUrl(groupId)}/categories/${encodeURIComponent(categoryId)}`)
+  },
+
+  // --- categories (Inventory 06; the screen is the group detail since Inventory 48) --------
+
+  /** Active and inactive categories for "Vincular existente" (up to 100: refine by typing). */
+  async listLinkableCategories(search: string): Promise<Paginated<Category>> {
+    const params: Record<string, string | number> = { page: 1, page_size: LINKABLE_CATEGORIES_PAGE_SIZE }
+    if (search.trim()) params.search = search.trim()
+    const { data } = await http.get<unknown>('/inventory/categories', { params })
     const parsed = categoryListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
@@ -167,11 +226,6 @@ export const inventoryService = {
   async setCategoryStatus(categoryId: string, isActive: boolean): Promise<Category> {
     const { data } = await http.patch<unknown>(`${categoryUrl(categoryId)}/status`, { is_active: isActive })
     return categoryEnvelope.parse(data).data
-  },
-
-  async deleteCategory(categoryId: string): Promise<void> {
-    // 204 without body: nothing to validate
-    await http.delete(categoryUrl(categoryId))
   },
 
   // --- items (Inventory 07) ----------------------------------------------------------------

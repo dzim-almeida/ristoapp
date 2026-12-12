@@ -38,7 +38,7 @@ it('confirms only selected valid rows and immediately returns to stock', async (
     history,
     routes: [
       { path: '/estoque/importar', component: ImportItemsView },
-      { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { template: '<div />' } },
     ],
   })
@@ -184,4 +184,38 @@ it('paginates at 20 rows and brings selected rows with missing limits to the top
   expect(wrapper.text()).toContain('1 insumo selecionado está sem mínimo ou máximo')
   expect(wrapper.text()).toContain('21 de 21 linhas válidas selecionadas')
   wrapper.unmount()
+})
+
+it('points "Reativar categoria" to the groups screen', async () => {
+  // Inventory 48 · case 72 (transitional: Inventory 49 rewrites the block)
+  const file = new File(['Nome,Categoria'], 'insumos.csv')
+  vi.mocked(importService.preview).mockResolvedValueOnce({
+    headers: ['Nome', 'Categoria'],
+    mapping: { name: 'Nome', category: 'Categoria' },
+    file_hash: 'preview-hash',
+    missing: [],
+    rows: [{
+      line: 2, status: 'invalid', values: { name: 'Sal', category: 'Temperos' },
+      category_action: 'reactivate', can_manage_category: true, errors: ['A categoria está inativa.'],
+    }],
+  })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/estoque/importar', component: ImportItemsView },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
+      { path: '/estoque', name: 'estoque-visao-geral', component: { template: '<div />' } },
+    ],
+  })
+  await router.push('/estoque/importar')
+  const wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(ImportItemsView)) }, { global: { plugins: [VueQueryPlugin, router] } })
+  try {
+    await wrapper.get('[data-part="dropzone"]').trigger('drop', { dataTransfer: { files: [file] } })
+    await flushPromises()
+
+    const link = wrapper.findAll('a').find((anchor) => anchor.text().includes('Reativar categoria'))
+    expect(link?.attributes('href')).toBe('/estoque/grupos')
+  } finally {
+    wrapper.unmount()
+  }
 })

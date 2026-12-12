@@ -56,7 +56,7 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
       { path: '/producao/lotes', name: 'producao-lotes', component: { render: () => null } },
       { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
-      { path: '/estoque/categorias', name: 'estoque-categorias', component: { render: () => null } },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
       { path: '/estoque/insumos/importar', name: 'estoque-importar-insumos', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
@@ -167,23 +167,19 @@ describe('InventoryView', () => {
     expect(router.currentRoute.value.query).toEqual({ nivel: 'low' })
   })
 
-  it.each([
-    ['admin', true],
-    ['stockist', false],
-    ['cook', false],
-  ] as const)('shows the "Categorias" button to %s: %s', async (role, visible) => {
-    // Inventory 06 · case 34
+  it.each(['admin', 'stockist', 'cook'] as const)('shows the "Grupos" button, and not "Categorias", to %s', async (role) => {
+    // Inventory 48 · case 71
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
 
     await mountView('/estoque', role)
 
-    const button = wrapper!.findAll('[data-part="header-actions"] button').find((b) => b.text() === 'Categorias')
-    expect(Boolean(button)).toBe(visible)
-    if (button) {
-      await button.trigger('click')
-      await flushPromises()
-      expect(router.currentRoute.value.fullPath).toBe('/estoque/categorias')
-    }
+    const buttons = wrapper!.findAll('[data-part="header-actions"] button')
+    expect(buttons.find((b) => b.text() === 'Categorias')).toBeUndefined()
+    const button = buttons.find((b) => b.text() === 'Grupos')
+    expect(button).toBeDefined()
+    await button!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/estoque/grupos')
   })
 
   it('shows the notice of the registration once and removes it from the history', async () => {

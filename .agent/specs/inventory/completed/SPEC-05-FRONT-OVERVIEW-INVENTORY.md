@@ -22,6 +22,8 @@
 
 > **Revisão 7 (2026-12-03) — Inventory 34:** a rota-mãe `/estoque` passa a ter `roles: ['admin', 'stockist']`: o cozinheiro não vê o Estoque no menu e recebe "Acesso negado" pela URL (decisão 122 da contagem). Os casos do cozinheiro nesta tela montam a view direto e continuam valendo como defesa em profundidade. Ver [Inventory 34](./SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
 
+> **Revisão 8 (2026-12-12) — Inventory 48:** o botão "Categorias" do cabeçalho virou "Grupos" para os três papéis (`GROUPS_ROUTE_NAME`). Ver [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md).
+
 ---
 
 ## 1. Objetivo

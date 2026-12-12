@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: vincular categoria inativa (Revisão 1 da Inventory 46), breadcrumb estático e botão "Grupos" para os três papéis) |
+| Status       | Concluída (2026-12-12). Aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: vincular categoria inativa (Revisão 1 da Inventory 46), breadcrumb estático e botão "Grupos" para os três papéis |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) (rotas de grupos e vínculos), Inventory 05 (feature, rota-mãe), Inventory 06 (diálogo e ações de categoria que esta spec reaproveita e substitui), UI-01 a UI-15, Spec 12 (guarda por papel) |
-| Bloqueia     | [Inventory 49](../../docs/inventory/ACORDO-GRUPOS.md#5-mapeamento-das-specs) (Visão Geral, cadastro e importação com grupo) |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 7, 10, 11, 15, 16, 17, 24 e §3; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames do §3 |
+| Dependências | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) (rotas de grupos e vínculos), Inventory 05 (feature, rota-mãe), Inventory 06 (diálogo e ações de categoria que esta spec reaproveita e substitui), UI-01 a UI-15, Spec 12 (guarda por papel) |
+| Bloqueia     | [Inventory 49](../../../docs/inventory/ACORDO-GRUPOS.md#5-mapeamento-das-specs) (Visão Geral, cadastro e importação com grupo) |
+| Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 7, 10, 11, 15, 16, 17, 24 e §3; [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames do §3 |
+
+
+> **Revisão 1 (2026-12-12) — implementação:** três ajustes ao texto da spec, todos dentro de "Arquivos afetados":
+> 1. **Rotas aninhadas (§5):** o breadcrumb lê `meta.title` de `route.matched`; as duas rotas irmãs do trecho do §5 dariam "Início › Estoque › Grupo", sem o nível "Grupos". As rotas são um **pai sem nome** `grupos` (`meta.title: 'Grupos'`) com os filhos `''` (`GroupsView`) e `:groupId` (`GroupDetailView`, `props: true`), o mesmo padrão dos `lotes` da produção. Os nomes `estoque-grupos` e `estoque-grupo` ficam nos filhos.
+> 2. **`LinkCategoryDialog` (§9):** o `BaseCombobox` fora do modo `search-only` só mostra a dica sem termo e nunca lista as opções; a spec pede a lista aberta sem digitar. O diálogo usa `search-only` e guarda a opção escolhida em estado local, copiando o rótulo para o campo de busca. `shared/` não foi alterado.
+> 3. **`useNotice.ts`:** composable extra (fora da lista do §4) para o aviso flutuante, dividido entre `useGroupActions` e `useGroupCategoryActions`.
+>
+> Verificação visual (2026-12-12): lista e detalhe comparados com os frames `2028:1190` e `2031:1190`, e o diálogo com `2032:1190`. Ajuste feito: a coluna do título é flexível, com a descrição limitada a 560 px, para os botões ficarem na linha do título (como no frame). Diferença aceita: a coluna "Ações" tem o rótulo só para leitores de tela (padrão das demais tabelas do projeto). Conferido no Chromium com a API simulada (`page.route`), em 1280, 768 e 390 px, para admin, estoquista e cozinheiro, sem erro de console nem rolagem horizontal. **Não verificado:** a pilha real (backend): o ambiente da nuvem não tem o Python 3.14 que o backend exige.
 
 ---
 
@@ -38,7 +46,7 @@ Trocar a tela **Categorias** (`/estoque/categorias`) pelas telas de **grupos** (
 
 ## 3. Inventário do Figma
 
-Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Os links com `node-id` entram em [`figma/LINKS.md`](../../docs/inventory/figma/LINKS.md) junto com esta spec.
+Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Os links com `node-id` entram em [`figma/LINKS.md`](../../../docs/inventory/figma/LINKS.md) junto com esta spec.
 
 | Frame | `node-id` | Tela e estado |
 |-------|-----------|---------------|
@@ -182,7 +190,7 @@ export const GROUP_DETAIL_ROUTE_NAME = 'estoque-grupo'
 
 ## 6. Contrato consumido e schemas
 
-Prefixo `/api/v1/inventory`. Todas as respostas seguem o envelope de `@/rules/api-contract.md`. Contrato completo: [Inventory 46 §4](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md).
+Prefixo `/api/v1/inventory`. Todas as respostas seguem o envelope de `@/rules/api-contract.md`. Contrato completo: [Inventory 46 §4](./SPEC-46-ITEM-GROUPS-INVENTORY.md).
 
 | Rota | Uso nesta spec | Papéis |
 |------|----------------|--------|

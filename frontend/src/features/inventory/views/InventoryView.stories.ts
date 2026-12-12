@@ -60,14 +60,14 @@ function withSession(role: Role): void {
 }
 
 /**
- * The item names, "Ver detalhes", "Novo Insumo" and "Categorias" link to the other inventory
+ * The item names, "Ver detalhes", "Novo Insumo" and "Grupos" link to the other inventory
  * pages: without these routes a page re-rendered after a filter change broke on "No match".
  */
 function useInventoryRoutes(): void {
   const router = useRouter()
   for (const [path, name] of [
     ['/estoque', 'estoque-visao-geral'],
-    ['/estoque/categorias', 'estoque-categorias'],
+    ['/estoque/grupos', 'estoque-grupos'],
     ['/estoque/insumos/novo', 'estoque-insumo-novo'],
     ['/estoque/insumos/:itemId', 'estoque-insumo'],
     ['/contagem', 'contagem-visao-geral'],

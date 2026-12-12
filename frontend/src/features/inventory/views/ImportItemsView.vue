@@ -11,7 +11,7 @@ import {
 import CategoryFormDialog from '../components/CategoryFormDialog.vue'
 import ImportItemsUpload from '../components/ImportItemsUpload.vue'
 import { hasPendingLimits, useItemImport } from '../composables/useItemImport'
-import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import { formatCategoryName } from '../utils'
 
 const fields = [
@@ -234,7 +234,7 @@ function columnError(field: string): string | undefined {
               </BaseButton>
               <RouterLink
                 v-else-if="row.category_action === 'reactivate' && row.can_manage_category"
-                :to="{ name: CATEGORIES_ROUTE_NAME }"
+                :to="{ name: GROUPS_ROUTE_NAME }"
                 target="_blank"
                 rel="noopener"
                 class="inline-block text-xs font-semibold text-primary underline"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Eye, EyeOff, Pencil, Trash2 } from '@lucide/vue'
+import { EllipsisVertical, Eye, EyeOff, Pencil, Unlink } from '@lucide/vue'
 
 import {
   BaseDropdownMenu,
@@ -8,16 +8,16 @@ import {
   BaseIconButton,
 } from '@/shared/components'
 
-import type { Category, CategoryAction } from '../types'
+import type { GroupCategory, GroupCategoryAction } from '../types'
 
 const { category, disabled = false } = defineProps<{
-  category: Category
+  category: GroupCategory
   /** Another action is running. */
   disabled?: boolean
 }>()
 
-// The menu only asks: the screen decides (Inventory 06 §9.3)
-const emit = defineEmits<{ request: [action: CategoryAction, category: Category] }>()
+// The menu only asks: the screen decides (Inventory 48 §9.3)
+const emit = defineEmits<{ request: [action: GroupCategoryAction, category: GroupCategory] }>()
 </script>
 
 <template>
@@ -27,14 +27,14 @@ const emit = defineEmits<{ request: [action: CategoryAction, category: Category]
     </template>
 
     <BaseDropdownMenuItem :icon="Pencil" @select="emit('request', { kind: 'rename' }, category)">Renomear</BaseDropdownMenuItem>
-    <BaseDropdownMenuSeparator />
     <BaseDropdownMenuItem v-if="category.is_active" :icon="EyeOff" @select="emit('request', { kind: 'deactivate' }, category)">
       Inativar
     </BaseDropdownMenuItem>
     <BaseDropdownMenuItem v-else :icon="Eye" @select="emit('request', { kind: 'reactivate' }, category)">
       Reativar
     </BaseDropdownMenuItem>
-    <!-- Always offered: with items, the screen explains why and offers to deactivate (D3) -->
-    <BaseDropdownMenuItem :icon="Trash2" @select="emit('request', { kind: 'delete' }, category)">Excluir</BaseDropdownMenuItem>
+    <BaseDropdownMenuSeparator />
+    <!-- Always offered: with items, the screen explains why and offers a way to them -->
+    <BaseDropdownMenuItem :icon="Unlink" @select="emit('request', { kind: 'unlink' }, category)">Desvincular</BaseDropdownMenuItem>
   </BaseDropdownMenu>
 </template>

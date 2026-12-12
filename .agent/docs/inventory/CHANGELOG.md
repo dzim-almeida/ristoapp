@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Inventory 48: telas de grupos de insumos (frontend)
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `/estoque/grupos` (lista: busca, contador `N de 10 grupos`, "Sistema" com cadeado, criar, renomear e excluir com explicação do `409`) e `/estoque/grupos/:groupId` (categorias vinculadas: criar e vincular existente, inclusive inativa, renomear, reativar, inativar e tirar do grupo), em rotas aninhadas para o breadcrumb "Início › Estoque › Grupos › Grupo". Grupo de sistema (Produção) só leitura; estoquista e cozinheiro só leem.
+- Atalhos "Ver insumos" levam à Visão Geral com `?grupo=` e `?categoria=` (lidos na Inventory 49).
+### Alterado
+- O botão "Categorias" da Visão Geral virou "Grupos" para os três papéis; o link "Reativar categoria" da importação aponta para Grupos.
+### Removido
+- A tela `/estoque/categorias` (sem redirecionamento) e seus composables, tabela, menu e filtros; `CategoryFormDialog` e `useSaveCategory` seguem em uso no detalhe do grupo.
+
 ## 2026-12-12 — Tech-spec 20 no contrato do estoque: categoria do insumo produzido
 **Módulos afetados:** inventory (backend), tech-spec
 ### Alterado

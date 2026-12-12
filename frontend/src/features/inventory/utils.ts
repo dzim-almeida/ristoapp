@@ -45,6 +45,34 @@ export function categoriesNoun(count: number): string {
   return count === 1 ? 'categoria' : 'categorias'
 }
 
+/** "grupo" or "grupos" in the range of the table footer. */
+export function groupsNoun(count: number): string {
+  return count === 1 ? 'grupo' : 'grupos'
+}
+
+export type GroupNoticeKind = 'created' | 'renamed' | 'deleted'
+
+/** Notice after a group write (Inventory 48 §9.5). */
+export function groupNotice(kind: GroupNoticeKind, name: string): string {
+  const verb = { created: 'criado', renamed: 'renomeado', deleted: 'excluído' }[kind]
+  return `${name} foi ${verb}.`
+}
+
+export type CategoryNoticeKind = 'created' | 'linked' | 'renamed' | 'deactivated' | 'reactivated' | 'unlinked'
+
+/** Notice after a category write on the group detail (Inventory 48 §9.5). */
+export function categoryNotice(kind: CategoryNoticeKind, name: string): string {
+  const text = {
+    created: 'foi criada e adicionada ao grupo.',
+    linked: 'foi vinculada ao grupo.',
+    renamed: 'foi renomeada.',
+    deactivated: 'foi inativada.',
+    reactivated: 'foi reativada.',
+    unlinked: 'foi desvinculada do grupo.',
+  }[kind]
+  return `${name} ${text}`
+}
+
 /** Notice after "Usar categorias sugeridas" (Inventory 06 §9.5). */
 export function suggestedNotice(result: SuggestedCategories): string {
   const created = result.created.length

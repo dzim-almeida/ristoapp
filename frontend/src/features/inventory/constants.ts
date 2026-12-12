@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { BaseUnit, CategoryFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
+import type { BaseUnit, GroupFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -21,7 +21,10 @@ export const inventoryKeys = {
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
   summary: (kind: ItemKind | null) => ['inventory', 'summary', kind] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
-  categories: (filters: CategoryFilters) => ['inventory', 'categories', filters] as const,
+  groups: (filters: GroupFilters) => ['inventory', 'groups', filters] as const,
+  groupOptions: ['inventory', 'group-options'] as const,
+  group: (groupId: string) => ['inventory', 'group', groupId] as const,
+  linkableCategories: (search: string) => ['inventory', 'linkable-categories', search] as const,
   similar: (normalizedName: string, excludeItemId: string | null) =>
     ['inventory', 'similar', normalizedName, excludeItemId] as const,
   item: (itemId: string) => ['inventory', 'item', itemId] as const,
@@ -68,9 +71,12 @@ export const AVERAGE_COST_LABEL = 'Custo médio'
 /** Cost of the last purchase, shown as information only (ADR-001). */
 export const LAST_PURCHASE_LABEL = 'Última compra'
 
-export const CATEGORIES_PAGE_SIZE = 20
+export const GROUPS_PAGE_SIZE = 20
+/** The "Vincular existente" list: the API caps the companies at 200 categories (Inventory 48 §9.4). */
+export const LINKABLE_CATEGORIES_PAGE_SIZE = 100
 
 export const CATEGORY_GONE_NOTICE = 'Esta categoria não existe mais. A lista foi atualizada.'
+export const GROUP_GONE_NOTICE = 'Este grupo não existe mais. A lista foi atualizada.'
 
 // --- item registration (Inventory 07 §7.1) ---------------------------------------------------
 

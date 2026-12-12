@@ -57,7 +57,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 45 | [`SPEC-45-API-MESSAGES-NOMENCLATURE-INVENTORY.md`](./completed/SPEC-45-API-MESSAGES-NOMENCLATURE-INVENTORY.md) | Backend | Concluída | Mensagens de erro do `inventory`, `sales`, `recipes` e `production` com a nomenclatura do ADR-002 |
 | Inventory 46 | [`SPEC-46-ITEM-GROUPS-INVENTORY.md`](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) | Backend | Concluída (2026-12-12) | Grupos de insumos: tabelas `inventory_groups` e `inventory_group_categories`, migração dos dados, rotas de grupos e vínculos (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
 | Inventory 47 | [`SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md`](./completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) | Backend | Concluída (2026-12-12) | Grupo obrigatório no insumo e categoria opcional presa ao grupo; filtro e resumo por grupo; importação com grupo; fallback do `category` no `public.py`; produzido com grupo e categoria travados |
-| Inventory 48 | [`SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md`](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) | Frontend | Backlog (aprovada 2026-12-12) | Telas de grupos: lista, detalhe com as categorias vinculadas, criar, renomear e excluir; botão "Grupos" no lugar de "Categorias" (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
+| Inventory 48 | [`SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md`](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) | Frontend | Concluída (2026-12-12) | Telas de grupos: lista, detalhe com as categorias vinculadas, criar, renomear e excluir; botão "Grupos" no lugar de "Categorias" (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
 | Inventory 49 | [`SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md`](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) | Frontend | Backlog (aprovada 2026-12-12) | Grupo no insumo: filtro de grupos e cards, coluna "Grupo", cadastro e edição com grupo e categoria opcional, histórico, importação com "Grupo" |
 
 ### Série do `stock-count` (planejada)
@@ -114,7 +114,7 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 | Rota | Tela | Papéis | Spec |
 |------|------|--------|------|
 | `/estoque` | Visão Geral | Todos | Inventory 05 |
-| ~~`/estoque/categorias`~~ | Categorias (admin); substituída pelas telas de grupos | admin | Inventory 06; sai na [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) |
+| ~~`/estoque/categorias`~~ | Categorias (admin); substituída pelas telas de grupos | admin | Inventory 06; sai na [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) |
 | `/estoque/grupos` | Grupos (lista) | Todos (escrita só admin) | Inventory 48 |
 | `/estoque/grupos/:groupId` | Detalhe do grupo, com as categorias | Todos (escrita só admin) | Inventory 48 |
 | `/estoque/insumos/novo` | Cadastro de insumo | admin, stockist | Inventory 07 |

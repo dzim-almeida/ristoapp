@@ -8,6 +8,13 @@ import type {
   suggestedCategoriesSchema,
 } from './schemas/category.schema'
 import type {
+  groupCategorySchema,
+  groupDetailSchema,
+  groupFormSchema,
+  groupOptionSchema,
+  groupSchema,
+} from './schemas/group.schema'
+import type {
   baseUnitSchema,
   itemKindSchema,
   stockLevelFilterSchema,
@@ -88,20 +95,31 @@ export type Category = z.infer<typeof categorySchema>
 export type SuggestedCategories = z.infer<typeof suggestedCategoriesSchema>
 export type CategoryFormValues = z.input<typeof categoryFormSchema>
 
-export interface CategoryFilters {
+/** Status filter of the categories of a group, kept on screen only (Inventory 48 D8). */
+export type CategoryStatusFilter = 'active' | 'inactive' | null // null = every category
+
+// --- groups (Inventory 48) -------------------------------------------------------------------
+
+export type Group = z.infer<typeof groupSchema>
+export type GroupOption = z.infer<typeof groupOptionSchema>
+export type GroupCategory = z.infer<typeof groupCategorySchema>
+export type GroupDetail = z.infer<typeof groupDetailSchema>
+export type GroupFormValues = z.input<typeof groupFormSchema>
+
+export interface GroupFilters {
   /** '' = no search */
   search: string
-  /** null = every category (the API default) */
-  status: 'active' | 'inactive' | null
   page: number
 }
 
-/** Actions of a row of the category table (Inventory 06 §9.3). */
-export type CategoryAction =
+/** Actions of a row of the group table (Inventory 48 §8.3). */
+export type GroupAction = { kind: 'rename' } | { kind: 'delete' }
+/** Actions of a row of the category table of a group (Inventory 48 §9.3). */
+export type GroupCategoryAction =
   | { kind: 'rename' }
   | { kind: 'deactivate' }
   | { kind: 'reactivate' }
-  | { kind: 'delete' }
+  | { kind: 'unlink' }
 
 // --- item registration (Inventory 07) ------------------------------------------------------
 
