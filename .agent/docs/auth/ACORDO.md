@@ -1,6 +1,6 @@
 # Acordo — `auth` (recuperação e troca de senha)
 
-_Última atualização: 2026-12-11 · Status: **fechado** (revisão 1). Specs de backend aprovadas em 2026-12-11 (CORE-03, Auth 18 e Auth 19, com as decisões D2 e D3 da Auth 19); specs de frontend (Auth 20 e Auth 21) a escrever. Sem sessão de design (decisão 4.4)._
+_Última atualização: 2026-12-11 · Status: **fechado** (revisão 1). Specs de backend aprovadas em 2026-12-11 (CORE-03, Auth 18 e Auth 19, com as decisões D2 e D3 da Auth 19); specs de frontend (Auth 20 e Auth 21) aprovadas em 2026-12-12. Sem sessão de design (decisão 4.4)._
 
 Planeja duas funcionalidades do `auth`: **trocar a senha logado** ("Minha conta › Alterar senha", Parte A) e **recuperar a senha por código enviado por e-mail** (Parte B, só para administradores). As specs citam as decisões pelo número (`1.1`, `2.3`...) e as decisões leves pela letra **L** (`L7`).
 
