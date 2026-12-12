@@ -8,6 +8,8 @@
 | Bloqueia     | Inventory 47 (grupo obrigatório no insumo), Inventory 48 (telas de grupos) |
 | Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 6, 7, 10, 11, 15, 22, 24 e 25, §4 e §6; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5 (proposta, aguarda aprovação); padrão de estilo: [Inventory 01](./completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) e [Inventory 16](./completed/SPEC-16-CONSERVATION-MODES-INVENTORY.md). Sem Figma: as telas são da Inventory 48 |
 
+> **Revisão 1 (2026-12-12) — vincular categoria inativa (decisão do usuário, ao aprovar a [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md)):** `POST /groups/{id}/categories` com `category_id` de categoria **inativa** passa a vincular, em vez de `422 CATEGORY_INACTIVE` (D11, §4.7, §6.5 e caso 41). Motivo: sem a tela de categorias, uma categoria inativa fora de qualquer grupo não teria onde ser reativada. Também: a mensagem `CATEGORY_ALREADY_EXISTS` de categoria inativa ("Reative-a na lista de categorias.") cita uma tela que sai; o diálogo de vínculo mostra texto próprio (Inventory 48 D4) e a mensagem da API só muda quando a Inventory 49 decidir o cadastro.
+
 ---
 
 ## 1. Objetivo
@@ -152,7 +154,7 @@ Resposta `201`: `SuccessResponse[GroupDetailOut]` do grupo já com a categoria.
 | Grupo inexistente ou de outra empresa | `404 GROUP_NOT_FOUND` |
 | Grupo de sistema (as categorias dele vêm das fichas, acordo §3) | `409 GROUP_SYSTEM_LOCKED` |
 | `category_id` inexistente ou de outra empresa | `404 CATEGORY_NOT_FOUND`, `field: "category_id"` |
-| `category_id` de categoria inativa | `422 CATEGORY_INACTIVE`, `field: "category_id"` |
+| `category_id` de categoria inativa | Permitido: vincula e a categoria aparece com `is_active = false` no detalhe (Revisão 1) |
 | `category_id` já vinculada a este grupo | `409 CATEGORY_ALREADY_IN_GROUP`, `field: "category_id"` |
 | O grupo já tem 15 categorias | `409 GROUP_CATEGORY_LIMIT_REACHED` |
 | `name` igual (normalizado) a uma categoria da empresa, ativa ou inativa | `409 CATEGORY_ALREADY_EXISTS`, `field: "name"`, com as mensagens atuais de ativa e inativa (D5) |
@@ -179,7 +181,7 @@ Novos:
 | `CATEGORY_ALREADY_IN_GROUP` | `409` | "Esta categoria já está neste grupo." | `category_id` |
 | `CATEGORY_IN_USE_IN_GROUP` | `409` | "Esta categoria tem insumos neste grupo e não pode ser desvinculada. Troque a categoria desses insumos antes." | — |
 
-Reaproveitados, sem mudança: `CATEGORY_NOT_FOUND` (`category_not_found()` no path, `category_not_found_for_item()` no corpo, que já tem `field: "category_id"`), `CATEGORY_INACTIVE`, `CATEGORY_ALREADY_EXISTS`, `CATEGORY_LIMIT_REACHED`.
+Reaproveitados, sem mudança: `CATEGORY_NOT_FOUND` (`category_not_found()` no path, `category_not_found_for_item()` no corpo, que já tem `field: "category_id"`), `CATEGORY_INACTIVE` (só o cadastro e a edição do insumo, Inventory 47; o vínculo não o usa mais, Revisão 1), `CATEGORY_ALREADY_EXISTS`, `CATEGORY_LIMIT_REACHED`.
 
 ---
 
@@ -560,7 +562,7 @@ Extraído de `create_category`, sem `commit`: checa o nome (`CATEGORY_ALREADY_EX
 - **`create_group`:** `normalize_name` → reservado? (`409`, D2) → `lock_company_groups` → nome existente? (`409`) → `count_groups >= GROUPS_PER_COMPANY_MAX`? (`409 GROUP_LIMIT_REACHED`) → `add_group` num savepoint (perder a corrida da unicidade vira o mesmo `409`, como `_flush_name`) → auditoria → `commit` → `GroupOut` com contagens zero.
 - **`rename_group`:** `get_group(for_update=True)` (`404`) → `is_system`? (`409 GROUP_SYSTEM_LOCKED`) → nome idêntico? `200` sem auditoria → reservado? → outro grupo com o mesmo nome? → escrita num savepoint → auditoria → `commit` → `session.refresh(group, ["updated_at"])` → `GroupOut` com as contagens.
 - **`delete_group`:** `get_group(for_update=True)` → sistema? → `count_items_by_group > 0`? `409 GROUP_IN_USE` com a contagem → savepoint { auditoria `delete` com o snapshot e as categorias; `delete_group` } → um `IntegrityError` com `ITEM_GROUP_FK_CONSTRAINT` (insumo gravado no grupo por outra transação no meio do caminho) desfaz o savepoint, recontra e responde `409 GROUP_IN_USE` → `commit`.
-- **`link_category`:** `get_group(for_update=True)` → sistema? → modo `category_id`: `get_category(for_share=True)` (`404` com `field`), inativa (`422`), já vinculada (`409`) → `count_group_categories >= CATEGORIES_PER_GROUP_MAX`? (`409`) → modo `name`: `insert_category` → `add_group_category` num savepoint (a unicidade vira `409 CATEGORY_ALREADY_IN_GROUP`) → auditoria → `commit` → `GroupDetailOut`.
+- **`link_category`:** `get_group(for_update=True)` → sistema? → modo `category_id`: `get_category(for_share=True)` (`404` com `field`; a inativa passa, Revisão 1), já vinculada (`409`) → `count_group_categories >= CATEGORIES_PER_GROUP_MAX`? (`409`) → modo `name`: `insert_category` → `add_group_category` num savepoint (a unicidade vira `409 CATEGORY_ALREADY_IN_GROUP`) → auditoria → `commit` → `GroupDetailOut`.
 - **`unlink_category`:** `get_group(for_update=True)` → sistema? → `get_category` (`404 CATEGORY_NOT_FOUND`) → savepoint { `delete_group_category` (`False` → `404 CATEGORY_NOT_FOUND`); **depois** `count_items_in_group_category > 0` → `409 CATEGORY_IN_USE_IN_GROUP`, que desfaz o savepoint e devolve o vínculo } → auditoria → `commit`. A ordem "apaga, depois conta" é a que fecha a corrida com a Inventory 47 (§6.6).
 
 ### 6.6. Concorrência
@@ -594,7 +596,7 @@ Extraído de `create_category`, sem `commit`: checa o nome (`CATEGORY_ALREADY_EX
 | D8 | Vínculo com `CASCADE` dos dois lados; excluir uma categoria leva os vínculos sem auditoria de grupo | Só se exclui categoria sem insumos (Inventory 02), então o vínculo não guarda nada; o `delete` da categoria já está no log |
 | D9 | `item_count` do grupo e da categoria no detalhe contam insumos ativos e inativos | Mesmo critério do `CategoryOut.item_count`, e é o que bloqueia excluir e desvincular |
 | D10 | Limite de 10 contado com a trava por empresa (`pg_advisory_xact_lock`); limite de 15 com `FOR UPDATE` no grupo | Os limites desta série têm caso de concorrência (a categoria e o modo de conservação contam sem trava, Inventory 01 D3); a trava por chave segue `recipes.lock_company_recipes` e não toca a tabela `companies` do `auth` |
-| D11 | Vincular categoria inativa → `422 CATEGORY_INACTIVE` | Mesma regra do cadastro de insumo: categoria inativa não entra em nada novo |
+| D11 | ~~Vincular categoria inativa → `422 CATEGORY_INACTIVE`~~ **(Revisão 1)** Vincular categoria inativa é permitido | Com a tela de categorias fora (decisão 16), uma categoria inativa sem grupo não teria onde ser reativada e o nome dela ficaria preso. Vinculada, ela aparece "Inativa" no detalhe do grupo, onde existe "Reativar". O cadastro de insumo continua recusando categoria inativa (`CATEGORY_INACTIVE`, Inventory 47) |
 | D12 | Teste da migração em banco próprio, `ristoapp_migration_groups_test` | O `ristoapp_migration_test` da Stock-Count 29 fica parado em `76c98ea50f7d`; dividir o banco faria um teste depender da ordem do outro |
 | D13 | O insumo cadastrado pela API até a Inventory 47 nasce sem grupo | A API do insumo é da 47 (escopo do acordo §5); a série vai para a `develop` num PR único, então nenhum ambiente compartilhado vê esse intervalo |
 
@@ -682,7 +684,7 @@ A aplicar quando as specs forem escritas (a coordenadora registra no índice e n
 | 38 | Corpo com os dois campos, com nenhum, com campo extra, `name` de 81 caracteres, `category_id` que não é UUID | `422` em cada um |
 | 39 | `category_id` de B; inexistente | `404 CATEGORY_NOT_FOUND`, `field = "category_id"` |
 | 40 | Corrida da exclusão: `monkeypatch` em `count_items_by_group` devolvendo `{}` com um insumo no grupo | `409 GROUP_IN_USE` com "1 insumo", vindo da FK; o grupo fica; nenhuma auditoria nova |
-| 41 | `category_id` de categoria inativa | `422 CATEGORY_INACTIVE`, `field = "category_id"` |
+| 41 | `category_id` de categoria inativa (Revisão 1) | `201`; o detalhe traz a categoria com `is_active = false`; uma auditoria de vínculo |
 | 42 | `category_id` já vinculada ao grupo | `409 CATEGORY_ALREADY_IN_GROUP`, `field = "category_id"` |
 | 43 | `name` "MOLHOS" com "Molhos" ativa; "Caldos" com "caldos" inativa | `409 CATEGORY_ALREADY_EXISTS`, `field = "name"`, mensagem de ativa; de inativa; nada vinculado |
 | 44 | Grupo com 15 categorias: vincular por `category_id` e por `name` | `409 GROUP_CATEGORY_LIMIT_REACHED` nos dois; no modo `name`, a categoria **não** é criada |

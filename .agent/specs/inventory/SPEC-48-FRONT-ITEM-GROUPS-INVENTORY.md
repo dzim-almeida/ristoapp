@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda a aprovação do usuário) |
+| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: vincular categoria inativa (Revisão 1 da Inventory 46), breadcrumb estático e botão "Grupos" para os três papéis) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) (rotas de grupos e vínculos), Inventory 05 (feature, rota-mãe), Inventory 06 (diálogo e ações de categoria que esta spec reaproveita e substitui), UI-01 a UI-15, Spec 12 (guarda por papel) |
 | Bloqueia     | [Inventory 49](../../docs/inventory/ACORDO-GRUPOS.md#5-mapeamento-das-specs) (Visão Geral, cadastro e importação com grupo) |
@@ -72,7 +72,7 @@ Os frames `Modelo • Sidebar` (`2023:1191`, `2023:1281`) e `Modelo • TopHeade
 | Textos de erro da API | `GROUP_NAME_ALREADY_EXISTS`: "Já existe um grupo com esse nome."; `GROUP_LIMIT_REACHED`: "O limite de 10 grupos foi atingido. Exclua um grupo sem insumos para criar outro." | A tela mostra a mensagem da API (Inventory 46 §4.9), que cobre também o nome reservado "Produção". Diferença só de redação (D4) |
 | Tabela de categorias do grupo | Sem paginação | Sem paginação: o detalhe traz todas as categorias (≤ 15, Inventory 46 §4.3); busca e status filtram na tela (D8) |
 | Estado vazio para estoquista e cozinheiro | Não desenhado | Textos propostos nos §8.3 e §9.3 |
-| "Vincular existente" com categoria inativa | Não desenhado | Lista com selo "Inativa" (D10, depende da pergunta 1 da entrega) |
+| "Vincular existente" com categoria inativa | Não desenhado | Lista com selo "Inativa" (D10) |
 
 ---
 
@@ -526,12 +526,12 @@ O diálogo de renomear do desenho (frame `D`, "Renomear Categoria") é o `Catego
 | D2 | O vínculo e o grupo gravam por `POST`/`PATCH` próprios, e a tela invalida `inventoryKeys.all` em vez de remendar o cache | Contagens (`category_count`, `item_count`, "Categorias ativas") mudam em várias consultas; é o que a Inventory 06 já faz |
 | D3 | O contador "N de 10 grupos" e o limite vêm de `GET /groups/options`, não da lista | A lista é filtrada pela busca e paginada; o limite é da empresa inteira. O servidor continua sendo a trava (`409 GROUP_LIMIT_REACHED` cobre a corrida) |
 | D4 | Textos de erro da API aparecem como vêm, salvo o `CATEGORY_ALREADY_EXISTS` do diálogo de vínculo | Uma fonte só para as mensagens (Inventory 46 §4.9) e o nome reservado "Produção" tem texto próprio que só a API sabe. As diferenças de redação para o frame (§3) são pequenas. Em "criar nova", o texto do frame diz "Use Vincular existente", que só esta tela sabe |
-| D5 | Breadcrumb do detalhe estático ("Grupo"), nome só no `h1` | O contrato de navegação (UI-03 §10.7) lê `meta.title` estático e o detalhe do insumo faz o mesmo ("Insumo"). Nome no breadcrumb pede mudar `shared/layout` (fora do escopo e de `AGENT.md` §7: precisaria de spec própria). Ver pergunta 2 da entrega |
+| D5 | Breadcrumb do detalhe estático ("Grupo"), nome só no `h1` | O contrato de navegação (UI-03 §10.7) lê `meta.title` estático e o detalhe do insumo faz o mesmo ("Insumo"). Nome no breadcrumb pede mudar `shared/layout` (fora do escopo e de `AGENT.md` §7: precisaria de spec própria). Aprovado pelo usuário |
 | D6 | "Voltar para Estoque" só quando veio do Estoque; "Voltar para Grupos" sempre | A primeira é a decisão do usuário na Inventory 06 revisão 2; no detalhe o destino sempre existe e a volta à lista preserva a busca |
 | D7 | Menu da linha do grupo: "Renomear" e "Excluir" | O desenho só tem o menu da categoria; a decisão 16 lista renomear e excluir. Abrir o detalhe é o nome da linha |
 | D8 | Busca e status do detalhe filtram na tela e ficam fora da URL | O detalhe traz todas as categorias (≤ 15); um round-trip por tecla não faz sentido, e a URL do detalhe é só o grupo |
 | D9 | `/estoque/categorias` não ganha redirecionamento | Rota interna do app autenticado, sem link externo; os dois pontos de entrada (botão e importação) mudam nesta spec |
-| D10 | "Vincular existente" lista categorias ativas **e inativas** (selo "Inativa"), sem as já vinculadas ao grupo | Sem isso, uma categoria inativa fora de qualquer grupo não teria onde ser reativada (a tela de categorias sai) e seu nome ficaria preso (`CATEGORY_ALREADY_EXISTS`). **Depende da Revisão 1 da Inventory 46 (D11)**, pergunta 1 da entrega. Se o usuário recusar, a lista filtra `status=active` e o selo some |
+| D10 | "Vincular existente" lista categorias ativas **e inativas** (selo "Inativa"), sem as já vinculadas ao grupo | Sem isso, uma categoria inativa fora de qualquer grupo não teria onde ser reativada (a tela de categorias sai) e seu nome ficaria preso (`CATEGORY_ALREADY_EXISTS`). Depende da Revisão 1 da Inventory 46 (D11), **aprovada pelo usuário** |
 | D11 | Depois de criar um grupo, a tela fica na lista | O frame não pede o contrário; o admin abre o grupo quando quiser (a linha é um link) |
 | D12 | Os estados vazios de estoquista e cozinheiro têm texto proposto aqui | Sem frame (a decisão 15 só pede leitura); texto curto e sem ação |
 | D13 | O cozinheiro abre as duas telas | Decisão 15; o dado exposto são nomes e contagens, sem saldo nem custo |
@@ -600,7 +600,7 @@ O link "Reativar categoria (nova aba)" (`CATEGORIES_ROUTE_NAME`) passa a apontar
 ## 12. Ajustes em outras specs
 
 - **Inventory 46:** duas notas (a coordenadora as aplica junto com a aprovação desta spec):
-  - **Revisão 1 (D11):** vincular categoria **inativa** passa a ser permitido (sai o `422 CATEGORY_INACTIVE` de `POST /groups/{id}/categories`; ela entra no grupo e aparece "Inativa" no detalhe, onde existe "Reativar"). Caso de teste e critério de aceite da 46 acompanham. Só se o usuário aprovar a pergunta 1.
+  - **Revisão 1 (D11), já aplicada na 46 (2026-12-12):** vincular categoria **inativa** passa a ser permitido (sai o `422 CATEGORY_INACTIVE` de `POST /groups/{id}/categories`; ela entra no grupo e aparece "Inativa" no detalhe, onde existe "Reativar").
   - **§8 (texto de `CATEGORY_ALREADY_EXISTS` inativa):** resolvido na tela por texto fixo (D4); a mensagem da API fica como está até a Inventory 49 decidir o cadastro.
 - **Inventory 06 (concluída):** nota de revisão: "a tela de categorias foi substituída pelas telas de grupos (Inventory 48); `CategoryFormDialog` e `useSaveCategory` seguem em uso, e o status da categoria passa a ser alterado no detalhe do grupo".
 - **Inventory 05 (concluída):** o botão "Categorias" do cabeçalho virou "Grupos" (§11.6); a nota da 05 já cita o encaixe.

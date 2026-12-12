@@ -9,7 +9,7 @@ Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Lidos pelo Figma MCP
 
 ## Grupos de insumos (página "Grupos de insumos • Design (12-12-2026)", `2023:1190`)
 
-Série dos grupos ([acordo](../ACORDO-GRUPOS.md)). Frames lidos pelo Figma MCP; sem SVG versionado (plano B: a skill `design` §1.4 pede o frame ao usuário). Spec: [Inventory 48](../../../specs/inventory/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md). Os frames do filtro de grupos, dos cards e das fichas (`2034:*`, `2039:*`, `2042:*`) entram nas specs 49 e Tech-spec 21.
+Série dos grupos ([acordo](../ACORDO-GRUPOS.md)). Frames lidos pelo Figma MCP; sem SVG versionado (plano B: a skill `design` §1.4 pede o frame ao usuário). Spec: [Inventory 48](../../../specs/inventory/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md). Os frames do filtro de grupos, dos cards e das fichas (`2034:*`, `2039:*`, `2042:*`) entram na [Inventory 49](../../../specs/inventory/SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) (`2034:*`, `2039:*`) e na [Tech-spec 21](../../../specs/tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (`2042:*`).
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|
@@ -30,3 +30,13 @@ Série dos grupos ([acordo](../ACORDO-GRUPOS.md)). Frames lidos pelo Figma MCP; 
 | Diálogo • Adicionar Categoria (em contexto) | `2032:1190` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2032-1190 |
 | Diálogos de Categoria • Estados | `2032:1697` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2032-1697 |
 | Visão Geral de Estoque • Todos os grupos (base) | `2034:1190` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2034-1190 |
+| Filtro de grupos • Lista aberta | `2034:1643` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2034-1643 |
+| Filtro de grupos • Aplicado | `2034:2145` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2034-2145 |
+| Alternativa B (seleção única) • Lista aberta | `2034:2615` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2034-2615 |
+| Alternativa B (seleção única) • Aplicado | `2034:3105` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2034-3105 |
+| Cards • Tratamentos do recorte (escolhido: C) | `2034:5299` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2034-5299 |
+| Filtro de grupos • Categoria dependente dos grupos | `2039:1190` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2039-1190 |
+| Filtros • Vazio com filtro | `2039:1678` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2039-1678 |
+| Filtros • Busca recalcula os cards | `2039:1954` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2039-1954 |
+| Filtros • Nível recalcula os cards | `2039:2321` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2039-2321 |
+| Filtros • Grupo, categoria e revenda recalculam os cards | `2039:2780` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2039-2780 |
