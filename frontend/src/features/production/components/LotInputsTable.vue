@@ -33,14 +33,14 @@ const semi = (row: OrderItem) => row.item.kind === 'semi_prepared'
       <BaseIconTile :icon="Box" tone="brand" size="sm" />
       <div>
         <h2 id="lot-inputs-title" class="text-base font-semibold text-text">Insumos da receita</h2>
-        <p class="text-xs text-text-muted">De onde veio este lote. Semi-preparados mostram o lote lido na produção.</p>
+        <p class="text-xs text-text-muted">De onde veio este lote. Produzidos mostram o lote lido na produção.</p>
       </div>
     </header>
     <div class="border-t border-divider [&>div]:rounded-none [&>div]:border-0">
       <BaseTable :columns="columns" :rows="items" :row-key="(row: OrderItem) => row.item.id" caption="Insumos da receita" :loading="loading">
         <template #cell-item="{ row }">
           <p class="font-medium text-text">{{ row.item.name }}</p>
-          <p data-part="input-kind" class="text-xs text-text-muted">{{ semi(row) ? 'Semi-preparado' : 'Insumo' }}</p>
+          <p data-part="input-kind" class="text-xs text-text-muted">{{ semi(row) ? 'Produzido' : 'Comprado' }}</p>
         </template>
         <template #cell-origin="{ row }">
           <ul v-if="semi(row) && row.consumed_lots.length > 0" class="flex flex-col gap-1.5">

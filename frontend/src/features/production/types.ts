@@ -190,7 +190,7 @@ export type OrderLot = z.infer<typeof orderLotSchema>
 export interface CompletionPayload {
   actual_quantity: string
   conservation_mode_id?: string
-  /** Only with a semi-prepared item in the recipe: "Li as etiquetas dos semi-preparados usados" (157). */
+  /** Only with a semi-prepared item in the recipe: "Li as etiquetas dos produzidos usados" (157). */
   labels_read?: boolean
   portioning?: { kind: 'whole' } | { kind: 'portions'; portion_quantity: string; portion_unit: Unit; portion_count: number }
 }

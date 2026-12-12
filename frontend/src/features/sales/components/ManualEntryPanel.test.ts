@@ -79,13 +79,13 @@ describe('ManualEntryPanel', () => {
 
     draft.removeLine(`resale_item:${CALDO.id}`)
     vi.mocked(salesService.markItemAsResale).mockRejectedValue(
-      new ApiError(422, 'ITEM_NOT_MARKABLE', 'Só insumos brutos ativos em unidades (un) podem ser itens de revenda.'),
+      new ApiError(422, 'ITEM_NOT_MARKABLE', 'Só insumos comprados ativos em unidades (un) podem ser itens de revenda.'),
     )
     wrapper!.getComponent(ProductSearch).vm.$emit('add', caldoOption)
     await flushPromises()
 
     expect(draft.manualLines).toEqual([])
-    expect(wrapper!.get('[data-part="mark-error"]').text()).toBe('Só insumos brutos ativos em unidades (un) podem ser itens de revenda.')
+    expect(wrapper!.get('[data-part="mark-error"]').text()).toBe('Só insumos comprados ativos em unidades (un) podem ser itens de revenda.')
 
     vi.mocked(salesService.markItemAsResale).mockRejectedValue(new ApiError(404, 'ITEM_NOT_FOUND', 'Insumo não encontrado.'))
     wrapper!.getComponent(ProductSearch).vm.$emit('add', caldoOption)

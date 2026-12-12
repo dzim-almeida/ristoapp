@@ -65,7 +65,7 @@ describe('CountReportView', () => {
     expect(wrapper!.get('[data-part="cycle-seal"]').text()).toBe('CMV fechado')
     expect(wrapper!.get('[data-part="week-total"]').text()).toBe('R$ 775,70')
     expect(wrapper!.findAll('[data-part="report-consumption"] tbody tr')).toHaveLength(5)
-    // Out with the decision 147 and the group 2 of the round 5: cards, "Bruto e revenda", "Semi-preparado", returns
+    // Out with the decision 147 and the group 2 of the round 5: cards, "Bruto e revenda", "Produzido", returns
     for (const part of ['report-cards', 'report-raw', 'report-semi', 'report-returns', 'no-sales']) expect(wrapper!.find(`[data-part="${part}"]`).exists()).toBe(false)
     expect(wrapper!.text()).not.toMatch(/Esperado vendas|Não explicado|CMV da semana/)
     // "Ver CMV por período" waits for the route of Stock-Count 24

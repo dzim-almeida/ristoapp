@@ -57,7 +57,7 @@ async def test_the_lots_do_not_cover_a_manual_exit(client, as_admin, db_session,
     response = await manual(client, as_admin, molho, "production_use", "1", reason="Requisição da cozinha")
 
     assert (response.status_code, error(response)["code"]) == (409, "SEMI_LOT_MANUAL_NOT_ALLOWED")
-    assert error(response)["message"] == "Semi-preparado com lote só sai pela etiqueta, pela perda do lote ou pela contagem."
+    assert error(response)["message"] == "Produzido com lote só sai pela etiqueta, pela perda do lote ou pela contagem."
     assert (await last_line(db_session, molho)).movement_type == "production_output"
     await db_session.refresh(lot)
     assert lot.balance == Decimal(5000)

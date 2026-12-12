@@ -77,13 +77,15 @@ const labelUsesEnvelope = paginatedEnvelope(labelUseSchema)
 // Routes of the inventory, called here: features do not import each other (Production 08 §6)
 const lotUrl = (lotId: string) => `/inventory/lots/${encodeURIComponent(lotId)}`
 
-/** Only the filled filters of the lots go to the API; the order is by expiry (PVPS). */
+/** Only the filled filters of the lots go to the API; the order is by expiry (PVPS). Without any filter, depleted lots stay out. */
 export function toLotsParams(filters: LotsFilters): Record<string, string | number> {
   const params: Record<string, string | number> = { page: filters.page, page_size: LOTS_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
   if (filters.status) params.status = filters.status
   if (filters.categoryId) params.category_id = filters.categoryId
+  // Depleted lots show only on request: with a search, a status or a category (Production 24)
+  if (!search && !filters.status && !filters.categoryId) params.exclude_depleted = 'true'
   return params
 }
 

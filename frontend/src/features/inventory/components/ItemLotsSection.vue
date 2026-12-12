@@ -105,7 +105,7 @@ async function confirmDiscard(): Promise<void> {
           <caption class="sr-only">Lotes do insumo</caption>
           <thead>
             <tr class="bg-surface-muted text-2xs font-semibold tracking-wider whitespace-nowrap text-text-muted uppercase">
-              <th scope="col" class="px-4 py-3 text-left">Lote / Fabricação</th>
+              <th scope="col" class="px-4 py-3 text-left">Lote</th>
               <th scope="col" class="px-4 py-3 text-left">Validade / Conservação</th>
               <th scope="col" class="px-4 py-3 text-right">Saldo</th>
               <th scope="col" class="px-4 py-3 text-left">Situação</th>

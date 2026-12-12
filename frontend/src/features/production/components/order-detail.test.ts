@@ -63,7 +63,7 @@ describe('OrderItemsTable', () => {
     expect(wrapper!.text()).not.toContain('Nenhuma ainda')
     expect(wrapper!.get('[data-part="use-first"]').text()).toBe('OP-2026-077 vence 05/11')
     expect(wrapper!.get('[data-part="no-reservation"]').text()).toBe(
-      'A produção não reserva nem baixa nada. O bruto só sai do estoque na contagem; o semi-preparado sai na leitura da etiqueta.',
+      'A produção não reserva nem baixa nada. O comprado só sai do estoque na contagem; o produzido sai na leitura da etiqueta.',
     )
   })
 

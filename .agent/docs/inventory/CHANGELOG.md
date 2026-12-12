@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Revisão de nomenclatura: "Comprados" e "Produzidos" ([ADR-002](./adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md)) e Inventory 44
+**Módulos afetados:** inventory (frontend e backend), production, sales, movements
+### Alterado
+- O seletor e o filtro de tipo passam de "Insumo bruto" / "Insumo semi-preparado" para **"Comprados"** / **"Produzidos"**; selos e textos "Semi-preparado" viram "Produzido" (estoque, vendas, movimentações, lotes). Identificadores e URLs (`?tipo=bruto`, `?tipo=semi-preparado`) não mudam.
+- Tabela de lotes do insumo: coluna "Lote / Fabricação" vira "Lote".
+### Adicionado
+- Inventory 45 (backend): mensagens de erro com o vocabulário novo ("insumos comprados", "produzidos", "produção"); códigos e contrato não mudam. Vale também para `sales`, `tech-spec` (`recipes`) e `production`.
+- Inventory 44 (backend): `GET /inventory/lots?exclude_depleted=true` deixa os lotes de saldo zero fora da página e do total. O padrão da API não muda.
+
 ## 2026-12-10 — Merge da `develop` (importação de insumos) na série da contagem
 **Módulos afetados:** inventory (backend, frontend e docs), sales (frontend)
 ### Corrigido
@@ -12,9 +21,18 @@
 - Visão Geral: o aviso de limites pendentes fica acima da faixa da última contagem. O lembrete de saldo de vendas continua fora (Inventory 32), e o cozinheiro não vê o aviso (não busca o resumo).
 - Vendas: a prévia e o resultado seguem sem mínimo, nível nem falta (Sales 20 e 21). Os ajustes da `develop` para mínimo pendente nesses campos saem junto com eles, e `BelowMinimumTable.vue` continua removido.
 
+## 2026-12-11 — Confirmação de nova categoria na importação de insumos
+
+- A prévia exibe os nomes de categorias com inicial maiúscula e reconhece grafias equivalentes em qualquer caixa.
+- A ação Criar categoria abre uma confirmação com o nome formatado e atualiza a prévia após o cadastro.
+
 ## 2026-12-10 — Conferência antes de confirmar a importação
 
 - A confirmação pede uma nova prévia se o cadastro de categorias mudar o vínculo de um insumo depois da conferência.
+
+## 2026-12-11 — Fator de Correção na importação de insumos
+
+- O modelo, a associação de colunas e a prévia incluem o Fator de Correção. Quando ausente, o cadastro usa 1,00.
 
 ## 2026-12-10 — Precisão numérica na importação Excel
 

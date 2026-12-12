@@ -38,7 +38,7 @@ const portionsView = computed(() => lots.length > 0 && !isManagerLot(lots[0]!))
 
 // Frame 533-2 (D02) and D01; ordered by the API (expiry first, PVPS)
 const columns = computed<TableColumn[]>(() => [
-  { key: 'code', label: 'Lote / Fabricação' },
+  { key: 'code', label: 'Lote' },
   { key: 'item', label: 'Insumo' },
   { key: 'expiry', label: 'Validade / Conservação' },
   portionsView.value ? { key: 'balance', label: 'Porções' } : { key: 'balance', label: 'Saldo', align: 'end' },

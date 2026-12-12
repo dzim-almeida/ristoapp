@@ -2,6 +2,49 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-10 — Revisão de nomenclatura das fichas e prato sem porção ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Tipos: "Prato Final" vira **"Prato"** e "Sub-receita" vira **"Produção"** (cadastro, filtro, selo, composição, avisos, "Salvar Produção"). "Insumo semi-preparado" vira "insumo produzido" nos textos.
+- Lista de fichas: colunas "Código / ID" e "Prato / Receita" viram **"Código"** e **"Receita"**.
+- Ingredientes e composição: "Insumo / Sub-receita" vira "Insumo / Produção".
+### Alterado (backend)
+- Mensagens de erro de `recipes`: "Prato rende sempre 1 prato." e "níveis de produções" (Inventory 45). Códigos não mudam.
+### Removido
+- Prato: o campo "Nº de porções" (a Produção mantém) e os cartões "Custo por porção" e "Outras taxas"; a grade financeira fica com 6 cartões. A API e os valores gravados não mudam; um prato novo grava 1 porção.
+
+## 2026-12-11 — Primeira aba na importação Excel
+
+- A prévia e o cadastro de fichas técnicas leem somente a primeira aba de arquivos Excel. Vários blocos nessa aba continuam aceitos.
+
+## 2026-12-11 — Importação de fichas técnicas em CSV
+
+- A importação aceita CSV com os mesmos blocos do modelo Excel e mantém a associação de colunas de ingredientes.
+
+## 2026-12-11 — Nomes e categorias na importação
+
+- Os nomes das fichas ficam com inicial maiúscula e o restante em minúsculas na prévia e no cadastro pela importação.
+- A prévia exibe as categorias com inicial maiúscula e reconhece registros ativos em qualquer caixa.
+- A associação de categorias e o uso do preço de venda ideal dispensam avisos. O cadastro de categorias fica na tela de categorias.
+
+## 2026-12-10 — Conferência da importação de fichas
+
+- Cabeçalhos padrão equivalentes são reconhecidos por bloco. Duas colunas que disputam o mesmo campo são sinalizadas na prévia.
+- A confirmação pede nova prévia quando os vínculos dos insumos ou das categorias mudam depois da conferência.
+
+## 2026-12-09 — Separação de abas na importação
+
+- Abas sem título de ficha e blocos vazios do modelo deixam de carregar dados para a ficha anterior. A prévia mantém a associação de colunas ao percorrer as abas.
+- Cabeçalhos de utensílios e equipamentos encerram a composição. O leitor aceita rendimentos como “14 porções”, e os erros aparecem antes dos avisos na prévia.
+- A quantidade líquida ausente ou zerada usa a bruta sem aviso quando não há fator de correção.
+- A importação associa categorias ativas por grafia equivalente, singular ou plural, e sugere criar ou reativar uma categoria quando não encontra correspondência.
+
+## 2026-12-08 — Importação de fichas técnicas (Tech-spec 17)
+
+- Admin e estoquista podem importar pratos finais em Excel, com um bloco por ficha e associação das colunas de ingredientes.
+- A prévia paginada mostra a composição e os avisos. A confirmação cadastra as fichas válidas selecionadas e retorna à lista.
+- A importação usa categorias e insumos ativos da empresa. O custo dos ingredientes vem do Estoque.
+
 ## 2026-12-04 — Subtítulo das Fichas para quem não vê custos (F15)
 **Módulos afetados:** tech-spec (frontend em `features/recipes`)
 ### Alterado
@@ -25,7 +68,6 @@
 - `GET /recipes/recipes/{id}` e a leitura do aparelho: o cozinheiro recebe `RecipeCookOut`, sem a chave `stock_level` nos ingredientes (decisão 137 da contagem). Admin e estoquista, sem mudança.
 ### Decisões
 - Classe própria por papel, da qual a do admin herda: campo novo de estoque só entra na classe do admin.
-
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** tech-spec (frontend), components
 ### Alterado

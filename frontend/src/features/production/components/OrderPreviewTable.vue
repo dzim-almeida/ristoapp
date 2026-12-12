@@ -55,7 +55,7 @@ const semi = (row: PreviewItem) => row.item.kind === 'semi_prepared'
             <template #cell-item="{ row }">
               <span class="flex flex-wrap items-center gap-1.5">
                 <span class="font-semibold text-text">{{ row.item.name }}</span>
-                <BaseBadge v-if="semi(row)" tone="violet" shape="pill">Semi-preparado</BaseBadge>
+                <BaseBadge v-if="semi(row)" tone="violet" shape="pill">Produzido</BaseBadge>
                 <BaseBadge v-if="!row.item.is_active" shape="pill">Inativo</BaseBadge>
               </span>
             </template>
@@ -93,7 +93,7 @@ const semi = (row: PreviewItem) => row.item.kind === 'semi_prepared'
         class="flex items-center gap-2 border-t border-divider bg-surface-muted/60 px-4 py-3 text-xs text-text-body"
       >
         <Info class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-        Abrir não reserva nem confere saldo. O semi-preparado sai do estoque quando a etiqueta é lida na OP; o bruto, na contagem.
+        Abrir não reserva nem confere saldo. O produzido sai do estoque quando a etiqueta é lida na OP; o comprado, na contagem.
       </p>
     </div>
   </section>

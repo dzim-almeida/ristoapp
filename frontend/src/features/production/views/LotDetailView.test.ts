@@ -209,7 +209,7 @@ describe('LotDetailView', () => {
     const rows = section.findAll('tbody tr')
     expect(rows[0]!.text()).toContain('Tomate Italiano')
     expect(rows[0]!.get('[data-part="origin-lot"]').text()).toBe('Sem lote')
-    expect(rows[1]!.get('[data-part="input-kind"]').text()).toBe('Semi-preparado')
+    expect(rows[1]!.get('[data-part="input-kind"]').text()).toBe('Produzido')
     const origins = rows[1]!.findAll('[data-part="origin-lot"]')
     expect(origins[0]!.text()).toContain('OP-2026-077')
     expect(origins[1]!.text()).toBe('Sem lote')

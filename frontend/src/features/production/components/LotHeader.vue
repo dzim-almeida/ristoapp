@@ -52,7 +52,7 @@ const discardable = () => canDiscard && lot.status === 'expired' && lotHasStock(
         <LotStatusBadge :status="lot.status" />
       </div>
       <p class="mt-1 text-sm text-text-muted">
-        Insumo semi-preparado · {{ lot.item.category_name }} · lote criado na conclusão da produção.
+        Insumo produzido · {{ lot.item.category_name }} · lote criado na conclusão da produção.
       </p>
     </div>
 

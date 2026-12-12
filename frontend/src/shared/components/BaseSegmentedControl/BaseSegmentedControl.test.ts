@@ -61,7 +61,7 @@ describe('BaseSegmentedControl', () => {
 
   it('breaks a label into lines with wrap, and keeps the ellipsis by default', () => {
     // audit ISSUE-002 / ISSUE-010: the option shows the whole label on a phone
-    const label = 'Insumo semi-preparado'
+    const label = 'Insumo produzido'
     const wrapped = mount(BaseSegmentedControl, {
       props: { options: [{ value: 'semi', label }, options[0]!], modelValue: 'semi', wrap: true },
     })

@@ -329,12 +329,12 @@ describe('MovementDrawer with a semi-prepared item (Inventory 13, Transactions 2
   })
 
   it('lets a Saída touch a semi-prepared item, with the note, and shows the lots when a lot is refused (case 04)', async () => {
-    const create = vi.spyOn(movementsService, 'createMovement').mockRejectedValue(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Semi-preparado com lote não pode ser lançado à mão.'))
+    const create = vi.spyOn(movementsService, 'createMovement').mockRejectedValue(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Produzido com lote não pode ser lançado à mão.'))
     const panel = await openDrawer()
     await chooseFilet(panel, movementItem({ name: 'Molho Pomodoro', kind: 'semi_prepared', packages: [] }))
     await chooseKind(panel, 'Saída')
 
-    expect(panel.querySelector('[data-part="semi-prepared-note"]')!.textContent).toContain('Semi-preparado: este lançamento mexe só no "Sem lote".')
+    expect(panel.querySelector('[data-part="semi-prepared-note"]')!.textContent).toContain('Produzido: este lançamento mexe só no "Sem lote".')
     expect(confirmButton('Registrar saída').disabled).toBe(false)
     wrapper!.findAllComponents(BaseDecimalInput)[0]!.vm.$emit('update:modelValue', '1')
     const reason = panel.querySelector<HTMLInputElement>('input[name="reason"]')!
@@ -345,19 +345,19 @@ describe('MovementDrawer with a semi-prepared item (Inventory 13, Transactions 2
     await flushPromises()
 
     expect(create).toHaveBeenCalled()
-    expect(panel.textContent).toContain('Semi-preparado com lote não pode ser lançado à mão.')
+    expect(panel.textContent).toContain('Produzido com lote não pode ser lançado à mão.')
     expect(panel.querySelector<HTMLAnchorElement>('[data-part="lots-link"]')!.getAttribute('href')).toBe('/producao/lotes')
   })
 
   it('drops the item when the API refuses an Entrada of a semi-prepared item', () => {
     const feedback = toMovementFeedback(new ApiError(422, 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED', 'x'))
-    expect(feedback.alert).toBe('Semi-preparado entra pela produção. Escolha um insumo bruto ou de revenda.')
+    expect(feedback.alert).toBe('Produzido entra pela produção. Escolha um insumo comprado ou de revenda.')
     expect(feedback.dropItem).toBe(true)
   })
 
   it('links the refusal of a semi-prepared lot to the lots page', () => {
-    const feedback = toMovementFeedback(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Semi-preparado com lote não pode ser lançado à mão.'))
-    expect(feedback.alert).toBe('Semi-preparado com lote não pode ser lançado à mão.')
+    const feedback = toMovementFeedback(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Produzido com lote não pode ser lançado à mão.'))
+    expect(feedback.alert).toBe('Produzido com lote não pode ser lançado à mão.')
     expect(feedback.semiLots).toBe(true)
   })
 })

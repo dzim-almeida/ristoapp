@@ -153,7 +153,7 @@ const confirmOpen = computed({
 
     <!-- The list does not change (V7): the lots live in Produções -->
     <BaseAlert v-if="filters.kind === 'semi_prepared'" data-part="lots-note" :icon="Info">
-      Semi-preparados têm lote e validade. O saldo da lista é a soma dos lotes e do sem lote; veja cada lote e a validade em
+      Produzidos têm lote e validade. O saldo da lista é a soma dos lotes e do sem lote; veja cada lote e a validade em
       "Ver lotes".
     </BaseAlert>
 

@@ -100,7 +100,7 @@ def unit_not_allowed(field: str, message: str = UNIT_NOT_ALLOWED_MESSAGE) -> App
 
 def resale_not_allowed() -> AppError:
     """Only raw items are resale items (sales decision 28)."""
-    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos brutos podem ser itens de revenda.", "is_resale")
+    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos comprados podem ser itens de revenda.", "is_resale")
 
 
 def initial_cost_required() -> AppError:
@@ -140,7 +140,7 @@ def semi_lot_manual_not_allowed() -> AppError:
     """A manual Saída, Perda or Ajuste of a semi-prepared item leaves only the "Sem lote" (count decision 152)."""
     return ConflictError(
         code="SEMI_LOT_MANUAL_NOT_ALLOWED",
-        message="Semi-preparado com lote só sai pela etiqueta, pela perda do lote ou pela contagem.",
+        message="Produzido com lote só sai pela etiqueta, pela perda do lote ou pela contagem.",
         field="quantity",
     )
 
@@ -179,7 +179,7 @@ def loss_semi_by_lot() -> AppError:
     return AppError(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         code="LOSS_SEMI_BY_LOT",
-        message="Perda de semi-preparado é registrada na tela de lotes.",
+        message="Perda de produzido é registrada na tela de lotes.",
         field="item_id",
     )
 
@@ -295,14 +295,14 @@ def semi_prepared_managed_by_recipe(field: str | None = None) -> AppError:
     # Name, status, packages and base unit of a sub-recipe item follow the recipe (tech-spec decision 9)
     return ConflictError(
         code="SEMI_PREPARED_MANAGED_BY_RECIPE",
-        message="Este insumo é de uma sub-receita. Altere-o pela ficha técnica.",
+        message="Este insumo é de uma produção. Altere-o pela ficha técnica.",
         field=field,
     )
 
 
 def semi_prepared_purchase_not_allowed() -> AppError:
     return ConflictError(
-        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED", message="Insumos semi-preparados não recebem entrada por compra."
+        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED", message="Insumos produzidos não recebem entrada por compra."
     )
 
 

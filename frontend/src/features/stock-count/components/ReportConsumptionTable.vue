@@ -34,8 +34,8 @@ const order = ref<string | null>('value')
 
 const KIND_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos tipos' },
-  { value: 'raw', label: 'Insumo bruto' },
-  { value: 'semi_prepared', label: 'Semi-preparado' },
+  { value: 'raw', label: 'Comprados' },
+  { value: 'semi_prepared', label: 'Produzido' },
 ]
 const ORDER_OPTIONS: SelectOption[] = [
   { value: 'value', label: 'Maior valor primeiro' },

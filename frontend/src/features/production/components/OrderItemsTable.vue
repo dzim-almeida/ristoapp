@@ -82,7 +82,7 @@ const unitCost = (row: OrderItem) =>
           <template #cell-item="{ row }">
             <span class="flex flex-wrap items-center gap-1.5">
               <span class="font-semibold text-text">{{ row.item.name }}</span>
-              <BaseBadge v-if="semi(row)" tone="violet" shape="pill">Semi-preparado</BaseBadge>
+              <BaseBadge v-if="semi(row)" tone="violet" shape="pill">Produzido</BaseBadge>
               <BaseBadge v-if="!row.item.is_active" shape="pill">Inativo</BaseBadge>
             </span>
             <!-- The lots the semi-prepared item came from, net of what came back (V3) -->
@@ -132,14 +132,14 @@ const unitCost = (row: OrderItem) =>
       <footer data-part="items-footer" class="flex flex-wrap items-center justify-between gap-3 border-t border-divider bg-surface-muted/60 px-4 py-3 text-xs">
         <p v-if="mode === 'pending'" data-part="no-reservation" class="flex items-center gap-2 text-text-body">
           <Info class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-          A produção não reserva nem baixa nada. O bruto só sai do estoque na contagem; o semi-preparado sai na leitura da etiqueta.
+          A produção não reserva nem baixa nada. O comprado só sai do estoque na contagem; o produzido sai na leitura da etiqueta.
         </p>
         <p v-else-if="mode === 'released'" class="flex items-center gap-2 text-text-body">
           <Info class="size-4 shrink-0 text-text-muted" aria-hidden="true" />
           Nenhum insumo saiu do estoque.
         </p>
         <template v-else>
-          <p class="text-text-body">Quantidades da ficha. O semi-preparado saiu do estoque na leitura da etiqueta.</p>
+          <p class="text-text-body">Quantidades da ficha. O produzido saiu do estoque na leitura da etiqueta.</p>
           <RouterLink
             v-if="movementsLink"
             data-part="movements-link"

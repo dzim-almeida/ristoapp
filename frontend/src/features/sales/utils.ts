@@ -329,11 +329,11 @@ export function itemKindOf(item: Pick<PreviewItem, 'kind'>, isResale: boolean): 
   return isResale ? 'resale' : 'raw'
 }
 
-/** "Proteínas · bruto", "Bebidas · revenda" or "Semi-preparado" (K02, K03). */
+/** "Proteínas · comprado", "Bebidas · revenda" or "Produzido" (K02, K03). */
 export function itemSubtitle(item: Pick<PreviewItem, 'kind' | 'category'>, isResale: boolean): string {
   const kind = itemKindOf(item, isResale)
-  if (kind === 'semi_prepared') return 'Semi-preparado'
-  return `${item.category} · ${kind === 'resale' ? 'revenda' : 'bruto'}`
+  if (kind === 'semi_prepared') return 'Produzido'
+  return `${item.category} · ${kind === 'resale' ? 'revenda' : 'comprado'}`
 }
 
 /** By name (no accents, no case) and by kind, in the client (D5). */

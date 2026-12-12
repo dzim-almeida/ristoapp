@@ -43,7 +43,7 @@ async def test_a_recipe_with_a_semi_prepared_item_needs_the_check(db_session, cl
         response = await _complete(client, as_admin, order, **body)
 
         assert (response.status_code, error(response)["code"]) == (422, "LABELS_READ_REQUIRED")
-        assert error(response)["message"] == "Confirme que as etiquetas dos semi-preparados usados foram lidas."
+        assert error(response)["message"] == "Confirme que as etiquetas dos produzidos usados foram lidas."
     stored = await _stored(db_session, order)
     assert (stored.status, stored.labels_read_confirmed, stored.lot_id) == ("pending", None, None)
     assert await _outputs(db_session, order) == 0

@@ -1,5 +1,11 @@
 # Sales — Histórico de alterações
 
+## 2026-12-10 — Nomenclatura: "Produzido" nas telas e mensagens ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
+**Módulos afetados:** sales (frontend e mensagens do backend)
+### Alterado
+- Tabelas de lançamento e de conferência: o selo "Semi-preparado" vira "Produzido".
+- Mensagens de erro: "Escolha uma ficha ativa de prato.", "Escolha um insumo comprado ativo." e "Só insumos comprados ativos em unidades (un) podem ser itens de revenda." (Inventory 45). Códigos não mudam.
+
 ## 2026-12-04 — Sales 21 Vendas sem baixa nem divergência (telas)
 **Módulos afetados:** sales (frontend)
 ### Alterado

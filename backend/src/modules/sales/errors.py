@@ -69,8 +69,8 @@ def file_already_posted(posting_id: uuid.UUID, code: str, confirmed_at: datetime
 
 # --- pairing (Sales 03) -----------------------------------------------------------------------
 
-RECIPE_TARGET_MESSAGE = "Escolha uma ficha ativa de prato final."
-ITEM_TARGET_MESSAGE = "Escolha um insumo bruto ativo."
+RECIPE_TARGET_MESSAGE = "Escolha uma ficha ativa de prato."
+ITEM_TARGET_MESSAGE = "Escolha um insumo comprado ativo."
 ITEM_NOT_IN_UNITS_MESSAGE = "O item de revenda precisa estar em unidades (un)."
 ITEM_NOT_RESALE_MESSAGE = "Este insumo não é um item de revenda."
 
@@ -100,7 +100,7 @@ def period_too_long() -> AppError:
 
 def item_not_markable() -> AppError:
     return _unprocessable(
-        "ITEM_NOT_MARKABLE", "Só insumos brutos ativos em unidades (un) podem ser itens de revenda.", "item_id"
+        "ITEM_NOT_MARKABLE", "Só insumos comprados ativos em unidades (un) podem ser itens de revenda.", "item_id"
     )
 
 

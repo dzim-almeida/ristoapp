@@ -293,3 +293,29 @@ async def test_confirmation_rolls_back_when_a_later_item_cannot_be_created(monke
     assert stage.await_count == 2
     session.commit.assert_not_awaited()
     session.rollback.assert_awaited_once()
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("header", ["Fator de Correção", "FC da cozinha"])
+async def test_preview_and_confirm_use_the_supplied_correction_factor(header, monkeypatch):
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    ctx = SimpleNamespace(company_id=uuid.uuid4(), user_id=uuid.uuid4())
+    data = (
+        f"Nome;Categoria;Unidade;Saldo inicial;{header}\n"
+        "Farinha;Secos;kg;0;1,25\n"
+        "Sal;Secos;kg;0;\n"
+        "Aveia;Secos;kg;0;0,9\n"
+    ).encode()
+    mapping = {} if header == "Fator de Correção" else {"correction_factor": header}
+    shown = await imports.preview(_Session([category], []), ctx, "itens.csv", data, mapping)
+    assert [row["status"] for row in shown["rows"]] == ["valid", "valid", "invalid"]
+    assert shown["rows"][1]["values"]["correction_factor"] == "1.00"
+    assert "Fator de Correção" in shown["rows"][2]["errors"][0]
+
+    stage = AsyncMock()
+    monkeypatch.setattr(imports.items, "stage_item", stage)
+    session = _Session([category], [])
+    session.commit = AsyncMock()
+    assert await imports.confirm(
+        session, ctx, "itens.csv", data, shown["mapping"], shown["file_hash"], [2, 3],
+    ) == {"created": 2}
+    assert [call.args[2].correction_factor for call in stage.await_args_list] == [Decimal("1.25"), Decimal("1.00")]

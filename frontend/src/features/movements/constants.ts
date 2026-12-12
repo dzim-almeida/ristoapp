@@ -150,7 +150,7 @@ export const RECEIVED_HINT =
   'A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro.'
 
 /** Description of the "Entrada" card for a semi-prepared item (Inventory 13 §3). */
-export const PURCHASE_DISABLED_HINT = 'Insumos semi-preparados não recebem entrada por compra.'
+export const PURCHASE_DISABLED_HINT = 'Insumos produzidos não recebem entrada por compra.'
 
 // --- packages of the entry (Transactions 09) -----------------------------------------------------
 

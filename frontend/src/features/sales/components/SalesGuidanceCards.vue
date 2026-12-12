@@ -4,7 +4,7 @@ import { Info } from '@lucide/vue'
 // The two notes at the foot of the frame K01 (Sales 21): the sales only compare, the count writes off
 const NOTES = [
   'Cancelar um lançamento pede só a justificativa: o estoque não muda. O relatório da contagem deixa de comparar com essas vendas.',
-  'As vendas mostram o consumo esperado pelas fichas. Quem baixa o bruto é a contagem; o semi-preparado sai na leitura da etiqueta.',
+  'As vendas mostram o consumo esperado pelas fichas. Quem baixa o comprado é a contagem; o produzido sai na leitura da etiqueta.',
 ]
 </script>
 

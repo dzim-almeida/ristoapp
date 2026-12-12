@@ -81,7 +81,7 @@ async def test_a_semi_prepared_item_is_never_resale(client, as_admin, make_item)
     assert (body["code"], body["field"], body["message"]) == (
         "RESALE_NOT_ALLOWED",
         "is_resale",
-        "Só insumos brutos podem ser itens de revenda.",
+        "Só insumos comprados podem ser itens de revenda.",
     )
     assert (same.status_code, same.json()["data"]["is_resale"]) == (200, False)
 

@@ -34,7 +34,7 @@ const SCOPES = [
   { value: 'items', label: 'Itens' },
 ]
 const HELP: Record<Scope, string> = {
-  all: 'Todos os insumos ativos entram na contagem: bruto, revenda e semi-preparado.',
+  all: 'Todos os insumos ativos entram na contagem: comprado, revenda e produzido.',
   categories: 'Selecione uma ou mais categorias. Entram os insumos ativos de cada uma.',
   groups: 'Selecione um ou mais grupos ativos. Um insumo que está em mais de um grupo entra uma vez.',
   items: 'Busque e escolha os insumos ativos que entram na contagem.',

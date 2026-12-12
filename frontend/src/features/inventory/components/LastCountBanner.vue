@@ -35,7 +35,7 @@ const banner = computed<{ tone: 'warning' | 'danger'; title: string } | null>(()
     :title="banner.title"
     :icon="lastCompleteCountAt ? Clock : undefined"
   >
-    O bruto só baixa na contagem: até a próxima, o saldo dele é o da última contagem mais as compras.
+    O comprado só baixa na contagem: até a próxima, o saldo dele é o da última contagem mais as compras.
     <template #actions>
       <RouterLink v-slot="{ navigate }" :to="{ name: COUNT_OVERVIEW_ROUTE_NAME }" custom>
         <BaseButton variant="secondary" size="sm" @click="navigate">Ver contagens</BaseButton>

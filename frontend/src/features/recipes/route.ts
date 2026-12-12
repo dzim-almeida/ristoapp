@@ -8,6 +8,7 @@ export const RECIPE_CATEGORIES_ROUTE_NAME = 'fichas-tecnicas-categorias'
 export const CONSERVATION_MODES_ROUTE_NAME = 'fichas-tecnicas-modos-conservacao'
 // The recipe form (Tech-spec 07 §5)
 export const RECIPE_NEW_ROUTE_NAME = 'ficha-tecnica-nova'
+export const RECIPE_IMPORT_ROUTE_NAME = 'fichas-tecnicas-importar'
 export const RECIPE_ROUTE_NAME = 'ficha-tecnica'
 // The recipes on the shared device, read only (Tech-spec 16)
 export const DEVICE_RECIPES_ROUTE_NAME = 'dispositivo-fichas'
@@ -61,6 +62,12 @@ export const recipesRoutes: RouteRecordRaw[] = [
         name: CONSERVATION_MODES_ROUTE_NAME,
         component: () => import('./views/ConservationModesView.vue'),
         meta: { title: 'Modos de conservação', roles: ['admin'] },
+      },
+      {
+        path: 'importar',
+        name: RECIPE_IMPORT_ROUTE_NAME,
+        component: () => import('./views/ImportRecipesView.vue'),
+        meta: { title: 'Importar fichas técnicas', roles: ['admin', 'stockist'] },
       },
       {
         // Before ':recipeId'; the cook only reads (decision 31)

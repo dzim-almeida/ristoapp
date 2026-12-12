@@ -37,7 +37,7 @@ async def test_a_dish_with_another_yield_is_refused(client, as_admin, recipe_cat
 
     assert response.status_code == 422, response.text
     assert (error(response)["code"], error(response)["field"]) == ("FINAL_DISH_YIELD_FIXED", field)
-    assert error(response)["message"] == "Prato final rende sempre 1 prato."
+    assert error(response)["message"] == "Prato rende sempre 1 prato."
 
 
 async def test_a_dish_accepts_the_fixed_yield_and_refuses_another_on_update(client, as_admin, created_pizza, db_session):
