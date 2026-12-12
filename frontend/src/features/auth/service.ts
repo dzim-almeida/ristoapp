@@ -1,15 +1,21 @@
 import { http } from '@/shared/api/client'
 import { successEnvelope } from '@/shared/api/envelope'
 
+import { resetDoneSchema, resetRequestedSchema, resetStepSchema } from './schemas/password-reset.schema'
 import { authResponseSchema, loginResponseSchema, sessionStepSchema } from './schemas/session.schema'
 import type {
   AuthResponse,
   ChangeOwnPasswordPayload,
   ChangePasswordPayload,
+  ConfirmPasswordResetPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
+  ResetDone,
+  ResetRequested,
+  ResetStep,
   SessionStep,
+  VerifyResetCodePayload,
 } from './types'
 
 // A 401 from an auth route means wrong credentials, a dead session or an expired
@@ -19,6 +25,9 @@ const AUTH = { skipAuthRefresh: true } as const
 const authEnvelope = successEnvelope(authResponseSchema)
 const loginEnvelope = successEnvelope(loginResponseSchema)
 const sessionStepEnvelope = successEnvelope(sessionStepSchema)
+const resetRequestedEnvelope = successEnvelope(resetRequestedSchema)
+const resetStepEnvelope = successEnvelope(resetStepSchema)
+const resetDoneEnvelope = successEnvelope(resetDoneSchema)
 
 // `unknown` until parsed: the only way to get an AuthResponse is through the schema.
 function parseAuth(body: unknown): AuthResponse {
@@ -44,6 +53,24 @@ export const authService = {
    */
   async changeOwnPassword(payload: ChangeOwnPasswordPayload): Promise<void> {
     await http.post('/auth/me/password', payload)
+  },
+
+  /** Always 200, whether or not the account exists (Auth 19 §4.1). */
+  async requestPasswordReset(email: string): Promise<ResetRequested> {
+    const { data } = await http.post<unknown>('/auth/password-reset/request', { email }, AUTH)
+    return resetRequestedEnvelope.parse(data).data
+  },
+
+  /** A valid code becomes a step token, kept only in memory (Auth 19 §4.2). */
+  async verifyPasswordReset(payload: VerifyResetCodePayload): Promise<ResetStep> {
+    const { data } = await http.post<unknown>('/auth/password-reset/verify', payload, AUTH)
+    return resetStepEnvelope.parse(data).data
+  },
+
+  /** New password. No session: the caller goes to the login (Auth 19 §4.3). */
+  async confirmPasswordReset(payload: ConfirmPasswordResetPayload): Promise<ResetDone> {
+    const { data } = await http.post<unknown>('/auth/password-reset/confirm', payload, AUTH)
+    return resetDoneEnvelope.parse(data).data
   },
 
   async register(payload: RegisterPayload): Promise<AuthResponse> {

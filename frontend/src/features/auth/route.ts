@@ -52,6 +52,14 @@ export const authRoutes: RouteRecordRaw[] = [
     },
   },
   {
+    // Admin only, by e-mail code; members ask the admin (Auth 21). The three steps live in
+    // memory: F5 starts over (agreement 4.1)
+    path: '/recuperar-senha',
+    name: 'recover-password',
+    component: () => import('./views/PasswordResetView.vue'),
+    meta: { guestOnly: true, title: 'Recuperar senha' },
+  },
+  {
     path: '/acesso-negado',
     name: 'forbidden',
     component: () => import('./views/ForbiddenView.vue'),

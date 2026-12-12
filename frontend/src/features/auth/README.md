@@ -10,15 +10,15 @@ Dona da sessão: a store guarda o usuário, a empresa e o papel, e liga o client
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `route.ts` | Rotas públicas, `authAccountRoutes` ("Minha conta › Alterar senha") e `installAuthGuard`, o guard de autenticação |
-| `views/` | `LoginView`, `RegisterView`, `ChangePasswordView`, `OwnPasswordView` e `ForbiddenView` |
-| `components/` | Formulários de login, cadastro, troca de senha do primeiro acesso e troca da própria senha (`OwnPasswordForm`), medidor de força da senha, painel de marca, aviso de sessão offline e tela de carregamento da sessão |
-| `composables/` | `useLogin`, `useRegister`, `useChangePassword` e `useOwnPasswordChange` |
+| `route.ts` | Rotas públicas (inclui `/recuperar-senha`), `authAccountRoutes` ("Minha conta › Alterar senha") e `installAuthGuard`, o guard de autenticação |
+| `views/` | `LoginView`, `RegisterView`, `ChangePasswordView`, `OwnPasswordView`, `PasswordResetView` (recuperação em três passos) e `ForbiddenView` |
+| `components/` | Formulários de login, cadastro, troca de senha do primeiro acesso e troca da própria senha (`OwnPasswordForm`), os três formulários da recuperação (`PasswordResetEmailForm`, `PasswordResetCodeForm` e `PasswordResetPasswordForm`), medidor de força da senha, painel de marca, aviso de sessão offline e tela de carregamento da sessão |
+| `composables/` | `useLogin`, `useRegister`, `useChangePassword`, `useOwnPasswordChange` e `usePasswordReset` |
 | `store.ts` | `useAuthStore`: sessão, desafio de senha e papel do usuário |
 | `service.ts` | `authService`: chamadas da API de autenticação |
 | `schemas/` | Schemas zod de login, cadastro, senha, sessão e redirecionamento |
 | `types.ts` | `Role`, `AuthUser`, `AuthCompany`, `LoginResponse`... |
-| `constants.ts` | Limites de senha, links de suporte e textos do painel do login |
+| `constants.ts` | Limites de senha, link de suporte, textos do painel do login e constantes da recuperação |
 | `utils.ts` | `passwordStrength`: dica visual da força da senha (não bloqueia nada) |
 
 ## Dependências

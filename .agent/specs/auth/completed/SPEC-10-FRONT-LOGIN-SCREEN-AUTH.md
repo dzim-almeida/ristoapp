@@ -8,7 +8,9 @@
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
 | Referência   | `.agent/docs/auth/figma/Login Administrativo (Light).svg` |
 
-> **Revisão 5 (2026-12-12) — recuperação de senha ([Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md)):** o backend da recuperação por código (só admins) existe. O link "Esqueci minha senha" continua levando ao suporte até a [Auth 21](../SPEC-21-FRONT-PASSWORD-RESET-AUTH.md), que o troca por `/recuperar-senha` e retira o `VITE_PASSWORD_HELP_URL`.
+> **Revisão 6 (2026-12-12) — Auth 21:** "Esqueci minha senha" leva sempre a `/recuperar-senha`; `VITE_PASSWORD_HELP_URL` e `PASSWORD_HELP_URL` saem (a Revisão 1, item 2, fica superada) e o caso 33 passa a ser o caso 40 da [Auth 21](./SPEC-21-FRONT-PASSWORD-RESET-AUTH.md). O aviso do histórico aceita `noticeTone` (`neutral` ou `success`).
+
+> **Revisão 5 (2026-12-12) — recuperação de senha ([Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md)):** o backend da recuperação por código (só admins) existe. O link "Esqueci minha senha" continua levando ao suporte até a [Auth 21](./SPEC-21-FRONT-PASSWORD-RESET-AUTH.md), que o troca por `/recuperar-senha` e retira o `VITE_PASSWORD_HELP_URL`.
 
 > **Revisão 4 (2026-10-01) — etapa de troca de senha ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** `useLogin` leva à rota `change-password` quando `next_step = "change_password"`; `toFeedback` trata `TEMPORARY_PASSWORD_EXPIRED`; `readLoginPrefill` passa a devolver `{ email, notice }`, e o `notice` é exibido como alerta e lido uma vez; `/nova-senha` entra no `FALLBACK_PATHS`.
 

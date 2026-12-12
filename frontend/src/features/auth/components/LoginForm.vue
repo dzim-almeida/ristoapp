@@ -16,7 +16,6 @@ import {
 } from '@/shared/components'
 
 import type { LoginFeedback } from '../composables/useLogin'
-import { PASSWORD_HELP_URL } from '../constants'
 import {
   loginFormDefaults,
   loginFormSchema,
@@ -44,10 +43,12 @@ const prefill = readLoginPrefill(history.state)
 const prefilledEmail = prefill.email
 // Shown until the first submit
 const notice = ref<string | null>(prefill.notice)
+// A password reset is good news (success); an ended step keeps the clock look (Spec 15)
+const noticeTone = prefill.noticeTone
 
 // Read once: an F5 on the login must not show it again. The Vue Router keys of the
 // state are kept
-if (prefill.notice) history.replaceState({ ...history.state, notice: undefined }, '')
+if (prefill.notice) history.replaceState({ ...history.state, notice: undefined, noticeTone: undefined }, '')
 
 const form = useForm({
   defaultValues: { ...loginFormDefaults, email: prefilledEmail ?? '' },
@@ -135,7 +136,14 @@ onMounted(() => {
 
       <div class="flex flex-col gap-5">
         <!-- Interpolated text, never v-html: it comes from history.state -->
-        <BaseAlert v-if="notice" data-part="notice" tone="neutral" :icon="Clock" live>{{ notice }}</BaseAlert>
+        <BaseAlert
+          v-if="notice"
+          data-part="notice"
+          :tone="noticeTone"
+          :icon="noticeTone === 'neutral' ? Clock : undefined"
+          live
+          >{{ notice }}</BaseAlert
+        >
         <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
 
         <form.Field name="email">
@@ -161,8 +169,8 @@ onMounted(() => {
         <form.Field name="password">
           <template #default="{ field }">
             <BaseField label="Senha" :error="fieldError(field, 'password')" required>
-              <template v-if="PASSWORD_HELP_URL" #action>
-                <BaseLink :href="PASSWORD_HELP_URL" size="sm">Esqueci minha senha</BaseLink>
+              <template #action>
+                <BaseLink :to="{ name: 'recover-password' }" size="sm">Esqueci minha senha</BaseLink>
               </template>
               <BasePasswordInput
                 ref="passwordInput"

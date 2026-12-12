@@ -115,4 +115,32 @@ describe('authService', () => {
     expect(JSON.parse(mock.history.post[0].data)).toEqual({ current_password: 'Senha@2026', new_password: 'Nova@2027x' })
     expect(mock.history.post[0].skipAuthRefresh).toBeUndefined()
   })
+
+  it('calls the three recovery routes with the right bodies, none refreshing a session', async () => {
+    // Auth 21 · case 12
+    mock.onPost('/auth/password-reset/request').reply(200, { success: true, data: { expires_in: 900 } })
+    mock.onPost('/auth/password-reset/verify').reply(200, { success: true, data: { challenge_token: 'eyJ', expires_in: 600 } })
+    mock.onPost('/auth/password-reset/confirm').reply(200, { success: true, data: { email: 'helena@seurestaurante.com' } })
+
+    const requested = await authService.requestPasswordReset('helena@seurestaurante.com')
+    const verified = await authService.verifyPasswordReset({ email: 'helena@seurestaurante.com', code: '482913' })
+    const done = await authService.confirmPasswordReset({ challenge_token: 'eyJ', new_password: 'Nova@2027x' })
+
+    expect(requested).toEqual({ expires_in: 900 })
+    expect(verified).toEqual({ challenge_token: 'eyJ', expires_in: 600 })
+    expect(done).toEqual({ email: 'helena@seurestaurante.com' })
+    expect(mock.history.post.map((request) => JSON.parse(request.data))).toEqual([
+      { email: 'helena@seurestaurante.com' },
+      { email: 'helena@seurestaurante.com', code: '482913' },
+      { challenge_token: 'eyJ', new_password: 'Nova@2027x' },
+    ])
+    expect(mock.history.post.every((request) => request.skipAuthRefresh === true)).toBe(true)
+  })
+
+  it('rejects a verify response outside the contract', async () => {
+    // Auth 21 · case 13
+    mock.onPost('/auth/password-reset/verify').reply(200, { success: true, data: { expires_in: 600 } })
+
+    await expect(authService.verifyPasswordReset({ email: 'a@b.com', code: '123456' })).rejects.toBeInstanceOf(ZodError)
+  })
 })

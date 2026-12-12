@@ -37,12 +37,15 @@ export const loginFormDefaults: LoginFormValues = {
 export const loginPrefillSchema = z.object({
   email: z.string().trim().max(255).regex(EMAIL_SHAPE).optional().catch(undefined),
   notice: z.string().trim().min(1).max(300).optional().catch(undefined),
+  // Absent or unknown: the end-of-step look (Spec 15)
+  noticeTone: z.enum(['neutral', 'success']).optional().catch(undefined),
 })
 
 export interface LoginPrefill {
   email: string | null
   /** Why the password step ended (expired step, temporary password expired...). */
   notice: string | null
+  noticeTone: 'neutral' | 'success'
 }
 
 export function readLoginPrefill(state: unknown): LoginPrefill {
@@ -50,5 +53,6 @@ export function readLoginPrefill(state: unknown): LoginPrefill {
   return {
     email: parsed.success ? (parsed.data.email ?? null) : null,
     notice: parsed.success ? (parsed.data.notice ?? null) : null,
+    noticeTone: parsed.success ? (parsed.data.noticeTone ?? 'neutral') : 'neutral',
   }
 }

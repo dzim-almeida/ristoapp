@@ -11,14 +11,6 @@ export const ACCOUNT_PASSWORD_ROUTE_NAME = 'minha-senha'
 export const SUPPORT_URL: string | null = import.meta.env.VITE_SUPPORT_URL || null
 
 /**
- * "Esqueci minha senha": password recovery is post-MVP, so it leads to support,
- * ideally with a ready message (e.g. https://wa.me/55...?text=...). Falls back to
- * the generic support channel.
- */
-export const PASSWORD_HELP_URL: string | null =
-  import.meta.env.VITE_PASSWORD_HELP_URL || SUPPORT_URL
-
-/**
  * Login panel statistics. Only confirmed numbers: invented figures on a login page
  * are misleading advertising (Spec 10 §7). Empty until the business confirms them.
  */
@@ -73,3 +65,14 @@ export const CHALLENGE_SAFETY_MARGIN_MS = 5_000
 export const CHALLENGE_WARNING_MS = 60_000
 /** Same text as the backend's STEP_TOKEN_INVALID (Spec 14 §4.2). */
 export const STEP_EXPIRED_MESSAGE = 'Sua etapa de acesso expirou. Entre novamente.'
+
+// --- Password recovery (Auth 21) ----------------------------------------------------------
+
+/** Same length as the backend (Auth 19, PASSWORD_RESET_CODE_LENGTH). */
+export const RESET_CODE_LENGTH = 6
+/** "Reenviar código" stays disabled this long after each send (L7). */
+export const RESET_RESEND_COOLDOWN_MS = 60_000
+/** Same text as the backend's STEP_TOKEN_INVALID on /password-reset/confirm (Auth 19 §4.3). */
+export const RESET_STEP_EXPIRED_MESSAGE = 'O prazo para criar a nova senha terminou. Peça um novo código.'
+/** Login notice after a successful recovery (agreement, "Telas e estados"). */
+export const RESET_DONE_NOTICE = 'Senha redefinida. Entre com a nova senha.'

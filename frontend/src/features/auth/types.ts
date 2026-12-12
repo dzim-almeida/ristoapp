@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 
+import type { resetDoneSchema, resetRequestedSchema, resetStepSchema } from './schemas/password-reset.schema'
 import type {
   authCompanySchema,
   authResponseSchema,
@@ -18,6 +19,9 @@ export type AuthResponse = z.infer<typeof authResponseSchema>
 export type SessionStep = z.infer<typeof sessionStepSchema>
 export type ChangePasswordStep = z.infer<typeof changePasswordStepSchema>
 export type LoginResponse = z.infer<typeof loginResponseSchema>
+export type ResetRequested = z.infer<typeof resetRequestedSchema>
+export type ResetStep = z.infer<typeof resetStepSchema>
+export type ResetDone = z.infer<typeof resetDoneSchema>
 
 export interface LoginPayload {
   email: string
@@ -53,4 +57,14 @@ export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous'
 export interface BrandStat {
   value: string
   label: string
+}
+
+export interface VerifyResetCodePayload {
+  email: string
+  code: string
+}
+
+export interface ConfirmPasswordResetPayload {
+  challenge_token: string
+  new_password: string
 }

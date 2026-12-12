@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-12), com a verificação no navegador pendente para o fim da série |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Auth 19 (API `/auth/password-reset/*`), Auth 20 (regra de confirmação em `password.schema.ts`), Spec 15 (prazo da etapa, aviso no login), Spec 10 (tela de login) |
 | Bloqueia     | — (última spec da série) |
-| Referência   | [acordo](../../docs/auth/ACORDO.md) decisões 1.1, 2.3, 3.1, 3.2, 3.5, 4.1, 4.3 e 4.4, leves L2, L4, L7, L9 e L17, "Telas e estados"; [Auth 19](./completed/SPEC-19-PASSWORD-RESET-AUTH.md) §4 |
+| Referência   | [acordo](../../../docs/auth/ACORDO.md) decisões 1.1, 2.3, 3.1, 3.2, 3.5, 4.1, 4.3 e 4.4, leves L2, L4, L7, L9 e L17, "Telas e estados"; [Auth 19](./SPEC-19-PASSWORD-RESET-AUTH.md) §4 |
+
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): testes de componente e de tela além dos casos da §13 (e-mail inválido, código curto, caminho completo dos três passos na tela e token fora de storage, URL e histórico), os testes existentes de `readLoginPrefill` ajustados para o campo `noticeTone`, e o `.storybook/preview.ts` com a rota `recover-password`. O teste do caso 31 confere que nenhum prazo dispara depois de desmontar (o contador de timers do vitest inclui os do vue-query). O botão de código usa `monospace` e o placeholder `000000`. Notas de revisão nas Specs 10 (Revisão 6), 12 (Revisão 5) e 15 (Revisão 4).
 
 ---
 
@@ -467,21 +469,21 @@ Notas de revisão a acrescentar quando esta spec for implementada:
 
 ## 12. Critérios de aceite
 
-- [ ] "Esqueci minha senha" aparece sempre no login e leva a `/recuperar-senha`.
-- [ ] Com sessão aberta, `/recuperar-senha` leva ao Painel.
-- [ ] Passo 1 com e-mail de admin, de membro e inexistente: mesma tela do passo 2 nos três casos.
-- [ ] Fluxo completo com o backend `console`: o código aparece no log do backend, o passo 2 aceita, o passo 3 salva, o login abre com o e-mail preenchido e o aviso de sucesso; entrar com a senha nova funciona (skill `verify`).
-- [ ] Depois da recuperação, outra sessão aberta da mesma conta cai no próximo refresh (skill `verify`).
-- [ ] Código errado: erro abaixo de "Código", campo apagado; no quinto erro, até o código certo é recusado.
-- [ ] "Reenviar código" fica desabilitado por 60 s, com a contagem, e libera depois.
-- [ ] "Usar outro e-mail" volta ao passo 1 com o e-mail no campo.
-- [ ] O campo do código abre o teclado numérico no celular e aceita colar com espaço (conferência manual).
-- [ ] Passo 3 com a tela aberta: aviso 60 s antes do fim e, no fim, volta ao passo 1 com o aviso de prazo.
-- [ ] F5 em qualquer passo volta ao passo 1 vazio.
-- [ ] O token da etapa não aparece em `localStorage`, `sessionStorage`, URL nem `history.state`.
-- [ ] Um `401 STEP_TOKEN_INVALID` não dispara `/auth/refresh`.
-- [ ] O aviso de fim de etapa da Spec 15 continua com o tom neutro e o relógio.
-- [ ] `VITE_PASSWORD_HELP_URL` não aparece mais em `frontend/` (`grep`).
+- [x] "Esqueci minha senha" aparece sempre no login e leva a `/recuperar-senha`.
+- [x] Com sessão aberta, `/recuperar-senha` leva ao Painel.
+- [x] Passo 1 com e-mail de admin, de membro e inexistente: mesma tela do passo 2 nos três casos. _(O frontend vai ao passo 2 em qualquer `200` (caso 14); a resposta igual do backend é da Auth 19. Conferência com o backend real no navegador, no fim da série.)_
+- [ ] Fluxo completo com o backend `console`: o código aparece no log do backend, o passo 2 aceita, o passo 3 salva, o login abre com o e-mail preenchido e o aviso de sucesso; entrar com a senha nova funciona (skill `verify`). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [ ] Depois da recuperação, outra sessão aberta da mesma conta cai no próximo refresh (skill `verify`). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [x] Código errado: erro abaixo de "Código", campo apagado; no quinto erro, até o código certo é recusado. _(A tela: casos 21 e 38. O quinto erro e a recusa do código certo são do backend, caso 11 da Auth 19.)_
+- [x] "Reenviar código" fica desabilitado por 60 s, com a contagem, e libera depois.
+- [x] "Usar outro e-mail" volta ao passo 1 com o e-mail no campo.
+- [ ] O campo do código abre o teclado numérico no celular e aceita colar com espaço (conferência manual). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [x] Passo 3 com a tela aberta: aviso 60 s antes do fim e, no fim, volta ao passo 1 com o aviso de prazo.
+- [ ] F5 em qualquer passo volta ao passo 1 vazio. _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [x] O token da etapa não aparece em `localStorage`, `sessionStorage`, URL nem `history.state`.
+- [x] Um `401 STEP_TOKEN_INVALID` não dispara `/auth/refresh`.
+- [x] O aviso de fim de etapa da Spec 15 continua com o tom neutro e o relógio.
+- [x] `VITE_PASSWORD_HELP_URL` não aparece mais em `frontend/` (`grep`).
 
 ## 13. Casos de teste
 

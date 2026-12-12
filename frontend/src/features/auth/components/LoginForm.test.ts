@@ -8,7 +8,7 @@ import LoginForm from './LoginForm.vue'
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: ['login', 'register', 'painel'].map((name) => ({
+  routes: ['login', 'register', 'painel', 'recover-password'].map((name) => ({
     path: `/${name}`,
     name,
     component: { template: '<div />' },
@@ -191,11 +191,11 @@ describe('LoginForm', () => {
     expect(passwordInput(wrapper).attributes('type')).toBe('password')
   })
 
-  it('hides "Esqueci minha senha" without a support URL', () => {
-    // case 33 (the test environment has no VITE_SUPPORT_URL)
+  it('always links "Esqueci minha senha" to the recovery route', () => {
+    // Auth 21 · case 40 (replaces case 33 of Spec 10: no environment variable is involved)
     const wrapper = mountForm()
 
-    expect(wrapper.text()).not.toContain('Esqueci minha senha')
+    expect(wrapper.get('a[href="/recover-password"]').text()).toBe('Esqueci minha senha')
   })
 
   it('sets the attributes password managers and mobile keyboards rely on', () => {
@@ -243,5 +243,38 @@ describe('LoginForm — notice from the password step (Spec 15 §7.3)', () => {
     expect(history.state.notice).toBeUndefined()
     expect(history.state.email).toBe('f@ristoapp.com.br')
     expect((wrapper.get('input[name="email"]').element as HTMLInputElement).value).toBe('f@ristoapp.com.br')
+  })
+})
+
+describe('LoginForm — notice tone (Auth 21 §6.6)', () => {
+  it('shows a success notice after the password reset and removes it from the history state', async () => {
+    // Auth 21 · case 41
+    history.replaceState(
+      { ...history.state, email: 'helena@seurestaurante.com', notice: 'Senha redefinida. Entre com a nova senha.', noticeTone: 'success' },
+      '',
+    )
+
+    const wrapper = mountForm()
+    await flushPromises()
+
+    const alert = wrapper.get('[data-part="notice"]')
+    expect(alert.text()).toContain('Senha redefinida. Entre com a nova senha.')
+    expect(alert.classes().join(' ')).toMatch(/success/)
+    expect(alert.find('[data-icon="clock"], .lucide-clock').exists()).toBe(false)
+    expect(history.state.notice).toBeUndefined()
+    expect(history.state.noticeTone).toBeUndefined()
+    expect(history.state.email).toBe('helena@seurestaurante.com')
+  })
+
+  it('keeps the neutral tone with the clock when only the notice comes', async () => {
+    // Auth 21 · case 42 (case 46 of Spec 15 keeps passing without edits)
+    history.replaceState({ ...history.state, notice: 'Sua etapa de acesso expirou. Entre novamente.' }, '')
+
+    const wrapper = mountForm()
+    await flushPromises()
+
+    const alert = wrapper.get('[data-part="notice"]')
+    expect(alert.classes().join(' ')).not.toMatch(/success/)
+    expect(alert.find('svg').exists()).toBe(true)
   })
 })

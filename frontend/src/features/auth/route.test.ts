@@ -24,6 +24,7 @@ function makeRouter(): Router {
       authRoutes.find((route) => route.name === LOGOUT_ROUTE_NAME)!,
       // The real route with its beforeEnter; the lazy view would load the whole screen
       { ...authRoutes.find((route) => route.name === 'change-password')!, component: stub } as RouteRecordRaw,
+      { ...authRoutes.find((route) => route.name === 'recover-password')!, component: stub } as RouteRecordRaw,
       { path: '/estoque', name: 'stock', component: stub, meta: { title: 'Estoque' } },
       { path: '/admin', name: 'admin', component: stub, meta: { roles: ['admin'] } },
       {
@@ -355,5 +356,29 @@ describe('change-password route (Spec 15 §8.1)', () => {
     await router.push('/nova-senha')
 
     expect(router.currentRoute.value.name).toBe('painel')
+  })
+})
+
+describe('recover-password route (Auth 21)', () => {
+  it('is open without a session, with its own title', async () => {
+    // Auth 21 · case 43 (the title and the guestOnly meta; the h1 is in PasswordResetView.test.ts)
+    withoutSession()
+
+    await router.push('/recuperar-senha')
+    await flushPromises()
+
+    expect(current().name).toBe('recover-password')
+    expect(current().meta.title).toBe('Recuperar senha')
+    expect(authRoutes.find((route) => route.name === 'recover-password')?.meta).toMatchObject({ guestOnly: true })
+  })
+
+  it('sends a signed-in user to the dashboard', async () => {
+    // Auth 21 · case 44
+    withSession()
+
+    await router.push('/recuperar-senha')
+    await flushPromises()
+
+    expect(current().name).toBe('painel')
   })
 })

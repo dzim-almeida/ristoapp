@@ -2,6 +2,24 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Auth 21 Tela de recuperação de senha (`/recuperar-senha`)
+**Módulos afetados:** auth (frontend), infraestrutura (`.env.example`, Storybook)
+### Adicionado
+- Rota `/recuperar-senha` (`guestOnly`, `recover-password`) com três passos na mesma tela e o estado só em memória (F5 volta ao passo 1): e-mail (`PasswordResetEmailForm`, com o aviso "Funcionário? Peça ao administrador uma nova senha provisória."), código (`PasswordResetCodeForm`: `inputmode="numeric"`, `autocomplete="one-time-code"`, só dígitos, colar com espaço, "Reenviar código" a cada 60 s, "Usar outro e-mail") e senha nova (`PasswordResetPasswordForm`, com medidor de força e prazo de 10 min com aviso 60 s antes). Tela `PasswordResetView` e composable `usePasswordReset` (uma mutação com `gcTime: 0` e `reset()`; token da etapa só no composable).
+- `authService.requestPasswordReset`, `verifyPasswordReset` e `confirmPasswordReset` (todas com `skipAuthRefresh`), schemas das respostas e dos formulários, constantes `RESET_*`.
+- Aviso de sucesso no login: `noticeTone` (`neutral` ou `success`) no estado do histórico; depois de redefinir, o login abre com o e-mail preenchido e "Senha redefinida. Entre com a nova senha.".
+- Testes: schemas (casos 01 a 11), serviço (12 e 13), composable (14 a 32), componentes (33 a 39), login (40 a 42), rota e tela (43 a 46).
+### Alterado
+- "Esqueci minha senha" no login leva sempre a `/recuperar-senha`.
+- `parseRedirect` recusa `/recuperar-senha`.
+- `readLoginPrefill` devolve também `noticeTone` (padrão `neutral`): os testes dele ganharam o campo.
+- Storybook: rota `recover-password` no `preview.ts`.
+### Removido
+- `VITE_PASSWORD_HELP_URL` e `PASSWORD_HELP_URL` (`constants.ts`, `env.d.ts`, `.env.example`). Se a variável existir na Vercel, fica sem efeito.
+### Decisões
+- D1 a D8 aprovadas pelo usuário em 2026-12-12.
+- Verificação no navegador (fluxo completo com o backend `console`, sessões que caem, teclado numérico no celular, F5) adiada para o fim da série.
+
 ## 2026-12-12 — Auth 20 Tela "Alterar senha" (usuário logado)
 **Módulos afetados:** auth (frontend), operational (rota-mãe "Minha conta"), nav (`router.ts`)
 ### Adicionado

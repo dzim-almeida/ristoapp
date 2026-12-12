@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-12) — Auth 20:** a confirmação da senha (`confirmPasswordSchema`, `passwordsMatch`) foi para `password.schema.ts`, usada também por "Alterar senha" e pela recuperação. Sem mudança visível: os casos 06 a 10 passam sem edição.
 
+> **Revisão 4 (2026-12-12) — Auth 21:** `readLoginPrefill` devolve também `noticeTone` (padrão `neutral`, o visual desta spec); `/recuperar-senha` entra no `FALLBACK_PATHS`. Os testes de `readLoginPrefill` passaram a esperar o campo novo.
+
 ---
 
 ## 1. Objetivo
