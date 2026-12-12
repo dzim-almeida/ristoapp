@@ -9,7 +9,7 @@ Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Lidos pelo Figma MCP
 
 ## Grupos de insumos (página "Grupos de insumos • Design (12-12-2026)", `2023:1190`)
 
-Série dos grupos ([acordo](../ACORDO-GRUPOS.md)). Frames lidos pelo Figma MCP; sem SVG versionado (plano B: a skill `design` §1.4 pede o frame ao usuário). Spec: [Inventory 48](../../../specs/inventory/completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md). Os frames do filtro de grupos, dos cards e das fichas (`2034:*`, `2039:*`, `2042:*`) entram na [Inventory 49](../../../specs/inventory/completed/SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) (`2034:*`, `2039:*`) e na [Tech-spec 21](../../../specs/tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (`2042:*`).
+Série dos grupos ([acordo](../ACORDO-GRUPOS.md)). Frames lidos pelo Figma MCP; sem SVG versionado (plano B: a skill `design` §1.4 pede o frame ao usuário). Spec: [Inventory 48](../../../specs/inventory/completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md). Os frames do filtro de grupos, dos cards e das fichas (`2034:*`, `2039:*`, `2042:*`) entram na [Inventory 49](../../../specs/inventory/completed/SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) (`2034:*`, `2039:*`) e na [Tech-spec 21](../../../specs/tech-spec/completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (`2042:*`).
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|

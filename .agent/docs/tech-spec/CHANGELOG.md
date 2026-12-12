@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Tech-spec 21: abas Pratos e Produção e categorias de ficha por grupo (frontend)
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Adicionado
+- Visão Geral com as abas Pratos e Produção (`BaseSegmentedControl` por `RecipeGroupSwitch`, contagem no rótulo, `?tipo=`, Pratos por padrão): cards, colunas, rodapé ("pratos"/"preparos") e vazio por aba; "Sem validade" na Produção; filtro de categoria só com as do grupo da aba; saúde financeira só em Pratos; "Ficha técnica" abre o formulário no tipo da aba.
+- Formulário: categoria do grupo do tipo, aviso ao trocar o tipo ("A categoria foi removida: não pertence ao grupo de …"), categoria atual "(inativa)" ou "(fora do grupo)" mantida, "Nova categoria" no grupo do tipo.
+- Categorias de Ficha com abas (`?grupo=`), "N de 15" e aviso do limite, "Vincular existente" (`RecipeLinkCategoryDialog`), "Tirar do grupo" com confirmação e a explicação do `409`, "Também em …" e aviso ao renomear categoria dos dois grupos; "Usar categorias sugeridas" só sem categoria em nenhum grupo.
+- Stories (`RecipesView` por aba, `RecipeCategoriesView`, `RecipeGroupSwitch`) e testes.
+### Alterado
+- Importação de fichas: sem criar nem reativar categoria; erros da API e o link "Abrir Categorias de Ficha" (admin, nova aba); texto de apoio atualizado.
+- O aparelho da cozinha não mudou (sem abas, select de tipo, categorias sem grupo).
+### Removido
+- O select "Todos os tipos" do aplicativo e `category_action`/`can_manage_category` da prévia da importação.
+
 ## 2026-12-12 — Tech-spec 20: categorias de ficha por grupo e categoria do produzido (backend)
 **Módulos afetados:** tech-spec (backend, `recipes`), inventory (contrato do insumo produzido, D1)
 ### Adicionado

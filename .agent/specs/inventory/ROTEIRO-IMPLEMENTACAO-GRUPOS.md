@@ -1,6 +1,6 @@
 # Roteiro de implementação — Grupos de insumos (série `inventory` e `tech-spec`)
 
-_Criado em 2026-12-12. As seis specs da série estão escritas e **aprovadas pelo usuário** (46, 47 e Tech-spec 20 em 2026-12-12; 48, 49 e Tech-spec 21 em 2026-12-12, com a Revisão 1 da Inventory 46 e a Revisão 1 da Tech-spec 20). Implementação conduzida **em uma sessão só, em sequência** (opção C da skill `series`), no Opus 5.5. O funcionamento e as decisões estão no [acordo](../../docs/inventory/ACORDO-GRUPOS.md) e na [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)._
+_Criado em 2026-12-12. **Situação (2026-12-12): as seis specs estão implementadas (backend 46, 47 e Tech-spec 20; frontend 48, 49 e Tech-spec 21); falta a verificação ponta a ponta do §5 com backend real, que não rodou (sem Python 3.14 no ambiente).** As seis specs da série estão escritas e **aprovadas pelo usuário** (46, 47 e Tech-spec 20 em 2026-12-12; 48, 49 e Tech-spec 21 em 2026-12-12, com a Revisão 1 da Inventory 46 e a Revisão 1 da Tech-spec 20). Implementação conduzida **em uma sessão só, em sequência** (opção C da skill `series`), no Opus 5.5. O funcionamento e as decisões estão no [acordo](../../docs/inventory/ACORDO-GRUPOS.md) e na [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md)._
 
 Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo** cada passo ativa na skill `doc`, **o que conferir** antes de passar ao próximo e **o que fazer ao fechar**. Ele não substitui as specs: o que fazer está nelas.
 
@@ -56,7 +56,7 @@ Dois ramos que não dependem um do outro: **insumos** (46 → 47 → 48 → 49) 
 | 3 | [Tech-spec 20](../tech-spec/completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) — categorias de ficha por grupo, categoria do produzido, resumo por tipo | `tech-spec` | Backend | 47 | `tdd`, `migration` |
 | 4 | [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) — telas de grupos | `inventory` | Frontend | 46 | `tdd`, `design` |
 | 5 | [Inventory 49](./completed/SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) — grupo no insumo: filtro, coluna, cadastro, edição, importação | `inventory` | Frontend | 47 e 48 | `tdd`, `design` |
-| 6 | [Tech-spec 21](../tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) — abas Pratos e Produção e categorias por grupo | `tech-spec` | Frontend | 20 | `tdd`, `design` |
+| 6 | [Tech-spec 21](../tech-spec/completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) — abas Pratos e Produção e categorias por grupo | `tech-spec` | Frontend | 20 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela (4, 5 e 6) terminam também com a skill `verify` no fluxo da própria tela (a verificação ponta a ponta de toda a série fica na §5).
 

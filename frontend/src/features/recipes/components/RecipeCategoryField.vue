@@ -1,26 +1,29 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseField, BaseSelect, BaseSkeleton, type SelectAction, type SelectOption } from '@/shared/components'
 
 import { useRecipeCategoryOptions } from '../composables/useRecipeCategoryOptions'
 import { useSuggestedRecipeCategories } from '../composables/useSuggestedRecipeCategories'
-import type { RecipeCategory } from '../types'
+import { RECIPE_GROUP_LABELS } from '../constants'
+import type { RecipeCategory, RecipeGroup } from '../types'
 import RecipeCategoryFormDialog from './RecipeCategoryFormDialog.vue'
 
-const { error, canManage, disabled = false, current = null } = defineProps<{
+const { error, group, canManage, disabled = false, current = null } = defineProps<{
   error?: string
+  /** The group of the type of the recipe: only its categories are options (Tech-spec 21 §8). */
+  group: RecipeGroup
   /** Admins create categories without leaving the form (decision 31, Tech-spec 05 §4). */
   canManage: boolean
   disabled?: boolean
-  /** Category of the saved recipe: an inactive one stays an option while chosen. */
+  /** Category of the saved recipe: an inactive one, or one taken out of the group, stays an option while chosen. */
   current?: { id: string; name: string; is_active: boolean } | null
 }>()
 
 const model = defineModel<string | null>({ required: true })
 
-const options = useRecipeCategoryOptions()
+const options = useRecipeCategoryOptions(() => group)
 const suggested = useSuggestedRecipeCategories()
 const dialogOpen = ref(false)
 const notice = ref<{ message: string; tone: 'success' | 'danger' } | null>(null)
@@ -28,12 +31,30 @@ const notice = ref<{ message: string; tone: 'success' | 'danger' } | null>(null)
 const selectOptions = computed<SelectOption[]>(() => {
   const active = (options.data.value ?? []).map((option) => ({ value: option.id, label: option.name }))
   const keepsInactive = current && model.value === current.id && !active.some((option) => option.value === current.id)
-  return keepsInactive ? [...active, { value: current.id, label: `${current.name} (inativa)` }] : active
+  if (!keepsInactive) return active
+  // The API only checks the group again when the category changes (Tech-spec 20 §4.7)
+  return [...active, { value: current.id, label: `${current.name} ${current.is_active ? '(fora do grupo)' : '(inativa)'}` }]
 })
 const empty = computed(() => options.isSuccess.value && selectOptions.value.length === 0)
 const newCategory = computed<SelectAction | undefined>(() =>
   canManage && !disabled ? { label: 'Nova categoria', icon: Plus } : undefined,
 )
+
+// Changing the type moves to the other group: a category that does not belong to it goes away, and
+// the notice says why (§8). The saved category of an edition stays (it is kept as an option above).
+const removedNotice = ref<string | null>(null)
+watch(
+  () => options.data.value,
+  (loaded) => {
+    if (!loaded || options.isFetching.value || !model.value) return
+    if (loaded.some((option) => option.id === model.value) || model.value === current?.id) return
+    model.value = null
+    removedNotice.value = `A categoria foi removida: não pertence ao grupo de ${RECIPE_GROUP_LABELS[group]}.`
+  },
+)
+watch(model, (value) => {
+  if (value) removedNotice.value = null
+})
 
 function onSaved(category: RecipeCategory): void {
   // The new category is chosen at once; the options refetch after the invalidation
@@ -70,7 +91,8 @@ async function useSuggested(): Promise<void> {
         @action="dialogOpen = true"
       />
     </BaseField>
+    <BaseAlert v-if="removedNotice" tone="warning" live>{{ removedNotice }}</BaseAlert>
     <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
-    <RecipeCategoryFormDialog v-if="canManage" v-model:open="dialogOpen" @saved="onSaved" />
+    <RecipeCategoryFormDialog v-if="canManage" v-model:open="dialogOpen" :group="group" @saved="onSaved" />
   </div>
 </template>

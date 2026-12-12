@@ -10,7 +10,7 @@
 
 ---
 
-> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](../SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` passa a aceitar `recipe_type` e a devolver `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo. O restante da spec não muda.
+> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` passa a aceitar `recipe_type` e a devolver `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo. O restante da spec não muda.
 
 > **Revisão 2 (2026-12-12) — implementação:**
 > - **Migrações:** `ea03d8e7e882` (vínculos) e `ca51f522588d` (revisão de dados do `inventory`).

@@ -205,3 +205,5 @@ Depois de cada ação: invalida `['recipes']` e `['inventory']` (o insumo da sub
 | 16 | idem | Erro de carga | Alerta com "Tentar de novo" |
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** a Visão Geral passa a ter as abas Pratos e Produção (`?tipo=`, Pratos por padrão): o select "Todos os tipos" sai do aplicativo (fica no aparelho), os cards e o rodapé são por aba ("Total de preparos" e "Sem validade" na Produção), a saúde financeira só existe em Pratos, e o filtro de categoria lista só as categorias do grupo da aba. O resumo (`GET /recipes/recipes/summary?recipe_type=`) é por tipo.

@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-12). Aprovada pelo usuário em 2026-12-12, com as recomendações das perguntas 1 e 2: cards só pelo grupo; cadastro, edição e importação pela proposta, sem frame) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Inventory 47](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (contrato do insumo com `group` e `category` opcional, filtro `group_id`, importação com "Grupo"), [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (`useGroupOptions`, `useGroup`, `GROUPS_ROUTE_NAME`, atalhos `?grupo=`), Inventory 05, 07, 08, 13, 25, 26, 41 e 43 (telas que esta spec altera), UI-01 a UI-15 |
-| Bloqueia     | Nada. A [Tech-spec 21](../../tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) é independente (fichas) |
+| Bloqueia     | Nada. A [Tech-spec 21](../../tech-spec/completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) é independente (fichas) |
 | Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 12, 13, 17, 18, 19, 23 e 25; [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2034:*` e `2039:*` do §3 |
 
 

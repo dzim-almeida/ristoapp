@@ -10,7 +10,7 @@ Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Lidos pelo Figma MCP
 
 ## Série dos grupos (Tech-spec 21)
 
-Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Frames lidos pelo Figma MCP; sem SVG versionado. Spec: [Tech-spec 21](../../../specs/tech-spec/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md).
+Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Frames lidos pelo Figma MCP; sem SVG versionado. Spec: [Tech-spec 21](../../../specs/tech-spec/completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md).
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|

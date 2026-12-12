@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
 
 import RecipeDeactivateDialog from '../components/RecipeDeactivateDialog.vue'
+import RecipeGroupSwitch from '../components/RecipeGroupSwitch.vue'
 import RecipesFilters from '../components/RecipesFilters.vue'
 import RecipesSummaryCards from '../components/RecipesSummaryCards.vue'
 import RecipesTable from '../components/RecipesTable.vue'
@@ -15,8 +16,11 @@ import { useRecipesApi } from '../composables/useRecipesApi'
 import { useRecipesFilters } from '../composables/useRecipesFilters'
 import { useRecipesSummary } from '../composables/useRecipesSummary'
 import { useRecipeStatusActions } from '../composables/useRecipeStatusActions'
-import { RECIPES_PAGE_SIZE } from '../constants'
+import { RECIPE_TYPE_LABELS, RECIPES_PAGE_SIZE } from '../constants'
 import { CONSERVATION_MODES_ROUTE_NAME, RECIPE_CATEGORIES_ROUTE_NAME, RECIPE_IMPORT_ROUTE_NAME, RECIPE_NEW_ROUTE_NAME } from '../route'
+import { recipeTypeToUrl } from '../schemas/filters.schema'
+import type { RecipeGroup } from '../types'
+import { groupOf, typeOf } from '../utils'
 
 // The API also answers null values and 403: the role here is a convenience (decision 31). On the
 // shared device the reader is the cook profile, read only (Tech-spec 16)
@@ -37,11 +41,31 @@ const {
   setPage,
   clear,
 } = useRecipesFilters()
-// The cook never sends the health: the API refuses it (D3), even from an old link
-const listFilters = computed(() => (canViewCosts.value ? filters.value : { ...filters.value, health: null }))
+// The tab is the type; the device has none and lists every type (Tech-spec 21 D1, D7)
+const tab = computed(() => filters.value.type ?? 'final_dish')
+// Health only exists for final dishes, and the cook never sends it: the API refuses it (D3), even from an old link
+const showHealth = computed(() => canViewCosts.value && filters.value.type !== 'sub_recipe')
+const listFilters = computed(() => (showHealth.value ? filters.value : { ...filters.value, health: null }))
 const recipes = useRecipes(listFilters)
-const summary = useRecipesSummary(!device)
-const categoryOptions = useRecipeCategoryOptions()
+const summary = useRecipesSummary(tab, !device)
+// Only the categories linked to the group of the tab (Tech-spec 21 §7.3); the device has no group
+const categoryOptions = useRecipeCategoryOptions(() => (filters.value.type ? groupOf(filters.value.type) : undefined))
+
+/** "Pratos 38" / "Produção 12": the counts of the summary; "—" when it failed, nothing while it loads. */
+const tabCounts = computed(() => {
+  if (summary.isError.value) return { dish: '—', production: '—' }
+  const counts = summary.data.value?.counts
+  return counts ? { dish: String(counts.final_dish), production: String(counts.sub_recipe) } : null
+})
+const tabGroup = computed<RecipeGroup>({
+  get: () => groupOf(tab.value),
+  set: (group) => void setType(typeOf(group)),
+})
+/** "Ficha técnica" opens the form already in the type of the tab (D9). */
+const newRecipeTo = computed(() => ({
+  name: RECIPE_NEW_ROUTE_NAME,
+  query: filters.value.type ? { tipo: recipeTypeToUrl(filters.value.type) } : {},
+}))
 const actions = useRecipeStatusActions()
 
 const page = computed(() => recipes.data.value)
@@ -58,6 +82,16 @@ watch(page, (current) => {
   if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
 })
 
+// A health filter of the URL on the production tab goes away: a sub-recipe has none, and keeping it
+// would empty the list without explanation (Tech-spec 21 §7.3)
+watch(
+  [() => filters.value.type, () => filters.value.health],
+  ([type, health]) => {
+    if (type === 'sub_recipe' && health) void setHealth(null)
+  },
+  { immediate: true },
+)
+
 // A category of the URL that is no longer an option: the filter goes away instead of an
 // empty list without explanation (as Inventory 05 D5)
 watch(
@@ -67,13 +101,14 @@ watch(
   },
 )
 
-/** "EXIBINDO 1–5 DE 38 RECEITAS": the list has active and inactive ones (decision 26). */
+/** "EXIBINDO 1–6 DE 38 PRATOS": the list has active and inactive ones (decision 26). */
 const range = computed(() => {
   const current = page.value
   if (!current || current.meta.total_items === 0) return null
   const from = (filters.value.page - 1) * RECIPES_PAGE_SIZE + 1
   const to = from + current.data.length - 1
-  return `Exibindo ${from}–${to} de ${current.meta.total_items} receitas`
+  const noun = filters.value.type ? RECIPE_TYPE_LABELS[filters.value.type].noun : 'receitas'
+  return `Exibindo ${from}–${to} de ${current.meta.total_items} ${noun}`
 })
 
 const deactivateOpen = computed({
@@ -120,7 +155,7 @@ const deactivateOpen = computed({
         <RouterLink v-if="canEdit && !device" v-slot="{ navigate }" :to="{ name: RECIPE_IMPORT_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Upload" @click="navigate">Importar fichas</BaseButton>
         </RouterLink>
-        <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: RECIPE_NEW_ROUTE_NAME }" custom>
+        <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="newRecipeTo" custom>
           <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Ficha técnica</BaseButton>
         </RouterLink>
       </div>
@@ -129,8 +164,11 @@ const deactivateOpen = computed({
     <BaseAlert v-if="recipeImportNotice" tone="success" live>{{ recipeImportNotice }}</BaseAlert>
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
+    <RecipeGroupSwitch v-if="!device" v-model="tabGroup" :counts="tabCounts" />
+
     <RecipesSummaryCards
       v-if="!device"
+      :type="tab"
       :summary="summary.data.value ?? null"
       :loading="summary.isPending.value"
       :error="summary.isError.value"
@@ -155,7 +193,8 @@ const deactivateOpen = computed({
         :status="filters.status"
         :health="filters.health"
         :categories="categoryOptions.data.value ?? []"
-        :show-health="canViewCosts"
+        :show-health="showHealth"
+        :show-type="device"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:category-id="setCategory"
@@ -168,6 +207,7 @@ const deactivateOpen = computed({
         :show-values="canViewCosts"
         :can-edit="canEdit"
         :detail-route-name="detailRouteName"
+        :type="filters.type"
         :loading="recipes.isPending.value"
         :busy="recipes.isPlaceholderData.value"
         :actions-disabled="actions.busy.value"
@@ -176,7 +216,7 @@ const deactivateOpen = computed({
         @clear-filters="clear"
       >
         <template v-if="canEdit" #empty-actions>
-          <RouterLink v-slot="{ navigate }" :to="{ name: RECIPE_NEW_ROUTE_NAME }" custom>
+          <RouterLink v-slot="{ navigate }" :to="newRecipeTo" custom>
             <BaseButton :leading-icon="Plus" @click="navigate">Ficha técnica</BaseButton>
           </RouterLink>
         </template>

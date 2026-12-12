@@ -1,13 +1,23 @@
 // Pure functions of the recipes feature.
 import { formatDecimal } from '@/shared/utils/decimal'
 
-import type { SuggestedRecipeCategories } from './types'
+import type { RecipeGroup, RecipeType, SuggestedRecipeCategories } from './types'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 /** "2026-10-21T13:00:00Z" → "21/10/2026", in the browser's time zone. */
 export function formatDate(iso: string): string {
   return DATE.format(new Date(iso))
+}
+
+/** The fixed pair type ↔ group (Tech-spec 20 decision 9): final dishes in Pratos, sub-recipes in Produção. */
+export function groupOf(type: RecipeType): RecipeGroup {
+  return type === 'final_dish' ? 'dish' : 'production'
+}
+
+/** The tab of a group on the category screen is the type of its recipes. */
+export function typeOf(group: RecipeGroup): RecipeType {
+  return group === 'dish' ? 'final_dish' : 'sub_recipe'
 }
 
 /** "categoria" or "categorias" in the range of the table footer. */

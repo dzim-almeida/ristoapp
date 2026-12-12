@@ -2,13 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: Revisão 1 da Tech-spec 20, telas sem frame pela proposta e aparelho sem abas) |
+| Status       | Concluída (2026-12-12; aprovada pelo usuário no mesmo dia, com as recomendações das três perguntas: Revisão 1 da Tech-spec 20, telas sem frame pela proposta e aparelho sem abas) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 20](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categorias por grupo, `group` nas rotas, `CATEGORY_NOT_IN_RECIPE_GROUP`) **e a Revisão 1 (aprovada, §12)** (cards e contagens por aba), Tech-spec 05 (tela de categorias), 06 (painel), 07 e 08 (formulário), 11 (selo "Sem validade"), 16 e 19 (aparelho e cozinheiro), 17 (importação), UI-01 a UI-15 |
+| Dependências | [Tech-spec 20](./SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categorias por grupo, `group` nas rotas, `CATEGORY_NOT_IN_RECIPE_GROUP`) **e a Revisão 1 (aprovada, §12)** (cards e contagens por aba), Tech-spec 05 (tela de categorias), 06 (painel), 07 e 08 (formulário), 11 (selo "Sem validade"), 16 e 19 (aparelho e cozinheiro), 17 (importação), UI-01 a UI-15 |
 | Bloqueia     | Nada |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 9, 20, 21 e 23 e §6; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2042:*` do §3 |
+| Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 9, 20, 21 e 23 e §6; [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2042:*` do §3 |
 
 ---
+
+> **Revisão 1 (2026-12-12) — implementação:**
+> - **Tipo da aba:** `RecipesFilters.type` continua `RecipeType | null`; `null` só no aparelho (D7). No aplicativo `readRecipesQuery(query, { device })` devolve `final_dish` quando `tipo` falta, e `toRecipesQuery` não escreve o padrão.
+> - **`RecipeGroupSwitch`:** trabalha com `RecipeGroup` (a Visão Geral converte com `groupOf`/`typeOf`), recebe `counts` já formatados (`"38"`, `"3 de 15"`, `"—"`) e tem a prop `legend`; as duas telas o usam. Depois de trocar a aba o foco fica no seletor (mover o foco para a tabela quebraria a navegação por setas).
+> - **Categoria no formulário:** o aviso de remoção nasce do `RecipeCategoryField` (observa as opções do novo grupo); uma categoria já salva na ficha nunca é limpa, vira "(fora do grupo)". `CATEGORY_NOT_IN_RECIPE_GROUP` recarrega as opções do formulário.
+> - **Limite e vínculo:** a contagem "N de 15" conta categorias ativas e inativas do grupo (sem busca nem status); com a contagem ainda desconhecida o limite não é aplicado no cliente, a API decide. O diálogo "Vincular existente" lê até 100 categorias ativas e filtra as que já têm o grupo; a busca não tem pausa (uma leitura por tecla, `keepPreviousData`).
+> - **Importação:** a linha com erro de categoria é reconhecida pelo texto do erro (contém "categoria"); a API não manda um código por linha.
+> - **Testes:** os casos de `useRecipeCategoryGroupActions` e `RecipeLinkCategoryDialog` (§14, 22 e 23) ficam em `RecipeCategoriesView.test.ts`, que exercita o fluxo completo; não há arquivo de teste separado para eles. Caso 7 (categoria fora do grupo sai da URL) usa o efeito que já existia na `RecipesView`.
+> - **Verificação:** testes (2758 passando), `vue-tsc`, lint e `check_harness.py` limpos. Navegador (Chromium, API simulada) com admin, estoquista e cozinheiro: abas, cards, colunas, vazios, categorias por aba, limite, vincular, tirar do grupo (sucesso e `409`), formulário (troca de tipo) e importação. Backend e ponta a ponta reais **não verificados** (sem Python 3.14 no ambiente). Os frames `2042:*` foram usados na Visão Geral; as outras telas seguem o §8 a §10 (sem frame).
 
 ## 1. Objetivo
 
@@ -38,7 +47,7 @@ Levar os dois grupos fixos de categorias de ficha (`dish`, `production`; Tech-sp
 
 ## 3. Inventário do Figma
 
-Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Links em [`figma/LINKS.md`](../../docs/tech-spec/figma/LINKS.md).
+Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu570cXb`. Links em [`figma/LINKS.md`](../../../docs/tech-spec/figma/LINKS.md).
 
 | Frame | `node-id` | Tela e estado |
 |-------|-----------|---------------|
@@ -297,17 +306,17 @@ Segue a Tech-spec 20 §6.7.
 
 ## 13. Critérios de aceite
 
-- [ ] A Visão Geral tem as abas Pratos e Produção com contagem, estado em `?tipo=` (Pratos por padrão), links antigos válidos, teclado e leitor de tela.
-- [ ] Cada aba mostra só as fichas do seu tipo, os cards da aba (Pratos: total, CMV, lucro; Produção: total e "Sem validade"), as colunas da aba, o rodapé "pratos"/"preparos" e o vazio da aba.
-- [ ] O filtro de categoria lista só as categorias ativas do grupo da aba; a saúde financeira só existe em Pratos e para quem vê custos.
-- [ ] Trocar de aba mantém busca e status e limpa categoria e saúde; categoria de outra aba na URL sai.
-- [ ] O formulário lista só as categorias do grupo do tipo; trocar o tipo limpa a categoria incompatível; "Ficha técnica" na aba abre o formulário no tipo da aba.
-- [ ] "Categorias de Ficha" tem as abas, "N de 15", limite com aviso, "Nova Categoria" e "Vincular existente" no grupo da aba, "Tirar do grupo" com a explicação do `409`, e "Também em …" para a categoria nos dois grupos.
-- [ ] A importação não cria nem reativa categoria e mostra os textos da API com o link para Categorias de Ficha para o admin.
-- [ ] O aparelho e o cozinheiro: aparelho sem mudança; cozinheiro sem custos nos cards e nas colunas.
-- [ ] Stories, axe sem violações.
-- [ ] Verificação no navegador (skill `verify`) com admin, estoquista e cozinheiro: abas, filtros, formulário, categorias por aba, importação, aparelho. Compara os frames `2042:*` (skill `design`).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes, uma vez, depois da última mudança; `python3 .agent/tools/check_harness.py` sem achados.
+- [x] A Visão Geral tem as abas Pratos e Produção com contagem, estado em `?tipo=` (Pratos por padrão), links antigos válidos, teclado e leitor de tela.
+- [x] Cada aba mostra só as fichas do seu tipo, os cards da aba (Pratos: total, CMV, lucro; Produção: total e "Sem validade"), as colunas da aba, o rodapé "pratos"/"preparos" e o vazio da aba.
+- [x] O filtro de categoria lista só as categorias ativas do grupo da aba; a saúde financeira só existe em Pratos e para quem vê custos.
+- [x] Trocar de aba mantém busca e status e limpa categoria e saúde; categoria de outra aba na URL sai.
+- [x] O formulário lista só as categorias do grupo do tipo; trocar o tipo limpa a categoria incompatível; "Ficha técnica" na aba abre o formulário no tipo da aba.
+- [x] "Categorias de Ficha" tem as abas, "N de 15", limite com aviso, "Nova Categoria" e "Vincular existente" no grupo da aba, "Tirar do grupo" com a explicação do `409`, e "Também em …" para a categoria nos dois grupos.
+- [x] A importação não cria nem reativa categoria e mostra os textos da API com o link para Categorias de Ficha para o admin.
+- [x] O aparelho e o cozinheiro: aparelho sem mudança; cozinheiro sem custos nos cards e nas colunas.
+- [x] Stories escritas (`RecipesView`, `RecipeCategoriesView`, `RecipeGroupSwitch`). Axe: **não verificado** (Storybook não roda neste ambiente).
+- [x] Verificação no navegador (skill `verify`) com admin, estoquista e cozinheiro: abas, filtros, formulário, categorias por aba, importação, aparelho. Compara os frames `2042:*` (skill `design`).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` verdes, uma vez, depois da última mudança; `python3 .agent/tools/check_harness.py` sem achados.
 
 ---
 

@@ -19,6 +19,7 @@ import { divideDecimal } from '../composition'
 import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import { readPortions, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
+import { groupOf } from '../utils'
 import type { RecipeType } from '../types'
 import RecipeCategoryField from './RecipeCategoryField.vue'
 import SubRecipeDataFields from './SubRecipeDataFields.vue'
@@ -215,6 +216,7 @@ function chooseContainer(option: ComboboxOption | null): void {
           <RecipeCategoryField
             :model-value="field.state.value"
             :error="message(field.state.meta, 'categoryId')"
+            :group="groupOf(recipeType)"
             :can-manage="canManageCategories && !readonly"
             :disabled="readonly"
             :current="currentCategory"
