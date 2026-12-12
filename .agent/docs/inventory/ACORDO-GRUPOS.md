@@ -62,6 +62,10 @@ Decisão de arquitetura: [ADR-003](./adr/ADR-003-GRUPOS-DE-INSUMO.md) (proposta)
 24. **Nome do grupo único por empresa**, comparando sem acento e sem diferença de maiúsculas, como a categoria. Vale também na migração.
 25. **Auditoria:** criar, renomear e excluir grupo, e vincular ou desvincular categoria, gravam auditoria como as categorias de hoje. A troca de grupo do insumo entra no histórico dele.
 
+> **Revisão 1 (2026-12-12) — exceção à decisão 8 (Inventory 47 D9, aprovada pelo usuário):** `ItemListOut.category` pode ficar nulo quando o insumo não tem categoria, e a lista de opções de vendas (`sales/services/options.py`) ganha uma linha para tratar o nulo. O `category` do `public.py` continua texto, com o nome do grupo como fallback; só esse ponto de vendas muda.
+>
+> **Revisão 2 (2026-12-12) — migração e downgrade (Inventory 46, aprovada):** o grupo de sistema é marcado por `is_system` (D1, no lugar de "achado pelo nome" da decisão 10); "Produção" é nome reservado e a categoria de insumo comprado com esse nome vira o grupo "Produção (comprados)" (D2, fecha o risco de §6); categoria sem insumo não ganha grupo (D3); o `downgrade` recusa quando há auditoria de grupo (D6, nota na ADR-003 §5).
+
 ## 3. Consequências: telas e estados (insumo do design)
 
 **No escopo da sessão de design** (decisão do usuário): ver grupos, criar grupos, filtro na Visão Geral de Estoque e separação estrita dos grupos nas fichas. Frames existentes: Visão Geral de Estoque (`259-2`) e Visão Geral Fichas Técnicas (`398-1472`) são a base.

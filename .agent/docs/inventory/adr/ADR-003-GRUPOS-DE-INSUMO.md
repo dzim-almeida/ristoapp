@@ -50,6 +50,8 @@ Hoje o insumo tem uma categoria obrigatória (`inventory_items.category_id NOT N
 
 Antes de a série ir para `main`, basta descartar a branch. Depois, o `downgrade` da migração recria a categoria a partir do grupo dos insumos sem categoria e apaga as tabelas de grupo e de vínculo; o desenho dele fica na spec Inventory 46. Os dados de auditoria de grupo são perdidos nesse caminho.
 
+> **Revisão 1 (2026-12-12):** a spec Inventory 46 (D6, aprovada pelo usuário) decidiu que o `downgrade` **recusa** quando já existe auditoria de grupo, porque o log é somente-inserção (Inventory 01, decisão 3). Não há perda silenciosa: sem auditoria de grupo a descida funciona; com ela, é preciso tratar a auditoria antes. Vale o que está na spec.
+
 ## 6. Atualizações propostas (só depois da aprovação desta ADR)
 
 - `AGENT.md` §1: linha do módulo `inventory` e do `tech-spec` com a série de grupos; `CODEMAP.md`.
