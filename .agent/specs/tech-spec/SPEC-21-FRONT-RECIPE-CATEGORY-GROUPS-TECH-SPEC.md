@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações das três perguntas: Revisão 1 da Tech-spec 20, telas sem frame pela proposta e aparelho sem abas) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Tech-spec 20](./SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categorias por grupo, `group` nas rotas, `CATEGORY_NOT_IN_RECIPE_GROUP`) **e a Revisão 1 (aprovada, §12)** (cards e contagens por aba), Tech-spec 05 (tela de categorias), 06 (painel), 07 e 08 (formulário), 11 (selo "Sem validade"), 16 e 19 (aparelho e cozinheiro), 17 (importação), UI-01 a UI-15 |
+| Dependências | [Tech-spec 20](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categorias por grupo, `group` nas rotas, `CATEGORY_NOT_IN_RECIPE_GROUP`) **e a Revisão 1 (aprovada, §12)** (cards e contagens por aba), Tech-spec 05 (tela de categorias), 06 (painel), 07 e 08 (formulário), 11 (selo "Sem validade"), 16 e 19 (aparelho e cozinheiro), 17 (importação), UI-01 a UI-15 |
 | Bloqueia     | Nada |
 | Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 9, 20, 21 e 23 e §6; [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md); Figma, página "Grupos de insumos • Design (12-12-2026)" (arquivo `uQ1EIUdvEy6pG1Uu570cXb`), frames `2042:*` do §3 |
 

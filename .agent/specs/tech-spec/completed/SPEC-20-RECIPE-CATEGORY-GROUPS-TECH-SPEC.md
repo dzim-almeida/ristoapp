@@ -2,15 +2,23 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações de D1 e D4) |
+| Status       | Concluída (2026-12-12) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 47 (grupo Produção sob demanda, `ensure_system_link`) |
 | Bloqueia     | Tech-spec 21 (abas Pratos e Produção) |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 3, 9, 10, 14, 20 e 21, §4 e §5 (linha 3); [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2; [Inventory 46](../inventory/completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) D3 e §6.6; [Inventory 47](../inventory/completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) §6.6; padrão: [Tech-spec 01](./completed/SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) e [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) |
+| Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 3, 9, 10, 14, 20 e 21, §4 e §5 (linha 3); [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2; [Inventory 46](../../inventory/completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) D3 e §6.6; [Inventory 47](../../inventory/completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) §6.6; padrão: [Tech-spec 01](./SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) e [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) |
 
 ---
 
-> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` passa a aceitar `recipe_type` e a devolver `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo. O restante da spec não muda.
+> **Revisão 1 (2026-12-12) — resumo do painel por tipo (aprovada pelo usuário; pedida pela [Tech-spec 21](../SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) D3):** `GET /recipes/summary` passa a aceitar `recipe_type` e a devolver `without_shelf_life` e `counts` (§4.9, §6.8, casos 54 a 60). Resolve o ponto "cards do painel por aba" do escopo. O restante da spec não muda.
+
+> **Revisão 2 (2026-12-12) — implementação:**
+> - **Migrações:** `ea03d8e7e882` (vínculos) e `ca51f522588d` (revisão de dados do `inventory`).
+> - **Desvincular sem trava na categoria:** o desvincular lê a categoria sem `FOR UPDATE`. Com a trava, ele entraria em deadlock com o cadastro de ficha, que segura o vínculo `FOR SHARE` e pede `FOR KEY SHARE` na categoria pela FK. É o mesmo padrão da Inventory 47, Revisão 1. O caso 30 prova o fechamento: sem o `FOR SHARE`, ele falha.
+> - **`list_recipe_category_options`** recebe a consulta (`RecipeCategoryOptionsQuery`), opcional, em vez de `group`. Sem ela, devolve todas as ativas, como antes.
+> - **Arquivos de teste:** os casos 01 a 21, 25 a 29, 31 a 36, 43 e 54 a 60 ficam em `test_recipe_category_groups.py`; os casos 22 a 24, 30 e 42 em `test_recipe_category_groups_concurrency.py`; os casos 37 a 41 no `test_recipe_import.py`; os casos 45 a 50 em `tests/modules/inventory/test_produced_item_category.py`. O caso 44 (rota do aparelho) já está coberto por `operational/test_operational_device_read.py`.
+> - **Ajustes previstos na §10.0:** a categoria do `make_recipe_category` nasce nos dois grupos, e o produzido do `make_recipe` na empresa B usa a categoria da ficha. **Fora da lista:** `test_recipes_concurrency.py` (vínculo da categoria), `tests/test_architecture.py` (a função nova no contrato público), `test_item_resale_api.py` e `test_lots_allocation.py` (`category_name`) e os testes da Inventory 47 que montam `SemiPreparedRequest` (`category_name`).
+> - **Layout:** a tabela do §4.8, cortada pela inserção do §4.9 na Revisão 1, foi recomposta, sem mudança de conteúdo.
 
 ## 1. Objetivo
 
@@ -116,7 +124,14 @@ Cria as que faltam, já vinculadas: "Entradas", "Pratos Principais", "Massas", "
 ### 4.8. Códigos de erro — `recipes/errors.py`
 
 | Código | Status | Mensagem (tela) | `field` |
-|### 4.9. `GET /recipes/summary` por tipo (Revisão 1)
+|--------|--------|-----------------|---------|
+| `RECIPE_GROUP_CATEGORY_LIMIT_REACHED` | `409` | "Limite de 15 categorias neste grupo atingido. Desvincule uma categoria antes de adicionar outra." | — |
+| `CATEGORY_ALREADY_IN_RECIPE_GROUP` | `409` | "Esta categoria já está neste grupo." | — |
+| `CATEGORY_IN_USE_IN_RECIPE_GROUP` | `409` | "Esta categoria tem fichas deste grupo e não pode ser desvinculada. Troque a categoria dessas fichas antes." | — |
+| `CATEGORY_NOT_IN_RECIPE_GROUP` | `422` | Prato: "Esta categoria não está no grupo Pratos. Escolha outra ou vincule-a em Categorias de Ficha." · Produção: "Esta categoria não está no grupo Produção. Escolha outra ou vincule-a em Categorias de Ficha." | `category_id` |
+
+
+### 4.9. `GET /recipes/summary` por tipo (Revisão 1)
 
 Ganha `recipe_type` (opcional, `final_dish` ou `sub_recipe`; fora do enum: `422`). Sem ele, o corpo de hoje, com os campos novos abaixo. A saída `RecipesSummaryOut` ganha:
 
@@ -128,12 +143,6 @@ Ganha `recipe_type` (opcional, `final_dish` ou `sub_recipe`; fora do enum: `422`
 | `counts` | `{ "final_dish": int, "sub_recipe": int }`: total de fichas, **ativas e inativas**, de cada tipo, **sempre os dois**, mesmo com `recipe_type` (é o número das abas e do rodapé da lista) |
 
 Sem parâmetro de grupo: o grupo é o tipo (`final_dish` → `dish`, `sub_recipe` → `production`). O resumo continua da empresa inteira, sem os filtros da lista (decisão 32 do módulo).
-
---------|--------|-----------------|---------|
-| `RECIPE_GROUP_CATEGORY_LIMIT_REACHED` | `409` | "Limite de 15 categorias neste grupo atingido. Desvincule uma categoria antes de adicionar outra." | — |
-| `CATEGORY_ALREADY_IN_RECIPE_GROUP` | `409` | "Esta categoria já está neste grupo." | — |
-| `CATEGORY_IN_USE_IN_RECIPE_GROUP` | `409` | "Esta categoria tem fichas deste grupo e não pode ser desvinculada. Troque a categoria dessas fichas antes." | — |
-| `CATEGORY_NOT_IN_RECIPE_GROUP` | `422` | Prato: "Esta categoria não está no grupo Pratos. Escolha outra ou vincule-a em Categorias de Ficha." · Produção: "Esta categoria não está no grupo Produção. Escolha outra ou vincule-a em Categorias de Ficha." | `category_id` |
 
 ---
 
@@ -313,13 +322,13 @@ A importação só cria prato final. A categoria da planilha precisa ser ativa e
 
 ## 9. Critérios de aceite
 
-- [ ] As duas migrações sobem num banco com fichas e insumos produzidos; `downgrade -1` duas vezes (com confirmação) e `upgrade head`; `alembic check` limpo.
-- [ ] A ficha só aceita categoria do grupo do seu tipo, no cadastro, na edição e na importação.
-- [ ] Limite de 15 por grupo, também sob concorrência.
-- [ ] O insumo produzido novo nasce com a categoria da sub-receita, no grupo Produção; trocar a categoria da ficha troca a do insumo.
-- [ ] O aparelho da cozinha lê as opções de categoria como antes.
-- [ ] Isolamento: categoria de outra empresa → `404`.
-- [ ] Suíte completa do backend verde com `TEST_DB=local`.
+- [x] As duas migrações sobem num banco com fichas e insumos produzidos; `downgrade -1` duas vezes (com confirmação) e `upgrade head`; `alembic check` limpo.
+- [x] A ficha só aceita categoria do grupo do seu tipo, no cadastro, na edição e na importação.
+- [x] Limite de 15 por grupo, também sob concorrência.
+- [x] O insumo produzido novo nasce com a categoria da sub-receita, no grupo Produção; trocar a categoria da ficha troca a do insumo.
+- [x] O aparelho da cozinha lê as opções de categoria como antes.
+- [x] Isolamento: categoria de outra empresa → `404`.
+- [x] Suíte completa do backend verde com `TEST_DB=local`: rodada uma vez sobre as três specs do backend (instrução do usuário), 2995 passed. As 3 falhas de teste (consumidores do contrato) foram corrigidas e os arquivos rerodados (32 passed).
 
 ## 10. Casos de teste
 

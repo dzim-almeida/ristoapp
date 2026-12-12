@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Tech-spec 20: categorias de ficha por grupo e categoria do produzido (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`), inventory (contrato do insumo produzido, D1)
+### Adicionado
+- Grupos fixos de categoria de ficha, `dish` (Pratos) e `production` (Produção), por `recipe_category_groups`, até 15 categorias por grupo. Migração `ea03d8e7e882` vincula cada categoria aos tipos de ficha que a usam.
+- `group` em `GET /categories` e `GET /categories/options` (sem ele, como antes: o aparelho não muda); `POST /categories` com `group` obrigatório; sugeridas por grupo; `POST /categories/{id}/groups` e `DELETE /categories/{id}/groups/{group}`; `groups` em cada categoria.
+- A ficha só aceita categoria ativa e vinculada ao grupo do seu tipo (`422 CATEGORY_NOT_IN_RECIPE_GROUP`), no cadastro, na edição e na importação (só Pratos).
+- `GET /recipes/summary?recipe_type=`: `without_shelf_life` e `counts` (os dois tipos, ativas e inativas) para as abas.
+- O insumo produzido nasce na categoria de estoque com o nome da categoria da sub-receita (criada ou reativada se preciso), vinculada ao grupo Produção, e a acompanha quando ela muda (`set_semi_prepared_category`). Revisão de dados `ca51f522588d` acerta os produzidos existentes.
+### Removido
+- Categoria de sistema "Semi-preparados" no código (`SEMI_PREPARED_CATEGORY_NAME`) e as ações de criar ou reativar categoria na prévia da importação de fichas.
+
 ## 2026-12-10 — Revisão de nomenclatura das fichas e prato sem porção ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
 **Módulos afetados:** tech-spec (frontend, feature `recipes`)
 ### Alterado

@@ -49,6 +49,7 @@ def _request(name: str = "Molho Pomodoro", **fields) -> SemiPreparedRequest:
         "max_stock": Decimal(10),
         "initial_quantity": Decimal(0),
         "unit_cost": None,
+        "category_name": "Bases",  # the sub-recipe's category (Tech-spec 20)
     }
     return SemiPreparedRequest(**(values | fields))
 
@@ -56,7 +57,7 @@ def _request(name: str = "Molho Pomodoro", **fields) -> SemiPreparedRequest:
 async def _category(db_session, company) -> InventoryCategory | None:
     return await db_session.scalar(
         select(InventoryCategory).where(
-            InventoryCategory.company_id == company.id, InventoryCategory.name == "Semi-preparados"
+            InventoryCategory.company_id == company.id, InventoryCategory.name == "Bases"
         )
     )
 
@@ -135,9 +136,9 @@ async def test_create_semi_prepared_without_initial_stock(db_session, ctx, compa
         StockLevel.OUT_OF_STOCK,
     )
     # now() ties inside the test transaction: compare without order
-    # Inventory 47: the system group is created and "Semi-preparados" linked to it
+    # Inventory 47: the system group is created and the item's category ("Bases", Tech-spec 20) linked to it
     assert sorted((row.entity_type, row.action, row.entity_name) for row in await audit_rows(company_a)) == [
-        ("category", "create", "Semi-preparados"),
+        ("category", "create", "Bases"),
         ("group", "create", "Produção"),
         ("group", "update", "Produção"),
         ("item", "create", "Molho Pomodoro"),

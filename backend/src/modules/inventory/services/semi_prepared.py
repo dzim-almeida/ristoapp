@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.constants import MONEY_PLACES, SEMI_PREPARED_CATEGORY_NAME
+from src.modules.inventory.constants import MONEY_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
     ITEM_UNIQUE_NAME_CONSTRAINT,
@@ -45,6 +45,7 @@ class SemiPreparedRequest:
     max_stock: Decimal
     initial_quantity: Decimal  # 0 = no initial balance
     unit_cost: Decimal | None  # theoretical cost per BASE unit; required when initial_quantity > 0
+    category_name: str  # the sub-recipe's category; the item takes the stock category of the same name
 
 
 class SemiPreparedNameTakenError(InventoryContractError):
@@ -65,27 +66,27 @@ def _check_request(request: SemiPreparedRequest) -> None:
         raise InventoryContractError("an initial balance needs a unit_cost >= 0")
 
 
-async def _semi_prepared_category(session: AsyncSession, ctx: SecurityContext) -> InventoryCategory:
-    """Created on demand, reactivated when inactive (decision 36). Outside the limit of
-    categories per company (D3): it is the system's, once per company."""
-    normalized = normalize_name(SEMI_PREPARED_CATEGORY_NAME)
+async def _produced_category(session: AsyncSession, ctx: SecurityContext, name: str) -> InventoryCategory:
+    """The stock category named after the sub-recipe's (groups decision 10): created when missing,
+    outside the limit of categories (it is the system's, as "Semi-preparados" was, Tech-spec decision
+    36), reactivated when inactive, and linked to the system group "Produção"."""
+    normalized = normalize_name(name)
     category = await repository.find_category_by_normalized_name(
         session, company_id=ctx.company_id, normalized_name=normalized
     )
     if category is None:
         inserted = await repository.insert_categories_skipping_existing(
-            session, company_id=ctx.company_id, created_by=ctx.user_id, names=[SEMI_PREPARED_CATEGORY_NAME]
+            session, company_id=ctx.company_id, created_by=ctx.user_id, names=[name]
         )
         if inserted:
             [category] = inserted
             changes = audit.diff({}, category_snapshot(category))
             await audit_category(session, ctx, category, AuditAction.CREATE, changes)
-            return category
-        # Created by a concurrent transaction meanwhile
-        category = await repository.find_category_by_normalized_name(
-            session, company_id=ctx.company_id, normalized_name=normalized
-        )
-        assert category is not None
+        else:  # created by a concurrent transaction meanwhile
+            category = await repository.find_category_by_normalized_name(
+                session, company_id=ctx.company_id, normalized_name=normalized
+            )
+            assert category is not None
     if not category.is_active:
         before = category_snapshot(category)
         category.is_active = True
@@ -93,6 +94,7 @@ async def _semi_prepared_category(session: AsyncSession, ctx: SecurityContext) -
         await audit_category(
             session, ctx, category, AuditAction.REACTIVATE, audit.diff(before, category_snapshot(category))
         )
+    await groups.ensure_system_link(session, ctx, await groups.production_group(session, ctx), category)
     return category
 
 
@@ -126,9 +128,8 @@ async def create_semi_prepared(
     _check_request(request)
     normalized_name = normalize_name(request.name)
     await _check_name_free(session, ctx, normalized_name)
-    category = await _semi_prepared_category(session, ctx)
+    category = await _produced_category(session, ctx, request.category_name)
     group = await groups.production_group(session, ctx)  # Inventory 47 §6.6
-    await groups.ensure_system_link(session, ctx, group, category)
 
     factor = factor_to_base(request.unit)
     item = InventoryItem(
@@ -179,6 +180,37 @@ async def _lock_semi_prepared(session: AsyncSession, ctx: SecurityContext, item_
     if item.kind != ItemKind.SEMI_PREPARED:
         raise InventoryContractError("the item is not semi-prepared")
     return item
+
+
+async def set_semi_prepared_category(
+    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, category_name: str
+) -> None:
+    """Follows the category of the sub-recipe (groups decision 10). Nothing here commits. The old
+    category leaves the system group when no produced item uses it any more (Tech-spec 20 D3)."""
+    item = await _lock_semi_prepared(session, ctx, item_id)
+    current = (
+        await repository.get_category(session, company_id=ctx.company_id, category_id=item.category_id)
+        if item.category_id
+        else None
+    )
+    if current is not None and current.normalized_name == normalize_name(category_name):
+        return  # the same category: no write, no audit
+    category = await _produced_category(session, ctx, category_name)
+    previous = item.category_id
+    before = {"category_id": str(previous) if previous else None}
+    item.category_id = category.id
+    await session.flush()
+    await audit_item(session, ctx, item, AuditAction.UPDATE, audit.diff(before, {"category_id": str(category.id)}))
+    if current is not None and not await repository.count_items_in_group_category(
+        session, company_id=ctx.company_id, group_id=item.group_id, category_id=current.id
+    ):
+        await repository.delete_group_category(
+            session, company_id=ctx.company_id, group_id=item.group_id, category_id=current.id
+        )
+        group = await repository.get_group(session, company_id=ctx.company_id, group_id=item.group_id)
+        assert group is not None
+        await groups.audit_group(session, ctx, group, AuditAction.UPDATE, {"category": {"from": current.name, "to": None}})
+    _log("inventory_semi_prepared_category_changed", ctx, item.id)
 
 
 async def rename_semi_prepared(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, name: str) -> None:

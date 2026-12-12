@@ -194,7 +194,7 @@ async def test_two_produced_items_at_once_create_one_system_group(committed_comp
         async with factory() as session:
             request = SemiPreparedRequest(
                 name=name, unit=Unit.KG, min_stock=Decimal(1), max_stock=Decimal(10),
-                initial_quantity=Decimal(0), unit_cost=None,
+                initial_quantity=Decimal(0), unit_cost=None, category_name="Bases",
             )  # fmt: skip
             info = await create_semi_prepared(session, ctx, request)
             await session.commit()

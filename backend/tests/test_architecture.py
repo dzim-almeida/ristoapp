@@ -195,6 +195,7 @@ INVENTORY_PUBLIC_API = {
     "SemiPreparedRequest",
     "create_semi_prepared",
     "rename_semi_prepared",
+    "set_semi_prepared_category",  # Tech-spec 20
     "set_semi_prepared_status",
     "base_unit_of",
     "factor_to_base",

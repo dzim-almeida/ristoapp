@@ -466,10 +466,12 @@ class ListRecipesQuery(PaginationParams):
 
 
 class RecipesSummaryQuery(BaseModel):
-    """No parameter: the cards are of the whole company (decision 32). Declared only to
-    answer 422 to an unknown one, as the other query schemas."""
+    """The cards of the whole company (decision 32), optionally of one type: the tab of the
+    screen (Tech-spec 20 Revision 1)."""
 
     model_config = ConfigDict(extra="forbid")
+
+    recipe_type: RecipeType | None = None
 
 
 class RecipeListOut(BaseModel):
@@ -487,10 +489,17 @@ class RecipeListOut(BaseModel):
     has_shelf_life: bool | None  # null for a final dish; false shows "Sem validade" (decision 56)
 
 
+class RecipeTypeCountsOut(BaseModel):
+    final_dish: int
+    sub_recipe: int
+
+
 class RecipesSummaryOut(BaseModel):
-    total_recipes: int
+    total_recipes: int  # active recipes of the type asked (or all)
     average_cmv_percent: Decimal | None
     average_profit: Decimal | None
+    without_shelf_life: int | None  # active sub-recipes without a shelf life; null for final dishes
+    counts: RecipeTypeCountsOut  # active and inactive, both types always (the tabs)
 
 
 class RecipeRefOut(BaseModel):

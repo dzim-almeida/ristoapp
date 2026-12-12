@@ -400,7 +400,8 @@ async def test_summary_with_group_and_kind(client, as_admin, spread, groups):
 
 def _request(name: str) -> SemiPreparedRequest:
     return SemiPreparedRequest(
-        name=name, unit=Unit.KG, min_stock=Decimal(1), max_stock=Decimal(10), initial_quantity=Decimal(0), unit_cost=None
+        name=name, unit=Unit.KG, min_stock=Decimal(1), max_stock=Decimal(10), initial_quantity=Decimal(0), unit_cost=None,
+        category_name="Semi-preparados",
     )
 
 

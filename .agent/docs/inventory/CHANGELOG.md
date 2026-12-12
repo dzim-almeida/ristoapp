@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Tech-spec 20 no contrato do estoque: categoria do insumo produzido
+**Módulos afetados:** inventory (backend), tech-spec
+### Alterado
+- `SemiPreparedRequest.category_name` e `set_semi_prepared_category` no `public.py`: o insumo produzido usa e acompanha a categoria da sua sub-receita, no grupo de sistema Produção; a categoria antiga sai do grupo quando nenhum insumo dele a usa. Sai `SEMI_PREPARED_CATEGORY_NAME`.
+- Revisão de dados `ca51f522588d`: os produzidos ainda em "Semi-preparados" passam à categoria da ficha; "Semi-preparados" vazia é excluída.
+
 ## 2026-12-12 — Inventory 47: grupo obrigatório no insumo e categoria opcional (backend)
 **Módulos afetados:** inventory (backend), sales (uma linha, D9)
 ### Adicionado
