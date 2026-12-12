@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 47 (grupo Produção sob demanda, `ensure_system_link`) |
 | Bloqueia     | Tech-spec 21 (abas Pratos e Produção) |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 3, 9, 10, 14, 20 e 21, §4 e §5 (linha 3); [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2; [Inventory 46](../inventory/completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) D3 e §6.6; [Inventory 47](../inventory/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) §6.6; padrão: [Tech-spec 01](./completed/SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) e [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) |
+| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 2, 3, 9, 10, 14, 20 e 21, §4 e §5 (linha 3); [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2; [Inventory 46](../inventory/completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) D3 e §6.6; [Inventory 47](../inventory/completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) §6.6; padrão: [Tech-spec 01](./completed/SPEC-01-MODULE-CATEGORIES-TECH-SPEC.md) e [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) |
 
 ---
 

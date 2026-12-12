@@ -15,6 +15,7 @@ GROUP_NAME_MAX_LENGTH = 80  # = CATEGORY_NAME_MAX_LENGTH: a migrated group takes
 GROUPS_PER_COMPANY_MAX = 10  # the system group counts; only the system may go past it
 CATEGORIES_PER_GROUP_MAX = 15
 PRODUCTION_GROUP_NAME = "Produção"  # system group of the produced items; the name is reserved
+GROUP_FILTER_MAX = 100  # group_id values in GET /items and /items/summary (Inventory 47 D8)
 
 ITEM_NAME_MAX_LENGTH = 120
 SKU_MAX_LENGTH = 40

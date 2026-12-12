@@ -146,7 +146,7 @@ async def insert_link(session: AsyncSession, group: InventoryGroup, category: In
 
 
 @pytest.fixture
-def make_group(db_session, admin_a, admin_b, company_a):
+def make_item_group(db_session, admin_a, admin_b, company_a):
     """Insert an item group straight into the database (company A by default, Inventory 46)."""
 
     async def factory(company: Company | None = None, *, name: str, is_system: bool = False) -> InventoryGroup:
@@ -158,7 +158,7 @@ def make_group(db_session, admin_a, admin_b, company_a):
 
 
 @pytest.fixture
-def link_category(db_session):
+def link_group_category(db_session):
     """Link a category to a group straight in the database (Inventory 46)."""
 
     async def factory(group: InventoryGroup, category: InventoryCategory) -> InventoryGroupCategory:
@@ -188,12 +188,34 @@ async def category_a(make_category) -> InventoryCategory:
     return await make_category(name="Secos")
 
 
+@pytest.fixture
+async def group_a(make_item_group, link_group_category, category_a) -> InventoryGroup:
+    """Group of company A with category_a linked (Inventory 47): the default group of the items."""
+    group = await make_item_group(name="Mercearia")
+    await link_group_category(group, category_a)
+    return group
+
+
+@pytest.fixture
+async def group_b(db_session, company_b, admin_b) -> InventoryGroup:
+    """Group of company B, the default group of its items."""
+    return await insert_group(db_session, company_b, admin_b[0].id, name="Mercearia")
+
+
+async def default_group(session: AsyncSession, company: Company, created_by) -> InventoryGroup:
+    """The "Geral" group of a company, created once: items need a group since Inventory 47."""
+    group = await session.scalar(
+        select(InventoryGroup).where(InventoryGroup.company_id == company.id, InventoryGroup.normalized_name == "geral")
+    )
+    return group or await insert_group(session, company, created_by, name="Geral")
+
+
 def _creator_of(company: Company, company_a: Company, admin_a, admin_b):
     return admin_a[0].id if company.id == company_a.id else admin_b[0].id
 
 
 @pytest.fixture
-def make_item(db_session, company_a, admin_a, admin_b, category_a):
+def make_item(db_session, company_a, admin_a, admin_b, category_a, group_a, group_b):
     """Insert an item straight into the database (company A, base g shown in kg by default).
     min_stock and max_stock are in the base unit."""
 
@@ -204,8 +226,9 @@ def make_item(db_session, company_a, admin_a, admin_b, category_a):
         **overrides,
     ):
         company = company or company_a
-        if group is not None:
-            overrides["group_id"] = group.id
+        if group is None:
+            group = group_a if company.id == company_a.id else group_b
+        overrides.setdefault("group_id", group.id)
         name = overrides.pop("name", "Milho em conserva")
         sku = overrides.pop("sku", None)
         values = {
@@ -302,13 +325,14 @@ def with_cost(add_movement):
 
 
 @pytest.fixture
-def item_payload(category_a):
-    """The body of Inventory 02 §4.2 with an active category of company A."""
+def item_payload(category_a, group_a):
+    """The body of Inventory 02 §4.2 with a group of company A and its linked category."""
 
     def build(**overrides) -> dict:
         body = {
             "name": "Milho em conserva",
             "sku": "PRD-00124",
+            "group_id": str(group_a.id),
             "category_id": str(category_a.id),
             "description": "Peso drenado. Marca preferida: Exemplo.",
             "unit": "kg",
@@ -421,7 +445,7 @@ async def committed_company(db_engine):
     """A company whose requests run in real sessions with real commits: concurrency tests,
     and history order (now() ties inside the single transaction of db_session).
 
-    Yields the session factory, the company, headers by role and an active category;
+    Yields the session factory, the company, headers by role an active category and a group with it linked;
     purge_company and the deletion of users and company clean everything afterwards.
     """
     from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -441,6 +465,8 @@ async def committed_company(db_engine):
         admin, _ = await create_member(session, company, name="Admin C", role="admin")
         cook, _ = await create_member(session, company, name="Cozinheiro C", role="cook")
         category = await insert_category(session, company, admin.id, name="Secos")
+        group = await insert_group(session, company, admin.id, name="Mercearia")
+        await insert_link(session, group, category)
         await session.commit()
     app.dependency_overrides[get_db] = get_real_db
     try:
@@ -448,6 +474,7 @@ async def committed_company(db_engine):
             "factory": factory,
             "company": company,
             "category": category,
+            "group": group,
             "admin": bearer(admin, company, "admin"),
             "admin_id": admin.id,
             "cook": bearer(cook, company, "cook"),
@@ -700,7 +727,7 @@ async def seed_committed_lot(
     company, admin_id = company_data["company"], company_data["admin_id"]
     async with company_data["factory"]() as session:
         item = InventoryItem(
-            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, name=f"Molho {code}",
+            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, group_id=company_data["group"].id, name=f"Molho {code}",
             normalized_name=normalize_name(f"Molho {code}"), base_unit="ml", unit="l", min_stock=Decimal(0),
             max_stock=Decimal(100000), kind="semi_prepared",
         )

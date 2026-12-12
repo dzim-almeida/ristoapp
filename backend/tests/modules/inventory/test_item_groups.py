@@ -41,9 +41,9 @@ async def test_list_without_token_returns_401(client):
 
 
 @pytest.mark.parametrize("role", ["admin", "stockist", "cook"])
-async def test_reads_are_allowed_for_every_role(client, headers_of, make_group, role):
+async def test_reads_are_allowed_for_every_role(client, headers_of, make_item_group, role):
     """Inventory 46 · case 11."""
-    group = await make_group(name="Secos")
+    group = await make_item_group(name="Secos")
     headers = headers_of[role]
 
     assert (await client.get(BASE, headers=headers)).status_code == 200
@@ -53,13 +53,13 @@ async def test_reads_are_allowed_for_every_role(client, headers_of, make_group, 
 
 @pytest.mark.parametrize("role", ["stockist", "cook"])
 async def test_writes_are_refused_for_stockist_and_cook(
-    client, headers_of, db_session, company_a, make_group, make_category, link_category, audit_rows, role
+    client, headers_of, db_session, company_a, make_item_group, make_category, link_group_category, audit_rows, role
 ):
     """Inventory 46 · case 12."""
     headers = headers_of[role]
-    group = await make_group(name="Secos")
+    group = await make_item_group(name="Secos")
     linked, free = await make_category(name="Grãos"), await make_category(name="Farinhas")
-    await link_category(group, linked)
+    await link_group_category(group, linked)
     calls = [
         client.post(BASE, json={"name": "Bebidas"}, headers=headers),
         client.patch(f"{BASE}/{group.id}", json={"name": "Outro"}, headers=headers),
@@ -81,39 +81,39 @@ async def test_writes_are_refused_for_stockist_and_cook(
 # --- list and options ------------------------------------------------------------------------
 
 
-async def test_list_shows_only_the_groups_of_the_company(client, as_admin, make_group, company_b):
+async def test_list_shows_only_the_groups_of_the_company(client, as_admin, make_item_group, company_b):
     """Inventory 46 · case 13."""
-    await make_group(name="Secos")
-    await make_group(company_b, name="Bebidas")
+    await make_item_group(name="Secos")
+    await make_item_group(company_b, name="Bebidas")
 
     body = (await client.get(BASE, headers=as_admin)).json()
 
     assert [row["name"] for row in body["data"]] == ["Secos"]
 
 
-async def test_list_item_has_exactly_the_contract_fields(client, as_admin, make_group):
+async def test_list_item_has_exactly_the_contract_fields(client, as_admin, make_item_group):
     """Inventory 46 · case 14."""
-    await make_group(name="Secos")
+    await make_item_group(name="Secos")
 
     (row,) = (await client.get(BASE, headers=as_admin)).json()["data"]
 
     assert set(row) == {"id", "name", "is_system", "category_count", "item_count", "created_at", "updated_at"}
 
 
-async def test_list_is_ordered_by_normalized_name(client, as_admin, make_group):
+async def test_list_is_ordered_by_normalized_name(client, as_admin, make_item_group):
     """Inventory 46 · case 15."""
     for name in ("Secos", "bebidas", "Carnes"):
-        await make_group(name=name)
+        await make_item_group(name=name)
 
     body = (await client.get(BASE, headers=as_admin)).json()
 
     assert [row["name"] for row in body["data"]] == ["bebidas", "Carnes", "Secos"]
 
 
-async def test_search_ignores_accents_and_takes_wildcards_literally(client, as_admin, make_group):
+async def test_search_ignores_accents_and_takes_wildcards_literally(client, as_admin, make_item_group):
     """Inventory 46 · case 16."""
     for name in ("Hortifrúti", "Secos", "100%_Natural"):
-        await make_group(name=name)
+        await make_item_group(name=name)
 
     async def names(search: str) -> list[str]:
         body = (await client.get(BASE, params={"search": search}, headers=as_admin)).json()
@@ -124,10 +124,10 @@ async def test_search_ignores_accents_and_takes_wildcards_literally(client, as_a
     assert await names("   ") == ["100%_Natural", "Hortifrúti", "Secos"]
 
 
-async def test_list_is_paginated_and_refuses_unknown_parameters(client, as_admin, make_group, company_a):
+async def test_list_is_paginated_and_refuses_unknown_parameters(client, as_admin, make_item_group, company_a):
     """Inventory 46 · case 17."""
     for name in ("A1", "A2", "A3", "A4", "A5"):
-        await make_group(name=name)
+        await make_item_group(name=name)
 
     body = (await client.get(BASE, params={"page_size": 2}, headers=as_admin)).json()
     refused = await client.get(BASE, params={"company_id": str(company_a.id)}, headers=as_admin)
@@ -139,12 +139,12 @@ async def test_list_is_paginated_and_refuses_unknown_parameters(client, as_admin
 
 
 async def test_list_counts_linked_categories_and_items(
-    client, as_admin, make_group, make_category, link_category, make_item
+    client, as_admin, make_item_group, make_category, link_group_category, make_item
 ):
     """Inventory 46 · case 18."""
-    first, second = await make_group(name="Bebidas"), await make_group(name="Secos")
-    await link_category(first, await make_category(name="Sucos"))
-    await link_category(first, await make_category(name="Águas"))
+    first, second = await make_item_group(name="Bebidas"), await make_item_group(name="Secos")
+    await link_group_category(first, await make_category(name="Sucos"))
+    await link_group_category(first, await make_category(name="Águas"))
     for index in range(3):
         await make_item(group=first, name=f"Bebida {index}", is_active=index != 2)
     await make_item(group=second, name="Arroz")
@@ -155,11 +155,11 @@ async def test_list_counts_linked_categories_and_items(
     assert (rows["Secos"]["category_count"], rows["Secos"]["item_count"]) == (0, 1)
 
 
-async def test_options_list_the_groups_of_the_company_by_name(client, as_admin, make_group, company_b):
+async def test_options_list_the_groups_of_the_company_by_name(client, as_admin, make_item_group, company_b):
     """Inventory 46 · case 19."""
-    system = await make_group(name="Produção", is_system=True)
-    other = await make_group(name="Bebidas")
-    await make_group(company_b, name="Carnes")
+    system = await make_item_group(name="Produção", is_system=True)
+    other = await make_item_group(name="Bebidas")
+    await make_item_group(company_b, name="Carnes")
 
     body = (await client.get(f"{BASE}/options", headers=as_admin)).json()
 
@@ -173,15 +173,15 @@ async def test_options_list_the_groups_of_the_company_by_name(client, as_admin, 
 
 
 async def test_detail_lists_linked_categories_with_items_of_this_group(
-    client, as_admin, make_group, make_category, link_category, make_item
+    client, as_admin, make_item_group, make_category, link_group_category, make_item
 ):
     """Inventory 46 · case 20."""
-    first, second = await make_group(name="G1"), await make_group(name="G2")
+    first, second = await make_item_group(name="G1"), await make_item_group(name="G2")
     molhos = await make_category(name="Molhos")
     caldos = await make_category(name="Caldos", is_active=False)
-    await link_category(first, molhos)
-    await link_category(second, molhos)
-    await link_category(first, caldos)
+    await link_group_category(first, molhos)
+    await link_group_category(second, molhos)
+    await link_group_category(first, caldos)
     await make_item(group=first, category=molhos, name="Molho 1")
     await make_item(group=first, category=molhos, name="Molho 2")
     await make_item(group=second, category=molhos, name="Molho 3")
@@ -195,9 +195,9 @@ async def test_detail_lists_linked_categories_with_items_of_this_group(
     assert (body["category_count"], body["item_count"]) == (2, 2)
 
 
-async def test_detail_of_another_company_or_missing_or_invalid_id(client, as_admin, make_group, company_b):
+async def test_detail_of_another_company_or_missing_or_invalid_id(client, as_admin, make_item_group, company_b):
     """Inventory 46 · case 21."""
-    other = await make_group(company_b, name="Carnes")
+    other = await make_item_group(company_b, name="Carnes")
 
     for group_id in (other.id, uuid.uuid4()):
         response = await client.get(f"{BASE}/{group_id}", headers=as_admin)
@@ -234,9 +234,9 @@ async def test_create_refuses_invalid_bodies(client, as_admin, body):
     assert error(response)["code"] == "VALIDATION_ERROR"
 
 
-async def test_create_refuses_a_duplicate_name(client, as_admin, make_group):
+async def test_create_refuses_a_duplicate_name(client, as_admin, make_item_group):
     """Inventory 46 · case 24."""
-    await make_group(name="Hortifrúti")
+    await make_item_group(name="Hortifrúti")
 
     response = await client.post(BASE, json={"name": "HORTIFRUTI"}, headers=as_admin)
 
@@ -247,10 +247,10 @@ async def test_create_refuses_a_duplicate_name(client, as_admin, make_group):
 
 @pytest.mark.parametrize("with_system", [False, True])
 @pytest.mark.parametrize("name", ["producao", "Produção"])
-async def test_production_is_a_reserved_name(client, as_admin, make_group, with_system, name):
+async def test_production_is_a_reserved_name(client, as_admin, make_item_group, with_system, name):
     """Inventory 46 · case 25."""
     if with_system:
-        await make_group(name="Produção", is_system=True)
+        await make_item_group(name="Produção", is_system=True)
 
     response = await client.post(BASE, json={"name": name}, headers=as_admin)
 
@@ -258,19 +258,19 @@ async def test_production_is_a_reserved_name(client, as_admin, make_group, with_
     assert (error(response)["code"], error(response)["message"]) == ("GROUP_NAME_ALREADY_EXISTS", RESERVED)
 
 
-async def test_same_name_in_another_company_is_accepted(client, as_admin, make_group, company_b):
+async def test_same_name_in_another_company_is_accepted(client, as_admin, make_item_group, company_b):
     """Inventory 46 · case 26."""
-    await make_group(company_b, name="Hortifrúti")
+    await make_item_group(company_b, name="Hortifrúti")
 
     assert (await client.post(BASE, json={"name": "Hortifrúti"}, headers=as_admin)).status_code == 201
 
 
 @pytest.mark.parametrize("existing", [9, 11])
-async def test_create_refuses_past_the_limit(client, as_admin, make_group, db_session, company_a, existing):
+async def test_create_refuses_past_the_limit(client, as_admin, make_item_group, db_session, company_a, existing):
     """Inventory 46 · case 27: 9 groups and the system one, or 11 (as the migration may leave)."""
-    await make_group(name="Produção", is_system=True)
+    await make_item_group(name="Produção", is_system=True)
     for index in range(existing - (1 if existing == 11 else 0)):
-        await make_group(name=f"Grupo {index}")
+        await make_item_group(name=f"Grupo {index}")
     before = await _count(db_session, InventoryGroup, company_id=company_a.id)
 
     response = await client.post(BASE, json={"name": "Novo"}, headers=as_admin)
@@ -280,9 +280,9 @@ async def test_create_refuses_past_the_limit(client, as_admin, make_group, db_se
     assert await _count(db_session, InventoryGroup, company_id=company_a.id) == before
 
 
-async def test_lost_name_race_becomes_409(client, as_admin, make_group, company_a, audit_rows, monkeypatch):
+async def test_lost_name_race_becomes_409(client, as_admin, make_item_group, company_a, audit_rows, monkeypatch):
     """Inventory 46 · case 28."""
-    await make_group(name="Hortifrúti")
+    await make_item_group(name="Hortifrúti")
 
     async def not_found(*args, **kwargs):
         return None
@@ -298,9 +298,9 @@ async def test_lost_name_race_becomes_409(client, as_admin, make_group, company_
 # --- rename ----------------------------------------------------------------------------------
 
 
-async def test_rename_group(client, as_admin, make_group, company_a, audit_rows):
+async def test_rename_group(client, as_admin, make_item_group, company_a, audit_rows):
     """Inventory 46 · case 29."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
 
     response = await client.patch(f"{BASE}/{group.id}", json={"name": "Hortifrúti e Ovos"}, headers=as_admin)
 
@@ -310,9 +310,9 @@ async def test_rename_group(client, as_admin, make_group, company_a, audit_rows)
     assert (entry.action, entry.changes) == ("update", {"name": {"from": "Hortifrúti", "to": "Hortifrúti e Ovos"}})
 
 
-async def test_rename_own_case_and_same_name(client, as_admin, make_group, company_a, audit_rows):
+async def test_rename_own_case_and_same_name(client, as_admin, make_item_group, company_a, audit_rows):
     """Inventory 46 · case 30."""
-    group = await make_group(name="hortifruti")
+    group = await make_item_group(name="hortifruti")
 
     first = await client.patch(f"{BASE}/{group.id}", json={"name": "Hortifrúti"}, headers=as_admin)
     second = await client.patch(f"{BASE}/{group.id}", json={"name": "Hortifrúti"}, headers=as_admin)
@@ -322,10 +322,10 @@ async def test_rename_own_case_and_same_name(client, as_admin, make_group, compa
     assert len(await audit_rows(company_a)) == 1  # the same name leaves no entry
 
 
-async def test_rename_refuses_another_groups_name_and_the_reserved_one(client, as_admin, make_group):
+async def test_rename_refuses_another_groups_name_and_the_reserved_one(client, as_admin, make_item_group):
     """Inventory 46 · case 31."""
-    await make_group(name="Laticínios")
-    group = await make_group(name="Secos")
+    await make_item_group(name="Laticínios")
+    group = await make_item_group(name="Secos")
 
     duplicate = await client.patch(f"{BASE}/{group.id}", json={"name": "laticinios"}, headers=as_admin)
     reserved = await client.patch(f"{BASE}/{group.id}", json={"name": "Produção"}, headers=as_admin)
@@ -335,9 +335,9 @@ async def test_rename_refuses_another_groups_name_and_the_reserved_one(client, a
     assert error(reserved)["code"] == "GROUP_NAME_ALREADY_EXISTS"
 
 
-async def test_system_group_cannot_be_renamed_or_deleted(client, as_admin, make_group, company_a, audit_rows):
+async def test_system_group_cannot_be_renamed_or_deleted(client, as_admin, make_item_group, company_a, audit_rows):
     """Inventory 46 · case 32."""
-    system = await make_group(name="Produção", is_system=True)
+    system = await make_item_group(name="Produção", is_system=True)
 
     renamed = await client.patch(f"{BASE}/{system.id}", json={"name": "Outro"}, headers=as_admin)
     deleted = await client.delete(f"{BASE}/{system.id}", headers=as_admin)
@@ -349,9 +349,9 @@ async def test_system_group_cannot_be_renamed_or_deleted(client, as_admin, make_
     assert await audit_rows(company_a) == []
 
 
-async def test_rename_and_delete_of_another_company_or_missing(client, as_admin, make_group, company_b, db_session):
+async def test_rename_and_delete_of_another_company_or_missing(client, as_admin, make_item_group, company_b, db_session):
     """Inventory 46 · case 33."""
-    other = await make_group(company_b, name="Carnes")
+    other = await make_item_group(company_b, name="Carnes")
 
     for group_id in (other.id, uuid.uuid4()):
         renamed = await client.patch(f"{BASE}/{group_id}", json={"name": "Outro"}, headers=as_admin)
@@ -366,13 +366,13 @@ async def test_rename_and_delete_of_another_company_or_missing(client, as_admin,
 
 
 async def test_delete_group_without_items(
-    client, as_admin, db_session, make_group, make_category, link_category, company_a, audit_rows
+    client, as_admin, db_session, make_item_group, make_category, link_group_category, company_a, audit_rows
 ):
     """Inventory 46 · case 34."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     folhas, frutas = await make_category(name="Folhas"), await make_category(name="Frutas")
-    await link_category(group, frutas)
-    await link_category(group, folhas)
+    await link_group_category(group, frutas)
+    await link_group_category(group, folhas)
     group_id = group.id
 
     response = await client.delete(f"{BASE}/{group_id}", headers=as_admin)
@@ -390,11 +390,11 @@ async def test_delete_group_without_items(
     }
 
 
-async def test_delete_group_with_items_is_refused(client, as_admin, make_group, make_item, db_session):
+async def test_delete_group_with_items_is_refused(client, as_admin, make_item_group, make_item, db_session):
     """Inventory 46 · case 35."""
-    one = await make_group(name="Um")
+    one = await make_item_group(name="Um")
     await make_item(group=one, name="Inativo", is_active=False)
-    three = await make_group(name="Três")
+    three = await make_item_group(name="Três")
     for index in range(3):
         await make_item(group=three, name=f"Insumo {index}")
 
@@ -408,10 +408,10 @@ async def test_delete_group_with_items_is_refused(client, as_admin, make_group, 
 
 
 async def test_lost_delete_race_becomes_group_in_use(
-    client, as_admin, make_group, make_item, db_session, company_a, audit_rows, monkeypatch
+    client, as_admin, make_item_group, make_item, db_session, company_a, audit_rows, monkeypatch
 ):
     """Inventory 46 · case 40: the count misses the item, the foreign key catches it."""
-    group = await make_group(name="Secos 2")
+    group = await make_item_group(name="Secos 2")
     await make_item(group=group)
     real_count = repository.count_items_by_group
     calls = []
@@ -433,9 +433,9 @@ async def test_lost_delete_race_becomes_group_in_use(
 # --- link a category -------------------------------------------------------------------------
 
 
-async def test_create_and_link_a_category(client, as_admin, make_group, company_a, audit_rows):
+async def test_create_and_link_a_category(client, as_admin, make_item_group, company_a, audit_rows):
     """Inventory 46 · case 36."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
 
     response = await client.post(f"{BASE}/{group.id}/categories", json={"name": " Folhas "}, headers=as_admin)
 
@@ -449,9 +449,9 @@ async def test_create_and_link_a_category(client, as_admin, make_group, company_
     assert entries["group"].changes == {"category": {"from": None, "to": "Folhas"}}
 
 
-async def test_link_an_existing_category_to_two_groups(client, as_admin, make_group, make_category, company_a, audit_rows):
+async def test_link_an_existing_category_to_two_groups(client, as_admin, make_item_group, make_category, company_a, audit_rows):
     """Inventory 46 · case 37."""
-    first, second = await make_group(name="G1"), await make_group(name="G2")
+    first, second = await make_item_group(name="G1"), await make_item_group(name="G2")
     molhos = await make_category(name="Molhos")
 
     for group in (first, second):
@@ -474,9 +474,9 @@ async def test_link_an_existing_category_to_two_groups(client, as_admin, make_gr
         {"category_id": "abc"},
     ],
 )
-async def test_link_refuses_invalid_bodies(client, as_admin, make_group, body):
+async def test_link_refuses_invalid_bodies(client, as_admin, make_item_group, body):
     """Inventory 46 · case 38."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
 
     response = await client.post(f"{BASE}/{group.id}/categories", json=body, headers=as_admin)
 
@@ -484,9 +484,9 @@ async def test_link_refuses_invalid_bodies(client, as_admin, make_group, body):
     assert error(response)["code"] == "VALIDATION_ERROR"
 
 
-async def test_link_category_of_another_company_or_missing(client, as_admin, make_group, make_category, company_b):
+async def test_link_category_of_another_company_or_missing(client, as_admin, make_item_group, make_category, company_b):
     """Inventory 46 · case 39."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     other = await make_category(company_b, name="Carnes")
 
     for category_id in (other.id, uuid.uuid4()):
@@ -497,9 +497,9 @@ async def test_link_category_of_another_company_or_missing(client, as_admin, mak
         assert (error(response)["code"], error(response)["field"]) == ("CATEGORY_NOT_FOUND", "category_id")
 
 
-async def test_link_an_inactive_category(client, as_admin, make_group, make_category, company_a, audit_rows):
+async def test_link_an_inactive_category(client, as_admin, make_item_group, make_category, company_a, audit_rows):
     """Inventory 46 · case 41 (Revision 1)."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     caldos = await make_category(name="Caldos", is_active=False)
 
     response = await client.post(f"{BASE}/{group.id}/categories", json={"category_id": str(caldos.id)}, headers=as_admin)
@@ -510,11 +510,11 @@ async def test_link_an_inactive_category(client, as_admin, make_group, make_cate
     assert len(await audit_rows(company_a)) == 1
 
 
-async def test_link_a_category_already_in_the_group(client, as_admin, make_group, make_category, link_category):
+async def test_link_a_category_already_in_the_group(client, as_admin, make_item_group, make_category, link_group_category):
     """Inventory 46 · case 42."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     folhas = await make_category(name="Folhas")
-    await link_category(group, folhas)
+    await link_group_category(group, folhas)
 
     response = await client.post(f"{BASE}/{group.id}/categories", json={"category_id": str(folhas.id)}, headers=as_admin)
 
@@ -523,10 +523,10 @@ async def test_link_a_category_already_in_the_group(client, as_admin, make_group
 
 
 async def test_create_and_link_refuses_an_existing_category_name(
-    client, as_admin, make_group, make_category, db_session
+    client, as_admin, make_item_group, make_category, db_session
 ):
     """Inventory 46 · case 43 (D5)."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     await make_category(name="Molhos")
     await make_category(name="caldos", is_active=False)
 
@@ -540,12 +540,12 @@ async def test_create_and_link_refuses_an_existing_category_name(
 
 
 async def test_link_refuses_past_fifteen_categories(
-    client, as_admin, make_group, make_category, link_category, db_session, company_a
+    client, as_admin, make_item_group, make_category, link_group_category, db_session, company_a
 ):
     """Inventory 46 · case 44."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     for index in range(15):
-        await link_category(group, await make_category(name=f"Categoria {index}"))
+        await link_group_category(group, await make_category(name=f"Categoria {index}"))
     free = await make_category(name="Livre")
     before = await _count(db_session, InventoryCategory, company_id=company_a.id)
 
@@ -559,10 +559,10 @@ async def test_link_refuses_past_fifteen_categories(
 
 
 async def test_create_and_link_with_the_company_at_200_categories(
-    client, as_admin, make_group, db_session, company_a, admin_a
+    client, as_admin, make_item_group, db_session, company_a, admin_a
 ):
     """Inventory 46 · case 45."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     for index in range(200):
         await insert_category(db_session, company_a, admin_a[0].id, name=f"Categoria {index}")
 
@@ -574,12 +574,12 @@ async def test_create_and_link_with_the_company_at_200_categories(
 
 
 async def test_system_group_refuses_link_and_unlink(
-    client, as_admin, make_group, make_category, link_category, db_session
+    client, as_admin, make_item_group, make_category, link_group_category, db_session
 ):
     """Inventory 46 · case 46 (D7)."""
-    system = await make_group(name="Produção", is_system=True)
+    system = await make_item_group(name="Produção", is_system=True)
     molhos, bases = await make_category(name="Molhos"), await make_category(name="Bases")
-    await link_category(system, molhos)
+    await link_group_category(system, molhos)
     calls = [
         client.post(f"{BASE}/{system.id}/categories", json={"category_id": str(bases.id)}, headers=as_admin),
         client.post(f"{BASE}/{system.id}/categories", json={"name": "Nova"}, headers=as_admin),
@@ -594,10 +594,10 @@ async def test_system_group_refuses_link_and_unlink(
 
 
 async def test_link_and_unlink_in_a_group_of_another_company_or_missing(
-    client, as_admin, make_group, make_category, company_b
+    client, as_admin, make_item_group, make_category, company_b
 ):
     """Inventory 46 · case 47."""
-    other = await make_group(company_b, name="Carnes")
+    other = await make_item_group(company_b, name="Carnes")
     category = await make_category(name="Molhos")
 
     for group_id in (other.id, uuid.uuid4()):
@@ -611,12 +611,12 @@ async def test_link_and_unlink_in_a_group_of_another_company_or_missing(
 
 
 async def test_unlink_a_category_without_items(
-    client, as_admin, make_group, make_category, link_category, db_session, company_a, audit_rows
+    client, as_admin, make_item_group, make_category, link_group_category, db_session, company_a, audit_rows
 ):
     """Inventory 46 · case 48."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     folhas = await make_category(name="Folhas")
-    await link_category(group, folhas)
+    await link_group_category(group, folhas)
 
     response = await client.delete(f"{BASE}/{group.id}/categories/{folhas.id}", headers=as_admin)
 
@@ -629,12 +629,12 @@ async def test_unlink_a_category_without_items(
 
 
 async def test_unlink_a_category_with_items_in_the_group(
-    client, as_admin, make_group, make_category, link_category, make_item, db_session, company_a, audit_rows
+    client, as_admin, make_item_group, make_category, link_group_category, make_item, db_session, company_a, audit_rows
 ):
     """Inventory 46 · case 49."""
-    group = await make_group(name="G1")
+    group = await make_item_group(name="G1")
     molhos = await make_category(name="Molhos")
-    await link_category(group, molhos)
+    await link_group_category(group, molhos)
     await make_item(group=group, category=molhos)
 
     response = await client.delete(f"{BASE}/{group.id}/categories/{molhos.id}", headers=as_admin)
@@ -646,13 +646,13 @@ async def test_unlink_a_category_with_items_in_the_group(
 
 
 async def test_unlink_with_items_only_in_another_group(
-    client, as_admin, make_group, make_category, link_category, make_item
+    client, as_admin, make_item_group, make_category, link_group_category, make_item
 ):
     """Inventory 46 · case 50."""
-    first, second = await make_group(name="G1"), await make_group(name="G2")
+    first, second = await make_item_group(name="G1"), await make_item_group(name="G2")
     molhos = await make_category(name="Molhos")
-    await link_category(first, molhos)
-    await link_category(second, molhos)
+    await link_group_category(first, molhos)
+    await link_group_category(second, molhos)
     await make_item(group=second, category=molhos)
 
     response = await client.delete(f"{BASE}/{first.id}/categories/{molhos.id}", headers=as_admin)
@@ -661,10 +661,10 @@ async def test_unlink_with_items_only_in_another_group(
 
 
 async def test_unlink_a_category_not_linked_of_another_company_or_missing(
-    client, as_admin, make_group, make_category, company_b
+    client, as_admin, make_item_group, make_category, company_b
 ):
     """Inventory 46 · case 51."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     free = await make_category(name="Folhas")
     other = await make_category(company_b, name="Carnes")
 
@@ -674,13 +674,13 @@ async def test_unlink_a_category_not_linked_of_another_company_or_missing(
 
 
 async def test_deleting_a_linked_category_drops_the_link_without_group_audit(
-    client, as_admin, make_group, make_category, link_category, company_a, audit_rows
+    client, as_admin, make_item_group, make_category, link_group_category, company_a, audit_rows
 ):
     """Inventory 46 · case 52 (D8)."""
-    group = await make_group(name="G1")
+    group = await make_item_group(name="G1")
     folhas, frutas = await make_category(name="Folhas"), await make_category(name="Frutas")
-    await link_category(group, folhas)
-    await link_category(group, frutas)
+    await link_group_category(group, folhas)
+    await link_group_category(group, frutas)
 
     response = await client.delete(f"{CATEGORIES}/{folhas.id}", headers=as_admin)
 
@@ -707,13 +707,13 @@ async def test_category_routes_keep_their_behavior(client, as_admin, make_catego
 
 
 async def test_renamed_category_shows_its_new_name_in_every_group(
-    client, as_admin, make_group, make_category, link_category
+    client, as_admin, make_item_group, make_category, link_group_category
 ):
     """Inventory 46 · case 55."""
-    first, second = await make_group(name="G1"), await make_group(name="G2")
+    first, second = await make_item_group(name="G1"), await make_item_group(name="G2")
     molhos = await make_category(name="Molhos")
-    await link_category(first, molhos)
-    await link_category(second, molhos)
+    await link_group_category(first, molhos)
+    await link_group_category(second, molhos)
 
     await client.patch(f"{CATEGORIES}/{molhos.id}", json={"name": "Molhos e Caldos"}, headers=as_admin)
 

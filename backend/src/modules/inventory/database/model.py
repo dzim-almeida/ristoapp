@@ -169,12 +169,13 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
         CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
     )
 
-    category_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_categories.id", ondelete="RESTRICT"), nullable=False, index=True
+    # Optional since Inventory 47; when set, linked to the group (checked by the service, decision 7)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("inventory_categories.id", ondelete="RESTRICT"), nullable=True, index=True
     )
-    # Inventory 46: filled by the migration, still nullable; NOT NULL from Inventory 47
-    group_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("inventory_groups.id", ondelete="RESTRICT"), nullable=True, index=True
+    # Required since Inventory 47 (groups decision 5)
+    group_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inventory_groups.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
@@ -197,7 +198,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     # When the item was last measured by a validated count (write-off decision 55)
     last_counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    category: Mapped[InventoryCategory] = relationship(lazy="raise")
+    category: Mapped[InventoryCategory | None] = relationship(lazy="raise")
+    group: Mapped[InventoryGroup] = relationship(lazy="raise")
     packages: Mapped[list[InventoryItemPackage]] = relationship(
         lazy="raise", order_by="InventoryItemPackage.normalized_name", passive_deletes=True
     )

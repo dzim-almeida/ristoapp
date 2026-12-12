@@ -47,14 +47,14 @@ async def test_semi_prepared_keeps_editable_fields(client, as_admin, semi_prepar
     assert response.status_code == 200
 
 
-async def test_semi_prepared_category_is_editable(client, as_admin, semi_prepared, make_category):
-    """Inventory 12 · case 11 (category_id)."""
+async def test_semi_prepared_category_is_managed_by_the_recipe(client, as_admin, semi_prepared, make_category):
+    """Inventory 12 · case 11 (category_id), changed by Inventory 47 (decision 10): locked like the name."""
     category = await make_category(name="Molhos")
 
     response = await _patch(client, semi_prepared, {"category_id": str(category.id)}, as_admin)
 
-    assert response.status_code == 200
-    assert response.json()["data"]["category"]["name"] == "Molhos"
+    assert response.status_code == 409
+    assert (error(response)["code"], error(response)["field"]) == ("SEMI_PREPARED_MANAGED_BY_RECIPE", "category_id")
 
 
 async def test_semi_prepared_name_is_managed_by_the_recipe(client, as_admin, semi_prepared, company_a, audit_rows):

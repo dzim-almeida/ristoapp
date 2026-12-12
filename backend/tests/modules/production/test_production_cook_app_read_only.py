@@ -93,7 +93,7 @@ async def _with_semi_line(setup, molho) -> None:
 
     async with setup["factory"]() as session:
         caldo = _item(
-            setup["company"], setup["admin_id"], setup["category"].id, "Caldo de Frango",
+            setup["company"], setup["admin_id"], setup["category"].id, "Caldo de Frango", group_id=setup["group"].id,
             kind="semi_prepared", base_unit="ml", unit="l",
         )  # fmt: skip
         session.add(caldo)

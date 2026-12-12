@@ -77,6 +77,19 @@ def group_not_found() -> AppError:
     return NotFoundError(code="GROUP_NOT_FOUND", message="Grupo não encontrado.")
 
 
+def group_not_found_for_item() -> AppError:
+    # Same code as the group routes, attached to the field of the item form (Inventory 47)
+    return NotFoundError(code="GROUP_NOT_FOUND", message="Grupo não encontrado.", field="group_id")
+
+
+def category_not_in_group() -> AppError:
+    return _unprocessable(
+        "CATEGORY_NOT_IN_GROUP",
+        "Esta categoria não está no grupo escolhido. Escolha outra ou vincule-a ao grupo em Grupos.",
+        "category_id",
+    )
+
+
 def group_name_already_exists(*, reserved: bool = False) -> AppError:
     message = (
         f"O nome {PRODUCTION_GROUP_NAME} é reservado para o grupo dos insumos produzidos."

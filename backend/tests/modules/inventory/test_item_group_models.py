@@ -74,22 +74,22 @@ async def test_group_is_not_system_by_default(db_session, company_a, admin_a):
     assert group.is_system is False
 
 
-async def test_same_link_twice_is_refused(db_session, make_group, make_category, link_category):
+async def test_same_link_twice_is_refused(db_session, make_item_group, make_category, link_group_category):
     """Inventory 46 · case 05."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     category = await make_category(name="Folhas")
-    await link_category(group, category)
+    await link_group_category(group, category)
 
     with pytest.raises(IntegrityError) as exc_info:
         async with db_session.begin_nested():
-            await link_category(group, category)
+            await link_group_category(group, category)
 
     assert _constraint(exc_info) == "uq_inventory_group_categories_group_category"
 
 
-async def test_group_with_items_cannot_be_deleted(db_session, make_group, make_item):
+async def test_group_with_items_cannot_be_deleted(db_session, make_item_group, make_item):
     """Inventory 46 · case 06."""
-    group = await make_group(name="Secos")
+    group = await make_item_group(name="Secos")
     await make_item(group=group)
 
     with pytest.raises(IntegrityError) as exc_info:
@@ -106,13 +106,13 @@ async def _links_of(db_session, **where) -> int:
 
 
 async def test_deleting_a_group_takes_its_links_and_keeps_the_categories(
-    db_session, make_group, make_category, link_category
+    db_session, make_item_group, make_category, link_group_category
 ):
     """Inventory 46 · case 07."""
-    group = await make_group(name="Hortifrúti")
+    group = await make_item_group(name="Hortifrúti")
     folhas, frutas = await make_category(name="Folhas"), await make_category(name="Frutas")
-    await link_category(group, folhas)
-    await link_category(group, frutas)
+    await link_group_category(group, folhas)
+    await link_group_category(group, frutas)
 
     await db_session.delete(group)
     await db_session.flush()
@@ -123,13 +123,13 @@ async def test_deleting_a_group_takes_its_links_and_keeps_the_categories(
 
 
 async def test_deleting_a_category_takes_its_links_and_keeps_the_groups(
-    db_session, make_group, make_category, link_category
+    db_session, make_item_group, make_category, link_group_category
 ):
     """Inventory 46 · case 08."""
-    first, second = await make_group(name="G1"), await make_group(name="G2")
+    first, second = await make_item_group(name="G1"), await make_item_group(name="G2")
     category = await make_category(name="Molhos")
-    await link_category(first, category)
-    await link_category(second, category)
+    await link_group_category(first, category)
+    await link_group_category(second, category)
 
     await db_session.delete(category)
     await db_session.flush()

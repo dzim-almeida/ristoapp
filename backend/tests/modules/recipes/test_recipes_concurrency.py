@@ -31,6 +31,7 @@ async def _setup(company_data) -> tuple[RecipeCategory, InventoryItem, Conservat
             company_id=company.id,
             created_by=admin_id,
             category_id=company_data["category"].id,
+            group_id=company_data["group"].id,
             name="Farinha",
             normalized_name=normalize_name("Farinha"),
             base_unit="g",

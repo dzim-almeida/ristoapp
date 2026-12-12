@@ -36,6 +36,7 @@ Leia este índice no início de toda tarefa (skill `doc` §2) e abra só os apre
 | [Verificação com Playwright: o refresh gira a cada uso; faça login em cada contexto](./2026-11-26-playwright-refresh-rotates-login-per-context.md) | verificação · ambiente do agente | Ao abrir vários contextos do navegador numa verificação (larguras, papéis), e com a tela vazia e `409` no `/auth/refresh` |
 | [Cartão de opção: no navegador, a seta não troca a opção escolhida](./2026-11-26-option-card-arrow-not-checked-in-browser.md) | verificação · componentes | Ao verificar no navegador uma tela com `BaseOptionCardGroup` (modalidade da contagem, tipo da ficha técnica, papel do membro) e a seta do teclado não mudar a escolha |
 | [Escrever a spec e já implementar sem aprovação: o usuário vetou](./2026-12-03-write-spec-then-wait-approval.md) | processo · specs | Antes de implementar uma spec que você mesmo escreveu, e quando o pedido for amplo ("faça todas as specs", "eu valido no fim") |
+| [Trava exclusiva na linha-mãe entra em deadlock com o INSERT de uma linha-filha](./2026-12-12-for-update-parent-deadlocks-fk-insert.md) | backend · banco · concorrência | Ao travar uma linha que é alvo de FK (`with_for_update`) num caso de uso que roda junto com escritas de linhas-filhas, e com `DeadlockDetected` num teste de concorrência |
 
 ## Ambiente do agente
 

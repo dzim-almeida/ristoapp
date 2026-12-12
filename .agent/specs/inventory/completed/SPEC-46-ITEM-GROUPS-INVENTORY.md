@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-12-12) — implementação:** migração `097ca7dd5579`. **Caso 53:** a outra conexão não **insere** um insumo novo em G1. O desvincular segura o grupo com `FOR UPDATE`, e a checagem da FK do `INSERT` pede `FOR KEY SHARE` na mesma linha: as duas esperariam uma pela outra. Ela troca para "Molhos" a categoria de um insumo que **já está** em G1, o que não toca a linha do grupo e exercita do mesmo jeito o "apaga, depois conta" (§6.6). O caso 53 fica em `test_item_groups_concurrency.py`, junto com o 57 a 59, porque precisa de commits reais. **Fora da lista:** nenhum arquivo de produção. Do lado dos testes, só os previstos na §3 e o `conftest.py` do `inventory`, que ganhou `insert_group`, `insert_link`, `make_group`, `link_category` e o `make_item(group=...)`.
 
+> **Revisão 3 (2026-12-12) — trava do grupo (Inventory 47, Revisão 1):** o `FOR UPDATE` do grupo (§6.5 e §6.6) passa a ser `FOR NO KEY UPDATE`. Com `FOR UPDATE`, o desvincular entrava em deadlock com o cadastro de insumo da Inventory 47 (aprendizado em `_shared/learn`). As corridas do §6.6 continuam fechadas, e os casos 57 a 59 e 53 seguem verdes.
+
 ---
 
 ## 1. Objetivo

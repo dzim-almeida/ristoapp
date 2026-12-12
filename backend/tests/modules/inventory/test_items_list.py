@@ -33,7 +33,7 @@ async def test_list_hides_costs_only_from_the_cook(client, headers_of, level_sce
     if sees_costs:
         assert (item["average_cost"], item["stock_value"]) == ("10.0000", "15.00")
     else:  # Inventory 33: no stock figure at all
-        assert set(item) == {"id", "name", "unit", "kind", "category", "is_active", "is_resale", "correction_factor"}
+        assert set(item) == {"id", "name", "unit", "kind", "category", "group", "is_active", "is_resale", "correction_factor"}
 
 
 async def test_default_list_has_the_active_items_of_the_company_by_name(
@@ -48,7 +48,7 @@ async def test_default_list_has_the_active_items_of_the_company_by_name(
     assert _names(response) == ACTIVE_BY_NAME
 
 
-async def test_list_item_fields(client, as_admin, level_scenario, category_a):
+async def test_list_item_fields(client, as_admin, level_scenario, category_a, group_a):
     """Inventory 03 · case 04."""
     response = await client.get(URL, params={"search": "batata"}, headers=as_admin)
 
@@ -58,6 +58,7 @@ async def test_list_item_fields(client, as_admin, level_scenario, category_a):
         "name": "Batata",
         "sku": None,
         "category": {"id": str(category_a.id), "name": "Secos", "is_active": True},
+        "group": {"id": str(group_a.id), "name": "Mercearia", "is_system": False},
         "unit": "kg",
         "stock": "1.500",
         "min_stock": "5.000",

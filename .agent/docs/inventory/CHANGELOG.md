@@ -2,6 +2,20 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-12 — Inventory 47: grupo obrigatório no insumo e categoria opcional (backend)
+**Módulos afetados:** inventory (backend), sales (uma linha, D9)
+### Adicionado
+- `inventory_items.group_id` obrigatório e `category_id` opcional (migração `e613dfa46e9b`, que antes preenche o grupo dos insumos que ficaram sem ele; o `downgrade` recria a categoria a partir do grupo).
+- `group_id` no cadastro (obrigatório) e na edição; a categoria só vale se estiver vinculada ao grupo (`422 CATEGORY_NOT_IN_GROUP`; vínculo lido `FOR SHARE`); `category_id: null` limpa a categoria.
+- `group_id` repetido (até 100) em `GET /items` e `GET /items/summary`; os cards seguem o recorte, e `active_categories` conta as categorias ativas vinculadas aos grupos.
+- `group` (`id`, `name`, `is_system`) em `ItemOut`, `ItemListOut` e `ItemCookOut`; `category` pode ser `null`.
+- O insumo produzido novo vai para o grupo de sistema **Produção**, criado sob demanda (acima do limite de 10), com "Semi-preparados" vinculada; grupo e categoria do produzido ficam travados para edição direta.
+### Alterado
+- Leituras com junção externa com a categoria: lista, contagem, livro-razão, lotes e etiquetas não perdem o insumo sem categoria; `category_name` e o `category` do contrato público usam o nome do grupo quando falta a categoria. As opções de vendas fazem o mesmo.
+- Importação de insumos: coluna "Grupo" obrigatória e "Categoria" opcional, presa ao grupo; a importação não cria nem reativa categoria (sai `category_action`, entra `original_group`).
+- A trava do grupo nas escritas da Inventory 46 passa a `FOR NO KEY UPDATE` (corrige um deadlock entre desvincular e cadastrar insumo).
+- Scripts de seed criam o grupo "Geral" com as categorias vinculadas.
+
 ## 2026-12-12 — Inventory 46: grupos de insumos (backend)
 **Módulos afetados:** inventory (backend)
 ### Adicionado

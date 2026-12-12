@@ -22,7 +22,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import ItemKind, Unit
 from src.modules.inventory.services.contract import InventoryContractError  # noqa: F401 (re-exported)
-from src.modules.inventory.services import audit
+from src.modules.inventory.services import audit, groups
 from src.modules.inventory.services.categories import audit_category, category_snapshot, constraint_name
 from src.modules.inventory.services.items import add_initial_balance, audit_item, item_snapshot
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items
@@ -127,11 +127,14 @@ async def create_semi_prepared(
     normalized_name = normalize_name(request.name)
     await _check_name_free(session, ctx, normalized_name)
     category = await _semi_prepared_category(session, ctx)
+    group = await groups.production_group(session, ctx)  # Inventory 47 §6.6
+    await groups.ensure_system_link(session, ctx, group, category)
 
     factor = factor_to_base(request.unit)
     item = InventoryItem(
         company_id=ctx.company_id,
         created_by=ctx.user_id,
+        group_id=group.id,
         category_id=category.id,
         name=request.name,
         normalized_name=normalized_name,

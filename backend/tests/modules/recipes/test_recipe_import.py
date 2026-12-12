@@ -30,7 +30,7 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
         session.add(RecipeCategory(company_id=ctx.company_id, created_by=ctx.user_id,
                                    name="Entrada", normalized_name="entrada", is_active=True))
         await stage_item(session, ctx, CreateItemRequest.model_validate({
-            "name": "Farinha de trigo", "category_id": company["category"].id, "unit": "kg",
+            "name": "Farinha de trigo", "group_id": company["group"].id, "category_id": company["category"].id, "unit": "kg",
             "min_stock": "1", "max_stock": "10", "initial_stock": {"quantity": "0", "unit": "kg"},
         }))
         await session.commit()

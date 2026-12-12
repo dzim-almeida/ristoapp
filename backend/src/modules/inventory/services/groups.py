@@ -145,6 +145,38 @@ async def _flush_name(session: AsyncSession, write: Callable[[], Awaitable[objec
         raise
 
 
+# --- system group of the produced items (Inventory 47 §6.6) ------------------------------------
+
+
+async def production_group(session: AsyncSession, ctx: SecurityContext) -> InventoryGroup:
+    """The system group "Produção", created on demand once per company (decision 10): past the
+    limit of 10, and safe under concurrency through the partial unique index. Never commits."""
+    group = await repository.get_system_group(session, company_id=ctx.company_id)
+    if group is not None:
+        return group
+    group = await repository.insert_system_group(
+        session, company_id=ctx.company_id, created_by=ctx.user_id, name=PRODUCTION_GROUP_NAME
+    )
+    if group is None:  # created by a concurrent transaction meanwhile
+        group = await repository.get_system_group(session, company_id=ctx.company_id)
+        assert group is not None
+        return group
+    await audit_group(session, ctx, group, AuditAction.CREATE, audit.diff({}, group_snapshot(group)))
+    _log("inventory_group_created", ctx, group_id=str(group.id), is_system=True)
+    return group
+
+
+async def ensure_system_link(
+    session: AsyncSession, ctx: SecurityContext, group: InventoryGroup, category: InventoryCategory
+) -> None:
+    """Links a category to the system group, past the limit of 15 (Inventory 47 D4). Never commits."""
+    inserted = await repository.insert_group_category_skipping_existing(
+        session, company_id=ctx.company_id, created_by=ctx.user_id, group_id=group.id, category_id=category.id
+    )
+    if inserted:
+        await audit_group(session, ctx, group, AuditAction.UPDATE, {"category": {"from": None, "to": category.name}})
+
+
 # --- reads -----------------------------------------------------------------------------------
 
 

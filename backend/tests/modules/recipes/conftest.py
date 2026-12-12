@@ -33,6 +33,10 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     stockist_a,
 )

@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada pelo usuário em 2026-12-12, com as recomendações; D9 aprovada) |
+| Status       | Concluída (2026-12-12) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 46 (grupos, vínculos, `group_id` nulo preenchido pela migração) |
 | Bloqueia     | Tech-spec 20, Inventory 49 |
-| Referência   | [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisões 5, 7, 8, 10, 12, 13, 18, 23 e 25, §4 e §5 (linha 2); [ADR-003](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5; [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) §6.6 e §8; padrão: [Inventory 02](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) e [Inventory 03](./completed/SPEC-03-LIST-SUMMARY-INVENTORY.md) |
+| Referência   | [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md) decisões 5, 7, 8, 10, 12, 13, 18, 23 e 25, §4 e §5 (linha 2); [ADR-003](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2 e §5; [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) §6.6 e §8; padrão: [Inventory 02](./SPEC-02-ITEMS-LEDGER-INVENTORY.md) e [Inventory 03](./SPEC-03-LIST-SUMMARY-INVENTORY.md) |
+
+> **Revisão 1 (2026-12-12) — implementação:**
+> - Migração `e613dfa46e9b`.
+> - **Trava do grupo:** `repository.get_group(for_update=True)` passa a usar `FOR NO KEY UPDATE`, que também vale para o código da Inventory 46. Com `FOR UPDATE`, o desvincular entrava em deadlock com o cadastro de insumo: o cadastro segura o vínculo `FOR SHARE`, e a checagem da FK do grupo pede `FOR KEY SHARE`. O caso 17 reproduziu o deadlock antes da correção. `FOR NO KEY UPDATE` continua serializando vincular, desvincular, renomear e excluir entre si; a exclusão com insumo gravado na corrida segue caindo na FK (`409 GROUP_IN_USE`).
+> - **Caso 30:** o cozinheiro não lê `GET /items/summary` (`403`, decisão 122 da contagem), então o caso roda com admin e estoquista.
+> - **Arquivos de teste:** os casos 01 a 35, 37 e 48 a 51 ficam em `test_items_group_fields.py`; o 17, o 36 e o 46 em `test_item_groups_concurrency.py`, porque precisam de commits reais. Os testes que já existiam foram ajustados como a §10.0 previa.
+> - **Fixtures:** `make_group` e `link_category`, da Inventory 46, viraram `make_item_group` e `link_group_category`, porque o `conftest.py` da contagem já tem uma fixture `make_group` (grupos de contagem). O `make_item` usa `group_a` ou `group_b` quando o grupo não é informado.
+> - **Fora da lista:** `tests/modules/production/test_production_cook_app_read_only.py`, `tests/modules/stock_count/test_executions_api.py`, `tests/modules/recipes/test_recipe_import.py` e os testes de concorrência e de reversão do `inventory` que montam o corpo com o `committed_company`. Todos só ganharam o `group_id`.
 
 ---
 
@@ -325,13 +333,13 @@ async def production_group(session: AsyncSession, ctx: SecurityContext) -> Inven
 
 ## 9. Critérios de aceite
 
-- [ ] Migração sobe num banco com insumos sem grupo e com insumos já migrados; `downgrade -1` (com confirmação) e `upgrade head` funcionam; `alembic check` limpo; schema igual ao da revisão da 46 depois do `downgrade`.
-- [ ] Cadastro, edição e importação exigem o grupo, aceitam sem categoria e recusam o par fora do vínculo (`422 CATEGORY_NOT_IN_GROUP`).
-- [ ] Insumo produzido: grupo e categoria travados para edição direta; o novo nasce no grupo Produção, criado sob demanda uma vez por empresa, também sob concorrência.
-- [ ] `GET /items` e `GET /items/summary` filtram por um ou vários grupos; os cards seguem o recorte.
-- [ ] Nenhuma leitura perde o insumo sem categoria (lista, contagem, livro-razão, lotes, etiquetas); o texto da categoria vira o nome do grupo onde é `str`.
-- [ ] Isolamento: grupo de outra empresa → `404` na escrita, nada na leitura.
-- [ ] Suíte completa do backend verde com `TEST_DB=local`.
+- [x] Migração sobe num banco com insumos sem grupo e com insumos já migrados; `downgrade -1` (com confirmação) e `upgrade head` funcionam; `alembic check` limpo; schema igual ao da revisão da 46 depois do `downgrade`.
+- [x] Cadastro, edição e importação exigem o grupo, aceitam sem categoria e recusam o par fora do vínculo (`422 CATEGORY_NOT_IN_GROUP`).
+- [x] Insumo produzido: grupo e categoria travados para edição direta; o novo nasce no grupo Produção, criado sob demanda uma vez por empresa, também sob concorrência.
+- [x] `GET /items` e `GET /items/summary` filtram por um ou vários grupos; os cards seguem o recorte.
+- [x] Nenhuma leitura perde o insumo sem categoria (lista, contagem, livro-razão, lotes, etiquetas); o texto da categoria vira o nome do grupo onde é `str`.
+- [x] Isolamento: grupo de outra empresa → `404` na escrita, nada na leitura.
+- [x] Suíte completa do backend verde com `TEST_DB=local`. Por instrução do usuário (2026-12-12), ela roda uma vez depois da Tech-spec 20. Nesta spec rodaram a pasta `inventory` e os testes de importação (995 passed) e os demais módulos (1978 passed).
 
 ## 10. Casos de teste
 
