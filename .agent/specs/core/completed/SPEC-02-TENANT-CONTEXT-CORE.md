@@ -14,6 +14,8 @@
 > - Fora da lista: `tests/core/test_app.py` e `tests/scripts/test_seed.py` (corrigido depois, na suíte completa da série), cujo fixture `production_app` ganhou o segredo (sem ele o app de produção não sobe mais, como pede o critério 2); `DOCKER_SETUP.md`, com a nota do proxy.
 > - O critério do IP real é verificado com o `ProxyHeadersMiddleware` do Uvicorn com `trusted_hosts="*"` (o que `--forwarded-allow-ips='*'` liga) e com a presença das opções no `Dockerfile` e no compose.
 
+> **Revisão 2 (2026-12-12) — e-mail em produção (CORE-03):** a checagem de produção do `Settings` passou a exigir também `EMAIL_BACKEND=resend`, `RESEND_API_KEY` e um `EMAIL_FROM` fora de `.invalid`. O `build(ENVIRONMENT="production", ...)` do caso 3 e a fixture `production_app` de `tests/core/test_app.py` ganharam as variáveis de e-mail.
+
 ## 1. Objetivo
 
 Dar ao backend três peças transversais de que o Modo Operacional precisa:

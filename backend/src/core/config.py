@@ -1,3 +1,4 @@
+from email.utils import parseaddr
 from functools import lru_cache
 from typing import Literal
 
@@ -34,6 +35,11 @@ class Settings(BaseSettings):
     # HMAC key of the device pairing codes (CORE-02; operational decision 4). Its own secret,
     # not SECRET_KEY, so each one rotates alone. Required outside development and test.
     OPERATIONAL_PAIRING_SECRET: SecretStr | None = None
+
+    # E-mail (CORE-03; auth agreement 1.3 and L12). Production refuses anything but Resend.
+    EMAIL_BACKEND: Literal["console", "memory", "resend"] = "console"
+    EMAIL_FROM: str = "RistoApp <nao-responda@ristoapp.invalid>"
+    RESEND_API_KEY: SecretStr | None = None
 
     @property
     def is_production(self) -> bool:
@@ -112,6 +118,16 @@ class Settings(BaseSettings):
             raise ValueError("OPERATIONAL_PAIRING_SECRET is required outside development and test.")
         if pairing_secret is not None and len(pairing_secret.get_secret_value()) < 32:
             raise ValueError("OPERATIONAL_PAIRING_SECRET must be at least 32 characters long.")
+
+        if self.EMAIL_BACKEND == "resend" and self.RESEND_API_KEY is None:
+            raise ValueError("RESEND_API_KEY is required when EMAIL_BACKEND is resend.")
+        if "@" not in parseaddr(self.EMAIL_FROM)[1]:
+            raise ValueError("EMAIL_FROM must be an address, e.g. 'RistoApp <nao-responda@example.com>'.")
+        if self.is_production:
+            if self.EMAIL_BACKEND != "resend":
+                raise ValueError("EMAIL_BACKEND must be resend in production.")
+            if parseaddr(self.EMAIL_FROM)[1].endswith(".invalid"):
+                raise ValueError("EMAIL_FROM must use the verified sending domain in production.")
 
         return self
 

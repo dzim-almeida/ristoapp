@@ -1,5 +1,17 @@
 # Core — Histórico de alterações
 
+## 2026-12-12 — CORE-03 Envio de e-mail (`core/email`)
+**Módulos afetados:** core, auth (specs 18 e 19 passam a usar o pacote), infraestrutura (`pyproject.toml`, `.env.example`)
+### Adicionado
+- Pacote `src/core/email/`: `EmailMessage`, `EmailSender` (`Protocol`), `EmailSendError` e `get_email_sender()` (um motor por processo, escolhido pelo `Settings`). Motores `console` (log em INFO, só desenvolvimento), `memory` (caixa de saída dos testes) e `resend` (API HTTP via `httpx`, porta 443; o erro nunca carrega destinatário, assunto nem corpo).
+- `Settings.EMAIL_BACKEND` (`console`, `memory`, `resend`), `EMAIL_FROM` (precisa ter um endereço) e `RESEND_API_KEY` (`SecretStr`). Em produção o `Settings` exige `resend`, a chave e um `EMAIL_FROM` fora de `.invalid`.
+- `httpx>=0.28.1` como dependência direta (já vinha pelo `fastapi[standard]`).
+- Fixture `email_outbox` no `tests/conftest.py`; `tests/core/test_email.py`; casos 11 a 15 em `tests/core/test_config.py`.
+### Alterado
+- `tests/conftest.py` fixa `EMAIL_BACKEND=memory` e descarta `RESEND_API_KEY` do ambiente; fixtures de produção de `test_app.py` e `test_tenant_context.py` com as variáveis de e-mail; `backend/.env.example` com o bloco de e-mail.
+### Decisões
+- A `RESEND_API_KEY` só existe no `.env` e no Render; nenhum valor entra em código, testes ou docs.
+
 ## 2026-11-13 — CORE-02 Contexto de tenant e configuração do Modo Operacional
 **Módulos afetados:** core, infraestrutura (`Dockerfile`, `docker-compose.yml`)
 ### Adicionado

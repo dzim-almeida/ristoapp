@@ -9,6 +9,7 @@ import os
 import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 import pytest
@@ -17,6 +18,9 @@ from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+
+if TYPE_CHECKING:
+    from src.core.email import EmailMessage
 
 TEST_DB = os.environ.get("TEST_DB", "neon").lower()
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
@@ -44,8 +48,12 @@ os.environ.update(
         "REFRESH_COOKIE_SECURE": "false",
         "REFRESH_COOKIE_SAMESITE": "lax",
         "REFRESH_COOKIE_DOMAIN": "",
+        "EMAIL_BACKEND": "memory",
+        "EMAIL_FROM": "RistoApp <nao-responda@ristoapp.invalid>",
     }
 )
+# A key from the developer's .env never reaches the tests; an empty string would become SecretStr("")
+os.environ.pop("RESEND_API_KEY", None)
 
 
 @pytest.fixture(scope="session")
@@ -161,3 +169,16 @@ async def client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
             yield ac
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture
+def email_outbox() -> Iterator[list["EmailMessage"]]:
+    """Messages sent during the test (memory sender), empty at the start."""
+    from src.core.email import get_email_sender
+    from src.core.email.backends import MemoryEmailSender
+
+    sender = get_email_sender()
+    assert isinstance(sender, MemoryEmailSender)
+    sender.outbox.clear()
+    yield sender.outbox
+    sender.outbox.clear()

@@ -73,7 +73,13 @@ def test_settings_requires_pairing_secret_in_production():
     with pytest.raises(ValidationError, match="OPERATIONAL_PAIRING_SECRET"):
         build(ENVIRONMENT="production")
 
-    assert build(ENVIRONMENT="production", OPERATIONAL_PAIRING_SECRET=SECRET).operational_pairing_secret
+    assert build(
+        ENVIRONMENT="production",
+        OPERATIONAL_PAIRING_SECRET=SECRET,
+        EMAIL_BACKEND="resend",  # CORE-03: production refuses any other backend
+        RESEND_API_KEY="re_test_key_not_real_0123456789",
+        EMAIL_FROM="RistoApp <nao-responda@mail.exemplo.com.br>",
+    ).operational_pairing_secret
 
 
 @pytest.mark.parametrize("environment", ["development", "test"])

@@ -13,6 +13,7 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 | `config.py` | `Settings` validado (Pydantic Settings) e `get_settings()` |
 | `context.py` | `TenantContext`: contrato mínimo de leitura de uma empresa (CORE-02) |
 | `database/` | `base.py` (`Base` e mixins de UUID, timestamps, tenant e auditoria) e `session.py` (`get_db`) |
+| `email/` | Envio de e-mail sem acoplar ao provedor: `EmailMessage`, `EmailSender`, `EmailSendError`, `get_email_sender()` e os motores `console`, `memory` e `resend` (CORE-03) |
 | `errors.py` | `AppError` e subclasses (`NotFoundError`, `ConflictError`...) e os handlers globais que renderizam o envelope de erro |
 | `health.py` | `GET /health`, fora do envelope |
 | `logging.py` | `setup_logging`: configuração de logging, com um logger por módulo |
@@ -31,5 +32,5 @@ Tudo aqui vale para o backend inteiro e não conhece nenhum módulo de negócio.
 ## Docs e specs
 
 - [`docs/core/SUMMARY.md`](../../../.agent/docs/core/SUMMARY.md): estado atual
-- [`specs/core/`](../../../.agent/specs/core/README.md): CORE-01 e CORE-02
+- [`specs/core/`](../../../.agent/specs/core/README.md): CORE-01, CORE-02 e CORE-03
 - [Contrato da API](../../../.agent/rules/api-contract.md): formato dos envelopes e dos erros

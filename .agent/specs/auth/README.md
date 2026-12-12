@@ -62,7 +62,7 @@ Specs do [acordo](../../docs/auth/ACORDO.md) fechado em 2026-12-11. Ordem: CORE-
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| [CORE-03](../core/SPEC-03-EMAIL-CORE.md) | — | Backend | Backlog | `core/email` com os motores `console`, `memory` e `resend` |
+| [CORE-03](../core/completed/SPEC-03-EMAIL-CORE.md) | — | Backend | Concluída | `core/email` com os motores `console`, `memory` e `resend` |
 | 18 | [`SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md`](./SPEC-18-OWN-PASSWORD-CHANGE-AUTH.md) | Backend | Backlog | `POST /auth/me/password`: troca logado, mantém a sessão atual, aviso por e-mail ao admin |
 | 19 | [`SPEC-19-PASSWORD-RESET-AUTH.md`](./SPEC-19-PASSWORD-RESET-AUTH.md) | Backend | Backlog | `password_reset_codes` e `POST /auth/password-reset/{request,verify,confirm}` (só admin, código de 6 dígitos por e-mail) |
 | 20 | [`SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md`](./SPEC-20-FRONT-OWN-PASSWORD-CHANGE-AUTH.md) | Frontend | Backlog | Página "Alterar senha" (`/minha-conta/senha`) para todos os papéis; rota-mãe "Minha conta" no `router.ts` |

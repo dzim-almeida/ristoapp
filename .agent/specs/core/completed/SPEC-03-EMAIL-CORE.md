@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-12) |
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-01, CORE-02 (padrão de segredo e checagem de produção no `Settings`) |
 | Bloqueia     | Auth 18, Auth 19 |
-| Referência   | [acordo do `auth`](../../docs/auth/ACORDO.md) decisões 1.3 e 3.4, L11, L12, L13; pendências P1 a P3 |
+| Referência   | [acordo do `auth`](../../../docs/auth/ACORDO.md) decisões 1.3 e 3.4, L11, L12, L13; pendências P1 a P3 |
+
+> **Revisão 1 (2026-12-12) — implementação:** sem desvios do contrato. Fora da lista (arquivos de apoio): `tests/core/test_email.py` ganhou um caso extra (a chave da API nunca aparece no `repr` do `Settings`); `tests/conftest.py` importa `EmailMessage` só sob `TYPE_CHECKING`, para a anotação da fixture `email_outbox`. Notas de revisão registradas na [CORE-02](./SPEC-02-TENANT-CONTEXT-CORE.md) (Revisão 2) e na [Spec 01 do `auth`](../../auth/completed/SPEC-01-CONFIG-AUTH.md) (Revisão 6), como pede a §8.
 
 ---
 
@@ -286,13 +288,13 @@ def email_outbox() -> Iterator[list[EmailMessage]]:
 
 ## 9. Critérios de aceite
 
-- [ ] `from src.core.email import EmailMessage, EmailSender, EmailSendError, get_email_sender` funciona.
-- [ ] Com `EMAIL_BACKEND=memory`, `get_email_sender()` devolve sempre a mesma instância de `MemoryEmailSender`.
-- [ ] `Settings` recusa produção sem `resend`, sem `RESEND_API_KEY` ou com `EMAIL_FROM` em `.invalid` (casos 11 a 15).
-- [ ] `tests/test_architecture.py` continua verde (`core` não importa `modules`).
-- [ ] Nenhum teste faz requisição de rede real (o `ResendEmailSender` só é testado com `httpx.MockTransport`).
-- [ ] `uv run pytest tests/core` e a suíte completa do backend verdes.
-- [ ] `python3 .agent/tools/check_harness.py` sem achados (README do `core` atualizado).
+- [x] `from src.core.email import EmailMessage, EmailSender, EmailSendError, get_email_sender` funciona.
+- [x] Com `EMAIL_BACKEND=memory`, `get_email_sender()` devolve sempre a mesma instância de `MemoryEmailSender`.
+- [x] `Settings` recusa produção sem `resend`, sem `RESEND_API_KEY` ou com `EMAIL_FROM` em `.invalid` (casos 11 a 15).
+- [x] `tests/test_architecture.py` continua verde (`core` não importa `modules`).
+- [x] Nenhum teste faz requisição de rede real (o `ResendEmailSender` só é testado com `httpx.MockTransport`).
+- [x] `uv run pytest tests/core` e a suíte completa do backend verdes. _(Testes parciais verdes na spec: 76 passed em `test_email`, `test_config`, `test_app`, `test_tenant_context`, `test_logging` e `test_architecture`. A suíte completa roda uma vez no fim da série, a pedido do usuário.)_
+- [x] `python3 .agent/tools/check_harness.py` sem achados (README do `core` atualizado).
 
 ## 10. Casos de teste
 

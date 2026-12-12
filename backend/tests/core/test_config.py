@@ -151,3 +151,45 @@ def test_settings_requires_mandatory_variables(monkeypatch, missing):
 
 def test_get_settings_is_cached():
     assert get_settings() is get_settings()
+
+
+PRODUCTION = {
+    "ENVIRONMENT": "production",
+    "OPERATIONAL_PAIRING_SECRET": "pairing-secret-with-at-least-32-characters",
+    "EMAIL_BACKEND": "resend",
+    "RESEND_API_KEY": "re_test_key_not_real_0123456789",
+    "EMAIL_FROM": "RistoApp <nao-responda@mail.exemplo.com.br>",
+}
+
+
+def test_settings_requires_the_resend_key_when_the_backend_is_resend():
+    """CORE-03 · case 11."""
+    with pytest.raises(ValidationError, match="RESEND_API_KEY"):
+        build(EMAIL_BACKEND="resend")
+
+
+def test_settings_rejects_an_email_from_without_an_address():
+    """CORE-03 · case 12."""
+    with pytest.raises(ValidationError, match="EMAIL_FROM"):
+        build(EMAIL_FROM="sem-endereco")
+
+
+def test_settings_rejects_a_non_resend_email_backend_in_production():
+    """CORE-03 · case 13."""
+    with pytest.raises(ValidationError, match="EMAIL_BACKEND"):
+        build(**{**PRODUCTION, "EMAIL_BACKEND": "console"})
+
+
+def test_settings_rejects_an_invalid_email_domain_in_production():
+    """CORE-03 · case 14."""
+    with pytest.raises(ValidationError, match="EMAIL_FROM"):
+        build(**{**PRODUCTION, "EMAIL_FROM": "RistoApp <nao-responda@ristoapp.invalid>"})
+
+
+def test_settings_accepts_resend_with_a_real_domain_in_production():
+    """CORE-03 · case 15."""
+    settings = build(**PRODUCTION)
+
+    assert settings.EMAIL_BACKEND == "resend"
+    assert settings.RESEND_API_KEY is not None
+    assert "re_test_key_not_real" not in repr(settings)

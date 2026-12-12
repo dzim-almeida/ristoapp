@@ -45,6 +45,9 @@ def production_app(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("REFRESH_COOKIE_SECURE", "true")
     monkeypatch.setenv("OPERATIONAL_PAIRING_SECRET", "pairing-secret-with-at-least-32-characters")  # CORE-02
+    monkeypatch.setenv("EMAIL_BACKEND", "resend")  # CORE-03: production refuses any other backend
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_key_not_real_0123456789")
+    monkeypatch.setenv("EMAIL_FROM", "RistoApp <nao-responda@mail.exemplo.com.br>")
     get_settings.cache_clear()
     try:
         yield create_app()
