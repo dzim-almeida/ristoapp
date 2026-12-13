@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, Info, Plus, Receipt } from '@lucide/vue'
+import { CalendarDays, Info, Plus } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -123,11 +123,6 @@ async function saveRhythm(next: Rhythm): Promise<void> {
   <section aria-labelledby="sales-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <!-- The module line of the other pages (user request 2026-11-20) -->
-        <p data-part="module" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <Receipt class="size-3.5" aria-hidden="true" />
-          Módulo de vendas
-        </p>
         <h1 id="sales-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Vendas</h1>
         <p class="mt-1 max-w-2xl text-sm text-text-muted">
           Lance as vendas do caixa. Elas não baixam o estoque: a contagem compara o consumo real com o esperado por elas.

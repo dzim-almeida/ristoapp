@@ -507,6 +507,88 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
   }, 15_000)
 })
 
+describe('RecipeFormView category groups (Tech-spec 21 §8)', () => {
+  const CALDOS = { id: '2b1f0a9c-8d7e-4c2a-9d3e-7c0e8a3e1f5b', name: 'Caldos' }
+  const categorySelect = () =>
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!
+  const chooseType = async (label: string) => {
+    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes(label))!.click()
+    await flushPromises()
+  }
+
+  it('reads the categories of the group of the type, and the other group when the type changes', async () => {
+    // case 20
+    const options = vi.mocked(recipesService.listCategoryOptions)
+    await mountView('/fichas-tecnicas/nova')
+    expect(options).toHaveBeenLastCalledWith('dish')
+
+    await chooseType('Produção')
+
+    expect(options).toHaveBeenLastCalledWith('production')
+  })
+
+  it('opens already in the type of the tab and reads the group of that type', async () => {
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+
+    expect(recipesService.listCategoryOptions).toHaveBeenLastCalledWith('production')
+  })
+
+  it('clears a category that does not belong to the group of the new type and says why', async () => {
+    // case 21
+    vi.mocked(recipesService.listCategoryOptions).mockImplementation(async (group) => (group === 'production' ? [CALDOS] : [PRATOS]))
+    await mountView('/fichas-tecnicas/nova')
+    categorySelect().vm.$emit('update:modelValue', PRATOS.id)
+    await flushPromises()
+
+    await chooseType('Produção')
+
+    expect(categorySelect().props('modelValue')).toBeNull()
+    expect(text()).toContain('A categoria foi removida: não pertence ao grupo de Produção.')
+
+    categorySelect().vm.$emit('update:modelValue', CALDOS.id)
+    await flushPromises()
+    expect(text()).not.toContain('A categoria foi removida')
+  })
+
+  it('keeps a category that is in both groups when the type changes', async () => {
+    vi.mocked(recipesService.listCategoryOptions).mockResolvedValue([PRATOS])
+    await mountView('/fichas-tecnicas/nova')
+    categorySelect().vm.$emit('update:modelValue', PRATOS.id)
+    await flushPromises()
+
+    await chooseType('Produção')
+
+    expect(categorySelect().props('modelValue')).toBe(PRATOS.id)
+    expect(text()).not.toContain('A categoria foi removida')
+  })
+
+  it('keeps the category of a saved recipe that left the group, marked as out of it', async () => {
+    // case 22
+    vi.mocked(recipesService.listCategoryOptions).mockResolvedValue([CALDOS])
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(categorySelect().props('modelValue')).toBe(PRATOS.id)
+    expect(categorySelect().props('options')).toContainEqual({ value: PRATOS.id, label: 'Pratos Principais (fora do grupo)' })
+    expect(text()).not.toContain('A categoria foi removida')
+  })
+
+  it('shows the API message on the category when it is not in the group, and reloads the options', async () => {
+    // case 23
+    const message = 'Esta categoria não pertence ao grupo de Pratos.'
+    vi.spyOn(recipesService, 'createRecipe').mockRejectedValue(
+      new ApiError(422, 'CATEGORY_NOT_IN_RECIPE_GROUP', message, { category_id: message }),
+    )
+    await mountView('/fichas-tecnicas/nova')
+    await fillDish()
+    const before = vi.mocked(recipesService.listCategoryOptions).mock.calls.length
+
+    await submit()
+
+    expect(wrapper!.get('[data-field="categoryId"]').text()).toContain(message)
+    expect(vi.mocked(recipesService.listCategoryOptions).mock.calls.length).toBeGreaterThan(before)
+  }, 15_000)
+})
+
 describe('RecipeFormView "Validade" block (Tech-spec 11)', () => {
   async function newSubRecipe() {
     await mountView('/fichas-tecnicas/nova?tipo=sub-receita')

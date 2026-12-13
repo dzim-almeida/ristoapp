@@ -39,6 +39,10 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     make_lot,
     usage_checks,
@@ -175,12 +179,13 @@ async def seed_committed_molho(setup: dict) -> Recipe:
     company of committed_production_company (concurrency tests)."""
     company, admin_id, factory = setup["company"], setup["admin_id"], setup["factory"]
     async with factory() as session:
-        tomate = _item(company, admin_id, setup["category"].id, "Tomate Italiano")
+        tomate = _item(company, admin_id, setup["category"].id, "Tomate Italiano", group_id=setup["group"].id)
         molho_item = _item(
             company,
             admin_id,
             setup["category"].id,
             "Molho de Tomate Rústico",
+            group_id=setup["group"].id,
             kind="semi_prepared",
             base_unit="ml",
             unit="l",

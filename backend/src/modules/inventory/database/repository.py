@@ -16,6 +16,7 @@ from src.core.schemas import PaginationParams
 from src.modules.inventory.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
     CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT,
+    GROUP_CATEGORY_UNIQUE_CONSTRAINT,
     ConservationMode,
     InventoryAuditLog,
     StockLot,
@@ -25,6 +26,8 @@ from src.modules.inventory.database.model import (
     StockLabelUse,
     StockLotLabelPrint,
     InventoryCategory,
+    InventoryGroup,
+    InventoryGroupCategory,
     InventoryItem,
     InventoryItemPackage,
     MovementType,
@@ -64,19 +67,21 @@ class LedgerLine:
 
 @dataclass(frozen=True, slots=True)
 class LedgerRow:
-    """A ledger line with its item and the item's category."""
+    """A ledger line with its item and the item's category name (the group's when it has none,
+    Inventory 47 D5)."""
 
     movement: StockMovement
     item: InventoryItem
-    category: InventoryCategory
+    category_name: str
 
 
 @dataclass(frozen=True, slots=True)
 class ItemRow:
-    """An item of the list page with its category and ledger balance (base unit)."""
+    """An item of the list page with its category (optional), group and ledger balance (base unit)."""
 
     item: InventoryItem
-    category: InventoryCategory
+    category: InventoryCategory | None
+    group: InventoryGroup
     balance: Decimal
 
 
@@ -88,6 +93,20 @@ class ItemState:
     is_active: bool
     min_stock: Decimal | None
     max_stock: Decimal | None
+
+
+# Name of the item's category, or of its group when it has none (groups decision 8, Inventory 47 D5)
+CATEGORY_LABEL = func.coalesce(InventoryCategory.name, InventoryGroup.name)
+# Same order key for the counts: the item without a category sorts by its group's name (Inventory 47 D7)
+CATEGORY_LABEL_KEY = func.coalesce(InventoryCategory.normalized_name, InventoryGroup.normalized_name)
+
+
+def _with_category_and_group(stmt, company_id: uuid.UUID):
+    """Outer join with the optional category, inner join with the required group."""
+    return stmt.outerjoin(
+        InventoryCategory,
+        and_(InventoryCategory.id == InventoryItem.category_id, InventoryCategory.company_id == company_id),
+    ).join(InventoryGroup, and_(InventoryGroup.id == InventoryItem.group_id, InventoryGroup.company_id == company_id))
 
 
 def escape_like(value: str) -> str:
@@ -217,6 +236,224 @@ async def count_items_by_category(
     return {category_id: count for category_id, count in (await session.execute(stmt)).all()}
 
 
+# --- item groups (Inventory 46) --------------------------------------------------------------
+
+
+async def lock_company_groups(session: AsyncSession, *, company_id: uuid.UUID) -> None:
+    """Serializes the group creations of a company until the commit (D10): two creations can't
+    both pass the limit or the name check."""
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"inventory_groups:{company_id}", 0))))
+
+
+async def count_groups(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    """Every group of the company, the system one included."""
+    stmt = select(func.count()).select_from(InventoryGroup).where(InventoryGroup.company_id == company_id)
+    return await session.scalar(stmt) or 0
+
+
+async def get_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, for_update: bool = False
+) -> InventoryGroup | None:
+    stmt = select(InventoryGroup).where(InventoryGroup.id == group_id, InventoryGroup.company_id == company_id)
+    if for_update:
+        # FOR NO KEY UPDATE: serializes the writes of the group among themselves without blocking
+        # the FOR KEY SHARE of an item's foreign key check, which would deadlock with the item
+        # write holding its link FOR SHARE (Inventory 47 · case 17)
+        stmt = stmt.with_for_update(key_share=True)
+    return await session.scalar(stmt)
+
+
+async def find_group_by_normalized_name(
+    session: AsyncSession, *, company_id: uuid.UUID, normalized_name: str
+) -> InventoryGroup | None:
+    stmt = select(InventoryGroup).where(
+        InventoryGroup.company_id == company_id, InventoryGroup.normalized_name == normalized_name
+    )
+    return await session.scalar(stmt)
+
+
+async def list_groups(
+    session: AsyncSession, *, company_id: uuid.UUID, search: str | None, params: PaginationParams
+) -> tuple[list[InventoryGroup], int]:
+    stmt = select(InventoryGroup).where(InventoryGroup.company_id == company_id)
+    if search:
+        pattern = f"%{escape_like(normalize_name(search))}%"
+        stmt = stmt.where(InventoryGroup.normalized_name.ilike(pattern, escape="\\"))
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    page = stmt.order_by(InventoryGroup.normalized_name, InventoryGroup.id)
+    result = await session.scalars(page.limit(params.page_size).offset(params.offset))
+    return list(result), total
+
+
+async def list_group_options(session: AsyncSession, *, company_id: uuid.UUID) -> list[InventoryGroup]:
+    stmt = (
+        select(InventoryGroup)
+        .where(InventoryGroup.company_id == company_id)
+        .order_by(InventoryGroup.normalized_name, InventoryGroup.id)
+    )
+    return list(await session.scalars(stmt))
+
+
+async def add_group(session: AsyncSession, group: InventoryGroup) -> InventoryGroup:
+    session.add(group)
+    await session.flush()
+    return group
+
+
+async def delete_group(session: AsyncSession, group: InventoryGroup) -> None:
+    await session.delete(group)
+    await session.flush()
+
+
+async def get_system_group(session: AsyncSession, *, company_id: uuid.UUID) -> InventoryGroup | None:
+    stmt = select(InventoryGroup).where(InventoryGroup.company_id == company_id, InventoryGroup.is_system.is_(True))
+    return await session.scalar(stmt)
+
+
+async def insert_system_group(
+    session: AsyncSession, *, company_id: uuid.UUID, created_by: uuid.UUID, name: str
+) -> InventoryGroup | None:
+    """None when a concurrent transaction created it first (the partial unique index decides)."""
+    stmt = (
+        insert(InventoryGroup)
+        .values(
+            company_id=company_id, created_by=created_by, name=name, normalized_name=normalize_name(name), is_system=True
+        )
+        .on_conflict_do_nothing(index_elements=["company_id"], index_where=InventoryGroup.is_system)
+        .returning(InventoryGroup)
+    )
+    return await session.scalar(stmt, execution_options={"populate_existing": True})
+
+
+async def insert_group_category_skipping_existing(
+    session: AsyncSession, *, company_id: uuid.UUID, created_by: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> bool:
+    """True when the link was inserted; False when it already existed."""
+    stmt = (
+        insert(InventoryGroupCategory)
+        .values(company_id=company_id, created_by=created_by, group_id=group_id, category_id=category_id)
+        .on_conflict_do_nothing(constraint=GROUP_CATEGORY_UNIQUE_CONSTRAINT)
+        .returning(InventoryGroupCategory.id)
+    )
+    return await session.scalar(stmt) is not None
+
+
+async def count_items_by_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Active and inactive items per group; groups without items are absent."""
+    if not group_ids:
+        return {}
+    stmt = (
+        select(InventoryItem.group_id, func.count())
+        .where(InventoryItem.company_id == company_id, InventoryItem.group_id.in_(group_ids))
+        .group_by(InventoryItem.group_id)
+    )
+    return {group_id: count for group_id, count in (await session.execute(stmt)).all()}
+
+
+async def count_categories_by_group(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Linked categories per group, active and inactive; groups without links are absent."""
+    if not group_ids:
+        return {}
+    stmt = (
+        select(InventoryGroupCategory.group_id, func.count())
+        .where(InventoryGroupCategory.company_id == company_id, InventoryGroupCategory.group_id.in_(group_ids))
+        .group_by(InventoryGroupCategory.group_id)
+    )
+    return {group_id: count for group_id, count in (await session.execute(stmt)).all()}
+
+
+async def list_group_categories(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID
+) -> list[tuple[InventoryCategory, int]]:
+    """Linked categories with the items of THIS group in each; active first, then by name."""
+    items = (
+        select(InventoryItem.category_id, func.count().label("item_count"))
+        .where(InventoryItem.company_id == company_id, InventoryItem.group_id == group_id)
+        .group_by(InventoryItem.category_id)
+        .subquery()
+    )
+    stmt = (
+        select(InventoryCategory, func.coalesce(items.c.item_count, 0))
+        .join(InventoryGroupCategory, InventoryGroupCategory.category_id == InventoryCategory.id)
+        .outerjoin(items, items.c.category_id == InventoryCategory.id)
+        .where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryCategory.company_id == company_id,
+        )
+        .order_by(case((InventoryCategory.is_active, 0), else_=1), InventoryCategory.normalized_name, InventoryCategory.id)
+    )
+    return [(category, count) for category, count in (await session.execute(stmt)).all()]
+
+
+async def count_group_categories(session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(InventoryGroupCategory).where(
+        InventoryGroupCategory.company_id == company_id, InventoryGroupCategory.group_id == group_id
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def is_category_linked(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> bool:
+    stmt = select(
+        exists().where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryGroupCategory.category_id == category_id,
+        )
+    )
+    return bool(await session.scalar(stmt))
+
+
+async def add_group_category(session: AsyncSession, link: InventoryGroupCategory) -> InventoryGroupCategory:
+    session.add(link)
+    await session.flush()
+    return link
+
+
+async def delete_group_category(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> bool:
+    """False when there was no link."""
+    stmt = (
+        delete(InventoryGroupCategory)
+        .where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryGroupCategory.category_id == category_id,
+        )
+        .returning(InventoryGroupCategory.id)
+    )
+    return (await session.execute(stmt)).first() is not None
+
+
+async def count_items_in_group_category(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> int:
+    stmt = select(func.count()).select_from(InventoryItem).where(
+        InventoryItem.company_id == company_id,
+        InventoryItem.group_id == group_id,
+        InventoryItem.category_id == category_id,
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def category_names_of_group(session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID) -> list[str]:
+    """Names in normalized order, for the snapshot of a deletion."""
+    stmt = (
+        select(InventoryCategory.name)
+        .join(InventoryGroupCategory, InventoryGroupCategory.category_id == InventoryCategory.id)
+        .where(InventoryGroupCategory.company_id == company_id, InventoryGroupCategory.group_id == group_id)
+        .order_by(InventoryCategory.normalized_name, InventoryCategory.id)
+    )
+    return list(await session.scalars(stmt))
+
+
 # --- items ------------------------------------------------------------------------------------
 
 
@@ -226,7 +463,11 @@ async def get_item(
     stmt = (
         select(InventoryItem)
         .where(InventoryItem.id == item_id, InventoryItem.company_id == company_id)
-        .options(selectinload(InventoryItem.category), selectinload(InventoryItem.packages))
+        .options(
+            selectinload(InventoryItem.category),
+            selectinload(InventoryItem.group),
+            selectinload(InventoryItem.packages),
+        )
         .execution_options(populate_existing=True)
     )
     if for_update:
@@ -238,14 +479,14 @@ async def get_items_by_ids(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID], with_category: bool = False
 ) -> list[InventoryItem]:
     """Items of the company among the ids; unknown ids and other companies' are left out. With
-    `with_category`, the category comes in one more query for the whole batch."""
+    `with_category`, the category and the group come in more queries for the whole batch."""
     stmt = (
         select(InventoryItem)
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
         .execution_options(populate_existing=True)
     )
     if with_category:
-        stmt = stmt.options(selectinload(InventoryItem.category))
+        stmt = stmt.options(selectinload(InventoryItem.category), selectinload(InventoryItem.group))
     return list(await session.scalars(stmt))
 
 
@@ -412,17 +653,12 @@ async def get_packages_of_items(
 async def list_active_item_ids(
     session: AsyncSession, *, company_id: uuid.UUID, category_ids: list[uuid.UUID] | None, limit: int
 ) -> list[uuid.UUID]:
-    """Active items of the company, optionally in the categories, by category name, item name
-    and id. The category join is always made: the order depends on it."""
+    """Active items of the company, optionally in the categories, by category name (the group's
+    for an item without one), item name and id. The joins are always made: the order depends on them."""
     stmt = (
-        select(InventoryItem.id)
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(
-            InventoryItem.company_id == company_id,
-            InventoryCategory.company_id == company_id,
-            InventoryItem.is_active.is_(True),
-        )
-        .order_by(InventoryCategory.normalized_name, InventoryItem.normalized_name, InventoryItem.id)
+        _with_category_and_group(select(InventoryItem.id), company_id)
+        .where(InventoryItem.company_id == company_id, InventoryItem.is_active.is_(True))
+        .order_by(CATEGORY_LABEL_KEY, InventoryItem.normalized_name, InventoryItem.id)
         .limit(limit)
     )
     if category_ids is not None:
@@ -441,14 +677,9 @@ async def list_countable_item_ids(session: AsyncSession, *, company_id: uuid.UUI
         .scalar_subquery()
     )
     stmt = (
-        select(InventoryItem.id)
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(
-            InventoryItem.company_id == company_id,
-            InventoryCategory.company_id == company_id,
-            or_(InventoryItem.is_active, balance > 0),
-        )
-        .order_by(InventoryCategory.normalized_name, InventoryItem.normalized_name, InventoryItem.id)
+        _with_category_and_group(select(InventoryItem.id), company_id)
+        .where(InventoryItem.company_id == company_id, or_(InventoryItem.is_active, balance > 0))
+        .order_by(CATEGORY_LABEL_KEY, InventoryItem.normalized_name, InventoryItem.id)
         .limit(limit)
     )
     return list(await session.scalars(stmt))
@@ -457,13 +688,16 @@ async def list_countable_item_ids(session: AsyncSession, *, company_id: uuid.UUI
 async def get_ledger_rows(
     session: AsyncSession, *, company_id: uuid.UUID, movement_ids: list[uuid.UUID]
 ) -> list[LedgerRow]:
-    """Lines of the company by id, with item and category, in ledger order."""
+    """Lines of the company by id, with item and category name, in ledger order."""
     if not movement_ids:
         return []
     stmt = (
-        select(StockMovement, InventoryItem, InventoryCategory)
-        .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        _with_category_and_group(
+            select(StockMovement, InventoryItem, CATEGORY_LABEL).join(
+                InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id)
+            ),
+            company_id,
+        )
         .where(StockMovement.company_id == company_id, StockMovement.id.in_(movement_ids))
         .order_by(StockMovement.entry_number)
     )
@@ -514,12 +748,12 @@ async def list_ledger(
     """Lines of the company with item and category, newest first by the date shown (effective_at),
     then by the ledger order (F13, 2026-12-04). Balance and average still follow the ledger order
     (decision 130), and the period still filters by posting (Inventory 29)."""
-    stmt = (
-        select(StockMovement, InventoryItem, InventoryCategory)
-        .join(InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id))
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(StockMovement.company_id == company_id)
-    )
+    stmt = _with_category_and_group(
+        select(StockMovement, InventoryItem, CATEGORY_LABEL).join(
+            InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id)
+        ),
+        company_id,
+    ).where(StockMovement.company_id == company_id)
     if query.search:
         conditions = [
             InventoryItem.normalized_name.ilike(f"%{escape_like(normalize_name(query.search))}%", escape="\\"),
@@ -1013,14 +1247,7 @@ async def list_items(
     )
 
     stmt = (
-        select(InventoryItem, InventoryCategory, balance)
-        .join(
-            InventoryCategory,
-            and_(
-                InventoryCategory.id == InventoryItem.category_id,
-                InventoryCategory.company_id == company_id,
-            ),
-        )
+        _with_category_and_group(select(InventoryItem, InventoryCategory, InventoryGroup, balance), company_id)
         .outerjoin(latest, true())
         .where(InventoryItem.company_id == company_id)
     )
@@ -1035,6 +1262,8 @@ async def list_items(
         )
     if query.category_id is not None:
         stmt = stmt.where(InventoryItem.category_id == query.category_id)
+    if query.group_id:
+        stmt = stmt.where(InventoryItem.group_id.in_(query.group_id))
     if query.kind is not None:
         stmt = stmt.where(InventoryItem.kind == query.kind)
     if query.is_resale is not None:
@@ -1060,13 +1289,16 @@ async def list_items(
         order = (InventoryItem.normalized_name, InventoryItem.id)
     page = stmt.order_by(*order).limit(query.page_size).offset(query.offset)
     rows = (await session.execute(page)).tuples().all()
-    return [ItemRow(item=item, category=category, balance=Decimal(value)) for item, category, value in rows], total
+    return [
+        ItemRow(item=item, category=category, group=group, balance=Decimal(value))
+        for item, category, group, value in rows
+    ], total
 
 
 async def list_item_states(
-    session: AsyncSession, *, company_id: uuid.UUID, kind: str | None = None
+    session: AsyncSession, *, company_id: uuid.UUID, kind: str | None = None, group_ids: list[uuid.UUID] | None = None
 ) -> list[ItemState]:
-    """Every item of the company (or of one kind), active and inactive, for the summary."""
+    """Every item of the company (or of one kind, or of some groups), active and inactive, for the summary."""
     stmt = select(
         InventoryItem.id,
         InventoryItem.is_active,
@@ -1075,16 +1307,44 @@ async def list_item_states(
     ).where(InventoryItem.company_id == company_id)
     if kind is not None:
         stmt = stmt.where(InventoryItem.kind == kind)
+    if group_ids:
+        stmt = stmt.where(InventoryItem.group_id.in_(group_ids))
     return [ItemState(*row) for row in (await session.execute(stmt)).tuples().all()]
 
 
-async def count_active_categories(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+async def count_active_categories(
+    session: AsyncSession, *, company_id: uuid.UUID, group_ids: list[uuid.UUID] | None = None
+) -> int:
+    """Distinct active categories linked to the groups, or to any group of the company (Inventory 47 D6)."""
+    links = select(InventoryGroupCategory.category_id).where(InventoryGroupCategory.company_id == company_id)
+    if group_ids:
+        links = links.where(InventoryGroupCategory.group_id.in_(group_ids))
     stmt = (
         select(func.count())
         .select_from(InventoryCategory)
-        .where(InventoryCategory.company_id == company_id, InventoryCategory.is_active.is_(True))
+        .where(
+            InventoryCategory.company_id == company_id,
+            InventoryCategory.is_active.is_(True),
+            InventoryCategory.id.in_(links),
+        )
     )
     return await session.scalar(stmt) or 0
+
+
+async def get_group_category_for_share(
+    session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, category_id: uuid.UUID
+) -> bool:
+    """The link, read FOR SHARE: an unlink waits for the item write to commit (Inventory 46 §6.6)."""
+    stmt = (
+        select(InventoryGroupCategory.id)
+        .where(
+            InventoryGroupCategory.company_id == company_id,
+            InventoryGroupCategory.group_id == group_id,
+            InventoryGroupCategory.category_id == category_id,
+        )
+        .with_for_update(read=True)
+    )
+    return await session.scalar(stmt) is not None
 
 
 # --- audit log --------------------------------------------------------------------------------
@@ -1208,7 +1468,7 @@ class LotFigures:
 class LotRow:
     lot: StockLot
     item: InventoryItem
-    category: InventoryCategory
+    category_name: str  # the group's when the item has no category (Inventory 47 D5)
 
 
 async def get_lot(
@@ -1236,13 +1496,13 @@ async def get_lots_by_ids(
 async def get_lot_rows(session: AsyncSession, *, company_id: uuid.UUID, lot_ids: list[uuid.UUID]) -> list[LotRow]:
     if not lot_ids:
         return []
-    stmt = (
-        select(StockLot, InventoryItem, InventoryCategory)
-        .join(InventoryItem, InventoryItem.id == StockLot.item_id)
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(StockLot.company_id == company_id, StockLot.id.in_(lot_ids))
-    )
-    return [LotRow(lot, item, category) for lot, item, category in (await session.execute(stmt)).tuples()]
+    stmt = _with_category_and_group(
+        select(StockLot, InventoryItem, CATEGORY_LABEL).join(
+            InventoryItem, and_(InventoryItem.id == StockLot.item_id, InventoryItem.company_id == company_id)
+        ),
+        company_id,
+    ).where(StockLot.company_id == company_id, StockLot.id.in_(lot_ids))
+    return [LotRow(lot, item, name) for lot, item, name in (await session.execute(stmt)).tuples()]
 
 
 async def lots_with_balance(
@@ -1320,12 +1580,12 @@ async def list_lots(
     now: datetime,
     params: PaginationParams,
 ) -> tuple[list[LotRow], int]:
-    stmt = (
-        select(StockLot, InventoryItem, InventoryCategory)
-        .join(InventoryItem, and_(InventoryItem.id == StockLot.item_id, InventoryItem.company_id == company_id))
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
-        .where(StockLot.company_id == company_id)
-    )
+    stmt = _with_category_and_group(
+        select(StockLot, InventoryItem, CATEGORY_LABEL).join(
+            InventoryItem, and_(InventoryItem.id == StockLot.item_id, InventoryItem.company_id == company_id)
+        ),
+        company_id,
+    ).where(StockLot.company_id == company_id)
     if search:
         name_pattern = f"%{escape_like(normalize_name(search))}%"
         code_pattern = f"%{escape_like(search.upper())}%"
@@ -1347,7 +1607,7 @@ async def list_lots(
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     page = stmt.order_by(StockLot.expires_at, StockLot.produced_at, StockLot.code).limit(params.page_size).offset(params.offset)
     rows = (await session.execute(page)).tuples().all()
-    return [LotRow(lot, item, category) for lot, item, category in rows], total
+    return [LotRow(lot, item, name) for lot, item, name in rows], total
 
 
 async def count_lots_by_status(session: AsyncSession, *, company_id: uuid.UUID, now: datetime) -> dict[str, int]:
@@ -1601,13 +1861,16 @@ async def lot_movements(
 
 async def lot_input_lines(
     session: AsyncSession, *, company_id: uuid.UUID, reference_id: uuid.UUID
-) -> list[tuple[StockMovement, InventoryItem, InventoryCategory]]:
+) -> list[tuple[StockMovement, InventoryItem, str]]:
     """The Saídas written for the order that made the lot, and what came back of the labels read in
-    it, with their items, in ledger order."""
+    it, with their items and category names, in ledger order."""
     stmt = (
-        select(StockMovement, InventoryItem, InventoryCategory)
-        .join(InventoryItem, InventoryItem.id == StockMovement.item_id)
-        .join(InventoryCategory, InventoryCategory.id == InventoryItem.category_id)
+        _with_category_and_group(
+            select(StockMovement, InventoryItem, CATEGORY_LABEL).join(
+                InventoryItem, and_(InventoryItem.id == StockMovement.item_id, InventoryItem.company_id == company_id)
+            ),
+            company_id,
+        )
         .where(
             StockMovement.company_id == company_id,
             StockMovement.reference_id == reference_id,

@@ -71,7 +71,7 @@ describe('SalesView', () => {
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Vendas')
-    expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de vendas')
+    expect(wrapper!.find('[data-part="module"]').exists()).toBe(false)
     // Sales 21 · case 15
     expect(wrapper!.text()).toContain(
       'Lance as vendas do caixa. Elas não baixam o estoque: a contagem compara o consumo real com o esperado por elas.',

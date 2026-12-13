@@ -120,14 +120,14 @@ async def test_by_items_in_the_given_order(client, as_admin, shelf, db_session):
     assert await item_names(db_session, data["id"]) == ["Milho", "Água", "Arroz"]
 
 
-async def test_empty_and_too_large(client, as_admin, shelf, db_session, company_a, admin_a, category_a):
+async def test_empty_and_too_large(client, as_admin, shelf, db_session, company_a, admin_a, category_a, group_a):
     """Case 05."""
     empty = await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(shelf["velho"].id)]}, headers=as_admin)
     await db_session.execute(
         insert(InventoryItem),
         [
             {
-                "company_id": company_a.id, "created_by": admin_a[0].id, "category_id": category_a.id,
+                "company_id": company_a.id, "created_by": admin_a[0].id, "category_id": category_a.id, "group_id": group_a.id,
                 "name": f"Item {n:04d}", "normalized_name": normalize_name(f"Item {n:04d}"),
                 "base_unit": "g", "unit": "kg", "min_stock": Decimal(0), "max_stock": Decimal(1),
             }  # fmt: skip

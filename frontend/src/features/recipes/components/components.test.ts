@@ -34,13 +34,14 @@ const CATEGORY: RecipeCategory = {
   name: 'Massas',
   is_active: true,
   recipe_count: 4,
+  groups: ['dish'],
   created_at: '2026-10-21T15:00:00Z',
   updated_at: '2026-10-21T15:00:00Z',
 }
 
 function mountTable(categories: RecipeCategory[], props: Record<string, unknown> = {}) {
   return mount(
-    { render: () => h(BaseTooltipProvider, () => h(RecipeCategoriesTable, { categories, ...props })) },
+    { render: () => h(BaseTooltipProvider, () => h(RecipeCategoriesTable, { group: 'dish', categories, ...props })) },
     { attachTo: document.body },
   )
 }
@@ -66,8 +67,8 @@ describe('RecipeCategoriesTable', () => {
   })
 
   it.each([
-    [true, ['Renomear', 'Inativar', 'Excluir']],
-    [false, ['Renomear', 'Reativar', 'Excluir']],
+    [true, ['Renomear', 'Inativar', 'Tirar do grupo', 'Excluir']],
+    [false, ['Renomear', 'Reativar', 'Tirar do grupo', 'Excluir']],
   ])('offers the actions of a category (active: %s)', async (isActive, actions) => {
     // case 07
     const wrapper = mountTable([{ ...CATEGORY, is_active: isActive }])
@@ -76,8 +77,49 @@ describe('RecipeCategoriesTable', () => {
     wrapper.unmount()
   })
 
+  it('says under the name that the category is also in the other group', () => {
+    // Tech-spec 21 case 14
+    const both = { ...CATEGORY, groups: ['dish', 'production'] as RecipeCategory['groups'] }
+    const wrapper = mountTable([both, { ...CATEGORY, id: '22222222-2222-4222-8222-222222222222', name: 'Sopas' }])
+    const [first, second] = wrapper.findAll('tbody tr')
+    expect(first!.text()).toContain('Também em Produção')
+    expect(second!.text()).not.toContain('Também em')
+    wrapper.unmount()
+
+    const production = mountTable([{ ...both }], { group: 'production' })
+    expect(production.text()).toContain('Também em Pratos')
+    production.unmount()
+  })
+
+  it('offers the suggested categories only to a company with none in any group', () => {
+    const wrapper = mountTable([], { canSuggest: true })
+
+    expect(wrapper.text()).toContain('Nenhuma categoria cadastrada.')
+    expect(wrapper.text()).toContain('Usar categorias sugeridas')
+    wrapper.unmount()
+  })
+
+  it('shows the empty state of the tab when the group has none but the company has', () => {
+    // Tech-spec 21 case 15
+    const wrapper = mountTable([], { group: 'production' })
+
+    expect(wrapper.text()).toContain('Nenhuma categoria em Produção')
+    expect(wrapper.text()).toContain('Crie uma categoria ou vincule uma existente.')
+    expect(wrapper.text()).not.toContain('Usar categorias sugeridas')
+    expect(wrapper.text()).toContain('Nova Categoria')
+    wrapper.unmount()
+  })
+
+  it('has no "Nova Categoria" in the empty state of a full group', () => {
+    const wrapper = mountTable([], { limitReached: true })
+
+    expect(wrapper.text()).toContain('Nenhuma categoria em Pratos')
+    expect(wrapper.text()).not.toContain('Nova Categoria')
+    wrapper.unmount()
+  })
+
   it('offers the suggested categories when there is none', () => {
-    const wrapper = mountTable([])
+    const wrapper = mountTable([], { canSuggest: true })
 
     expect(wrapper.text()).toContain('Nenhuma categoria cadastrada.')
     expect(wrapper.text()).toContain('Usar categorias sugeridas')
@@ -224,10 +266,25 @@ describe('RecipesTable', () => {
 })
 
 describe('RecipesSummaryCards', () => {
-  const SUMMARY: RecipesSummary = { total_recipes: 38, average_cmv_percent: '28.4', average_profit: '41.20' }
+  const SUMMARY: RecipesSummary = {
+    total_recipes: 38,
+    average_cmv_percent: '28.4',
+    average_profit: '41.20',
+    without_shelf_life: null,
+    counts: { final_dish: 38, sub_recipe: 12 },
+  }
+  const PRODUCTION: RecipesSummary = {
+    total_recipes: 12,
+    average_cmv_percent: null,
+    average_profit: null,
+    without_shelf_life: 3,
+    counts: { final_dish: 38, sub_recipe: 12 },
+  }
 
   it('shows the three cards with the values of the Figma', () => {
-    const wrapper = mount(RecipesSummaryCards, { props: { summary: SUMMARY, loading: false, error: false, showValues: true } })
+    const wrapper = mount(RecipesSummaryCards, {
+      props: { summary: SUMMARY, loading: false, error: false, showValues: true, type: 'final_dish' },
+    })
 
     expect(wrapper.findAll('li')).toHaveLength(3)
     expect(wrapper.text()).toContain('28,4%')
@@ -235,17 +292,50 @@ describe('RecipesSummaryCards', () => {
     expect(wrapper.text()).toContain('/ porção, em média')
     // Tech-spec 12 · cases 1 and 2: the names after the review
     const labels = wrapper.findAll('dt').map((label) => label.text())
-    expect(labels).toEqual(['Total de receitas', 'CMV do cardápio', 'Lucro líquido unitário'])
+    expect(labels).toEqual(['Total de pratos', 'CMV do cardápio', 'Lucro líquido unitário'])
   })
 
   it('shows only the total to the cook', () => {
     // case 09
     const wrapper = mount(RecipesSummaryCards, {
-      props: { summary: { ...SUMMARY, average_cmv_percent: null, average_profit: null }, loading: false, error: false, showValues: false },
+      props: {
+        summary: { ...SUMMARY, average_cmv_percent: null, average_profit: null },
+        loading: false,
+        error: false,
+        showValues: false,
+        type: 'final_dish',
+      },
     })
 
     expect(wrapper.findAll('li')).toHaveLength(1)
-    expect(wrapper.text()).toContain('Total de receitas')
+    expect(wrapper.text()).toContain('Total de pratos')
+  })
+
+  it('shows the total of preparations and the ones without shelf life on the production tab', () => {
+    // Tech-spec 21 case 8
+    const wrapper = mount(RecipesSummaryCards, {
+      props: { summary: PRODUCTION, loading: false, error: false, showValues: true, type: 'sub_recipe' },
+    })
+
+    expect(wrapper.findAll('dt').map((label) => label.text())).toEqual(['Total de preparos', 'Sem validade'])
+    expect(wrapper.text()).toContain('Não podem ser produzidos')
+    expect(wrapper.text()).toContain('3')
+  })
+
+  it('shows the same two cards to the cook on the production tab: none of them is a cost', () => {
+    const wrapper = mount(RecipesSummaryCards, {
+      props: { summary: PRODUCTION, loading: false, error: false, showValues: false, type: 'sub_recipe' },
+    })
+
+    expect(wrapper.findAll('li')).toHaveLength(2)
+  })
+
+  it('shows dashes when the summary failed', () => {
+    const wrapper = mount(RecipesSummaryCards, {
+      props: { summary: null, loading: false, error: true, showValues: true, type: 'sub_recipe' },
+    })
+
+    expect(wrapper.findAll('dd').map((value) => value.text())).toEqual(['—', '—'])
   })
 })
 

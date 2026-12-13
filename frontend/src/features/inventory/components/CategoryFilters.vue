@@ -4,17 +4,17 @@ import { Search } from '@lucide/vue'
 import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/shared/components'
 
 import { CATEGORY_NAME_MAX } from '../schemas/category.schema'
-import type { CategoryFilters } from '../types'
+import type { CategoryStatusFilter } from '../types'
 
 const { status } = defineProps<{
-  status: CategoryFilters['status']
+  status: CategoryStatusFilter
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
 
 const emit = defineEmits<{
   applySearch: []
-  'update:status': [status: CategoryFilters['status']]
+  'update:status': [status: CategoryStatusFilter]
 }>()
 
 const STATUS_OPTIONS: SelectOption[] = [
@@ -46,7 +46,7 @@ const STATUS_OPTIONS: SelectOption[] = [
       label="Filtrar por status"
       :highlighted="status !== null"
       class="md:w-44"
-      @update:model-value="emit('update:status', $event as CategoryFilters['status'])"
+      @update:model-value="emit('update:status', $event as CategoryStatusFilter)"
     />
   </BaseFilterBar>
 </template>

@@ -44,7 +44,7 @@ async def test_create_requires_a_token_and_a_writer_role(client, as_cook, item_p
     assert error(cook)["code"] == "FORBIDDEN_ROLE"
 
 
-async def test_create_returns_the_item_with_the_initial_balance(client, as_admin, item_payload, category_a):
+async def test_create_returns_the_item_with_the_initial_balance(client, as_admin, item_payload, category_a, group_a):
     """Inventory 02 · case 28 (packages ordered by name, case 54); Inventory 09 · case 01."""
     response = await client.post(URL, json=item_payload(), headers=as_admin)
 
@@ -58,6 +58,7 @@ async def test_create_returns_the_item_with_the_initial_balance(client, as_admin
         "sku": "PRD-00124",
         "description": "Peso drenado. Marca preferida: Exemplo.",
         "category": {"id": str(category_a.id), "name": "Secos", "is_active": True},
+        "group": {"id": str(group_a.id), "name": "Mercearia", "is_system": False},
         "unit": "kg",
         "base_unit": "g",
         "min_stock": "5.000",
@@ -132,7 +133,7 @@ async def test_create_audits_the_item_and_each_package(client, as_admin, item_pa
     assert item_row.changes["min_stock"] == {"from": None, "to": "5000.0000"}
     assert item_row.changes["category_id"]["to"] == response.json()["data"]["category"]["id"]
     assert set(item_row.changes) == {
-        "name", "sku", "category_id", "description", "base_unit", "unit",
+        "name", "sku", "group_id", "category_id", "description", "base_unit", "unit",
         "min_stock", "max_stock", "is_active", "kind", "correction_factor", "is_resale",
     }  # fmt: skip
     lata = next(row for row in rows if row.entity_name == "Lata")
@@ -394,12 +395,17 @@ async def test_create_refuses_extra_fields(client, as_admin, item_payload, extra
     assert response.status_code == 422
 
 
-async def test_same_item_name_in_two_companies(client, as_admin, as_admin_b, item_payload, make_category, company_b):
+async def test_same_item_name_in_two_companies(
+    client, as_admin, as_admin_b, item_payload, make_category, company_b, group_b, link_group_category
+):
     """Inventory 02 · case 48."""
     category_b = await make_category(company_b, name="Secos")
+    await link_group_category(group_b, category_b)
 
     in_a = await client.post(URL, json=item_payload(), headers=as_admin)
-    in_b = await client.post(URL, json=item_payload(category_id=str(category_b.id)), headers=as_admin_b)
+    in_b = await client.post(
+        URL, json=item_payload(category_id=str(category_b.id), group_id=str(group_b.id)), headers=as_admin_b
+    )
 
     assert (in_a.status_code, in_b.status_code) == (201, 201)
 

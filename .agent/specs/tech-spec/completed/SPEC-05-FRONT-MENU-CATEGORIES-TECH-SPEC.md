@@ -186,3 +186,5 @@ Os quatro componentes e a view seguem a Inventory 06 §9, com os textos da §3. 
 | 12 | idem | Busca "massa" | URL com `busca=massa` depois da espera |
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** a tela de Categorias de Ficha passa a ter as abas Pratos e Produção (`?grupo=pratos|producao`), "N de 15" por grupo, "Vincular existente", "Tirar do grupo" e "Também em …" para a categoria nos dois grupos. "Nova Categoria" cria já no grupo da aba. "Usar categorias sugeridas" só aparece à empresa sem categoria em nenhum grupo. Renomear e inativar valem para os dois grupos e o diálogo avisa quando a categoria está nos dois.

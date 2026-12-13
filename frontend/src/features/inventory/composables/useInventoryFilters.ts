@@ -4,10 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
 import { readInventoryQuery, toInventoryQuery } from '../schemas/filters.schema'
-import type { InventoryFilters, ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
+import type { InventoryFilters, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 
 // Every status by default (revision 3): "Ativos" and "Inativos" are the filters
-const DEFAULTS: Omit<InventoryFilters, 'kind'> = { search: '', categoryId: null, status: 'all', level: null, resale: null, page: 1 }
+const DEFAULTS: InventoryFilters = { search: '', categoryId: null, groupIds: [], status: 'all', level: null, resale: null, page: 1 }
 
 /**
  * Filters of the item list, kept in the URL (Inventory 05 §8.3, as useTeamFilters). Always
@@ -47,26 +47,23 @@ export function useInventoryFilters() {
     filters,
     searchText,
     hasActiveFilters: computed(() => {
-      const { search, categoryId, status, level, resale } = filters.value
-      return Boolean(search || categoryId || level || resale || status !== 'all')
+      const { search, categoryId, groupIds, status, level, resale } = filters.value
+      return Boolean(search || categoryId || groupIds.length > 0 || level || resale || status !== 'all')
     }),
     setSearch: (text: string) => {
       searchText.value = text
     },
     applySearch,
+    // The category that no longer fits the groups is cleared by the view, once the options are known (D10)
+    setGroups: (groupIds: string[]) => write({ ...filters.value, groupIds, page: 1 }),
     setCategory: (categoryId: string | null) => write({ ...filters.value, categoryId, page: 1 }),
     setStatus: (status: ItemStatusFilter) => write({ ...filters.value, status, page: 1 }),
     setLevel: (level: StockLevelFilter | null) => write({ ...filters.value, level, page: 1 }),
     setResale: (resale: ResaleFilter | null) => write({ ...filters.value, resale, page: 1 }),
-    // The categories change with the kind (review R2): the chosen one does not follow. A
-    // semi-prepared item is never resale: the filter goes away there (Inventory 25)
-    setKind: (kind: ItemKind | null) =>
-      write({ ...filters.value, kind, categoryId: null, resale: kind === 'semi_prepared' ? null : filters.value.resale, page: 1 }),
     setPage: (page: number) => write({ ...filters.value, page }),
     clear: async () => {
       searchText.value = ''
-      // The kind stays: it is the chosen view, like a tab (Inventory 13 D2)
-      await write({ ...DEFAULTS, kind: filters.value.kind })
+      await write({ ...DEFAULTS })
     },
   }
 }

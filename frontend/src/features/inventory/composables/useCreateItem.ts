@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -25,6 +25,7 @@ const TOP_LEVEL: Record<string, string> = {
   name: 'name',
   sku: 'sku',
   description: 'description',
+  group_id: 'groupId',
   category_id: 'categoryId',
   unit: 'unit',
   'initial_stock.quantity': 'initialQuantity',
@@ -74,6 +75,17 @@ export function toFeedback(error: ApiError): ItemFeedback {
   return { alert: focus ? null : error.message, fields, focus }
 }
 
+/** A refusal about the group or the category means the choices changed meanwhile: reload them (Inventory 49 §8.2). */
+export function reloadChoices(queryClient: QueryClient, code: string): void {
+  if (code === 'GROUP_NOT_FOUND') {
+    void queryClient.invalidateQueries({ queryKey: inventoryKeys.groupOptions })
+    void queryClient.invalidateQueries({ queryKey: inventoryKeys.groupFilterOptions })
+  } else if (code === 'CATEGORY_NOT_IN_GROUP' || code === 'CATEGORY_NOT_FOUND' || code === 'CATEGORY_INACTIVE') {
+    // The category choices are the group's detail
+    void queryClient.invalidateQueries({ queryKey: ['inventory', 'group'] })
+  }
+}
+
 /** Sends the registration (Inventory 07 §10). */
 export function useCreateItem() {
   const queryClient = useQueryClient()
@@ -104,10 +116,7 @@ export function useCreateItem() {
     } catch (error) {
       const apiError = toApiError(error)
       if (apiError.code === 'FORBIDDEN_ROLE' && (await lostTheRole())) return null
-      if (apiError.code === 'CATEGORY_NOT_FOUND' || apiError.code === 'CATEGORY_INACTIVE') {
-        // The options changed meanwhile: reload them
-        void queryClient.invalidateQueries({ queryKey: inventoryKeys.categoryOptions })
-      }
+      reloadChoices(queryClient, apiError.code)
       return { feedback: toFeedback(apiError) }
     } finally {
       mutation.reset()

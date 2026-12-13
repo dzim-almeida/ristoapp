@@ -33,30 +33,75 @@ const row = (index: number, fields: Partial<RecipeListItem>): RecipeListItem => 
   ...fields,
 })
 
-// The rows of the Figma (398:1657), a sub-recipe and an inactive recipe (fictitious data)
+// The rows of the Figma (398:1657) and an inactive dish (fictitious data)
 const RECIPES: RecipeListItem[] = [
   row(1, { name: 'Filé Mignon ao Poivre Vert', cost_per_portion: '26.80', menu_price: '89.00', cmv_percent: '30.1', health: 'balanced' }),
   row(4, { name: 'Risoto de Cogumelos Trufados', cost_per_portion: '14.20', menu_price: '68.00', cmv_percent: '20.9', health: 'profitable' }),
   row(2, { name: 'Carpaccio Trufado Clássico', category: ENTRADAS, cost_per_portion: '18.50', menu_price: '52.00', cmv_percent: '35.6', health: 'alert' }),
   row(8, { name: 'Petit Gâteau de Chocolate Belga', category: SOBREMESAS, cost_per_portion: '8.90', menu_price: '34.00', cmv_percent: '26.2', health: 'profitable', missing_cost: true }),
   row(5, { name: 'Tagliolini com Frutos do Mar', category: MASSAS, cost_per_portion: '29.40', menu_price: '94.00', cmv_percent: '31.3', health: 'balanced' }),
-  row(3, { name: 'Molho Pomodoro', recipe_type: 'sub_recipe', category: BASES, cost_per_portion: '1.36' }),
   row(9, { name: 'Lasanha à Bolonhesa', category: MASSAS, is_active: false, cost_per_portion: '21.00', menu_price: '72.00', cmv_percent: '29.2', health: 'balanced' }),
 ]
 
-const SUMMARY: RecipesSummary = { total_recipes: 38, average_cmv_percent: '28.4', average_profit: '41.20' }
+const COUNTS = { final_dish: 38, sub_recipe: 12 }
+const DISH_SUMMARY: RecipesSummary = {
+  total_recipes: 38,
+  average_cmv_percent: '28.4',
+  average_profit: '41.20',
+  without_shelf_life: null,
+  counts: COUNTS,
+}
+const PRODUCTION_SUMMARY: RecipesSummary = {
+  total_recipes: 12,
+  average_cmv_percent: null,
+  average_profit: null,
+  without_shelf_life: 3,
+  counts: COUNTS,
+}
+const EMPTY_SUMMARY: RecipesSummary = {
+  total_recipes: 0,
+  average_cmv_percent: null,
+  average_profit: null,
+  without_shelf_life: null,
+  counts: { final_dish: 0, sub_recipe: 0 },
+}
+
+const DISHES = RECIPES
+const PREPARATIONS: RecipeListItem[] = [
+  row(3, { name: 'Molho Pomodoro', recipe_type: 'sub_recipe', category: BASES, cost_per_portion: '1.36', has_shelf_life: true }),
+  row(6, { name: 'Caldo de Legumes', recipe_type: 'sub_recipe', category: BASES, cost_per_portion: '0.84', has_shelf_life: true }),
+  row(7, { name: 'Massa Fresca', recipe_type: 'sub_recipe', category: MASSAS, cost_per_portion: '2.10', has_shelf_life: false }),
+]
+
+interface Scenario {
+  role: Role
+  /** The tab: Pratos by default. */
+  tab?: 'final_dish' | 'sub_recipe'
+  /** The company has no recipe of the type. */
+  empty?: boolean
+  /** The category filter of the URL (Figma 2042:2354). */
+  categoryId?: string
+}
 
 /** A query client already holding the data: the story never calls the API. */
-function filledClient(role: Role): QueryClient {
+function filledClient({ role, tab = 'final_dish', empty = false, categoryId }: Scenario): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   const isCook = role === 'cook'
-  const recipes = RECIPES.map((recipe) =>
+  const source = tab === 'final_dish' ? DISHES : PREPARATIONS
+  const rows = (empty ? [] : categoryId ? source.filter((recipe) => recipe.category.id === categoryId) : source).map((recipe) =>
     isCook ? { ...recipe, cost_per_portion: null, menu_price: null, cmv_percent: null, health: null } : recipe,
   )
-  const page: Paginated<RecipeListItem> = { data: recipes, meta: { page: 1, page_size: 20, total_items: 38, total_pages: 2 } }
-  client.setQueryData(recipeKeys.list({ search: '', categoryId: null, type: null, status: null, health: null, page: 1 }), page)
-  client.setQueryData(recipeKeys.summary, isCook ? { ...SUMMARY, average_cmv_percent: null, average_profit: null } : SUMMARY)
-  client.setQueryData(recipeKeys.categoryOptions, [BASES, ENTRADAS, MASSAS, PRATOS, SOBREMESAS].map(({ id, name }) => ({ id, name })))
+  const total = empty ? 0 : categoryId ? rows.length : tab === 'final_dish' ? 38 : 12
+  const page: Paginated<RecipeListItem> = { data: rows, meta: { page: 1, page_size: 20, total_items: total, total_pages: Math.ceil(total / 20) } }
+  client.setQueryData(
+    recipeKeys.list({ search: '', categoryId: categoryId ?? null, type: tab, status: null, health: null, page: 1 }),
+    page,
+  )
+  const summary = empty ? EMPTY_SUMMARY : tab === 'final_dish' ? DISH_SUMMARY : PRODUCTION_SUMMARY
+  client.setQueryData(recipeKeys.summary(tab), isCook ? { ...summary, average_cmv_percent: null, average_profit: null } : summary)
+  const options = (categories: { id: string; name: string }[]) => categories.map(({ id, name }) => ({ id, name }))
+  client.setQueryData([...recipeKeys.categoryOptions, 'dish'], options([ENTRADAS, MASSAS, PRATOS, SOBREMESAS]))
+  client.setQueryData([...recipeKeys.categoryOptions, 'production'], options([BASES, MASSAS]))
   return client
 }
 
@@ -97,15 +142,22 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function screen(role: Role): Story {
+function screen(scenario: Scenario): Story {
   return {
     decorators: [
       () => {
-        withSession(role)
+        withSession(scenario.role)
         return {
           components: { BaseTooltipProvider },
-          setup: useRecipesRoutes,
-          provide: { [VUE_QUERY_CLIENT]: filledClient(role) },
+          setup() {
+            useRecipesRoutes()
+            // Storybook cannot set the first URL: the tab and the filter go through the router
+            const query: Record<string, string> = {}
+            if (scenario.tab === 'sub_recipe') query.tipo = 'sub-receita'
+            if (scenario.categoryId) query.categoria = scenario.categoryId
+            void useRouter().replace({ query })
+          },
+          provide: { [VUE_QUERY_CLIENT]: filledClient(scenario) },
           template:
             '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
         }
@@ -114,6 +166,13 @@ function screen(role: Role): Story {
   }
 }
 
-export const Admin = screen('admin')
-export const Stockist = screen('stockist')
-export const Cook = screen('cook')
+export const Admin = screen({ role: 'admin' })
+export const Stockist = screen({ role: 'stockist' })
+export const Cook = screen({ role: 'cook' })
+/** The production tab: "Total de preparos", "Sem validade", "Custo por dose" (Figma 2042:1606). */
+export const Production = screen({ role: 'admin', tab: 'sub_recipe' })
+export const ProductionCook = screen({ role: 'cook', tab: 'sub_recipe' })
+export const DishesEmpty = screen({ role: 'admin', empty: true })
+export const ProductionEmpty = screen({ role: 'admin', tab: 'sub_recipe', empty: true })
+/** Only the categories of the group of the tab, and the filter applied (Figma 2042:2354). */
+export const CategoryFilter = screen({ role: 'admin', categoryId: MASSAS.id })
