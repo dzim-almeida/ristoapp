@@ -1,6 +1,6 @@
 # Acordo — grupos que contam no CMV
 
-_Última atualização: 2026-12-13 · Status: **lotes críticos fechados** (lotes 1 e 2 respondidos pelo usuário em 2026-12-13); **decisões leves L1 a L5 aguardam confirmação** para o status virar "fechado". Não implementado._
+_Última atualização: 2026-12-13 · Status: **fechado** (lotes 1 e 2 e decisões leves L1 a L5 confirmados pelo usuário em 2026-12-13). Não implementado._
 
 Cada grupo ganha a opção **"conta no CMV"** (sim ou não). Quando uma contagem completa é aberta, ela já traz os insumos dos grupos que contam no CMV, sem o usuário escolher grupo por grupo. A flag também define o que entra no fechamento de ciclo e no CMV.
 
