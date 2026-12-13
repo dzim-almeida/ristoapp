@@ -13,6 +13,7 @@ const ITEM: Item = {
   sku: null,
   description: null,
   category: { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos', is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   base_unit: 'g',
   min_stock: '5.000',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Eye, EyeOff, Pencil, Trash2 } from '@lucide/vue'
+import { EllipsisVertical, Eye, EyeOff, Pencil, Trash2, Unlink } from '@lucide/vue'
 
 import {
   BaseDropdownMenu,
@@ -34,6 +34,7 @@ const emit = defineEmits<{ request: [action: RecipeCategoryAction, category: Rec
     <BaseDropdownMenuItem v-else :icon="Eye" @select="emit('request', { kind: 'reactivate' }, category)">
       Reativar
     </BaseDropdownMenuItem>
+    <BaseDropdownMenuItem :icon="Unlink" @select="emit('request', { kind: 'unlink' }, category)">Tirar do grupo</BaseDropdownMenuItem>
     <!-- Always offered: with recipes, the screen explains why and offers to deactivate -->
     <BaseDropdownMenuItem :icon="Trash2" @select="emit('request', { kind: 'delete' }, category)">Excluir</BaseDropdownMenuItem>
   </BaseDropdownMenu>

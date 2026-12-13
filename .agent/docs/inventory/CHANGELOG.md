@@ -2,6 +2,71 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Grupos: navegação, "Visualizar" e Visão Geral sem seletor de tipo (frontend)
+**Módulos afetados:** inventory (frontend). Sem mudança de API.
+### Alterado
+- Grupos: "Voltar para Estoque" vai sempre à Visão Geral, também quando a tela foi aberta pelo detalhe de um grupo.
+- Menu de ações do grupo ganha "Visualizar" (abre o detalhe, como o clique no nome).
+- Visão Geral sem o seletor "Todos / Comprados / Produzidos": `?tipo=` deixa de filtrar, e cards, lista e resumo não enviam `kind`. Saem também "Ver lotes" e a nota de lotes da Visão Geral (os lotes seguem em Produções e no detalhe do insumo), e a tabela perde a mensagem "Nenhum insumo produzido".
+- Explicações de exclusão de grupo e de categoria em uso ("Ver insumos") levam à Visão Geral sem o recorte de grupo.
+- "Módulo de suprimentos" sai do cabeçalho da Visão Geral, dos Grupos, do detalhe do grupo, do detalhe do insumo e de Movimentações.
+### Mantido
+- O filtro de grupos segue na barra da tabela da Visão Geral (`?grupo=`, `group_id` na lista e nos cards, selo "Filtrado"). Uma remoção feita antes nesta data foi desfeita a pedido do usuário.
+### Removido
+- `InventoryKindSelector` e `ITEM_KIND_OPTIONS`, sem uso depois da saída do seletor de tipo. Sem testes novos.
+
+## 2026-12-12 — Inventory 49: grupo no insumo, filtro e importação (frontend)
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- Filtro de grupos na Visão Geral (múltipla escolha com contagens, `?grupo=` repetido na URL, some em "Produzidos"); os cards seguem o recorte (`group_id` repetido) com o selo "Filtrado" e a borda; a categoria do filtro depende dos grupos, com as opções sob o nome do grupo; coluna "Grupo" (cozinheiro: Nome, Unidade, Grupo e Categoria).
+- Cadastro e edição com Grupo obrigatório e Categoria opcional (só as vinculadas ao grupo): um grupo único é escolhido sozinho, trocar o grupo limpa a categoria que não pertence, "Sem categoria" limpa a escolha e sem grupo na empresa o formulário abre bloqueado com o caminho para Grupos; o produzido mostra os dois campos travados. Erros `CATEGORY_NOT_IN_GROUP` e `GROUP_NOT_FOUND` no campo certo, recarregando as opções.
+- Histórico com "Grupo: A → B" e "Categoria: X → sem categoria"; detalhe, cozinheiro e aparelho com `group` e `category` nulo.
+- Importação com a coluna "Grupo" (obrigatória) e "Categoria" (opcional), prévia com grupo e categoria, textos de erro da API e "Abrir Grupos" para o administrador.
+- Stories (`InventoryView` com grupos, `AddItemView`, `ImportItemsView`, `GroupFilterSelect`).
+### Removido
+- "Criar categoria" e "Reativar categoria" da importação; "Nova categoria" e "Usar categorias sugeridas" do cadastro (`CategoryField`, `useSuggestedCategories`, modo sugestão do `CategoryFormDialog`).
+
+## 2026-12-12 — Inventory 48: telas de grupos de insumos (frontend)
+**Módulos afetados:** inventory (frontend)
+### Adicionado
+- `/estoque/grupos` (lista: busca, contador `N de 10 grupos`, "Sistema" com cadeado, criar, renomear e excluir com explicação do `409`) e `/estoque/grupos/:groupId` (categorias vinculadas: criar e vincular existente, inclusive inativa, renomear, reativar, inativar e tirar do grupo), em rotas aninhadas para o breadcrumb "Início › Estoque › Grupos › Grupo". Grupo de sistema (Produção) só leitura; estoquista e cozinheiro só leem.
+- Atalhos "Ver insumos" levam à Visão Geral com `?grupo=` e `?categoria=` (lidos na Inventory 49).
+### Alterado
+- O botão "Categorias" da Visão Geral virou "Grupos" para os três papéis; o link "Reativar categoria" da importação aponta para Grupos.
+### Removido
+- A tela `/estoque/categorias` (sem redirecionamento) e seus composables, tabela, menu e filtros; `CategoryFormDialog` e `useSaveCategory` seguem em uso no detalhe do grupo.
+
+## 2026-12-12 — Tech-spec 20 no contrato do estoque: categoria do insumo produzido
+**Módulos afetados:** inventory (backend), tech-spec
+### Alterado
+- `SemiPreparedRequest.category_name` e `set_semi_prepared_category` no `public.py`: o insumo produzido usa e acompanha a categoria da sua sub-receita, no grupo de sistema Produção; a categoria antiga sai do grupo quando nenhum insumo dele a usa. Sai `SEMI_PREPARED_CATEGORY_NAME`.
+- Revisão de dados `ca51f522588d`: os produzidos ainda em "Semi-preparados" passam à categoria da ficha; "Semi-preparados" vazia é excluída.
+
+## 2026-12-12 — Inventory 47: grupo obrigatório no insumo e categoria opcional (backend)
+**Módulos afetados:** inventory (backend), sales (uma linha, D9)
+### Adicionado
+- `inventory_items.group_id` obrigatório e `category_id` opcional (migração `e613dfa46e9b`, que antes preenche o grupo dos insumos que ficaram sem ele; o `downgrade` recria a categoria a partir do grupo).
+- `group_id` no cadastro (obrigatório) e na edição; a categoria só vale se estiver vinculada ao grupo (`422 CATEGORY_NOT_IN_GROUP`; vínculo lido `FOR SHARE`); `category_id: null` limpa a categoria.
+- `group_id` repetido (até 100) em `GET /items` e `GET /items/summary`; os cards seguem o recorte, e `active_categories` conta as categorias ativas vinculadas aos grupos.
+- `group` (`id`, `name`, `is_system`) em `ItemOut`, `ItemListOut` e `ItemCookOut`; `category` pode ser `null`.
+- O insumo produzido novo vai para o grupo de sistema **Produção**, criado sob demanda (acima do limite de 10), com "Semi-preparados" vinculada; grupo e categoria do produzido ficam travados para edição direta.
+### Alterado
+- Leituras com junção externa com a categoria: lista, contagem, livro-razão, lotes e etiquetas não perdem o insumo sem categoria; `category_name` e o `category` do contrato público usam o nome do grupo quando falta a categoria. As opções de vendas fazem o mesmo.
+- Importação de insumos: coluna "Grupo" obrigatória e "Categoria" opcional, presa ao grupo; a importação não cria nem reativa categoria (sai `category_action`, entra `original_group`).
+- A trava do grupo nas escritas da Inventory 46 passa a `FOR NO KEY UPDATE` (corrige um deadlock entre desvincular e cadastrar insumo).
+- Scripts de seed criam o grupo "Geral" com as categorias vinculadas.
+
+## 2026-12-12 — Inventory 46: grupos de insumos (backend)
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tabelas `inventory_groups` (nome único sem acento e sem maiúsculas, `is_system` com um por empresa) e `inventory_group_categories` (vínculo N:N grupo ↔ categoria, `CASCADE` dos dois lados); `inventory_items.group_id`, ainda nulo; tipo `group` na auditoria.
+- Migração `097ca7dd5579` com os dados: um grupo por categoria de insumo comprado; o grupo de sistema **Produção** para os produzidos, que passam à categoria de estoque com o nome da categoria da sub-receita (criada se faltar); um vínculo por par em uso; "Semi-preparados" vazia excluída; "Produção" de insumo comprado vira o grupo "Produção (comprados)". O `downgrade` recusa quando há auditoria de grupo.
+- Rotas `GET /groups`, `GET /groups/options`, `GET /groups/{id}` (todos os papéis) e `POST`/`PATCH`/`DELETE /groups`, `POST /groups/{id}/categories` (criar e vincular, ou vincular existente, inclusive inativa) e `DELETE /groups/{id}/categories/{category_id}` (só admin). Limites de 10 grupos (trava por empresa) e 15 categorias por grupo (`FOR UPDATE` no grupo); "Produção" reservado; grupo de sistema travado; auditoria de cada escrita.
+### Alterado
+- `services/categories.py`: `insert_category` extraído de `create_category` (sem mudança de comportamento das rotas de categoria).
+### Decisões
+- Caso 53 testado com a troca de categoria de um insumo já no grupo (Revisão 2 da spec): o `INSERT` esperaria a trava do grupo.
+
 ## 2026-12-10 — Revisão de nomenclatura: "Comprados" e "Produzidos" ([ADR-002](./adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md)) e Inventory 44
 **Módulos afetados:** inventory (frontend e backend), production, sales, movements
 ### Alterado

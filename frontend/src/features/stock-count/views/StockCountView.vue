@@ -178,10 +178,6 @@ function correct(execution: ExecutionListEntry): void {
   <section aria-labelledby="stock-count-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-center justify-between gap-4 max-sm:flex-nowrap max-sm:items-start">
       <div class="min-w-0">
-        <p data-part="module" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <ClipboardList class="size-3.5" aria-hidden="true" />
-          Módulo de auditoria e estoque
-        </p>
         <h1 id="stock-count-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Contagem</h1>
         <p class="mt-1 text-sm text-text-muted">Organize rotinas, acompanhe as contagens e valide os resultados.</p>
       </div>

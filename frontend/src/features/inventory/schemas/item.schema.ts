@@ -2,13 +2,15 @@
 import { z } from 'zod'
 
 import { categoryRefSchema } from './category.schema'
+import { itemGroupRefSchema } from './group.schema'
 import { baseUnitSchema, decimalTextSchema, itemKindSchema, stockLevelSchema, unitSchema } from './common.schema'
 
 export const itemListSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),
   sku: z.string().nullable(),
-  category: categoryRefSchema,
+  category: categoryRefSchema.nullable(),
+  group: itemGroupRefSchema,
   unit: unitSchema,
   stock: decimalTextSchema,
   min_stock: decimalTextSchema.nullable(),
@@ -50,7 +52,8 @@ export const itemSchema = z.object({
   name: z.string().min(1),
   sku: z.string().nullable(),
   description: z.string().nullable(),
-  category: categoryRefSchema,
+  category: categoryRefSchema.nullable(),
+  group: itemGroupRefSchema,
   unit: unitSchema,
   base_unit: baseUnitSchema,
   min_stock: decimalTextSchema.nullable(),
@@ -86,7 +89,8 @@ export const itemCookSchema = z.object({
   name: z.string().min(1),
   unit: unitSchema,
   kind: itemKindSchema,
-  category: categoryRefSchema,
+  category: categoryRefSchema.nullable(),
+  group: itemGroupRefSchema,
   is_active: z.boolean(),
   is_resale: z.boolean(),
   correction_factor: decimalTextSchema,

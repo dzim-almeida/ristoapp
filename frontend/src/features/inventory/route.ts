@@ -3,7 +3,8 @@ import { Box, Package, ScanLine } from '@lucide/vue'
 import type { RouteRecordRaw } from 'vue-router'
 
 export const INVENTORY_OVERVIEW_ROUTE_NAME = 'estoque-visao-geral'
-export const CATEGORIES_ROUTE_NAME = 'estoque-categorias'
+export const GROUPS_ROUTE_NAME = 'estoque-grupos'
+export const GROUP_DETAIL_ROUTE_NAME = 'estoque-grupo'
 export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
 export const IMPORT_ITEMS_ROUTE_NAME = 'estoque-importar-insumos'
 export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'
@@ -36,22 +37,32 @@ export const inventoryRoutes: RouteRecordRaw[] = [
   {
     path: 'estoque', // relative: child of the MainLayout
     // Named parent with the sidebar item: it stays active in every page below it
-    // (/estoque/categorias, /estoque/insumos/...), like Configurações (Team 04 §5.1).
+    // (/estoque/grupos, /estoque/insumos/...), like Configurações (Team 04 §5.1).
     // Links to { name: 'estoque' } keep working through the redirect (Inventory 05 D2)
     name: 'estoque',
     redirect: { name: INVENTORY_OVERVIEW_ROUTE_NAME },
     // The cook sees Estoque with name, unit and category only (Inventory 41, decision 159): the
-    // screens switch to query mode by role. Categories and the base unit change keep their own roles
+    // screens switch to query mode by role. The base unit change keeps its own roles
     meta: { title: 'Estoque', nav: { icon: Box, order: 20 }, roles: ['admin', 'stockist', 'cook'] },
     children: [
       // No title: the breadcrumb stays "Início › Estoque"
       { path: '', name: INVENTORY_OVERVIEW_ROUTE_NAME, component: () => import('./views/InventoryView.vue') },
       {
-        // Only admins manage categories (decision 16); the guard shows "access denied" to the others
-        path: 'categorias',
-        name: CATEGORIES_ROUTE_NAME,
-        component: () => import('./views/CategoriesView.vue'),
-        meta: { title: 'Categorias', roles: ['admin'] },
+        // Unnamed parent: the breadcrumb links its path, and the detail reads "Início › Estoque › Grupos › Grupo".
+        // Everyone who sees Estoque reads the groups; only the admin writes (Inventory 48, decision 15)
+        path: 'grupos',
+        meta: { title: 'Grupos', roles: ['admin', 'stockist', 'cook'] },
+        children: [
+          { path: '', name: GROUPS_ROUTE_NAME, component: () => import('./views/GroupsView.vue') },
+          {
+            path: ':groupId',
+            name: GROUP_DETAIL_ROUTE_NAME,
+            component: () => import('./views/GroupDetailView.vue'),
+            props: true,
+            // Static title: the navigation contract reads no dynamic title (Inventory 48 D5)
+            meta: { title: 'Grupo' },
+          },
+        ],
       },
       {
         // Before insumos/:itemId (Inventory 08)

@@ -105,6 +105,7 @@ from src.modules.inventory.services.semi_prepared import (
     SemiPreparedRequest,
     create_semi_prepared,
     rename_semi_prepared,
+    set_semi_prepared_category,
     set_semi_prepared_status,
 )
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
@@ -198,6 +199,7 @@ __all__ = [
     "SemiPreparedRequest",
     "create_semi_prepared",
     "rename_semi_prepared",
+    "set_semi_prepared_category",
     "set_semi_prepared_status",
     # References to another module's document and shortages of a posting
     "StockOrigin",

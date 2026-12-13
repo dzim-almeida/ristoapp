@@ -504,7 +504,7 @@ async def get_label(session: AsyncSession, ctx: TenantContext, query: LabelQuery
     return LabelInfoOut(
         lot=_ref(lot, row.item),
         lot_status=lots.lot_status(lot, lots.now_utc()),
-        item=LotItemOut(id=row.item.id, name=row.item.name, category_name=row.category.name, unit=unit),
+        item=LotItemOut(id=row.item.id, name=row.item.name, category_name=row.category_name, unit=unit),
         portioning=PortioningKind(lot.portioning),
         portion_number=portion.number,
         portion_label=label,

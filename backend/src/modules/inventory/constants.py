@@ -7,8 +7,13 @@ CATEGORY_LIMIT_PER_COMPANY = 200  # bounds GET /categories/options (decision 18)
 
 # Plan §2. Order kept in the response of POST /categories/suggested.
 SUGGESTED_CATEGORIES = ("Laticínios", "Carnes", "Hortifrúti", "Secos", "Bebidas", "Descartáveis")
-# Category of the items of sub-recipes, created on demand (tech-spec decision 36)
-SEMI_PREPARED_CATEGORY_NAME = "Semi-preparados"
+
+# Item groups (Inventory 46; groups decisions 2 and 10)
+GROUP_NAME_MAX_LENGTH = 80  # = CATEGORY_NAME_MAX_LENGTH: a migrated group takes its category's name
+GROUPS_PER_COMPANY_MAX = 10  # the system group counts; only the system may go past it
+CATEGORIES_PER_GROUP_MAX = 15
+PRODUCTION_GROUP_NAME = "Produção"  # system group of the produced items; the name is reserved
+GROUP_FILTER_MAX = 100  # group_id values in GET /items and /items/summary (Inventory 47 D8)
 
 ITEM_NAME_MAX_LENGTH = 120
 SKU_MAX_LENGTH = 40

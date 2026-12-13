@@ -20,6 +20,7 @@ const ITEM: Item = {
   sku: 'PRD-00124',
   description: 'Lata de milho verde, peso drenado.',
   category: { ...SECOS, is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   base_unit: 'g',
   min_stock: '5.000',

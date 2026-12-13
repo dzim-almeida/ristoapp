@@ -22,15 +22,20 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
     from src.modules.auth.dependencies import SecurityContext
     from src.modules.inventory.schemas.items import CreateItemRequest
     from src.modules.inventory.services.items import stage_item
-    from src.modules.recipes.database.model import RecipeCategory
+    from src.modules.recipes.database.model import RecipeCategory, RecipeCategoryGroup
 
     company = committed_recipes_company
     ctx = SecurityContext(company["admin_id"], company["company"].id, CompanyRole.ADMIN, "Admin")
     async with company["factory"]() as session:
-        session.add(RecipeCategory(company_id=ctx.company_id, created_by=ctx.user_id,
-                                   name="Entrada", normalized_name="entrada", is_active=True))
+        entrada = RecipeCategory(company_id=ctx.company_id, created_by=ctx.user_id,
+                                 name="Entrada", normalized_name="entrada", is_active=True)
+        session.add(entrada)
+        await session.flush()
+        # A category of "Pratos": the import makes final dishes (Tech-spec 20)
+        session.add(RecipeCategoryGroup(company_id=ctx.company_id, created_by=ctx.user_id,
+                                        category_id=entrada.id, recipe_group="dish"))
         await stage_item(session, ctx, CreateItemRequest.model_validate({
-            "name": "Farinha de trigo", "category_id": company["category"].id, "unit": "kg",
+            "name": "Farinha de trigo", "group_id": company["group"].id, "category_id": company["category"].id, "unit": "kg",
             "min_stock": "1", "max_stock": "10", "initial_stock": {"quantity": "0", "unit": "kg"},
         }))
         await session.commit()
@@ -170,31 +175,38 @@ async def test_missing_net_and_factor_default_to_gross_without_warning(monkeypat
     assert warnings == []
 
 @pytest.mark.anyio
-async def test_preview_resolves_active_categories_or_suggests_creation_and_reactivation(monkeypatch):
+@pytest.mark.parametrize(("role", "prefix"), [("admin", ""), ("stockist", "Peça a um administrador. ")])
+async def test_preview_takes_only_the_categories_of_pratos(monkeypatch, role, prefix):
+    """Tech-spec 20 · cases 37 to 41 (groups decision 21): only active categories of "Pratos"."""
     import uuid
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
     from src.modules.auth.public import CompanyRole
     from src.modules.inventory import public as inventory
+    from src.modules.recipes.database.model import RecipeGroup
     from src.modules.recipes.services import imports
 
     from decimal import Decimal
 
     category = SimpleNamespace(id=uuid.uuid4(), name="SOBREMESAS DA CASA", normalized_name="sobremesas da casa")
-    inactive = SimpleNamespace(name="Doces Regionais")
+    others = {
+        "doces regionais": SimpleNamespace(name="Doces Regionais", is_active=False),
+        "bases": SimpleNamespace(name="Bases", is_active=True),  # only in "Produção"
+    }
     item = SimpleNamespace(id=uuid.uuid4(), name="Farinha de trigo", base_unit=inventory.BaseUnit("g"))
-    monkeypatch.setattr(imports.repository, "list_active_categories", AsyncMock(return_value=[category]))
+    actives = AsyncMock(return_value=[category])
+    monkeypatch.setattr(imports.repository, "list_active_categories", actives)
     monkeypatch.setattr(imports.repository, "find_recipe_by_normalized_name", AsyncMock(return_value=None))
     monkeypatch.setattr(imports.repository, "find_category_by_normalized_name", AsyncMock(
-        side_effect=lambda *_, normalized_name, **__: inactive if normalized_name == "doces regionais" else None
+        side_effect=lambda *_, normalized_name, **__: others.get(normalized_name)
     ))
     monkeypatch.setattr(imports, "_find_item", AsyncMock(return_value=item))
     monkeypatch.setattr(imports, "validate_lines", AsyncMock(return_value=[]))
     monkeypatch.setattr(imports, "check_depth", AsyncMock())
     book = load_workbook(io.BytesIO(template()))
     template_rows = book.active.max_row
-    for idx, name in enumerate(["SOBREMESAS DA CASA", "sObReMeSaS da CASA", "Festivos", "DOCES REGIONAIS"]):
+    for idx, name in enumerate(["SOBREMESAS DA CASA", "sObReMeSaS da CASA", "Festivos", "DOCES REGIONAIS", "Bases"]):
         sheet = book.active if idx == 0 else book.copy_worksheet(book.active)
         sheet["B1"] = f"Ficha {idx}"
         sheet["B3"] = name
@@ -204,22 +216,25 @@ async def test_preview_resolves_active_categories_or_suggests_creation_and_react
                 book.worksheets[0].append(row)
     output = io.BytesIO()
     book.save(output)
-    ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole.ADMIN)
+    ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole(role))
 
     result, payloads = await imports.preview(None, ctx, "fichas.xlsx", output.getvalue(), {})
-    exact, singular, unknown, disabled = result["rows"]
+    exact, singular, unknown, disabled, production = result["rows"]
+    assert actives.await_args.kwargs["group"] == RecipeGroup.DISH
     assert [exact["category"], singular["category"]] == ["Sobremesas da casa", "Sobremesas da casa"]
     assert [payload.category_id for payload in payloads.values()] == [category.id, category.id]
     assert exact["warnings"] == singular["warnings"] == []
     assert [payload.menu_price for payload in payloads.values()] == [Decimal("19.9")] * 2
-    assert (unknown["status"], unknown["category_action"]) == ("invalid", "create")
-    assert (disabled["status"], disabled["category_action"]) == ("invalid", "reactivate")
-    assert unknown["can_manage_category"]
-
-    ctx.role = CompanyRole.STOCKIST
-    result, _ = await imports.preview(None, ctx, "fichas.xlsx", output.getvalue(), {})
-    assert not result["rows"][2]["can_manage_category"]
-    assert result["rows"][2]["errors"][0].startswith("Peça a um administrador.")
+    assert [row["status"] for row in (unknown, disabled, production)] == ["invalid"] * 3
+    assert unknown["errors"] == [
+        f"{prefix}Cadastre a categoria «Festivos» no grupo Pratos em Categorias de Ficha para importar esta ficha."
+    ]
+    assert disabled["errors"] == [f"{prefix}Reative a categoria «Doces Regionais» em Categorias de Ficha para importar esta ficha."]
+    assert production["errors"] == [
+        f"{prefix}Vincule a categoria «Bases» ao grupo Pratos em Categorias de Ficha para importar esta ficha."
+    ]
+    for row in result["rows"]:
+        assert "category_action" not in row and "can_manage_category" not in row
 
 @pytest.mark.anyio
 async def test_preview_matches_known_header_variants_between_blocks_and_rejects_ambiguous_columns(monkeypatch):

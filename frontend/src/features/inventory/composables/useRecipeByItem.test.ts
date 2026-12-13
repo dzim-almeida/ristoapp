@@ -45,23 +45,33 @@ afterEach(() => {
 })
 
 describe('useInventorySummary', () => {
-  it('asks the summary of the chosen kind, with the kind in the key', async () => {
-    // Inventory 13 · case 07
+  it('asks the cards of the chosen groups, with the groups in the key', async () => {
+    // Inventory 49 · case 07
+    const GROUP = '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b'
     mock.onGet('/inventory/items/summary').reply(200, {
       success: true,
       data: { total_stock_value: null, active_items: 2, below_minimum: 0, active_categories: 1 },
     })
-    const kind: Ref<ItemKind | null> = ref('semi_prepared')
+    const groupIds: Ref<string[]> = ref([GROUP])
 
-    mountWith(() => useInventorySummary(kind))
+    mountWith(() => useInventorySummary(groupIds))
     await flushPromises()
 
-    expect(mock.history.get[0]!.params).toEqual({ kind: 'semi_prepared' })
-    expect(queryClient.getQueryData(['inventory', 'summary', 'semi_prepared'])).toBeDefined()
+    expect(mock.history.get[0]!.params).toEqual({ group_id: [GROUP] })
+    expect(queryClient.getQueryData(['inventory', 'summary', [GROUP]])).toBeDefined()
 
-    kind.value = null
+    groupIds.value = []
     await flushPromises()
-    expect(mock.history.get[1]!.params).toBeUndefined()
+    expect(mock.history.get[1]!.params).toEqual({})
+  })
+
+  it('asks nothing while disabled (the cook has no cards)', async () => {
+    mock.onGet('/inventory/items/summary').reply(200, { success: true, data: {} })
+
+    mountWith(() => useInventorySummary(ref([]), ref(false)))
+    await flushPromises()
+
+    expect(mock.history.get).toHaveLength(0)
   })
 })
 

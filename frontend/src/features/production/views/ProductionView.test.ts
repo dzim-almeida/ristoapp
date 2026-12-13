@@ -140,7 +140,7 @@ describe('ProductionView with the lots (Production 08, Production 21)', () => {
     expect(tabs.text()).not.toContain('Separação')
     // Production 11 · cases 1 and 4: the look of the kind selector of the stock, and the module line
     expect(tabs.get('[aria-current="page"]').classes()).toEqual(expect.arrayContaining(['border-primary', 'bg-primary-soft', 'text-primary-hover']))
-    expect(wrapper!.get('header [data-part="eyebrow"]').text()).toBe('Módulo de produção')
+    expect(wrapper!.find('header [data-part="eyebrow"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="expiring-card"]').text()).toContain('0')
     expect(wrapper!.find('[data-part="alert-expiring"]').exists()).toBe(false)
   })

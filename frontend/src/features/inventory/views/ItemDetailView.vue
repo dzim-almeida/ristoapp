@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Info, Save, TrendingUp } from '@lucide/vue'
+import { ArrowLeft, Info, Save, TrendingUp } from '@lucide/vue'
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -26,6 +26,8 @@ import PackageFormDialog from '../components/PackageFormDialog.vue'
 import StockLevelBadge from '../components/StockLevelBadge.vue'
 import StockRangeFields from '../components/StockRangeFields.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useGroupOptions } from '../composables/useGroupOptions'
+import { categoryLabel } from '../utils'
 import { useCookItem } from '../composables/useCookItem'
 import { useItem } from '../composables/useItem'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
@@ -58,11 +60,12 @@ const isAdmin = computed(() => auth.hasRole('admin'))
 const showCosts = computed(() => !auth.hasRole('cook'))
 
 const id = computed(() => itemId)
-// The cook's detail asks only the name, unit, category and kind (Inventory 41 §9, decision 122)
+// The cook's detail asks only the name, unit, group, category and kind (Inventory 41 §9, decision 122)
 const cookMode = computed(() => !canEdit.value)
 const { query, item, notFound, loadError } = useItem(id, computed(() => !cookMode.value))
 const cookQuery = useCookItem(id, cookMode)
 const categoryOptions = useCategoryOptions(computed(() => !cookMode.value))
+const groupOptions = useGroupOptions()
 
 // --- semi-prepared item (Inventory 13 §6.3) ------------------------------------------------
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
@@ -264,14 +267,18 @@ const historyContext = computed<HistoryContext>(() => ({
   baseUnit: item.value?.base_unit ?? 'g',
   categoryName: (categoryId) =>
     categoryOptions.data.value?.find((option) => option.id === categoryId)?.name ??
-    (item.value?.category.id === categoryId ? item.value.category.name : null),
+    (item.value?.category?.id === categoryId ? item.value.category.name : null),
+  groupName: (groupId) =>
+    groupOptions.data.value?.find((option) => option.id === groupId)?.name ??
+    (item.value?.group.id === groupId ? item.value.group.name : null),
 }))
 
 const supportLine = computed(() => {
   const current = item.value
   if (!current) return ''
-  const category = current.category.is_active ? current.category.name : `${current.category.name} (inativa)`
-  return current.sku ? `${category} · SKU ${current.sku}` : category
+  // Group · category (when there is one) · SKU (Inventory 49 §8.4)
+  const parts = [current.group.name, current.category ? categoryLabel(current.category) : null, current.sku ? `SKU ${current.sku}` : null]
+  return parts.filter(Boolean).join(' · ')
 })
 </script>
 
@@ -284,7 +291,7 @@ const supportLine = computed(() => {
       <header class="flex flex-col gap-1">
         <h1 id="item-detail-title" class="text-2xl font-semibold text-text">{{ cookQuery.data.value.name }}</h1>
         <p class="text-sm text-text-muted">
-          {{ cookQuery.data.value.unit }} · {{ cookQuery.data.value.category.name }} ·
+          {{ [cookQuery.data.value.unit, cookQuery.data.value.group.name, cookQuery.data.value.category?.name].filter(Boolean).join(' · ') }} ·
           {{ cookQuery.data.value.kind === 'semi_prepared' ? 'Produzido' : 'Comprado' }}
         </p>
       </header>
@@ -343,10 +350,6 @@ const supportLine = computed(() => {
     <template v-else>
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-            <Box class="size-3.5" aria-hidden="true" />
-            Módulo de suprimentos
-          </p>
           <div class="mt-1 flex flex-wrap items-center gap-3">
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
             <!-- The level is a status, as "Inativo": by the name, not among the numbers -->
@@ -381,7 +384,7 @@ const supportLine = computed(() => {
               :submitted="submitted"
               :exact="exact"
               :similar="similar"
-              :can-manage-categories="isAdmin"
+              :can-manage-groups="isAdmin"
               :units="sameQuantityUnits"
               :readonly="!canEdit"
               :current-category="item.category"

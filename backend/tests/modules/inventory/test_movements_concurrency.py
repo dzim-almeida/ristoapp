@@ -37,7 +37,7 @@ async def test_two_purchases_never_read_the_same_balance(committed_company, item
     """Transactions 02 · case 25: 10 kg, two purchases of 7 kg at once."""
     admin, factory = committed_company["admin"], committed_company["factory"]
     body = item_payload(
-        category_id=str(committed_company["category"].id),
+        category_id=str(committed_company["category"].id), group_id=str(committed_company["group"].id),
         packages=[],
         initial_stock={"quantity": "10", "unit": "kg"},
         initial_cost={"total_value": "100.00"},

@@ -30,10 +30,11 @@ async def test_summary_of_an_empty_company(client, as_admin):
     }
 
 
-async def test_summary_of_the_scenario(client, as_admin, level_scenario, make_category):
-    """Inventory 03 · case 24 (category_a "Secos" plus one active and one inactive)."""
-    await make_category(name="Carnes")
-    await make_category(name="Antiga", is_active=False)
+async def test_summary_of_the_scenario(client, as_admin, level_scenario, make_category, group_a, link_group_category):
+    """Inventory 03 · case 24 (category_a "Secos" plus one active and one inactive). Since Inventory 47
+    only the categories linked to a group count (D6)."""
+    await link_group_category(group_a, await make_category(name="Carnes"))
+    await link_group_category(group_a, await make_category(name="Antiga", is_active=False))
 
     response = await client.get(URL, headers=as_admin)
 
@@ -164,7 +165,7 @@ async def test_item_without_minimum_is_never_below_it(client, as_admin, make_ite
 async def test_imported_limits_remain_pending_until_both_are_saved(committed_company):
     headers = committed_company["admin"]
     items_url = URL.rsplit("/", 1)[0]
-    upload = {"file": ("insumos.csv", b"Nome;Categoria;Unidade;Saldo inicial;Estoque maximo\nSal;Secos;kg;0;12\n")}
+    upload = {"file": ("insumos.csv", b"Nome;Grupo;Categoria;Unidade;Saldo inicial;Estoque maximo\nSal;Mercearia;Secos;kg;0;12\n")}
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post(f"{items_url}/import/preview", headers=headers, files=upload)
         assert response.status_code == 200

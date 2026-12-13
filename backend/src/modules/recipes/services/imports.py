@@ -16,6 +16,7 @@ from src.core.tabular import read_rows
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory
 from src.modules.recipes.database import repository
+from src.modules.recipes.database.model import RecipeGroup
 from src.modules.recipes.schemas.recipes import CreateFinalDishRequest, RecipeType
 from src.modules.recipes.services import recipes
 from src.modules.recipes.services.composition import validate_lines
@@ -221,12 +222,36 @@ async def _find_item(session, ctx, name, cache):
     return cache[key]
 
 
-def _active_category(name, categories):
+def _candidate_keys(name) -> list[str]:
     key = _key(name)
     if not key:
-        return None
+        return []
     singular_or_plural = key.removesuffix("s") if key.endswith("s") else f"{key}s"
-    return categories.get(key) or categories.get(singular_or_plural) or categories.get(CATEGORY_GROUPS.get(key))
+    return [candidate for candidate in (key, singular_or_plural, CATEGORY_GROUPS.get(key)) if candidate]
+
+
+def _active_category(name, categories):
+    return next((categories[key] for key in _candidate_keys(name) if key in categories), None)
+
+
+async def _existing_category(session, ctx, name):
+    """Any category of the company with the name (or its equivalents), to say what is missing."""
+    for key in _candidate_keys(name):
+        found = await repository.find_category_by_normalized_name(session, company_id=ctx.company_id, normalized_name=key)
+        if found is not None:
+            return found
+    return None
+
+
+def _category_guidance(ctx, written: str, existing) -> str:
+    """What to do in Categorias de Ficha; the import creates no category (groups decision 21)."""
+    if existing is None:
+        guidance = f"Cadastre a categoria «{written}» no grupo Pratos em Categorias de Ficha para importar esta ficha."
+    elif not existing.is_active:
+        guidance = f"Reative a categoria «{existing.name}» em Categorias de Ficha para importar esta ficha."
+    else:
+        guidance = f"Vincule a categoria «{existing.name}» ao grupo Pratos em Categorias de Ficha para importar esta ficha."
+    return guidance if ctx.role == CompanyRole.ADMIN else f"Peça a um administrador. {guidance}"
 
 
 def _column_indices(headers: list[str], mapping: dict[str, str]) -> dict[str, int]:
@@ -350,8 +375,9 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
     missing = [field for field in REQUIRED if not resolved[field]]
     rows, payloads = [], {}
     if not missing:
+        # Only the active categories of "Pratos": the import makes final dishes (groups decision 21)
         categories = {category.normalized_name: category for category in
-                      await repository.list_active_categories(session, company_id=ctx.company_id)}
+                      await repository.list_active_categories(session, company_id=ctx.company_id, group=RecipeGroup.DISH)}
         seen, cache, unmatched_categories = set(), {}, {}
         for index, (meta, block_headers, raw_items) in enumerate(blocks, 1):
             written_category = meta.get("category", "")
@@ -373,18 +399,8 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                     continue
                 key = _key(written_category)
                 if key not in unmatched_categories:
-                    unmatched_categories[key] = await repository.find_category_by_normalized_name(
-                        session, company_id=ctx.company_id, normalized_name=key,
-                    )
-                existing = unmatched_categories[key]
-                action = "reactivate" if existing else "create"
-                guidance = (f"Reative a categoria «{existing.name}» para importar esta ficha." if existing else
-                            f"Cadastre a categoria «{written_category}» para importar esta ficha.")
-                row["category_action"] = action
-                row["can_manage_category"] = ctx.role == CompanyRole.ADMIN
-                if not row["can_manage_category"]:
-                    guidance = f"Peça a um administrador. {guidance}"
-                row.update(status="invalid", errors=[guidance])
+                    unmatched_categories[key] = await _existing_category(session, ctx, written_category)
+                row.update(status="invalid", errors=[_category_guidance(ctx, written_category, unmatched_categories[key])])
                 continue
             row["category"] = _format_name(category.name)
             try:

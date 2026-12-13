@@ -1,9 +1,10 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { CATEGORIES_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE } from './constants'
-import { categoryOptionSchema, categorySchema, suggestedCategoriesSchema } from './schemas/category.schema'
+import { GROUPS_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE, LINKABLE_CATEGORIES_PAGE_SIZE } from './constants'
+import { categoryOptionSchema, categorySchema } from './schemas/category.schema'
 import { countOverviewSchema } from './schemas/count-overview.schema'
+import { groupDetailSchema, groupOptionSchema, groupSchema } from './schemas/group.schema'
 import {
   labelInfoSchema,
   labelUseSchema,
@@ -26,21 +27,23 @@ import type {
   LabelUsePayload,
   LotByCode,
   Category,
-  CategoryFilters,
   CreateItemPayload,
   HistoryEntry,
   Item,
   SimilarItem,
   CategoryOption,
   InventoryFilters,
-  ItemKind,
   ItemCookEntry,
   ItemListEntry,
   ItemsSummary,
+  GroupDetail,
+  GroupFilterOption,
+  GroupFilters,
+  GroupOption,
+  Group,
   Paginated,
   PackagePayload,
   RecipeByItem,
-  SuggestedCategories,
   UpdateItemPayload,
   ItemLot,
 } from './types'
@@ -57,24 +60,30 @@ const summaryEnvelope = successEnvelope(itemsSummarySchema)
 const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const categoryEnvelope = successEnvelope(categorySchema)
 const categoryListEnvelope = paginatedEnvelope(categorySchema)
-const suggestedEnvelope = successEnvelope(suggestedCategoriesSchema)
+const groupEnvelope = successEnvelope(groupSchema)
+const groupListEnvelope = paginatedEnvelope(groupSchema)
+const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
+const groupDetailEnvelope = successEnvelope(groupDetailSchema)
 const itemEnvelope = successEnvelope(itemSchema)
 const similarEnvelope = successEnvelope(similarItemSchema.array())
 const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
 
+// axios writes group_id[]=a by default; the API reads the repeated form group_id=a&group_id=b (Inventory 47 §4.3)
+const REPEATED_PARAMS = { indexes: null } as const
+
 /** Only the filled filters go to the API; with a level, the most critical comes first (D1). */
-export function toListParams(filters: InventoryFilters): Record<string, string | number | boolean> {
-  const params: Record<string, string | number | boolean> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
+export function toListParams(filters: InventoryFilters): Record<string, string | number | boolean | string[]> {
+  const params: Record<string, string | number | boolean | string[]> = { page: filters.page, page_size: INVENTORY_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
   if (filters.categoryId) params.category_id = filters.categoryId
+  if (filters.groupIds.length > 0) params.group_id = filters.groupIds
   if (filters.status !== 'active') params.status = filters.status
   if (filters.level) {
     params.stock_level = filters.level
     params.sort = 'stock_level'
   }
-  if (filters.kind) params.kind = filters.kind
   if (filters.resale) params.is_resale = filters.resale === 'sim'
   return params
 }
@@ -84,11 +93,12 @@ export const itemUrl = (itemId: string) => `/inventory/items/${encodeURIComponen
 const packageUrl = (itemId: string, packageId: string) => `${itemUrl(itemId)}/packages/${encodeURIComponent(packageId)}`
 const categoryUrl = (categoryId: string) => `/inventory/categories/${encodeURIComponent(categoryId)}`
 
-function toCategoryParams(filters: CategoryFilters): Record<string, string | number> {
-  const params: Record<string, string | number> = { page: filters.page, page_size: CATEGORIES_PAGE_SIZE }
+const groupUrl = (groupId: string) => `/inventory/groups/${encodeURIComponent(groupId)}`
+
+function toGroupParams(filters: GroupFilters): Record<string, string | number> {
+  const params: Record<string, string | number> = { page: filters.page, page_size: GROUPS_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
-  if (filters.status) params.status = filters.status
   return params
 }
 
@@ -118,22 +128,32 @@ export const inventoryService = {
   },
 
   async listItems(filters: InventoryFilters): Promise<Paginated<ItemListEntry>> {
-    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
+    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters), paramsSerializer: REPEATED_PARAMS })
     const parsed = listEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
 
   /** The cook's list: the same page, validated by the cook schema (Inventory 41 §9). */
   async listCookItems(filters: InventoryFilters): Promise<Paginated<ItemCookEntry>> {
-    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters) })
+    const { data } = await http.get<unknown>('/inventory/items', { params: toListParams(filters), paramsSerializer: REPEATED_PARAMS })
     const parsed = cookListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  /** The cards follow the chosen kind (decision 37); without one, the whole stock. */
-  async getSummary(kind: ItemKind | null = null): Promise<ItemsSummary> {
-    const { data } = await http.get<unknown>('/inventory/items/summary', kind ? { params: { kind } } : undefined)
+  /** The cards follow the groups of the filter (Inventory 47 §4.4, 49 D2). */
+  async getSummary(groupIds: readonly string[] = []): Promise<ItemsSummary> {
+    const params: Record<string, string[]> = {}
+    if (groupIds.length > 0) params.group_id = [...groupIds]
+    const { data } = await http.get<unknown>('/inventory/items/summary', { params, paramsSerializer: REPEATED_PARAMS })
     return summaryEnvelope.parse(data).data
+  },
+
+  /** The groups with their item count, for the filter of the list (Inventory 49 D3): at most 11, one page. */
+  async listGroupFilterOptions(): Promise<GroupFilterOption[]> {
+    const { data } = await http.get<unknown>('/inventory/groups', { params: { page: 1, page_size: 100 } })
+    return groupListEnvelope
+      .parse(data)
+      .data.map(({ id, name, is_system, item_count }) => ({ id, name, isSystem: is_system, itemCount: item_count }))
   },
 
   async listCategoryOptions(): Promise<CategoryOption[]> {
@@ -141,10 +161,60 @@ export const inventoryService = {
     return categoryOptionsEnvelope.parse(data).data
   },
 
-  // --- categories (Inventory 06) ---------------------------------------------------------
+  // --- groups (Inventory 48) -------------------------------------------------------------
 
-  async listCategories(filters: CategoryFilters): Promise<Paginated<Category>> {
-    const { data } = await http.get<unknown>('/inventory/categories', { params: toCategoryParams(filters) })
+  async listGroups(filters: GroupFilters): Promise<Paginated<Group>> {
+    const { data } = await http.get<unknown>('/inventory/groups', { params: toGroupParams(filters) })
+    const parsed = groupListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async listGroupOptions(): Promise<GroupOption[]> {
+    const { data } = await http.get<unknown>('/inventory/groups/options')
+    return groupOptionsEnvelope.parse(data).data
+  },
+
+  async getGroup(groupId: string): Promise<GroupDetail> {
+    const { data } = await http.get<unknown>(groupUrl(groupId))
+    return groupDetailEnvelope.parse(data).data
+  },
+
+  async createGroup(name: string): Promise<Group> {
+    const { data } = await http.post<unknown>('/inventory/groups', { name })
+    return groupEnvelope.parse(data).data
+  },
+
+  async renameGroup(groupId: string, name: string): Promise<Group> {
+    const { data } = await http.patch<unknown>(groupUrl(groupId), { name })
+    return groupEnvelope.parse(data).data
+  },
+
+  async deleteGroup(groupId: string): Promise<void> {
+    // 204 without body: nothing to validate
+    await http.delete(groupUrl(groupId))
+  },
+
+  async createAndLinkCategory(groupId: string, name: string): Promise<GroupDetail> {
+    const { data } = await http.post<unknown>(`${groupUrl(groupId)}/categories`, { name })
+    return groupDetailEnvelope.parse(data).data
+  },
+
+  async linkCategory(groupId: string, categoryId: string): Promise<GroupDetail> {
+    const { data } = await http.post<unknown>(`${groupUrl(groupId)}/categories`, { category_id: categoryId })
+    return groupDetailEnvelope.parse(data).data
+  },
+
+  async unlinkCategory(groupId: string, categoryId: string): Promise<void> {
+    await http.delete(`${groupUrl(groupId)}/categories/${encodeURIComponent(categoryId)}`)
+  },
+
+  // --- categories (Inventory 06; the screen is the group detail since Inventory 48) --------
+
+  /** Active and inactive categories for "Vincular existente" (up to 100: refine by typing). */
+  async listLinkableCategories(search: string): Promise<Paginated<Category>> {
+    const params: Record<string, string | number> = { page: 1, page_size: LINKABLE_CATEGORIES_PAGE_SIZE }
+    if (search.trim()) params.search = search.trim()
+    const { data } = await http.get<unknown>('/inventory/categories', { params })
     const parsed = categoryListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
   },
@@ -152,11 +222,6 @@ export const inventoryService = {
   async createCategory(name: string): Promise<Category> {
     const { data } = await http.post<unknown>('/inventory/categories', { name })
     return categoryEnvelope.parse(data).data
-  },
-
-  async createSuggestedCategories(): Promise<SuggestedCategories> {
-    const { data } = await http.post<unknown>('/inventory/categories/suggested')
-    return suggestedEnvelope.parse(data).data
   },
 
   async renameCategory(categoryId: string, name: string): Promise<Category> {
@@ -167,11 +232,6 @@ export const inventoryService = {
   async setCategoryStatus(categoryId: string, isActive: boolean): Promise<Category> {
     const { data } = await http.patch<unknown>(`${categoryUrl(categoryId)}/status`, { is_active: isActive })
     return categoryEnvelope.parse(data).data
-  },
-
-  async deleteCategory(categoryId: string): Promise<void> {
-    // 204 without body: nothing to validate
-    await http.delete(categoryUrl(categoryId))
   },
 
   // --- items (Inventory 07) ----------------------------------------------------------------

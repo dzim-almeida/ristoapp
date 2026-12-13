@@ -134,10 +134,10 @@ async def list_category_options(session: AsyncSession, ctx: TenantContext) -> li
     return [CategoryOptionOut.model_validate(row) for row in rows]
 
 
-async def create_category(
-    session: AsyncSession, ctx: SecurityContext, payload: CreateCategoryRequest
-) -> CategoryOut:
-    normalized = normalize_name(payload.name)
+async def insert_category(session: AsyncSession, ctx: SecurityContext, name: str) -> InventoryCategory:
+    """Checks, inserts and audits a new category, without committing: shared by the category
+    route and "create and link" of a group (Inventory 46 §6.5.1)."""
+    normalized = normalize_name(name)
     existing = await repository.find_category_by_normalized_name(
         session, company_id=ctx.company_id, normalized_name=normalized
     )
@@ -146,11 +146,16 @@ async def create_category(
     if await repository.count_categories(session, company_id=ctx.company_id) >= CATEGORY_LIMIT_PER_COMPANY:
         raise errors.category_limit_reached()
 
-    category = InventoryCategory(
-        company_id=ctx.company_id, created_by=ctx.user_id, name=payload.name, normalized_name=normalized
-    )
+    category = InventoryCategory(company_id=ctx.company_id, created_by=ctx.user_id, name=name, normalized_name=normalized)
     await _flush_name(session, lambda: repository.add_category(session, category))
     await audit_category(session, ctx, category, AuditAction.CREATE, audit.diff({}, category_snapshot(category)))
+    return category
+
+
+async def create_category(
+    session: AsyncSession, ctx: SecurityContext, payload: CreateCategoryRequest
+) -> CategoryOut:
+    category = await insert_category(session, ctx, payload.name)
     await session.commit()
     _log("inventory_category_created", ctx, category_id=str(category.id))
     return _to_out(category, 0)

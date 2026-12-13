@@ -34,6 +34,7 @@ const FIELD_ORDER = [
   'name',
   'sku',
   'description',
+  'group_id',
   'category_id',
   'unit',
   'base_unit',
@@ -71,9 +72,17 @@ function line(field: string, change: Change, changes: Changes, context: HistoryC
       return `SKU: ${text(change.from)} → ${text(change.to)}`
     case 'description':
       return 'Descrição alterada'
+    case 'group_id': {
+      const from = typeof change.from === 'string' ? context.groupName(change.from) : null
+      const to = typeof change.to === 'string' ? context.groupName(change.to) : null
+      return from && to ? `Grupo: ${from} → ${to}` : 'Grupo alterado'
+    }
     case 'category_id': {
-      const from = typeof change.from === 'string' ? context.categoryName(change.from) : null
-      const to = typeof change.to === 'string' ? context.categoryName(change.to) : null
+      // null is "no category": the category is optional (Inventory 47)
+      const name = (value: unknown): string | null =>
+        value === null ? 'sem categoria' : typeof value === 'string' ? context.categoryName(value) : null
+      const from = name(change.from)
+      const to = name(change.to)
       return from && to ? `Categoria: ${from} → ${to}` : 'Categoria alterada'
     }
     case 'unit':

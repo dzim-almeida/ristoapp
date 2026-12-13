@@ -17,15 +17,24 @@ from src.core.errors import PYDANTIC_VALUE_ERROR_PREFIX
 from src.core.tabular import Cell, read_rows
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import errors
-from src.modules.inventory.database.model import InventoryCategory, InventoryItem
+from src.modules.inventory.database.model import (
+    InventoryCategory,
+    InventoryGroup,
+    InventoryGroupCategory,
+    InventoryItem,
+)
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import ImportItemRequest
 from src.modules.inventory.services import items
 
-FIELDS = ("name", "sku", "category", "unit", "min_stock", "max_stock", "initial_stock", "initial_cost", "correction_factor")
-REQUIRED = ("name", "category", "unit", "initial_stock")
+FIELDS = (
+    "name", "sku", "group", "category", "unit", "min_stock", "max_stock", "initial_stock", "initial_cost",
+    "correction_factor",
+)  # fmt: skip
+# The group is required and the category optional (groups decision 12, Inventory 47 §6.7)
+REQUIRED = ("name", "group", "unit", "initial_stock")
 HEADERS = {
-    "name": "Nome", "sku": "SKU", "category": "Categoria", "unit": "Unidade",
+    "name": "Nome", "sku": "SKU", "group": "Grupo", "category": "Categoria", "unit": "Unidade",
     "min_stock": "Estoque mínimo", "max_stock": "Estoque máximo",
     "initial_stock": "Saldo inicial", "initial_cost": "Custo inicial total",
     "correction_factor": "Fator de Correção",
@@ -39,7 +48,7 @@ def template() -> bytes:
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
     writer.writerow([HEADERS[field] for field in FIELDS])
-    writer.writerow(["Farinha de trigo", "FAR-001", "Secos", "kg", "1", "20", "5", "35,00", "1,00"])
+    writer.writerow(["Farinha de trigo", "FAR-001", "Mercearia", "Secos", "kg", "1", "20", "5", "35,00", "1,00"])
     return ("\ufeff" + output.getvalue()).encode("utf-8")
 
 
@@ -63,6 +72,22 @@ def _number(value: str, field: str) -> str:
     except (InvalidOperation, ValueError):
         raise ValueError(f"{HEADERS[field]}: informe um número válido.") from None
     return str(result)
+
+
+def _equivalent(key: str) -> str:
+    """The same name in singular or plural ("carne" and "carnes")."""
+    return key.removesuffix("s") if key.endswith("s") else f"{key}s"
+
+
+def _find(by_key: dict, key: str):
+    if not key:
+        return None
+    return by_key.get(key) or by_key.get(_equivalent(key))
+
+
+def _guidance(ctx: SecurityContext, text: str) -> str:
+    """What to do in Grupos; only the admin does it there (groups decision 15)."""
+    return text if ctx.role == CompanyRole.ADMIN else f"Peça a um administrador. {text}"
 
 
 def _validation_messages(error: ValidationError) -> list[str]:
@@ -139,11 +164,25 @@ async def preview(
             "mapping": resolved, "rows": [], "missing": missing, "payloads": {},
         }
 
+    # Groups, categories and links of the company: the import creates none of them (groups decision 12)
+    groups = (await session.scalars(select(InventoryGroup).where(InventoryGroup.company_id == ctx.company_id))).all()
+    group_by_name = {group.normalized_name: group for group in groups}
     categories = (
         await session.scalars(select(InventoryCategory).where(InventoryCategory.company_id == ctx.company_id))
     ).all()
     category_by_name = {category.normalized_name: category for category in categories}
-    active_categories = {key: category for key, category in category_by_name.items() if category.is_active}
+    category_by_id = {category.id: category for category in categories}
+    linked: dict[uuid.UUID, dict[str, InventoryCategory]] = {}
+    links = (
+        await session.execute(
+            select(InventoryGroupCategory.group_id, InventoryGroupCategory.category_id).where(
+                InventoryGroupCategory.company_id == ctx.company_id
+            )
+        )
+    ).all()
+    for group_id, category_id in links:
+        category = category_by_id[category_id]
+        linked.setdefault(group_id, {})[category.normalized_name] = category
     existing = (
         await session.scalars(select(InventoryItem).where(InventoryItem.company_id == ctx.company_id))
     ).all()
@@ -158,6 +197,7 @@ async def preview(
             field: _cell(cells[index], numeric=field in DECIMAL_FIELDS) if index < len(cells) else ""
             for field, index in indices.items()
         }
+        raw.setdefault("category", "")
         raw.setdefault("min_stock", "")
         raw.setdefault("max_stock", "")
         raw.setdefault("sku", "")
@@ -165,25 +205,36 @@ async def preview(
         raw.setdefault("correction_factor", "")
         row_errors = []
         status = "valid"
-        written_category = raw["category"]
-        category_key = normalize_name(written_category)
-        equivalent = category_key.removesuffix("s") if category_key.endswith("s") else f"{category_key}s"
-        category = active_categories.get(category_key)
-        if category is None and category_key:
-            category = active_categories.get(equivalent)
-        category_action = None
-        if category is not None:
-            raw["category"] = category.name
-        elif not category_key:
-            row_errors.append("Informe a categoria do insumo na planilha.")
-        else:
-            inactive = category_by_name.get(category_key) or category_by_name.get(equivalent)
-            category_action = "reactivate" if inactive else "create"
-            guidance = (f"Reative a categoria «{inactive.name}» para importar este insumo." if inactive else
-                        f"Cadastre a categoria «{written_category}» para importar este insumo.")
-            if ctx.role != CompanyRole.ADMIN:
-                guidance = f"Peça a um administrador. {guidance}"
-            row_errors.append(guidance)
+        written_group, written_category = raw["group"], raw["category"]
+        group_key, category_key = normalize_name(written_group), normalize_name(written_category)
+        group = _find(group_by_name, group_key)
+        category = None
+        if group is not None:
+            raw["group"] = group.name
+        if not group_key:
+            row_errors.append("Informe o grupo do insumo na planilha.")
+        elif group is None:
+            row_errors.append(_guidance(ctx, f"Cadastre o grupo «{written_group}» em Grupos para importar este insumo."))
+        elif category_key:
+            category = _find(linked.get(group.id, {}), category_key)
+            existing = _find(category_by_name, category_key)
+            guidance = None
+            if category is not None and not category.is_active:
+                guidance = f"Reative a categoria «{category.name}» em Grupos para importar este insumo."
+            elif category is None and existing is not None:
+                guidance = (
+                    f"Vincule a categoria «{existing.name}» ao grupo «{group.name}» em Grupos para importar este insumo."
+                )
+            elif category is None:
+                guidance = (
+                    f"Cadastre a categoria «{written_category}» no grupo «{group.name}» em Grupos "
+                    "para importar este insumo."
+                )
+            if guidance is None:
+                raw["category"] = category.name
+            else:
+                category = None
+                row_errors.append(_guidance(ctx, guidance))
         payload = None
         try:
             quantity = _number(raw["initial_stock"], "initial_stock")
@@ -193,7 +244,8 @@ async def preview(
                 {
                     "name": raw["name"],
                     "sku": raw["sku"] or None,
-                    "category_id": category.id if category else uuid.UUID(int=0),
+                    "group_id": group.id if group else uuid.UUID(int=0),
+                    "category_id": category.id if category else None,
                     "unit": raw["unit"].lower(),
                     "min_stock": _number(raw["min_stock"], "min_stock") if raw["min_stock"] else None,
                     "max_stock": _number(raw["max_stock"], "max_stock") if raw["max_stock"] else None,
@@ -220,9 +272,8 @@ async def preview(
         if sku:
             seen_skus.add(sku)
         row = {"line": line, "status": status, "values": raw, "errors": row_errors}
-        if status != "duplicate" and category_action:
-            row["category_action"] = category_action
-            row["can_manage_category"] = ctx.role == CompanyRole.ADMIN
+        if group is not None and written_group != group.name:
+            row["original_group"] = written_group
         if category is not None and written_category != category.name:
             row["original_category"] = written_category
         rows.append(row)
