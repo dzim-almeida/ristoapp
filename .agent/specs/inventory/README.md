@@ -161,3 +161,12 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Inventory 41 | [`SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md`](./completed/SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md) | Frontend | Concluída (2026-12-07) | Estoque do cozinheiro com nome e unidade; leitura no app sem quantidade nem devolução |
 | Inventory 42 | [`SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md`](./completed/SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md) | Frontend | Concluída (2026-12-07), com pendências | Leitor só QR; código digitado só para o admin no app e na contagem (guarda no backend, decisão 168, opção A); aparelho fica para a Operational 13 |
 | [31 — Contrato da OP: Entrada pelo custo da ficha](./completed/SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) | Backend | 30 | Concluída (2026-12-01) |
+
+## 8. Série dos grupos que contam no CMV (em planejamento)
+
+Do [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) (Revisão 1, 2026-12-13). O índice da série está no [índice do `stock-count`](../stock-count/README.md#série-dos-grupos-que-contam-no-cmv-em-planejamento).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 50 — Opção "conta no CMV" no grupo de insumo](./SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | Backend | Backlog (rascunho) | `counts_in_cmv` no grupo (padrão marcado), rota `PATCH /groups/{id}/cmv`, filtro e leituras públicas dos insumos CMV |
+| [Inventory 51 — Opção "conta no CMV" nas telas de grupos](./SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | Frontend | Backlog (rascunho) | Coluna e filtro CMV na lista; "Tirar do CMV" e "Incluir no CMV" no detalhe do grupo |

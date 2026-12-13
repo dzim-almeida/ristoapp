@@ -263,3 +263,15 @@ Riscos aceitos pelo usuário (D5 e D3): "Manter o estoque atual" sem evento pró
 - 4 → 171 (linha WASTE pelo `inventory`). Contratos (`ValidateRequest`, `closes_cycle`) → 172. Commit `371d4d3` → 173.
 - 5a (devolução pela contagem) → 174 (só contagem e descarte). 5b (custo da sobra) → 175 (opção desabilitada sem custo). 5c (fonte do chip) → 176 (`closes_cycle` do backend). 5d (texto do QR) → 177. 5e ("Manter") → 178 (Stock-Count 31 é a dona).
 - Nenhuma pendência de decisão continua aberta nesta lista.
+
+## Série dos grupos que contam no CMV (em planejamento)
+
+Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) (fechado em 2026-12-13, com a Revisão 1: os grupos são os do inventory). Perguntas das specs de backend respondidas pelo usuário em 2026-12-13. Sem fase de design: o usuário a dispensou, e as specs de frontend seguem os padrões das telas de hoje.
+
+| Ordem | Spec | Módulo | Camada | Situação | Decisões |
+|-------|------|--------|--------|----------|----------|
+| 1 | [Inventory 50 — Opção "conta no CMV" no grupo de insumo](../inventory/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | `inventory` | Backend | Backlog (rascunho) | 179, 182, L1, L2 |
+| 2 | [Stock-Count 33 — Contagem completa pelos grupos CMV](./SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (rascunho) | 180, L3 |
+| 3 | [Stock-Count 34 — Fechamento e CMV pela opção](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (rascunho) | 181, 183, L4, L5 |
+| 4 | [Inventory 51 — Opção "conta no CMV" nas telas de grupos](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | `inventory` | Frontend | Backlog (rascunho) | 179, L2 |
+| 5 | [Stock-Count 35 — Contagem completa ou parcial](./SPEC-35-FRONT-COUNT-KIND-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog (rascunho) | 180, L3 |
