@@ -195,8 +195,10 @@ async def test_roles_and_isolation(client, as_admin, as_admin_b, as_stockist, ad
     assert await names(db_session, execution_b) == [item_b.name]
 
 
-async def test_no_items(client, as_admin, admin_a):
-    """Case 10."""
+async def test_no_items(client, as_admin, admin_a, make_item_group):
+    """Case 10. A group that counts in the CMV exists but holds no item: without any group the
+    refusal is COUNT_NO_CMV_GROUPS (Stock-Count 33)."""
+    await make_item_group(name="Vazio")
     routine = await create(client, as_admin, all_body(admin_a))
 
     response = await start(client, as_admin, routine)

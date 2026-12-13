@@ -271,7 +271,7 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 | Ordem | Spec | Módulo | Camada | Situação | Decisões |
 |-------|------|--------|--------|----------|----------|
 | 1 | [Inventory 50 — Opção "conta no CMV" no grupo de insumo](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | `inventory` | Backend | Concluída (2026-12-13) | 179, 182, L1, L2 |
-| 2 | [Stock-Count 33 — Contagem completa pelos grupos CMV](./SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (rascunho) | 180, L3 |
+| 2 | [Stock-Count 33 — Contagem completa pelos grupos CMV](./completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-12-13) | 180, L3 |
 | 3 | [Stock-Count 34 — Fechamento e CMV pela opção](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (rascunho) | 181, 183, L4, L5 |
 | 4 | [Inventory 51 — Opção "conta no CMV" nas telas de grupos](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | `inventory` | Frontend | Backlog (rascunho) | 179, L2 |
 | 5 | [Stock-Count 35 — Contagem completa ou parcial](./SPEC-35-FRONT-COUNT-KIND-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog (rascunho) | 180, L3 |

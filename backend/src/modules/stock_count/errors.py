@@ -163,6 +163,13 @@ def selection_empty() -> AppError:
     return _unprocessable("SELECTION_EMPTY", "Nenhum insumo ativo na seleção.")
 
 
+def count_no_cmv_groups() -> AppError:
+    return _unprocessable(
+        "COUNT_NO_CMV_GROUPS",
+        'Nenhum grupo conta no CMV. Marque "Conta no CMV" em ao menos um grupo de insumos para fazer a contagem completa.',
+    )
+
+
 def count_too_many_items() -> AppError:
     return _unprocessable(
         "COUNT_TOO_MANY_ITEMS", "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."

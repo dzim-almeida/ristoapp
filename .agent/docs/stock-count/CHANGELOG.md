@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Stock-Count 33 (contagem completa pelos grupos CMV): contagem completa pelos grupos que contam no CMV (backend)
+**Módulos afetados:** stock-count (backend). Sem rota ou campo novo.
+### Alterado
+- `scope="all"` e a rotina "Todos os insumos" (`all_items`) trazem só os insumos contáveis (ativos, e inativos com saldo) dos grupos do inventory que contam no CMV, em lista única, na ordem de categoria e nome. Com todos os grupos marcados (o padrão) nada muda.
+- `composition.cmv_item_ids` para a Stock-Count 34 (da mesma série).
+### Adicionado
+- Erro `422 COUNT_NO_CMV_GROUPS` na prévia e na criação da avulsa e ao iniciar a ocorrência; a prévia da rotina com `all_items` mostra `unique_item_count=0`. A contagem aberta mantém a composição congelada.
+- A numeração 33 e 34 coincide com as specs de estoque e anéis do ciclo, do mesmo dia (arquivos distintos).
+
 ## 2026-12-13 — Stock-Count 34: cartão "CMV do ciclo" com os anéis (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Alterado

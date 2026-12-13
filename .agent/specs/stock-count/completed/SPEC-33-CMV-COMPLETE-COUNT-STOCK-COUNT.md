@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (rascunho para aprovação, 2026-12-13) |
+| Status       | Concluída (2026-12-13) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 50](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (`list_cmv_countable_item_ids`, `has_cmv_group`), [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
-| Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 (parte do inativo com saldo) e leve L3, Revisão 1; [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 136 e 150 (Revisão 11) |
+| Dependências | [Inventory 50](../../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (`list_cmv_countable_item_ids`, `has_cmv_group`), [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) |
+| Bloqueia     | [Stock-Count 34](../SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
+| Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 (parte do inativo com saldo) e leve L3, Revisão 1; [acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 136 e 150 (Revisão 11) |
 
 > "Grupo" nesta spec é o **grupo de insumo do inventory** (`inventory_groups`). Os grupos de contagem (`stock_count_groups`, rotinas e contagem avulsa "por grupos") não mudam nesta série; saem na série seguinte (acordo, Revisão 1, R2).
+
+> **Revisão 1 (2026-12-13) — implementação:** o `test_all_items_routines_api.py` (Stock-Count 25, caso 10) ganhou um grupo marcado e vazio: sem nenhum grupo marcado a recusa agora é `COUNT_NO_CMV_GROUPS`, e o teste queria `SELECTION_EMPTY`. Fora esse, os testes de hoje seguem sem ajuste. **Numeração:** outra sessão concluiu, no mesmo dia, specs também numeradas Stock-Count 33 e 34 (`SPEC-33-CYCLE-STOCK-COMPOSITION` e `SPEC-34-FRONT-CYCLE-CMV-RINGS`, estoque e anéis do cartão do ciclo); os arquivos não colidem, os números sim. Pendente de decisão do usuário (renumerar esta série ou não).
 
 ---
 
@@ -16,7 +18,7 @@
 
 A **contagem completa** (`scope="all"` na avulsa e a rotina "Todos os insumos") passa a trazer só os insumos contáveis dos grupos do inventory que contam no CMV: os ativos e os inativos com saldo (180; 150 revista). Sem nenhum grupo marcado, ela é recusada com mensagem própria (L3). Como todos os grupos começam marcados (L1), nada muda até o admin desmarcar um grupo.
 
-O fechamento de ciclo e o CMV passam a seguir a opção na [Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
+O fechamento de ciclo e o CMV passam a seguir a opção na [Stock-Count 34](../SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
 
 ## 2. Escopo
 
@@ -118,8 +120,8 @@ def count_no_cmv_groups() -> AppError:
 
 ## 8. Ajustes em outras specs (ao concluir)
 
-- [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md): revisão — `scope="all"` pelos insumos CMV e `COUNT_NO_CMV_GROUPS`.
-- [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md): revisão — a rotina "Todos os insumos" compõe pelos insumos CMV.
+- [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md): revisão — `scope="all"` pelos insumos CMV e `COUNT_NO_CMV_GROUPS`.
+- [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md): revisão — a rotina "Todos os insumos" compõe pelos insumos CMV.
 
 ## 9. Critérios de aceite
 

@@ -11,8 +11,10 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     StockItemInfo,
     get_stock_items,
+    has_cmv_group,
     list_active_item_ids,
     list_category_options,
+    list_cmv_countable_item_ids,
     list_countable_item_ids,
 )
 from src.modules.stock_count import errors
@@ -71,16 +73,24 @@ async def _from_groups(session: AsyncSession, ctx: SecurityContext, groups: list
     return composition
 
 
+async def cmv_item_ids(session: AsyncSession, ctx: SecurityContext) -> list[uuid.UUID]:
+    """The items a complete count holds now (decision 180): the active ones and the inactive ones with
+    a balance, of the groups that count in the CMV. The limit plus one means "too many"."""
+    return await list_cmv_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
+
+
 async def _of_all(session: AsyncSession, ctx: SecurityContext) -> Composition:
-    """What a complete count holds (decisions 115 and 136): the inactive items with a balance too."""
-    ids = await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
+    """What a complete count holds (decisions 115 and 136, revised by 180; L3)."""
+    if not await has_cmv_group(session, ctx):
+        raise errors.count_no_cmv_groups()
+    ids = await cmv_item_ids(session, ctx)
     stock = await get_stock_items(session, ctx, ids)
     return Composition(items=[stock[item_id] for item_id in ids])
 
 
 async def count_all(session: AsyncSession, ctx: SecurityContext) -> int:
-    """How many items a complete count would have now; the limit plus one means "too many"."""
-    return len(await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1))
+    """How many items a complete count would have now; 0 without a CMV group."""
+    return len(await cmv_item_ids(session, ctx))
 
 
 async def covers_all_ids(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> bool:

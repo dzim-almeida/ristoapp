@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (rascunho para aprovação, 2026-12-13) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 50](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Stock-Count 33](./SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) (`cmv_item_ids`), [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md), [Stock-Count 30](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) |
+| Dependências | [Inventory 50](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Stock-Count 33](./completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) (`cmv_item_ids`), [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md), [Stock-Count 30](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) |
 | Bloqueia     | Spec de frontend da série (escrita depois do design) |
 | Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 181 e 183 e leves L4 e L5, Revisão 1; [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 142, 145 e 150 (revistas); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1 (nota de revisão) |
 
