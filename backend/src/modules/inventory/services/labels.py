@@ -16,7 +16,6 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
-    InventoryCategory,
     InventoryItem,
     MovementType,
     PortionStatus,
@@ -218,11 +217,11 @@ async def list_lot_inputs(session: AsyncSession, ctx: TenantContext, lot_id: uui
     allocations = await repository.allocations_of_movements(
         session, company_id=ctx.company_id, movement_ids=[movement.id for movement, _, _ in lines]
     )
-    items: dict[uuid.UUID, tuple[InventoryItem, InventoryCategory]] = {}
+    items: dict[uuid.UUID, tuple[InventoryItem, str]] = {}
     totals: dict[uuid.UUID, Decimal] = {}
     parts: dict[uuid.UUID, dict[uuid.UUID | None, Decimal]] = {}
-    for movement, item, category in lines:
-        items[item.id] = (item, category)
+    for movement, item, category_name in lines:
+        items[item.id] = (item, category_name)
         totals[item.id] = totals.get(item.id, Decimal(0)) - movement.quantity
         taken = parts.setdefault(item.id, {})
         for a in allocations.get(movement.id, []):
@@ -230,7 +229,7 @@ async def list_lot_inputs(session: AsyncSession, ctx: TenantContext, lot_id: uui
     source_ids = list({lot for taken in parts.values() for lot in taken if lot})
     sources = {r.lot.id: r for r in await repository.get_lot_rows(session, company_id=ctx.company_id, lot_ids=source_ids)}
     inputs = []
-    for item_id, (item, category) in items.items():
+    for item_id, (item, category_name) in items.items():
         if totals[item_id] == 0:
             continue
         unit = Unit(item.unit)
@@ -241,7 +240,7 @@ async def list_lot_inputs(session: AsyncSession, ctx: TenantContext, lot_id: uui
         ordered: list[uuid.UUID | None] = [*([None] if taken.get(None) else []), *lotted]
         inputs.append(
             LotInputOut(
-                item=LotItemOut(id=item.id, name=item.name, category_name=category.name, unit=unit),
+                item=LotItemOut(id=item.id, name=item.name, category_name=category_name, unit=unit),
                 kind=ItemKind(item.kind),
                 quantity=to_display(totals[item_id], unit),
                 lots=[

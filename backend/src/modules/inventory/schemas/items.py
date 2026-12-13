@@ -24,6 +24,7 @@ from src.core.schemas import PaginationParams
 from src.core.validators import DecimalText
 from src.modules.inventory.constants import (
     DESCRIPTION_MAX_LENGTH,
+    GROUP_FILTER_MAX,
     ITEM_NAME_MAX_LENGTH,
     ITEM_SEARCH_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
@@ -181,7 +182,8 @@ class CreateItemRequest(UnitDependentRequest):
     # No company_id, base_unit nor stock: they come from the token or are derived
     name: ItemName
     sku: SkuText = None
-    category_id: uuid.UUID
+    group_id: uuid.UUID  # groups decision 5
+    category_id: uuid.UUID | None = None  # optional; must be linked to the group (decision 7)
     description: DescriptionText = None
     correction_factor: CorrectionFactor = Decimal("1.00")
     is_resale: bool = False  # sold as it comes (sales decision 28)
@@ -224,7 +226,8 @@ class UpdateItemRequest(BaseModel):
 
     name: ItemName | None = None
     sku: SkuText = None
-    category_id: uuid.UUID | None = None
+    group_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = None  # null clears it (groups decision 5)
     description: DescriptionText = None
     unit: Unit | None = None
     min_stock: Quantity | None = None
@@ -238,7 +241,7 @@ class UpdateItemRequest(BaseModel):
         sent = self.model_fields_set
         if not sent:
             raise ValueError("Informe ao menos um campo para alterar.")
-        for field in ("name", "category_id", "correction_factor", "is_resale"):
+        for field in ("name", "group_id", "correction_factor", "is_resale"):
             if field in sent and getattr(self, field) is None:
                 raise field_error(title, (field,), "Este campo não pode ficar vazio.", None)
         # Always together: the schema checks the range without reading the database (D1)
@@ -263,6 +266,16 @@ class CategoryRefOut(BaseModel):
     is_active: bool
 
 
+class GroupRefOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    is_system: bool
+
+
+# Any of the groups (groups decision 13); empty = every group
+GroupFilter = Annotated[list[uuid.UUID], Field(max_length=GROUP_FILTER_MAX)]
+
+
 class PackageOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -277,7 +290,8 @@ class ItemOut(BaseModel):
     name: str
     sku: str | None
     description: str | None
-    category: CategoryRefOut
+    category: CategoryRefOut | None  # optional since Inventory 47
+    group: GroupRefOut
     unit: Unit
     base_unit: BaseUnit
     min_stock: Decimal | None
@@ -350,6 +364,7 @@ class ListItemsQuery(PaginationParams):
         str | None, StringConstraints(strip_whitespace=True, max_length=ITEM_SEARCH_MAX_LENGTH)
     ] = None
     category_id: uuid.UUID | None = None
+    group_id: GroupFilter = []
     status: ItemStatusFilter = ItemStatusFilter.ACTIVE  # plan §3: active by default
     stock_level: StockLevelFilter | None = None
     kind: ItemKind | None = None
@@ -367,7 +382,8 @@ class ItemListOut(BaseModel):
     id: uuid.UUID
     name: str
     sku: str | None
-    category: CategoryRefOut
+    category: CategoryRefOut | None  # optional since Inventory 47
+    group: GroupRefOut
     unit: Unit
     stock: Decimal
     min_stock: Decimal | None
@@ -387,6 +403,7 @@ class ItemsSummaryQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: ItemKind | None = None
+    group_id: GroupFilter = []
 
 
 class ItemsSummaryOut(BaseModel):
@@ -404,7 +421,8 @@ class ItemCookOut(BaseModel):
     name: str
     unit: Unit
     kind: ItemKind
-    category: CategoryRefOut
+    category: CategoryRefOut | None  # optional since Inventory 47
+    group: GroupRefOut
     is_active: bool
     is_resale: bool  # the device filters the sales by it
     correction_factor: Decimal  # 2 places; not a stock figure (Inventory 11)

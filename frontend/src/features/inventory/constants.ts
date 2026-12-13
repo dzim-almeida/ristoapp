@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { BaseUnit, CategoryFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
+import type { BaseUnit, GroupFilters, InventoryFilters, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -15,13 +15,19 @@ export const NOTICE_MS = 6000
 
 /** Category options change little and serve the list and the registration (Inventory 07). */
 export const CATEGORY_OPTIONS_STALE_MS = 60_000
+/** Groups in the filter of the list: a company has at most 11 (Inventory 49 §5.2). */
+export const GROUP_FILTER_MAX = 10
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
-  summary: (kind: ItemKind | null) => ['inventory', 'summary', kind] as const,
+  summary: (groupIds: readonly string[] = []) => ['inventory', 'summary', [...groupIds].sort()] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
-  categories: (filters: CategoryFilters) => ['inventory', 'categories', filters] as const,
+  groups: (filters: GroupFilters) => ['inventory', 'groups', filters] as const,
+  groupOptions: ['inventory', 'group-options'] as const,
+  groupFilterOptions: ['inventory', 'group-filter-options'] as const,
+  group: (groupId: string) => ['inventory', 'group', groupId] as const,
+  linkableCategories: (search: string) => ['inventory', 'linkable-categories', search] as const,
   similar: (normalizedName: string, excludeItemId: string | null) =>
     ['inventory', 'similar', normalizedName, excludeItemId] as const,
   item: (itemId: string) => ['inventory', 'item', itemId] as const,
@@ -54,23 +60,17 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   pending_limits: 'Limites pendentes',
 }
 
-/** Kinds of item, in the order of the selector (Inventory 13 §3). */
-export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
-  { value: 'raw', label: 'Comprados' },
-  { value: 'semi_prepared', label: 'Produzidos' },
-]
-
-/** Mirror of the API (inventory constants): the category every semi-prepared item is in. */
-export const SEMI_PREPARED_CATEGORY_NAME = 'Semi-preparados'
-
 /** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
 export const AVERAGE_COST_LABEL = 'Custo médio'
 /** Cost of the last purchase, shown as information only (ADR-001). */
 export const LAST_PURCHASE_LABEL = 'Última compra'
 
-export const CATEGORIES_PAGE_SIZE = 20
+export const GROUPS_PAGE_SIZE = 20
+/** The "Vincular existente" list: the API caps the companies at 200 categories (Inventory 48 §9.4). */
+export const LINKABLE_CATEGORIES_PAGE_SIZE = 100
 
 export const CATEGORY_GONE_NOTICE = 'Esta categoria não existe mais. A lista foi atualizada.'
+export const GROUP_GONE_NOTICE = 'Este grupo não existe mais. A lista foi atualizada.'
 
 // --- item registration (Inventory 07 §7.1) ---------------------------------------------------
 
@@ -124,6 +124,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'name',
   'sku',
   'description',
+  'groupId',
   'categoryId',
   'unit',
   'correctionFactor',

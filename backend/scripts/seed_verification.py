@@ -123,11 +123,20 @@ def main() -> None:
     for name in sorted({item[1] for item in ITEMS}):
         step(f"categoria {name}", *call("POST", "/inventory/categories", token, {"name": name}))
     categories = options(token, "/inventory/categories/options")
+    # Every item needs a group (Inventory 47): one "Geral" group with the categories linked
+    step("grupo Geral", *call("POST", "/inventory/groups", token, {"name": "Geral"}))
+    group_id = find_id(options(token, "/inventory/groups/options"), "Geral")
+    for name in sorted({item[1] for item in ITEMS}):
+        step(
+            f"vínculo {name}",
+            *call("POST", f"/inventory/groups/{group_id}/categories", token, {"category_id": find_id(categories, name)}),
+        )
 
     print("Insumos:")
     for name, category, unit, minimum, maximum, stock, price in ITEMS:
         body = {
             "name": name,
+            "group_id": group_id,
             "category_id": find_id(categories, category),
             "unit": unit,
             "min_stock": minimum,

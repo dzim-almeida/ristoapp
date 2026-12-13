@@ -54,7 +54,7 @@ async def test_the_sauce_item_in_the_inventory(client, as_admin, created_sauce):
     response = await client.get(f"{ITEMS_URL}/{created_sauce['inventory_item']['id']}", headers=as_admin)
 
     item = response.json()["data"]
-    assert (item["kind"], item["name"], item["category"]["name"]) == ("semi_prepared", "Molho Pomodoro", "Semi-preparados")
+    assert (item["kind"], item["name"], item["category"]["name"]) == ("semi_prepared", "Molho Pomodoro", "Massas")  # the sub-recipe's category (Tech-spec 20)
     assert Decimal(item["stock"]) == Decimal("5.000")
     assert Decimal(item["average_cost"]) == Decimal("12.36")  # per kg
     assert (Decimal(item["min_stock"]), Decimal(item["max_stock"])) == (Decimal(2), Decimal(10))

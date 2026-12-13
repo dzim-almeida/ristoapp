@@ -1,4 +1,4 @@
-import type { ConservationModeFilters, ControlUnit, RecipeCategoryFilters, RecipesFilters, Unit } from './types'
+import type { ConservationModeFilters, ControlUnit, RecipeCategoryFilters, RecipeGroup, RecipesFilters, RecipeType, Unit } from './types'
 
 /** Pause after the last key before the search reaches the URL (as Inventory 06). */
 export const SEARCH_DEBOUNCE_MS = 300
@@ -22,7 +22,10 @@ export const recipeKeys = {
   categories: (filters: RecipeCategoryFilters) => ['recipes', 'categories', filters] as const,
   categoryOptions: ['recipes', 'category-options'] as const,
   list: (filters: RecipesFilters) => ['recipes', 'list', filters] as const,
-  summary: ['recipes', 'summary'] as const,
+  summary: (type: RecipeType) => ['recipes', 'summary', type] as const,
+  // Categories linked to a group, for "N de 15" (Tech-spec 21 §6.2)
+  groupCounts: ['recipes', 'group-counts'] as const,
+  linkable: (group: RecipeGroup, search: string) => ['recipes', 'linkable-categories', group, search] as const,
   usages: (recipeId: string) => ['recipes', 'usages', recipeId] as const,
   recipe: (recipeId: string) => ['recipes', 'recipe', recipeId] as const,
   servingContainers: ['recipes', 'serving-containers'] as const,
@@ -30,6 +33,15 @@ export const recipeKeys = {
   // Tech-spec 11 §8: under 'recipes', reloaded with the rest after a write
   conservationModes: (filters: ConservationModeFilters) => ['recipes', 'conservation-modes', filters] as const,
   conservationModeOptions: ['recipes', 'conservation-mode-options'] as const,
+}
+
+/** The tab names of the two fixed groups of recipe categories (Tech-spec 21 §6.3). */
+export const RECIPE_GROUP_LABELS: Record<RecipeGroup, string> = { dish: 'Pratos', production: 'Produção' }
+
+/** Texts that change with the tab: the total card and the noun of the table footer. */
+export const RECIPE_TYPE_LABELS: Record<RecipeType, { total: string; noun: string }> = {
+  final_dish: { total: 'Total de pratos', noun: 'pratos' },
+  sub_recipe: { total: 'Total de preparos', noun: 'preparos' },
 }
 
 export const CONSERVATION_MODES_PAGE_SIZE = 20

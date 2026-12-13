@@ -306,6 +306,14 @@ def create_items(token: str) -> dict[str, dict]:
             *call("POST", "/inventory/categories", token, {"name": name}),
         )
     category_rows = options(token, "/inventory/categories/options")
+    # Every item needs a group (Inventory 47): one "Geral" group with the categories linked
+    step("grupo Geral", *call("POST", "/inventory/groups", token, {"name": "Geral"}))
+    group_id = find_id(options(token, "/inventory/groups/options"), "Geral")
+    for name in sorted(categories):
+        step(
+            f"vínculo {name}",
+            *call("POST", f"/inventory/groups/{group_id}/categories", token, {"category_id": find_id(category_rows, name)}),
+        )
     existing = {row["name"] for row in all_pages(token, "/inventory/items?status=all")}
     for name, category, unit, minimum, maximum, stock, price, package in [
         *RAW_ITEMS,
@@ -317,6 +325,7 @@ def create_items(token: str) -> dict[str, dict]:
             continue
         body = {
             "name": name,
+            "group_id": group_id,
             "category_id": find_id(category_rows, category),
             "unit": unit,
             "min_stock": minimum,

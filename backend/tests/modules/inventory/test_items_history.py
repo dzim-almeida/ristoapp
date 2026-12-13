@@ -40,7 +40,7 @@ async def test_history_lists_newest_first_with_deleted_packages(committed_compan
     """Inventory 04 · case 55; Inventory 09 · case 07 (an old valuation rule change stays as
     logged). Real commits: each request gets its own now()."""
     admin, cook = committed_company["admin"], committed_company["cook"]
-    body = item_payload(category_id=str(committed_company["category"].id))
+    body = item_payload(category_id=str(committed_company["category"].id), group_id=str(committed_company["group"].id))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         item = (await client.post(ITEMS_URL, json=body, headers=admin)).json()["data"]
         item_id = item["id"]

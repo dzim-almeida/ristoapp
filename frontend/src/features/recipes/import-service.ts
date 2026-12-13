@@ -8,8 +8,6 @@ const row = z.object({
   id: z.number().int().positive(),
   name: z.string(),
   category: z.string(),
-  can_manage_category: z.boolean().optional(),
-  category_action: z.enum(['create', 'reactivate']).optional(),
   portions: z.string(),
   items: z.number().int().nonnegative(),
   price: z.string(),

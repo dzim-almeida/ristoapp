@@ -1,6 +1,6 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-12 (Inventory 46 a 49, fim da série dos grupos de insumo, ADR-003); 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -36,6 +36,7 @@ _Última atualização: 2026-12-10 (merge da `develop`: Inventory 43, limites pe
 | Frontend | Bloco "Lotes" no detalhe do semi-preparado (com "Sem lote" e esgotados) e "Ver lotes" na Visão Geral filtrada por semi-preparado | 20 |
 | Frontend | Leitor só QR pela câmera; "Digitar código" (aba e campo) só para o admin, no app e na contagem; estoquista vê o aviso "Não conseguiu ler?" (com o aparelho fora da mudança, ver as pendências) | 42 |
 | Frontend | Estoque do cozinheiro: lista e detalhe só com nome, unidade, categoria e tipo (sem saldo, nível, histórico nem ações); leitura no app como baixa total, sem quantidade, devolução nem sobra; descarte do vencido com justificativa (10 a 500 caracteres); "Declarar perda" sai do Estoque | 41 |
+| Grupos | Todo insumo tem um grupo (até 10 por empresa; "Produção" é do sistema) e uma categoria opcional vinculada ao grupo (até 15 por grupo); telas de grupos substituem a de categorias; filtro de grupos, coluna "Grupo" e cards "Filtrado" na Visão Geral; cadastro, edição, histórico e importação com grupo e categoria (nada cria categoria na importação) | 46 a 49 |
 | Importação | CSV/XLSX pode deixar mínimo e/ou máximo pendentes. A prévia avisa e a Visão Geral oferece lista filtrada para editar no detalhe. Pendências ficam fora do indicador abaixo do mínimo. | 43 |
 
 ## Arquivos principais

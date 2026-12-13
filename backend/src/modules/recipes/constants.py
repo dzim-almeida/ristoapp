@@ -5,14 +5,17 @@ from decimal import Decimal
 CATEGORY_NAME_MAX_LENGTH = 80
 CATEGORY_LIMIT_PER_COMPANY = 200  # bounds GET /categories/options (as Inventory 01)
 
-# Tech-spec decision 25. Order kept in the response of POST /categories/suggested.
+CATEGORIES_PER_RECIPE_GROUP_MAX = 15  # groups decision 2
+
+# Tech-spec decision 25 and Tech-spec 20 D5: (name, group). Order kept in the response of
+# POST /categories/suggested.
 SUGGESTED_CATEGORIES = (
-    "Entradas",
-    "Pratos Principais",
-    "Massas",
-    "Sobremesas",
-    "Bebidas",
-    "Bases, Molhos & Caldos",
+    ("Entradas", "dish"),
+    ("Pratos Principais", "dish"),
+    ("Massas", "dish"),
+    ("Sobremesas", "dish"),
+    ("Bebidas", "dish"),
+    ("Bases, Molhos & Caldos", "production"),
 )
 
 # --- recipes (Tech-spec 02) -------------------------------------------------------------------

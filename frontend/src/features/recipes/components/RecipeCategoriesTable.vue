@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
-import type { RecipeCategory, RecipeCategoryAction } from '../types'
+import { RECIPE_GROUP_LABELS } from '../constants'
+import type { RecipeCategory, RecipeCategoryAction, RecipeGroup } from '../types'
 import { formatDate } from '../utils'
 import RecipeCategoryActionsMenu from './RecipeCategoryActionsMenu.vue'
 
 const {
+  group,
   categories,
   loading = false,
   busy = false,
@@ -13,7 +15,11 @@ const {
   error = null,
   hasFilters = false,
   suggesting = false,
+  canSuggest = false,
+  limitReached = false,
 } = defineProps<{
+  /** The tab: the group whose categories are listed. */
+  group: RecipeGroup
   categories: RecipeCategory[]
   /** First load: skeleton rows. */
   loading?: boolean
@@ -26,6 +32,10 @@ const {
   hasFilters?: boolean
   /** "Usar categorias sugeridas" is running. */
   suggesting?: boolean
+  /** The company has no recipe category in any group: "Usar categorias sugeridas" is offered. */
+  canSuggest?: boolean
+  /** The group is full: "Nova Categoria" has no place in the empty state. */
+  limitReached?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -35,6 +45,8 @@ const emit = defineEmits<{
   suggest: []
   create: []
 }>()
+
+const OTHER_GROUP: Record<RecipeGroup, RecipeGroup> = { dish: 'production', production: 'dish' }
 
 const COLUMNS: TableColumn[] = [
   { key: 'name', label: 'Categoria' },
@@ -61,6 +73,10 @@ const COLUMNS: TableColumn[] = [
             {{ row.name }}
           </span>
           <BaseBadge v-if="!row.is_active" size="sm">Inativa</BaseBadge>
+        </p>
+        <!-- The link is the information of this screen: a category of the two groups says so -->
+        <p v-if="row.groups.includes(OTHER_GROUP[group])" class="text-xs text-text-muted">
+          Também em {{ RECIPE_GROUP_LABELS[OTHER_GROUP[group]] }}
         </p>
       </template>
       <template #cell-recipes="{ row }">
@@ -89,9 +105,9 @@ const COLUMNS: TableColumn[] = [
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
-        <!-- A new restaurant starts from the suggested categories (decision 25) -->
+        <!-- A new restaurant starts from the suggested categories (decision 25), which fill both groups -->
         <BaseEmptyState
-          v-else
+          v-else-if="canSuggest"
           title="Nenhuma categoria cadastrada."
           description="Comece pelas categorias mais comuns em cardápios ou crie as suas."
           as="h3"
@@ -99,6 +115,16 @@ const COLUMNS: TableColumn[] = [
           <template #actions>
             <BaseButton :loading="suggesting" @click="emit('suggest')">Usar categorias sugeridas</BaseButton>
             <BaseButton variant="secondary" @click="emit('create')">Nova Categoria</BaseButton>
+          </template>
+        </BaseEmptyState>
+        <BaseEmptyState
+          v-else
+          :title="`Nenhuma categoria em ${RECIPE_GROUP_LABELS[group]}`"
+          description="Crie uma categoria ou vincule uma existente."
+          as="h3"
+        >
+          <template v-if="!limitReached" #actions>
+            <BaseButton @click="emit('create')">Nova Categoria</BaseButton>
           </template>
         </BaseEmptyState>
       </template>

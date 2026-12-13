@@ -3,21 +3,21 @@ import { ArrowLeft, Download } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import {
   BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter,
   type TableColumn,
 } from '@/shared/components'
 
-import CategoryFormDialog from '../components/CategoryFormDialog.vue'
 import ImportItemsUpload from '../components/ImportItemsUpload.vue'
 import { hasPendingLimits, useItemImport } from '../composables/useItemImport'
-import { CATEGORIES_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
-import { formatCategoryName } from '../utils'
+import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 
 const fields = [
   { key: 'name', label: 'Nome' },
   { key: 'sku', label: 'SKU (opcional)', optional: true },
-  { key: 'category', label: 'Categoria' },
+  { key: 'group', label: 'Grupo' },
+  { key: 'category', label: 'Categoria (opcional)', optional: true },
   { key: 'unit', label: 'Unidade' },
   { key: 'min_stock', label: 'Estoque mínimo', optional: true },
   { key: 'max_stock', label: 'Estoque máximo', optional: true },
@@ -29,6 +29,7 @@ const columns: TableColumn[] = [
   { key: 'select', label: 'Importar' },
   { key: 'line', label: 'Linha' },
   { key: 'name', label: 'Nome' },
+  { key: 'group', label: 'Grupo' },
   { key: 'category', label: 'Categoria' },
   { key: 'unit', label: 'Unidade' },
   { key: 'correctionFactor', label: 'Fator de Correção' },
@@ -48,13 +49,10 @@ const {
 } = useItemImport()
 
 const router = useRouter()
-const categoryDialogOpen = ref(false)
-const suggestedCategory = ref('')
-
-function proposeCategory(name: string): void {
-  suggestedCategory.value = name
-  categoryDialogOpen.value = true
-}
+// Only the admin manages groups: the others read the API's text, which asks for an administrator (Inventory 49 D13)
+const isAdmin = computed(() => useAuthStore().hasRole('admin'))
+// The API's guidance about a group or category always points to "Grupos" (Inventory 47 §6.7)
+const needsGroups = (errors: string[]): boolean => errors.some((message) => message.includes('em Grupos'))
 
 async function saveImport(): Promise<void> {
   const notice = await confirm()
@@ -82,7 +80,6 @@ const orderedRows = computed(() => {
     ...reviewedRows.value.filter((row) => !selectedPending.value.has(row.line)),
   ]
 })
-const needsCategoryReview = computed(() => reviewedRows.value.some((row) => row.category_action))
 const pageRows = computed(() => orderedRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 const rowsNoun = (total: number) => total === 1 ? 'linha' : 'linhas'
 watch(reviewedRows, () => {
@@ -128,7 +125,7 @@ function columnError(field: string): string | undefined {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="import-file-title" class="text-sm font-bold text-text">Arquivo de insumos</h2>
-          <p class="text-xs text-text-muted">Use a primeira linha para os cabeçalhos. As categorias devem estar ativas no Estoque.</p>
+          <p class="text-xs text-text-muted">Use a primeira linha para os cabeçalhos. O grupo é obrigatório e a categoria é opcional; ambos precisam estar cadastrados em Grupos.</p>
         </div>
         <BaseButton variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" @click="downloadTemplate">
           Baixar modelo CSV
@@ -162,7 +159,7 @@ function columnError(field: string): string | undefined {
         </BaseField>
       </div>
       <BaseAlert v-if="mappingChanged" tone="warning" live>Atualize a prévia para conferir as linhas antes de cadastrar.</BaseAlert>
-      <BaseButton v-if="mappingChanged || preview.missing.length || needsCategoryReview" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
+      <BaseButton v-if="mappingChanged || preview.missing.length" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
         Atualizar prévia
       </BaseButton>
     </section>
@@ -200,8 +197,12 @@ function columnError(field: string): string | undefined {
             <p class="font-semibold text-text">{{ row.values.name || '—' }}</p>
             <p v-if="row.values.sku" class="text-xs text-text-muted">SKU {{ row.values.sku }}</p>
           </template>
+          <template #cell-group="{ row }">
+            <p>{{ row.values.group || '—' }}</p>
+            <p v-if="row.original_group" class="text-xs text-text-muted">Na planilha: {{ row.original_group }}</p>
+          </template>
           <template #cell-category="{ row }">
-            <p>{{ formatCategoryName(row.values.category ?? '') || '—' }}</p>
+            <p :class="row.values.category ? undefined : 'text-text-muted'">{{ row.values.category || 'Sem categoria' }}</p>
             <p v-if="row.original_category" class="text-xs text-text-muted">Na planilha: {{ row.original_category }}</p>
           </template>
           <template #cell-unit="{ row }">{{ row.values.unit || '—' }}</template>
@@ -223,23 +224,14 @@ function columnError(field: string): string | undefined {
                 Limites pendentes
               </BaseBadge>
               <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
-              <BaseButton
-                v-if="row.category_action === 'create' && row.can_manage_category"
-                variant="secondary"
-                size="sm"
-                :disabled="busy"
-                @click="proposeCategory(row.values.category ?? '')"
-              >
-                Criar categoria
-              </BaseButton>
               <RouterLink
-                v-else-if="row.category_action === 'reactivate' && row.can_manage_category"
-                :to="{ name: CATEGORIES_ROUTE_NAME }"
+                v-if="isAdmin && needsGroups(row.errors)"
+                :to="{ name: GROUPS_ROUTE_NAME }"
                 target="_blank"
                 rel="noopener"
                 class="inline-block text-xs font-semibold text-primary underline"
               >
-                Reativar categoria (nova aba)
+                Abrir Grupos<span class="sr-only"> (abre em nova aba)</span>
               </RouterLink>
             </div>
           </template>
@@ -269,6 +261,5 @@ function columnError(field: string): string | undefined {
     <BaseAlert v-else-if="preview && !mappingChanged && !preview.missing.length" tone="warning" live>
       O arquivo não contém linhas para importar.
     </BaseAlert>
-    <CategoryFormDialog v-model:open="categoryDialogOpen" :suggested-name="suggestedCategory" @saved="refresh" />
   </section>
 </template>

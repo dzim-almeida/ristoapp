@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Alterado
+- "Módulo de auditoria e estoque" sai do cabeçalho da Visão Geral da contagem.
+
 ## 2026-12-10 — Documentação enxugada: arquivo, funcionamento unificado e status atualizado (docs)
 **Módulos afetados:** nenhum código.
 ### Alterado

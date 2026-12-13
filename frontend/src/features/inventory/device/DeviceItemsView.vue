@@ -93,7 +93,7 @@ function saved(): void {
       >
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-semibold text-text">{{ item.name }}</p>
-          <p class="text-xs text-text-muted">{{ item.unit }} · {{ item.category.name }}</p>
+          <p class="text-xs text-text-muted">{{ [item.unit, item.group.name, item.category?.name].filter(Boolean).join(' · ') }}</p>
         </div>
         <BaseButton v-if="item.kind === 'raw'" variant="secondary" size="sm" :leading-icon="TriangleAlert" @click="declare(item)">
           Registrar perda

@@ -411,7 +411,7 @@ def _list_out(row: repository.LotRow, portions: list[StockLotPortion], now: date
     return {
         "id": lot.id,
         "code": lot.code,
-        "item": LotItemOut(id=item.id, name=item.name, category_name=row.category.name, unit=unit),
+        "item": LotItemOut(id=item.id, name=item.name, category_name=row.category_name, unit=unit),
         "produced_at": lot.produced_at,
         "expires_at": lot.expires_at,
         "status": lot_status(lot, now),

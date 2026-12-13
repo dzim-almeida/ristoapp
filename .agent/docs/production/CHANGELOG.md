@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
+**Módulos afetados:** production (frontend)
+### Alterado
+- "Módulo de produção" sai do cabeçalho da Visão Geral e de Lotes e Validade.
+
 ## 2026-12-10 — Revisão de nomenclatura e lotes esgotados fora da tabela (Production 24, [ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
 **Módulos afetados:** production (frontend), inventory (Inventory 44)
 ### Alterado

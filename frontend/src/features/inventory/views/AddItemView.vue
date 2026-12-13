@@ -9,19 +9,19 @@ import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/com
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemPackagesSection from '../components/ItemPackagesSection.vue'
 import ItemStockSection from '../components/ItemStockSection.vue'
-import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useCreateItem } from '../composables/useCreateItem'
+import { useGroupOptions } from '../composables/useGroupOptions'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { ITEM_FORM_FIELD_ORDER } from '../constants'
-import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import { itemFormDefaults, itemFormSchema, sameQuantity } from '../schemas/item-form.schema'
 import type { ItemFormValues } from '../types'
 
 const router = useRouter()
 const auth = useAuthStore()
 const { submit, isPending } = useCreateItem()
-const categoryOptions = useCategoryOptions()
+const groupOptions = useGroupOptions()
 
 const formElement = useTemplateRef<HTMLFormElement>('formElement')
 const alert = ref<string | null>(null)
@@ -57,11 +57,11 @@ const unit = form.useStore((state) => state.values.unit)
 
 const { exact, similar } = useSimilarItems(name)
 
-// The identical name or a list without active categories blocks the save (§9.1)
-const noCategories = computed(() => categoryOptions.isSuccess.value && (categoryOptions.data.value ?? []).length === 0)
-const blocked = computed(() => exact.value !== null || noCategories.value)
+// The identical name or a company without a group blocks the save: no group, no item (Inventory 49 §8.3)
+const noGroups = computed(() => groupOptions.isSuccess.value && (groupOptions.data.value ?? []).length === 0)
+const blocked = computed(() => exact.value !== null || noGroups.value)
 
-const canManageCategories = computed(() => auth.hasRole('admin'))
+const isAdmin = computed(() => auth.hasRole('admin'))
 
 // --- unit of measure (§9.2) ----------------------------------------------------------------
 watch(unit, (current, previous) => {
@@ -151,6 +151,14 @@ const successOpen = computed({
       <BaseCard size="lg" as="div">
         <div class="flex flex-col gap-8">
           <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+          <BaseAlert v-if="noGroups" tone="warning" data-part="no-groups" title="Cadastre um grupo para criar insumos.">
+            <template v-if="isAdmin">
+              <RouterLink v-slot="{ navigate }" :to="{ name: GROUPS_ROUTE_NAME }" custom>
+                <BaseButton variant="secondary" size="sm" @click="navigate">Ir para Grupos</BaseButton>
+              </RouterLink>
+            </template>
+            <template v-else>Peça a um administrador para cadastrar um grupo.</template>
+          </BaseAlert>
 
           <ItemDetailsSection
             :form="form"
@@ -158,7 +166,7 @@ const successOpen = computed({
             :submitted="submitted"
             :exact="exact"
             :similar="similar"
-            :can-manage-categories="canManageCategories"
+            :can-manage-groups="isAdmin"
             @edited="clearServerError"
           />
           <hr class="border-divider" />
