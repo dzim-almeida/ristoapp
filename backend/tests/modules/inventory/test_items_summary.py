@@ -183,3 +183,22 @@ async def test_imported_limits_remain_pending_until_both_are_saved(committed_com
         summary = (await client.get(URL, headers=headers)).json()["data"]
         assert summary["pending_limits"] == 0
         assert summary["below_minimum"] == 1
+
+
+async def test_import_with_stock_and_no_cost_posts_zero_cost_balance(committed_company):
+    headers = committed_company["admin"]
+    items_url = URL.rsplit("/", 1)[0]
+    upload = {"file": ("insumos.csv", b"Nome;Categoria;Unidade;Saldo inicial\nSal;Secos;kg;2\n")}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(f"{items_url}/import/preview", headers=headers, files=upload)
+        assert response.status_code == 200, response.text
+        preview = response.json()["data"]
+        assert preview["rows"][0]["status"] == "valid"
+        confirmed = await client.post(
+            f"{items_url}/import/confirm", headers=headers, files=upload,
+            data={"mapping": json.dumps(preview["mapping"]), "file_hash": preview["file_hash"], "lines": "[2]"},
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        [item] = (await client.get(items_url, headers=headers)).json()["data"]
+        detail = (await client.get(f"{items_url}/{item['id']}", headers=headers)).json()["data"]
+        assert (detail["stock"], detail["average_cost"], detail["stock_value"]) == ("2.000", "0.0000", "0.00")

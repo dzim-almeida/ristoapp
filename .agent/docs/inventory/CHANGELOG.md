@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Custo inicial opcional na importação de insumos
+
+- Saldo inicial positivo pode ser importado com custo total zero ou em branco. O movimento inicial registra custo zero nesses casos.
+
+## 2026-12-13 — Validação de insumos na branch de fichas técnicas
+
+- A prévia exibe o campo e o motivo da falha, inclusive em linhas repetidas. Também valida contagens inteiras e normaliza resíduos numéricos do Excel.
+
 ## 2026-12-03 — Conferência de importação de insumos
 
 - Removido o passo a passo. A prévia usa o rodapé padrão e exibe 20 linhas por página.

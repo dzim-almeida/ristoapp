@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.errors import PYDANTIC_VALUE_ERROR_PREFIX
 from src.core.tabular import Cell, read_rows
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
@@ -28,6 +29,7 @@ HEADERS = {
     "min_stock": "Estoque mínimo", "max_stock": "Estoque máximo",
     "initial_stock": "Saldo inicial", "initial_cost": "Custo inicial total",
 }
+DECIMAL_FIELDS = frozenset({"min_stock", "max_stock", "initial_stock", "initial_cost"})
 MAX_BYTES = 5 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
@@ -40,23 +42,59 @@ def template() -> bytes:
     return ("\ufeff" + output.getvalue()).encode("utf-8")
 
 
-def _cell(value: Cell) -> str:
+def _cell(value: Cell, *, numeric: bool = False) -> str:
+    if numeric and isinstance(value, float):
+        # XLSX numeric cells can include binary float noise beyond Excel's 15 significant digits.
+        return format(Decimal(format(value, ".15g")), "f")
     return "" if value is None else str(value).strip()
 
 
-def _number(value: str) -> str:
+def _number(value: str, field: str) -> str:
     """Accept decimal comma and conventional decimal point; reject ambiguous thousands."""
     value = value.strip().replace(" ", "")
     if "," in value and "." in value:
-        raise ValueError("Não use separadores de milhar.")
+        raise ValueError(f"{HEADERS[field]}: não use separadores de milhar.")
     value = value.replace(",", ".")
     try:
         result = Decimal(value)
         if not result.is_finite():
             raise ValueError
     except (InvalidOperation, ValueError):
-        raise ValueError("Informe um número válido.") from None
+        raise ValueError(f"{HEADERS[field]}: informe um número válido.") from None
     return str(result)
+
+
+def _validation_messages(error: ValidationError) -> list[str]:
+    messages = []
+    for detail in error.errors(include_input=False, include_url=False):
+        field = detail["loc"][0] if detail["loc"] else ""
+        if detail["loc"] == ("initial_stock", "unit"):
+            field = "unit"
+        label = HEADERS.get(field, "Linha")
+        context = detail.get("ctx") or {}
+        match detail["type"]:
+            case "string_too_long" | "too_long":
+                message = f"Use no máximo {context['max_length']} caracteres."
+            case "string_too_short" | "too_short":
+                message = f"Informe pelo menos {context['min_length']} caracteres."
+            case "string_pattern_mismatch":
+                message = "Use apenas letras sem acento, números, espaços, ponto, hífen, barra ou sublinhado."
+            case "greater_than":
+                message = f"Informe um valor maior que {context['gt']}."
+            case "greater_than_equal":
+                message = f"Informe um valor igual ou maior que {context['ge']}."
+            case "less_than_equal":
+                message = f"Informe um valor de até {context['le']}."
+            case "decimal_max_places":
+                message = f"Use no máximo {context['decimal_places']} casas decimais."
+            case "enum" if field == "unit":
+                message = "Use kg, g, l, ml ou un."
+            case "value_error":
+                message = detail["msg"].removeprefix(PYDANTIC_VALUE_ERROR_PREFIX)
+            case _:
+                message = "Confira o valor informado."
+        messages.append(f"{label}: {message}")
+    return list(dict.fromkeys(messages))
 
 
 def _fingerprint(data: bytes, mapping: dict[str, str]) -> str:
@@ -109,7 +147,10 @@ async def preview(
     rows = []
     payloads: dict[int, ImportItemRequest] = {}
     for line, cells in enumerate(table[1:], start=2):
-        raw = {field: _cell(cells[index]) if index < len(cells) else "" for field, index in indices.items()}
+        raw = {
+            field: _cell(cells[index], numeric=field in DECIMAL_FIELDS) if index < len(cells) else ""
+            for field, index in indices.items()
+        }
         raw.setdefault("min_stock", "")
         raw.setdefault("max_stock", "")
         raw.setdefault("sku", "")
@@ -121,24 +162,28 @@ async def preview(
             row_errors.append("Categoria inexistente ou inativa neste restaurante.")
         payload = None
         try:
-            quantity = _number(raw["initial_stock"])
-            cost = _number(raw["initial_cost"]) if raw["initial_cost"] else None
+            quantity = _number(raw["initial_stock"], "initial_stock")
+            cost = _number(raw["initial_cost"], "initial_cost") if raw["initial_cost"] else None
+            if Decimal(quantity) > 0 and cost is None:
+                cost = "0"
+            elif Decimal(quantity) == 0 and cost is not None and Decimal(cost) == 0:
+                cost = None
             payload = ImportItemRequest.model_validate(
                 {
                     "name": raw["name"],
                     "sku": raw["sku"] or None,
                     "category_id": category.id if category else uuid.UUID(int=0),
                     "unit": raw["unit"].lower(),
-                    "min_stock": _number(raw["min_stock"]) if raw["min_stock"] else None,
-                    "max_stock": _number(raw["max_stock"]) if raw["max_stock"] else None,
+                    "min_stock": _number(raw["min_stock"], "min_stock") if raw["min_stock"] else None,
+                    "max_stock": _number(raw["max_stock"], "max_stock") if raw["max_stock"] else None,
                     "initial_stock": {"quantity": quantity, "unit": raw["unit"].lower()},
                     "initial_cost": {"total_value": cost} if cost is not None else None,
                 }
             )
-            if Decimal(quantity) > 0 and cost is None:
-                row_errors.append("Informe o custo total para o saldo inicial.")
-        except (ValueError, ValidationError) as exc:
-            row_errors.append(str(exc).split("\n", 1)[0])
+        except ValidationError as exc:
+            row_errors.extend(_validation_messages(exc))
+        except ValueError as exc:
+            row_errors.append(str(exc))
         key = normalize_name(raw["name"])
         sku = raw["sku"].casefold()
         if key in names or key in seen_names or (sku and (sku in skus or sku in seen_skus)):

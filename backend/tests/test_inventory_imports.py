@@ -1,9 +1,11 @@
 """Import preview: no writes, tenant category lookup and duplicate handling."""
 
 import uuid
+from decimal import Decimal
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from zipfile import ZipFile
 
 import pytest
 from openpyxl import Workbook
@@ -41,7 +43,7 @@ async def test_preview_detects_duplicate_invalid_and_valid_rows():
         "Nome;SKU;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
         "Farinha;FAR-001;Secos;kg;1;20;5;35,00\n"
         "Açúcar;ACU-001;Secos;kg;1;20;5;35,00\n"
-        "Sal;SAL-001;Secos;kg;1;20;4;\n"
+        "Sal;SAL-001;Secos;kg;1;20;4;-1\n"
     ).encode()
     result = await imports.preview(session, SimpleNamespace(company_id=company_id), "itens.csv", data, {})
     assert [row["status"] for row in result["rows"]] == ["duplicate", "valid", "invalid"]
@@ -131,3 +133,114 @@ async def test_preview_accepts_missing_stock_limits(limits_header, limits_value,
     assert result["rows"][0]["status"] == "valid"
     payload = result["payloads"][2]
     assert (payload.min_stock, payload.max_stock) == expected
+
+
+@pytest.mark.anyio
+async def test_preview_reports_actual_validation_fields_for_invalid_rows():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
+        f"{'Azeite ' * 20}premium;Secos;l;;;0\n"
+        "Açúcar;Secos;un;0;0;0\n"
+        "Aveia;Secos;pacote;0;5;0\n"
+        "Arroz;Secos;kg;0;abc;0\n"
+        "Sal;Secos;kg;5;1;0\n"
+        "Farinha;Secos;kg;0;1;0\n"
+    ).encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["invalid"] * 5 + ["valid"]
+    assert [row["errors"] for row in result["rows"]] == [
+        ["Nome: Use no máximo 120 caracteres."],
+        ["Estoque máximo: Informe um valor maior que 0."],
+        ["Unidade: Use kg, g, l, ml ou un."],
+        ["Estoque máximo: informe um número válido."],
+        ["Estoque máximo: O estoque máximo deve ser maior que o mínimo."],
+        [],
+    ]
+    assert set(result["payloads"]) == {7}
+
+@pytest.mark.anyio
+async def test_preview_blocks_fractional_counts_but_accepts_fractional_weight_and_volume():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
+        "Ovos;Secos;un;;;1,5;6\n"
+        "Copos;Secos;un;1,5;10;0;\n"
+        "Pratos;Secos;un;1;10,5;0;\n"
+        "Caixas;Secos;un;0;10,0;2,0;6\n"
+        "Farinha;Secos;kg;1,5;10,5;1,5;6\n"
+        "Óleo;Secos;l;1,5;10,5;1,5;6\n"
+    ).encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["invalid"] * 3 + ["valid"] * 3
+    for row, field in zip(result["rows"][:3], ("Saldo inicial", "Estoque mínimo", "Estoque máximo"), strict=True):
+        assert row["errors"] == [f"{field}: Informe uma quantidade inteira para a unidade un."]
+    assert set(result["payloads"]) == {5, 6, 7}
+
+@pytest.mark.anyio
+async def test_xlsx_normalizes_numeric_noise_but_rejects_real_subcent_costs():
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["Nome", "Categoria", "Unidade", "Saldo inicial", "Custo inicial total"])
+    sheet.append(["Provolone", "Secos", "KG", 7.713, 462.78])
+    sheet["E2"].number_format = '"R$" #,##0.00'
+    sheet.append(["Parmesão", "Secos", "kg", 1, 462.781])
+    sheet.append(["Mussarela", "Secos", "kg", 1, "462.78000000000003"])
+    original = BytesIO()
+    book.save(original)
+    file = BytesIO()
+    with ZipFile(original) as source, ZipFile(file, "w") as target:
+        for entry in source.infolist():
+            content = source.read(entry)
+            if entry.filename == "xl/worksheets/sheet1.xml":
+                assert b">462.78<" in content
+                content = content.replace(b">462.78<", b">462.78000000000003<", 1)
+            target.writestr(entry, content)
+
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.xlsx", file.getvalue(), {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["valid", "invalid", "invalid"]
+    assert result["rows"][0]["values"]["initial_cost"] == "462.78"
+    assert result["payloads"][2].initial_cost.total_value == Decimal("462.78")
+    assert result["payloads"][2].initial_stock.quantity == Decimal("7.713")
+    assert all(row["errors"] == ["Custo inicial total: Use no máximo 2 casas decimais."] for row in result["rows"][1:])
+
+@pytest.mark.anyio
+async def test_repeated_item_reports_validation_details_and_remains_unselected():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    item = SimpleNamespace(normalized_name="ovos", normalized_sku="ovos-01")
+    data = b"Nome;SKU;Categoria;Unidade;Saldo inicial;Custo inicial total\nOvos;OVOS-01;Secos;un;1,5;5\n"
+    result = await imports.preview(
+        _Session([category], [item]), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert result["rows"][0]["status"] == "duplicate"
+    assert result["rows"][0]["errors"] == [
+        "Saldo inicial: Informe uma quantidade inteira para a unidade un.",
+        "Nome ou SKU já cadastrado ou repetido neste arquivo; linha ignorada.",
+    ]
+    assert not result["payloads"]
+
+
+@pytest.mark.anyio
+async def test_preview_accepts_zero_or_missing_cost_with_initial_stock():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Saldo inicial;Custo inicial total\n"
+        "Arroz;Secos;kg;2;\n"
+        "Feijao;Secos;kg;3;0\n"
+        "Sal;Secos;kg;0;0\n"
+        "Fuba;Secos;kg;1;-1\n"
+    ).encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["valid", "valid", "valid", "invalid"]
+    assert result["payloads"][2].initial_cost.total_value == 0
+    assert result["payloads"][3].initial_cost.total_value == 0
+    assert result["payloads"][4].initial_cost is None
