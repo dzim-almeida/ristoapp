@@ -1,22 +1,21 @@
 <script setup lang="ts">
 // "Consumo por insumo" (G01i-1; Stock-Count 32 §10.7) of a closed cycle: what left each item, its value
-// (quantity × average cost) and its share of the CMV of the cycle, with the line that ties the items to the
-// cascade. Without a cycle it is "Consumo dos itens contados" (G02n): the same rows, with no share and no
-// bridge, because a partial count closes no CMV. Search, type and order filter on the client. No column of
-// sales (decision 147).
+// (quantity × average cost) and its share of the CMV of the cycle. Without a cycle it is "Consumo dos itens
+// contados" (G02n): the same rows with no share, because a partial count closes no CMV. Search, type and
+// order filter on the client. No column of sales (decision 147).
 import { Search, SearchX } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 import { BaseEmptyState, BaseInput, BaseSelect, BaseTable, type SelectOption, type TableColumn } from '@/shared/components'
-import { compareDecimal, formatMoney } from '@/shared/utils/decimal'
+import { formatMoney } from '@/shared/utils/decimal'
 
 import type { Cycle } from '../schemas/cmv.schema'
 import type { ReportItem } from '../schemas/report.schema'
-import { cmvShare, percentText, quantityText, REPORT_USE_LABELS, sumMoney } from '../utils'
+import { cmvShare, percentText, quantityText, REPORT_USE_LABELS } from '../utils'
 
 const { items, cycle } = defineProps<{
   items: ReportItem[]
-  /** The closed cycle of the report: the CMV the shares are of, and the parts of the bridge. Null: a partial count. */
+  /** The closed cycle of the report: the CMV the shares are of. Null: a partial count. */
   cycle: Cycle | null
 }>()
 
@@ -58,27 +57,6 @@ const columns = computed<TableColumn[]>(() => [
 ])
 
 const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : cmvShare(item.real_value, cycle.total))
-
-/** "Soma dos insumos R$ 837,30 − semi produzido R$ 76,80 + ... = CMV fechado R$ 775,70": what is zero stays out, but the three terms of the frame. */
-const bridge = computed(() => {
-  if (cycle === null) return ''
-  const parts = cycle.parts
-  const terms: { label: string; value: string; sign: 1 | -1; always: boolean }[] = [
-    { label: 'semi produzido', value: parts.semi_produced, sign: -1, always: true },
-    { label: 'descartes e perdas', value: parts.losses, sign: 1, always: true },
-    { label: 'ajustes', value: parts.adjustments, sign: 1, always: true },
-    { label: 'sobras', value: parts.surpluses, sign: -1, always: false },
-    { label: 'outros', value: parts.others, sign: 1, always: false },
-  ]
-  const text = terms
-    .filter((term) => term.always || compareDecimal(term.value, '0') !== 0)
-    .map((term) => {
-      const minus = (term.sign === -1) !== term.value.startsWith('-')
-      return `${minus ? '−' : '+'} ${term.label} ${formatMoney(term.value.startsWith('-') ? term.value.slice(1) : term.value)}`
-    })
-    .join(' ')
-  return `Soma dos insumos ${formatMoney(sumMoney([parts.raw_counted, parts.semi_out]))} ${text} = CMV fechado ${formatMoney(cycle.total)}`
-})
 </script>
 
 <template>
@@ -129,8 +107,7 @@ const bridge = computed(() => {
       </template>
     </BaseTable>
 
-    <p v-if="closed" data-part="bridge" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-body">{{ bridge }}</p>
-    <p v-else data-part="partial-footer" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-muted">
+    <p v-if="!closed" data-part="partial-footer" class="border-t border-divider bg-surface-subtle px-5 py-3.5 text-xs text-text-muted">
       Itens que não foram contados nesta contagem não aparecem aqui.
     </p>
   </section>

@@ -150,3 +150,121 @@ export function cycleNoticeText(lastCompleteAt: string | null, today: string): {
     text: 'Uma contagem completa de todos os insumos fecha o ciclo. O CMV fechado só aparece no relatório depois disso.',
   }
 }
+
+// --- the rings of the "CMV do ciclo" card (Stock-Count 34 §12) ---------------------------------------
+// Only the geometry is calculated here (fractions of the turn); every value shown is the text of the API.
+
+export type RingTone = 'cmv' | 'stock' | 'unexplained' | 'production' | 'adjustments' | 'losses' | 'others'
+
+/** An arc of the ring, as fractions of the turn (0 = 12 o'clock, clockwise). Drawing only. */
+export interface RingArc {
+  key: string
+  from: number
+  to: number
+  tone: RingTone
+}
+
+/** A line of the legend. `value` as the API sends it (text); null shows "–". */
+export interface RingLegendLine {
+  key: string
+  label: string
+  value: string | null
+  tone: RingTone | 'purchases' | 'sales' | 'muted'
+  /** Below the divider: lowers the CMV, shown with "−" and no arc. */
+  reduces: boolean
+}
+
+export interface StockRing {
+  drawable: boolean
+  arcs: RingArc[]
+  /** The final stretch of the stock ring; `under` is where the CMV slice ends. */
+  purchases: { from: number; to: number; under: number } | null
+  legend: RingLegendLine[]
+}
+
+/** The viewBox of the ring is a square of twice the outer radius (G01i-1: 184 px, 30 px thick). */
+export const RING_OUTER = 92
+export const RING_INNER = 62
+
+const ringPoint = (fraction: number, radius: number): string => {
+  const angle = 2 * Math.PI * fraction - Math.PI / 2
+  const round = (value: number) => Math.round(value * 1000) / 1000
+  return `${round(RING_OUTER + radius * Math.cos(angle))} ${round(RING_OUTER + radius * Math.sin(angle))}`
+}
+
+/** An annular sector. A full turn cannot be one arc in SVG: the ring splits it in two. */
+export function ringArcPath(from: number, to: number): string {
+  const large = to - from > 0.5 ? 1 : 0
+  return [
+    `M ${ringPoint(from, RING_OUTER)}`,
+    `A ${RING_OUTER} ${RING_OUTER} 0 ${large} 1 ${ringPoint(to, RING_OUTER)}`,
+    `L ${ringPoint(to, RING_INNER)}`,
+    `A ${RING_INNER} ${RING_INNER} 0 ${large} 0 ${ringPoint(from, RING_INNER)}`,
+    'Z',
+  ].join(' ')
+}
+
+export function stockRing(cycle: Cycle): StockRing {
+  const stock = Number(cycle.stock_value)
+  const total = Number(cycle.total)
+  // A CMV below zero, or a cycle without stock, does not fit in a ring of parts (D5)
+  const drawable = stock > 0 && cycle.stock_cmv_percent !== null && total >= 0 && total <= stock
+  const spent = drawable ? total / stock : 0
+  const arcs: RingArc[] = [
+    { key: 'cmv', from: 0, to: spent, tone: 'cmv' as const },
+    { key: 'stock', from: spent, to: 1, tone: 'stock' as const },
+  ]
+  const purchases =
+    drawable && Number(cycle.entries_value) > 0
+      ? { from: Math.min(Math.max(Number(cycle.opening_value) / stock, 0), 1), to: 1, under: spent }
+      : null
+  return {
+    drawable,
+    arcs: drawable ? arcs.filter((arc) => arc.to > arc.from) : [],
+    purchases,
+    legend: [
+      { key: 'cmv', label: 'CMV', value: cycle.total, tone: 'cmv', reduces: false },
+      { key: 'stock', label: 'Estoque final', value: cycle.closing_value, tone: 'stock', reduces: false },
+      { key: 'purchases', label: 'Compras', value: cycle.entries_value, tone: 'purchases', reduces: false },
+      { key: 'opening', label: 'Estoque inicial', value: cycle.opening_value, tone: 'muted', reduces: false },
+    ],
+  }
+}
+
+/** The order of the frame, with "Outros" last before "Vendas" (D2). */
+const COMPOSITION_PARTS = [
+  { key: 'unexplained', label: 'Não explicado' },
+  { key: 'production', label: 'Produção' },
+  { key: 'adjustments', label: 'Ajustes' },
+  { key: 'losses', label: 'Perdas' },
+  { key: 'others', label: 'Outros' },
+] as const
+
+export function cmvComposition(cycle: Cycle): { arcs: RingArc[]; legend: RingLegendLine[] } {
+  const above: RingLegendLine[] = []
+  const below: RingLegendLine[] = []
+  const slices: { key: string; tone: RingTone; value: number }[] = []
+  const { composition } = cycle
+  if (compareDecimal(composition.surpluses, '0') > 0) {
+    below.push({ key: 'surpluses', label: 'Sobras', value: composition.surpluses, tone: 'muted', reduces: true })
+  }
+  for (const { key, label } of COMPOSITION_PARTS) {
+    const value = composition[key]
+    const sign = compareDecimal(value, '0')
+    if (sign < 0) below.push({ key, label, value: value.slice(1), tone: key, reduces: true })
+    else if (sign > 0 || key !== 'others') above.push({ key, label, value, tone: key, reduces: false })
+    if (sign > 0) slices.push({ key, tone: key, value: Number(value) })
+  }
+  // The sales module is off (decision 147): no value and no slice
+  above.push({ key: 'sales', label: 'Vendas', value: null, tone: 'sales', reduces: false })
+
+  // The ring shows what went out; each slice is its share of the positive parts
+  const sum = slices.reduce((total, slice) => total + slice.value, 0)
+  let reached = 0
+  const arcs = slices.map(({ key, tone, value }) => {
+    const from = reached / sum
+    reached += value
+    return { key, tone, from, to: reached / sum }
+  })
+  return { arcs, legend: [...above, ...below] }
+}

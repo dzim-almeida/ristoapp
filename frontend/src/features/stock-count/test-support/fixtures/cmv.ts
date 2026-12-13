@@ -4,6 +4,7 @@ import type { CmvCycles, Cycle, CycleDetail, IncompleteCycle } from '@/features/
 
 const cycleEnd = (id: string, code: string, cutAt: string, day: string) => ({ execution: { id, code }, cut_at: cutAt, day })
 const noParts = { raw_counted: '0.00', semi_produced: '0.00', semi_out: '0.00', losses: '0.00', surpluses: '0.00', adjustments: '0.00', others: '0.00' }
+const noComposition = { unexplained: '0.00', production: '0.00', adjustments: '0.00', losses: '0.00', others: '0.00', surpluses: '0.00' }
 
 export const CT0030_END = cycleEnd('d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6', 'CT-0030', '2026-11-09T01:41:00Z', '2026-11-08')
 export const CT0036_END = cycleEnd('e2f3a4b5-c6d7-4e8f-9a01-b2c3d4e5f607', 'CT-0036', '2026-11-23T01:40:00Z', '2026-11-22')
@@ -19,6 +20,9 @@ export const CYCLE_CT0041: Cycle = {
   opening_value: '927.70',
   entries_value: '80.00',
   closing_value: '232.00',
+  stock_value: '1007.70',
+  stock_cmv_percent: '77.0',
+  composition: { ...noComposition, unexplained: '678.70', production: '81.80', adjustments: '12.00', losses: '3.20' },
   partial_counts: 0,
   revisions: [],
   revenue: null,
@@ -27,11 +31,13 @@ export const CYCLE_CT0041: Cycle = {
 
 /** G03a: three closed cycles; the second had a partial count and the third was revised by a reversal. */
 export const CYCLES: Cycle[] = [
-  { ...CYCLE_CT0041, start: CT0027_END, end: CT0030_END, total: '689.40', parts: { ...noParts, raw_counted: '689.40' }, opening_value: '700.00', entries_value: '100.00', closing_value: '110.60' },
-  { ...CYCLE_CT0041, start: CT0030_END, end: CT0036_END, total: '1436.05', parts: { ...noParts, raw_counted: '1436.05' }, opening_value: '110.60', entries_value: '1400.00', closing_value: '74.55', partial_counts: 1 },
+  { ...CYCLE_CT0041, start: CT0027_END, end: CT0030_END, total: '689.40', parts: { ...noParts, raw_counted: '689.40' }, opening_value: '700.00', entries_value: '100.00', closing_value: '110.60', stock_value: '800.00', stock_cmv_percent: '86.2', composition: { ...noComposition, unexplained: '689.40' } },
+  { ...CYCLE_CT0041, start: CT0030_END, end: CT0036_END, total: '1436.05', parts: { ...noParts, raw_counted: '1436.05' }, opening_value: '110.60', entries_value: '1400.00', closing_value: '74.55', stock_value: '1510.60', stock_cmv_percent: '95.1', composition: { ...noComposition, unexplained: '1436.05' }, partial_counts: 1 },
   {
     ...CYCLE_CT0041,
     total: '761.20',
+    stock_cmv_percent: '75.5',
+    composition: { ...CYCLE_CT0041.composition, unexplained: '664.20' },
     revisions: [{ kind: 'reversal', at: '2026-12-06T13:00:00Z', reason: 'Leitura lançada por engano', item: { id: '5a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c30', name: 'Filé mignon' }, movement_type: 'label_use', value: '14.50' }],
   },
 ]
