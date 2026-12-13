@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Stock-Count 34 (fechamento e CMV pela opção): fechamento e CMV pelos grupos que contam no CMV (backend)
+**Módulos afetados:** stock-count (backend). Sem rota, campo ou erro novo; mudam valores de campos existentes.
+### Alterado
+- Uma contagem fecha o ciclo quando cobre os insumos dos grupos marcados (`covers_cmv`, antes `covers_all`); sem insumo CMV nada fecha. A prévia (`closing`) e o `kind` seguem a regra.
+- O fechamento grava em `stock_count_closing_items` só os insumos da contagem que são CMV na validação; a completude (`complete`/`partial`, "faltam N") e `missing_at_closing` seguem o mesmo conjunto, lido uma vez por validação.
+- O CMV de cada ciclo (`GET /cmv`, `/cmv/cycles/{id}`, relatório da contagem) soma só os insumos que o fechamento do fim exigiu; mudar a opção ou o grupo do insumo não muda ciclo fechado. Fechamentos antigos mantêm o CMV (exigiram todos os contáveis).
+### Mantido
+- Insumo fora do CMV contado num fechamento é medido e baixado do estoque normalmente; aparece no relatório da contagem, não no cartão do ciclo.
+
 ## 2026-12-13 — Stock-Count 33 (contagem completa pelos grupos CMV): contagem completa pelos grupos que contam no CMV (backend)
 **Módulos afetados:** stock-count (backend). Sem rota ou campo novo.
 ### Alterado

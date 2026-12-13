@@ -19,6 +19,10 @@
 | Bloqueia     | Stock-Count 30, Stock-Count 31, Stock-Count 32 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11); respostas do usuário de 2026-12-06: Q1A (aplicada), Q9A (aplicada) |
 
+> **Revisão 3 (2026-12-13) — grupos que contam no CMV ([Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** a cobertura e os itens do fechamento passam a seguir os insumos dos grupos que contam no CMV (`covers_cmv*`, `record_closing(required=...)`); `covers_all*` foram renomeadas.
+
+---
+
 ## 1. Objetivo
 
 Dar ao sistema a noção de **fechamento**: a contagem de todos os insumos ativos que separa um ciclo do seguinte (142). **Qualquer** contagem que cubra todos os insumos ativos fecha o ciclo, em qualquer dia; a segunda-feira é a rotina de referência (resposta Q1A, 2026-12-06, registrada na 142). O corte é o primeiro envio (144, já no código). A contagem **parcial** atualiza o estoque com a data dela e não fecha ciclo (143, D7). O insumo que ficou sem medição no fechamento deixa o ciclo **incompleto**, aparece como pendência sem bloquear a validação, e uma **contagem tardia**, gravada com a data do fechamento, completa o ciclo (145).

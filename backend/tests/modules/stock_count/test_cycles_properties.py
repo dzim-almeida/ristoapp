@@ -185,3 +185,25 @@ def test_the_composition_adds_up_to_the_cmv(scene):
 @pytest.mark.parametrize("count", [0, 1])
 def test_fewer_than_two_closings_make_no_cycle(count):
     assert build_cycles(_closings(count), [], {}) == []
+
+
+@PROPERTY
+@given(scene=scenes(), data=st.data())
+def test_a_scope_keeps_only_the_items_its_closing_required(scene, data):
+    """Stock-Count 34 · case 25 (decision 181, L5)."""
+    closings, items, kinds, totals = scene
+    everything = {closing.execution_id: set(items) for closing in closings}
+    plain = build_cycles(closings, totals, kinds)
+    assert build_cycles(closings, totals, kinds, everything) == plain  # a full scope is no scope
+
+    smaller = {
+        closing.execution_id: set(data.draw(st.lists(st.sampled_from(items), unique=True, max_size=len(items))))
+        for closing in closings
+    }
+    scoped = build_cycles(closings, totals, kinds, smaller)
+    for cycle, whole in zip(scoped, plain, strict=True):
+        wanted = smaller[cycle.end.execution_id]
+        assert set(cycle.items) <= wanted
+        assert cycle.total == sum((item.cmv for item_id, item in whole.items.items() if item_id in wanted), Decimal(0))
+        for item_id, item in cycle.items.items():
+            assert item == whole.items[item_id]  # the opening still comes from the ledger

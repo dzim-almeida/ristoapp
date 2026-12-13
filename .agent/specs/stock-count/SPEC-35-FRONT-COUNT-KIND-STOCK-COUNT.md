@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (rascunho para aprovação, 2026-12-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 33](./completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
+| Dependências | [Stock-Count 33](./completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 34](./completed/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
 | Bloqueia     | — |
 | Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 e leve L3, Revisão 1; [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (contagem avulsa), [Stock-Count 26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"). **Sem frame:** o usuário dispensou a fase de design e pediu, em 2026-12-13, os cartões de opção da criação de ficha técnica |
 

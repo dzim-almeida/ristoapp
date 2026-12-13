@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (rascunho para aprovação, 2026-12-13) |
+| Status       | Concluída (2026-12-13) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 50](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Stock-Count 33](./completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) (`cmv_item_ids`), [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md), [Stock-Count 30](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) |
+| Dependências | [Inventory 50](../../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Stock-Count 33](./SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) (`cmv_item_ids`), [Stock-Count 29](./SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md), [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) |
 | Bloqueia     | Spec de frontend da série (escrita depois do design) |
-| Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 181 e 183 e leves L4 e L5, Revisão 1; [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 142, 145 e 150 (revistas); [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1 (nota de revisão) |
+| Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 181 e 183 e leves L4 e L5, Revisão 1; [acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 142, 145 e 150 (revistas); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1 (nota de revisão) |
 
-> "Grupo" nesta spec é o **grupo de insumo do inventory** (`inventory_groups`, opção da [Inventory 50](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md)). Os grupos de contagem não mudam nesta série.
+> "Grupo" nesta spec é o **grupo de insumo do inventory** (`inventory_groups`, opção da [Inventory 50](../../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md)). Os grupos de contagem não mudam nesta série.
+
+> **Revisão 1 (2026-12-13) — implementação:** o conjunto exigido (`required`) é lido uma vez em `validation._plan` e viaja no `WriteOffPlan.required`; o `record_closing` o recebe dali (mesma leitura, sem segunda consulta). No `_build` do CMV os totais de insumos que nenhum fechamento exige nem são lidos. Testes de hoje: nenhum ajuste. Na prova de Red, o caso 12 aceita Arroz e Feijão no cartão (Arroz entra com saldo de abertura e fechamento, mesmo sem movimento no ciclo): só o Óleo sai. **Numeração:** colide com a `SPEC-34-FRONT-CYCLE-CMV-RINGS` (outra sessão, mesmo dia); ver a Revisão 1 da Stock-Count 33.
 
 ---
 
@@ -171,13 +173,13 @@ def build_cycles(
 ## 8. Ajustes em outras specs e docs
 
 Aplicados na escrita desta spec (2026-12-13), porque registram decisões já fechadas do acordo:
-- [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md): nota de revisão no topo (§2.1 itens 1, 4 e 5 pela 181).
-- [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md): Revisão 11, para as decisões 115, 136, 142, 145 e 150. A decisão 16 (grupos de contagem) não muda nesta série.
+- [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md): nota de revisão no topo (§2.1 itens 1, 4 e 5 pela 181).
+- [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md): Revisão 11, para as decisões 115, 136, 142, 145 e 150. A decisão 16 (grupos de contagem) não muda nesta série.
 
 A aplicar ao concluir esta spec:
-- [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md): revisão — cobertura e itens do fechamento pelos insumos CMV (§6.1, §6.2).
-- [Stock-Count 30](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md): revisão — CMV do ciclo pelo escopo do fechamento do fim (§6.4).
-- [COMO-FUNCIONA](../../docs/stock-count/COMO-FUNCIONA.md): seções de contagem completa, fechamento e CMV.
+- [Stock-Count 29](./SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md): revisão — cobertura e itens do fechamento pelos insumos CMV (§6.1, §6.2).
+- [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md): revisão — CMV do ciclo pelo escopo do fechamento do fim (§6.4).
+- [COMO-FUNCIONA](../../../docs/stock-count/COMO-FUNCIONA.md): seções de contagem completa, fechamento e CMV.
 
 ## 9. Critérios de aceite
 

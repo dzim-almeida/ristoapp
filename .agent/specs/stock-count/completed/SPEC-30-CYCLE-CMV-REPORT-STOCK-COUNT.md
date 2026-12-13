@@ -16,6 +16,10 @@
 | Bloqueia     | Stock-Count 32 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13; respostas do usuário de 2026-12-06: Q2A, Q3 e Q10A (aplicadas), Q9A (aplicada) |
 
+> **Revisão 5 (2026-12-13) — grupos que contam no CMV ([Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** o CMV de cada ciclo soma só os insumos que o fechamento do fim do ciclo exigiu (`build_cycles(..., scope)`, `closing_item_ids`); mudar a opção do grupo não reescreve ciclo fechado.
+
+---
+
 ## 1. Objetivo
 
 Trocar o CMV por período (janelas, rateio, estimativa e selo da Stock-Count 23) pelo **CMV por ciclo fechado**: de um fechamento ao seguinte, só quando os dois estão completos, em R$, como soma dos insumos (146). Para cada insumo do ciclo: saldo valorado no fechamento anterior, entradas, saldo valorado no fechamento e CMV, com a identidade `S0 + C − S1 = CMV` (planejamento §3). O ciclo tocado por um estorno datado depois dele, cujo fechamento foi estornado, ou em que o total de algum insumo mudou desde a validação (comparado pelo `ledger_marker_end`, resposta Q2A), mostra "revisado em", com data e motivo (148). Vendas e CMV % ficam escondidos (147). O relatório da contagem troca o "CMV da semana" pelo ciclo que a contagem fecha, e passa a ler as perdas do livro.

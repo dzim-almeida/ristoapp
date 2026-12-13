@@ -157,6 +157,7 @@ class WriteOffPlan:
     completeness: Completeness
     missing_items: int
     missing_at_closing: list[RefOut] = field(default_factory=list)  # closing only (Stock-Count 29 §6.4)
+    required: frozenset[uuid.UUID] = frozenset()  # the CMV items read for this plan (Stock-Count 34 §6.2)
 
     def pendings(self) -> list[PendingOut]:
         """The required pendencies, in the order of the count; the surplus ones before any acceptance."""
@@ -345,13 +346,9 @@ async def _warnings(
     return warnings
 
 
-async def _completeness(
-    session: AsyncSession, ctx: SecurityContext, items: list[StockCountItem], counted: list[StockCountItem]
-) -> tuple[Completeness, int]:
-    """Complete: every countable item counted, none excluded (decision 115, R18)."""
-    countable = set(await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1))
-    excluded = {item.item_id for item in items} - {item.item_id for item in counted}  # missing even if inactive now
-    missing = len((countable | excluded) - {item.item_id for item in counted})
+def _completeness(counted: list[StockCountItem], required: set[uuid.UUID]) -> tuple[Completeness, int]:
+    """Complete: every CMV item counted, none of them excluded (decision 115, revised by 181)."""
+    missing = len(required - {item.item_id for item in counted})  # an excluded CMV item is missing too
     return (Completeness.COMPLETE if missing == 0 else Completeness.PARTIAL), missing
 
 
@@ -362,8 +359,10 @@ async def plan(
     items: list[StockCountItem],
     counted: list[StockCountItem],
     rounds: dict[uuid.UUID, StockCountRound],
+    required: set[uuid.UUID],
 ) -> WriteOffPlan:
-    """`items`: every item of the count; `counted`: the ones not excluded, each with its live round."""
+    """`items`: every item of the count; `counted`: the ones not excluded, each with its live round;
+    `required`: the CMV items now (decision 181), read once by the caller."""
     plans = [ItemPlan(item=item, round=rounds[item.id]) for item in counted]
     marked = [plan for plan in plans if plan.round.marked_at is not None]
     lines_of = await get_lines_since(session, ctx, {plan.item.item_id: plan.round.marker_entry for plan in marked})
@@ -395,15 +394,20 @@ async def plan(
             _semi(plan, parts.get(round_.id, _ZERO), rows_of.get(round_.id, []), now, found_status, exits)
         else:
             _raw(plan, parts.get(round_.id, _ZERO), lines)
-    completeness, missing = await _completeness(session, ctx, items, counted)
+    completeness, missing = _completeness(counted, required)
     warnings = await _warnings(session, ctx, execution, plans, lines_of)
     excluded = (
-        [RefOut(id=item.id, name=item.item_name) for item in items if item.status == ItemStatus.EXCLUDED.value]
+        [
+            RefOut(id=item.id, name=item.item_name)
+            for item in items
+            if item.status == ItemStatus.EXCLUDED.value and item.item_id in required
+        ]
         if execution.kind == ExecutionKind.CLOSING.value
         else []
     )
     return WriteOffPlan(
-        items=plans, warnings=warnings, completeness=completeness, missing_items=missing, missing_at_closing=excluded
+        items=plans, warnings=warnings, completeness=completeness, missing_items=missing,
+        missing_at_closing=excluded, required=frozenset(required),
     )
 
 

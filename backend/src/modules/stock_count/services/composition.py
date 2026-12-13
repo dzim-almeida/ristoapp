@@ -15,7 +15,6 @@ from src.modules.inventory.public import (
     list_active_item_ids,
     list_category_options,
     list_cmv_countable_item_ids,
-    list_countable_item_ids,
 )
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import EXECUTION_ITEMS_MAX
@@ -93,15 +92,15 @@ async def count_all(session: AsyncSession, ctx: SecurityContext) -> int:
     return len(await cmv_item_ids(session, ctx))
 
 
-async def covers_all_ids(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> bool:
-    """Count decision 142 (Q1A): a count of every countable item closes a cycle, whatever its scope
-    and day. Countable: the active items and the inactive ones with a balance (150)."""
-    countable = await list_countable_item_ids(session, ctx, limit=EXECUTION_ITEMS_MAX + 1)
-    return set(countable) <= set(item_ids)
+async def covers_cmv_ids(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> bool:
+    """Count decision 142, revised by 181: a count that holds every item of the CMV groups closes a
+    cycle, whatever its scope and day. No CMV item: never a closing."""
+    required = await cmv_item_ids(session, ctx)
+    return bool(required) and set(required) <= set(item_ids)
 
 
-async def covers_all(session: AsyncSession, ctx: SecurityContext, composition: Composition) -> bool:
-    return await covers_all_ids(session, ctx, [item.id for item in composition.items])
+async def covers_cmv(session: AsyncSession, ctx: SecurityContext, composition: Composition) -> bool:
+    return await covers_cmv_ids(session, ctx, [item.id for item in composition.items])
 
 
 async def _categories_exist(session: AsyncSession, ctx: SecurityContext, category_ids: list[uuid.UUID]) -> None:

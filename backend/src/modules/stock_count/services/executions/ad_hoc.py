@@ -22,7 +22,7 @@ from src.modules.stock_count.schemas.executions import (
     SelectionBody,
 )
 from src.modules.stock_count.services import access
-from src.modules.stock_count.services.composition import check_size, compose, covers_all
+from src.modules.stock_count.services.composition import check_size, compose, covers_cmv
 from src.modules.stock_count.services.executions.common import _log
 from src.modules.stock_count.services.executions.reading import execution_out, get_or_404
 from src.modules.stock_count.services.executions.writing import _guarded, _start, freeze, responsible_name
@@ -36,7 +36,7 @@ async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
         skipped_inactive=composition.skipped_inactive,
         groups=[PreviewGroupOut(id=group.group_id, name=group.name, item_count=len(group.item_ids)) for group in composition.groups],
         too_large=composition.too_large,
-        closing=await covers_all(session, ctx, composition),
+        closing=await covers_cmv(session, ctx, composition),
     )
 
 
