@@ -94,12 +94,12 @@ async def _limit_upload(stream: AsyncGenerator[bytes, None]) -> AsyncGenerator[b
         yield chunk
 
 
-async def _import_upload(request: Request) -> tuple[str, bytes, dict[str, str], str | None, list[int]]:
+async def _import_upload(request: Request) -> tuple[str, bytes, dict[str, str], str | None, list[int], dict[str, uuid.UUID]]:
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
         raise BadRequestError(message="Envie o arquivo usando o formulário de importação.")
     try:
         form = await MultiPartParser(
-            request.headers, _limit_upload(request.stream()), max_files=1, max_fields=3, max_part_size=256 * 1024,
+            request.headers, _limit_upload(request.stream()), max_files=1, max_fields=4, max_part_size=256 * 1024,
         ).parse()
     except _ImportTooLarge:
         raise imports.FileErrors().import_file_too_large() from None
@@ -108,8 +108,9 @@ async def _import_upload(request: Request) -> tuple[str, bytes, dict[str, str], 
     try:
         file = form.get("file")
         if not isinstance(file, UploadFile):
-            raise BadRequestError(message="Selecione um arquivo Excel.")
+            raise BadRequestError(message="Selecione um arquivo CSV ou Excel.")
         mapping = json.loads(str(form.get("mapping", "{}")))
+        associations = json.loads(str(form.get("associations", "{}")))
         ids = json.loads(str(form.get("ids", "[]")))
         fingerprint = form.get("file_hash")
         if fingerprint is not None and (not isinstance(fingerprint, str) or len(fingerprint) != 64):
@@ -119,7 +120,12 @@ async def _import_upload(request: Request) -> tuple[str, bytes, dict[str, str], 
             raise ValueError
         if not isinstance(ids, list) or any(type(value) is not int or value < 1 for value in ids):
             raise ValueError
-        return file.filename or "", await file.read(imports.MAX_BYTES + 1), mapping, fingerprint, ids
+        if not isinstance(associations, dict) or any(
+            not isinstance(value, str) for value in associations.values()
+        ):
+            raise ValueError
+        associations = {key: uuid.UUID(value) for key, value in associations.items()}
+        return file.filename or "", await file.read(imports.MAX_BYTES + 1), mapping, fingerprint, ids, associations
     except (TypeError, ValueError):
         raise BadRequestError(message="Associação ou seleção inválida.") from None
     finally:
@@ -128,15 +134,15 @@ async def _import_upload(request: Request) -> tuple[str, bytes, dict[str, str], 
 
 @router.post("/recipes/import/preview", response_model=SuccessResponse[dict])
 async def preview_recipe_import(request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)):
-    name, data, mapping, _, _ = await _import_upload(request)
-    result, _ = await imports.preview(session, ctx, name, data, mapping)
+    name, data, mapping, _, _, associations = await _import_upload(request)
+    result, _ = await imports.preview(session, ctx, name, data, mapping, associations)
     return SuccessResponse(data=result)
 
 
 @router.post("/recipes/import/confirm", response_model=SuccessResponse[dict])
 async def confirm_recipe_import(request: Request, ctx: RecipeWriterContext, session: AsyncSession = Depends(get_db)):
-    name, data, mapping, fingerprint, ids = await _import_upload(request)
-    return SuccessResponse(data=await imports.confirm(session, ctx, name, data, mapping, fingerprint, ids))
+    name, data, mapping, fingerprint, ids, associations = await _import_upload(request)
+    return SuccessResponse(data=await imports.confirm(session, ctx, name, data, mapping, fingerprint, ids, associations))
 
 
 # Fixed paths before any path with {recipe_id}

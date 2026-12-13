@@ -4,6 +4,8 @@ import hashlib
 import io
 import json
 import re
+import uuid
+from difflib import SequenceMatcher
 from decimal import Decimal, InvalidOperation
 
 from openpyxl import Workbook
@@ -16,12 +18,13 @@ from src.core.tabular import read_rows
 from src.modules.auth.public import CompanyRole, SecurityContext
 from src.modules.inventory import public as inventory
 from src.modules.recipes.database import repository
-from src.modules.recipes.schemas.recipes import CreateFinalDishRequest, RecipeType
+from src.modules.recipes.schemas.recipes import ImportFinalDishRequest, RecipeType
 from src.modules.recipes.services import recipes
 from src.modules.recipes.services.composition import validate_lines
 from src.modules.recipes.services.tree import DraftLineRef, check_depth
 
 MAX_BYTES = 5 * 1024 * 1024
+DEFAULT_IMPORT_PORTIONS = 1
 FIELDS = {
     "ingredient": ("Item Insumo", "Insumo", "Ingrediente"),
     "unit": ("Unidade de Medida", "Unidade"),
@@ -47,7 +50,13 @@ CATEGORY_GROUPS = {
     "prato principal": "pratos principais",
 }
 FOOTER_LABELS = {"utensilios necessarios", "equipamentos necessarios"}
-UNITS = {"gr": "g", "grama": "g", "gramas": "g", "und": "un", "unid": "un", "unidade": "un"}
+UNITS = {
+    "quilo": "kg", "quilos": "kg", "quilograma": "kg", "quilogramas": "kg", "quiligrama": "kg",
+    "gr": "g", "grs": "g", "grama": "g", "gramas": "g",
+    "litro": "l", "litros": "l", "lt": "l",
+    "mililitro": "ml", "mililitros": "ml",
+    "und": "un", "unds": "un", "unid": "un", "unidade": "un", "unidades": "un", "unidade de medida": "un",
+}
 
 
 class FileErrors:
@@ -185,8 +194,19 @@ def _number(value: str, label: str) -> Decimal:
     raise ValueError(f"Informe um valor válido para {label}.")
 
 
+def _is_blank(value: str) -> bool:
+    return value.removeprefix("R$").strip() in ("", "-", "–", "—")
+
+
 def _optional(value: str, label: str) -> Decimal:
-    return Decimal(0) if value in ("", "-", "R$ -") else _number(value, label)
+    return Decimal(0) if _is_blank(value) else _number(value, label)
+
+
+def _menu_price(meta: dict[str, str]) -> str:
+    price = meta.get("price", "")
+    if _is_blank(price):
+        price = meta.get("suggested_price", "")
+    return "" if _is_blank(price) else price
 
 
 def _quantity(value: str, label: str) -> Decimal:
@@ -221,6 +241,28 @@ async def _find_item(session, ctx, name, cache):
     return cache[key]
 
 
+async def _ingredient_options(session, ctx, name, unit, cache):
+    key = _key(name)
+    if ("catalog",) not in cache:
+        cache[("catalog",)] = [
+            (item_id, item_name, _key(item_name), base_unit)
+            for item_id, item_name, base_unit in await inventory.list_active_item_names(session, ctx)
+        ]
+    option_key = (unit.value, key)
+    if option_key in cache:
+        return cache[option_key]
+    ranked = []
+    for item_id, item_name, normalized, base_unit in cache[("catalog",)]:
+        if not inventory.is_compatible(unit, base_unit):
+            continue
+        similarity = SequenceMatcher(None, key, normalized, autojunk=False).ratio()
+        if similarity >= 0.45:
+            ranked.append((-similarity, normalized, str(item_id), item_name))
+    options = [{"id": item_id, "name": name} for _, _, item_id, name in sorted(ranked)[:5]]
+    cache[option_key] = options
+    return options
+
+
 def _active_category(name, categories):
     key = _key(name)
     if not key:
@@ -252,12 +294,13 @@ def _column_indices(headers: list[str], mapping: dict[str, str]) -> dict[str, in
     return indices
 
 
-async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, cache, warnings):
+async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, cache, warnings, *, associations=None, review=None):
     category = _active_category(meta.get("category", ""), categories)
     if category is None:
         raise ValueError("A categoria da ficha deve estar cadastrada e ativa.")
     indices = _column_indices(headers, mapping)
     merged = {}
+    unresolved = []
     for row in raw_items:
         def cell(field):
             index = indices.get(field)
@@ -271,15 +314,31 @@ async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, 
         if not cell("unit") and not cell("gross"):
             warnings.append(f"{name}: linha sem unidade e quantidade ignorada.")
             continue
-        item = await _find_item(session, ctx, name, cache)
-        if item is None:
-            raise ValueError(f"Insumo ativo não encontrado no Estoque: {name}.")
+        unit_text = _key(cell("unit")).rstrip(".")
         try:
-            unit = inventory.Unit(UNITS.get(_key(cell("unit")), _key(cell("unit"))))
+            unit = inventory.Unit(UNITS.get(unit_text, unit_text))
         except ValueError:
             raise ValueError(f"Unidade inválida para {name}.") from None
-        if not inventory.is_compatible(unit, item.base_unit):
-            raise ValueError(f"Unidade incompatível com a unidade do insumo {name}.")
+        association_key = f"{unit.value}:{_key(name)}"
+        chosen = (associations or {}).get(association_key)
+        if chosen is None:
+            item = await _find_item(session, ctx, name, cache)
+        else:
+            if chosen not in cache:
+                cache[chosen] = (await inventory.get_stock_items(session, ctx, [chosen])).get(chosen)
+            item = cache[chosen]
+        compatible = item is not None and inventory.is_compatible(unit, item.base_unit)
+        if chosen is not None or not compatible:
+            if review is not None and association_key not in review:
+                review[association_key] = {
+                    "key": association_key, "name": name, "unit": unit.value,
+                    "selected": {"id": str(item.id), "name": item.name}
+                    if chosen is not None and compatible and item.is_active else None,
+                    "options": await _ingredient_options(session, ctx, name, unit, cache),
+                }
+        if not compatible or (chosen is not None and not item.is_active):
+            unresolved.append(name)
+            continue
         gross = _quantity(cell("gross"), f"quantidade bruta de {name}")
         net = _optional(cell("net"), f"quantidade líquida de {name}")
         if net < 0:
@@ -302,23 +361,29 @@ async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, 
         else:
             merged[item.id] = (unit, gross, net)
 
-    price = meta.get("price") or meta.get("suggested_price", "")
+    if unresolved:
+        raise ValueError(f"Associe os insumos da planilha ao Estoque: {', '.join(dict.fromkeys(unresolved))}.")
+
+    price = _menu_price(meta)
+    portions = meta.get("portions", "")
+    markup = meta.get("markup", "")
+    prep_time = meta.get("time", "")
     details = [meta.get("description", "")]
     for key, label in (("weight", "Peso"), ("product_code", "Código do produto"), ("size", "Tamanho")):
         if value := meta.get(key):
             details.append(f"{label}: {value}")
-    return CreateFinalDishRequest.model_validate({
+    return ImportFinalDishRequest.model_validate({
         "recipe_type": "final_dish", "name": _format_name(meta["name"]), "category_id": category.id,
-        "portions": _integer(meta.get("portions", ""), "rendimento"),
+        "portions": DEFAULT_IMPORT_PORTIONS if _is_blank(portions) else _integer(portions, "rendimento"),
         "serving_container": meta.get("container") or None,
         "description": " · ".join(filter(None, details)) or None,
-        "prep_time_minutes": _integer(meta["time"], "tempo de preparo") if meta.get("time") else None,
+        "prep_time_minutes": None if _is_blank(prep_time) else _integer(prep_time, "tempo de preparo"),
         "steps": [line.strip() for line in meta.get("steps", "").splitlines() if line.strip()],
         "items": [{"inventory_item_id": item_id, "unit": unit, "gross_quantity": _decimal(gross),
                    "net_quantity": _decimal(net.quantize(Decimal("0.001")))}
                   for item_id, (unit, gross, net) in merged.items()],
-        "markup": _decimal(_quantity(meta.get("markup", ""), "markup")),
-        "menu_price": _decimal(_quantity(price, "preço de venda")),
+        "markup": None if _is_blank(markup) else _decimal(_quantity(markup, "markup")),
+        "menu_price": _decimal(_quantity(price, "preço de venda")) if price else None,
         "labor_cost": _decimal(_optional(meta.get("labor", ""), "mão de obra")),
         "additional_costs": _decimal(_optional(meta.get("additional", ""), "gastos adicionais")
                                      + _optional(meta.get("packaging", ""), "preço da embalagem")),
@@ -326,7 +391,8 @@ async def _payload(session, ctx, meta, headers, raw_items, mapping, categories, 
     })
 
 
-async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, data: bytes, mapping: dict[str, str]):
+async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, data: bytes, mapping: dict[str, str],
+                  associations: dict[str, uuid.UUID] | None = None):
     errors = FileErrors()
     if len(data) > MAX_BYTES:
         raise errors.import_file_too_large()
@@ -356,7 +422,7 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
         for index, (meta, block_headers, raw_items) in enumerate(blocks, 1):
             written_category = meta.get("category", "")
             row = {"id": index, "name": _format_name(meta["name"]), "category": _format_name(written_category),
-                   "portions": meta.get("portions", ""), "items": len(raw_items), "price": meta.get("price") or meta.get("suggested_price", ""),
+                   "portions": meta.get("portions", ""), "items": len(raw_items), "price": _menu_price(meta),
                    "status": "valid", "errors": [], "warnings": [], "composition": []}
             rows.append(row)
             key = _key(meta["name"])
@@ -387,11 +453,16 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                 row.update(status="invalid", errors=[guidance])
                 continue
             row["category"] = _format_name(category.name)
+            ingredient_review = {}
             try:
-                payload = await _payload(session, ctx, meta, block_headers, raw_items, resolved, categories, cache, row["warnings"])
+                payload = await _payload(
+                    session, ctx, meta, block_headers, raw_items, resolved, categories, cache, row["warnings"],
+                    associations=associations, review=ingredient_review,
+                )
                 lines = await validate_lines(session, ctx, payload.items)
                 await check_depth(session, ctx, recipe=None, recipe_type=RecipeType.FINAL_DISH, lines=[DraftLineRef(index=line.index, item_id=line.item.id) for line in lines])
                 payloads[index] = payload
+                row["portions"] = str(payload.portions)
                 row["items"] = len(payload.items)
                 row["composition"] = [
                     {"name": line.item.name, "unit": line.unit.value, "gross": _decimal(line.gross_quantity),
@@ -403,6 +474,8 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
                 row.update(status="invalid", errors=[f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors()][:8])
             except (ValueError, AppError) as error:
                 row.update(status="invalid", errors=[error.message if isinstance(error, AppError) else str(error)])
+            if ingredient_review:
+                row["ingredient_review"] = list(ingredient_review.values())
     snapshot = {
         "mapping": resolved,
         "recipes": {index: payload.model_dump(mode="json") for index, payload in payloads.items()},
@@ -411,9 +484,9 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
     return {"headers": headers, "mapping": resolved, "missing": missing, "rows": rows, "file_hash": fingerprint}, payloads
 
 
-async def confirm(session, ctx, filename, data, mapping, fingerprint, ids):
+async def confirm(session, ctx, filename, data, mapping, fingerprint, ids, associations=None):
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
-    result, payloads = await preview(session, ctx, filename, data, mapping)
+    result, payloads = await preview(session, ctx, filename, data, mapping, associations)
     if fingerprint != result["file_hash"] or not ids or any(item not in payloads for item in ids):
         raise ConflictError(message="A seleção mudou ou contém fichas inválidas. Atualize a prévia.")
     for item in dict.fromkeys(ids):

@@ -79,8 +79,7 @@ class Recipe(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base)
         # Each type has its own fields (decisions 3, 7 and 22)
         CheckConstraint(
             "(recipe_type = 'final_dish' AND inventory_item_id IS NULL AND losses_cost IS NULL"
-            " AND additional_costs IS NOT NULL AND other_fees IS NOT NULL"
-            " AND markup IS NOT NULL AND menu_price IS NOT NULL)"
+            " AND additional_costs IS NOT NULL AND other_fees IS NOT NULL)"
             " OR (recipe_type = 'sub_recipe' AND inventory_item_id IS NOT NULL AND losses_cost IS NOT NULL"
             " AND serving_container IS NULL AND additional_costs IS NULL AND other_fees IS NULL"
             " AND markup IS NULL AND menu_price IS NULL)",

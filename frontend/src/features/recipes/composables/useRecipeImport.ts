@@ -10,6 +10,7 @@ export function useRecipeImport() {
   const queryClient = useQueryClient()
   const file = ref<File | null>(null)
   const mapping = ref<Record<string, string>>({})
+  const associations = ref<Record<string, string>>({})
   const preview = ref<RecipeImportPreview | null>(null)
   const selected = ref(new Set<number>())
   const mappingChanged = ref(false)
@@ -24,12 +25,15 @@ export function useRecipeImport() {
   const valid = computed(() => reviewedRows.value.filter((row) => row.status === 'valid'))
   const allSelected = computed(() => valid.value.length > 0 && selected.value.size === valid.value.length)
 
-  async function read(chosen: File, columns: Record<string, string>): Promise<void> {
+  async function read(chosen: File, columns: Record<string, string>, links: Record<string, string> = {}): Promise<void> {
     reading.value = true
     uploadError.value = ''
     error.value = ''
     try {
-      const result = await recipeImportService.preview(chosen, columns)
+      const result = Object.keys(links).length
+        ? await recipeImportService.preview(chosen, columns, links)
+        : await recipeImportService.preview(chosen, columns)
+      associations.value = links
       file.value = chosen
       preview.value = result
       mapping.value = { ...result.mapping }
@@ -64,7 +68,12 @@ export function useRecipeImport() {
   }
 
   async function refresh(): Promise<void> {
-    if (file.value && !busy.value) await read(file.value, mapping.value)
+    if (file.value && !busy.value) await read(file.value, mapping.value, associations.value)
+  }
+
+  async function associate(key: string, itemId: string): Promise<void> {
+    if (!file.value || busy.value || mappingChanged.value) return
+    await read(file.value, mapping.value, { ...associations.value, [key]: itemId })
   }
 
   function toggle(line: number, checked: boolean): void {
@@ -103,10 +112,12 @@ export function useRecipeImport() {
     try {
       const count = await recipeImportService.confirm(
         file.value, mapping.value, preview.value.file_hash, [...selected.value],
+        ...(Object.keys(associations.value).length ? [associations.value] as const : []),
       )
       file.value = null
       preview.value = null
       mapping.value = {}
+      associations.value = {}
       void queryClient.invalidateQueries({ queryKey: recipeKeys.all, refetchType: 'none' })
       return count === 1 ? '1 ficha técnica cadastrada com sucesso.' : `${count} fichas técnicas cadastradas com sucesso.`
     } catch (cause) {
@@ -120,7 +131,7 @@ export function useRecipeImport() {
 
   return {
     file, mapping, preview, selected, mappingChanged, reading, confirming, downloading, uploadError,
-    error, busy, reviewedRows, valid, allSelected, choose, changeMapping, refresh, toggle,
+    error, busy, reviewedRows, valid, allSelected, choose, changeMapping, refresh, associate, toggle,
     toggleAll, downloadTemplate, confirm,
   }
 }

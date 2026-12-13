@@ -5,11 +5,13 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
 from src.modules.inventory.constants import CORRECTION_FACTOR_PLACES
 from src.modules.inventory.database import repository
+from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
 from src.modules.inventory.valuation import stock_level
@@ -82,3 +84,13 @@ async def search_item_ids(
         session, company_id=ctx.company_id, normalized_search=normalized, limit=limit
     )
     return set(ids)
+
+
+async def list_active_item_names(
+    session: AsyncSession, ctx: TenantContext,
+) -> list[tuple[uuid.UUID, str, BaseUnit]]:
+    """Company-scoped names and units for matching imported ingredients."""
+    query = select(InventoryItem.id, InventoryItem.name, InventoryItem.base_unit).where(
+        InventoryItem.company_id == ctx.company_id, InventoryItem.is_active.is_(True),
+    )
+    return [(item_id, name, BaseUnit(unit)) for item_id, name, unit in await session.execute(query)]

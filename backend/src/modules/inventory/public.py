@@ -85,7 +85,7 @@ from src.modules.inventory.services.semi_prepared import (
     rename_semi_prepared,
     set_semi_prepared_status,
 )
-from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
+from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, list_active_item_names, search_item_ids
 # Operational mode (Inventory 22): the reads the device makes, by TenantContext, and its writes,
 # which take the device_id. Implementation in the services; this file only re-exports.
 from src.modules.inventory.schemas.categories import CategoryOptionOut
@@ -150,6 +150,7 @@ __all__ = [
     # Reads
     "StockItemInfo",
     "get_stock_items",
+    "list_active_item_names",
     "search_item_ids",
     # The item of a sub-recipe
     "InventoryContractError",

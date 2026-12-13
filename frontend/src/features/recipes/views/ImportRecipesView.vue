@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import {
-  BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter,
+  BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSelect, BaseTable, BaseTableFooter,
   type TableColumn,
 } from '@/shared/components'
 
@@ -36,11 +36,29 @@ const statuses = {
 
 const {
   file, mapping, preview, selected, mappingChanged, reading, confirming, downloading, uploadError,
-  error, busy, reviewedRows, valid, allSelected, choose, changeMapping, refresh, toggle,
+  error, busy, reviewedRows, valid, allSelected, choose, changeMapping, refresh, associate, toggle,
   toggleAll, downloadTemplate, confirm,
 } = useRecipeImport()
 
 const router = useRouter()
+type IngredientReview = NonNullable<(typeof reviewedRows.value)[number]['ingredient_review']>[number]
+const ingredientDialogOpen = ref(false)
+const currentIngredient = ref<IngredientReview | null>(null)
+
+function associateClosest(ingredient: IngredientReview): void {
+  if (ingredient.options.length === 1) {
+    void associate(ingredient.key, ingredient.options[0]!.id)
+  } else if (ingredient.options.length > 1) {
+    currentIngredient.value = ingredient
+    ingredientDialogOpen.value = true
+  }
+}
+
+function chooseSuggestion(id: string): void {
+  if (!currentIngredient.value) return
+  ingredientDialogOpen.value = false
+  void associate(currentIngredient.value.key, id)
+}
 
 async function saveImport(): Promise<void> {
   const notice = await confirm()
@@ -91,7 +109,7 @@ function columnError(field: string): string | undefined {
       </RouterLink>
       <h1 id="import-title" class="mt-6 text-3xl font-bold tracking-tight text-text">Importar fichas técnicas</h1>
       <p class="mt-1 text-sm text-text-muted">
-        Envie o Excel no modelo de ficha técnica, associe as colunas dos ingredientes e confira os pratos antes de cadastrar.
+        Envie um CSV ou Excel no modelo de ficha técnica. Se o rendimento estiver em branco, o sistema usa 1 porção. Os dados financeiros são opcionais.
       </p>
     </header>
 
@@ -171,7 +189,21 @@ function columnError(field: string): string | undefined {
                 </li>
               </ul>
             </details>
-            <span v-else>—</span>
+            <span v-else-if="!row.ingredient_review?.length">—</span>
+            <div v-for="ingredient in row.ingredient_review" :key="ingredient.key" class="mt-2 min-w-48 space-y-1">
+              <p class="text-xs font-semibold">{{ ingredient.name }} ({{ ingredient.unit }})</p>
+              <p v-if="ingredient.selected" class="text-xs text-text-muted">No estoque: {{ ingredient.selected.name }}</p>
+              <BaseButton
+                v-else-if="ingredient.options.length"
+                variant="secondary"
+                size="sm"
+                :disabled="busy"
+                @click="associateClosest(ingredient)"
+              >
+                Associar insumo
+              </BaseButton>
+              <p v-else class="text-xs text-text-muted">Nenhum insumo ativo com nome próximo e unidade compatível.</p>
+            </div>
           </template>
           <template #cell-status="{ row }">
             <div class="min-w-36 space-y-1">
@@ -215,5 +247,20 @@ function columnError(field: string): string | undefined {
     <BaseAlert v-else-if="preview && !mappingChanged && !preview.missing.length" tone="warning" live>
       O arquivo não contém fichas para importar.
     </BaseAlert>
+    <BaseDialog v-model:open="ingredientDialogOpen" title="Associar insumo" size="sm">
+      <p class="mb-3 text-sm text-text-muted">
+        Escolha o insumo do estoque correspondente a {{ currentIngredient?.name }}.
+      </p>
+      <ul class="space-y-2">
+        <li v-for="option in currentIngredient?.options" :key="option.id">
+          <BaseButton variant="secondary" size="sm" class="w-full" :disabled="busy" @click="chooseSuggestion(option.id)">
+            {{ option.name }}
+          </BaseButton>
+        </li>
+      </ul>
+      <template #footer>
+        <BaseButton variant="secondary" size="sm" @click="ingredientDialogOpen = false">Cancelar</BaseButton>
+      </template>
+    </BaseDialog>
   </section>
 </template>

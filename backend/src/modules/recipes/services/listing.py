@@ -118,8 +118,8 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext) -> RecipesSum
     dishes = [cost.financials for cost in (await compute_costs(session, ctx, dish_ids)).values()]
     return RecipesSummaryOut(
         total_recipes=total,
-        average_cmv_percent=_average([dish.cmv_percent for dish in dishes], PERCENT_PLACES),
-        average_profit=_average([dish.profit for dish in dishes], MONEY_PLACES),
+        average_cmv_percent=_average([dish.cmv_percent for dish in dishes if dish.cmv_percent is not None], PERCENT_PLACES),
+        average_profit=_average([dish.profit for dish in dishes if dish.profit is not None], MONEY_PLACES),
     )
 
 

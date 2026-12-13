@@ -3,6 +3,12 @@
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 
+## 2026-12-13 — Revisão de insumos e dados financeiros na importação
+
+- A prévia reconhece grafias alternativas das unidades e sugere insumos ativos e compatíveis pelo nome. O botão de associação usa a única sugestão disponível ou abre uma seleção quando há mais de uma.
+- Fichas podem ser importadas com dados financeiros em branco. Preço e markup ficam pendentes e os custos adicionais ausentes usam zero.
+- O rendimento ausente assume 1 porção na prévia e no cadastro. Traços usados como campos vazios também são aceitos nos campos opcionais.
+
 ## 2026-12-11 — Primeira aba na importação Excel
 
 - A prévia e o cadastro de fichas técnicas leem somente a primeira aba de arquivos Excel. Vários blocos nessa aba continuam aceitos.

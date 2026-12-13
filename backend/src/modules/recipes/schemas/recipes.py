@@ -184,6 +184,11 @@ class CreateFinalDishRequest(BaseModel):
     menu_price: Price
 
 
+class ImportFinalDishRequest(CreateFinalDishRequest):
+    markup: Markup | None = None
+    menu_price: Price | None = None
+
+
 class CreateSubRecipeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

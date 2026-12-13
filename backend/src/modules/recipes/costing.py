@@ -47,14 +47,14 @@ class FinalDishFinancials:
     other_fees: Decimal
     consolidated_cost: Decimal  # ingredients + labor + additional + fees
     consolidated_cost_per_portion: Decimal
-    markup: Decimal
-    suggested_price: Decimal  # consolidated per portion × markup (decision 17), no rounding rule (19)
-    menu_price: Decimal
-    profit: Decimal  # menu price − consolidated per portion
-    margin_percent: Decimal  # profit / menu price × 100, 1 place
-    margin_band: MarginBand
-    cmv_percent: Decimal  # cost per portion (ingredients) / menu price × 100, 1 place (decision 18)
-    health: Health
+    markup: Decimal | None
+    suggested_price: Decimal | None  # consolidated per portion × markup (decision 17), no rounding rule (19)
+    menu_price: Decimal | None
+    profit: Decimal | None  # menu price − consolidated per portion
+    margin_percent: Decimal | None  # profit / menu price × 100, 1 place
+    margin_band: MarginBand | None
+    cmv_percent: Decimal | None  # cost per portion (ingredients) / menu price × 100, 1 place (decision 18)
+    health: Health | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,16 +109,21 @@ def final_dish_financials(
     labor: Decimal,
     additional: Decimal,
     fees: Decimal,
-    markup: Decimal,
-    menu_price: Decimal,
+    markup: Decimal | None,
+    menu_price: Decimal | None,
 ) -> FinalDishFinancials:
     """Extra costs are for the whole recipe and split by the portions (decision 17)."""
     cost_per_portion = round_half_up(ingredients / portions, MONEY_PLACES)
     consolidated = ingredients + labor + additional + fees
     consolidated_per_portion = round_half_up(consolidated / portions, MONEY_PLACES)
-    profit = menu_price - consolidated_per_portion
-    margin = percent_of(profit, menu_price)
-    cmv = percent_of(cost_per_portion, menu_price)
+    profit = margin = cmv = None
+    if menu_price is not None:
+        profit = menu_price - consolidated_per_portion
+        margin = percent_of(profit, menu_price)
+        cmv = percent_of(cost_per_portion, menu_price)
+    suggested_price = (
+        round_half_up(consolidated_per_portion * markup, MONEY_PLACES) if markup is not None else None
+    )
     return FinalDishFinancials(
         ingredients_cost=ingredients,
         cost_per_portion=cost_per_portion,
@@ -128,13 +133,13 @@ def final_dish_financials(
         consolidated_cost=consolidated,
         consolidated_cost_per_portion=consolidated_per_portion,
         markup=markup,
-        suggested_price=round_half_up(consolidated_per_portion * markup, MONEY_PLACES),
+        suggested_price=suggested_price,
         menu_price=menu_price,
         profit=profit,
         margin_percent=margin,
-        margin_band=margin_band_of(margin),
+        margin_band=margin_band_of(margin) if margin is not None else None,
         cmv_percent=cmv,
-        health=health_of(cmv),
+        health=health_of(cmv) if cmv is not None else None,
     )
 
 

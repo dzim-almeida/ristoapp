@@ -29,18 +29,25 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
     async with company["factory"]() as session:
         session.add(RecipeCategory(company_id=ctx.company_id, created_by=ctx.user_id,
                                    name="Entrada", normalized_name="entrada", is_active=True))
-        await stage_item(session, ctx, CreateItemRequest.model_validate({
+        item = await stage_item(session, ctx, CreateItemRequest.model_validate({
             "name": "Farinha de trigo", "category_id": company["category"].id, "unit": "kg",
             "min_stock": "1", "max_stock": "10", "initial_stock": {"quantity": "0", "unit": "kg"},
         }))
+        item_id = str(item.id)
         await session.commit()
 
     book = load_workbook(io.BytesIO(template()))
     first = book.active
     first["B1"] = "EXEMPLO DE PRATO"
     first["A12"] = "Matéria-prima"
+    first["B2"] = "—" if extension == "csv" else None
+    first["B5"] = "-" if extension == "csv" else None
+    first["B6"] = "R$ —" if extension == "csv" else None
+    first["B10"] = "–" if extension == "csv" else None
+    first["A13"] = "Farinha de trig"
+    first["C13"] = "GR."
     first.insert_rows(14)
-    for column, value in enumerate(["Farinha de trigo", None, "kg", 0.2, 0.18], 1):
+    for column, value in enumerate(["Farinha de trigo", None, "Quilograma", 0.2, 0.18], 1):
         first.cell(14, column, value)
     second = book.copy_worksheet(first)
     second["B1"] = "Prato com insumo ausente"
@@ -71,12 +78,22 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
         mapped = await client.post(f"{URL}/preview", headers=headers, files=upload,
                                    data={"mapping": json.dumps({"ingredient": "Matéria-prima"})})
         assert mapped.status_code == 200, mapped.text
+        suggestion = mapped.json()["data"]["rows"][0]["ingredient_review"][0]
+        assert suggestion["selected"] is None
+        assert suggestion["options"][0] == {"id": item_id, "name": "Farinha de trigo"}
+        links = json.dumps({suggestion["key"]: item_id})
+        mapped = await client.post(f"{URL}/preview", headers=headers, files=upload,
+                                   data={"mapping": json.dumps({"ingredient": "Matéria-prima"}), "associations": links})
+        assert mapped.status_code == 200, mapped.text
         review = mapped.json()["data"]
+        assert review["rows"][0]["ingredient_review"][0]["selected"]["id"] == item_id
         assert [row["status"] for row in review["rows"]] == ["valid", "invalid", "valid", "duplicate"]
         assert review["rows"][0]["name"] == "Exemplo de prato"
         assert review["rows"][0]["items"] == 1
+        assert review["rows"][0]["portions"] == "1"
+        assert review["rows"][0]["price"] == ""
         assert "consolidadas" in review["rows"][0]["warnings"][0]
-        form = {"mapping": json.dumps(review["mapping"]), "file_hash": review["file_hash"], "ids": "[1, 2]"}
+        form = {"mapping": json.dumps(review["mapping"]), "file_hash": review["file_hash"], "ids": "[1, 2]", "associations": links}
         rejected = await client.post(f"{URL}/confirm", headers=headers, files=upload, data=form)
         assert rejected.status_code == 409
         from src.modules.recipes.services import recipes as recipe_service
@@ -99,6 +116,14 @@ async def test_recipe_import_maps_columns_and_commits_only_selected_valid_dishes
         assert saved.json()["data"]["created"] == 1
         result = await client.get("/api/v1/recipes/recipes", headers=headers)
         assert [row["name"] for row in result.json()["data"]] == ["Exemplo de prato"]
+        record = result.json()["data"][0]
+        assert record["menu_price"] is None
+        detail = await client.get(f"/api/v1/recipes/recipes/{record['id']}", headers=headers)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["data"]["portions"] == 1
+        assert detail.json()["data"]["prep_time_minutes"] is None
+        summary = await client.get("/api/v1/recipes/recipes/summary", headers=headers)
+        assert summary.json()["data"]["average_cmv_percent"] is None
 
 def test_empty_template_blocks_do_not_extend_previous_recipe():
     from src.core.tabular import read_rows
@@ -199,6 +224,7 @@ async def test_preview_resolves_active_categories_or_suggests_creation_and_react
         sheet["B1"] = f"Ficha {idx}"
         sheet["B3"] = name
         sheet["A6"] = "Preço de venda ideal:"
+        sheet["C6"] = "Preço de venda: R$ -"
         if idx > 0:
             for row in sheet.iter_rows(max_row=template_rows, values_only=True):
                 book.worksheets[0].append(row)
