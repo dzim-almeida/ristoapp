@@ -61,6 +61,8 @@ from src.modules.inventory.services.count_reads import (
     get_stock_markers,
     get_unlotted_balances,
     list_active_item_ids,
+    has_cmv_group,
+    list_cmv_countable_item_ids,
     list_countable_item_ids,
     lock_stock_items,
 )
@@ -343,4 +345,6 @@ __all__ = [
     "get_item_packages",
     "list_active_item_ids",
     "list_countable_item_ids",
+    "list_cmv_countable_item_ids",
+    "has_cmv_group",
 ]

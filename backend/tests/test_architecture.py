@@ -133,6 +133,8 @@ INVENTORY_PUBLIC_API = {
     "get_item_packages",
     "list_active_item_ids",
     "list_countable_item_ids",
+    "list_cmv_countable_item_ids",
+    "has_cmv_group",
     # Ledger of validated counts (Inventory 28 §6.10)
     "CountBalanceNegativeError",
     "CountDiscard",

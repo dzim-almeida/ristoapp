@@ -69,7 +69,7 @@ Cada grupo de insumo do inventory ganha a opção **"conta no CMV"** (sim ou nã
 
 ## 5. Ordem das specs (sem roteiro, que fica em espera até o design)
 
-1. **[Inventory 50](../../specs/inventory/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (backend):** opção "conta no CMV" no grupo de insumo (179, L1, L2), filtro, auditoria e a leitura pública dos insumos CMV para a contagem.
+1. **[Inventory 50](../../specs/inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (backend):** opção "conta no CMV" no grupo de insumo (179, L1, L2), filtro, auditoria e a leitura pública dos insumos CMV para a contagem.
 2. **[Stock-Count 33](../../specs/stock-count/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) (backend):** contagem completa pelos grupos CMV (180, L3).
 3. **[Stock-Count 34](../../specs/stock-count/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md) (backend):** fechamento de ciclo e CMV pela flag (181, 183, L4, L5).
 4. **Frontend (depois do design):** opção na lista e no detalhe do grupo de insumo, filtro, e a abertura da contagem completa.

@@ -8,6 +8,7 @@ from pydantic import (
     BaseModel,
     BeforeValidator,
     ConfigDict,
+    StrictBool,
     StringConstraints,
     field_validator,
     model_validator,
@@ -29,6 +30,7 @@ class ListGroupsQuery(PaginationParams):
     model_config = ConfigDict(extra="forbid")
 
     search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=GROUP_NAME_MAX_LENGTH)] = None
+    counts_in_cmv: bool | None = None  # None: every group (Inventory 50, L2)
 
     @field_validator("search")
     @classmethod
@@ -47,6 +49,12 @@ class UpdateGroupRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: GroupName
+
+
+class GroupCmvRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    counts_in_cmv: StrictBool
 
 
 class LinkGroupCategoryRequest(BaseModel):
@@ -68,6 +76,7 @@ class GroupOut(BaseModel):
     id: uuid.UUID
     name: str
     is_system: bool
+    counts_in_cmv: bool  # decision 179 of the CMV groups agreement
     category_count: int  # linked categories, active and inactive
     item_count: int  # items of the group, active and inactive
     created_at: datetime

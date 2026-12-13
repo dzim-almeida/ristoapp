@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (rascunho para aprovação, 2026-12-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 50](./SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (telas de grupos) |
+| Dependências | [Inventory 50](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (telas de grupos) |
 | Bloqueia     | — |
 | Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 179 e leves L1, L2 e L5, Revisão 1. **Sem frame:** o usuário dispensou a fase de design em 2026-12-13; a tela segue os padrões das telas de grupos de hoje (Inventory 48) |
 

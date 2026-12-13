@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-12) — trava do grupo (Inventory 47, Revisão 1):** o `FOR UPDATE` do grupo (§6.5 e §6.6) passa a ser `FOR NO KEY UPDATE`. Com `FOR UPDATE`, o desvincular entrava em deadlock com o cadastro de insumo da Inventory 47 (aprendizado em `_shared/learn`). As corridas do §6.6 continuam fechadas, e os casos 57 a 59 e 53 seguem verdes.
 
+> **Revisão 4 (2026-12-13) — opção "conta no CMV" ([Inventory 50](./SPEC-50-GROUP-CMV-FLAG-INVENTORY.md)):** `GroupOut` e `GroupDetailOut` ganham `counts_in_cmv`; `GET /groups` aceita o filtro `counts_in_cmv`; `PATCH /groups/{id}/cmv` (admin) muda a opção, também no grupo de sistema, com auditoria `update`. Renomear e excluir o grupo de sistema seguem recusados.
+
 ---
 
 ## 1. Objetivo

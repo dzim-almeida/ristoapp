@@ -273,9 +273,16 @@ async def find_group_by_normalized_name(
 
 
 async def list_groups(
-    session: AsyncSession, *, company_id: uuid.UUID, search: str | None, params: PaginationParams
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    search: str | None,
+    counts_in_cmv: bool | None = None,
+    params: PaginationParams,
 ) -> tuple[list[InventoryGroup], int]:
     stmt = select(InventoryGroup).where(InventoryGroup.company_id == company_id)
+    if counts_in_cmv is not None:
+        stmt = stmt.where(InventoryGroup.counts_in_cmv.is_(counts_in_cmv))
     if search:
         pattern = f"%{escape_like(normalize_name(search))}%"
         stmt = stmt.where(InventoryGroup.normalized_name.ilike(pattern, escape="\\"))
@@ -666,8 +673,11 @@ async def list_active_item_ids(
     return list(await session.scalars(stmt))
 
 
-async def list_countable_item_ids(session: AsyncSession, *, company_id: uuid.UUID, limit: int) -> list[uuid.UUID]:
-    """Active items, and the inactive ones with a balance, by category name, item name and id."""
+async def list_countable_item_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, limit: int, cmv_only: bool = False
+) -> list[uuid.UUID]:
+    """Active items, and the inactive ones with a balance, by category name, item name and id.
+    With `cmv_only`, only the items of the groups that count in the CMV (Inventory 50 §6.3)."""
     balance = (
         select(StockMovement.balance_after)
         .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
@@ -682,7 +692,17 @@ async def list_countable_item_ids(session: AsyncSession, *, company_id: uuid.UUI
         .order_by(CATEGORY_LABEL_KEY, InventoryItem.normalized_name, InventoryItem.id)
         .limit(limit)
     )
+    if cmv_only:  # the group is already joined by _with_category_and_group, scoped to the company
+        stmt = stmt.where(InventoryGroup.counts_in_cmv.is_(True))
     return list(await session.scalars(stmt))
+
+
+async def has_cmv_group(session: AsyncSession, *, company_id: uuid.UUID) -> bool:
+    """Whether some group of the company counts in the CMV."""
+    stmt = select(
+        exists().where(InventoryGroup.company_id == company_id, InventoryGroup.counts_in_cmv.is_(True))
+    )
+    return bool(await session.scalar(stmt))
 
 
 async def get_ledger_rows(

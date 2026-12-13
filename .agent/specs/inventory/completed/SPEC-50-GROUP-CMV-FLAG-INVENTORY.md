@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (rascunho para aprovação, 2026-12-13) |
+| Status       | Concluída (2026-12-13) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) (grupos), [Inventory 47](./completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (grupo obrigatório no insumo) |
-| Bloqueia     | [Stock-Count 33](../stock-count/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 34](../stock-count/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
-| Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 179 e 182 (Revisão 1) e leves L1 e L2; [ADR-003 do inventory](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2.6 ("Entra no CMV" deixado para uma série própria). Sem frame: o design vem depois desta spec |
+| Dependências | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) (grupos), [Inventory 47](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (grupo obrigatório no insumo) |
+| Bloqueia     | [Stock-Count 33](../../stock-count/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 34](../../stock-count/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
+| Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 179 e 182 (Revisão 1) e leves L1 e L2; [ADR-003 do inventory](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2.6 ("Entra no CMV" deixado para uma série própria). Sem frame: o design vem depois desta spec |
+
+> **Revisão 1 (2026-12-13) — implementação:** migração `457aa0bc89c4` (encadeada em `ca51f522588d`). O `test_item_groups.py` (Inventory 46, caso 14) conferia o conjunto exato de campos do `GroupOut` e passou a incluir `counts_in_cmv`; é o único teste de hoje ajustado, e só por causa do campo novo. `list_cmv_countable_item_ids` e `has_cmv_group` entraram também na lista `INVENTORY_PUBLIC_API` do `tests/test_architecture.py` (arquivo de apoio). A decisão 182 foi corrigida pela Revisão 1 do acordo (insumo em um só grupo, já garantido por `group_id NOT NULL`): não há migração com recusa nesta spec.
 
 ---
 
@@ -23,7 +25,7 @@ Cada grupo de insumo (`inventory_groups`) ganha a opção **"conta no CMV"** (`c
 - Duas leituras públicas para a contagem: `list_cmv_countable_item_ids` e `has_cmv_group`.
 
 **Fora do escopo**
-- Uso da opção na contagem, no fechamento e no CMV: [Stock-Count 33](../stock-count/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) e [34](../stock-count/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
+- Uso da opção na contagem, no fechamento e no CMV: [Stock-Count 33](../../stock-count/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) e [34](../../stock-count/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
 - Telas (opção na lista e no detalhe do grupo, filtro, rótulo da mudança no histórico): spec de frontend, depois do design.
 - Grupos das fichas (`recipe_category_groups`): não ganham a opção (Revisão 1, R1).
 - Remoção dos grupos de contagem: série seguinte (Revisão 1, R2).
@@ -46,7 +48,7 @@ Cada grupo de insumo (`inventory_groups`) ganha a opção **"conta no CMV"** (`c
 
 Conferido no código (2026-12-13):
 - `InventoryGroup` tem `name`, `normalized_name` e `is_system`; o grupo de sistema é criado por `production_group` (`services/groups.py:151`) com `insert_system_group`: o `server_default` vale para ele sem mudança nessa função.
-- `_get_editable` recusa toda escrita no grupo de sistema com `409 GROUP_SYSTEM_LOCKED` (decisões 10 e 11 do [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md)). A rota nova não passa por ele (D2).
+- `_get_editable` recusa toda escrita no grupo de sistema com `409 GROUP_SYSTEM_LOCKED` (decisões 10 e 11 do [acordo dos grupos](../../../docs/inventory/ACORDO-GRUPOS.md)). A rota nova não passa por ele (D2).
 - `group_snapshot` (só `name`) alimenta a auditoria de criar, renomear e excluir; `test_item_groups.py:225`, `:310` e `:387` conferem esses `changes` exatos. A rota nova grava a própria diferença e não muda `group_snapshot`: nenhum desses testes quebra.
 - `list_countable_item_ids` (`database/repository.py:669`) ordena por categoria (`CATEGORY_LABEL_KEY`), nome e id e corta em `limit`; o filtro por grupo entra no SQL, antes do corte.
 - Grupo não se inativa e só é excluído sem insumos (decisão 11): não há grupo marcado "inativo" a tratar.
@@ -173,8 +175,8 @@ O grupo Produção aceita só a rota nova; renomear e excluir seguem recusados (
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md): revisão — `counts_in_cmv` no `GroupOut`, filtro e rota `/cmv`.
-- [ADR-003 do inventory](../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2.6: nota de que a opção "Entra no CMV" entrou por esta spec.
+- [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md): revisão — `counts_in_cmv` no `GroupOut`, filtro e rota `/cmv`.
+- [ADR-003 do inventory](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2.6: nota de que a opção "Entra no CMV" entrou por esta spec.
 - `docs/inventory/SUMMARY.md` e `CHANGELOG.md`.
 
 ## 9. Critérios de aceite

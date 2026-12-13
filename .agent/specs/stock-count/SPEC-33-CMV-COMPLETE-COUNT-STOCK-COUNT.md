@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (rascunho para aprovação, 2026-12-13) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 50](../inventory/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (`list_cmv_countable_item_ids`, `has_cmv_group`), [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) |
+| Dependências | [Inventory 50](../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (`list_cmv_countable_item_ids`, `has_cmv_group`), [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
 | Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 (parte do inativo com saldo) e leve L3, Revisão 1; [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 136 e 150 (Revisão 11) |
 
