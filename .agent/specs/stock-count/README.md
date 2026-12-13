@@ -1,6 +1,6 @@
 # `stock-count` — Contagens de estoque
 
-Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24), no [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 178) e no [funcionamento](../../docs/stock-count/COMO-FUNCIONA.md). A visão geral está no [README do módulo](../../docs/stock-count/README.md). **Todas as specs do módulo estão concluídas** (em `completed/`): a primeira série (01 a 14, UI 17 e Transactions 19), a baixa pela contagem e pela etiqueta (15 a 28) e os ciclos de fechamento (29 a 32). As pendências estão no [SUMMARY](../../docs/stock-count/SUMMARY.md). O roteiro da primeira série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+Índice das specs do módulo. O planejamento está no [acordo](../../docs/stock-count/ACORDO.md) (decisões 1 a 33, fechado em 2026-11-24), no [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 178) e no [funcionamento](../../docs/stock-count/COMO-FUNCIONA.md). A visão geral está no [README do módulo](../../docs/stock-count/README.md). As specs 01 a 32 estão concluídas (em `completed/`): a primeira série (01 a 14, UI 17 e Transactions 19), a baixa pela contagem e pela etiqueta (15 a 28) e os ciclos de fechamento (29 a 32). As specs [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (backend) e [Stock-Count 34](./SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) (tela), do cartão "CMV do ciclo" com os anéis, estão no backlog, na seção "Série do cartão" abaixo. As pendências estão no [SUMMARY](../../docs/stock-count/SUMMARY.md). O roteiro da primeira série está no [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
 
 ## Mapa
 
@@ -82,6 +82,24 @@ flowchart LR
 | Stock-Count 17 | C24, C25 |
 | Stock-Count 18 | C1 a C9, C12, C14, C20, C26 |
 | Stock-Count 23 | C27 a C31 |
+
+## Série do cartão "CMV do ciclo" com os anéis (backlog)
+
+O usuário pediu em 2026-12-13 o redesenho do cartão "CMV do ciclo" do relatório da contagem, pelo frame G01i-1 novo (`2064:1373`). Também decidiu que **todos os dados do cartão vêm do backend** (Q1-B). Por isso a série tem duas specs: a de backend acrescenta campos ao ciclo, e a de tela só desenha. Branch: uma para as duas, com um commit por spec (`AGENT.md` §7).
+
+| Ordem | Spec | Módulo | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|--------|----------|----------|------------|
+| 1 | [Stock-Count 33 — Estoque do ciclo e composição do CMV no contrato do ciclo](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) | `stock-count` | Backend | Backlog: aprovada em 2026-12-13 | 85, 117, 146, 147 | Stock-Count 30 (concluída) |
+| 2 | [Stock-Count 34 — Cartão "CMV do ciclo" com os anéis do estoque e da composição (tela)](./SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) | `stock-count` | Frontend | Backlog: aprovada em 2026-12-13 | 85, 117, 146, 147 | 1; Stock-Count 32 (concluída) |
+
+**Contrato (aditivo, aprovado pelo usuário em 2026-12-13):** `CycleOut` ganha `stock_value`, `stock_cmv_percent` e `composition` (`unexplained`, `production`, `adjustments`, `losses`, `others`, `surpluses`). Esses campos aparecem em `GET /stock-count/cmv`, `GET /stock-count/cmv/cycles/{execution_id}` e no `cycle` de `GET /stock-count/executions/{id}/report` (Stock-Count 33 §4).
+
+**Respostas do usuário (2026-12-13; Stock-Count 34 §13):**
+- **Q1, B:** todos os dados vêm do backend.
+- **Q2, A:** "Outros" é fatia; as sobras e as partes negativas ficam abaixo de um divisor, com "−".
+- **Q3, A:** "CMV total" só no bloco da equação.
+- **Q4, A:** a linha-ponte sai.
+- **Q5, A:** o fundo das compras fica só sobre o Estoque final.
 
 ## Série dos ciclos de fechamento (ADR-003, concluída)
 

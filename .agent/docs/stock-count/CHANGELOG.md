@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Spec do cartão "CMV do ciclo" com os anéis (docs)
+**Módulos afetados:** nenhum código.
+### Adicionado
+- [Stock-Count 33](../../specs/stock-count/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (backend) e [Stock-Count 34](../../specs/stock-count/SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) (tela), em backlog, aprovadas pelo usuário em 2026-12-13. A tela troca a barra e a cascata do cartão "CMV do ciclo" por dois anéis: o do estoque do ciclo e o da composição do CMV (frame G01i-1 novo, `2064:1373`).
+- Contrato aditivo aprovado pelo usuário: o ciclo ganha `stock_value`, `stock_cmv_percent` e `composition`, porque todos os dados do cartão vêm do backend (Q1-B). As respostas Q2 a Q5 ficaram com a opção A e estão na §13 da Stock-Count 34.
+### Alterado
+- [Links do Figma](./figma/LINKS-CONTAGEM-E-ETIQUETA.md): o G01i-1 `2064:1373` substitui o `1867:7980`, que saiu do arquivo. Os textos que o usuário trocou na conversa ficam registrados ("CMV total", "Compras" e "Estoque final").
+
 ## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Alterado
