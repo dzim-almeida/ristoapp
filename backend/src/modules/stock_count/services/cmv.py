@@ -41,6 +41,7 @@ from src.modules.stock_count.database import repository
 from src.modules.stock_count.schemas.cmv import (
     CmvCyclesOut,
     CmvQuery,
+    CycleCompositionOut,
     CycleDetailOut,
     CycleEndOut,
     CycleItemOut,
@@ -52,11 +53,19 @@ from src.modules.stock_count.schemas.cmv import (
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 
+TENTH = Decimal("0.1")
 _ZERO = Decimal(0)
 _ZONE = ZoneInfo(DEFAULT_TIMEZONE)  # decision 9
 _SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
 # What enters the stock without being a consumption: never part of the CMV (planning §3)
 _ENTRIES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE})
+
+
+def stock_cmv_percent(total: Decimal, stock_value: Decimal) -> Decimal | None:
+    """The CMV over the stock of the cycle (opening + purchases), never over the opening alone."""
+    if stock_value <= 0:
+        return None
+    return (total / stock_value * HUNDRED).quantize(TENTH, rounding=ROUND_HALF_UP)
 
 
 def operational_day(moment: datetime) -> date:
@@ -99,6 +108,12 @@ class Parts:
             self.raw_counted - self.semi_produced + self.semi_out + self.losses - self.surpluses
             + self.adjustments + self.others
         )  # fmt: skip
+
+    @property
+    def unexplained(self) -> Decimal:
+        """Raw that left the stock and did not become semi (decision 85). With sales off (147) it holds the
+        direct use in dishes as well (COMO-FUNCIONA): never called theft (decision 117)."""
+        return self.raw_counted - self.semi_produced
 
     def __add__(self, other: "Parts") -> "Parts":
         return Parts(
@@ -232,6 +247,13 @@ def _parts_out(parts: Parts) -> CyclePartsOut:
     )  # fmt: skip
 
 
+def _composition_out(parts: Parts) -> CycleCompositionOut:
+    return CycleCompositionOut(
+        unexplained=parts.unexplained, production=parts.semi_out, adjustments=parts.adjustments,
+        losses=parts.losses, others=parts.others, surpluses=parts.surpluses,
+    )  # fmt: skip
+
+
 @dataclass(slots=True)
 class _Built:
     closings: list[ClosingInfo]
@@ -359,10 +381,13 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
         ]
         revisions.sort(key=lambda revision: revision.at)
         revenue, percent = await _revenue(session, ctx, cycle)
+        stock_value = cycle.opening_value + cycle.entries_value
         outs.append(
             CycleOut(
                 start=_end(cycle.start), end=_end(cycle.end), total=cycle.total, parts=_parts_out(cycle.parts),
                 opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
+                stock_value=stock_value, stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
+                composition=_composition_out(cycle.parts),
                 partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
                 revisions=revisions, revenue=revenue, cmv_percent=percent,
             )  # fmt: skip

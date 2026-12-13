@@ -6,6 +6,8 @@
 
 > **Revisão 3 (2026-12-07) — decisões do usuário:** (a) **`get_period_ledger_totals` removida.** Ficou sem chamador quando a §3 tirou o `_week` (o único que a usava) e fica fora da lista da §3; a remoção é divergência pela AGENT.md §7 (código do `inventory` pelo `public.py`), **decidida explicitamente pelo usuário**. Saíram a função (`inventory/services/count_reads.py`), a re-exportação e o item de `__all__` (`inventory/public.py`), o filtro por data (`start` e `end`) do `repository.ledger_totals`, que só ela usava, o nome na lista do contrato em `tests/test_architecture.py` e o teste `test_by_date_of_the_fact` (caso 02 da Stock-Count 18); o `test_another_company` perdeu só a leitura por data. `get_item_ledger_totals` e o resto ficam. (b) **Caso 13 aceito como está** (R$ 85,00 e R$ 91,00, `test_cmv_cycles_api.py`): as linhas já vêm valoradas pela ADR e o custo médio é coberto pelas specs do `inventory`; o caso não é reescrito e a regra não muda.
 
+> **Revisão 4 (2026-12-13) — campos aditivos:** `CycleOut` ganhou `stock_value`, `stock_cmv_percent` e `composition` (Stock-Count 33). Nada do que esta spec descreve mudou.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-07) |

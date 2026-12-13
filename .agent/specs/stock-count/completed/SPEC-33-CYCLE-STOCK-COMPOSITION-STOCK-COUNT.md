@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog: aprovada pelo usuário em 2026-12-13 |
+| Status       | Concluída (2026-12-13); aprovada pelo usuário em 2026-12-13 |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 30 (CMV por ciclo, `CycleOut`), concluída |
 | Bloqueia     | Stock-Count 34 (cartão "CMV do ciclo" com os anéis) |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 30](./completed/SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §5 e §6; Figma G01i-1 (`2064:1373`) em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); decisão do usuário de 2026-12-13: **todos os dados do cartão vêm do backend** (resposta à Q1 da Stock-Count 34) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §5 e §6; Figma G01i-1 (`2064:1373`) em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); decisão do usuário de 2026-12-13: **todos os dados do cartão vêm do backend** (resposta à Q1 da Stock-Count 34) |
 
 ## 1. Objetivo
 
@@ -174,12 +174,12 @@ Sem mudança: os valores saem do mesmo `Cycle`, montado com `ctx.company_id` (St
 
 ## 9. Critérios de aceite
 
-- [ ] `GET /stock-count/cmv`, `GET /stock-count/cmv/cycles/{id}` e o `cycle` do relatório trazem `stock_value`, `stock_cmv_percent` e `composition` em todo ciclo fechado (casos 1, 5 e 6).
-- [ ] `stock_value` = saldo inicial + compras, e `stock_cmv_percent` = CMV ÷ estoque do ciclo × 100, com uma casa e meia para cima (casos 1, 2, 8 e 9).
-- [ ] `composition`: `unexplained` = bruto contado − semi produzido, `production` = semi que saiu, e a soma (com as sobras subtraídas) é igual ao `total` em qualquer ciclo (casos 3, 4 e 7).
-- [ ] Sem estoque do ciclo, `stock_cmv_percent` é `null` (caso 10). O flag de vendas não esconde o percentual (caso 11).
-- [ ] Isolamento por empresa e papel inalterados (caso 5).
-- [ ] `TEST_DB=local uv run pytest` passa inteiro; `uv run alembic check` sem operação (nenhuma migração).
+- [x] `GET /stock-count/cmv`, `GET /stock-count/cmv/cycles/{id}` e o `cycle` do relatório trazem `stock_value`, `stock_cmv_percent` e `composition` em todo ciclo fechado (casos 1, 5 e 6).
+- [x] `stock_value` = saldo inicial + compras, e `stock_cmv_percent` = CMV ÷ estoque do ciclo × 100, com uma casa e meia para cima (casos 1, 2, 8 e 9).
+- [x] `composition`: `unexplained` = bruto contado − semi produzido, `production` = semi que saiu, e a soma (com as sobras subtraídas) é igual ao `total` em qualquer ciclo (casos 3, 4 e 7).
+- [x] Sem estoque do ciclo, `stock_cmv_percent` é `null` (caso 10). O flag de vendas não esconde o percentual (caso 11).
+- [x] Isolamento por empresa e papel inalterados (caso 5).
+- [x] `TEST_DB=local uv run pytest` passa inteiro; `uv run alembic check` sem operação (nenhuma migração).
 
 ## 10. Casos de teste
 

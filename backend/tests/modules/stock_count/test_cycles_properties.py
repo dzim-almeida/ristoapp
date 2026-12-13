@@ -171,6 +171,17 @@ def test_the_order_of_the_totals_changes_nothing(scene, data):
     assert build_cycles(closings, shuffled, kinds) == build_cycles(closings, totals, kinds)
 
 
+@PROPERTY
+@given(scene=scenes())
+def test_the_composition_adds_up_to_the_cmv(scene):
+    """Spec 33 · case 07: the parts the report card shows close on the total."""
+    closings, _, kinds, totals = scene
+    for cycle in build_cycles(closings, totals, kinds):
+        parts = cycle.parts
+        shown = parts.unexplained + parts.semi_out + parts.adjustments + parts.losses + parts.others - parts.surpluses
+        assert shown == cycle.total
+
+
 @pytest.mark.parametrize("count", [0, 1])
 def test_fewer_than_two_closings_make_no_cycle(count):
     assert build_cycles(_closings(count), [], {}) == []

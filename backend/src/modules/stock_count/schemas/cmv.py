@@ -38,6 +38,18 @@ class CyclePartsOut(BaseModel):
     others: Decimal  # production_use by hand, sale_consumption of the history
 
 
+class CycleCompositionOut(BaseModel):
+    """The CMV of a closed cycle as the report card shows it (Stock-Count 33):
+    unexplained + production + adjustments + losses + others − surpluses = total."""
+
+    unexplained: Decimal  # raw_counted − semi_produced: raw that left and did not become semi
+    production: Decimal  # semi_out: the semi that left (read and without reading)
+    adjustments: Decimal  # stock_adjustment (Inventory 40)
+    losses: Decimal  # every waste line
+    others: Decimal  # production_use by hand, sale_consumption of the history
+    surpluses: Decimal  # count surpluses: they lower the CMV
+
+
 class CycleRevisionOut(BaseModel):
     kind: Literal["reversal", "closing_reversed", "changed_since_validation"]
     at: datetime
@@ -55,6 +67,9 @@ class CycleOut(BaseModel):
     opening_value: Decimal  # S0, every item
     entries_value: Decimal  # C: purchases and initial balances
     closing_value: Decimal  # S1
+    stock_value: Decimal  # opening_value + entries_value: the stock of the cycle
+    stock_cmv_percent: Decimal | None  # total / stock_value × 100, one place; None when stock_value <= 0
+    composition: CycleCompositionOut
     partial_counts: int  # partial counts validated inside it: the screen explains the average cost (ADR-003 §3)
     revisions: list[CycleRevisionOut]  # oldest first; empty = never revised
     revenue: Decimal | None  # always None while SALES_COMPARISON_ENABLED is off (147)

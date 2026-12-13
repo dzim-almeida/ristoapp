@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 33 (campos `stock_value`, `stock_cmv_percent` e `composition` no ciclo); Stock-Count 30 e 32 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5; Figma G01i-1 novo (`2064:1373`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), "Rodada 5 · bloco 4"; textos trocados e respostas Q1 a Q5 do usuário em 2026-12-13 (§4.3 e §13) |
+| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5; Figma G01i-1 novo (`2064:1373`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), "Rodada 5 · bloco 4"; textos trocados e respostas Q1 a Q5 do usuário em 2026-12-13 (§4.3 e §13) |
 
 ## 1. Objetivo
 
@@ -142,7 +142,7 @@ Sem mudança: `/contagem/:executionId/relatorio`, só admin (guarda da rota, Sto
 
 ## 7. Contrato consumido
 
-`GET /api/v1/stock-count/executions/{id}/report` (Stock-Count 30 §6.7), campo `cycle` (`CycleOut`) com os campos da [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5, e `cycle_status`. Erros da tela: sem mudança (Stock-Count 32 §11).
+`GET /api/v1/stock-count/executions/{id}/report` (Stock-Count 30 §6.7), campo `cycle` (`CycleOut`) com os campos da [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5, e `cycle_status`. Erros da tela: sem mudança (Stock-Count 32 §11).
 
 Campos usados pelo cartão: `opening_value`, `entries_value`, `closing_value`, `total`, `stock_value`, `stock_cmv_percent`, `composition.*`, `partial_counts`, `start.cut_at`, `end.cut_at`. O cartão não lê mais `parts`.
 
