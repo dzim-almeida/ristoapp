@@ -191,9 +191,14 @@ class CreateItemRequest(UnitDependentRequest):
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
 
 
+class ImportInitialCostRequest(InitialCostRequest):
+    total_value: Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("99999999.99"), decimal_places=2)] | None = None
+
+
 class ImportItemRequest(CreateItemRequest):
     """A spreadsheet can defer one or both limits until after registration."""
 
+    initial_cost: ImportInitialCostRequest | None = None
     min_stock: Quantity | None
     max_stock: Annotated[Quantity, Field(gt=0)] | None
 

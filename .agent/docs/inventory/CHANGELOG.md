@@ -2,6 +2,9 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Custo inicial opcional na importação de insumos
+
+- Saldo inicial positivo pode ser importado com custo total zero ou em branco. O movimento inicial registra custo zero nesses casos.
 ## 2026-12-11 — Confirmação de nova categoria na importação de insumos
 
 - A prévia exibe os nomes de categorias com inicial maiúscula e reconhece grafias equivalentes em qualquer caixa.

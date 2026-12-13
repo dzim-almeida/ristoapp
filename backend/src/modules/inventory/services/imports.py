@@ -188,6 +188,10 @@ async def preview(
         try:
             quantity = _number(raw["initial_stock"], "initial_stock")
             cost = _number(raw["initial_cost"], "initial_cost") if raw["initial_cost"] else None
+            if Decimal(quantity) > 0 and cost is None:
+                cost = "0"
+            elif Decimal(quantity) == 0 and cost is not None and Decimal(cost) == 0:
+                cost = None
             factor = raw["correction_factor"]
             payload = ImportItemRequest.model_validate(
                 {
@@ -202,8 +206,6 @@ async def preview(
                     **({"correction_factor": _number(factor, "correction_factor")} if factor else {}),
                 }
             )
-            if Decimal(quantity) > 0 and cost is None:
-                row_errors.append("Informe o custo total para o saldo inicial.")
         except ValidationError as exc:
             row_errors.extend(_validation_messages(exc))
         except ValueError as exc:

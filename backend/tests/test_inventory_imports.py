@@ -43,7 +43,7 @@ async def test_preview_detects_duplicate_invalid_and_valid_rows():
         "Nome;SKU;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
         "Farinha;FAR-001;Secos;kg;1;20;5;35,00\n"
         "Açúcar;ACU-001;Secos;kg;1;20;5;35,00\n"
-        "Sal;SAL-001;Secos;kg;1;20;4;\n"
+        "Sal;SAL-001;Secos;kg;1;20;4;-1\n"
     ).encode()
     result = await imports.preview(session, SimpleNamespace(company_id=company_id), "itens.csv", data, {})
     assert [row["status"] for row in result["rows"]] == ["duplicate", "valid", "invalid"]
@@ -319,3 +319,22 @@ async def test_preview_and_confirm_use_the_supplied_correction_factor(header, mo
         session, ctx, "itens.csv", data, shown["mapping"], shown["file_hash"], [2, 3],
     ) == {"created": 2}
     assert [call.args[2].correction_factor for call in stage.await_args_list] == [Decimal("1.25"), Decimal("1.00")]
+
+
+@pytest.mark.anyio
+async def test_preview_accepts_zero_or_missing_cost_with_initial_stock():
+    category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
+    data = (
+        "Nome;Categoria;Unidade;Saldo inicial;Custo inicial total\n"
+        "Arroz;Secos;kg;2;\n"
+        "Feijao;Secos;kg;3;0\n"
+        "Sal;Secos;kg;0;0\n"
+        "Fuba;Secos;kg;1;-1\n"
+    ).encode()
+    result = await imports.preview(
+        _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
+    )
+    assert [row["status"] for row in result["rows"]] == ["valid", "valid", "valid", "invalid"]
+    assert result["payloads"][2].initial_cost.total_value == 0
+    assert result["payloads"][3].initial_cost.total_value == 0
+    assert result["payloads"][4].initial_cost is None

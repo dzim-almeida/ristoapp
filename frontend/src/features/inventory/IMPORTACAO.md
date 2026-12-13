@@ -11,7 +11,7 @@ Na tela **Estoque → Importar insumos**, baixe o modelo CSV e arraste ou escolh
 | Estoque mínimo / máximo | Opcionais na importação. Quando ambos forem preenchidos, o máximo deve ser maior que o mínimo. |
 | Saldo inicial | Obrigatório; pode ser zero. |
 | Fator de Correção | Opcional. De 1,00 a 99,99, com até duas casas decimais. Quando ausente, usa 1,00. |
-| Custo inicial total | Obrigatório quando saldo inicial é maior que zero; vazio quando saldo é zero. |
+| Custo inicial total | Opcional. Para saldo inicial positivo, um custo vazio assume R$ 0,00. Para saldo zero, deixe o custo vazio ou informe zero. |
 
 A prévia paginada mostra **válida**, **repetida** (nome ou SKU já existente ou repetido no arquivo) e **corrigir** (erro de cadastro). Selecione somente as válidas que deseja cadastrar. Nessa primeira versão, registros repetidos nunca atualizam insumos existentes, nem reativam insumos inativos. Embalagens de compra não fazem parte da planilha. Se faltar um limite, a prévia sinaliza a pendência e permite cadastrar a linha válida. Use **Editar insumos** para abrir a lista de pendências e **Definir limites** no insumo. O aviso também aparece na Visão Geral do Estoque até que os limites sejam preenchidos.
 
