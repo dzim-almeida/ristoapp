@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Plus } from '@lucide/vue'
+import { ArrowLeft, Plus } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -15,22 +15,22 @@ import { useGroupFilters } from '../composables/useGroupFilters'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useGroups } from '../composables/useGroups'
 import { GROUP_GONE_NOTICE, GROUPS_PAGE_SIZE } from '../constants'
-import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { GROUP_DETAIL_ROUTE_NAME, GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 import { GROUP_LIMIT } from '../schemas/group.schema'
 import type { Group, GroupAction } from '../types'
 import { groupNotice, groupsNoun } from '../utils'
 
 // "Voltar para Estoque" only when the user came from the inventory module: vue-router keeps
-// the page left behind in history.state.back (an F5 keeps it too). The button goes back to
-// that exact page, its filters included; opened by its address or from elsewhere, no button
+// the page left behind in history.state.back (an F5 keeps it too). It always goes to the
+// overview, even when the user came from a group's detail; opened by its address, no button
 const router = useRouter()
 const inventoryPath = router.resolve({ name: INVENTORY_OVERVIEW_ROUTE_NAME }).path
-const backToInventory = ((): string | null => {
+const cameFromInventory = ((): boolean => {
   const back: unknown = history.state?.back
-  if (typeof back !== 'string') return null
+  if (typeof back !== 'string') return false
   const left = router.resolve(back)
   const inInventory = left.path === inventoryPath || left.path.startsWith(`${inventoryPath}/`)
-  return inInventory && left.name !== GROUPS_ROUTE_NAME ? back : null
+  return inInventory && left.name !== GROUPS_ROUTE_NAME
 })()
 
 const auth = useAuthStore()
@@ -72,6 +72,10 @@ function openCreate(): void {
 }
 
 function onRequest(action: GroupAction, group: Group): void {
+  if (action.kind === 'view') {
+    void router.push({ name: GROUP_DETAIL_ROUTE_NAME, params: { groupId: group.id } })
+    return
+  }
   if (action.kind === 'rename') {
     editing.value = group
     formOpen.value = true
@@ -113,16 +117,12 @@ function viewItems(): void {
   <section aria-labelledby="groups-page-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0 flex-1 basis-80">
-        <div v-if="backToInventory" class="pb-3">
+        <div v-if="cameFromInventory" class="pb-3">
           <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
-          <RouterLink v-slot="{ navigate }" :to="backToInventory" custom>
+          <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
             <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Estoque</BaseButton>
           </RouterLink>
         </div>
-        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <Box class="size-3.5" aria-hidden="true" />
-          Módulo de suprimentos
-        </p>
         <h1 id="groups-page-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Grupos de Insumo</h1>
         <p class="mt-1 max-w-[560px] text-sm text-text-muted">
           Organize os insumos do restaurante em até {{ GROUP_LIMIT }} grupos. Cada grupo tem as suas categorias.

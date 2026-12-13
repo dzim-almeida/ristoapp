@@ -6,7 +6,7 @@ import { BaseFilterBar, BaseInput, BaseSelect, type SelectOption } from '@/share
 
 import { RESALE_OPTIONS, SEARCH_MAX } from '../constants'
 import type { CategorySection } from '../composables/useGroupedCategoryOptions'
-import type { ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
+import type { ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 import GroupFilterSelect from './GroupFilterSelect.vue'
 import { LEVEL_OPTIONS, STATUS_OPTIONS } from './stock-level-presentation'
 
@@ -18,14 +18,13 @@ const {
   status,
   level,
   resale = null,
-  kind = null,
   categories,
   showLevel = true,
 } = defineProps<{
   categoryId: string | null
   /** Ids of the chosen groups; [] = every group (Inventory 49 §7.1). */
   groupIds?: string[]
-  /** The groups with their item count; the filter is not shown to the semi-prepared view. */
+  /** The groups with their item count. */
   groups?: { id: string; name: string; itemCount: number }[]
   /** False while the groups load or fail. */
   groupsReady?: boolean
@@ -33,8 +32,6 @@ const {
   level: StockLevelFilter | null
   /** null = resale and the others (Inventory 25). */
   resale?: ResaleFilter | null
-  /** The view of the page: the semi-prepared items are all in the system group (Inventory 49 D4). */
-  kind?: ItemKind | null
   /** Active categories: the flat list, or those of each chosen group, under its name (§7.2). Null while loading. */
   categories: CategorySection[] | null
   /** The cook sees no level, so no level filter (Inventory 41 §10.1). */
@@ -99,9 +96,7 @@ function onCategory(value: string | null): void {
         @clear="emit('applySearch')"
       />
     </template>
-    <!-- No group filter in the semi-prepared view: every one of them is in the system group (D4) -->
     <GroupFilterSelect
-      v-if="kind !== 'semi_prepared'"
       :model-value="groupIds"
       :options="groups"
       :disabled="!groupsReady"
@@ -126,9 +121,8 @@ function onCategory(value: string | null): void {
       class="md:w-48"
       @update:model-value="emit('update:level', $event as StockLevelFilter | null)"
     />
-    <!-- After the level; a semi-prepared item is never resale (Inventory 25 §3) -->
+    <!-- After the level -->
     <BaseSelect
-      v-if="kind !== 'semi_prepared'"
       :model-value="resale"
       :options="RESALE_OPTIONS"
       label="Filtrar por revenda"

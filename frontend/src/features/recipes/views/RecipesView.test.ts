@@ -150,13 +150,13 @@ describe('RecipesView', () => {
     expect(wrapper!.findAll('button').filter((candidate) => candidate.text() === 'Ficha técnica')).toHaveLength(2)
   })
 
-  it('opens on the dishes tab with the counts of both, and asks only for the dishes', async () => {
+  it('opens on the dishes tab, with the tabs named alone, and asks only for the dishes', async () => {
     // Tech-spec 21 cases 3 and 4
     const list = vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)], 38))
     await mountView('admin')
 
-    expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toBe('Pratos 38')
-    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos 38', 'Produção 12'])
+    expect(wrapper!.get('[role="radio"][aria-checked="true"]').text()).toBe('Pratos')
+    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Produção'])
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'final_dish' }))
     expect(wrapper!.findAll('[data-part="summary"] dt').map((label) => label.text())).toEqual([
       'Total de pratos',
@@ -222,12 +222,12 @@ describe('RecipesView', () => {
     expect(router.currentRoute.value.query).toEqual({ tipo: 'sub-receita' })
   })
 
-  it('shows dashes in the tabs when the summary failed', async () => {
+  it('keeps the tabs named alone when the summary failed', async () => {
     vi.spyOn(recipesService, 'listRecipes').mockResolvedValue(page([recipe(1)]))
     vi.spyOn(recipesService, 'getSummary').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão.'))
     await mountView('admin')
 
-    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos —', 'Produção —'])
+    expect(wrapper!.findAll('[role="radio"]').map((tab) => tab.text())).toEqual(['Pratos', 'Produção'])
   })
 
   it('explains a filter without results and clears it', async () => {

@@ -25,7 +25,7 @@ interface Scenario {
   categories: RecipeCategory[]
   /** The tab: Pratos by default. */
   group?: RecipeGroup
-  /** How many categories each group holds ("N de 15"). */
+  /** How many categories each group holds (the limit of 15 is read from them). */
   counts?: Record<RecipeGroup, number>
 }
 

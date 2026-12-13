@@ -25,7 +25,7 @@ function explainInUse(group: GroupDetail, category: GroupCategory, body?: string
         : `${count} insumos do grupo ${group.name} usam esta categoria. Mude a categoria desses insumos e tente novamente.`),
     action: {
       label: 'Ver insumos',
-      to: { name: INVENTORY_OVERVIEW_ROUTE_NAME, query: { grupo: group.id, categoria: category.id } },
+      to: { name: INVENTORY_OVERVIEW_ROUTE_NAME, query: { categoria: category.id } },
     },
   }
 }

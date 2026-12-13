@@ -10,7 +10,6 @@ import { RESALE_HINT } from '../constants'
 import { itemFormDefaults, itemFormSchema } from '../schemas/item-form.schema'
 import type { ItemListEntry, ItemsSummary } from '../types'
 import InventoryFilters from './InventoryFilters.vue'
-import InventoryKindSelector from './InventoryKindSelector.vue'
 import InventoryItemsTable from './InventoryItemsTable.vue'
 import InventorySummaryCards from './InventorySummaryCards.vue'
 import ItemDetailsSection from './ItemDetailsSection.vue'
@@ -280,17 +279,15 @@ describe('StockLevelScale', () => {
 describe('InventoryFilters', () => {
   const SECTION = (id: string, name: string) => ({ groupId: null, groupName: null, categories: [{ id, name }] })
 
-  it('has no group filter in the semi-prepared view', () => {
+  it('shows the group filter, with the groups and their counts', () => {
     // Inventory 49 · case 17
     const options = [{ id: GROUP_A, name: 'Carnes e Aves', isSystem: false, itemCount: 4 }]
-    const props = { searchText: '', categoryId: null, status: 'all' as const, level: null, groups: options, categories: [] }
-    const all = mount(InventoryFilters, { props })
-    const semi = mount(InventoryFilters, { props: { ...props, kind: 'semi_prepared' } })
+    const wrapper = mount(InventoryFilters, {
+      props: { searchText: '', categoryId: null, status: 'all' as const, level: null, groups: options, categories: [] },
+    })
 
-    expect(all.find('button[aria-label="Filtrar por grupo"]').exists()).toBe(true)
-    expect(semi.find('button[aria-label="Filtrar por grupo"]').exists()).toBe(false)
-    all.unmount()
-    semi.unmount()
+    expect(wrapper.find('button[aria-label="Filtrar por grupo"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('lists the categories under the name of their group, the same one under each', () => {
@@ -404,28 +401,6 @@ describe('InventoryFilters', () => {
   })
 })
 
-describe('InventoryKindSelector (Inventory 13)', () => {
-  it('offers the three kinds, "Todos" checked without a kind', async () => {
-    // case 10
-    const wrapper = mount(InventoryKindSelector, { props: { modelValue: null } })
-
-    const radios = wrapper.findAll('[role="radio"]')
-    expect(radios.map((radio) => radio.text())).toEqual(['Todos', 'Comprados', 'Produzidos'])
-    expect(radios[0]!.attributes('aria-checked')).toBe('true')
-
-    await radios[2]!.trigger('click')
-    expect(wrapper.emitted('update:modelValue')).toEqual([['semi_prepared']])
-  })
-
-  it('marks the chosen kind with the light brand background and border', () => {
-    // Manual test 2026-10-26, item 2
-    const wrapper = mount(InventoryKindSelector, { props: { modelValue: 'raw' } })
-
-    const chosen = wrapper.findAll('[role="radio"]')[1]!
-    expect(chosen.classes()).toEqual(expect.arrayContaining(['bg-primary-soft', 'border-primary']))
-  })
-})
-
 describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
   const SEMI: ItemListEntry = { ...ITEM, id: '11111111-1111-4111-8111-111111111111', name: 'Molho Pomodoro', kind: 'semi_prepared' }
 
@@ -442,14 +417,6 @@ describe('InventoryItemsTable with a semi-prepared item (Inventory 13)', () => {
     // Plain text as any category, no tag (manual test 2026-10-26, round 2)
     expect(category!.findComponent({ name: 'BaseBadge' }).exists()).toBe(false)
     expect(category!.find('svg').exists()).toBe(true)
-  })
-
-  it('explains where semi-prepared items come from when there is none', () => {
-    // Inventory 13 revision 1
-    const wrapper = mountTable([], { semiPreparedView: true })
-
-    expect(wrapper.text()).toContain('Nenhum insumo produzido')
-    expect(wrapper.text()).toContain('Os insumos produzidos são criados pelas produções das fichas técnicas.')
   })
 
   it('leaves only "Ver detalhes" in its menu', async () => {

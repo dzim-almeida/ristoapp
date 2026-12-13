@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { BaseUnit, GroupFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
+import type { BaseUnit, GroupFilters, InventoryFilters, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -21,7 +21,7 @@ export const GROUP_FILTER_MAX = 10
 export const inventoryKeys = {
   all: ['inventory'] as const,
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
-  summary: (kind: ItemKind | null, groupIds: readonly string[] = []) => ['inventory', 'summary', kind, [...groupIds].sort()] as const,
+  summary: (groupIds: readonly string[] = []) => ['inventory', 'summary', [...groupIds].sort()] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
   groups: (filters: GroupFilters) => ['inventory', 'groups', filters] as const,
   groupOptions: ['inventory', 'group-options'] as const,
@@ -59,12 +59,6 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   excess: 'Excesso',
   pending_limits: 'Limites pendentes',
 }
-
-/** Kinds of item, in the order of the selector (Inventory 13 §3). */
-export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
-  { value: 'raw', label: 'Comprados' },
-  { value: 'semi_prepared', label: 'Produzidos' },
-]
 
 /** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
 export const AVERAGE_COST_LABEL = 'Custo médio'

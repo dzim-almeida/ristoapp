@@ -66,8 +66,6 @@ export interface InventoryFilters {
   groupIds: string[]
   status: ItemStatusFilter
   level: StockLevelFilter | null
-  /** null = every kind; a view of the page, not a filter of the bar (Inventory 13 D2) */
-  kind: ItemKind | null
   /** null = resale and the others (Inventory 25 D2) */
   resale: ResaleFilter | null
   page: number
@@ -124,7 +122,7 @@ export interface GroupFilters {
 }
 
 /** Actions of a row of the group table (Inventory 48 §8.3). */
-export type GroupAction = { kind: 'rename' } | { kind: 'delete' }
+export type GroupAction = { kind: 'view' } | { kind: 'rename' } | { kind: 'delete' }
 /** Actions of a row of the category table of a group (Inventory 48 §9.3). */
 export type GroupCategoryAction =
   | { kind: 'rename' }

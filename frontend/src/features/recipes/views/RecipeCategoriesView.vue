@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Link2, NotebookText, Plus } from '@lucide/vue'
+import { ArrowLeft, Link2, Plus } from '@lucide/vue'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -48,11 +48,6 @@ const groupLabel = computed(() => RECIPE_GROUP_LABELS[group.value])
 const limitReached = computed(() => (counts.value[group.value] ?? 0) >= RECIPE_GROUP_CATEGORY_LIMIT)
 // The suggested categories fill both groups: only offered to a company with none (§9)
 const canSuggest = computed(() => counts.value.dish === 0 && counts.value.production === 0)
-/** "3 de 15" in each tab; nothing while loading. */
-const tabCounts = computed(() => {
-  const label = (value: number | null) => (value === null ? undefined : `${value} de ${RECIPE_GROUP_CATEGORY_LIMIT}`)
-  return { dish: label(counts.value.dish), production: label(counts.value.production) }
-})
 const tabGroup = computed<RecipeGroup>({
   get: () => group.value,
   set: (value) => void setGroup(value),
@@ -150,11 +145,6 @@ const unlinkExplanationOpen = computed({
             </BaseButton>
           </RouterLink>
         </div>
-        <!-- The overline of the recipes dashboard (Figma 398:1552) -->
-        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <NotebookText class="size-3.5" aria-hidden="true" />
-          Módulo culinário
-        </p>
         <h1 id="recipe-categories-page-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Categorias de Ficha</h1>
         <p class="mt-1 text-sm text-text-muted">
           Organize as fichas técnicas do cardápio. Categorias com fichas vinculadas podem ser inativadas, mas não excluídas.
@@ -176,7 +166,7 @@ const unlinkExplanationOpen = computed({
       </div>
     </header>
 
-    <RecipeGroupSwitch v-model="tabGroup" :counts="tabCounts" legend="Grupo de categorias" />
+    <RecipeGroupSwitch v-model="tabGroup" legend="Grupo de categorias" />
     <BaseAlert v-if="limitReached" tone="warning">
       Limite de {{ RECIPE_GROUP_CATEGORY_LIMIT }} categorias neste grupo atingido. Tire uma categoria do grupo antes de adicionar outra.
     </BaseAlert>

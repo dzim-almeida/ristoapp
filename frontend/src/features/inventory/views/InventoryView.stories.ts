@@ -59,8 +59,8 @@ function filledClient(role: Role, lastCount: string | null | undefined = undefin
   const items = ITEMS.map((item) => (isCook ? { ...item, average_cost: null, stock_value: null } : item))
   const page: Paginated<ItemListEntry> = { data: items, meta: { page: 1, page_size: 20, total_items: 124, total_pages: 7 } }
   const shown = groupIds.length > 0 ? { ...page, data: items.filter((item) => groupIds.includes(item.group.id)) } : page
-  client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, groupIds, status: 'all', level: null, kind: null, resale: null, page: 1 }), shown)
-  client.setQueryData(inventoryKeys.summary(null, groupIds), { ...SUMMARY, total_stock_value: isCook ? null : SUMMARY.total_stock_value })
+  client.setQueryData(inventoryKeys.items({ search: '', categoryId: null, groupIds, status: 'all', level: null, resale: null, page: 1 }), shown)
+  client.setQueryData(inventoryKeys.summary(groupIds), { ...SUMMARY, total_stock_value: isCook ? null : SUMMARY.total_stock_value })
   client.setQueryData(inventoryKeys.groupFilterOptions, GROUPS)
   client.setQueryData(inventoryKeys.group(GERAL.id), groupDetail(GERAL, [HORTI, SECOS]))
   client.setQueryData(inventoryKeys.group(CARNES_GROUP.id), groupDetail(CARNES_GROUP, [CARNES]))

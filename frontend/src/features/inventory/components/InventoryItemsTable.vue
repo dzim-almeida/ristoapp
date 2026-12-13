@@ -24,7 +24,6 @@ const {
   actionsDisabled = false,
   error = null,
   hasFilters = false,
-  semiPreparedView = false,
 } = defineProps<{
   /** Admin and stockist rows, or the cook's (name, unit, group, category and kind; Inventory 41, 49 D7). */
   items: ItemListEntry[] | ItemCookEntry[]
@@ -43,8 +42,6 @@ const {
   /** Message of the failed load. */
   error?: string | null
   hasFilters?: boolean
-  /** The kind selector shows the semi-prepared items: they come from recipes only (decision 38). */
-  semiPreparedView?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -182,12 +179,6 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           </template>
         </BaseEmptyState>
         <BaseEmptyState
-          v-else-if="semiPreparedView"
-          title="Nenhum insumo produzido"
-          description="Os insumos produzidos são criados pelas produções das fichas técnicas."
-          as="h3"
-        />
-        <BaseEmptyState
           v-else
           title="Nenhum insumo cadastrado"
           description="Os insumos cadastrados aparecem aqui com saldo, valor e nível de estoque."
@@ -249,12 +240,6 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
-        <BaseEmptyState
-          v-else-if="semiPreparedView"
-          title="Nenhum insumo produzido"
-          description="Os insumos produzidos são criados pelas produções das fichas técnicas."
-          as="h3"
-        />
         <BaseEmptyState
           v-else
           title="Nenhum insumo cadastrado"

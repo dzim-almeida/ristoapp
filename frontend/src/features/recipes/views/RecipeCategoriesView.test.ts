@@ -79,7 +79,7 @@ describe('RecipeCategoriesView', () => {
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Categorias de Ficha')
-    expect(wrapper!.text()).toContain('Módulo culinário')
+    expect(wrapper!.text()).not.toContain('Módulo culinário')
     expect(wrapper!.text()).toContain(
       'Organize as fichas técnicas do cardápio. Categorias com fichas vinculadas podem ser inativadas, mas não excluídas.',
     )
@@ -134,8 +134,9 @@ describe('RecipeCategoriesView', () => {
     await mountView('/fichas-tecnicas/categorias?busca=mas')
 
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ group: 'dish', search: 'mas' }))
-    expect(wrapper!.text()).toContain('Pratos 3 de 15')
-    expect(wrapper!.text()).toContain('Produção 2 de 15')
+    // The tabs carry the name alone: the counts are in the limit alert, not in the tabs
+    expect(tab('Pratos').text()).toBe('Pratos')
+    expect(tab('Produção').text()).toBe('Produção')
 
     await tab('Produção').trigger('click')
     await flushPromises()
@@ -179,7 +180,6 @@ describe('RecipeCategoriesView', () => {
     mockCounts(15, 3)
     await mountView()
 
-    expect(wrapper!.text()).toContain('Pratos 15 de 15')
     expect(wrapper!.text()).toContain('Limite de 15 categorias neste grupo atingido. Tire uma categoria do grupo antes de adicionar outra.')
     expect(button('Nova Categoria')!.attributes('disabled')).toBeDefined()
     expect(button('Vincular existente')!.attributes('disabled')).toBeDefined()

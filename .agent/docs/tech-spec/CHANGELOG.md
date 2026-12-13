@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Abas sem contagem, do tamanho do texto, e sem tag de módulo (frontend)
+**Módulos afetados:** tech-spec (frontend, feature `recipes`)
+### Alterado
+- Abas Pratos e Produção (Visão Geral das fichas e Categorias de Ficha) mostram só o nome: sai o "38" e o "3 de 15". O limite de 15 continua valendo e é explicado no aviso da tela; a contagem segue lida para ele.
+- As abas ocupam a largura do próprio texto, e não a linha inteira (`self-start`).
+- "Módulo culinário" sai do cabeçalho das telas de fichas, categorias e modos de conservação.
+
 ## 2026-12-12 — Tech-spec 21: abas Pratos e Produção e categorias de ficha por grupo (frontend)
 **Módulos afetados:** tech-spec (frontend, feature `recipes`)
 ### Adicionado

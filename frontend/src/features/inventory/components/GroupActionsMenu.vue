@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EllipsisVertical, Pencil, Trash2 } from '@lucide/vue'
+import { Eye, EllipsisVertical, Pencil, Trash2 } from '@lucide/vue'
 
 import {
   BaseDropdownMenu,
@@ -26,6 +26,7 @@ const emit = defineEmits<{ request: [action: GroupAction, group: Group] }>()
       <BaseIconButton :icon="EllipsisVertical" :label="`Ações para ${group.name}`" :disabled="disabled" />
     </template>
 
+    <BaseDropdownMenuItem :icon="Eye" @select="emit('request', { kind: 'view' }, group)">Visualizar</BaseDropdownMenuItem>
     <BaseDropdownMenuItem :icon="Pencil" @select="emit('request', { kind: 'rename' }, group)">Renomear</BaseDropdownMenuItem>
     <BaseDropdownMenuSeparator />
     <!-- Always offered: with items, the screen explains why and offers a way to them (D7) -->

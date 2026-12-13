@@ -124,7 +124,7 @@ describe('useGroupCategoryActions', () => {
     )
     expect(api.explanation.value?.action).toEqual({
       label: 'Ver insumos',
-      to: { name: 'estoque-visao-geral', query: { grupo: GROUP.id, categoria: CATEGORY.id } },
+      to: { name: 'estoque-visao-geral', query: { categoria: CATEGORY.id } },
     })
     expect(unlink).not.toHaveBeenCalled()
 

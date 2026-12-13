@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Info, Save, TrendingUp } from '@lucide/vue'
+import { ArrowLeft, Info, Save, TrendingUp } from '@lucide/vue'
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -350,10 +350,6 @@ const supportLine = computed(() => {
     <template v-else>
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-            <Box class="size-3.5" aria-hidden="true" />
-            Módulo de suprimentos
-          </p>
           <div class="mt-1 flex flex-wrap items-center gap-3">
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
             <!-- The level is a status, as "Inativo": by the name, not among the numbers -->

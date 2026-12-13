@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-13 — Grupos: navegação, "Visualizar" e Visão Geral sem seletor de tipo (frontend)
+**Módulos afetados:** inventory (frontend). Sem mudança de API.
+### Alterado
+- Grupos: "Voltar para Estoque" vai sempre à Visão Geral, também quando a tela foi aberta pelo detalhe de um grupo.
+- Menu de ações do grupo ganha "Visualizar" (abre o detalhe, como o clique no nome).
+- Visão Geral sem o seletor "Todos / Comprados / Produzidos": `?tipo=` deixa de filtrar, e cards, lista e resumo não enviam `kind`. Saem também "Ver lotes" e a nota de lotes da Visão Geral (os lotes seguem em Produções e no detalhe do insumo), e a tabela perde a mensagem "Nenhum insumo produzido".
+- Explicações de exclusão de grupo e de categoria em uso ("Ver insumos") levam à Visão Geral sem o recorte de grupo.
+- "Módulo de suprimentos" sai do cabeçalho da Visão Geral, dos Grupos, do detalhe do grupo, do detalhe do insumo e de Movimentações.
+### Mantido
+- O filtro de grupos segue na barra da tabela da Visão Geral (`?grupo=`, `group_id` na lista e nos cards, selo "Filtrado"). Uma remoção feita antes nesta data foi desfeita a pedido do usuário.
+### Removido
+- `InventoryKindSelector` e `ITEM_KIND_OPTIONS`, sem uso depois da saída do seletor de tipo. Sem testes novos.
+
 ## 2026-12-12 — Inventory 49: grupo no insumo, filtro e importação (frontend)
 **Módulos afetados:** inventory (frontend)
 ### Adicionado

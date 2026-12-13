@@ -4,10 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { SEARCH_DEBOUNCE_MS, SEARCH_MAX } from '../constants'
 import { readInventoryQuery, toInventoryQuery } from '../schemas/filters.schema'
-import type { InventoryFilters, ItemKind, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
+import type { InventoryFilters, ItemStatusFilter, ResaleFilter, StockLevelFilter } from '../types'
 
 // Every status by default (revision 3): "Ativos" and "Inativos" are the filters
-const DEFAULTS: Omit<InventoryFilters, 'kind'> = { search: '', categoryId: null, groupIds: [], status: 'all', level: null, resale: null, page: 1 }
+const DEFAULTS: InventoryFilters = { search: '', categoryId: null, groupIds: [], status: 'all', level: null, resale: null, page: 1 }
 
 /**
  * Filters of the item list, kept in the URL (Inventory 05 §8.3, as useTeamFilters). Always
@@ -60,23 +60,10 @@ export function useInventoryFilters() {
     setStatus: (status: ItemStatusFilter) => write({ ...filters.value, status, page: 1 }),
     setLevel: (level: StockLevelFilter | null) => write({ ...filters.value, level, page: 1 }),
     setResale: (resale: ResaleFilter | null) => write({ ...filters.value, resale, page: 1 }),
-    // The categories change with the kind (review R2): the chosen one does not follow. A
-    // semi-prepared item is never resale: the filter goes away there (Inventory 25), and it is
-    // always in the system group, so no group filter either; they do not come back (Inventory 49 D4)
-    setKind: (kind: ItemKind | null) =>
-      write({
-        ...filters.value,
-        kind,
-        categoryId: null,
-        groupIds: kind === 'semi_prepared' ? [] : filters.value.groupIds,
-        resale: kind === 'semi_prepared' ? null : filters.value.resale,
-        page: 1,
-      }),
     setPage: (page: number) => write({ ...filters.value, page }),
     clear: async () => {
       searchText.value = ''
-      // The kind stays: it is the chosen view, like a tab (Inventory 13 D2)
-      await write({ ...DEFAULTS, kind: filters.value.kind })
+      await write({ ...DEFAULTS })
     },
   }
 }

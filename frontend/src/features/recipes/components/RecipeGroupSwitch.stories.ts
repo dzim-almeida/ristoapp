@@ -7,23 +7,17 @@ const meta = {
   title: 'Recipes/RecipeGroupSwitch',
   component: RecipeGroupSwitch,
   parameters: { layout: 'padded' },
-  args: { modelValue: 'dish', counts: { dish: '38', production: '12' } },
+  args: { modelValue: 'dish' },
   render: (args) => ({
     components: { RecipeGroupSwitch },
     setup: () => ({ args, group: ref(args.modelValue) }),
-    template: '<RecipeGroupSwitch v-bind="args" v-model="group" />',
+    template: '<div class="flex flex-col items-start"><RecipeGroupSwitch v-bind="args" v-model="group" /></div>',
   }),
 } satisfies Meta<typeof RecipeGroupSwitch>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The overview: how many recipes each tab holds. */
-export const Counts: Story = {}
+/** The tabs are named alone, and as wide as the names: the counts are not in the tabs (Tech-spec 21). */
+export const Dishes: Story = {}
 export const ProductionSelected: Story = { args: { modelValue: 'production' } }
-/** While the summary loads: the names alone. */
-export const Loading: Story = { args: { counts: null } }
-/** The summary failed. */
-export const Failed: Story = { args: { counts: { dish: '—', production: '—' } } }
-/** The categories screen: "N de 15". */
-export const CategoryLimit: Story = { args: { counts: { dish: '15 de 15', production: '2 de 15' } } }

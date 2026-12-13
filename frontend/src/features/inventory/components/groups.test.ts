@@ -61,7 +61,7 @@ describe('GroupsTable', () => {
     const link = wrapper!.get('tbody a')
     expect(link.text()).toBe('Bebidas')
     expect(link.attributes('href')).toBe(`/estoque/grupos/${GROUP.id}`)
-    expect(await openMenu('Bebidas')).toEqual(['Renomear', 'Excluir'])
+    expect(await openMenu('Bebidas')).toEqual(['Visualizar', 'Renomear', 'Excluir'])
   })
 
   it('marks the system group: badge, text, padlock and no menu', () => {

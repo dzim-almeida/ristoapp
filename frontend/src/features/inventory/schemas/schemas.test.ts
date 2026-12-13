@@ -113,14 +113,14 @@ describe('itemsSummarySchema', () => {
 describe('inventory filters in the URL', () => {
   it('reads the defaults from an empty query', () => {
     // case 05
-    expect(readInventoryQuery({})).toEqual({ search: '', groupIds: [], categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+    expect(readInventoryQuery({})).toEqual({ search: '', groupIds: [], categoryId: null, status: 'all', level: null, resale: null, page: 1 })
   })
 
   it('reads every filter, the search trimmed', () => {
     // case 06
     expect(
       readInventoryQuery({ busca: ' tomate ', categoria: UUID, status: 'all', nivel: 'below_minimum', pagina: '3' }),
-    ).toEqual({ search: 'tomate', groupIds: [], categoryId: UUID, status: 'all', level: 'below_minimum', kind: null, resale: null, page: 3 })
+    ).toEqual({ search: 'tomate', groupIds: [], categoryId: UUID, status: 'all', level: 'below_minimum', resale: null, page: 3 })
   })
 
   it('falls back field by field and cuts the search at 120', () => {
@@ -133,7 +133,7 @@ describe('inventory filters in the URL', () => {
       busca: 'x'.repeat(130),
     })
 
-    expect(filters).toEqual({ search: 'x'.repeat(120), groupIds: [], categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 })
+    expect(filters).toEqual({ search: 'x'.repeat(120), groupIds: [], categoryId: null, status: 'all', level: null, resale: null, page: 1 })
   })
 
   it('reads every repeated grupo, valid, without duplicates', () => {
@@ -163,12 +163,10 @@ describe('inventory filters in the URL', () => {
     expect(readInventoryQuery({ nivel: ['low', 'ideal'] }).level).toBe('low')
   })
 
-  it('reads the kind from tipo, and an unknown tipo as every kind', () => {
-    // Inventory 13 · case 01
-    expect(readInventoryQuery({ tipo: 'semi-preparado' }).kind).toBe('semi_prepared')
-    expect(readInventoryQuery({ tipo: 'bruto' }).kind).toBe('raw')
-    expect(readInventoryQuery({ tipo: 'x' }).kind).toBeNull()
-    expect(toInventoryQuery({ ...readInventoryQuery({}), kind: 'semi_prepared' })).toEqual({ tipo: 'semi-preparado' })
+  it('ignores an old tipo of the URL: the overview has no kind view', () => {
+    // Inventory 13 was removed from the overview
+    expect(readInventoryQuery({ tipo: 'semi-preparado' })).not.toHaveProperty('kind')
+    expect(toInventoryQuery(readInventoryQuery({ tipo: 'bruto' }))).toEqual({})
   })
 
   it('reads and writes the resale filter, an unknown value as both', () => {

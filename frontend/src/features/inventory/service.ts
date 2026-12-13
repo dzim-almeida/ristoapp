@@ -33,7 +33,6 @@ import type {
   SimilarItem,
   CategoryOption,
   InventoryFilters,
-  ItemKind,
   ItemCookEntry,
   ItemListEntry,
   ItemsSummary,
@@ -85,7 +84,6 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
     params.stock_level = filters.level
     params.sort = 'stock_level'
   }
-  if (filters.kind) params.kind = filters.kind
   if (filters.resale) params.is_resale = filters.resale === 'sim'
   return params
 }
@@ -142,10 +140,9 @@ export const inventoryService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  /** The cards follow the chosen kind (decision 37) and the groups of the filter (Inventory 47 §4.4). */
-  async getSummary(kind: ItemKind | null = null, groupIds: readonly string[] = []): Promise<ItemsSummary> {
-    const params: Record<string, string | string[]> = {}
-    if (kind) params.kind = kind
+  /** The cards follow the groups of the filter (Inventory 47 §4.4, 49 D2). */
+  async getSummary(groupIds: readonly string[] = []): Promise<ItemsSummary> {
+    const params: Record<string, string[]> = {}
     if (groupIds.length > 0) params.group_id = [...groupIds]
     const { data } = await http.get<unknown>('/inventory/items/summary', { params, paramsSerializer: REPEATED_PARAMS })
     return summaryEnvelope.parse(data).data

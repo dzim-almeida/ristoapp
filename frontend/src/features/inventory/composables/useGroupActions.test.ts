@@ -99,8 +99,8 @@ describe('useGroupActions', () => {
     expect(api.explanation.value?.title).toBe('Não é possível excluir Bebidas')
     expect(api.explanation.value?.body).toBe('Este grupo tem 42 insumos. Mova os insumos para outro grupo e tente novamente.')
     expect(api.explanation.value?.action).toEqual({
-      label: 'Ver insumos do grupo',
-      to: { name: 'estoque-visao-geral', query: { grupo: GROUP.id } },
+      label: 'Ver insumos',
+      to: { name: 'estoque-visao-geral' },
     })
     expect(remove).not.toHaveBeenCalled()
 

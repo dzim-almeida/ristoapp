@@ -198,6 +198,9 @@ Serialização repetida: o `http` é o `axios` sem serializador próprio, que es
 
 ## 7. Visão Geral — `InventoryView.vue`
 
+> **Revisão 2 (2026-12-13):** o seletor de grupos sai da Visão Geral, a pedido do usuário. Com ele saem o `?grupo=` que filtra, o recorte de grupo da lista e do resumo (`group_id`), o selo "Filtrado" dos cards e a categoria agrupada por grupo no filtro (a lista volta a ser plana; "Produzidos" segue o grupo Sistema). O `GroupFilterSelect` fica no código sem uso, a decidir. Os itens D2, D3, D4 e §7.1 a §7.3 deixam de valer na tela.
+> **Revisão 3 (2026-12-13):** a Revisão 2 é desfeita a pedido do usuário: o filtro de grupos volta à barra da Visão Geral, com `?grupo=`, o `group_id` da lista e dos cards, o selo "Filtrado" e a categoria agrupada por grupo (§7.1 a §7.3 valem de novo). Sai só o seletor de tipo, da Inventory 13 (Revisão 5 dela).
+
 ### 7.1. Filtro de grupos — `GroupFilterSelect.vue`
 
 Alternativa A (`2034:1643`): lista com caixas.

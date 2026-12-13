@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, NotebookText, Plus, Snowflake, Upload } from '@lucide/vue'
+import { FileText, Plus, Snowflake, Upload } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -51,12 +51,6 @@ const summary = useRecipesSummary(tab, !device)
 // Only the categories linked to the group of the tab (Tech-spec 21 §7.3); the device has no group
 const categoryOptions = useRecipeCategoryOptions(() => (filters.value.type ? groupOf(filters.value.type) : undefined))
 
-/** "Pratos 38" / "Produção 12": the counts of the summary; "—" when it failed, nothing while it loads. */
-const tabCounts = computed(() => {
-  if (summary.isError.value) return { dish: '—', production: '—' }
-  const counts = summary.data.value?.counts
-  return counts ? { dish: String(counts.final_dish), production: String(counts.sub_recipe) } : null
-})
 const tabGroup = computed<RecipeGroup>({
   get: () => groupOf(tab.value),
   set: (group) => void setType(typeOf(group)),
@@ -124,11 +118,6 @@ const deactivateOpen = computed({
     <header class="flex flex-wrap items-start justify-between gap-4">
       <!-- The text gives way to the buttons, which stay at the right as the Figma (420:2) -->
       <div class="min-w-0 flex-1 basis-96">
-        <!-- Figma 398:1551 -->
-        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <NotebookText class="size-3.5" aria-hidden="true" />
-          Módulo culinário
-        </p>
         <h1 id="recipes-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Fichas Técnicas</h1>
         <!-- F15 (2026-12-04): the cook sees no costs, so the subtitle does not promise them -->
         <p class="mt-1 text-sm text-text-muted">
@@ -164,7 +153,7 @@ const deactivateOpen = computed({
     <BaseAlert v-if="recipeImportNotice" tone="success" live>{{ recipeImportNotice }}</BaseAlert>
     <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
-    <RecipeGroupSwitch v-if="!device" v-model="tabGroup" :counts="tabCounts" />
+    <RecipeGroupSwitch v-if="!device" v-model="tabGroup" />
 
     <RecipesSummaryCards
       v-if="!device"

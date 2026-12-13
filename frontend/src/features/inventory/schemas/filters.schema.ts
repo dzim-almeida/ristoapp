@@ -3,7 +3,7 @@
 import { z } from 'zod'
 
 import { GROUP_FILTER_MAX, SEARCH_MAX } from '../constants'
-import type { InventoryFilters, ItemKind } from '../types'
+import type { InventoryFilters } from '../types'
 import { stockLevelFilterSchema } from './common.schema'
 
 export const inventoryQuerySchema = z.object({
@@ -17,15 +17,10 @@ export const inventoryQuerySchema = z.object({
   // Absent = every status (Inventory 05 revision 3; the API itself defaults to active)
   status: z.enum(['active', 'inactive', 'all']).catch('all').default('all'),
   nivel: stockLevelFilterSchema.nullable().catch(null).default(null),
-  // Absent = every kind (Inventory 13 §6.1)
-  tipo: z.enum(['bruto', 'semi-preparado']).nullable().catch(null).default(null),
   // Absent = resale and the others (Inventory 25 D2)
   revenda: z.enum(['sim', 'nao']).nullable().catch(null).default(null),
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
-
-const KIND_FROM_URL = { bruto: 'raw', 'semi-preparado': 'semi_prepared' } as const satisfies Record<string, ItemKind>
-const KIND_TO_URL: Record<ItemKind, keyof typeof KIND_FROM_URL> = { raw: 'bruto', semi_prepared: 'semi-preparado' }
 
 const groupIdSchema = z.uuid()
 
@@ -44,7 +39,6 @@ export function readInventoryQuery(query: Record<string, unknown>): InventoryFil
     categoria: first(query.categoria),
     status: first(query.status),
     nivel: first(query.nivel),
-    tipo: first(query.tipo),
     revenda: first(query.revenda),
     pagina: first(query.pagina),
   })
@@ -54,7 +48,6 @@ export function readInventoryQuery(query: Record<string, unknown>): InventoryFil
     groupIds: readGroupIds(query.grupo),
     status: parsed.status,
     level: parsed.nivel,
-    kind: parsed.tipo ? KIND_FROM_URL[parsed.tipo] : null,
     resale: parsed.revenda,
     page: parsed.pagina,
   }
@@ -68,7 +61,6 @@ export function toInventoryQuery(filters: InventoryFilters): Record<string, stri
   if (filters.categoryId) query.categoria = filters.categoryId
   if (filters.status !== 'all') query.status = filters.status
   if (filters.level) query.nivel = filters.level
-  if (filters.kind) query.tipo = KIND_TO_URL[filters.kind]
   if (filters.resale) query.revenda = filters.resale
   if (filters.page > 1) query.pagina = String(filters.page)
   return query

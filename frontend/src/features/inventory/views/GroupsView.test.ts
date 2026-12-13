@@ -197,7 +197,7 @@ describe('GroupsView', () => {
 
   // vue-router keeps the page left behind in history.state.back (the memory history of the
   // tests does not, so the test writes it as the web history would)
-  it('goes back to the inventory page it came from, filters included', async () => {
+  it('goes back to the inventory overview it came from', async () => {
     // case 57
     vi.spyOn(inventoryService, 'listGroups').mockResolvedValue(page([group(1)]))
     history.replaceState({ back: '/estoque?status=inactive' }, '')
@@ -206,7 +206,33 @@ describe('GroupsView', () => {
     await button('Voltar para Estoque')!.trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe('/estoque?status=inactive')
+    expect(router.currentRoute.value.fullPath).toBe('/estoque')
+  })
+
+  it('goes back to the inventory overview also when it came from a group detail', async () => {
+    // the overview is the way back, not the page left behind (the group detail)
+    vi.spyOn(inventoryService, 'listGroups').mockResolvedValue(page([group(1)]))
+    history.replaceState({ back: `/estoque/grupos/${group(1).id}` }, '')
+    await mountView()
+
+    await button('Voltar para Estoque')!.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/estoque')
+  })
+
+  it('opens the group detail with "Visualizar", as the click on its name does', async () => {
+    const one = group(1, { name: 'Bebidas' })
+    vi.spyOn(inventoryService, 'listGroups').mockResolvedValue(page([one]))
+    await mountView()
+
+    await wrapper!.get('button[aria-label="Ações para Bebidas"]').trigger('keydown', { key: 'Enter' })
+    await wait(0)
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Visualizar')!.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('estoque-grupo')
+    expect(router.currentRoute.value.params.groupId).toBe(one.id)
   })
 
   it.each([
@@ -266,10 +292,10 @@ describe('GroupsView', () => {
     expect(dialog.textContent).toContain('Não é possível excluir Bebidas')
     expect(dialog.textContent).toContain('Este grupo tem 42 insumos.')
     expect(remove).not.toHaveBeenCalled()
-    ;[...dialog.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Ver insumos do grupo')!.click()
+    ;[...dialog.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Ver insumos')!.click()
     await flushPromises()
 
-    expect(router.currentRoute.value.fullPath).toBe(`/estoque?grupo=${full.id}`)
+    expect(router.currentRoute.value.fullPath).toBe('/estoque')
   })
 
   it('deletes a group with no items after the confirmation', async () => {

@@ -42,7 +42,7 @@ function explainInUse(group: Group, body?: string): Explanation {
       (count === 1
         ? 'Este grupo tem 1 insumo. Mova o insumo para outro grupo e tente novamente.'
         : `Este grupo tem ${count} insumos. Mova os insumos para outro grupo e tente novamente.`),
-    action: { label: 'Ver insumos do grupo', to: { name: INVENTORY_OVERVIEW_ROUTE_NAME, query: { grupo: group.id } } },
+    action: { label: 'Ver insumos', to: { name: INVENTORY_OVERVIEW_ROUTE_NAME } },
   }
 }
 

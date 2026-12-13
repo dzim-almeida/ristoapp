@@ -128,7 +128,7 @@ describe('InventoryView', () => {
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Estoque')
-    expect(wrapper!.text()).toContain('Módulo de suprimentos')
+    expect(wrapper!.text()).not.toContain('Módulo de suprimentos')
     expect(wrapper!.text()).toContain('Saldo, valor e nível de estoque dos insumos do restaurante.')
     expect(wrapper!.findAll('[data-part="summary"] li')).toHaveLength(4)
     expect(wrapper!.find('tbody tr').text()).toContain('Insumo 1')
@@ -236,51 +236,29 @@ describe('InventoryView', () => {
   })
 })
 
-describe('InventoryView kind selector (Inventory 13)', () => {
-  it('asks the list and the cards of the chosen kind, from page 1', async () => {
-    // case 16
+describe('InventoryView without the kind view', () => {
+  it('has no kind selector, and an old tipo of the URL lists every item', async () => {
+    // Overview without the kind selector: the cards and the list are the whole stock
     const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
-    await mountView('/estoque?pagina=2')
-
-    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Produzidos')!
-    await radio.trigger('click')
+    await mountView('/estoque?tipo=semi-preparado&pagina=2')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({ tipo: 'semi-preparado' })
-    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'semi_prepared', page: 1 }))
-    expect(inventoryService.getSummary).toHaveBeenLastCalledWith('semi_prepared', [])
+    expect(wrapper!.findAll('[role="radio"]')).toHaveLength(0)
+    expect(list).toHaveBeenLastCalledWith(expect.not.objectContaining({ kind: expect.anything() }))
+    expect(inventoryService.getSummary).toHaveBeenLastCalledWith([])
   })
-})
 
-describe('InventoryView with the lots (Inventory 20)', () => {
-  it('shows "Ver lotes" and the note only on the semi-prepared view, with the same columns', async () => {
-    // cases 9 and 10
+  it('shows no "Ver lotes" and no lots note, the lots stay on their own screen', async () => {
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
-    await mountView('/estoque')
-    const columns = wrapper!.findAll('thead th').map((cell) => cell.text())
+    await mountView('/estoque?tipo=semi-preparado')
+
     expect(wrapper!.findAll('button').some((node) => node.text() === 'Ver lotes')).toBe(false)
     expect(wrapper!.find('[data-part="lots-note"]').exists()).toBe(false)
-    wrapper!.unmount()
-
-    await mountView('/estoque?tipo=semi-preparado')
-    const verLotes = wrapper!.findAll('button').find((node) => node.text() === 'Ver lotes')!
-    expect(wrapper!.get('[data-part="lots-note"]').text()).toContain('Produzidos têm lote e validade.')
-    expect(wrapper!.findAll('thead th').map((cell) => cell.text())).toEqual(columns)
-    await verLotes.trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.name).toBe('producao-lotes')
-  })
-
-  it('shows nothing of the lots on the raw view', async () => {
-    // case 9
-    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
-    await mountView('/estoque?tipo=bruto')
-    expect(wrapper!.findAll('button').some((node) => node.text() === 'Ver lotes')).toBe(false)
   })
 })
 
 describe('InventoryView resale filter (Inventory 25)', () => {
-  it('asks only the resale items, writes the URL and hides the filter on the semi-prepared view', async () => {
+  it('asks only the resale items and writes the URL', async () => {
     // Inventory 25 · case 10
     const list = vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
     await mountView()
@@ -293,10 +271,6 @@ describe('InventoryView resale filter (Inventory 25)', () => {
     expect(router.currentRoute.value.query).toEqual({ revenda: 'sim' })
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ resale: 'sim', page: 1 }))
     expect(toListParams(list.mock.lastCall![0])).toMatchObject({ is_resale: true })
-
-    await router.push('/estoque?tipo=semi-preparado')
-    await flushPromises()
-    expect(resaleSelect()).toBeUndefined()
   })
 })
 
@@ -437,7 +411,7 @@ describe('InventoryView with the groups (Inventory 49)', () => {
     await mountView(`/estoque?grupo=${GROUP_ID}&grupo=${OTHER_GROUP_ID}`)
 
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ groupIds: [GROUP_ID, OTHER_GROUP_ID] }))
-    expect(inventoryService.getSummary).toHaveBeenLastCalledWith(null, [GROUP_ID, OTHER_GROUP_ID])
+    expect(inventoryService.getSummary).toHaveBeenLastCalledWith([GROUP_ID, OTHER_GROUP_ID])
     expect(wrapper!.findAll('[data-part="summary"] li')).toHaveLength(4)
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('Filtrado')
   })
@@ -480,19 +454,6 @@ describe('InventoryView with the groups (Inventory 49)', () => {
     await mountView(`/estoque?grupo=${unknown}&grupo=${GROUP_ID}`)
 
     expect(router.currentRoute.value.query).toEqual({ grupo: [GROUP_ID] })
-  })
-
-  it('drops the group filter and its URL values in the semi-prepared view', async () => {
-    // case 17 (D4)
-    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
-    await mountView(`/estoque?grupo=${GROUP_ID}`)
-
-    const radio = wrapper!.findAll('[role="radio"]').find((candidate) => candidate.text() === 'Produzidos')!
-    await radio.trigger('click')
-    await flushPromises()
-
-    expect(router.currentRoute.value.query).toEqual({ tipo: 'semi-preparado' })
-    expect(wrapper!.find('button[aria-label="Filtrar por grupo"]').exists()).toBe(false)
   })
 
   it('removes a category of the URL that does not belong to the chosen groups', async () => {

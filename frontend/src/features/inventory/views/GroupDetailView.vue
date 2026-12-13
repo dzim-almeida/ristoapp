@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Lock, Pencil, Plus } from '@lucide/vue'
+import { ArrowLeft, Lock, Pencil, Plus } from '@lucide/vue'
 import { computed, ref, shallowRef, toRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -151,10 +151,6 @@ function viewItems(): void {
               <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Grupos</BaseButton>
             </RouterLink>
           </div>
-          <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-            <Box class="size-3.5" aria-hidden="true" />
-            Módulo de suprimentos
-          </p>
           <template v-if="group">
             <h1 id="group-page-title" class="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold tracking-tight text-text">
               {{ group.name }}
