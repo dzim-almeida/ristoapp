@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog: aprovada pelo usuário em 2026-12-13 |
+| Status       | Concluída (2026-12-13); aprovada pelo usuário em 2026-12-13 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 33 (campos `stock_value`, `stock_cmv_percent` e `composition` no ciclo); Stock-Count 30 e 32 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5; Figma G01i-1 novo (`2064:1373`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), "Rodada 5 · bloco 4"; textos trocados e respostas Q1 a Q5 do usuário em 2026-12-13 (§4.3 e §13) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 117, 146 e 147; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2 e §3; [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5; Figma G01i-1 novo (`2064:1373`), em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), "Rodada 5 · bloco 4"; textos trocados e respostas Q1 a Q5 do usuário em 2026-12-13 (§4.3 e §13) |
+
+> **Revisão 1 (2026-12-13), implementação.** Divergências do texto acima, sem mudança de contrato: (a) a frase do anel do estoque usa `formatDecimal` com uma casa fixa, porque `percentText` mostraria "77%" (§10.1); (b) os textos da legenda ficam em `utils/cmv.ts`, com as funções que montam as linhas, e o mapa de cores (`RING_TONE_CLASSES`) em `constants.ts`, porque o anel e o cartão usam os dois (§10.1, D7); (c) "Outros" usa `text-muted`: nem o frame nem a spec definem a cor; (d) as cores da D7 são as da paleta do Tailwind 4, um pouco diferentes do hexadecimal do frame; (e) em 1024 px, com os anéis em duas colunas, a legenda passa para baixo do anel e o "Total" do cartão da esquerda desce de linha, sem rolagem horizontal; (f) fora dos "Arquivos afetados", só teste: `ExecutionsTable.test.ts` ganhou uma espera no helper `menuOf`, porque o menu que fecha devolve o foco um timer depois e fechava o menu seguinte quando o arquivo rodava inteiro. **Em aberto:** `composition.surpluses` negativo (sobra de contagem estornada num ciclo posterior; visto na leitura do código, não reproduzido) não vira linha, e a legenda deixa de fechar com o total. A §12.3 só prevê `surpluses > 0`.
 
 ## 1. Objetivo
 
@@ -142,7 +144,7 @@ Sem mudança: `/contagem/:executionId/relatorio`, só admin (guarda da rota, Sto
 
 ## 7. Contrato consumido
 
-`GET /api/v1/stock-count/executions/{id}/report` (Stock-Count 30 §6.7), campo `cycle` (`CycleOut`) com os campos da [Stock-Count 33](./completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5, e `cycle_status`. Erros da tela: sem mudança (Stock-Count 32 §11).
+`GET /api/v1/stock-count/executions/{id}/report` (Stock-Count 30 §6.7), campo `cycle` (`CycleOut`) com os campos da [Stock-Count 33](./SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) §4 e §5, e `cycle_status`. Erros da tela: sem mudança (Stock-Count 32 §11).
 
 Campos usados pelo cartão: `opening_value`, `entries_value`, `closing_value`, `total`, `stock_value`, `stock_cmv_percent`, `composition.*`, `partial_counts`, `start.cut_at`, `end.cut_at`. O cartão não lê mais `parts`.
 
@@ -313,16 +315,16 @@ Sem a cascata e a ponte, `sumMoney` (`utils/report.ts`) fica sem uso no código 
 
 ## 16. Critérios de aceite
 
-- [ ] Com ciclo fechado, o cartão mostra a equação com "Saldo inicial", "Compras", "Saldo final" e "CMV total" e os valores do ciclo (casos 1 e 2).
-- [ ] O anel do estoque usa `stock_value` como total, as fatias CMV e Estoque final e as compras listradas no trecho final; a legenda não tem percentual; a frase "CMV: {p}% do estoque do ciclo." usa o `stock_cmv_percent` da API (casos 3, 4, 11, 12, 15 e 18).
-- [ ] O anel da composição lê `composition`: Não explicado, Produção, Ajustes, Perdas e Vendas com "–" (casos 5, 6 e 17).
-- [ ] Sobras, "Outros" e partes negativas seguem a Q2-A, e a legenda fecha com o CMV total (casos 7 e 17).
-- [ ] Nenhum valor em R$ ou percentual é calculado no cliente: o cartão não lê `parts` (caso 13).
-- [ ] Sem cascata, sem legenda Aumenta/Reduz, sem barra "Valor de estoque", sem "Exato", "faturamento" ou percentual de vendas (caso 8).
-- [ ] Estados sem ciclo fechado e a nota do custo médio continuam como na Stock-Count 32 (casos 9 e 10).
-- [ ] O "Consumo por insumo" não tem mais a linha-ponte (caso 21).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam no frontend.
-- [ ] No navegador (skill `verify`, 1280 px e 375 px), com o backend da Stock-Count 33: o cartão bate com o frame `2064:1373`, com os textos do §4.3, e empilha no celular sem rolagem horizontal.
+- [x] Com ciclo fechado, o cartão mostra a equação com "Saldo inicial", "Compras", "Saldo final" e "CMV total" e os valores do ciclo (casos 1 e 2).
+- [x] O anel do estoque usa `stock_value` como total, as fatias CMV e Estoque final e as compras listradas no trecho final; a legenda não tem percentual; a frase "CMV: {p}% do estoque do ciclo." usa o `stock_cmv_percent` da API (casos 3, 4, 11, 12, 15 e 18).
+- [x] O anel da composição lê `composition`: Não explicado, Produção, Ajustes, Perdas e Vendas com "–" (casos 5, 6 e 17).
+- [x] Sobras, "Outros" e partes negativas seguem a Q2-A, e a legenda fecha com o CMV total (casos 7 e 17).
+- [x] Nenhum valor em R$ ou percentual é calculado no cliente: o cartão não lê `parts` (caso 13).
+- [x] Sem cascata, sem legenda Aumenta/Reduz, sem barra "Valor de estoque", sem "Exato", "faturamento" ou percentual de vendas (caso 8).
+- [x] Estados sem ciclo fechado e a nota do custo médio continuam como na Stock-Count 32 (casos 9 e 10).
+- [x] O "Consumo por insumo" não tem mais a linha-ponte (caso 21).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam no frontend.
+- [x] No navegador (skill `verify`, 1280 px e 375 px), com o backend da Stock-Count 33: o cartão bate com o frame `2064:1373`, com os textos do §4.3, e empilha no celular sem rolagem horizontal.
 
 ## 17. Casos de teste
 

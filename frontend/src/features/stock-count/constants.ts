@@ -2,6 +2,7 @@ import type { BadgeTone, SelectOption } from '@/shared/components'
 
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { RoutinePreviewBody } from './service'
+import type { RingTone } from './utils/cmv'
 import type {
   AccuracyBand,
   ExecutionOriginFilter,
@@ -284,4 +285,18 @@ export const ACCURACY_BANDS: Record<AccuracyBand, { className: string; label: st
   attention: { className: 'text-amber', label: 'atenção' },
   low: { className: 'text-danger', label: 'baixa' },
   critical: { className: 'text-danger-text', label: 'crítica' },
+}
+
+// --- the rings of the "CMV do ciclo" card (Stock-Count 34 D7) ------------------------------------
+
+/** The color of each slice, in the ring (fill) and in its legend marker (marker). Where style.css has no
+ * token, the default palette of Tailwind, as the spec decided. "others" is not in the frame: neutral. */
+export const RING_TONE_CLASSES: Record<RingTone, { fill: string; marker: string }> = {
+  cmv: { fill: 'fill-primary', marker: 'bg-primary' },
+  stock: { fill: 'fill-border-strong', marker: 'bg-border-strong' },
+  unexplained: { fill: 'fill-slate-700', marker: 'bg-slate-700' },
+  production: { fill: 'fill-teal-600', marker: 'bg-teal-600' },
+  adjustments: { fill: 'fill-amber-500', marker: 'bg-amber-500' },
+  losses: { fill: 'fill-rose-600', marker: 'bg-rose-600' },
+  others: { fill: 'fill-text-muted', marker: 'bg-text-muted' },
 }
