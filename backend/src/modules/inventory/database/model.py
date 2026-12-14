@@ -32,6 +32,7 @@ from src.modules.inventory.constants import (
     CATEGORY_NAME_MAX_LENGTH,
     CONSERVATION_MODE_NAME_MAX_LENGTH,
     DECLARED_LOSS_NOTES_MAX_LENGTH,
+    GROUP_NAME_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     MOVEMENT_NOTES_MAX_LENGTH,
     MOVEMENT_REASON_MAX_LENGTH,
@@ -48,6 +49,10 @@ ITEM_UNIQUE_SKU_CONSTRAINT = "uq_inventory_items_company_normalized_sku"
 ITEM_CATEGORY_FK_CONSTRAINT = "fk_inventory_items_category_id_inventory_categories"
 PACKAGE_UNIQUE_NAME_CONSTRAINT = "uq_inventory_item_packages_item_normalized_name"
 CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT = "uq_conservation_modes_company_name"
+GROUP_UNIQUE_NAME_CONSTRAINT = "uq_inventory_groups_company_normalized_name"
+GROUP_SYSTEM_INDEX = "uq_inventory_groups_company_system"
+GROUP_CATEGORY_UNIQUE_CONSTRAINT = "uq_inventory_group_categories_group_category"
+ITEM_GROUP_FK_CONSTRAINT = "fk_inventory_items_group_id_inventory_groups"
 
 
 class AuditEntityType(StrEnum):
@@ -55,6 +60,7 @@ class AuditEntityType(StrEnum):
     ITEM = "item"
     PACKAGE = "package"
     CONSERVATION_MODE = "conservation_mode"  # Inventory 16
+    GROUP = "group"  # Inventory 46
 
 
 class AuditAction(StrEnum):
@@ -84,6 +90,38 @@ class InventoryCategory(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     name: Mapped[str] = mapped_column(String(CATEGORY_NAME_MAX_LENGTH), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(CATEGORY_NAME_MAX_LENGTH), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+class InventoryGroup(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A block of items above the categories (groups ADR-003). Renamed and deleted, never
+    inactivated (decision 11); the system group "Produção" is locked (decision 10)."""
+
+    __tablename__ = "inventory_groups"
+    __table_args__ = (
+        UniqueConstraint("company_id", "normalized_name", name=GROUP_UNIQUE_NAME_CONSTRAINT),
+        CheckConstraint("name <> ''", name="name_not_blank"),
+        # One system group per company (decision 10)
+        Index(GROUP_SYSTEM_INDEX, "company_id", unique=True, postgresql_where=text("is_system")),
+    )
+
+    name: Mapped[str] = mapped_column(String(GROUP_NAME_MAX_LENGTH), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(GROUP_NAME_MAX_LENGTH), nullable=False)
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Decision 179 of the CMV groups agreement; starts marked (L1, Revision 1)
+    counts_in_cmv: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+
+class InventoryGroupCategory(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """A category linked to a group (decision 7: N:N). Goes away with the group or the category."""
+
+    __tablename__ = "inventory_group_categories"
+    __table_args__ = (UniqueConstraint("group_id", "category_id", name=GROUP_CATEGORY_UNIQUE_CONSTRAINT),)
+
+    group_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_groups.id", ondelete="CASCADE"), nullable=False)
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inventory_categories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class InventoryAuditLog(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
@@ -133,8 +171,13 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
         CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
     )
 
-    category_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_categories.id", ondelete="RESTRICT"), nullable=False, index=True
+    # Optional since Inventory 47; when set, linked to the group (checked by the service, decision 7)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("inventory_categories.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    # Required since Inventory 47 (groups decision 5)
+    group_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("inventory_groups.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
@@ -157,7 +200,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     # When the item was last measured by a validated count (write-off decision 55)
     last_counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    category: Mapped[InventoryCategory] = relationship(lazy="raise")
+    category: Mapped[InventoryCategory | None] = relationship(lazy="raise")
+    group: Mapped[InventoryGroup] = relationship(lazy="raise")
     packages: Mapped[list[InventoryItemPackage]] = relationship(
         lazy="raise", order_by="InventoryItemPackage.normalized_name", passive_deletes=True
     )

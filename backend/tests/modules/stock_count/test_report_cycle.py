@@ -20,7 +20,7 @@ pytestmark = pytest.mark.anyio
 
 
 async def test_the_report_of_a_closing_has_its_cycle(client, as_admin, planned):  # noqa: F811
-    """Case 25: the same cycle as GET /cmv."""
+    """Case 25: the same cycle as GET /cmv. Spec 33 · case 06."""
     first, second, third = planned["closings"]
 
     data = await report_of(client, as_admin, second)
@@ -28,6 +28,7 @@ async def test_the_report_of_a_closing_has_its_cycle(client, as_admin, planned):
     assert data["cycle_status"] == "closed"
     assert data["cycle"] == (await cmv_of(client, as_admin, 1, 8))["cycles"][0]
     assert data["cycle"]["total"] == "2400.00"
+    assert {"stock_value", "stock_cmv_percent", "composition"} <= data["cycle"].keys()
     assert (await report_of(client, as_admin, third))["cycle"]["total"] == "1600.00"
 
 

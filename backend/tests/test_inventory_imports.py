@@ -1,4 +1,4 @@
-"""Import preview: no writes, tenant category lookup and duplicate handling."""
+"""Import preview: no writes, tenant group and category lookup and duplicate handling."""
 
 import uuid
 from decimal import Decimal
@@ -23,14 +23,42 @@ class _Result:
         return self.values
 
 
+GROUP = SimpleNamespace(id=uuid.uuid4(), normalized_name="mercearia", name="Mercearia")
+
+
 class _Session:
-    def __init__(self, categories, items):
-        self.responses = iter((_Result(categories), _Result(items)))
+    """The four reads of the preview: groups, categories, links (execute) and items. By default one
+    "Mercearia" group with every category linked (Inventory 47)."""
+
+    def __init__(self, categories, items, groups=None, links=None):
+        groups = [GROUP] if groups is None else groups
+        links = [(GROUP.id, category.id) for category in categories] if links is None else links
+        self.responses = iter((_Result(groups), _Result(categories), _Result(items)))
+        self.links = _Result(links)
         self.queries = []
 
     async def scalars(self, statement):
         self.queries.append(statement)
         return next(self.responses)
+
+    async def execute(self, statement):
+        self.queries.append(statement)
+        return self.links
+
+
+def grouped(text: str, group: str = "Mercearia", before: str = "Categoria") -> str:
+    """The same sheet with a "Grupo" column before `before` (Inventory 47: the group is required)."""
+    lines = text.split("\n")
+    index = lines[0].split(";").index(before)
+    out = []
+    for number, line in enumerate(lines):
+        if not line:
+            out.append(line)
+            continue
+        cells = line.split(";")
+        cells.insert(index, "Grupo" if number == 0 else group)
+        out.append(";".join(cells))
+    return "\n".join(out)
 
 
 @pytest.mark.anyio
@@ -39,7 +67,7 @@ async def test_preview_detects_duplicate_invalid_and_valid_rows():
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name=normalize_name("Secos"), name="Secos", is_active=True)
     existing = SimpleNamespace(normalized_name=normalize_name("Farinha"), normalized_sku="far-001")
     session = _Session([category], [existing])
-    data = (
+    data = grouped(
         "Nome;SKU;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
         "Farinha;FAR-001;Secos;kg;1;20;5;35,00\n"
         "Açúcar;ACU-001;Secos;kg;1;20;5;35,00\n"
@@ -60,15 +88,16 @@ async def test_preview_rejects_missing_required_mapping_and_never_selects_rows()
 
 
 def test_template_has_bom_and_csv_header():
-    assert imports.template().decode("utf-8-sig").startswith("Nome;SKU;Categoria;")
+    """Inventory 47 · case 38."""
+    assert imports.template().decode("utf-8-sig").startswith("Nome;SKU;Grupo;Categoria;")
 
 
 @pytest.mark.anyio
 async def test_xlsx_uses_first_sheet_and_validates_unit_and_balance():
     workbook = Workbook()
     sheet = workbook.active
-    sheet.append(["Nome", "Categoria", "Unidade", "Estoque mínimo", "Estoque máximo", "Saldo inicial", "Custo inicial total"])
-    sheet.append(["Tomate", "Hortifrúti", "kg", 1, 20, 0, None])
+    sheet.append(["Nome", "Grupo", "Categoria", "Unidade", "Estoque mínimo", "Estoque máximo", "Saldo inicial", "Custo inicial total"])
+    sheet.append(["Tomate", "Mercearia", "Hortifrúti", "kg", 1, 20, 0, None])
     output = BytesIO()
     workbook.save(output)
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="hortifruti", name="Hortifrúti", is_active=True)
@@ -81,7 +110,7 @@ async def test_xlsx_uses_first_sheet_and_validates_unit_and_balance():
 async def test_confirmation_requires_the_same_file_and_mapping():
     company_id = uuid.uuid4()
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
-    row = b"Nome;Categoria;Unidade;Estoque minimo;Estoque maximo;Saldo inicial\nSal;Secos;kg;1;20;0\n"
+    row = grouped("Nome;Categoria;Unidade;Estoque minimo;Estoque maximo;Saldo inicial\nSal;Secos;kg;1;20;0\n").encode()
     mapping = {"min_stock": "Estoque minimo", "max_stock": "Estoque maximo"}
     initial = await imports.preview(_Session([category], []), SimpleNamespace(company_id=company_id), "itens.csv", row, mapping)
     with pytest.raises(ConflictError) as raised:
@@ -98,7 +127,7 @@ async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypa
     company_id = uuid.uuid4()
     ctx = SimpleNamespace(company_id=company_id, user_id=uuid.uuid4())
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
-    data = (
+    data = grouped(
         "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
         "Sal de teste;Secos;kg;1;20;0\n"
     ).encode()
@@ -125,7 +154,7 @@ async def test_confirmation_returns_success_after_commit_and_logs_count(monkeypa
 )
 async def test_preview_accepts_missing_stock_limits(limits_header, limits_value, expected):
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
-    data = f"Nome;Categoria;Unidade;Saldo inicial{limits_header}\nSal;Secos;kg;0{limits_value}\n".encode()
+    data = grouped(f"Nome;Categoria;Unidade;Saldo inicial{limits_header}\nSal;Secos;kg;0{limits_value}\n").encode()
     result = await imports.preview(
         _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {},
     )
@@ -134,41 +163,86 @@ async def test_preview_accepts_missing_stock_limits(limits_header, limits_value,
     payload = result["payloads"][2]
     assert (payload.min_stock, payload.max_stock) == expected
 
+def _category(name: str, *, active: bool = True) -> SimpleNamespace:
+    return SimpleNamespace(id=uuid.uuid4(), normalized_name=normalize_name(name), name=name, is_active=active)
+
+
+def _group(name: str) -> SimpleNamespace:
+    return SimpleNamespace(id=uuid.uuid4(), normalized_name=normalize_name(name), name=name)
+
+
 @pytest.mark.anyio
-async def test_preview_resolves_active_category_equivalents_or_suggests_category_actions():
+async def test_sheet_without_the_group_column_misses_it():
+    """Inventory 47 · case 39."""
+    data = b"Nome;Categoria;Unidade;Saldo inicial\nSal;Secos;kg;0\n"
+    result = await imports.preview(_Session([], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {})
+    assert result["missing"] == ["group"]
+
+
+@pytest.mark.anyio
+async def test_row_without_category_and_group_equivalents():
+    """Inventory 47 · cases 40 and 41."""
     from src.modules.auth.public import CompanyRole
 
-    active = SimpleNamespace(id=uuid.uuid4(), normalized_name="carnes", name="Carnes", is_active=True)
-    inactive = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=False)
+    hortifruti, carnes = _group("Hortifrúti"), _group("Carnes")
     ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole.ADMIN)
-    data = (
-        "Nome;Categoria;Unidade;Saldo inicial\n"
-        "Patinho;CARNES;kg;0\n"
-        "Acém;Carne;kg;0\n"
-        "Aveia;Seco;kg;0\n"
-        "Sal;Temperos;kg;0\n"
-        "Feijão;;kg;0\n"
-    ).encode()
-    result = await imports.preview(_Session([active, inactive], []), ctx, "itens.csv", data, {})
-    exact, singular, disabled, unknown, empty = result["rows"]
-    assert exact["values"]["category"] == singular["values"]["category"] == "Carnes"
-    assert singular["original_category"] == "Carne"
-    assert {payload.category_id for payload in result["payloads"].values()} == {active.id}
-    assert len(result["payloads"]) == 2
-    assert (disabled["status"], disabled["category_action"]) == ("invalid", "reactivate")
-    assert (unknown["status"], unknown["category_action"]) == ("invalid", "create")
-    assert unknown["can_manage_category"]
-    assert "category_action" not in empty
+    data = "Nome;Grupo;Categoria;Unidade;Saldo inicial\nAlface;Hortifruti;;un;0\nPatinho;Carne;;kg;0\n".encode()
+    result = await imports.preview(_Session([], [], groups=[hortifruti, carnes], links=[]), ctx, "itens.csv", data, {})
+    first, second = result["rows"]
+    assert (first["status"], second["status"]) == ("valid", "valid")
+    assert (first["values"]["group"], first["original_group"]) == ("Hortifrúti", "Hortifruti")
+    assert (second["values"]["group"], second["original_group"]) == ("Carnes", "Carne")
+    assert [(p.group_id, p.category_id) for p in result["payloads"].values()] == [(hortifruti.id, None), (carnes.id, None)]
 
-    ctx.role = CompanyRole.STOCKIST
-    result = await imports.preview(_Session([active, inactive], []), ctx, "itens.csv", data, {})
-    assert not result["rows"][3]["can_manage_category"]
-    assert result["rows"][3]["errors"][0].startswith("Peça a um administrador.")
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("role", "prefix"), [("admin", ""), ("stockist", "Peça a um administrador. ")])
+async def test_rows_blocked_by_group_or_category(role, prefix):
+    """Inventory 47 · cases 42, 43, 44 and 47."""
+    from src.modules.auth.public import CompanyRole
+
+    hortifruti, outro = _group("Hortifrúti"), _group("Outro")
+    folhas, frutas = _category("Folhas"), _category("Frutas", active=False)
+    ctx = SimpleNamespace(company_id=uuid.uuid4(), role=CompanyRole(role))
+    data = (
+        "Nome;Grupo;Categoria;Unidade;Saldo inicial\n"
+        "Sem grupo;;Folhas;un;0\n"
+        "Grupo novo;Hortifruti Orgânico;;un;0\n"
+        "Categoria nova;Hortifrúti;Legumes;un;0\n"
+        "Fora do grupo;Hortifrúti;Folhas;un;0\n"
+        "Inativa;Hortifrúti;Frutas;un;0\n"
+    ).encode()
+    session = _Session([folhas, frutas], [], groups=[hortifruti, outro], links=[(outro.id, folhas.id), (hortifruti.id, frutas.id)])
+    result = await imports.preview(session, ctx, "itens.csv", data, {})
+    assert [row["status"] for row in result["rows"]] == ["invalid"] * 5
+    assert [row["errors"] for row in result["rows"]] == [
+        ["Informe o grupo do insumo na planilha."],
+        [f"{prefix}Cadastre o grupo «Hortifruti Orgânico» em Grupos para importar este insumo."],
+        [f"{prefix}Cadastre a categoria «Legumes» no grupo «Hortifrúti» em Grupos para importar este insumo."],
+        [f"{prefix}Vincule a categoria «Folhas» ao grupo «Hortifrúti» em Grupos para importar este insumo."],
+        [f"{prefix}Reative a categoria «Frutas» em Grupos para importar este insumo."],
+    ]
+    assert result["payloads"] == {}
+    for row in result["rows"]:
+        assert "category_action" not in row and "can_manage_category" not in row
+
+
+@pytest.mark.anyio
+async def test_category_linked_to_another_group_and_to_the_rows_group():
+    """Inventory 47 · case 45."""
+    hortifruti, outro = _group("Hortifrúti"), _group("Outro")
+    folhas = _category("Folhas")
+    data = "Nome;Grupo;Categoria;Unidade;Saldo inicial\nAlface;Hortifrúti;folha;un;0\n".encode()
+    session = _Session([folhas], [], groups=[hortifruti, outro], links=[(outro.id, folhas.id), (hortifruti.id, folhas.id)])
+    result = await imports.preview(session, SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, {})
+    [row] = result["rows"]
+    assert (row["status"], row["values"]["category"], row["original_category"]) == ("valid", "Folhas", "folha")
+    assert (result["payloads"][2].group_id, result["payloads"][2].category_id) == (hortifruti.id, folhas.id)
 
 @pytest.mark.anyio
 async def test_preview_reports_actual_validation_fields_for_invalid_rows():
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
-    data = (
+    data = grouped(
         "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial\n"
         f"{'Azeite ' * 20}premium;Secos;l;;;0\n"
         "Açúcar;Secos;un;0;0;0\n"
@@ -194,7 +268,7 @@ async def test_preview_reports_actual_validation_fields_for_invalid_rows():
 @pytest.mark.anyio
 async def test_preview_blocks_fractional_counts_but_accepts_fractional_weight_and_volume():
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
-    data = (
+    data = grouped(
         "Nome;Categoria;Unidade;Estoque mínimo;Estoque máximo;Saldo inicial;Custo inicial total\n"
         "Ovos;Secos;un;;;1,5;6\n"
         "Copos;Secos;un;1,5;10;0;\n"
@@ -215,11 +289,11 @@ async def test_preview_blocks_fractional_counts_but_accepts_fractional_weight_an
 async def test_xlsx_normalizes_numeric_noise_but_rejects_real_subcent_costs():
     book = Workbook()
     sheet = book.active
-    sheet.append(["Nome", "Categoria", "Unidade", "Saldo inicial", "Custo inicial total"])
-    sheet.append(["Provolone", "Secos", "KG", 7.713, 462.78])
-    sheet["E2"].number_format = '"R$" #,##0.00'
-    sheet.append(["Parmesão", "Secos", "kg", 1, 462.781])
-    sheet.append(["Mussarela", "Secos", "kg", 1, "462.78000000000003"])
+    sheet.append(["Nome", "Grupo", "Categoria", "Unidade", "Saldo inicial", "Custo inicial total"])
+    sheet.append(["Provolone", "Mercearia", "Secos", "KG", 7.713, 462.78])
+    sheet["F2"].number_format = '"R$" #,##0.00'
+    sheet.append(["Parmesão", "Mercearia", "Secos", "kg", 1, 462.781])
+    sheet.append(["Mussarela", "Mercearia", "Secos", "kg", 1, "462.78000000000003"])
     original = BytesIO()
     book.save(original)
     file = BytesIO()
@@ -248,7 +322,7 @@ async def test_confirmation_refuses_when_category_resolves_to_a_different_record
     ctx = SimpleNamespace(company_id=uuid.uuid4(), user_id=uuid.uuid4(), role=CompanyRole.ADMIN)
     fallback = SimpleNamespace(id=uuid.uuid4(), normalized_name="carnes", name="Carnes", is_active=True)
     exact = SimpleNamespace(id=uuid.uuid4(), normalized_name="carne", name="Carne", is_active=True)
-    data = b"Nome;Categoria;Unidade;Saldo inicial\nPatinho;Carne;kg;0\n"
+    data = grouped("Nome;Categoria;Unidade;Saldo inicial\nPatinho;Carne;kg;0\n").encode()
     shown = await imports.preview(_Session([fallback], []), ctx, "itens.csv", data, {})
     assert shown["payloads"][2].category_id == fallback.id
     stage = AsyncMock()
@@ -265,8 +339,10 @@ async def test_confirmation_refuses_when_category_resolves_to_a_different_record
 @pytest.mark.anyio
 async def test_cp1252_csv_supports_custom_headers_and_decimal_comma():
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
-    data = "Produto;Família;Medida;Quantidade disponível;Custo\nAçúcar;Secos;KG;1,25;8,50\n".encode("cp1252")
-    mapping = {"name": "Produto", "category": "Família", "unit": "Medida",
+    data = grouped(
+        "Produto;Família;Medida;Quantidade disponível;Custo\nAçúcar;Secos;KG;1,25;8,50\n", before="Família"
+    ).replace("Grupo;", "Setor;", 1).encode("cp1252")
+    mapping = {"name": "Produto", "group": "Setor", "category": "Família", "unit": "Medida",
                "initial_stock": "Quantidade disponível", "initial_cost": "Custo"}
     result = await imports.preview(
         _Session([category], []), SimpleNamespace(company_id=uuid.uuid4()), "itens.csv", data, mapping,
@@ -281,7 +357,7 @@ async def test_cp1252_csv_supports_custom_headers_and_decimal_comma():
 async def test_confirmation_rolls_back_when_a_later_item_cannot_be_created(monkeypatch):
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
     ctx = SimpleNamespace(company_id=uuid.uuid4(), user_id=uuid.uuid4())
-    data = b"Nome;Categoria;Unidade;Saldo inicial\nSal;Secos;kg;0\nFarinha;Secos;kg;0\n"
+    data = grouped("Nome;Categoria;Unidade;Saldo inicial\nSal;Secos;kg;0\nFarinha;Secos;kg;0\n").encode()
     result = await imports.preview(_Session([category], []), ctx, "itens.csv", data, {})
     session = _Session([category], [])
     session.commit = AsyncMock()
@@ -299,7 +375,7 @@ async def test_confirmation_rolls_back_when_a_later_item_cannot_be_created(monke
 async def test_preview_and_confirm_use_the_supplied_correction_factor(header, monkeypatch):
     category = SimpleNamespace(id=uuid.uuid4(), normalized_name="secos", name="Secos", is_active=True)
     ctx = SimpleNamespace(company_id=uuid.uuid4(), user_id=uuid.uuid4())
-    data = (
+    data = grouped(
         f"Nome;Categoria;Unidade;Saldo inicial;{header}\n"
         "Farinha;Secos;kg;0;1,25\n"
         "Sal;Secos;kg;0;\n"

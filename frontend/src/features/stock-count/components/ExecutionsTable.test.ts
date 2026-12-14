@@ -55,6 +55,9 @@ async function menuOf(row: number) {
     click: async (text: string) => {
       items.find((node) => node.textContent?.trim() === text)!.click()
       await flushPromises()
+      // The closing menu gives the focus back to its trigger one timer later: opening another before that closes it
+      await new Promise((resolve) => setTimeout(resolve))
+      await flushPromises()
     },
   }
 }

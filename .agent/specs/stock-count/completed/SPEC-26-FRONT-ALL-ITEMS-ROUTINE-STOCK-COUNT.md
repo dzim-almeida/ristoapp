@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-04) — perguntas do `shared` fechadas pelo usuário:** (1) o `BaseAlert` ganhou o tom `info` (azul, ícone `Info` por padrão): o total de "Todos os insumos" (ícone `Package`) e o aviso "Rotina salva…" do detalhe usam `BaseAlert tone="info"` no lugar das caixas azuis feitas à mão (Revisão 3). O aviso acima de 1.000 insumos segue neutro. (2) "Todos os insumos" e "Grupos" têm os ícones `Package` e `LayoutGrid` do L01 dentro do controle (Revisão 2, item 2).
 
+> **Revisão 5 (2026-12-14) — contagem completa ou parcial ([Stock-Count 37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md)):** o controle "Todos os insumos" · "Grupos" do formulário da rotina vira os cartões Completa e Parcial; os rótulos "Todos os insumos" da tabela e do cabeçalho viram "Completa"; sem grupo marcado a prévia mostra o aviso e o início da ocorrência é recusado.
+
 ---
 
 ## 1. Objetivo

@@ -11,10 +11,10 @@ Também abriga o motor de movimentações (`transactions`): o livro-razão é gr
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público: unidades, leitura e criação de insumos e lançamentos de documentos de outros módulos |
-| `routers/` | Rotas por assunto: `categories`, `conservation_modes`, `items`, `label_uses`, `lots` (inclui a perda do lote), `movements` e `packages` (a separação saiu na Stock-Count 22; a perda declarada e "Minhas movimentações" saíram na Inventory 39) |
+| `routers/` | Rotas por assunto: `categories`, `groups` (grupos de insumo e vínculos de categoria, Inventory 46), `conservation_modes`, `items`, `label_uses`, `lots` (inclui a perda do lote), `movements` e `packages` (a separação saiu na Stock-Count 22; a perda declarada e "Minhas movimentações" saíram na Inventory 39) |
 | `schemas/` | Corpos de entrada e saída, um arquivo por assunto (inclui `history` e `labels`) |
-| `services/` | Casos de uso. `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens), `declared_losses.py` (perda declarada do insumo, que grava `waste` no livro, perda de uma OP e perdas de um documento cancelado), `label_uses.py` (leitura, devolução e sobra), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
-| `database/` | Models (categorias, insumos, embalagens, movimentações, modos de conservação, lotes, porções, alocações, impressões e leituras de etiqueta e perdas declaradas) e o repository |
+| `services/` | Casos de uso (`groups.py`: grupos de insumo, limites e grupo de sistema Produção; `items.py`: cadastro com grupo obrigatório e categoria do grupo). `ledger.py` é o único ponto de gravação do livro-razão; `contract.py`, `stock_items.py`, `count_ledger.py` e `count_reads.py` (contagens; insumos e grupos que contam no CMV, grupo de cada insumo), `declared_losses.py` (perda declarada do insumo, que grava `waste` no livro, perda de uma OP e perdas de um documento cancelado), `label_uses.py` (leitura, devolução e sobra), `production_output.py` (conclusão da OP), `resale.py` e `semi_prepared.py` sustentam o `public.py` |
+| `database/` | Models (categorias, grupos de insumo e vínculos grupo ↔ categoria, insumos, embalagens, movimentações, modos de conservação, lotes, porções, alocações, impressões e leituras de etiqueta e perdas declaradas) e o repository |
 | `dependencies.py` | `InventoryWriterContext`: quem cadastra e edita (admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Limites e valores fixos |

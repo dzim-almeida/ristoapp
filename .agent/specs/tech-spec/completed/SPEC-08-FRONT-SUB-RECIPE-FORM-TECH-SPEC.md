@@ -14,6 +14,8 @@
 
 > **Revisão 3 (2026-12-03) — Tech-spec 19:** "Ver insumo no estoque" do aviso da sub-receita só aparece para quem edita (`showLink` = `canEdit`); o texto e a unidade de controle ficam para todos. Ver [Tech-spec 19](./SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md).
 
+> **Revisão 4 (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** a categoria da Produção vem do grupo Produção (ver a Revisão 4 da Tech-spec 07: a mesma regra por tipo); `?tipo=sub-receita` abre o formulário nesse tipo desde a aba Produção.
+
 ---
 
 ## 1. Objetivo

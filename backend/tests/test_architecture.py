@@ -133,6 +133,10 @@ INVENTORY_PUBLIC_API = {
     "get_item_packages",
     "list_active_item_ids",
     "list_countable_item_ids",
+    "list_cmv_countable_item_ids",
+    "has_cmv_group",
+    "ItemGroupRef",
+    "get_item_groups",
     # Ledger of validated counts (Inventory 28 §6.10)
     "CountBalanceNegativeError",
     "CountDiscard",
@@ -195,6 +199,7 @@ INVENTORY_PUBLIC_API = {
     "SemiPreparedRequest",
     "create_semi_prepared",
     "rename_semi_prepared",
+    "set_semi_prepared_category",  # Tech-spec 20
     "set_semi_prepared_status",
     "base_unit_of",
     "factor_to_base",

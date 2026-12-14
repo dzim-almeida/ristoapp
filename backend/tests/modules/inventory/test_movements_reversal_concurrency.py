@@ -47,7 +47,7 @@ async def purchase(committed_company, item_payload) -> str:
         await session.commit()
     admin = committed_company["admin"]
     body = item_payload(
-        category_id=str(committed_company["category"].id),
+        category_id=str(committed_company["category"].id), group_id=str(committed_company["group"].id),
         packages=[],
         initial_stock={"quantity": "10", "unit": "kg"},
         initial_cost={"total_value": "100.00"},

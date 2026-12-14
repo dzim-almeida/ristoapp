@@ -19,6 +19,7 @@ const RAW = {
   unit: 'kg' as const,
   kind: 'raw' as const,
   category: { id: CARNES, name: 'Carnes' },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   is_resale: false,
 }
 const SEMI = {
@@ -27,6 +28,7 @@ const SEMI = {
   unit: 'l' as const,
   kind: 'semi_prepared' as const,
   category: { id: BASES, name: 'Bases' },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   is_resale: false,
 }
 
@@ -93,6 +95,22 @@ describe('DeviceItemsView (Operational 13 §10.1)', () => {
     expect(buttonIn(semi, 'Registrar perda')).toBeUndefined()
 
     expect(document.body.textContent).not.toMatch(/saldo|estoque atual/i)
+  })
+
+  it('shows the group, and an item with no category with no category text', async () => {
+    // Inventory 49 · case 39
+    vi.spyOn(deviceInventoryService, 'listItems').mockResolvedValue({
+      data: [RAW, { ...SEMI, category: null }],
+      meta: { page: 1, page_size: 100, total_items: 2, total_pages: 1 },
+    })
+    await mountView()
+
+    expect(rowOf('Filé mignon')!.textContent).toContain('Geral')
+    expect(rowOf('Filé mignon')!.textContent).toContain('Carnes')
+    const semi = rowOf('Fundo de frango')!
+    expect(semi.textContent).toContain('Geral')
+    expect(semi.textContent).not.toContain('Bases')
+    expect(semi.textContent).not.toContain('null')
   })
 
   it('opens the loss dialog from the raw row', async () => {

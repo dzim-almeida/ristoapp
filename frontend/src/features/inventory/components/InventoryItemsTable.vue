@@ -9,7 +9,7 @@ import { formatMoney } from '@/shared/utils/decimal'
 import { AVERAGE_COST_LABEL } from '../constants'
 import { ITEM_DETAIL_ROUTE_NAME } from '../route'
 import type { ItemAction, ItemCookEntry, ItemListEntry } from '../types'
-import { formatQuantity, formatUnitCost } from '../utils'
+import { categoryLabel, formatQuantity, formatUnitCost } from '../utils'
 import CountedAgo from './CountedAgo.vue'
 import ItemActionsMenu from './ItemActionsMenu.vue'
 import StockLevelBadge from './StockLevelBadge.vue'
@@ -24,9 +24,8 @@ const {
   actionsDisabled = false,
   error = null,
   hasFilters = false,
-  semiPreparedView = false,
 } = defineProps<{
-  /** Admin and stockist rows, or the cook's (name, unit, category and kind; Inventory 41). */
+  /** Admin and stockist rows, or the cook's (name, unit, group, category and kind; Inventory 41, 49 D7). */
   items: ItemListEntry[] | ItemCookEntry[]
   /** The cook's view: no stock, level, values nor row actions (Inventory 41 §10.1). */
   cook?: boolean
@@ -43,8 +42,6 @@ const {
   /** Message of the failed load. */
   error?: string | null
   hasFilters?: boolean
-  /** The kind selector shows the semi-prepared items: they come from recipes only (decision 38). */
-  semiPreparedView?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -56,6 +53,7 @@ const emit = defineEmits<{
 const cookColumns: TableColumn[] = [
   { key: 'name', label: 'Insumo', sticky: true },
   { key: 'unit', label: 'Unidade' },
+  { key: 'group', label: 'Grupo', class: 'hidden sm:table-cell' },
   { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
 ]
 
@@ -67,6 +65,7 @@ const columns = computed<TableColumn[]>(() => [
   // Phone: the code and the category leave the row; the item name stays while the table scrolls (audit ENH-001)
   { key: 'sku', label: 'Código', class: 'hidden sm:table-cell' },
   { key: 'name', label: 'Insumo', sticky: true },
+  { key: 'group', label: 'Grupo', class: 'hidden sm:table-cell' },
   { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
   { key: 'stock', label: 'Saldo', align: 'end' },
   { key: 'minStock', label: 'Mínimo', align: 'end' },
@@ -112,6 +111,9 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           <BaseBadge v-if="!row.is_active" size="sm">Inativo</BaseBadge>
         </p>
       </template>
+      <template #cell-group="{ row }">
+        <span class="block max-w-32 truncate text-sm text-text-body" :title="row.group.name">{{ row.group.name }}</span>
+      </template>
       <template #cell-category="{ row }">
         <!-- The kind in place of its category "Semi-preparados", as plain text like any category
              (manual test 2026-10-26) -->
@@ -119,14 +121,15 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           <Tag class="size-3.5 shrink-0" aria-hidden="true" />
           <span class="truncate">Produzido</span>
         </span>
+        <!-- No category (optional since Inventory 47) and an inactive one are muted (Inventory 49 D5) -->
         <span
           v-else
           class="flex max-w-32 items-center gap-1.5 text-sm"
-          :class="row.category.is_active ? 'text-text-body' : 'text-text-muted'"
-          :title="row.category.is_active ? undefined : 'Categoria inativa'"
+          :class="row.category?.is_active ? 'text-text-body' : 'text-text-muted'"
+          :title="row.category && !row.category.is_active ? 'Categoria inativa' : undefined"
         >
           <Tag class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="truncate" :title="row.category.is_active ? row.category.name : undefined">{{ row.category.name }}</span>
+          <span class="truncate" :title="row.category?.is_active ? row.category.name : undefined">{{ categoryLabel(row.category) }}</span>
         </span>
       </template>
       <template #cell-stock="{ row }">
@@ -176,12 +179,6 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
           </template>
         </BaseEmptyState>
         <BaseEmptyState
-          v-else-if="semiPreparedView"
-          title="Nenhum insumo produzido"
-          description="Os insumos produzidos são criados pelas produções das fichas técnicas."
-          as="h3"
-        />
-        <BaseEmptyState
           v-else
           title="Nenhum insumo cadastrado"
           description="Os insumos cadastrados aparecem aqui com saldo, valor e nível de estoque."
@@ -219,14 +216,17 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
       <template #cell-unit="{ row }">
         <span class="whitespace-nowrap text-text-body">{{ row.unit }}</span>
       </template>
+      <template #cell-group="{ row }">
+        <span class="block max-w-32 truncate text-sm text-text-body" :title="row.group.name">{{ row.group.name }}</span>
+      </template>
       <template #cell-category="{ row }">
         <span v-if="row.kind === 'semi_prepared'" class="flex max-w-32 items-center gap-1.5 text-sm text-text-body">
           <Tag class="size-3.5 shrink-0" aria-hidden="true" />
           <span class="truncate">Produzido</span>
         </span>
-        <span v-else class="flex max-w-32 items-center gap-1.5 text-sm text-text-body">
+        <span v-else class="flex max-w-32 items-center gap-1.5 text-sm" :class="row.category ? 'text-text-body' : 'text-text-muted'">
           <Tag class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="truncate" :title="row.category.name">{{ row.category.name }}</span>
+          <span class="truncate" :title="row.category?.name">{{ row.category?.name ?? 'Sem categoria' }}</span>
         </span>
       </template>
       <template #empty>
@@ -240,12 +240,6 @@ const strongText = (item: ItemListEntry) => (item.is_active ? 'text-text' : 'tex
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
-        <BaseEmptyState
-          v-else-if="semiPreparedView"
-          title="Nenhum insumo produzido"
-          description="Os insumos produzidos são criados pelas produções das fichas técnicas."
-          as="h3"
-        />
         <BaseEmptyState
           v-else
           title="Nenhum insumo cadastrado"

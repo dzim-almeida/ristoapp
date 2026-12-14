@@ -241,7 +241,7 @@ async def build_movement_outs(
                 effective_at=movement.effective_at,
                 movement_type=MovementType(movement.movement_type),
                 item=MovementItemOut(
-                    id=item.id, name=item.name, sku=item.sku, category_name=row.category.name, unit=unit,
+                    id=item.id, name=item.name, sku=item.sku, category_name=row.category_name, unit=unit,
                     kind=ItemKind(item.kind),
                 ),
                 quantity=movement.input_quantity.quantize(QUANTITY_PLACES),

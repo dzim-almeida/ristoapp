@@ -42,6 +42,10 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     make_lot,
     stockist_a,
@@ -237,7 +241,7 @@ async def committed_raw_item(company_data, name: str, grams: int = 50000):
     company, admin_id = company_data["company"], company_data["admin_id"]
     async with company_data["factory"]() as session:
         item = InventoryItem(
-            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, name=name,
+            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, group_id=company_data["group"].id, name=name,
             normalized_name=normalize_name(name), base_unit="g", unit="kg", min_stock=Decimal(5000), max_stock=Decimal(60000),
         )  # fmt: skip
         session.add(item)

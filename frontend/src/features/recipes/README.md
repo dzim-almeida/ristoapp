@@ -1,6 +1,6 @@
 # `frontend/src/features/recipes/` — Fichas técnicas
 
-> Lista, cadastro e edição de fichas, categorias de ficha e modos de conservação.
+> Lista, cadastro e edição de fichas, categorias de ficha (em dois grupos, Pratos e Produção) e modos de conservação.
 
 ## Propósito
 
@@ -11,9 +11,9 @@ O formulário monta a composição (bruto, líquido e fator de correção: dois 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `recipesRoutes` e as rotas do aparelho compartilhado (`DEVICE_RECIPE*`) |
-| `views/` | `RecipesView`, `RecipeFormView`, `RecipeCategoriesView` `ConservationModesView` e `ImportRecipesView` |
-| `components/` | Tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
-| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`...) |
+| `views/` | `RecipesView` (abas Pratos e Produção), `RecipeFormView`, `RecipeCategoriesView` (abas por grupo, vincular e tirar do grupo), `ConservationModesView` e `ImportRecipesView` |
+| `components/` | `RecipeGroupSwitch` (as abas, nas duas telas), `RecipeLinkCategoryDialog`, tabelas e filtros, formulário da ficha (dados, composição, passos, validade), cartões financeiros e barra de margem, diálogos e menus, e `health-presentation.ts` e `margin-presentation.ts` com os textos e tons |
+| `composables/` | Leitura (`useRecipes`, `useRecipe`, `useRecipeCosting`, `useRecipeGroupCounts`, `useLinkableRecipeCategories`...) e ações (`useSaveRecipe`, `useRecipeStatusActions`, `useSaveRecipeCategory`, `useRecipeCategoryGroupActions`...) |
 | `import-service.ts` | Modelo Excel, prévia e confirmação da importação |
 | `service.ts` | `recipesService`: chamadas de `/recipes` |
 | `device/` | `service.ts`: o serviço das mesmas leituras pelo cliente do aparelho compartilhado |

@@ -2,6 +2,7 @@ import type { BadgeTone, SelectOption } from '@/shared/components'
 
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { RoutinePreviewBody } from './service'
+import type { RingTone } from './utils/cmv'
 import type {
   AccuracyBand,
   ExecutionOriginFilter,
@@ -73,6 +74,12 @@ export const TEXT_MAX = 1000
 export const REASON_MIN = 10
 export const REASON_MAX = 500
 export const EXECUTION_ITEMS_MAX = 1000
+
+/** The item groups screen of the inventory: a path, not an import (the features do not import each other). */
+export const ITEM_GROUPS_PATH = '/estoque/grupos'
+/** COUNT_NO_CMV_GROUPS (Stock-Count 35, shown by Stock-Count 37 §5): no item group counts in the CMV. */
+export const NO_CMV_GROUPS_MESSAGE =
+  'Nenhum grupo de insumos conta no CMV. Marque "Conta no CMV" em ao menos um grupo para fazer a contagem completa.'
 /** Measurement (Stock-Count 10): parts per item, items per page, pause before the autosave. */
 export const MEASUREMENTS_MAX = 20
 export const ITEMS_PAGE_SIZE = 50
@@ -284,4 +291,18 @@ export const ACCURACY_BANDS: Record<AccuracyBand, { className: string; label: st
   attention: { className: 'text-amber', label: 'atenção' },
   low: { className: 'text-danger', label: 'baixa' },
   critical: { className: 'text-danger-text', label: 'crítica' },
+}
+
+// --- the rings of the "CMV do ciclo" card (Stock-Count 34 D7) ------------------------------------
+
+/** The color of each slice, in the ring (fill) and in its legend marker (marker). Where style.css has no
+ * token, the default palette of Tailwind, as the spec decided. "others" is not in the frame: neutral. */
+export const RING_TONE_CLASSES: Record<RingTone, { fill: string; marker: string }> = {
+  cmv: { fill: 'fill-primary', marker: 'bg-primary' },
+  stock: { fill: 'fill-border-strong', marker: 'bg-border-strong' },
+  unexplained: { fill: 'fill-slate-700', marker: 'bg-slate-700' },
+  production: { fill: 'fill-teal-600', marker: 'bg-teal-600' },
+  adjustments: { fill: 'fill-amber-500', marker: 'bg-amber-500' },
+  losses: { fill: 'fill-rose-600', marker: 'bg-rose-600' },
+  others: { fill: 'fill-text-muted', marker: 'bg-text-muted' },
 }

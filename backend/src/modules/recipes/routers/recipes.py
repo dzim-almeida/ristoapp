@@ -144,10 +144,10 @@ async def confirm_recipe_import(request: Request, ctx: RecipeWriterContext, sess
 @router.get("/recipes/summary", response_model=SuccessResponse[RecipesSummaryOut])
 async def get_summary(
     ctx: CurrentContext,
-    _: Annotated[RecipesSummaryQuery, Query()],
+    query: Annotated[RecipesSummaryQuery, Query()],
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[RecipesSummaryOut]:
-    return SuccessResponse(data=await listing.get_summary(session, ctx))
+    return SuccessResponse(data=await listing.get_summary(session, ctx, query))
 
 
 @router.get("/recipes/by-item/{item_id}", response_model=SuccessResponse[RecipeByItemOut])

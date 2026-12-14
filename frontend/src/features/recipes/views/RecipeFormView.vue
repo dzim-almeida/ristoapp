@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
@@ -22,7 +23,7 @@ import { useRecipeCosting } from '../composables/useRecipeCosting'
 import { useRecipeForm, type RecipeFieldErrors } from '../composables/useRecipeForm'
 import { useSaveRecipe, type SaveResult } from '../composables/useSaveRecipe'
 import { useServingContainers } from '../composables/useServingContainers'
-import { NOTICE_MS } from '../constants'
+import { NOTICE_MS, recipeKeys } from '../constants'
 import {
   emptyShelfLine,
   readPortions,
@@ -61,6 +62,7 @@ const id = computed(() => recipeId)
 const { query, recipe, notFound, loadError } = useRecipe(id)
 const containers = useServingContainers(canEdit)
 const { create, update, reactivate, isPending } = useSaveRecipe()
+const queryClient = useQueryClient()
 
 // "nova?tipo=sub-receita" opens on "Produção" (§5); the URL slug is code and keeps its name
 const initialType: RecipeType = route.query.tipo === 'sub-receita' ? 'sub_recipe' : 'final_dish'
@@ -112,6 +114,8 @@ const form = useRecipeForm({
     }
     alert.value = feedback.alert
     serverErrors.value = feedback.fields
+    // CATEGORY_NOT_IN_RECIPE_GROUP: the options of the group may have changed since they loaded (Tech-spec 21 §8)
+    if ('categoryId' in feedback.fields) void queryClient.invalidateQueries({ queryKey: recipeKeys.categoryOptions })
     await focusFirst(Object.keys(feedback.fields))
   },
   onSubmitInvalid: () => void focusFirst(Object.keys(clientIssues.value)),

@@ -44,7 +44,7 @@ describe('RoutineHeaderCard', () => {
     const wrapper = mount(RoutineHeaderCard, { props: { routine: ALL_ITEMS_ROUTINE, execution: null } })
 
     expect(wrapper.text()).toContain('O que conta')
-    expect(wrapper.get('[data-part="groups"]').text()).toBe('Todos os insumos · 148 hoje')
+    expect(wrapper.get('[data-part="groups"]').text()).toBe('Completa · 148 hoje')
     expect(wrapper.get('[data-part="all-items-caption"]').text()).toBe('ativos e inativos com saldo')
     expect(wrapper.find('#routine-group-list').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Ver grupos')

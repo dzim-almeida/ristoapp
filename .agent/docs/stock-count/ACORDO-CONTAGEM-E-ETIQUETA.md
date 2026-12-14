@@ -26,6 +26,8 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 >
 > **Revisão 10 (2026-12-06) — aprovações do usuário:** Revisão 9 aprovada integralmente (inclusive a 172), rodada 5 do design aprovada, rótulo "Estoque atual" aprovado (pendente de execução no Figma) e divergência da decisão 149 resolvida (Inventory 37, Revisão 2). Seção própria: [Revisão 10](#revisão-10--aprovações-de-2026-12-06).
 
+> **Revisão 11 (2026-12-13) — grupos de insumo que contam no CMV, decisões do usuário:** o [acordo dos grupos CMV](./ACORDO-GRUPOS-CMV.md) (decisões 179 a 183, leves L1 a L5, Revisão 1) dá a cada grupo de insumo do inventory a opção "conta no CMV" e revê a **115** e a **136** (a contagem completa, e a rotina "Todos os insumos", passam a ser os insumos dos grupos que contam no CMV), a **142** (fecha o ciclo a contagem que cobre os insumos CMV), a **145** (só o insumo CMV sem medição deixa o ciclo incompleto) e a **150** (o inativo com saldo só é exigido se o grupo dele contar no CMV). Os grupos começam marcados: nada muda até o admin desmarcar um grupo. Specs: [Inventory 50](../../specs/inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Stock-Count 35](../../specs/stock-count/completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md) e [36](../../specs/stock-count/completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md). O código segue o texto original até essas specs.
+
 ---
 
 ## 1. Contexto

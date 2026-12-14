@@ -19,3 +19,5 @@ Importar pratos finais em Excel com blocos repetidos do modelo de Entradas. Cada
 ## Arquivos afetados
 
 Leitor tabular compartilhado, serviço e rotas de fichas técnicas, tela e serviço de importação, rota, visão geral e testes do fluxo.
+
+> **Revisão (2026-12-12) — [Tech-spec 21](./SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md):** a importação não cria nem reativa categoria. A prévia não traz mais `category_action` nem `can_manage_category`; o erro de categoria vem da API (categoria ativa e no grupo Pratos) e, para o admin, a linha mostra o link "Abrir Categorias de Ficha" (nova aba, `?grupo=pratos`). O texto de apoio passa a "A categoria precisa estar ativa e no grupo Pratos; os insumos, ativos."

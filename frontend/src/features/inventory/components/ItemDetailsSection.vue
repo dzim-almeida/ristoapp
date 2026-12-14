@@ -17,7 +17,7 @@ import {
 import { fieldMessage, type ItemFieldErrors, type ItemForm } from '../composables/useItemForm'
 import { ITEM_LIMITS, RESALE_HINT, UNIT_OPTIONS } from '../constants'
 import type { CategoryRef, SimilarItem, Unit } from '../types'
-import CategoryField from './CategoryField.vue'
+import ItemGroupFields from './ItemGroupFields.vue'
 import SimilarItemsNotice from './SimilarItemsNotice.vue'
 
 const {
@@ -26,7 +26,7 @@ const {
   submitted,
   exact = null,
   similar = [],
-  canManageCategories,
+  canManageGroups,
   units = UNIT_OPTIONS.map((option) => option.value),
   readonly = false,
   currentCategory = null,
@@ -42,7 +42,8 @@ const {
   /** Item with the same normalized name (blocks the save, plan §3). */
   exact?: SimilarItem | null
   similar?: SimilarItem[]
-  canManageCategories: boolean
+  /** The admin gets the link to the group when it has no category (Inventory 49 §8.1). */
+  canManageGroups: boolean
   /** Units offered (the edition restricts them to the same quantity, Inventory 08). */
   units?: Unit[]
   /** The cook reads the detail only: fields read-only, selects disabled (Inventory 08 §9.3). */
@@ -51,7 +52,7 @@ const {
   currentCategory?: CategoryRef | null
   /** Help under the unit (the edition points to the base unit change). */
   unitHint?: string
-  /** The name of a semi-prepared item belongs to its recipe (Inventory 13 §6.3). */
+  /** The name, group and category of a semi-prepared item belong to its recipe (Inventory 13 §6.3, 47 decision 10). */
   nameLocked?: boolean
   /** "Ver ficha técnica" by the locked name; null when the recipe is not known. */
   recipeLink?: RouteLocationRaw | null
@@ -81,7 +82,7 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
     <BaseSectionHeader
       id="item-details-title"
       title="Dados do Insumo"
-      description="Identificação, categoria e unidade de medida do insumo."
+      description="Identificação, grupo, categoria e unidade de medida do insumo."
       :icon="ClipboardList"
     />
 
@@ -180,22 +181,30 @@ const message = (meta: Meta, name: string) => fieldMessage(meta, serverErrors[na
     </form.Field>
 
     <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
-      <form.Field name="categoryId">
-        <template #default="{ field }">
-          <CategoryField
-            :model-value="field.state.value"
-            :error="message(field.state.meta, 'categoryId')"
-            :can-manage="canManageCategories && !readonly"
-            :disabled="readonly"
-            :current="currentCategory"
-            @update:model-value="
-              (value) => {
-                field.handleChange(value)
-                field.handleBlur()
-                emit('edited', 'categoryId')
-              }
-            "
-          />
+      <form.Field name="groupId">
+        <template #default="{ field: groupField }">
+          <form.Field name="categoryId">
+            <template #default="{ field: categoryField }">
+              <ItemGroupFields
+                :group-id="groupField.state.value"
+                :category-id="categoryField.state.value"
+                :group-error="message(groupField.state.meta, 'groupId')"
+                :category-error="message(categoryField.state.meta, 'categoryId')"
+                :can-manage-groups="canManageGroups"
+                :disabled="readonly"
+                :locked="nameLocked"
+                :current-category="currentCategory"
+                @update:group-id="groupField.handleChange"
+                @update:category-id="categoryField.handleChange"
+                @edited="
+                  (name) => {
+                    ;(name === 'groupId' ? groupField : categoryField).handleBlur()
+                    emit('edited', name)
+                  }
+                "
+              />
+            </template>
+          </form.Field>
         </template>
       </form.Field>
 

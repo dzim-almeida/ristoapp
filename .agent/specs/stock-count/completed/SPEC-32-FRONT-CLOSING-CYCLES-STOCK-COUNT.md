@@ -54,6 +54,8 @@
 
 > **Revisão 18 (2026-12-10), revisão antes do merge na `develop` (decisão do usuário).** A pergunta da Revisão 3 foi respondida: `ResolveSurplusDialog`, `CauseSelect` e `RecountDialog` foram apagados, junto com a constante `CAUSE_LABELS` e o teste do `CauseSelect`. O menu de três pontos da linha da contagem na Visão Geral (atribuir, cancelar, resultado, relatório, corretiva e estorno; `c05037c`) virou o componente `ExecutionRowMenu`, o mesmo na tabela e no cartão do celular. Os testes de `ExecutionsTable` e `StockCountView`, que ainda esperavam os botões soltos na linha, agora abrem o menu.
 
+> **Revisão 19 (2026-12-13).** §10.7: o cartão "CMV do ciclo" passou a seguir o G01i-1 novo (`2064:1373`), com a equação e os anéis do estoque e da composição, sem a cascata, a barra e a linha-ponte do "Consumo por insumo" (Stock-Count 34).
+
 ## 1. Objetivo
 
 1. **Fechamento e contagem tardia nas telas:** toda contagem que cobre todos os insumos ativos, em qualquer dia (Q1A), aparece com o chip **"Fecha o ciclo"**; a parcial com **"Parcial · não fecha"** (1A; Revisão 1); a tardia como **Tardia de CT-NNNN**. O fechamento validado com insumos sem medição mostra quantos faltam e o botão **"Contar os que faltaram"** (145).

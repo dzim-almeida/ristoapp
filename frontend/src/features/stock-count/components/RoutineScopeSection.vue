@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { Info, LayoutGrid, Layers, Package } from '@lucide/vue'
+import { Layers } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseAlert, BaseIconTile, BaseSegmentedControl } from '@/shared/components'
+import { BaseAlert, BaseIconTile } from '@/shared/components'
 
 import type { RoutineFormGroup, RoutinePreview } from '../types'
+import CompleteCountNotice from './CompleteCountNotice.vue'
+import CountKindCards, { type CountKind } from './CountKindCards.vue'
 import RoutineGroupsSection from './RoutineGroupsSection.vue'
 
 const {
@@ -29,14 +31,14 @@ const {
 const allItems = defineModel<boolean>('allItems', { required: true })
 const emit = defineEmits<{ remove: [id: string]; add: [] }>()
 
-const SCOPES = [
-  { value: 'all', label: 'Todos os insumos', icon: Package },
-  { value: 'groups', label: 'Grupos', icon: LayoutGrid },
-]
-const scope = computed({
-  get: () => (allItems.value ? 'all' : 'groups'),
-  set: (value: string) => (allItems.value = value === 'all'),
+// "Completa" is `allItems`; "Parcial" is the routine of count groups, as before (Stock-Count 37 D4)
+const kind = computed<CountKind>({
+  get: () => (allItems.value ? 'complete' : 'partial'),
+  set: (value) => (allItems.value = value === 'complete'),
 })
+
+/** The preview of the routine never refuses: with no group counting in the CMV it comes with 0 (Stock-Count 35 D4). */
+const noCmvGroups = computed(() => preview !== null && !preview.too_large && preview.unique_item_count === 0)
 
 const count = (n: number) => n.toLocaleString('pt-BR')
 const groupsLeaving = computed(() =>
@@ -50,29 +52,25 @@ const groupsLeaving = computed(() =>
       <BaseIconTile :icon="Layers" size="sm" />
       <div>
         <h2 id="routine-scope-title" class="text-base font-semibold text-text">O que contar</h2>
-        <p class="mt-0.5 text-sm text-text-muted">Todos os insumos, ou só os grupos escolhidos.</p>
+        <p class="mt-0.5 text-sm text-text-muted">A contagem completa, ou só os grupos de contagem escolhidos.</p>
       </div>
     </div>
 
-    <!-- Compact and in the brand tone, as the L01 -->
-    <BaseSegmentedControl v-model="scope" :options="SCOPES" legend="O que contar" tone="brand" class="w-fit" :disabled="disabled" />
+    <CountKindCards v-model="kind" :disabled="disabled" />
 
     <template v-if="allItems">
-      <!-- Over 1,000 the routine still saves: only the start is refused (D3) -->
-      <BaseAlert v-if="preview?.too_large" data-part="all-items-total" tone="neutral" :icon="Info">
-        Hoje são {{ count(preview.unique_item_count) }} insumos. Acima de 1.000 a contagem não inicia: use grupos, em mais de uma rotina.
-      </BaseAlert>
-      <!-- The informative box, as the schedule preview (ScheduleFields) -->
-      <BaseAlert v-else data-part="all-items-total" tone="info" :icon="Package" live>
-        <span v-if="preview">
-          {{ count(preview.unique_item_count) }} insumos hoje: os ativos e os inativos que ainda têm saldo. Um insumo novo entra sozinho na
-          próxima contagem.
-        </span>
-        <span v-else-if="scheduleIncomplete">Preencha a frequência para ver quantos insumos entram hoje.</span>
-        <span v-else>Calculando…</span>
-      </BaseAlert>
+      <!-- Over 1,000 the routine still saves: only the start is refused (D3); with no CMV group it saves too, the start is refused -->
+      <CompleteCountNotice
+        data-part="all-items-total"
+        :count="preview?.unique_item_count ?? null"
+        :too-large="preview?.too_large ?? false"
+        :no-cmv-groups="noCmvGroups"
+        :loading="!preview && !scheduleIncomplete"
+        :too-large-text="`Hoje são ${count(preview?.unique_item_count ?? 0)} insumos. Acima de 1.000 a contagem não inicia: use grupos, em mais de uma rotina.`"
+        waiting-text="Preencha a frequência para ver quantos insumos entram hoje."
+      />
       <p data-part="all-items-caption" class="text-sm text-text-muted">
-        É a contagem completa: com ela nas duas pontas da semana, o CMV fecha. A composição é calculada ao iniciar cada contagem.
+        A composição é calculada ao iniciar cada contagem: um insumo novo de grupo do CMV entra sozinho.
       </p>
       <BaseAlert v-if="groupsLeaving" data-part="groups-leaving" tone="warning">{{ groupsLeaving }}</BaseAlert>
     </template>

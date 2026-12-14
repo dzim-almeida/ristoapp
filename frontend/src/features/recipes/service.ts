@@ -30,10 +30,12 @@ import type {
   RecipeCategory,
   RecipeCategoryFilters,
   RecipeCategoryOption,
+  RecipeGroup,
   RecipeListItem,
   RecipePatch,
   RecipesFilters,
   RecipesSummary,
+  RecipeType,
   RecipeUsages,
   SuggestedConservationModes,
   SuggestedRecipeCategories,
@@ -62,6 +64,9 @@ const modeUrl = (modeId: string) => `${MODES_URL}/${encodeURIComponent(modeId)}`
 /** Items offered for the composition (Tech-spec 07 §8.3): active only, up to 10. */
 export const ITEM_SEARCH_PAGE_SIZE = 10
 
+/** "Vincular existente" lists up to 100: refine by typing (as the stock ones). */
+const LINKABLE_CATEGORIES_PAGE_SIZE = 100
+
 // The id is a validated UUID; encoded anyway, by habit
 const categoryUrl = (categoryId: string) => `/recipes/categories/${encodeURIComponent(categoryId)}`
 export const recipeUrl = (recipeId: string) => `/recipes/recipes/${encodeURIComponent(recipeId)}`
@@ -79,7 +84,11 @@ export function toListParams(filters: RecipesFilters): Record<string, string | n
 }
 
 function toCategoryParams(filters: RecipeCategoryFilters): Record<string, string | number> {
-  const params: Record<string, string | number> = { page: filters.page, page_size: RECIPE_CATEGORIES_PAGE_SIZE }
+  const params: Record<string, string | number> = {
+    group: filters.group,
+    page: filters.page,
+    page_size: RECIPE_CATEGORIES_PAGE_SIZE,
+  }
   const search = filters.search.trim()
   if (search) params.search = search
   if (filters.status) params.status = filters.status
@@ -95,14 +104,39 @@ export const recipesService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  async listCategoryOptions(): Promise<RecipeCategoryOption[]> {
-    const { data } = await http.get<unknown>('/recipes/categories/options')
+  /** Active categories; with a group, only those linked to it (Tech-spec 21 §6.1). */
+  async listCategoryOptions(group?: RecipeGroup): Promise<RecipeCategoryOption[]> {
+    const { data } = await http.get<unknown>('/recipes/categories/options', { params: group ? { group } : undefined })
     return categoryOptionsEnvelope.parse(data).data
   },
 
-  async createCategory(name: string): Promise<RecipeCategory> {
-    const { data } = await http.post<unknown>('/recipes/categories', { name })
+  /** Categories linked to a group: one item is enough, the total is in the meta ("N de 15"). */
+  async countGroupCategories(group: RecipeGroup): Promise<number> {
+    const { data } = await http.get<unknown>('/recipes/categories', { params: { group, page: 1, page_size: 1 } })
+    return categoryListEnvelope.parse(data).meta.total_items
+  },
+
+  /** Active categories that are not in the group yet, for "Vincular existente" (up to 100). */
+  async listLinkableCategories(group: RecipeGroup, search: string): Promise<RecipeCategory[]> {
+    const params: Record<string, string | number> = { page: 1, page_size: LINKABLE_CATEGORIES_PAGE_SIZE, status: 'active' }
+    if (search.trim()) params.search = search.trim()
+    const { data } = await http.get<unknown>('/recipes/categories', { params })
+    return categoryListEnvelope.parse(data).data.filter((category) => !category.groups.includes(group))
+  },
+
+  async createCategory(name: string, group: RecipeGroup): Promise<RecipeCategory> {
+    const { data } = await http.post<unknown>('/recipes/categories', { name, group })
     return categoryEnvelope.parse(data).data
+  },
+
+  async linkCategoryGroup(categoryId: string, group: RecipeGroup): Promise<RecipeCategory> {
+    const { data } = await http.post<unknown>(`${categoryUrl(categoryId)}/groups`, { group })
+    return categoryEnvelope.parse(data).data
+  },
+
+  async unlinkCategoryGroup(categoryId: string, group: RecipeGroup): Promise<void> {
+    // 204 without body: nothing to validate
+    await http.delete(`${categoryUrl(categoryId)}/groups/${group}`)
   },
 
   async createSuggestedCategories(): Promise<SuggestedRecipeCategories> {
@@ -175,8 +209,9 @@ export const recipesService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  async getSummary(): Promise<RecipesSummary> {
-    const { data } = await http.get<unknown>('/recipes/recipes/summary')
+  /** The cards of a tab and the counts of both (Tech-spec 20 §4.9). */
+  async getSummary(type: RecipeType): Promise<RecipesSummary> {
+    const { data } = await http.get<unknown>('/recipes/recipes/summary', { params: { recipe_type: type } })
     return summaryEnvelope.parse(data).data
   },
 

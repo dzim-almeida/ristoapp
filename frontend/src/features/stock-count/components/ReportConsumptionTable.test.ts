@@ -38,19 +38,8 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Semi')
     // No column of sales (147): not explained, expected, estimated, losses
     expect(wrapper!.text()).not.toMatch(/Esperado|Não explicado|Estimado|Perda decl|vendas/)
-  })
-
-  it('adds up to the cascade in the line of the bridge, with the terms that are not zero', async () => {
-    // Stock-Count 32 · case 13
-    await mountTable({ items: REPORT.items, cycle: CYCLE_CT0041 })
-    expect(wrapper!.get('[data-part="bridge"]').text()).toBe(
-      'Soma dos insumos R$ 837,30 − semi produzido R$ 76,80 + descartes e perdas R$ 3,20 + ajustes R$ 12,00 = CMV fechado R$ 775,70',
-    )
-    wrapper!.unmount()
-    await mountTable({ items: REPORT.items, cycle: { ...CYCLE_CT0041, total: '770.70', parts: { ...CYCLE_CT0041.parts, surpluses: '10.00', others: '-5.00' } } })
-    expect(wrapper!.get('[data-part="bridge"]').text()).toBe(
-      'Soma dos insumos R$ 837,30 − semi produzido R$ 76,80 + descartes e perdas R$ 3,20 + ajustes R$ 12,00 − sobras R$ 10,00 − outros R$ 5,00 = CMV fechado R$ 770,70',
-    )
+    // Stock-Count 34 (Q4-A): the frame has no line under the table that ties the items to the cycle
+    expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
   })
 
   it('searches by name, filters the type and orders by name', async () => {
@@ -86,7 +75,7 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(wrapper!.text()).toContain('Nenhum insumo encontrado')
   })
 
-  it('lists the counted items of a partial count without share, bridge or CMV: the saída and the valor only', async () => {
+  it('lists the counted items of a partial count without share or CMV: the saída and the valor only', async () => {
     // Stock-Count 32 · case 13 (§10.7; G02n, approved 2026-12-07)
     await mountTable({ items: REPORT.items, cycle: null })
     expect(wrapper!.get('#report-consumption-title').text()).toBe('Consumo dos itens contados')
@@ -99,7 +88,6 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(first.get('[data-part="value"]').text()).toBe('R$ 540,00')
     expect(wrapper!.findAll('[data-part="share"]')).toHaveLength(0)
     expect(wrapper!.text()).not.toMatch(/% do CMV/)
-    expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="partial-footer"]').text()).toBe('Itens que não foram contados nesta contagem não aparecem aqui.')
   })
 
@@ -116,7 +104,7 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(cards[0]!.get('[data-part="value"]').text()).toBe('R$ 540,00')
     expect(cards[0]!.get('[data-part="share"]').text()).toBe('69,6%')
     expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Semi')
-    expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(true)
+    expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
   })
 
   it('has no share on a phone when the count closes no cycle', async () => {

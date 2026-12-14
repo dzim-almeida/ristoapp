@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
+import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState } from '@/shared/components'
 
 import CountSettingsFields from '../components/CountSettingsFields.vue'
@@ -50,7 +51,11 @@ watch(chosenItems, (items) => set('itemIds', items.map((item) => item.id)))
 
 const selection = computed(() => selectionOf(values.value))
 const preview = useSelectionPreview(selection)
-const previewData = computed(() => (selection.value ? (preview.data.value ?? null) : null))
+// No item group counts in the CMV: the complete count is refused already in the preview (Stock-Count 37 §8.3)
+const noCmvGroups = computed(
+  () => values.value.scope === 'all' && preview.isError.value && toApiError(preview.error.value).code === 'COUNT_NO_CMV_GROUPS',
+)
+const previewData = computed(() => (selection.value && !noCmvGroups.value ? (preview.data.value ?? null) : null))
 
 const SCOPE_FIELD = { all: null, categories: 'categoryIds', groups: 'groupIds', items: 'itemIds' } as const
 /** The error of the selection: the server's first, then the schema's after a submit. */
@@ -64,7 +69,9 @@ const selectionError = computed(() => {
 watch(selection, () => (creating.selectionError.value = null))
 
 /** Nothing to count, or more than the limit (frame 19): "Iniciar contagem" is off. */
-const blocked = computed(() => previewData.value !== null && (previewData.value.item_count === 0 || previewData.value.too_large))
+const blocked = computed(
+  () => noCmvGroups.value || (previewData.value !== null && (previewData.value.item_count === 0 || previewData.value.too_large)),
+)
 const loading = computed(() => categories.isPending.value || groups.isPending.value)
 const loadFailed = computed(() => categories.isError.value || groups.isError.value)
 const busy = computed(() => creating.saving.value || loading.value)
@@ -136,6 +143,8 @@ const countText = computed(() => {
           :groups="groups.data.value ?? []"
           :preview="previewData"
           :loading="loading"
+          :preview-loading="preview.isFetching.value"
+          :no-cmv-groups="noCmvGroups"
           :error="selectionError"
           @update:scope="set('scope', $event)"
           @update:category-ids="set('categoryIds', $event)"
@@ -171,7 +180,13 @@ const countText = computed(() => {
           <BaseButton variant="secondary" @click="router.push({ name: OVERVIEW_ROUTE_NAME })">Cancelar</BaseButton>
         </span>
         <span class="hidden flex-1 sm:block" />
-        <BaseButton variant="secondary" class="flex-1 sm:flex-none" :disabled="busy" :loading="creating.saving.value && !startNow" @click="submit(false)">
+        <BaseButton
+          variant="secondary"
+          class="flex-1 sm:flex-none"
+          :disabled="busy || noCmvGroups"
+          :loading="creating.saving.value && !startNow"
+          @click="submit(false)"
+        >
           Salvar rascunho
         </BaseButton>
         <BaseButton

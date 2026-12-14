@@ -15,7 +15,7 @@ from src.main import app
 from src.modules.inventory.database.model import ConservationMode, InventoryItem
 from src.modules.inventory.public import normalize_name
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import RecipeCategory
+from src.modules.recipes.database.model import RecipeCategory, RecipeCategoryGroup
 from tests.modules.recipes.conftest import RECIPES_URL, pizza_body
 
 pytestmark = pytest.mark.anyio
@@ -31,6 +31,7 @@ async def _setup(company_data) -> tuple[RecipeCategory, InventoryItem, Conservat
             company_id=company.id,
             created_by=admin_id,
             category_id=company_data["category"].id,
+            group_id=company_data["group"].id,
             name="Farinha",
             normalized_name=normalize_name("Farinha"),
             base_unit="g",
@@ -47,6 +48,12 @@ async def _setup(company_data) -> tuple[RecipeCategory, InventoryItem, Conservat
             default_shelf_life_hours=72,
         )
         session.add_all([category, flour, mode])
+        await session.flush()
+        # In both groups: the recipes of either type take it (Tech-spec 20)
+        session.add_all([
+            RecipeCategoryGroup(company_id=company.id, created_by=admin_id, category_id=category.id, recipe_group=group)
+            for group in ("dish", "production")
+        ])  # fmt: skip
         await session.commit()
     return category, flour, mode
 

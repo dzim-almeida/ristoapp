@@ -75,7 +75,7 @@ describe('StockCountView', () => {
     // Stock-Count 07 · case 17
     await mountView('admin')
 
-    expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de auditoria e estoque')
+    expect(wrapper!.find('[data-part="module"]').exists()).toBe(false)
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Contagem')
     expect(wrapper!.text()).toContain('Organize rotinas, acompanhe as contagens e valide os resultados.')
     expect(headerButtons()).toEqual(['Gerenciar grupos', 'Nova contagem', 'Nova rotina'])

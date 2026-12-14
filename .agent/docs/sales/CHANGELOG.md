@@ -1,5 +1,10 @@
 # Sales — Histórico de alterações
 
+## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
+**Módulos afetados:** sales (frontend)
+### Alterado
+- "Módulo de vendas" sai do cabeçalho do Histórico.
+
 ## 2026-12-10 — Nomenclatura: "Produzido" nas telas e mensagens ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
 **Módulos afetados:** sales (frontend e mensagens do backend)
 ### Alterado

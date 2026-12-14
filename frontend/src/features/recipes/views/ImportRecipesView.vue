@@ -10,6 +10,7 @@ import {
 
 import RecipeImportUpload from '../components/RecipeImportUpload.vue'
 import { useRecipeImport } from '../composables/useRecipeImport'
+import { useRecipesApi } from '../composables/useRecipesApi'
 import { RECIPE_CATEGORIES_ROUTE_NAME, RECIPES_OVERVIEW_ROUTE_NAME } from '../route'
 
 const fields = [
@@ -41,6 +42,7 @@ const {
 } = useRecipeImport()
 
 const router = useRouter()
+const { isAdmin } = useRecipesApi()
 
 async function saveImport(): Promise<void> {
   const notice = await confirm()
@@ -59,7 +61,11 @@ const orderedRows = computed(() => {
   const priority = (row: (typeof reviewedRows.value)[number]) => selected.value.has(row.id) && row.warnings.length > 0
   return [...reviewedRows.value.filter(priority), ...reviewedRows.value.filter((row) => !priority(row))]
 })
-const needsCategoryReview = computed(() => reviewedRows.value.some((row) => row.category_action))
+/**
+ * The API words the category errors itself ("Cadastre a categoria «Saladas» no grupo Pratos em
+ * Categorias de Ficha ..."): the row of such an error gets the link to the screen (Tech-spec 21 §10).
+ */
+const categoryErrorOf = (row: { errors: string[] }): boolean => row.errors.some((message) => /categoria/i.test(message))
 const pageRows = computed(() => orderedRows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 const rowsNoun = (total: number) => total === 1 ? 'ficha' : 'fichas'
 watch(reviewedRows, () => { page.value = 1 })
@@ -101,7 +107,7 @@ function columnError(field: string): string | undefined {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="import-file-title" class="text-sm font-bold text-text">Arquivo de fichas técnicas</h2>
-          <p class="text-xs text-text-muted">Use um bloco por prato. As categorias e os insumos precisam estar ativos no sistema.</p>
+          <p class="text-xs text-text-muted">Use um bloco por prato. A categoria precisa estar ativa e no grupo Pratos; os insumos, ativos.</p>
         </div>
         <BaseButton variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" @click="downloadTemplate">
           Baixar modelo Excel
@@ -134,7 +140,7 @@ function columnError(field: string): string | undefined {
         </BaseField>
       </div>
       <BaseAlert v-if="mappingChanged" tone="warning" live>Atualize a prévia para conferir as linhas antes de cadastrar.</BaseAlert>
-      <BaseButton v-if="mappingChanged || preview.missing.length || needsCategoryReview" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
+      <BaseButton v-if="mappingChanged || preview.missing.length" variant="secondary" size="sm" class="self-start" :disabled="busy" @click="refresh">
         Atualizar prévia
       </BaseButton>
     </section>
@@ -178,13 +184,13 @@ function columnError(field: string): string | undefined {
               <BaseBadge :tone="statuses[row.status].tone" dot>{{ statuses[row.status].label }}</BaseBadge>
               <p v-for="message in row.errors" :key="message" class="text-xs text-text-muted">{{ message }}</p>
               <RouterLink
-                v-if="row.category_action === 'reactivate' && row.can_manage_category"
-                :to="{ name: RECIPE_CATEGORIES_ROUTE_NAME }"
+                v-if="isAdmin && categoryErrorOf(row)"
+                :to="{ name: RECIPE_CATEGORIES_ROUTE_NAME, query: { grupo: 'pratos' } }"
                 target="_blank"
                 rel="noopener"
                 class="inline-block text-xs font-semibold text-primary underline"
               >
-                Reativar categoria (nova aba)
+                Abrir Categorias de Ficha (nova aba)
               </RouterLink>
               <p v-for="warning in row.warnings" :key="warning" class="text-xs text-amber">{{ warning }}</p>
             </div>
