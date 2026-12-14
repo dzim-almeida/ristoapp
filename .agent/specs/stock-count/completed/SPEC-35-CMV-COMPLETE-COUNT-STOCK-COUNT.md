@@ -1,16 +1,16 @@
-# Stock-Count 33 — Contagem completa pelos grupos que contam no CMV
+# Stock-Count 35 — Contagem completa pelos grupos que contam no CMV
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 50](../../inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (`list_cmv_countable_item_ids`, `has_cmv_group`), [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md), [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) |
-| Bloqueia     | [Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
+| Bloqueia     | [Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
 | Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 (parte do inativo com saldo) e leve L3, Revisão 1; [acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115, 136 e 150 (Revisão 11) |
 
 > "Grupo" nesta spec é o **grupo de insumo do inventory** (`inventory_groups`). Os grupos de contagem (`stock_count_groups`, rotinas e contagem avulsa "por grupos") não mudam nesta série; saem na série seguinte (acordo, Revisão 1, R2).
 
-> **Revisão 1 (2026-12-13) — implementação:** o `test_all_items_routines_api.py` (Stock-Count 25, caso 10) ganhou um grupo marcado e vazio: sem nenhum grupo marcado a recusa agora é `COUNT_NO_CMV_GROUPS`, e o teste queria `SELECTION_EMPTY`. Fora esse, os testes de hoje seguem sem ajuste. **Numeração:** outra sessão concluiu, no mesmo dia, specs também numeradas Stock-Count 33 e 34 (`SPEC-33-CYCLE-STOCK-COMPOSITION` e `SPEC-34-FRONT-CYCLE-CMV-RINGS`, estoque e anéis do cartão do ciclo); os arquivos não colidem, os números sim. Pendente de decisão do usuário (renumerar esta série ou não).
+> **Revisão 1 (2026-12-13) — implementação:** o `test_all_items_routines_api.py` (Stock-Count 25, caso 10) ganhou um grupo marcado e vazio: sem nenhum grupo marcado a recusa agora é `COUNT_NO_CMV_GROUPS`, e o teste queria `SELECTION_EMPTY`. Fora esse, os testes de hoje seguem sem ajuste. **Numeração:** a série nasceu como Stock-Count 33, 34 e 35 e foi renumerada para 35, 36 e 37 em 2026-12-14, porque outra sessão já tinha concluído a 33 (estoque do ciclo) e a 34 (anéis do cartão).
 
 ---
 
@@ -18,17 +18,17 @@
 
 A **contagem completa** (`scope="all"` na avulsa e a rotina "Todos os insumos") passa a trazer só os insumos contáveis dos grupos do inventory que contam no CMV: os ativos e os inativos com saldo (180; 150 revista). Sem nenhum grupo marcado, ela é recusada com mensagem própria (L3). Como todos os grupos começam marcados (L1), nada muda até o admin desmarcar um grupo.
 
-O fechamento de ciclo e o CMV passam a seguir a opção na [Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
+O fechamento de ciclo e o CMV passam a seguir a opção na [Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
 
 ## 2. Escopo
 
 **Dentro do escopo**
 - Composição de `scope="all"` e de `all_items` pelos insumos CMV, na ordem de hoje (categoria e nome), em lista única.
 - `COUNT_NO_CMV_GROUPS` na prévia e na criação da avulsa e no início da ocorrência; a prévia da rotina não recusa e mostra 0.
-- `cmv_item_ids` em `composition.py`, para a Stock-Count 34.
+- `cmv_item_ids` em `composition.py`, para a Stock-Count 36.
 
 **Fora do escopo**
-- Fechamento, completude e CMV pela opção: Stock-Count 34.
+- Fechamento, completude e CMV pela opção: Stock-Count 36.
 - Dividir a contagem completa por grupo do inventory na medição: fica para a série que remove os grupos de contagem (D2).
 - Telas e o rótulo "Todos os insumos": spec de frontend, depois do design.
 
@@ -42,7 +42,7 @@ O fechamento de ciclo e o CMV passam a seguir a opção na [Stock-Count 34](./SP
 | `backend/tests/modules/stock_count/test_cmv_complete_count_api.py` | criar | Casos 01 a 12 |
 
 Conferido no código (2026-12-13):
-- A contagem completa passa por três pontos: `compose` com `scope="all"`, `compose_routine` com `all_items` (os dois via `_of_all`) e `count_all` (prévia e lista de rotinas, `services/routines.py:91` e `:319`). `covers_all_ids` e `_completeness` também leem os contáveis; são da Stock-Count 34.
+- A contagem completa passa por três pontos: `compose` com `scope="all"`, `compose_routine` com `all_items` (os dois via `_of_all`) e `count_all` (prévia e lista de rotinas, `services/routines.py:91` e `:319`). `covers_all_ids` e `_completeness` também leem os contáveis; são da Stock-Count 36.
 - `_of_all` devolve `Composition(items=...)` sem grupos (lista única); `create_ad_hoc` e o início da ocorrência (`executions/occurrences.py:79`) chamam `check_size` depois de compor, então a lista vazia já vira `SELECTION_EMPTY` e acima de 1.000 já vira `SELECTION_TOO_LARGE` (avulsa) ou `COUNT_TOO_MANY_ITEMS` (rotina).
 - Nos testes, todo insumo tem grupo do inventory (Inventory 47) e o grupo nasce marcado (Inventory 50): os testes de hoje com `scope="all"` e `all_items` continuam valendo sem ajuste.
 
@@ -96,7 +96,7 @@ async def count_all(session: AsyncSession, ctx: SecurityContext) -> int:
     return len(await cmv_item_ids(session, ctx))
 ```
 
-- `list_countable_item_ids` sai do import de `composition.py` quando a Stock-Count 34 trocar `covers_all_ids`; até lá continua usado por ela.
+- `list_countable_item_ids` sai do import de `composition.py` quando a Stock-Count 36 trocar `covers_all_ids`; até lá continua usado por ela.
 - Grupo marcado só com insumos inativos sem saldo: `has_cmv_group` é verdadeiro e a lista vem vazia, então `check_size` dá `SELECTION_EMPTY`, como hoje.
 
 ### 6.2. `errors.py`
@@ -134,7 +134,7 @@ def count_no_cmv_groups() -> AppError:
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 01 | Grupos "Secos" (marcado) com Arroz e Feijão e "Limpeza" (desmarcado) com Detergente; prévia `scope="all"` | `item_count=2`; `closing` segue a regra da época (Stock-Count 34 muda) |
+| 01 | Grupos "Secos" (marcado) com Arroz e Feijão e "Limpeza" (desmarcado) com Detergente; prévia `scope="all"` | `item_count=2`; `closing` segue a regra da época (Stock-Count 36 muda) |
 | 02 | Criar `scope="all"` do caso 01 | Itens congelados Arroz e Feijão, na ordem de categoria e nome |
 | 03 | Insumo inativo com saldo em grupo marcado | Entra |
 | 04 | Insumo inativo com saldo em grupo desmarcado | Fica fora |

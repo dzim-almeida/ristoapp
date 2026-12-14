@@ -190,7 +190,7 @@ def test_fewer_than_two_closings_make_no_cycle(count):
 @PROPERTY
 @given(scene=scenes(), data=st.data())
 def test_a_scope_keeps_only_the_items_its_closing_required(scene, data):
-    """Stock-Count 34 · case 25 (decision 181, L5)."""
+    """Stock-Count 36 · case 25 (decision 181, L5)."""
     closings, items, kinds, totals = scene
     everything = {closing.execution_id: set(items) for closing in closings}
     plain = build_cycles(closings, totals, kinds)

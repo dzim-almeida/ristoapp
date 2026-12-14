@@ -16,7 +16,7 @@
 | Bloqueia     | Stock-Count 32 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13; respostas do usuário de 2026-12-06: Q2A, Q3 e Q10A (aplicadas), Q9A (aplicada) |
 
-> **Revisão 5 (2026-12-13) — grupos que contam no CMV ([Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** o CMV de cada ciclo soma só os insumos que o fechamento do fim do ciclo exigiu (`build_cycles(..., scope)`, `closing_item_ids`); mudar a opção do grupo não reescreve ciclo fechado.
+> **Revisão 5 (2026-12-13) — grupos que contam no CMV ([Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** o CMV de cada ciclo soma só os insumos que o fechamento do fim do ciclo exigiu (`build_cycles(..., scope)`, `closing_item_ids`); mudar a opção do grupo não reescreve ciclo fechado.
 
 ---
 

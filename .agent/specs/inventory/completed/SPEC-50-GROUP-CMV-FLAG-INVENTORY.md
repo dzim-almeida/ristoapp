@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-13) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) (grupos), [Inventory 47](./SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) (grupo obrigatório no insumo) |
-| Bloqueia     | [Stock-Count 33](../../stock-count/completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 34](../../stock-count/completed/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
+| Bloqueia     | [Stock-Count 35](../../stock-count/completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 36](../../stock-count/completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md); spec de frontend da série (depois do design) |
 | Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 179 e 182 (Revisão 1) e leves L1 e L2; [ADR-003 do inventory](../../../docs/inventory/adr/ADR-003-GRUPOS-DE-INSUMO.md) §2.6 ("Entra no CMV" deixado para uma série própria). Sem frame: o design vem depois desta spec |
 
 > **Revisão 1 (2026-12-13) — implementação:** migração `457aa0bc89c4` (encadeada em `ca51f522588d`). O `test_item_groups.py` (Inventory 46, caso 14) conferia o conjunto exato de campos do `GroupOut` e passou a incluir `counts_in_cmv`; é o único teste de hoje ajustado, e só por causa do campo novo. `list_cmv_countable_item_ids` e `has_cmv_group` entraram também na lista `INVENTORY_PUBLIC_API` do `tests/test_architecture.py` (arquivo de apoio). A decisão 182 foi corrigida pela Revisão 1 do acordo (insumo em um só grupo, já garantido por `group_id NOT NULL`): não há migração com recusa nesta spec.
@@ -25,7 +25,7 @@ Cada grupo de insumo (`inventory_groups`) ganha a opção **"conta no CMV"** (`c
 - Duas leituras públicas para a contagem: `list_cmv_countable_item_ids` e `has_cmv_group`.
 
 **Fora do escopo**
-- Uso da opção na contagem, no fechamento e no CMV: [Stock-Count 33](../../stock-count/completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md) e [34](../../stock-count/completed/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
+- Uso da opção na contagem, no fechamento e no CMV: [Stock-Count 35](../../stock-count/completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md) e [36](../../stock-count/completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md).
 - Telas (opção na lista e no detalhe do grupo, filtro, rótulo da mudança no histórico): spec de frontend, depois do design.
 - Grupos das fichas (`recipe_category_groups`): não ganham a opção (Revisão 1, R1).
 - Remoção dos grupos de contagem: série seguinte (Revisão 1, R2).
@@ -151,7 +151,7 @@ async def has_cmv_group(session: AsyncSession, ctx: TenantContext) -> bool:
     """Whether some group of the company counts in the CMV (L3: a complete count needs one)."""
 ```
 
-`list_countable_item_ids` continua no `public.py` sem mudança de comportamento (outros usos: nenhum fora da contagem hoje; a Stock-Count 33 e 34 deixam de usá-la).
+`list_countable_item_ids` continua no `public.py` sem mudança de comportamento (outros usos: nenhum fora da contagem hoje; a Stock-Count 37 e 36 deixam de usá-la).
 
 ### 6.5. Grupo de sistema
 

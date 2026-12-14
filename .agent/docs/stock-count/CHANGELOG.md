@@ -2,7 +2,7 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
-## 2026-12-13 — Stock-Count 34 (fechamento e CMV pela opção): fechamento e CMV pelos grupos que contam no CMV (backend)
+## 2026-12-13 — Stock-Count 36 (fechamento e CMV pela opção): fechamento e CMV pelos grupos que contam no CMV (backend)
 **Módulos afetados:** stock-count (backend). Sem rota, campo ou erro novo; mudam valores de campos existentes.
 ### Alterado
 - Uma contagem fecha o ciclo quando cobre os insumos dos grupos marcados (`covers_cmv`, antes `covers_all`); sem insumo CMV nada fecha. A prévia (`closing`) e o `kind` seguem a regra.
@@ -11,14 +11,14 @@
 ### Mantido
 - Insumo fora do CMV contado num fechamento é medido e baixado do estoque normalmente; aparece no relatório da contagem, não no cartão do ciclo.
 
-## 2026-12-13 — Stock-Count 33 (contagem completa pelos grupos CMV): contagem completa pelos grupos que contam no CMV (backend)
+## 2026-12-13 — Stock-Count 35 (contagem completa pelos grupos CMV): contagem completa pelos grupos que contam no CMV (backend)
 **Módulos afetados:** stock-count (backend). Sem rota ou campo novo.
 ### Alterado
 - `scope="all"` e a rotina "Todos os insumos" (`all_items`) trazem só os insumos contáveis (ativos, e inativos com saldo) dos grupos do inventory que contam no CMV, em lista única, na ordem de categoria e nome. Com todos os grupos marcados (o padrão) nada muda.
-- `composition.cmv_item_ids` para a Stock-Count 34 (da mesma série).
+- `composition.cmv_item_ids` para a Stock-Count 36 (da mesma série).
 ### Adicionado
 - Erro `422 COUNT_NO_CMV_GROUPS` na prévia e na criação da avulsa e ao iniciar a ocorrência; a prévia da rotina com `all_items` mostra `unique_item_count=0`. A contagem aberta mantém a composição congelada.
-- A numeração 33 e 34 coincide com as specs de estoque e anéis do ciclo, do mesmo dia (arquivos distintos).
+- Numerada 35 e 36 (a 33 e a 34 são as specs do estoque do ciclo e dos anéis, do mesmo dia).
 
 ## 2026-12-13 — Stock-Count 34: cartão "CMV do ciclo" com os anéis (frontend)
 **Módulos afetados:** stock-count (frontend)

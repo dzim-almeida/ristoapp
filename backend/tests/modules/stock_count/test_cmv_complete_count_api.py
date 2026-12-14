@@ -1,4 +1,4 @@
-"""Complete count by the item groups that count in the CMV (Stock-Count 33 §4 and §6; §10, cases 01 to 12).
+"""Complete count by the item groups that count in the CMV (Stock-Count 35 §4 and §6; §10, cases 01 to 12).
 
 "Group" here is the inventory item group (Inventory 50), not the stock count group.
 """

@@ -157,7 +157,7 @@ class WriteOffPlan:
     completeness: Completeness
     missing_items: int
     missing_at_closing: list[RefOut] = field(default_factory=list)  # closing only (Stock-Count 29 §6.4)
-    required: frozenset[uuid.UUID] = frozenset()  # the CMV items read for this plan (Stock-Count 34 §6.2)
+    required: frozenset[uuid.UUID] = frozenset()  # the CMV items read for this plan (Stock-Count 36 §6.2)
 
     def pendings(self) -> list[PendingOut]:
         """The required pendencies, in the order of the count; the surplus ones before any acceptance."""

@@ -19,7 +19,7 @@
 | Bloqueia     | Stock-Count 30, Stock-Count 31, Stock-Count 32 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 136, 142 a 145, 150 e D7 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §4 e §8 (3 e 4); [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §12.2, §13 e §9 (T7, T10, T11); respostas do usuário de 2026-12-06: Q1A (aplicada), Q9A (aplicada) |
 
-> **Revisão 3 (2026-12-13) — grupos que contam no CMV ([Stock-Count 34](./SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** a cobertura e os itens do fechamento passam a seguir os insumos dos grupos que contam no CMV (`covers_cmv*`, `record_closing(required=...)`); `covers_all*` foram renomeadas.
+> **Revisão 3 (2026-12-13) — grupos que contam no CMV ([Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** a cobertura e os itens do fechamento passam a seguir os insumos dos grupos que contam no CMV (`covers_cmv*`, `record_closing(required=...)`); `covers_all*` foram renomeadas.
 
 ---
 

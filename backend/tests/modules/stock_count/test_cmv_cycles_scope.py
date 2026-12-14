@@ -1,4 +1,4 @@
-"""The CMV of a cycle follows what its end closing required (Stock-Count 34 §6.4; §10, cases 15 to 24).
+"""The CMV of a cycle follows what its end closing required (Stock-Count 36 §6.4; §10, cases 15 to 24).
 
 Arroz (group Secos) and Feijão (Grãos) count in the CMV; Óleo (Óleos) does not. Each item has the
 same planned ledger: R$ 1,000.00 at day 0, a purchase of R$ 200.00 at day 3 and a loss of R$ 50.00

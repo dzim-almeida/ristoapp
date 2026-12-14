@@ -8,7 +8,7 @@
 | Bloqueia     | Stock-Count 16, Stock-Count 26 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115 e 136 |
 
-> **Revisão 2 (2026-12-13) — grupos que contam no CMV ([Stock-Count 33](./SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md)):** a rotina "Todos os insumos" compõe pelos insumos dos grupos que contam no CMV; a prévia mostra 0 sem grupo marcado e o início da ocorrência recusa com `COUNT_NO_CMV_GROUPS`.
+> **Revisão 2 (2026-12-13) — grupos que contam no CMV ([Stock-Count 35](./SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md)):** a rotina "Todos os insumos" compõe pelos insumos dos grupos que contam no CMV; a prévia mostra 0 sem grupo marcado e o início da ocorrência recusa com `COUNT_NO_CMV_GROUPS`.
 
 ---
 

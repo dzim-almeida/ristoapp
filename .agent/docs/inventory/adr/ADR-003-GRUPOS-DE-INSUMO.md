@@ -23,7 +23,7 @@ Hoje o insumo tem uma categoria obrigatória (`inventory_items.category_id NOT N
 4. **Migração de dados:** cada insumo recebe um grupo com o nome da sua categoria (criado ou reaproveitado pelo nome normalizado) e mantém a categoria. O insumo produzido vai para o grupo de sistema **Produção**, com a categoria da sua sub-receita.
 5. O `category` do contrato público do estoque (`public.py`) continua texto e, sem categoria, devolve o nome do grupo. Vendas, contagem e operacional não mudam.
 6. A contagem e a opção "Entra no CMV" do grupo ficam **fora**; entram numa série própria depois.
-   > **Nota (2026-12-13):** a opção entrou como `counts_in_cmv` ("Conta no CMV") pela [Inventory 50](../../../specs/inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), com a contagem e o CMV na [Stock-Count 33 e 34](../../../specs/stock-count/README.md); todos os grupos começam marcados.
+   > **Nota (2026-12-13):** a opção entrou como `counts_in_cmv` ("Conta no CMV") pela [Inventory 50](../../../specs/inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), com a contagem e o CMV na [Stock-Count 37 e 36](../../../specs/stock-count/README.md); todos os grupos começam marcados.
 
 ## 3. Consequências
 

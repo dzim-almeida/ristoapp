@@ -1,10 +1,10 @@
-# Stock-Count 35 — Contagem completa ou parcial na criação da contagem e da rotina
+# Stock-Count 37 — Contagem completa ou parcial na criação da contagem e da rotina
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog (rascunho para aprovação, 2026-12-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 33](./completed/SPEC-33-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 34](./completed/SPEC-34-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
+| Dependências | [Stock-Count 35](./completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 36](./completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
 | Bloqueia     | — |
 | Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 e leve L3, Revisão 1; [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (contagem avulsa), [Stock-Count 26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"). **Sem frame:** o usuário dispensou a fase de design e pediu, em 2026-12-13, os cartões de opção da criação de ficha técnica |
 
@@ -31,7 +31,7 @@ Sem grupo marcado, a completa é recusada com a mensagem da API (`COUNT_NO_CMV_G
 **Fora do escopo**
 - Telas dos grupos de insumo: [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md).
 - Rotina parcial por insumos ou categorias (a API da rotina só aceita grupos de contagem): fica para a série que remove os grupos de contagem.
-- Relatório, avisos de contagem parcial e de ciclo incompleto: os textos de hoje continuam certos (Stock-Count 34 §4).
+- Relatório, avisos de contagem parcial e de ciclo incompleto: os textos de hoje continuam certos (Stock-Count 36 §4).
 - Medição por grupo do inventory: série seguinte.
 
 ## 3. Arquivos afetados
@@ -55,7 +55,7 @@ Conferido no código (2026-12-13):
 - `SelectionScopeTabs` tem um `BaseSegmentedControl` com `all`, `categories`, `groups` e `items` ("Todos os insumos", "Categorias", "Grupos", "Itens") e o texto de ajuda por escopo; `AdHocView` guarda o `scope` no formulário (`ad-hoc-form.schema.ts`), sem mudança de schema.
 - `RoutineScopeSection` liga o controle a `allItems` (`true` = "Todos os insumos"); o formulário e a API da rotina não mudam.
 - `ModalityCards.vue` já usa `BaseOptionCardGroup` com `tone="brand"` e `emphasis="strong"`, como `RecipeDataSection.vue`. Tons de `BaseOptionCard`: `brand`, `neutral`, `violet`, `amber`, `success`.
-- A prévia de `scope="all"` passa a responder `422 COUNT_NO_CMV_GROUPS` sem grupo marcado (Stock-Count 33): hoje `AdHocView` só lê `preview.data`; o erro precisa ser lido.
+- A prévia de `scope="all"` passa a responder `422 COUNT_NO_CMV_GROUPS` sem grupo marcado (Stock-Count 35): hoje `AdHocView` só lê `preview.data`; o erro precisa ser lido.
 - Nenhuma feature importa outra: o link para os grupos de insumo usa o caminho `/estoque/grupos` (rota `estoque-grupos` do inventory), sem importar `features/inventory`.
 
 ## 4. Inventário (sem Figma)
@@ -120,7 +120,7 @@ Props: `count: number | null`, `tooLarge: boolean`, `noCmvGroups: boolean`, `loa
 ### 8.4. Rotina (`RoutineScopeSection`)
 
 - `CountKindCards` no lugar do `BaseSegmentedControl`; `complete` = `allItems`. Subtítulo: "A contagem completa, ou só os grupos de contagem escolhidos."
-- Completa: `CompleteCountNotice` com `unique_item_count`; `noCmvGroups` quando a prévia chega com 0 (a prévia da rotina não recusa, Stock-Count 33 D4). O aviso de hoje "É a contagem completa..." vira a frase "A composição é calculada ao iniciar cada contagem: um insumo novo de grupo do CMV entra sozinho." O aviso "Os grupos saem desta rotina" continua.
+- Completa: `CompleteCountNotice` com `unique_item_count`; `noCmvGroups` quando a prévia chega com 0 (a prévia da rotina não recusa, Stock-Count 35 D4). O aviso de hoje "É a contagem completa..." vira a frase "A composição é calculada ao iniciar cada contagem: um insumo novo de grupo do CMV entra sozinho." O aviso "Os grupos saem desta rotina" continua.
 - Parcial: `RoutineGroupsSection` como hoje.
 - A rotina completa salva mesmo sem grupo marcado; o início é recusado (L3).
 

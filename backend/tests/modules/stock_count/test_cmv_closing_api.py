@@ -1,4 +1,4 @@
-"""Closing by the item groups that count in the CMV (Stock-Count 34 §4 and §6.1 to §6.3; §10, cases 01 to 14).
+"""Closing by the item groups that count in the CMV (Stock-Count 36 §4 and §6.1 to §6.3; §10, cases 01 to 14).
 
 "Group" here is the inventory item group (Inventory 50). Arroz is in "Secos" and Feijão in "Grãos"
 (both marked), Óleo in "Óleos" (unmarked), each with 10 kg at R$ 20.00/kg.
