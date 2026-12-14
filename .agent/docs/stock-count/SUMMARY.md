@@ -9,6 +9,7 @@ _Última atualização: 2026-12-14 (Stock-Count 37, cartões Completa e Parcial)
 | Área | Entrega | Specs |
 |------|---------|-------|
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
+| CMV por grupo (divisão) | A contagem completa é dividida em um cartão por grupo de insumo que conta no CMV (`inventory_group_id` no grupo congelado, migração `da9b1aaa41cd`) | 38 |
 | CMV por grupo (frontend) | Cartões Completa · Parcial na contagem avulsa e na rotina, aviso dos grupos que contam no CMV (com link para os grupos de insumo) e `COUNT_NO_CMV_GROUPS` | 37 |
 | CMV por grupo (backend) | Contagem completa, fechamento de ciclo e CMV pelos grupos de insumo que contam no CMV (Inventory 50); `COUNT_NO_CMV_GROUPS` | 35 e 36 (série dos grupos CMV) |
 | Grupos e rotinas | Grupos, rotinas com quatro frequências, agenda calculada na leitura, rotina "Todos os insumos" | 02, 03, 25, 26 |

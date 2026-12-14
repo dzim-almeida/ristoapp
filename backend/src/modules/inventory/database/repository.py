@@ -697,6 +697,20 @@ async def list_countable_item_ids(
     return list(await session.scalars(stmt))
 
 
+async def get_item_group_refs(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
+    """{item: (group id, group name)} of the company's items; the ones of another company are absent."""
+    if not item_ids:
+        return {}
+    stmt = (
+        select(InventoryItem.id, InventoryGroup.id, InventoryGroup.name)
+        .join(InventoryGroup, and_(InventoryGroup.id == InventoryItem.group_id, InventoryGroup.company_id == company_id))
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
+    )
+    return {item_id: (group_id, name) for item_id, group_id, name in (await session.execute(stmt)).all()}
+
+
 async def has_cmv_group(session: AsyncSession, *, company_id: uuid.UUID) -> bool:
     """Whether some group of the company counts in the CMV."""
     stmt = select(

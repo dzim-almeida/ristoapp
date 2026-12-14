@@ -34,7 +34,7 @@ async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
     return PreviewOut(
         item_count=len(composition.items),
         skipped_inactive=composition.skipped_inactive,
-        groups=[PreviewGroupOut(id=group.group_id, name=group.name, item_count=len(group.item_ids)) for group in composition.groups],
+        groups=[PreviewGroupOut(id=group.group_id or group.inventory_group_id, name=group.name, item_count=len(group.item_ids)) for group in composition.groups],
         too_large=composition.too_large,
         closing=await covers_cmv(session, ctx, composition),
     )

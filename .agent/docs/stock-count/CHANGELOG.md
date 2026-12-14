@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-14 — Stock-Count 38: contagem completa dividida pelos grupos de insumo (backend)
+**Módulos afetados:** stock-count (backend + migração `da9b1aaa41cd`), inventory (leitura pública). Sem rota ou campo novo.
+### Alterado
+- A contagem completa (avulsa e da rotina "Todos os insumos") congela um grupo por grupo de insumo que conta no CMV e tem insumo contável, por nome: a tela mostra um cartão por grupo com o progresso, em vez do cartão único. Contagens já criadas ficam em lista única. A prévia da completa lista os grupos.
+### Adicionado
+- `stock_count_execution_groups.inventory_group_id` (sem FK; `group_id` passa a anulável; CHECK `one_source`). O downgrade apaga os grupos congelados das contagens completas (os insumos ficam).
+- Inventory: `get_item_groups` e `ItemGroupRef` no `public.py`.
+
 ## 2026-12-14 — Stock-Count 37: contagem completa ou parcial (frontend)
 **Módulos afetados:** stock-count (frontend). Sem mudança de API.
 ### Alterado

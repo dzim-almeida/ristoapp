@@ -55,7 +55,7 @@ async def freeze(
     groups = [
         StockCountExecutionGroup(
             id=uuid.uuid4(), company_id=ctx.company_id, execution_id=execution.id, group_id=frozen.group_id,
-            group_name=frozen.name, position=position,
+            inventory_group_id=frozen.inventory_group_id, group_name=frozen.name, position=position,
         )  # fmt: skip
         for position, frozen in enumerate(composition.groups)
     ]
