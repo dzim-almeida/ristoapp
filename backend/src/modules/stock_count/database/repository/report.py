@@ -169,6 +169,22 @@ async def unmeasured_items(
     return result
 
 
+async def closing_item_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, closing_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    """{closing: the stock items it required}, measured or not (Stock-Count 29, 34)."""
+    if not closing_ids:
+        return {}
+    stmt = select(StockCountClosingItem.closing_execution_id, StockCountClosingItem.item_id).where(
+        StockCountClosingItem.company_id == company_id,
+        StockCountClosingItem.closing_execution_id.in_(list(closing_ids)),
+    )
+    result: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for closing_id, item_id in (await session.execute(stmt)).all():
+        result.setdefault(closing_id, set()).add(item_id)
+    return result
+
+
 async def closing_markers(
     session: AsyncSession, *, company_id: uuid.UUID, closing_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, dict[uuid.UUID, int]]:

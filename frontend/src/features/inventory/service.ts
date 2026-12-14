@@ -95,10 +95,11 @@ const categoryUrl = (categoryId: string) => `/inventory/categories/${encodeURICo
 
 const groupUrl = (groupId: string) => `/inventory/groups/${encodeURIComponent(groupId)}`
 
-function toGroupParams(filters: GroupFilters): Record<string, string | number> {
-  const params: Record<string, string | number> = { page: filters.page, page_size: GROUPS_PAGE_SIZE }
+function toGroupParams(filters: GroupFilters): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = { page: filters.page, page_size: GROUPS_PAGE_SIZE }
   const search = filters.search.trim()
   if (search) params.search = search
+  if (filters.cmv !== 'all') params.counts_in_cmv = filters.cmv === 'yes'
   return params
 }
 
@@ -186,6 +187,12 @@ export const inventoryService = {
 
   async renameGroup(groupId: string, name: string): Promise<Group> {
     const { data } = await http.patch<unknown>(groupUrl(groupId), { name })
+    return groupEnvelope.parse(data).data
+  },
+
+  /** Marks or unmarks the group in the CMV (Inventory 50, admin; also the system group). */
+  async setGroupCmv(groupId: string, countsInCmv: boolean): Promise<Group> {
+    const { data } = await http.patch<unknown>(`${groupUrl(groupId)}/cmv`, { counts_in_cmv: countsInCmv })
     return groupEnvelope.parse(data).data
   },
 

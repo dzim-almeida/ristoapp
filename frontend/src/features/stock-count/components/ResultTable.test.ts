@@ -204,6 +204,26 @@ describe('ResultTable on phones and tablets (Stock-Count 13)', () => {
     expect(document.querySelector('[data-part="item-drawer"]')).toBeNull()
   })
 
+  it('tightens the cell padding from 640 to 767 px, where the five columns were 6 to 16 px wider than the screen', async () => {
+    // Responsive review 2026-12-14: a phone held sideways got a sideways scroll for a few pixels
+    mockScreenWidth(667)
+    mountTable()
+    await flushPromises()
+
+    const cells = [...wrapper!.findAll('thead th'), ...wrapper!.findAll('tbody tr')[0]!.findAll('td')]
+    expect(cells.length).toBeGreaterThan(0)
+    expect(cells.every((cell) => cell.classes().includes('px-2!'))).toBe(true)
+  })
+
+  it('keeps the usual padding from 768 px', async () => {
+    // Responsive review 2026-12-14
+    mockScreenWidth(768)
+    mountTable()
+    await flushPromises()
+
+    expect(wrapper!.findAll('thead th').some((cell) => cell.classes().includes('px-2!'))).toBe(false)
+  })
+
   it('keeps the name as text on a desktop', async () => {
     // Stock-Count 13 · case 25
     mockScreenWidth(1280)

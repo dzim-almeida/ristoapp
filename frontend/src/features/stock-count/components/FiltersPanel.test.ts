@@ -43,6 +43,15 @@ describe('FiltersPanel', () => {
     expect(document.querySelector('[data-part="filters-button"]')).toBeNull()
   })
 
+  it('also opens the panel on a phone held sideways (640 to 767 px), where the bar would stack the filters', () => {
+    // Responsive review 2026-12-14 · landscape phone
+    mockScreenWidth(700)
+    mountPanel(0)
+
+    expect(document.querySelector('[data-part="filters-button"]')).not.toBeNull()
+    expect(document.querySelector('[data-part="filter"]')).toBeNull()
+  })
+
   it('opens the filters in a panel on the phone', async () => {
     // Stock-Count 13 · case 8
     mockScreenWidth(390)

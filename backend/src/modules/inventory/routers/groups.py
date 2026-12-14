@@ -9,6 +9,7 @@ from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext, CurrentContext
 from src.modules.inventory.schemas.groups import (
     CreateGroupRequest,
+    GroupCmvRequest,
     GroupDetailOut,
     GroupOptionOut,
     GroupOut,
@@ -62,6 +63,13 @@ async def rename_group(
     group_id: uuid.UUID, payload: UpdateGroupRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[GroupOut]:
     return SuccessResponse(data=await groups.rename_group(session, ctx, group_id, payload))
+
+
+@router.patch("/groups/{group_id}/cmv", response_model=SuccessResponse[GroupOut])
+async def set_group_counts_in_cmv(
+    group_id: uuid.UUID, payload: GroupCmvRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[GroupOut]:
+    return SuccessResponse(data=await groups.set_counts_in_cmv(session, ctx, group_id, payload))
 
 
 @router.delete("/groups/{group_id}", status_code=status.HTTP_204_NO_CONTENT)

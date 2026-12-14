@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Lock, Pencil, Plus } from '@lucide/vue'
+import { ArrowLeft, Calculator, CircleSlash, Lock, Pencil, Plus } from '@lucide/vue'
 import { computed, ref, shallowRef, toRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -9,10 +9,12 @@ import { BaseAlert, BaseBadge, BaseButton, BaseConfirmDialog, BaseDialog, BaseEm
 
 import CategoryFilters from '../components/CategoryFilters.vue'
 import CategoryFormDialog from '../components/CategoryFormDialog.vue'
+import CmvBadge from '../components/CmvBadge.vue'
 import GroupCategoriesTable from '../components/GroupCategoriesTable.vue'
 import GroupFormDialog from '../components/GroupFormDialog.vue'
 import LinkCategoryDialog from '../components/LinkCategoryDialog.vue'
 import { isGroupId, useGroup } from '../composables/useGroup'
+import { useGroupCmv } from '../composables/useGroupCmv'
 import { useGroupCategoryActions } from '../composables/useGroupCategoryActions'
 import { CATEGORY_GONE_NOTICE } from '../constants'
 import { GROUPS_ROUTE_NAME } from '../route'
@@ -21,6 +23,13 @@ import type { CategoryStatusFilter, GroupCategory, GroupCategoryAction } from '.
 import { categoriesNoun, categoryNotice, groupNotice, normalizeName } from '../utils'
 
 const { groupId } = defineProps<{ groupId: string }>()
+
+// Proposed texts, no frame (Inventory 51 §8.3)
+const CMV_HELP_ON = 'Os insumos deste grupo entram na contagem completa, no fechamento e no CMV.'
+const CMV_HELP_OFF =
+  'Os insumos deste grupo continuam no estoque, mas ficam fora da contagem completa, do fechamento e do CMV.'
+const CMV_TAKE_OUT_BODY =
+  'Os insumos deste grupo saem da contagem completa, do fechamento e do CMV a partir de agora. Eles continuam no estoque e as baixas continuam normais. Ciclos já fechados não mudam.'
 
 // "Voltar para Grupos" is always there (D6): back to the list with its search and page when the
 // user came from it, to the clean list otherwise
@@ -38,6 +47,7 @@ const isAdmin = computed(() => auth.hasRole('admin'))
 const query = useGroup(toRef(() => groupId))
 const group = computed(() => query.data.value)
 const actions = useGroupCategoryActions(group)
+const cmv = useGroupCmv()
 
 const groupGone = ref(false)
 const notFound = computed(
@@ -75,6 +85,18 @@ const visibleCategories = computed<GroupCategory[]>(() => {
 function clearFilters(): void {
   searchText.value = ''
   status.value = null
+}
+
+// --- CMV option (Inventory 51 §8.3): the admin, in any group, the system one included ---------------
+const takeOutOpen = ref(false)
+
+async function setCmv(value: boolean): Promise<void> {
+  const current = group.value
+  if (!current || cmv.busy.value) return
+  const outcome = await cmv.set(current, value)
+  takeOutOpen.value = false
+  if (!outcome.ok && outcome.gone) groupGone.value = true
+  actions.announce(outcome.notice, outcome.ok ? 'success' : 'danger')
 }
 
 // --- dialogs -------------------------------------------------------------------------------------
@@ -155,9 +177,13 @@ function viewItems(): void {
             <h1 id="group-page-title" class="mt-1 flex flex-wrap items-center gap-3 text-2xl font-bold tracking-tight text-text">
               {{ group.name }}
               <BaseBadge v-if="group.is_system" :icon="Lock">Sistema</BaseBadge>
+              <CmvBadge :counts-in-cmv="group.counts_in_cmv" />
             </h1>
             <p class="mt-1 max-w-[560px] text-sm text-text-muted">
               Categorias vinculadas a este grupo. Ao cadastrar um insumo do grupo, a categoria é opcional e só pode ser uma destas.
+            </p>
+            <p data-part="cmv-help" class="mt-1 max-w-[560px] text-sm text-text-muted">
+              {{ group.counts_in_cmv ? CMV_HELP_ON : CMV_HELP_OFF }}
             </p>
           </template>
           <template v-else>
@@ -169,6 +195,26 @@ function viewItems(): void {
           <BaseBadge size="md" :tone="atLimit && canWrite ? 'amber' : 'neutral'">
             {{ categoryCount }} de {{ GROUP_CATEGORY_LIMIT }} categorias
           </BaseBadge>
+          <BaseButton
+            v-if="group.counts_in_cmv"
+            variant="secondary"
+            :leading-icon="CircleSlash"
+            :loading="cmv.busy.value"
+            class="w-full sm:w-auto"
+            @click="takeOutOpen = true"
+          >
+            Tirar do CMV
+          </BaseButton>
+          <BaseButton
+            v-else
+            variant="secondary"
+            :leading-icon="Calculator"
+            :loading="cmv.busy.value"
+            class="w-full sm:w-auto"
+            @click="setCmv(true)"
+          >
+            Incluir no CMV
+          </BaseButton>
           <template v-if="canWrite">
             <BaseButton variant="secondary" :leading-icon="Pencil" class="w-full sm:w-auto" @click="renameGroupOpen = true">
               Renomear Grupo
@@ -242,6 +288,17 @@ function viewItems(): void {
           @saved="onCategoryRenamed"
           @gone="onCategoryGone"
         />
+
+        <BaseConfirmDialog
+          v-model:open="takeOutOpen"
+          :title="`Tirar ${group.name} do CMV?`"
+          confirm-label="Tirar do CMV"
+          tone="danger"
+          :loading="cmv.busy.value"
+          @confirm="setCmv(false)"
+        >
+          <p>{{ CMV_TAKE_OUT_BODY }}</p>
+        </BaseConfirmDialog>
 
         <BaseConfirmDialog
           v-model:open="confirmOpen"

@@ -58,6 +58,11 @@ export function groupNotice(kind: GroupNoticeKind, name: string): string {
   return `${name} foi ${verb}.`
 }
 
+/** Notice after the admin marks or unmarks a group in the CMV (Inventory 51 §8.2). */
+export function groupCmvNotice(countsInCmv: boolean, name: string): string {
+  return countsInCmv ? `${name} agora conta no CMV.` : `${name} saiu do CMV.`
+}
+
 export type CategoryNoticeKind = 'created' | 'linked' | 'renamed' | 'deactivated' | 'reactivated' | 'unlinked'
 
 /** Notice after a category write on the group detail (Inventory 48 §9.5). */

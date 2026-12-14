@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { SEARCH_DEBOUNCE_MS } from '../constants'
 import { readGroupQuery, toGroupQuery } from '../schemas/group-filters.schema'
 import { GROUP_NAME_MAX } from '../schemas/group.schema'
-import type { GroupFilters } from '../types'
+import type { GroupCmvFilter, GroupFilters } from '../types'
 
 /** Filters of the group list, kept in the URL (Inventory 48 §8.1, as useCategoryFilters did). */
 export function useGroupFilters() {
@@ -24,7 +24,7 @@ export function useGroupFilters() {
   async function applySearch(): Promise<void> {
     const search = searchText.value.trim().slice(0, GROUP_NAME_MAX)
     if (search === filters.value.search) return
-    await write({ search, page: 1 })
+    await write({ ...filters.value, search, page: 1 })
   }
 
   watch(debouncedSearch, () => void applySearch())
@@ -40,12 +40,13 @@ export function useGroupFilters() {
   return {
     filters,
     searchText,
-    hasActiveFilters: computed(() => Boolean(filters.value.search)),
+    hasActiveFilters: computed(() => Boolean(filters.value.search) || filters.value.cmv !== 'all'),
     applySearch,
     setPage: (page: number) => write({ ...filters.value, page }),
+    setCmv: (cmv: GroupCmvFilter) => write({ ...filters.value, cmv, page: 1 }),
     clear: async () => {
       searchText.value = ''
-      await write({ search: '', page: 1 })
+      await write({ search: '', page: 1, cmv: 'all' })
     },
   }
 }

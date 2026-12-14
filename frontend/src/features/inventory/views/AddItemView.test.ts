@@ -19,6 +19,7 @@ const GROUP_B = { id: '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f', name: 'Carnes', is
 function detail(group: typeof GROUP_A, categories: GroupDetail['categories'] = []): GroupDetail {
   return {
     ...group,
+    counts_in_cmv: true,
     category_count: categories.length,
     item_count: 0,
     created_at: '2026-12-01T10:00:00Z',

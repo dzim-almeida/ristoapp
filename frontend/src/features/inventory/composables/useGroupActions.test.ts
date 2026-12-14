@@ -12,6 +12,7 @@ const GROUP: Group = {
   id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
   name: 'Bebidas',
   is_system: false,
+  counts_in_cmv: true,
   category_count: 2,
   item_count: 0,
   created_at: '2026-10-07T15:00:00Z',

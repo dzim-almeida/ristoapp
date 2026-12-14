@@ -29,6 +29,7 @@ function groupDetail(id: string, name: string, categories: { id: string; name: s
     id,
     name,
     is_system: id === SYSTEM_GROUP_ID,
+    counts_in_cmv: true,
     category_count: categories.length,
     item_count: 0,
     created_at: '2026-12-01T10:00:00Z',

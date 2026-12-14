@@ -5,7 +5,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
-import { BaseChipGroup, BaseInput, BaseSegmentedControl, BaseSelect, BaseTooltipProvider } from '@/shared/components'
+import { BaseChipGroup, BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
+
+import CountKindCards from '../components/CountKindCards.vue'
 
 import {
   GROUP_NEW_ROUTE_NAME,
@@ -67,9 +69,9 @@ async function mountForm(path: string) {
 }
 
 const nameInput = () => wrapper!.getComponent('[data-field="name"]').getComponent(BaseInput)
-/** "O que contar" (Stock-Count 26): a new routine opens in "Todos os insumos". */
+/** "O que contar" (Stock-Count 26, 37): a new routine opens in "Completa"; "Parcial" is the groups. */
 async function chooseScope(scope: 'all' | 'groups') {
-  wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', scope)
+  wrapper!.getComponent(CountKindCards).vm.$emit('update:modelValue', scope === 'all' ? 'complete' : 'partial')
   await flushPromises()
 }
 const allItemsTotal = () => wrapper!.find('[data-part="all-items-total"]')
@@ -215,15 +217,15 @@ describe('RoutineFormView · "Todos os insumos" (Stock-Count 26)', () => {
     const create = vi.spyOn(stockCountService, 'createRoutine').mockResolvedValue(ROUTINE)
     await mountForm('/contagem/rotinas/nova')
 
-    expect(wrapper!.getComponent(BaseSegmentedControl).props('modelValue')).toBe('all')
+    expect(wrapper!.getComponent(CountKindCards).props('modelValue')).toBe('complete')
     expect(wrapper!.find('[data-part="routine-groups"]').exists()).toBe(false)
-    expect(allItemsTotal().text()).toBe('Preencha a frequência para ver quantos insumos entram hoje.')
+    expect(allItemsTotal().text()).toContain('Preencha a frequência para ver quantos insumos entram hoje.')
     await fillNew()
     expect(stockCountService.previewRoutine).toHaveBeenLastCalledWith({ frequency: 'weekly', weekdays: [2], all_items: true })
-    expect(allItemsTotal().text()).toBe(
-      '148 insumos hoje: os ativos e os inativos que ainda têm saldo. Um insumo novo entra sozinho na próxima contagem.',
-    )
-    expect(wrapper!.get('[data-part="all-items-caption"]').text()).toContain('É a contagem completa')
+    expect(allItemsTotal().text()).toContain('Entram só os grupos que contam no CMV')
+    expect(allItemsTotal().text()).toContain('148 insumos hoje.')
+    expect(allItemsTotal().find('a').attributes('href')).toBe('/estoque/grupos')
+    expect(wrapper!.get('[data-part="all-items-caption"]').text()).toContain('um insumo novo de grupo do CMV entra sozinho')
 
     vi.mocked(stockCountService.previewRoutine).mockResolvedValue({ ...ALL_ITEMS_PREVIEW, unique_item_count: 1204, too_large: true })
     wrapper!.getComponent(BaseChipGroup).vm.$emit('update:modelValue', ['2', '4'])
@@ -242,7 +244,7 @@ describe('RoutineFormView · "Todos os insumos" (Stock-Count 26)', () => {
     // Stock-Count 26 · case 06
     const update = vi.spyOn(stockCountService, 'updateRoutine').mockResolvedValue(routineDetail({ all_items: true, groups: [] }))
     await mountForm(`/contagem/rotinas/${ROUTINE.id}/editar`)
-    expect(wrapper!.getComponent(BaseSegmentedControl).props('modelValue')).toBe('groups')
+    expect(wrapper!.getComponent(CountKindCards).props('modelValue')).toBe('partial')
     expect(groupNames()).toHaveLength(2)
 
     await chooseScope('all')
@@ -255,6 +257,30 @@ describe('RoutineFormView · "Todos os insumos" (Stock-Count 26)', () => {
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
     expect(update).toHaveBeenCalledWith(ROUTINE.id, { all_items: true })
+  })
+
+  it('warns that no group counts in the CMV when the preview comes with 0, and still saves', async () => {
+    // Stock-Count 37 · case 12 (Stock-Count 35 D4)
+    vi.mocked(stockCountService.previewRoutine).mockResolvedValue({ ...ALL_ITEMS_PREVIEW, unique_item_count: 0 })
+    const create = vi.spyOn(stockCountService, 'createRoutine').mockResolvedValue(routineDetail({ all_items: true, groups: [] }))
+    await mountForm('/contagem/rotinas/nova')
+    await fillNew()
+
+    expect(allItemsTotal().text()).toContain('Nenhum grupo conta no CMV')
+    expect(allItemsTotal().find('a').attributes('href')).toBe('/estoque/grupos')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ all_items: true }))
+  })
+
+  it('shows the group section again with "Parcial"', async () => {
+    // Stock-Count 37 · case 13
+    await mountForm('/contagem/rotinas/nova')
+
+    await chooseScope('groups')
+
+    expect(wrapper!.find('[data-part="routine-groups"]').exists()).toBe(true)
+    expect(wrapper!.find('[data-part="all-items-total"]').exists()).toBe(false)
   })
 
   it('goes to the detail with the informative notice after saving all items', async () => {

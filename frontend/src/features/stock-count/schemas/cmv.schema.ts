@@ -24,6 +24,17 @@ export const cyclePartsSchema = z.object({
   others: decimalTextSchema,
 })
 
+/** The CMV of a closed cycle as the report card shows it (Stock-Count 33):
+ * unexplained + production + adjustments + losses + others − surpluses = total. */
+export const cycleCompositionSchema = z.object({
+  unexplained: decimalTextSchema,
+  production: decimalTextSchema,
+  adjustments: decimalTextSchema,
+  losses: decimalTextSchema,
+  others: decimalTextSchema,
+  surpluses: decimalTextSchema,
+})
+
 /** Why a closed cycle changed after it was validated (Q2A). */
 export const cycleRevisionSchema = z.object({
   kind: z.enum(['reversal', 'closing_reversed', 'changed_since_validation']),
@@ -44,6 +55,11 @@ export const cycleSchema = z.object({
   opening_value: decimalTextSchema,
   entries_value: decimalTextSchema,
   closing_value: decimalTextSchema,
+  /** opening_value + entries_value: the stock of the cycle. */
+  stock_value: decimalTextSchema,
+  /** total / stock_value × 100, one place; null without stock in the cycle. */
+  stock_cmv_percent: decimalTextSchema.nullable(),
+  composition: cycleCompositionSchema,
   /** Partial counts validated inside it: the screen explains the average cost (ADR-003 §3). */
   partial_counts: z.number().int(),
   /** Oldest first; empty = never revised. */
@@ -88,6 +104,7 @@ export const cycleDetailSchema = cycleSchema.extend({ items: z.array(cycleItemSc
 
 export type CycleEnd = z.infer<typeof cycleEndSchema>
 export type CycleParts = z.infer<typeof cyclePartsSchema>
+export type CycleComposition = z.infer<typeof cycleCompositionSchema>
 export type CycleRevision = z.infer<typeof cycleRevisionSchema>
 export type Cycle = z.infer<typeof cycleSchema>
 export type IncompleteCycle = z.infer<typeof incompleteCycleSchema>

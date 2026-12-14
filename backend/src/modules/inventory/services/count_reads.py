@@ -121,6 +121,35 @@ async def list_countable_item_ids(session: AsyncSession, ctx: TenantContext, *, 
     return await repository.list_countable_item_ids(session, company_id=ctx.company_id, limit=limit)
 
 
+async def list_cmv_countable_item_ids(session: AsyncSession, ctx: TenantContext, *, limit: int) -> list[uuid.UUID]:
+    """What a complete count holds since the CMV groups agreement (decisions 150 and 180): the active
+    items and the inactive ones with a balance, of the groups that count in the CMV, by category name
+    then item name."""
+    return await repository.list_countable_item_ids(session, company_id=ctx.company_id, limit=limit, cmv_only=True)
+
+
+@dataclass(frozen=True, slots=True)
+class ItemGroupRef:
+    """The item group of an item (Inventory 47: every item has one), as the stock count freezes it."""
+
+    id: uuid.UUID
+    name: str
+
+
+async def get_item_groups(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, ItemGroupRef]:
+    """The item group of each item of the company (Stock-Count 38: a complete count is divided by them).
+    Reads only; ids of another company or unknown ones are absent."""
+    rows = await repository.get_item_group_refs(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
+    return {item_id: ItemGroupRef(id=group_id, name=name) for item_id, (group_id, name) in rows.items()}
+
+
+async def has_cmv_group(session: AsyncSession, ctx: TenantContext) -> bool:
+    """Whether some group of the company counts in the CMV (L3: a complete count needs one)."""
+    return await repository.has_cmv_group(session, company_id=ctx.company_id)
+
+
 # --- what the validation of a count reads (Inventory 28) ------------------------------------------
 
 

@@ -38,7 +38,7 @@ const auth = useAuthStore()
 // answers 403 to the others: the role here only hides the controls
 const isAdmin = computed(() => auth.hasRole('admin'))
 
-const { filters, searchText, hasActiveFilters, applySearch, setPage, clear } = useGroupFilters()
+const { filters, searchText, hasActiveFilters, applySearch, setPage, setCmv, clear } = useGroupFilters()
 const groups = useGroups(filters)
 const options = useGroupOptions()
 const actions = useGroupActions()
@@ -148,7 +148,13 @@ function viewItems(): void {
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 id="groups-title" tabindex="-1" class="sr-only">Grupos</h2>
-      <GroupFilters v-model:search-text="searchText" class="border-b border-divider bg-surface-muted/40 p-5" @apply-search="applySearch" />
+      <GroupFilters
+        v-model:search-text="searchText"
+        :cmv="filters.cmv"
+        class="border-b border-divider bg-surface-muted/40 p-5"
+        @apply-search="applySearch"
+        @update:cmv="setCmv"
+      />
       <GroupsTable
         :groups="loadError ? [] : (page?.data ?? [])"
         :can-write="isAdmin"

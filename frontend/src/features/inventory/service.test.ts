@@ -50,3 +50,52 @@ describe('inventoryService: counts and label reading (Inventory 32)', () => {
     expect((await inventoryService.useLabel({ lot_id: LOT_ID, portion_number: 4 })).id).toBe(use.id)
   })
 })
+
+describe('inventoryService: CMV option of the groups (Inventory 51)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  const GROUP = {
+    id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
+    name: 'Secos',
+    is_system: false,
+    counts_in_cmv: false,
+    category_count: 1,
+    item_count: 2,
+    created_at: '2026-12-12T13:00:00Z',
+    updated_at: '2026-12-12T13:00:00Z',
+  }
+  const META = { page: 1, page_size: 20, total_items: 1, total_pages: 1 }
+
+  it.each([
+    ['yes', { counts_in_cmv: true }],
+    ['no', { counts_in_cmv: false }],
+    ['all', {}],
+  ] as const)('sends the CMV filter %s to the list', async (cmv, extra) => {
+    // case 04
+    let params: Record<string, unknown> = {}
+    mock.onGet('/inventory/groups').reply((config) => {
+      params = config.params
+      return [200, { success: true, data: [GROUP], meta: META }]
+    })
+
+    await inventoryService.listGroups({ search: '', page: 1, cmv })
+
+    expect(params).toEqual({ page: 1, page_size: 20, ...extra })
+  })
+
+  it('marks and unmarks a group with the PATCH of the CMV route', async () => {
+    mock.onPatch(`/inventory/groups/${GROUP.id}/cmv`).reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({ counts_in_cmv: false })
+      return [200, ok(GROUP)]
+    })
+
+    expect((await inventoryService.setGroupCmv(GROUP.id, false)).counts_in_cmv).toBe(false)
+  })
+})

@@ -8,6 +8,7 @@ const GROUP = {
   id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
   name: 'Carnes e Aves',
   is_system: false,
+  counts_in_cmv: true,
   category_count: 3,
   item_count: 19,
   created_at: '2026-12-12T13:00:00Z',
@@ -29,6 +30,24 @@ describe('group schemas', () => {
     expect(groupDetailSchema.safeParse({ ...GROUP, categories: [category] }).success).toBe(true)
   })
 
+  it('reads the CMV filter of the URL: sim, nao, anything else and nothing', () => {
+    // Inventory 51 · case 03
+    const cmv = (value: unknown) => readGroupQuery({ cmv: value }).cmv
+    expect([cmv('sim'), cmv('nao'), cmv('talvez'), cmv(undefined)]).toEqual(['yes', 'no', 'all', 'all'])
+    expect(cmv(['nao', 'sim'])).toBe('no')
+    expect(toGroupQuery({ search: '', page: 1, cmv: 'yes' })).toEqual({ cmv: 'sim' })
+    expect(toGroupQuery({ search: 'a', page: 2, cmv: 'no' })).toEqual({ busca: 'a', pagina: '2', cmv: 'nao' })
+    expect(readGroupQuery(toGroupQuery({ search: '', page: 1, cmv: 'no' })).cmv).toBe('no')
+  })
+
+  it('requires counts_in_cmv in the group and in the detail', () => {
+    // Inventory 51 · §6
+    const { counts_in_cmv: _ignored, ...without } = { ...GROUP, counts_in_cmv: true }
+    expect(groupSchema.safeParse({ ...GROUP, counts_in_cmv: false }).success).toBe(true)
+    expect(groupSchema.safeParse(without).success).toBe(false)
+    expect(groupDetailSchema.safeParse({ ...without, categories: [] }).success).toBe(false)
+  })
+
   it('validates the group name of the form', () => {
     // case 03
     expect(groupFormSchema.parse({ name: '  Carnes  ' })).toEqual({ name: 'Carnes' })
@@ -40,13 +59,13 @@ describe('group schemas', () => {
 
   it('reads and writes the filters of the URL', () => {
     // case 04
-    expect(readGroupQuery({})).toEqual({ search: '', page: 1 })
-    expect(readGroupQuery({ busca: ' carnes ', pagina: '2' })).toEqual({ search: 'carnes', page: 2 })
-    expect(readGroupQuery({ busca: 'x'.repeat(90), pagina: '-1' })).toEqual({ search: 'x'.repeat(80), page: 1 })
-    expect(readGroupQuery({ busca: ['carnes', 'ovos'], pagina: ['3', '4'] })).toEqual({ search: 'carnes', page: 3 })
-    expect(toGroupQuery({ search: '', page: 1 })).toEqual({})
-    expect(toGroupQuery({ search: 'carnes', page: 2 })).toEqual({ busca: 'carnes', pagina: '2' })
-    expect(readGroupQuery(toGroupQuery({ search: 'carnes', page: 2 }))).toEqual({ search: 'carnes', page: 2 })
+    expect(readGroupQuery({})).toEqual({ search: '', page: 1, cmv: 'all' })
+    expect(readGroupQuery({ busca: ' carnes ', pagina: '2' })).toEqual({ search: 'carnes', page: 2, cmv: 'all' })
+    expect(readGroupQuery({ busca: 'x'.repeat(90), pagina: '-1' })).toEqual({ search: 'x'.repeat(80), page: 1, cmv: 'all' })
+    expect(readGroupQuery({ busca: ['carnes', 'ovos'], pagina: ['3', '4'] })).toEqual({ search: 'carnes', page: 3, cmv: 'all' })
+    expect(toGroupQuery({ search: '', page: 1, cmv: 'all' })).toEqual({})
+    expect(toGroupQuery({ search: 'carnes', page: 2, cmv: 'all' })).toEqual({ busca: 'carnes', pagina: '2' })
+    expect(readGroupQuery(toGroupQuery({ search: 'carnes', page: 2, cmv: 'all' }))).toEqual({ search: 'carnes', page: 2, cmv: 'all' })
   })
 
   it('builds the nouns and the notices', () => {

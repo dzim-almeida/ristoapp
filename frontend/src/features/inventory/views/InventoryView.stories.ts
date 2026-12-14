@@ -42,6 +42,7 @@ function groupDetail(group: GroupFilterOption, categories: { id: string; name: s
     id: group.id,
     name: group.name,
     is_system: group.isSystem,
+    counts_in_cmv: true,
     category_count: categories.length,
     item_count: group.itemCount,
     created_at: '2026-12-01T10:00:00Z',

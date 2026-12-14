@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Relatório da contagem" (G01i-1; Stock-Count 21 and 32 §10.7): the CMV of the cycle this count closes and
 // the consumption of each item. A partial count (G02n) has no CMV: a notice and the items it counted.
-// No sales, no "não explicado" (decision 147). Admin only (the route guard, D4).
+// No sales (decision 147). Admin only (the route guard, D4).
 import { ArrowLeft, Ban, CalendarRange, RefreshCw, SearchX, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -9,9 +9,9 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
+import CycleCmvCard from '../components/CycleCmvCard.vue'
 import PartialCountNotice from '../components/PartialCountNotice.vue'
 import ReportConsumptionTable from '../components/ReportConsumptionTable.vue'
-import WeekCmvCascade from '../components/WeekCmvCascade.vue'
 import { useExecution } from '../composables/useExecution'
 import { useReport } from '../composables/useReport'
 import { CMV_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
@@ -28,11 +28,9 @@ const data = computed(() => report.data.value ?? null)
 const errorCode = computed(() => (report.isError.value ? toApiError(report.error.value).code : null))
 const errorMessage = computed(() => (report.isError.value ? toApiError(report.error.value).message : ''))
 
-const rawCount = computed(() => data.value?.items.filter((item) => item.kind !== 'semi_prepared').length ?? 0)
-
 const code = computed(() => data.value?.execution.code ?? detail.data.value?.code ?? '')
 // A partial count (G02n) closes no cycle and has no CMV, so it has no "Ver CMV por período" either. A regular
-// count that covers every item is "not_a_closing" too, but it is complete: it keeps the cascade.
+// count that covers every item is "not_a_closing" too, but it is complete: it keeps the card of the cycle.
 const partial = computed(() => data.value?.cycle_status === 'not_a_closing' && data.value?.completeness === 'partial')
 // G01i-1: the subtitle of a closed cycle; the other counts say only whose count it is (G02n for the partial one)
 const subtitle = computed(() => {
@@ -110,7 +108,7 @@ const costMissing = computed(() => data.value?.items.some((item) => item.cost_mi
 
     <template v-else>
       <PartialCountNotice v-if="partial" :items="data.items.length" />
-      <WeekCmvCascade v-else :cycle="data.cycle" :status="data.cycle_status" :raw-items="rawCount" />
+      <CycleCmvCard v-else :cycle="data.cycle" :status="data.cycle_status" />
       <BaseAlert v-if="costMissing" data-part="cost-missing" tone="warning" :icon="TriangleAlert">Há insumo sem custo médio: o CMV pode estar menor.</BaseAlert>
       <ReportConsumptionTable v-if="partial || (data.cycle_status === 'closed' && data.cycle)" :items="data.items" :cycle="partial ? null : data.cycle" />
     </template>

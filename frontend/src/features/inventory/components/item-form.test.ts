@@ -16,6 +16,7 @@ import AddItemView from '../views/AddItemView.vue'
 const GROUP = { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Mercearia', is_system: false }
 const GROUP_DETAIL: GroupDetail = {
   ...GROUP,
+  counts_in_cmv: true,
   category_count: 1,
   item_count: 0,
   created_at: '2026-12-01T10:00:00Z',

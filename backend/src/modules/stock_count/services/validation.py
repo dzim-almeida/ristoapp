@@ -53,7 +53,7 @@ from src.modules.stock_count.schemas.results import (
     PendingsPreviewRequest,
     ValidateRequest,
 )
-from src.modules.stock_count.services import closings, movement_check, write_off
+from src.modules.stock_count.services import closings, composition, movement_check, write_off
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import create_ad_hoc, execution_out, get_or_404
 
@@ -77,7 +77,8 @@ async def _plan(session: AsyncSession, ctx: SecurityContext, execution: StockCou
     )
     if lock:  # the situation read below holds until the commit (write-off decision 52)
         await lock_stock_items(session, ctx, [item.item_id for item in counted])
-    return counted, rounds, await write_off.plan(session, ctx, execution, items, counted, rounds)
+    required = set(await composition.cmv_item_ids(session, ctx))  # read once: the plan and the closing share it
+    return counted, rounds, await write_off.plan(session, ctx, execution, items, counted, rounds, required)
 
 
 async def get_pendings(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> PendingsOut:
@@ -261,7 +262,7 @@ async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uu
         raise errors.surplus_without_cost(_names(plan, exc.item_ids)) from None
     except CountBalanceNegativeError as exc:
         raise errors.count_balance_negative(_names(plan, {shortage.item_id for shortage in exc.shortages})) from None
-    await closings.record_closing(session, ctx, execution, items)
+    await closings.record_closing(session, ctx, execution, items, required=plan.required)
     if execution.kind == ExecutionKind.LATE.value:
         await closings.record_late(session, ctx, execution, counted)
     written = write_off.written_by_item(posting.lines)

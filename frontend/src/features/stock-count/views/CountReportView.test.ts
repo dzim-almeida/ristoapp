@@ -63,11 +63,14 @@ describe('CountReportView', () => {
     expect(wrapper!.get('[data-part="report-code"]').text()).toBe('CT-0031')
     expect(wrapper!.get('[data-part="report-subtitle"]').text()).toBe('CMV fechado: soma do consumo de cada insumo no ciclo.')
     expect(wrapper!.get('[data-part="cycle-seal"]').text()).toBe('CMV fechado')
-    expect(wrapper!.get('[data-part="week-total"]').text()).toBe('R$ 775,70')
+    // Stock-Count 34 · case 21
+    expect(wrapper!.get('[data-part="cycle-cmv"] [data-part="ring-composition"] [data-part="ring-total"]').text()).toBe('Total R$ 775,70')
+    expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
     expect(wrapper!.findAll('[data-part="report-consumption"] tbody tr')).toHaveLength(5)
     // Out with the decision 147 and the group 2 of the round 5: cards, "Bruto e revenda", "Produzido", returns
     for (const part of ['report-cards', 'report-raw', 'report-semi', 'report-returns', 'no-sales']) expect(wrapper!.find(`[data-part="${part}"]`).exists()).toBe(false)
-    expect(wrapper!.text()).not.toMatch(/Esperado vendas|Não explicado|CMV da semana/)
+    // "Não explicado" is back as a slice of the composition (Stock-Count 34), not as a sales comparison
+    expect(wrapper!.text()).not.toMatch(/Esperado vendas|CMV da semana/)
     // "Ver CMV por período" waits for the route of Stock-Count 24
     expect(wrapper!.find('[data-part="period-cmv"]').exists()).toBe(false)
     wrapper!.unmount()
@@ -82,7 +85,8 @@ describe('CountReportView', () => {
     expect(wrapper!.get('[data-part="report-subtitle"]').text()).toBe('Contagem parcial · consumo dos itens contados, entre a medição anterior e a atual.')
     expect(wrapper!.get('[data-part="partial-notice"]').text()).toContain('O CMV só fecha com uma contagem completa. Abaixo, o consumo dos 5 itens contados.')
     expect(wrapper!.find('[data-part="cycle-status"]').exists()).toBe(false)
-    expect(wrapper!.find('[data-part="week-cmv"]').exists()).toBe(false)
+    // Stock-Count 34 · case 22
+    expect(wrapper!.find('[data-part="cycle-cmv"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="report-consumption"]').text()).toContain('Consumo dos itens contados')
     expect(wrapper!.find('[data-part="share"]').exists()).toBe(false)
     expect(wrapper!.find('[data-part="period-cmv"]').exists()).toBe(false)
@@ -99,7 +103,7 @@ describe('CountReportView', () => {
       await mountView(report)
       expect(wrapper!.get('[data-part="cycle-status"]').text()).toBe(message)
       expect(wrapper!.find('[data-part="report-consumption"]').exists()).toBe(false)
-      expect(wrapper!.find('[data-part="cascade-line"]').exists()).toBe(false)
+      expect(wrapper!.find('[data-part="eq-value"]').exists()).toBe(false)
       wrapper!.unmount()
     }
   })

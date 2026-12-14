@@ -49,6 +49,12 @@ def money(value) -> Decimal:
     return Decimal(value)
 
 
+def composed(composition: dict) -> Decimal:
+    """What the composition adds up to: the surpluses lower the CMV (Stock-Count 33)."""
+    plus = ("unexplained", "production", "adjustments", "losses", "others")
+    return sum(money(composition[name]) for name in plus) - money(composition["surpluses"])
+
+
 async def beef_ledger(add_movement, beef) -> None:
     """Planning §12.1: R$ 4.000 at the first closing; purchases, a loss, a partial count, a closing count."""
     for kind, value, n, hour in (
@@ -72,7 +78,7 @@ async def planned(client, as_admin, db_session, add_movement, beef, salt):
 
 
 async def test_planning_12_1_beef(client, as_admin, planned):
-    """Case 09 and 14 (T10): the partial count creates no cycle."""
+    """Case 09 and 14 (T10): the partial count creates no cycle. Spec 33 · case 01."""
     data = await cmv_of(client, as_admin, 1, 15)
 
     assert [(c["total"], c["partial_counts"], c["revisions"]) for c in data["cycles"]] == [("2400.00", 1, []), ("1600.00", 0, [])]
@@ -84,6 +90,10 @@ async def test_planning_12_1_beef(client, as_admin, planned):
     first = data["cycles"][0]
     assert (first["opening_value"], first["entries_value"], first["closing_value"]) == ("4000.00", "3600.00", "5200.00")
     assert (first["parts"]["raw_counted"], first["parts"]["losses"], first["revenue"], first["cmv_percent"]) == ("2200.00", "200.00", None, None)
+    assert (first["stock_value"], first["stock_cmv_percent"]) == ("7600.00", "31.6")  # filled with sales off
+    composition = first["composition"]
+    assert money(composition["unexplained"]) == money(first["parts"]["raw_counted"]) - money(first["parts"]["semi_produced"])
+    assert (composition["losses"], composed(composition)) == ("200.00", money(first["total"]))
 
 
 async def cheese_ledger(add_movement, cheese) -> None:
@@ -160,12 +170,13 @@ async def average_cost_world(client, as_admin, db_session, add_movement, make_it
 
 
 async def test_average_cost_with_a_partial_count(client, as_admin, db_session, add_movement, make_item):
-    """Case 13 (with the partial count): R$ 85.00 = 50 + 80 - 45, the identity holds."""
+    """Case 13 (with the partial count): R$ 85.00 = 50 + 80 - 45, the identity holds. Spec 33 · case 02."""
     data = await average_cost_world(client, as_admin, db_session, add_movement, make_item, partial=True)
 
     [cycle] = data["cycles"]
     assert (cycle["total"], cycle["partial_counts"]) == ("85.00", 1)
     assert (cycle["opening_value"], cycle["entries_value"], cycle["closing_value"]) == ("50.00", "80.00", "45.00")
+    assert (cycle["stock_value"], cycle["stock_cmv_percent"]) == ("130.00", "65.4")
 
 
 async def test_average_cost_without_a_partial_count(client, as_admin, db_session, add_movement, make_item):
@@ -175,6 +186,7 @@ async def test_average_cost_without_a_partial_count(client, as_admin, db_session
     [cycle] = data["cycles"]
     assert (cycle["total"], cycle["partial_counts"]) == ("91.00", 0)
     assert (cycle["opening_value"], cycle["entries_value"], cycle["closing_value"]) == ("50.00", "80.00", "39.00")
+    assert (cycle["stock_value"], cycle["stock_cmv_percent"]) == ("130.00", "70.0")
 
 
 async def reverse_line(client, headers, line, reason: str = "Perda lançada por engano"):
@@ -271,7 +283,7 @@ async def test_invalid_periods(client, as_admin):
 
 
 async def test_the_detail_of_a_cycle(client, as_admin, db_session, add_movement, beef, salt, make_item):
-    """Case 21: item by item, with a surplus flagged as negative."""
+    """Case 21: item by item, with a surplus flagged as negative. Spec 33 · case 04."""
     extra = await make_item(name="Cebola")
     await beef_ledger(add_movement, beef)
     await put(add_movement, extra, "initial_balance", "100.00", 0, cost="0.01")
@@ -291,6 +303,8 @@ async def test_the_detail_of_a_cycle(client, as_admin, db_session, add_movement,
     )  # fmt: skip
     assert (onion["cmv"], onion["negative"], onion["parts"]["surpluses"]) == ("-30.00", True, "30.00")
     assert data["total"] == "2370.00"
+    assert data["composition"]["surpluses"] == data["parts"]["surpluses"] == "30.00"
+    assert composed(data["composition"]) == money(data["total"])
 
 
 async def test_the_detail_refusals(client, as_admin, planned):
@@ -325,7 +339,7 @@ async def test_sales_and_cmv_percent_stay_hidden(client, as_admin, make_posting,
 
 
 async def test_only_the_admin_and_only_the_company(client, as_admin, as_stockist, as_cook, as_admin_b, planned):
-    """Case 24."""
+    """Case 24. Spec 33 · case 05."""
     refused = [await cmv(client, headers, 1, 15) for headers in (as_stockist, as_cook)]
     detail = [await client.get(f"{CMV_URL}/cycles/{planned['closings'][1]['id']}", headers=headers) for headers in (as_stockist, as_cook)]
     other = await cmv_of(client, as_admin_b, 1, 15)
@@ -337,7 +351,7 @@ async def test_only_the_admin_and_only_the_company(client, as_admin, as_stockist
 
 
 async def test_semi_prepared_cycle_has_no_estimate(client, as_admin, db_session, add_movement, beef, salt, make_item):
-    """Case 17 (T9): the estimate of an order is not in the ledger; the semi enters by its Entrada and
+    """Spec 33 · case 03. Case 17 (T9): the estimate of an order is not in the ledger; the semi enters by its Entrada and
     leaves by the readings, so what the cycle shows is the raw counted and the semi's parts that net out."""
     sauce = await make_item(name="Molho", kind="semi_prepared")
     await beef_ledger(add_movement, beef)
@@ -355,6 +369,9 @@ async def test_semi_prepared_cycle_has_no_estimate(client, as_admin, db_session,
     assert (molho["cmv"], molho["parts"]["semi_produced"], molho["parts"]["semi_out"]) == ("0.00", "300.00", "300.00")
     assert cycle["total"] == "2400.00"  # the raw counted of the beef; the semi adds nothing
     assert cycle["parts"]["semi_produced"] == "300.00" and cycle["parts"]["semi_out"] == "300.00"
+    composition = cycle["composition"]
+    assert composition["production"] == cycle["parts"]["semi_out"] == "300.00"
+    assert money(composition["unexplained"]) == money(cycle["parts"]["raw_counted"]) - money("300.00")
 
 
 async def cheese_cycle_world(client, as_admin, db_session, add_movement, beef, cheese, salt, *, minus=None) -> dict:

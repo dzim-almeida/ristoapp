@@ -38,14 +38,21 @@ watch(wide, (isWide) => {
       title="Histórico da contagem"
       description="Trilha de tudo o que aconteceu, do mais novo ao mais antigo."
       :icon="History"
+    />
+    <!-- Under the header, not at its right: beside the title it took the room of the text (responsive review 2026-12-14) -->
+    <BaseButton
+      v-if="!wide"
+      data-part="timeline-toggle"
+      variant="ghost"
+      size="sm"
+      class="mt-2 -ml-2"
+      :aria-expanded="expanded"
+      aria-controls="timeline-list"
+      @click="expanded = !expanded"
     >
-      <template v-if="!wide" #aside>
-        <BaseButton variant="ghost" size="sm" :aria-expanded="expanded" aria-controls="timeline-list" @click="expanded = !expanded">
-          <ChevronDown :class="['size-4 transition-transform', expanded && 'rotate-180']" aria-hidden="true" />
-          {{ expanded ? 'Ocultar histórico' : 'Mostrar histórico' }}
-        </BaseButton>
-      </template>
-    </BaseSectionHeader>
+      <ChevronDown :class="['size-4 transition-transform', expanded && 'rotate-180']" aria-hidden="true" />
+      {{ expanded ? 'Ocultar histórico' : 'Mostrar histórico' }}
+    </BaseButton>
     <div v-show="expanded" id="timeline-list" class="mt-5">
       <div v-if="loading" class="flex flex-col gap-3" aria-busy="true">
         <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-14" />

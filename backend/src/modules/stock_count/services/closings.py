@@ -1,6 +1,6 @@
 """Closing cycles and late counts (Stock-Count 29; count decisions 142 to 145; ADR-003 §8).
 
-A closing is a count that covers every countable item. Validating it records the items it required
+A closing is a count that covers every item of the groups that count in the CMV. Validating it records the items it required
 and who measured each one; an item it left out stays "without measurement" until a late count,
 dated at the closing's cut, measures it. Nothing here writes the ledger: the validation does, and
 passes the cut of the closing for a late count.
@@ -8,6 +8,7 @@ passes the cut of the closing for a late count.
 
 import logging
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
@@ -64,10 +65,16 @@ async def _check_not_counted_after(
 
 
 async def record_closing(
-    session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution, items: list[StockCountItem]
+    session: AsyncSession,
+    ctx: SecurityContext,
+    execution: StockCountExecution,
+    items: list[StockCountItem],
+    *,
+    required: Collection[uuid.UUID],
 ) -> None:
-    """On the validation of a closing: one row per item of the composition (D2); counted = measured
-    by the closing, excluded = without measurement (§6.4)."""
+    """On the validation of a closing: one row per item of the composition that the closing requires
+    (decision 181: the CMV items at the validation). Counted = measured by the closing; excluded =
+    without measurement (145). An item outside `required` is written off as usual but leaves no row."""
     if execution.kind != ExecutionKind.CLOSING.value:
         return
     await repository.add_closing_items(
@@ -78,6 +85,7 @@ async def record_closing(
                 measured_by_execution_id=execution.id if item.status == ItemStatus.COUNTED.value else None,
             )  # fmt: skip
             for item in items
+            if item.item_id in required
         ],
     )
 

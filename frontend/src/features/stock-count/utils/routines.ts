@@ -1,7 +1,7 @@
 // Texts of the routines and the errors of their occurrences (Stock-Count 07 to 09 and 26).
 import type { RoutineListEntry, RoutineSituation } from '@/features/stock-count/types'
 import { toApiError } from '@/shared/api/errors'
-import { WEEKDAY_SHORT } from '@/features/stock-count/constants'
+import { NO_CMV_GROUPS_MESSAGE, WEEKDAY_SHORT } from '@/features/stock-count/constants'
 import { calendar, formatDay, formatTime } from './days'
 
 /** The column "Ocorrência": the day, and the red overdue line under it (decision 10). */
@@ -45,7 +45,7 @@ export function routineSituation(routine: RoutineListEntry): RoutineSituation {
   return 'scheduled'
 }
 /** SELECTION_EMPTY of a count of every item: nothing active, nor inactive with balance (Stock-Count 26). */
-export const ALL_ITEMS_EMPTY_MESSAGE = 'Não há insumos ativos, nem inativos com saldo, para contar.'
+export const ALL_ITEMS_EMPTY_MESSAGE = 'Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.'
 
 /** The state errors of "Iniciar" and "Cancelar o dia" (§6): the alert at the top; the screen reloads. */
 export function occurrenceError(error: unknown): string {
@@ -70,6 +70,9 @@ export function occurrenceError(error: unknown): string {
       return 'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.'
     case 'SELECTION_EMPTY':
       return ALL_ITEMS_EMPTY_MESSAGE
+    // No item group counts in the CMV (Stock-Count 37 §8.6)
+    case 'COUNT_NO_CMV_GROUPS':
+      return NO_CMV_GROUPS_MESSAGE
     case 'ROUTINE_NOT_FOUND':
       return 'Rotina não encontrada.'
     default:

@@ -23,6 +23,17 @@ describe('SelectionSummary', () => {
     ])
   })
 
+  it('counts the CMV items of the complete count, and explains an empty one', () => {
+    // Stock-Count 37 · case 09
+    const wrapper = mount(SelectionSummary, { props: { preview: { item_count: 42, skipped_inactive: 0, groups: [], too_large: false }, scope: 'all' } })
+    expect(wrapper.get('[data-part="count"]').text()).toBe('42')
+    expect(wrapper.text()).toContain('insumos do CMV')
+    expect(wrapper.text()).not.toContain('insumos únicos')
+
+    const empty = mount(SelectionSummary, { props: { preview: { item_count: 0, skipped_inactive: 0, groups: [], too_large: false }, scope: 'all' } })
+    expect(empty.get('[data-part="problem"]').text()).toBe('Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.')
+  })
+
   it('warns about an empty and a too large selection', () => {
     // Stock-Count 09 · case 34
     const empty = mount(SelectionSummary, { props: { preview: { item_count: 0, skipped_inactive: 0, groups: [], too_large: false }, scope: 'items' } })

@@ -55,6 +55,9 @@ async function menuOf(row: number) {
     click: async (text: string) => {
       items.find((node) => node.textContent?.trim() === text)!.click()
       await flushPromises()
+      // The closing menu gives the focus back to its trigger one timer later: opening another before that closes it
+      await new Promise((resolve) => setTimeout(resolve))
+      await flushPromises()
     },
   }
 }
@@ -159,6 +162,47 @@ describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
     expect(first('progress').text()).toBe('6 de 15 insumos')
     expect(first('date').text()).toBe('Hoje · 07:32')
     expect(first('stage').text()).toBe('Iniciada')
+  })
+})
+
+describe('ExecutionsTable on a tablet or a phone held sideways', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('drops the "Composição" column and keeps its chip under the origin, so the row menu stays on the screen', async () => {
+    // Responsive review 2026-12-14 · 667 px
+    mockScreenWidth(667)
+    await mountTable()
+
+    const headers = wrapper!.findAll('thead th').map((th) => th.text())
+    expect(headers).not.toContain('Composição')
+    expect(headers).toContain('Situação')
+    expect(rows()).toHaveLength(6)
+    const origin = rows()[0]!.get('[data-part="origin"]').element.parentElement!
+    expect(origin.querySelector('[data-part="kind"]')).not.toBeNull()
+    expect(rows()[0]!.findAll('[data-part="kind"]')).toHaveLength(1)
+    expect(rows()[0]!.find('[data-part="row-menu"]').exists()).toBe(true)
+  })
+
+  it('tightens the cell padding below 768 px, so the five columns fit a phone held sideways', async () => {
+    // Responsive review 2026-12-14: the table was 38 px wider than the screen at 667 px
+    mockScreenWidth(667)
+    await mountTable()
+    expect(wrapper!.findAll('thead th').filter((th) => th.text() !== 'Responsável').every((th) => th.classes().includes('px-2!'))).toBe(true)
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    mockScreenWidth(800)
+    await mountTable()
+    expect(wrapper!.findAll('thead th').some((th) => th.classes().includes('px-2!'))).toBe(false)
+  })
+
+  it('keeps the column on the desktop', async () => {
+    // Responsive review 2026-12-14 · 1280 px
+    mockScreenWidth(1280)
+    await mountTable()
+
+    expect(wrapper!.findAll('thead th').map((th) => th.text())).toContain('Composição')
+    expect(rows()[0]!.findAll('[data-part="kind"]')).toHaveLength(1)
   })
 })
 

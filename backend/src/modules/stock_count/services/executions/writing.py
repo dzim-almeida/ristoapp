@@ -23,7 +23,7 @@ from src.modules.stock_count.database.model import (
     StockCountItem,
     StockCountRound,
 )
-from src.modules.stock_count.services.composition import Composition, covers_all_ids
+from src.modules.stock_count.services.composition import Composition, covers_cmv_ids
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions.common import RESPONSIBLE_ROLES, _ITEM_FK, _constraint, _now
 
@@ -55,7 +55,7 @@ async def freeze(
     groups = [
         StockCountExecutionGroup(
             id=uuid.uuid4(), company_id=ctx.company_id, execution_id=execution.id, group_id=frozen.group_id,
-            group_name=frozen.name, position=position,
+            inventory_group_id=frozen.inventory_group_id, group_name=frozen.name, position=position,
         )  # fmt: skip
         for position, frozen in enumerate(composition.groups)
     ]
@@ -94,7 +94,7 @@ async def _classify(
     A late count keeps its kind. One closing is open per company (D4)."""
     if execution.kind == ExecutionKind.LATE.value:
         return
-    if not await covers_all_ids(session, ctx, {item.item_id for item in items}):
+    if not await covers_cmv_ids(session, ctx, {item.item_id for item in items}):
         execution.kind = ExecutionKind.REGULAR.value
         return
     open_closing = await repository.get_open_closing(session, company_id=ctx.company_id)

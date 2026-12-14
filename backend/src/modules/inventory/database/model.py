@@ -107,6 +107,8 @@ class InventoryGroup(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixi
     name: Mapped[str] = mapped_column(String(GROUP_NAME_MAX_LENGTH), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(GROUP_NAME_MAX_LENGTH), nullable=False)
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Decision 179 of the CMV groups agreement; starts marked (L1, Revision 1)
+    counts_in_cmv: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 
 class InventoryGroupCategory(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):

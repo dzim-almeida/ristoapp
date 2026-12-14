@@ -2,6 +2,26 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-14 — Inventory 51: opção "conta no CMV" nas telas de grupos (frontend)
+**Módulos afetados:** inventory (frontend). Sem mudança de API.
+### Adicionado
+- Lista de grupos: coluna "CMV" (selo "Conta no CMV" / "Fora do CMV"; no celular o selo vai abaixo do nome) e filtro "CMV" (Todos, Conta no CMV, Fora do CMV) guardado na URL (`?cmv=sim|nao`); mudar o filtro volta à página 1.
+- Detalhe do grupo: selo ao lado do nome, linha de ajuda sobre o que a opção muda e, para o admin (também no grupo Produção), "Tirar do CMV" (com confirmação) e "Incluir no CMV" (direto). Avisos "{grupo} saiu do CMV." e "{grupo} agora conta no CMV.".
+- `useGroupCmv`, `inventoryService.setGroupCmv` (`PATCH /inventory/groups/{id}/cmv`) e `CmvBadge`.
+### Alterado
+- `groupSchema` exige `counts_in_cmv`; `GroupFilters` ganha `cmv`. O estado vazio da lista passou a "Limpar filtros".
+
+## 2026-12-13 — Inventory 50: opção "conta no CMV" no grupo de insumo (backend)
+**Módulos afetados:** inventory (backend), com leituras novas para o stock-count. Migração `457aa0bc89c4`.
+### Adicionado
+- `inventory_groups.counts_in_cmv` (padrão `true`: todos os grupos, os de hoje e os novos, o Produção incluído, começam marcados).
+- `PATCH /api/v1/inventory/groups/{id}/cmv` (admin; corpo `{"counts_in_cmv": bool}` estrito): vale também para o grupo de sistema Produção (renomear e excluir seguem `GROUP_SYSTEM_LOCKED`); o mesmo valor não muda nada nem grava auditoria; a mudança grava auditoria `update` com `{"counts_in_cmv": {"from", "to"}}`.
+- `counts_in_cmv` em `GroupOut` e `GroupDetailOut`; filtro `counts_in_cmv` (`true`/`false`) em `GET /groups`.
+- `public.py`: `list_cmv_countable_item_ids` (ativos e inativos com saldo dos grupos marcados, na ordem de categoria e nome) e `has_cmv_group`.
+### Alterado
+- `list_countable_item_ids` do repositório ganha `cmv_only` (padrão `False`, sem mudança de comportamento).
+- Teste da Inventory 46 (caso 14) inclui o campo novo no conjunto exato do `GroupOut`.
+
 ## 2026-12-13 — Grupos: navegação, "Visualizar" e Visão Geral sem seletor de tipo (frontend)
 **Módulos afetados:** inventory (frontend). Sem mudança de API.
 ### Alterado

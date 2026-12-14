@@ -31,6 +31,7 @@ from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.groups import (
     CreateGroupRequest,
     GroupCategoryOut,
+    GroupCmvRequest,
     GroupDetailOut,
     GroupOptionOut,
     GroupOut,
@@ -77,6 +78,7 @@ def _to_out(group: InventoryGroup, *, category_count: int, item_count: int) -> G
         id=group.id,
         name=group.name,
         is_system=group.is_system,
+        counts_in_cmv=group.counts_in_cmv,
         category_count=category_count,
         item_count=item_count,
         created_at=group.created_at,
@@ -181,7 +183,9 @@ async def ensure_system_link(
 
 
 async def list_groups(session: AsyncSession, ctx: TenantContext, query: ListGroupsQuery) -> tuple[list[GroupOut], int]:
-    rows, total = await repository.list_groups(session, company_id=ctx.company_id, search=query.search, params=query)
+    rows, total = await repository.list_groups(
+        session, company_id=ctx.company_id, search=query.search, counts_in_cmv=query.counts_in_cmv, params=query
+    )
     return await _outs(session, ctx, rows), total
 
 
@@ -240,6 +244,27 @@ async def rename_group(
     # onupdate leaves updated_at expired; reading it lazily would fail in async
     await session.refresh(group, ["updated_at"])
     _log("inventory_group_renamed", ctx, group_id=str(group.id))
+    (out,) = await _outs(session, ctx, [group])
+    return out
+
+
+async def set_counts_in_cmv(
+    session: AsyncSession, ctx: SecurityContext, group_id: uuid.UUID, payload: GroupCmvRequest
+) -> GroupOut:
+    """The admin marks or unmarks the group, the system one included (D2). The same value changes
+    nothing and writes no audit. Open counts and closed cycles are not touched (L5)."""
+    group = await _get(session, ctx, group_id, for_update=True)
+    if group.counts_in_cmv != payload.counts_in_cmv:
+        before = group.counts_in_cmv
+        group.counts_in_cmv = payload.counts_in_cmv
+        await audit_group(
+            session, ctx, group, AuditAction.UPDATE,
+            audit.diff({"counts_in_cmv": before}, {"counts_in_cmv": payload.counts_in_cmv}),
+        )  # fmt: skip
+        await session.commit()
+        # onupdate leaves updated_at expired; reading it lazily would fail in async
+        await session.refresh(group, ["updated_at"])
+        _log("inventory_group_cmv_changed", ctx, group_id=str(group.id), counts_in_cmv=payload.counts_in_cmv)
     (out,) = await _outs(session, ctx, [group])
     return out
 

@@ -97,7 +97,9 @@ async def test_list_item_has_exactly_the_contract_fields(client, as_admin, make_
 
     (row,) = (await client.get(BASE, headers=as_admin)).json()["data"]
 
-    assert set(row) == {"id", "name", "is_system", "category_count", "item_count", "created_at", "updated_at"}
+    assert set(row) == {
+        "id", "name", "is_system", "counts_in_cmv", "category_count", "item_count", "created_at", "updated_at",
+    }  # counts_in_cmv: Inventory 50
 
 
 async def test_list_is_ordered_by_normalized_name(client, as_admin, make_item_group):
