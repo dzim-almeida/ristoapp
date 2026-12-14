@@ -16,6 +16,7 @@ const DETAIL: GroupDetail = {
   id: GROUP_ID,
   name: 'Carnes e Aves',
   is_system: false,
+  counts_in_cmv: true,
   category_count: 1,
   item_count: 0,
   created_at: '2026-10-07T15:00:00Z',

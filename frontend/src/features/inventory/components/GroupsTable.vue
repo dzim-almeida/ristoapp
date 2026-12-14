@@ -8,6 +8,7 @@ import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } fr
 import { GROUP_DETAIL_ROUTE_NAME } from '../route'
 import type { Group, GroupAction } from '../types'
 import { formatDate } from '../utils'
+import CmvBadge from './CmvBadge.vue'
 import GroupActionsMenu from './GroupActionsMenu.vue'
 
 const {
@@ -42,6 +43,7 @@ const emit = defineEmits<{
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: 'Grupo' },
+  { key: 'cmv', label: 'CMV', class: 'hidden md:table-cell' },
   { key: 'categories', label: 'Categorias', align: 'end' },
   { key: 'items', label: 'Insumos', align: 'end' },
   { key: 'createdAt', label: 'Criado em', class: 'hidden md:table-cell' },
@@ -66,7 +68,12 @@ const columns = computed<TableColumn[]>(() => [
             <BaseBadge v-if="row.is_system" size="sm" :icon="Lock">Sistema</BaseBadge>
           </p>
           <p v-if="row.is_system" class="mt-0.5 text-xs text-text-muted">Insumos produzidos pelas fichas de produção</p>
+          <!-- Small screens hide the CMV column: the badge goes under the name -->
+          <CmvBadge :counts-in-cmv="row.counts_in_cmv" class="mt-1 md:hidden" />
         </div>
+      </template>
+      <template #cell-cmv="{ row }">
+        <CmvBadge :counts-in-cmv="row.counts_in_cmv" />
       </template>
       <template #cell-categories="{ row }">
         <span class="text-text tabular-nums">{{ row.category_count }}</span>
@@ -91,9 +98,9 @@ const columns = computed<TableColumn[]>(() => [
             <BaseButton variant="secondary" @click="emit('retry')">Tentar novamente</BaseButton>
           </template>
         </BaseEmptyState>
-        <BaseEmptyState v-else-if="hasFilters" title="Nenhum grupo encontrado" description="Ajuste a busca." as="h3">
+        <BaseEmptyState v-else-if="hasFilters" title="Nenhum grupo encontrado" description="Ajuste a busca ou os filtros." as="h3">
           <template #actions>
-            <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar busca</BaseButton>
+            <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
         <BaseEmptyState

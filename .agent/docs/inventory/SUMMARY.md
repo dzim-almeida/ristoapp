@@ -1,10 +1,11 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-12-13 (Inventory 50, opção "conta no CMV" do grupo; backend); 2026-12-12 (Inventory 46 a 49, fim da série dos grupos de insumo, ADR-003); 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-14 (Inventory 51, telas do CMV nos grupos); 2026-12-13 (Inventory 50, opção "conta no CMV" do grupo; backend); 2026-12-12 (Inventory 46 a 49, fim da série dos grupos de insumo, ADR-003); 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
+| Frontend | Opção "conta no CMV" nas telas de grupos: coluna e filtro na lista (`?cmv=`), selo, ajuda e "Tirar do CMV" / "Incluir no CMV" no detalhe (admin, inclusive no Produção) | 51 |
 | Backend | Opção "conta no CMV" do grupo de insumo: `inventory_groups.counts_in_cmv` (padrão marcado), `PATCH /groups/{id}/cmv` (admin, também no grupo Produção, com auditoria), campo no `GroupOut` e filtro na lista; `public.py` com `list_cmv_countable_item_ids` e `has_cmv_group` | 50 |
 | Backend | Módulo `src/modules/inventory/` (`routers/`, `schemas/`, `services/`, `database/`, `errors.py`, `constants.py`, `normalization.py`, `units.py`, `valuation.py`, `dependencies.py`), rotas em `/api/v1/inventory` com `Cache-Control: no-store` | 01, 02 |
 | Backend | `inventory_categories` e `inventory_audit_logs` (somente-inserção: `inventory_block_mutation()` barra `UPDATE`, `DELETE` e `TRUNCATE`) | 01 |

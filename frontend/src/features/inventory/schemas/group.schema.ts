@@ -9,6 +9,7 @@ export const groupSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),
   is_system: z.boolean(),
+  counts_in_cmv: z.boolean(), // Inventory 50: the group's items enter the complete count, the closing and the CMV
   category_count: z.number().int().nonnegative(),
   item_count: z.number().int().nonnegative(),
   created_at: z.iso.datetime({ offset: true }),

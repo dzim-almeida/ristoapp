@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-14 — Inventory 51: opção "conta no CMV" nas telas de grupos (frontend)
+**Módulos afetados:** inventory (frontend). Sem mudança de API.
+### Adicionado
+- Lista de grupos: coluna "CMV" (selo "Conta no CMV" / "Fora do CMV"; no celular o selo vai abaixo do nome) e filtro "CMV" (Todos, Conta no CMV, Fora do CMV) guardado na URL (`?cmv=sim|nao`); mudar o filtro volta à página 1.
+- Detalhe do grupo: selo ao lado do nome, linha de ajuda sobre o que a opção muda e, para o admin (também no grupo Produção), "Tirar do CMV" (com confirmação) e "Incluir no CMV" (direto). Avisos "{grupo} saiu do CMV." e "{grupo} agora conta no CMV.".
+- `useGroupCmv`, `inventoryService.setGroupCmv` (`PATCH /inventory/groups/{id}/cmv`) e `CmvBadge`.
+### Alterado
+- `groupSchema` exige `counts_in_cmv`; `GroupFilters` ganha `cmv`. O estado vazio da lista passou a "Limpar filtros".
+
 ## 2026-12-13 — Inventory 50: opção "conta no CMV" no grupo de insumo (backend)
 **Módulos afetados:** inventory (backend), com leituras novas para o stock-count. Migração `457aa0bc89c4`.
 ### Adicionado

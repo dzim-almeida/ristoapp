@@ -16,6 +16,7 @@ const group = (index: number, name: string, categories: number, items: number, i
   id: `7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7${index}`,
   name,
   is_system: isSystem,
+  counts_in_cmv: true,
   category_count: categories,
   item_count: items,
   created_at: created,
@@ -26,7 +27,7 @@ const group = (index: number, name: string, categories: number, items: number, i
 const GROUPS: Group[] = [
   group(1, 'Bebidas', 3, 19),
   group(2, 'Carnes e Aves', 6, 41),
-  group(3, 'Hortifrúti', 4, 27),
+  { ...group(3, 'Hortifrúti', 4, 27), counts_in_cmv: false },
   group(4, 'Laticínios e Frios', 2, 0),
   group(5, 'Secos e grãos para a cozinha quente', 5, 33),
   group(6, 'Produção', 4, 12, true),
@@ -39,7 +40,7 @@ const optionsOf = (count: number): GroupOption[] =>
 function filledClient(groups: Group[], optionCount: number): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   const page: Paginated<Group> = { data: groups, meta: { page: 1, page_size: 20, total_items: groups.length, total_pages: 1 } }
-  client.setQueryData(inventoryKeys.groups({ search: '', page: 1 }), page)
+  client.setQueryData(inventoryKeys.groups({ search: '', page: 1, cmv: 'all' }), page)
   client.setQueryData(inventoryKeys.groupOptions, optionsOf(optionCount))
   return client
 }

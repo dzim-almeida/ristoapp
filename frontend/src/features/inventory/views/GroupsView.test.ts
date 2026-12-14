@@ -10,6 +10,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { SEARCH_DEBOUNCE_MS } from '../constants'
+import GroupFilters from '../components/GroupFilters.vue'
 import { inventoryService } from '../service'
 import type { Group, GroupOption, Paginated } from '../types'
 import GroupsView from './GroupsView.vue'
@@ -19,6 +20,7 @@ function group(index: number, overrides: Partial<Group> = {}): Group {
     id: `7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7${index}`,
     name: `Grupo ${index}`,
     is_system: false,
+    counts_in_cmv: true,
     category_count: index,
     item_count: 0,
     created_at: '2026-10-07T15:00:00Z',
@@ -136,9 +138,37 @@ describe('GroupsView', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ busca: 'carnes' })
-    expect(list).toHaveBeenLastCalledWith({ search: 'carnes', page: 1 })
+    expect(list).toHaveBeenLastCalledWith({ search: 'carnes', page: 1, cmv: 'all' })
     expect(wrapper!.get('[data-part="header-actions"]').text()).toContain('6 de 10 grupos')
     expect(options.mock.calls.length).toBe(optionCalls)
+  })
+
+  it('filters by CMV into the URL and goes back to page 1', async () => {
+    // Inventory 51 · case 02
+    const list = vi.spyOn(inventoryService, 'listGroups').mockResolvedValue(page([group(1)], { page: 2, total_pages: 3, total_items: 50 }))
+    await mountView('/estoque/grupos?pagina=2')
+
+    wrapper!.getComponent(GroupFilters).vm.$emit('update:cmv', 'no')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ cmv: 'nao' })
+    expect(list).toHaveBeenLastCalledWith({ search: '', page: 1, cmv: 'no' })
+    expect(wrapper!.getComponent(GroupFilters).props('cmv')).toBe('no')
+  })
+
+  it('reads the CMV filter of the address and clears it with "Limpar filtros"', async () => {
+    // Inventory 51 · case 05
+    const list = vi.spyOn(inventoryService, 'listGroups').mockResolvedValueOnce(page([])).mockResolvedValue(page([group(1)]))
+    await mountView('/estoque/grupos?cmv=sim')
+    expect(list).toHaveBeenCalledWith({ search: '', page: 1, cmv: 'yes' })
+    expect(wrapper!.text()).toContain('Nenhum grupo encontrado')
+
+    await button('Limpar filtros')!.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(list).toHaveBeenLastCalledWith({ search: '', page: 1, cmv: 'all' })
+    expect(wrapper!.getComponent(GroupFilters).props('cmv')).toBe('all')
   })
 
   it.each(['stockist', 'cook'] as const)('is read only for a %s', async (role) => {

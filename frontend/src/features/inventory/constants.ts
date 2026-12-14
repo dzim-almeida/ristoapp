@@ -72,6 +72,10 @@ export const LINKABLE_CATEGORIES_PAGE_SIZE = 100
 export const CATEGORY_GONE_NOTICE = 'Esta categoria não existe mais. A lista foi atualizada.'
 export const GROUP_GONE_NOTICE = 'Este grupo não existe mais. A lista foi atualizada.'
 
+// Errors of the CMV option of a group (Inventory 51 §5)
+export const GROUP_CMV_FORBIDDEN_NOTICE = 'Você não pode fazer esta ação.'
+export const GROUP_CMV_FAILED_NOTICE = 'Não foi possível salvar. Tente novamente.'
+
 // --- item registration (Inventory 07 §7.1) ---------------------------------------------------
 
 export const UNIT_OPTIONS: { value: Unit; label: string }[] = [

@@ -34,6 +34,7 @@ const detail = (categories: GroupCategory[], overrides: Partial<GroupDetail> = {
   id: GROUP_ID,
   name: 'Carnes e Aves',
   is_system: false,
+  counts_in_cmv: true,
   category_count: categories.length,
   item_count: categories.reduce((total, current) => total + current.item_count, 0),
   created_at: created,

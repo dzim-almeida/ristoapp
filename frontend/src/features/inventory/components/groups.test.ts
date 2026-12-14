@@ -15,6 +15,7 @@ const GROUP: Group = {
   id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e',
   name: 'Bebidas',
   is_system: false,
+  counts_in_cmv: true,
   category_count: 3,
   item_count: 19,
   created_at: '2026-10-07T15:00:00Z',
@@ -57,7 +58,7 @@ describe('GroupsTable', () => {
     mountComponent(GroupsTable, { groups: [GROUP], canWrite: true })
 
     const cells = wrapper!.get('tbody tr').findAll('td').map((cell) => cell.text())
-    expect(cells.slice(0, 4)).toEqual(['Bebidas', '3', '19', '07/10/2026'])
+    expect(cells.slice(0, 5)).toEqual(['BebidasConta no CMV', 'Conta no CMV', '3', '19', '07/10/2026'])
     const link = wrapper!.get('tbody a')
     expect(link.text()).toBe('Bebidas')
     expect(link.attributes('href')).toBe(`/estoque/grupos/${GROUP.id}`)
@@ -80,7 +81,7 @@ describe('GroupsTable', () => {
     mountComponent(GroupsTable, { groups: [GROUP, SYSTEM] })
 
     expect(wrapper!.findAll('thead th').map((cell) => cell.text())).not.toContain('Ações')
-    expect(wrapper!.findAll('thead th')).toHaveLength(4)
+    expect(wrapper!.findAll('thead th')).toHaveLength(5)
     expect(wrapper!.find('tbody button').exists()).toBe(false)
   })
 
@@ -93,8 +94,8 @@ describe('GroupsTable', () => {
 
     mountComponent(GroupsTable, { groups: [], hasFilters: true })
     expect(wrapper!.text()).toContain('Nenhum grupo encontrado')
-    expect(wrapper!.text()).toContain('Ajuste a busca.')
-    expect(wrapper!.text()).toContain('Limpar busca')
+    expect(wrapper!.text()).toContain('Ajuste a busca ou os filtros.')
+    expect(wrapper!.text()).toContain('Limpar filtros')
     wrapper!.unmount()
 
     mountComponent(GroupsTable, { groups: [], canWrite: true })

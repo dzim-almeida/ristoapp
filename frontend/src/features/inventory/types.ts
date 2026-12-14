@@ -115,10 +115,14 @@ export interface GroupFilterOption {
 }
 export type GroupFormValues = z.input<typeof groupFormSchema>
 
+/** The "CMV" filter of the group list (Inventory 51 §6): every group, only the ones that count, only the others. */
+export type GroupCmvFilter = 'all' | 'yes' | 'no'
+
 export interface GroupFilters {
   /** '' = no search */
   search: string
   page: number
+  cmv: GroupCmvFilter
 }
 
 /** Actions of a row of the group table (Inventory 48 §8.3). */

@@ -169,4 +169,4 @@ Do [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) (Revisã
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 50 — Opção "conta no CMV" no grupo de insumo](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | Backend | Concluída (2026-12-13) | `counts_in_cmv` no grupo (padrão marcado), rota `PATCH /groups/{id}/cmv`, filtro e leituras públicas dos insumos CMV |
-| [Inventory 51 — Opção "conta no CMV" nas telas de grupos](./SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | Frontend | Backlog (rascunho) | Coluna e filtro CMV na lista; "Tirar do CMV" e "Incluir no CMV" no detalhe do grupo |
+| [Inventory 51 — Opção "conta no CMV" nas telas de grupos](./completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | Frontend | Concluída (2026-12-14) | Coluna e filtro CMV na lista; "Tirar do CMV" e "Incluir no CMV" no detalhe do grupo |

@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (rascunho para aprovação, 2026-12-13) |
+| Status       | Concluída (2026-12-14) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 50](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (telas de grupos) |
+| Dependências | [Inventory 50](./SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) (telas de grupos) |
 | Bloqueia     | — |
-| Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 179 e leves L1, L2 e L5, Revisão 1. **Sem frame:** o usuário dispensou a fase de design em 2026-12-13; a tela segue os padrões das telas de grupos de hoje (Inventory 48) |
+| Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 179 e leves L1, L2 e L5, Revisão 1. **Sem frame:** o usuário dispensou a fase de design em 2026-12-13; a tela segue os padrões das telas de grupos de hoje (Inventory 48) |
+
+> **Revisão 1 (2026-12-14) — implementação:** (a) "Limpar busca" do estado vazio da lista passou a "Limpar filtros" (com o filtro CMV na URL, o botão limpa os dois), e a descrição virou "Ajuste a busca ou os filtros."; (b) o teste de `groups.test.ts` que contava as colunas da tabela passou de 4 para 5; (c) o `useGroupCmv` devolve o resultado como dado (`{ ok, group | gone, notice }`) em vez de lançar, e a tela só anuncia; (d) com `404 GROUP_NOT_FOUND` o detalhe mostra o estado "Grupo não encontrado", com o caminho de volta, em vez de só o aviso. Textos de erro e do aviso em `constants.ts` e `utils.ts` (`groupCmvNotice`). Casos de teste 01 a 12 cobertos; o caso 01 está em `GroupsTable.test.ts` (novo). **Verificação no navegador:** ver a Revisão 1 da Stock-Count 37 (a série fecha lá).
 
 ---
 
@@ -22,7 +24,7 @@ Mostrar em cada grupo de insumo se ele **conta no CMV**, filtrar a lista por iss
 - Service, schema e composable da rota `PATCH /inventory/groups/{id}/cmv`.
 
 **Fora do escopo**
-- Contagem completa e rotina: [Stock-Count 37](../stock-count/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md).
+- Contagem completa e rotina: [Stock-Count 37](../../stock-count/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md).
 - Histórico de auditoria do grupo: o frontend não mostra a auditoria de grupo hoje (conferido: `ItemHistoryList` é do insumo). Nada a fazer.
 - Ação no menu da linha da lista: a mudança fica só no detalhe, que já tem confirmação e aviso (D2).
 

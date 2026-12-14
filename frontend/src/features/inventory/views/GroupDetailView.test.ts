@@ -35,6 +35,7 @@ function detail(categories: GroupCategory[], overrides: Partial<GroupDetail> = {
     id: GROUP_ID,
     name: 'Carnes e Aves',
     is_system: false,
+    counts_in_cmv: true,
     category_count: categories.length,
     item_count: 14,
     created_at: '2026-10-07T15:00:00Z',
@@ -123,7 +124,7 @@ describe('GroupDetailView', () => {
 
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toBe('Carnes e Aves')
+    expect(wrapper!.get('h1').text()).toBe('Carnes e Aves Conta no CMV')
     expect(wrapper!.get('[data-part="header-actions"]').text()).toContain('6 de 15 categorias')
     expect(button('Renomear Grupo')).toBeTruthy()
     expect(button('Adicionar Categoria')!.attributes('disabled')).toBeUndefined()
@@ -132,6 +133,116 @@ describe('GroupDetailView', () => {
     expect(rows()[5]!.text()).toContain('Inativa')
     expect(rows()[0]!.findAll('td').map((cell) => cell.text()).slice(0, 2)).toEqual(['Aves', '14'])
     expect(wrapper!.text()).toContain('Exibindo 1 a 6 de 6 categorias')
+  })
+
+  const confirmButton = (label: string) =>
+    [...document.querySelectorAll('[role="alertdialog"] button')].find((b) => b.textContent?.trim() === label) as HTMLElement | undefined
+
+  describe('CMV option (Inventory 51)', () => {
+    it('takes a marked group out of the CMV after the confirmation', async () => {
+      // case 06
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail(SIX))
+      const set = vi.spyOn(inventoryService, 'setGroupCmv').mockResolvedValue({ ...detail(SIX), counts_in_cmv: false })
+      await mountView()
+
+      await button('Tirar do CMV')!.trigger('click')
+      await flushPromises()
+      const dialog = document.querySelector('[role="alertdialog"]')!
+      expect(dialog.textContent).toContain('Tirar Carnes e Aves do CMV?')
+      expect(dialog.textContent).toContain('Ciclos já fechados não mudam.')
+      vi.mocked(inventoryService.getGroup).mockResolvedValue(detail(SIX, { counts_in_cmv: false }))
+      confirmButton('Tirar do CMV')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await flushPromises()
+
+      expect(set).toHaveBeenCalledWith(GROUP_ID, false)
+      expect(wrapper!.text()).toContain('Carnes e Aves saiu do CMV.')
+      expect(wrapper!.get('h1').text()).toContain('Fora do CMV')
+      expect(button('Incluir no CMV')).toBeTruthy()
+    })
+
+    it('does nothing when the confirmation is cancelled', async () => {
+      // case 07
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail(SIX))
+      const set = vi.spyOn(inventoryService, 'setGroupCmv')
+      await mountView()
+
+      await button('Tirar do CMV')!.trigger('click')
+      await flushPromises()
+      confirmButton('Cancelar')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await flushPromises()
+
+      expect(set).not.toHaveBeenCalled()
+      expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    })
+
+    it('includes an unmarked group straight away, with no confirmation', async () => {
+      // case 08
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail(SIX, { counts_in_cmv: false }))
+      const set = vi.spyOn(inventoryService, 'setGroupCmv').mockResolvedValue({ ...detail(SIX), counts_in_cmv: true })
+      await mountView()
+
+      await button('Incluir no CMV')!.trigger('click')
+      await flushPromises()
+
+      expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+      expect(set).toHaveBeenCalledWith(GROUP_ID, true)
+      expect(wrapper!.text()).toContain('Carnes e Aves agora conta no CMV.')
+    })
+
+    it('lets the admin change the system group, which stays locked for the rest', async () => {
+      // case 09
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail([category(1)], { name: 'Produção', is_system: true }))
+
+      await mountView()
+
+      expect(button('Tirar do CMV')).toBeTruthy()
+      expect(button('Renomear Grupo')).toBeUndefined()
+      expect(button('Adicionar Categoria')).toBeUndefined()
+    })
+
+    it.each(['stockist', 'cook'] as const)('shows the badge and the help to the %s, without the button', async (role) => {
+      // case 10
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail(SIX))
+
+      await mountView(role)
+
+      expect(wrapper!.get('h1').text()).toContain('Conta no CMV')
+      expect(wrapper!.find('[data-part="cmv-help"]').exists()).toBe(true)
+      expect(button('Tirar do CMV')).toBeUndefined()
+      expect(button('Incluir no CMV')).toBeUndefined()
+    })
+
+    it('explains what the option means, marked and unmarked', async () => {
+      // case 11
+      const get = vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail(SIX))
+      await mountView()
+      expect(wrapper!.get('[data-part="cmv-help"]').text()).toBe(
+        'Os insumos deste grupo entram na contagem completa, no fechamento e no CMV.',
+      )
+      wrapper!.unmount()
+
+      get.mockResolvedValue(detail(SIX, { counts_in_cmv: false }))
+      await mountView()
+      expect(wrapper!.get('[data-part="cmv-help"]').text()).toBe(
+        'Os insumos deste grupo continuam no estoque, mas ficam fora da contagem completa, do fechamento e do CMV.',
+      )
+    })
+
+    it('tells the admin when the group is gone, and when he cannot do it', async () => {
+      // case 12, through the view
+      vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(detail(SIX, { counts_in_cmv: false }))
+      const set = vi.spyOn(inventoryService, 'setGroupCmv').mockRejectedValueOnce(apiError(403, 'FORBIDDEN_ROLE', 'x'))
+      await mountView()
+
+      await button('Incluir no CMV')!.trigger('click')
+      await flushPromises()
+      expect(wrapper!.text()).toContain('Você não pode fazer esta ação.')
+
+      set.mockRejectedValueOnce(apiError(404, 'GROUP_NOT_FOUND', 'x'))
+      await button('Incluir no CMV')!.trigger('click')
+      await flushPromises()
+      expect(wrapper!.text()).toContain('Grupo não encontrado')
+    })
   })
 
   it('shows the system group read only, with the info alert', async () => {
@@ -245,7 +356,7 @@ describe('GroupDetailView', () => {
     await flushPromises()
 
     expect(inventoryService.renameGroup).toHaveBeenCalledWith(GROUP_ID, 'Carnes e Ovos')
-    expect(wrapper!.get('h1').text()).toBe('Carnes e Ovos')
+    expect(wrapper!.get('h1').text()).toBe('Carnes e Ovos Conta no CMV')
     expect(wrapper!.text()).toContain('Carnes e Ovos foi renomeado.')
   })
 

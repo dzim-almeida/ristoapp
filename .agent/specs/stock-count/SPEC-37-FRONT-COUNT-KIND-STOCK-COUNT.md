@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (rascunho para aprovação, 2026-12-13) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 35](./completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 36](./completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
+| Dependências | [Stock-Count 35](./completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 36](./completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
 | Bloqueia     | — |
 | Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 e leve L3, Revisão 1; [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (contagem avulsa), [Stock-Count 26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"). **Sem frame:** o usuário dispensou a fase de design e pediu, em 2026-12-13, os cartões de opção da criação de ficha técnica |
 
@@ -29,7 +29,7 @@ Sem grupo marcado, a completa é recusada com a mensagem da API (`COUNT_NO_CMV_G
 - `COUNT_NO_CMV_GROUPS` na criação avulsa, na prévia e no início da ocorrência.
 
 **Fora do escopo**
-- Telas dos grupos de insumo: [Inventory 51](../inventory/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md).
+- Telas dos grupos de insumo: [Inventory 51](../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md).
 - Rotina parcial por insumos ou categorias (a API da rotina só aceita grupos de contagem): fica para a série que remove os grupos de contagem.
 - Relatório, avisos de contagem parcial e de ciclo incompleto: os textos de hoje continuam certos (Stock-Count 36 §4).
 - Medição por grupo do inventory: série seguinte.

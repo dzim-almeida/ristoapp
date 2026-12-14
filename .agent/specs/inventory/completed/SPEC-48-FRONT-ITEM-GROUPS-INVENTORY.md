@@ -1,5 +1,7 @@
 # Inventory 48 — Telas de grupos de insumos (frontend)
 
+> **Revisão 2 (2026-12-14) — opção "conta no CMV" ([Inventory 51](./SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md)):** a lista ganha a coluna e o filtro "CMV" e o detalhe, o selo e o botão "Tirar do CMV" / "Incluir no CMV"; o botão "Limpar busca" do estado vazio virou "Limpar filtros".
+
 > **Revisão 1 (2026-12-13):** (a) "Voltar para Estoque" (D6, §347) vai sempre à Visão Geral, mesmo quando a tela foi aberta pelo detalhe de um grupo. (b) O menu de ações do grupo ganha "Visualizar" (abre o detalhe, como o clique no nome). (c) D14 e o caso 40: "Ver insumos" (antes "Ver insumos do grupo") leva à Visão Geral sem `?grupo=`, porque a Visão Geral não tem mais filtro de grupos (Inventory 49, Revisão 2). O `?categoria=` das explicações de categoria segue.
 
 | Campo        | Valor |
