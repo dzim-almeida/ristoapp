@@ -46,6 +46,19 @@ describe('EventTimeline', () => {
     window.matchMedia = matchMedia
   })
 
+  it('puts "Mostrar histórico" under the header on a phone, not squeezed beside the title', () => {
+    // Responsive review 2026-12-14: the title broke into three lines beside the button
+    const matchMedia = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+    wrapper = mount(EventTimeline, { props: { events: EVENTS, origin: 'Bebidas e Bar', now: NOW } })
+
+    const toggle = wrapper.get('[data-part="timeline-toggle"]')
+    expect(toggle.text()).toBe('Mostrar histórico')
+    const header = wrapper.get('#timeline-title').element.closest('div.border-b')!
+    expect(header.contains(toggle.element)).toBe(false)
+    window.matchMedia = matchMedia
+  })
+
   it('shows its own error with "Tentar novamente"', () => {
     // Stock-Count 12 · case 35 (the view keeps the result)
     wrapper = mount(EventTimeline, { props: { events: [], origin: '', now: NOW, error: true } })

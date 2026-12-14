@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 import { BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
@@ -7,6 +7,7 @@ import { BaseInput, BaseSelect, BaseTooltipProvider } from '@/shared/components'
 import { CYCLE_CT0041, REPORT, reportItem } from '../test-support/fixtures'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { ReportItem } from '../schemas/report.schema'
+import { mockScreenWidth } from '../test-support/test-screen'
 import ReportConsumptionTable from './ReportConsumptionTable.vue'
 
 let wrapper: VueWrapper | undefined
@@ -15,6 +16,7 @@ afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
+  vi.unstubAllGlobals()
 })
 
 async function mountTable(props: { items: ReportItem[]; cycle: Cycle | null }) {
@@ -99,5 +101,31 @@ describe('ReportConsumptionTable (the "Consumo por insumo" card, G01i-1)', () =>
     expect(wrapper!.text()).not.toMatch(/% do CMV/)
     expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(false)
     expect(wrapper!.get('[data-part="partial-footer"]').text()).toBe('Itens que não foram contados nesta contagem não aparecem aqui.')
+  })
+
+  it('turns each item into a card on a phone, with the value on top and the output and the share under it', async () => {
+    // Responsive review 2026-12-14: the "% do CMV" column was cut off and the value broke into two lines
+    mockScreenWidth(390)
+    await mountTable({ items: REPORT.items, cycle: CYCLE_CT0041 })
+
+    const cards = wrapper!.findAll('[data-part="card"]')
+    expect(wrapper!.find('table').exists()).toBe(false)
+    expect(cards).toHaveLength(5)
+    expect(names()).toEqual(['Filé mignon', 'Tomate italiano', 'Molho de Tomate Rústico', 'Alface americana', 'Manjericão'])
+    expect(cards[0]!.get('[data-part="real"]').text()).toBe('9 kg')
+    expect(cards[0]!.get('[data-part="value"]').text()).toBe('R$ 540,00')
+    expect(cards[0]!.get('[data-part="share"]').text()).toBe('69,6%')
+    expect(wrapper!.get('[data-part="semi-tag"]').text()).toBe('Semi')
+    expect(wrapper!.find('[data-part="bridge"]').exists()).toBe(true)
+  })
+
+  it('has no share on a phone when the count closes no cycle', async () => {
+    // Responsive review 2026-12-14 (G02n)
+    mockScreenWidth(390)
+    await mountTable({ items: REPORT.items, cycle: null })
+
+    expect(wrapper!.findAll('[data-part="card"]')).toHaveLength(5)
+    expect(wrapper!.find('[data-part="share"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="partial-footer"]').exists()).toBe(true)
   })
 })

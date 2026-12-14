@@ -263,6 +263,27 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
   })
 
+  it('fits the three tabs in the width of a phone, with no sideways scroll that hides "Contados"', async () => {
+    // Responsive review 2026-12-14: "Contados" was cut off at 390 px and "Pendentes" at 320 px
+    mockScreenWidth(390)
+    await mountView(executionInProgress())
+
+    const tabs = wrapper!.get('[data-part="items-toolbar"] [role="radiogroup"]')
+    expect(tabs.classes()).toContain('w-full')
+    expect(tabs.element.closest('.overflow-x-auto')).toBeNull()
+    expect(tabs.findAll('[role="radio"]')).toHaveLength(3)
+  })
+
+  it('keeps the tabs at their own width on a desktop', async () => {
+    // Responsive review 2026-12-14
+    mockScreenWidth(1280)
+    await mountView(executionInProgress())
+
+    const tabs = wrapper!.get('[data-part="items-toolbar"] [role="radiogroup"]')
+    expect(tabs.classes()).toContain('w-max')
+    expect(tabs.classes()).not.toContain('w-full')
+  })
+
   it('keeps the save state in a bar fixed at the top on a phone', async () => {
     // Stock-Count 13 · case 21
     mockScreenWidth(390)

@@ -231,12 +231,16 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 id="items-title" class="sr-only">Itens do grupo</h2>
         <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
-          <div class="-mx-1 shrink-0 overflow-x-auto px-1 pb-1 md:pb-0">
+          <!-- On a phone the three tabs share the width and wrap into two lines when they must: a sideways scroll
+               hid "Contados" with no sign that there was more (responsive review 2026-12-14) -->
+          <div :class="phone ? 'shrink-0' : '-mx-1 shrink-0 overflow-x-auto px-1 pb-1 md:pb-0'">
             <BaseSegmentedControl
               :model-value="filters.tab"
               :options="tabs"
               legend="Itens do grupo"
-              class="w-max max-w-none!"
+              :block="phone"
+              :wrap="phone"
+              :class="phone ? undefined : 'w-max max-w-none!'"
               @update:model-value="setFilter({ tab: $event as ItemsTab })"
             />
           </div>

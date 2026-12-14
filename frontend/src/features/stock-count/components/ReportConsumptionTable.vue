@@ -10,6 +10,7 @@ import { computed, ref } from 'vue'
 import { BaseEmptyState, BaseInput, BaseSelect, BaseTable, type SelectOption, type TableColumn } from '@/shared/components'
 import { compareDecimal, formatMoney } from '@/shared/utils/decimal'
 
+import { usePhone } from '../composables/useScreen'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { ReportItem } from '../schemas/report.schema'
 import { cmvShare, percentText, quantityText, REPORT_USE_LABELS, sumMoney } from '../utils'
@@ -57,6 +58,10 @@ const columns = computed<TableColumn[]>(() => [
   ...(closed.value ? [{ key: 'share', label: '% do CMV', width: 'w-56' }] : []),
 ])
 
+// One card per item on a phone: the "% do CMV" column was cut off and the value broke into two lines
+// (responsive review 2026-12-14)
+const phone = usePhone()
+
 const share = (item: ReportItem) => (cycle === null || item.cost_missing ? 0 : cmvShare(item.real_value, cycle.total))
 
 /** "Soma dos insumos R$ 837,30 − semi produzido R$ 76,80 + ... = CMV fechado R$ 775,70": what is zero stays out, but the three terms of the frame. */
@@ -95,7 +100,30 @@ const bridge = computed(() => {
       </div>
     </header>
 
-    <BaseTable :columns="columns" :rows="rows" :row-key="(row) => row.item.id" caption="Consumo de cada insumo no ciclo">
+    <BaseTable :columns="columns" :rows="rows" :row-key="(row) => row.item.id" caption="Consumo de cada insumo no ciclo" :stacked="phone">
+      <template #card="{ row }">
+        <div data-part="consumption-card" class="flex flex-col gap-2">
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex min-w-0 flex-col">
+              <span class="flex flex-wrap items-center gap-2">
+                <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
+                <span v-if="row.kind === 'semi_prepared'" data-part="semi-tag" class="rounded-full border border-border bg-surface-subtle px-2 py-0.5 text-2xs font-semibold text-text-body">Semi</span>
+              </span>
+              <span class="text-xs text-text-muted">{{ row.use ? REPORT_USE_LABELS[row.use] : '—' }}</span>
+            </span>
+            <span data-part="value" class="shrink-0 font-semibold text-text tabular-nums">{{ row.cost_missing ? 'sem custo' : formatMoney(row.real_value) }}</span>
+          </div>
+          <div class="flex items-center gap-3 text-sm">
+            <span class="shrink-0 text-text-muted">Saída <span data-part="real" class="font-medium text-text tabular-nums">{{ quantityText(row.real, row.unit) }}</span></span>
+            <template v-if="closed">
+              <span class="h-2 min-w-0 flex-1 overflow-hidden rounded-sm bg-surface-muted" aria-hidden="true">
+                <span class="block h-full rounded-sm bg-primary" :style="{ width: `${share(row)}%` }" />
+              </span>
+              <span data-part="share" class="shrink-0 text-[13px] font-medium text-text tabular-nums">{{ percentText(String(Math.round(share(row) * 10) / 10)) }}</span>
+            </template>
+          </div>
+        </div>
+      </template>
       <template #cell-item="{ row }">
         <span class="flex flex-col">
           <span class="flex flex-wrap items-center gap-2">

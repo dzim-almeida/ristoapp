@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
-import { usePhone, useTablet } from '../composables/useScreen'
+import { useCompact, usePhone, useTablet } from '../composables/useScreen'
 import { UNIT_LABELS } from '../constants'
 import type { ResultItem, Unit } from '../types'
 import { resultAlerts, type ItemAlert } from '../utils'
@@ -59,6 +59,10 @@ const emit = defineEmits<{
 // detail of the item in a drawer, since the table hides "Esperado" and "Valor est." there
 const phone = usePhone()
 const tablet = useTablet()
+// From 640 to 767 px (a phone held sideways) the columns that stay were 6 to 16 px wider than the screen, for
+// the padding of the cells alone: 8 px a side there (responsive review 2026-12-14)
+const compact = useCompact()
+const tight = computed(() => (compact.value && !phone.value ? 'px-2!' : ''))
 const detailInDrawer = computed(() => review && tablet.value)
 // The item stays set after closing: the drawer plays its exit and gives the focus back to the name
 const detail = ref<ResultItem | null>(null)
@@ -70,7 +74,7 @@ function openDetail(item: ResultItem): void {
 
 // The value fields come only to the admin (D3): without them the column is not drawn
 const withValues = computed(() => items.some((item) => item.estimated_value !== undefined))
-const columns = computed<TableColumn[]>(() => [
+const baseColumns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumos / Grupo' },
   // "Estoque atual" (Stock-Count 32 D8) and "Valor est." leave on tablets (frame 25)
   { key: 'expected', label: 'Estoque atual', align: 'end', class: 'hidden lg:table-cell' },
@@ -82,6 +86,7 @@ const columns = computed<TableColumn[]>(() => [
   // the actions in the drawer of the item, so the table fits 768 px (Stock-Count 13)
   ...((review && !detailInDrawer.value) || (!review && itemMenu) ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
 ])
+const columns = computed<TableColumn[]>(() => baseColumns.value.map((column) => ({ ...column, class: [column.class, tight.value].filter(Boolean).join(' ') })))
 
 const unitLabel = (unit: string) => UNIT_LABELS[unit as Unit] ?? unit
 const quantity = (value: string, unit: string) => `${formatDecimal(value)} ${unitLabel(unit)}`
