@@ -81,7 +81,7 @@ describe('RoutinesTable', () => {
     expect(groups.attributes('title')).toBe('Insumos Secos, Grãos')
     expect(groups.classes().join(' ')).not.toContain('success')
     const all = cell(1, 'scope')
-    expect(all.text()).toBe('Todos os insumos · 148')
+    expect(all.text()).toBe('Completa · 148')
     expect(all.attributes('title')).toBeUndefined()
     expect(all.classes().join(' ')).toContain('success')
   })

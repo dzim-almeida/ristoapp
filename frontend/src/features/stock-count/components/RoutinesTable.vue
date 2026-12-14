@@ -64,7 +64,7 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
 
 /** "O que conta" (Stock-Count 26 §6.3): every item, or the groups with their unique items. */
 function scope(routine: RoutineListEntry) {
-  if (routine.all_items) return { tone: 'success' as const, icon: Package, text: `Todos os insumos · ${routine.unique_item_count}`, title: undefined }
+  if (routine.all_items) return { tone: 'success' as const, icon: Package, text: `Completa · ${routine.unique_item_count}`, title: undefined }
   const groups = routine.groups.length
   return {
     tone: 'neutral' as const,

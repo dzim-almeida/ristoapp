@@ -7,6 +7,7 @@ import { BaseSkeleton } from '@/shared/components'
 import { EXECUTION_ITEMS_MAX } from '../constants'
 import type { AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
 import type { SelectionPreview } from '../types'
+import { ALL_ITEMS_EMPTY_MESSAGE } from '../utils'
 
 const { preview, scope, loading = false } = defineProps<{
   preview: SelectionPreview | null
@@ -20,9 +21,17 @@ const plural = (n: number, one: string, many: string) => `${number(n)} ${n === 1
 /** Nothing to count, or more than the limit: "Iniciar contagem" is off (frame 19). */
 const problem = computed(() => {
   if (!preview) return null
-  if (preview.item_count === 0) return 'Nenhum insumo ativo na seleção. Escolha outro grupo, categoria ou item.'
+  if (preview.item_count === 0) {
+    return scope === 'all' ? ALL_ITEMS_EMPTY_MESSAGE : 'Nenhum insumo ativo na seleção. Escolha outro grupo, categoria ou item.'
+  }
   if (preview.too_large) return `A seleção passa de ${number(EXECUTION_ITEMS_MAX)} insumos. Divida em mais de uma contagem.`
   return null
+})
+
+/** The complete count holds the CMV items (Stock-Count 37 §8.3); the others, the unique items chosen. */
+const countLabel = computed(() => {
+  if (problem.value) return 'insumos'
+  return scope === 'all' ? 'insumos do CMV' : 'insumos únicos'
 })
 
 const shared = computed(() => {
@@ -55,7 +64,7 @@ const notes = computed(() => {
       <BaseSkeleton v-if="loading && !preview" width="w-24" height="h-10" />
       <p v-else class="flex items-baseline gap-2" aria-live="polite">
         <span data-part="count" :class="['text-4xl font-bold', problem ? 'text-danger-text' : 'text-text']">{{ number(preview?.item_count ?? 0) }}</span>
-        <span class="text-sm text-text-muted">{{ problem ? 'insumos' : 'insumos únicos' }}</span>
+        <span class="text-sm text-text-muted">{{ countLabel }}</span>
       </p>
       <p v-if="problem" data-part="problem" class="flex items-start gap-1.5 text-sm text-danger-text" role="alert">
         <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ problem }}

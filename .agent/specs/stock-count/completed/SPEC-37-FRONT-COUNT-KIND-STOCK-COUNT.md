@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (rascunho para aprovação, 2026-12-13) |
+| Status       | Concluída (2026-12-14) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 35](./completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 36](./completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
+| Dependências | [Stock-Count 35](./SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md), [Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md), [Inventory 51](../../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) (a tela para onde o link leva) |
 | Bloqueia     | — |
-| Referência   | [Acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 e leve L3, Revisão 1; [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (contagem avulsa), [Stock-Count 26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"). **Sem frame:** o usuário dispensou a fase de design e pediu, em 2026-12-13, os cartões de opção da criação de ficha técnica |
+| Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 e leve L3, Revisão 1; [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (contagem avulsa), [Stock-Count 26](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"). **Sem frame:** o usuário dispensou a fase de design e pediu, em 2026-12-13, os cartões de opção da criação de ficha técnica |
+
+> **Revisão 1 (2026-12-14) — implementação:** (a) `CompleteCountNotice` ganhou duas props além das do §8.2, `tooLargeText` e `waitingText`: o texto do limite de 1.000 é de cada tela (a avulsa e a rotina mantêm os seus) e a rotina ainda mostra "Preencha a frequência..." sem prévia; (b) `SelectionScopeTabs` ganhou as props `previewLoading` e `noCmvGroups` (a `AdHocView` lê o erro da prévia e as repassa); (c) na `AdHocView`, `COUNT_NO_CMV_GROUPS` desliga **os dois** botões, como o §8.3 pede, e a prévia some (o erro vira `noCmvGroups`); (d) a Completa vazia na avulsa mostra o texto novo de `ALL_ITEMS_EMPTY_MESSAGE` também no resumo; (e) o estado "sem grupo marcado" da rotina é inferido de `unique_item_count === 0` (a prévia da rotina não recusa), e não distingue um grupo marcado sem insumos; (f) em telefones as três abas da Parcial dividem uma linha (`grid-cols-3`); (g) o texto de ajuda da aba Grupos passou a "Selecione um ou mais grupos de contagem ativos." (§8.3). Testes de hoje ajustados só nos textos e nos pontos onde o controle "Todos os insumos" virou os cartões. **Numeração:** a série (era 33, 34 e 35) foi renumerada para 35, 36 e 37 em 2026-12-14.
 
 ---
 
@@ -29,7 +31,7 @@ Sem grupo marcado, a completa é recusada com a mensagem da API (`COUNT_NO_CMV_G
 - `COUNT_NO_CMV_GROUPS` na criação avulsa, na prévia e no início da ocorrência.
 
 **Fora do escopo**
-- Telas dos grupos de insumo: [Inventory 51](../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md).
+- Telas dos grupos de insumo: [Inventory 51](../../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md).
 - Rotina parcial por insumos ou categorias (a API da rotina só aceita grupos de contagem): fica para a série que remove os grupos de contagem.
 - Relatório, avisos de contagem parcial e de ciclo incompleto: os textos de hoje continuam certos (Stock-Count 36 §4).
 - Medição por grupo do inventory: série seguinte.

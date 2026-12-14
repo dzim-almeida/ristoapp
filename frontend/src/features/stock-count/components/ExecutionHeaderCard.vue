@@ -30,7 +30,7 @@ const detailsId = useId()
 defineSlots<{ progress?(): unknown }>()
 
 const SCOPE_TEXTS: Record<Execution['scope'], string> = {
-  all: 'Todos os insumos',
+  all: 'Completa',
   categories: 'Por categorias',
   items: 'Insumos escolhidos',
   groups: 'Grupos escolhidos',

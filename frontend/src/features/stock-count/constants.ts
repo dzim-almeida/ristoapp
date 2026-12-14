@@ -74,6 +74,12 @@ export const TEXT_MAX = 1000
 export const REASON_MIN = 10
 export const REASON_MAX = 500
 export const EXECUTION_ITEMS_MAX = 1000
+
+/** The item groups screen of the inventory: a path, not an import (the features do not import each other). */
+export const ITEM_GROUPS_PATH = '/estoque/grupos'
+/** COUNT_NO_CMV_GROUPS (Stock-Count 35, shown by Stock-Count 37 §5): no item group counts in the CMV. */
+export const NO_CMV_GROUPS_MESSAGE =
+  'Nenhum grupo de insumos conta no CMV. Marque "Conta no CMV" em ao menos um grupo para fazer a contagem completa.'
 /** Measurement (Stock-Count 10): parts per item, items per page, pause before the autosave. */
 export const MEASUREMENTS_MAX = 20
 export const ITEMS_PAGE_SIZE = 50

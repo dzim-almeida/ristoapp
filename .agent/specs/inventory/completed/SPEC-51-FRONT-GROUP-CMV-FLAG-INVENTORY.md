@@ -24,7 +24,7 @@ Mostrar em cada grupo de insumo se ele **conta no CMV**, filtrar a lista por iss
 - Service, schema e composable da rota `PATCH /inventory/groups/{id}/cmv`.
 
 **Fora do escopo**
-- Contagem completa e rotina: [Stock-Count 37](../../stock-count/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md).
+- Contagem completa e rotina: [Stock-Count 37](../../stock-count/completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md).
 - Histórico de auditoria do grupo: o frontend não mostra a auditoria de grupo hoje (conferido: `ItemHistoryList` é do insumo). Nada a fazer.
 - Ação no menu da linha da lista: a mudança fica só no detalhe, que já tem confirmação e aviso (D2).
 
