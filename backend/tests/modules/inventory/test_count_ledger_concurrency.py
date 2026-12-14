@@ -48,7 +48,7 @@ def _ctx(company) -> SecurityContext:
 async def _raw_item(company, name: str, grams: int) -> InventoryItem:
     async with company["factory"]() as session:
         item = InventoryItem(
-            company_id=company["company"].id, created_by=company["admin_id"], category_id=company["category"].id, name=name,
+            company_id=company["company"].id, created_by=company["admin_id"], category_id=company["category"].id, group_id=company["group"].id, name=name,
             normalized_name=normalize_name(name), base_unit="g", unit="kg", min_stock=Decimal(0), max_stock=Decimal(60000),
         )  # fmt: skip
         session.add(item)

@@ -13,7 +13,7 @@ import {
   type TableColumn,
 } from "@/shared/components";
 
-import { usePhone } from "../composables/useScreen";
+import { useCompact, usePhone, useTablet } from "../composables/useScreen";
 import type { ExecutionListEntry } from "../types";
 import { executionKindChip } from "../utils";
 import {
@@ -76,11 +76,21 @@ const canCancel = (execution: ExecutionListEntry) =>
 const showActions = computed(
   () => isAdmin.value || executions.some((execution) => canCancel(execution)),
 );
-const columns = computed<TableColumn[]>(() => [
+// Each row turns into a card on phones (frame 13)
+const phone = usePhone();
+// On a tablet, or a phone held sideways (640 to 1023 px), the kind goes under the origin: with its own
+// column the row is wider than the screen and the menu of the row ends up off to the right
+const tablet = useTablet();
+// From 640 to 767 px the five columns were 38 px wider than the screen, for the padding of the cells alone:
+// 8 px a side there (responsive review 2026-12-14)
+const compact = useCompact();
+const tight = computed(() => (compact.value && !phone.value ? "px-2!" : ""));
+
+const baseColumns = computed<TableColumn[]>(() => [
   { key: "code", label: "Código" },
   { key: "origin", label: "Contagem / Origem" },
   // The kind of the count: the chip that closes the cycle, or not (Stock-Count 32 §10.1)
-  { key: "kind", label: "Composição" },
+  ...(tablet.value ? [] : [{ key: "kind", label: "Composição" }]),
   // The responsible leaves on tablets and phones (frame 13)
   { key: "responsible", label: "Responsável", class: "hidden lg:table-cell" },
   { key: "status", label: "Situação" },
@@ -92,17 +102,21 @@ const columns = computed<TableColumn[]>(() => [
           label: "Ações",
           hideLabel: true,
           align: "end" as const,
-          width: "w-32",
+          // One three-dots button: it fits 56 px (the cell has its own padding)
+          width: "w-14",
         },
       ]
     : []),
 ]);
+const columns = computed<TableColumn[]>(() =>
+  baseColumns.value.map((column) => ({
+    ...column,
+    class: [column.class, tight.value].filter(Boolean).join(" "),
+  })),
+);
 // Everything the row offers lives in the three dots (ExecutionRowMenu), the same in the table and the card
 const isDone = (execution: ExecutionListEntry) =>
   isAdmin.value && execution.status === "completed";
-
-// Each row turns into a card on phones (frame 13)
-const phone = usePhone();
 
 const itemCount = (count: number) =>
   `${count} ${count === 1 ? "insumo" : "insumos"}`;
@@ -242,6 +256,15 @@ const details = (execution: ExecutionListEntry) =>
           <span data-part="details" class="text-xs text-text-muted">{{
             details(row)
           }}</span>
+          <BaseBadge
+            v-if="tablet"
+            data-part="kind"
+            :tone="executionKindChip(row).tone"
+            shape="pill"
+            size="sm"
+            class="w-fit"
+            >{{ executionKindChip(row).label }}</BaseBadge
+          >
         </span>
       </template>
       <template #cell-responsible="{ row }">

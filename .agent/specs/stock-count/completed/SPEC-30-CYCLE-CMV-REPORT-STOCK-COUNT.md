@@ -6,6 +6,8 @@
 
 > **Revisão 3 (2026-12-07) — decisões do usuário:** (a) **`get_period_ledger_totals` removida.** Ficou sem chamador quando a §3 tirou o `_week` (o único que a usava) e fica fora da lista da §3; a remoção é divergência pela AGENT.md §7 (código do `inventory` pelo `public.py`), **decidida explicitamente pelo usuário**. Saíram a função (`inventory/services/count_reads.py`), a re-exportação e o item de `__all__` (`inventory/public.py`), o filtro por data (`start` e `end`) do `repository.ledger_totals`, que só ela usava, o nome na lista do contrato em `tests/test_architecture.py` e o teste `test_by_date_of_the_fact` (caso 02 da Stock-Count 18); o `test_another_company` perdeu só a leitura por data. `get_item_ledger_totals` e o resto ficam. (b) **Caso 13 aceito como está** (R$ 85,00 e R$ 91,00, `test_cmv_cycles_api.py`): as linhas já vêm valoradas pela ADR e o custo médio é coberto pelas specs do `inventory`; o caso não é reescrito e a regra não muda.
 
+> **Revisão 4 (2026-12-13) — campos aditivos:** `CycleOut` ganhou `stock_value`, `stock_cmv_percent` e `composition` (Stock-Count 33). Nada do que esta spec descreve mudou.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-07) |
@@ -13,6 +15,10 @@
 | Dependências | Inventory 37, Stock-Count 29, Inventory 39 (perdas no livro) |
 | Bloqueia     | Stock-Count 32 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 116, 117, 130, 131, 142 a 148, 164 e 167; [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.2, §2.9, §3, §5.3 e §8 (1, 2 e 4); [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §3 a §6, §9, §10, §12 e §13; respostas do usuário de 2026-12-06: Q2A, Q3 e Q10A (aplicadas), Q9A (aplicada) |
+
+> **Revisão 5 (2026-12-13) — grupos que contam no CMV ([Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** o CMV de cada ciclo soma só os insumos que o fechamento do fim do ciclo exigiu (`build_cycles(..., scope)`, `closing_item_ids`); mudar a opção do grupo não reescreve ciclo fechado.
+
+---
 
 ## 1. Objetivo
 

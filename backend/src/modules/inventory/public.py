@@ -61,6 +61,10 @@ from src.modules.inventory.services.count_reads import (
     get_stock_markers,
     get_unlotted_balances,
     list_active_item_ids,
+    ItemGroupRef,
+    get_item_groups,
+    has_cmv_group,
+    list_cmv_countable_item_ids,
     list_countable_item_ids,
     lock_stock_items,
 )
@@ -105,6 +109,7 @@ from src.modules.inventory.services.semi_prepared import (
     SemiPreparedRequest,
     create_semi_prepared,
     rename_semi_prepared,
+    set_semi_prepared_category,
     set_semi_prepared_status,
 )
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
@@ -198,6 +203,7 @@ __all__ = [
     "SemiPreparedRequest",
     "create_semi_prepared",
     "rename_semi_prepared",
+    "set_semi_prepared_category",
     "set_semi_prepared_status",
     # References to another module's document and shortages of a posting
     "StockOrigin",
@@ -341,4 +347,8 @@ __all__ = [
     "get_item_packages",
     "list_active_item_ids",
     "list_countable_item_ids",
+    "list_cmv_countable_item_ids",
+    "has_cmv_group",
+    "ItemGroupRef",
+    "get_item_groups",
 ]

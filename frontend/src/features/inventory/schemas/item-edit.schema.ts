@@ -27,7 +27,8 @@ export function itemEditValues(item: Item): ItemFormValues {
     name: item.name,
     sku: item.sku ?? '',
     description: item.description ?? '',
-    categoryId: item.category.id,
+    groupId: item.group.id,
+    categoryId: item.category?.id ?? null,
     unit: item.unit,
     minStock: item.min_stock,
     maxStock: item.max_stock,
@@ -50,7 +51,12 @@ export function toUpdateItemPayload(item: Item, values: ItemFormValues): UpdateI
   if (sku !== item.sku) payload.sku = sku
   const description = blankToNull(values.description)
   if (description !== item.description) payload.description = description
-  if (values.categoryId && values.categoryId !== item.category.id) payload.category_id = values.categoryId
+  // A semi-prepared item takes group and category from its recipe (Inventory 47 decision 10)
+  if (item.kind !== 'semi_prepared') {
+    if (values.groupId && values.groupId !== item.group.id) payload.group_id = values.groupId
+    // null clears the category (Inventory 47 §4.2)
+    if (values.categoryId !== (item.category?.id ?? null)) payload.category_id = values.categoryId
+  }
   if (values.correctionFactor !== null && !sameDecimal(values.correctionFactor, item.correction_factor)) {
     payload.correction_factor = values.correctionFactor
   }

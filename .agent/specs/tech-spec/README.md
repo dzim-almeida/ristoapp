@@ -27,6 +27,8 @@ A série cruza módulos: as specs do estoque ficam na pasta do `inventory` (acor
 | — | — | Tech-spec 10 | [`SPEC-10-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) | Backend | Concluída (2026-11-05) | Validade por modo na sub-receita, selo "Sem validade", prazos para a OP (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | — | — | Tech-spec 11 | [`SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md`](./completed/SPEC-11-FRONT-CONSERVATION-SHELF-LIFE-TECH-SPEC.md) | Frontend | Concluída (2026-11-06) | Modos de conservação e bloco "Validade" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 
+Série dos grupos (Tech-spec 20 e 21, com Inventory 46 a 49): [roteiro dos grupos](../inventory/ROTEIRO-IMPLEMENTACAO-GRUPOS.md).
+
 ### Série do `operational` (planejada)
 
 Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
@@ -46,6 +48,8 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Tech-spec 17 | [`SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md`](./completed/SPEC-17-ITEM-RECIPE-USE-TECH-SPEC.md) | Backend | Concluída (2026-12-01) | Leitura pública: insumo de uso direto ou só em sub-receita |
 | Tech-spec 18 | [`SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./completed/SPEC-18-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Backend | Concluída (2026-12-01) | Ficha sem o nível de estoque para o cozinheiro |
 | Tech-spec 19 | [`SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./completed/SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Frontend | Concluída (2026-12-03) | Ficha sem o selo de nível e sem "Ver insumo no estoque" para o cozinheiro e o aparelho |
+| Tech-spec 20 | [`SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md`](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) | Backend | Concluída (2026-12-12) | Categorias de ficha por grupo fixo (Pratos e Produção, até 15 cada); categoria da ficha validada pelo tipo; importação de fichas; sincronismo da categoria do insumo produzido (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
+| Tech-spec 21 | [`SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md`](./completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) | Frontend | Concluída (2026-12-12) | Abas Pratos e Produção nas Fichas Técnicas, formulário e Categorias de Ficha por grupo, importação sem criar categoria |
 
 ## 2. Dependências
 

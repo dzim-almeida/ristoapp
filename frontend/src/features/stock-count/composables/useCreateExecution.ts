@@ -7,6 +7,7 @@ import { toApiError } from '@/shared/api/errors'
 import { EXECUTION_ROUTE_NAME, stockCountKeys } from '../constants'
 import { toSelectionBody, type AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
 import { stockCountService, type CreateExecutionBody } from '../service'
+import { NO_CMV_GROUPS_MESSAGE } from '../constants'
 import { ALL_ITEMS_EMPTY_MESSAGE } from '../utils'
 
 const SELECTION_MESSAGES: Record<string, string> = {
@@ -52,6 +53,7 @@ export function useCreateExecution() {
       const code = toApiError(error).code
       // "Todos": the backend also counts the inactive items with balance (Stock-Count 25 D1)
       if (code === 'SELECTION_EMPTY' && values.scope === 'all') selectionError.value = ALL_ITEMS_EMPTY_MESSAGE
+      else if (code === 'COUNT_NO_CMV_GROUPS') selectionError.value = NO_CMV_GROUPS_MESSAGE
       else if (code in SELECTION_MESSAGES) selectionError.value = SELECTION_MESSAGES[code]!
       else if (code === 'RESPONSIBLE_INVALID') responsibleError.value = 'Escolha um responsável ativo (administrador ou estoquista).'
       else if (code === 'EXECUTION_ACTION_FORBIDDEN') alert.value = 'Você não pode fazer esta ação.'

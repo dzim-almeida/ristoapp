@@ -41,6 +41,7 @@ from src.modules.stock_count.database import repository
 from src.modules.stock_count.schemas.cmv import (
     CmvCyclesOut,
     CmvQuery,
+    CycleCompositionOut,
     CycleDetailOut,
     CycleEndOut,
     CycleItemOut,
@@ -52,11 +53,19 @@ from src.modules.stock_count.schemas.cmv import (
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 
+TENTH = Decimal("0.1")
 _ZERO = Decimal(0)
 _ZONE = ZoneInfo(DEFAULT_TIMEZONE)  # decision 9
 _SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
 # What enters the stock without being a consumption: never part of the CMV (planning §3)
 _ENTRIES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE})
+
+
+def stock_cmv_percent(total: Decimal, stock_value: Decimal) -> Decimal | None:
+    """The CMV over the stock of the cycle (opening + purchases), never over the opening alone."""
+    if stock_value <= 0:
+        return None
+    return (total / stock_value * HUNDRED).quantize(TENTH, rounding=ROUND_HALF_UP)
 
 
 def operational_day(moment: datetime) -> date:
@@ -99,6 +108,12 @@ class Parts:
             self.raw_counted - self.semi_produced + self.semi_out + self.losses - self.surpluses
             + self.adjustments + self.others
         )  # fmt: skip
+
+    @property
+    def unexplained(self) -> Decimal:
+        """Raw that left the stock and did not become semi (decision 85). With sales off (147) it holds the
+        direct use in dishes as well (COMO-FUNCIONA): never called theft (decision 117)."""
+        return self.raw_counted - self.semi_produced
 
     def __add__(self, other: "Parts") -> "Parts":
         return Parts(
@@ -179,12 +194,18 @@ def _parts_of(movement_type: MovementType, value: Decimal, *, semi: bool) -> Par
 
 
 def build_cycles(
-    closings: Sequence[ClosingInfo], totals: Sequence[CycleLedgerTotal], kinds: Mapping[uuid.UUID, ItemKind]
+    closings: Sequence[ClosingInfo],
+    totals: Sequence[CycleLedgerTotal],
+    kinds: Mapping[uuid.UUID, ItemKind],
+    scope: Mapping[uuid.UUID, set[uuid.UUID]] | None = None,
 ) -> list[Cycle]:
     """Pure (no I/O): the cycles between consecutive closings. For each item, S at closing k is the
     sum of segments 0..k; entries are the purchase and initial balance lines of the segment; the parts
     are the other lines, with the signs of count decision 85. A cycle is closed when both closings
-    are complete. `totals` come from `get_cycle_ledger_totals(breaks=[closing.cut_at ...])`."""
+    are complete. `totals` come from `get_cycle_ledger_totals(breaks=[closing.cut_at ...])`.
+    With `scope` ({closing: items}), the cycle k holds only the items its end closing required
+    (decision 181, L5); the opening of those items still comes from the ledger. Without it, every
+    item (the old behavior, kept for the property tests)."""
     by_item: dict[uuid.UUID, dict[int, list[CycleLedgerTotal]]] = defaultdict(lambda: defaultdict(list))
     for row in totals:
         if 0 <= row.segment < len(closings):
@@ -192,7 +213,10 @@ def build_cycles(
     cycles = []
     for k in range(1, len(closings)):
         items: dict[uuid.UUID, ItemCycle] = {}
+        required = None if scope is None else scope.get(closings[k].execution_id, set())
         for item_id, segments in by_item.items():
+            if required is not None and item_id not in required:
+                continue
             opening = sum((row.value for s, rows in segments.items() if s < k for row in rows), _ZERO)
             lines = segments.get(k, [])
             entries = sum((row.value for row in lines if row.movement_type in _ENTRIES), _ZERO)
@@ -232,12 +256,20 @@ def _parts_out(parts: Parts) -> CyclePartsOut:
     )  # fmt: skip
 
 
+def _composition_out(parts: Parts) -> CycleCompositionOut:
+    return CycleCompositionOut(
+        unexplained=parts.unexplained, production=parts.semi_out, adjustments=parts.adjustments,
+        losses=parts.losses, others=parts.others, surpluses=parts.surpluses,
+    )  # fmt: skip
+
+
 @dataclass(slots=True)
 class _Built:
     closings: list[ClosingInfo]
     cycles: list[Cycle]
     kinds: dict[uuid.UUID, ItemKind]
     names: dict[uuid.UUID, tuple[str, str, str]]  # item: (name, unit, kind)
+    scope: dict[uuid.UUID, set[uuid.UUID]] = field(default_factory=dict)  # closing: items it required
 
 
 async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
@@ -248,11 +280,15 @@ async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
     ]  # fmt: skip
     if len(closings) < 2:
         return _Built(closings, [], {}, {})
+    scope = await repository.closing_item_ids(
+        session, company_id=ctx.company_id, closing_ids=[closing.execution_id for closing in closings]
+    )
     totals = await get_cycle_ledger_totals(session, ctx, breaks=[closing.cut_at for closing in closings])
-    info = await get_stock_items(session, ctx, {row.item_id for row in totals})
+    in_scope = set().union(*scope.values())  # an item no closing requires is in no cycle: not even read
+    info = await get_stock_items(session, ctx, {row.item_id for row in totals} & in_scope)
     kinds = {item_id: item.kind for item_id, item in info.items()}
     names = {item_id: (item.name, item.unit.value, item.kind.value) for item_id, item in info.items()}
-    return _Built(closings, build_cycles(closings, totals, kinds), kinds, names)
+    return _Built(closings, build_cycles(closings, totals, kinds, scope), kinds, names, scope)
 
 
 async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) -> tuple[Decimal | None, Decimal | None]:
@@ -314,7 +350,7 @@ async def _changed_revisions(
         session, ctx, breaks=[closing.cut_at for closing in built.closings], item_ids=list(markers), entries_until=markers
     )
     index = built.closings.index(cycle.end)
-    before = build_cycles(built.closings, then, built.kinds)[index - 1]
+    before = build_cycles(built.closings, then, built.kinds, built.scope)[index - 1]
     changed = [
         item_id for item_id in markers
         if (cycle.items[item_id].cmv if item_id in cycle.items else _ZERO)
@@ -359,10 +395,13 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
         ]
         revisions.sort(key=lambda revision: revision.at)
         revenue, percent = await _revenue(session, ctx, cycle)
+        stock_value = cycle.opening_value + cycle.entries_value
         outs.append(
             CycleOut(
                 start=_end(cycle.start), end=_end(cycle.end), total=cycle.total, parts=_parts_out(cycle.parts),
                 opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
+                stock_value=stock_value, stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
+                composition=_composition_out(cycle.parts),
                 partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
                 revisions=revisions, revenue=revenue, cmv_percent=percent,
             )  # fmt: skip

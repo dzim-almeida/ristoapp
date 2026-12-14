@@ -12,10 +12,25 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
 import { inventoryService } from '../service'
-import type { HistoryEntry, Item, ItemPackage } from '../types'
+import type { GroupDetail, HistoryEntry, Item, ItemPackage } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
 
 const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
+
+const GROUP = { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false }
+const OTHER_GROUP = { id: '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f', name: 'Carnes', is_system: false }
+
+function groupDetail(group: typeof GROUP, categories: { id: string; name: string; is_active: boolean }[]): GroupDetail {
+  return {
+    ...group,
+    counts_in_cmv: true,
+    category_count: categories.length,
+    item_count: 0,
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+    categories: categories.map((category) => ({ ...category, item_count: 0 })),
+  }
+}
 
 const pkg = (id: string, name: string, overrides: Partial<ItemPackage> = {}): ItemPackage => ({
   id,
@@ -37,6 +52,7 @@ const ITEM: Item = {
   sku: 'PRD-00124',
   description: null,
   category: { ...SECOS, is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   base_unit: 'g',
   min_stock: '5.000',
@@ -98,6 +114,8 @@ async function mountView(role: Role = 'admin', itemId = ITEM.id) {
       { path: '/producao/lotes', name: 'producao-lotes', component: { render: () => null } },
       { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
+      { path: '/estoque/grupos/:groupId', name: 'estoque-grupo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
       { path: '/acesso-negado', name: 'forbidden', component: { render: () => null } },
@@ -151,7 +169,10 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.spyOn(inventoryService, 'getItem').mockResolvedValue(ITEM)
   vi.spyOn(inventoryService, 'getItemHistory').mockResolvedValue(historyPage(1))
-  vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([SECOS])
+  vi.spyOn(inventoryService, 'listGroupOptions').mockResolvedValue([GROUP, OTHER_GROUP])
+  vi.spyOn(inventoryService, 'getGroup').mockImplementation(async (id) =>
+    id === OTHER_GROUP.id ? groupDetail(OTHER_GROUP, []) : groupDetail(GROUP, [{ ...SECOS, is_active: true }]),
+  )
   vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
   vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
 })
@@ -172,7 +193,7 @@ describe('ItemDetailView', () => {
     expect(wrapper!.get('h1').text()).toBe('Milho em conserva')
     // Inventory 20 case 1: a raw item has no lots block
     expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(false)
-    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Secos · SKU PRD-00124')
+    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Geral · Secos · SKU PRD-00124')
     // Revision 3: the level left the cards for the header, beside the name
     expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(3)
     expect(wrapper!.get('[data-part="item-summary"]').text()).not.toContain('Nível')
@@ -207,6 +228,7 @@ describe('ItemDetailView', () => {
       unit: 'kg',
       kind: 'raw',
       category: { ...SECOS, is_active: true },
+      group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
       is_active: true,
       is_resale: false,
       correction_factor: '1.00',
@@ -265,6 +287,7 @@ describe('ItemDetailView', () => {
       unit: 'kg',
       kind: 'raw',
       category: { ...SECOS, is_active: true },
+      group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
       is_active: true,
       is_resale: false,
       correction_factor: '1.00',
@@ -351,15 +374,53 @@ describe('ItemDetailView', () => {
     expect(button('Salvar alterações')!.attributes()).toHaveProperty('disabled')
   })
 
+  const groupSelect = () => select('Escolha o grupo')
+  const categorySelect = () => wrapper!.get('[data-field="categoryId"]').findComponent(BaseSelect)
+
   it('keeps an inactive current category as the chosen option', async () => {
-    // case 24
+    // case 24; Inventory 49 · case 32
     const enlatados = { id: '44444444-4444-4444-8444-444444444444', name: 'Enlatados', is_active: false }
     vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, category: enlatados })
+    vi.mocked(inventoryService.getGroup).mockResolvedValue(groupDetail(GROUP, [enlatados]))
     await mountView('admin')
 
-    const category = select('Escolha a categoria')
-    expect(category.props('modelValue')).toBe(enlatados.id)
-    expect(category.props('options')).toContainEqual({ value: enlatados.id, label: 'Enlatados (inativa)' })
+    expect(categorySelect().props('modelValue')).toBe(enlatados.id)
+    expect(categorySelect().props('options')).toContainEqual({ value: enlatados.id, label: 'Enlatados (inativa)' })
+  })
+
+  it('shows the group and the category of the item, and "Sem categoria" when there is none', async () => {
+    // Inventory 49 · case 32
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, category: null })
+    await mountView('admin')
+
+    expect(groupSelect().props('modelValue')).toBe(GROUP.id)
+    expect(categorySelect().props('modelValue')).toBeNull()
+    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Geral · SKU PRD-00124')
+  })
+
+  it('sends group_id and category_id null when the group changes and the category does not follow', async () => {
+    // Inventory 49 · case 33
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, group: OTHER_GROUP, category: null })
+    await mountView('admin')
+
+    groupSelect().vm.$emit('update:modelValue', OTHER_GROUP.id)
+    await flushPromises()
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, { group_id: OTHER_GROUP.id, category_id: null })
+  })
+
+  it('does not send the group when only another field changed', async () => {
+    // Inventory 49 · case 33
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, name: 'Milho verde' })
+    await mountView('admin')
+
+    await wrapper!.get('input[name="name"]').setValue('Milho verde')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, { name: 'Milho verde' })
   })
 
   it('asks for similar names only after the name changes, without the item itself', async () => {
@@ -611,6 +672,15 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     vi.spyOn(inventoryService, 'getRecipeByItem').mockResolvedValue(BY_ITEM)
   })
 
+  it('locks the group and the category with the note of the recipe', async () => {
+    // Inventory 49 · case 34
+    await mountView('admin', SEMI.id)
+
+    expect(select('Escolha o grupo').props('disabled')).toBe(true)
+    expect(wrapper!.get('[data-field="categoryId"]').findComponent(BaseSelect).props('disabled')).toBe(true)
+    expect(wrapper!.get('[data-part="locked-note"]').text()).toBe('Definido pela ficha técnica.')
+  })
+
   it('hides the resale box', async () => {
     // Inventory 25 · D1
     await mountView('admin', SEMI.id)
@@ -747,6 +817,7 @@ describe('ItemDetailView for the cook (Inventory 41 §10.2)', () => {
     unit: 'kg',
     kind: 'raw',
     category: { ...SECOS, is_active: true },
+    group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
     is_active: true,
     is_resale: false,
     correction_factor: '1.00',

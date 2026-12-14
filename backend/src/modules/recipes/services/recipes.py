@@ -30,7 +30,13 @@ from src.modules.recipes.costing import (
     round_half_up,
 )
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import RECIPE_UNIQUE_NAME_CONSTRAINT, Recipe, RecipeType
+from src.modules.recipes.database.model import (
+    GROUP_OF_TYPE,
+    RECIPE_UNIQUE_NAME_CONSTRAINT,
+    Recipe,
+    RecipeCategory,
+    RecipeType,
+)
 from src.modules.recipes.schemas.recipes import (
     FINAL_DISH_ONLY,
     SUB_RECIPE_ONLY,
@@ -109,12 +115,20 @@ async def _get_locked(session: AsyncSession, ctx: SecurityContext, recipe_id: uu
     return recipe
 
 
-async def _check_category(session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID) -> None:
+async def _check_category(
+    session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID, recipe_type: RecipeType
+) -> RecipeCategory:
+    """Of the company, active and linked to the group of the recipe's type (groups decision 9).
+    The link is read FOR SHARE: an unlink waits for this commit (Tech-spec 20 §6.1)."""
     category = await repository.get_category(session, company_id=ctx.company_id, category_id=category_id)
     if category is None:
         raise errors.category_not_found_for_recipe()
     if not category.is_active:
         raise errors.category_inactive()
+    group = GROUP_OF_TYPE[recipe_type]
+    if not await repository.is_linked_for_share(session, company_id=ctx.company_id, category_id=category.id, group=group):
+        raise errors.category_not_in_recipe_group(group)
+    return category
 
 
 async def _check_name_free(
@@ -239,6 +253,7 @@ async def _create_semi_prepared(
     payload: CreateSubRecipeRequest,
     lines: list[ValidLine],
     yield_base: Decimal,
+    category: RecipeCategory,
 ) -> uuid.UUID:
     """The item of the new sub-recipe, with its initial balance at the theoretical cost of
     the recipe that does not exist yet (decision 8)."""
@@ -254,6 +269,7 @@ async def _create_semi_prepared(
         max_stock=payload.max_stock,
         initial_quantity=payload.initial_stock,
         unit_cost=round_half_up(consolidated / yield_base, UNIT_COST_PLACES) if has_stock else None,
+        category_name=category.name,  # the item takes the stock category of the same name (decision 10)
     )
     try:
         info = await inventory_public.create_semi_prepared(session, ctx, request)
@@ -272,11 +288,11 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
 async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> Recipe:
     """Add one recipe using the normal business rules; the caller owns the commit."""
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
-    await _check_category(session, ctx, payload.category_id)
+    recipe_type = RecipeType(payload.recipe_type)
+    category = await _check_category(session, ctx, payload.category_id, recipe_type)
     normalized_name = inventory_public.normalize_name(payload.name)
     await _check_name_free(session, ctx, normalized_name)
 
-    recipe_type = RecipeType(payload.recipe_type)
     shelf_lives = []
     if isinstance(payload, CreateSubRecipeRequest):
         # Decision 56: a new sub-recipe always has a shelf life
@@ -317,7 +333,7 @@ async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cre
             "yield_unit": payload.control_unit,
             "yield_base": yield_base,
             "losses_cost": payload.losses_cost,
-            "inventory_item_id": await _create_semi_prepared(session, ctx, payload, lines, yield_base),
+            "inventory_item_id": await _create_semi_prepared(session, ctx, payload, lines, yield_base, category),
         }
 
     values["code_number"] = await repository.next_code_number(session, company_id=ctx.company_id)
@@ -372,8 +388,12 @@ async def update_recipe(
             raise errors.shelf_life_required()
 
     if "category_id" in sent and payload.category_id != recipe.category_id:
-        await _check_category(session, ctx, payload.category_id)  # the current one may stay, even inactive
+        # The current one may stay, even inactive or out of the group
+        category = await _check_category(session, ctx, payload.category_id, recipe_type)
         recipe.category_id = payload.category_id
+        if recipe.inventory_item_id is not None:
+            # The produced item follows the category of its sub-recipe (groups decision 10)
+            await inventory_public.set_semi_prepared_category(session, ctx, recipe.inventory_item_id, category.name)
 
     if "name" in sent and payload.name != recipe.name:
         normalized_name = inventory_public.normalize_name(payload.name)

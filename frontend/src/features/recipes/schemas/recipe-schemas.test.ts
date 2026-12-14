@@ -34,26 +34,43 @@ describe('recipe list schemas', () => {
 })
 
 describe('recipe filters in the URL', () => {
+  const APP = { ...DEFAULTS, type: 'final_dish' as const }
+
   it('reads the known values and ignores the others', () => {
-    // case 02
-    expect(readRecipesQuery({ saude: 'alerta', tipo: 'x' })).toEqual({ ...DEFAULTS, health: 'alert', type: null })
+    // case 02; Tech-spec 21 case 2: the tab of the app defaults to final dishes
+    expect(readRecipesQuery({ saude: 'alerta', tipo: 'x' })).toEqual({ ...APP, health: 'alert' })
     expect(
       readRecipesQuery({ busca: ' molho ', categoria: UUID, tipo: 'sub-receita', status: 'inativas', pagina: '2' }),
     ).toEqual({ search: 'molho', categoryId: UUID, type: 'sub_recipe', status: 'inactive', health: null, page: 2 })
     expect(readRecipesQuery({ categoria: 'abc', status: 'todas', pagina: '0', busca: 'x'.repeat(130) })).toEqual({
-      ...DEFAULTS,
+      ...APP,
       search: 'x'.repeat(120),
     })
   })
 
+  it('keeps the old links valid: tipo=prato is the default tab and tipo=sub-receita the other', () => {
+    expect(readRecipesQuery({ tipo: 'prato' }).type).toBe('final_dish')
+    expect(readRecipesQuery({ tipo: ['sub-receita', 'prato'] }).type).toBe('sub_recipe')
+  })
+
+  it('lists every type on the device, which has no tabs', () => {
+    expect(readRecipesQuery({}, { device: true }).type).toBeNull()
+    expect(readRecipesQuery({ tipo: 'sub-receita' }, { device: true }).type).toBe('sub_recipe')
+  })
+
   it('writes only what differs from the defaults', () => {
-    expect(toRecipesQuery(DEFAULTS)).toEqual({})
-    expect(toRecipesQuery({ ...DEFAULTS, type: 'final_dish', status: 'active', health: 'profitable', page: 3 })).toEqual({
-      tipo: 'prato',
+    expect(toRecipesQuery(APP)).toEqual({})
+    expect(toRecipesQuery({ ...APP, type: 'sub_recipe', status: 'active', page: 3 })).toEqual({
+      tipo: 'sub-receita',
       status: 'ativas',
-      saude: 'lucrativo',
       pagina: '3',
     })
+    expect(toRecipesQuery({ ...APP, health: 'profitable' })).toEqual({ saude: 'lucrativo' })
+  })
+
+  it('writes tipo=prato on the device, where null is "every type"', () => {
+    expect(toRecipesQuery(DEFAULTS, { device: true })).toEqual({})
+    expect(toRecipesQuery({ ...DEFAULTS, type: 'final_dish' }, { device: true })).toEqual({ tipo: 'prato' })
   })
 })
 

@@ -41,4 +41,18 @@ describe('MeasurementRow', () => {
     expect(mountRow('un', [], false).getComponent(BaseIconButton).props('disabled')).toBe(true)
     expect(mountRow('un', [], true).getComponent(BaseIconButton).props('disabled')).toBe(false)
   })
+
+  it('lets the quantity field keep its width: the unit and the trash go under it when the row is too narrow', () => {
+    // Responsive review 2026-12-14: at 390 px the field had 96 px and its placeholder was cut ("Quantid...")
+    const wrapper = mountRow('g')
+
+    const row = wrapper.get('[data-part="measurement-row"]')
+    expect(row.classes()).toContain('flex-wrap')
+    const quantity = row.get('input')
+    expect(quantity.element.closest('div')!.className).toContain('min-w-28')
+    // The unit and the trash button travel together, in a group that wraps as one
+    const group = row.get('.min-w-40')
+    expect(group.findComponent(BaseSelect).exists()).toBe(true)
+    expect(group.findComponent(BaseIconButton).exists()).toBe(true)
+  })
 })

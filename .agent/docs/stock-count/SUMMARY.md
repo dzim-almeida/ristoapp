@@ -1,14 +1,17 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-10 (documentação enxugada: documentos superados arquivados e o funcionamento unificado em [COMO-FUNCIONA](./COMO-FUNCIONA.md)). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07._
+_Última atualização: 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
-**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 32 do módulo concluídas, em `specs/stock-count/completed/`.
+**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 34 do módulo concluídas, em `specs/stock-count/completed/`.
 
 ## O que está pronto
 
 | Área | Entrega | Specs |
 |------|---------|-------|
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
+| CMV por grupo (divisão) | A contagem completa é dividida em um cartão por grupo de insumo que conta no CMV (`inventory_group_id` no grupo congelado, migração `da9b1aaa41cd`) | 38 |
+| CMV por grupo (frontend) | Cartões Completa · Parcial na contagem avulsa e na rotina, aviso dos grupos que contam no CMV (com link para os grupos de insumo) e `COUNT_NO_CMV_GROUPS` | 37 |
+| CMV por grupo (backend) | Contagem completa, fechamento de ciclo e CMV pelos grupos de insumo que contam no CMV (Inventory 50); `COUNT_NO_CMV_GROUPS` | 35 e 36 (série dos grupos CMV) |
 | Grupos e rotinas | Grupos, rotinas com quatro frequências, agenda calculada na leitura, rotina "Todos os insumos" | 02, 03, 25, 26 |
 | Execução | Avulsa, por categoria, grupo ou item; composição congelada; ocorrência de rotina; atribuir e cancelar | 04 |
 | Medição | Parcelas por unidade ou embalagem, envio com movimento marcado, contagem cega para o estoquista | 05, 10 |
@@ -16,6 +19,7 @@ _Última atualização: 2026-12-10 (documentação enxugada: documentos superado
 | Baixa | "Validar e baixar" grava a baixa do bruto e, pela etiqueta, do semi-preparado; estorno com senha | 15, 16, 17, 20, 22 |
 | Relatório | Consumo e CMV da semana, CMV por período, perdas declaradas, potes e faturamento | 18, 21, 23, 24, 27, 28 |
 | Fechamento | Ciclo de fechamento, contagem tardia, CMV por ciclo sem estimativa, relatório da contagem parcial | 29, 30, 32 |
+| Cartão do CMV | Equação do ciclo e anéis do estoque e da composição do CMV, com os valores da API | 33, 34 |
 | Etiquetas e potes | Etiqueta não lida, descarte, saída sem leitura, pote irregular, nova etiqueta do lote | 31, 32 |
 | Telas | Visão Geral, grupos, rotinas, progresso, conferência, resultado, relatório, CMV, responsivo | 07 a 14, 19 a 21, 24, 26, 32 e UI 17 |
 | Verificação | Ponta a ponta V1 a V16 e C1 a C11, com as correções que ela pediu | Registros em [archive/](./archive/) |
@@ -39,6 +43,7 @@ Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das
 - **Aviso "Imprima a nova etiqueta do lote":** lê só a primeira página da trilha (50 eventos). Uma contagem com mais eventos depois da validação pode deixar um pote de fora.
 - **Relatório:** a contagem regular completa ainda mostra "Contagem parcial" no cartão do CMV (pré-existente, ver a Revisão 13 da [Stock-Count 32](../../specs/stock-count/completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md)).
 - **Figma:** há divergências com o frame, algumas ainda aguardando decisão do usuário. Estão no [CHANGELOG de 2026-12-07](./CHANGELOG.md), nas seções "Divergências".
+- **Sobras negativas no anel da composição:** se uma sobra de contagem for estornada num ciclo posterior, a linha não aparece e a legenda deixa de fechar com o CMV total (ver a Revisão 1 da [Stock-Count 34](../../specs/stock-count/completed/SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md)). Aguarda decisão do usuário.
 - **Suíte contra o Neon:** não rodada antes do PR. O usuário dispensou por ora (2026-12-04).
 - **Cabeçalho da Stock-Count 32:** diz "parcial". As Revisões 6, 13, 16 e 17 da própria spec registram o CMV por ciclo, o relatório e os avisos como implementados.
 - **Outros módulos ligados à série:** navegador não verificado em Production 23 e Transactions 21; Inventory 42 com pendências; Operational 13 sem frames aprovados. Situação na spec de cada uma.

@@ -7,7 +7,7 @@ const SECOS = 'd23fab43-c70f-473b-ac39-629e6694bb38'
 const MERCEARIA = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71'
 const NAMES: Record<string, string> = { [SECOS]: 'Secos', [MERCEARIA]: 'Mercearia' }
 
-const CONTEXT: HistoryContext = { baseUnit: 'g', categoryName: (id) => NAMES[id] ?? null }
+const CONTEXT: HistoryContext = { baseUnit: 'g', categoryName: (id) => NAMES[id] ?? null, groupName: (id) => NAMES[id] ?? null }
 
 const entry = (overrides: Partial<HistoryEntry>): HistoryEntry => ({
   id: '3682889a-1850-43b0-9bf2-ca753241a88d',
@@ -72,6 +72,20 @@ describe('describeHistoryEntry', () => {
 
     expect(describeHistoryEntry(entry({ changes: known }), CONTEXT).details).toEqual(['Categoria: Secos → Mercearia'])
     expect(describeHistoryEntry(entry({ changes: unknown }), CONTEXT).details).toEqual(['Categoria alterada'])
+  })
+
+  it('writes the group change, and the category going to or coming from none', () => {
+    // Inventory 49 · case 34
+    const group = { group_id: { from: SECOS, to: MERCEARIA } }
+    const cleared = { category_id: { from: SECOS, to: null } }
+    const set = { category_id: { from: null, to: MERCEARIA } }
+    const both = { category_id: { from: SECOS, to: MERCEARIA }, group_id: { from: SECOS, to: MERCEARIA } }
+
+    expect(describeHistoryEntry(entry({ changes: group }), CONTEXT).details).toEqual(['Grupo: Secos → Mercearia'])
+    expect(describeHistoryEntry(entry({ changes: cleared }), CONTEXT).details).toEqual(['Categoria: Secos → sem categoria'])
+    expect(describeHistoryEntry(entry({ changes: set }), CONTEXT).details).toEqual(['Categoria: sem categoria → Mercearia'])
+    expect(describeHistoryEntry(entry({ changes: both }), CONTEXT).details).toEqual(['Grupo: Secos → Mercearia', 'Categoria: Secos → Mercearia'])
+    expect(describeHistoryEntry(entry({ changes: { group_id: { from: SECOS, to: '00000000-0000-4000-8000-000000000000' } } }), CONTEXT).details).toEqual(['Grupo alterado'])
   })
 
   it('describes a new package factor', () => {

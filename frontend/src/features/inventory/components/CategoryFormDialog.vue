@@ -9,13 +9,10 @@ import { BaseAlert, BaseButton, BaseDialog, BaseField, BaseInput } from '@/share
 import { useSaveCategory } from '../composables/useSaveCategory'
 import { CATEGORY_NAME_MAX, categoryFormSchema } from '../schemas/category.schema'
 import type { Category, CategoryFormValues } from '../types'
-import { formatCategoryName } from '../utils'
 
-const { category = null, suggestedName } = defineProps<{
-  /** null = new category; otherwise rename this one. */
-  category?: Category | null
-  /** Confirm a category read from a spreadsheet. */
-  suggestedName?: string
+const { category = null } = defineProps<{
+  /** null = new category; otherwise rename this one (a GroupCategory row has no created_at: id and name are enough). */
+  category?: Pick<Category, 'id' | 'name'> | null
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -27,8 +24,6 @@ const emit = defineEmits<{
   /** The category being renamed no longer exists (D2). */
   gone: []
 }>()
-
-const suggestionMode = () => category === null && suggestedName !== undefined
 
 const FORM_ID = `category-form-${useId()}`
 const { save, pending, reset } = useSaveCategory()
@@ -45,7 +40,7 @@ const form = useForm({
     if (pending.value) return
     apiFieldError.value = null
     generalError.value = null
-    const name = suggestionMode() ? formatCategoryName(value.name) : value.name.trim()
+    const name = value.name.trim()
     try {
       const saved = await save(category?.id ?? null, name)
       emit('saved', saved, category === null)
@@ -80,7 +75,7 @@ watch(
     apiFieldError.value = null
     generalError.value = null
     reset()
-    form.reset({ name: category?.name ?? (suggestedName ? formatCategoryName(suggestedName) : '') })
+    form.reset({ name: category?.name ?? '' })
   },
   { immediate: true },
 )
@@ -107,12 +102,11 @@ function onSubmit(): void {
 <template>
   <BaseDialog
     v-model:open="open"
-    :title="category ? 'Renomear Categoria' : suggestionMode() ? 'Confirmar nova categoria' : 'Nova Categoria'"
+    :title="category ? 'Renomear Categoria' : 'Nova Categoria'"
     :icon="category ? Pencil : Tag"
     size="sm"
   >
     <form :id="FORM_ID" novalidate class="flex flex-col gap-5" @submit.prevent="onSubmit">
-      <p v-if="suggestionMode()" class="text-sm text-text-muted">Confirme para cadastrar esta categoria e atualizar a prévia da importação.</p>
       <BaseAlert v-if="generalError" tone="danger" live>{{ generalError }}</BaseAlert>
 
       <form.Field name="name">
@@ -124,7 +118,6 @@ function onSubmit(): void {
               name="name"
               autocomplete="off"
               :maxlength="CATEGORY_NAME_MAX"
-              :readonly="suggestionMode()"
               @update:model-value="
                 (value) => {
                   apiFieldError = null
@@ -140,7 +133,7 @@ function onSubmit(): void {
 
     <template #footer>
       <BaseButton variant="secondary" size="sm" :disabled="pending" @click="open = false">Cancelar</BaseButton>
-      <BaseButton type="submit" :form="FORM_ID" size="sm" :loading="pending">{{ suggestionMode() ? 'Criar categoria' : 'Salvar' }}</BaseButton>
+      <BaseButton type="submit" :form="FORM_ID" size="sm" :loading="pending">Salvar</BaseButton>
     </template>
   </BaseDialog>
 </template>

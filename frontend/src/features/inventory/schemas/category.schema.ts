@@ -13,11 +13,6 @@ export const categorySchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 })
 
-export const suggestedCategoriesSchema = z.object({
-  created: z.array(categorySchema),
-  skipped: z.array(z.string()),
-})
-
 export const CATEGORY_NAME_MAX = 80
 
 // Only trim here: the backend also collapses inner spaces, and its name is the one shown

@@ -92,12 +92,23 @@ describe('useCreateExecution', () => {
     expect(router.currentRoute.value.name).toBe('contagem-avulsa')
   })
 
+  it('shows the message of the spec when no item group counts in the CMV', async () => {
+    // Stock-Count 37 · case 07
+    vi.spyOn(stockCountService, 'createExecution').mockRejectedValue(new ApiError(422, 'COUNT_NO_CMV_GROUPS', 'x'))
+    const { api } = await setup()
+
+    expect(await api.create({ ...VALUES, scope: 'all', groupIds: [] }, true, true)).toBe(false)
+    expect(api.selectionError.value).toBe(
+      'Nenhum grupo de insumos conta no CMV. Marque "Conta no CMV" em ao menos um grupo para fazer a contagem completa.',
+    )
+  })
+
   it('names the inactive items with balance on an empty count of every item', async () => {
     // Stock-Count 26 · case 10
     vi.spyOn(stockCountService, 'createExecution').mockRejectedValue(new ApiError(422, 'SELECTION_EMPTY', 'x'))
     const { api } = await setup()
 
     expect(await api.create({ ...VALUES, scope: 'all', groupIds: [] }, true, true)).toBe(false)
-    expect(api.selectionError.value).toBe('Não há insumos ativos, nem inativos com saldo, para contar.')
+    expect(api.selectionError.value).toBe('Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.')
   })
 })

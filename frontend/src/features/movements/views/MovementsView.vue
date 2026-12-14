@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Plus } from '@lucide/vue'
+import { Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 import { useAuthStore } from '@/features/auth/store'
@@ -126,10 +126,6 @@ function onGone(text: string): void {
   <section aria-labelledby="movements-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <ArrowLeftRight class="size-3.5" aria-hidden="true" />
-          Módulo de suprimentos
-        </p>
         <h1 id="movements-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Movimentações</h1>
         <p class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
       </div>

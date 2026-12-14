@@ -7,16 +7,17 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import { installAuthGuard } from '@/features/auth/route'
 import { authService } from '@/features/auth/service'
 import type { AuthResponse, Role } from '@/features/auth/types'
-import { createAppRouter, routes } from '@/router'
+import { createAppRouter, NOT_FOUND_ROUTE_NAME, routes } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { BASE_UNIT_CHANGE_ROUTE_NAME, CATEGORIES_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
+import { BASE_UNIT_CHANGE_ROUTE_NAME, GROUP_DETAIL_ROUTE_NAME, GROUPS_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/InventoryView.vue', () => ({ default: { render: () => null } }))
-vi.mock('./views/CategoriesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/GroupsView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/GroupDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
@@ -120,26 +121,41 @@ describe('inventory route', () => {
     expect(router.currentRoute.value.name).toBe(ITEM_DETAIL_ROUTE_NAME)
   })
 
-  it('opens the categories for an admin, inside Estoque', async () => {
-    // Inventory 06 · case 06
-    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
-    await router.push('/estoque/categorias')
+  it.each(['admin', 'stockist', 'cook'] as const)('opens the groups for a %s, inside Estoque', async (role) => {
+    // Inventory 48 · case 06
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+    await router.push('/estoque/grupos')
 
-    const { breadcrumb, activeName } = navigation('admin')
+    const { breadcrumb, activeName } = navigation(role)
 
-    expect(router.currentRoute.value.name).toBe(CATEGORIES_ROUTE_NAME)
-    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Categorias'])
+    expect(router.currentRoute.value.name).toBe(GROUPS_ROUTE_NAME)
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Grupos'])
     expect(activeName.value).toBe('estoque')
-    expect(document.title).toBe('Categorias · RistoApp')
+    expect(document.title).toBe('Grupos · RistoApp')
   })
 
-  it.each(['stockist', 'cook'] as const)('denies the categories to a %s', async (role) => {
-    // Inventory 06 · case 07
+  it.each(['admin', 'stockist', 'cook'] as const)('opens a group detail for a %s, as "Grupo" under Grupos', async (role) => {
+    // Inventory 48 · case 07
     vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+    await router.push('/estoque/grupos/65fe7946-bb26-4a36-9c59-322acdeb072b')
+
+    const { breadcrumb, activeName } = navigation(role)
+
+    expect(router.currentRoute.value.name).toBe(GROUP_DETAIL_ROUTE_NAME)
+    expect(router.currentRoute.value.params.groupId).toBe('65fe7946-bb26-4a36-9c59-322acdeb072b')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Grupos', 'Grupo'])
+    expect(breadcrumb.value[2]?.to).toBe('/estoque/grupos')
+    expect(activeName.value).toBe('estoque')
+    expect(document.title).toBe('Grupo · RistoApp')
+  })
+
+  it('no longer has the categories screen', async () => {
+    // Inventory 48 · case 08
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
 
     await router.push('/estoque/categorias')
 
-    expect(router.currentRoute.value.name).toBe('forbidden')
+    expect(router.currentRoute.value.name).toBe(NOT_FOUND_ROUTE_NAME)
   })
 
   it.each(['admin', 'stockist'] as const)('allows the import for a %s', async (role) => {

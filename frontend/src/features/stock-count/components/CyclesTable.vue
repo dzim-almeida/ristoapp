@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router'
 import { BaseBadge, BaseTable, type TableColumn } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
+import { usePhone } from '../composables/useScreen'
 import { CYCLE_ROUTE_NAME } from '../constants'
 import type { Cycle } from '../schemas/cmv.schema'
 import { CYCLE_PARTIAL_NOTE, cycleSpan, lastRevision, shortDate } from '../utils'
@@ -21,10 +22,32 @@ const columns: TableColumn[] = [
   { key: 'situation', label: 'Situação' },
 ]
 const rows = computed(() => cycles)
+// One card per cycle on a phone: the table lost its last column to the sideways scroll (responsive review 2026-12-14)
+const phone = usePhone()
 </script>
 
 <template>
-  <BaseTable :columns="columns" :rows="rows" :row-key="(row) => row.end.execution.id" caption="Ciclos fechados do período">
+  <BaseTable :columns="columns" :rows="rows" :row-key="(row) => row.end.execution.id" caption="Ciclos fechados do período" :stacked="phone">
+    <template #card="{ row }">
+      <div data-part="cycle-card" class="flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-3">
+          <span data-part="cycle-span" class="min-w-0 font-medium text-text tabular-nums">{{ cycleSpan(row) }}</span>
+          <BaseBadge v-if="lastRevision(row)" data-part="cycle-situation" tone="amber" shape="pill" class="shrink-0">Revisado em {{ shortDate(lastRevision(row)!.at) }}</BaseBadge>
+          <BaseBadge v-else data-part="cycle-situation" tone="success" shape="pill" class="shrink-0">Fechado</BaseBadge>
+        </div>
+        <div class="flex items-baseline justify-between gap-3">
+          <RouterLink
+            data-part="cycle-code"
+            :to="{ name: CYCLE_ROUTE_NAME, params: { executionId: row.end.execution.id } }"
+            class="font-medium text-text hover:text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+          >
+            {{ row.end.execution.code }}
+          </RouterLink>
+          <span data-part="cycle-total" class="text-lg font-semibold text-text tabular-nums">{{ formatMoney(row.total) }}</span>
+        </div>
+        <span v-if="row.partial_counts > 0" data-part="cycle-partial-note" class="text-xs text-text-muted">{{ CYCLE_PARTIAL_NOTE }}</span>
+      </div>
+    </template>
     <template #cell-span="{ row }">
       <span class="flex flex-col gap-0.5">
         <span data-part="cycle-span" class="font-medium text-text tabular-nums">{{ cycleSpan(row) }}</span>

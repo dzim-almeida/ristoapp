@@ -48,7 +48,11 @@ describe('occurrenceError', () => {
     expect(occurrenceError(new ApiError(422, 'COUNT_TOO_MANY_ITEMS', 'x'))).toBe(
       'A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina.',
     )
-    expect(occurrenceError(new ApiError(422, 'SELECTION_EMPTY', 'x'))).toBe('Não há insumos ativos, nem inativos com saldo, para contar.')
+    expect(occurrenceError(new ApiError(422, 'SELECTION_EMPTY', 'x'))).toBe('Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.')
+    // Stock-Count 37 · case 17
+    expect(occurrenceError(new ApiError(422, 'COUNT_NO_CMV_GROUPS', 'x'))).toBe(
+      'Nenhum grupo de insumos conta no CMV. Marque "Conta no CMV" em ao menos um grupo para fazer a contagem completa.',
+    )
     // The server names the closing already open (pending item 7)
     expect(occurrenceError(new ApiError(409, 'CLOSING_ALREADY_OPEN', 'Já há um fechamento em andamento (CT-0007).'))).toBe('Já há um fechamento em andamento (CT-0007).')
   })

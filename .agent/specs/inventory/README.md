@@ -33,7 +33,7 @@
 | Inventory 20 | [`SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md`](./completed/SPEC-20-FRONT-ITEM-LOTS-INVENTORY.md) | Frontend | Concluída (2026-11-06) | Lotes no detalhe do insumo e "Ver lotes" (série da [parte 3 do `production`](../production/README.md#5-parte-3--lotes-validade-e-etiquetas-planejada)) |
 | Inventory 43 | [`SPEC-43-IMPORT-LIMITS-INVENTORY.md`](./completed/SPEC-43-IMPORT-LIMITS-INVENTORY.md) | Backend e frontend | Concluída (2026-12-08) | Spec avulsa (veio da `develop` como 27): importa insumos com limites ausentes e permite revisar as pendências no Estoque |
 
-Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md).
+Ordem de implementação: [roteiro](./ROTEIRO-IMPLEMENTACAO.md). Série dos grupos (Inventory 46 a 49 e Tech-spec 20 e 21): [roteiro dos grupos](./ROTEIRO-IMPLEMENTACAO-GRUPOS.md).
 
 ### Série do `operational` (planejada)
 
@@ -55,6 +55,10 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Inventory 26 | [`SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md`](./completed/SPEC-26-FRONT-STALE-BALANCE-INVENTORY.md) | Frontend | Concluída | Marcador, legenda e lembrete de saldo desatualizado na Visão Geral e no detalhe do insumo |
 | Inventory 44 | [`SPEC-44-LOTS-EXCLUDE-DEPLETED-INVENTORY.md`](./completed/SPEC-44-LOTS-EXCLUDE-DEPLETED-INVENTORY.md) | Backend | Concluída | Filtro `exclude_depleted` em `GET /inventory/lots` (ADR-002) |
 | Inventory 45 | [`SPEC-45-API-MESSAGES-NOMENCLATURE-INVENTORY.md`](./completed/SPEC-45-API-MESSAGES-NOMENCLATURE-INVENTORY.md) | Backend | Concluída | Mensagens de erro do `inventory`, `sales`, `recipes` e `production` com a nomenclatura do ADR-002 |
+| Inventory 46 | [`SPEC-46-ITEM-GROUPS-INVENTORY.md`](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) | Backend | Concluída (2026-12-12) | Grupos de insumos: tabelas `inventory_groups` e `inventory_group_categories`, migração dos dados, rotas de grupos e vínculos (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
+| Inventory 47 | [`SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md`](./completed/SPEC-47-ITEM-GROUP-REQUIRED-INVENTORY.md) | Backend | Concluída (2026-12-12) | Grupo obrigatório no insumo e categoria opcional presa ao grupo; filtro e resumo por grupo; importação com grupo; fallback do `category` no `public.py`; produzido com grupo e categoria travados |
+| Inventory 48 | [`SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md`](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) | Frontend | Concluída (2026-12-12) | Telas de grupos: lista, detalhe com as categorias vinculadas, criar, renomear e excluir; botão "Grupos" no lugar de "Categorias" (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
+| Inventory 49 | [`SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md`](./completed/SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md) | Frontend | Concluída (2026-12-12) | Grupo no insumo: filtro de grupos e cards, coluna "Grupo", cadastro e edição com grupo e categoria opcional, histórico, importação com "Grupo" |
 
 ### Série do `stock-count` (planejada)
 
@@ -110,7 +114,9 @@ Prefixo `/api/v1/inventory`, todos com `Cache-Control: no-store`. Papéis pela d
 | Rota | Tela | Papéis | Spec |
 |------|------|--------|------|
 | `/estoque` | Visão Geral | Todos | Inventory 05 |
-| `/estoque/categorias` | Categorias | admin | Inventory 06 |
+| ~~`/estoque/categorias`~~ | Categorias (admin); substituída pelas telas de grupos | admin | Inventory 06; sai na [Inventory 48](./completed/SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md) |
+| `/estoque/grupos` | Grupos (lista) | Todos (escrita só admin) | Inventory 48 |
+| `/estoque/grupos/:groupId` | Detalhe do grupo, com as categorias | Todos (escrita só admin) | Inventory 48 |
 | `/estoque/insumos/novo` | Cadastro de insumo | admin, stockist | Inventory 07 |
 | `/estoque/insumos/:itemId` | Detalhe | Todos (cook só lê) | Inventory 08 |
 | `/estoque/insumos/:itemId/unidade-base` | Troca de unidade base | admin, stockist | Inventory 08 |
@@ -155,3 +161,12 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Inventory 41 | [`SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md`](./completed/SPEC-41-FRONT-COOK-STOCK-READING-INVENTORY.md) | Frontend | Concluída (2026-12-07) | Estoque do cozinheiro com nome e unidade; leitura no app sem quantidade nem devolução |
 | Inventory 42 | [`SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md`](./completed/SPEC-42-FRONT-QR-ONLY-TYPED-ADMIN-INVENTORY.md) | Frontend | Concluída (2026-12-07), com pendências | Leitor só QR; código digitado só para o admin no app e na contagem (guarda no backend, decisão 168, opção A); aparelho fica para a Operational 13 |
 | [31 — Contrato da OP: Entrada pelo custo da ficha](./completed/SPEC-31-PRODUCTION-OUTPUT-INVENTORY.md) | Backend | 30 | Concluída (2026-12-01) |
+
+## 8. Série dos grupos que contam no CMV (em planejamento)
+
+Do [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) (Revisão 1, 2026-12-13). O índice da série está no [índice do `stock-count`](../stock-count/README.md#série-dos-grupos-que-contam-no-cmv-em-planejamento).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 50 — Opção "conta no CMV" no grupo de insumo](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | Backend | Concluída (2026-12-13) | `counts_in_cmv` no grupo (padrão marcado), rota `PATCH /groups/{id}/cmv`, filtro e leituras públicas dos insumos CMV |
+| [Inventory 51 — Opção "conta no CMV" nas telas de grupos](./completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | Frontend | Concluída (2026-12-14) | Coluna e filtro CMV na lista; "Tirar do CMV" e "Incluir no CMV" no detalhe do grupo |

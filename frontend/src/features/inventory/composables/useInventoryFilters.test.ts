@@ -81,44 +81,42 @@ describe('useInventoryFilters', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { status: 'active' } })
   })
 
-  it('writes the kind and goes back to page 1, outside the active filters', async () => {
-    // Inventory 13 · case 06
-    const { api, replace } = await setup('/estoque?pagina=3')
-
-    await api.setKind('semi_prepared')
-
-    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
-  })
-
-  it('writes the resale filter on page 1 and drops it for the semi-prepared view', async () => {
+  it('writes the resale filter on page 1', async () => {
     // Inventory 25 · case 06
     const { api, replace } = await setup('/estoque?pagina=3')
 
     await api.setResale('sim')
     expect(replace).toHaveBeenLastCalledWith({ query: { revenda: 'sim' } })
     expect(api.hasActiveFilters.value).toBe(true)
-
-    await api.setKind('semi_prepared')
-    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
   })
 
-  it('drops the category when the kind changes', async () => {
-    // Inventory 21 · case 3
-    const { api, replace } = await setup('/estoque?categoria=0b0b0b0b-0000-4000-8000-000000000001')
+  it('writes the groups on page 1 and counts them as an active filter', async () => {
+    // Inventory 49 · case 05
+    const { api, replace } = await setup('/estoque?pagina=3')
 
-    await api.setKind('semi_prepared')
+    await api.setGroups([UUID])
 
-    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'semi-preparado' } })
+    expect(replace).toHaveBeenLastCalledWith({ query: { grupo: [UUID] } })
+    expect(api.hasActiveFilters.value).toBe(true)
   })
 
-  it('keeps the kind when the filters are cleared', async () => {
-    // Inventory 13 · D2: the kind is a view, not a filter of the bar
-    const { api, replace } = await setup('/estoque?tipo=bruto&busca=a')
+  it('clears the groups with the other filters', async () => {
+    // Inventory 49 · case 06
+    const { api, replace } = await setup(`/estoque?grupo=${UUID}`)
+
+    await api.clear()
+
+    expect(replace).toHaveBeenLastCalledWith({ query: {} })
+  })
+
+  it('ignores a tipo of the URL: the overview has no kind view', async () => {
+    // Inventory 13 was removed from the overview: an old link lists every item
+    const { api, replace } = await setup('/estoque?tipo=semi-preparado&busca=a')
     expect(api.hasActiveFilters.value).toBe(true)
 
     await api.clear()
 
-    expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'bruto' } })
+    expect(replace).toHaveBeenLastCalledWith({ query: {} })
     expect(api.hasActiveFilters.value).toBe(false)
   })
 
@@ -150,7 +148,30 @@ describe('inventoryService.listItems', () => {
     mock.restore()
   })
 
-  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, status: 'all', level: null, kind: null, resale: null, page: 1 }
+  const DEFAULTS: InventoryFilters = { search: '', categoryId: null, groupIds: [], status: 'all', level: null, resale: null, page: 1 }
+
+  it('sends every group as a repeated group_id', async () => {
+    // Inventory 49 · case 07
+    const OTHER = '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f'
+    await inventoryService.listItems({ ...DEFAULTS, groupIds: [UUID, OTHER] })
+
+    const url = http.getUri(mock.history.get[0]!)
+    expect(url).toContain(`group_id=${UUID}&group_id=${OTHER}`)
+    expect(url).not.toContain('group_id[]')
+  })
+
+  it('sends the groups of the cards and none when there is no group', async () => {
+    // Inventory 49 · case 07
+    mock.onGet('/inventory/items/summary').reply(200, {
+      success: true,
+      data: { total_stock_value: null, active_items: 0, below_minimum: 0, active_categories: 0 },
+    })
+    await inventoryService.getSummary([UUID])
+    await inventoryService.getSummary([])
+
+    expect(http.getUri(mock.history.get[0]!)).toContain(`group_id=${UUID}`)
+    expect(http.getUri(mock.history.get[1]!)).not.toContain('group_id')
+  })
 
   it('sorts by severity only with a level', async () => {
     // case 19
@@ -160,13 +181,6 @@ describe('inventoryService.listItems', () => {
     // "all" is sent: absent, the API lists the active items only
     expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, status: 'all', stock_level: 'below_minimum', sort: 'stock_level' })
     expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20, status: 'all' })
-  })
-
-  it('sends the kind only when chosen', async () => {
-    // Inventory 13 · case 02
-    await inventoryService.listItems({ ...DEFAULTS, kind: 'semi_prepared' })
-
-    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 20, status: 'all', kind: 'semi_prepared' })
   })
 
   it('sends only the filled filters, never the default status', async () => {
@@ -180,5 +194,18 @@ describe('inventoryService.listItems', () => {
       category_id: UUID,
       status: 'inactive',
     })
+  })
+
+  it('sends group_id and a null category on the registration, and null clears the category on an update', async () => {
+    // Inventory 49 · case 08
+    mock.onPost('/inventory/items').reply(422, { success: false, error: { code: 'X', message: 'x' } })
+    mock.onPatch(/\/inventory\/items\/.+/).reply(422, { success: false, error: { code: 'X', message: 'x' } })
+    const payload = { name: 'A', group_id: UUID, category_id: null } as unknown as Parameters<typeof inventoryService.createItem>[0]
+
+    await inventoryService.createItem(payload).catch(() => undefined)
+    await inventoryService.updateItem(UUID, { group_id: UUID, category_id: null }).catch(() => undefined)
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ name: 'A', group_id: UUID, category_id: null })
+    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ group_id: UUID, category_id: null })
   })
 })

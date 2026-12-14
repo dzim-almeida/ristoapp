@@ -71,7 +71,8 @@ async def test_initial_balance_of_a_sub_recipe_goes_to_unlotted(db_session, admi
         db_session,
         ctx,
         SemiPreparedRequest(
-            name="Caldo", unit=Unit.L, min_stock=Decimal(1), max_stock=Decimal(10), initial_quantity=Decimal(2), unit_cost=Decimal("0.01")
+            name="Caldo", unit=Unit.L, min_stock=Decimal(1), max_stock=Decimal(10), initial_quantity=Decimal(2), unit_cost=Decimal("0.01"),
+            category_name="Bases",
         ),
     )
 

@@ -354,7 +354,7 @@ Bloco "4 · Relatório da contagem (CMV fechado do ciclo)" da seção `1823:7192
 
 | Frame | `node-id` | Link | Corrige | Situação |
 |-------|-----------|------|---------|----------|
-| G01i-1 · Relatório da contagem — CMV fechado do ciclo, com saldo e gastos e seções em cartões (Admin · Light) | `1867:7980` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1867-7980 | G01f (D2, 142, 146, 147) | **Escolhido** pelo usuário em 2026-12-06 |
+| G01i-1 · Relatório do CMV fechado — anéis do estoque e da composição (Admin · Light) | `2064:1373` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2064-1373 | G01f e o G01i-1 anterior (D2, 85, 142, 146, 147) | **Vigente** desde 2026-12-13: substitui o G01i-1 anterior (`1867:7980`, escolhido em 2026-12-06, que não existe mais no arquivo). Specs: [Stock-Count 33](../../../specs/stock-count/completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (backend) e [Stock-Count 34](../../../specs/stock-count/completed/SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) (tela) |
 | G02n · Relatório da contagem parcial — aviso sem valor e consumo dos itens contados (Admin · Light) | `1871:7756` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1871-7756 | G02 (143, 146) | Proposta (3A), aguarda aprovação |
 | G06n · Estados — Relatório do CMV fechado e CMV por período | `1874:7996` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=1874-7996 | G06 (146, 147, 148, 145) | Proposta, textos a aprovar |
 
@@ -365,6 +365,14 @@ Bloco "4 · Relatório da contagem (CMV fechado do ciclo)" da seção `1823:7192
 - **Pergunta 2 (abaixo da cascata): uma tabela só, "Consumo por insumo"**, com Saída, Valor e % do CMV (o rótulo "Semi" marca o semi-preparado) e a linha que fecha com a cascata. Saem os quatro cartões, "Bruto e revenda", "Semi-preparado" e "Devoluções por pessoa".
 - **Pergunta 3 (parcial): alternativa A.** Aviso "Contagem parcial: não fecha ciclo", sem valor nem total no topo. A tabela de consumo dos itens contados tem Saída e Valor, sem a coluna de %.
 - **G06n.** Saem os estados "Sem faturamento para comparar", "Dica ao passar o mouse num dia" e "Relatório sem vendas lançadas". "Nenhuma devolução" virou "Nenhum ciclo fechado no período". "Contagem estornada no meio" virou "Ciclo revisado por estorno". Entram "Contagem parcial" e "Ciclo incompleto (insumo sem medição)", este pela decisão 145.
+
+**G01i-1 novo (`2064:1373`, 2026-12-13).** O cartão "CMV do ciclo" troca a barra "Valor de estoque" e a cascata (Consumo, Perdas e ajustes e Abatimentos, com a legenda Aumenta/Reduz) por dois anéis:
+- **Anel do estoque do ciclo:** o total é saldo inicial + compras. Mostra CMV e saldo final, com as compras listradas no trecho final do anel.
+- **Anel da composição do CMV:** Não explicado, Produção, Ajustes e Perdas. Vendas aparece com "–" (147).
+
+A equação, a nota do custo médio e o "Consumo por insumo" continuam. A linha-ponte "Soma dos insumos…" não está no frame e sai do código (Q4-A da Stock-Count 34).
+
+Textos trocados pelo usuário em 2026-12-13, ainda não aplicados no Figma: "CMV FECHADO" → "CMV TOTAL" e "COMPRAS · ENTRADA" → "COMPRAS" na equação; "Ficou" → "Estoque final" na legenda do anel do estoque.
 
 **Ficam no Figma, desatualizados, até o usuário pedir para apagar:** G01, G01f e G02 (dizem "Exato", "31,1% do faturamento" e "Esperado"), G03, G04 e G05 (Exato, Rateado e Estimado; os G03a e G03b os substituem para o G03, e G04 e G05 ainda não têm substituto), G06 original e o bloco "Devoluções por pessoa".
 

@@ -8,6 +8,8 @@
 | Bloqueia     | [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 9 a 11, 13, 17, 19, 20, 22, 25, 35 e 37; Figma "6 · Rotina — Criar" (`1090:2`), "6-1 · Adicionar grupos" (`1092:26`), "7 · Rotina — Editar" (`1093:2`), "7-1 · Menu Ações" (`1093:323`), "8 · Rotina — Detalhes" (`1096:2`), "11 · Estados — Formulários" (`1100:2`, parte da rotina), "12 · Estados — Detalhes da rotina" (`1100:116`), "14 · Contagem avulsa — Nova" (`1105:2`), "14-1 · outros escopos" (`1105:284`), "19 · Estados — Avulsa, Progresso e Medição" (`1108:2`), "22 · Diálogos" (`1116:2`, o diálogo 2) e as anotações `1101:2` e `1109:2`, em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
+> **Revisão 6 (2026-12-14) — contagem completa ou parcial ([Stock-Count 37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md)):** "O que contar" da contagem avulsa passa a abrir com os cartões Completa e Parcial; as abas da Parcial são Insumos, Categorias e Grupos (a aba "Todos os insumos" saiu) e a Completa mostra o aviso dos grupos que contam no CMV.
+
 ---
 
 ## 1. Objetivo

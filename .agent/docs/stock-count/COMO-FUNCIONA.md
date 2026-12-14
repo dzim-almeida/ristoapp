@@ -207,7 +207,7 @@ Até a validação, quem declarou corrige. Depois, só o admin. Perda maior que 
 - **Etiqueta que faltou:** guardada no marco, não lida e ainda guardada na validação. Sai como "saída sem leitura". Etiqueta criada ou devolvida depois do marco não conta como falta.
 - **Pote de lote inteiro:** vale o peso contra o saldo do lote no marco. Falta é "saída sem leitura"; sobra segue a tolerância.
 - **Estorno:** o admin estorna a contagem inteira, com senha. A etiqueta que a contagem baixou volta a "Guardada", e a que ela devolveu volta a "Usada" (129). Recusa se uma contagem posterior já baixou algum dos insumos, se uma etiqueta devolvida já foi lida de novo ou descartada, ou se um lote ficaria negativo.
-- **Contagem completa** = todo o bruto, todas as etiquetas e os potes pesados. Só ela fecha o CMV da semana; as demais mostram "parcial: faltam N insumos".
+- **Contagem completa** = todo o bruto, todas as etiquetas e os potes pesados, dos grupos de insumo que contam no CMV (o admin marca ou tira cada grupo; o insumo de fora ainda pode ser contado e baixado, mas não entra no fechamento nem no CMV). Só ela fecha o CMV da semana; as demais mostram "parcial: faltam N insumos".
 
 ### 5.6. CMV por ciclo de fechamento (ADR-003)
 

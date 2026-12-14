@@ -6,7 +6,11 @@
 | Camada | Backend e frontend |
 | Dependências | Importação de insumos, Inventory 03 e 08 |
 
+> **Revisão (2026-12-12) — Inventory 49:** a importação lê a coluna "Grupo" (obrigatória) e "Categoria" (opcional, já vinculada ao grupo); sai o "Criar categoria" e o "Reativar categoria", e o erro de grupo ou de categoria mostra o texto da API com o link "Abrir Grupos" só para o administrador. Ver [Inventory 49](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md).
+
 > **Revisão 1 (2026-12-10):** renumerada de Inventory 27 para 43 no merge da `develop` na `feat/count-and-label`: o número 27 já era das leituras para contagens ([`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./SPEC-27-STOCK-COUNT-READS-INVENTORY.md)). No mesmo merge, `is_below_minimum` (`valuation.py`) passou a aceitar mínimo pendente: insumo com limites pendentes nunca fica abaixo do mínimo, o que mantém o critério desta spec junto com o F12 da contagem.
+
+> **Revisão 2 (2026-12-12) — Inventory 48:** o link "Reativar categoria" da importação aponta para `/estoque/grupos`; a Inventory 49 reescreve o bloco. Ver [Inventory 48](./SPEC-48-FRONT-ITEM-GROUPS-INVENTORY.md).
 
 ## Objetivo e escopo
 

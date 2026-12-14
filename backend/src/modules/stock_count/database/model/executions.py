@@ -16,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
@@ -217,11 +218,17 @@ class StockCountClosingItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
 
 
 class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
-    """A group frozen in an execution, with its name at the time. Immutable once created."""
+    """A group frozen in an execution, with its name at the time. Immutable once created. It comes from a
+    count group (`group_id`) or, in a complete count, from an item group of the inventory
+    (`inventory_group_id`, Stock-Count 38): exactly one of the two."""
 
     __tablename__ = "stock_count_execution_groups"
     __table_args__ = (
         UniqueConstraint("execution_id", "group_id", name="uq_stock_count_execution_groups_group"),
+        UniqueConstraint(
+            "execution_id", "inventory_group_id", name="uq_stock_count_execution_groups_inventory_group"
+        ),
+        CheckConstraint("(group_id IS NULL) <> (inventory_group_id IS NULL)", name="one_source"),
         UniqueConstraint("execution_id", "position", name="uq_stock_count_execution_groups_position"),
         CheckConstraint("position >= 0", name="position_not_negative"),
     )
@@ -229,8 +236,10 @@ class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
     execution_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("stock_count_executions.id", ondelete="CASCADE"), nullable=False
     )
-    group_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("stock_count_groups.id", ondelete="RESTRICT"), nullable=False, index=True
+    group_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_count_groups.id", ondelete="RESTRICT"), nullable=True, index=True
     )
+    # No foreign key: the frozen group is a snapshot and outlives the item group (deleted when it has no items)
+    inventory_group_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     group_name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)

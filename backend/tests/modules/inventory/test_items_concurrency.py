@@ -39,7 +39,7 @@ def slow_first_lock(monkeypatch):
 
 @pytest.fixture
 async def committed_item(committed_company, item_payload) -> str:
-    body = item_payload(category_id=str(committed_company["category"].id))
+    body = item_payload(category_id=str(committed_company["category"].id), group_id=str(committed_company["group"].id))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post(ITEMS_URL, json=body, headers=committed_company["admin"])
     assert response.status_code == 201, response.text

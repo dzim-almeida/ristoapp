@@ -8,7 +8,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 
 import { inventoryKeys } from '../constants'
 import { inventoryService } from '../service'
-import type { Item } from '../types'
+import type { GroupDetail, Item } from '../types'
 import AddItemView from './AddItemView.vue'
 
 const CATEGORIES = [
@@ -16,10 +16,28 @@ const CATEGORIES = [
   { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d72', name: 'Secos' },
 ]
 
+const MERCEARIA = { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Mercearia', is_system: false }
+const CARNES = { id: '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f', name: 'Carnes e Aves', is_system: false }
+
+function groupDetail(group: typeof MERCEARIA, categories: typeof CATEGORIES): GroupDetail {
+  return {
+    ...group,
+    counts_in_cmv: true,
+    category_count: categories.length,
+    item_count: 0,
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+    categories: categories.map((category) => ({ ...category, is_active: true, item_count: 0 })),
+  }
+}
+
 /** A query client already holding the options: the story never calls the API for them. */
-function filledClient(): QueryClient {
+function filledClient(groups: (typeof MERCEARIA)[] = [MERCEARIA, CARNES]): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
-  client.setQueryData(inventoryKeys.categoryOptions, CATEGORIES)
+  client.setQueryData(inventoryKeys.groupOptions, groups)
+  client.setQueryData(inventoryKeys.group(MERCEARIA.id), groupDetail(MERCEARIA, CATEGORIES))
+  // A group with no category: the field says where to register them
+  client.setQueryData(inventoryKeys.group(CARNES.id), groupDetail(CARNES, []))
   return client
 }
 
@@ -42,6 +60,7 @@ function withSession(): void {
   })
 }
 
+// The groups of the company come from the story itself (`parameters.groups`)
 const meta = {
   title: 'Inventory/AddItemView',
   component: AddItemView,
@@ -51,7 +70,7 @@ const meta = {
     a11y: { context: 'body', config: { rules: [{ id: 'region', enabled: false }] } },
   },
   decorators: [
-    () => {
+    (_story, context) => {
       withSession()
       // No API in the story: the similar names are always none and the save always works
       inventoryService.findSimilarItems = async () => []
@@ -62,7 +81,7 @@ const meta = {
           useOverviewRoute()
           return {}
         },
-        provide: { [VUE_QUERY_CLIENT]: filledClient() },
+        provide: { [VUE_QUERY_CLIENT]: filledClient(context.parameters.groups) },
         template: '<BaseTooltipProvider><div class="bg-app-background p-8"><story /></div></BaseTooltipProvider>',
       }
     },
@@ -99,6 +118,7 @@ async function choose(root: HTMLElement, field: string, option: string): Promise
 /** The example of Inventory 02 §4.2: Lata 1,2 kg, 10 latas for R$ 129,00. */
 async function fillMilho(root: HTMLElement): Promise<void> {
   typeInto(root, 'name', 'Milho em conserva')
+  await choose(root, 'groupId', 'Mercearia')
   await choose(root, 'categoryId', 'Secos')
   await choose(root, 'unit', 'Quilograma (kg)')
   const add = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Adicionar embalagem'))!
@@ -116,6 +136,21 @@ async function fillMilho(root: HTMLElement): Promise<void> {
 }
 
 export const Empty: Story = {}
+
+/** Inventory 49 §8.1: a single group is chosen by itself and the category already lists its categories. */
+export const OneGroup: Story = { parameters: { groups: [MERCEARIA] } }
+
+/** Inventory 49 §8.3: no group, no item. The admin sees the way to Grupos. */
+export const NoGroups: Story = { parameters: { groups: [] } }
+
+/** Inventory 49 §8.2: changing the group takes out a category that does not belong to the new one. */
+export const CategoryClearedByGroupChange: Story = {
+  play: async ({ canvasElement }) => {
+    await choose(canvasElement, 'groupId', 'Mercearia')
+    await choose(canvasElement, 'categoryId', 'Secos')
+    await choose(canvasElement, 'groupId', 'Carnes e Aves')
+  },
+}
 
 export const WithErrors: Story = {
   play: async ({ canvasElement }) => {
