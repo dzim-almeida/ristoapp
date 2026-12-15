@@ -20,7 +20,7 @@ async def test_review_and_confirm_only_entries_outputs_and_losses(committed_comp
     ctx = SecurityContext(company["admin_id"], company["company"].id, CompanyRole.ADMIN, "Admin")
     async with company["factory"]() as session:
         item = await stage_item(session, ctx, CreateItemRequest.model_validate({
-            "name": "Farinha", "sku": "FAR-001", "category_id": company["category"].id, "unit": "kg",
+            "name": "Farinha", "sku": "FAR-001", "group_id": str(company["group"].id), "category_id": company["category"].id, "unit": "kg",
             "min_stock": "0", "max_stock": "20", "initial_stock": {"quantity": "0", "unit": "kg"},
         }))
         item_id = item.id
