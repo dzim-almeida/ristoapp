@@ -68,14 +68,6 @@ Spec deste módulo na série de Contagens de estoque ([acordo](../../docs/stock-
 |------|---------|--------|----------|---------------|
 | Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Concluída | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
 
-### Série do `stock-count` (planejada)
-
-Spec deste módulo na série de Contagens de estoque ([acordo](../../docs/stock-count/ACORDO.md), [índice](../stock-count/README.md)). Escrita em 2026-11-24, em backlog.
-
-| Spec | Arquivo | Camada | Situação | O que entrega |
-|------|---------|--------|----------|---------------|
-| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Concluída | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
-
 ## 2. Dependências
 
 ```mermaid

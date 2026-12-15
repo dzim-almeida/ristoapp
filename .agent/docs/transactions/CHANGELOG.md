@@ -98,14 +98,6 @@
 ### Alterado
 - O `watch` do atalho de saída saiu da `MovementsView` para o composable; o `preset` do `MovementDrawer` virou a união `MovementPreset`. `novo=saida` passa a exigir `insumo` em UUID.
 
-## 2026-11-25 — Transactions 19 Atalho "Ajustar estoque"
-**Módulos afetados:** transactions (feature `movements`), stock-count (consumidor na Stock-Count 12)
-### Adicionado
-- `?novo=ajuste&insumo&sentido=aumento|reducao&quantidade&motivo` abre "Nova Movimentação" em Ajuste, com o insumo, o sentido, a quantidade (na unidade de exibição do insumo) e o motivo preenchidos; nada vai à API sem confirmar. Story `AjustePreenchido`.
-- `useMovementPreset` e a função pura `parseMovementPreset`: leem os dois atalhos (`?novo=saida` da Transactions 14 e o novo), recusam em silêncio parâmetro ausente, inválido ou de cozinheiro e limpam a URL, mantendo busca e página.
-### Alterado
-- O `watch` do atalho de saída saiu da `MovementsView` para o composable; o `preset` do `MovementDrawer` virou a união `MovementPreset`. `novo=saida` passa a exigir `insumo` em UUID.
-
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** transactions (frontend), components
 ### Alterado
