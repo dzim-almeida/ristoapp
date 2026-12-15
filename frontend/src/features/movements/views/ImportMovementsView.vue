@@ -4,10 +4,9 @@ import { computed, ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { RouterLink, useRouter } from 'vue-router'
 
-import ImportItemsUpload from '@/features/inventory/components/ImportItemsUpload.vue'
 import { http } from '@/shared/api/client'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter, ImportFileUpload } from '@/shared/components'
 
 const router = useRouter()
 const queryClient = useQueryClient()
@@ -183,7 +182,7 @@ async function confirm(): Promise<void> {
         </div>
         <BaseButton variant="secondary" size="sm" :leading-icon="Download" :loading="downloading" @click="download">Baixar modelo CSV</BaseButton>
       </div>
-      <ImportItemsUpload :file="file" :reading="reading" :disabled="busy" error="" max-rows="500" @choose="choose" />
+      <ImportFileUpload :file="file" :reading="reading" :disabled="busy" error="" max-rows="500" @choose="choose" />
     </section>
 
     <section v-if="preview" aria-labelledby="import-columns-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">

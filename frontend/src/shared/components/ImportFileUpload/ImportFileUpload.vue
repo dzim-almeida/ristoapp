@@ -2,7 +2,10 @@
 import { FileSpreadsheet, Upload } from '@lucide/vue'
 import { computed, ref, useTemplateRef } from 'vue'
 
-import { BaseAlert, BaseButton, BaseIconTile, BaseSpinner } from '@/shared/components'
+import BaseAlert from '../BaseAlert/BaseAlert.vue'
+import BaseButton from '../BaseButton/BaseButton.vue'
+import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
+import BaseSpinner from '../BaseSpinner/BaseSpinner.vue'
 
 const { file, reading, disabled, error, maxRows = '5.000' } = defineProps<{
   file: File | null
