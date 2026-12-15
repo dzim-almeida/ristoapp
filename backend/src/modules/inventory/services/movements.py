@@ -188,7 +188,27 @@ async def _input_of(
 async def create_movement(
     session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest
 ) -> MovementOut:
-    """Entrada, Saída, Perda or Ajuste, processed at once with the item locked until the commit."""
+    movement = await stage_movement(session, ctx, payload)
+    await session.commit()
+    # No values in R$ nor typed texts in the log
+    logger.info(
+        "inventory_movement_created",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(payload.item_id),
+            "movement_id": str(movement.id),
+            "movement_type": payload.movement_type,
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return await get_movement_out(session, ctx, movement.id)
+
+
+async def stage_movement(
+    session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest, *,
+    movement_id: uuid.UUID | None = None,
+) -> StockMovement:
+    """Stage a movement with the item locked until the caller completes the transaction."""
     item = await lock_item(session, ctx, payload.item_id)  # 404 ITEM_NOT_FOUND
     if not item.is_active:
         raise errors.item_inactive()
@@ -243,6 +263,7 @@ async def create_movement(
     lot = await _chosen_lot(session, ctx, item, payload, base_qty, now)
     total, cost, average_after = _costs(payload, base_qty, balance, average)
     movement = StockMovement(
+        id=movement_id or uuid.uuid4(),
         item_id=item.id,
         movement_type=payload.movement_type,
         input_quantity=sign * payload.quantity,
@@ -258,19 +279,7 @@ async def create_movement(
     )
     await ledger.append(session, ctx, movement)
     await lots.allocate(session, ctx, item, movement, order=_allocation_order(payload), lot=lot, now=now)
-    await session.commit()
-    # No values in R$ nor typed texts in the log
-    logger.info(
-        "inventory_movement_created",
-        extra={
-            "company_id": str(ctx.company_id),
-            "item_id": str(item.id),
-            "movement_id": str(movement.id),
-            "movement_type": payload.movement_type,
-            "actor_id": str(ctx.user_id),
-        },
-    )
-    return await get_movement_out(session, ctx, movement.id)
+    return movement
 
 
 def _typed_unit_cost(movement: StockMovement) -> Decimal | None:

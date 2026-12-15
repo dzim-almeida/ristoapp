@@ -10,4 +10,10 @@ export const movementsRoutes: RouteRecordRaw[] = [
     // The cook does not see movements (decision 32): out of the menu, forbidden by URL
     meta: { title: 'Movimentações', nav: { icon: ArrowLeftRight, order: 30 }, roles: ['admin', 'stockist'] },
   },
+  {
+    path: 'movimentacoes/importar',
+    name: 'movimentacoes-importar',
+    component: () => import('./views/ImportMovementsView.vue'),
+    meta: { title: 'Importar movimentações', roles: ['admin', 'stockist'] },
+  },
 ]

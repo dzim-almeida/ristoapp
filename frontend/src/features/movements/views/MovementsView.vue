@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Plus } from '@lucide/vue'
+import { ArrowLeftRight, Plus, Upload } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -105,7 +105,10 @@ watch(newOpen, (isOpen) => {
   delete query.lote
   void router.replace({ query })
 })
-const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(null)
+const importNotice = router.options.history.state.movementImportNotice
+const notice = ref<{ text: string; tone: 'success' | 'neutral' } | null>(
+  typeof importNotice === 'string' ? { text: importNotice, tone: 'success' } : null,
+)
 
 function onCreated(movement: Movement): void {
   notice.value = { text: createdNotice(movement), tone: 'success' }
@@ -141,6 +144,9 @@ function onGone(text: string): void {
         <p class="mt-1 text-sm text-text-muted">Acompanhe as entradas, saídas, perdas e ajustes do estoque.</p>
       </div>
       <div v-if="canMove" data-part="header-actions" class="flex flex-wrap gap-3">
+        <RouterLink v-slot="{ navigate }" :to="{ name: 'movimentacoes-importar' }" custom>
+          <BaseButton variant="secondary" :leading-icon="Upload" @click="navigate">Importar movimentações</BaseButton>
+        </RouterLink>
         <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="newOpen = true">Nova Movimentação</BaseButton>
       </div>
     </header>

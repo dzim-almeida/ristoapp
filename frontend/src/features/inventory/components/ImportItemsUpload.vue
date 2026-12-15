@@ -4,11 +4,12 @@ import { computed, ref, useTemplateRef } from 'vue'
 
 import { BaseAlert, BaseButton, BaseIconTile, BaseSpinner } from '@/shared/components'
 
-const { file, reading, disabled, error } = defineProps<{
+const { file, reading, disabled, error, maxRows = '5.000' } = defineProps<{
   file: File | null
   reading: boolean
   disabled: boolean
   error: string
+  maxRows?: string
 }>()
 
 const emit = defineEmits<{ choose: [file: File] }>()
@@ -74,6 +75,6 @@ function onDrop(event: DragEvent): void {
     </div>
 
     <BaseAlert v-if="error" tone="danger" live>{{ error }}</BaseAlert>
-    <p class="text-xs text-text-muted">Até 5 MB e 5.000 linhas, em CSV ou Excel (.xlsx).</p>
+    <p class="text-xs text-text-muted">Até 5 MB e {{ maxRows }} linhas, em CSV ou Excel (.xlsx).</p>
   </div>
 </template>
