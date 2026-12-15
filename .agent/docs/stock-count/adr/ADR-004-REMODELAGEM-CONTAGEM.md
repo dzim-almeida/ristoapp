@@ -134,7 +134,7 @@ Os caminhos foram conferidos em 2026-12-15 e os números de linha valem para ess
 | Q1 | Mecanismo de arquivo (`archived_at` ou `archived`) | Aguarda usuário (§2.1) |
 | Q2 | Corte na finalização, levado pelo livro (204) | Decisão do usuário: corte sem alertas (D1). O método de rolagem aguarda confirmação (Q7) |
 | Q3 | Responsável da execução (D3) | Resolvida: medição com o responsável do cartão; cancelar e enviar (finalizar) com o admin (§2.3, item 5) |
-| Q8 | Nome no fechamento (D8) | Aguarda usuário. Recomendação: nome opcional só no fechamento |
+| Q8 | Nome no fechamento (D8) | Resolvida: nome obrigatório em toda contagem nova, inclusive o fechamento (188) |
 | Q4 | Quem envia quando o responsável não está disponível (D2) | Resolvida: o admin pode assumir qualquer cartão (196) |
 | Q5 | Escopos da parcial (D4) e tela de grupos de contagem (D5) | Resolvidas: grupo e item único (186); telas e rotas de grupos saem nesta série (185) |
 | Q6 | Estorno (D7): a referência "decisão 209" não existe no acordo | Resolvida: a regra é a 129 (§2.E do acordo, 197). Nada muda |

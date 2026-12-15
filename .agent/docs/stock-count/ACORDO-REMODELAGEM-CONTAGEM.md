@@ -65,7 +65,7 @@ _Última atualização: 2026-12-15 · Status: **em discussão** (fase 0 da séri
 
 | # | Decisão | Origem | Revisa |
 |---|---------|--------|--------|
-| 187 | **"Nova Contagem" é a única forma de abrir contagem.** Pede o nome e o tipo (completa ou parcial, como hoje). Rotina arquivada não gera ocorrência. O fechamento de ciclo também abre por "Nova Contagem", com nome obrigatório (D8, em aberto) | `[U]` (3) e `[P]` a consequência | Ocorrências de rotina (`POST /stock-count/routines/{id}/occurrences`) saem de uso |
+| 187 | **"Nova Contagem" é a única forma de abrir contagem.** Pede o nome e o tipo (completa ou parcial, como hoje). Rotina arquivada não gera ocorrência. O fechamento de ciclo também abre por "Nova Contagem", com nome obrigatório, inclusive no fechamento (D8, resolvida em 2026-12-15) | `[U]` (3) e `[P]` a consequência | Ocorrências de rotina (`POST /stock-count/routines/{id}/occurrences`) saem de uso |
 | 188 | **Nome obrigatório:** texto livre, de 1 a 80 caracteres depois de aparar espaços. Sem unicidade e sem sugestão pré-preenchida. O identificador continua `CT-NNNN` (F2). Contagens antigas sem nome exibem `CT-NNNN` no lugar do nome, sem preenchimento retroativo | `[U]` (2) e `[Pr]` (Pr3) | Cria um campo novo na execução. A coluna é anulável no banco por causa das contagens antigas; a API exige o campo na criação |
 
 ### C. Responsável por cartão e cozinheiro
@@ -228,7 +228,7 @@ A pergunta cita a decisão 209 do [acordo da contagem e da etiqueta](./ACORDO-CO
 
 ### D8. Nome da contagem de fechamento
 
-**Resposta do usuário (2026-12-15):** "Fechamento precisa de nome para quê?" **Em aberto.** O nome é o que a lista e o histórico mostram ao lado do código `CT-NNNN`. Num fechamento, o tipo já o identifica como tal, então o nome pode ser opcional só nele. Duas opções: (1) nome obrigatório em todas as contagens, como hoje no texto (187); (2) nome opcional no fechamento, que aparece como "Fechamento" mais o código. Recomendação: (2). Aguarda a escolha do usuário.
+**Resposta do usuário (2026-12-15):** toda nova contagem tem nome obrigatório na abertura, inclusive o fechamento. Decisão **187** confirmada. Opção sem nome no fechamento descartada.
 
 A decisão 187 pede nome também para a contagem de fechamento de ciclo.
 
