@@ -103,6 +103,8 @@
 - A tela de Movimentações aceita Entrada, Saída e Perda em CSV e Excel, com associação de colunas, prévia e confirmação de linhas selecionadas.
 - Relatórios de compras do CMV aceitam títulos de semana e cabeçalhos de compra. Linhas zeradas são ignoradas e, sem unidade informada, a prévia mostra a unidade cadastrada.
 - As linhas seguem a ordem do arquivo e as regras de estoque do lançamento manual. A confirmação grava o lote em uma transação e bloqueia o reenvio da mesma linha do mesmo arquivo.
+- O aviso "N movimentações importadas." é lido uma vez e sai do histórico da navegação, então não volta ao recarregar a tela.
+- O envio de planilha vira o componente compartilhado `ImportFileUpload`, usado pela importação de insumos e de movimentações.
 
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** transactions (frontend), components

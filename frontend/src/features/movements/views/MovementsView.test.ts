@@ -26,7 +26,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {}
 })
 
-async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin') {
+async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin', state?: { movementImportNotice: string }) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -42,6 +42,7 @@ async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin')
     ],
   })
   await router.push(path)
+  if (state) router.options.history.replace(path, state)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(MovementsView)) },
     {
@@ -254,6 +255,13 @@ describe('MovementsView', () => {
     expect((post.mock.calls[1]?.[1] as FormData).get('lines')).toBe('[2]')
     expect(router.currentRoute.value.name).toBe('movimentacoes')
     expect(router.options.history.state.movementImportNotice).toBe('1 movimentação importada.')
+  })
+
+  it('shows the import notice once and clears it from the history', async () => {
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    await mountMovementsView('/movimentacoes', 'admin', { movementImportNotice: '2 movimentações importadas.' })
+    expect(wrapper!.text()).toContain('2 movimentações importadas.')
+    expect(router.options.history.state.movementImportNotice).toBeUndefined()
   })
 
   it('reverses from the row menu and says so', async () => {

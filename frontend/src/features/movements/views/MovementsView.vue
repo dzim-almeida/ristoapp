@@ -93,6 +93,8 @@ const importNotice = router.options.history.state.movementImportNotice
 const notice = ref<{ text: string; tone: 'success' | 'neutral' | 'danger' } | null>(
   typeof importNotice === 'string' ? { text: importNotice, tone: 'success' } : null,
 )
+// A reload keeps the history state: the notice is cleared once it is read
+if (typeof importNotice === 'string') router.options.history.replace(router.currentRoute.value.fullPath, { movementImportNotice: undefined })
 
 // The old shortcuts ?novo=saida and ?novo=ajuste open nothing: the page says why (D4)
 const { refused } = useMovementPreset(canMove)
