@@ -4,8 +4,9 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Query, status
+from fastapi import APIRouter, Body, Depends, Query, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import Response
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,7 @@ from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext
 from src.modules.inventory.dependencies import InventoryWriterContext
+from src.modules.inventory.routers.items import _upload
 from src.modules.inventory.schemas.movements import (
     CreateMovementRequest,
     ListMovementsQuery,
@@ -21,7 +23,7 @@ from src.modules.inventory.schemas.movements import (
     MovementsSummaryQuery,
     ReversalRequest,
 )
-from src.modules.inventory.services import movements
+from src.modules.inventory.services import movement_imports, movements
 
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 
@@ -43,6 +45,24 @@ def create_movement_body(body: Annotated[dict[str, Any], Body()]) -> CreateMovem
                 loc = loc[1:]
             errors.append({**error, "loc": ("body", *loc)})
         raise RequestValidationError(errors) from None
+
+
+@router.get("/movements/import/template")
+async def movement_import_template(_: InventoryWriterContext) -> Response:
+    return Response(movement_imports.template(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="modelo-movimentacoes.csv"'})
+
+
+@router.post("/movements/import/preview", response_model=SuccessResponse[dict])
+async def preview_movement_import(request: Request, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)):
+    filename, data, mapping, _, _ = await _upload(request, fields=movement_imports.HEADERS)
+    return SuccessResponse(data=await movement_imports.preview(session, ctx, filename, data, mapping))
+
+
+@router.post("/movements/import/confirm", response_model=SuccessResponse[dict])
+async def confirm_movement_import(request: Request, ctx: InventoryWriterContext, session: AsyncSession = Depends(get_db)):
+    filename, data, mapping, fingerprint, lines = await _upload(request, fields=movement_imports.HEADERS)
+    return SuccessResponse(data=await movement_imports.confirm(session, ctx, filename, data, mapping, fingerprint, lines))
 
 
 # Fixed paths before any path with {movement_id}

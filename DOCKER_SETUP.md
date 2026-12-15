@@ -21,6 +21,20 @@ docker compose down
 
 ---
 
+## Ambiente separado da importação de movimentações
+
+Execute a partir da raiz deste diretório.
+
+```bash
+docker compose -f docker-compose.yml -f compose.stock-movements.yml up --build -d
+docker compose -f docker-compose.yml -f compose.stock-movements.yml stop
+```
+
+O frontend fica em http://localhost:5175 e a API em http://localhost:8002.
+O PostgreSQL usa a porta local 5546 e volume próprio. As migrações são aplicadas na inicialização.
+Use o botão **Importar movimentações** e baixe o modelo CSV na página de importação.
+
+
 ## Servicos
 
 | Servico | Tecnologia | Porta | Hot-reload |
