@@ -1,31 +1,62 @@
 <script setup lang="ts">
-import { Printer, Tag } from '@lucide/vue'
+import { Ellipsis, Printer, ScanLine, Tag, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseBadge, BaseButton, BaseIconButton, BaseIconTile, BaseTable, type TableColumn } from '@/shared/components'
+import {
+  BaseBadge,
+  BaseButton,
+  BaseDropdownMenu,
+  BaseDropdownMenuItem,
+  BaseIconButton,
+  BaseIconTile,
+  BaseTable,
+  type TableColumn,
+} from '@/shared/components'
 
-import type { LotLabel, LotLabels } from '../types'
+import type { LabelUse, LotLabel, LotLabels } from '../types'
 import { formatDateTime, formatQuantity } from '../utils'
 import { PORTION_STATUS_PRESENTATION } from './lot-presentation'
 
-const { labels, busy = false } = defineProps<{
+const {
+  labels,
+  busy = false,
+  lastUses = new Map<number, LabelUse>(),
+  canRead = false,
+  canReverse = false,
+  highlight = null,
+} = defineProps<{
   labels: LotLabels
   /** A print is running. */
   busy?: boolean
+  /** "Última leitura" by portion number (D6); empty on the device. */
+  lastUses?: Map<number, LabelUse>
+  /** "Ler esta etiqueta": the app with the reading host (D2). */
+  canRead?: boolean
+  /** "Estornar leitura": the admin (decision 152). */
+  canReverse?: boolean
+  /** The portion of the QR link (D07). */
+  highlight?: number | null
 }>()
 
-const emit = defineEmits<{ printAll: []; print: [label: LotLabel] }>()
+// The page prints, reads and gives back (frontend rule §2)
+const emit = defineEmits<{ printAll: []; print: [label: LotLabel]; read: [label: LotLabel]; reverse: [use: LabelUse] }>()
 
+// D05: "Uma por porção, com quem leu por último."
 const columns: TableColumn[] = [
   { key: 'label', label: 'Etiqueta' },
-  { key: 'status', label: 'Situação' },
   { key: 'quantity', label: 'Quantidade', align: 'end' },
-  { key: 'printed', label: 'Última impressão' },
+  { key: 'status', label: 'Situação' },
+  { key: 'lastUse', label: 'Última leitura' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ]
 
 const printable = computed(() => labels.labels.filter((label) => label.printable).length)
-const printsNoun = (count: number) => (count === 1 ? '1 impressão' : `${count} impressões`)
+const readable = (label: LotLabel) => canRead && (label.status === 'stored' || label.status === 'label_pending')
+/** The last reading can still be reversed by the admin (Production 23 §10.5); a reversed one shows "Estornada". */
+function reversible(label: LotLabel): LabelUse | null {
+  const use = lastUses.get(label.portion_number)
+  return canReverse && use?.can_reverse && !use.reversed ? use : null
+}
 </script>
 
 <template>
@@ -35,7 +66,7 @@ const printsNoun = (count: number) => (count === 1 ? '1 impressão' : `${count} 
         <BaseIconTile :icon="Tag" tone="brand" size="sm" />
         <div>
           <h2 id="lot-labels-title" class="text-base font-semibold text-text">Etiquetas</h2>
-          <p class="text-xs text-text-muted">Uma por porção. A reimpressão usa as datas gravadas no lote.</p>
+          <p class="text-xs text-text-muted">Uma por porção, com quem leu por último.</p>
         </div>
       </div>
       <BaseButton variant="secondary" size="sm" :leading-icon="Printer" :disabled="printable === 0 || busy" @click="emit('printAll')">
@@ -48,35 +79,48 @@ const printsNoun = (count: number) => (count === 1 ? '1 impressão' : `${count} 
         :rows="labels.labels"
         :row-key="(row: LotLabel) => row.portion_id"
         caption="Etiquetas do lote"
-        :row-muted="(row: LotLabel) => !row.printable"
+        :row-muted="(row: LotLabel) => row.status === 'used' || row.status === 'replaced'"
       >
         <template #cell-label="{ row }">
-          <span class="font-semibold text-text">{{ row.label }}</span>
+          <span
+            :data-part="row.portion_number === highlight ? 'highlighted-label' : 'label'"
+            :class="['font-semibold text-text', row.portion_number === highlight ? 'rounded-md bg-primary-soft px-1.5 py-0.5 text-primary' : '']"
+          >
+            {{ row.label }}
+          </span>
+        </template>
+        <template #cell-quantity="{ row }">
+          <span class="whitespace-nowrap text-text tabular-nums">{{ formatQuantity(row.quantity, labels.unit) }}</span>
         </template>
         <template #cell-status="{ row }">
           <BaseBadge :tone="PORTION_STATUS_PRESENTATION[row.status].tone" shape="pill" size="sm" class="whitespace-nowrap">
             {{ PORTION_STATUS_PRESENTATION[row.status].label }}
           </BaseBadge>
         </template>
-        <template #cell-quantity="{ row }">
-          <span class="whitespace-nowrap text-text tabular-nums">{{ formatQuantity(row.quantity, labels.unit) }}</span>
-        </template>
-        <template #cell-printed="{ row }">
-          <template v-if="row.last_printed_at">
-            <p class="text-sm whitespace-nowrap text-text">{{ formatDateTime(row.last_printed_at) }}</p>
-            <p class="text-xs text-text-muted">{{ row.last_printed_by_name }} · {{ printsNoun(row.print_count) }}</p>
+        <template #cell-lastUse="{ row }">
+          <template v-if="lastUses.get(row.portion_number)">
+            <p data-part="last-use" class="text-sm whitespace-nowrap text-text">{{ lastUses.get(row.portion_number)!.actor_name }}</p>
+            <p class="text-xs whitespace-nowrap text-text-muted">
+              {{ formatDateTime(lastUses.get(row.portion_number)!.used_at) }}
+              <template v-if="lastUses.get(row.portion_number)!.reference"> · {{ lastUses.get(row.portion_number)!.reference!.code }}</template>
+            </p>
+            <BaseBadge v-if="lastUses.get(row.portion_number)!.reversed" data-part="reversed" tone="neutral" shape="pill" size="sm">Estornada</BaseBadge>
           </template>
-          <span v-else class="text-sm text-text-muted">Nunca impressa</span>
+          <span v-else data-part="last-use" class="text-sm text-text-muted">—</span>
         </template>
         <template #cell-actions="{ row }">
           <div class="flex justify-end">
-            <!-- Not printable: disabled but focusable, the reason in the tooltip (decisions 61 and 80) -->
-            <BaseIconButton
-              :icon="Printer"
-              :label="row.printable ? `Imprimir ${row.label}` : `${row.label}: ${row.not_printable_reason ?? 'não pode ser impressa'}`"
-              :disabled="!row.printable || busy"
-              @click="emit('print', row)"
-            />
+            <BaseDropdownMenu align="end" width="md">
+              <template #trigger>
+                <BaseIconButton :icon="Ellipsis" :label="`Ações para ${row.label}`" />
+              </template>
+              <BaseDropdownMenuItem v-if="readable(row)" :icon="ScanLine" @select="emit('read', row)">Ler esta etiqueta</BaseDropdownMenuItem>
+              <BaseDropdownMenuItem v-if="reversible(row)" :icon="Undo2" @select="emit('reverse', reversible(row)!)">Estornar leitura</BaseDropdownMenuItem>
+              <!-- Not printable: disabled, the reason in its text (decisions 61 and 80) -->
+              <BaseDropdownMenuItem :icon="Printer" :disabled="!row.printable || busy" @select="emit('print', row)">
+                {{ row.printable ? 'Reimprimir' : `Reimprimir: ${row.not_printable_reason ?? 'não pode ser impressa'}` }}
+              </BaseDropdownMenuItem>
+            </BaseDropdownMenu>
           </div>
         </template>
       </BaseTable>

@@ -18,15 +18,15 @@ from src.modules.inventory.database.model import (
     StockLot,
     StockLotAllocation,
     StockLotPortion,
-    StockSeparation,
     InventoryCategory,
+    InventoryGroup,
+    InventoryGroupCategory,
     InventoryItem,
     InventoryItemPackage,
     StockMovement,
-    StockReservation,
+    StockDeclaredLoss,
 )
 from src.modules.inventory.normalization import normalize_name
-from src.modules.inventory.public import StockOrigin, StockReference
 from tests.modules.team.conftest import bearer, create_company, create_member
 
 
@@ -76,6 +76,14 @@ def as_cook(cook_a, company_a) -> dict[str, str]:
 
 
 @pytest.fixture
+def count_ctx(admin_a, company_a):
+    """The SecurityContext of Admin A, for calling the contract directly (Inventory 28)."""
+    from src.modules.auth.public import CompanyRole, SecurityContext
+
+    return SecurityContext(user_id=admin_a[0].id, company_id=company_a.id, role=CompanyRole.ADMIN, name="Admin A")
+
+
+@pytest.fixture
 def headers_of(as_admin, as_stockist, as_cook) -> dict[str, dict[str, str]]:
     """Headers of company A by role name, for tests parametrized by role."""
     return {"admin": as_admin, "stockist": as_stockist, "cook": as_cook}
@@ -113,6 +121,52 @@ def make_category(db_session, admin_a, admin_b, company_a):
     return factory
 
 
+async def insert_group(
+    session: AsyncSession, company: Company, created_by, *, name: str, is_system: bool = False
+) -> InventoryGroup:
+    group = InventoryGroup(
+        company_id=company.id,
+        created_by=created_by,
+        name=name,
+        normalized_name=normalize_name(name),
+        is_system=is_system,
+    )
+    session.add(group)
+    await session.flush()
+    return group
+
+
+async def insert_link(session: AsyncSession, group: InventoryGroup, category: InventoryCategory) -> InventoryGroupCategory:
+    link = InventoryGroupCategory(
+        company_id=group.company_id, created_by=group.created_by, group_id=group.id, category_id=category.id
+    )
+    session.add(link)
+    await session.flush()
+    return link
+
+
+@pytest.fixture
+def make_item_group(db_session, admin_a, admin_b, company_a):
+    """Insert an item group straight into the database (company A by default, Inventory 46)."""
+
+    async def factory(company: Company | None = None, *, name: str, is_system: bool = False) -> InventoryGroup:
+        company = company or company_a
+        creator = admin_a[0].id if company.id == company_a.id else admin_b[0].id
+        return await insert_group(db_session, company, creator, name=name, is_system=is_system)
+
+    return factory
+
+
+@pytest.fixture
+def link_group_category(db_session):
+    """Link a category to a group straight in the database (Inventory 46)."""
+
+    async def factory(group: InventoryGroup, category: InventoryCategory) -> InventoryGroupCategory:
+        return await insert_link(db_session, group, category)
+
+    return factory
+
+
 @pytest.fixture
 def audit_rows(db_session):
     """Audit log of a company, oldest first."""
@@ -134,17 +188,47 @@ async def category_a(make_category) -> InventoryCategory:
     return await make_category(name="Secos")
 
 
+@pytest.fixture
+async def group_a(make_item_group, link_group_category, category_a) -> InventoryGroup:
+    """Group of company A with category_a linked (Inventory 47): the default group of the items."""
+    group = await make_item_group(name="Mercearia")
+    await link_group_category(group, category_a)
+    return group
+
+
+@pytest.fixture
+async def group_b(db_session, company_b, admin_b) -> InventoryGroup:
+    """Group of company B, the default group of its items."""
+    return await insert_group(db_session, company_b, admin_b[0].id, name="Mercearia")
+
+
+async def default_group(session: AsyncSession, company: Company, created_by) -> InventoryGroup:
+    """The "Geral" group of a company, created once: items need a group since Inventory 47."""
+    group = await session.scalar(
+        select(InventoryGroup).where(InventoryGroup.company_id == company.id, InventoryGroup.normalized_name == "geral")
+    )
+    return group or await insert_group(session, company, created_by, name="Geral")
+
+
 def _creator_of(company: Company, company_a: Company, admin_a, admin_b):
     return admin_a[0].id if company.id == company_a.id else admin_b[0].id
 
 
 @pytest.fixture
-def make_item(db_session, company_a, admin_a, admin_b, category_a):
+def make_item(db_session, company_a, admin_a, admin_b, category_a, group_a, group_b):
     """Insert an item straight into the database (company A, base g shown in kg by default).
     min_stock and max_stock are in the base unit."""
 
-    async def factory(company: Company | None = None, category: InventoryCategory | None = None, **overrides):
+    async def factory(
+        company: Company | None = None,
+        category: InventoryCategory | None = None,
+        group: InventoryGroup | None = None,
+        **overrides,
+    ):
         company = company or company_a
+        if group is None:
+            group = group_a if company.id == company_a.id else group_b
+        overrides.setdefault("group_id", group.id)
         name = overrides.pop("name", "Milho em conserva")
         sku = overrides.pop("sku", None)
         values = {
@@ -223,40 +307,6 @@ def add_movement(db_session):
 
 
 @pytest.fixture
-def make_reservation(db_session):
-    """Insert a reservation straight into the database (quantity in the base unit), as
-    add_movement does for ledger lines (Inventory 14 §6.9). Extra fields (created_at) go
-    to the row: now() ties inside the test transaction."""
-
-    async def factory(
-        item: InventoryItem,
-        *,
-        quantity: str = "1000",
-        code: str = "OP-2026-001",
-        reference_id: uuid.UUID | None = None,
-        status: str = "active",
-        **fields,
-    ) -> StockReservation:
-        reservation = StockReservation(
-            **fields,
-            company_id=item.company_id,
-            created_by=item.created_by,
-            item_id=item.id,
-            quantity=Decimal(quantity),
-            status=status,
-            origin="production",
-            reference_id=reference_id or uuid.uuid4(),
-            reference_code=code,
-            settled_at=None if status == "active" else func.now(),
-        )
-        db_session.add(reservation)
-        await db_session.flush()
-        return reservation
-
-    return factory
-
-
-@pytest.fixture
 def with_cost(add_movement):
     """Initial balance in the base unit at a cost per base unit."""
 
@@ -275,28 +325,14 @@ def with_cost(add_movement):
 
 
 @pytest.fixture
-async def production_scenario(make_item, with_cost, make_reservation):
-    """Transactions 11 §10: Tomate 50 kg at 0.008/g, Cebola 8 kg at 0.005/g, Molho Rústico without lines and
-    the reservations of OP-2026-084 (Tomate 45 kg, Cebola 3 kg)."""
-    tomate = await make_item(name="Tomate")
-    cebola = await make_item(name="Cebola")
-    molho = await make_item(name="Molho Rústico", kind="semi_prepared", base_unit="ml", unit="l")
-    await with_cost(tomate, 50000, "0.008")
-    await with_cost(cebola, 8000, "0.005")
-    reference = StockReference(origin=StockOrigin.PRODUCTION, id=uuid.uuid4(), code="OP-2026-084")
-    await make_reservation(tomate, quantity="45000", code=reference.code, reference_id=reference.id)
-    await make_reservation(cebola, quantity="3000", code=reference.code, reference_id=reference.id)
-    return {"tomate": tomate, "cebola": cebola, "molho": molho, "reference": reference}
-
-
-@pytest.fixture
-def item_payload(category_a):
-    """The body of Inventory 02 §4.2 with an active category of company A."""
+def item_payload(category_a, group_a):
+    """The body of Inventory 02 §4.2 with a group of company A and its linked category."""
 
     def build(**overrides) -> dict:
         body = {
             "name": "Milho em conserva",
             "sku": "PRD-00124",
+            "group_id": str(group_a.id),
             "category_id": str(category_a.id),
             "description": "Peso drenado. Marca preferida: Exemplo.",
             "unit": "kg",
@@ -394,10 +430,11 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(text("ALTER TABLE inventory_audit_logs DISABLE TRIGGER USER"))
     await session.execute(delete(InventoryAuditLog).where(InventoryAuditLog.company_id == company_id))
     await session.execute(text("ALTER TABLE inventory_audit_logs ENABLE TRIGGER USER"))
-    # Reservations hold their items (RESTRICT, Inventory 14 D3)
-    await session.execute(delete(StockReservation).where(StockReservation.company_id == company_id))
+    await session.execute(delete(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id))
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
+    # After the items (RESTRICT); the links go with the groups (CASCADE, Inventory 46)
+    await session.execute(delete(InventoryGroup).where(InventoryGroup.company_id == company_id))
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))
     # After the recipes and orders that hold them (RESTRICT, Tech-spec 10 and Production 07)
     await session.execute(delete(ConservationMode).where(ConservationMode.company_id == company_id))
@@ -408,7 +445,7 @@ async def committed_company(db_engine):
     """A company whose requests run in real sessions with real commits: concurrency tests,
     and history order (now() ties inside the single transaction of db_session).
 
-    Yields the session factory, the company, headers by role and an active category;
+    Yields the session factory, the company, headers by role an active category and a group with it linked;
     purge_company and the deletion of users and company clean everything afterwards.
     """
     from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -428,6 +465,8 @@ async def committed_company(db_engine):
         admin, _ = await create_member(session, company, name="Admin C", role="admin")
         cook, _ = await create_member(session, company, name="Cozinheiro C", role="cook")
         category = await insert_category(session, company, admin.id, name="Secos")
+        group = await insert_group(session, company, admin.id, name="Mercearia")
+        await insert_link(session, group, category)
         await session.commit()
     app.dependency_overrides[get_db] = get_real_db
     try:
@@ -435,6 +474,7 @@ async def committed_company(db_engine):
             "factory": factory,
             "company": company,
             "category": category,
+            "group": group,
             "admin": bearer(admin, company, "admin"),
             "admin_id": admin.id,
             "cook": bearer(cook, company, "cook"),
@@ -672,37 +712,6 @@ async def assert_lot_invariants(session: AsyncSession, item: InventoryItem) -> N
     assert sum((lot.balance for lot in lots), Decimal(0)) <= balance
 
 
-@pytest.fixture
-def make_separation(db_session):
-    """A separation straight into the database (base unit), as the reading of a portion or a
-    quantity would leave it (Inventory 18 §10). With a portion, the portion becomes Separada."""
-
-    async def factory(item: InventoryItem, *, quantity: str | int, lot: StockLot | None = None, number: int | None = None, remaining=None, name: str = "Ana Souza"):
-        portion = None
-        if lot is not None and number is not None:
-            portion = await db_session.scalar(
-                select(StockLotPortion).where(StockLotPortion.lot_id == lot.id, StockLotPortion.number == number)
-            )
-            portion.status = "separated"
-        quantity = Decimal(str(quantity))
-        separation = StockSeparation(
-            company_id=item.company_id,
-            created_by=item.created_by,
-            item_id=item.id,
-            lot_id=lot.id if lot else None,
-            portion_id=portion.id if portion else None,
-            quantity=quantity,
-            remaining=Decimal(str(remaining)) if remaining is not None else quantity,
-            status="active",
-            created_by_name=name,
-        )
-        db_session.add(separation)
-        await db_session.flush()
-        return separation
-
-    return factory
-
-
 async def seed_committed_lot(
     company_data,
     *,
@@ -710,17 +719,15 @@ async def seed_committed_lot(
     quantity: int = 2000,
     expires_in: float = 48,
     portions: tuple[int, int] | None = None,
-    separated: int | None = None,
 ) -> tuple[InventoryItem, StockLot]:
     """A semi-prepared item (ml shown in L) with one lot, committed in the company of
-    committed_company (concurrency tests). With `separated`, that quantity of the lot is
-    separated (whole lot: on its label; portioned: on portion 1)."""
+    committed_company (concurrency tests)."""
     from datetime import UTC, datetime, timedelta
 
     company, admin_id = company_data["company"], company_data["admin_id"]
     async with company_data["factory"]() as session:
         item = InventoryItem(
-            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, name=f"Molho {code}",
+            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, group_id=company_data["group"].id, name=f"Molho {code}",
             normalized_name=normalize_name(f"Molho {code}"), base_unit="ml", unit="l", min_stock=Decimal(0),
             max_stock=Decimal(100000), kind="semi_prepared",
         )
@@ -763,13 +770,5 @@ async def seed_committed_lot(
             rows = [StockLotPortion(company_id=company.id, lot_id=lot.id, number=1, kind=LotPortionKind.WHOLE, quantity=Decimal(quantity))]
         session.add_all(rows)
         await session.flush()
-        if separated:
-            rows[0].status = "separated"
-            session.add(
-                StockSeparation(
-                    company_id=company.id, created_by=admin_id, item_id=item.id, lot_id=lot.id, portion_id=rows[0].id,
-                    quantity=Decimal(separated), remaining=Decimal(separated), status="active", created_by_name="Admin C",
-                )
-            )
         await session.commit()
     return item, lot

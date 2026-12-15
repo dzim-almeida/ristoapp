@@ -30,6 +30,7 @@ import { useHistoryFilters } from '../composables/useHistoryFilters'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useRoutine } from '../composables/useRoutine'
 import { useRoutineHistory } from '../composables/useRoutineHistory'
+import { readRoutineNotice as readNotice, type RoutineNotice } from '../composables/useSaveRoutine'
 import { useSetRoutineStatus } from '../composables/useSetRoutineStatus'
 import { useStartOccurrence } from '../composables/useStartOccurrence'
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, ROUTINE_EDIT_ROUTE_NAME } from '../constants'
@@ -53,9 +54,11 @@ const status = useSetRoutineStatus()
 const starting = useStartOccurrence()
 const cancelling = useCancelDay()
 
+const success = (text: string | null): RoutineNotice | null => (text ? { text, tone: 'success' } : null)
+
 // The notice of the form that saved, carried in the navigation state (§10); read once
-const initialNotice = router.options.history.state?.notice
-const notice = ref<string | null>(typeof initialNotice === 'string' ? initialNotice : null)
+// ({ text, tone } since Stock-Count 26: the routine of all items saves with an informative notice)
+const notice = ref<RoutineNotice | null>(readNotice(router.options.history.state?.notice))
 if (notice.value) router.options.history.replace(route.fullPath, { ...router.options.history.state, notice: null })
 
 const notFound = computed(() => detail.isError.value && toApiError(detail.error.value).code === 'ROUTINE_NOT_FOUND')
@@ -107,14 +110,14 @@ const askResponsible = computed({
 async function toggleStatus(): Promise<void> {
   if (!routine.value) return
   alert.value = null
-  notice.value = await status.setStatus(routine.value, paused.value ? 'active' : 'paused')
+  notice.value = success(await status.setStatus(routine.value, paused.value ? 'active' : 'paused'))
 }
 
 const cancelOpen = ref(false)
 async function cancelDay(reason: string): Promise<void> {
   const current = routine.value
   if (!current?.startable_date) return
-  notice.value = await cancelling.cancel(current.id, current.startable_date, reason)
+  notice.value = success(await cancelling.cancel(current.id, current.startable_date, reason))
   cancelOpen.value = false
   if (cancelling.error.value) alert.value = cancelling.error.value
 }
@@ -212,7 +215,8 @@ const page = computed(() => history.data.value)
         </div>
       </header>
 
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <!-- The informative notice (Stock-Count 26, L03) or the success one -->
+      <BaseAlert v-if="notice" data-part="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <BaseAlert v-if="status.error.value" tone="danger" live>{{ status.error.value }}</BaseAlert>
       <BaseAlert v-if="paused" data-part="paused-notice" tone="warning" :icon="Pause">
@@ -223,7 +227,7 @@ const page = computed(() => history.data.value)
 
       <section aria-labelledby="history-title" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <div class="p-5">
-          <h2 id="history-title" class="text-base font-semibold text-text">Histórico de execuções</h2>
+          <h2 id="history-title" class="text-base font-semibold text-text">Histórico de contagens</h2>
           <p class="mt-0.5 text-sm text-text-muted">Contagens desta rotina, da mais recente para a mais antiga.</p>
         </div>
         <RoutineHistoryTable
@@ -245,7 +249,7 @@ const page = computed(() => history.data.value)
           :page-size="PAGE_SIZE"
           :count="page.data.length"
           :total="page.meta.total_items"
-          :noun="(n: number) => (n === 1 ? 'execução' : 'execuções')"
+          :noun="(n: number) => (n === 1 ? 'contagem' : 'contagens')"
           @update:page="setPage"
         />
       </section>

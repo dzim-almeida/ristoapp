@@ -7,7 +7,8 @@ import { BaseBadge, BaseButton, BaseEmptyState, BaseTable, BaseTooltip, type Tab
 import { formatMoney } from '@/shared/utils/decimal'
 
 import { RECIPE_ROUTE_NAME } from '../route'
-import type { RecipeAction, RecipeListItem } from '../types'
+import { RECIPE_TYPE_LABELS } from '../constants'
+import type { RecipeAction, RecipeListItem, RecipeType } from '../types'
 import { formatPercent } from '../utils'
 import { HEALTH_CMV_CLASSES } from './health-presentation'
 import RecipeActionsMenu from './RecipeActionsMenu.vue'
@@ -22,6 +23,7 @@ const {
   actionsDisabled = false,
   hasFilters = false,
   detailRouteName = RECIPE_ROUTE_NAME,
+  type = null,
 } = defineProps<{
   recipes: RecipeListItem[]
   /** Cost, price and CMV columns: hidden from cooks (decision 31). */
@@ -37,6 +39,8 @@ const {
   hasFilters?: boolean
   /** The detail of the app, or of the device (Tech-spec 16). */
   detailRouteName?: string
+  /** The tab; null on the shared device, which lists every type with the columns of the dishes. */
+  type?: RecipeType | null
 }>()
 
 const emit = defineEmits<{
@@ -46,16 +50,18 @@ const emit = defineEmits<{
 
 const columns = computed<TableColumn[]>(() => [
   // Phone: the code and the category leave the row; the name stays while the table scrolls (audit ENH-005)
-  { key: 'code', label: 'Código / ID', class: 'hidden sm:table-cell' },
-  { key: 'name', label: 'Prato / Receita', sticky: true },
+  { key: 'code', label: 'Código', class: 'hidden sm:table-cell' },
+  { key: 'name', label: 'Receita', sticky: true },
   { key: 'category', label: 'Categoria', class: 'hidden sm:table-cell' },
-  ...(showValues
-    ? ([
-        { key: 'cost', label: 'Custo porção (CMV)', align: 'end' },
-        { key: 'price', label: 'Preço de venda', align: 'end' },
-        { key: 'cmv', label: 'CMV %', align: 'center' },
-      ] satisfies TableColumn[])
-    : []),
+  ...(showValues && type === 'sub_recipe'
+    ? ([{ key: 'cost', label: 'Custo por dose', align: 'end' }] satisfies TableColumn[])
+    : showValues
+      ? ([
+          { key: 'cost', label: 'Custo porção (CMV)', align: 'end' },
+          { key: 'price', label: 'Preço de venda', align: 'end' },
+          { key: 'cmv', label: 'CMV %', align: 'center' },
+        ] satisfies TableColumn[])
+      : []),
   { key: 'status', label: 'Status', align: 'center' },
   { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
 ])
@@ -64,6 +70,17 @@ const columns = computed<TableColumn[]>(() => [
 const isAlert = (recipe: RecipeListItem) => recipe.is_active && recipe.health === 'alert'
 const cmvClass = (recipe: RecipeListItem) =>
   recipe.is_active && recipe.health ? HEALTH_CMV_CLASSES[recipe.health] : 'text-text-body'
+// Each tab has its own empty state (Tech-spec 21 §7.4); the device keeps the text of every type
+const emptyTitle = computed(() =>
+  type ? `Nenhum ${type === 'final_dish' ? 'prato' : 'preparo'} cadastrado` : 'Nenhuma ficha técnica cadastrada.',
+)
+const emptyDescription = computed(() =>
+  type === 'final_dish'
+    ? `Os ${RECIPE_TYPE_LABELS.final_dish.noun} cadastrados aparecem aqui com custo, preço de venda e CMV.`
+    : type === 'sub_recipe'
+      ? 'Os preparos de produção aparecem aqui com custo por dose e validade.'
+      : 'As fichas cadastradas aparecem aqui com custo, preço de venda e CMV.',
+)
 const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' : 'text-text-body')
 </script>
 
@@ -154,12 +171,7 @@ const strongText = (recipe: RecipeListItem) => (recipe.is_active ? 'text-text' :
             <BaseButton variant="secondary" @click="emit('clearFilters')">Limpar filtros</BaseButton>
           </template>
         </BaseEmptyState>
-        <BaseEmptyState
-          v-else
-          title="Nenhuma ficha técnica cadastrada."
-          description="As fichas cadastradas aparecem aqui com custo, preço de venda e CMV."
-          as="h3"
-        >
+        <BaseEmptyState v-else :title="emptyTitle" :description="emptyDescription" as="h3">
           <template #actions>
             <slot name="empty-actions" />
           </template>

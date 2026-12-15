@@ -1,9 +1,9 @@
-"""Confirmation of a sale posting: the write-off, all or nothing (Sales 06 §6.3; decisions 5 to
-10, 14, 15, 17, 23 and 32; ADR-001).
+"""Confirmation of a sale posting, all or nothing (Sales 06 §6.3; Sales 20; decisions 5, 9, 10, 23
+and 32).
 
-One session and one commit (D1): the counter (first write, D2), the posting and its products,
-the ledger lines written through the inventory contract and the lines per item. The plan is
-recalculated with the items locked (decision 15; D7); a lack of stock never refuses (D8).
+One session and one commit (D1): the counter (first write, D2), the posting, its products and the
+expected consumption per item, with the recipes of the moment. Nothing enters the stock ledger and
+no item is locked: the sales only compare (count decision 118).
 """
 
 import logging
@@ -18,16 +18,12 @@ from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     StockItemInfo,
-    StockLevel,
-    StockOrigin,
-    StockReference,
     get_stock_items,
     normalize_name,
-    post_sale_consumption,
     to_display,
 )
 from src.modules.sales import errors
-from src.modules.sales.constants import POSTING_REASON, format_code
+from src.modules.sales.constants import format_code
 from src.modules.sales.database import repository
 from src.modules.sales.database.model import (
     POSTING_UNIQUE_FILE_CONSTRAINT,
@@ -50,8 +46,6 @@ from src.modules.sales.services import pairing, periods, planning, review
 
 logger = logging.getLogger(__name__)
 
-_BELOW_MINIMUM = frozenset({StockLevel.OUT_OF_STOCK, StockLevel.CRITICAL, StockLevel.LOW})
-
 
 def now_utc() -> datetime:
     """The confirmation instant; its UTC year names the code (D4)."""
@@ -73,13 +67,6 @@ def stored_coverage(posting: SalePosting) -> CoverageOut:
     )
 
 
-def pending_of(line: SalePostingLine) -> Decimal:
-    """What is still missing of a line: zero once the posting was reversed (Sales 08)."""
-    if line.cancelled_at is not None:
-        return Decimal(0)
-    return line.shortfall - line.resolved_quantity
-
-
 def _item_out(line: SalePostingLine, info: StockItemInfo) -> PostingItemOut:
     unit = info.unit
     return PostingItemOut(
@@ -90,31 +77,18 @@ def _item_out(line: SalePostingLine, info: StockItemInfo) -> PostingItemOut:
         is_resale=info.is_resale,
         unit=unit,
         requested=to_display(line.requested, unit),
-        posted=to_display(line.posted, unit),
-        shortfall=to_display(line.shortfall, unit),
-        resolved=to_display(line.resolved_quantity, unit),
-        min_stock=to_display(info.min_stock, unit),
-        balance_after=to_display(line.balance_after, unit),
-        reason=line.shortfall_reason,
         total_value=line.total_value,
-        balance_now=to_display(info.balance, unit),
-        level_now=info.stock_level,
-        below_minimum=info.stock_level in _BELOW_MINIMUM,
     )
 
 
-def _items_order(item: PostingItemOut, pending: Decimal) -> tuple:
-    group = 0 if pending > 0 else 1 if item.below_minimum else 2
-    return (group, normalize_name(item.name), str(item.item_id))
-
-
 async def build_posting_out(session: AsyncSession, ctx: TenantContext, posting: SalePosting) -> PostingOut:
-    """The posting as stored, with the items' balances of now (D6). Reused by the detail (Sales 08)."""
+    """The posting as stored. Reused by the detail (Sales 08)."""
     products = await repository.products_of(session, company_id=ctx.company_id, posting_id=posting.id)
     lines = await repository.lines_of(session, company_id=ctx.company_id, posting_id=posting.id)
     infos = await get_stock_items(session, ctx, [line.item_id for line in lines])
-    pending = {line.item_id: pending_of(line) for line in lines}
-    items = sorted((_item_out(line, infos[line.item_id]) for line in lines), key=lambda item: _items_order(item, pending[item.item_id]))
+    items = sorted(
+        (_item_out(line, infos[line.item_id]) for line in lines), key=lambda item: (normalize_name(item.name), item.item_id)
+    )
     file = None
     if posting.source == PostingSource.FILE:
         assert posting.file_name and posting.file_size and posting.file_hash and posting.uploaded_at
@@ -147,8 +121,6 @@ async def build_posting_out(session: AsyncSession, ctx: TenantContext, posting: 
             )
             for product in products
         ],
-        below_minimum=[item.item_id for item in items if item.below_minimum],
-        shortfalls_pending=sum(1 for value in pending.values() if value > 0),
     )
 
 
@@ -160,7 +132,7 @@ def _posting_row(ctx: SecurityContext, request: PostingRequest, plan: planning.P
     has_revenue = revenue.total > 0
     file = request.file
     return SalePosting(
-        id=uuid.uuid4(),  # the ledger reference, known before the flush
+        id=uuid.uuid4(),  # known before the flush
         company_id=ctx.company_id,
         created_by=ctx.user_id,
         code_year=code_year,
@@ -223,11 +195,8 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
                 raise errors.file_already_posted(posting.id, code, confirmed_at) from None
             raise
         await repository.add_products(session, _product_rows(ctx, posting, plan))
-        reason = POSTING_REASON.format(start=f"{request.period_start:%d/%m/%Y}", end=f"{request.period_end:%d/%m/%Y}")
-        result = await post_sale_consumption(
-            session, ctx, StockReference(origin=StockOrigin.SALES, id=posting.id, code=code), plan.requests, reason=reason
-        )
-        infos = await get_stock_items(session, ctx, [line.item_id for line in result.lines])
+        infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
+        lines = planning.expected_lines(plan.requests, infos)
         await repository.add_lines(
             session,
             [
@@ -237,18 +206,12 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
                     item_id=line.item_id,
                     item_name=infos[line.item_id].name,
                     requested=line.requested,
-                    posted=line.posted,
-                    shortfall=line.shortfall,
-                    resolved_quantity=Decimal(0),
-                    balance_after=line.balance_after,
-                    shortfall_reason=line.reason.value if line.reason else None,
                     total_value=line.total_value,
                 )
-                for line in result.lines
-                if line.requested > 0  # D5: rounded to zero is neither consumption nor shortfall
+                for line in lines
             ],
         )
-        posting.consumption_value = result.total_value
+        posting.consumption_value = sum((line.total_value for line in lines), Decimal("0.00"))
         await session.flush()
     await session.commit()
     logger.info(
@@ -259,8 +222,7 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             "posting_id": str(posting.id),
             "source": request.source,
             "products": len(plan.products),
-            "items": len(result.lines),
-            "items_with_shortfall": sum(1 for line in result.lines if line.shortfall > 0),
+            "items": len(lines),
         },
     )
     return await build_posting_out(session, ctx, posting)

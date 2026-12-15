@@ -5,8 +5,15 @@ import type {
   categoryOptionSchema,
   categoryRefSchema,
   categorySchema,
-  suggestedCategoriesSchema,
 } from './schemas/category.schema'
+import type {
+  groupCategorySchema,
+  itemGroupRefSchema,
+  groupDetailSchema,
+  groupFormSchema,
+  groupOptionSchema,
+  groupSchema,
+} from './schemas/group.schema'
 import type {
   baseUnitSchema,
   itemKindSchema,
@@ -16,8 +23,8 @@ import type {
 } from './schemas/common.schema'
 import type {
   historyEntrySchema,
+  itemCookSchema,
   itemListSchema,
-  itemReservationSchema,
   itemSchema,
   itemsSummarySchema,
   packageSchema,
@@ -25,7 +32,15 @@ import type {
   similarItemSchema,
 } from './schemas/item.schema'
 import type { itemLotSchema, lotSituationSchema } from './schemas/lot.schema'
-import type { salesStatusSchema } from './schemas/sales-status.schema'
+import type { countOverviewSchema } from './schemas/count-overview.schema'
+import type {
+  labelInfoSchema,
+  labelUseSchema,
+  lotByCodeSchema,
+  lotRefSchema,
+  portionStatusSchema,
+} from './schemas/label.schema'
+import type { labelBatchResultSchema, labelBatchSchema, lotPortionSchema, printLabelsSchema } from './schemas/label-batch.schema'
 
 export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
@@ -34,7 +49,11 @@ export type StockLevelFilter = z.infer<typeof stockLevelFilterSchema>
 export type ItemKind = z.infer<typeof itemKindSchema>
 export type CategoryRef = z.infer<typeof categoryRefSchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
+/** The group an item belongs to, as the item reads carry it (Inventory 47 §4.4). */
+export type ItemGroupRef = z.infer<typeof itemGroupRefSchema>
 export type ItemListEntry = z.infer<typeof itemListSchema>
+/** A row of the list for the cook: name, unit, category and kind only (Inventory 41). */
+export type ItemCookEntry = z.infer<typeof itemCookSchema>
 export type ItemsSummary = z.infer<typeof itemsSummarySchema>
 
 export type ItemStatusFilter = 'active' | 'inactive' | 'all'
@@ -43,10 +62,10 @@ export interface InventoryFilters {
   /** '' = no search */
   search: string
   categoryId: string | null
+  /** [] = every group (Inventory 49 §5.2) */
+  groupIds: string[]
   status: ItemStatusFilter
   level: StockLevelFilter | null
-  /** null = every kind; a view of the page, not a filter of the bar (Inventory 13 D2) */
-  kind: ItemKind | null
   /** null = resale and the others (Inventory 25 D2) */
   resale: ResaleFilter | null
   page: number
@@ -69,34 +88,56 @@ export interface Paginated<T> {
 }
 
 /** Actions of a row of the item table (Inventory 05 §10). */
+/** Actions of the item menus. "Declarar perda" left Estoque (Inventory 41, decision 159). */
 export type ItemAction = { kind: 'deactivate' } | { kind: 'reactivate' }
 
 // --- categories (Inventory 06) -------------------------------------------------------------
 
 export type Category = z.infer<typeof categorySchema>
-export type SuggestedCategories = z.infer<typeof suggestedCategoriesSchema>
 export type CategoryFormValues = z.input<typeof categoryFormSchema>
 
-export interface CategoryFilters {
+/** Status filter of the categories of a group, kept on screen only (Inventory 48 D8). */
+export type CategoryStatusFilter = 'active' | 'inactive' | null // null = every category
+
+// --- groups (Inventory 48) -------------------------------------------------------------------
+
+export type Group = z.infer<typeof groupSchema>
+export type GroupOption = z.infer<typeof groupOptionSchema>
+export type GroupCategory = z.infer<typeof groupCategorySchema>
+export type GroupDetail = z.infer<typeof groupDetailSchema>
+
+/** A group of the filter of the item list, with the items it holds (Inventory 49 D3). */
+export interface GroupFilterOption {
+  id: string
+  name: string
+  isSystem: boolean
+  itemCount: number
+}
+export type GroupFormValues = z.input<typeof groupFormSchema>
+
+/** The "CMV" filter of the group list (Inventory 51 §6): every group, only the ones that count, only the others. */
+export type GroupCmvFilter = 'all' | 'yes' | 'no'
+
+export interface GroupFilters {
   /** '' = no search */
   search: string
-  /** null = every category (the API default) */
-  status: 'active' | 'inactive' | null
   page: number
+  cmv: GroupCmvFilter
 }
 
-/** Actions of a row of the category table (Inventory 06 §9.3). */
-export type CategoryAction =
+/** Actions of a row of the group table (Inventory 48 §8.3). */
+export type GroupAction = { kind: 'view' } | { kind: 'rename' } | { kind: 'delete' }
+/** Actions of a row of the category table of a group (Inventory 48 §9.3). */
+export type GroupCategoryAction =
   | { kind: 'rename' }
   | { kind: 'deactivate' }
   | { kind: 'reactivate' }
-  | { kind: 'delete' }
+  | { kind: 'unlink' }
 
 // --- item registration (Inventory 07) ------------------------------------------------------
 
 export type Item = z.infer<typeof itemSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
-export type ItemReservation = z.infer<typeof itemReservationSchema>
 export type SimilarItem = z.infer<typeof similarItemSchema>
 
 /** Unit of the initial stock: a unit of the same quantity or a package of the form list. */
@@ -115,6 +156,9 @@ export interface ItemFormValues {
   name: string
   sku: string
   description: string
+  /** Required (Inventory 47: the group is the classification of an item). */
+  groupId: string | null
+  /** Optional, and only one linked to the group. */
   categoryId: string | null
   unit: Unit | null
   initialQuantity: string | null
@@ -134,7 +178,8 @@ export interface ItemFormValues {
 export interface CreateItemPayload {
   name: string
   sku: string | null
-  category_id: string
+  group_id: string
+  category_id: string | null
   description: string | null
   unit: Unit
   min_stock: string
@@ -155,7 +200,8 @@ export type RecipeByItem = z.infer<typeof recipeByItemSchema>
 export interface UpdateItemPayload {
   name?: string
   sku?: string | null
-  category_id?: string
+  group_id?: string
+  category_id?: string | null
   description?: string | null
   unit?: Unit
   min_stock?: string
@@ -182,6 +228,8 @@ export interface HistoryContext {
   baseUnit: BaseUnit
   /** Name of a category id, or null when it is not among the options (inactive, deleted). */
   categoryName: (categoryId: string) => string | null
+  /** Name of a group id, or null when it is not known (Inventory 49 §8.4). */
+  groupName: (groupId: string) => string | null
 }
 
 // --- lots of a semi-prepared item (Inventory 20) -------------------------------------------------
@@ -189,6 +237,39 @@ export interface HistoryContext {
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type LotSituation = z.infer<typeof lotSituationSchema>
 
+// --- label reading (Inventory 32) ------------------------------------------------------------
 
-/** GET /sales/status, for the stale balance notice (Inventory 26). */
-export type SalesStatus = z.infer<typeof salesStatusSchema>
+export type CountOverview = z.infer<typeof countOverviewSchema>
+export type PortionStatus = z.infer<typeof portionStatusSchema>
+export type LotRef = z.infer<typeof lotRefSchema>
+export type LabelUse = z.infer<typeof labelUseSchema>
+export type LabelInfo = z.infer<typeof labelInfoSchema>
+export type LotByCode = z.infer<typeof lotByCodeSchema>
+
+export interface LabelUsePayload {
+  lot_id: string
+  portion_number: number
+  /** Whole lot only, fixed point. */
+  quantity?: string
+  corrects_use_id?: string
+}
+
+// --- the device label reading (Operational 10) ---------------------------------------------------
+
+export type LotPortion = z.infer<typeof lotPortionSchema>
+export type LabelBatchResult = z.infer<typeof labelBatchResultSchema>
+export type LabelBatch = z.infer<typeof labelBatchSchema>
+export type PrintLabels = z.infer<typeof printLabelsSchema>
+
+/** One operation of POST /operational/labels/batch (Operational 09 §4, Operational 11). */
+export type LabelOperation =
+  | { kind: 'use'; lot_id: string; portion_number: number; quantity?: string; corrects_use_id?: string }
+  | { kind: 'return'; use_id: string; quantity?: string }
+  | { kind: 'leftover'; use_id?: string; use_index?: number; quantity: string }
+
+export interface LabelBatchPayload {
+  operator_id: string
+  pin: string
+  order_id?: string
+  operations: LabelOperation[]
+}

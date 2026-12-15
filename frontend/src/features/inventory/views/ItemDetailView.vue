@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Box, Save, TrendingUp } from '@lucide/vue'
+import { ArrowLeft, Info, Save, TrendingUp } from '@lucide/vue'
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -21,12 +21,14 @@ import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
 import ItemLotsSection from '../components/ItemLotsSection.vue'
 import ItemPackagesList from '../components/ItemPackagesList.vue'
-import ItemReservations from '../components/ItemReservations.vue'
 import ItemSummaryCards from '../components/ItemSummaryCards.vue'
 import PackageFormDialog from '../components/PackageFormDialog.vue'
 import StockLevelBadge from '../components/StockLevelBadge.vue'
 import StockRangeFields from '../components/StockRangeFields.vue'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
+import { useGroupOptions } from '../composables/useGroupOptions'
+import { categoryLabel } from '../utils'
+import { useCookItem } from '../composables/useCookItem'
 import { useItem } from '../composables/useItem'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useItemHistory } from '../composables/useItemHistory'
@@ -35,15 +37,15 @@ import { useRecipeByItem } from '../composables/useRecipeByItem'
 import { usePackageActions, type PackageOutcome } from '../composables/usePackageActions'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { useUpdateItem } from '../composables/useUpdateItem'
-import { useSalesStatus } from '../composables/useSalesStatus'
 import {
   ITEM_FORM_FIELD_ORDER,
+  LOTS_ROUTE_NAME,
   NOTICE_MS,
   UNIT_CHANGE_HINT,
   UNIT_OPTIONS,
 } from '../constants'
 import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
-import { itemEditSchema, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
+import { itemEditSchemaFor, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { itemFormDefaults, readInventoryNotice, sameQuantity } from '../schemas/item-form.schema'
 import type { HistoryContext, Item, ItemPackage, Unit } from '../types'
 import { convertDisplayQuantity, normalizeName } from '../utils'
@@ -56,12 +58,14 @@ const auth = useAuthStore()
 const canEdit = computed(() => auth.hasRole('admin', 'stockist'))
 const isAdmin = computed(() => auth.hasRole('admin'))
 const showCosts = computed(() => !auth.hasRole('cook'))
-// The stale balance caption (Inventory 26): admin and stockist only, silent on a failure
-const salesStatus = useSalesStatus()
 
 const id = computed(() => itemId)
-const { query, item, notFound, loadError } = useItem(id)
-const categoryOptions = useCategoryOptions()
+// The cook's detail asks only the name, unit, group, category and kind (Inventory 41 §9, decision 122)
+const cookMode = computed(() => !canEdit.value)
+const { query, item, notFound, loadError } = useItem(id, computed(() => !cookMode.value))
+const cookQuery = useCookItem(id, cookMode)
+const categoryOptions = useCategoryOptions(computed(() => !cookMode.value))
+const groupOptions = useGroupOptions()
 
 // --- semi-prepared item (Inventory 13 §6.3) ------------------------------------------------
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
@@ -99,7 +103,7 @@ const alert = ref<string | null>(null)
 const serverErrors = ref<ItemFieldErrors>({})
 
 const form = useItemForm({
-  schema: itemEditSchema,
+  schema: itemEditSchemaFor(() => item.value),
   defaultValues: itemFormDefaults(),
   onSubmit: async (values) => {
     const current = item.value
@@ -256,26 +260,51 @@ async function confirmPackageDelete(): Promise<void> {
 
 // --- history (§9.6) ------------------------------------------------------------------------
 const historyPage = ref(1)
-const historyQuery = useItemHistory(id, historyPage)
+const historyQuery = useItemHistory(id, historyPage, computed(() => !cookMode.value))
 const historyError = computed(() => (historyQuery.error.value ? toApiError(historyQuery.error.value).message : null))
 
 const historyContext = computed<HistoryContext>(() => ({
   baseUnit: item.value?.base_unit ?? 'g',
   categoryName: (categoryId) =>
     categoryOptions.data.value?.find((option) => option.id === categoryId)?.name ??
-    (item.value?.category.id === categoryId ? item.value.category.name : null),
+    (item.value?.category?.id === categoryId ? item.value.category.name : null),
+  groupName: (groupId) =>
+    groupOptions.data.value?.find((option) => option.id === groupId)?.name ??
+    (item.value?.group.id === groupId ? item.value.group.name : null),
 }))
 
 const supportLine = computed(() => {
   const current = item.value
   if (!current) return ''
-  const category = current.category.is_active ? current.category.name : `${current.category.name} (inativa)`
-  return current.sku ? `${category} · SKU ${current.sku}` : category
+  // Group · category (when there is one) · SKU (Inventory 49 §8.4)
+  const parts = [current.group.name, current.category ? categoryLabel(current.category) : null, current.sku ? `SKU ${current.sku}` : null]
+  return parts.filter(Boolean).join(' · ')
 })
 </script>
 
 <template>
-  <section aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+  <!-- The cook's detail: name, unit, category and kind only (Inventory 41 §10.2) -->
+  <section v-if="cookMode" aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
+    <BaseAlert v-if="cookQuery.isError.value" tone="danger" live>Não foi possível carregar o insumo.</BaseAlert>
+    <p v-else-if="!cookQuery.data.value" class="text-sm text-text-muted">Carregando o insumo…</p>
+    <template v-else>
+      <header class="flex flex-col gap-1">
+        <h1 id="item-detail-title" class="text-2xl font-semibold text-text">{{ cookQuery.data.value.name }}</h1>
+        <p class="text-sm text-text-muted">
+          {{ [cookQuery.data.value.unit, cookQuery.data.value.group.name, cookQuery.data.value.category?.name].filter(Boolean).join(' · ') }} ·
+          {{ cookQuery.data.value.kind === 'semi_prepared' ? 'Produzido' : 'Comprado' }}
+        </p>
+      </header>
+      <RouterLink
+        v-if="cookQuery.data.value.kind === 'semi_prepared'"
+        :to="{ name: LOTS_ROUTE_NAME }"
+        class="self-start text-sm font-semibold text-primary hover:underline"
+      >
+        Ver lotes
+      </RouterLink>
+    </template>
+  </section>
+  <section v-else aria-labelledby="item-detail-title" class="mx-auto flex max-w-5xl flex-col gap-6">
     <div>
       <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
       <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
@@ -321,10 +350,6 @@ const supportLine = computed(() => {
     <template v-else>
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-            <Box class="size-3.5" aria-hidden="true" />
-            Módulo de suprimentos
-          </p>
           <div class="mt-1 flex flex-wrap items-center gap-3">
             <h1 id="item-detail-title" class="text-2xl font-bold tracking-tight break-words text-text">{{ item.name }}</h1>
             <!-- The level is a status, as "Inativo": by the name, not among the numbers -->
@@ -339,9 +364,12 @@ const supportLine = computed(() => {
 
       <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
-      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" :stale-balance="salesStatus.showMarker.value ? salesStatus.state.value : null" />
-      <!-- Every role: quantities only (Inventory 15) -->
-      <ItemReservations :item="item" />
+      <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
+      <!-- The raw item only goes down in a count (Inventory 32, I02) -->
+      <BaseAlert v-if="item.kind === 'raw'" data-part="raw-balance-note" :icon="Info">
+        O saldo do comprado é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima
+        contagem.
+      </BaseAlert>
       <!-- Inventory 20: the lots of a semi-prepared item, every role -->
       <ItemLotsSection v-if="isSemiPrepared" :item="item" />
 
@@ -356,7 +384,7 @@ const supportLine = computed(() => {
               :submitted="submitted"
               :exact="exact"
               :similar="similar"
-              :can-manage-categories="isAdmin"
+              :can-manage-groups="isAdmin"
               :units="sameQuantityUnits"
               :readonly="!canEdit"
               :current-category="item.category"
@@ -375,6 +403,9 @@ const supportLine = computed(() => {
                 description="Mínimo e máximo usados no nível de estoque."
                 :icon="TrendingUp"
               />
+              <BaseAlert v-if="item.stock_level === 'pending_limits'" tone="warning">
+                Defina o mínimo e o máximo para que o sistema calcule o nível de estoque deste insumo.
+              </BaseAlert>
               <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
             </section>
 
@@ -390,7 +421,7 @@ const supportLine = computed(() => {
 
       <BaseCard v-if="isSemiPrepared" size="lg" as="div">
         <p data-part="no-packages" class="text-sm text-text-muted">
-          Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
+          Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
         </p>
       </BaseCard>
       <BaseCard v-else size="lg" as="div">

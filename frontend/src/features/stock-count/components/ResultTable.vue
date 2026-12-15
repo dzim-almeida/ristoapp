@@ -5,12 +5,10 @@ import { computed, ref } from 'vue'
 import { BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
-import { usePhone, useTablet } from '../composables/useScreen'
-import { CAUSE_LABELS, UNIT_LABELS } from '../constants'
-import type { CauseCode, ResultItem, Unit } from '../types'
-import { adjustmentTone, formatSigned } from '../utils'
-import AdjustStockButton from './AdjustStockButton.vue'
-import CauseSelect from './CauseSelect.vue'
+import { useCompact, usePhone, useTablet } from '../composables/useScreen'
+import { UNIT_LABELS } from '../constants'
+import type { ResultItem, Unit } from '../types'
+import { resultAlerts, type ItemAlert } from '../utils'
 import ItemAlerts from './ItemAlerts.vue'
 import ItemLotsRow from './ItemLotsRow.vue'
 import ResultItemDrawer from './ResultItemDrawer.vue'
@@ -21,32 +19,39 @@ const {
   executionId,
   items,
   review = false,
-  causeOf = (item: ResultItem) => item.cause ?? 'unidentified',
-  isAccepted = () => false,
+  alertsOf = resultAlerts,
+  expectedOf = () => null,
   loading = false,
   hasFilters = false,
-  showCause = true,
-  adjustCode = null,
+  itemMenu = false,
+  canExclude = true,
+  recountMarked = () => false,
 } = defineProps<{
   executionId: string
   items: ResultItem[]
   /** The review of the admin: the cause can change and each row has its menu. */
   review?: boolean
-  causeOf?: (item: ResultItem) => CauseCode
-  isAccepted?: (itemId: string) => boolean
+  /** The seals of the column "Alertas": the row's own, plus the pendings in the review (Stock-Count 19). */
+  alertsOf?: (item: ResultItem) => ItemAlert[]
+  /** "15 + entrada 10" when an entry after the marker entered the expected; null for the plain value. */
+  expectedOf?: (item: ResultItem) => string | null
   loading?: boolean
   hasFilters?: boolean
-  /** The stockist has no cause (D8 of Stock-Count 12). */
-  showCause?: boolean
-  /** The result of a completed count: "Ajustar estoque" on each divergent row, with this code. */
-  adjustCode?: string | null
+  /** The result of the admin: each row has the menu of the item (F13; Stock-Count 20 §9.5). */
+  itemMenu?: boolean
+  /** False when only one item is left in the review: it cannot be excluded (pending item 13). */
+  canExclude?: boolean
+  /** The items marked for the recount asked together at the end (pending item 16). */
+  recountMarked?: (item: ResultItem) => boolean
 }>()
 
 const emit = defineEmits<{
-  cause: [item: ResultItem, cause: CauseCode]
   recount: [item: ResultItem]
   rounds: [item: ResultItem]
   exclude: [item: ResultItem]
+  /** The menu of the result: the movements of the item and its labels (Stock-Count 20 §9.5). */
+  movements: [item: ResultItem]
+  labels: [item: ResultItem]
   clearFilters: []
 }>()
 
@@ -54,6 +59,10 @@ const emit = defineEmits<{
 // detail of the item in a drawer, since the table hides "Esperado" and "Valor est." there
 const phone = usePhone()
 const tablet = useTablet()
+// From 640 to 767 px (a phone held sideways) the columns that stay were 6 to 16 px wider than the screen, for
+// the padding of the cells alone: 8 px a side there (responsive review 2026-12-14)
+const compact = useCompact()
+const tight = computed(() => (compact.value && !phone.value ? 'px-2!' : ''))
 const detailInDrawer = computed(() => review && tablet.value)
 // The item stays set after closing: the drawer plays its exit and gives the focus back to the name
 const detail = ref<ResultItem | null>(null)
@@ -65,23 +74,26 @@ function openDetail(item: ResultItem): void {
 
 // The value fields come only to the admin (D3): without them the column is not drawn
 const withValues = computed(() => items.some((item) => item.estimated_value !== undefined))
-const columns = computed<TableColumn[]>(() => [
+const baseColumns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumos / Grupo' },
-  // "Esperado" and "Valor est." leave on tablets (frame 25)
-  { key: 'expected', label: 'Esperado', align: 'end', class: 'hidden lg:table-cell' },
+  // "Estoque atual" (Stock-Count 32 D8) and "Valor est." leave on tablets (frame 25)
+  { key: 'expected', label: 'Estoque atual', align: 'end', class: 'hidden lg:table-cell' },
   { key: 'physical', label: 'Físico', align: 'end' },
   { key: 'difference', label: 'Diferença', align: 'end' },
   ...(withValues.value ? [{ key: 'value', label: 'Valor est.', align: 'end' as const, class: 'hidden lg:table-cell' }] : []),
-  ...(showCause ? [{ key: 'cause', label: 'Causa' }] : []),
   { key: 'alerts', label: 'Alertas' },
-  // The last column has no header: the menu of the review or "Ajustar estoque" of the result. On tablets the
-  // review keeps the actions in the drawer of the item, so the table fits 768 px (Stock-Count 13)
-  ...((review && !detailInDrawer.value) || (!review && adjustCode) ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
+  // The last column has no header: the menu of the review or of the result. On tablets the review keeps
+  // the actions in the drawer of the item, so the table fits 768 px (Stock-Count 13)
+  ...((review && !detailInDrawer.value) || (!review && itemMenu) ? [{ key: 'actions', label: 'Ações', hideLabel: true, align: 'end' as const, width: 'w-14' }] : []),
 ])
+const columns = computed<TableColumn[]>(() => baseColumns.value.map((column) => ({ ...column, class: [column.class, tight.value].filter(Boolean).join(' ') })))
 
 const unitLabel = (unit: string) => UNIT_LABELS[unit as Unit] ?? unit
 const quantity = (value: string, unit: string) => `${formatDecimal(value)} ${unitLabel(unit)}`
-const diverges = (item: ResultItem) => adjustmentTone(item.difference) !== 'neutral'
+const expectedText = (item: ResultItem) => {
+  const withEntry = expectedOf(item)
+  return withEntry ? `${withEntry} ${unitLabel(item.item.unit)}` : quantity(item.expected, item.item.unit)
+}
 
 // The lots of a semi-prepared item open under its row, read on demand (§9.4)
 const opened = ref(new Set<string>())
@@ -111,19 +123,19 @@ function toggle(itemId: string): void {
               <span data-part="item-name" class="font-semibold break-words text-text">{{ row.item.name }}</span>
               <span data-part="item-detail" class="text-xs text-text-muted">{{ row.groups.map((group) => group.name).join(', ') || row.item.category }}</span>
             </span>
-            <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+            <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" :recount-marked="recountMarked(row)" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+            <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
           </div>
           <div class="flex items-baseline justify-between gap-3 rounded-xl bg-surface-muted px-3 py-2">
             <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Diferença</span>
             <span class="flex items-baseline gap-2">
               <SignedValue data-part="difference" :value="row.difference" kind="quantity" :unit="row.item.unit" class="text-lg font-bold" />
-              <span v-if="diverges(row)" class="text-xs text-text-muted">{{ row.percent === null ? '—' : formatSigned(row.percent, 'percent') }}</span>
             </span>
           </div>
           <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <div class="flex flex-col gap-0.5">
-              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Esperado</dt>
-              <dd data-part="expected" class="text-text-body tabular-nums">{{ quantity(row.expected, row.item.unit) }}</dd>
+              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Estoque atual</dt>
+              <dd data-part="expected" class="text-text-body tabular-nums">{{ expectedText(row) }}</dd>
             </div>
             <div class="flex flex-col gap-0.5">
               <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Físico</dt>
@@ -133,16 +145,8 @@ function toggle(itemId: string): void {
               <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Valor est.</dt>
               <dd><SignedValue data-part="value" :value="row.estimated_value ?? null" kind="money" :cost-missing="row.cost_missing" class="font-semibold" /></dd>
             </div>
-            <div v-if="showCause && !(review && diverges(row))" class="flex flex-col gap-0.5">
-              <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Causa</dt>
-              <dd data-part="cause" class="text-text-body">{{ diverges(row) ? CAUSE_LABELS[causeOf(row)] : '—' }}</dd>
-            </div>
           </dl>
-          <div v-if="review && diverges(row)" class="flex flex-col gap-1">
-            <span class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Causa</span>
-            <CauseSelect :cause="causeOf(row)" :item-name="row.item.name" @change="emit('cause', row, $event)" />
-          </div>
-          <ItemAlerts :moved="row.moved_during_count" :accepted="isAccepted(row.id)" :cost-missing="row.cost_missing === true" />
+          <ItemAlerts :alerts="alertsOf(row)" />
           <template v-if="row.item.kind === 'semi_prepared'">
             <button
               type="button"
@@ -156,11 +160,10 @@ function toggle(itemId: string): void {
             </button>
             <ItemLotsRow v-if="opened.has(row.id)" :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />
           </template>
-          <AdjustStockButton v-if="!review && adjustCode" :item="row" :code="adjustCode" completed labeled />
         </div>
       </template>
       <template #cell-item="{ row }">
-        <!-- min-w-28: with a moved item the actions column still fits 1280 px (Stock-Count 13) -->
+        <!-- min-w-28: with the seals the actions column still fits 1280 px (Stock-Count 13) -->
         <span class="flex min-w-28 flex-col gap-0.5">
           <button
             v-if="detailInDrawer"
@@ -189,30 +192,23 @@ function toggle(itemId: string): void {
         </span>
       </template>
       <template #cell-expected="{ row }">
-        <span data-part="expected" class="whitespace-nowrap text-text-body tabular-nums">{{ quantity(row.expected, row.item.unit) }}</span>
+        <span data-part="expected" class="whitespace-nowrap text-text-body tabular-nums">{{ expectedText(row) }}</span>
       </template>
       <template #cell-physical="{ row }">
         <span data-part="physical" class="font-semibold whitespace-nowrap text-text tabular-nums">{{ quantity(row.physical, row.item.unit) }}</span>
       </template>
       <template #cell-difference="{ row }">
-        <span class="flex flex-col items-end">
-          <SignedValue :value="row.difference" kind="quantity" :unit="row.item.unit" class="font-semibold" />
-          <span v-if="diverges(row)" class="text-2xs text-text-muted">{{ row.percent === null ? '—' : formatSigned(row.percent, 'percent') }}</span>
-        </span>
+        <SignedValue :value="row.difference" kind="quantity" :unit="row.item.unit" class="font-semibold" />
       </template>
       <template #cell-value="{ row }">
         <SignedValue data-part="value" :value="row.estimated_value ?? null" kind="money" :cost-missing="row.cost_missing" class="font-semibold" />
       </template>
-      <template #cell-cause="{ row }">
-        <CauseSelect v-if="review && diverges(row)" :cause="causeOf(row)" :item-name="row.item.name" @change="emit('cause', row, $event)" />
-        <span v-else data-part="cause" class="text-sm whitespace-nowrap text-text-body">{{ diverges(row) ? CAUSE_LABELS[causeOf(row)] : '—' }}</span>
-      </template>
       <template #cell-alerts="{ row }">
-        <ItemAlerts :moved="row.moved_during_count" :accepted="isAccepted(row.id)" :cost-missing="row.cost_missing === true" />
+        <ItemAlerts :alerts="alertsOf(row)" />
       </template>
       <template #cell-actions="{ row }">
-        <ResultItemMenu v-if="review" :item="row" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
-        <AdjustStockButton v-else-if="adjustCode" :item="row" :code="adjustCode" completed />
+        <ResultItemMenu v-if="review" :item="row" :can-exclude="canExclude" :recount-marked="recountMarked(row)" @recount="emit('recount', row)" @rounds="emit('rounds', row)" @exclude="emit('exclude', row)" />
+        <ResultItemMenu v-else-if="itemMenu" :item="row" mode="result" @rounds="emit('rounds', row)" @movements="emit('movements', row)" @labels="emit('labels', row)" />
       </template>
       <template #expanded="{ row }">
         <ItemLotsRow :execution-id="executionId" :item-id="row.id" :item-name="row.item.name" />
@@ -231,9 +227,10 @@ function toggle(itemId: string): void {
       v-model:open="detailOpen"
       :execution-id="executionId"
       :item="detail"
-      :cause="causeOf(detail)"
-      :accepted="isAccepted(detail.id)"
-      @cause="emit('cause', detail!, $event)"
+      :alerts="alertsOf(detail)"
+      :expected="expectedText(detail)"
+      :can-exclude="canExclude"
+      :recount-marked="recountMarked(detail)"
       @recount="emit('recount', detail!)"
       @rounds="emit('rounds', detail!)"
       @exclude="emit('exclude', detail!)"

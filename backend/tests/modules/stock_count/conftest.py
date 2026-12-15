@@ -16,6 +16,7 @@ from src.modules.stock_count.constants import DEFAULT_TIMEZONE
 from src.modules.stock_count.database.repository import next_code_number
 from src.modules.stock_count.services.recurrence import local_today
 from src.modules.stock_count.database.model import (
+    StockCountClosingItem,
     StockCountCounter,
     StockCountEvent,
     StockCountExecution,
@@ -24,6 +25,7 @@ from src.modules.stock_count.database.model import (
     StockCountGroup,
     StockCountGroupItem,
     StockCountItem,
+    StockCountLabel,
     StockCountMeasurement,
     StockCountRoutine,
     StockCountRoutineGroup,
@@ -45,10 +47,15 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     company_a,
     company_b,
     cook_a,
+    count_ctx,
     error,
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     make_lot,
     make_package,
@@ -88,6 +95,7 @@ async def committed_item(company_data, name: str, **columns) -> InventoryItem:
             "company_id": company_data["company"].id,
             "created_by": company_data["admin_id"],
             "category_id": company_data["category"].id,
+            "group_id": company_data["group"].id,
             "name": name,
             "normalized_name": normalize_name(name),
             "base_unit": "g",
@@ -105,7 +113,9 @@ async def purge_stock_count(session, company_id) -> None:
     """Remove the stock count data of a company committed by a test, before the inventory's
     purge_company (the module holds RESTRICT foreign keys to items, packages and users)."""
     executions = select(StockCountExecution.id).where(StockCountExecution.company_id == company_id)
+    await session.execute(delete(StockCountClosingItem).where(StockCountClosingItem.company_id == company_id))
     await session.execute(delete(StockCountEvent).where(StockCountEvent.company_id == company_id))
+    await session.execute(delete(StockCountLabel).where(StockCountLabel.company_id == company_id))
     await session.execute(delete(StockCountMeasurement).where(StockCountMeasurement.company_id == company_id))
     await session.execute(delete(StockCountRound).where(StockCountRound.company_id == company_id))
     await session.execute(
@@ -117,7 +127,7 @@ async def purge_stock_count(session, company_id) -> None:
     await session.execute(
         update(StockCountExecution)
         .where(StockCountExecution.id.in_(executions))
-        .values(corrects_execution_id=None)
+        .values(corrects_execution_id=None, closing_execution_id=None)
     )
     await session.execute(delete(StockCountExecution).where(StockCountExecution.company_id == company_id))
     await session.execute(delete(StockCountRoutineGroup).where(StockCountRoutineGroup.company_id == company_id))

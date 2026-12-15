@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import { GROUPS, group } from '../fixtures'
+import { GROUPS, group } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { useSetGroupStatus } from './useSetGroupStatus'
 

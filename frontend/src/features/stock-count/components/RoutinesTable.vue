@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ClipboardCheck, ClipboardList, Plus, RefreshCw, Search, TriangleAlert } from '@lucide/vue'
+import { ClipboardCheck, ClipboardList, LayoutGrid, Package, Plus, RefreshCw, Search, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAvatar, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
+import { BaseAvatar, BaseBadge, BaseButton, BaseEmptyState, BaseTable, type TableColumn } from '@/shared/components'
 
 import { usePhone } from '../composables/useScreen'
 import { AD_HOC_ROUTE_NAME, FREQUENCY_LABELS, ROUTINE_NEW_ROUTE_NAME, ROUTINE_ROUTE_NAME } from '../constants'
@@ -43,11 +43,11 @@ const linksRoutine = computed(() => router.hasRoute(ROUTINE_ROUTE_NAME))
 const canAdHoc = computed(() => router.hasRoute(AD_HOC_ROUTE_NAME))
 const canCreate = computed(() => isAdmin.value && router.hasRoute(ROUTINE_NEW_ROUTE_NAME))
 
-// Groups, frequency and responsible leave on tablets and phones (frame 13)
+// What it counts, frequency and responsible leave on tablets and phones (frame 13)
 const WIDE = 'hidden lg:table-cell'
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: 'Rotina / Insumos' },
-  { key: 'groups', label: 'Grupos', class: WIDE },
+  { key: 'scope', label: 'O que conta', class: WIDE },
   { key: 'frequency', label: 'Frequência', class: WIDE },
   { key: 'responsible', label: 'Responsável', class: WIDE },
   { key: 'status', label: 'Situação' },
@@ -61,6 +61,18 @@ const phone = usePhone()
 
 const itemCount = (count: number) => `${count} ${count === 1 ? 'insumo' : 'insumos'}`
 const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => group.name).join(', ')
+
+/** "O que conta" (Stock-Count 26 §6.3): every item, or the groups with their unique items. */
+function scope(routine: RoutineListEntry) {
+  if (routine.all_items) return { tone: 'success' as const, icon: Package, text: `Completa · ${routine.unique_item_count}`, title: undefined }
+  const groups = routine.groups.length
+  return {
+    tone: 'neutral' as const,
+    icon: LayoutGrid,
+    text: `${groups} ${groups === 1 ? 'grupo' : 'grupos'} · ${itemCount(routine.unique_item_count)}`,
+    title: groupNames(routine),
+  }
+}
 </script>
 
 <template>
@@ -87,7 +99,11 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
                 >{{ row.name }}</RouterLink
               >
               <span v-else data-part="name" class="font-semibold break-words text-text">{{ row.name }}</span>
-              <span data-part="items" class="text-xs text-text-muted">{{ itemCount(row.unique_item_count) }}</span>
+              <span class="mt-1">
+                <BaseBadge data-part="scope" :tone="scope(row).tone" :icon="scope(row).icon" shape="pill" :title="scope(row).title">{{
+                  scope(row).text
+                }}</BaseBadge>
+              </span>
             </span>
             <RoutineRowMenu v-if="isAdmin" :routine="row" @toggle-status="emit('toggleStatus', $event)" @cancel-day="emit('cancelDay', $event)" />
           </div>
@@ -118,8 +134,10 @@ const groupNames = (routine: RoutineListEntry) => routine.groups.map((group) => 
           <span data-part="items" class="text-xs text-text-muted">{{ itemCount(row.unique_item_count) }}</span>
         </span>
       </template>
-      <template #cell-groups="{ row }">
-        <span data-part="groups" class="line-clamp-2 max-w-44 min-w-24 text-text-body" :title="groupNames(row)">{{ groupNames(row) }}</span>
+      <template #cell-scope="{ row }">
+        <BaseBadge data-part="scope" :tone="scope(row).tone" :icon="scope(row).icon" shape="pill" class="whitespace-nowrap" :title="scope(row).title">{{
+          scope(row).text
+        }}</BaseBadge>
       </template>
       <template #cell-frequency="{ row }">
         <!-- The schedule may break in two lines: with long names the actions column must still fit 1280 px (Stock-Count 13) -->

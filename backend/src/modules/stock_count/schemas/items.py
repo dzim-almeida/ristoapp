@@ -15,7 +15,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from src.core.schemas import PaginationParams
 from src.core.validators.types import DecimalText
 from src.modules.inventory.public import Unit
-from src.modules.stock_count.constants import MEASUREMENTS_PER_ITEM_MAX, REASON_MAX_LENGTH, REASON_MIN_LENGTH
+from src.modules.stock_count.constants import (
+    LABEL_NUMBER_MAX,
+    LABEL_TEXT_MAX_LENGTH,
+    MEASUREMENTS_PER_ITEM_MAX,
+    REASON_MAX_LENGTH,
+    REASON_MIN_LENGTH,
+)
 from src.modules.stock_count.database.model import ItemStatus
 from src.modules.stock_count.schemas.common import RefOut, SearchText
 
@@ -40,7 +46,29 @@ class SaveMeasurementsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: int = Field(ge=1)
-    measurements: Annotated[list[MeasurementIn], Field(min_length=1, max_length=MEASUREMENTS_PER_ITEM_MAX)]
+    # Empty only for a semi-prepared item: nothing without a lot (Stock-Count 15 §6.3)
+    measurements: Annotated[list[MeasurementIn], Field(max_length=MEASUREMENTS_PER_ITEM_MAX)]
+    restart: bool = False  # drop what was measured and take another marker (decision 108)
+
+
+class CountLabelRequest(BaseModel):
+    """A label by its typed code, or by what its QR carries; the weight only for the pot of a whole lot."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: Annotated[str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=LABEL_TEXT_MAX_LENGTH)] = None
+    lot_id: uuid.UUID | None = None
+    portion_number: Annotated[int | None, Field(ge=1, le=LABEL_NUMBER_MAX)] = None
+    weight: MeasurementQuantity | None = None  # zero is an empty pot
+    weight_unit: Unit | None = None
+
+    @model_validator(mode="after")
+    def one_way(self) -> "CountLabelRequest":
+        by_qr = self.lot_id is not None and self.portion_number is not None
+        partial_qr = (self.lot_id is None) != (self.portion_number is None)
+        if partial_qr or (self.code is not None) == by_qr:
+            raise ValueError("send the code, or the lot and the portion number")
+        return self
 
 
 class ExcludeItemRequest(BaseModel):
@@ -113,9 +141,42 @@ class ItemOut(BaseModel):
     measurements: list[MeasurementOut]
     total: Decimal | None  # display unit, 3 places; None without parts
     excluded: ExcludedOut | None
+    measured_at: datetime | None  # the first save (decision 108)
+    labels_read: int
+    pots_weighed: int  # whole-lot labels read with a weight in this round (count decision 120)
     moved_during_count: bool
     other_executions: list[ExecutionStatusRefOut]
 
 
 class ItemOpenOut(ItemOut):
-    expected: Decimal  # reference balance in the display unit, 3 places (open count only)
+    expected: Decimal  # balance of the marker (of the opening, before the first save) in the display unit, 3 places (open count only)
+
+
+class CountLabelOut(BaseModel):
+    """A label in a count. No quantity of the label: it is not checked (decision 110)."""
+
+    portion_id: uuid.UUID
+    lot_id: uuid.UUID
+    lot_code: str
+    label: str
+    label_code: str
+    portioning: str
+    read_at: datetime | None  # None: expected and not read (open count only)
+    read_by_name: str | None
+    weight: Decimal | None  # display unit; the pot of a whole lot
+    already_used: bool  # decision 112
+
+
+class ItemRefOut(BaseModel):
+    id: uuid.UUID  # the count item
+    name: str
+    status: str
+    version: int
+
+
+class CountLabelReadOut(BaseModel):
+    """A label read in the count, with the item it went to: that item is now counted (decision 110,
+    revision 6)."""
+
+    label: CountLabelOut
+    item: ItemRefOut

@@ -1,18 +1,14 @@
 <script setup lang="ts">
+// The column "Alertas" of the result (F01b; Stock-Count 19 §9.5): the seals of the row and of its pendings.
 import { BaseBadge } from '@/shared/components'
 
-defineProps<{
-  moved: boolean
-  /** Accepted on this screen (D1). */
-  accepted: boolean
-  costMissing: boolean
-}>()
+import type { ItemAlert } from '../utils'
+
+defineProps<{ alerts: ItemAlert[] }>()
 </script>
 
 <template>
   <span data-part="item-alerts" class="flex flex-wrap gap-1">
-    <BaseBadge v-if="moved && accepted" tone="success" shape="pill" size="sm" uppercase dot>Movimento aceito</BaseBadge>
-    <BaseBadge v-else-if="moved" tone="amber" shape="pill" size="sm" uppercase dot>Movimentado</BaseBadge>
-    <BaseBadge v-if="costMissing" tone="amber" shape="pill" size="sm" uppercase dot>Sem custo</BaseBadge>
+    <BaseBadge v-for="alert in alerts" :key="alert.text" :tone="alert.tone" shape="pill" size="sm" uppercase dot>{{ alert.text }}</BaseBadge>
   </span>
 </template>

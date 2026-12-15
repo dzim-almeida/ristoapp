@@ -47,14 +47,14 @@ async def test_semi_prepared_keeps_editable_fields(client, as_admin, semi_prepar
     assert response.status_code == 200
 
 
-async def test_semi_prepared_category_is_editable(client, as_admin, semi_prepared, make_category):
-    """Inventory 12 · case 11 (category_id)."""
+async def test_semi_prepared_category_is_managed_by_the_recipe(client, as_admin, semi_prepared, make_category):
+    """Inventory 12 · case 11 (category_id), changed by Inventory 47 (decision 10): locked like the name."""
     category = await make_category(name="Molhos")
 
     response = await _patch(client, semi_prepared, {"category_id": str(category.id)}, as_admin)
 
-    assert response.status_code == 200
-    assert response.json()["data"]["category"]["name"] == "Molhos"
+    assert response.status_code == 409
+    assert (error(response)["code"], error(response)["field"]) == ("SEMI_PREPARED_MANAGED_BY_RECIPE", "category_id")
 
 
 async def test_semi_prepared_name_is_managed_by_the_recipe(client, as_admin, semi_prepared, company_a, audit_rows):
@@ -107,17 +107,19 @@ MOVEMENTS = [
 ]
 
 
-async def test_semi_prepared_receives_no_purchase(client, as_admin, semi_prepared, add_balance):
-    """Inventory 12 · case 15: Saída, Perda and Ajuste follow the current rules (decision 9)."""
-    await add_balance(semi_prepared, 10000)
+@pytest.mark.parametrize("fixture", ["semi_prepared", "raw"])
+async def test_manual_movements(client, as_admin, semi_prepared, raw, add_balance, fixture):
+    """Inventory 12 · case 15, revised by Inventory 40: the semi-prepared item takes the Saída, the Perda
+    and the Ajuste from the "Sem lote" (decision 152) and no Entrada; the raw one takes the four."""
+    item = semi_prepared if fixture == "semi_prepared" else raw
+    await add_balance(item, 10000)
     statuses = {}
     for movement_type, fields in MOVEMENTS:
-        body = _movement(semi_prepared, movement_type, **fields)
-        response = await client.post(MOVEMENTS_URL, json=body, headers=as_admin)
+        response = await client.post(MOVEMENTS_URL, json=_movement(item, movement_type, **fields), headers=as_admin)
         statuses[movement_type] = (response.status_code, response.json().get("error", {}).get("code"))
 
     assert statuses == {
-        "purchase": (409, "SEMI_PREPARED_PURCHASE_NOT_ALLOWED"),
+        "purchase": (409, "SEMI_PREPARED_PURCHASE_NOT_ALLOWED") if fixture == "semi_prepared" else (201, None),
         "production_use": (201, None),
         "waste": (201, None),
         "stock_adjustment": (201, None),

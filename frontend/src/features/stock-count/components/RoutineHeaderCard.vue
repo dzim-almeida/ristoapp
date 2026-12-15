@@ -102,11 +102,16 @@ const showGroups = ref(false)
         </dd>
       </div>
       <div class="flex flex-col gap-1 p-5">
-        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Grupos</dt>
-        <dd data-part="groups" class="font-semibold text-text">
+        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">O que conta</dt>
+        <!-- Every item (Stock-Count 26 §6.3): the total of today, no group list -->
+        <template v-if="routine.all_items">
+          <dd data-part="groups" class="font-semibold text-text">Completa · {{ routine.unique_item_count }} hoje</dd>
+          <dd data-part="all-items-caption" class="text-xs text-text-muted">ativos e inativos com saldo</dd>
+        </template>
+        <dd v-if="!routine.all_items" data-part="groups" class="font-semibold text-text">
           {{ plural(activeGroups, 'grupo', 'grupos') }} · {{ plural(routine.unique_item_count, 'insumo', 'insumos') }}
         </dd>
-        <dd>
+        <dd v-if="!routine.all_items">
           <button
             type="button"
             class="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"

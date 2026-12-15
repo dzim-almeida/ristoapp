@@ -8,8 +8,8 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionInProgress, executionItem, page, PENDING_ITEM } from '../fixtures'
-import { onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { executionInProgress, executionItem, ITEM_LABELS, page, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
+import { onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Execution, ExecutionItem } from '../types'
 import MeasureView from './MeasureView.vue'
 
@@ -42,6 +42,7 @@ function filledClient(execution: Execution, items: ExecutionItem[]): QueryClient
   client.setQueryData(stockCountKeys.execution(execution.id), execution)
   const query = { groupId: execution.groups[1]!.id, status: null, search: '', page: 1, pageSize: ITEMS_PAGE_SIZE }
   client.setQueryData(stockCountKeys.items(execution.id, query), page(items))
+  client.setQueryData(stockCountKeys.itemLabels(execution.id, SEMI_ITEM.id), ITEM_LABELS)
   return client
 }
 
@@ -104,6 +105,8 @@ export const EstadosDeSalvamento: Story = {
     await expect(await canvas.findByText('2 kg')).toBeInTheDocument()
   },
 }
+/** E05b · a semi-prepared item with its labels: the chips, the used one and "Sem lote" (Stock-Count 19). */
+export const MedicaoComEtiquetas = screen(executionInProgress({ responsible: SELF, last_saved_at: savedAt }), [SEMI_ITEM, ...ITEMS])
 /** Frame 19 · the sent count, read only. */
 export const Enviada = screen(executionInProgress({ responsible: SELF, status: 'awaiting_validation', last_saved_at: savedAt }))
 /** Stock-Count 13 · phone: the folded card and the save state fixed at the top. */

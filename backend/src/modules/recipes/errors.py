@@ -4,7 +4,11 @@
 from fastapi import status
 
 from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
-from src.modules.recipes.constants import CATEGORY_LIMIT_PER_COMPANY, MAX_SUB_RECIPE_LEVELS
+from src.modules.recipes.constants import (
+    CATEGORIES_PER_RECIPE_GROUP_MAX,
+    CATEGORY_LIMIT_PER_COMPANY,
+    MAX_SUB_RECIPE_LEVELS,
+)
 
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
@@ -54,6 +58,43 @@ def category_inactive() -> AppError:
     )
 
 
+# --- category groups (Tech-spec 20) ----------------------------------------------------------
+
+_GROUP_LABEL = {"dish": "Pratos", "production": "Produção"}
+
+
+def recipe_group_category_limit_reached() -> AppError:
+    return ConflictError(
+        code="RECIPE_GROUP_CATEGORY_LIMIT_REACHED",
+        message=(
+            f"Limite de {CATEGORIES_PER_RECIPE_GROUP_MAX} categorias neste grupo atingido. "
+            "Desvincule uma categoria antes de adicionar outra."
+        ),
+    )
+
+
+def category_already_in_recipe_group() -> AppError:
+    return ConflictError(code="CATEGORY_ALREADY_IN_RECIPE_GROUP", message="Esta categoria já está neste grupo.")
+
+
+def category_in_use_in_recipe_group() -> AppError:
+    return ConflictError(
+        code="CATEGORY_IN_USE_IN_RECIPE_GROUP",
+        message=(
+            "Esta categoria tem fichas deste grupo e não pode ser desvinculada. "
+            "Troque a categoria dessas fichas antes."
+        ),
+    )
+
+
+def category_not_in_recipe_group(group: str) -> AppError:
+    return _unprocessable(
+        "CATEGORY_NOT_IN_RECIPE_GROUP",
+        f"Esta categoria não está no grupo {_GROUP_LABEL[group]}. Escolha outra ou vincule-a em Categorias de Ficha.",
+        "category_id",
+    )
+
+
 # --- recipe tree (Tech-spec 02) ---------------------------------------------------------------
 
 
@@ -67,7 +108,7 @@ def circular_reference(path: str, index: int) -> AppError:
 def max_depth_exceeded() -> AppError:
     return _unprocessable(
         "MAX_DEPTH_EXCEEDED",
-        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de sub-receitas.",
+        f"A composição passa do limite de {MAX_SUB_RECIPE_LEVELS} níveis de produções.",
         "items",
     )
 
@@ -151,7 +192,7 @@ def field_not_applicable(field: str) -> AppError:
 
 def final_dish_yield_fixed(field: str) -> AppError:
     # Tech-spec 13: a dish is always 1 dish; dishes saved before keep what they had
-    return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato final rende sempre 1 prato.", field)
+    return _unprocessable("FINAL_DISH_YIELD_FIXED", "Prato rende sempre 1 prato.", field)
 
 
 # --- list (Tech-spec 04) ----------------------------------------------------------------------

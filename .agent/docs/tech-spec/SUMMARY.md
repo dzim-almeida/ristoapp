@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Resumo da implementação
 
-_Última atualização: 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+_Última atualização: 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -17,6 +17,8 @@ _Última atualização: 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `pro
 | Frontend | Formulário `/fichas-tecnicas/nova` e `/fichas-tecnicas/:recipeId`: dados, composição (dois de três entre bruta, líquida e FC), modo de preparo, financeiro do Prato Final com prévia ao vivo e barra de margem; leitura do cozinheiro | Tech-spec 07 |
 | Frontend | Sub-receita no mesmo formulário: unidade de controle, estoque do insumo semi-preparado (inclusão), vínculo com o insumo (edição) e financeiro do lote | Tech-spec 08 |
 | Backend | Validade por modo de conservação na sub-receita (`recipe_shelf_lives`, teto do modo, `SHELF_LIFE_REQUIRED` na criação) e no `public.py` para a OP | Tech-spec 10 |
+| Backend | Categorias de ficha por grupo fixo (`dish` e `production`, até 15 cada); a ficha só aceita categoria ativa do grupo do seu tipo; resumo por tipo (`without_shelf_life`, `counts`); categoria do insumo produzido acompanha a da sub-receita | Tech-spec 20 |
+| Frontend | Abas Pratos e Produção na Visão Geral (cards, colunas e filtros por aba), formulário com a categoria do grupo do tipo, Categorias de Ficha por grupo (limite, vincular, tirar do grupo) e importação sem criar categoria | Tech-spec 21 |
 | Frontend | Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, sugeridos, teto, inativar) e bloco "Validade" na sub-receita, com o erro do teto no campo | Tech-spec 11 |
 
 ## Arquivos principais
@@ -38,3 +40,10 @@ _Última atualização: 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `pro
 - `BaseCombobox` sem opção desabilitada: o insumo repetido na composição é recusado ao escolher, com a mensagem, em vez de aparecer desabilitado (Tech-spec 07, revisão 1).
 - A linha da composição não traz o código da sub-receita: o detalhe mostra só "Sub-receita".
 - A story `Inventory/CategoriesView` não renderiza no Storybook (faltam as rotas do estoque no decorator); é anterior à série.
+
+
+## Importação de pratos finais
+
+Em Fichas Técnicas, use **Importar fichas** para baixar o modelo e enviar um `.xlsx` de até 5 MB. Repita o bloco começando em **Ficha técnica:** na mesma aba ou em abas separadas. Associe os cabeçalhos da tabela de ingredientes, confira as fichas e selecione o que deseja cadastrar.
+
+O rendimento é importado como número de porções. Peso, tamanho e código informado integram os detalhes do prato. O código interno é gerado pelo sistema. O preço de venda ideal pode preencher o preço de venda quando não houver valor explícito, com aviso na prévia. O preço da embalagem compõe os gastos adicionais. A ficha usa os custos do Estoque.

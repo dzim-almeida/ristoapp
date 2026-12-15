@@ -39,19 +39,19 @@ describe('useMovementsFilters', () => {
 
   it('writes the search to the URL after 300 ms and goes back to page 1', async () => {
     // Transactions 05 · case 06
-    const { api, replace } = await setup('/movimentacoes?pagina=3&tipo=perda')
+    const { api, replace } = await setup('/movimentacoes?pagina=3&tipo=descarte')
 
     api.searchText.value = 'file'
     await vi.advanceTimersByTimeAsync(299)
     expect(replace).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
 
-    expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'file', tipo: 'perda' } })
+    expect(replace).toHaveBeenLastCalledWith({ query: { busca: 'file', tipo: 'descarte' } })
   })
 
-  it('clears every filter, the period back to today', async () => {
-    // Transactions 05 · case 07
-    const { api, replace } = await setup('/movimentacoes?busca=file&tipo=perda&periodo=mes&pagina=2')
+  it('clears every filter, the period back to "Este mês"', async () => {
+    // Transactions 05 · case 07; default period of Transactions 20
+    const { api, replace } = await setup('/movimentacoes?busca=file&tipo=descarte&periodo=hoje&pagina=2')
 
     await api.clear()
 
@@ -78,5 +78,13 @@ describe('useMovementsFilters', () => {
     expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'entrada' } })
     await api.setPeriod('7-dias')
     expect(replace).toHaveBeenLastCalledWith({ query: { tipo: 'entrada', periodo: '7-dias' } })
+  })
+
+  it('keeps the keys of the losses tab (Transactions 20 · case 07)', async () => {
+    const { api, replace } = await setup('/movimentacoes?aba=perdas&causa=spoiled&perda-pagina=2')
+
+    await api.setType('entrada')
+
+    expect(replace).toHaveBeenLastCalledWith({ query: { aba: 'perdas', causa: 'spoiled', 'perda-pagina': '2', tipo: 'entrada' } })
   })
 })

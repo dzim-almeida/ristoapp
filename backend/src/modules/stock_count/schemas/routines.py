@@ -23,7 +23,7 @@ Instructions = Annotated[
 ]
 Weekday = Annotated[int, Field(ge=1, le=7)]  # ISO: 1 = Monday (Stock-Count 01 D9)
 MonthDay = Annotated[int, Field(ge=1, le=31)]
-GroupIds = Annotated[list[uuid.UUID], Field(min_length=1, max_length=ROUTINE_GROUPS_MAX)]
+GroupIds = Annotated[list[uuid.UUID], Field(max_length=ROUTINE_GROUPS_MAX)]
 
 
 def calendar_problem(frequency: Frequency, weekdays: list[int] | None, month_day: int | None) -> str | None:
@@ -53,12 +53,15 @@ class RoutineBody(BaseModel):
     weekdays: list[Weekday] | None = None  # weekly only, distinct
     month_day: MonthDay | None = None  # monthly only
     scheduled_time: time  # local
-    group_ids: GroupIds
+    all_items: bool = False  # in the place of the groups (decision 136)
+    group_ids: GroupIds = []
 
     @model_validator(mode="after")
     def coherent(self) -> "RoutineBody":
         _no_repetition(self.weekdays, "weekdays")
         _no_repetition(self.group_ids, "group_ids")
+        if self.all_items == bool(self.group_ids):
+            raise ValueError("send the groups, or all_items without groups")
         problem = calendar_problem(self.frequency, self.weekdays, self.month_day)
         if problem:
             raise ValueError(f"{problem} does not match the frequency")
@@ -83,16 +86,21 @@ class UpdateRoutineRequest(BaseModel):
     month_day: MonthDay | None = None  # null clears
     scheduled_time: time | None = None
     starts_on: date | None = None
+    all_items: bool | None = None  # true drops the groups; false needs them
     group_ids: GroupIds | None = None
 
     @model_validator(mode="after")
     def no_null_for_required(self) -> "UpdateRoutineRequest":
-        required = ("name", "default_responsible_id", "modality", "frequency", "scheduled_time", "starts_on", "group_ids")
+        required = ("name", "default_responsible_id", "modality", "frequency", "scheduled_time", "starts_on", "all_items", "group_ids")
         for field in required:
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         _no_repetition(self.weekdays, "weekdays")
         _no_repetition(self.group_ids, "group_ids")
+        if self.all_items is True and self.group_ids:
+            raise ValueError("all_items goes without groups")
+        if self.all_items is not True and self.group_ids == []:
+            raise ValueError("group_ids cannot be empty")
         return self
 
 
@@ -105,7 +113,8 @@ class RoutinePreviewRequest(BaseModel):
     weekdays: list[Weekday] | None = None
     month_day: MonthDay | None = None
     starts_on: date | None = None
-    group_ids: Annotated[list[uuid.UUID], Field(max_length=ROUTINE_GROUPS_MAX)] = []
+    all_items: bool = False
+    group_ids: GroupIds = []
 
     @model_validator(mode="after")
     def coherent(self) -> "RoutinePreviewRequest":
@@ -155,8 +164,9 @@ class RoutineListOut(BaseModel):
     scheduled_time: time
     timezone: str
     default_responsible: RefOut
+    all_items: bool
     groups: list[RoutineGroupOut]
-    unique_item_count: int
+    unique_item_count: int  # of all items: as many as a count started now would have
     next_date: date | None
     overdue_date: date | None
     startable_date: date | None
@@ -179,6 +189,7 @@ class RoutinePreviewOut(BaseModel):
     group_count: int
     unique_item_count: int
     shared_item_count: int
+    too_large: bool
 
 
 class ResponsibleOut(BaseModel):

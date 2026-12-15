@@ -2,7 +2,9 @@ import type { BadgeTone, SelectOption } from '@/shared/components'
 
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
 import type { RoutinePreviewBody } from './service'
+import type { RingTone } from './utils/cmv'
 import type {
+  AccuracyBand,
   ExecutionOriginFilter,
   ExecutionsQuery,
   ExecutionStatus,
@@ -22,7 +24,6 @@ import type {
   ResultFilters,
   RoutinesFilters,
   Unit,
-  CauseCode,
   Divergence,
 } from './types'
 
@@ -43,6 +44,18 @@ export const EXECUTION_ROUTE_NAME = 'contagem-execucao'
 export const MEASURE_ROUTE_NAME = 'contagem-medicao'
 export const REVIEW_ROUTE_NAME = 'contagem-conferencia'
 export const RESULT_ROUTE_NAME = 'contagem-resultado'
+/** The report of a validated count (Stock-Count 21): "Ver relatório" waits for the route. */
+export const REPORT_ROUTE_NAME = 'contagem-relatorio'
+/** The CMV by closed cycle (Stock-Count 24 and 32): "Ver CMV por período". */
+export const CMV_ROUTE_NAME = 'contagem-cmv'
+/** The detail of a cycle, item by item (Stock-Count 32 §10.6). */
+export const CYCLE_ROUTE_NAME = 'contagem-ciclo'
+/** The operational day turns at 4 a.m. (count decision 131), as the backend. */
+export const OPERATIONAL_DAY_START_HOUR = 4
+/** The longest period of the CMV, in days (Stock-Count 23). */
+export const CMV_PERIOD_MAX_DAYS = 366
+/** The lots of the production feature (F09 "Ver lote", searched by the code). */
+export const LOTS_ROUTE_NAME = 'producao-lotes'
 
 // --- lists --------------------------------------------------------------------------------------
 
@@ -61,6 +74,12 @@ export const TEXT_MAX = 1000
 export const REASON_MIN = 10
 export const REASON_MAX = 500
 export const EXECUTION_ITEMS_MAX = 1000
+
+/** The item groups screen of the inventory: a path, not an import (the features do not import each other). */
+export const ITEM_GROUPS_PATH = '/estoque/grupos'
+/** COUNT_NO_CMV_GROUPS (Stock-Count 35, shown by Stock-Count 37 §5): no item group counts in the CMV. */
+export const NO_CMV_GROUPS_MESSAGE =
+  'Nenhum grupo de insumos conta no CMV. Marque "Conta no CMV" em ao menos um grupo para fazer a contagem completa.'
 /** Measurement (Stock-Count 10): parts per item, items per page, pause before the autosave. */
 export const MEASUREMENTS_MAX = 20
 export const ITEMS_PAGE_SIZE = 50
@@ -95,15 +114,20 @@ export const stockCountKeys = {
   routineHistory: (id: string, query: ExecutionsQuery) => ['stock-count', 'executions', 'history', id, query] as const,
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
+  allItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'all-items'] as const,
   pendingItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'pending'] as const,
   result: (id: string, filters: ResultFilters) => ['stock-count', 'executions', 'detail', id, 'result', filters] as const,
   resultSummary: (id: string) => ['stock-count', 'executions', 'detail', id, 'summary'] as const,
   excluded: (id: string) => ['stock-count', 'executions', 'detail', id, 'excluded'] as const,
   lots: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'lots', itemId] as const,
   rounds: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'rounds', itemId] as const,
-  /** Its own key: the inventory reads the same route with another schema. */
-  salesStatus: ['stock-count', 'sales-status'] as const,
+  itemLabels: (id: string, itemId: string) => ['stock-count', 'executions', 'detail', id, 'labels', itemId] as const,
+  pendings: (id: string) => ['stock-count', 'executions', 'detail', id, 'pendings'] as const,
+  pendingsPreview: (id: string, discards: string[]) => ['stock-count', 'executions', 'detail', id, 'pendings', 'preview', ...discards] as const,
   events: (id: string) => ['stock-count', 'executions', 'detail', id, 'events'] as const,
+  report: (id: string) => ['stock-count', 'executions', 'detail', id, 'report'] as const,
+  cmvCycles: (start: string, end: string) => ['stock-count', 'cmv', start, end] as const,
+  cycle: (executionId: string) => ['stock-count', 'cmv', 'cycle', executionId] as const,
   resultItems: (id: string, divergence: Divergence) => ['stock-count', 'executions', 'detail', id, 'result-all', divergence] as const,
   selectionPreview: (body: SelectionBody | null) => ['stock-count', 'executions', 'preview', body] as const,
 }
@@ -182,7 +206,7 @@ export const GROUP_STATUS_OPTIONS: SelectOption[] = [
 ]
 
 /** "Tipo" of the add items dialog (§9.4) and the badge of each item. */
-export const ITEM_TYPE_LABELS: Record<ItemTypeFilter, string> = { raw: 'Bruto', resale: 'Revenda', semi_prepared: 'Semi-preparado' }
+export const ITEM_TYPE_LABELS: Record<ItemTypeFilter, string> = { raw: 'Bruto', resale: 'Revenda', semi_prepared: 'Produzido' }
 export const ITEM_TYPE_TONES: Record<ItemTypeFilter, BadgeTone> = { raw: 'neutral', resale: 'info', semi_prepared: 'violet' }
 export const ITEM_TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Tipo' },
@@ -207,7 +231,6 @@ export const WEEKDAY_CHIPS = [7, 1, 2, 3, 4, 5, 6].map((weekday) => ({
 export const MONTH_DAY_OPTIONS: SelectOption[] = Array.from({ length: 31 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))
 
 export const MODALITY_LABELS: Record<Modality, string> = { blind: 'Cega', open: 'Aberta' }
-export const MODALITY_OPTIONS = (Object.entries(MODALITY_LABELS) as [Modality, string][]).map(([value, label]) => ({ value, label }))
 
 /** The time zone of the V1, read only (decision 9). */
 export const TIME_ZONE_LABEL = 'America/Sao_Paulo (Brasília)'
@@ -242,16 +265,6 @@ export const GROUP_STATUS_BADGES: Record<GroupStatus, { label: string; tone: Bad
 
 // --- review and validation (Stock-Count 11) -----------------------------------------------------------
 
-/** The six causes of the agreement (decision 34), with the labels confirmed on 2026-11-25. */
-export const CAUSE_LABELS: Record<CauseCode, string> = {
-  breakage: 'Quebra',
-  waste: 'Perda',
-  unlogged_consumption: 'Consumo não lançado',
-  unlogged_entry: 'Entrada não lançada',
-  count_error: 'Erro de contagem',
-  unidentified: 'Não identificada',
-}
-
 export const DIVERGENCE_OPTIONS: { value: Divergence; label: string; adminOnly?: boolean }[] = [
   { value: 'all', label: 'Todas as divergências' },
   { value: 'shortage', label: 'Faltas' },
@@ -261,27 +274,35 @@ export const DIVERGENCE_OPTIONS: { value: Divergence; label: string; adminOnly?:
   { value: 'no_cost', label: 'Sem custo', adminOnly: true },
 ]
 
-/** Sales of the day before are usually posted the next day: one day late is no notice (D5). */
-export const SALES_STATUS_STALE_MS = 5 * 60_000
 /** Routes of other features, written as text (no import between features, rule 3). */
 export const NEW_SALES_ROUTE_NAME = 'vendas-novo'
 export const MOVEMENTS_ROUTE_NAME = 'movimentacoes'
+/** "Ver OP →" of the warnings (Stock-Count 19): the order of production. */
+export const ORDER_ROUTE_NAME = 'producao-ordem'
 
 // --- result (Stock-Count 12) ---------------------------------------------------------------------
 
 /** The trail is read in one page of 50, newest first (§8). */
 export const EVENTS_PAGE_SIZE = 50
-/**
- * The parameters of the "Ajustar estoque" shortcut of the movements (Transactions 19), written here:
- * a feature never imports another (rule 3). A test checks them against the movements side.
- */
-export const ADJUSTMENT_LINK = {
-  kind: 'novo',
-  kindValue: 'ajuste',
-  item: 'insumo',
-  direction: 'sentido',
-  increase: 'aumento',
-  decrease: 'reducao',
-  quantity: 'quantidade',
-  reason: 'motivo',
-} as const
+/** The color of each accuracy band, only tokens of style.css (AA on the surface), and the name a
+ * screen reader hears next to the number: the color is never the only information (Stock-Count 14 §6.4). */
+export const ACCURACY_BANDS: Record<AccuracyBand, { className: string; label: string }> = {
+  good: { className: 'text-success-text', label: 'boa' },
+  attention: { className: 'text-amber', label: 'atenção' },
+  low: { className: 'text-danger', label: 'baixa' },
+  critical: { className: 'text-danger-text', label: 'crítica' },
+}
+
+// --- the rings of the "CMV do ciclo" card (Stock-Count 34 D7) ------------------------------------
+
+/** The color of each slice, in the ring (fill) and in its legend marker (marker). Where style.css has no
+ * token, the default palette of Tailwind, as the spec decided. "others" is not in the frame: neutral. */
+export const RING_TONE_CLASSES: Record<RingTone, { fill: string; marker: string }> = {
+  cmv: { fill: 'fill-primary', marker: 'bg-primary' },
+  stock: { fill: 'fill-border-strong', marker: 'bg-border-strong' },
+  unexplained: { fill: 'fill-slate-700', marker: 'bg-slate-700' },
+  production: { fill: 'fill-teal-600', marker: 'bg-teal-600' },
+  adjustments: { fill: 'fill-amber-500', marker: 'bg-amber-500' },
+  losses: { fill: 'fill-rose-600', marker: 'bg-rose-600' },
+  others: { fill: 'fill-text-muted', marker: 'bg-text-muted' },
+}

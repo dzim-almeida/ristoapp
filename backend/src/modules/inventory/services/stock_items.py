@@ -12,6 +12,7 @@ from src.modules.inventory.constants import CORRECTION_FACTOR_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, StockLevel, Unit
+from src.modules.inventory.services.items import category_label
 from src.modules.inventory.valuation import stock_level
 
 
@@ -30,7 +31,7 @@ class StockItemInfo:
     correction_factor: Decimal  # default FC, 2 places
     balance: Decimal  # base unit
     stock_level: StockLevel
-    min_stock: Decimal  # base unit (Inventory 24 rev. 3)
+    min_stock: Decimal | None  # base unit (Inventory 24 rev. 3)
     average_cost: Decimal | None  # per base unit, 8 places; None without any cost entry
     sku: str | None  # the stock count keeps it in its snapshot (Inventory 27)
 
@@ -59,7 +60,7 @@ async def get_stock_items(
             base_unit=BaseUnit(item.base_unit),
             is_active=item.is_active,
             is_resale=item.is_resale,
-            category=item.category.name,
+            category=category_label(item.category, item.group),  # the group's name without one (decision 8)
             correction_factor=item.correction_factor.quantize(CORRECTION_FACTOR_PLACES),
             balance=snapshots[item.id].balance,
             stock_level=stock_level(snapshots[item.id].balance, item.min_stock, item.max_stock),

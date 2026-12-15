@@ -1,6 +1,7 @@
 """Result, lots, rounds and the trail (Stock-Count 06 §10, cases 15 to 34)."""
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import func, select
@@ -257,6 +258,23 @@ async def test_lots_of_a_semi_prepared_item(client, as_admin, make_item, make_lo
     assert [lot["code"] for lot in response.json()["data"]] == [sooner.code, later.code]
 
 
+async def test_lots_without_the_depleted(client, as_admin, make_item, make_lot, db_session):
+    """Stock-Count 14 cases 2 and 3: a depleted lot is gone; an expired one with balance stays."""
+    sauce = await make_item(name="Molho", kind="semi_prepared", base_unit="ml", unit="l")
+    depleted = await make_lot(sauce, code="OP-2026-001", quantity=1000, expires_in=12)
+    expired = await make_lot(sauce, code="OP-2026-002", quantity=1000, expires_in=-24, produced_ago=96)
+    valid = await make_lot(sauce, code="OP-2026-003", quantity=1000, expires_in=96)
+    depleted.balance = Decimal(0)
+    await db_session.flush()
+    execution, items = await start_count(client, as_admin, [sauce])
+
+    response = await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items/{items[0]['id']}/lots", headers=as_admin)
+
+    lots = response.json()["data"]
+    assert [lot["code"] for lot in lots] == [expired.code, valid.code]
+    assert "depleted" not in {lot["status"] for lot in lots}
+
+
 async def test_lots_of_a_raw_item(client, as_admin, pantry):
     """Case 28."""
     execution, items = await start_count(client, as_admin, [pantry["meat"]])
@@ -338,8 +356,9 @@ async def test_isolation(client, as_admin_b, reviewed):
         assert (await client.get(url, headers=as_admin_b)).status_code == 404
 
 
-async def test_nothing_writes_the_ledger(client, as_admin, admin_a, pantry, db_session):
-    """Case 34 (decision 1): the whole series, from the start to the correction, writes no ledger line."""
+async def test_only_the_validation_writes_the_ledger(client, as_admin, admin_a, pantry, db_session):
+    """Case 34, revised by Stock-Count 16: from the start to the correction, only the validation
+    writes, one line per item with a difference."""
     lines = select(func.count()).select_from(StockMovement)
     before = await db_session.scalar(lines)
 
@@ -350,9 +369,12 @@ async def test_nothing_writes_the_ledger(client, as_admin, admin_a, pantry, db_s
     recount = await client.post(f"{url}/items/{items[0]['id']}/recount", json={"version": 2, "reason": "Conferir de novo"}, headers=as_admin)
     await save(client, as_admin, execution, recount.json()["data"], unit("9", "kg"))
     await client.post(f"{url}/submit", headers=as_admin)
-    validated = await client.post(f"{url}/validate", json={"causes": [{"item_id": items[0]["id"], "cause": "waste"}]}, headers=as_admin)
+    unwritten = await db_session.scalar(lines)
+    body = {"purchases_attested": True, "causes": [{"item_id": items[0]["id"], "cause": "waste"}]}
+    validated = await client.post(f"{url}/validate", json=body, headers=as_admin)
     correction = await client.post(f"{url}/corrections", json={}, headers=as_admin)
     await client.get(f"{url}/events", headers=as_admin)
 
     assert (validated.status_code, correction.status_code) == (200, 201)
-    assert await db_session.scalar(lines) == before
+    assert unwritten == before
+    assert await db_session.scalar(lines) == before + 1  # Carne: 10 kg, counted 9 kg

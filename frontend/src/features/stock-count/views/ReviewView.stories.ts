@@ -8,9 +8,9 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
-import type { ResultSummary } from '../types'
+import { executionInProgress, executionItem, page, PENDINGS, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
+import type { Pendings, ResultSummary } from '../types'
 import ReviewView from './ReviewView.vue'
 
 const now = new Date()
@@ -27,14 +27,18 @@ const EXCLUDED = executionItem({
   excluded: { reason: 'Garrafa quebrada, item descontinuado.', by: 'Carlos André', at: now.toISOString() },
 })
 
-function filledClient(summary: ResultSummary, moved = RESULT_ITEMS.filter((item) => item.moved_during_count)): QueryClient {
+/** No pending and no warning: the validation is open. */
+const CLEAR: Pendings = { ...PENDINGS, required: [], warnings: [] }
+
+function filledClient(summary: ResultSummary, pendings: Pendings): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(stockCountKeys.execution(SENT.id), SENT)
   client.setQueryData(stockCountKeys.result(SENT.id, { search: '', groupId: null, divergence: 'all', page: 1 }), page(RESULT_ITEMS, { total_items: 14 }))
   client.setQueryData(stockCountKeys.resultSummary(SENT.id), summary)
   client.setQueryData(stockCountKeys.excluded(SENT.id), [EXCLUDED])
-  client.setQueryData(stockCountKeys.resultItems(SENT.id, 'moved'), moved)
-  client.setQueryData(stockCountKeys.salesStatus, { ...SALES_STATUS, posted_until: new Date(now.getTime() - 3 * 86400 * 1000).toISOString().slice(0, 10) })
+  client.setQueryData(stockCountKeys.resultItems(SENT.id, 'all'), RESULT_ITEMS)
+  client.setQueryData(stockCountKeys.pendings(SENT.id), pendings)
+  client.setQueryData(stockCountKeys.allItems(SENT.id), [executionItem(), SEMI_ITEM])
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
   return client
 }
@@ -59,7 +63,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function screen(summary: ResultSummary = RESULT_SUMMARY, moved?: typeof RESULT_ITEMS): Story {
+function screen(summary: ResultSummary = RESULT_SUMMARY, pendings: Pendings = PENDINGS): Story {
   return {
     decorators: [
       () => {
@@ -72,7 +76,7 @@ function screen(summary: ResultSummary = RESULT_SUMMARY, moved?: typeof RESULT_I
             for (const route of LATER_ROUTES) if (!router.hasRoute(route.name!)) router.addRoute(route)
             void router.replace({ name: REVIEW_ROUTE_NAME, params: { executionId: SENT.id } })
           },
-          provide: { [VUE_QUERY_CLIENT]: filledClient(summary, moved) },
+          provide: { [VUE_QUERY_CLIENT]: filledClient(summary, pendings) },
           template: '<BaseTooltipProvider><div class="mx-auto max-w-[1024px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
         }
       },
@@ -80,26 +84,36 @@ function screen(summary: ResultSummary = RESULT_SUMMARY, moved?: typeof RESULT_I
   }
 }
 
-/** Frame 21 · Conferência e validação, a moved item still to decide. */
+/** F01b · Conferência: three pendings, five warnings, the cards and the foot of the table (Stock-Count 19). */
 export const Conferencia = screen()
-/** Frame 21-2 · the drawer of the moved items. */
-export const Gaveta: Story = {
+/** F14 · the drawer of the pendings. */
+export const Pendencias: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Revisar itens' }))
-    await expect(await within(document.body).findByRole('dialog', { name: 'Itens movimentados' })).toBeInTheDocument()
+    const [pendings] = await within(canvasElement).findAllByRole('button', { name: 'Ver detalhes' })
+    await userEvent.click(pendings!)
+    await expect(await within(document.body).findByRole('dialog', { name: 'Pendências para resolver' })).toBeInTheDocument()
   },
 }
-/** Frame 22 · the validate dialog, every moved item decided (none in this one). */
-export const Dialogos: Story = {
-  ...screen(RESULT_SUMMARY, []),
+/** F16 · the drawer of the warnings. */
+export const Avisos: Story = {
+  ...screen(),
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Validar contagem' }))
-    await expect(await within(document.body).findByRole('dialog', { name: 'Validar a contagem CT-0031?' })).toBeInTheDocument()
+    const buttons = await within(canvasElement).findAllByRole('button', { name: 'Ver detalhes' })
+    await userEvent.click(buttons.at(-1)!)
+    await expect(await within(document.body).findByRole('dialog', { name: 'Avisos da contagem' })).toBeInTheDocument()
+  },
+}
+/** F05 · "Validar e baixar", with no pending left. */
+export const Dialogos: Story = {
+  ...screen(RESULT_SUMMARY, CLEAR),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Validar e baixar' }))
+    await expect(await within(document.body).findByRole('dialog', { name: 'Validar e baixar o estoque?' })).toBeInTheDocument()
   },
 }
 /** Frame 25 · every item excluded. */
-export const TudoExcluido = screen({ ...RESULT_SUMMARY, items_counted: 0, items_excluded: 15 }, [])
+export const TudoExcluido = screen({ ...RESULT_SUMMARY, items_counted: 0, items_excluded: 15 }, CLEAR)
 /** Stock-Count 13 · phone: one card per item, the filters in a panel. */
 export const Celular = onViewport(Conferencia, 'phone')
 /** Stock-Count 13 · tablet: the name of the item opens its drawer. */

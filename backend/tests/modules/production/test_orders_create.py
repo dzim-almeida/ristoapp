@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import func, select
 
-from src.modules.inventory.database.model import InventoryItem, StockReservation
+from src.modules.inventory.database.model import InventoryItem
 from src.modules.production.database.model import ProductionOrder, ProductionOrderCounter, ProductionOrderItem
 from src.modules.recipes.database.model import RecipeType
 from tests.modules.production.conftest import ORDERS_URL, selection
@@ -28,23 +28,18 @@ async def _orders(db_session, company) -> list[ProductionOrder]:
     return list(result)
 
 
-async def _reservations(db_session, **where) -> list[StockReservation]:
-    stmt = select(StockReservation).filter_by(**where).order_by(StockReservation.item_id)
-    return list(await db_session.scalars(stmt))
-
-
 async def _count(db_session, model) -> int:
     return await db_session.scalar(select(func.count()).select_from(model))
 
 
-async def test_opening_copies_the_recipe_and_reserves_the_items(db_session, client, as_cook, cook_a, company_a, kitchen):
+async def test_opening_copies_the_recipe_and_reserves_nothing(db_session, client, as_stockist, stockist_a, company_a, kitchen):
     """Case 14."""
-    response = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_cook)
+    response = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_stockist)
 
     assert response.status_code == 201, response.text
     [order] = await _orders(db_session, company_a)
     assert (order.code_year, order.code_number, order.status) == (YEAR, 1, "pending")
-    assert (order.created_by, order.created_by_name) == (cook_a[0].id, "Cozinheiro A")
+    assert (order.created_by, order.created_by_name) == (stockist_a[0].id, "Estoquista A")
     assert (order.recipe_id, order.recipe_code, order.recipe_name, order.category_name) == (
         kitchen["molho"].id,
         "REC-001",
@@ -73,17 +68,14 @@ async def test_opening_copies_the_recipe_and_reserves_the_items(db_session, clie
         (kitchen["alho"].id, Decimal(750)),
         (kitchen["sal"].id, Decimal(35)),
     ]
-    reservations = await _reservations(db_session, reference_id=order.id)
-    assert len(reservations) == 4
-    assert {(r.status, r.origin, r.reference_code) for r in reservations} == {("active", "production", code(1))}
 
 
-async def test_codes_follow_each_other_in_the_order_sent(client, as_cook, kitchen):
+async def test_codes_follow_each_other_in_the_order_sent(client, as_stockist, kitchen):
     """Case 15."""
     first = await client.post(
-        ORDERS_URL, json=selection((kitchen["molho"], "15"), (kitchen["massa"], "2")), headers=as_cook
+        ORDERS_URL, json=selection((kitchen["molho"], "15"), (kitchen["massa"], "2")), headers=as_stockist
     )
-    second = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "1")), headers=as_cook)
+    second = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "1")), headers=as_stockist)
 
     assert [order["code"] for order in first.json()["data"]] == [code(1), code(2)]
     assert [order["code"] for order in second.json()["data"]] == [code(3)]
@@ -97,41 +89,10 @@ async def test_every_role_opens(client, headers_of, kitchen, role):
     assert response.status_code == 201
 
 
-async def test_a_shortage_refuses_everything_and_gives_the_number_back(db_session, client, as_cook, kitchen):
-    """Case 17."""
-    response = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "20")), headers=as_cook)
-
-    assert response.status_code == 409
-    error = response.json()["error"]
-    assert (error["code"], error["message"]) == ("INSUFFICIENT_FREE_STOCK", "Saldo livre insuficiente para abrir a produção.")
-    assert error["details"] == [
-        {"field": str(kitchen["tomate"].id), "message": "Tomate Italiano: necessário 60 kg, livre 50 kg."}
-    ]
-    for model in (ProductionOrder, ProductionOrderItem, StockReservation, ProductionOrderCounter):
-        assert await _count(db_session, model) == 0, model
-    retry = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_cook)
-    assert retry.json()["data"][0]["code"] == code(1)
-
-
-async def test_the_orders_of_one_opening_share_the_free_stock(db_session, client, as_cook, kitchen, make_recipe):
-    """Case 18: Molho Verde takes 10 kg of Tomate."""
-    verde = await make_recipe("Molho Verde", recipe_type=RecipeType.SUB_RECIPE, lines=[(kitchen["tomate"], 10000)])
-
-    response = await client.post(
-        ORDERS_URL, json=selection((kitchen["molho"], "15"), (verde, "2.5")), headers=as_cook
-    )
-
-    assert response.status_code == 409
-    assert response.json()["error"]["details"] == [
-        {"field": str(kitchen["tomate"].id), "message": "Tomate Italiano: necessário 55 kg, livre 50 kg."}
-    ]
-    assert await _count(db_session, ProductionOrder) == 0
-
-
 async def test_a_semi_prepared_line_reserves_its_own_item(
-    db_session, client, as_cook, kitchen, make_recipe, with_cost
+    db_session, client, as_stockist, kitchen, make_recipe, with_cost
 ):
-    """Case 19 (decision 6): the Caldo's item, not its ingredients."""
+    """Case 19 (decision 6): the Caldo's item, not its ingredients; with or without stock."""
     caldo = await make_recipe("Caldo Base", recipe_type=RecipeType.SUB_RECIPE, lines=[(kitchen["cebola"], 1000)])
     caldo_item = await db_session.get(InventoryItem, caldo.inventory_item_id)
     await with_cost(caldo_item, 5000, "0.006")
@@ -139,17 +100,17 @@ async def test_a_semi_prepared_line_reserves_its_own_item(
         "Base de Risoto", recipe_type=RecipeType.SUB_RECIPE, lines=[(caldo_item, 500), (kitchen["tomate"], 1000)]
     )
 
-    response = await client.post(ORDERS_URL, json=selection((risoto, "2.5")), headers=as_cook)
+    response = await client.post(ORDERS_URL, json=selection((risoto, "2.5")), headers=as_stockist)
 
     assert response.status_code == 201, response.text
     order_id = uuid.UUID(response.json()["data"][0]["id"])
-    reserved = {r.item_id: r.quantity for r in await _reservations(db_session, reference_id=order_id)}
-    assert reserved == {caldo.inventory_item_id: Decimal(500), kitchen["tomate"].id: Decimal(1000)}
+    rows = await db_session.scalars(select(ProductionOrderItem).where(ProductionOrderItem.order_id == order_id))
+    assert {row.item_id: row.required_base for row in rows} == {caldo.inventory_item_id: Decimal(500), kitchen["tomate"].id: Decimal(1000)}
 
 
-async def test_the_order_keeps_the_copied_name(db_session, client, as_cook, company_a, kitchen):
+async def test_the_order_keeps_the_copied_name(db_session, client, as_stockist, company_a, kitchen):
     """Case 20."""
-    await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_cook)
+    await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_stockist)
     kitchen["molho"].name = "Molho Rústico da Casa"
     await db_session.flush()
 
@@ -158,20 +119,20 @@ async def test_the_order_keeps_the_copied_name(db_session, client, as_cook, comp
     assert order.recipe_name == "Molho de Tomate Rústico"
 
 
-async def test_the_opening_refuses_an_invalid_selection(db_session, client, as_cook, invalid_selections):
+async def test_the_opening_refuses_an_invalid_selection(db_session, client, as_stockist, invalid_selections):
     """Case 21."""
     for body, status_code, code_, field in invalid_selections:
-        response = await client.post(ORDERS_URL, json=body, headers=as_cook)
+        response = await client.post(ORDERS_URL, json=body, headers=as_stockist)
         assert response.status_code == status_code, (code_, response.text)
         assert response.json()["error"]["code"] == code_
         if field:
             assert response.json()["error"]["field"] == field
-    for model in (ProductionOrder, StockReservation, ProductionOrderCounter):
+    for model in (ProductionOrder, ProductionOrderCounter):
         assert await _count(db_session, model) == 0, model
 
 
 async def test_each_company_has_its_own_codes_and_stock(
-    db_session, client, as_cook, as_admin_b, kitchen, company_b, make_item, make_category, with_cost, make_recipe
+    db_session, client, as_stockist, as_admin_b, kitchen, company_b, make_item, make_category, with_cost, make_recipe
 ):
     """Case 22."""
     category = await make_category(company_b, name="Secos")
@@ -181,20 +142,17 @@ async def test_each_company_has_its_own_codes_and_stock(
         "Molho de Tomate Rústico", recipe_type=RecipeType.SUB_RECIPE, company=company_b, lines=[(tomate_b, 9000)]
     )
 
-    a = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_cook)
+    a = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "15")), headers=as_stockist)
     b = await client.post(ORDERS_URL, json=selection((molho_b, "12.5")), headers=as_admin_b)
 
     assert (a.status_code, b.status_code) == (201, 201), b.text
     assert a.json()["data"][0]["code"] == b.json()["data"][0]["code"] == code(1)
-    reserved_b = await _reservations(db_session, item_id=tomate_b.id)
-    assert [r.quantity for r in reserved_b] == [Decimal(45000)]  # 9000 × 12.5 ÷ 2.5, its own 50 kg
-    assert [r.quantity for r in await _reservations(db_session, item_id=kitchen["tomate"].id)] == [Decimal(45000)]
 
 
-async def test_the_response_lists_the_created_orders(client, as_cook, kitchen):
+async def test_the_response_lists_the_created_orders(client, as_stockist, kitchen):
     """Case 23."""
     response = await client.post(
-        ORDERS_URL, json=selection((kitchen["massa"], "2"), (kitchen["molho"], "15")), headers=as_cook
+        ORDERS_URL, json=selection((kitchen["massa"], "2"), (kitchen["molho"], "15")), headers=as_stockist
     )
 
     data = response.json()["data"]
@@ -209,3 +167,10 @@ async def test_the_response_lists_the_created_orders(client, as_cook, kitchen):
         "name": "Molho de Tomate Rústico",
         "category_name": "Bases, Molhos & Caldos",
     }
+
+
+async def test_opening_needs_no_stock(db_session, client, as_stockist, kitchen):
+    """Production 20 · case 02: 60 kg of Tomate with 50 kg in stock (count decision 88)."""
+    response = await client.post(ORDERS_URL, json=selection((kitchen["molho"], "20")), headers=as_stockist)
+
+    assert response.status_code == 201, response.text

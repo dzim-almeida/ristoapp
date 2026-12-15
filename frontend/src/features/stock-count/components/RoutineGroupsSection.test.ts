@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseButton } from '@/shared/components'
 
-import { ROUTINE_PREVIEW } from '../fixtures'
+import { ROUTINE_PREVIEW } from '../test-support/fixtures'
 import type { RoutineFormGroup } from '../types'
 import RoutineGroupsSection from './RoutineGroupsSection.vue'
 
@@ -37,8 +37,8 @@ describe('RoutineGroupsSection', () => {
     expect(plain.get('[data-part="summary"]').text()).toBe('3 grupos · 38 insumos únicos')
 
     const empty = mount(RoutineGroupsSection, { props: { groups: [], preview: null } })
-    expect(empty.text()).toContain('Nenhum grupo na rotina')
-    expect(empty.text()).toContain('Adicione ao menos um grupo ativo com insumos para salvar a rotina.')
+    expect(empty.text()).toContain('Nenhum grupo escolhido')
+    expect(empty.text()).toContain('Escolha ao menos 1 grupo, ou conte todos os insumos.')
 
     const inactive = mount(RoutineGroupsSection, { props: { groups: [group(4, 'Freezer', { isActive: false, itemCount: null })], preview: null } })
     expect(inactive.get('[data-part="routine-group"]').text()).toContain('Inativo')

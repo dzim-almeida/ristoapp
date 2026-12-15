@@ -290,18 +290,18 @@ async def test_a_stockist_cannot_cancel_a_day(client, as_stockist, stocked):
 
 async def test_a_failing_item_leaves_nothing(client, as_admin, stocked, db_session, monkeypatch, company_a):
     """Case 49: an item vanished between the composition and the insert."""
-    from src.modules.stock_count.services import executions
+    from src.modules.stock_count.services.executions import occurrences
 
-    real = executions.compose_routine
+    real = occurrences.compose_routine
 
     async def with_a_ghost(*args, **kwargs):
         composition = await real(*args, **kwargs)
         composition.items.append(_ghost(composition.items[-1]))
         return composition
 
-    monkeypatch.setattr(executions, "compose_routine", with_a_ghost)
+    monkeypatch.setattr(occurrences, "compose_routine", with_a_ghost)
     failed = await start(client, as_admin, stocked["routine"])
-    monkeypatch.setattr(executions, "compose_routine", real)
+    monkeypatch.setattr(occurrences, "compose_routine", real)
     ok = await start(client, as_admin, stocked["routine"])
 
     assert (failed.status_code, error(failed)["code"]) == (422, "SELECTION_INVALID")
@@ -417,7 +417,7 @@ async def test_last_saved_at(client, as_admin, admin_a, make_item, db_session):
 
 
 async def test_started_event(client, as_admin, stocked, make_item, db_session):
-    """Case 56."""
+    """Case 56; Stock-Count 14 case 1: the responsible when the count starts."""
     item = await make_item(name="Milho")
     draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(item.id)]}, headers=as_admin)).json()["data"]
     await client.post(f"{EXECUTIONS_URL}/{draft['id']}/start", headers=as_admin)
@@ -429,8 +429,12 @@ async def test_started_event(client, as_admin, stocked, make_item, db_session):
         for execution_id in (draft["id"], occurrence["id"])
     }
 
-    assert events[draft["id"]] == [("started", {"scope": "items", "modality": "blind", "items": 1})]
-    assert events[occurrence["id"]] == [("started", {"scope": "routine", "modality": "blind", "items": 2})]
+    assert events[draft["id"]] == [
+        ("started", {"scope": "items", "modality": "blind", "items": 1, "responsible": draft["responsible"]["name"]})
+    ]
+    assert events[occurrence["id"]] == [
+        ("started", {"scope": "routine", "modality": "blind", "items": 2, "responsible": occurrence["responsible"]["name"]})
+    ]
 
 
 async def _events(db_session, execution_id) -> list[StockCountEvent]:

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import { SELECTION_PREVIEW } from '../fixtures'
+import { SELECTION_PREVIEW } from '../test-support/fixtures'
 import SelectionSummary from './SelectionSummary.vue'
 
 describe('SelectionSummary', () => {
@@ -21,6 +21,17 @@ describe('SelectionSummary', () => {
       '2 insumos inativos ficam de fora.',
       'Limite de 1.000 insumos por contagem.',
     ])
+  })
+
+  it('counts the CMV items of the complete count, and explains an empty one', () => {
+    // Stock-Count 37 · case 09
+    const wrapper = mount(SelectionSummary, { props: { preview: { item_count: 42, skipped_inactive: 0, groups: [], too_large: false }, scope: 'all' } })
+    expect(wrapper.get('[data-part="count"]').text()).toBe('42')
+    expect(wrapper.text()).toContain('insumos do CMV')
+    expect(wrapper.text()).not.toContain('insumos únicos')
+
+    const empty = mount(SelectionSummary, { props: { preview: { item_count: 0, skipped_inactive: 0, groups: [], too_large: false }, scope: 'all' } })
+    expect(empty.get('[data-part="problem"]').text()).toBe('Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.')
   })
 
   it('warns about an empty and a too large selection', () => {

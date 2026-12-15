@@ -30,7 +30,13 @@ from src.modules.recipes.costing import (
     round_half_up,
 )
 from src.modules.recipes.database import repository
-from src.modules.recipes.database.model import RECIPE_UNIQUE_NAME_CONSTRAINT, Recipe, RecipeType
+from src.modules.recipes.database.model import (
+    GROUP_OF_TYPE,
+    RECIPE_UNIQUE_NAME_CONSTRAINT,
+    Recipe,
+    RecipeCategory,
+    RecipeType,
+)
 from src.modules.recipes.schemas.recipes import (
     FINAL_DISH_ONLY,
     SUB_RECIPE_ONLY,
@@ -40,9 +46,12 @@ from src.modules.recipes.schemas.recipes import (
     CreateSubRecipeRequest,
     FinalDishFinancialsOut,
     RecipeCategoryRefOut,
+    RecipeCookOut,
     RecipeCostingOut,
     RecipeCostingRequest,
     RecipeItemRefOut,
+    RecipeLineCookOut,
+    RecipeLineItemCookOut,
     RecipeLineItemOut,
     RecipeLineOut,
     RecipeOut,
@@ -106,12 +115,20 @@ async def _get_locked(session: AsyncSession, ctx: SecurityContext, recipe_id: uu
     return recipe
 
 
-async def _check_category(session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID) -> None:
+async def _check_category(
+    session: AsyncSession, ctx: SecurityContext, category_id: uuid.UUID, recipe_type: RecipeType
+) -> RecipeCategory:
+    """Of the company, active and linked to the group of the recipe's type (groups decision 9).
+    The link is read FOR SHARE: an unlink waits for this commit (Tech-spec 20 §6.1)."""
     category = await repository.get_category(session, company_id=ctx.company_id, category_id=category_id)
     if category is None:
         raise errors.category_not_found_for_recipe()
     if not category.is_active:
         raise errors.category_inactive()
+    group = GROUP_OF_TYPE[recipe_type]
+    if not await repository.is_linked_for_share(session, company_id=ctx.company_id, category_id=category.id, group=group):
+        raise errors.category_not_in_recipe_group(group)
+    return category
 
 
 async def _check_name_free(
@@ -149,8 +166,11 @@ def _financials_out(
 # --- read ---------------------------------------------------------------------------------------
 
 
-async def get_recipe_out(session: AsyncSession, ctx: TenantContext, recipe_id: uuid.UUID) -> RecipeOut:
-    """Values in R$ only for whoever sees them (decision 31): the cook gets null."""
+async def get_recipe_out(
+    session: AsyncSession, ctx: TenantContext, recipe_id: uuid.UUID
+) -> RecipeOut | RecipeCookOut:
+    """Values in R$ only for whoever sees them (decision 31): the cook gets null. The stock level
+    of the ingredients isn't even sent to the cook (count decision 137)."""
     recipe = await repository.get_recipe(session, company_id=ctx.company_id, recipe_id=recipe_id)
     if recipe is None:
         raise errors.recipe_not_found()
@@ -168,22 +188,24 @@ async def get_recipe_out(session: AsyncSession, ctx: TenantContext, recipe_id: u
         item_ids.add(recipe.inventory_item_id)
     stock = await inventory_public.get_stock_items(session, ctx, item_ids)
     sub_recipes = await repository.recipes_by_item(session, company_id=ctx.company_id, item_ids=item_ids)
-    shows_values = ctx.role != CompanyRole.COOK
+    is_cook = ctx.role == CompanyRole.COOK
+    shows_values = not is_cook
+    recipe_out, line_out = (RecipeCookOut, RecipeLineCookOut) if is_cook else (RecipeOut, RecipeLineOut)
 
-    def line_item(item_id: uuid.UUID) -> RecipeLineItemOut:
+    def line_item(item_id: uuid.UUID) -> RecipeLineItemCookOut:
         info = stock[item_id]
-        return RecipeLineItemOut(
-            id=info.id,
-            name=info.name,
-            kind=info.kind,
-            unit=info.unit,
-            is_active=info.is_active,
-            stock_level=info.stock_level,
-            sub_recipe_id=sub_recipes.get(item_id),
-        )
+        values = {
+            "id": info.id,
+            "name": info.name,
+            "kind": info.kind,
+            "unit": info.unit,
+            "is_active": info.is_active,
+            "sub_recipe_id": sub_recipes.get(item_id),
+        }
+        return RecipeLineItemCookOut(**values) if is_cook else RecipeLineItemOut(**values, stock_level=info.stock_level)
 
     own_item = stock.get(recipe.inventory_item_id) if recipe.inventory_item_id else None
-    return RecipeOut(
+    return recipe_out(
         id=recipe.id,
         code=format_code(recipe.code_number),
         recipe_type=RecipeType(recipe.recipe_type),
@@ -200,7 +222,7 @@ async def get_recipe_out(session: AsyncSession, ctx: TenantContext, recipe_id: u
             RecipeItemRefOut(id=own_item.id, unit=own_item.unit, is_active=own_item.is_active) if own_item else None
         ),
         items=[
-            RecipeLineOut(
+            line_out(
                 id=line.id,
                 position=line.position,
                 inventory_item=line_item(line.inventory_item_id),
@@ -231,6 +253,7 @@ async def _create_semi_prepared(
     payload: CreateSubRecipeRequest,
     lines: list[ValidLine],
     yield_base: Decimal,
+    category: RecipeCategory,
 ) -> uuid.UUID:
     """The item of the new sub-recipe, with its initial balance at the theoretical cost of
     the recipe that does not exist yet (decision 8)."""
@@ -246,6 +269,7 @@ async def _create_semi_prepared(
         max_stock=payload.max_stock,
         initial_quantity=payload.initial_stock,
         unit_cost=round_half_up(consolidated / yield_base, UNIT_COST_PLACES) if has_stock else None,
+        category_name=category.name,  # the item takes the stock category of the same name (decision 10)
     )
     try:
         info = await inventory_public.create_semi_prepared(session, ctx, request)
@@ -254,13 +278,21 @@ async def _create_semi_prepared(
     return info.id
 
 
-async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> RecipeOut:
+async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> RecipeOut | RecipeCookOut:
+    recipe = await stage_recipe(session, ctx, payload)
+    await session.commit()
+    _log("recipes_recipe_created", ctx, recipe.id, recipe_type=recipe.recipe_type, line_count=len(payload.items))
+    return await get_recipe_out(session, ctx, recipe.id)
+
+
+async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> Recipe:
+    """Add one recipe using the normal business rules; the caller owns the commit."""
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
-    await _check_category(session, ctx, payload.category_id)
+    recipe_type = RecipeType(payload.recipe_type)
+    category = await _check_category(session, ctx, payload.category_id, recipe_type)
     normalized_name = inventory_public.normalize_name(payload.name)
     await _check_name_free(session, ctx, normalized_name)
 
-    recipe_type = RecipeType(payload.recipe_type)
     shelf_lives = []
     if isinstance(payload, CreateSubRecipeRequest):
         # Decision 56: a new sub-recipe always has a shelf life
@@ -301,7 +333,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
             "yield_unit": payload.control_unit,
             "yield_base": yield_base,
             "losses_cost": payload.losses_cost,
-            "inventory_item_id": await _create_semi_prepared(session, ctx, payload, lines, yield_base),
+            "inventory_item_id": await _create_semi_prepared(session, ctx, payload, lines, yield_base, category),
         }
 
     values["code_number"] = await repository.next_code_number(session, company_id=ctx.company_id)
@@ -316,9 +348,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
     await repository.replace_steps(session, recipe, payload.steps)
     if shelf_lives:
         await replace_shelf_lives(session, recipe, shelf_lives)
-    await session.commit()
-    _log("recipes_recipe_created", ctx, recipe.id, recipe_type=recipe_type.value, line_count=len(lines))
-    return await get_recipe_out(session, ctx, recipe.id)
+    return recipe
 
 
 # --- update -------------------------------------------------------------------------------------
@@ -326,7 +356,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
 
 async def update_recipe(
     session: AsyncSession, ctx: SecurityContext, recipe_id: uuid.UUID, payload: UpdateRecipeRequest
-) -> RecipeOut:
+) -> RecipeOut | RecipeCookOut:
     """Partial; items and steps are replaced whole (D5). A write without an effective change
     still writes (D4)."""
     recipe = await _get_locked(session, ctx, recipe_id)
@@ -358,8 +388,12 @@ async def update_recipe(
             raise errors.shelf_life_required()
 
     if "category_id" in sent and payload.category_id != recipe.category_id:
-        await _check_category(session, ctx, payload.category_id)  # the current one may stay, even inactive
+        # The current one may stay, even inactive or out of the group
+        category = await _check_category(session, ctx, payload.category_id, recipe_type)
         recipe.category_id = payload.category_id
+        if recipe.inventory_item_id is not None:
+            # The produced item follows the category of its sub-recipe (groups decision 10)
+            await inventory_public.set_semi_prepared_category(session, ctx, recipe.inventory_item_id, category.name)
 
     if "name" in sent and payload.name != recipe.name:
         normalized_name = inventory_public.normalize_name(payload.name)
@@ -422,7 +456,7 @@ async def update_recipe(
 
 async def set_recipe_status(
     session: AsyncSession, ctx: SecurityContext, recipe_id: uuid.UUID, payload: UpdateRecipeStatusRequest
-) -> RecipeOut:
+) -> RecipeOut | RecipeCookOut:
     """The item of a sub-recipe follows its status in the same transaction (decision 16)."""
     recipe = await _get_locked(session, ctx, recipe_id)
     if recipe.is_active == payload.is_active:

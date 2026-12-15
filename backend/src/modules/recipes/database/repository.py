@@ -5,7 +5,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection
 
-from sqlalchemy import bindparam, case, delete, func, or_, select, text
+from sqlalchemy import bindparam, case, delete, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,9 @@ from src.modules.recipes.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
     Recipe,
     RecipeCategory,
+    RecipeCategoryGroup,
+    RecipeGroup,
+    RecipeShelfLife,
     RecipeCodeCounter,
     RecipeItem,
     RecipeStep,
@@ -62,8 +65,11 @@ async def list_categories(
     search: str | None,
     is_active: bool | None,
     params: PaginationParams,
+    group: RecipeGroup | None = None,
 ) -> tuple[list[RecipeCategory], int]:
     stmt = select(RecipeCategory).where(RecipeCategory.company_id == company_id)
+    if group is not None:
+        stmt = stmt.where(_linked_to(company_id, group))
     if search:
         pattern = f"%{escape_like(normalize_name(search))}%"
         stmt = stmt.where(RecipeCategory.normalized_name.ilike(pattern, escape="\\"))
@@ -80,12 +86,16 @@ async def list_categories(
     return list(result), total
 
 
-async def list_active_categories(session: AsyncSession, *, company_id: uuid.UUID) -> list[RecipeCategory]:
+async def list_active_categories(
+    session: AsyncSession, *, company_id: uuid.UUID, group: RecipeGroup | None = None
+) -> list[RecipeCategory]:
     stmt = (
         select(RecipeCategory)
         .where(RecipeCategory.company_id == company_id, RecipeCategory.is_active.is_(True))
         .order_by(RecipeCategory.normalized_name, RecipeCategory.id)
     )
+    if group is not None:
+        stmt = stmt.where(_linked_to(company_id, group))
     return list(await session.scalars(stmt))
 
 
@@ -138,6 +148,98 @@ async def count_recipes_by_category(
         .group_by(Recipe.category_id)
     )
     return {category_id: count for category_id, count in (await session.execute(stmt)).all()}
+
+
+# --- category groups (Tech-spec 20) ----------------------------------------------------------
+
+
+def _linked_to(company_id: uuid.UUID, group: RecipeGroup):
+    return exists().where(
+        RecipeCategoryGroup.company_id == company_id,
+        RecipeCategoryGroup.category_id == RecipeCategory.id,
+        RecipeCategoryGroup.recipe_group == group,
+    )
+
+
+async def lock_recipe_group(session: AsyncSession, *, company_id: uuid.UUID, group: RecipeGroup) -> None:
+    """Serializes the links of one group of the company until the commit (the limit of 15)."""
+    key = f"recipe_category_groups:{company_id}:{group}"
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
+
+
+async def count_group_links(session: AsyncSession, *, company_id: uuid.UUID, group: RecipeGroup) -> int:
+    stmt = select(func.count()).select_from(RecipeCategoryGroup).where(
+        RecipeCategoryGroup.company_id == company_id, RecipeCategoryGroup.recipe_group == group
+    )
+    return await session.scalar(stmt) or 0
+
+
+async def groups_of_categories(
+    session: AsyncSession, *, company_id: uuid.UUID, category_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[RecipeGroup]]:
+    """The groups of each category, dish before production; one query per response."""
+    if not category_ids:
+        return {}
+    stmt = select(RecipeCategoryGroup.category_id, RecipeCategoryGroup.recipe_group).where(
+        RecipeCategoryGroup.company_id == company_id, RecipeCategoryGroup.category_id.in_(category_ids)
+    )
+    found: dict[uuid.UUID, set[RecipeGroup]] = defaultdict(set)
+    for category_id, group in (await session.execute(stmt)).all():
+        found[category_id].add(RecipeGroup(group))
+    order = list(RecipeGroup)
+    return {category_id: sorted(groups, key=order.index) for category_id, groups in found.items()}
+
+
+async def is_linked_for_share(
+    session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID, group: RecipeGroup
+) -> bool:
+    """The link, read FOR SHARE: an unlink waits for the recipe write to commit (§6.1)."""
+    stmt = (
+        select(RecipeCategoryGroup.id)
+        .where(
+            RecipeCategoryGroup.company_id == company_id,
+            RecipeCategoryGroup.category_id == category_id,
+            RecipeCategoryGroup.recipe_group == group,
+        )
+        .with_for_update(read=True)
+    )
+    return await session.scalar(stmt) is not None
+
+
+async def add_group_links(
+    session: AsyncSession, *, company_id: uuid.UUID, created_by: uuid.UUID, links: list[tuple[uuid.UUID, RecipeGroup]]
+) -> None:
+    for category_id, group in links:
+        session.add(
+            RecipeCategoryGroup(company_id=company_id, created_by=created_by, category_id=category_id, recipe_group=group)
+        )
+    await session.flush()
+
+
+async def delete_group_link(
+    session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID, group: RecipeGroup
+) -> bool:
+    """False when there was no link."""
+    stmt = (
+        delete(RecipeCategoryGroup)
+        .where(
+            RecipeCategoryGroup.company_id == company_id,
+            RecipeCategoryGroup.category_id == category_id,
+            RecipeCategoryGroup.recipe_group == group,
+        )
+        .returning(RecipeCategoryGroup.id)
+    )
+    return (await session.execute(stmt)).first() is not None
+
+
+async def count_recipes_of_type_in_category(
+    session: AsyncSession, *, company_id: uuid.UUID, category_id: uuid.UUID, recipe_type: RecipeType
+) -> int:
+    """Active and inactive recipes of the type in the category."""
+    stmt = select(func.count()).select_from(Recipe).where(
+        Recipe.company_id == company_id, Recipe.category_id == category_id, Recipe.recipe_type == recipe_type
+    )
+    return await session.scalar(stmt) or 0
 
 
 # --- recipes (Tech-spec 02) -------------------------------------------------------------------
@@ -402,8 +504,31 @@ async def list_recipes(
     return [(recipe, category) for recipe, category in result.all()], total
 
 
-async def count_active_recipes(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+async def count_active_recipes(
+    session: AsyncSession, *, company_id: uuid.UUID, recipe_type: RecipeType | None = None
+) -> int:
     stmt = select(func.count()).select_from(Recipe).where(Recipe.company_id == company_id, Recipe.is_active.is_(True))
+    if recipe_type is not None:
+        stmt = stmt.where(Recipe.recipe_type == recipe_type)
+    return await session.scalar(stmt) or 0
+
+
+async def count_recipes_by_type(session: AsyncSession, *, company_id: uuid.UUID) -> dict[RecipeType, int]:
+    """Active and inactive recipes of each type, both always present (Tech-spec 20 Revision 1)."""
+    stmt = select(Recipe.recipe_type, func.count()).where(Recipe.company_id == company_id).group_by(Recipe.recipe_type)
+    counts = {recipe_type: 0 for recipe_type in RecipeType}
+    for recipe_type, count in (await session.execute(stmt)).all():
+        counts[RecipeType(recipe_type)] = count
+    return counts
+
+
+async def count_active_sub_recipes_without_shelf_life(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(Recipe).where(
+        Recipe.company_id == company_id,
+        Recipe.is_active.is_(True),
+        Recipe.recipe_type == RecipeType.SUB_RECIPE,
+        ~exists().where(RecipeShelfLife.company_id == company_id, RecipeShelfLife.recipe_id == Recipe.id),
+    )
     return await session.scalar(stmt) or 0
 
 
@@ -427,3 +552,23 @@ async def get_recipe_by_item(session: AsyncSession, *, company_id: uuid.UUID, it
     """The sub-recipe of a semi-prepared item."""
     stmt = select(Recipe).where(Recipe.company_id == company_id, Recipe.inventory_item_id == item_id)
     return await session.scalar(stmt)
+
+
+async def recipe_types_using_items(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, str]]:
+    """Distinct (item, recipe type) of the active recipes whose lines use the item (Tech-spec 17)."""
+    if not item_ids:
+        return []
+    stmt = (
+        select(RecipeItem.inventory_item_id, Recipe.recipe_type)
+        .join(Recipe, Recipe.id == RecipeItem.recipe_id)
+        .where(
+            RecipeItem.company_id == company_id,
+            RecipeItem.inventory_item_id.in_(list(item_ids)),
+            Recipe.company_id == company_id,
+            Recipe.is_active.is_(True),
+        )
+        .distinct()
+    )
+    return list((await session.execute(stmt)).tuples().all())

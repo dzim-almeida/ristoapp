@@ -1,0 +1,52 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { h } from 'vue'
+
+import { BaseTooltipProvider } from '@/shared/components'
+
+import { PENDINGS } from '../test-support/fixtures'
+import type { Pending } from '../types'
+import FoundLabelDialog from './FoundLabelDialog.vue'
+
+const USED = PENDINGS.required[2] as Pending
+let wrapper: VueWrapper | undefined
+let events: unknown[][] = []
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  events = []
+  document.body.innerHTML = ''
+})
+
+async function open(component: object, props: Record<string, unknown>) {
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(component, { open: true, ...props })) }, { attachTo: document.body })
+  await flushPromises()
+}
+const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')!
+const button = (text: string) => [...dialog().querySelectorAll<HTMLButtonElement>('button')].find((node) => node.textContent?.trim() === text)!
+async function type(selector: string, text: string) {
+  const field = dialog().querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!
+  field.value = text
+  field.dispatchEvent(new Event('input'))
+  await flushPromises()
+}
+
+describe('FoundLabelDialog (D06c-3b)', () => {
+  it('registers the reversal with a justification and no password: the password is asked at the validation (case 06)', async () => {
+    // Stock-Count 32 §16 · case 06, D5 (decision 172) and revision 4: the modal does not ask for the password
+    await open(FoundLabelDialog, { pending: USED, unit: 'kg', onConfirm: (reason: string) => events.push(['confirm', reason]) })
+    expect(dialog().textContent).toContain('Estorno da leitura pelo admin')
+    expect(dialog().textContent).toContain('A decisão é registrada.')
+    expect(dialog().textContent).toContain('O lançamento sai na validação.')
+    expect(dialog().querySelector('input[type="password"]')).toBeNull()
+    expect(dialog().textContent).toContain('A senha é pedida na validação, junto com o estorno.')
+    button('Registrar estorno').click()
+    await flushPromises()
+    expect(events).toEqual([])
+    await type('textarea', 'Porção achada na geladeira: a leitura foi feita por engano.')
+    button('Registrar estorno').click()
+    await flushPromises()
+    expect(events).toEqual([['confirm', 'Porção achada na geladeira: a leitura foi feita por engano.']])
+  })
+})

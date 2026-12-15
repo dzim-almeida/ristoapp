@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Check, Clock, Info } from '@lucide/vue'
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { ArrowDown, ArrowUp, CalendarDays, Check, Clock, Info, Scale, Trash2, TriangleAlert } from '@lucide/vue'
+import { computed, ref, watch, type Component } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import {
@@ -11,45 +12,40 @@ import {
   BaseDrawer,
   BaseField,
   BaseInput,
+  BaseOptionCard,
+  BaseOptionCardGroup,
   BaseSegmentedControl,
   BaseTextarea,
   type ComboboxOption,
+  type IconTileTone,
+  type SegmentedOption,
 } from '@/shared/components'
-import { compareDecimal } from '@/shared/utils/decimal'
 
-import { DRAWER_DESCRIPTION, DRAWER_NOTICE, KIND_CARDS, NOTES_MAX, REASON_MAX, ROLE_LABELS } from '../constants'
+import { DRAWER_DESCRIPTION, DRAWER_NOTICE, NOTES_MAX, REASON_MAX, RECEIVED_HINT, ROLE_LABELS } from '../constants'
 import { useCreateMovement, type MovementFeedback } from '../composables/useCreateMovement'
-import { useItemLots } from '../composables/useItemLots'
 import { useItemSearch } from '../composables/useItemSearch'
 import { useMovementForm } from '../composables/useMovementForm'
 import { useMovementItem } from '../composables/useMovementItem'
 import {
-  isOutgoing,
   activePackage,
+  hasCost,
+  isIncreaseAdjustment,
+  isPurchaseKind,
+  localDateTime,
   movementFormDefaults,
-  previewBalance,
-  takesLot,
   toCreateMovementPayload,
   type MovementContext,
   type MovementFormValues,
   type MovementKind,
 } from '../schemas/movement-form.schema'
-import type { Movement, MovementPreset, Unit } from '../types'
-import { formatQuantity } from '../utils'
+import type { Movement, Unit } from '../types'
 import MovementCostSection from './MovementCostSection.vue'
 import MovementItemSummary from './MovementItemSummary.vue'
-import MovementLotField from './MovementLotField.vue'
 import MovementQuantityField from './MovementQuantityField.vue'
-import MovementTypeCards from './MovementTypeCards.vue'
 
-const { preset = null } = defineProps<{
-  /** Opens filled from a shortcut of the URL: a Saída of an item and lot (the lot page,
-   * Transactions 14 §5) or an Ajuste (the result of a stock count, Transactions 19). */
-  preset?: MovementPreset | null
-}>()
-
+// "Nova movimentação" (Transactions 21): Entrada, Saída, Perda and Ajuste, one drawer (D1)
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ created: [movement: Movement] }>()
+const emit = defineEmits<{ created: [movement: Movement, lastCountedAt: string | null] }>()
 
 const auth = useAuthStore()
 const { submit, isPending } = useCreateMovement()
@@ -60,10 +56,11 @@ const selected = ref<ComboboxOption | null>(null)
 const itemId = ref<string | null>(null)
 const itemQuery = useMovementItem(itemId)
 const item = computed(() => (itemId.value ? (itemQuery.data.value ?? null) : null))
-const suggestions = useItemSearch(search)
 
 // --- form ---------------------------------------------------------------------------------------
 const alert = ref<string | null>(null)
+// The refusal of a semi-prepared item with a lot points to the lots (Transactions 21 §11)
+const alertLinksLots = ref(false)
 const serverErrors = ref<MovementFeedback['fields']>({})
 const submitted = ref(false)
 
@@ -76,10 +73,6 @@ function context(): MovementContext | null {
     stock: current.stock,
     baseUnit: current.base_unit,
     packages: current.packages,
-    reserved: current.reserved_quantity,
-    free: current.free_quantity,
-    separated: current.separated_quantity,
-    expired: current.expired_quantity,
   }
 }
 
@@ -87,9 +80,10 @@ const form = useMovementForm({
   context,
   onSubmit: async (values) => {
     alert.value = null
+    const lastCountedAt = item.value?.last_counted_at ?? null
     const result = await submit(toCreateMovementPayload(values))
     if ('movement' in result) {
-      emit('created', result.movement)
+      emit('created', result.movement, lastCountedAt)
       open.value = false
       return
     }
@@ -98,24 +92,18 @@ const form = useMovementForm({
     // server errors are kept, since a changed field drops its own server error
     if (feedback.dropPackage) backToStockUnit()
     alert.value = feedback.alert
+    alertLinksLots.value = feedback.semiLots
     serverErrors.value = feedback.fields
     if (feedback.dropItem) chooseItem(null)
-    // The balance changed: the preview takes the new one (§10)
     if (feedback.reloadItem) void itemQuery.refetch()
   },
 })
 
 const values = form.useStore((state) => state.values)
+// Raw items for the Entrada; any item for the rest, the semi-prepared among them (Transactions 21)
+const searchKind = computed<'raw' | 'any'>(() => (values.value.kind === 'purchase' ? 'raw' : 'any'))
+const suggestions = useItemSearch(search, searchKind)
 const fieldMeta = form.useStore((state) => state.fieldMeta)
-const kind = computed(() => values.value.movementType)
-const outgoing = computed(() => isOutgoing(values.value))
-const kindTitle = computed(() => KIND_CARDS.find((card) => card.value === kind.value)?.title ?? '')
-const insufficient = computed(() => {
-  const current = context()
-  if (!current || !outgoing.value) return false
-  const balance = previewBalance(values.value, current)
-  return balance !== null && compareDecimal(balance, '0') < 0
-})
 const chosenPackage = computed(() => {
   const current = context()
   return current ? activePackage(current, values.value.packageId) : null
@@ -136,24 +124,11 @@ function message(field: keyof MovementFormValues): string | undefined {
   return typeof first === 'string' ? first : first?.message
 }
 
-// The preview already says "Saldo insuficiente": the field does not repeat it
-const quantityError = computed(() => (insufficient.value && !serverErrors.value.quantity ? undefined : message('quantity')))
-
 /** Leaves a package for the item's stock unit, with no quantity (Transactions 09 §9.3). */
 function backToStockUnit(): void {
   set('packageId', null)
   set('unit', item.value?.unit ?? null)
   set('quantity', null)
-}
-
-/** A new type clears the cost and starts the adjustment on "Acrescentar" (§6). */
-function chooseKind(value: MovementKind): void {
-  // Only an entry takes a package (decision 41)
-  if (value !== 'purchase' && values.value.packageId) backToStockUnit()
-  set('movementType', value)
-  set('lotId', null)
-  set('direction', 'increase')
-  set('cost', null)
 }
 
 /** A new item: its display unit comes with its detail; the quantity starts again (§6). */
@@ -164,48 +139,69 @@ function chooseItem(option: ComboboxOption | null): void {
   set('unit', null)
   set('packageId', null)
   set('quantity', null)
-  set('lotId', null)
 }
 
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
+const purchase = computed(() => isPurchaseKind(values.value))
+const increase = computed(() => isIncreaseAdjustment(values.value))
+const withCost = computed(() => hasCost(values.value))
+
+// The four kinds as cards, in the order of the screen (Transactions 21 §10.1; Figma "Nova Movimentação")
+const KIND_CARDS: { value: MovementKind; title: string; description: string; tone: IconTileTone; icon: Component }[] = [
+  { value: 'purchase', title: 'Entrada', description: 'Recebimento / Compra', tone: 'success', icon: ArrowDown },
+  { value: 'production_use', title: 'Saída', description: 'Consumo / Requisição', tone: 'brand', icon: ArrowUp },
+  { value: 'waste', title: 'Perdas/Desperdício', description: 'Validade / Descarte', tone: 'brand', icon: Trash2 },
+  { value: 'stock_adjustment', title: 'Ajuste', description: 'Balanço de Auditoria', tone: 'neutral', icon: Scale },
+]
+const DIRECTION_OPTIONS: SegmentedOption[] = [
+  { value: 'increase', label: 'Aumentar' },
+  { value: 'decrease', label: 'Diminuir' },
+]
+const LABELS: Record<MovementKind, string> = {
+  purchase: 'Entrada',
+  production_use: 'Saída',
+  waste: 'Perda',
+  stock_adjustment: 'Ajuste',
+}
+const SUBMIT_LABELS: Record<MovementKind, string> = {
+  purchase: 'Registrar entrada',
+  production_use: 'Registrar saída',
+  waste: 'Registrar perda',
+  stock_adjustment: 'Registrar ajuste',
+}
+const submitLabel = computed(() => SUBMIT_LABELS[values.value.kind])
+
+/** A new kind starts its fields again: the package goes, the cost is per the new kind (Transactions 21 D2). */
+function chooseKind(next: string): void {
+  const kind = next as MovementKind
+  if (kind === values.value.kind) return
+  set('kind', kind)
+  set('packageId', null)
+  set('costMode', 'unit_price')
+  set('cost', null)
+  set('quantity', null)
+  if (item.value && (kind !== 'purchase' || values.value.unit === null)) set('unit', item.value.unit)
+}
+
+function chooseDirection(next: string): void {
+  set('direction', next as MovementFormValues['direction'])
+  set('cost', null)
+}
 
 watch(item, (current) => {
   if (current && values.value.unit === null) set('unit', current.unit)
-  // No purchase for a semi-prepared item: the entry becomes an outgoing one (Inventory 13 §6.5)
-  if (current?.kind === 'semi_prepared' && values.value.movementType === 'purchase') chooseKind('production_use')
 })
 
-// --- lot of a semi-prepared item (Transactions 14) ------------------------------------------
-const lotsQuery = useItemLots(itemId, isSemiPrepared)
-const showLot = computed(() => isSemiPrepared.value && takesLot(values.value))
-const lotField = useTemplateRef<InstanceType<typeof MovementLotField>>('lotField')
-/** "Livre para saída" of a semi-prepared item: stored valid, without the separated and the expired (decisions 62 and 70). */
-const freeLine = computed(() => {
-  const current = item.value
-  if (!current || !isSemiPrepared.value || kind.value !== 'production_use') return null
-  const unit = current.unit === 'l' ? 'L' : current.unit
-  const parts = [
-    current.separated_quantity && compareDecimal(current.separated_quantity, '0') > 0 ? `o separado de ${formatQuantity(current.separated_quantity, unit)}` : null,
-    current.expired_quantity && compareDecimal(current.expired_quantity, '0') > 0 ? `o vencido de ${formatQuantity(current.expired_quantity, unit)}` : null,
-  ].filter(Boolean)
-  const without = parts.length > 0 ? ` sem ${parts.join(' e ')}` : ''
-  return { free: formatQuantity(current.free_quantity, unit), detail: `guardado válido (${formatQuantity(current.stock, unit)}${without})` }
-})
-
-const directions = [
-  { value: 'increase', label: 'Acrescentar' },
-  { value: 'decrease', label: 'Retirar' },
-]
-
-const blocked = computed(() => !itemId.value)
-const confirmDisabled = computed(() => blocked.value || isPending.value || insufficient.value || Boolean(showLot.value && lotField.value?.blocked))
+// A semi-prepared item enters only by the production, but its Saída, Perda and Ajuste touch the "Sem lote"
+const blocked = computed(() => !itemId.value || (isSemiPrepared.value && purchase.value))
+const confirmDisabled = computed(() => blocked.value || isPending.value)
 
 function confirm(): void {
   submitted.value = true
   void form.handleSubmit()
 }
 
-// Closing discards everything, without a question (D2)
+// Closing discards everything, without a question (D2); the receipt starts at now again
 watch(open, (isOpen) => {
   if (isOpen) return
   form.reset(movementFormDefaults())
@@ -213,38 +209,15 @@ watch(open, (isOpen) => {
   selected.value = null
   itemId.value = null
   alert.value = null
+  alertLinksLots.value = false
   serverErrors.value = {}
   submitted.value = false
 })
-
-// A shortcut of the URL opens the panel filled (Transactions 14 §5 and 19 §6.3)
-watch(
-  () => (open.value ? preset : null),
-  (current) => {
-    if (!current) return
-    // A reset, not field by field (chooseItem would clear the quantity): the fields start
-    // untouched, without errors. The unit stays null until the item's detail brings its display
-    // unit, the one the quantity of the shortcut is in.
-    selected.value = { value: current.itemId, label: '' }
-    itemId.value = current.itemId
-    if (current.kind === 'adjustment') {
-      form.reset({
-        ...movementFormDefaults(),
-        movementType: 'stock_adjustment',
-        itemId: current.itemId,
-        direction: current.direction,
-        quantity: current.quantity,
-        reason: current.reason,
-      })
-      return
-    }
-    form.reset({ ...movementFormDefaults(), movementType: 'production_use', itemId: current.itemId, lotId: current.lotId })
-  },
-  { immediate: true },
-)
-// The name of an item chosen by the preset comes with its detail
-watch(item, (current) => {
-  if (current && selected.value?.value === current.id && !selected.value.label) selected.value = { value: current.id, label: current.name }
+watch(open, (isOpen) => {
+  if (!isOpen) return
+  const now = localDateTime(new Date())
+  set('receivedDate', now.date)
+  set('receivedTime', now.time)
 })
 
 const responsible = computed(() => ({
@@ -254,14 +227,45 @@ const responsible = computed(() => ({
 </script>
 
 <template>
-  <BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova Movimentação" :description="DRAWER_DESCRIPTION">
-    <!-- Blocks 20 px apart and in the order of the Figma (Transactions 10 §9.6) -->
+  <BaseDrawer v-model:open="open" variant="panel" side="right" width="xl" title="Nova movimentação" :description="DRAWER_DESCRIPTION">
     <form class="flex flex-col gap-5" novalidate @submit.prevent="confirm">
-      <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
+      <BaseAlert v-if="alert" tone="danger" live>
+        <p>{{ alert }}</p>
+        <RouterLink
+          v-if="alertLinksLots"
+          data-part="lots-link"
+          :to="{ name: 'producao-lotes' }"
+          class="mt-1 inline-block font-semibold underline"
+        >
+          Ver lotes
+        </RouterLink>
+      </BaseAlert>
 
       <section class="flex flex-col gap-3">
-        <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Tipo de movimentação</h3>
-        <MovementTypeCards :model-value="kind" :purchase-disabled="isSemiPrepared" @update:model-value="chooseKind" />
+        <BaseOptionCardGroup
+          :model-value="values.kind"
+          :columns="2"
+          legend="Tipo de movimentação"
+          @update:model-value="(next) => next && chooseKind(next)"
+        >
+          <BaseOptionCard
+            v-for="kind in KIND_CARDS"
+            :key="kind.value"
+            :value="kind.value"
+            :title="kind.title"
+            :description="kind.description"
+            :tone="kind.tone"
+            :icon="kind.icon"
+          />
+        </BaseOptionCardGroup>
+        <BaseSegmentedControl
+          v-if="values.kind === 'stock_adjustment'"
+          :model-value="values.direction"
+          :options="DIRECTION_OPTIONS"
+          legend="Sentido do ajuste"
+          block
+          @update:model-value="chooseDirection"
+        />
       </section>
 
       <section class="flex flex-col gap-3">
@@ -273,38 +277,34 @@ const responsible = computed(() => ({
             :loading="suggestions.loading.value"
             placeholder="Buscar insumo por nome ou SKU"
             hint="Digite ao menos 2 letras."
-            empty-text="Nenhum insumo ativo encontrado."
+            empty-text="Nenhum insumo comprado ativo encontrado."
             @update:model-value="chooseItem"
             @update:search="search = $event"
           />
         </BaseField>
         <MovementItemSummary v-if="itemId" :item="item" :loading="itemQuery.isPending.value" />
-        <p v-if="freeLine" data-part="free-line" class="text-xs text-text-body">
-          Livre para saída: <strong class="text-text">{{ freeLine.free }}</strong> · {{ freeLine.detail }}
-        </p>
-      </section>
-
-      <section v-if="kind === 'stock_adjustment'" class="flex flex-col gap-3">
-        <h3 class="text-xs font-semibold tracking-wider text-text-body uppercase">Direção</h3>
-        <BaseSegmentedControl
-          :model-value="values.direction"
-          :options="directions"
-          legend="Direção do ajuste"
-          @update:model-value="(value) => { set('direction', value as 'increase' | 'decrease'); set('cost', null) }"
-        />
+        <div
+          v-if="isSemiPrepared"
+          data-part="semi-prepared-note"
+          class="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted p-4 text-xs leading-relaxed text-text-body"
+        >
+          <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p v-if="purchase">Produzido entra pela produção. Escolha um insumo comprado ou de revenda.</p>
+          <p v-else>Produzido: este lançamento mexe só no "Sem lote".</p>
+        </div>
       </section>
 
       <section class="flex flex-col gap-3">
         <MovementQuantityField
           :item="item"
-          :kind="kind"
+          :kind="values.kind"
           :unit="values.unit"
           :package-id="values.packageId"
           :quantity="values.quantity"
-          :label="kindTitle"
-          :outgoing="outgoing"
+          :label="LABELS[values.kind]"
+          :outgoing="!purchase && !increase"
           :disabled="blocked"
-          :error="quantityError"
+          :error="message('quantity')"
           :input-error="message('unit') ?? message('packageId')"
           @update:unit="(value: Unit | null) => set('unit', value)"
           @update:package-id="(value) => set('packageId', value)"
@@ -312,21 +312,9 @@ const responsible = computed(() => ({
         />
       </section>
 
-      <MovementLotField
-        v-if="showLot && item"
-        ref="lotField"
-        :model-value="values.lotId"
-        :item-id="item.id"
-        :unit="item.unit"
-        :lots="lotsQuery.data.value ?? []"
-        :outgoing="kind === 'production_use'"
-        :error="message('lotId')"
-        @update:model-value="(value) => set('lotId', value)"
-      />
-
-      <section class="flex flex-col gap-3">
+      <section v-if="withCost" class="flex flex-col gap-3">
         <MovementCostSection
-          :kind="kind"
+          :kind="values.kind"
           :direction="values.direction"
           :item="item"
           :unit="values.unit"
@@ -341,12 +329,39 @@ const responsible = computed(() => ({
         />
       </section>
 
+      <section v-if="purchase" class="flex flex-col gap-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <BaseField label="Recebida em" :error="message('receivedDate')" required>
+            <BaseInput
+              :model-value="values.receivedDate"
+              name="received-date"
+              :leading-icon="CalendarDays"
+              mask="##/##/####"
+              inputmode="numeric"
+              placeholder="DD/MM/AAAA"
+              :disabled="blocked"
+              @update:model-value="(value) => set('receivedDate', value ?? '')"
+            />
+          </BaseField>
+          <BaseField label="Hora" required>
+            <BaseInput
+              :model-value="values.receivedTime"
+              name="received-time"
+              :leading-icon="Clock"
+              mask="##:##"
+              inputmode="numeric"
+              placeholder="HH:MM"
+              :disabled="blocked"
+              @update:model-value="(value) => set('receivedTime', value ?? '')"
+            />
+          </BaseField>
+        </div>
+        <p data-part="received-hint" class="text-xs text-text-muted">{{ RECEIVED_HINT }}</p>
+      </section>
+      <p v-else data-part="dated-today" class="text-xs text-text-muted">Lançado com a data de hoje.</p>
+
       <section class="flex flex-col gap-1.5">
-        <BaseField
-          :label="kind === 'purchase' ? 'Origem / motivo (opcional)' : 'Motivo'"
-          :error="message('reason')"
-          :required="kind !== 'purchase'"
-        >
+        <BaseField :label="purchase ? 'Motivo (opcional)' : 'Motivo'" :error="message('reason')" :required="!purchase">
           <BaseInput
             :model-value="values.reason"
             name="reason"
@@ -382,19 +397,10 @@ const responsible = computed(() => ({
       </BaseField>
 
       <div
-        v-if="isSemiPrepared"
-        data-part="semi-prepared-note"
-        class="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted p-4 text-2xs leading-relaxed text-text-body"
-      >
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <p>Separado e vencido não saem por aqui: devolva ou registre a perda na Separação, ou descarte o lote vencido.</p>
-      </div>
-
-      <div
         data-part="notice"
         class="flex items-start gap-2.5 rounded-xl border border-amber-border/70 bg-amber-soft p-4 text-2xs leading-relaxed text-amber"
       >
-        <Clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>{{ DRAWER_NOTICE }}</p>
       </div>
     </form>
@@ -402,9 +408,7 @@ const responsible = computed(() => ({
     <template #footer>
       <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <BaseButton variant="secondary" @click="open = false">Cancelar</BaseButton>
-        <BaseButton :leading-icon="Check" :loading="isPending" :disabled="confirmDisabled" @click="confirm">
-          Confirmar {{ kindTitle.toLowerCase() }}
-        </BaseButton>
+        <BaseButton :leading-icon="Check" :loading="isPending" :disabled="confirmDisabled" @click="confirm">{{ submitLabel }}</BaseButton>
       </div>
     </template>
   </BaseDrawer>

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (o seletor de grupos e "Criar novo grupo") |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 36; Figma "3 · Grupos de Insumos — Lista" (`1080:2`), "5-1 · Menu Ações" (`1092:12`), "4 · Grupo — Criar" (`1086:2`), "4-1 · Adicionar insumos" (`1086:451`), "4-2 · Criar · Lista vazia" (`1088:564`), "5 · Grupo — Editar" (`1088:2`), "10 · Estados — Grupos" (`1099:140`), "11 · Estados — Formulários" (`1100:2`, parte do grupo), "13 · Anotações" (`1101:2`), em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 36; Figma "3 · Grupos de Insumos — Lista" (`1080:2`), "5-1 · Menu Ações" (`1092:12`), "4 · Grupo — Criar" (`1086:2`), "4-1 · Adicionar insumos" (`1086:451`), "4-2 · Criar · Lista vazia" (`1088:564`), "5 · Grupo — Editar" (`1088:2`), "10 · Estados — Grupos" (`1099:140`), "11 · Estados — Formulários" (`1100:2`, parte do grupo), "13 · Anotações" (`1101:2`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -203,3 +203,6 @@ Salvar com sucesso: criar → vai à lista (ou ao `retorno`) com o aviso "Grupo 
 > - **Fora da lista:** `composables/useGroupForm.ts` já listado; `test-utils.ts` ganhou as rotas de grupos; `src/features/stock-count/README.md` atualizado; `utils.ts` ganhou `formatDate`.
 > - **Verificação:** 54 testes novos (casos 01 a 30) e a suíte inteira; axe sem violações nas 7 stories (Lista, Vazio, Erro, Estoquista, Criar, Editar com insumo inativo, Diálogo); Storybook a 960 px de conteúdo, 768 e 390, comparado com `1080:2` e `1088:2` por `get_screenshot`.
 
+> **Revisão 2 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), item 6):** "Adicionar insumos" (cabeçalho da lista e estado vazio) passa a `variant="secondary"`: o único botão primário do formulário é o de salvar. Design superado pela correção.
+
+> **Revisão 3 (2026-12-07), revisão de frontend da série ADR-003 (decisões 168 a 178):** sem mudança nesta spec. Nenhuma das decisões 168 a 178 nem a troca de rótulo da A3 atinge a lista de grupos.

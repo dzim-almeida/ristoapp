@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
-import { routineDetail } from '../fixtures'
+import { routineDetail } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { useSetRoutineStatus } from './useSetRoutineStatus'
 

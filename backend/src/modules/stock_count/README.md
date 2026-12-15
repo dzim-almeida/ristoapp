@@ -4,17 +4,17 @@
 
 ## Propósito
 
-O módulo planeja e registra as contagens físicas dos restaurantes e mostra a divergência contra o saldo registrado. Ele **só lê** o estoque, sempre pelo `public.py` do `inventory`, e **nunca escreve no livro-razão** (acordo, decisão 1): o saldo só muda pelo ajuste manual de Movimentações. Admin e estoquista entram; o cozinheiro fica de fora (decisão 13).
+O módulo planeja e registra as contagens físicas dos restaurantes e mostra a divergência contra o saldo registrado. Ele lê o estoque pelo `public.py` do `inventory` e, desde a Stock-Count 16, **só a validação e o estorno escrevem no livro-razão** (`post_stock_count` e `reverse_stock_count`, tudo ou nada): a diferença de cada insumo contado, com a data do corte, e o desfazer dela. Lê também as OPs pelo `public.py` do `production` (avisos e consumo estimado). Admin e estoquista entram; o cozinheiro fica de fora (decisão 13).
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `stock_count`) |
-| `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups`, `routines` (rotinas, agenda, Visão Geral e responsáveis), `executions` (execuções, ocorrências, resultado, validação, correção e trilha), `items` (itens, medição, envio, recontagem, rodadas e lotes) |
-| `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups`, `routines`, `schedule`, `executions`, `items`, `results` |
-| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada), `executions` (avulsa, ocorrência e ciclo de vida), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `validation` (validar e corrigir) |
-| `database/` | Models (grupos, rotinas, execuções, itens, rodadas, medições, eventos e contador `CT`) e o repository |
+| `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups`, `routines` (rotinas, agenda, Visão Geral, responsáveis e CMV por ciclo fechado), `executions` (execuções, ocorrências, resultado, validação, correção, estorno, relatório e trilha), `items` (itens, medição, etiquetas, envio, recontagem, rodadas e lotes) |
+| `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups`, `routines`, `schedule`, `executions`, `items`, `results`, `report`, `cmv` |
+| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada; a contagem completa pelos grupos CMV), `executions/` (pasta: `reading`, `writing`, `ad_hoc`, `occurrences` e `life_cycle`, reexportados pelo `__init__`), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `markers` (marco do insumo), `count_labels` (etiquetas lidas), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `write_off` (plano da baixa: referência, etiquetas, pendências e avisos, sem gravar), `validation` (pendências, validar e baixar, e corrigir), `reversal` (estorno da contagem inteira), `closings` (fechamento de ciclo e contagem tardia), `report` (relatório da contagem e o ciclo que ela fecha, calculados na leitura), `cmv` (CMV por ciclo fechado, pelos insumos que o fechamento do fim exigiu: `build_cycles` puro, revisões e as duas leituras) |
+| `database/` | `model/`: models por agregado (`enums`, `groups`, `routines`, `executions` com os itens dos fechamentos, `items` com rodadas, medições e etiquetas, `events` com o contador `CT`); o `__init__` reexporta tudo e registra as tabelas. `repository/`: consultas por agregado (`common`, `groups`, `routines`, `executions`, `items`, `review`, `validation`, `report`, `closings`), sem `commit`, reexportadas pelo `__init__` |
 | `dependencies.py` | Papéis do módulo (`member_dependency`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Fuso padrão, limites e `format_code` (`CT-NNNN`) |

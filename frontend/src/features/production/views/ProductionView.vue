@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ChefHat, Plus } from '@lucide/vue'
+import { Plus, ScanLine } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { useAuthStore } from '@/features/auth/store'
 import { BaseAlert, BaseButton, BasePagination } from '@/shared/components'
+import { isLabelReadingAvailable, requestLabelReading } from '@/shared/composables/useLabelReading'
 
 import OrdersFilters from '../components/OrdersFilters.vue'
 import OrdersSummaryCards from '../components/OrdersSummaryCards.vue'
 import OrdersTable from '../components/OrdersTable.vue'
-import ProductionAlerts from '../components/ProductionAlerts.vue'
 import ProductionTabs from '../components/ProductionTabs.vue'
-import SeparateButton from '../components/SeparateButton.vue'
 import { useLotsSummary } from '../composables/useLots'
 import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useOrders } from '../composables/useOrders'
@@ -49,7 +49,7 @@ const query = computed<OrdersQuery>(() => ({
 const orders = useOrders(query)
 const summary = useOrdersSummary()
 const categoryOptions = useCategoryOptions()
-// The alerts of the lots (Production 08 §9.4): hidden when zero
+// The two cards of expiry (D7): the summary of the lots, for every role
 const lotsSummary = useLotsSummary()
 const range = computed(() => ({ start: filters.value.from, end: filters.value.to }))
 const today = todayText(new Date())
@@ -86,25 +86,26 @@ const shown = computed(() => {
   return { from, to: from + current.data.length - 1, total: current.meta.total_items }
 })
 
-// "Separar insumo" in the header (Production 09 §1): its notice stays a moment
-const separatedNotice = ref<string | null>(null)
-let separatedTimer: ReturnType<typeof setTimeout> | undefined
-function announceSeparated(message: string): void {
-  clearTimeout(separatedTimer)
-  separatedNotice.value = message
-  separatedTimer = setTimeout(() => (separatedNotice.value = null), NOTICE_MS)
+// "Ler etiqueta" of the device header (A01), through its host (Operational 10). The app reads in Estoque
+// (Inventory 41), not here: the order page has no reading (Production 23)
+const canRead = computed(() => device && isLabelReadingAvailable())
+// Opening an order is a write: the app's cook only consults (decision 159); the device asks the PIN
+const auth = useAuthStore()
+const canWrite = computed(() => device || auth.hasRole('admin', 'stockist'))
+async function readLabel(): Promise<void> {
+  const answer = await requestLabelReading()
+  if (answer.status === 'closed' && answer.changed) {
+    retry()
+    void lotsSummary.refetch()
+  }
 }
+
 </script>
 
 <template>
   <section aria-labelledby="production-title" class="flex flex-col gap-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0 flex-1 basis-96">
-        <!-- The line of the other overviews and of the other pages of Produções (review R10) -->
-        <p data-part="eyebrow" class="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-primary uppercase">
-          <ChefHat class="size-3.5" aria-hidden="true" />
-          Módulo de produção
-        </p>
         <h1 id="production-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Produção</h1>
         <p class="mt-1 text-sm text-text-muted">
           <template v-if="device">Consulte as ordens da cozinha. Ações com cadeado pedem o PIN de quem executa.</template>
@@ -114,22 +115,27 @@ function announceSeparated(message: string): void {
       <!-- Every role opens orders (decision 17). BaseButton is always a <button>: RouterLink custom
            gives it the navigation -->
       <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <SeparateButton @separated="announceSeparated" />
-        <RouterLink v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
-          <BaseButton :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">Nova Produção</BaseButton>
+        <RouterLink v-if="canWrite" v-slot="{ navigate }" :to="{ name: routeName(NEW_PRODUCTION_ROUTE_NAME) }" custom>
+          <BaseButton :variant="device && canRead ? 'secondary' : 'primary'" :leading-icon="Plus" class="w-full shrink-0 sm:w-auto" @click="navigate">
+            Nova Produção
+          </BaseButton>
         </RouterLink>
+        <!-- The device: the reading is the main action of the kitchen (A01) -->
+        <BaseButton v-if="canRead && device" :leading-icon="ScanLine" class="w-full shrink-0 sm:w-auto" @click="readLabel">Ler etiqueta</BaseButton>
       </div>
     </header>
 
     <ProductionTabs />
 
-    <BaseAlert v-if="separatedNotice" tone="success" live>{{ separatedNotice }}</BaseAlert>
-
     <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
 
-    <OrdersSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
 
-    <ProductionAlerts :summary="lotsSummary.data.value ?? null" />
+    <OrdersSummaryCards
+      :summary="summary.data.value ?? null"
+      :lots="lotsSummary.data.value ?? null"
+      :loading="summary.isPending.value"
+      :error="summary.isError.value"
+    />
 
     <BaseAlert v-if="orders.isError.value" tone="danger" live>
       <div class="flex flex-wrap items-center justify-between gap-3">

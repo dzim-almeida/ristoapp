@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useQuery } from '@tanstack/vue-query'
 import { ArrowLeft, RefreshCw, SearchX, TriangleAlert } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -11,30 +12,37 @@ import CorrectedNotice from '../components/CorrectedNotice.vue'
 import CorrectionDialog from '../components/CorrectionDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
-import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
+import ItemLabelsDrawer from '../components/ItemLabelsDrawer.vue'
+import LateCountDialog from '../components/LateCountDialog.vue'
 import ReadOnlySummaryCards from '../components/ReadOnlySummaryCards.vue'
 import ResultFilters from '../components/ResultFilters.vue'
 import ResultHeader from '../components/ResultHeader.vue'
 import ResultSummaryCards from '../components/ResultSummaryCards.vue'
 import ResultTable from '../components/ResultTable.vue'
-import SalesStatusNotice from '../components/SalesStatusNotice.vue'
+import ReversedNotice from '../components/ReversedNotice.vue'
+import ReverseCountDialog from '../components/ReverseCountDialog.vue'
+import ReviewHeaderCards from '../components/ReviewHeaderCards.vue'
+import ReviewTableInsights from '../components/ReviewTableInsights.vue'
+import RoundsDrawer from '../components/RoundsDrawer.vue'
 import { useCreateCorrection } from '../composables/useCreateCorrection'
+import { useCreateLateCount } from '../composables/useCreateLateCount'
 import { useExcludedItems } from '../composables/useExcludedItems'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionEvents } from '../composables/useExecutionEvents'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useResult, useResultFilters, useResultItems } from '../composables/useResult'
 import { useResultSummary } from '../composables/useResultSummary'
-import { useSalesStatus } from '../composables/useSalesStatus'
-import { usePhone } from '../composables/useScreen'
-import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME } from '../constants'
-import type { Modality } from '../types'
-import { executionOriginText } from '../utils'
+import { useReverseExecution } from '../composables/useReverseExecution'
+import { EXECUTION_ROUTE_NAME, MOVEMENTS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
+import type { LateCountFormValues } from '../schemas/late-count-form.schema'
+import type { ReverseCountBody } from '../schemas/review-actions.schema'
+import { stockCountService } from '../service'
+import type { Modality, ResultItem } from '../types'
+import { executionOriginText, labelTotals, pendingReprintLots } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const phone = usePhone()
 const isAdmin = computed(() => auth.hasRole('admin'))
 const now = new Date()
 
@@ -66,12 +74,13 @@ const result = useResult(executionId, filters, available)
 const summary = useResultSummary(executionId, available)
 const excluded = useExcludedItems(executionId, available)
 const events = useExecutionEvents(executionId, available)
-const sales = useSalesStatus(computed(() => available.value && isAdmin.value))
 
-// The notice of the screen that sent here ("Contagem validada."), read once
+// The notice of the screen that sent here ("Contagem validada. O estoque foi baixado.") and the action the
+// list asked ("Contagem corretiva", F13), read once
 const initialNotice = router.options.history.state?.notice
+const initialAction = router.options.history.state?.action
 const notice = ref<string | null>(typeof initialNotice === 'string' ? initialNotice : null)
-if (notice.value) router.options.history.replace(route.fullPath, { ...router.options.history.state, notice: null })
+if (notice.value || initialAction) router.options.history.replace(route.fullPath, { ...router.options.history.state, notice: null, action: null })
 
 const notFound = computed(() => detail.isError.value && toApiError(detail.error.value).code === 'EXECUTION_NOT_FOUND')
 const notAvailable = computed(
@@ -82,10 +91,20 @@ const notAvailable = computed(
 const loadFailed = computed(() => !notAvailable.value && !notFound.value && (detail.isError.value || result.isError.value || summary.isError.value))
 const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
 const completed = computed(() => status.value === 'completed')
+const reversed = computed(() => completed.value && Boolean(execution.value?.reversed_at))
+// The labels read in the whole count, for the composition card (Stock-Count 19)
+const countItems = useQuery({
+  queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
+  queryFn: () => stockCountService.listAllExecutionItems(executionId.value),
+  enabled: available,
+})
+const labels = computed(() => (countItems.data.value ? labelTotals(countItems.data.value).total.labels : null))
+// Stock-Count 32 Revisão 14 (§10.4): the lots whose new label waits for its print, read again with the trail
+const reprintLots = computed(() => pendingReprintLots(events.data.value?.data ?? []))
 const noDivergence = computed(() => summary.data.value !== undefined && summary.data.value.items_counted > 0 && summary.data.value.items_with_difference === 0)
 
 // --- the correction (admin) ---------------------------------------------------------------------
-const correctOpen = ref(false)
+const correctOpen = ref(initialAction === 'correct')
 const allItems = useResultItems(executionId, 'all', correctOpen)
 const responsibles = useResponsibles(isAdmin)
 const correcting = useCreateCorrection()
@@ -94,6 +113,58 @@ async function correct(values: { itemIds: string[]; responsibleId: string | null
 }
 
 const page = computed(() => result.data.value)
+
+// --- the late count of a closing (admin, Stock-Count 32 §10.4) -----------------------------------
+// Items the closing left unmeasured, once it is validated; null for the other counts
+const missingAtClosing = computed(() => execution.value?.closing_missing_items ?? null)
+const lateOpen = ref(false)
+const lateCounting = useCreateLateCount()
+async function createLate(values: LateCountFormValues): Promise<void> {
+  if (await lateCounting.create(executionId.value, values)) lateOpen.value = false
+}
+
+// --- the reversal (admin, Stock-Count 20 §9.3) --------------------------------------------------------
+const reverseOpen = ref(initialAction === 'reverse')
+const reversing = useReverseExecution()
+const eventsOf = (type: string) => (events.data.value?.data ?? []).find((event) => event.event_type === type)
+/** The lines the validation wrote: the warning of F08. */
+const validatedLines = computed(() => {
+  const lines = eventsOf('validated')?.details?.lines
+  return typeof lines === 'number' ? lines : null
+})
+const justReversed = ref(false)
+watch(reverseOpen, (isOpen) => {
+  if (isOpen) reversing.reset()
+})
+async function reverse(body: ReverseCountBody): Promise<void> {
+  if (await reversing.reverse(executionId.value, body)) {
+    justReversed.value = true
+    reverseOpen.value = false
+  }
+}
+// F12: the notice waits for the trail read again, which carries the lines undone
+const reversedNotice = computed(() => {
+  if (!justReversed.value) return null
+  const lines = eventsOf('reversed')?.details?.lines
+  // F11: the red band below already says "Contagem estornada"; this one tells only the lines
+  return typeof lines === 'number' ? `${lines} ${lines === 1 ? 'linha do estoque desfeita' : 'linhas do estoque desfeitas'}.` : null
+})
+
+// --- the menu of an item (F13): rounds, movements and labels ----------------------------------------
+const target = ref<ResultItem | null>(null)
+const roundsOpen = ref(false)
+const labelsOpen = ref(false)
+function openRounds(item: ResultItem): void {
+  target.value = item
+  roundsOpen.value = true
+}
+function openLabels(item: ResultItem): void {
+  target.value = item
+  labelsOpen.value = true
+}
+function openMovements(item: ResultItem): void {
+  if (router.hasRoute(MOVEMENTS_ROUTE_NAME)) void router.push({ name: MOVEMENTS_ROUTE_NAME, query: { busca: item.item.name } })
+}
 </script>
 
 <template>
@@ -148,16 +219,24 @@ const page = computed(() => result.data.value)
     </div>
 
     <template v-else>
-      <ResultHeader :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @correct="correctOpen = true" />
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
-      <ExecutionHeaderCard :execution="execution" :now="now" sent />
+      <ResultHeader :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @correct="correctOpen = true" @reverse="reverseOpen = true" />
+      <BaseAlert v-if="reversedNotice" data-part="reversed-success" tone="success" live>{{ reversedNotice }}</BaseAlert>
+      <BaseAlert v-else-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-for="lot in reprintLots" :key="lot" data-part="label-reprint" tone="warning">Imprima a nova etiqueta do lote {{ lot }}</BaseAlert>
+      <ReversedNotice v-if="reversed" :reason="execution.reversal_reason" />
+      <BaseAlert
+        v-if="missingAtClosing !== null"
+        data-part="closing-status"
+        :tone="missingAtClosing === 0 ? 'success' : 'warning'"
+        :title="missingAtClosing === 0 ? 'Fechamento completo' : `Faltam ${missingAtClosing} ${missingAtClosing === 1 ? 'insumo' : 'insumos'} sem medição`"
+        live
+      >
+        <template v-if="isAdmin && completed && !reversed && missingAtClosing > 0" #actions>
+          <BaseButton variant="secondary" size="sm" @click="lateOpen = true">Contar os que faltaram</BaseButton>
+        </template>
+      </BaseAlert>
+      <ReviewHeaderCards :execution="execution" :labels="labels" />
       <CorrectedNotice v-if="execution.corrected_by" :corrected-by="execution.corrected_by" />
-      <SalesStatusNotice
-        v-if="isAdmin"
-        :status="sales.isError.value ? null : (sales.data.value ?? null)"
-        :started-at="execution.started_at"
-        can-post
-      />
 
       <ResultSummaryCards v-if="isAdmin" :summary="summary.data.value ?? null" :loading="summary.isPending.value" />
       <ReadOnlySummaryCards v-else :summary="summary.data.value ?? null" :loading="summary.isPending.value" />
@@ -167,6 +246,12 @@ const page = computed(() => result.data.value)
 
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
+        <ReviewTableInsights
+          v-if="summary.data.value"
+          :labels-missing="summary.data.value.labels_missing"
+          :items-without-difference="summary.data.value.items_without_difference"
+          :items-counted="summary.data.value.items_counted"
+        />
         <ResultFilters
           v-model:search-text="searchText"
           :filters="filters"
@@ -180,9 +265,12 @@ const page = computed(() => result.data.value)
           :execution-id="executionId"
           :items="page?.data ?? []"
           :show-cause="isAdmin"
-          :adjust-code="completed ? execution.code : null"
+          :item-menu="isAdmin && completed"
           :loading="result.isPending.value || result.isPlaceholderData.value"
           :has-filters="hasActiveFilters"
+          @rounds="openRounds"
+          @movements="openMovements"
+          @labels="openLabels"
           @clear-filters="clear"
         />
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-divider">
@@ -199,11 +287,6 @@ const page = computed(() => result.data.value)
           <p v-if="!isAdmin" data-part="read-only-note" class="px-5 py-3 text-xs text-text-muted">
             Somente leitura. Dúvidas sobre algum item? Fale com o administrador.
           </p>
-          <p v-else-if="completed" data-part="adjust-note" class="px-5 py-3 text-xs text-text-muted">
-            <!-- Phones show "Ajustar estoque" as a button on each card, not three dots (Stock-Count 13) -->
-            {{ phone ? '"Ajustar estoque" leva direto a Movimentações, já preenchido.' : 'Os três pontos levam direto a Movimentações, já preenchido.' }}
-            A contagem nunca altera o saldo sozinha.
-          </p>
         </div>
       </section>
 
@@ -217,6 +300,31 @@ const page = computed(() => result.data.value)
         @retry="events.refetch()"
       />
 
+      <RoundsDrawer v-model:open="roundsOpen" :execution-id="executionId" :item="target" />
+      <ItemLabelsDrawer v-model:open="labelsOpen" :execution-id="executionId" :item="target" />
+      <ReverseCountDialog
+        v-if="isAdmin && completed && !reversed"
+        v-model:open="reverseOpen"
+        :execution="execution"
+        :name="executionOriginText(execution)"
+        :lines="validatedLines"
+        :pending="reversing.pending.value"
+        :error="reversing.error.value"
+        :password-error="reversing.passwordError.value"
+        :refusal="reversing.refusal.value"
+        @confirm="reverse"
+      />
+      <LateCountDialog
+        v-if="isAdmin && auth.user && completed && missingAtClosing"
+        v-model:open="lateOpen"
+        :code="execution.code"
+        :missing="missingAtClosing"
+        :responsibles="responsibles.data.value ?? []"
+        :self-id="auth.user.id"
+        :pending="lateCounting.pending.value"
+        :error="lateCounting.error.value"
+        @confirm="createLate"
+      />
       <CorrectionDialog
         v-if="isAdmin && auth.user && completed"
         v-model:open="correctOpen"

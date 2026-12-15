@@ -5,7 +5,7 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { executionDetail, TODAY } from '../fixtures'
+import { executionDetail, TODAY } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { useCancelDay } from './useCancelDay'
 

@@ -9,8 +9,8 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, stockCountKeys } from '../constants'
-import { EVENTS, executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SALES_STATUS } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { EVENTS, executionInProgress, executionItem, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { Execution, ResultItem } from '../types'
 import ResultView from './ResultView.vue'
 
@@ -24,6 +24,14 @@ const COMPLETED = executionInProgress({
   validated_by_name: 'Carlos André',
   progress: { total: 15, counted: 14, pending: 0, excluded: 1 },
 })
+const VALIDATED_EVENT = { ...EVENTS[0]!, event_type: 'validated', reason: null, details: { items: 14, lines: 18, purchases_attested: true } }
+const REVERSED = {
+  ...COMPLETED,
+  reversed_at: ago(5),
+  reversed_by_name: 'Carlos André',
+  reversal_reason: 'Contagem feita no depósito errado.',
+}
+const REVERSED_EVENT = { ...EVENTS[0]!, id: '0a0a0a0a-0a0a-4a0a-8a0a-0a0a0a0a0a0a', event_type: 'reversed', reason: 'Contagem feita no depósito errado.', details: { items: 14, lines: 18 } }
 const READ_ITEMS = RESULT_ITEMS.map(({ estimated_value: _value, cost_missing: _cost, ...item }) => item as ResultItem)
 const { shortage_value: _a, surplus_value: _b, net_value: _c, items_without_cost: _d, ...READ_SUMMARY } = RESULT_SUMMARY
 const EXCLUDED = executionItem({
@@ -41,8 +49,10 @@ function filledClient(execution: Execution, role: Role): QueryClient {
   client.setQueryData(stockCountKeys.result(execution.id, { search: '', groupId: null, divergence: 'all', page: 1 }), page(admin ? RESULT_ITEMS : READ_ITEMS, { total_items: 14 }))
   client.setQueryData(stockCountKeys.resultSummary(execution.id), admin ? RESULT_SUMMARY : READ_SUMMARY)
   client.setQueryData(stockCountKeys.excluded(execution.id), [EXCLUDED])
-  client.setQueryData(stockCountKeys.events(execution.id), page(EVENTS.map((event, index) => ({ ...event, created_at: ago(10 + index * 30) }))))
-  client.setQueryData(stockCountKeys.salesStatus, { ...SALES_STATUS, posted_until: now.toISOString().slice(0, 10) })
+  // The trail of a validated count opens with the write-off, and the one of a reversed count with the reversal
+  const trail = [...(execution.reversed_at ? [REVERSED_EVENT] : []), ...(execution.validated_at ? [VALIDATED_EVENT] : []), ...EVENTS.slice(1)]
+  client.setQueryData(stockCountKeys.events(execution.id), page(trail.map((event, index) => ({ ...event, created_at: ago(5 + index * 30) }))))
+  client.setQueryData(stockCountKeys.allItems(execution.id), [])
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
   client.setQueryData(stockCountKeys.resultItems(execution.id, 'all'), RESULT_ITEMS)
   return client
@@ -100,13 +110,26 @@ export const Estoquista = screen({ ...COMPLETED, status: 'awaiting_validation', 
 export const Corretiva: Story = {
   ...screen(COMPLETED),
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Contagem corretiva' }))
+    // Stock-Count 20: the correction of a validated count sits in the menu of the header
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Ações da contagem CT-0031' }))
+    await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Contagem corretiva' }))
     await expect(await within(document.body).findByRole('dialog', { name: 'Abrir uma contagem corretiva?' })).toBeInTheDocument()
+  },
+}
+/** Stock-Count 20 · F11: a reversed count, with the notice and the trail. */
+export const Estornada = screen(REVERSED)
+/** Stock-Count 20 · F08: "Estornar contagem" in the menu of the header. */
+export const Estornar: Story = {
+  ...screen(COMPLETED),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Ações da contagem CT-0031' }))
+    await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Estornar contagem' }))
+    await expect(await within(document.body).findByRole('dialog', { name: 'Estornar a contagem CT-0031?' })).toBeInTheDocument()
   },
 }
 /** Frame 25 · no result before the submission. */
 export const Estados = screen({ ...COMPLETED, status: 'in_progress', submitted_at: null, validated_at: null })
-/** Stock-Count 13 · phone: cards with "Ajustar estoque" and the history folded. */
+/** Stock-Count 13 · phone: cards with the menu of the item and the history folded. */
 export const Celular = onViewport(ConcluidaAdmin, 'phone')
 /** Stock-Count 13 · phone, stockist: cards without values. */
 export const EstoquistaCelular = onViewport(Estoquista, 'phone')

@@ -18,15 +18,20 @@ describe('SubmitPendingDialog', () => {
     // Stock-Count 10 · case 28
     const names = ['Água com Gás', 'Gin London Dry', 'Vodka', 'Rum', 'Tônica', 'Limão']
     wrapper = mount(
-      { render: () => h(BaseTooltipProvider, () => h(SubmitPendingDialog, { open: true, pendingCount: 8, names })) },
+      { render: () => h(BaseTooltipProvider, () => h(SubmitPendingDialog, { open: true, pendingCount: 8, items: names.map((name, index) => ({ name, semi: index === 1 })) })) },
       { attachTo: document.body },
     )
     await flushPromises()
 
-    expect(document.querySelector('[data-part="pending-count"]')!.textContent).toBe('8 itens pendentes')
+    expect(document.querySelector('[data-part="pending-count"]')!.textContent).toBe('8 pendências')
     expect([...document.querySelectorAll('[data-part="pending-names"] li')].map((row) => row.textContent?.replace(/\s+/g, ' ').trim())).toEqual(
-      names.slice(0, 5).map((name) => `${name}Sem medição`),
+      names.slice(0, 5).map((name, index) => `${name}${index === 1 ? 'Falta concluir' : 'Sem medição'}`),
     )
     expect(document.querySelector('[data-part="pending-more"]')!.textContent).toBe('e mais 3 itens')
+    // Stock-Count 19: the semi-prepared one is concluded; an unread label does not stop the submission
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda falta medir')
+    // Stock-Count 32 §10.2 · frame E04n: the label not found does not stop the submission
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Etiqueta não encontrada não impede o envio')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('"Saída sem leitura"')
   })
 })

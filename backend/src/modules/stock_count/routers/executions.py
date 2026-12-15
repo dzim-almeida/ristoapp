@@ -24,15 +24,21 @@ from src.modules.stock_count.schemas.executions import (
 )
 from src.modules.stock_count.schemas.results import (
     CorrectionRequest,
+    LateCountRequest,
+    ReversalRequest,
     EventOut,
     ResultItemOut,
     ResultItemReadOut,
     ResultQuery,
     ResultSummaryOut,
     ResultSummaryReadOut,
+    PendingsOut,
+    PendingsPreviewOut,
+    PendingsPreviewRequest,
     ValidateRequest,
 )
-from src.modules.stock_count.services import executions, review, validation
+from src.modules.stock_count.schemas.report import CountReportOut
+from src.modules.stock_count.services import closings, executions, report, reversal, review, validation
 
 router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
 
@@ -153,11 +159,43 @@ async def list_events(
     return PaginatedResponse.build(items, total, params)
 
 
+@router.get("/executions/{execution_id}/pendings", response_model=SuccessResponse[PendingsOut])
+async def get_pendings(
+    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PendingsOut]:
+    """What stops the validation and what to read before it (Stock-Count 16)."""
+    return SuccessResponse(data=await validation.get_pendings(session, ctx, execution_id))
+
+
+@router.post("/executions/{execution_id}/preview-pendings", response_model=SuccessResponse[PendingsPreviewOut])
+async def preview_pendings(
+    execution_id: uuid.UUID, body: PendingsPreviewRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PendingsPreviewOut]:
+    """The pendencies with the discards chosen so far, written nowhere (Stock-Count 16, Revision 12)."""
+    return SuccessResponse(data=await validation.preview_pendings(session, ctx, execution_id, body))
+
+
 @router.post("/executions/{execution_id}/validate", response_model=SuccessResponse[ExecutionOut])
 async def validate_execution(
     execution_id: uuid.UUID, body: ValidateRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await validation.validate(session, ctx, execution_id, body))
+
+
+@router.get("/executions/{execution_id}/report", response_model=SuccessResponse[CountReportOut])
+async def get_report(
+    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[CountReportOut]:
+    """What each item consumed and what explains it, and the week CMV (Stock-Count 18)."""
+    return SuccessResponse(data=await report.get_report(session, ctx, execution_id))
+
+
+@router.post("/executions/{execution_id}/reversal", response_model=SuccessResponse[ExecutionOut])
+async def reverse_execution(
+    execution_id: uuid.UUID, body: ReversalRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    """Reverse a validated count, as a whole (Stock-Count 17)."""
+    return SuccessResponse(data=await reversal.reverse(session, ctx, execution_id, body))
 
 
 @router.post(
@@ -169,3 +207,14 @@ async def create_correction(
     execution_id: uuid.UUID, body: CorrectionRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await validation.create_correction(session, ctx, execution_id, body))
+
+
+@router.post(
+    "/executions/{execution_id}/late-counts",
+    status_code=status.HTTP_201_CREATED,
+    response_model=SuccessResponse[ExecutionOut],
+)
+async def create_late_count(
+    execution_id: uuid.UUID, body: LateCountRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut]:
+    return SuccessResponse(data=await closings.create_late_count(session, ctx, execution_id, body))

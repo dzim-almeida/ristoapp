@@ -130,7 +130,7 @@ function checkLine(line: CompositionLineValues, index: number, issue: Issue): vo
 /** Fields of every recipe: data, composition and steps. */
 export function checkCommon(values: RecipeFormValues, issue: Issue): void {
   const name = values.name.trim()
-  const nameMessage = values.recipeType === 'sub_recipe' ? 'Informe o nome do insumo semi-preparado.' : 'Informe o nome da receita.'
+  const nameMessage = values.recipeType === 'sub_recipe' ? 'Informe o nome do insumo produzido.' : 'Informe o nome da receita.'
   if (name.length < 2) issue(nameMessage, ['name'])
   else if (name.length > RECIPE_LIMITS.nameMax) issue('O nome pode ter no máximo 120 caracteres.', ['name'])
   if (!values.categoryId) issue('Escolha a categoria.', ['categoryId'])
@@ -309,7 +309,7 @@ export function recipeFormValues(recipe: Recipe): RecipeFormValues {
       itemName: line.inventory_item.name,
       itemUnit: line.inventory_item.unit,
       kind: line.inventory_item.kind,
-      stockLevel: line.inventory_item.stock_level,
+      stockLevel: line.inventory_item.stock_level ?? null,
       isActive: line.inventory_item.is_active,
       unit: line.unit,
       gross: line.gross_quantity,

@@ -7,7 +7,7 @@ import { shelfLifeSchema } from './conservation-mode.schema'
 import { recipeCategoryRefSchema } from './recipe-list.schema'
 
 export const itemKindSchema = z.enum(['raw', 'semi_prepared'])
-export const stockLevelSchema = z.enum(['out_of_stock', 'critical', 'low', 'ideal', 'excess'])
+export const stockLevelSchema = z.enum(['out_of_stock', 'critical', 'low', 'ideal', 'excess', 'pending_limits'])
 export const marginBandSchema = z.enum(['critical', 'regular', 'target'])
 
 export const recipeLineSchema = z.object({
@@ -19,7 +19,8 @@ export const recipeLineSchema = z.object({
     kind: itemKindSchema,
     unit: unitSchema,
     is_active: z.boolean(),
-    stock_level: stockLevelSchema,
+    // Absent for cooks and the device (count decision 137, Tech-spec 18)
+    stock_level: stockLevelSchema.optional(),
     sub_recipe_id: z.uuid().nullable(),
   }),
   unit: unitSchema,

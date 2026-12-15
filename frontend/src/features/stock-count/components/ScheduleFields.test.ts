@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { BaseChipGroup } from '@/shared/components'
 
-import { ROUTINE_PREVIEW } from '../fixtures'
+import { ROUTINE_PREVIEW } from '../test-support/fixtures'
 import ScheduleFields from './ScheduleFields.vue'
 
 function mountFields(props: Record<string, unknown>) {
@@ -71,5 +71,18 @@ describe('ScheduleFields', () => {
     await wrapper.setProps({ startsOn: null })
     expect(wrapper.emitted('update:startsOn')?.at(-1)).toEqual([null])
     expect((input.element as HTMLInputElement).value).toBe('31/02/2026')
+  })
+
+  it('selects the time on focus, so what is typed replaces it', async () => {
+    // F15 (2026-12-04): typing over "08:00" without erasing kept "08:00" (the mask drops the rest)
+    const wrapper = mount(ScheduleFields, {
+      attachTo: document.body,
+      props: { frequency: 'weekly', weekdays: [1], monthDay: null, startsOn: null, scheduledTime: '08:00', preview: null },
+    })
+    const input = wrapper.get('[data-field="scheduledTime"] input').element as HTMLInputElement
+    input.focus()
+    await input.dispatchEvent(new FocusEvent('focus'))
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5])
+    wrapper.unmount()
   })
 })

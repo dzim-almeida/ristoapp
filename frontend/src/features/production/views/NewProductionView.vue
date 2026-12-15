@@ -5,13 +5,12 @@ import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseCombobox, BaseField, BaseLink, type ComboboxOption } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseCombobox, BaseField, BaseLink, OperatorStep, type ComboboxOption } from '@/shared/components'
+import { useOperators } from '@/shared/composables/useOperators'
 
 import OperatorCard from '../components/OperatorCard.vue'
-import OperatorStep from '../components/OperatorStep.vue'
 import OrderPreviewTable from '../components/OrderPreviewTable.vue'
 import SelectedRecipeCard from '../components/SelectedRecipeCard.vue'
-import { useOperators } from '../composables/useOperators'
 import { useOpenOrders, type OpenFeedback } from '../composables/useOpenOrders'
 import { useOrderPreview } from '../composables/useOrderPreview'
 import { useOrderSelection } from '../composables/useOrderSelection'
@@ -68,16 +67,11 @@ function clear(): void {
   selection.clear()
 }
 
-/** Status of each card: the order of the same index in the preview (§9.3). */
-const statuses = computed(() => preview.preview.value?.orders.map((order) => order.status) ?? [])
-
 const count = computed(() => {
   const total = selection.lines.value.length
-  return total === 1 ? '1 sub-receita selecionada' : `${total} sub-receitas selecionadas`
+  return total === 1 ? '1 processo selecionado' : `${total} processos selecionados`
 })
 
-// The opening would be refused with items short of free stock (D3)
-const short = computed(() => preview.preview.value?.can_open === false)
 // On the device the opening carries the declared responsible, no PIN (decisions 47 and 50)
 const responsibleId = ref<string | null>(null)
 const operators = useOperators(ref(device))
@@ -85,8 +79,6 @@ const operators = useOperators(ref(device))
 const canConfirm = computed(
   () =>
     selection.valid.value &&
-    preview.current.value &&
-    !short.value &&
     !opening.isPending.value &&
     (!device || responsibleId.value !== null),
 )
@@ -99,7 +91,6 @@ async function confirm(): Promise<void> {
   if (!result) return
   feedback.value = result
   selection.setErrors(result.lines)
-  if (result.reloadPreview) void preview.refetch()
 }
 
 const previewError = computed(() => (preview.error.value ? toApiError(preview.error.value).message : null))
@@ -113,19 +104,19 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
       </RouterLink>
       <h1 id="new-production-title" class="mt-4 text-3xl font-bold tracking-tight text-text">Nova Produção</h1>
       <p class="mt-1 text-sm text-text-muted">
-        Escolha as sub-receitas e o volume de cada uma. Os insumos ficam reservados até a produção ser concluída ou cancelada.
+        Escolha os processos e as quantidades. A abertura mostra o que a ficha pede e quais lotes usar primeiro.
       </p>
     </div>
 
     <!-- "Buscar Ficha Técnica" (Figma 480:286) -->
     <section aria-labelledby="search-title" class="rounded-2xl border border-border/90 bg-surface p-6 shadow-field">
       <h2 id="search-title" class="text-base font-semibold text-text">Buscar Ficha Técnica</h2>
-      <p class="text-xs text-text-muted">Selecione sub-receitas ativas para adicionar à produção</p>
+      <p class="text-xs text-text-muted">Selecione processos ativos para adicionar à produção</p>
       <!-- The label stays for screen readers only: the Figma has the field alone under the title -->
       <BaseField
-        label="Buscar sub-receita"
+        label="Buscar processo"
         class="mt-4 [&>div:first-child>label]:sr-only"
-        :hint="selection.full.value ? `Limite de ${SELECTION_MAX} sub-receitas por produção.` : undefined"
+        :hint="selection.full.value ? `Limite de ${SELECTION_MAX} processos por produção.` : undefined"
         :error="loadError ?? undefined"
       >
         <BaseCombobox
@@ -135,9 +126,9 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
           :search="search"
           :loading="suggestions.loading.value || selection.adding.value"
           :disabled="selection.full.value"
-          placeholder="Buscar sub-receita por nome, categoria ou ingrediente..."
+          placeholder="Buscar processo por nome, categoria ou ingrediente..."
           hint="Digite ao menos 2 letras."
-          empty-text="Nenhuma sub-receita ativa encontrada."
+          empty-text="Nenhum processo ativo encontrado."
           @update:model-value="choose"
           @update:search="search = $event"
         />
@@ -166,17 +157,16 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
         <!-- "1 receitas selecionadas" of the Figma, with the number in bold -->
         <p data-part="selected-count" class="text-xs text-text-body">
           <strong class="font-bold text-text">{{ selection.lines.value.length }}</strong>
-          {{ selection.lines.value.length === 1 ? 'sub-receita selecionada' : 'sub-receitas selecionadas' }}
+          {{ selection.lines.value.length === 1 ? 'processo selecionado' : 'processos selecionados' }}
         </p>
       </header>
       <p v-if="selection.lines.value.length === 0" data-part="empty" class="py-8 text-center text-sm text-text-muted">
-        Nenhuma sub-receita selecionada. Use a busca acima para começar.
+        Nenhum processo selecionado. Use a busca acima para começar.
       </p>
       <ul v-else class="mt-4 flex flex-col gap-3">
         <li v-for="(line, index) in selection.lines.value" :key="line.recipe.id">
           <SelectedRecipeCard
             :line="line"
-            :status="statuses[index] ?? null"
             :disabled="opening.isPending.value"
             @update:quantity="setQuantity(index, $event)"
             @remove="remove(index)"
@@ -218,9 +208,6 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
 
     <BaseAlert v-if="feedback?.alert" tone="danger" live>
       <p>{{ feedback.alert }}</p>
-      <ul v-if="feedback.details.length > 0" data-part="shortages" class="mt-1 list-disc pl-5">
-        <li v-for="detail in feedback.details" :key="detail">{{ detail }}</li>
-      </ul>
     </BaseAlert>
 
     <footer class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -239,7 +226,6 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
         </button>
       </div>
       <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <p v-if="short" data-part="confirm-hint" class="text-xs text-danger-text">Há insumos sem saldo livre suficiente.</p>
         <p class="text-sm font-semibold text-text">{{ count }}</p>
         <BaseButton :leading-icon="Check" :loading="opening.isPending.value" :disabled="!canConfirm" @click="confirm">
           Confirmar Pedido de Produção

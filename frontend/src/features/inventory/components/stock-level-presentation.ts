@@ -13,6 +13,7 @@ export const STOCK_LEVEL_TONES: Record<StockLevel, BadgeTone> = {
   low: 'amber',
   ideal: 'success',
   excess: 'info',
+  pending_limits: 'amber',
 }
 
 export const STOCK_LEVELS: StockLevel[] = ['out_of_stock', 'critical', 'low', 'ideal', 'excess']
@@ -20,6 +21,7 @@ export const STOCK_LEVELS: StockLevel[] = ['out_of_stock', 'critical', 'low', 'i
 export const LEVEL_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os níveis' },
   { value: 'below_minimum', label: 'Abaixo do mínimo' },
+  { value: 'pending_limits', label: STOCK_LEVEL_LABELS.pending_limits },
   ...STOCK_LEVELS.map((level) => ({ value: level, label: STOCK_LEVEL_LABELS[level] })),
 ]
 

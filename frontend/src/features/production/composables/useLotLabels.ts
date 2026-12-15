@@ -8,7 +8,7 @@ import { toApiError } from '@/shared/api/errors'
 import { useLabelPrint } from '@/shared/composables/useLabelPrint'
 
 import { lotKeys } from '../constants'
-import { lotLabels } from '../labels'
+import { lotLabels } from '@/shared/utils/lot-label'
 import type { LotLabels, OperatorIdentity } from '../types'
 import { useDeclaredOperator } from './useDeclaredOperator'
 import { useProductionApi } from './useProductionApi'

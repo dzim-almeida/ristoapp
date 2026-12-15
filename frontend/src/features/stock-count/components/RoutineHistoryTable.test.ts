@@ -6,10 +6,10 @@ import { h } from 'vue'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { DAVI, execution, NOW, RESPONSIBLES } from '../fixtures'
+import { DAVI, execution, NOW, RESPONSIBLES } from '../test-support/fixtures'
 import { HISTORY_DEFAULTS } from '../schemas/filters.schema'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import RoutineHistoryTable from './RoutineHistoryTable.vue'
 
 const ROWS = [
@@ -86,13 +86,15 @@ describe('RoutineHistoryTable', () => {
     expect(done!.get('[data-part="date"]').text()).toBe('Ter 17/11')
     expect(done!.get('[data-part="stage"]').text()).toBe('Concluída às 15:30')
     expect(done!.get('[data-part="items"]').text()).toBe('15 de 15')
-    expect(done!.get('[data-part="accuracy"]').text()).toBe('93%')
+    expect(done!.get('[data-part="accuracy"]').text()).toBe('93%, acuracidade baixa')
+    // Stock-Count 14 · case 7: from 90 to 95, the light red
+    expect(done!.get('[data-part="accuracy-value"]').classes()).toContain('text-danger')
     expect(done!.find('[data-part="open"]').exists()).toBe(true)
     expect(cancelledDay!.get('[data-part="stage"]').text()).toBe('Dia cancelado')
     expect(cancelledDay!.get('[data-part="items"]').text()).toBe('—')
     expect(cancelledDay!.get('[data-part="accuracy"]').text()).toBe('—')
     expect(excluded!.get('[data-part="items"]').text()).toBe('14 de 15 · 1 excluído')
-    expect(excluded!.get('[data-part="accuracy"]').text()).toBe('86,4%')
+    expect(excluded!.get('[data-part="accuracy"]').text()).toBe('86,4%, acuracidade crítica')
   })
 
   it('leaves the accuracy and the responsible filter out for the stockist', async () => {
@@ -132,7 +134,9 @@ describe('RoutineHistoryTable on a phone (Stock-Count 13)', () => {
     expect(done!.get('[data-part="stage"]').text()).toBe('Concluída às 15:30')
     expect(done!.get('[data-part="responsible"]').text()).not.toBe('')
     expect(done!.get('[data-part="items"]').text()).toBe('15 de 15')
-    expect(done!.get('[data-part="accuracy"]').text()).toBe('93%')
+    expect(done!.get('[data-part="accuracy"]').text()).toBe('93%, acuracidade baixa')
+    // Stock-Count 14 · case 7: from 90 to 95, the light red
+    expect(done!.get('[data-part="accuracy-value"]').classes()).toContain('text-danger')
     expect(done!.find('[data-part="open"]').exists()).toBe(true)
     expect(cancelledDay!.find('[data-part="open"]').exists()).toBe(false)
   })

@@ -34,14 +34,17 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     company_a,
     company_b,
     cook_a,
+    count_ctx,
     error,
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     make_lot,
-    make_reservation,
-    make_separation,
     usage_checks,
     stockist_a,
     with_cost,
@@ -176,12 +179,13 @@ async def seed_committed_molho(setup: dict) -> Recipe:
     company of committed_production_company (concurrency tests)."""
     company, admin_id, factory = setup["company"], setup["admin_id"], setup["factory"]
     async with factory() as session:
-        tomate = _item(company, admin_id, setup["category"].id, "Tomate Italiano")
+        tomate = _item(company, admin_id, setup["category"].id, "Tomate Italiano", group_id=setup["group"].id)
         molho_item = _item(
             company,
             admin_id,
             setup["category"].id,
             "Molho de Tomate Rústico",
+            group_id=setup["group"].id,
             kind="semi_prepared",
             base_unit="ml",
             unit="l",
@@ -261,9 +265,9 @@ async def seed_committed_molho(setup: dict) -> Recipe:
 
 
 @pytest.fixture
-async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order, add_movement) -> dict:
+async def five_orders(db_session, client, as_admin, as_stockist, kitchen, open_order, add_movement) -> dict:
     """Production 03 §10, in this order: A = Molho 15 L completed with 15 L, B = Molho 10 L
-    (opened by the cook) completed with 7 L (−30%), C = Massa 2 kg pending, D = Molho 5 L
+    (opened by the stockist) completed with 7 L (−30%), C = Massa 2 kg pending, D = Molho 5 L
     cancelled without use, E = Massa 1 kg cancelled with a loss (Queima). 50 kg more Tomate
     at the same average, so the three Molho orders fit. created_at one minute apart: now()
     ties inside the test transaction."""
@@ -281,7 +285,7 @@ async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order
     )
     orders = {}
     orders["A"] = await open_order(kitchen["molho"], "15")
-    orders["B"] = await open_order(kitchen["molho"], "10", headers=as_cook)
+    orders["B"] = await open_order(kitchen["molho"], "10", headers=as_stockist)
     orders["C"] = await open_order(kitchen["massa"], "2")
     orders["D"] = await open_order(kitchen["molho"], "5")
     orders["E"] = await open_order(kitchen["massa"], "1")
@@ -292,7 +296,7 @@ async def five_orders(db_session, client, as_admin, as_cook, kitchen, open_order
         assert response.status_code == 200, response.text
     for key, body in (
         ("D", {"kind": "unused", "justification": "Ajuste de quantidade no planejamento"}),
-        ("E", {"kind": "loss", "category": "burn", "justification": "Massa queimou no forno"}),
+        ("E", {"kind": "loss", "category": "prep_error", "justification": "Massa queimou no forno"}),
     ):
         response = await client.post(f"{ORDERS_URL}/{orders[key]['id']}/cancellation", json=body, headers=as_admin)
         assert response.status_code == 200, response.text
@@ -355,16 +359,3 @@ async def risoto(db_session, kitchen_semi):
         )
     await db_session.flush()
     return kitchen_semi
-
-
-@pytest.fixture
-def separate_for(client, as_admin):
-    """Separate a quantity of a lot (whole) or of "Sem lote" through the route."""
-
-    async def separate(*, lot=None, item=None, quantity: str, headers=None):
-        body = {"quantity": quantity} | ({"lot_id": str(lot.id)} if lot else {"item_id": str(item.id)})
-        response = await client.post("/api/v1/inventory/separations", json=body, headers=headers or as_admin)
-        assert response.status_code == 201, response.text
-        return response.json()["data"]
-
-    return separate

@@ -129,23 +129,62 @@ INVENTORY_PUBLIC_API = {
     "StockMarker",
     "ItemPackageInfo",
     "get_stock_markers",
+    "get_unlotted_balances",
     "get_item_packages",
     "list_active_item_ids",
+    "list_countable_item_ids",
+    "list_cmv_countable_item_ids",
+    "has_cmv_group",
+    "ItemGroupRef",
+    "get_item_groups",
+    # Ledger of validated counts (Inventory 28 §6.10)
+    "CountBalanceNegativeError",
+    "CountDiscard",
+    "CountLabelStateError",
+    "CountLine",
+    "CountLotLine",
+    "CountPosting",
+    "CountReversal",
+    "CountReversalBalanceError",
+    "CountReversalConflictError",
+    "CountReversalLabelError",
+    "CountSupersededError",
+    "CountSurplusWithoutCostError",
+    "LedgerLineInfo",
+    "MovementType",
+    "PostedCountLine",
+    "ReversedCountLine",
+    "get_lines_since",
+    "lock_stock_items",
+    "post_count_discards",
+    "post_stock_count",
+    "reverse_stock_count",
+    # Labels (Inventory 30 §6.9)
+    "CountLabel",
+    "LabelExit",
+    "LabelExitKind",
+    "LabelInfoOut",
+    "LabelQuery",
+    "LabelUseOut",
+    "LabelUseRequest",
+    "LabelUseReversalRequest",
+    "LotPortionOut",
+    "MovementQuantity",
+    "PortionNumber",
+    "PortionStatus",
+    "get_count_labels",
+    "get_label",
+    "get_label_exits",
+    "list_lots_to_use",
+    "list_lot_uses",
+    "register_label_use",
+    "resolve_label",
+    "reverse_label_reading",
+    "reverse_label_use",
+    "use_label",
     # Resale items (Inventory 24 · case 18)
     "ResaleMark",
     "mark_resale",
-    # Ledger lines of a sale posting (Inventory 23 · case 21)
-    "SaleShortfallReason",
-    "SaleConsumptionRequest",
-    "SaleConsumptionLine",
-    "SaleConsumption",
-    "preview_sale_consumption",
-    "post_sale_consumption",
-    # The whole sale posting is reversed (Transactions 18 · case 18)
-    "ReversedSaleLine",
-    "SaleReversal",
-    "SaleReversalConflictError",
-    "reverse_sale_posting",
     "BaseUnit",
     "ItemKind",
     "StockLevel",
@@ -160,30 +199,40 @@ INVENTORY_PUBLIC_API = {
     "SemiPreparedRequest",
     "create_semi_prepared",
     "rename_semi_prepared",
+    "set_semi_prepared_category",  # Tech-spec 20
     "set_semi_prepared_status",
     "base_unit_of",
     "factor_to_base",
     "format_quantity",  # Production 01 §6.9
     "is_compatible",
+    "round_to_base",  # Sales 20
     "to_base",
     "to_display",
-    # Inventory 14 §6.5: reservations of a production order
+    # Stock-Count 22 D3: the reference of a write and the shortage of a check
     "StockOrigin",
     "StockReference",
-    "ReservationLine",
-    "ReservationRequest",
-    "FreeStock",
     "StockShortage",
-    "InsufficientFreeStockError",
-    "reserve_stock",
-    "release_reservations",
-    "get_free_stock",
-    # Transactions 11 §6.5: ledger lines of a production order
-    "PostedLine",
-    "ProductionPosting",
-    "InsufficientStockError",
-    "post_production_completion",
-    "post_production_loss",
+    # Transactions 11 §6.5 and Stock-Count 17: declared losses
+    "LossCause",
+    "DeclaredLossOut",
+    "DeclareLossRequest",
+    "LossLine",
+    "declare_losses",
+    # Stock-Count 18 §6.1: ledger totals for the count report and the week CMV
+    "EntryWindow",
+    "LedgerTotal",
+    "get_item_ledger_totals",
+    # Stock-Count 23 §6.1: by operational day, for the period CMV
+    "register_declared_loss",
+    "register_lot_loss",
+    "post_order_loss",
+    "OrderLoss",
+    "LotLossRequest",
+    "DiscardRequest",
+    "EstimateLine",
+    "EstimatedLine",
+    "ProductionOutput",
+    "post_production_output",
     # Inventory 16 §6.6: conservation modes and shelf lives
     "ConservationModeInfo",
     "ConservationModeUsage",
@@ -209,12 +258,6 @@ INVENTORY_PUBLIC_API = {
     "ReferenceAllocation",
     "get_lots",
     "get_reference_allocations",
-    # Inventory 18 §6.8: separated stock for the production orders
-    "SeparatedStockInsufficientError",
-    "SeparationCoverage",
-    "SeparationSuggestion",
-    "get_separation_coverage",
-    "suggest_lots_to_separate",
     # Inventory 22: what the operational device reads and writes
     "list_lots",
     "get_lots_summary",
@@ -223,17 +266,17 @@ INVENTORY_PUBLIC_API = {
     "get_lot_labels",
     "list_lot_movements",
     "list_lot_inputs",
-    "list_separations",
-    "get_separations_summary",
     "list_items",
     "list_category_options",
-    "separate",
-    "return_separated",
     "register_label_prints",
     "discard_lot",
-    "register_expired_loss",
     "ListLotsQuery",
     "LotByCodeQuery",
+    "AnyLotListOut",
+    "AnyLotOut",
+    "LotCookListOut",
+    "LotCookOut",
+    "ItemCookOut",
     "LotListOut",
     "LotOut",
     "LotsSummaryOut",
@@ -241,17 +284,14 @@ INVENTORY_PUBLIC_API = {
     "LotInputOut",
     "LotLabelsOut",
     "LotMovementOut",
-    "ListSeparationsQuery",
-    "SeparationGroupOut",
-    "SeparationsSummaryOut",
-    "SeparateRequest",
-    "SeparationResultOut",
-    "ReturnRequest",
-    "ReturnResultOut",
-    "ExpiredLossRequest",
     "ListItemsQuery",
     "ItemListOut",
     "CategoryOptionOut",
+    # Reads for the CMV by closings (Inventory 37 §6.2 and §6.3)
+    "CycleLedgerTotal",
+    "DatedReversal",
+    "get_cycle_ledger_totals",
+    "get_dated_reversals",
 }
 
 
@@ -267,6 +307,66 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
+# Inventory 37 §6.4 (count decision 149): the services that pass a date of the fact to ledger.append.
+# Two entries are not in the decision's list: change_base_unit and post_production_output already
+# dated their lines by the fact (tested in test_a_base_unit_change_takes_the_date_of_the_balance and
+# test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
+LEDGER_DATE_OF_THE_FACT = {
+    ("movements.py", "create_movement"),  # Entrada: the receipt (149)
+    ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
+    ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
+    ("count_ledger.py", "_write_part"),  # count: the cut
+    ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
+    ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance
+    ("production_output.py", "post_production_output"),  # DIVERGENCE (Inventory 37 §6.4): lot.produced_at
+}
+
+
+class _DatedAppendFinder(ast.NodeVisitor):
+    """Collects the enclosing function of each ledger.append(..., effective_at=...) of one file."""
+
+    def __init__(self) -> None:
+        self.scopes: list[str] = []
+        self.found: set[str] = set()
+
+    def _enter(self, node) -> None:
+        self.scopes.append(node.name)
+        self.generic_visit(node)
+        self.scopes.pop()
+
+    visit_FunctionDef = _enter
+    visit_AsyncFunctionDef = _enter
+
+    def visit_Call(self, node: ast.Call) -> None:
+        func = node.func
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "append"
+            and isinstance(func.value, ast.Name)
+            and func.value.id == "ledger"
+            and any(keyword.arg == "effective_at" for keyword in node.keywords)
+        ):
+            self.found.add(self.scopes[-1] if self.scopes else "<module>")
+        self.generic_visit(node)
+
+
+def _ledger_calls_with_the_date_of_the_fact() -> set[tuple[str, str]]:
+    """(file, function) of every ledger.append(..., effective_at=...) in the inventory services."""
+    services = SRC / "modules" / "inventory" / "services"
+    found: set[tuple[str, str]] = set()
+    for path in _python_files(services):
+        finder = _DatedAppendFinder()
+        finder.visit(ast.parse(path.read_text(encoding="utf-8")))
+        found.update((path.relative_to(services).as_posix(), scope) for scope in finder.found)
+    return found
+
+
+def test_only_the_named_paths_choose_the_date_of_the_fact():
+    """Inventory 37 §6.4 (count decision 149). A new caller fails here: it decides whether its line
+    has the date of the fact or the date of now."""
+    assert _ledger_calls_with_the_date_of_the_fact() == LEDGER_DATE_OF_THE_FACT
+
+
 # Tech-spec 09 §6.1: what the production module reads of the recipes
 RECIPES_PUBLIC_API = {
     "ProductionRecipe",
@@ -277,10 +377,13 @@ RECIPES_PUBLIC_API = {
     "get_production_recipes",
     "get_recipe_ids_in_category",
     "get_theoretical_costs",
+    "ItemRecipeUse",  # Tech-spec 17
+    "get_item_recipe_use",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
+    "RecipeCookOut",  # Tech-spec 18
     "RecipeListOut",
     "RecipeOut",
     "get_recipe_out",
@@ -321,6 +424,17 @@ PRODUCTION_PUBLIC_API = {
     "OrdersQuery",
     "OrdersSummaryOut",
     "OrdersSummaryQuery",
+    # Production 20: the cook's schemas and what the stock count reads (the reading inside an order left in Production 22)
+    "AnyClosedOrderOut",
+    "AnyOrderOut",
+    "ClosedOrderCookOut",
+    "OrderCookOut",
+    "CountOrders",
+    "EstimateWindow",
+    "OrderRefInfo",
+    "get_cancelled_loss_orders",
+    "get_count_orders",
+    "get_item_estimates",
 }
 
 
@@ -332,4 +446,28 @@ def test_production_public_contract_exposes_the_operational_api_and_no_model():
     exported = [getattr(public, name) for name in public.__all__]
 
     assert set(public.__all__) == PRODUCTION_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Sales 20: what the stock count reads of the sales (write-off decision 76)
+SALES_PUBLIC_API = {
+    "DayItem",
+    "ExpectedConsumption",
+    "SalesDay",
+    "SalesGap",
+    "SalesPeriod",
+    "SalesWindow",
+    "get_expected_consumption",
+    "get_sales_period",
+}
+
+
+def test_sales_public_contract_exposes_the_readings_and_no_model():
+    """Sales 20 · §5.2."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.sales.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == SALES_PUBLIC_API
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]

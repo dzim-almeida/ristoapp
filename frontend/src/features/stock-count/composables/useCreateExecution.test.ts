@@ -5,10 +5,10 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { CARLA, executionDetail, GROUP_OPTIONS } from '../fixtures'
+import { CARLA, executionDetail, GROUP_OPTIONS } from '../test-support/fixtures'
 import type { AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useCreateExecution } from './useCreateExecution'
 
 const VALUES: AdHocFormOutput = {
@@ -83,8 +83,32 @@ describe('useCreateExecution', () => {
     expect(api.responsibleError.value).toBe('Escolha um responsável ativo (administrador ou estoquista).')
     await fail(new ApiError(403, 'EXECUTION_ACTION_FORBIDDEN', 'x'))
     expect(api.alert.value).toBe('Você não pode fazer esta ação.')
+    // A closing already open is no network problem: the server message names the count (pending item 7)
+    await fail(new ApiError(409, 'CLOSING_ALREADY_OPEN', 'Já há um fechamento em andamento (CT-0007). Termine ou cancele antes de iniciar outro.'))
+    expect(api.alert.value).toBe('Já há um fechamento em andamento (CT-0007). Termine ou cancele antes de iniciar outro.')
+    expect(api.saveFailed.value).toBe(false)
     await fail(new Error('Network Error'))
     expect(api.saveFailed.value).toBe(true)
     expect(router.currentRoute.value.name).toBe('contagem-avulsa')
+  })
+
+  it('shows the message of the spec when no item group counts in the CMV', async () => {
+    // Stock-Count 37 · case 07
+    vi.spyOn(stockCountService, 'createExecution').mockRejectedValue(new ApiError(422, 'COUNT_NO_CMV_GROUPS', 'x'))
+    const { api } = await setup()
+
+    expect(await api.create({ ...VALUES, scope: 'all', groupIds: [] }, true, true)).toBe(false)
+    expect(api.selectionError.value).toBe(
+      'Nenhum grupo de insumos conta no CMV. Marque "Conta no CMV" em ao menos um grupo para fazer a contagem completa.',
+    )
+  })
+
+  it('names the inactive items with balance on an empty count of every item', async () => {
+    // Stock-Count 26 · case 10
+    vi.spyOn(stockCountService, 'createExecution').mockRejectedValue(new ApiError(422, 'SELECTION_EMPTY', 'x'))
+    const { api } = await setup()
+
+    expect(await api.create({ ...VALUES, scope: 'all', groupIds: [] }, true, true)).toBe(false)
+    expect(api.selectionError.value).toBe('Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.')
   })
 })

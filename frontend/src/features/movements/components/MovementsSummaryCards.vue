@@ -27,7 +27,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
     <ul data-part="summary" class="grid grid-cols-1 gap-4 @xl:grid-cols-2 @4xl:grid-cols-4">
       <li>
         <BaseStatCard
-          label="Total de entradas"
+          label="Entradas no mês"
           :value="value((data) => formatSignedMoney(data.purchases_value))"
           :icon="ArrowDownLeft"
           tone="success"
@@ -36,7 +36,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
       </li>
       <li>
         <BaseStatCard
-          label="Saídas"
+          label="Saídas no mês"
           :value="value((data) => formatSignedMoney(data.production_use_value))"
           :icon="ArrowUpRight"
           tone="neutral"
@@ -45,7 +45,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
       </li>
       <li>
         <BaseStatCard
-          label="Perdas / Desperdício"
+          label="Descartes no mês"
           :value="value((data) => formatSignedMoney(data.waste_value))"
           :icon="TrendingDown"
           tone="brand"
@@ -54,7 +54,7 @@ const value = (read: (data: MovementsSummary) => string): string =>
       </li>
       <li>
         <BaseStatCard
-          label="Estornos realizados"
+          label="Estornos"
           :value="value((data) => reversalsText(data.reversals_count))"
           :icon="RefreshCcw"
           tone="neutral"

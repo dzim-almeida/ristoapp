@@ -13,6 +13,7 @@ const ITEM: ItemListEntry = {
   name: 'Milho em conserva',
   sku: null,
   category: { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e', name: 'Secos', is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   stock: '12.000',
   min_stock: '5.000',
@@ -23,6 +24,7 @@ const ITEM: ItemListEntry = {
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
+  last_counted_at: null,
 }
 
 function apiError(status: number, code: string, message: string): AxiosError {

@@ -8,10 +8,10 @@ import type { Router } from 'vue-router'
 import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../fixtures'
+import { EXECUTIONS, GROUP_OPTIONS, NOW, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import StockCountView from './StockCountView.vue'
 
 let wrapper: VueWrapper | undefined
@@ -44,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountView(role: Role = 'admin', path = '/contagem', withLater = true) {
+async function mountView(role: Role = 'admin', path = '/contagem?aba=rotinas', withLater = true) {
   signIn(role)
   router = testRouter(withLater)
   await router.push(path)
@@ -63,16 +63,24 @@ const headerButtons = () => wrapper!.findAll('[data-part="header-actions"] butto
 const tabs = () => wrapper!.findAll('[data-part="tabs"] [role="radio"]').map((tab) => tab.text())
 
 describe('StockCountView', () => {
+  it('says the cycle is still open, with the days since the last complete count (Stock-Count 32 · case 07b)', async () => {
+    // Stock-Count 32 §16 · case 07b: the last complete count 8 days ago
+    vi.mocked(stockCountService.getOverview).mockResolvedValue({ ...OVERVIEW, today: '2026-12-07', last_complete_count_at: '2026-11-29T22:48:00Z' })
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="cycle-notice"]').text()).toContain('O ciclo da semana ainda não fechou: a última contagem completa foi há 8 dias.')
+    expect(wrapper!.get('[data-part="cycle-notice"]').text()).not.toContain('CMV estimado')
+  })
+
   it('shows the admin the three buttons, the indicators and the routines tab', async () => {
     // Stock-Count 07 · case 17
     await mountView('admin')
 
-    expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de auditoria e estoque')
+    expect(wrapper!.find('[data-part="module"]').exists()).toBe(false)
     expect(wrapper!.get('h1').text()).toBe('Visão Geral de Contagem')
-    expect(wrapper!.text()).toContain('Organize rotinas, acompanhe as execuções e valide os resultados.')
+    expect(wrapper!.text()).toContain('Organize rotinas, acompanhe as contagens e valide os resultados.')
     expect(headerButtons()).toEqual(['Gerenciar grupos', 'Nova contagem', 'Nova rotina'])
     expect(wrapper!.get('[data-part="indicators"]').text()).toContain('18')
-    expect(tabs()).toEqual(['Rotinas 5', 'Execuções 24'])
+    expect(tabs()).toEqual(['Contagens 24', 'Rotinas 5'])
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 5 de 5 rotinas')
     expect(wrapper!.find('[data-part="responsible-filter"]').exists()).toBe(true)
@@ -89,16 +97,25 @@ describe('StockCountView', () => {
     expect(stockCountService.listResponsibles).not.toHaveBeenCalled()
   })
 
+  it('opens on the Contagens tab, the first one, and says no "execução" (Stock-Count 14 · case 10)', async () => {
+    await mountView('admin', '/contagem')
+
+    expect(tabs()).toEqual(['Contagens 24', 'Rotinas 5'])
+    expect(wrapper!.get('[data-part="tabs"] [role="radio"][aria-checked="true"]').text()).toBe('Contagens 24')
+    expect(stockCountService.listExecutions).toHaveBeenCalled()
+    expect(wrapper!.text()).not.toMatch(/execuç/i)
+  })
+
   it('renders without the later routes: no buttons and no links, no error', async () => {
     // Stock-Count 07 · case 19
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    await mountView('admin', '/contagem', false)
+    await mountView('admin', '/contagem?aba=rotinas', false)
 
     expect(headerButtons()).toEqual([])
     expect(wrapper!.findAll('tbody a')).toHaveLength(0)
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
 
-    await wrapper!.findAll('[data-part="tabs"] [role="radio"]')[1]!.trigger('click')
+    await wrapper!.findAll('[data-part="tabs"] [role="radio"]')[0]!.trigger('click')
     await flushPromises()
     expect(wrapper!.findAll('tbody tr')).toHaveLength(6)
     expect(wrapper!.findAll('tbody a')).toHaveLength(0)
@@ -107,7 +124,7 @@ describe('StockCountView', () => {
 
   it('writes a new situation in the URL, asks the API on page 1 and clears the filters', async () => {
     // Stock-Count 07 · case 20
-    await mountView('admin', '/contagem?aba=execucoes&pagina=2')
+    await mountView('admin', '/contagem?pagina=2')
     const listExecutions = vi.mocked(stockCountService.listExecutions)
     expect(listExecutions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
 
@@ -116,7 +133,7 @@ describe('StockCountView', () => {
     status.vm.$emit('update:modelValue', 'completed')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({ aba: 'execucoes', situacao: 'concluida' })
+    expect(router.currentRoute.value.query).toEqual({ situacao: 'concluida' })
     expect(listExecutions).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', page: 1 }))
 
     listExecutions.mockResolvedValue(page([]))
@@ -130,11 +147,11 @@ describe('StockCountView', () => {
 
     await wrapper!.findAll('button').find((button) => button.text() === 'Limpar filtros')!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ aba: 'execucoes' })
+    expect(router.currentRoute.value.query).toEqual({})
   })
 
   it('filters the routines of an open execution on the page (D5)', async () => {
-    await mountView('admin', '/contagem?situacao=em-andamento')
+    await mountView('admin', '/contagem?aba=rotinas&situacao=em-andamento')
 
     expect(stockCountService.listRoutines).toHaveBeenCalledWith(expect.objectContaining({ situation: 'in_progress', page: 1 }), 100)
     expect(wrapper!.findAll('tbody tr').map((row) => row.get('[data-part="name"]').text())).toEqual(['Bebidas e Bar'])
@@ -186,6 +203,40 @@ describe('StockCountView', () => {
 describe('StockCountView on a phone (Stock-Count 13)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  // Assign and cancel of an open count live in the three dots of its row (c05037c)
+  const chooseInRowMenu = async (row: number, text: string) => {
+    await wrapper!.findAll('tbody tr')[row]!.get('[data-part="row-menu"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === text)!.click()
+    await flushPromises()
+  }
+
+  it('cancels an open count straight from its row, staying on the overview with its filters (pending item 15)', async () => {
+    const cancel = vi.spyOn(stockCountService, 'cancelExecution').mockResolvedValue({} as never)
+    await mountView('admin', '/contagem?aba=contagens')
+    const path = router.currentRoute.value.fullPath
+
+    await chooseInRowMenu(0, 'Cancelar contagem')
+    const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Contagem aberta por engano.'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Cancelar contagem')!.click()
+    await flushPromises()
+
+    expect(cancel).toHaveBeenCalledWith(EXECUTIONS[0]!.id, 'Contagem aberta por engano.')
+    expect(wrapper!.text()).toContain('Contagem cancelada.')
+    expect(router.currentRoute.value.fullPath).toBe(path)
+  })
+
+  it('assigns an open count from its row', async () => {
+    vi.spyOn(stockCountService, 'assignExecution').mockResolvedValue({} as never)
+    await mountView('admin', '/contagem?aba=contagens')
+
+    await chooseInRowMenu(0, 'Atribuir contagem')
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(EXECUTIONS[0]!.code)
+  })
+
   it('turns the header buttons into a "+" with the menu of the role', async () => {
     // Stock-Count 13 · case 13
     mockScreenWidth(390)
@@ -194,7 +245,6 @@ describe('StockCountView on a phone (Stock-Count 13)', () => {
     expect(wrapper!.find('[data-part="header-actions"]').exists()).toBe(false)
     const trigger = wrapper!.get('[data-part="header-menu"]')
     expect(trigger.attributes('aria-label')).toBe('Ações da contagem')
-    await trigger.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
     await trigger.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())

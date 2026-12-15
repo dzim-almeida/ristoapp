@@ -2,7 +2,7 @@
 // preview and the opening. Own schemas: features do not import each other.
 import { z } from 'zod'
 
-import { controlUnitSchema, decimalTextSchema, recipeRefSchema, unitSchema } from './order.schema'
+import { controlUnitSchema, decimalTextSchema, lotRefSchema, recipeRefSchema, unitSchema } from './order.schema'
 
 /** A line of GET /recipes/recipes: only what the suggestion shows. */
 export const subRecipeOptionSchema = z.object({
@@ -27,8 +27,6 @@ export const chosenRecipeSchema = z.object({
   shelf_lives: z.array(z.object({ name: z.string().min(1), shelf_life: z.object({ value: z.number().int(), unit: z.enum(['hours', 'days']) }) })),
 })
 
-export const stockStatusSchema = z.enum(['available', 'partial', 'missing'])
-
 export const previewItemSchema = z.object({
   item: z.object({
     id: z.uuid(),
@@ -38,11 +36,8 @@ export const previewItemSchema = z.object({
     is_active: z.boolean(),
   }),
   required_quantity: decimalTextSchema,
-  // Below zero when a loss cut into a reservation
-  free_quantity: decimalTextSchema,
-  status: stockStatusSchema,
-  /** Separated valid now; semi-prepared only (V4). */
-  separated_quantity: decimalTextSchema.nullable(),
+  /** Semi-prepared: the lots that expire first (count decision 89); no stock figure. */
+  use_first: z.array(lotRefSchema),
 })
 
 export const previewOrderSchema = z.object({
@@ -51,13 +46,11 @@ export const previewOrderSchema = z.object({
   quantity: decimalTextSchema,
   recipe_yield_quantity: decimalTextSchema,
   items: z.array(previewItemSchema),
-  status: stockStatusSchema,
 })
 
 export const orderPreviewSchema = z.object({
   orders: z.array(previewOrderSchema),
   items: z.array(previewItemSchema),
-  can_open: z.boolean(),
 })
 
 export const createdOrderSchema = z.object({ id: z.uuid(), code: z.string().min(1), recipe: recipeRefSchema })

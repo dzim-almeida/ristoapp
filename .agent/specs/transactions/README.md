@@ -50,6 +50,15 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | Transactions 17 | [`SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md`](./completed/SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com "Consumo por venda", origem `sales`, filtros e nota no painel |
 | Transactions 18 | [`SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-18-SALE-POSTING-REVERSAL-TRANSACTIONS.md) | Backend | Concluída | Estorno do lançamento de vendas inteiro: uma linha de estorno por linha, mesmos lotes, custo médio refeito |
 | Transactions 19 | [`SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md`](./completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) | Frontend | Concluída | Atalho `?novo=ajuste&insumo&sentido&quantidade&motivo`: o painel de Movimentações abre com o ajuste preenchido (resultado da contagem, série `stock-count`) |
+| Transactions 20 | [`SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md`](./completed/SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md) | Frontend | Concluída (2026-12-03) | Movimentações só com Entrada e data do recebimento, tipos da contagem e da etiqueta, aba "Perdas declaradas" e diálogos de perda (série da contagem e da etiqueta) |
+
+### Série dos ciclos de fechamento (planejada)
+
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) e decisões 142 a 167. Ordem da série inteira no [índice do `stock-count`](../stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-concluída).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 21 | [`SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md`](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | Frontend | Concluída (2026-12-07; navegador não verificado) | Movimentações de volta com Saída, Perda e Ajuste no "Nova movimentação" para admin e estoquista; saem a aba "Perdas declaradas" e "Minhas movimentações" (164, 159) |
 
 ## 2. Dependências
 

@@ -178,3 +178,5 @@ Tabela ordenada por validade (rodapé "Ordenado por validade (PVPS): o lote que 
 17. Visão Geral: alertas escondidos quando zero; selo de separação na pendente; código do lote na concluída.
 
 > **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+
+> **Revisão 3 (2026-12-04) — Production 21:** o cozinheiro e o aparelho recebem o lote sem saldo em kg (Inventory 31): a lista mostra "{n} de {total} porções", o detalhe troca SALDO ATUAL pelo cartão de porções e esconde o rendimento. As etiquetas do lote ganham Última leitura e o menu "Ler esta etiqueta", "Devolver leitura" (admin) e "Reimprimir"; o detalhe tem o modo QR (`?p=`).

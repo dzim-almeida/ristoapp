@@ -124,7 +124,7 @@ async def test_a_sixth_level_below_the_chain_is_refused(db_session, ctx, chain):
     )
 
     assert (error.status_code, error.code, error.field) == (422, "MAX_DEPTH_EXCEEDED", "items")
-    assert error.message == "A composição passa do limite de 5 níveis de sub-receitas."
+    assert error.message == "A composição passa do limite de 5 níveis de produções."
 
 
 async def test_a_new_dish_on_chains_of_five_and_six(db_session, ctx, chain):

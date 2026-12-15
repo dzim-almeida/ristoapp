@@ -2,10 +2,11 @@
 import { UserRound } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseField, BaseIconTile, BaseSegmentedControl, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
+import { BaseField, BaseIconTile, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { MODALITY_OPTIONS, TEXT_MAX } from '../constants'
+import { TEXT_MAX } from '../constants'
 import type { Modality, Responsible } from '../types'
+import ModalityCards from './ModalityCards.vue'
 
 const { responsibles, locked = false, self } = defineProps<{
   responsibles: Responsible[]
@@ -54,16 +55,10 @@ const options = computed<SelectOption[]>(() =>
         </BaseField>
         <p class="text-xs text-text-muted">Só o admin escolhe. O estoquista cria a contagem para si.</p>
       </div>
-      <div class="flex flex-col gap-1.5" data-field="modality">
+      <!-- The whole width: two option cards side by side (Stock-Count 14 §6.7) -->
+      <div class="flex flex-col gap-1.5 md:col-span-2" data-field="modality">
         <p class="text-xs font-semibold tracking-wider text-text-body uppercase" aria-hidden="true">Modalidade</p>
-        <BaseSegmentedControl
-          :model-value="locked ? 'blind' : modality"
-          :options="MODALITY_OPTIONS"
-          legend="Modalidade"
-          block
-          :disabled="locked"
-          @update:model-value="modality = $event as Modality"
-        />
+        <ModalityCards :model-value="locked ? 'blind' : modality" :disabled="locked" @update:model-value="modality = $event" />
         <p class="text-xs text-text-muted">Cega: quem conta não vê saldo, custo nem diferença. Só o admin escolhe Aberta.</p>
       </div>
     </div>

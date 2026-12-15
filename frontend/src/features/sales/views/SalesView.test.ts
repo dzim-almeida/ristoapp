@@ -9,8 +9,8 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
-import { SHORTFALLS_ROUTE_NAME } from '../constants'
-import { OVERDUE_STATUS, POSTINGS, postingsPage, SUMMARY } from '../fixtures'
+import { POSTING_ROUTE_NAME } from '../constants'
+import { OVERDUE_STATUS, postingDetail, POSTINGS, postingsPage, SUMMARY } from '../fixtures'
 import { salesService } from '../service'
 import SalesView from './SalesView.vue'
 
@@ -21,20 +21,20 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {}
 })
 
-async function mountView(path = '/vendas', { shortfalls = false } = {}) {
+async function mountView(path = '/vendas', { postingRoute = false } = {}) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Carlos André', email: 'carlos@ristoapp.com.br' },
     company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
   })
-  // Only /vendas: the routes of the next specs (upload, posting, shortfalls) do not exist yet
+  // Only /vendas: the routes of the next specs (upload, posting) do not exist yet
   const stub = { render: () => null }
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/vendas', name: 'vendas', component: stub },
-      ...(shortfalls ? [{ path: '/vendas/divergencias', name: SHORTFALLS_ROUTE_NAME, component: stub }] : []),
+      ...(postingRoute ? [{ path: '/vendas/:postingId', name: POSTING_ROUTE_NAME, component: stub }] : []),
     ],
   })
   await router.push(path)
@@ -71,31 +71,56 @@ describe('SalesView', () => {
     await mountView()
 
     expect(wrapper!.get('h1').text()).toBe('Vendas')
-    expect(wrapper!.get('[data-part="module"]').text()).toBe('Módulo de vendas')
-    expect(wrapper!.text()).toContain('Lance as vendas do caixa e acompanhe a baixa de estoque dos insumos.')
+    expect(wrapper!.find('[data-part="module"]').exists()).toBe(false)
+    // Sales 21 · case 15
+    expect(wrapper!.text()).toContain(
+      'Lance as vendas do caixa. Elas não baixam o estoque: a contagem compara o consumo real com o esperado por elas.',
+    )
+    expect(wrapper!.text()).not.toContain('divergência')
     expect(wrapper!.text()).toContain('Ritmo: Semanal')
     expect(wrapper!.get('[data-part="reminder-title"]').text()).toBe('Última venda lançada há 10 dias')
     expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 18.432,50')
     expect(wrapper!.get('[data-part="range"]').text()).toMatch(/^Exibindo 1 a \d+ de 24 lançamentos$/)
     expect(wrapper!.findAll('tbody tr')).toHaveLength(5)
-    expect(wrapper!.get('[data-part="guidance"]').text()).toContain('Como estornar um lançamento?')
+    expect(wrapper!.get('[data-part="guidance"]').text()).toContain('Cancelar um lançamento pede só a justificativa: o estoque não muda.')
     expect(list).toHaveBeenCalledWith({ search: '', status: null, source: null, confirmedFrom: null, page: 1 })
     expect(salesService.getPostingsSummary).toHaveBeenCalledWith(null)
   })
 
-  it('puts the open shortfalls and their action above the cards, only when there are some', async () => {
-    // User review 2026-11-23: the card alone hid the action
+  it('says the shortfalls are gone when an old link lands here, and clears the query', async () => {
+    // Sales 21 · case 16
     vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
-    await mountView('/vendas', { shortfalls: true })
+    await mountView('/vendas?aviso=divergencias')
 
-    const notice = wrapper!.get('[data-part="shortfalls-notice"]')
-    expect(notice.text()).toContain('7 insumos com divergência em 3 lançamentos')
-    expect(notice.element.compareDocumentPosition(wrapper!.get('[data-part="summary"]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    wrapper!.unmount()
+    expect(wrapper!.get('[data-part="shortfalls-gone"]').text()).toBe(
+      'As divergências não existem mais: as vendas só comparam com a contagem.',
+    )
+    expect(router.currentRoute.value.query).toEqual({})
+  })
 
-    vi.mocked(salesService.getPostingsSummary).mockResolvedValue({ ...SUMMARY, open_shortfall_items: 0, open_shortfall_postings: 0 })
-    await mountView('/vendas', { shortfalls: true })
-    expect(wrapper!.find('[data-part="shortfalls-notice"]').exists()).toBe(false)
+  it('cancels a confirmed posting from the row menu and says the stock did not change', async () => {
+    // Sales 21 · D2 and §7
+    vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
+    const reverse = vi.spyOn(salesService, 'reversePosting').mockResolvedValue(postingDetail({ status: 'reversed' }))
+    await mountView('/vendas', { postingRoute: true })
+
+    await wrapper!.findAll('tbody tr')[0]!.get('button[aria-label^="Ações para"]').trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Cancelar'))!.click()
+    await flushPromises()
+
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Cancelar o lançamento VD-2026-007?')
+    expect(dialog.textContent).toContain('Vendas de 03/11 a 09/11/2026 · 48 insumos')
+    const reason = dialog.querySelector<HTMLInputElement>('input[name="reason"]')!
+    reason.value = 'Arquivo do caixa de outra semana'
+    reason.dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialog.querySelector<HTMLButtonElement>('[data-part="confirm-reversal"]')!.click()
+    await flushPromises()
+
+    expect(reverse).toHaveBeenCalledWith(POSTINGS[0]!.id, { reason: 'Arquivo do caixa de outra semana' })
+    expect(wrapper!.get('[data-part="notice"]').text()).toBe('Lançamento VD-2026-007 cancelado. O estoque não mudou.')
   })
 
   it('filters by status from page 1, writes the URL and clears the filters', async () => {
@@ -107,7 +132,8 @@ describe('SalesView', () => {
     select('Filtrar por situação').vm.$emit('update:modelValue', 'reversed')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({ situacao: 'estornado', periodo: 'mes' })
+    // Sales 21 · case 4: the URL says "cancelado"
+    expect(router.currentRoute.value.query).toEqual({ situacao: 'cancelado', periodo: 'mes' })
     expect(list.mock.calls.at(-1)![0]).toMatchObject({ status: 'reversed', page: 1 })
     expect(wrapper!.text()).toContain('Nenhum lançamento encontrado com esses filtros.')
 
@@ -117,15 +143,14 @@ describe('SalesView', () => {
     expect(list.mock.calls.at(-1)![0]).toEqual({ search: '', status: null, source: null, confirmedFrom: null, page: 1 })
   })
 
-  it('renders lines and the shortfalls card without links when the child routes are missing', async () => {
+  it('renders lines without links when the child routes are missing', async () => {
     // Sales 10 · case 12
     vi.spyOn(salesService, 'listPostings').mockResolvedValue(postingsPage(POSTINGS))
     await mountView()
 
     expect(wrapper!.find('[data-part="posting-link"]').exists()).toBe(false)
-    expect(wrapper!.find('[data-part="shortfalls-link"]').exists()).toBe(false)
     expect(wrapper!.findAll('button').some((button) => button.text() === 'Novo Lançamento')).toBe(false)
-    expect(wrapper!.get('[data-part="summary"]').text()).toContain('7 insumos')
+    expect(wrapper!.get('[data-part="summary"]').text()).toContain('R$ 18.432,50')
   })
 
   it('saves the rhythm, closes the dialog and says so; an error keeps it open', async () => {

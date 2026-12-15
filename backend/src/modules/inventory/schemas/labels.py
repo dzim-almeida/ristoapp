@@ -25,6 +25,7 @@ class LabelOut(BaseModel):
     portion_id: uuid.UUID
     portion_number: int  # goes in the QR link (decision 79)
     label: str  # "Porção 2 de 4", "Restante", "Lote inteiro", "Sobra da Porção 3"
+    label_code: str  # typed when the QR can't be read: "OP-2026-084-3" (Inventory 30 D2)
     quantity: Decimal  # display unit (title "MOLHO DE TOMATE BASE - 2 L")
     status: PortionStatus
     printable: bool

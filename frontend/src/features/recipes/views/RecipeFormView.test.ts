@@ -287,7 +287,7 @@ describe('RecipeFormView edition', () => {
     await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
 
     expect(wrapper!.get('h1').text()).toBe('Risoto de Cogumelos Trufado')
-    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe('REC-004 · Prato Final')
+    expect(wrapper!.get('[data-part="subtitle"]').text()).toBe('REC-004 · Prato')
     expect(wrapper!.find('[data-field="recipeType"]').exists()).toBe(false)
     expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(2)
   })
@@ -425,7 +425,7 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     )
     expect(create.mock.calls[0]![0]).not.toHaveProperty('menu_price')
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
-      'Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo semi-preparado já está no estoque.',
+      'Molho Pomodoro Rústico Base foi salva com o código REC-007, e o insumo produzido já está no estoque.',
     )
   }, 15_000)
 
@@ -454,6 +454,27 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(wrapper!.get('[data-field="initialStock"]').text()).toContain(message)
   }, 15_000)
 
+  it('shows the cook the sub-recipe without the stock level nor the link to the stock (Tech-spec 19 · case 4)', async () => {
+    const items = SUB.items.map(({ inventory_item: { stock_level: _level, ...item }, ...rest }) => ({ ...rest, inventory_item: item, cost: null }))
+    vi.mocked(recipesService.getRecipe).mockResolvedValue({ ...SUB, financials: null, items })
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`, 'cook')
+
+    expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(SUB.items.length)
+    expect(wrapper!.find('[data-part="stock-level"]').exists()).toBe(false)
+    const notice = wrapper!.get('[data-part="semi-prepared-link"]')
+    expect(notice.text()).toContain('Saldo, mínimo e máximo são geridos lá.')
+    expect(notice.text()).not.toContain('Ver insumo no estoque')
+    expect(notice.find('a').exists()).toBe(false)
+  })
+
+  it('keeps the stock level and the link for the admin (Tech-spec 19 · case 5)', async () => {
+    vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB)
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(wrapper!.findAll('[data-part="stock-level"]')).toHaveLength(SUB.items.length)
+    expect(wrapper!.get('[data-part="semi-prepared-link"]').text()).toContain('Ver insumo no estoque')
+  })
+
   it('links the edition to its item, without the stock card', async () => {
     // case 10
     vi.mocked(recipesService.getRecipe).mockResolvedValue(SUB)
@@ -464,8 +485,8 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     expect(notice.get('a').attributes('href')).toBe('/estoque/insumos/44444444-4444-4444-8444-444444444444')
     expect(notice.get('[data-part="control-unit"]').text()).toBe('Unidade de controle: Quilograma (KG)')
     expect(wrapper!.find('input[name="minStock"]').exists()).toBe(false)
-    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear a sub-receita também renomeia o insumo semi-preparado.')
-    expect(button('Salvar Sub-receita')).toBeDefined()
+    expect(wrapper!.get('[data-part="rename-hint"]').text()).toBe('Renomear a produção também renomeia o insumo produzido.')
+    expect(button('Salvar Produção')).toBeDefined()
   })
 
   it('switches the fields and keeps name, composition and steps', async () => {
@@ -475,14 +496,96 @@ describe('RecipeFormView of a sub-recipe (Tech-spec 08)', () => {
     await addItem('arr')
     expect(text()).toContain('Dados Financeiros da Ficha')
 
-    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Sub-receita'))!.click()
+    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes('Produção'))!.click()
     await flushPromises()
 
-    expect(text()).toContain('Dados Financeiros do Insumo Semi-preparado')
-    expect(text()).toContain('Estoque do insumo semi-preparado')
+    expect(text()).toContain('Dados Financeiros do Insumo Produzido')
+    expect(text()).toContain('Estoque do insumo produzido')
     expect(wrapper!.find('input[name="menuPrice"]').exists()).toBe(false)
     expect((wrapper!.get('input[name="name"]').element as HTMLInputElement).value).toBe('Molho da casa')
     expect(wrapper!.findAll('[data-part="composition-row"]')).toHaveLength(1)
+  }, 15_000)
+})
+
+describe('RecipeFormView category groups (Tech-spec 21 §8)', () => {
+  const CALDOS = { id: '2b1f0a9c-8d7e-4c2a-9d3e-7c0e8a3e1f5b', name: 'Caldos' }
+  const categorySelect = () =>
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('placeholder') === 'Escolha a categoria')!
+  const chooseType = async (label: string) => {
+    ;[...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((card) => card.textContent?.includes(label))!.click()
+    await flushPromises()
+  }
+
+  it('reads the categories of the group of the type, and the other group when the type changes', async () => {
+    // case 20
+    const options = vi.mocked(recipesService.listCategoryOptions)
+    await mountView('/fichas-tecnicas/nova')
+    expect(options).toHaveBeenLastCalledWith('dish')
+
+    await chooseType('Produção')
+
+    expect(options).toHaveBeenLastCalledWith('production')
+  })
+
+  it('opens already in the type of the tab and reads the group of that type', async () => {
+    await mountView('/fichas-tecnicas/nova?tipo=sub-receita')
+
+    expect(recipesService.listCategoryOptions).toHaveBeenLastCalledWith('production')
+  })
+
+  it('clears a category that does not belong to the group of the new type and says why', async () => {
+    // case 21
+    vi.mocked(recipesService.listCategoryOptions).mockImplementation(async (group) => (group === 'production' ? [CALDOS] : [PRATOS]))
+    await mountView('/fichas-tecnicas/nova')
+    categorySelect().vm.$emit('update:modelValue', PRATOS.id)
+    await flushPromises()
+
+    await chooseType('Produção')
+
+    expect(categorySelect().props('modelValue')).toBeNull()
+    expect(text()).toContain('A categoria foi removida: não pertence ao grupo de Produção.')
+
+    categorySelect().vm.$emit('update:modelValue', CALDOS.id)
+    await flushPromises()
+    expect(text()).not.toContain('A categoria foi removida')
+  })
+
+  it('keeps a category that is in both groups when the type changes', async () => {
+    vi.mocked(recipesService.listCategoryOptions).mockResolvedValue([PRATOS])
+    await mountView('/fichas-tecnicas/nova')
+    categorySelect().vm.$emit('update:modelValue', PRATOS.id)
+    await flushPromises()
+
+    await chooseType('Produção')
+
+    expect(categorySelect().props('modelValue')).toBe(PRATOS.id)
+    expect(text()).not.toContain('A categoria foi removida')
+  })
+
+  it('keeps the category of a saved recipe that left the group, marked as out of it', async () => {
+    // case 22
+    vi.mocked(recipesService.listCategoryOptions).mockResolvedValue([CALDOS])
+    await mountView(`/fichas-tecnicas/${RECIPE_ID}`)
+
+    expect(categorySelect().props('modelValue')).toBe(PRATOS.id)
+    expect(categorySelect().props('options')).toContainEqual({ value: PRATOS.id, label: 'Pratos Principais (fora do grupo)' })
+    expect(text()).not.toContain('A categoria foi removida')
+  })
+
+  it('shows the API message on the category when it is not in the group, and reloads the options', async () => {
+    // case 23
+    const message = 'Esta categoria não pertence ao grupo de Pratos.'
+    vi.spyOn(recipesService, 'createRecipe').mockRejectedValue(
+      new ApiError(422, 'CATEGORY_NOT_IN_RECIPE_GROUP', message, { category_id: message }),
+    )
+    await mountView('/fichas-tecnicas/nova')
+    await fillDish()
+    const before = vi.mocked(recipesService.listCategoryOptions).mock.calls.length
+
+    await submit()
+
+    expect(wrapper!.get('[data-field="categoryId"]').text()).toContain(message)
+    expect(vi.mocked(recipesService.listCategoryOptions).mock.calls.length).toBeGreaterThan(before)
   }, 15_000)
 })
 

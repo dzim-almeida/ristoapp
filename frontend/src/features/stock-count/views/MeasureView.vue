@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowLeft, Info, ListChecks, RefreshCw, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
@@ -18,6 +19,7 @@ import {
   BaseTableFooter,
 } from '@/shared/components'
 
+import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
@@ -26,16 +28,17 @@ import { useAssignExecution } from '../composables/useAssignExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { provideSaveTracker } from '../composables/useSaveTracker'
-import { usePhone, useTablet } from '../composables/useScreen'
-import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX } from '../constants'
+import { usePhone } from '../composables/useScreen'
+import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
+import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
+import { executionOriginText } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-// The card folds on tablets and phones; phones keep the save state fixed at the top (frame 20)
+// Phones keep the save state fixed at the top (frame 20)
 const phone = usePhone()
-const tablet = useTablet()
 const isAdmin = computed(() => auth.hasRole('admin'))
 const now = new Date()
 
@@ -74,16 +77,35 @@ const group = computed(() => {
 const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
 const editable = computed(() => isResponsible.value && execution.value?.status === 'in_progress')
 const openCount = computed(() => execution.value?.modality === 'open' && execution.value.status === 'in_progress')
+const blindCount = computed(() => execution.value?.modality === 'blind' && execution.value.status === 'in_progress')
+// "Ler etiquetas" here too (E05b): the reading is for the whole count, from any group. It looks at every item
+// of the count, not at the page in view: a filter, a search or a group without semi-prepared items must not hide it
+const allItems = useQuery({
+  queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
+  queryFn: () => stockCountService.listAllExecutionItems(executionId.value),
+  enabled: computed(() => editable.value && executionId.value !== ''),
+})
+const canReadLabels = computed(() => editable.value && (allItems.data.value ?? []).some((item) => item.item.kind === 'semi_prepared'))
+const readingOpen = ref(false)
 
 const tabs = computed(() => {
   const current = group.value
   if (!current) return []
   const pending = Math.max(current.total - current.counted - current.excluded, 0)
   return [
-    { value: 'all', label: `Todos ${current.total}` },
-    { value: 'pending', label: `Pendentes ${pending}` },
-    { value: 'counted', label: `Contados ${current.counted}` },
+    { value: 'all', label: `Todos (${current.total})` },
+    { value: 'pending', label: `Pendentes (${pending})` },
+    { value: 'counted', label: `Contados (${current.counted})` },
   ]
+})
+// The folded card is one line: who counts, how, which count and how far this group is (Figma 1881)
+const stripSummary = computed(() => {
+  const current = execution.value
+  const target = group.value
+  if (!current || !target) return ''
+  const modality = current.modality === 'blind' ? 'Contagem cega' : 'Contagem aberta'
+  const origin = `${current.code}, ${executionOriginText(current)}`
+  return [current.responsible.name, modality, origin, `${target.counted} de ${target.total} insumos nesta categoria`].join(' · ')
 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -158,14 +180,17 @@ const progressRoute = computed<RouteLocationRaw>(() =>
     </div>
 
     <template v-else>
-      <header class="flex flex-wrap items-start justify-between gap-4">
+      <header class="flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3">
           <h1 id="measure-title" class="text-2xl font-bold tracking-tight text-text">{{ group.name }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
         </div>
-        <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
-          <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
-          <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <div v-if="!phone" class="flex flex-col items-start gap-0.5 sm:items-end">
+            <SaveIndicator :state="tracker.indicator.value" :saved-at="tracker.lastSavedAt.value" />
+            <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
+          </div>
+          <BaseButton v-if="canReadLabels || readingOpen" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
         </div>
       </header>
       <!-- Phones: the save state stays in sight under the top bar while the items scroll (frame 20) -->
@@ -182,7 +207,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <BaseAlert v-if="assigning.error.value" tone="danger" live>{{ assigning.error.value }}</BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
 
-      <ExecutionHeaderCard :execution="execution" :now="now" compact :collapsible="phone || tablet">
+      <ExecutionHeaderCard :execution="execution" :now="now" compact collapsible :summary="stripSummary">
         <template #progress>
           <span class="flex flex-col gap-1.5">
             <span data-part="group-progress" class="text-sm text-text-muted"
@@ -194,86 +219,98 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </ExecutionHeaderCard>
 
       <p v-if="openCount" data-part="open-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o saldo esperado aparece em cada item. Conte o que existe e informe a quantidade.
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o estoque atual aparece em cada insumo. Cada etiqueta lida entra no insumo dela, de qualquer categoria.
       </p>
+      <p v-else-if="blindCount" data-part="blind-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer categoria.
+      </p>
+      <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
 
-      <h2 class="sr-only">Itens do grupo</h2>
-      <div class="flex flex-col gap-3 md:flex-row md:items-center">
-        <div class="-mx-1 overflow-x-auto px-1 pb-1">
-          <BaseSegmentedControl
-            :model-value="filters.tab"
-            :options="tabs"
-            legend="Itens do grupo"
-            tone="brand"
-            class="w-max max-w-none!"
-            @update:model-value="setFilter({ tab: $event as ItemsTab })"
+      <!-- One card: the tabs and the search at the top, the items under them (option B2 of the Figma,
+           Stock-Count 14 item 8). The search takes all the room left in the row; on phones it goes under the tabs -->
+      <section data-part="items-card" aria-labelledby="items-title" class="flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
+        <h2 id="items-title" class="sr-only">Itens do grupo</h2>
+        <div data-part="items-toolbar" class="flex flex-col gap-3 border-b border-divider p-4 md:flex-row md:items-center">
+          <!-- On a phone the three tabs share the width and wrap into two lines when they must: a sideways scroll
+               hid "Contados" with no sign that there was more (responsive review 2026-12-14) -->
+          <div :class="phone ? 'shrink-0' : '-mx-1 shrink-0 overflow-x-auto px-1 pb-1 md:pb-0'">
+            <BaseSegmentedControl
+              :model-value="filters.tab"
+              :options="tabs"
+              legend="Itens do grupo"
+              :block="phone"
+              :wrap="phone"
+              :class="phone ? undefined : 'w-max max-w-none!'"
+              @update:model-value="setFilter({ tab: $event as ItemsTab })"
+            />
+          </div>
+          <BaseInput
+            v-model="searchText"
+            type="search"
+            :leading-icon="Search"
+            :maxlength="SEARCH_MAX"
+            placeholder="Buscar por nome ou código..."
+            aria-label="Buscar itens"
+            clearable
+            clear-label="Limpar busca"
+            class="w-full min-w-0 md:flex-1"
           />
         </div>
-        <BaseInput
-          v-model="searchText"
-          type="search"
-          :leading-icon="Search"
-          :maxlength="SEARCH_MAX"
-          placeholder="Buscar por nome ou código..."
-          aria-label="Buscar itens"
-          clearable
-          clear-label="Limpar busca"
-          class="md:flex-1"
-        />
-      </div>
-
-      <div v-if="items.isPending.value" class="flex flex-col gap-3" aria-busy="true">
-        <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
-      </div>
-      <template v-else-if="page && page.data.length > 0">
-        <div class="flex flex-col gap-3" :aria-busy="items.isPlaceholderData.value">
-          <MeasureItemCard
-            v-for="item in page.data"
-            :key="item.id"
-            :execution-id="executionId"
-            :item="item"
-            :editable="editable"
-            @saved="replaceItem"
-            @execution-changed="detail.refetch()"
+        <div class="flex flex-col gap-3 p-4">
+          <div v-if="items.isPending.value" class="flex flex-col gap-3" aria-busy="true">
+            <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-28" />
+          </div>
+          <template v-else-if="page && page.data.length > 0">
+            <div class="flex flex-col gap-3" :aria-busy="items.isPlaceholderData.value">
+              <MeasureItemCard
+                v-for="item in page.data"
+                :key="item.id"
+                :execution-id="executionId"
+                :item="item"
+                :editable="editable"
+                @saved="replaceItem"
+                @execution-changed="detail.refetch()"
+              />
+            </div>
+            <BaseTableFooter
+              v-if="page.meta.total_pages > 1"
+              :page="filters.page"
+              :page-size="ITEMS_PAGE_SIZE"
+              :count="page.data.length"
+              :total="page.meta.total_items"
+              :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
+              @update:page="setPage"
+            />
+          </template>
+          <BaseEmptyState
+            v-else-if="filters.search"
+            title="Nenhum item encontrado"
+            description="Nenhum item deste grupo combina com a busca."
+            :icon="Search"
+            as="h3"
           />
+          <BaseEmptyState
+            v-else-if="filters.tab === 'pending'"
+            title="Nenhum item pendente"
+            description="Todos os itens deste grupo já foram contados."
+            :icon="ListChecks"
+            as="h3"
+          >
+            <template #actions>
+              <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
+            </template>
+          </BaseEmptyState>
+          <BaseEmptyState v-else-if="filters.tab === 'counted'" title="Nenhum item contado" description="Os itens medidos aparecem aqui." :icon="ListChecks" as="h3">
+            <template #actions>
+              <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
+            </template>
+          </BaseEmptyState>
+          <BaseEmptyState v-else title="Nenhum item neste grupo" description="Os itens deste grupo saíram da contagem." :icon="ListChecks" as="h3" />
         </div>
-        <BaseTableFooter
-          v-if="page.meta.total_pages > 1"
-          :page="filters.page"
-          :page-size="ITEMS_PAGE_SIZE"
-          :count="page.data.length"
-          :total="page.meta.total_items"
-          :noun="(n: number) => (n === 1 ? 'item' : 'itens')"
-          @update:page="setPage"
-        />
-      </template>
-      <BaseEmptyState
-        v-else-if="filters.search"
-        title="Nenhum item encontrado"
-        description="Nenhum item deste grupo combina com a busca."
-        :icon="Search"
-        as="h2"
-      />
-      <BaseEmptyState
-        v-else-if="filters.tab === 'pending'"
-        title="Nenhum item pendente"
-        description="Todos os itens deste grupo já foram contados."
-        :icon="ListChecks"
-        as="h2"
-      >
-        <template #actions>
-          <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
-        </template>
-      </BaseEmptyState>
-      <BaseEmptyState v-else-if="filters.tab === 'counted'" title="Nenhum item contado" description="Os itens medidos aparecem aqui." :icon="ListChecks" as="h2">
-        <template #actions>
-          <BaseButton variant="secondary" @click="setFilter({ tab: 'all' })">Ver todos os itens</BaseButton>
-        </template>
-      </BaseEmptyState>
-      <BaseEmptyState v-else title="Nenhum item neste grupo" description="Os itens deste grupo saíram da contagem." :icon="ListChecks" as="h2" />
+      </section>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item neste grupo', 'itens neste grupo') }}</p>
+        <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item nesta categoria', 'itens nesta categoria') }}</p>
         <BaseButton :leading-icon="ArrowLeft" class="w-full sm:w-auto" @click="router.push(progressRoute)">Voltar ao progresso</BaseButton>
       </div>
     </template>

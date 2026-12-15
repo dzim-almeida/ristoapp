@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, StringConstraints, field_validator
 
 from src.core.schemas import PaginationParams
 from src.modules.sales.constants import (
@@ -54,7 +54,6 @@ class PostingListOut(BaseModel):
     revenue_percent: Decimal | None  # coverage; None without revenue
     units_percent: Decimal | None
     items_count: int  # lines of the posting
-    items_with_shortfall: int  # items with a pending shortfall now
     reversed_at: datetime | None
     reversed_by_name: str | None
 
@@ -63,10 +62,8 @@ class PostingsSummaryOut(BaseModel):
     month_postings: int  # confirmed (not reversed) postings confirmed in the current UTC month
     last_period_start: date | None  # of the last confirmed posting
     last_period_end: date | None
-    consumption_value: Decimal  # confirmed postings in the range (all when absent), with their resolutions
+    consumption_value: Decimal  # expected by the confirmed postings in the range (all when absent)
     last_revenue_percent: Decimal | None  # coverage of the last confirmed posting
-    open_shortfall_items: int
-    open_shortfall_postings: int
 
 
 class PostingReversalOut(BaseModel):
@@ -75,27 +72,15 @@ class PostingReversalOut(BaseModel):
     reason: str
 
 
-class ResolutionLineOut(BaseModel):
-    item_id: uuid.UUID
-    name: str
-    quantity: Decimal  # display unit
-    total_value: Decimal  # 2 places
-    resolved_by_name: str
-    created_at: datetime
-
-
 class PostingDetailOut(PostingOut):
     reversal: PostingReversalOut | None  # filled when status is "reversed"
-    resolutions: list[ResolutionLineOut]  # shortfall resolutions applied to this posting
 
 
 class ReversalIn(BaseModel):
-    """The password goes as typed and is never stripped; its length is checked by the service, so
-    an empty or oversized one answers INVALID_PASSWORD like a wrong one (Sales 08 revision 1)."""
+    """Only the justification: cancelling never touches the stock (write-off decision 59)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    password: str = Field(repr=False)
     reason: Annotated[
         str,
         StringConstraints(strip_whitespace=True, min_length=REVERSAL_REASON_MIN_LENGTH, max_length=REVERSAL_REASON_MAX_LENGTH),

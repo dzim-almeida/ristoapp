@@ -12,10 +12,25 @@ import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
 import { inventoryService } from '../service'
-import type { HistoryEntry, Item, ItemPackage } from '../types'
+import type { GroupDetail, HistoryEntry, Item, ItemPackage } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
 
 const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
+
+const GROUP = { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false }
+const OTHER_GROUP = { id: '5a1e2d3c-4b5a-4c6d-8e7f-1a2b3c4d5e6f', name: 'Carnes', is_system: false }
+
+function groupDetail(group: typeof GROUP, categories: { id: string; name: string; is_active: boolean }[]): GroupDetail {
+  return {
+    ...group,
+    counts_in_cmv: true,
+    category_count: categories.length,
+    item_count: 0,
+    created_at: '2026-12-01T10:00:00Z',
+    updated_at: '2026-12-01T10:00:00Z',
+    categories: categories.map((category) => ({ ...category, item_count: 0 })),
+  }
+}
 
 const pkg = (id: string, name: string, overrides: Partial<ItemPackage> = {}): ItemPackage => ({
   id,
@@ -37,6 +52,7 @@ const ITEM: Item = {
   sku: 'PRD-00124',
   description: null,
   category: { ...SECOS, is_active: true },
+  group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
   unit: 'kg',
   base_unit: 'g',
   min_stock: '5.000',
@@ -48,9 +64,7 @@ const ITEM: Item = {
   stock_value: '129.00',
   is_active: true,
   is_newly_created: true,
-  reserved_quantity: '0.000',
-  free_quantity: '0.000',
-  reservations: [],
+  last_counted_at: null,
   kind: 'raw',
   correction_factor: '1.00',
   is_resale: false,
@@ -100,6 +114,8 @@ async function mountView(role: Role = 'admin', itemId = ITEM.id) {
       { path: '/producao/lotes', name: 'producao-lotes', component: { render: () => null } },
       { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
+      { path: '/estoque/grupos/:groupId', name: 'estoque-grupo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
       { path: '/acesso-negado', name: 'forbidden', component: { render: () => null } },
@@ -153,7 +169,10 @@ beforeEach(() => {
   setActivePinia(createPinia())
   vi.spyOn(inventoryService, 'getItem').mockResolvedValue(ITEM)
   vi.spyOn(inventoryService, 'getItemHistory').mockResolvedValue(historyPage(1))
-  vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([SECOS])
+  vi.spyOn(inventoryService, 'listGroupOptions').mockResolvedValue([GROUP, OTHER_GROUP])
+  vi.spyOn(inventoryService, 'getGroup').mockImplementation(async (id) =>
+    id === OTHER_GROUP.id ? groupDetail(OTHER_GROUP, []) : groupDetail(GROUP, [{ ...SECOS, is_active: true }]),
+  )
   vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
   vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
 })
@@ -174,7 +193,7 @@ describe('ItemDetailView', () => {
     expect(wrapper!.get('h1').text()).toBe('Milho em conserva')
     // Inventory 20 case 1: a raw item has no lots block
     expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(false)
-    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Secos · SKU PRD-00124')
+    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Geral · Secos · SKU PRD-00124')
     // Revision 3: the level left the cards for the header, beside the name
     expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(3)
     expect(wrapper!.get('[data-part="item-summary"]').text()).not.toContain('Nível')
@@ -201,42 +220,37 @@ describe('ItemDetailView', () => {
     expect(await openMenu()).toEqual(['Reativar insumo', 'Excluir insumo'])
   })
 
-  it('shows the cook everything read-only, without values nor actions', async () => {
-    // case 17
-    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, average_cost: null, stock_value: null })
-    await mountView('cook')
-
-    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
-    expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
-    expect(wrapper!.get('input[name="minStock"]').attributes()).toHaveProperty('readonly')
-    expect(button('Salvar alterações')).toBeUndefined()
-    expect(button('Ações')).toBeUndefined()
-    expect(button('Adicionar embalagem')).toBeUndefined()
-    expect(wrapper!.find('button[aria-label^="Editar embalagem"]').exists()).toBe(false)
-    expect(wrapper!.text()).toContain('Histórico de alterações')
-  })
-
-  it('shows the cook the production reservations', async () => {
-    // Inventory 15 · case 06
-    vi.mocked(inventoryService.getItem).mockResolvedValue({
-      ...ITEM,
-      average_cost: null,
-      stock_value: null,
-      reserved_quantity: '3.000',
-      free_quantity: '9.000',
-      reservations: [
-        {
-          origin: 'production',
-          reference_id: '0b7a9c1e-2f3d-4a5b-8c6d-7e8f9a0b1c01',
-          reference_code: 'OP-2026-084',
-          quantity: '3.000',
-          created_at: '2026-10-29T16:00:00Z',
-        },
-      ],
+  it('shows the cook only name, unit, category and kind, without values nor actions', async () => {
+    // case 17, changed by Inventory 41 §10.2: the cook no longer sees the form nor the history
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({
+      id: ITEM.id,
+      name: ITEM.name,
+      unit: 'kg',
+      kind: 'raw',
+      category: { ...SECOS, is_active: true },
+      group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
+      is_active: true,
+      is_resale: false,
+      correction_factor: '1.00',
     })
     await mountView('cook')
+    await flushPromises()
 
-    expect(wrapper!.get('[data-part="reservations"]').text()).toContain('OP-2026-084')
+    expect(wrapper!.find('input[name="name"]').exists()).toBe(false)
+    expect(button('Salvar alterações')).toBeUndefined()
+    expect(button('Ações')).toBeUndefined()
+    expect(wrapper!.text()).not.toContain('Histórico de alterações')
+    expect(wrapper!.text()).toContain(ITEM.name)
+  })
+
+  it('shows no reservations, even with reserved_quantity in the answer', async () => {
+    // Inventory 32 · case 35
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, reserved_quantity: '3.000', reservations: [] } as Item)
+    await mountView('cook')
+
+    expect(wrapper!.find('[data-part="reservations"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('Reservado')
+    expect(wrapper!.text()).not.toContain('Livre')
   })
 
   it('shows the average cost and the stock limits section, with no rule to choose', async () => {
@@ -266,17 +280,23 @@ describe('ItemDetailView', () => {
   })
 
   it('hides the costs and the last purchase from the cook', async () => {
-    // Inventory 10 · case 06
-    vi.mocked(inventoryService.getItem).mockResolvedValue({
-      ...ITEM,
-      average_cost: null,
-      last_purchase_cost: null,
-      stock_value: null,
+    // Inventory 10 · case 06, kept by Inventory 41 §10.2: the cook's detail has no R$ at all
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({
+      id: ITEM.id,
+      name: ITEM.name,
+      unit: 'kg',
+      kind: 'raw',
+      category: { ...SECOS, is_active: true },
+      group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
+      is_active: true,
+      is_resale: false,
+      correction_factor: '1.00',
     })
     await mountView('cook')
+    await flushPromises()
 
-    expect(wrapper!.findAll('[data-part="item-summary"] > li')).toHaveLength(1)
     expect(wrapper!.find('[data-part="last-purchase"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toContain('R$')
   })
 
   it('shows "Insumo não encontrado" for a deleted item and for an invalid id', async () => {
@@ -354,15 +374,53 @@ describe('ItemDetailView', () => {
     expect(button('Salvar alterações')!.attributes()).toHaveProperty('disabled')
   })
 
+  const groupSelect = () => select('Escolha o grupo')
+  const categorySelect = () => wrapper!.get('[data-field="categoryId"]').findComponent(BaseSelect)
+
   it('keeps an inactive current category as the chosen option', async () => {
-    // case 24
+    // case 24; Inventory 49 · case 32
     const enlatados = { id: '44444444-4444-4444-8444-444444444444', name: 'Enlatados', is_active: false }
     vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, category: enlatados })
+    vi.mocked(inventoryService.getGroup).mockResolvedValue(groupDetail(GROUP, [enlatados]))
     await mountView('admin')
 
-    const category = select('Escolha a categoria')
-    expect(category.props('modelValue')).toBe(enlatados.id)
-    expect(category.props('options')).toContainEqual({ value: enlatados.id, label: 'Enlatados (inativa)' })
+    expect(categorySelect().props('modelValue')).toBe(enlatados.id)
+    expect(categorySelect().props('options')).toContainEqual({ value: enlatados.id, label: 'Enlatados (inativa)' })
+  })
+
+  it('shows the group and the category of the item, and "Sem categoria" when there is none', async () => {
+    // Inventory 49 · case 32
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, category: null })
+    await mountView('admin')
+
+    expect(groupSelect().props('modelValue')).toBe(GROUP.id)
+    expect(categorySelect().props('modelValue')).toBeNull()
+    expect(wrapper!.get('[data-part="support-line"]').text()).toBe('Geral · SKU PRD-00124')
+  })
+
+  it('sends group_id and category_id null when the group changes and the category does not follow', async () => {
+    // Inventory 49 · case 33
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, group: OTHER_GROUP, category: null })
+    await mountView('admin')
+
+    groupSelect().vm.$emit('update:modelValue', OTHER_GROUP.id)
+    await flushPromises()
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, { group_id: OTHER_GROUP.id, category_id: null })
+  })
+
+  it('does not send the group when only another field changed', async () => {
+    // Inventory 49 · case 33
+    const update = vi.spyOn(inventoryService, 'updateItem').mockResolvedValue({ ...ITEM, name: 'Milho verde' })
+    await mountView('admin')
+
+    await wrapper!.get('input[name="name"]').setValue('Milho verde')
+    await wrapper!.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledWith(ITEM.id, { name: 'Milho verde' })
   })
 
   it('asks for similar names only after the name changes, without the item itself', async () => {
@@ -579,7 +637,7 @@ describe('ItemDetailView of a resale item (Inventory 25)', () => {
   it('shows RESALE_NOT_ALLOWED under the box', async () => {
     // Inventory 25 · case 12
     vi.spyOn(inventoryService, 'updateItem').mockRejectedValue(
-      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos brutos podem ser itens de revenda.', 'is_resale'),
+      apiError(422, 'RESALE_NOT_ALLOWED', 'Só insumos comprados podem ser itens de revenda.', 'is_resale'),
     )
     await mountView('admin')
 
@@ -587,7 +645,7 @@ describe('ItemDetailView of a resale item (Inventory 25)', () => {
     await wrapper!.get('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos brutos podem ser itens de revenda.')
+    expect(wrapper!.get('[data-field="isResale"]').text()).toContain('Só insumos comprados podem ser itens de revenda.')
   })
 })
 
@@ -600,9 +658,7 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     is_resale: false,
     packages: [],
     is_newly_created: false,
-    reserved_quantity: '0.000',
-    free_quantity: '0.000',
-    reservations: [],
+    last_counted_at: null,
   }
   const RECIPE_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
   const BY_ITEM = {
@@ -614,6 +670,15 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
   beforeEach(() => {
     vi.mocked(inventoryService.getItem).mockResolvedValue(SEMI)
     vi.spyOn(inventoryService, 'getRecipeByItem').mockResolvedValue(BY_ITEM)
+  })
+
+  it('locks the group and the category with the note of the recipe', async () => {
+    // Inventory 49 · case 34
+    await mountView('admin', SEMI.id)
+
+    expect(select('Escolha o grupo').props('disabled')).toBe(true)
+    expect(wrapper!.get('[data-field="categoryId"]').findComponent(BaseSelect).props('disabled')).toBe(true)
+    expect(wrapper!.get('[data-part="locked-note"]').text()).toBe('Definido pela ficha técnica.')
   })
 
   it('hides the resale box', async () => {
@@ -656,7 +721,7 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(true)
     expect(button('Adicionar embalagem')).toBeUndefined()
     expect(text()).toContain(
-      'Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
+      'Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
     )
   })
 
@@ -721,30 +786,73 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
   })
 })
 
-describe('stale balance caption (Inventory 26)', () => {
-  beforeEach(() => {
-    vi.spyOn(inventoryService, 'getSalesStatus').mockResolvedValue({
-      posted_until: '2026-11-09',
-      last_confirmed_at: '2026-11-10T09:12:00-03:00',
-      rhythm: 'weekly',
-      today: '2026-11-18',
-      days_behind: 9,
-      overdue: true,
-    })
+describe('ItemDetailView after the count series (Inventory 32)', () => {
+  it('writes the raw balance note on a raw item only', async () => {
+    // case 37
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="raw-balance-note"]').text()).toBe(
+      'O saldo do comprado é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima contagem.',
+    )
+    wrapper!.unmount()
+
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, kind: 'semi_prepared', is_newly_created: false })
+    vi.spyOn(inventoryService, 'getRecipeByItem').mockResolvedValue(null as never)
+    vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
+    await mountView('admin')
+    expect(wrapper!.find('[data-part="raw-balance-note"]').exists()).toBe(false)
   })
 
-  it.each(['admin', 'stockist'] as const)('writes the caption under "Saldo atual" for the %s', async (role) => {
-    // Inventory 26 · case 15
-    await mountView(role)
-    const card = wrapper!.get('[data-part="item-summary"] li')
-    expect(card.text()).toContain('Saldo atual')
-    expect(card.get('[data-part="stale-caption"]').text()).toBe('Vendas lançadas até 09/11 · há 9 dias')
-  })
+  it('does not offer "Declarar perda" in "Ações" of a raw item (Inventory 41, decision 159)', async () => {
+    // case 07 (Inventory 41 §16)
+    await mountView('admin')
 
-  it('writes nothing for the cook and never asks', async () => {
-    // Inventory 26 · case 16
+    expect(await openMenu()).not.toContain('Declarar perda')
+  })
+})
+
+describe('ItemDetailView for the cook (Inventory 41 §10.2)', () => {
+  const cookItem = {
+    id: ITEM.id,
+    name: 'Milho em conserva',
+    unit: 'kg',
+    kind: 'raw',
+    category: { ...SECOS, is_active: true },
+    group: { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Geral', is_system: false },
+    is_active: true,
+    is_resale: false,
+    correction_factor: '1.00',
+  } as const
+
+  it('shows name, unit, category and kind only, with no balance, lots, history nor actions', async () => {
+    // case 03 (Inventory 41 §16): decision 159 gives the cook the item without stock
+    const cookGet = vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue(cookItem)
+    const stockGet = vi.spyOn(inventoryService, 'getItem').mockRejectedValue(new Error('not for the cook'))
+    const history = vi.spyOn(inventoryService, 'getItemHistory')
+    const categories = vi.spyOn(inventoryService, 'listCategoryOptions')
     await mountView('cook')
-    expect(wrapper!.find('[data-part="stale-caption"]').exists()).toBe(false)
-    expect(inventoryService.getSalesStatus).not.toHaveBeenCalled()
+    await flushPromises()
+
+    expect(cookGet).toHaveBeenCalledWith(ITEM.id)
+    expect(stockGet).not.toHaveBeenCalled()
+    expect(history).not.toHaveBeenCalled()
+    expect(categories).not.toHaveBeenCalled()
+    const text = wrapper!.text()
+    expect(text).toContain('Milho em conserva')
+    expect(text).toContain('kg')
+    expect(text).not.toContain('Saldo')
+    expect(text).not.toContain('Histórico')
+    expect(text).not.toContain('Ações')
+    expect(text).not.toContain('Ver lotes')
+  })
+
+  it('links a semi-prepared item to its lots, and shows no balance', async () => {
+    // case 03, semi-prepared branch (decision 122: the portions are what the cook sees)
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({ ...cookItem, kind: 'semi_prepared' })
+    await mountView('cook')
+    await flushPromises()
+
+    expect(wrapper!.find('a[href*="/producao/lotes"]').exists()).toBe(true)
+    expect(wrapper!.text()).toContain('Ver lotes')
+    expect(wrapper!.text()).not.toContain('Saldo')
   })
 })

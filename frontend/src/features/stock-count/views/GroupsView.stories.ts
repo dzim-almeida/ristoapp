@@ -8,8 +8,8 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { GROUPS_ROUTE_NAME, OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { CATEGORIES, GROUPS, page } from '../fixtures'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { CATEGORIES, GROUPS, page } from '../test-support/fixtures'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { GroupListEntry } from '../types'
 import GroupsView from './GroupsView.vue'
 

@@ -1,6 +1,6 @@
 """The result of a count, its lots, rounds and trail (Stock-Count 06 §6.2). Read only.
 
-Each item is compared with the reference of its live round (D7). The admin gets the money fields;
+Each item is compared with the marker of its live round (D7, decision 108). The admin gets the money fields;
 the stockist gets another schema without them (D9).
 """
 
@@ -12,10 +12,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.schemas import PaginationParams
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import ListLotsQuery, LotListOut, Unit, list_lots as inventory_lots, normalize_name, to_display
+from src.modules.inventory.public import (
+    ListLotsQuery,
+    LotListOut,
+    LotStatus,
+    PortionStatus,
+    Unit,
+    list_lots as inventory_lots,
+    normalize_name,
+    resolve_label,
+    to_display,
+)
 from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
-from src.modules.stock_count.database.model import ExecutionStatus, ItemStatus, StockCountExecution, StockCountItem, StockCountRound
+from src.modules.stock_count.database.model import EventType, ExecutionStatus, ItemStatus, StockCountExecution, StockCountItem, StockCountRound
 from src.modules.stock_count.schemas.common import RefOut
 from src.modules.stock_count.schemas.items import MeasurementOut
 from src.modules.stock_count.schemas.results import (
@@ -34,6 +44,7 @@ from src.modules.stock_count.services.measurements import FACTOR_PLACES, QUANTIT
 
 RESULT_STATUSES = (ExecutionStatus.AWAITING_VALIDATION.value, ExecutionStatus.COMPLETED.value)
 LOTS_PAGE = 100
+LOT_STATUSES_WITH_BALANCE = (LotStatus.VALID, LotStatus.EXPIRING, LotStatus.EXPIRED)
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,13 +63,14 @@ class ResultRow:
 
 async def _rows(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> list[ResultRow]:
     rows = []
-    for item, round_, physical in await repository.result_rows(session, company_id=ctx.company_id, execution_id=execution.id):
-        physical = Decimal(physical)
-        difference = divergence.difference(physical, round_.reference_balance)
+    for item, round_, expected, difference in await repository.result_rows(
+        session, company_id=ctx.company_id, execution_id=execution.id
+    ):
+        cost = round_.reference_average_cost if round_.marked_at is None else round_.marker_average_cost
         rows.append(
             ResultRow(
-                item=item, round=round_, expected=round_.reference_balance, physical=physical, difference=difference,
-                value=divergence.estimated_value(difference, round_.reference_average_cost),
+                item=item, round=round_, expected=expected, physical=expected + difference, difference=difference,
+                value=divergence.estimated_value(difference, cost),
             )  # fmt: skip
         )
     return rows
@@ -81,7 +93,7 @@ def _matches(row: ResultRow, query: ResultQuery) -> bool:
         return False
     if query.divergence == "moved" and not row.round.moved_during_count:
         return False
-    if query.divergence == "no_cost" and row.round.reference_average_cost is not None:
+    if query.divergence == "no_cost" and row.value is not None:
         return False
     return not query.search or normalize_name(query.search) in row.search_key
 
@@ -121,9 +133,15 @@ async def get_result(
             "round_number": row.round.number,
             "recount_count": recounts.get(row.item.id, 0),
             "cause": row.item.cause,
+            "written_quantity": to_display(row.item.written_quantity, unit) if row.item.written_quantity is not None else None,
         }
         if admin:
-            items.append(ResultItemOut(**fields, estimated_value=row.value, cost_missing=row.value is None))
+            items.append(
+                ResultItemOut(
+                    **fields, estimated_value=row.value, cost_missing=row.value is None,
+                    written_value=row.item.written_value, surplus_status=row.item.surplus_status,
+                )  # fmt: skip
+            )
         else:
             items.append(ResultItemReadOut(**fields))
     return items, len(rows)
@@ -145,6 +163,12 @@ async def get_summary(session: AsyncSession, ctx: SecurityContext, execution_id:
         "surplus_count": sum(1 for row in rows if row.difference > 0),
         "accuracy": divergence.accuracy(len(rows), len(with_difference)),
         "moved_items": sum(1 for row in rows if row.round.moved_during_count),
+        # R14: once validated, what was written off without a reading; before, what is still unread
+        "labels_missing": await repository.labels_missing(
+            session, company_id=ctx.company_id, execution_id=execution.id,
+            validated=execution.status == ExecutionStatus.COMPLETED.value,
+        ),  # fmt: skip
+        "items_without_difference": len(rows) - len(with_difference),
     }
     if not access.is_admin(ctx):
         return ResultSummaryReadOut(**fields)
@@ -171,8 +195,14 @@ async def list_lots(session: AsyncSession, ctx: SecurityContext, execution_id: u
     item = await _item(session, ctx, execution_id, item_id)
     if item.kind != "semi_prepared":
         return []
-    lots, _ = await inventory_lots(session, ctx, ListLotsQuery(item_id=item.item_id, page_size=LOTS_PAGE))
-    return lots
+    # The depleted ones (balance zero, never deleted) stay out: one read per status that still has
+    # balance, so they never take the page (Stock-Count 14 §6.2)
+    lots: list[LotListOut] = []
+    for status in LOT_STATUSES_WITH_BALANCE:
+        page, _ = await inventory_lots(session, ctx, ListLotsQuery(item_id=item.item_id, status=status, page_size=LOTS_PAGE))
+        lots.extend(page)
+    # The order of the inventory (PVPS): expiry, then production, then code
+    return sorted(lots, key=lambda lot: (lot.expires_at, lot.produced_at, lot.code))
 
 
 async def list_rounds(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID) -> list[RoundOut]:
@@ -200,6 +230,25 @@ async def list_rounds(session: AsyncSession, ctx: SecurityContext, execution_id:
     ]
 
 
+async def _pot_label_pending(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, events: list
+) -> dict[uuid.UUID, bool]:
+    """event id -> whether the new label of the pot waits for its print now (Stock-Count 32 §10.4). Read from
+    the label of the lot when the trail is read: the event is written once, the print comes later."""
+    pots = [event for event, _ in events if event.event_type == EventType.POT_ACCEPTED.value]
+    if not pots:
+        return {}
+    refs = await repository.pot_labels_of_execution(session, company_id=ctx.company_id, execution_id=execution_id)
+    result = {}
+    for event in pots:
+        ref = refs.get((event.count_item_id, event.details["lot_code"], event.details["label"]))
+        result[event.id] = (
+            ref is not None
+            and (await resolve_label(session, ctx, lot_id=ref[0], portion_number=ref[1])).status is PortionStatus.LABEL_PENDING
+        )
+    return result
+
+
 async def list_events(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, params: PaginationParams
 ) -> tuple[list[EventOut], int]:
@@ -207,11 +256,14 @@ async def list_events(
     rows, total = await repository.list_events(
         session, company_id=ctx.company_id, execution_id=execution.id, offset=params.offset, limit=params.page_size
     )
+    pending = await _pot_label_pending(session, ctx, execution.id, rows)
     return [
         EventOut(
             id=event.id, event_type=event.event_type,
             item=RefOut(id=event.count_item_id, name=name) if event.count_item_id else None,
-            actor_name=event.actor_name, reason=event.reason, details=event.details, created_at=event.created_at,
+            actor_name=event.actor_name, reason=event.reason,
+            details={**event.details, "label_pending": pending[event.id]} if event.id in pending else event.details,
+            created_at=event.created_at,
         )  # fmt: skip
         for event, name in rows
     ], total

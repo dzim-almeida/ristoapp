@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ClipboardCheck, Play, RefreshCw, SearchX, Send, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Check, ClipboardCheck, Play, RefreshCw, ScanLine, SearchX, TriangleAlert } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -10,24 +10,28 @@ import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/co
 
 import AssignDialog from '../components/AssignDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
+import CountLabelReadingDialog from '../components/CountLabelReadingDialog.vue'
+import EventTimeline from '../components/EventTimeline.vue'
 import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
-import ExecutionMenu from '../components/ExecutionMenu.vue'
+import ExecutionActions from '../components/ExecutionActions.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import GroupProgressCard from '../components/GroupProgressCard.vue'
 import OverlapNotice from '../components/OverlapNotice.vue'
 import ProgressSummary from '../components/ProgressSummary.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import SubmitDialog from '../components/SubmitDialog.vue'
 import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
 import { useAssignExecution } from '../composables/useAssignExecution'
 import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExecution } from '../composables/useExecution'
+import { useExecutionEvents } from '../composables/useExecutionEvents'
 import { useResponsibles } from '../composables/useResponsibles'
 import { usePhone } from '../composables/useScreen'
 import { useStartExecution } from '../composables/useStartExecution'
 import { useSubmitExecution } from '../composables/useSubmitExecution'
 import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
-import { executionOriginText, groupStatus } from '../utils'
+import { executionOriginText, groupStatus, labelTotals } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -41,6 +45,8 @@ const executionId = computed(() => (typeof route.params.executionId === 'string'
 const detail = useExecution(computed(() => executionId.value || null))
 const execution = computed(() => detail.data.value ?? null)
 const responsibles = useResponsibles(isAdmin)
+// The trail here too: the responsible changes on this screen (Stock-Count 14 §6.1)
+const events = useExecutionEvents(executionId, computed(() => execution.value !== null))
 
 const starting = useStartExecution()
 const submitting = useSubmitExecution()
@@ -69,6 +75,8 @@ const canSeeResult = computed(
 const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
 
 // --- groups: one card per frozen group, or one for every item (D9) --------------------------------
+/** The next category still open, measured in the order of the list: "Continuar em {categoria}" (E02n). */
+const nextGroup = computed(() => (execution.value?.status === 'in_progress' ? execution.value.groups.find((group) => groupStatus(group) !== 'complete') ?? null : null))
 const groups = computed(() => {
   const current = execution.value
   if (!current) return []
@@ -76,6 +84,24 @@ const groups = computed(() => {
   const { total, counted, excluded } = current.progress
   return [{ id: ALL_ITEMS_GROUP, name: 'Insumos da contagem', position: 1, total, counted, excluded }]
 })
+// --- labels: summed from the items (Stock-Count 19 §9.1) -------------------------------------------
+const allItems = useQuery({
+  queryKey: computed(() => stockCountKeys.allItems(executionId.value)),
+  queryFn: () => stockCountService.listAllExecutionItems(executionId.value),
+  enabled: computed(() => execution.value !== null && execution.value.status !== 'draft'),
+})
+const labels = computed(() => (allItems.data.value ? labelTotals(allItems.data.value) : null))
+function groupLabels(groupId: string) {
+  if (!labels.value) return null
+  if (groupId === ALL_ITEMS_GROUP) return labels.value.total
+  return labels.value.byGroup.get(groupId) ?? { labels: 0, pots: 0 }
+}
+/** "Ler etiquetas": the responsible, while measuring, with a semi-prepared item in the count. */
+const canReadLabels = computed(
+  () => isResponsible.value && status.value === 'in_progress' && (allItems.data.value ?? []).some((item) => item.item.kind === 'semi_prepared'),
+)
+const readingOpen = ref(false)
+
 function openGroup(groupId: string, pendingOnly = false): void {
   void router.push({ name: MEASURE_ROUTE_NAME, params: { executionId: executionId.value, groupId }, query: pendingOnly ? { aba: 'pendentes' } : {} })
 }
@@ -97,13 +123,18 @@ const pendingNames = useQuery({
   queryFn: () => stockCountService.listExecutionItems(executionId.value, { groupId: null, status: 'pending', search: '', page: 1, pageSize: 6 }),
   enabled: submitting.pendingDialog,
 })
-async function submit(): Promise<void> {
+const submitOpen = ref(false)
+function submit(): void {
   if (!execution.value) return
   if (execution.value.progress.pending > 0) {
     submitting.pendingDialog.value = true
     return
   }
+  submitOpen.value = true
+}
+async function confirmSubmit(): Promise<void> {
   notice.value = await submitting.submit(executionId.value)
+  submitOpen.value = false
 }
 function viewPending(): void {
   submitting.pendingDialog.value = false
@@ -177,7 +208,8 @@ async function cancel(reason: string): Promise<void> {
           <StatusBadge kind="execution" :status="execution.status" />
         </div>
         <div class="flex items-center gap-3">
-          <ExecutionMenu :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
+          <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
+          <ExecutionActions :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
           <!-- The primary action: in the header from 640 px, fixed at the bottom on phones -->
           <div
             v-if="showPrimary || canReview || canSeeResult"
@@ -195,12 +227,7 @@ async function cancel(reason: string): Promise<void> {
               >
                 Iniciar contagem
               </BaseButton>
-              <BaseButton v-else :leading-icon="Send" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">
-                Enviar contagem
-              </BaseButton>
-              <p v-if="primaryDisabled" data-part="primary-hint" class="text-xs text-text-muted">
-                {{ execution.status === 'draft' ? 'Assuma a contagem para iniciar.' : 'Assuma a contagem para enviar.' }}
-              </p>
+              <p v-if="primaryDisabled && execution.status === 'draft'" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para iniciar.</p>
             </template>
             <BaseButton
               v-else-if="canReview"
@@ -224,31 +251,77 @@ async function cancel(reason: string): Promise<void> {
 
       <ExecutionHeaderCard :execution="execution" :now="now" />
       <OverlapNotice v-if="working" :overlaps="execution.overlaps" />
-      <ProgressSummary :progress="execution.progress" :groups="execution.groups" :last-saved-at="execution.last_saved_at" :hide-total="phone" />
+      <ProgressSummary
+        :progress="execution.progress"
+        :groups="execution.groups"
+        :last-saved-at="execution.last_saved_at"
+        :hide-total="phone"
+        :next-group="nextGroup?.name ?? null"
+        @continue="nextGroup && openGroup(nextGroup.id)"
+      />
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
         <div>
-          <h2 id="groups-title" class="text-lg font-semibold text-text">Grupos</h2>
-          <p class="mt-0.5 text-sm text-text-muted">Abra um grupo para medir os insumos. A ordem segue a da rotina.</p>
+          <h2 id="groups-title" class="text-lg font-semibold text-text">{{ execution.groups.length > 0 ? 'Categorias' : 'Grupos' }}</h2>
+          <p class="mt-0.5 text-sm text-text-muted">
+            {{ execution.groups.length > 0 ? 'Abra uma categoria para medir os insumos. A leitura de etiquetas (no topo) vale para a contagem inteira.' : 'Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.' }}
+          </p>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <GroupProgressCard
             v-for="group in groups"
             :key="group.id"
             :group="group"
-            :can-measure="execution.status === 'in_progress'"
+            :labels="groupLabels(group.id)"
+            :highlighted="group.id === nextGroup?.id"
             @open="openGroup(group.id)"
           />
         </div>
       </section>
 
+      <!-- The submission sits at the foot of the categories (E02n): the pending count says what is left -->
+      <footer
+        v-if="showPrimary && execution.status !== 'draft'"
+        data-part="submit-footer"
+        class="flex flex-wrap items-center justify-between gap-3"
+      >
+        <p data-part="submit-missing" class="text-sm text-text-muted">
+          {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para enviar a contagem.` : 'Todos os insumos estão contados.' }}
+        </p>
+        <div class="flex flex-col items-end gap-1">
+          <BaseButton :leading-icon="Check" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">Enviar contagem</BaseButton>
+          <p v-if="primaryDisabled" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para enviar.</p>
+        </div>
+      </footer>
+
+      <EventTimeline
+        :events="events.data.value?.data ?? []"
+        :origin="executionOriginText(execution)"
+        :now="now"
+        :loading="events.isPending.value"
+        :error="events.isError.value"
+        @retry="events.refetch()"
+      />
+
       <SubmitPendingDialog
         v-model:open="submitting.pendingDialog.value"
         :pending-count="execution.progress.pending"
-        :names="(pendingNames.data.value?.data ?? []).map((item) => item.item.name)"
+        :items="(pendingNames.data.value?.data ?? []).map((item) => ({ name: item.item.name, semi: item.item.kind === 'semi_prepared' }))"
         :loading="pendingNames.isPending.value"
         @view-pending="viewPending"
       />
+      <SubmitDialog
+        v-model:open="submitOpen"
+        :code="execution.code"
+        :subtitle="`${title} · ${execution.progress.counted} ${execution.progress.counted === 1 ? 'insumo' : 'insumos'}`"
+        :items="execution.progress.counted"
+        :labels="labels?.total"
+        :cut-at="execution.cut_at"
+        :now="now"
+        :pending="submitting.pending.value"
+        @confirm="confirmSubmit"
+      />
+      <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
       <AssignDialog
         v-if="isAdmin && auth.user"
         v-model:open="assignOpen"

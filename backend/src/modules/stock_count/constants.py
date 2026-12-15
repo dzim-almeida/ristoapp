@@ -21,9 +21,32 @@ ITEM_NAME_MAX_LENGTH = 120
 ITEM_SKU_MAX_LENGTH = 40
 CATEGORY_NAME_MAX_LENGTH = 80
 PACKAGE_NAME_MAX_LENGTH = 60
+LOT_CODE_MAX_LENGTH = 30
+LABEL_NUMBER_MAX = 9999
+LABEL_TEXT_MAX_LENGTH = 120  # "Porção 3 de 10" and "OP-2026-084-3"
 TIMEZONE_MAX_LENGTH = 40
 
 
 def format_code(number: int) -> str:
     """CT-0042: per company, never reused (decision 18)."""
     return f"{CODE_PREFIX}{number:0{CODE_MIN_DIGITS}d}"
+
+# Validate and write off (Stock-Count 16), provisional values to calibrate with the client
+SURPLUS_TOLERANCE_PERCENT = 1  # of the balance at the marker (write-off decision 50)
+SURPLUS_TOLERANCE_FLOOR = 5  # g or ml; zero for units
+POT_TOLERANCE_PERCENT = 5  # of the balance of the pot, only upwards (count decision 153)
+CONSUMPTION_WARNING_PERCENT = 85  # real below this share of the orders' estimate warns (count decision 113)
+DISCARD_CAUSE_MAX_LENGTH = 60  # the label of the unified cause list (Revision 8 D4)
+FOUND_LABELS_MAX = 5000  # used labels found in one count: bounds the body of the validation
+
+# Bands of what the count leaves unexplained, over the real consumption (write-off decision 73;
+# provisional)
+UNEXPLAINED_GREEN_PERCENT = 5
+UNEXPLAINED_AMBER_PERCENT = 15
+
+# Period CMV (Stock-Count 23), provisional values to calibrate with the client (count decision 131)
+OPERATIONAL_DAY_START_HOUR = 4  # the closing after midnight counts on the right day
+CMV_PERIOD_MAX_DAYS = 366
+
+# Sales next to the CMV are kept and switched off (count decision 147; Stock-Count 30 D5)
+SALES_COMPARISON_ENABLED = False

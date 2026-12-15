@@ -6,12 +6,15 @@ import { h } from 'vue'
 import { RouterView } from 'vue-router'
 
 import type { Role } from '@/features/auth/types'
+import { ApiError } from '@/shared/api/errors'
 import { BaseCheckbox, BaseSegmentedControl, BaseTooltipProvider } from '@/shared/components'
 
-import { CATEGORIES, executionDetail, GROUP_OPTIONS, ITEM_OPTIONS, page, RESPONSIBLES, SELECTION_PREVIEW } from '../fixtures'
+import CountKindCards from '../components/CountKindCards.vue'
+
+import { CATEGORIES, executionDetail, GROUP_OPTIONS, ITEM_OPTIONS, page, RESPONSIBLES, SELECTION_PREVIEW } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { mockScreenWidth } from '../test-screen'
-import { signIn, testRouter } from '../test-utils'
+import { mockScreenWidth } from '../test-support/test-screen'
+import { signIn, testRouter } from '../test-support/test-utils'
 import AdHocView from './AdHocView.vue'
 
 const SELF_ID = '99999999-9999-4999-8999-999999999999'
@@ -52,8 +55,16 @@ async function mountView(role: Role = 'admin') {
 }
 
 const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)!
+/** "Completa" is the scope `all`; the other three are the tabs of "Parcial" (Stock-Count 37 §8.3). */
 async function scope(value: string) {
-  wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', value)
+  const cards = wrapper!.getComponent(CountKindCards)
+  if (value === 'all') {
+    cards.vm.$emit('update:modelValue', 'complete')
+  } else {
+    if (cards.props('modelValue') === 'complete') cards.vm.$emit('update:modelValue', 'partial')
+    await flushPromises()
+    wrapper!.getComponent(BaseSegmentedControl).vm.$emit('update:modelValue', value)
+  }
   await flushPromises()
 }
 const check = async (index: number) => {
@@ -72,7 +83,10 @@ describe('AdHocView', () => {
     }
     await mountView()
     expect(wrapper!.get('h1').text()).toBe('Nova Contagem Avulsa')
+    // F15 (2026-12-04): it opens on the complete count, not on an empty "Grupos"
+    expect(wrapper!.getComponent(CountKindCards).props('modelValue')).toBe('complete')
 
+    await scope('groups')
     await check(0)
     expect(await sent()).toMatchObject({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id], responsible_id: SELF_ID, modality: 'blind', start: true })
 
@@ -98,6 +112,7 @@ describe('AdHocView', () => {
   it('saves a draft, and asks for a choice before sending an empty one', async () => {
     const create = vi.spyOn(stockCountService, 'createExecution').mockResolvedValue(executionDetail())
     await mountView('stockist')
+    await scope('groups')
 
     await button('Salvar rascunho').trigger('click')
     await flushPromises()
@@ -124,9 +139,23 @@ describe('AdHocView', () => {
     expect(button('Tentar novamente')).toBeDefined()
   })
 
+  it('warns when the preview of the complete count says no group counts in the CMV, and turns both buttons off', async () => {
+    // Stock-Count 37 · case 06
+    vi.mocked(stockCountService.previewSelection).mockRejectedValue(new ApiError(422, 'COUNT_NO_CMV_GROUPS', 'x'))
+    await mountView()
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    await flushPromises()
+
+    expect(wrapper!.text()).toContain('Nenhum grupo conta no CMV')
+    expect(wrapper!.get('[data-part="complete-notice"] a').attributes('href')).toBe('/estoque/grupos')
+    expect(button('Iniciar contagem').attributes()).toHaveProperty('disabled')
+    expect(button('Salvar rascunho').attributes()).toHaveProperty('disabled')
+  })
+
   it('turns "Iniciar contagem" off for a selection over the limit', async () => {
     vi.mocked(stockCountService.previewSelection).mockResolvedValue({ item_count: 1240, skipped_inactive: 0, groups: [], too_large: true })
     await mountView()
+    await scope('groups')
     await check(0)
     await new Promise((resolve) => setTimeout(resolve, 450))
     await flushPromises()

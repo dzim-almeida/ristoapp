@@ -33,6 +33,11 @@ const withoutSession = () => vi.spyOn(authService, 'refresh').mockRejectedValue(
 /** The routes of the signed-in area (children of the MainLayout). */
 const shellChildren = () => routes.find((route) => route.path === '/')!.children!
 const moduleRoutes = () => shellChildren().filter((route) => route.meta?.nav)
+/** The sidebar of a role, in its order: the routes without roles and the ones of the role. */
+const menu = (role: 'admin' | 'stockist' | 'cook') =>
+  moduleRoutes()
+    .filter((route) => !route.meta?.roles || route.meta.roles.includes(role))
+    .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
 
 /** Every `component: () => import(...)` of the routes, children included. */
 function lazyPages(records: RouteRecordRaw[]): (() => Promise<unknown>)[] {
@@ -67,8 +72,9 @@ afterEach(() => {
 const current = () => router.currentRoute.value
 
 describe('routes', () => {
-  it('has the nine modules with name, title, icon and unique order', () => {
-    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds Vendas
+  it('has the nine modules with name, title, icon and an order unique for each role', () => {
+    // NAV-01 case 01; Tech-spec 05 adds Fichas Técnicas, Production 04 adds Produções, Sales 10 adds
+    // Vendas. Transactions 21 takes out Minhas movimentações: the cook has no movements item (§6)
     const modules = moduleRoutes()
 
     expect(modules).toHaveLength(9)
@@ -77,17 +83,23 @@ describe('routes', () => {
       expect(route.meta?.title).toBeTruthy()
       expect(route.meta?.nav?.icon).toBeTruthy()
     }
-    const orders = modules.map((route) => route.meta!.nav!.order)
-    expect(new Set(orders).size).toBe(9)
+    for (const role of ['admin', 'stockist', 'cook'] as const) {
+      const orders = menu(role).map((route) => route.meta!.nav!.order)
+      expect(new Set(orders).size).toBe(orders.length)
+    }
   })
 
   it('orders the sidebar as in the Figma', () => {
     // NAV-01 case 02; Production 04 · case 14
-    const labels = [...moduleRoutes()]
-      .sort((a, b) => a.meta!.nav!.order - b.meta!.nav!.order)
-      .map((route) => route.meta!.title)
+    const labels = menu('admin').map((route) => route.meta!.title)
 
     expect(labels).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Movimentações', 'Vendas', 'Contagem', 'Compras', 'Configurações'])
+  })
+
+  it('gives the cook Estoque (Inventory 41) and no movements item (Transactions 21 §6)', () => {
+    // Inventory 41 §6 puts Estoque back in the cook's menu; Transactions 21 takes out "Minhas movimentações"
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Compras'])
+    expect(menu('stockist').map((route) => route.meta!.title)).toContain('Movimentações')
   })
 
   it('loads every page and the layout on demand', () => {
@@ -125,6 +137,15 @@ describe('router', () => {
     await router.push('/contagem')
 
     expect(current().name).toBe('forbidden')
+  })
+
+  it.each(['admin', 'stockist', 'cook'] as const)('sends the %s to the not-found page in /minhas-movimentacoes, which is gone', async (role) => {
+    // Transactions 21 §6: the old link falls into the not-found page of the app
+    vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role } })
+
+    await router.push('/minhas-movimentacoes')
+
+    expect(current().name).toBe(NOT_FOUND_ROUTE_NAME)
   })
 
   it('opens Contagem on the overview for the stockist', async () => {
@@ -237,6 +258,21 @@ describe('device area', () => {
 
   it('keeps the device routes out of the signed-in area', () => {
     expect(shellChildren().some((route) => route.meta?.device)).toBe(false)
+  })
+
+  it('orders the device menu as the A01: Ler etiqueta, Produções, Lotes e Validade, Insumos, Fichas Técnicas (no Movimentações)', async () => {
+    // Operational 10 · case 29
+    const menu = router
+      .getRoutes()
+      .filter((record) => record.meta.device && record.meta.nav && typeof record.name === 'string')
+      .sort((a, b) => a.meta.nav!.order - b.meta.nav!.order)
+      .map((record) => record.meta.title)
+    expect(menu).toEqual(['Ler etiqueta', 'Produções', 'Lotes e Validade', 'Insumos', 'Fichas Técnicas'])
+
+    // Lotes moved out of Produções; the names did not change (D5)
+    withoutSession()
+    await router.push('/dispositivo/lotes')
+    expect(current().name).toBe('dispositivo-producao-lotes')
   })
 })
 

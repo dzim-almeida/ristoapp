@@ -15,6 +15,11 @@
 > - **Rotas de Produções** como texto em `constants.ts` (`LOTS_ROUTE_NAME`, `LOT_ROUTE_NAME`), como a `ficha-tecnica`.
 > - **Arquivos fora da lista:** `types.ts`, `constants.ts` (chave `itemLots` e as rotas), `components/ItemLotsSection.test.ts`, `views/ItemDetailView.stories.ts` (story "com lotes"), e os testes `InventoryView.test.ts` e `ItemDetailView.test.ts` (rotas de lotes no roteador de teste e o mock da lista de lotes).
 
+
+> **Revisão 2 (2026-12-03):** a Inventory 32 tirou a coluna "Separado" do bloco Lotes ("Guardado" virou "Saldo", o `balance` do lote), o rodapé "Vencido não conta no saldo livre" e trocou a descrição para "Saldo de cada produção. A leitura da etiqueta tira do lote a porção lida." (D9).
+
+> **Revisão 3 (2026-12-07):** o "Descartar lote" do bloco Lotes passa a pedir justificativa, que a API exige desde a decisão 163 (`DiscardRequest.justification`). O diálogo ganha o campo **Justificativa**: texto sem espaços nas pontas, de **10 a 500 caracteres** (os mesmos limites da API). O botão "Descartar lote" só habilita com a justificativa válida, e o envio leva o texto no corpo de `POST /inventory/lots/{id}/discard` (`{ "justification": "…" }`). Um 422 na justificativa mostra a mensagem em português sob o campo, e não a mensagem da API, que vem em inglês. O motivo da perda continua "Validade vencida": a justificativa é o texto de quem descarta. O diálogo usa o `BaseDialog` com o rodapé do estorno (`ReversalDialog`), porque `BaseConfirmDialog` não tem estado desabilitado. **Sem frame no Figma para a tela de Lotes:** o A14 do `LINKS-CONTAGEM-E-ETIQUETA.md` é o descarte pela leitura da etiqueta, não o diálogo deste bloco, e não foi conferido aqui. Pendência: a leitura da etiqueta (`useLabelReading`, A14) ainda chama o descarte sem justificativa e recebe 422 até ganhar o campo. Testes em `ItemLotsSection.test.ts` e `service.test.ts`.
+
 ---
 
 ## 1. Objetivo

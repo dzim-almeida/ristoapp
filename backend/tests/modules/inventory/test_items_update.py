@@ -28,10 +28,11 @@ async def test_update_requires_a_writer_role_and_a_token(client, as_cook, create
 
 
 async def test_stockist_updates_registration_data(
-    client, as_stockist, created_item, make_category, company_a, audit_rows
+    client, as_stockist, created_item, make_category, company_a, audit_rows, group_a, link_group_category
 ):
     """Inventory 04 · case 02."""
     meats = await make_category(name="Conservas")
+    await link_group_category(group_a, meats)  # the category must be in the item's group (Inventory 47)
     body = {"name": "Milho verde", "sku": "MLH-1", "description": "Lata grande.", "category_id": str(meats.id)}
 
     response = await client.patch(f"{URL}/{created_item['id']}", json=body, headers=as_stockist)
@@ -102,9 +103,9 @@ async def test_update_null_clears_sku_and_description(client, as_admin, created_
     assert (data["sku"], data["description"]) == (None, None)
 
 
-@pytest.mark.parametrize("body", [{"name": None}, {"category_id": None}])
-async def test_update_refuses_null_name_or_category(client, as_admin, created_item, body):
-    """Inventory 04 · case 10."""
+@pytest.mark.parametrize("body", [{"name": None}, {"group_id": None}])
+async def test_update_refuses_null_name_or_group(client, as_admin, created_item, body):
+    """Inventory 04 · case 10; Inventory 47 · case 14 (a null category clears it, case 13)."""
     response = await client.patch(f"{URL}/{created_item['id']}", json=body, headers=as_admin)
 
     assert response.status_code == 422

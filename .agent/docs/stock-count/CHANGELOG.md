@@ -1,133 +1,93 @@
 # Stock-Count — Histórico de alterações
 
-## 2026-11-26 — Stock-Count 13 Responsivo das telas de contagem (frontend)
-**Módulos afetados:** stock-count (frontend), components (`BaseTable` em cartões, opt-in)
-### Adicionado
-- Celular (< 640 px): cartões por item na Visão Geral (rotinas e execuções), nos Grupos, no histórico da rotina, na Conferência e no Resultado (o do estoquista sem valores); busca com o botão "Filtros" e o painel em tela cheia (Visão Geral, Grupos, Conferência e Resultado); o "+" com o menu dos botões do cabeçalho na Visão Geral; a busca dos Grupos fixa no topo; a barra do total fixa no topo do Progresso; o indicador de salvamento fixo no topo da Medição; "Ajustar estoque" como botão com texto no cartão.
-- Tablet (640 a 1023 px): o resumo da avulsa antes de "O que contar"; frequência e horário lado a lado na rotina; a ficha da Medição recolhida com "Mostrar detalhes" (também no celular) e as medições abaixo do nome; na Conferência, o nome do item abre a gaveta com os números, a causa e as ações.
-### Alterado
-- Formulário do grupo no celular: sem alça e sem arrastar (só as setas). Abas de escopo da avulsa: 2×2 no celular e largura natural no tablet, sem rótulo cortado.
-- Tabelas que cortavam a coluna de ações: rotinas em 1280 px com nomes longos, conferência em 1280 px com item movimentado, histórico da rotina e conferência no tablet.
-### Decisões
-- Diálogos sem tela cheia no celular (padrão do `BaseDialog`); indicadores um por linha no celular (Stock-Count 07). Detalhes na §8 da spec e no relatório da verificação ("Responsivo fechado em 2026-11-26").
+> Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
-## 2026-11-26 — Verificação ponta a ponta V1–V16 (correções da conferência)
+## 2026-12-14 — Stock-Count 38: contagem completa dividida pelos grupos de insumo (backend)
+**Módulos afetados:** stock-count (backend + migração `da9b1aaa41cd`), inventory (leitura pública). Sem rota ou campo novo.
+### Alterado
+- A contagem completa (avulsa e da rotina "Todos os insumos") congela um grupo por grupo de insumo que conta no CMV e tem insumo contável, por nome: a tela mostra um cartão por grupo com o progresso, em vez do cartão único. Contagens já criadas ficam em lista única. A prévia da completa lista os grupos.
+### Adicionado
+- `stock_count_execution_groups.inventory_group_id` (sem FK; `group_id` passa a anulável; CHECK `one_source`). O downgrade apaga os grupos congelados das contagens completas (os insumos ficam).
+- Inventory: `get_item_groups` e `ItemGroupRef` no `public.py`.
+
+## 2026-12-14 — Stock-Count 37: contagem completa ou parcial (frontend)
+**Módulos afetados:** stock-count (frontend). Sem mudança de API.
+### Alterado
+- Contagem avulsa: "O que contar" abre com os cartões **Completa** e **Parcial** (os da ficha técnica). A Completa mostra o aviso "Entram só os grupos que contam no CMV", com o total e o link "Ver grupos de insumo"; a Parcial traz as abas Insumos, Categorias e Grupos (volta à última aba usada). O resumo da completa diz "N insumos do CMV".
+- Rotina: o controle "Todos os insumos" · "Grupos" vira os mesmos cartões; a Parcial segue por grupos de contagem.
+- "Todos os insumos" vira "Completa" na tabela de rotinas, no cabeçalho da rotina e no da execução.
+### Adicionado
+- `COUNT_NO_CMV_GROUPS`: a prévia da avulsa mostra o aviso e desliga "Iniciar contagem" e "Salvar rascunho"; a criação e o início da ocorrência mostram a mensagem; a prévia da rotina com 0 mostra o aviso (a rotina ainda salva). Novo texto de `SELECTION_EMPTY` na completa.
+- `CountKindCards` e `CompleteCountNotice`.
+
+## 2026-12-13 — Stock-Count 36 (fechamento e CMV pela opção): fechamento e CMV pelos grupos que contam no CMV (backend)
+**Módulos afetados:** stock-count (backend). Sem rota, campo ou erro novo; mudam valores de campos existentes.
+### Alterado
+- Uma contagem fecha o ciclo quando cobre os insumos dos grupos marcados (`covers_cmv`, antes `covers_all`); sem insumo CMV nada fecha. A prévia (`closing`) e o `kind` seguem a regra.
+- O fechamento grava em `stock_count_closing_items` só os insumos da contagem que são CMV na validação; a completude (`complete`/`partial`, "faltam N") e `missing_at_closing` seguem o mesmo conjunto, lido uma vez por validação.
+- O CMV de cada ciclo (`GET /cmv`, `/cmv/cycles/{id}`, relatório da contagem) soma só os insumos que o fechamento do fim exigiu; mudar a opção ou o grupo do insumo não muda ciclo fechado. Fechamentos antigos mantêm o CMV (exigiram todos os contáveis).
+### Mantido
+- Insumo fora do CMV contado num fechamento é medido e baixado do estoque normalmente; aparece no relatório da contagem, não no cartão do ciclo.
+
+## 2026-12-13 — Stock-Count 35 (contagem completa pelos grupos CMV): contagem completa pelos grupos que contam no CMV (backend)
+**Módulos afetados:** stock-count (backend). Sem rota ou campo novo.
+### Alterado
+- `scope="all"` e a rotina "Todos os insumos" (`all_items`) trazem só os insumos contáveis (ativos, e inativos com saldo) dos grupos do inventory que contam no CMV, em lista única, na ordem de categoria e nome. Com todos os grupos marcados (o padrão) nada muda.
+- `composition.cmv_item_ids` para a Stock-Count 36 (da mesma série).
+### Adicionado
+- Erro `422 COUNT_NO_CMV_GROUPS` na prévia e na criação da avulsa e ao iniciar a ocorrência; a prévia da rotina com `all_items` mostra `unique_item_count=0`. A contagem aberta mantém a composição congelada.
+- Numerada 35 e 36 (a 33 e a 34 são as specs do estoque do ciclo e dos anéis, do mesmo dia).
+
+## 2026-12-13 — Stock-Count 34: cartão "CMV do ciclo" com os anéis (frontend)
 **Módulos afetados:** stock-count (frontend)
+### Alterado
+- O cartão "CMV do ciclo" do relatório da contagem segue o G01i-1 novo (`2064:1373`): a equação saldo inicial + compras − saldo final = CMV total, o anel do estoque do ciclo (com as compras listradas) e o anel da composição do CMV. Todos os valores vêm da API (Stock-Count 33).
+- `WeekCmvCascade` dá lugar a `CycleCmvCard` e `CmvRing`.
+### Removido
+- A cascata, a barra "Valor de estoque", a legenda Aumenta/Reduz, a linha-ponte "Soma dos insumos…" do "Consumo por insumo" e o `sumMoney`.
 ### Corrigido
-- Conferência: pedir recontagem ou cancelar a contagem não relê mais o resultado da contagem que saiu da conferência (eram três `409 RESULT_NOT_AVAILABLE` no console). Revisão 3 da Stock-Count 11.
-- Gaveta "Ver rodadas anteriores": a parcela mostra a unidade como o resto da tela ("12 L", não "12 l"). Revisão 4 da Stock-Count 11.
+- **Teste instável do frontend:** um caso de `ExecutionsTable.test.ts` falhava quando o arquivo rodava inteiro. O helper `menuOf` agora espera o menu fechado devolver o foco.
 
-## 2026-11-26 — Stock-Count 12 Resultado, histórico e contagem corretiva (frontend)
-**Módulos afetados:** stock-count (frontend)
+## 2026-12-13 — Stock-Count 33: estoque do ciclo e composição do CMV (backend)
+**Módulos afetados:** stock-count (backend)
 ### Adicionado
-- `/contagem/execucoes/:executionId/resultado` (admin e estoquista; o admin de uma contagem enviada vai à conferência): cabeçalho com "Validada por...", aviso de contagem já corrigida, aviso de vendas (admin), cartões em R$ (admin) ou de contagem (estoquista, sem valor nem causa), tabela com a causa em texto e "Ajustar estoque" (três pontos que abrem Movimentações preenchido, sem gravar nada), excluídos e a trilha de eventos.
-- "Contagem corretiva" (admin, contagem concluída sem correção): diálogo com os itens, "Marcar com divergência", responsável, modalidade e instruções; cria o rascunho e abre o progresso.
-- Progresso: "Ver resultado" para o estoquista depois do envio.
+- **API (aditivo):** o ciclo fechado (`CycleOut`) traz `stock_value` (saldo inicial + compras), `stock_cmv_percent` (CMV sobre o estoque do ciclo, uma casa, meia para cima; `null` sem estoque) e `composition` (`unexplained`, `production`, `adjustments`, `losses`, `others`, `surpluses`), com a soma, menos as sobras, igual ao `total`. Vale em `GET /stock-count/cmv`, no detalhe do ciclo e no `cycle` do relatório. Sem migração.
+
+## 2026-12-13 — Spec do cartão "CMV do ciclo" com os anéis (docs)
+**Módulos afetados:** nenhum código.
+### Adicionado
+- [Stock-Count 33](../../specs/stock-count/completed/SPEC-33-CYCLE-STOCK-COMPOSITION-STOCK-COUNT.md) (backend) e [Stock-Count 34](../../specs/stock-count/completed/SPEC-34-FRONT-CYCLE-CMV-RINGS-STOCK-COUNT.md) (tela), aprovadas pelo usuário em 2026-12-13. A tela troca a barra e a cascata do cartão "CMV do ciclo" por dois anéis: o do estoque do ciclo e o da composição do CMV (frame G01i-1 novo, `2064:1373`).
+- Contrato aditivo aprovado pelo usuário: o ciclo ganha `stock_value`, `stock_cmv_percent` e `composition`, porque todos os dados do cartão vêm do backend (Q1-B). As respostas Q2 a Q5 ficaram com a opção A e estão na §13 da Stock-Count 34.
 ### Alterado
-- Tabela do resultado (conferência e resultado): a coluna "Insumos / Grupo" mostra só o nome e o grupo; a diferença e o percentual ficam só na coluna "Diferença" (pedido do usuário).
-### Decisões
-- Revisão 1 da spec: textos e aparência sem frame, a etapa "Validada" na ficha, o contrato de `details` dos eventos.
+- [Links do Figma](./figma/LINKS-CONTAGEM-E-ETIQUETA.md): o G01i-1 `2064:1373` substitui o `1867:7980`, que saiu do arquivo. Os textos que o usuário trocou na conversa ficam registrados ("CMV total", "Compras" e "Estoque final").
 
-## 2026-11-26 — Stock-Count 11 Conferência, recontagem e validação (frontend)
+## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
 **Módulos afetados:** stock-count (frontend)
-### Adicionado
-- `/contagem/execucoes/:executionId/conferencia` (só o admin, `requireAdmin`; as outras situações levam ao progresso ou ao resultado): ficha com "Enviada", aviso de vendas atrasadas, aviso e gaveta dos itens movimentados (aceitar, desfazer, pedir recontagem), quatro cartões do resumo, filtros na URL, tabela com diferença em cor e sinal, valor estimado, causa (padrão "Não identificada"), alertas e lotes do semi-preparado lidos sob demanda, bloco dos excluídos.
-- Menu do item com "Pedir recontagem" (troca opcional do responsável, leva ao progresso), "Ver rodadas anteriores" (gaveta) e "Excluir item"; "Validar contagem" só com todos os movimentados decididos, diálogo com o resumo e os bloqueios da API, e o resultado com "Contagem validada.".
-### Decisões
-- Revisão 1 da spec: a versão do item lida antes de excluir e recontar, todas as faltas e sobras enviadas com causa ao validar, padrões do sistema no tablet e no celular.
-
-## 2026-11-26 — Stock-Count 10 Progresso e medição (frontend)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- `/contagem/execucoes/:executionId` (admin e estoquista): ficha da contagem, aviso de outra contagem aberta, progresso com contadores e itens repetidos, cartões dos grupos (ou "Insumos da contagem" na avulsa sem grupos), "Enviar contagem" só para o responsável (desabilitado com a dica para o admin), "Iniciar contagem" no rascunho, diálogo "Há itens sem medição" sem chamar a API, menu com "Assumir ou atribuir" e "Cancelar contagem", avisos de enviada, cancelada e não responsável.
-- `/contagem/execucoes/:executionId/grupos/:groupId` (e `.../grupos/todos`): abas e busca na URL, parcelas por unidade ou embalagem, total na hora calculado como o backend, "Saldo esperado" só na contagem aberta, salvamento automático 600 ms depois da última tecla, em fila por item com a versão da resposta, "Salvando…", "Salvo às…", "Erro ao salvar" com "Tentar novamente", conflito de versão com "Entendi" e o aviso ao sair com medição não salva.
-### Decisões
-- Revisão 1 da spec: a ficha sem o papel do responsável (o contrato não manda), o bloqueio do salvamento pendente na saída da medição, textos sem frame decididos, padrões do sistema no celular.
-
-## 2026-11-26 — Stock-Count 09 Rotinas e contagem avulsa (frontend)
-**Módulos afetados:** stock-count (frontend)
-### Adicionado
-- `/contagem/rotinas/nova` e `/contagem/rotinas/:routineId/editar` (só o admin): dados, as quatro frequências com o campo de cada uma, prévia das próximas ocorrências e dos insumos únicos vinda do servidor (400 ms depois da última mudança), grupos com o diálogo de adicionar, a modalidade travada depois da primeira contagem, `PATCH` só com o que mudou, erros da API no campo certo e a pergunta ao sair com alterações. "Criar novo grupo" guarda o formulário em memória e volta com o grupo novo escolhido.
-- `/contagem/rotinas/:routineId` (admin e estoquista): faixa da ocorrência com o progresso, cartão de configuração, histórico com filtros na URL (acurácia só para o admin), "Iniciar" (com "Quem conta?" quando o responsável padrão foi desativado) e "Continuar contagem", menu com pausar, retomar e cancelar o dia.
-- `/contagem/avulsa` (admin e estoquista): os quatro escopos, resumo deduplicado com avisos e limite, responsável e modalidade (travados para o estoquista), "Salvar rascunho" e "Iniciar contagem".
 ### Alterado
-- Menu da linha da rotina na Visão Geral: pausar e retomar de verdade e o item "Cancelar o dia".
-### Decisões
-- Revisão 1 da spec: progresso pela execução aberta (`GET /executions/{id}`), horário e data com máscara (o `BaseInput` não tem `time` nem `date`), textos sem frame decididos, padrões do sistema no celular.
+- "Módulo de auditoria e estoque" sai do cabeçalho da Visão Geral da contagem.
 
-## 2026-11-26 — Stock-Count 08 Grupos de insumos (frontend)
+## 2026-12-14 — Responsivo no celular: tabelas do CMV, medição, histórico e celular deitado (frontend)
 **Módulos afetados:** stock-count (frontend)
-### Adicionado
-- `/contagem/grupos` (admin e estoquista): busca, filtros de categoria e situação na URL, tabela com insumos, rotinas vinculadas e data, inativar e reativar pelo menu da linha (só o admin).
-- `/contagem/grupos/novo` e `/contagem/grupos/:groupId` (só o admin, `requireAdmin`): nome, descrição, lista ordenada por arrastar e por setas, diálogo de adicionar insumos em lote, bloqueio de insumo inativo, erros da API no lugar certo, "Erro ao salvar" sem perder o formulário e a pergunta ao sair com alterações.
-- `?retorno=` (lista branca) para a Stock-Count 09 voltar à rotina com o grupo criado.
-### Decisões
-- Revisão 1 da spec: o inativo é casado pelo nome (a API não manda o id), `?rotina=` para voltar à edição da rotina, avisos no estado da navegação, padrões do sistema no celular.
+Origem: varredura das telas em 390, 360 e 320 px e em paisagem (667 px) com o backend e os dados dos seeds. Nenhuma tela estourava a largura da página; os defeitos estavam em tabelas com rolagem lateral e em componentes apertados.
+### Corrigido
+- **Tabelas do CMV no celular (< 640 px):** `CycleItemsTable` (o ciclo, com o CMV fora da tela), `ReportConsumptionTable` ("% do CMV" cortado, valores em duas linhas) e `CyclesTable` ("Situação" cortada, período em cinco linhas) viram cartões, no padrão do módulo (`usePhone`, `BaseTable` com `stacked` e o slot `card`). Os `data-part` da tabela se mantêm nos cartões. O cartão do ciclo fecha com o "Total do ciclo".
+- **Medição:** as três abas dividem a largura do celular (`block` e `wrap` do `BaseSegmentedControl`), em vez de rolar de lado e esconder "Contados". A linha de medição quebra em duas (quantidade, depois unidade e lixeira) onde não cabe em uma, e o campo "Quantidade" deixa de ficar com 96 px e o placeholder cortado.
+- **Progresso:** o botão "Mostrar histórico" sai de ao lado do título (que quebrava em três linhas) e vai para baixo do cabeçalho do cartão.
+- **Celular deitado (640 a 767 px):** a Visão Geral perdia as colunas finais, e o menu ⋮ da linha ficava fora da tela. Abaixo de 1024 px a "Composição" desce para baixo da origem (`useTablet`), a coluna de ações encolhe para o botão, e abaixo de 768 px o recuo das células é de 8 px (`px-2!`). A tabela de resultado ganha o mesmo recuo e perde a rolagem de 6 a 16 px que tinha só por causa dele.
+- **Filtros (640 a 767 px):** o `FiltersPanel` abre o painel "Filtros" abaixo de 768 px (novo `useCompact`), e não de 640. Entre 640 e 767 px a barra empilhava os quatro filtros um por linha. O `BaseFilterBar` (compartilhado) não mudou.
+### Pendente
+- **A 1024 px (tablet deitado, menu lateral aberto)** a Visão Geral, o resultado e a conferência ainda rolam de lado (702 px de área para 857 a 1002 px de tabela). Já era assim e não é de celular; não foi tratado.
+- **Menores, não pedidos:** placeholders cortados nas buscas ("Buscar por cód…"), "Contagem Estela…" na ficha da medição, o banner "Você não é o responsável" apertado, o ⋮ solto à esquerda de "Editar rotina" e links de código com 17 a 24 px de altura.
+- O gráfico "CMV fechado por ciclo" rola de lado no celular (8 barras em 266 px); é rolagem proposital e ficou como está.
+### Verificado
+- Vitest inteiro (373 arquivos, 2619 testes), `vue-tsc -p tsconfig.app.json` e lint sem achados. No navegador (Chromium emulado): 390, 360, 320, 640, 667 e 768 px sem rolagem lateral além do gráfico.
 
-## 2026-11-25 — Stock-Count 07 Base da feature e Visão Geral (frontend)
-**Módulos afetados:** stock-count (frontend), nav (o item "Contagem" passa a admin e estoquista)
-### Adicionado
-- `features/stock-count`: rotas da série em `constants.ts`, `stockCountRoutes` (mãe `contagem` com a Visão Geral) e `requireAdmin` para as telas só do admin; service, schemas zod do contrato real, filtros na URL e utilitários de data no fuso de São Paulo.
-- Visão Geral em `/contagem`: quatro indicadores, abas Rotinas e Execuções com o total, busca e filtros na URL, tabelas com selo de situação, ocorrência atrasada em vermelho, menu da linha da rotina (admin), estados de carregando, vazio, vazio filtrado e erro. Stories `StockCount/StockCountView`.
+## 2026-12-10 — Documentação enxugada: arquivo, funcionamento unificado e status atualizado (docs)
+**Módulos afetados:** nenhum código.
 ### Alterado
-- O cozinheiro deixa de ver "Contagem" e recebe "sem permissão" pela URL; o placeholder `ModuleUnderConstruction` saiu da feature.
-### Decisões
-- Revisão 1 da spec: calendário real (24/11/2026 é terça), textos derivados, filtro de situação sobre uma página de até 100 rotinas, padrões do sistema no celular.
+- Documentos superados e registros de verificação movidos para [`archive/`](./archive/), fora do índice: acordo e planejamento da baixa, o CMV por período antigo, ADR-001, verificações V1–V16 e C1–C11, progresso, coordenação da ADR-003, anexos e os links de Figma de rodadas antigas.
+- `PLANEJAMENTO-CONTAGEM-E-ETIQUETA` virou [`COMO-FUNCIONA`](./COMO-FUNCIONA.md), o documento único de funcionamento. O CMV por ciclo (ADR-003) substitui o CMV por período da versão anterior (§5.6).
+- README e SUMMARY reescritos com o estado atual: implementado, série dos ciclos de fechamento concluída e pendências listadas.
+- Status "planejada" e "backlog" corrigido no índice das specs, no roteiro e na ADR-003 (specs 29 a 32 concluídas).
+- `AGENT.md`: situação da tabela de módulos encurtada; o detalhe fica no SUMMARY de cada módulo.
 
-## 2026-11-25 — Stock-Count 06 Conferência, recontagem, validação e corretiva
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- `GET /executions/{id}/result` e `/result/summary` (a partir do envio): esperado, físico, diferença, percentual e, só para o admin, valor estimado; faltas e sobras separadas, líquido, acuracidade sem tolerância e itens sem custo fora das somas. O estoquista recebe outro schema, sem nenhum campo de valor, e não filtra por custo (`RESULT_FILTER_NOT_ALLOWED`).
-- `POST .../items/{item_id}/recount` (admin): nova rodada com referência e marcador de agora, reatribuição opcional, execução de volta a `in_progress`; `GET .../rounds` (admin) e `GET .../lots` (semi-preparado, só leitura).
-- `POST /executions/{id}/validate` (admin): reavalia o movimento, exige aceitar os itens movidos (`MOVED_ITEMS_NOT_ACKNOWLEDGED`), grava as causas em lista fechada e conclui; concluída é imutável. `POST /executions/{id}/corrections`: contagem avulsa ligada à original, uma ativa por vez.
-- `GET /executions/{id}/events` (trilha, do mais novo ao mais antigo) e `accuracy` na lista de execuções.
-- Nenhuma rota do módulo escreve em `stock_movements` (decisão 1; caso 34).
-### Decisões
-- Revisão 2 da spec: execução concluída ou cancelada responde `EXECUTION_STATUS_INVALID` também na recontagem; o resultado lista só os contados.
-
-## 2026-11-25 — Stock-Count 05 Medição
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- `GET /executions/{id}/items` (filtros de grupo congelado, situação, busca por nome ou SKU e movimento) e `GET .../items/{item_id}`: cópias congeladas do insumo, embalagens ativas lidas na hora, grupos, parcelas, total na unidade de exibição, exclusão, movimento e outras contagens abertas. Na contagem cega não existe o campo `expected`; na aberta, só durante a medição.
-- `PATCH .../items/{item_id}`: o responsável efetivo substitui as parcelas (unidade ou embalagem, zero válido, fator guardado, quantidade na base sem arredondar), com controle de versão (`409 ITEM_VERSION_CONFLICT`).
-- `POST .../items/{item_id}/exclude` (admin, com motivo e evento `item_excluded`) e `POST /executions/{id}/submit` (bloqueia pendentes e contagem sem item contável; fecha as rodadas com o marcador do livro-razão e marca o movimento, sem bloquear; evento `submitted`).
-### Decisões
-- Revisão 2 da spec: a regra de exatidão na base é repetida no módulo (não está no contrato do `inventory`); o caso 09 testa 0,5 g.
-
-## 2026-11-25 — Stock-Count 04 Execução
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- Contagem avulsa: `POST /executions/preview` (resumo deduplicado, sem gravar) e `POST /executions` por `all`, `categories`, `groups` ou `items` (rascunho com a composição congelada, ou já iniciada com `start`); o estoquista só cria para si e cega.
-- Ocorrência de rotina: `POST /routines/{id}/occurrences` (hoje ou a atrasada, idempotente, uma aberta por rotina) e `.../occurrences/cancel` (hoje, a atrasada ou até 30 dias à frente, com motivo).
-- Ciclo de vida: `POST /executions/{id}/start` (rodada 1 de cada item com saldo, custo e marcador do livro-razão do momento), `/assign` (admin) e `/cancel` (admin ou o próprio responsável), com os eventos `started`, `assigned`, `cancelled` e `day_cancelled`.
-- `GET /executions` (filtros de situação, escopo, rotina, responsável, período, origem e busca; progresso, `moved_count`, `day_cancelled`, `corrects` e `corrected_by`) e `GET /executions/{id}` (grupos congelados com progresso, `overlaps` e `last_saved_at`). Nenhuma resposta traz saldo, custo ou diferença.
-### Decisões
-- Revisão 2 da spec: regras da seleção e do preview, ordem das checagens da ocorrência, cancelar o dia consome um código.
-
-## 2026-11-25 — Stock-Count 03 Rotinas, agenda e Visão Geral
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- Rotinas em `/api/v1/stock-count/routines`: lista (busca por rotina, grupo ou insumo; filtros `group_id`, `status`, `frequency` e `responsible_id`; ativas primeiro), detalhe com `modality_locked`, criação, edição (mudar o calendário reposiciona `starts_on` para hoje) e `PATCH /status` (retomar também reposiciona). A modalidade trava depois da primeira contagem iniciada (`409 ROUTINE_MODALITY_LOCKED`).
-- Recorrência pura (`services/recurrence.py`): diária, semanal por dias ISO, quinzenal pela âncora e mensal com o último dia do mês curto; `local_today` no fuso da rotina.
-- Agenda virtual (`GET /schedule`, até 31 dias entre 90 para trás e 30 à frente) e Visão Geral (`GET /overview`), calculadas na leitura sem gravar: só a atrasada mais recente depois da última execução gravada; "não realizadas" derivadas; rotina pausada sem ocorrência virtual; `can_start` e `blocked_by` pela execução aberta e pelo papel.
-- Formulário: `POST /routines/preview` (próximas três datas, insumos únicos e repetidos) e `GET /responsibles` (admin e estoquista ativos), só do admin.
-### Decisões
-- Revisão 2 da spec: responsáveis incluem membros pendentes de primeiro acesso; frequência nova apaga o campo da antiga não enviado; validação do calendário resultante como `VALIDATION_ERROR`.
-
-## 2026-11-25 — Stock-Count 02 Grupos
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- `/api/v1/stock-count/groups`: `GET` (lista paginada com busca por nome, descrição ou insumo, filtro de categoria pelos insumos ativos, `status` padrão `all` com ativos primeiro, rotinas ligadas até 3 e `routine_count`, `last_changed_by_name`), `GET /options` (ativos, até 200), `GET /{id}` (insumos na ordem com SKU, categoria, tipo, unidade e situação; `active_item_count`; rotinas completas), `POST`, `PATCH /{id}` (troca o conjunto na ordem recebida) e `PATCH /{id}/status` (idempotente). Leitura para admin e estoquista; escrita só do admin.
-- Erros `GROUP_NOT_FOUND`, `GROUP_NAME_TAKEN`, `GROUP_LIMIT_REACHED`, `GROUP_ITEM_DUPLICATED`, `GROUP_ITEM_NOT_FOUND` e `GROUP_ITEM_INACTIVE` (insumo inativo, novo ou já ligado, bloqueia salvar a lista).
-### Decisões
-- Revisão 2 da spec: os casos 25 e 26 sem código de grupo; `null` em `name` e `item_ids` é `422`; insumo apagado durante a gravação vira `GROUP_ITEM_NOT_FOUND`.
-
-## 2026-11-25 — Stock-Count 01 Fundação do módulo
-**Módulos afetados:** stock-count (backend)
-### Adicionado
-- Módulo `backend/src/modules/stock_count/` sem rotas: constantes (fuso `America/Sao_Paulo`, limites, `format_code` do `CT-NNNN`), `member_dependency` (admin e estoquista), ajudante de erros, `public.py` vazio, pastas `routers/`, `schemas/` e `services/` e README de código.
-- Doze tabelas (`stock_count_groups`, `_group_items`, `_routines`, `_routine_groups`, `_executions`, `_execution_groups`, `_items`, `_execution_group_items`, `_rounds`, `_measurements`, `_events`, `_counters`) com os `CHECK`s e os índices únicos parciais (rotina e data, uma aberta por rotina, uma correção ativa, uma rodada viva por item). Migração `5a09cf00f85f`, cujo `downgrade` recusa apagar histórico de contagem.
-- Contador `CT` por empresa (`next_code_number`, upsert com `RETURNING`).
-- `/api/v1/stock-count` em `NO_STORE_PREFIXES`; models registrados no `alembic/env.py`.
-### Decisões
-- Revisão 2 da spec: `CHECK`s de posição e índices nas chaves estrangeiras além da lista; `created_at` nas medições; sem `uq_stock_count_routines_company_code` (o código da rotina saiu na Revisão 1). O `downgrade -1` da migração ficou sem validar nesta sessão (comando bloqueado pela permissão do ambiente).

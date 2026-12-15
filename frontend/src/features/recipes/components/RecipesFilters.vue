@@ -8,7 +8,7 @@ import { RECIPE_SEARCH_MAX } from '../constants'
 import type { Health, RecipeCategoryOption, RecipesFilters, RecipeType } from '../types'
 import { HEALTH_OPTIONS } from './health-presentation'
 
-const { categoryId, type, status, health, categories, showHealth } = defineProps<{
+const { categoryId, type, status, health, categories, showHealth, showType = false } = defineProps<{
   categoryId: string | null
   type: RecipeType | null
   status: RecipesFilters['status']
@@ -17,6 +17,8 @@ const { categoryId, type, status, health, categories, showHealth } = defineProps
   categories: RecipeCategoryOption[]
   /** The API refuses the health filter to the cook (D3). */
   showHealth: boolean
+  /** Only the shared device: in the app the type is the tab (Tech-spec 21 D1, D7). */
+  showType?: boolean
 }>()
 
 const searchText = defineModel<string>('searchText', { required: true })
@@ -36,8 +38,8 @@ const categoryOptions = computed<SelectOption[]>(() => [
 
 const TYPE_OPTIONS: SelectOption[] = [
   { value: null, label: 'Todos os tipos' },
-  { value: 'final_dish', label: 'Prato Final' },
-  { value: 'sub_recipe', label: 'Sub-receita' },
+  { value: 'final_dish', label: 'Prato' },
+  { value: 'sub_recipe', label: 'Produção' },
 ]
 
 const STATUS_OPTIONS: SelectOption[] = [
@@ -76,6 +78,7 @@ const STATUS_OPTIONS: SelectOption[] = [
       @update:model-value="emit('update:categoryId', $event)"
     />
     <BaseSelect
+      v-if="showType"
       :model-value="type"
       :options="TYPE_OPTIONS"
       label="Filtrar por tipo"

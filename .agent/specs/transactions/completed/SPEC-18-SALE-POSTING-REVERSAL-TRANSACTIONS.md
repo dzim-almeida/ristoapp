@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 08 |
 | Referência   | [Acordo do `sales`](../../../docs/sales/ACORDO.md) decisões 7 e 8 e fatos F3 e F4; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md) decisões 1, 2 e 4; [roteiro](../../sales/ROTEIRO-IMPLEMENTACAO.md) §3.4 |
 
+> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** `reverse_sale_posting` removida (Sales 20). `replay_average` com conjunto continua, para o estorno da contagem.
+
 > **Revisão 1 (2026-11-19) — implementação:** D2 (estorno com insumo inativo) foi aprovada pelo usuário no acordo de 2026-11-19. Fora da lista: `test_sale_reversal_concurrency.py` reaproveita `_ctx`, `_raw_item` e `slow_balance_read` de `test_sale_ledger_concurrency.py` (apoio de teste). Os casos 13 a 15 foram provados falhando sem a trava do insumo (14 e 15) e sem a tradução da corrida perdida no índice único (13).
 
 ---

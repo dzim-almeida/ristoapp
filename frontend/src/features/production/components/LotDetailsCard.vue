@@ -5,12 +5,12 @@ import { RouterLink } from 'vue-router'
 import { BaseAvatar, BaseIconTile } from '@/shared/components'
 
 import { LOT_ROUTE_NAME, ORDER_ROUTE_NAME } from '../route'
-import type { Lot } from '../types'
-import { formatDateTime, formatQuantity } from '../utils'
+import type { AnyLot } from '../types'
+import { formatDateTime, formatQuantity, isManagerLot } from '../utils'
 import { useProductionApi } from '../composables/useProductionApi'
 
 const { routeName } = useProductionApi()
-const { lot } = defineProps<{ lot: Lot }>()
+const { lot } = defineProps<{ lot: AnyLot }>()
 </script>
 
 <template>
@@ -49,7 +49,8 @@ const { lot } = defineProps<{ lot: Lot }>()
         <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Fabricação</dt>
         <dd class="mt-1 text-sm font-medium text-text">{{ formatDateTime(lot.produced_at) }}</dd>
       </div>
-      <div>
+      <!-- The yield in kg: admin and stockist (the cook's lot has no quantity, Production 21) -->
+      <div v-if="isManagerLot(lot)" data-part="lot-yield">
         <dt class="text-2xs font-semibold tracking-wider text-text-muted uppercase">Rendimento</dt>
         <dd class="mt-1 text-sm font-medium text-text">{{ formatQuantity(lot.initial_quantity, lot.item.unit) }}</dd>
       </div>

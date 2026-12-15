@@ -7,9 +7,9 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, ROUTINE_ROUTE_NAME, stockCountKeys } from '../constants'
-import { DAVI, execution, executionDetail, page, RESPONSIBLES, routineDetail } from '../fixtures'
+import { ALL_ITEMS_ROUTINE, DAVI, execution, executionDetail, page, RESPONSIBLES, routineDetail } from '../test-support/fixtures'
 import { HISTORY_DEFAULTS } from '../schemas/filters.schema'
-import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-utils'
+import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
 import type { ExecutionListEntry, Routine } from '../types'
 import { historyDays, localToday } from '../utils'
 import RoutineDetailView from './RoutineDetailView.vue'
@@ -130,6 +130,8 @@ export const Detalhes = screen(ACTIVE, HISTORY)
 export const Pausada = screen(PAUSED, HISTORY.slice(1))
 /** Frame 12 · a new routine without executions. */
 export const HistoricoVazio = screen(routineDetail(), [])
+/** Stock-Count 26 · L02: the routine of all items, "O que conta" with the total of today. */
+export const TodosOsInsumos = screen(ALL_ITEMS_ROUTINE, [])
 /** Stock-Count 13 · phone: the history as cards. */
 export const Celular = onViewport(Detalhes, 'phone')
 /** Stock-Count 13 · tablet: the configuration 2×2, without the items column. */

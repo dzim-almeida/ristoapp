@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { CompositionLineValues, Recipe, RecipeFormValues } from '../types'
+import { recipeLineSchema } from './recipe.schema'
 import {
   prepMinutes,
   recipeFormDefaults,
@@ -177,6 +178,22 @@ describe('toRecipePatch', () => {
     expect(toRecipePatch(RECIPE, { ...values, menuPrice: '45.00' })).toEqual({ menu_price: '45.00' })
   })
 
+  it('reads a line with and without the stock level (Tech-spec 19 · case 1)', () => {
+    const withLevel = RECIPE.items[0]!
+    const { stock_level: _level, ...withoutLevel } = withLevel.inventory_item
+
+    expect(recipeLineSchema.parse(withLevel).inventory_item.stock_level).toBe('critical')
+    expect(recipeLineSchema.parse({ ...withLevel, inventory_item: withoutLevel }).inventory_item.stock_level).toBeUndefined()
+  })
+
+  it('maps a line without the stock level to a null level (Tech-spec 19 · case 2)', () => {
+    const { stock_level: _level, ...item } = RECIPE.items[0]!.inventory_item
+    const values = recipeFormValues({ ...RECIPE, items: [{ ...RECIPE.items[0]!, inventory_item: item }] })
+
+    expect(values.items[0]!.stockLevel).toBeNull()
+    expect(recipeFormValues(RECIPE).items[0]!.stockLevel).toBe('critical')
+  })
+
   it('sends the whole composition when a line changed', () => {
     const values = recipeFormValues(RECIPE)
     const patch = toRecipePatch(RECIPE, { ...values, items: [{ ...values.items[0]!, gross: '0.150' }] })
@@ -228,7 +245,7 @@ describe('sub-recipe (Tech-spec 08)', () => {
     expect(errors(molho({ maxStock: '1.000' })).maxStock).toBe('O estoque máximo deve ser maior que o mínimo.')
     expect(errors(molho({ minStock: null })).minStock).toBe('Informe o estoque mínimo.')
     expect(errors(molho({ controlUnit: null })).controlUnit).toBe('Escolha a unidade de controle.')
-    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo semi-preparado.')
+    expect(errors(molho({ name: '' })).name).toBe('Informe o nome do insumo produzido.')
     // No markup nor price for a sub-recipe (decision 22)
     expect(errors(molho({ markup: null, menuPrice: null }))).toEqual({})
     expect(errors(molho({ yieldQuantity: '0' })).yieldQuantity).toBe('Informe o rendimento.')

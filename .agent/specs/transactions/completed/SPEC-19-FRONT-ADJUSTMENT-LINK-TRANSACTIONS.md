@@ -6,7 +6,11 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Transactions 06](./SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) (painel "Nova Movimentação") e [Transactions 14](./SPEC-14-FRONT-LOT-MOVEMENTS-TRANSACTIONS.md) (atalho `?novo=saida`), ambas concluídas |
 | Bloqueia     | [Stock-Count 12](../../stock-count/completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) |
-| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
+| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 3 e 14; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md): "23 · Resultado — Contagem concluída" (`1117:2`) e "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`) |
+
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira o Ajuste manual: a correção passa a ser a contagem.
+
+> **Revisão (2026-12-03) — Transactions 20:** `?novo=ajuste` e a ponte do `StockAdjustmentHost` não abrem mais o painel: mostram que Saída, Perda e Ajuste saíram (o bruto só baixa na contagem) e respondem `cancelled`. O atalho sai da tela de resultado na Stock-Count 20. Ver [Transactions 20](./SPEC-20-FRONT-RECEIPT-DECLARED-LOSSES-TRANSACTIONS.md).
 
 ---
 
@@ -166,3 +170,8 @@ A unidade fica `null` até o detalhe do insumo chegar; o `watch(item)` existente
 > - **Fora da lista:** `components/movement-lot.test.ts`, onde estavam os testes da Transactions 14 sobre o preset de saída (o §8 cita `MovementsView.test.ts` e `MovementDrawer.test.ts`): o auxiliar `openDrawer` passou a montar `{ kind: 'exit', ... }`; o caso 13 dela continua igual e verde.
 > - **Verificação:** `npx vitest run src/features/movements` 146 testes antes e 190 depois; story `AjustePreenchido` no Storybook com `axe` sem violações e o painel em Ajuste, "Retirar", Filé mignon, 7 kg, "Contagem CT-0031" e nenhuma chamada de envio.
 
+> **Revisão 2 (2026-11-26), correções do usuário ([Stock-Count 14](../../stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), item 3):** o resultado da contagem não usa mais este atalho: abre o mesmo `MovementDrawer` na própria tela pelo `StockAdjustmentHost` (novo em `components/`), que recebe o pedido pela ponte `shared/composables/useStockAdjustment.ts` e monta o preset `{ kind: 'adjustment', ... }` deste atalho. O atalho por URL `?novo=ajuste&...` continua, sem mudança, para quem chega a Movimentações por link.
+
+> **Revisão 4 (2026-12-04), [Stock-Count 20](../../stock-count/completed/SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md):** o atalho saiu do resultado da contagem; o `StockAdjustmentHost` e a ponte `shared/composables/useStockAdjustment.ts` foram apagados. O atalho por URL `?novo=ajuste` segue como a Transactions 20 deixou.
+
+> **Revisão 6 (2026-12-07), Transactions 21 D3:** os atalhos `?novo=saida` e `?novo=ajuste` continuam recusados (a Saída e o Ajuste agora se lançam pela gaveta "Nova movimentação", mas o atalho por URL não reabre). O atalho do resultado da contagem já tinha saído na Revisão 4.

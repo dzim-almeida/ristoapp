@@ -3,7 +3,7 @@
 # (Stock-Count 01 §6.5).
 from fastapi import status
 
-from src.core.errors import VALIDATION_ERROR_MESSAGE, AppError, ConflictError, ForbiddenError, NotFoundError  # noqa: F401
+from src.core.errors import VALIDATION_ERROR_MESSAGE, AppError, ConflictError, ForbiddenError, NotFoundError
 from src.core.schemas import ErrorDetail
 
 
@@ -54,6 +54,15 @@ def calendar_invalid(field: str) -> AppError:
         "VALIDATION_ERROR",
         VALIDATION_ERROR_MESSAGE,
         details=[ErrorDetail(field=field, message="Does not match the frequency.")],
+    )
+
+
+def routine_scope_invalid() -> AppError:
+    """The routine resulting from a PATCH would have groups and all items, or neither."""
+    return _unprocessable(
+        "VALIDATION_ERROR",
+        VALIDATION_ERROR_MESSAGE,
+        details=[ErrorDetail(field="group_ids", message="Send the groups, or all_items without groups.")],
     )
 
 
@@ -154,6 +163,19 @@ def selection_empty() -> AppError:
     return _unprocessable("SELECTION_EMPTY", "Nenhum insumo ativo na seleção.")
 
 
+def count_no_cmv_groups() -> AppError:
+    return _unprocessable(
+        "COUNT_NO_CMV_GROUPS",
+        'Nenhum grupo conta no CMV. Marque "Conta no CMV" em ao menos um grupo de insumos para fazer a contagem completa.',
+    )
+
+
+def count_too_many_items() -> AppError:
+    return _unprocessable(
+        "COUNT_TOO_MANY_ITEMS", "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."
+    )
+
+
 def selection_too_large() -> AppError:
     return _unprocessable("SELECTION_TOO_LARGE", "A seleção passa de 1.000 insumos. Divida em mais de uma contagem.")
 
@@ -213,11 +235,45 @@ def measurement_invalid(message: str, field: str) -> AppError:
     return _unprocessable("MEASUREMENT_INVALID", message, field)
 
 
+def item_moved_while_measuring() -> AppError:
+    return ConflictError(
+        code="ITEM_MOVED_WHILE_MEASURING",
+        message="O estoque deste insumo mudou durante a medição. Meça o insumo de novo.",
+    )
+
+
+def label_item_not_in_count(name: str) -> AppError:
+    return _unprocessable("LABEL_ITEM_NOT_IN_COUNT", f"Esta etiqueta é de {name}, que não está nesta contagem.")
+
+
+def portion_replaced() -> AppError:
+    return ConflictError(code="PORTION_REPLACED", message="Etiqueta substituída: use a etiqueta da sobra.")
+
+
+def label_weight_required() -> AppError:
+    return _unprocessable("LABEL_WEIGHT_REQUIRED", "Pese o pote e informe o peso.", "weight")
+
+
+def label_weight_not_allowed() -> AppError:
+    return _unprocessable("LABEL_WEIGHT_NOT_ALLOWED", "Esta etiqueta não é pesada.", "weight")
+
+
+def label_not_read() -> AppError:
+    return NotFoundError(code="LABEL_NOT_READ", message="Esta etiqueta não foi lida nesta contagem.")
+
+
 def items_pending(names: list[str]) -> AppError:
     return _unprocessable(
         "ITEMS_PENDING",
         "Há itens sem medição. Conte todos ou peça ao administrador para excluir.",
         details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def last_item_cannot_be_excluded() -> AppError:
+    return _unprocessable(
+        "LAST_ITEM_CANNOT_BE_EXCLUDED",
+        "Este é o último item da contagem. Para tirá-lo, cancele a contagem.",
     )
 
 
@@ -250,14 +306,6 @@ def recount_responsible_invalid() -> AppError:
     )
 
 
-def moved_items_not_acknowledged(names: list[str]) -> AppError:
-    return ConflictError(
-        code="MOVED_ITEMS_NOT_ACKNOWLEDGED",
-        message="Há itens com movimento durante a contagem. Aceite-os ou peça recontagem.",
-        details=[ErrorDetail(field="accepted_moved_item_ids", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
-    )
-
-
 def cause_item_invalid() -> AppError:
     return _unprocessable(
         "CAUSE_ITEM_INVALID", "Causa informada para um item que não faz parte do resultado.", "causes"
@@ -270,3 +318,155 @@ def already_corrected(code: str) -> AppError:
 
 def correction_not_allowed() -> AppError:
     return ConflictError(code="CORRECTION_NOT_ALLOWED", message="Só uma contagem concluída pode ser corrigida.")
+
+
+# --- validate and write off (Stock-Count 16) --------------------------------------------------
+
+
+def purchases_not_attested() -> AppError:
+    return _unprocessable(
+        "PURCHASES_NOT_ATTESTED", "Confirme que todas as compras da janela estão lançadas.", "purchases_attested"
+    )
+
+
+def validation_pendings(pendings: list[tuple[str, str]]) -> AppError:
+    """`pendings`: (kind, what it is about), in the order of the review."""
+    return ConflictError(
+        code="VALIDATION_PENDINGS",
+        message="Há pendências a resolver antes de validar.",
+        details=[ErrorDetail(field=kind, message=name) for kind, name in pendings[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def surplus_without_cost(names: list[str]) -> AppError:
+    return ConflictError(
+        code="SURPLUS_WITHOUT_COST",
+        message="Há sobra em insumo sem custo médio. Lance a Entrada antes de validar.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def count_balance_negative(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_BALANCE_NEGATIVE",
+        message="A baixa deixaria o estoque negativo. Peça a recontagem dos insumos.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def pending_item_invalid(field: str) -> AppError:
+    return _unprocessable(
+        "PENDING_ITEM_INVALID",
+        "Resolução informada para um item ou etiqueta que não faz parte desta contagem.",
+        field,
+    )
+
+
+def found_label_reversal_required(exit_kind: str) -> AppError:
+    """A used label found that left by a reading or a lot loss is put back by reversing that line, not by the
+    count (decisions 155 and 174); the server picks the word by how it left."""
+    way = "perda" if exit_kind == "loss" else "leitura"
+    return _unprocessable(
+        "FOUND_LABEL_REVERSAL_REQUIRED",
+        f"Esta etiqueta saiu por {way}. Estorne a linha em vez de devolver pela contagem.",
+        "found_labels",
+    )
+
+
+# --- reversal (Stock-Count 17) ----------------------------------------------------------------
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")
+
+
+def count_already_reversed() -> AppError:
+    return ConflictError(code="COUNT_ALREADY_REVERSED", message="Esta contagem já foi estornada.")
+
+
+def count_superseded(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_SUPERSEDED",
+        message="Há uma contagem posterior destes insumos. Estorne a posterior antes.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def count_reversal_balance(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_REVERSAL_BALANCE",
+        message="Desfazer a contagem deixaria o estoque negativo.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def count_reversal_labels(labels: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_REVERSAL_LABELS",
+        message="Etiquetas devolvidas por esta contagem já foram lidas ou descartadas.",
+        details=[ErrorDetail(field="labels", message=label) for label in labels[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+# --- report (Stock-Count 18) ------------------------------------------------------------------
+
+
+def count_reversed() -> AppError:
+    return ConflictError(code="COUNT_REVERSED", message="Esta contagem foi estornada e não tem relatório.")
+
+
+# --- period CMV (Stock-Count 23) --------------------------------------------------------------
+
+
+def cmv_period_invalid() -> AppError:
+    return _unprocessable(
+        "CMV_PERIOD_INVALID", "Escolha um período de até 366 dias, que não termine depois de hoje.", "start"
+    )
+
+
+# --- CMV by cycle (Stock-Count 30) -------------------------------------------------------------
+
+
+def cycle_not_found() -> AppError:
+    return NotFoundError(code="CYCLE_NOT_FOUND", message="Ciclo não encontrado.")
+
+
+def cycle_not_closed() -> AppError:
+    return ConflictError(code="CYCLE_NOT_CLOSED", message="Este ciclo está incompleto: faltam insumos sem medição.")
+
+
+# --- closing cycles (Stock-Count 29) ----------------------------------------------------------
+
+
+def closing_already_open(code: str) -> AppError:
+    return ConflictError(
+        code="CLOSING_ALREADY_OPEN",
+        message=f"Já há um fechamento em andamento ({code}). Termine ou cancele antes de iniciar outro.",
+    )
+
+
+def late_count_not_allowed() -> AppError:
+    return ConflictError(
+        code="LATE_COUNT_NOT_ALLOWED",
+        message="Só um fechamento concluído, sem outro fechamento iniciado depois, aceita contagem tardia.",
+    )
+
+
+def late_count_already_open(code: str) -> AppError:
+    return ConflictError(
+        code="LATE_COUNT_ALREADY_OPEN", message=f"Já há uma contagem tardia aberta para este fechamento ({code})."
+    )
+
+
+def late_item_counted_after(names: list[str]) -> AppError:
+    return ConflictError(
+        code="LATE_ITEM_COUNTED_AFTER",
+        message="Estes insumos já foram contados depois do fechamento. A contagem tardia não vale para eles.",
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
+def typed_code_not_for_stockist() -> AppError:
+    # Decision 168 (option A): the stockist does not type a label code; same code as the auth role check
+    return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")

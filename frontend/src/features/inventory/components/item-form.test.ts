@@ -10,10 +10,19 @@ import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { inventoryService } from '../service'
-import type { Category, SimilarItem } from '../types'
+import type { GroupDetail, SimilarItem } from '../types'
 import AddItemView from '../views/AddItemView.vue'
 
-const SECOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Secos' }
+const GROUP = { id: '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b', name: 'Mercearia', is_system: false }
+const GROUP_DETAIL: GroupDetail = {
+  ...GROUP,
+  counts_in_cmv: true,
+  category_count: 1,
+  item_count: 0,
+  created_at: '2026-12-01T10:00:00Z',
+  updated_at: '2026-12-01T10:00:00Z',
+  categories: [{ id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Secos', is_active: true, item_count: 0 }],
+}
 
 let wrapper: VueWrapper | undefined
 
@@ -30,6 +39,8 @@ async function mountForm(role: Role = 'admin') {
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
+      { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
+      { path: '/estoque/grupos/:groupId', name: 'estoque-grupo', component: { render: () => null } },
     ],
   })
   await router.push('/estoque/insumos/novo')
@@ -79,7 +90,8 @@ const saveButton = () => wrapper!.findAll('button').find((button) => button.text
 
 beforeEach(() => {
   setActivePinia(createPinia())
-  vi.spyOn(inventoryService, 'listCategoryOptions').mockResolvedValue([SECOS])
+  vi.spyOn(inventoryService, 'listGroupOptions').mockResolvedValue([GROUP])
+  vi.spyOn(inventoryService, 'getGroup').mockResolvedValue(GROUP_DETAIL)
   vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
 })
 
@@ -154,55 +166,30 @@ describe('ItemDetailsSection', () => {
     expect(wrapper!.get('[data-field="sku"] label').text()).toBe('SKU / código interno (opcional)')
   })
 
-  it.each([
-    ['admin', 'Nova categoria'],
-    ['stockist', undefined],
-  ] as const)('puts "Nova categoria" at the end of the category list (%s)', async (role, label) => {
-    // Revision 3: inside the select, which takes the whole width
-    await mountForm(role)
-
-    expect(select('Escolha a categoria').props('action')?.label).toBe(label)
-    // The only button left in the field is the select trigger
-    expect(wrapper!.get('[data-field="categoryId"]').findAll('button').map((b) => b.attributes('role'))).toEqual(['combobox'])
-  })
-
-  it('lets an admin create a category that becomes the chosen one', async () => {
-    // case 19
-    const created: Category = {
-      id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d72',
-      name: 'Congelados',
-      is_active: true,
-      item_count: 0,
-      created_at: '2026-10-08T10:00:00Z',
-      updated_at: '2026-10-08T10:00:00Z',
-    }
-    vi.spyOn(inventoryService, 'createCategory').mockResolvedValue(created)
-    vi.mocked(inventoryService.listCategoryOptions).mockResolvedValue([SECOS, { id: created.id, name: created.name }])
-    await mountForm()
-
-    select('Escolha a categoria').vm.$emit('action')
-    await flushPromises()
-    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')!
-    input.value = 'Congelados'
-    input.dispatchEvent(new Event('input'))
-    document.querySelector<HTMLFormElement>('[role="dialog"] form')!.dispatchEvent(new Event('submit', { cancelable: true }))
-    await flushPromises()
-
-    expect(select('Escolha a categoria').props('modelValue')).toBe(created.id)
-  })
-
-  it.each([
-    ['admin', ['Usar categorias sugeridas', 'Nova categoria'], undefined],
-    ['stockist', [], 'Nenhuma categoria ativa. Peça a um administrador para cadastrar.'],
-  ] as const)('handles a company without categories (%s)', async (role, buttons, guidance) => {
-    // case 20
-    vi.mocked(inventoryService.listCategoryOptions).mockResolvedValue([])
-    await mountForm(role)
+  it('has no "Nova categoria" action nor suggestions: the categories are managed in Grupos', async () => {
+    // Inventory 49 · case 40 (the action of the registration and the suggestions left)
+    await mountForm('admin')
 
     const field = wrapper!.get('[data-field="categoryId"]')
-    for (const label of buttons) expect(field.findAll('button').some((b) => b.text().includes(label))).toBe(true)
-    if (guidance) expect(field.text()).toContain(guidance)
-    expect(saveButton().attributes()).toHaveProperty('disabled')
+    expect(field.text()).not.toContain('Nova categoria')
+    expect(field.text()).not.toContain('Usar categorias sugeridas')
+    expect(wrapper!.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('lists "Sem categoria" and the active categories of the chosen group', async () => {
+    // Inventory 49 · case 22
+    await mountForm()
+
+    const category = wrapper!.get('[data-field="categoryId"]').findComponent(BaseSelect)
+    expect(category.props('options').map((option: { label: string }) => option.label)).toEqual(['Sem categoria', 'Secos'])
+  })
+
+  it('does not require a category to enable the save', async () => {
+    // Inventory 49 · case 09
+    await mountForm()
+
+    expect(wrapper!.get('[data-field="categoryId"]').text()).toContain('Opcional')
+    expect(saveButton().attributes()).not.toHaveProperty('disabled')
   })
 })
 

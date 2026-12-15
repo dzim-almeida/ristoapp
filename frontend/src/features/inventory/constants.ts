@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { BaseUnit, CategoryFilters, InventoryFilters, ItemKind, StockLevel, Unit } from './types'
+import type { BaseUnit, GroupFilters, InventoryFilters, StockLevel, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -15,13 +15,19 @@ export const NOTICE_MS = 6000
 
 /** Category options change little and serve the list and the registration (Inventory 07). */
 export const CATEGORY_OPTIONS_STALE_MS = 60_000
+/** Groups in the filter of the list: a company has at most 11 (Inventory 49 §5.2). */
+export const GROUP_FILTER_MAX = 10
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
   items: (filters: InventoryFilters) => ['inventory', 'items', filters] as const,
-  summary: (kind: ItemKind | null) => ['inventory', 'summary', kind] as const,
+  summary: (groupIds: readonly string[] = []) => ['inventory', 'summary', [...groupIds].sort()] as const,
   categoryOptions: ['inventory', 'category-options'] as const,
-  categories: (filters: CategoryFilters) => ['inventory', 'categories', filters] as const,
+  groups: (filters: GroupFilters) => ['inventory', 'groups', filters] as const,
+  groupOptions: ['inventory', 'group-options'] as const,
+  groupFilterOptions: ['inventory', 'group-filter-options'] as const,
+  group: (groupId: string) => ['inventory', 'group', groupId] as const,
+  linkableCategories: (search: string) => ['inventory', 'linkable-categories', search] as const,
   similar: (normalizedName: string, excludeItemId: string | null) =>
     ['inventory', 'similar', normalizedName, excludeItemId] as const,
   item: (itemId: string) => ['inventory', 'item', itemId] as const,
@@ -30,11 +36,15 @@ export const inventoryKeys = {
   recipeByItem: (itemId: string) => ['inventory', 'item', itemId, 'recipe'] as const,
   // Inventory 20 §7
   itemLots: (itemId: string) => ['inventory', 'items', itemId, 'lots'] as const,
+  // Inventory 32: the count overview is read here under 'inventory', so a write of the stock reloads it
+  countOverview: () => ['inventory', 'count-overview'] as const,
 }
 
 /** The lots page and the lot detail of Produções, written as text (Inventory 20 §5). */
 export const LOTS_ROUTE_NAME = 'producao-lotes'
 export const LOT_ROUTE_NAME = 'producao-lote'
+/** The device home (production overview), written as text: features do not import each other. */
+export const DEVICE_PRODUCTION_HOME_ROUTE_NAME = 'dispositivo-producao-visao-geral'
 
 export const ITEM_GONE_NOTICE = 'Este insumo não existe mais. A lista foi atualizada.'
 
@@ -47,25 +57,24 @@ export const STOCK_LEVEL_LABELS: Record<StockLevel, string> = {
   low: 'Baixo',
   ideal: 'Ideal',
   excess: 'Excesso',
+  pending_limits: 'Limites pendentes',
 }
-
-/** Kinds of item, in the order of the selector (Inventory 13 §3). */
-export const ITEM_KIND_OPTIONS: { value: ItemKind; label: string }[] = [
-  { value: 'raw', label: 'Insumo bruto' },
-  { value: 'semi_prepared', label: 'Insumo semi-preparado' },
-]
-
-/** Mirror of the API (inventory constants): the category every semi-prepared item is in. */
-export const SEMI_PREPARED_CATEGORY_NAME = 'Semi-preparados'
 
 /** The only cost of the stock (ADR-001): label of the cost line and of the detail card. */
 export const AVERAGE_COST_LABEL = 'Custo médio'
 /** Cost of the last purchase, shown as information only (ADR-001). */
 export const LAST_PURCHASE_LABEL = 'Última compra'
 
-export const CATEGORIES_PAGE_SIZE = 20
+export const GROUPS_PAGE_SIZE = 20
+/** The "Vincular existente" list: the API caps the companies at 200 categories (Inventory 48 §9.4). */
+export const LINKABLE_CATEGORIES_PAGE_SIZE = 100
 
 export const CATEGORY_GONE_NOTICE = 'Esta categoria não existe mais. A lista foi atualizada.'
+export const GROUP_GONE_NOTICE = 'Este grupo não existe mais. A lista foi atualizada.'
+
+// Errors of the CMV option of a group (Inventory 51 §5)
+export const GROUP_CMV_FORBIDDEN_NOTICE = 'Você não pode fazer esta ação.'
+export const GROUP_CMV_FAILED_NOTICE = 'Não foi possível salvar. Tente novamente.'
 
 // --- item registration (Inventory 07 §7.1) ---------------------------------------------------
 
@@ -119,6 +128,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'name',
   'sku',
   'description',
+  'groupId',
   'categoryId',
   'unit',
   'correctionFactor',
@@ -146,10 +156,11 @@ export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamen
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
 export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
 
-// --- stale balance notice (Inventory 26) ----------------------------------------------------------
+// --- counts and label reading (Inventory 32) -------------------------------------------------------
 
-/** The sales feature owns this key: when it reloads ['sales'], the notice follows (D4). Text only. */
-export const SALES_STATUS_KEY = ['sales', 'status'] as const
-export const SALES_STATUS_STALE_MS = 60_000
-/** The new posting of the sales feature, written as text (no import from another feature, D5). */
-export const NEW_POSTING_ROUTE_NAME = 'vendas-novo'
+/** The count overview of the stock-count feature, written as text (no import from another feature). */
+export const COUNT_OVERVIEW_ROUTE_NAME = 'contagem-visao-geral'
+export const COUNT_OVERVIEW_STALE_MS = 60_000
+/** "contado há X dias": amber past 7 days and red past 14 (count decision 55, provisional, P23). */
+export const COUNTED_AGO_WARNING_DAYS = 7
+export const COUNTED_AGO_DANGER_DAYS = 14

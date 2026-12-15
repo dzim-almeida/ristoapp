@@ -40,7 +40,9 @@ function choose(value: string | null): void {
 
 <template>
   <div class="flex flex-col gap-1">
-    <div data-part="measurement-row" class="flex items-center gap-2">
+    <!-- flex-wrap: where the quantity (at least 7 rem), the unit (at least 10 rem with the trash) and the gaps do not
+         fit in one line (a 360 px phone), the unit and the trash go under the quantity instead of squeezing it -->
+    <div data-part="measurement-row" class="flex flex-wrap items-center gap-2">
       <BaseDecimalInput
         :model-value="row.quantity"
         :places="3"
@@ -50,18 +52,20 @@ function choose(value: string | null): void {
         :aria-label="`Quantidade de ${itemName}`"
         :invalid="Boolean(error)"
         :disabled="disabled"
-        class="w-24 shrink-0 sm:w-32"
+        class="min-w-28 flex-1 sm:w-32 sm:flex-none"
         @update:model-value="emit('update', { ...row, quantity: $event })"
       />
-      <BaseSelect
-        :model-value="choice"
-        :options="options"
-        :label="`Unidade ou embalagem de ${itemName}`"
-        :disabled="disabled"
-        class="min-w-0 flex-1 sm:w-48 sm:flex-none"
-        @update:model-value="choose($event as string | null)"
-      />
-      <BaseIconButton :icon="Trash2" label="Remover medição" :disabled="disabled || !removable" @click="emit('remove')" />
+      <div class="flex min-w-40 flex-1 items-center gap-2 sm:flex-none">
+        <BaseSelect
+          :model-value="choice"
+          :options="options"
+          :label="`Unidade ou embalagem de ${itemName}`"
+          :disabled="disabled"
+          class="min-w-0 flex-1 sm:w-48 sm:flex-none"
+          @update:model-value="choose($event as string | null)"
+        />
+        <BaseIconButton :icon="Trash2" label="Remover medição" :disabled="disabled || !removable" @click="emit('remove')" />
+      </div>
     </div>
     <p v-if="error" class="text-sm text-danger-text" role="alert">{{ error }}</p>
   </div>

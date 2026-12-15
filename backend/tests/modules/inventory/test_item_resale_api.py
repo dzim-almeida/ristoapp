@@ -81,7 +81,7 @@ async def test_a_semi_prepared_item_is_never_resale(client, as_admin, make_item)
     assert (body["code"], body["field"], body["message"]) == (
         "RESALE_NOT_ALLOWED",
         "is_resale",
-        "Só insumos brutos podem ser itens de revenda.",
+        "Só insumos comprados podem ser itens de revenda.",
     )
     assert (same.status_code, same.json()["data"]["is_resale"]) == (200, False)
 
@@ -163,7 +163,8 @@ async def test_a_semi_prepared_item_from_a_recipe_is_not_resale(db_session, admi
         db_session,
         ctx,
         SemiPreparedRequest(
-            name="Molho base", unit=Unit.KG, min_stock=Decimal(1), max_stock=Decimal(5), initial_quantity=Decimal(0), unit_cost=None
+            name="Molho base", unit=Unit.KG, min_stock=Decimal(1), max_stock=Decimal(5), initial_quantity=Decimal(0), unit_cost=None,
+            category_name="Bases",
         ),
     )
 

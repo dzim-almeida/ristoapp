@@ -11,7 +11,7 @@ from src.core.schemas import PaginationParams
 from src.modules.auth.public import CompanyRole, MemberFilters, SecurityContext, get_active_member_by_user, list_members
 from src.modules.inventory.public import clean_name, normalize_name, search_item_ids
 from src.modules.stock_count import errors
-from src.modules.stock_count.constants import DEFAULT_TIMEZONE
+from src.modules.stock_count.constants import DEFAULT_TIMEZONE, EXECUTION_ITEMS_MAX
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
     ROUTINE_UNIQUE_NAME_CONSTRAINT,
@@ -34,6 +34,7 @@ from src.modules.stock_count.schemas.routines import (
     UpdateRoutineRequest,
     calendar_problem,
 )
+from src.modules.stock_count.services.composition import count_all
 from src.modules.stock_count.services.recurrence import local_today, occurrences
 from src.modules.stock_count.services.schedule import RoutineSchedule, execution_ref, load_schedules
 
@@ -68,6 +69,7 @@ def _list_fields(
         "scheduled_time": routine.scheduled_time,
         "timezone": routine.timezone,
         "default_responsible": RefOut(id=routine.default_responsible_id, name=routine.default_responsible_name),
+        "all_items": routine.all_items,
         "groups": [RoutineGroupOut(id=group.id, name=group.name, is_active=group.is_active) for group in groups],
         "unique_item_count": unique_items,
         "next_date": state.next_date,
@@ -78,6 +80,16 @@ def _list_fields(
         "open_execution": execution_ref(state.open_execution),
         "last_changed_by_name": routine.last_changed_by_name,
     }
+
+
+async def _item_counts(
+    session: AsyncSession, ctx: SecurityContext, routines: list[StockCountRoutine]
+) -> dict[uuid.UUID, int]:
+    counts = await repository.count_routine_items(
+        session, company_id=ctx.company_id, routine_ids=[routine.id for routine in routines]
+    )
+    everything = await count_all(session, ctx) if any(routine.all_items for routine in routines) else 0
+    return {routine.id: everything if routine.all_items else counts.get(routine.id, 0) for routine in routines}
 
 
 async def list_routines(
@@ -98,10 +110,10 @@ async def list_routines(
     )
     ids = [routine.id for routine in routines]
     groups = await repository.get_routines_groups(session, company_id=ctx.company_id, routine_ids=ids)
-    counts = await repository.count_routine_items(session, company_id=ctx.company_id, routine_ids=ids)
+    counts = await _item_counts(session, ctx, routines)
     states = await load_schedules(session, ctx, routines)
     items = [
-        RoutineListOut(**_list_fields(routine, groups[routine.id], counts.get(routine.id, 0), states[routine.id], ctx))
+        RoutineListOut(**_list_fields(routine, groups[routine.id], counts[routine.id], states[routine.id], ctx))
         for routine in routines
     ]
     return items, total
@@ -110,10 +122,10 @@ async def list_routines(
 async def _routine_out(session: AsyncSession, ctx: SecurityContext, routine: StockCountRoutine) -> RoutineOut:
     await session.refresh(routine)  # server-side timestamps after a write
     groups = await repository.get_routines_groups(session, company_id=ctx.company_id, routine_ids=[routine.id])
-    counts = await repository.count_routine_items(session, company_id=ctx.company_id, routine_ids=[routine.id])
+    counts = await _item_counts(session, ctx, [routine])
     states = await load_schedules(session, ctx, [routine])
     return RoutineOut(
-        **_list_fields(routine, groups[routine.id], counts.get(routine.id, 0), states[routine.id], ctx),
+        **_list_fields(routine, groups[routine.id], counts[routine.id], states[routine.id], ctx),
         instructions=routine.instructions,
         starts_on=routine.starts_on,
         modality_locked=await repository.routine_has_started(session, company_id=ctx.company_id, routine_id=routine.id),
@@ -170,7 +182,8 @@ async def _write(session: AsyncSession, write) -> None:
 
 async def create_routine(session: AsyncSession, ctx: SecurityContext, body: CreateRoutineRequest) -> RoutineOut:
     responsible_name = await _responsible_name(session, ctx, body.default_responsible_id)
-    await _check_groups(session, ctx, body.group_ids, already=set())
+    if not body.all_items:
+        await _check_groups(session, ctx, body.group_ids, already=set())
     name = clean_name(body.name)
     routine = StockCountRoutine(
         company_id=ctx.company_id,
@@ -188,6 +201,7 @@ async def create_routine(session: AsyncSession, ctx: SecurityContext, body: Crea
         scheduled_time=body.scheduled_time,
         timezone=DEFAULT_TIMEZONE,
         status=RoutineStatus.ACTIVE.value,
+        all_items=body.all_items,
         last_changed_by_name=ctx.name,
     )
 
@@ -233,9 +247,13 @@ async def update_routine(
     responsible_name = None
     if "default_responsible_id" in sent and body.default_responsible_id != routine.default_responsible_id:
         responsible_name = await _responsible_name(session, ctx, body.default_responsible_id)
-    if "group_ids" in sent:
+    all_items = body.all_items if "all_items" in sent else routine.all_items
+    group_ids = body.group_ids or []
+    if (all_items and group_ids) or (routine.all_items and not all_items and not group_ids):
+        raise errors.routine_scope_invalid()
+    if group_ids:
         current = await repository.get_routines_groups(session, company_id=ctx.company_id, routine_ids=[routine.id])
-        await _check_groups(session, ctx, body.group_ids, already={group.id for group in current[routine.id]})
+        await _check_groups(session, ctx, group_ids, already={group.id for group in current[routine.id]})
     scheduled_time = body.scheduled_time if "scheduled_time" in sent else routine.scheduled_time
     calendar_changed = (frequency, weekdays, month_day, scheduled_time) != (
         routine.frequency, routine.weekdays, routine.month_day, routine.scheduled_time,
@@ -249,6 +267,7 @@ async def update_routine(
             routine.instructions = body.instructions
         if "modality" in sent:
             routine.modality = body.modality.value
+        routine.all_items = all_items
         if responsible_name is not None:
             routine.default_responsible_id = body.default_responsible_id
             routine.default_responsible_name = responsible_name
@@ -262,9 +281,9 @@ async def update_routine(
         if sent:
             routine.last_changed_by_name = ctx.name
         await session.flush()
-        if "group_ids" in sent:
+        if group_ids or all_items:
             await repository.replace_routine_groups(
-                session, company_id=ctx.company_id, routine_id=routine.id, group_ids=body.group_ids
+                session, company_id=ctx.company_id, routine_id=routine.id, group_ids=group_ids
             )
 
     await _write(session, write)
@@ -296,12 +315,16 @@ async def preview_routine(session: AsyncSession, ctx: SecurityContext, body: Rou
         frequency=body.frequency, starts_on=body.starts_on or today, weekdays=body.weekdays,
         month_day=body.month_day, date_from=start, date_to=start + timedelta(days=PREVIEW_HORIZON_DAYS),
     )  # fmt: skip
-    group_count, unique, shared = await repository.group_item_stats(
-        session, company_id=ctx.company_id, group_ids=body.group_ids
-    )
+    if body.all_items:
+        group_count, unique, shared = 0, await count_all(session, ctx), 0
+    else:
+        group_count, unique, shared = await repository.group_item_stats(
+            session, company_id=ctx.company_id, group_ids=body.group_ids
+        )
     return RoutinePreviewOut(
-        next_dates=dates[:PREVIEW_DATES], group_count=group_count, unique_item_count=unique, shared_item_count=shared
-    )
+        next_dates=dates[:PREVIEW_DATES], group_count=group_count, unique_item_count=unique, shared_item_count=shared,
+        too_large=unique > EXECUTION_ITEMS_MAX,
+    )  # fmt: skip
 
 
 async def list_responsibles(session: AsyncSession, ctx: SecurityContext) -> list[ResponsibleOut]:

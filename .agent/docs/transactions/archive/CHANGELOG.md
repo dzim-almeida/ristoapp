@@ -2,6 +2,116 @@
 
 Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/tools/rotate_changelogs.py`, da mais nova para a mais antiga.
 
+## 2026-11-19 — Transactions 16 tipo `sale_consumption` e origem `sales` no livro-razão
+**Módulos afetados:** transactions (código no `inventory`), sales (consumidor futuro)
+### Adicionado
+- `MovementType.SALE_CONSUMPTION` ("Consumo por venda") e `StockOrigin.SALES`; migração `3c7a91d4e5b2` com os dois `CHECK` novos (`sale_consumption_has_sales_origin`, `sales_origin_types`).
+- `SALE_MOVEMENT_NOT_REVERSIBLE` (`409`) no estorno de linha solta de venda.
+- `tests/modules/inventory/test_sale_origin_api.py` e `test_sale_origin_checks.py`.
+### Alterado
+- Reservas e lotes seguem só com `production` (lista própria `_RESERVATION_ORIGINS`); `reserve_stock` recusa referência que não seja de produção.
+- O card "Saídas" soma a venda, líquida de estorno; `reversals_count` não conta estorno com origem.
+### Decisões
+- Ver [Transactions 16](../../../specs/transactions/completed/SPEC-16-SALE-TYPE-ORIGIN-TRANSACTIONS.md) D1 a D7.
+
+## 2026-11-13 — Transactions 15 `device_id` no livro-razão e na auditoria
+**Módulos afetados:** transactions (código no `inventory`), operational (consumidor)
+### Adicionado
+- `ledger.append(..., *, device_id=None)` e `audit.record(..., device_id=None)` gravam o id do dispositivo como texto; sem ele, a coluna fica vazia como antes.
+- `tests/modules/inventory/test_ledger_device.py`.
+### Alterado
+- Comentário das colunas `device_id` de `stock_movements` e `inventory_audit_logs` (decisão 30 do `operational`).
+### Decisões
+- Decisão 15 deste acordo revogada pela decisão 30 do `operational`. O estorno não herda o `device_id` do lançamento original.
+
+## 2026-11-11 — Auditoria de responsividade: forma do custo sem corte
+**Módulos afetados:** transactions (frontend, feature `movements`)
+### Alterado
+- Forma do custo do lançamento usa `wrap` (`BaseSegmentedControl`), então as duas opções aparecem inteiras no celular.
+
+## 2026-11-06 — Transactions 14 Revisão 2 (mensagem da Separação no modal)
+**Módulos afetados:** movements (frontend)
+### Corrigido
+- Saída, Perda e Ajuste "Retirar" acima do guardado de um semi-preparado mostram a mensagem da API ("0,5 kg separados. Devolva ou registre a perda na tela de Separação.") em vez da mensagem da reserva; a Saída sem reserva acima do válido mostra "Só X válido. Y vencido: descarte antes de usar.". Achado na verificação final da parte 3 (V7).
+
+## 2026-11-06 — Transactions 14 Lote nas movimentações (telas)
+**Módulos afetados:** movements (frontend), série da produção parte 3
+### Adicionado
+- Nova Movimentação: campo "Lote" na Saída e no Ajuste "Acrescentar" de insumo semi-preparado, pelo número (`BaseLotCodeInput`) ou pelo QR (`QrScanDialog`); o lote escolhido vira um cartão com situação, validade, modo e guardado. Lote vencido ou esgotado bloqueia a Saída; um lote que vence antes mostra o aviso, sem bloquear.
+- "Livre para saída" do semi-preparado (guardado válido sem o separado e o vencido) e a nota de que separado e vencido não saem por aqui.
+- `?novo=saida&insumo=…&lote=…` abre a Nova Movimentação preenchida (botão "Registrar Saída" da página do lote); a query sai da URL ao fechar.
+- Histórico: "Consumo em OP" para a Saída de ordem e a seção "Lotes" no painel de detalhes, com link para cada lote.
+- Erros novos ligados aos campos: `SEPARATED_STOCK_LOCKED`, `EXPIRED_STOCK_ONLY`, `INSUFFICIENT_STORED_STOCK` na quantidade; `LOT_*` no lote.
+
+## 2026-11-05 — Transactions 13 Lote nas movimentações
+**Módulos afetados:** inventory (backend), série da produção parte 3
+### Adicionado
+- `lot_id` opcional na Saída (tira só daquele lote, do guardado válido) e no Ajuste positivo (entra no lote, mesmo vencido ou esgotado) de insumo semi-preparado. Recusas: `404 LOT_NOT_FOUND`, `422 LOT_ITEM_MISMATCH` (outro insumo ou insumo bruto), `409 LOT_EXPIRED`, `409 LOT_DEPLETED`, `409 INSUFFICIENT_STORED_STOCK`; as regras do total (físico, separado, vencido, livre) continuam.
+- `MovementOut.lots`: os lotes tocados por linha ("Sem lote" com `lot: null`), com sinal, na lista, no detalhe, na criação e no estorno; duas consultas por página.
+
+## 2026-10-29 — Transactions 12 Movimentações com a produção (telas)
+**Módulos afetados:** movements (frontend)
+### Adicionado
+- Histórico: tipo "Entrada de produção" (selo violeta, filtro `tipo=entrada-producao`), filtro "Origem: Produção" (`origem=producao`), código da OP com link para a ordem acima do motivo, e "Ordem de produção" no painel de detalhes, com o aviso de que linhas de OP não são estornadas.
+- Nova Movimentação: "Reservado para produção · Livre" no resumo do insumo; Saída limitada ao livre ("Saldo livre insuficiente: livre 5 kg (45 kg reservados para produção)"); "Tudo" na Saída usa o livre; aviso amarelo quando uma Perda ou um Ajuste deixam o saldo abaixo do reservado.
+### Alterado
+- `INSUFFICIENT_FREE_STOCK` vai para o campo quantidade e recarrega o insumo; `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` aparece no diálogo de estorno, que desabilita a confirmação e recarrega a lista.
+
+## 2026-10-29 — Transactions 11 Lançamentos de produção no livro-razão
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tipo `production_output` (Entrada de produção) e as colunas `origin`, `reference_id` e `reference_code` no `stock_movements` (migração `b5841d7828da`), com os `CHECK` `origin_valid`, `origin_with_reference` e `output_has_origin` e o índice parcial por referência; o `downgrade` recusa apagar histórico de produção.
+- Contrato público `post_production_completion` (uma Saída por reserva pelo custo médio do momento e a Entrada de produção do semi-preparado pelo custo real, com a média móvel) e `post_production_loss` (uma Perda por reserva), ambos consumindo as reservas do documento; `PostedLine`, `ProductionPosting` e `InsufficientStockError` (falta física, com todas as faltas).
+- `MovementOut` com `origin` e `reference`; filtro `origin=production` e busca pelo código da OP em `GET /movements`.
+### Alterado
+- Estorno de lançamento de OP → `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha); `is_reversible = false` nessas linhas.
+- Entrada de produção fora dos cards e fora da "última compra".
+
+## 2026-10-14 — Verificação no navegador da embalagem e da remodelação (Transactions 08 a 10, UI-07)
+**Módulos afetados:** movements, inventory (backend), components
+### Verificado
+- Ambiente: opção B da skill `verify` (stack no compose; frontend recriado com o código atual), commit `b95d9b4`. Conta de admin da empresa A da verificação anterior; senha não registrada; embalagem "Caixa 12 kg" (12 kg) criada pela API no Filé mignon; dados mantidos no banco local.
+
+| # | Fluxo | Resultado |
+|---|-------|-----------|
+| 1 | Página `/movimentacoes` a 1.280 px | ✅ quatro cards numa linha (x = 288, 532, 776, 1.020; 228 px), sem título do histórico e sem card de ajuda; cartão com `aria-label` |
+| 2 | Abrir "Nova Movimentação" | ✅ painel de 500 px, foco no painel, nenhuma dica aberta |
+| 3 | Entrada no Filé (50 kg) por "Caixa 12 kg", "+1" duas vezes, R$ 1.080,00 a caixa | ✅ seletor com "Caixa 12 kg (12 kg)"; equivalência; "Unidade selecionada: Caixa 12 kg"; prévia "+2 Caixa 12 kg (24 kg) · Novo saldo: 74 kg"; "Equivale a R$ 90,00 / kg"; total R$ 2.160,00; `201`; aviso "Entrada de 2 Caixa 12 kg de Filé mignon registrada."; linha "+2 Caixa 12 kg · R$ 1.080,00 / Caixa 12 kg"; card de entradas R$ 2.160,00 |
+| 4 | Estorno dessa Entrada | ✅ diálogo "passa de 74 kg para 50 kg" (pelo `stock_quantity`); estorno registrado; linha "-2 Caixa 12 kg"; original "Estornado"; cards líquidos (entradas R$ 0,00, 1 estorno) |
+| 5 | Saída de 1 kg pelo atalho "-1" | ✅ só unidades no seletor; atalhos "-1 -5 -10 Tudo Zerar"; prévia vermelha "Saída calculada: -1 kg · Novo saldo: 49 kg"; "Baixa pelo custo médio"; aviso "Saída de 1 kg de Filé mignon registrada." |
+
+- Estado final do Filé pela API: 49 kg, custo médio R$ 92,4042, última compra R$ 100,00 (a da caixa saiu com o estorno), embalagem com `in_use`.
+- Console e rede: os 404 da primeira tentativa com o Vite no host (aprendizado em `_shared/learn`) e o 401 esperado do refresh na tela de login; backend sem 4xx ou 5xx inesperado.
+
+## 2026-10-14 — Transactions 10: remodelação das telas no padrão do Figma
+**Módulos afetados:** movements, components (`BaseStatCard`)
+### Alterado
+- Página: cards com os tons do Figma (Entrada verde) e quatro numa linha a 1.280 px; sem o título do histórico e sem o card "Como realizar um estorno?" (removido).
+- Modal: cartões de tipo compactos; quadro do saldo com selo branco; prévia em quadro verde ou vermelho; "Unidade selecionada" ao lado da quantidade; quadro de valor com selo "R$" e legenda; "Responsável" antes de "Observações"; aviso amarelo; sem os títulos repetidos.
+### Adicionado
+- Atalhos que somam à quantidade ("+1 +5 +10 +25 Zerar"; nas baixas "-1 -5 -10 Tudo Zerar"), como etiquetas de 24 px.
+### Verificado
+- Suíte do frontend (1.032), `vue-tsc` e lint verdes; Storybook conferido contra o Figma pelo Figma MCP (posições e alturas na revisão 1 da spec); axe sem violações em 5 stories.
+### Não verificado
+- Fluxo com a API no navegador (skill `verify`): na verificação final da etapa.
+### Achado
+- `BaseCombobox` (UI-06): `aria-activedescendant` aponta para uma sugestão que saiu da tela depois de escolher o insumo (axe `aria-valid-attr-value`). Fora do escopo; anotado no `SUMMARY.md`.
+
+## 2026-10-14 — Transactions 09: embalagem na Entrada do modal
+**Módulos afetados:** movements, components (`BaseDrawer`)
+### Adicionado
+- Seletor "Tipo de embalagem / unidade" na Entrada: unidades da grandeza (a do estoque marcada "• Padrão do estoque") e embalagens ativas ("Caixa 12 kg (12 kg)"); dica "Sem embalagens ativas. Cadastre no detalhe do insumo.".
+- Quadro "Equivalência: 1 Caixa 12 kg = 12 kg no estoque"; "Quantidade de embalagens" (só inteira, quantidade exata no estoque).
+- Preço por embalagem ou "Valor total das embalagens", com "Equivale a R$ 90,00 / kg", última compra e aviso de preço por embalagem.
+- Erros `PACKAGE_NOT_FOUND`, `PACKAGE_INACTIVE` e `PACKAGE_QUANTITY_NOT_EXACT` no lugar certo do painel.
+### Alterado
+- O seletor de unidade saiu da grade com a quantidade (linha própria, como o Figma); quadro do total da Entrada em duas linhas (`317:1142`); modal com 500 px.
+- Diálogo de estorno: efeito no saldo pelo `stock_quantity` da API.
+### Corrigido
+- Mensagem de embalagem inativa que sumia ao desmarcar a embalagem (achado da revisão).
+### Verificado
+- Suíte do frontend (1.013), `vue-tsc` e lint verdes. Modal conferido no Storybook contra o frame `Entrada de Estoque` pelo Figma MCP (equivalência, total e largura do alternador). Fluxo com a API no navegador: na verificação final da etapa.
+
 ## 2026-10-14 — Transactions 08: Entrada por embalagem
 **Módulos afetados:** inventory (backend)
 ### Adicionado

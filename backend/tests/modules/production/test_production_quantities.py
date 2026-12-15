@@ -5,8 +5,7 @@ from decimal import Decimal
 import pytest
 
 from src.modules.inventory.public import BaseUnit
-from src.modules.production.quantities import required_base, stock_status
-from src.modules.production.schemas.orders import StockStatus
+from src.modules.production.quantities import required_base
 
 
 @pytest.mark.parametrize(
@@ -27,18 +26,3 @@ def test_required_base_never_goes_below_the_smallest_step():
 def test_required_base_in_units_keeps_three_places(planned, expected):
     """Case 03: 5 × 1 ÷ 3000 = 0.0017 rounds up to 0.002."""
     assert required_base(Decimal(5), Decimal(planned), Decimal(3000), BaseUnit.UN) == Decimal(expected)
-
-
-@pytest.mark.parametrize(
-    ("available", "expected"),
-    [
-        ("12", StockStatus.AVAILABLE),
-        ("6", StockStatus.PARTIAL),
-        ("5.999", StockStatus.MISSING),
-        ("0", StockStatus.MISSING),
-        ("-1", StockStatus.MISSING),
-    ],
-)
-def test_stock_status_by_coverage(available, expected):
-    """Case 04."""
-    assert stock_status(Decimal(available), Decimal(12)) == expected

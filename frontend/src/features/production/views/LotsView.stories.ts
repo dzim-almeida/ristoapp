@@ -66,4 +66,3 @@ function screen(summary: LotsSummary): Story {
 }
 
 export const Lots = screen(LOTS_SUMMARY)
-export const WithUnlotted = screen({ ...LOTS_SUMMARY, unlotted_items_count: 2 })

@@ -10,9 +10,9 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, ROUTINE_ROUTE_NAME } from '../constants'
-import { execution, executionDetail, MARCOS, page, RESPONSIBLES, routineDetail } from '../fixtures'
+import { execution, executionDetail, MARCOS, page, RESPONSIBLES, routineDetail } from '../test-support/fixtures'
 import { stockCountService } from '../service'
-import { LATER_ROUTES, signIn } from '../test-utils'
+import { LATER_ROUTES, signIn } from '../test-support/test-utils'
 import type { Routine } from '../types'
 import RoutineDetailView from './RoutineDetailView.vue'
 
@@ -174,7 +174,7 @@ describe('RoutineDetailView', () => {
     // Stock-Count 09 · case 27
     vi.mocked(stockCountService.listExecutions).mockResolvedValue(page([]))
     await mountDetail(ROUTINE)
-    expect(wrapper!.text()).toContain('Nenhuma execução ainda')
+    expect(wrapper!.text()).toContain('Nenhuma contagem ainda')
     expect(wrapper!.text()).toContain('As contagens desta rotina aparecem aqui assim que a primeira for iniciada.')
     wrapper!.unmount()
 

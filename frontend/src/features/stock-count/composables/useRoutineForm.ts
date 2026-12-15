@@ -15,6 +15,8 @@ export const routineFormDefaults = (): RoutineFormValues => ({
   monthDay: null,
   startsOn: null,
   scheduledTime: '08:00',
+  // A new routine counts every item (Stock-Count 26 D1)
+  allItems: true,
   groups: [],
 })
 
@@ -43,6 +45,7 @@ export function fromRoutine(routine: Routine, options: GroupOption[]): RoutineFo
     monthDay: routine.month_day,
     startsOn: routine.frequency === 'biweekly' ? routine.starts_on : null,
     scheduledTime: formatTime(routine.scheduled_time),
+    allItems: routine.all_items,
     groups: routine.groups.map((group) => {
       const option = byId.get(group.id)
       return {
@@ -58,16 +61,17 @@ export function fromRoutine(routine: Routine, options: GroupOption[]): RoutineFo
 
 /** The body of the preview, or null while the schedule cannot be read yet (§9.2). */
 export function toPreviewBody(values: RoutineFormValues): RoutinePreviewBody | null {
-  const group_ids = values.groups.map((group) => group.id)
+  // All items: the total of today, with no group chosen (Stock-Count 26 §6.1)
+  const scope = values.allItems ? { all_items: true } : { group_ids: values.groups.map((group) => group.id) }
   switch (values.frequency) {
     case 'daily':
-      return { frequency: 'daily', group_ids }
+      return { frequency: 'daily', ...scope }
     case 'weekly':
-      return values.weekdays.length > 0 ? { frequency: 'weekly', weekdays: [...values.weekdays].sort((a, b) => a - b), group_ids } : null
+      return values.weekdays.length > 0 ? { frequency: 'weekly', weekdays: [...values.weekdays].sort((a, b) => a - b), ...scope } : null
     case 'monthly':
-      return values.monthDay !== null ? { frequency: 'monthly', month_day: values.monthDay, group_ids } : null
+      return values.monthDay !== null ? { frequency: 'monthly', month_day: values.monthDay, ...scope } : null
     case 'biweekly':
-      return values.startsOn !== null ? { frequency: 'biweekly', starts_on: values.startsOn, group_ids } : null
+      return values.startsOn !== null ? { frequency: 'biweekly', starts_on: values.startsOn, ...scope } : null
   }
 }
 

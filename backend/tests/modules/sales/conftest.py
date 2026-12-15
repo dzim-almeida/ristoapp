@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 
 from src.modules.sales.database.model import (
     SaleColumnProfile,
@@ -18,7 +18,6 @@ from src.modules.sales.database.model import (
     SalePostingProduct,
     SaleProductLink,
     SaleSettings,
-    SaleShortfallResolution,
 )
 
 # Fixtures of the inventory and recipes tests reused here
@@ -43,10 +42,12 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     headers_of,
     make_category,
     make_conservation_mode,
+    group_a,
+    group_b,
+    link_group_category,
+    make_item_group,
     make_item,
     make_lot,
-    make_reservation,
-    make_separation,
     stockist_a,
     usage_checks,
     with_cost,
@@ -65,8 +66,6 @@ SALES_URL = "/api/v1/sales"
 async def purge_sales(session, company_id) -> None:
     """Remove the sales data of a company committed by a test, before the inventory's
     purge_company (the sales tables hold RESTRICT foreign keys to items and recipes)."""
-    lines = select(SalePostingLine.id).where(SalePostingLine.company_id == company_id)
-    await session.execute(delete(SaleShortfallResolution).where(SaleShortfallResolution.posting_line_id.in_(lines)))
     await session.execute(delete(SalePostingLine).where(SalePostingLine.company_id == company_id))
     await session.execute(delete(SalePostingProduct).where(SalePostingProduct.company_id == company_id))
     await session.execute(delete(SalePosting).where(SalePosting.company_id == company_id))
@@ -232,3 +231,28 @@ def make_link_committed():
             await session.commit()
 
     return link
+
+
+async def committed_raw_item(company_data, name: str, grams: int = 50000):
+    """A raw item with balance, committed in the company of committed_sales_company."""
+    from src.modules.inventory.database.model import InventoryItem, StockMovement
+    from src.modules.inventory.public import normalize_name
+
+    company, admin_id = company_data["company"], company_data["admin_id"]
+    async with company_data["factory"]() as session:
+        item = InventoryItem(
+            company_id=company.id, created_by=admin_id, category_id=company_data["category"].id, group_id=company_data["group"].id, name=name,
+            normalized_name=normalize_name(name), base_unit="g", unit="kg", min_stock=Decimal(5000), max_stock=Decimal(60000),
+        )  # fmt: skip
+        session.add(item)
+        await session.flush()
+        session.add(
+            StockMovement(
+                company_id=company.id, created_by=admin_id, item_id=item.id, movement_type="initial_balance",
+                input_quantity=Decimal(grams), input_unit="g", applied_factor=Decimal(1), quantity=Decimal(grams),
+                total_value=(Decimal(grams) * Decimal("0.01")).quantize(Decimal("0.01")), unit_cost=Decimal("0.01"),
+                average_cost_after=Decimal("0.01"), actor_name="Admin C", balance_after=Decimal(grams),
+            )  # fmt: skip
+        )
+        await session.commit()
+    return item

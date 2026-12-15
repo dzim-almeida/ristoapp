@@ -16,7 +16,7 @@ from src.modules.stock_count.constants import (
     REASON_MIN_LENGTH,
     TEXT_MAX_LENGTH,
 )
-from src.modules.stock_count.database.model import ExecutionScope, ExecutionStatus, Modality
+from src.modules.stock_count.database.model import ExecutionKind, ExecutionScope, ExecutionStatus, Modality
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut, SearchText
 
 
@@ -101,6 +101,7 @@ class ListExecutionsQuery(PaginationParams):
 
     status: ExecutionStatus | None = None
     scope: ExecutionScope | None = None
+    kind: ExecutionKind | None = None
     routine_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
     date_from: date | None = None  # expected date of the routine, or the local day of creation
@@ -121,6 +122,7 @@ class ExecutionListOut(BaseModel):
     id: uuid.UUID
     code: str
     scope: str
+    kind: ExecutionKind
     origin: ExecutionOrigin
     status: str
     modality: str
@@ -133,11 +135,17 @@ class ExecutionListOut(BaseModel):
     created_at: datetime
     started_at: datetime | None
     submitted_at: datetime | None
+    cut_at: datetime | None  # the first submission (count decision 119)
     validated_at: datetime | None
     cancelled_at: datetime | None
+    completeness: str | None  # complete | partial, once validated (count decision 115)
+    missing_items: int | None
+    reversed_at: datetime | None  # "Estornada": the count stays completed (Stock-Count 17)
     corrects: CodeRefOut | None
     corrected_by: CodeRefOut | None
     accuracy: Decimal | None  # %, 2 places, from awaiting validation on (Stock-Count 06)
+    closing: CodeRefOut | None  # the closing a late count completes (Stock-Count 29)
+    closing_missing_items: int | None  # closings only, once validated: items still unmeasured
 
 
 class GroupProgressOut(BaseModel):
@@ -161,6 +169,8 @@ class ExecutionOut(ExecutionListOut):
     validated_by_name: str | None
     cancelled_by_name: str | None
     cancel_reason: str | None
+    reversed_by_name: str | None
+    reversal_reason: str | None
     last_saved_at: datetime | None
     groups: list[GroupProgressOut]
     overlaps: list[OverlapOut]
@@ -177,3 +187,4 @@ class PreviewOut(BaseModel):
     skipped_inactive: int
     groups: list[PreviewGroupOut]
     too_large: bool
+    closing: bool  # the selection covers every countable item: the count will be a closing

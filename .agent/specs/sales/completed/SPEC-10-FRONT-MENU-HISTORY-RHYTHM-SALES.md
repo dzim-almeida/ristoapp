@@ -19,6 +19,8 @@
 
 > **Revisão 5 (2026-11-23) — divergências à vista (pedido do usuário):** o acesso às divergências ficava só no cartão "Divergências abertas", que é um link sem nada que o indique. Com divergência aberta, a página mostra acima dos cartões o aviso `ShortfallsNotice` ("N insumos com divergência em M lançamentos", a consequência e o botão "Resolver divergências"), e o cartão ganha "Resolver →" e borda âmbar. Sem divergência, nada muda. A story registra a rota de divergências.
 
+
+> **Revisão 6 (2026-12-04) — Sales 21:** o histórico perde o cartão e o aviso de divergências e a contagem de divergência por linha; os cartões passam a três (Lançamentos no mês, Consumo esperado, Cobertura da receita), o subtítulo diz que as vendas não baixam o estoque, a situação `reversed` aparece como "Cancelado" (`?situacao=cancelado`, com `estornado` aceito) e o menu da linha ganha "Cancelar lançamento". Ver a [Sales 21](./SPEC-21-FRONT-ANALYTIC-SALES-SALES.md).
 ---
 
 ## 1. Objetivo

@@ -48,6 +48,12 @@ export const itemSchema = z.object({
   /** Display unit, 3 places; null without measurements. */
   total: decimalTextSchema.nullable(),
   excluded: z.object({ reason: z.string(), by: z.string(), at: instantSchema }).nullable(),
+  /** The first save (Stock-Count 15, decision 108). */
+  measured_at: instantSchema.nullable(),
+  /** Labels read in this round (Stock-Count 15). */
+  labels_read: z.number().int(),
+  /** Whole-lot labels read with a weight in this round (Stock-Count 28, decision 120). */
+  pots_weighed: z.number().int(),
   moved_during_count: z.boolean(),
   other_executions: z.array(z.object({ id: z.uuid(), code: z.string(), status: z.string() })),
 })
@@ -57,3 +63,26 @@ export const itemOpenSchema = itemSchema.extend({ expected: decimalTextSchema })
 
 /** The open one first: an ItemOut would drop `expected`. */
 export const executionItemSchema = z.union([itemOpenSchema, itemSchema])
+
+/** CountLabelOut (Stock-Count 15): a label in a count, never its quantity (decision 110). */
+export const countLabelSchema = z.object({
+  portion_id: z.uuid(),
+  lot_id: z.uuid(),
+  lot_code: z.string().min(1),
+  label: z.string().min(1),
+  label_code: z.string().min(1),
+  portioning: z.enum(['whole', 'portions']),
+  /** Null: expected and not read (open count only). */
+  read_at: instantSchema.nullable(),
+  read_by_name: z.string().nullable(),
+  /** Display unit; the pot of a whole lot. */
+  weight: decimalTextSchema.nullable(),
+  /** Decision 112: a used label found in the fridge. */
+  already_used: z.boolean(),
+})
+
+/** CountLabelReadOut: the label and the item it went to, now counted (decision 110, revision 6). */
+export const countLabelReadSchema = z.object({
+  label: countLabelSchema,
+  item: z.object({ id: z.uuid(), name: z.string(), status: z.enum(['pending', 'counted', 'excluded']), version: z.number().int() }),
+})

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 03](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) e [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (backend), [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) (`/groups/options`) |
 | Bloqueia     | Stock-Count 08 a 12 |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 32 e 33; Figma "1 · Visão Geral — Rotinas" (`1076:2`), "2 · Visão Geral — Execuções" (`1079:2`), "9 · Estados — Visão Geral" (`1099:2`) e "13 · Anotações" (`1101:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../../docs/stock-count/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 32 e 33; Figma "1 · Visão Geral — Rotinas" (`1076:2`), "2 · Visão Geral — Execuções" (`1079:2`), "9 · Estados — Visão Geral" (`1099:2`) e "13 · Anotações" (`1101:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
 ---
 
@@ -224,3 +224,8 @@ Trocar filtro ou aba volta à página 1. Erro da lista mostra o estado de erro c
 
 > **Revisão 2 (2026-11-26), Stock-Count 09 §12:** o menu da linha da rotina (`RoutineRowMenu`) ganhou "Cancelar o dia" (só com `startable_date` e sem execução aberta), e "Pausar rotina"/"Retomar rotina" passam a chamar `PATCH /routines/{id}/status`; a Visão Geral mostra "Rotina pausada.", "Rotina retomada." e "Dia cancelado." no topo.
 
+> **Revisão 3 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), item 5):** a aba "Execuções" passa a "Contagens" e vem **antes** de "Rotinas"; é a aba padrão (`/contagem` sem `aba`). A URL escreve `aba=rotinas` para a outra; `aba=execucoes` (links antigos) cai no padrão. Todos os textos de tela com "execução" viram "contagem" (coluna "Contagem / Origem", legenda, estados vazios, cabeçalho, rodapé). Rotas e identificadores continuam `execucoes`/`execution`. Design superado pela correção (divergência intencional com o frame "2 · Visão Geral").
+
+> **Revisão 4 (2026-12-04), [Stock-Count 26](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md):** a coluna "Grupos" da tabela de rotinas virou "O que conta", com o selo "Todos os insumos · {n}" ou "{g} grupos · {n} insumos" (os nomes no `title`); no celular, o mesmo selo fica no lugar da linha de insumos do cartão.
+
+> **Revisão 5 (2026-12-07), revisão de frontend da série ADR-003 (decisões 168 a 178):** sem mudança de texto nem de rota nesta spec. A Revisão 9 do acordo lista as specs que mudam por essas decisões (16, 19, 20, 31 e 32), e a Visão Geral não está entre elas. Esta spec não cita o chip "Fecha o ciclo" (decisão 176, `closes_cycle`); se o frame da Visão Geral o mostrar, a mudança é da [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md).

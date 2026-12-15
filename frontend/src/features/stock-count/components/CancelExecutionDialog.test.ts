@@ -4,7 +4,7 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { executionInProgress } from '../fixtures'
+import { executionInProgress } from '../test-support/fixtures'
 import CancelExecutionDialog from './CancelExecutionDialog.vue'
 
 let wrapper: VueWrapper | undefined

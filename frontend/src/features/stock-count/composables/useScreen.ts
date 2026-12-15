@@ -3,6 +3,8 @@ import { onScopeDispose, readonly, ref, type Ref } from 'vue'
 // The ranges the series already uses: columns hidden below `lg`, actions fixed below `sm`
 export const PHONE_QUERY = '(max-width: 639.98px)'
 export const TABLET_QUERY = '(min-width: 640px) and (max-width: 1023.98px)'
+// The filter bar of the shared components stacks every filter below 768 px (`md`)
+export const COMPACT_QUERY = '(max-width: 767.98px)'
 
 /**
  * Whether the screen matches the query, read at creation (no phone layout flashing on a desktop,
@@ -27,3 +29,5 @@ function useMedia(query: string): Readonly<Ref<boolean>> {
 export const usePhone = (): Readonly<Ref<boolean>> => useMedia(PHONE_QUERY)
 /** From 640 to 1023 px. */
 export const useTablet = (): Readonly<Ref<boolean>> => useMedia(TABLET_QUERY)
+/** Below 768 px: the phone and a phone held sideways, where the filter bar would stack. */
+export const useCompact = (): Readonly<Ref<boolean>> => useMedia(COMPACT_QUERY)

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ChevronDown, RefreshCw } from '@lucide/vue'
+import { ChevronDown, History, RefreshCw } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 
-import { BaseButton, BaseSkeleton } from '@/shared/components'
+import { BaseButton, BaseCard, BaseSectionHeader, BaseSkeleton } from '@/shared/components'
 
 import type { ExecutionEvent } from '../types'
 import { timelineEntries } from '../utils'
@@ -30,46 +30,48 @@ watch(wide, (isWide) => {
 </script>
 
 <template>
-  <section aria-labelledby="timeline-title" class="flex flex-col gap-4 rounded-2xl border border-border/90 bg-surface p-5 shadow-field">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h2 id="timeline-title" class="text-base font-semibold text-text">Histórico da contagem</h2>
-        <p class="mt-0.5 text-sm text-text-muted">Trilha de tudo o que aconteceu, do mais novo ao mais antigo.</p>
-      </div>
-      <BaseButton
-        v-if="!wide"
-        variant="ghost"
-        size="sm"
-        :aria-expanded="expanded"
-        aria-controls="timeline-list"
-        @click="expanded = !expanded"
-      >
-        <ChevronDown :class="['size-4 transition-transform', expanded && 'rotate-180']" aria-hidden="true" />
-        {{ expanded ? 'Ocultar histórico' : 'Mostrar histórico' }}
-      </BaseButton>
-    </div>
-    <div v-show="expanded" id="timeline-list">
+  <!-- The standard history of the system (the item history of the inventory): a card with the section header
+       and a divided list, newest first (pending items 3 and 8) -->
+  <BaseCard size="lg" as="section" aria-labelledby="timeline-title">
+    <BaseSectionHeader
+      id="timeline-title"
+      title="Histórico da contagem"
+      description="Trilha de tudo o que aconteceu, do mais novo ao mais antigo."
+      :icon="History"
+    />
+    <!-- Under the header, not at its right: beside the title it took the room of the text (responsive review 2026-12-14) -->
+    <BaseButton
+      v-if="!wide"
+      data-part="timeline-toggle"
+      variant="ghost"
+      size="sm"
+      class="mt-2 -ml-2"
+      :aria-expanded="expanded"
+      aria-controls="timeline-list"
+      @click="expanded = !expanded"
+    >
+      <ChevronDown :class="['size-4 transition-transform', expanded && 'rotate-180']" aria-hidden="true" />
+      {{ expanded ? 'Ocultar histórico' : 'Mostrar histórico' }}
+    </BaseButton>
+    <div v-show="expanded" id="timeline-list" class="mt-5">
       <div v-if="loading" class="flex flex-col gap-3" aria-busy="true">
-        <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-10" />
+        <BaseSkeleton v-for="n in 3" :key="n" width="w-full" height="h-14" />
       </div>
       <div v-else-if="error" data-part="timeline-error" class="flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted">
         Não foi possível carregar o histórico.
         <BaseButton variant="secondary" size="sm" :leading-icon="RefreshCw" @click="emit('retry')">Tentar novamente</BaseButton>
       </div>
       <p v-else-if="entries.length === 0" class="text-sm text-text-muted">Nenhum evento registrado.</p>
-      <ol v-else class="flex flex-col">
-        <li v-for="entry in entries" :key="entry.id" data-part="event" class="flex gap-3 border-l-2 border-divider py-2 pl-4">
-          <div class="flex flex-col gap-0.5">
-            <p class="text-sm">
-              <span data-part="event-time" class="font-mono text-text-muted">{{ entry.time }}</span>
-              <span class="text-text-muted"> · </span>
-              <span data-part="event-title" class="font-semibold text-text">{{ entry.title }}</span>
-              <span class="text-text-muted"> · {{ entry.actor }}</span>
-            </p>
-            <p v-if="entry.detail" data-part="event-detail" class="text-sm text-text-body">{{ entry.detail }}</p>
-          </div>
+      <ol v-else class="flex flex-col divide-y divide-divider rounded-xl border border-border">
+        <li v-for="entry in entries" :key="entry.id" data-part="event" class="flex flex-col gap-1 px-4 py-3">
+          <p class="text-xs text-text-muted">
+            <span data-part="event-time">{{ entry.time }}</span>
+            · {{ entry.actor }}
+          </p>
+          <p data-part="event-title" class="text-sm font-semibold text-text">{{ entry.title }}</p>
+          <p v-if="entry.detail" data-part="event-detail" class="text-sm text-text-body">{{ entry.detail }}</p>
         </li>
       </ol>
     </div>
-  </section>
+  </BaseCard>
 </template>

@@ -2,6 +2,26 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-07 — Câmera indisponível por papel (ADR-003)
+**Módulos afetados:** components (`shared/components/BaseQrScanner`), consumidores: `inventory` (app) e `stock-count` (contagem)
+### Alterado
+- `BaseQrScanner`: texto de câmera indisponível e de fora de HTTPS depende da prop `canTypeCode` (padrão `true`). Com `true` (admin): "Use Digitar código."; com `false` (cozinheiro e estoquista): "Chame o administrador para ler a etiqueta.". Os demais textos não mudaram. Revisão 12 da SPEC-32.
+### Decisões
+- O diálogo do aparelho não passa a prop: a aba "Digitar código" não existe nele. Ele segue com o texto do admin até decisão própria.
+
+## 2026-12-04 — Perguntas do `shared` da série da contagem e da etiqueta
+**Módulos afetados:** components (`shared/components`, `shared/layout`), consumidores: `inventory`, `stock-count`, `movements`
+### Adicionado
+- `BaseSegmentedControl`: ícone opcional em cada opção (`icon`), antes do rótulo; o rótulo longo continua terminando em reticências.
+- `BaseAlert`: tom `info` (azul dos tokens `info`, ícone `Info` por padrão), para aviso informativo.
+- `BaseStatCard`: espaço `caption`, no lugar da legenda em texto, para uma legenda com cor e ícone próprios.
+- `meta.nav.label`: rótulo mais curto na barra lateral quando o título não cabe; o título segue na trilha.
+
+## 2026-11-26 — Ponte do painel de ajuste de estoque (Stock-Count 14)
+**Módulos afetados:** components (`shared/composables`), consumidores: `stock-count` (pede) e `movements` (host)
+### Adicionado
+- `shared/composables/useStockAdjustment.ts`: `useStockAdjustment` (`available`, `request`), `requestStockAdjustment` e `registerStockAdjustmentHost`. Só o contrato, sem regra de negócio, como a ponte de sessão; nenhum import de `features/`.
+
 ## 2026-11-26 — `BaseTable` em cartões (Stock-Count 13)
 **Módulos afetados:** components (consumidor: `stock-count`)
 ### Adicionado

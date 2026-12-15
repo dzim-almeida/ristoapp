@@ -2,10 +2,11 @@
 import { Lock, Tag } from '@lucide/vue'
 import { computed } from 'vue'
 
-import { BaseField, BaseIconTile, BaseInput, BaseSegmentedControl, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
+import { BaseField, BaseIconTile, BaseInput, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { MODALITY_OPTIONS, ROUTINE_NAME_MAX, TEXT_MAX } from '../constants'
+import { ROUTINE_NAME_MAX, TEXT_MAX } from '../constants'
 import type { Modality, Responsible } from '../types'
+import ModalityCards from './ModalityCards.vue'
 
 const { responsibles, modalityLocked = false } = defineProps<{
   responsibles: Responsible[]
@@ -74,11 +75,12 @@ const responsibleOptions = computed<SelectOption[]>(() =>
             "
           />
         </BaseField>
-        <p class="text-xs text-text-muted">Quem recebe a contagem quando ela abre. Pode ser trocado em cada execução.</p>
+        <p class="text-xs text-text-muted">Quem recebe a contagem quando ela abre. Pode ser trocado em cada contagem.</p>
       </div>
-      <div class="flex flex-col gap-1.5" data-field="modality">
+      <!-- The whole width: two option cards side by side (Stock-Count 14 §6.7) -->
+      <div class="flex flex-col gap-1.5 md:col-span-2" data-field="modality">
         <p id="modality-label" class="text-xs font-semibold tracking-wider text-text-body uppercase" aria-hidden="true">Modalidade</p>
-        <BaseSegmentedControl v-model="modality" :options="MODALITY_OPTIONS" legend="Modalidade" block :disabled="modalityLocked" />
+        <ModalityCards v-model="modality" :disabled="modalityLocked" />
         <p v-if="modalityError" class="text-sm text-danger-text" role="alert">{{ modalityError }}</p>
         <p v-if="modalityLocked" data-part="modality-locked" class="flex items-start gap-1.5 text-xs text-text-muted">
           <Lock class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />

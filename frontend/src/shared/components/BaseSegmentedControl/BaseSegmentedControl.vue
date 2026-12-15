@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
+import type { Component } from 'vue'
 
 export interface SegmentedOption {
   value: string
   label: string
+  /** Decorative icon before the label ("Ler QR Code", A04; "Todos os insumos", L01). */
+  icon?: Component
 }
 
 const { options, legend, block = false, disabled = false, tone = 'neutral', wrap = false } = defineProps<{
@@ -62,7 +65,8 @@ const model = defineModel<string>({ required: true })
         block && 'flex-1',
       ]"
     >
-      {{ option.label }}
+      <!-- Inline, not flex: the label keeps its ellipsis when it does not fit -->
+      <component :is="option.icon" v-if="option.icon" class="mr-2 -mt-0.5 inline size-4 align-middle" aria-hidden="true" />{{ option.label }}
     </RadioGroupItem>
   </RadioGroupRoot>
 </template>

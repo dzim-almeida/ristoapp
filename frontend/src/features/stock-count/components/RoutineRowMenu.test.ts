@@ -6,8 +6,8 @@ import { h } from 'vue'
 import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { ROUTINES } from '../fixtures'
-import { signIn, testRouter } from '../test-utils'
+import { ROUTINES } from '../test-support/fixtures'
+import { signIn, testRouter } from '../test-support/test-utils'
 import type { RoutineListEntry } from '../types'
 import RoutineRowMenu from './RoutineRowMenu.vue'
 

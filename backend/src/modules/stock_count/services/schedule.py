@@ -223,4 +223,5 @@ async def build_overview(session: AsyncSession, ctx: SecurityContext) -> Overvie
         awaiting_validation=counts["awaiting_validation"],
         completed_this_month=counts["completed_this_month"],
         overdue=sum(1 for state in states if state.overdue_date is not None),
+        last_complete_count_at=await repository.last_complete_cut(session, company_id=ctx.company_id),
     )

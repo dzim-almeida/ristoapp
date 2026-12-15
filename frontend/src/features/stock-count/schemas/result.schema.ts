@@ -6,6 +6,7 @@ import { refSchema } from './common.schema'
 
 const decimalTextSchema = z.string().regex(/^-?\d+(\.\d+)?$/)
 
+/** What a result may carry: the two old causes stay readable in old counts. */
 export const causeCodeSchema = z.enum(['breakage', 'waste', 'unlogged_consumption', 'unlogged_entry', 'count_error', 'unidentified'])
 
 /** ResultItemOut (admin) or ResultItemReadOut (stockist): the value fields only for the admin. */
@@ -24,8 +25,12 @@ export const resultItemSchema = z.object({
   round_number: z.number().int(),
   recount_count: z.number().int(),
   cause: causeCodeSchema.nullable(),
+  /** Display unit, signed: what the validation wrote (Stock-Count 16); null before it. */
+  written_quantity: decimalTextSchema.nullable(),
   estimated_value: decimalTextSchema.nullable().optional(),
   cost_missing: z.boolean().optional(),
+  written_value: decimalTextSchema.nullable().optional(),
+  surplus_status: z.enum(['within_tolerance', 'accepted']).nullable().optional(),
 })
 
 /** ResultSummaryOut (admin) or ResultSummaryReadOut (stockist). */
@@ -38,6 +43,9 @@ export const resultSummarySchema = z.object({
   surplus_count: z.number().int(),
   accuracy: decimalTextSchema.nullable(),
   moved_items: z.number().int(),
+  /** "Sem leitura" (R14): expected and not read; once validated, what was written off. */
+  labels_missing: z.number().int(),
+  items_without_difference: z.number().int(),
   shortage_value: decimalTextSchema.optional(),
   surplus_value: decimalTextSchema.optional(),
   net_value: decimalTextSchema.optional(),

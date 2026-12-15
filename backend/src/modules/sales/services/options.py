@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 def _item_option(item: ItemListOut) -> ItemOptionOut:
     return ItemOptionOut(
-        id=item.id, name=item.name, sku=item.sku, category=item.category.name, unit=item.unit, is_resale=item.is_resale
+        id=item.id, name=item.name, sku=item.sku, category=item.category.name if item.category else item.group.name, unit=item.unit, is_resale=item.is_resale
     )
 
 

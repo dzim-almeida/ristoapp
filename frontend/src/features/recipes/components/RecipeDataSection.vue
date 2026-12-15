@@ -19,6 +19,7 @@ import { divideDecimal } from '../composition'
 import { CONTROL_UNIT_SUFFIXES, UNIT_LABELS } from '../constants'
 import { fieldMessage, type RecipeFieldErrors, type RecipeForm } from '../composables/useRecipeForm'
 import { readPortions, RECIPE_LIMITS } from '../schemas/recipe-form.schema'
+import { groupOf } from '../utils'
 import type { RecipeType } from '../types'
 import RecipeCategoryField from './RecipeCategoryField.vue'
 import SubRecipeDataFields from './SubRecipeDataFields.vue'
@@ -93,12 +94,12 @@ const texts = computed(() =>
       }
     : {
         description: 'Identificação básica, lote padrão de preparo e classificação técnica.',
-        name: 'Nome do insumo semi-preparado',
+        name: 'Nome do insumo produzido',
         namePlaceholder: 'Ex: Molho Pomodoro Rústico Base',
         portions: 'Nº estimado de porções / doses',
-        notes: 'Descrição do insumo semi-preparado / observações (opcional)',
+        notes: 'Descrição do insumo produzido / observações (opcional)',
         notesPlaceholder:
-          'Descrição das características do insumo semi-preparado, notas sobre padrão de lote ou orientações de armazenamento...',
+          'Descrição das características do insumo produzido, notas sobre padrão de lote ou orientações de armazenamento...',
       },
 )
 
@@ -164,7 +165,7 @@ function chooseContainer(option: ComboboxOption | null): void {
         value="final_dish"
         tone="brand"
         emphasis="strong"
-        title="Prato Final"
+        title="Prato"
         description="Vendido no cardápio: tem preço, lucro e margem."
         :icon="UtensilsCrossed"
       />
@@ -172,8 +173,8 @@ function chooseContainer(option: ComboboxOption | null): void {
         value="sub_recipe"
         tone="brand"
         emphasis="strong"
-        title="Sub-receita"
-        description="Preparo intermediário: vira um insumo semi-preparado no estoque."
+        title="Produção"
+        description="Preparo intermediário: vira um insumo produzido no estoque."
         :icon="CookingPot"
       />
     </BaseOptionCardGroup>
@@ -202,7 +203,7 @@ function chooseContainer(option: ComboboxOption | null): void {
             </BaseField>
             <!-- Decision 16: the item follows the name of its sub-recipe -->
             <p v-if="editing && !isFinalDish" data-part="rename-hint" class="mt-1.5 text-xs text-text-muted">
-              Renomear a sub-receita também renomeia o insumo semi-preparado.
+              Renomear a produção também renomeia o insumo produzido.
             </p>
           </div>
         </template>
@@ -215,6 +216,7 @@ function chooseContainer(option: ComboboxOption | null): void {
           <RecipeCategoryField
             :model-value="field.state.value"
             :error="message(field.state.meta, 'categoryId')"
+            :group="groupOf(recipeType)"
             :can-manage="canManageCategories && !readonly"
             :disabled="readonly"
             :current="currentCategory"
@@ -263,9 +265,9 @@ function chooseContainer(option: ComboboxOption | null): void {
         <BaseField label="Rendimento esperado">
           <BaseInput model-value="1 prato" name="dishYield" readonly />
         </BaseField>
-        <p data-part="dish-yield-hint" class="mt-1.5 text-xs text-text-muted">O rendimento de um prato final é sempre o próprio prato.</p>
+        <p data-part="dish-yield-hint" class="mt-1.5 text-xs text-text-muted">O rendimento de um prato é sempre o próprio prato.</p>
         <p v-if="oldDishYield" data-part="old-dish-yield" class="mt-1 text-xs text-amber">
-          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. Pratos finais agora rendem 1 prato; o valor antigo fica
+          Este prato foi cadastrado com rendimento de {{ oldDishYield }}. Pratos agora rendem 1 prato; o valor antigo fica
           só como registro e não entra no custo.
         </p>
       </div>
@@ -294,7 +296,8 @@ function chooseContainer(option: ComboboxOption | null): void {
           </div>
         </template>
       </form.Field>
-      <form.Field name="portions">
+      <!-- A dish is sold as one dish: only a sub-recipe splits its yield in portions (review of the nomenclature) -->
+      <form.Field v-if="!isFinalDish" name="portions">
         <template #default="{ field }">
           <div data-field="portions">
             <BaseField :label="texts.portions" :error="message(field.state.meta, 'portions')" required>

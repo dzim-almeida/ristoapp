@@ -14,21 +14,15 @@ import { useProductionApi } from './useProductionApi'
 export interface OpenFeedback {
   /** The message of the API, in the alert above the footer. */
   alert: string | null
-  /** One line per item short of free stock (INSUFFICIENT_FREE_STOCK details). */
-  details: string[]
   /** Errors of some cards, by index of the request. */
   lines: Record<number, { recipe?: string; quantity?: string }>
-  /** The free stock changed between the preview and the opening. */
-  reloadPreview: boolean
 }
 
 const LINE_FIELD = /^lines\.(\d+)\.(recipe_id|quantity)$/
 
 export function toOpenFeedback(error: ApiError): OpenFeedback {
-  const feedback: OpenFeedback = { alert: null, details: [], lines: {}, reloadPreview: false }
-  if (error.code === 'INSUFFICIENT_FREE_STOCK') {
-    return { ...feedback, alert: error.message, details: Object.values(error.fields), reloadPreview: true }
-  }
+  // The opening checks no stock any more (count decision 88): no INSUFFICIENT_FREE_STOCK
+  const feedback: OpenFeedback = { alert: null, lines: {} }
   for (const [field, message] of Object.entries(error.fields)) {
     const match = LINE_FIELD.exec(field)
     if (!match) continue

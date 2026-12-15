@@ -152,18 +152,6 @@ async def test_printing_a_pending_leftover_stores_it(db_session, print_labels, l
     assert portion.status == "stored"
 
 
-async def test_a_separated_portion_prints(db_session, print_labels, lot):
-    """Inventory 19 · case 10."""
-    portion = await _portion(db_session, lot, 2)
-    portion.status = "separated"
-    await db_session.flush()
-
-    response = await print_labels(lot, portion.id)
-
-    assert response.status_code == 201
-    assert response.json()["data"]["labels"][0]["status"] == "separated"
-
-
 async def test_portion_of_another_lot(print_labels, db_session, molho, make_lot, lot):
     """Inventory 19 · case 11."""
     other = await make_lot(molho, code="OP-2026-090", quantity=1000)
@@ -182,10 +170,10 @@ async def test_lot_of_another_company(client, as_admin_b, print_labels, db_sessi
 
 
 async def test_cook_prints(db_session, print_labels, lot, as_cook):
-    """Inventory 19 · case 13."""
+    """Inventory 19 · case 13, revised by Inventory 39: the cook only reads in the app (decision 159)."""
     response = await print_labels(lot, (await _portion(db_session, lot, 1)).id, headers=as_cook)
 
-    assert response.status_code == 201
+    assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
 
 
 async def test_printable_and_reason_on_read(db_session, client, as_admin, molho, make_lot, lot):

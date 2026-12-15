@@ -16,12 +16,21 @@ export const movementTypeSchema = z.enum([
   'stock_adjustment',
   // Output of a production order: written only by the production module (Transactions 11)
   'production_output',
-  // Consumption of a sale posting: written only by the sales contract (Transactions 16)
+  // Consumption of a sale posting: history only, the sales no longer write (Sales 20)
   'sale_consumption',
+  // A validated count: what it takes out and what it puts back (count decision 83)
+  'count_consumption',
+  'count_surplus',
+  // A label read and a label or leftover put back (Inventory 30)
+  'label_use',
+  'label_return',
 ])
 
-/** "production" for lines of a production order, "sales" for a sale posting; null on manual lines. */
-export const movementOriginSchema = z.enum(['production', 'sales'])
+/** Who wrote the line through a contract: a production order, a sale posting or a stock count; null on manual lines. */
+export const movementOriginSchema = z.enum(['production', 'sales', 'stock_count'])
+
+/** Raw or semi-prepared: splits the count consumption (Inventory 36). */
+export const itemKindSchema = z.enum(['raw', 'semi_prepared'])
 
 const movementRefSchema = z.object({ id: z.uuid(), code: z.string() })
 
@@ -32,6 +41,8 @@ export const movementSchema = z.object({
   id: z.uuid(),
   code: z.string(),
   created_at: z.iso.datetime({ offset: true }),
+  /** When the fact happened: the receipt of an Entrada (count decision 130). */
+  effective_at: z.iso.datetime({ offset: true }),
   movement_type: movementTypeSchema,
   item: z.object({
     id: z.uuid(),
@@ -39,6 +50,7 @@ export const movementSchema = z.object({
     sku: z.string().nullable(),
     category_name: z.string(),
     unit: unitSchema,
+    kind: itemKindSchema,
   }),
   quantity: decimalTextSchema,
   quantity_unit: z.string(),
@@ -59,18 +71,6 @@ export const movementSchema = z.object({
   lots: z
     .array(z.object({ lot: z.object({ id: z.uuid(), code: z.string(), expires_at: z.string() }).nullable(), quantity: decimalTextSchema }))
     .optional(),
-})
-
-/** A lot of the chosen item (GET /inventory/lots?item_id, Transactions 14 D1). */
-export const movementLotSchema = z.object({
-  id: z.uuid(),
-  code: z.string().min(1),
-  item: z.object({ id: z.uuid(), name: z.string() }),
-  expires_at: z.string().min(1),
-  status: z.enum(['valid', 'expiring', 'expired', 'depleted']),
-  balance: decimalTextSchema,
-  separated_quantity: decimalTextSchema,
-  conservation_mode: z.object({ name: z.string(), temperature_range: z.string() }),
 })
 
 export const movementsSummarySchema = z.object({
@@ -117,11 +117,8 @@ export const movementItemSchema = z.object({
   // A semi-prepared item never receives a purchase (Inventory 13 §6.5)
   kind: z.enum(['raw', 'semi_prepared']),
   packages: z.array(movementPackageSchema),
-  /** Production reservations (Inventory 14): the Saída may take only the free stock. */
-  reserved_quantity: decimalTextSchema,
-  free_quantity: decimalTextSchema,
-  reservations: z.array(z.object({ reference_id: z.uuid(), reference_code: z.string(), quantity: decimalTextSchema })),
-  // Semi-prepared only (Inventory 17 and 18): the free line of the Saída (decisions 62 and 70)
-  separated_quantity: decimalTextSchema.nullish(),
+  // Semi-prepared only (Inventory 17); the reservations and the separation left with Stock-Count 22
   expired_quantity: decimalTextSchema.nullish(),
+  /** When a validated count last measured it: an Entrada received before it shows up in the next count (J03). */
+  last_counted_at: z.iso.datetime({ offset: true }).nullish(),
 })

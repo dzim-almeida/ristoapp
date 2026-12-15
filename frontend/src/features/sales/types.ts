@@ -33,12 +33,9 @@ import type {
   postingItemSchema,
   postingSchema,
   previewItemSchema,
-  previewLotSchema,
   previewSchema,
-  stockLevelSchema,
   unitSchema,
 } from './schemas/review.schema'
-import type { resolutionSchema, shortfallSchema, shortfallsSummarySchema } from './schemas/shortfall.schema'
 
 export type Rhythm = z.infer<typeof rhythmSchema>
 export type PostingListEntry = z.infer<typeof postingListSchema>
@@ -171,16 +168,14 @@ export type ManualLineInput =
 
 export type Preview = z.infer<typeof previewSchema>
 export type PreviewItem = z.infer<typeof previewItemSchema>
-export type PreviewLot = z.infer<typeof previewLotSchema>
 export type PreviewWarning = Preview['warnings'][number]
 export type ReviewSummary = Preview['summary']
 export type Posting = z.infer<typeof postingSchema>
 export type PostingDetail = z.infer<typeof postingDetailSchema>
 export type PostingItem = z.infer<typeof postingItemSchema>
 export type StockUnit = z.infer<typeof unitSchema>
-export type StockLevel = z.infer<typeof stockLevelSchema>
-/** Computed from the item (§9.1). */
-export type ItemSituation = 'posted' | 'shortfall' | 'below_minimum' | 'only_expired'
+/** The kind of item the review filters by (Sales 21 K02). */
+export type ItemKindFilter = 'raw' | 'semi_prepared' | 'resale'
 
 /** The body of POST /postings/preview and POST /postings (Sales 05 §5). */
 export type PostingRequest = { period_start: string; period_end: string } & (
@@ -191,26 +186,3 @@ export type PostingRequest = { period_start: string; period_end: string } & (
     }
   | { source: 'manual'; lines: ManualLineInput[] }
 )
-
-// --- shortfalls and reversal (Sales 15) ---------------------------------------------------------------
-
-export type Shortfall = z.infer<typeof shortfallSchema>
-export type ShortfallPosting = Shortfall['postings'][number]
-export type ShortfallsSummary = z.infer<typeof shortfallsSummarySchema>
-export type Resolution = z.infer<typeof resolutionSchema>
-export type ShortfallReason = Shortfall['reason']
-/** The reasons the list filters by (MIXED is only an answer). */
-export type ShortfallReasonFilter = 'NO_STOCK' | 'ONLY_EXPIRED'
-
-export interface ShortfallsFilters {
-  search: string
-  reason: ShortfallReasonFilter | null
-  page: number
-}
-
-/** One posting in "O que será baixado" (§9.1). */
-export interface ShortfallShare {
-  posting: ShortfallPosting
-  writeOff: string
-  remains: string
-}

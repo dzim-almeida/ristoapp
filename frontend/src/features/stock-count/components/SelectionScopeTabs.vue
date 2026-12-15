@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Layers, Search, X } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { BaseBadge, BaseCheckbox, BaseIconButton, BaseIconTile, BaseInput, BaseSegmentedControl, BaseSkeleton } from '@/shared/components'
 
+import CompleteCountNotice from './CompleteCountNotice.vue'
+import CountKindCards, { type CountKind } from './CountKindCards.vue'
 import { useItemPicker } from '../composables/useItemPicker'
 import { usePhone, useTablet } from '../composables/useScreen'
 import type { AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
@@ -11,12 +13,16 @@ import type { CategoryOption, GroupOption, ItemOption, SelectionPreview } from '
 
 type Scope = AdHocFormOutput['scope']
 
-const { scope, categories, groups, preview, loading = false } = defineProps<{
+const { scope, categories, groups, preview, loading = false, previewLoading = false, noCmvGroups = false } = defineProps<{
   scope: Scope
   categories: CategoryOption[]
   groups: GroupOption[]
   preview: SelectionPreview | null
   loading?: boolean
+  /** The preview of the complete count is being calculated. */
+  previewLoading?: boolean
+  /** The server refused the complete count: no item group counts in the CMV. */
+  noCmvGroups?: boolean
   /** The error of the selection: the schema's or the server's. */
   error?: string
 }>()
@@ -27,20 +33,33 @@ const groupIds = defineModel<string[]>('groupIds', { required: true })
 const items = defineModel<{ id: string; name: string }[]>('items', { required: true })
 const emit = defineEmits<{ 'update:scope': [scope: Scope] }>()
 
-const SCOPES = [
-  { value: 'all', label: 'Todos os insumos' },
+// "Completa" is the scope `all`; "Parcial" holds the other three (Stock-Count 37 §8.3)
+const PARTIAL_SCOPES = [
+  { value: 'items', label: 'Insumos' },
   { value: 'categories', label: 'Categorias' },
   { value: 'groups', label: 'Grupos' },
-  { value: 'items', label: 'Itens' },
 ]
-const HELP: Record<Scope, string> = {
-  all: 'Todos os insumos ativos entram na contagem: bruto, revenda e semi-preparado.',
-  categories: 'Selecione uma ou mais categorias. Entram os insumos ativos de cada uma.',
-  groups: 'Selecione um ou mais grupos ativos. Um insumo que está em mais de um grupo entra uma vez.',
+const HELP: Record<Exclude<Scope, 'all'>, string> = {
   items: 'Busque e escolha os insumos ativos que entram na contagem.',
+  categories: 'Selecione uma ou mais categorias. Entram os insumos ativos de cada uma.',
+  groups: 'Selecione um ou mais grupos de contagem ativos.',
 }
 
-// On phones the four scopes sit in a 2×2 grid, all visible (Stock-Count 13: the scrolling row hid two)
+const kind = computed<CountKind>(() => (scope === 'all' ? 'complete' : 'partial'))
+// Back to "Parcial" it keeps the tab of the last time on this screen
+const lastPartial = ref<Exclude<Scope, 'all'>>('items')
+watch(
+  () => scope,
+  (current) => {
+    if (current !== 'all') lastPartial.value = current
+  },
+  { immediate: true },
+)
+function chooseKind(next: CountKind): void {
+  if (next !== kind.value) emit('update:scope', next === 'complete' ? 'all' : lastPartial.value)
+}
+
+// On phones the three tabs of "Parcial" share one row, all visible (Stock-Count 13: the scrolling row hid some)
 const phone = usePhone()
 const tablet = useTablet()
 
@@ -65,7 +84,6 @@ function toggleItem(item: ItemOption, value: boolean): void {
 
 const total = computed(() => {
   if (!preview) return null
-  if (scope === 'all') return `${plural(preview.item_count, 'insumo ativo', 'insumos ativos')}`
   if (scope === 'categories') return `${plural(preview.item_count, 'insumo', 'insumos')} em ${plural(categoryIds.value.length, 'categoria', 'categorias')}`
   return null
 })
@@ -77,26 +95,38 @@ const total = computed(() => {
       <BaseIconTile :icon="Layers" size="sm" />
       <div>
         <h2 id="scope-title" class="text-base font-semibold text-text">O que contar</h2>
-        <p class="mt-0.5 text-sm text-text-muted">Escolha como selecionar os insumos ativos.</p>
+        <p class="mt-0.5 text-sm text-text-muted">Escolha a contagem completa ou os insumos de uma contagem parcial.</p>
       </div>
     </div>
 
-    <!-- Desktop: full width. Tablet: natural width, scrolling if it must (frame 20); max-w-none lifts the
-         cap of the control, which would cut the labels. Phone: a 2×2 grid with the labels wrapping
-         (grid! overrides the flex of the control), all four visible -->
-    <div data-part="scope-tabs" :class="phone ? '' : '-mx-1 overflow-x-auto px-1 pb-1'">
-      <BaseSegmentedControl
-        :model-value="scope"
-        :options="SCOPES"
-        legend="O que contar"
-        tone="brand"
-        :block="!tablet"
-        :wrap="phone"
-        :class="phone ? 'grid! grid-cols-2' : tablet ? 'w-max max-w-none!' : ''"
-        @update:model-value="emit('update:scope', $event as Scope)"
-      />
-    </div>
-    <p data-part="scope-help" class="text-sm text-text-muted">{{ HELP[scope] }}</p>
+    <CountKindCards :model-value="kind" @update:model-value="chooseKind" />
+
+    <CompleteCountNotice
+      v-if="scope === 'all'"
+      data-part="complete-notice"
+      :count="preview?.item_count ?? null"
+      :loading="previewLoading"
+      :no-cmv-groups="noCmvGroups"
+    />
+
+    <template v-else>
+      <!-- Desktop: full width. Tablet: natural width, scrolling if it must (frame 20); max-w-none lifts the
+           cap of the control, which would cut the labels. Phone: three equal columns, labels wrapping
+           (grid! overrides the flex of the control), all visible -->
+      <div data-part="scope-tabs" :class="phone ? '' : '-mx-1 overflow-x-auto px-1 pb-1'">
+        <BaseSegmentedControl
+          :model-value="scope"
+          :options="PARTIAL_SCOPES"
+          legend="O que contar"
+          tone="brand"
+          :block="!tablet"
+          :wrap="phone"
+          :class="phone ? 'grid! grid-cols-3' : tablet ? 'w-max max-w-none!' : ''"
+          @update:model-value="emit('update:scope', $event as Scope)"
+        />
+      </div>
+      <p data-part="scope-help" class="text-sm text-text-muted">{{ HELP[scope] }}</p>
+    </template>
 
     <div v-if="loading" class="flex flex-col gap-2" aria-hidden="true">
       <BaseSkeleton width="w-full" height="h-11" />

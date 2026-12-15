@@ -215,7 +215,7 @@ describe('PairingView', () => {
 
     const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('Ignorar 2 produtos?')
-    expect(dialog.textContent).toContain('Eles não vão baixar estoque, neste e nos próximos lançamentos.')
+    expect(dialog.textContent).toContain('Eles não entram na comparação, neste e nos próximos lançamentos.')
     expect(dialog.textContent).toContain('A cobertura da receita continua em')
     expect(dialog.textContent).toContain('Você pode desfazer cada um na aba Ignorados.')
     expect(dialog.textContent).not.toContain('sugestão de ficha')
@@ -239,7 +239,8 @@ describe('PairingView', () => {
 
     const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('Ignorar 1 produto?')
-    expect(dialog.textContent).toContain('Ele não vai baixar estoque, neste e nos próximos lançamentos.')
+    // Sales 21 · case 19
+    expect(dialog.textContent).toContain('Ele não entra na comparação, neste e nos próximos lançamentos.')
     expect(dialog.textContent).toContain('Você pode desfazer na aba Ignorados.')
   })
 

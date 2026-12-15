@@ -148,7 +148,7 @@ function next(): void {
         <li>{{ batchSize === 1 ? 'Até ser ligado de novo, fica fora da cobertura.' : 'Até serem ligados de novo, ficam fora da cobertura.' }}</li>
       </ul>
       <ul v-else data-part="batch-consequences" class="flex list-disc flex-col gap-1 pl-5">
-        <li>{{ batchSize === 1 ? 'Ele não vai baixar estoque' : 'Eles não vão baixar estoque' }}, neste e nos próximos lançamentos.</li>
+        <li>{{ batchSize === 1 ? 'Ele não entra na comparação' : 'Eles não entram na comparação' }}, neste e nos próximos lançamentos.</li>
         <li v-if="withRecipeSuggestion > 0">
           {{ withRecipeSuggestion === 1 ? '1 tem sugestão de ficha, que deixa de valer.' : `${withRecipeSuggestion} têm sugestão de ficha, que deixa de valer.` }}
         </li>

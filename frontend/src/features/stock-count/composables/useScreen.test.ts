@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 
-import { PHONE_QUERY, TABLET_QUERY, usePhone, useTablet } from './useScreen'
+import { COMPACT_QUERY, PHONE_QUERY, TABLET_QUERY, useCompact, usePhone, useTablet } from './useScreen'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -12,6 +12,21 @@ describe('useScreen', () => {
 
     expect(usePhone().value).toBe(false)
     expect(useTablet().value).toBe(false)
+    expect(useCompact().value).toBe(false)
+  })
+
+  it('is compact below 768 px, which takes in a phone held sideways', async () => {
+    // Responsive review 2026-12-14
+    const { mockScreenWidth } = await import('../test-support/test-screen')
+    const reads = (width: number) => {
+      mockScreenWidth(width)
+      return { compact: useCompact().value, phone: usePhone().value }
+    }
+
+    expect(reads(390)).toEqual({ compact: true, phone: true })
+    expect(reads(667)).toEqual({ compact: true, phone: false })
+    expect(reads(768)).toEqual({ compact: false, phone: false })
+    expect(COMPACT_QUERY).toBe('(max-width: 767.98px)')
   })
 
   it('reads the query at creation and follows its change', () => {

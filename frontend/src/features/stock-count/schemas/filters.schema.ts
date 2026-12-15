@@ -23,7 +23,8 @@ import type {
 } from '../types'
 
 /** Each pair: the word in the URL → the value of the app. */
-const TAB = { rotinas: 'routines', execucoes: 'executions' } as const
+// Contagens first and the default (Stock-Count 14 §6.5); an old link with `aba=execucoes` falls on it
+const TAB = { contagens: 'executions', rotinas: 'routines' } as const
 const FREQUENCY = { diaria: 'daily', semanal: 'weekly', quinzenal: 'biweekly', mensal: 'monthly' } as const satisfies Record<
   string,
   Frequency
@@ -61,7 +62,7 @@ const idSchema = z.uuid().nullable().catch(null).default(null)
 const pageSchema = z.coerce.number().int().min(1).catch(1).default(1)
 
 export const overviewQuerySchema = z.object({
-  aba: z.enum(words(TAB)).catch('rotinas').default('rotinas'),
+  aba: z.enum(words(TAB)).catch('contagens').default('contagens'),
   busca: searchSchema,
   grupo: idSchema,
   frequencia: optional(FREQUENCY),
@@ -119,11 +120,12 @@ const ORIGIN_WORD = invert(ORIGIN)
 const STATUS_WORD = invert(STATUS)
 const PERIOD_WORD = invert(PERIOD)
 
-/** The tab and its filters → route.query, without the defaults: /contagem alone is the routines tab. */
+/** The tab and its filters → route.query, without the defaults: /contagem alone is the Contagens tab. */
 export function toOverviewQuery(filters: OverviewFilters): Record<string, string> {
   const query: Record<string, string> = {}
   if (filters.tab === 'routines') {
     const routines = filters.routines
+    query.aba = 'rotinas'
     if (routines.search) query.busca = routines.search
     if (routines.groupId) query.grupo = routines.groupId
     if (routines.frequency) query.frequencia = FREQUENCY_WORD[routines.frequency]
@@ -133,7 +135,6 @@ export function toOverviewQuery(filters: OverviewFilters): Record<string, string
     return query
   }
   const executions = filters.executions
-  query.aba = 'execucoes'
   if (executions.search) query.busca = executions.search
   if (executions.origin) query.origem = ORIGIN_WORD[executions.origin]
   if (executions.responsibleId) query.responsavel = executions.responsibleId

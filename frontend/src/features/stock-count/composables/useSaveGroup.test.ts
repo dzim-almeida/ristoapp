@@ -5,10 +5,10 @@ import { defineComponent, h } from 'vue'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { GROUP_ITEMS, ROUTINES, group } from '../fixtures'
+import { GROUP_ITEMS, ROUTINES, group } from '../test-support/fixtures'
 import { groupFormSchema } from '../schemas/group-form.schema'
 import { stockCountService } from '../service'
-import { testRouter } from '../test-utils'
+import { testRouter } from '../test-support/test-utils'
 import { useSaveGroup } from './useSaveGroup'
 
 const formItems = GROUP_ITEMS.map((item) => ({ id: item.item_id, name: item.name, category: item.category, unit: item.unit, isActive: true }))

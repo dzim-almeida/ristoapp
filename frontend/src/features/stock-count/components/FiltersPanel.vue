@@ -4,7 +4,7 @@ import { ref } from 'vue'
 
 import { BaseButton, BaseDrawer, BaseFilterBar } from '@/shared/components'
 
-import { usePhone } from '../composables/useScreen'
+import { useCompact } from '../composables/useScreen'
 
 const { activeCount = 0 } = defineProps<{
   /** Filters away from their default: the count on the "Filtros" button and "Limpar filtros". */
@@ -19,13 +19,15 @@ defineSlots<{
   default?(): unknown
 }>()
 
-// Phones keep the search and a "Filtros" button; the filters open in a full screen panel (frames 13 and 26)
-const phone = usePhone()
+// Phones keep the search and a "Filtros" button; the filters open in a full screen panel (frames 13 and 26).
+// Up to 767 px, not 639: from 640 to 767 px (a phone held sideways) the bar would stack four filters, one
+// per row, and push the list off the screen
+const compact = useCompact()
 const open = ref(false)
 </script>
 
 <template>
-  <div v-if="phone" data-part="filters-phone" class="flex items-center gap-3">
+  <div v-if="compact" data-part="filters-phone" class="flex items-center gap-3">
     <div class="min-w-0 flex-1"><slot name="search" /></div>
     <BaseButton
       variant="secondary"

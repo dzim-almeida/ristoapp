@@ -11,8 +11,8 @@ import { CATEGORY_NAME_MAX, categoryFormSchema } from '../schemas/category.schem
 import type { Category, CategoryFormValues } from '../types'
 
 const { category = null } = defineProps<{
-  /** null = new category; otherwise rename this one. */
-  category?: Category | null
+  /** null = new category; otherwise rename this one (a GroupCategory row has no created_at: id and name are enough). */
+  category?: Pick<Category, 'id' | 'name'> | null
 }>()
 
 const open = defineModel<boolean>('open', { required: true })

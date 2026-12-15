@@ -1,24 +1,23 @@
 <script setup lang="ts">
-import { Ban, EllipsisVertical, UserRoundCog } from '@lucide/vue'
+import { ClipboardPlus, EllipsisVertical, Undo2 } from '@lucide/vue'
 import { computed } from 'vue'
 
 import { BaseDropdownMenu, BaseDropdownMenuItem, BaseIconButton } from '@/shared/components'
 
 import type { Execution } from '../types'
 
-const { execution, isAdmin, isResponsible } = defineProps<{
-  execution: Pick<Execution, 'code' | 'status'>
+const { execution, isAdmin } = defineProps<{
+  execution: Pick<Execution, 'code' | 'status'> & Partial<Pick<Execution, 'reversed_at' | 'corrected_by'>>
   isAdmin: boolean
-  isResponsible: boolean
 }>()
 
-const emit = defineEmits<{ assign: []; cancel: [] }>()
+const emit = defineEmits<{ correct: []; reverse: [] }>()
 
-// While not concluded (§9.2): the admin assumes, assigns and cancels; the stockist cancels only his own
-const open = computed(() => ['draft', 'in_progress', 'awaiting_validation'].includes(execution.status))
-const canAssign = computed(() => isAdmin)
-const canCancel = computed(() => isAdmin || isResponsible)
-const visible = computed(() => open.value && (canAssign.value || canCancel.value))
+// A completed count (F13; Stock-Count 20 §9.1): the correction once, the reversal until it is reversed
+const completed = computed(() => execution.status === 'completed' && isAdmin)
+const canCorrect = computed(() => completed.value && !execution.corrected_by)
+const canReverse = computed(() => completed.value && !execution.reversed_at)
+const visible = computed(() => canCorrect.value || canReverse.value)
 </script>
 
 <template>
@@ -26,7 +25,7 @@ const visible = computed(() => open.value && (canAssign.value || canCancel.value
     <template #trigger>
       <BaseIconButton :icon="EllipsisVertical" :label="`Ações da contagem ${execution.code}`" data-part="execution-menu" />
     </template>
-    <BaseDropdownMenuItem v-if="canAssign" :icon="UserRoundCog" @select="emit('assign')">Assumir ou atribuir</BaseDropdownMenuItem>
-    <BaseDropdownMenuItem v-if="canCancel" :icon="Ban" @select="emit('cancel')">Cancelar contagem</BaseDropdownMenuItem>
+    <BaseDropdownMenuItem v-if="canCorrect" :icon="ClipboardPlus" @select="emit('correct')">Contagem corretiva</BaseDropdownMenuItem>
+    <BaseDropdownMenuItem v-if="canReverse" :icon="Undo2" @select="emit('reverse')">Estornar contagem</BaseDropdownMenuItem>
   </BaseDropdownMenu>
 </template>

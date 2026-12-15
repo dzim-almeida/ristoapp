@@ -22,8 +22,16 @@ import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
 import type { causeCodeSchema, itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { roundSchema } from './schemas/round.schema'
 import type { eventSchema } from './schemas/event.schema'
-import type { salesStatusSchema } from './schemas/sales-status.schema'
-import type { baseUnitSchema, executionItemSchema, measurementSchema, packageSchema, unitSchema } from './schemas/item.schema'
+import type {
+  baseUnitSchema,
+  countLabelReadSchema,
+  countLabelSchema,
+  executionItemSchema,
+  measurementSchema,
+  packageSchema,
+  unitSchema,
+} from './schemas/item.schema'
+import type { pendingSchema, pendingsPreviewSchema, pendingsSchema, unreadLabelSchema, warningSchema } from './schemas/pendings.schema'
 
 export type Frequency = z.infer<typeof frequencySchema>
 export type Modality = z.infer<typeof modalitySchema>
@@ -136,6 +144,8 @@ export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
 /** ItemOut or ItemOpenOut: `expected` only in the open count. */
 export type ExecutionItem = z.infer<typeof executionItemSchema>
+export type CountLabel = z.infer<typeof countLabelSchema>
+export type CountLabelRead = z.infer<typeof countLabelReadSchema>
 export type Measurement = z.infer<typeof measurementSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
 export type GroupProgress = Execution['groups'][number]
@@ -170,7 +180,12 @@ export type ResultItem = z.infer<typeof resultItemSchema>
 export type ResultSummary = z.infer<typeof resultSummarySchema>
 export type ItemLot = z.infer<typeof itemLotSchema>
 export type Round = z.infer<typeof roundSchema>
-export type SalesStatus = z.infer<typeof salesStatusSchema>
+export type Pending = z.infer<typeof pendingSchema>
+export type CountWarning = z.infer<typeof warningSchema>
+export type Pendings = z.infer<typeof pendingsSchema>
+export type PendingsPreview = z.infer<typeof pendingsPreviewSchema>
+/** A label not found, still in stock: discarded or left without a reading (Q4C, decision 154). */
+export type UnreadLabel = z.infer<typeof unreadLabelSchema>
 export type Divergence = 'all' | 'shortage' | 'surplus' | 'zero' | 'moved' | 'no_cost'
 
 /** The filters of the result, kept in the URL (§8). */
@@ -193,3 +208,6 @@ export interface TimelineEntry {
   actor: string
   detail: string
 }
+
+/** The color band of an accuracy (Stock-Count 14 §6.4). */
+export type AccuracyBand = 'good' | 'attention' | 'low' | 'critical'

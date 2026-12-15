@@ -1,5 +1,39 @@
 # Sales — Histórico de alterações
 
+## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
+**Módulos afetados:** sales (frontend)
+### Alterado
+- "Módulo de vendas" sai do cabeçalho do Histórico.
+
+## 2026-12-10 — Nomenclatura: "Produzido" nas telas e mensagens ([ADR-002](../inventory/adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md))
+**Módulos afetados:** sales (frontend e mensagens do backend)
+### Alterado
+- Tabelas de lançamento e de conferência: o selo "Semi-preparado" vira "Produzido".
+- Mensagens de erro: "Escolha uma ficha ativa de prato.", "Escolha um insumo comprado ativo." e "Só insumos comprados ativos em unidades (un) podem ser itens de revenda." (Inventory 45). Códigos não mudam.
+
+## 2026-12-04 — Sales 21 Vendas sem baixa nem divergência (telas)
+**Módulos afetados:** sales (frontend)
+### Alterado
+- Histórico (K01): subtítulo "Elas não baixam o estoque", três cartões (Lançamentos no mês, Consumo esperado, Cobertura da receita), cobertura "{x}% unidades" sem a contagem de divergência, selo "Cancelado" e "Cancelar lançamento" no menu da linha; lembrete e notas de rodapé com os textos novos.
+- Conferência (K02) e resultado (K03): consumo esperado por insumo (Insumo, Esperado, Custo médio só na conferência, Valor), com busca e filtro "Todos os tipos" no cliente; cartões Fichas inativas e Produtos do caixa; aviso neutro "Este lançamento não baixou nada do estoque".
+- Cancelar (K04) pede só a justificativa (10 a 400 caracteres); "Lançamento {código} cancelado. O estoque não mudou."; "Este lançamento já foi cancelado." fica no diálogo.
+- Pareamento e Nova venda: "Ignorado" sem "não baixa", "não entra na comparação", "cancelado em".
+- Filtro de situação na URL: `?situacao=cancelado` (aceita `estornado`).
+### Removido
+- Tela, rota, schemas, composables e componentes de divergência; tabela de abaixo do mínimo; senha do estorno. `/vendas/divergencias` redireciona para o histórico com "As divergências não existem mais: as vendas só comparam com a contagem."
+
+## 2026-12-01 — Sales 20 Vendas só para análise
+**Módulos afetados:** sales, inventory (contrato de vendas removido)
+### Adicionado
+- `sales/public.py`: `get_expected_consumption` (esperado por insumo, cada um na sua janela) e `get_sales_period` (cobertura, faturamento e o dia a dia), para a Contagem.
+### Alterado
+- Confirmar um lançamento não baixa mais o estoque: guarda o esperado pela ficha do dia e o valor pelo custo médio do momento. Conferência, resultado, histórico e cartões perderam saldo, falta e divergência.
+- Cancelar um lançamento pede só a justificativa (`POST /sales/postings/{id}/reversal` sem `password`).
+### Removido
+- Rotas `/sales/shortfalls*`, a tabela `sale_shortfall_resolutions` e as colunas de baixa de `sale_posting_lines` (migração `c41f7a0d9e28`); o contrato de vendas do `inventory` (`sales_ledger.py`).
+### Decisões
+- Dia sem lançamento é dia faltante (decisão 61), mesmo com o restaurante fechado; limite registrado.
+
 ## 2026-11-23 — Divergências à vista
 **Módulos afetados:** sales (frontend)
 ### Alterado

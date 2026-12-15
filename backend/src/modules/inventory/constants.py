@@ -7,8 +7,13 @@ CATEGORY_LIMIT_PER_COMPANY = 200  # bounds GET /categories/options (decision 18)
 
 # Plan §2. Order kept in the response of POST /categories/suggested.
 SUGGESTED_CATEGORIES = ("Laticínios", "Carnes", "Hortifrúti", "Secos", "Bebidas", "Descartáveis")
-# Category of the items of sub-recipes, created on demand (tech-spec decision 36)
-SEMI_PREPARED_CATEGORY_NAME = "Semi-preparados"
+
+# Item groups (Inventory 46; groups decisions 2 and 10)
+GROUP_NAME_MAX_LENGTH = 80  # = CATEGORY_NAME_MAX_LENGTH: a migrated group takes its category's name
+GROUPS_PER_COMPANY_MAX = 10  # the system group counts; only the system may go past it
+CATEGORIES_PER_GROUP_MAX = 15
+PRODUCTION_GROUP_NAME = "Produção"  # system group of the produced items; the name is reserved
+GROUP_FILTER_MAX = 100  # group_id values in GET /items and /items/summary (Inventory 47 D8)
 
 ITEM_NAME_MAX_LENGTH = 120
 SKU_MAX_LENGTH = 40
@@ -35,17 +40,19 @@ ITEM_SEARCH_MAX_LENGTH = 120
 
 # Stock ledger (Transactions 01, decisions 6, 14 and 17)
 MOVEMENT_REASON_MAX_LENGTH = 500  # reason, or the justification of a reversal
+MOVEMENT_REASON_MIN_LENGTH = 3  # the reason typed on a Saída, Perda or Ajuste (decision 17)
 MOVEMENT_NOTES_MAX_LENGTH = 1000
 ACTOR_NAME_MAX_LENGTH = 150
-MOVEMENT_REASON_MIN_LENGTH = 3  # typed reason of a movement (decision 17)
 MOVEMENT_REASON_TYPED_MAX_LENGTH = 200
 MOVEMENT_CODE_LENGTH = 8  # "MV-" + the first 8 hex chars of the id (decision 29)
 # Lines a reversal may undo, once and in full (decision 11); values of MovementType
+# The four types made by hand, and undone by the admin (count decisions 102, 160 and 164)
 REVERSIBLE_TYPES = frozenset({"purchase", "production_use", "waste", "stock_adjustment"})
+DECLARED_LOSS_NOTES_MAX_LENGTH = 500
 MOVEMENT_HISTORY_SEARCH_MAX_LENGTH = 120
 REVERSAL_REASON_MIN_LENGTH = 10  # justification of a reversal (decision 14)
 
-# Reservations of another module's document (Inventory 14)
+# References to another module's document (Inventory 14)
 REFERENCE_CODE_MAX_LENGTH = 30  # "OP-2026-084"
 
 # Conservation modes (Inventory 16; production decision 52)
@@ -65,4 +72,7 @@ SUGGESTED_CONSERVATION_MODES: tuple[tuple[str, str, int, int | None], ...] = (
 # Lots, portions and allocations (Inventory 17; production decisions 43 to 51, 58)
 EXPIRING_SOON_HOURS = 24  # "Vence em breve" (decision 58)
 LOT_SEARCH_MAX_LENGTH = 120
+# Label readings (Inventory 30 and 38)
+LABEL_USES_SHOWN = 20  # readings a label shows, not reversed, for the admin to reverse (Inventory 38)
+
 EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)

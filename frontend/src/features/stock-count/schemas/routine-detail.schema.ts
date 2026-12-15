@@ -12,10 +12,12 @@ export const routineSchema = routineListSchema.extend({
   updated_at: instantSchema,
 })
 
-/** RoutinePreviewOut: the next three dates and the unique items of the chosen groups. */
+/** RoutinePreviewOut: the next three dates and the unique items of the chosen groups (or of all items). */
 export const routinePreviewSchema = z.object({
   next_dates: z.array(daySchema),
   group_count: z.number().int(),
   unique_item_count: z.number().int(),
   shared_item_count: z.number().int(),
+  /** Over 1,000 items today: an execution would not start (Stock-Count 25, COUNT_TOO_MANY_ITEMS). */
+  too_large: z.boolean(),
 })
