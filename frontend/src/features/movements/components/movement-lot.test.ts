@@ -113,6 +113,7 @@ describe('MovementsView from the lot page', () => {
       history: createMemoryHistory(),
       routes: [
         { path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } },
+        { path: '/movimentacoes/importar', name: 'movimentacoes-importar', component: { render: () => null } },
         { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
         { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
       ],
