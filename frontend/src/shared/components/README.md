@@ -19,6 +19,7 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | `BaseFilterBar` | Barra de busca e filtros (e uma ação no fim): uma linha quando cabe; senão a busca na largura total e os filtros embaixo (UI 15) |
 | `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
 | `BaseTable`, `BasePagination`, `BaseBadge`, `BaseStatCard`, `BaseCard`, `BaseAvatar`, `BaseIconTile`, `BaseSectionHeader`, `BaseEmptyState`, `BaseBreadcrumb`, `BaseAlert` | Exibição de dados e estruturas de página |
+| `ImportFileUpload` | Envio de planilha CSV ou Excel (arrastar ou escolher), usado pela importação de insumos e de movimentações; o limite de linhas vem de `maxRows` |
 | `BaseSkeleton`, `BaseSpinner` | Carregamento |
 | `BaseQrCode`, `BaseQrScanner`, `BaseLabel` | QR Code, leitura por câmera e etiqueta sanitária de 60 x 40 mm (genérica: a feature monta as linhas) |
 | `BrandLogo` | Marca |
