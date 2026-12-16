@@ -312,7 +312,7 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 # dated their lines by the fact (tested in test_a_base_unit_change_takes_the_date_of_the_balance and
 # test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
 LEDGER_DATE_OF_THE_FACT = {
-    ("movements.py", "create_movement"),  # Entrada: the receipt (149)
+    ("movements.py", "stage_movement"),  # Entrada: the receipt (149); called by `create_movement` and the spreadsheet import
     ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
     ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
     ("count_ledger.py", "_write_part"),  # count: the cut
