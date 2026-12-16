@@ -45,7 +45,7 @@ async def _limited(stream: AsyncGenerator[bytes, None]) -> AsyncGenerator[bytes,
         yield chunk
 
 
-async def _upload(request: Request) -> tuple[str, bytes, dict[str, str], str | None, list[int] | None]:
+async def _upload(request: Request, *, fields=item_imports.FIELDS) -> tuple[str, bytes, dict[str, str], str | None, list[int] | None]:
     if not request.headers.get("content-type", "").startswith("multipart/form-data"):
         raise errors.import_file_unsupported()
     try:
@@ -65,7 +65,7 @@ async def _upload(request: Request) -> tuple[str, bytes, dict[str, str], str | N
         except (ValueError, TypeError):
             raise errors.import_selection("Dados de importação inválidos.") from None
         if not isinstance(mapping, dict) or any(
-            k not in item_imports.FIELDS or not isinstance(v, str) for k, v in mapping.items()
+            k not in fields or not isinstance(v, str) for k, v in mapping.items()
         ):
             raise errors.import_headers("Associação de colunas inválida.")
         if lines is not None and (not isinstance(lines, list) or any(type(n) is not int or n < 2 for n in lines)):
