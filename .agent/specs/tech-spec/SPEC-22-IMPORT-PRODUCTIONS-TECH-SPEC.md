@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (escrita em 2026-12-17; aguardando aprovação) |
+| Status       | Backlog (escrita em 2026-12-17, revisão 1 no mesmo dia; aguardando aprovação) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Tech-spec 17](./completed/SPEC-17-IMPORT-TECH-SPEC.md) e [Tech-spec 21](./completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (concluídas); **Inventory 52** (a escrever: `list_active_conservation_modes` no `public.py`, §4.4) |
 | Bloqueia     | Tech-spec 23 (tela da importação com pratos e produções; a escrever) |
 | Referência   | [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md) (sub-receita e insumo semi-preparado); [Tech-spec 10](./completed/SPEC-10-SHELF-LIFE-TECH-SPEC.md) (validade obrigatória, decisão 56 do `production`); [Tech-spec 20](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) (categoria por grupo); [acordo dos grupos](../../docs/inventory/ACORDO-GRUPOS.md) decisão 21 |
+
+> **Revisão 1 (2026-12-17) — tipo do bloco (pedida pelo usuário):** o tipo deixa de depender só do `Tipo:`. Sem ele, a `Unidade de controle:` preenchida indica produção, e campos só de produção sem nenhum sinal de tipo **travam** a linha (§4.5, §6.2, §6.6, D1, D14; casos 1, 22 e 30 a 34). `Porções` não decide o tipo: na produção ela é opcional e vale 1 quando a produção não se divide (caldos, molhos).
 
 ## 1. Objetivo
 
@@ -17,7 +19,7 @@ Ao fim, um arquivo pode trazer blocos de prato e blocos de produção. Cada bloc
 ## 2. Escopo
 
 **Dentro do escopo**
-- Campo `Tipo:` no bloco (Prato ou Produção); sem o campo, o bloco é Prato (arquivos de hoje continuam iguais).
+- Tipo do bloco: `Tipo:` (Prato ou Produção) ou, sem ele, a `Unidade de controle:` preenchida (produção); sem nenhum dos dois, o bloco é Prato (arquivos de hoje continuam iguais). Campos só de produção sem sinal de tipo travam a linha.
 - Campos próprios da produção no bloco: unidade de controle, rendimento do lote, porções, estoque mínimo e máximo, modo de conservação, validade, perdas.
 - Categoria do grupo **Produção** para a produção; a importação continua sem criar categoria.
 - Modo de conservação lido pelo nome, entre os modos **ativos** da empresa; a importação não cria modo.
@@ -102,6 +104,7 @@ Os erros do bloco aparecem em `rows[].errors` (status `invalid`), como hoje. Tex
 | Situação | Mensagem |
 |----------|----------|
 | `Tipo:` fora de Prato e Produção | `Tipo inválido: use Prato ou Produção.` |
+| Sem `Tipo:` nem unidade de controle, mas com estoque mínimo, estoque máximo, modo de conservação, validade ou perdas | `Tipo da ficha não identificado: informe «Tipo: Prato» ou «Tipo: Produção».` |
 | Unidade de controle vazia | `Informe a unidade de controle (kg, L ou un).` |
 | Unidade de controle desconhecida | `Unidade de controle inválida: use kg, L ou un.` |
 | Rendimento inválido (vazio, ≤ 0, mais de 3 casas, acima de 999.999,999, com texto) | `Informe o rendimento do lote como um número maior que zero, com até 3 casas decimais.` |
@@ -120,7 +123,7 @@ Os erros do bloco aparecem em `rows[].errors` (status `invalid`), como hoje. Tex
 
 Avisos (`rows[].warnings`, não impedem a seleção):
 - Produção com campos de prato preenchidos: `Campos de prato ignorados: Markup, Preço de venda.`
-- Prato com campos de produção preenchidos: `Campos de produção ignorados: Modo de conservação, Validade.`
+- Prato com campos de produção preenchidos (quando o bloco é prato por `Tipo: Prato` ou porque nada indica produção): `Campos de produção ignorados: Modo de conservação, Validade.`
 
 ## 5. Schemas
 
@@ -144,17 +147,34 @@ LABELS |= {
 
 ### 6.2. Tipo do bloco
 
+Ordem dos sinais: (1) o `Tipo:` escrito; (2) a `Unidade de controle:` preenchida (toda produção tem uma, o prato nunca); (3) nenhum dos dois: prato, como os arquivos de hoje. O `Tipo:` escrito vale mais que os outros campos. `Porções:` **não** é sinal (D14).
+
 ```python
 _DISH_TYPES = {"prato", "prato final"}
 _PRODUCTION_TYPES = {"producao", "sub-receita", "sub receita", "subreceita"}
+# Only a production uses them; without a type signal they block the row (D1)
+_PRODUCTION_ONLY_KINDS = ("min_stock", "max_stock", "conservation_mode", "shelf_life", "losses")
+
+
+def _informed(value: str) -> bool:
+    """Not blank, not «-» or «R$ -», and, when a number, not zero (a copied model with zeros is empty)."""
+
 
 def _block_type(meta: dict[str, str]) -> RecipeType | None:
-    """Sem «Tipo:» o bloco é prato (arquivos de hoje); texto desconhecido devolve None."""
-    key = _key(meta.get("type", ""))
-    if not key or key in _DISH_TYPES:
-        return RecipeType.FINAL_DISH
-    return RecipeType.SUB_RECIPE if key in _PRODUCTION_TYPES else None
+    """None = the type cannot be told: unknown «Tipo:» text, or production-only fields with no signal."""
+    written = _key(meta.get("type", ""))
+    if written:
+        if written in _DISH_TYPES:
+            return RecipeType.FINAL_DISH
+        return RecipeType.SUB_RECIPE if written in _PRODUCTION_TYPES else None
+    if _informed(meta.get("control_unit", "")):
+        return RecipeType.SUB_RECIPE
+    if any(_informed(meta.get(kind, "")) for kind in _PRODUCTION_ONLY_KINDS):
+        return None
+    return RecipeType.FINAL_DISH
 ```
+
+A prévia escolhe a mensagem de `None`: com `Tipo:` escrito, "Tipo inválido: use Prato ou Produção."; sem ele, "Tipo da ficha não identificado: informe «Tipo: Prato» ou «Tipo: Produção»." (§4.5).
 
 ### 6.3. Composição compartilhada
 
@@ -204,10 +224,10 @@ CreateSubRecipeRequest.model_validate({
 Mudanças, com o fluxo do prato intacto:
 
 1. **Categorias por grupo.** `categories` deixa de ser um único dicionário: `categories_by_group = {}` preenchido sob demanda com `repository.list_active_categories(group=...)` — `RecipeGroup.DISH` para prato, `RecipeGroup.PRODUCTION` para produção — e só consultado quando o arquivo tem um bloco daquele tipo. `_category_guidance` e `_existing_category` recebem o grupo e escrevem «Pratos» ou «Produção» na frase (`errors._GROUP_LABEL` é privado do `errors.py`; o `imports.py` mantém o próprio mapa de dois rótulos). A frase para o prato não muda um caractere.
-2. **Linha do bloco.** A linha nasce com `type` (`_block_type`), `yield` e `shelf_life` em `None`. Bloco com `Tipo:` inválido: `status="invalid"`, erro do §4.5, `type=None`, sem as checagens seguintes.
+2. **Linha do bloco.** A linha nasce com `type` (`_block_type`), `yield` e `shelf_life` em `None`. Bloco cujo tipo não se identifica (`_block_type` devolveu `None`): `status="invalid"`, o erro do §4.5 que couber, `type=None`, sem as checagens seguintes.
 3. **Nome.** Duplicado no arquivo ou no sistema (`find_recipe_by_normalized_name`): `duplicate`, como hoje, para os dois tipos. **Só na produção**, depois disso: `_find_any_item_named` (busca `inventory.search_item_ids` + `get_stock_items`, compara `_key(name)` e **não** filtra por `is_active`) → se achar, `invalid` com `ITEM_ALREADY_EXISTS` (`inactive` conforme o insumo). Sem essa checagem, o erro só apareceria na confirmação e derrubaria o lote inteiro.
 4. **Categoria, depois composição e demais campos**, na ordem do §6.4, com `check_depth(recipe_type=SUB_RECIPE)` e `validate_lines` (já usados pelo prato).
-5. **Avisos de campos do outro tipo** (`_ignored_fields`): campo "preenchido" é o que não é vazio, `-` nem `R$ -`, e, se for número, diferente de zero. Produção: Markup, Preço de venda, Preço de venda ideal, Tipo de embalagem, Gastos adicionais, Preço da embalagem, Outros valores. Prato: Modo de conservação, Validade, Unidade de controle, Estoque mínimo, Estoque máximo, Perdas. Um aviso por linha, com os nomes na ordem desta lista.
+5. **Avisos de campos do outro tipo** (`_ignored_fields`): campo "preenchido" é o de `_informed` (§6.2). Produção: Markup, Preço de venda, Preço de venda ideal, Tipo de embalagem, Gastos adicionais, Preço da embalagem, Outros valores. Prato: Unidade de controle, Porções, Estoque mínimo, Estoque máximo, Modo de conservação, Validade, Perdas (a unidade de controle só aparece aqui com `Tipo: Prato` escrito; sem ele ela já faz o bloco ser produção). Um aviso por linha, com os nomes na ordem desta lista.
 6. **Linha pronta.** Produção válida preenche `yield` e `shelf_life` e `composition`; `payloads[index]` guarda o `CreateSubRecipeRequest`. O restante (`snapshot`, `file_hash`, `confirm`) já serve a qualquer `CreateRecipeRequest` (`payload.model_dump(mode="json")`).
 
 ### 6.7. Confirmação
@@ -259,7 +279,7 @@ Cada uma é uma recomendação para aprovação (skill `spec` §0).
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | O tipo vem de `Tipo:` no bloco (Prato ou Produção). Vazio = Prato. Nunca se infere o tipo pelos outros campos | Arquivos de hoje seguem iguais; inferir erraria em silêncio |
+| D1 | O tipo vem, nesta ordem, do `Tipo:` escrito (Prato ou Produção), da `Unidade de controle:` preenchida (produção) ou, sem nenhum dos dois, é Prato. O `Tipo:` escrito vale mais que os outros campos. Estoque mínimo, estoque máximo, modo de conservação, validade ou perdas **sem** sinal de tipo bloqueiam a linha | A unidade de controle é obrigatória em toda produção e não existe no prato; os arquivos de hoje seguem iguais; a trava impede que um campo esquecido crie o tipo errado em silêncio (**revisão 1**) |
 | D2 | Pratos e produções convivem no mesmo arquivo, na primeira aba, na mesma prévia e na mesma transação | Um fluxo só; o `confirm` já é genérico |
 | D3 | Campos próprios da produção: **obrigatórios** unidade de controle, rendimento, estoque mínimo e máximo, modo de conservação; **opcionais** porções (padrão 1), validade (padrão do modo), mão de obra, perdas, tempo de preparo | São os campos que o formulário da sub-receita exige (`recipe-form.schema.ts`); a validade tem padrão porque o modo já traz uma |
 | D4 | Na produção, `Rendimento` é a quantidade do lote na unidade de controle e `Porções` são as doses | Espelha o formulário ("Rendimento total (lote padrão)" e "Nº estimado de porções / doses"). No prato, `Rendimento` continua sendo porções |
@@ -268,10 +288,11 @@ Cada uma é uma recomendação para aprovação (skill `spec` §0).
 | D7 | A categoria da produção é do grupo Produção, ativa; a importação não cria categoria | Estende a decisão 21 dos grupos ao outro grupo |
 | D8 | O nome da produção não pode ser o de nenhum insumo do estoque (ativo ou inativo); a prévia avisa antes | A produção cria o insumo com esse nome; o erro só na confirmação derrubaria o lote |
 | D9 | Composição como no prato: insumos já existentes e ativos (brutos ou semi-preparados). Produção do mesmo arquivo não serve de insumo: importar em duas rodadas | Evita ordem de dependência e ciclo dentro do arquivo; se for necessário, vira spec própria |
-| D10 | Campo do outro tipo preenchido vira **aviso**, não erro | O modelo é copiado inteiro; o aviso aparece antes de confirmar |
+| D10 | Campo do outro tipo preenchido vira **aviso**, não erro (a exceção é a falta de sinal de tipo, D1) | O modelo é copiado inteiro; o aviso aparece antes de confirmar |
 | D11 | Modelo de produção em download próprio (`?type=sub_recipe`); o modelo de prato não muda | Os testes e os arquivos em uso dependem do modelo atual; a importação lê só a primeira aba, então dois exemplos em abas diferentes não funcionariam |
 | D12 | A prévia só ganha chaves (`type`, `yield`, `shelf_life`) | A tela atual continua funcionando até a Tech-spec 23 |
 | D13 | A busca de modo por nome entra no `inventory/public.py` (Inventory 52), não por acesso direto ao repositório | `backend-architecture` §4: entre módulos, só por `public.py`; mudança de contrato é spec do módulo dono |
+| D14 | `Porções` não decide o tipo e é opcional na produção (padrão 1) | Há produções que não se dividem em porções (caldos, molhos); o formulário também começa em 1 (**revisão 1**) |
 
 ## 8. Ajustes em outras specs
 
@@ -290,6 +311,7 @@ Docs ao concluir: `CHANGELOG.md` e `SUMMARY.md` do `tech-spec` (a seção "Impor
 - [ ] Modo ausente ou inativo, categoria fora do grupo Produção e nome de insumo repetido bloqueiam a linha na **prévia**, com orientação diferente para admin e estoquista.
 - [ ] Validade vazia usa a do modo; acima do teto ou mal escrita bloqueia a linha.
 - [ ] Campos do outro tipo preenchidos geram o aviso; vazios ou zerados não.
+- [ ] O tipo vem do `Tipo:` ou da unidade de controle; campos só de produção sem sinal de tipo bloqueiam a linha, e `Porções` sozinho não faz a ficha virar produção.
 - [ ] O modelo `?type=sub_recipe` importa sozinho, sem erro de estrutura (os erros de categoria e de modo, esperados num cadastro novo, são só de dados). O modelo de prato é byte a byte o de hoje.
 - [ ] Nada é gravado quando a confirmação falha (atomicidade) e nada vaza entre empresas (modo, categoria e insumo de outra empresa não são aceitos).
 - [ ] A suíte inteira do backend passa (`TEST_DB=local uv run pytest`), incluindo o `test_architecture.py`.
@@ -300,7 +322,7 @@ Docs ao concluir: `CHANGELOG.md` e `SUMMARY.md` do `tech-spec` (a seção "Impor
 Arquivo `backend/tests/modules/recipes/test_recipe_import_productions.py` (usa os fixtures do `conftest.py` da pasta; os modos de conservação vêm do estoque).
 
 **Leitura do bloco (puros, sem banco)**
-1. `Tipo:` vazio, `Prato` e `Prato final` → `final_dish`.
+1. `Tipo:` vazio (sem unidade de controle e sem campos de produção), `Prato` e `Prato final` → `final_dish`.
 2. `Produção`, `producao` (sem acento, maiúsculas) e `Sub-receita` → `sub_recipe`.
 3. `Tipo:` com `Sobremesa` → `None`; a linha do bloco fica `invalid` com "Tipo inválido: use Prato ou Produção."
 4. `_blocks` lê `control_unit`, `min_stock`, `max_stock`, `conservation_mode`, `shelf_life`, `losses` e `doses` num bloco de produção; um bloco de prato do modelo atual segue com as mesmas chaves de antes (regressão).
@@ -329,7 +351,7 @@ Arquivo `backend/tests/modules/recipes/test_recipe_import_productions.py` (usa o
 
 **Avisos**
 21. Produção com `Markup:` e `Preço de venda:` preenchidos → `Campos de prato ignorados: Markup, Preço de venda.`; com os mesmos rótulos vazios ou `0` → sem aviso.
-22. Prato com `Modo de conservação:` e `Validade:` → `Campos de produção ignorados: Modo de conservação, Validade.`; um bloco com `Tipo:` vazio e campos de produção **continua prato** (D1) e recebe o aviso.
+22. `Tipo: Prato` escrito, com `Modo de conservação:` e `Validade:` → ficha de prato com o aviso `Campos de produção ignorados: Modo de conservação, Validade.` (o `Tipo:` escrito vale mais que os campos).
 
 **Rotas**
 23. `GET .../import/template` sem `type` e com `type=final_dish` → mesmos bytes de `template()`; `type=sub_recipe` → `.xlsx` com `Content-Disposition` `modelo-producao.xlsx`; `type=x` → 422; cozinheiro → 403.
@@ -341,3 +363,10 @@ Arquivo `backend/tests/modules/recipes/test_recipe_import_productions.py` (usa o
 
 **Regressão**
 29. Um arquivo só de pratos produz as mesmas linhas de antes (mesmos `status`, `errors`, `warnings`), só com `type == "final_dish"`, `yield` e `shelf_life` `null`; `template()` não muda (caso 23).
+
+**Tipo do bloco (revisão 1)**
+30. `Tipo:` vazio e `Unidade de controle:` preenchida (`kg`, `L` e `un`) → `sub_recipe`.
+31. `Tipo:` vazio, sem unidade de controle e com **um só** de `Modo de conservação:`, `Estoque mínimo:` (não zero), `Estoque máximo:`, `Validade:` ou `Perdas:` (não zero) → linha `invalid` com "Tipo da ficha não identificado: informe «Tipo: Prato» ou «Tipo: Produção».", `type` `null`, sem outras checagens. Com todos zerados ou vazios → prato, sem erro nem aviso.
+32. `Tipo: Produção` com `Unidade de controle:` vazia → produção, com o erro "Informe a unidade de controle (kg, L ou un)." (o tipo escrito vale).
+33. `Tipo: Prato` com `Unidade de controle: kg` → prato, com o aviso `Campos de produção ignorados: Unidade de controle.`
+34. `Porções: 4` sozinho (sem `Tipo:` e sem unidade de controle) → **prato**, com o aviso `Campos de produção ignorados: Porções.`; uma produção sem `Porções:` → porções 1 (caso 9).
