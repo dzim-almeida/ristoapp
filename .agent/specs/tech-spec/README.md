@@ -50,6 +50,7 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Tech-spec 19 | [`SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md`](./completed/SPEC-19-FRONT-COOK-NO-STOCK-LEVEL-TECH-SPEC.md) | Frontend | Concluída (2026-12-03) | Ficha sem o selo de nível e sem "Ver insumo no estoque" para o cozinheiro e o aparelho |
 | Tech-spec 20 | [`SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md`](./completed/SPEC-20-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) | Backend | Concluída (2026-12-12) | Categorias de ficha por grupo fixo (Pratos e Produção, até 15 cada); categoria da ficha validada pelo tipo; importação de fichas; sincronismo da categoria do insumo produzido (série de grupos, [acordo](../../docs/inventory/ACORDO-GRUPOS.md)) |
 | Tech-spec 21 | [`SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md`](./completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) | Frontend | Concluída (2026-12-12) | Abas Pratos e Produção nas Fichas Técnicas, formulário e Categorias de Ficha por grupo, importação sem criar categoria |
+| Tech-spec 22 | [`SPEC-22-IMPORT-PRODUCTIONS-TECH-SPEC.md`](./SPEC-22-IMPORT-PRODUCTIONS-TECH-SPEC.md) | Backend | Backlog (aguardando aprovação) | Importação de fichas também cria produções (sub-receitas): `Tipo:` no bloco, campos da produção, modo de conservação e validade, modelo Excel de produção. Depende do Inventory 52 (a escrever) e bloqueia a Tech-spec 23 (tela, a escrever) |
 
 ## 2. Dependências
 
