@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) e [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) (campos de dados, editor de vendedores, schema do formulário, `useLeaveGuard`, `toFormField`); [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) Revisão 1 (`GET` e `PATCH /suppliers/{supplier_id}`) |
-| Bloqueia     | [Purchasing 04](../SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (entra como mais uma seção do mesmo formulário e do mesmo Salvar) |
+| Bloqueia     | [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (entra como mais uma seção do mesmo formulário e do mesmo Salvar) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2 e §6; Figma Fornecedores 03 · Editar (`2085:1535`) ([links](../../../docs/purchasing/figma/LINKS.md), Rodada 0 decisões 3 a 5) |
 
 > **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/:supplierId` (nome `estoque-fornecedor`) e o breadcrumb, "Início › Estoque › Fornecedores › Fornecedor". O resto da spec não muda.

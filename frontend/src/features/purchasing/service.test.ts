@@ -107,3 +107,57 @@ describe('supplierService.createSupplier (Purchasing 02 §8.2)', () => {
     expect(created.vendors).toHaveLength(1)
   })
 })
+
+describe('supplierService items and options (Purchasing 04 §8.2)', () => {
+  let mock: MockAdapter
+  const REF = {
+    id: '3c2a0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
+    name: 'Leite integral',
+    sku: 'LT-014',
+    category_name: 'Laticínios',
+    unit: 'l',
+    base_unit: 'ml',
+    is_active: true,
+  }
+  const ROW = { item: REF, price: '24.5000', price_updated_at: '2026-12-12T15:00:00.000Z', price_source: 'entry', linked_at: '2026-09-03T10:00:00.000Z' }
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  it('lists the links with page and page_size 10, encoding the id', async () => {
+    // case 15
+    mock.onGet('/inventory/suppliers/a%2Fb/items').reply((config) => {
+      expect(config.params).toEqual({ page: 2, page_size: 10 })
+      return [200, page([ROW])]
+    })
+
+    const result = await supplierService.listSupplierItems('a/b', 2)
+
+    expect(result.data[0]!.item.name).toBe('Leite integral')
+  })
+
+  it('searches the options with search and accepts is_linked and at_supplier_limit', async () => {
+    // case 16
+    mock.onGet('/inventory/suppliers/abc/item-options').reply((config) => {
+      expect(config.params).toEqual({ search: 'leite' })
+      return [200, { success: true, data: [{ item: REF, is_linked: true, at_supplier_limit: false }] }]
+    })
+
+    const options = await supplierService.listItemOptions('abc', 'leite')
+
+    expect(options[0]).toMatchObject({ is_linked: true, at_supplier_limit: false })
+  })
+
+  it('accepts a link without a price and refuses an unknown origin', async () => {
+    // case 17
+    mock.onGet('/inventory/suppliers/abc/items').replyOnce(200, page([{ ...ROW, price: null, price_updated_at: null, price_source: null }]))
+    await expect(supplierService.listSupplierItems('abc', 1)).resolves.toBeDefined()
+
+    mock.onGet('/inventory/suppliers/abc/items').replyOnce(200, page([{ ...ROW, price_source: 'magic' }]))
+    await expect(supplierService.listSupplierItems('abc', 1)).rejects.toThrow()
+  })
+})

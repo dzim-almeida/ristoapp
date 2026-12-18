@@ -2,11 +2,16 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 03](./completed/SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra de ações, ponto de encaixe); [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Revisão 1 (`GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, bloco `items` do `PATCH`) |
+| Dependências | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra de ações, ponto de encaixe); [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Revisão 1 (`GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, bloco `items` do `PATCH`) |
 | Bloqueia     | — (fecha a série de frontend de Fornecedores) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04 e I-05; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3 e §6; Figma Fornecedores 03 · Editar (`2085:1535`), cartão "Insumos e preços" ([links](../../docs/purchasing/figma/LINKS.md), Rodada 1 ajuste 3) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04 e I-05; [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3 e §6; Figma Fornecedores 03 · Editar (`2085:1535`), cartão "Insumos e preços" ([links](../../../docs/purchasing/figma/LINKS.md), Rodada 1 ajuste 3) |
+
+
+> **Revisão 1 (2026-12-18) — implementação:** (1) `useSupplierEditForm` passa a ser dono das alterações pendentes (`usePendingItemChanges`) e entrega ao `onSubmit` um `EditSubmission {values, baseline, items, index}`; (2) `useSaveSupplier.save` recebe o bloco `items` e o índice das operações, e `toSaveFeedback` devolve `itemErrors` por insumo; (3) vincular com Situação "Inativo" é barrado no `SupplierEditForm` ("Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos."); (4) a busca mostra "Digite ao menos 2 letras." com menos de 2 caracteres; (5) verificação no navegador com a API simulada (`page.route`); a pilha real fica "não verificada" (sem Docker no ambiente da sessão).
+
+> **Fidelidade — Insumos e preços** (Figma `2085:1535`, 1280 / 768 / 390 px): cartão com ícone, título, subtítulo e selo "12 insumos"; busca com lupa; tabela com Insumo (nome, SKU · categoria), Preço à direita ("R$ 24,50 / L"), Última atualização (data e origem), lápis e lixeira; "Sem preço" + "Informar preço" em vermelho; rodapé com "Exibindo 1 a 4 de 12 insumos" e paginação. Fluxo pendente verificado: selo "Novo" no vínculo, "Alterado" no preço corrigido, linha de desvínculo com "Desfazer", barra "3 alterações pendentes", e o `PATCH` enviou `expected_updated_at` e `items` só com `link`, `set_price` e `unlink`. Em 390 px a tabela vira cartões, sem rolagem horizontal. Diferença do frame: o rodapé usa "Exibindo N a M de T" (padrão das outras tabelas), não "Mostrando N–M".
 
 ---
 
@@ -51,7 +56,7 @@ Frame **Fornecedores 03 · Editar fornecedor** (`2085:1535`), cartão "Insumos e
 | Ponto | Frame | Esta spec |
 |-------|-------|-----------|
 | Texto do rodapé e 6 linhas por página | "Mostrando 1–6 de 12" | O de `BaseTableFooter`; 10 por página |
-| O diálogo "Editar preço" | Não desenhado (só descrito no [LINKS](../../docs/purchasing/figma/LINKS.md)) | §9.4 |
+| O diálogo "Editar preço" | Não desenhado (só descrito no [LINKS](../../../docs/purchasing/figma/LINKS.md)) | §9.4 |
 | Resultados da busca, "Já vinculado" | Não desenhados | §9.3 |
 | Dados de exemplo | Fictícios | Só nos testes |
 
@@ -372,20 +377,20 @@ Nada é gravado antes do Salvar; descartar, recarregar (`SUPPLIER_CHANGED`) e sa
 
 ## 13. Critérios de aceite
 
-- [ ] O cartão "Insumos e preços" mostra a tabela com nome, SKU e categoria, preço "R$ 24,50 / L", data e origem, lápis e lixeira, como o frame 03.
-- [ ] Insumo sem preço mostra "Sem preço" e "Informar preço", que abre o diálogo.
-- [ ] A busca encontra insumos da empresa por nome ou SKU; escolher um abre "Editar preço"; confirmar põe o insumo na tabela com o selo "Novo"; cancelar não vincula.
-- [ ] "Já vinculado" e "Limite de 20 fornecedores" aparecem desabilitados na busca.
-- [ ] Corrigir preço, vincular e desvincular só gravam no "Salvar alterações" e contam na barra ("N alterações pendentes").
-- [ ] Desvincular é desfazível; "Descartar alterações" limpa tudo.
-- [ ] O Salvar envia um único `PATCH` com `items.link`, `items.set_price` e `items.unlink` só com o que mudou, `expected_updated_at` e nada de insumos fora da diferença.
-- [ ] Voltar o preço ao valor original remove a alteração da contagem.
-- [ ] Erro de uma linha aparece sob o insumo certo (inclusive vindo de outra página) e nada é gravado; as outras alterações continuam pendentes.
-- [ ] Fornecedor inativo: busca desabilitada com a dica; reativar na Situação a libera; vincular com Situação "Inativo" é barrado antes de enviar.
-- [ ] Paginação do servidor funciona com alterações pendentes (linhas voltam como estavam).
-- [ ] Tablet e celular sem rolagem horizontal (390 px).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` passam.
-- [ ] Verificação visual contra o frame `2085:1535` em 1280, 768 e 390 px (skill `verify`; API simulada se preciso, "não verificado" para a pilha real).
+- [x] O cartão "Insumos e preços" mostra a tabela com nome, SKU e categoria, preço "R$ 24,50 / L", data e origem, lápis e lixeira, como o frame 03.
+- [x] Insumo sem preço mostra "Sem preço" e "Informar preço", que abre o diálogo.
+- [x] A busca encontra insumos da empresa por nome ou SKU; escolher um abre "Editar preço"; confirmar põe o insumo na tabela com o selo "Novo"; cancelar não vincula.
+- [x] "Já vinculado" e "Limite de 20 fornecedores" aparecem desabilitados na busca.
+- [x] Corrigir preço, vincular e desvincular só gravam no "Salvar alterações" e contam na barra ("N alterações pendentes").
+- [x] Desvincular é desfazível; "Descartar alterações" limpa tudo.
+- [x] O Salvar envia um único `PATCH` com `items.link`, `items.set_price` e `items.unlink` só com o que mudou, `expected_updated_at` e nada de insumos fora da diferença.
+- [x] Voltar o preço ao valor original remove a alteração da contagem.
+- [x] Erro de uma linha aparece sob o insumo certo (inclusive vindo de outra página) e nada é gravado; as outras alterações continuam pendentes.
+- [x] Fornecedor inativo: busca desabilitada com a dica; reativar na Situação a libera; vincular com Situação "Inativo" é barrado antes de enviar.
+- [x] Paginação do servidor funciona com alterações pendentes (linhas voltam como estavam).
+- [x] Tablet e celular sem rolagem horizontal (390 px).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` passam.
+- [x] Verificação visual contra o frame `2085:1535` em 1280, 768 e 390 px (skill `verify`; API simulada se preciso, "não verificado" para a pilha real).
 
 ## 14. Casos de teste
 

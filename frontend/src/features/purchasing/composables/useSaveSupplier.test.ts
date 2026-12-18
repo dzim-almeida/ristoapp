@@ -48,6 +48,13 @@ async function failWith(error: ApiError) {
   return (await setup().api.save(typed, baseline, SUPPLIER.updated_at)).feedback
 }
 
+const INDEX = { link: ['item-a', 'item-b'], set_price: ['item-c'], unlink: ['item-d'] }
+
+async function failWithItems(error: ApiError) {
+  vi.spyOn(supplierService, 'updateSupplier').mockRejectedValue(error)
+  return (await setup().api.save(typed, baseline, SUPPLIER.updated_at, undefined, INDEX)).feedback
+}
+
 afterEach(() => vi.restoreAllMocks())
 
 describe('useSaveSupplier (Purchasing 03 §8.6)', () => {
@@ -110,5 +117,37 @@ describe('useSaveSupplier (Purchasing 03 §8.6)', () => {
     // case 17
     expect((await failWith(new ApiError(403, 'FORBIDDEN_ROLE', 'Sem permissão.')))?.alert).toBe('Sem permissão.')
     expect((await failWith(new ApiError(0, 'NETWORK_ERROR', 'Sem conexão com o servidor.')))?.alert).toBe('Sem conexão com o servidor.')
+  })
+})
+
+describe('useSaveSupplier: errors of the items block (Purchasing 04 §8.7)', () => {
+  it('puts ITEM_SUPPLIER_LIMIT_REACHED on the item of the row and keeps no general alert', async () => {
+    // case 47
+    const feedback = await failWithItems(
+      new ApiError(409, 'ITEM_SUPPLIER_LIMIT_REACHED', 'Limite de 20 fornecedores por insumo atingido.', {
+        'items.link.1.item_id': 'Limite de 20 fornecedores por insumo atingido.',
+      }),
+    )
+
+    expect(feedback?.itemErrors).toEqual({ 'item-b': 'Limite de 20 fornecedores por insumo atingido.' })
+    expect(feedback?.alert).toBeNull()
+    expect(feedback?.stale).toBe(false)
+  })
+
+  it('maps SUPPLIER_ITEM_NOT_FOUND of set_price and of unlink to the right item', async () => {
+    // case 48
+    const setPrice = await failWithItems(
+      new ApiError(404, 'SUPPLIER_ITEM_NOT_FOUND', 'Este insumo não está vinculado ao fornecedor.', {
+        'items.set_price.0.item_id': 'Este insumo não está vinculado ao fornecedor.',
+      }),
+    )
+    const unlink = await failWithItems(
+      new ApiError(404, 'SUPPLIER_ITEM_NOT_FOUND', 'Este insumo não está vinculado ao fornecedor.', {
+        'items.unlink.0.item_id': 'Este insumo não está vinculado ao fornecedor.',
+      }),
+    )
+
+    expect(Object.keys(setPrice!.itemErrors)).toEqual(['item-c'])
+    expect(Object.keys(unlink!.itemErrors)).toEqual(['item-d'])
   })
 })

@@ -4,10 +4,11 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseCard, BaseSectionHeader } from '@/shared/components'
 
-import { useSupplierEditForm } from '../composables/useSupplierEditForm'
+import { useSupplierEditForm, type EditSubmission } from '../composables/useSupplierEditForm'
 import { SUPPLIER_FORM_FIELD_ORDER } from '../constants'
-import type { SaveFeedback, Supplier, SupplierEditValues, VendorRowErrors } from '../types'
+import type { SaveFeedback, Supplier, VendorRowErrors } from '../types'
 import SupplierDataFields from './SupplierDataFields.vue'
+import SupplierItemsSection from './SupplierItemsSection.vue'
 import SupplierSaveBar from './SupplierSaveBar.vue'
 import SupplierStatusField from './SupplierStatusField.vue'
 import SupplierVendorsEditor from './SupplierVendorsEditor.vue'
@@ -21,7 +22,7 @@ const { supplier, feedback = null, saving = false } = defineProps<{
 
 const emit = defineEmits<{
   /** Valid and dirty: the view asks about the inactivation and saves. */
-  submit: [values: SupplierEditValues, baseline: SupplierEditValues]
+  submit: [submission: EditSubmission]
   discard: []
   reload: []
   dirtyChange: [dirty: boolean]
@@ -31,10 +32,19 @@ const formElement = useTemplateRef<HTMLFormElement>('formElement')
 const vendorsEditor = useTemplateRef<InstanceType<typeof SupplierVendorsEditor>>('vendorsEditor')
 const serverErrors = ref<Record<string, string | undefined>>({})
 
-const { form, baseline, submissionAttempts, changeCount, isDirty, reseed, discard } = useSupplierEditForm(
+const { form, baseline, pending, values, submissionAttempts, changeCount, isDirty, reseed, discard } = useSupplierEditForm(
   supplier,
-  (values, base) => {
-    if (changeCount.value > 0) emit('submit', values, base)
+  (submission) => {
+    if (changeCount.value === 0) return
+    // The save would inactivate and link together: the backend refuses it, so it does not even leave (D6)
+    if (!submission.values.is_active && submission.items?.link.length) {
+      serverErrors.value = {
+        ...serverErrors.value,
+        is_active: 'Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos.',
+      }
+      return
+    }
+    emit('submit', submission)
   },
   async () => {
     const first = SUPPLIER_FORM_FIELD_ORDER.find((name) => form.getFieldMeta(name)?.errors.length)
@@ -162,7 +172,13 @@ defineExpose({ reseed, discard, baseline, isDirty })
       </div>
     </BaseCard>
 
-    <!-- Insertion point of Purchasing 04: the "Insumos e preços" card goes here, before the bar -->
+    <SupplierItemsSection
+      :supplier-id="supplier.id"
+      :item-count="supplier.item_count"
+      :supplier-active="values.is_active"
+      :pending="pending"
+      :errors="feedback?.itemErrors ?? {}"
+    />
 
     <SupplierSaveBar :change-count="changeCount" :saving="saving" @discard="emit('discard')" @save="form.handleSubmit()" />
   </form>

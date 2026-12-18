@@ -1,8 +1,15 @@
+import { formatDecimal } from '@/shared/utils/decimal'
 import { formatPhone, normalizePhone } from '@/shared/utils/phone'
+
+import { PRICE_SOURCE_LABELS, UNIT_LABELS } from './constants'
 
 import type {
   CreateSupplierPayload,
+  ItemsBlockIndex,
+  PendingItemChanges,
   Supplier,
+  SupplierItem,
+  SupplierItemRef,
   SupplierEditValues,
   SupplierFormValues,
   SupplierItemsBlock,
@@ -155,4 +162,65 @@ export function buildUpdatePayload(
 /** A copy of the form values; structuredClone cannot copy Vue's reactive proxies. */
 export function cloneEditValues(values: SupplierEditValues): SupplierEditValues {
   return { ...values, vendors: values.vendors.map((row) => ({ ...row })) }
+}
+
+// --- items and prices (Purchasing 04 §8.3) ------------------------------------------------------
+
+/** "24.5000", "l" → "R$ 24,50 / L": two places at least, up to four when the price uses them. */
+export function formatUnitPrice(price: string, unit: SupplierItemRef['unit']): string {
+  return `R$ ${formatDecimal(price, { minPlaces: 2, maxPlaces: 4 })} / ${UNIT_LABELS[unit]}`
+}
+
+/** "SKU LT-014 · Laticínios", or only the category without a SKU. */
+export function itemMeta(item: SupplierItemRef): string {
+  return item.sku ? `SKU ${item.sku} · ${item.category_name}` : item.category_name
+}
+
+/** Date and origin of the last price change; null without a price. */
+export function priceUpdateText(row: SupplierItem): { date: string; source: string } | null {
+  if (row.price === null || !row.price_updated_at || !row.price_source) return null
+  return { date: formatDate(row.price_updated_at), source: PRICE_SOURCE_LABELS[row.price_source] }
+}
+
+export function itemsNoun(total: number): string {
+  return total === 1 ? 'insumo' : 'insumos'
+}
+
+export function pendingOperations(changes: PendingItemChanges): number {
+  return changes.link.length + changes.setPrice.length + changes.unlink.length
+}
+
+/** The items block of the single save, only with what exists, and the ids in the order sent. */
+export function toItemsBlock(changes: PendingItemChanges): { block: SupplierItemsBlock | undefined; index: ItemsBlockIndex } {
+  const index: ItemsBlockIndex = {
+    link: changes.link.map((pending) => pending.item.id),
+    set_price: changes.setPrice.map((pending) => pending.itemId),
+    unlink: changes.unlink.map((pending) => pending.itemId),
+  }
+  if (pendingOperations(changes) === 0) return { block: undefined, index }
+  return {
+    block: {
+      // A link without a price omits `price`: the backend reads None
+      link: changes.link.map((pending) => ({ item_id: pending.item.id, ...(pending.price !== null ? { price: pending.price } : {}) })),
+      set_price: changes.setPrice.map((pending) => ({ item_id: pending.itemId, price: pending.price })),
+      unlink: index.unlink,
+    },
+    index,
+  }
+}
+
+/** `items.{block}.{i}...` of the API → item id → message. Other paths are ignored. */
+export function toItemErrors(fields: Record<string, string>, index: ItemsBlockIndex): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const [path, message] of Object.entries(fields)) {
+    const match = /^items\.(link|set_price|unlink)\.(\d+)/.exec(path)
+    const itemId = match ? index[match[1] as keyof ItemsBlockIndex][Number(match[2])] : undefined
+    if (itemId && !errors[itemId]) errors[itemId] = message
+  }
+  return errors
+}
+
+/** The item count the card shows: the server's plus the pending links minus the pending unlinks. */
+export function effectiveItemCount(itemCount: number, changes: PendingItemChanges): number {
+  return itemCount + changes.link.length - changes.unlink.length
 }

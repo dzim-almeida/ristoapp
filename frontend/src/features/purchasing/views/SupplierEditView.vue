@@ -13,7 +13,8 @@ import { useNotice } from '../composables/useNotice'
 import { useSaveSupplier } from '../composables/useSaveSupplier'
 import { useSupplier } from '../composables/useSupplier'
 import { SUPPLIER_CREATED_NOTICE, SUPPLIER_SAVED_NOTICE } from '../constants'
-import type { SaveFeedback, SupplierEditValues } from '../types'
+import type { EditSubmission } from '../composables/useSupplierEditForm'
+import type { SaveFeedback } from '../types'
 import { formatDate } from '../utils'
 
 const props = defineProps<{ supplierId: string }>()
@@ -49,22 +50,22 @@ onMounted(() => {
 })
 
 // --- save ----------------------------------------------------------------------------------
-const inactivating = ref<{ values: SupplierEditValues; baseline: SupplierEditValues } | null>(null)
+const inactivating = ref<EditSubmission | null>(null)
 
-function onSubmit(values: SupplierEditValues, baseline: SupplierEditValues): void {
+function onSubmit(submission: EditSubmission): void {
   // Reactivating does not ask; inactivating does (D7)
-  if (baseline.is_active && !values.is_active) {
-    inactivating.value = { values, baseline }
+  if (submission.baseline.is_active && !submission.values.is_active) {
+    inactivating.value = submission
     return
   }
-  void save(values, baseline)
+  void save(submission)
 }
 
-async function save(values: SupplierEditValues, baseline: SupplierEditValues): Promise<void> {
+async function save({ values, baseline, items, index }: EditSubmission): Promise<void> {
   const token = supplier.value?.updated_at
   if (!token) return
   feedback.value = null
-  const result = await saving.save(values, baseline, token)
+  const result = await saving.save(values, baseline, token, items, index)
   if (result.feedback) {
     feedback.value = result.feedback
     return
@@ -78,7 +79,7 @@ async function save(values: SupplierEditValues, baseline: SupplierEditValues): P
 function confirmInactivation(): void {
   const pending = inactivating.value
   inactivating.value = null
-  if (pending) void save(pending.values, pending.baseline)
+  if (pending) void save(pending)
 }
 
 const inactivationOpen = computed({

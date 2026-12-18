@@ -1,12 +1,15 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { SUPPLIERS_PAGE_SIZE } from './constants'
+import { SUPPLIER_ITEMS_PAGE_SIZE, SUPPLIERS_PAGE_SIZE } from './constants'
+import { itemOptionSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.schema'
 import type {
   CreateSupplierPayload,
+  ItemOption,
   Paginated,
   Supplier,
+  SupplierItem,
   SupplierFilters,
   SupplierListEntry,
   UpdateSupplierPayload,
@@ -14,6 +17,8 @@ import type {
 
 const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
 const supplierEnvelope = successEnvelope(supplierSchema)
+const supplierItemsEnvelope = paginatedEnvelope(supplierItemSchema)
+const itemOptionsEnvelope = successEnvelope(itemOptionSchema.array())
 
 /** The phone is personal data: it never goes in the query string (api-contract §1.5). */
 function toSupplierParams(filters: SupplierFilters): Record<string, string | number> {
@@ -39,6 +44,21 @@ export const supplierService = {
   async updateSupplier(supplierId: string, payload: UpdateSupplierPayload): Promise<Supplier> {
     const { data } = await http.patch<unknown>(`/inventory/suppliers/${encodeURIComponent(supplierId)}`, payload)
     return supplierEnvelope.parse(data).data
+  },
+
+  async listSupplierItems(supplierId: string, page: number): Promise<Paginated<SupplierItem>> {
+    const { data } = await http.get<unknown>(`/inventory/suppliers/${encodeURIComponent(supplierId)}/items`, {
+      params: { page, page_size: SUPPLIER_ITEMS_PAGE_SIZE },
+    })
+    const parsed = supplierItemsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async listItemOptions(supplierId: string, search: string): Promise<ItemOption[]> {
+    const { data } = await http.get<unknown>(`/inventory/suppliers/${encodeURIComponent(supplierId)}/item-options`, {
+      params: { search },
+    })
+    return itemOptionsEnvelope.parse(data).data
   },
 
   async createSupplier(payload: CreateSupplierPayload): Promise<Supplier> {

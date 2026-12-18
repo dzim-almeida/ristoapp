@@ -18,3 +18,16 @@ export const SUPPLIER_CREATED_NOTICE = 'Fornecedor cadastrado. Agora vincule os 
 
 export const SUPPLIER_SAVED_NOTICE = 'Alterações salvas.'
 export const NOTICE_MS = 6000
+
+export const SUPPLIER_ITEMS_PAGE_SIZE = 10
+export const SUPPLIER_SAVE_ITEM_CHANGES_MAX = 100 // mirror of the API: operations per save
+export const SUPPLIERS_PER_ITEM_MAX = 20 // mirror of the API
+export const ITEM_SEARCH_MIN_LENGTH = 2
+export const ITEM_OPTIONS_LIMIT = 20 // mirror of the API
+export const PRICE_SOURCE_LABELS = {
+  manual: 'Manual',
+  entry: 'Entrada',
+  reversal: 'Estorno',
+  base_unit_change: 'Unidade alterada',
+} as const
+export const UNIT_LABELS = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' } as const

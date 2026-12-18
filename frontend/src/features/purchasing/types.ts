@@ -1,10 +1,14 @@
 import type { z } from 'zod'
 
+import type { itemOptionSchema, supplierItemRefSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import type { supplierListEntrySchema, supplierSchema, vendorSchema } from './schemas/supplier.schema'
 
 export type Vendor = z.infer<typeof vendorSchema>
 export type SupplierListEntry = z.infer<typeof supplierListEntrySchema>
 export type Supplier = z.infer<typeof supplierSchema>
+export type SupplierItem = z.infer<typeof supplierItemSchema>
+export type ItemOption = z.infer<typeof itemOptionSchema>
+export type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
 
 /** The "situação" filter of the list: all, only active or only inactive suppliers. */
 export type SupplierStatusFilter = 'all' | 'active' | 'inactive'
@@ -101,4 +105,38 @@ export interface SaveFeedback {
   stale: boolean
   notFound: boolean
   focus: string | null
+  /** Errors of the items block by item id (Purchasing 04 §8.7); nothing was saved, the pending changes stay. */
+  itemErrors: Record<string, string>
+}
+
+// --- items and prices (Purchasing 04 §7.3) ----------------------------------------------------
+
+export interface PendingLink {
+  item: SupplierItemRef
+  price: string | null
+}
+
+/** An item already linked whose price changed; `page` is where its row is. */
+export interface PendingPrice {
+  itemId: string
+  price: string | null
+  page: number
+}
+
+export interface PendingUnlink {
+  itemId: string
+  page: number
+}
+
+export interface PendingItemChanges {
+  link: PendingLink[]
+  setPrice: PendingPrice[]
+  unlink: PendingUnlink[]
+}
+
+/** Item ids of the items block, in the order sent: the `{i}` of an `items.{block}.{i}` error maps back to them. */
+export interface ItemsBlockIndex {
+  link: string[]
+  set_price: string[]
+  unlink: string[]
 }

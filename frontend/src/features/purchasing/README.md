@@ -11,13 +11,13 @@ A feature guarda o frontend de **Fornecedores** (Purchasing 01 a 04): lista, cad
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `route.ts` | `supplierRoutes` (filhas de `estoque`), nomes de rota de cadastro e edição e `purchasingRoutes` (o placeholder) |
-| `constants.ts` | Tamanho de página, atraso da busca e `purchasingKeys` (chaves do TanStack Query) |
+| `constants.ts` | Tamanhos de página, limites (insumos por Salvar, fornecedores por insumo), atraso da busca, rótulos de origem e unidade, e `purchasingKeys` (chaves do TanStack Query) |
 | `types.ts` | Tipos derivados dos schemas e dos filtros da lista |
-| `utils.ts` | Substantivos, contagem de vendedores, data, linha de vendedor nova, `toCreatePayload`, `toFormField` e a edição (`toEditValues`, `buildUpdatePayload`, `countChanges`) |
-| `service.ts` | `supplierService`: chamadas à API `/inventory/suppliers`, validadas com zod |
-| `schemas/` | Respostas da API, filtros da lista na URL e o formulário do fornecedor (`supplier-form.schema.ts`, compartilhado com a edição) |
-| `composables/` | `useSupplierFilters` (filtros na URL), `useSuppliers` (página da lista), `useCreateSupplier` (cadastro e erros da API), `useLeaveGuard` (confirmação de sair com alterações), `useSupplier` (a fotografia do fornecedor), `useSupplierEditForm`, `useSaveSupplier` (o Salvar único) e `useNotice` |
-| `components/` | `SupplierFilters`, `SuppliersTable`, `SupplierActionsMenu`; `SupplierCreateForm`, `SupplierDataFields`, `SupplierVendorsEditor` e `VendorPrimaryRadio` (rádio nativo, sem `reka-ui`); `SupplierEditForm`, `SupplierStatusField` e `SupplierSaveBar` (edição) |
+| `utils.ts` | Substantivos, contagem de vendedores, data, linha de vendedor nova, `toCreatePayload`, `toFormField` e a edição (`toEditValues`, `buildUpdatePayload`, `countChanges`) e os insumos (`formatUnitPrice`, `itemMeta`, `pendingOperations`, `toItemsBlock`, `toItemErrors`) |
+| `service.ts` | `supplierService` (inclui `listSupplierItems` e `listItemOptions`): chamadas à API `/inventory/suppliers`, validadas com zod |
+| `schemas/` | Respostas da API, filtros da lista na URL e o formulário do fornecedor (`supplier-form.schema.ts`, compartilhado com a edição), os vínculos (`supplier-item.schema.ts`) e o preço (`supplier-price.schema.ts`) |
+| `composables/` | `useSupplierFilters` (filtros na URL), `useSuppliers` (página da lista), `useCreateSupplier` (cadastro e erros da API), `useLeaveGuard` (confirmação de sair com alterações), `useSupplier` (a fotografia do fornecedor), `useSupplierEditForm`, `useSaveSupplier` (o Salvar único), `usePendingItemChanges`, `useSupplierItems`, `useItemOptions` e `useNotice` |
+| `components/` | `SupplierFilters`, `SuppliersTable`, `SupplierActionsMenu`; `SupplierCreateForm`, `SupplierDataFields`, `SupplierVendorsEditor` e `VendorPrimaryRadio` (rádio nativo, sem `reka-ui`); `SupplierEditForm`, `SupplierStatusField`, `SupplierSaveBar`, `SupplierItemsSection`, `SupplierItemsTable`, `ItemSearchField` e `SupplierPriceDialog` (edição e insumos) |
 | `views/` | `SuppliersView` (a lista), `SupplierCreateView` (cadastro), `SupplierEditView` (edição) e `PurchasingView` (placeholder) |
 
 ## Dependências

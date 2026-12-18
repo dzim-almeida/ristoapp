@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Supplier, SupplierEditValues } from './types'
-import { buildUpdatePayload, cloneEditValues, countChanges, toEditValues } from './utils'
+import type { PendingItemChanges, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
+import {
+  buildUpdatePayload,
+  cloneEditValues,
+  countChanges,
+  effectiveItemCount,
+  formatUnitPrice,
+  itemMeta,
+  priceUpdateText,
+  toEditValues,
+  toItemErrors,
+  toItemsBlock,
+} from './utils'
 
 const SUPPLIER: Supplier = {
   id: '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
@@ -128,5 +139,98 @@ describe('countChanges', () => {
     typedAndUndone.name = 'Outro'
     typedAndUndone.name = base.name
     expect(countChanges(base, typedAndUndone)).toBe(0)
+  })
+})
+
+const REF: SupplierItemRef = {
+  id: '3c2a0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
+  name: 'Leite integral',
+  sku: 'LT-014',
+  category_name: 'Laticínios',
+  unit: 'l',
+  base_unit: 'ml',
+  is_active: true,
+}
+const EMPTY: PendingItemChanges = { link: [], setPrice: [], unlink: [] }
+
+describe('formatUnitPrice and itemMeta (Purchasing 04 §8.3)', () => {
+  it('formats the price per display unit with two to four places', () => {
+    // case 1
+    expect(formatUnitPrice('24.5000', 'l')).toBe('R$ 24,50 / L')
+    expect(formatUnitPrice('0.0125', 'kg')).toBe('R$ 0,0125 / kg')
+    expect(formatUnitPrice('1234.5', 'kg')).toBe('R$ 1.234,50 / kg')
+  })
+
+  it('shows the SKU and the category, or only the category', () => {
+    // case 2
+    expect(itemMeta(REF)).toBe('SKU LT-014 · Laticínios')
+    expect(itemMeta({ ...REF, sku: null })).toBe('Laticínios')
+  })
+
+  it('gives the date and the origin of the last price change, or null without a price', () => {
+    // case 3
+    const row = (source: SupplierItem['price_source']): SupplierItem => ({
+      item: REF,
+      price: '24.5000',
+      price_updated_at: '2026-12-12T15:00:00.000Z',
+      price_source: source,
+      linked_at: '2026-09-03T10:00:00.000Z',
+    })
+
+    expect(priceUpdateText(row('entry'))).toEqual({ date: '12/12/2026', source: 'Entrada' })
+    expect(priceUpdateText({ ...row(null), price: null, price_updated_at: null })).toBeNull()
+    expect(
+      (['manual', 'entry', 'reversal', 'base_unit_change'] as const).map((source) => priceUpdateText(row(source))!.source),
+    ).toEqual(['Manual', 'Entrada', 'Estorno', 'Unidade alterada'])
+  })
+})
+
+describe('toItemsBlock, toItemErrors and effectiveItemCount', () => {
+  it('has no block without an operation', () => {
+    // case 4
+    expect(toItemsBlock(EMPTY).block).toBeUndefined()
+  })
+
+  it('builds the three lists with the ids in the order sent, omitting a missing price on link and keeping null on set_price', () => {
+    // case 4
+    const changes: PendingItemChanges = {
+      link: [{ item: REF, price: null }, { item: { ...REF, id: 'b' }, price: '10.0000' }],
+      setPrice: [{ itemId: 'c', price: null, page: 2 }],
+      unlink: [{ itemId: 'd', page: 1 }],
+    }
+
+    const { block, index } = toItemsBlock(changes)
+
+    expect(block).toEqual({
+      link: [{ item_id: REF.id }, { item_id: 'b', price: '10.0000' }],
+      set_price: [{ item_id: 'c', price: null }],
+      unlink: ['d'],
+    })
+    expect(block!.link[0]).not.toHaveProperty('price')
+    expect(index).toEqual({ link: [REF.id, 'b'], set_price: ['c'], unlink: ['d'] })
+  })
+
+  it('translates the paths of the API back to the item id and ignores other paths', () => {
+    // case 5
+    const index = { link: ['a', 'b'], set_price: ['c'], unlink: ['d'] }
+
+    expect(
+      toItemErrors(
+        { 'items.link.1.item_id': 'Já vinculado.', 'items.unlink.0': 'Sem vínculo.', 'items.set_price.5.item_id': 'x', name: 'y', 'is_active': 'z' },
+        index,
+      ),
+    ).toEqual({ b: 'Já vinculado.', d: 'Sem vínculo.' })
+  })
+
+  it('adds the pending links and subtracts the pending unlinks', () => {
+    // case 6
+    const changes: PendingItemChanges = {
+      link: [{ item: REF, price: null }, { item: { ...REF, id: 'b' }, price: null }],
+      setPrice: [],
+      unlink: [{ itemId: 'd', page: 1 }],
+    }
+
+    expect(effectiveItemCount(12, changes)).toBe(13)
+    expect(effectiveItemCount(12, EMPTY)).toBe(12)
   })
 })

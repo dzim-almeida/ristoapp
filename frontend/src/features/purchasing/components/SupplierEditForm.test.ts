@@ -1,11 +1,14 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { supplierService } from '../service'
 import type { SaveFeedback, Supplier } from '../types'
 import SupplierEditForm from './SupplierEditForm.vue'
+import ItemSearchField from './ItemSearchField.vue'
 
 const SUPPLIER: Supplier = {
   id: '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
@@ -23,23 +26,34 @@ const SUPPLIER: Supplier = {
 
 let wrapper: VueWrapper | undefined
 
-function mountForm(props: { feedback?: SaveFeedback } = {}) {
+function mountForm(props: { feedback?: SaveFeedback; supplier?: Supplier } = {}) {
   const Host = defineComponent({
-    setup: () => () => h(BaseTooltipProvider, () => h(SupplierEditForm, { supplier: SUPPLIER, feedback: props.feedback ?? null })),
+    setup: () => () => h(BaseTooltipProvider, () => h(SupplierEditForm, { supplier: props.supplier ?? SUPPLIER, feedback: props.feedback ?? null })),
   })
-  wrapper = mount(Host, { attachTo: document.body })
+  wrapper = mount(Host, {
+    attachTo: document.body,
+    global: { plugins: [[VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+  })
   return wrapper
 }
+
+beforeEach(() => {
+  vi.spyOn(supplierService, 'listSupplierItems').mockResolvedValue({
+    data: [],
+    meta: { page: 1, page_size: 10, total_items: 0, total_pages: 0 },
+  })
+})
 
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
   document.body.innerHTML = ''
+  vi.restoreAllMocks()
 })
 
 const form = () => wrapper!.findComponent(SupplierEditForm)
 const nameInput = () => wrapper!.get('input[name="name"]')
-const feedback = (overrides: Partial<SaveFeedback>): SaveFeedback => ({ alert: null, fields: {}, stale: false, notFound: false, focus: null, ...overrides })
+const feedback = (overrides: Partial<SaveFeedback>): SaveFeedback => ({ alert: null, fields: {}, stale: false, notFound: false, focus: null, itemErrors: {}, ...overrides })
 
 describe('SupplierEditForm (Purchasing 03 §9.1)', () => {
   it('shows the name, the description, the situation and the vendors of the supplier', () => {
@@ -107,5 +121,48 @@ describe('SupplierEditForm (Purchasing 03 §9.1)', () => {
     await nameInput().setValue('Alvorada Nova')
 
     expect(wrapper!.text()).not.toContain('Já existe um fornecedor com este nome.')
+  })
+
+  it('does not send a save that inactivates and links together, and shows the message under the Situação', async () => {
+    // case 49
+    mountForm()
+    await flushPromises()
+    wrapper!.findComponent(ItemSearchField).vm.$emit('select', {
+      item: { id: '3c2a0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f', name: 'Leite', sku: null, category_name: 'Laticínios', unit: 'l', base_unit: 'ml', is_active: true },
+      is_linked: false,
+      at_supplier_limit: false,
+    })
+    await flushPromises()
+    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Vincular')!.click()
+    await flushPromises()
+    await wrapper!.findAll('[role="radio"]').find((radio) => radio.text() === 'Inativo')!.trigger('click')
+
+    await wrapper!.findAll('button').find((b) => b.text() === 'Salvar alterações')!.trigger('click')
+    await flushPromises()
+
+    expect(form().emitted('submit')).toBeUndefined()
+    expect(wrapper!.text()).toContain('Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos.')
+  })
+
+  it('sends reactivating and linking together', async () => {
+    // case 50
+    mountForm({ supplier: { ...SUPPLIER, is_active: false } })
+    await flushPromises()
+    wrapper!.findComponent(ItemSearchField).vm.$emit('select', {
+      item: { id: '3c2a0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f', name: 'Leite', sku: null, category_name: 'Laticínios', unit: 'l', base_unit: 'ml', is_active: true },
+      is_linked: false,
+      at_supplier_limit: false,
+    })
+    await flushPromises()
+    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Vincular')!.click()
+    await flushPromises()
+    await wrapper!.findAll('[role="radio"]').find((radio) => radio.text() === 'Ativo')!.trigger('click')
+
+    await wrapper!.findAll('button').find((b) => b.text() === 'Salvar alterações')!.trigger('click')
+    await flushPromises()
+
+    const [submission] = form().emitted('submit')![0] as [{ values: { is_active: boolean }; items: { link: unknown[] } }]
+    expect(submission.values.is_active).toBe(true)
+    expect(submission.items.link).toHaveLength(1)
   })
 })

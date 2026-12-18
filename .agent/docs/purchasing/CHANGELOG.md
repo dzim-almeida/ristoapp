@@ -1,5 +1,17 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Purchasing 04: insumos e preços no Editar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Cartão "Insumos e preços" no Editar fornecedor: tabela paginada de vínculos (insumo, SKU e categoria, preço por unidade de exibição, data e origem da última atualização), busca de insumos para vincular ("Já vinculado" e "Limite de 20 fornecedores" desabilitados), diálogo "Editar preço" (com "Limpar preço"), desvincular desfazível e "Informar preço" nos insumos sem preço.
+- Alterações de vínculo, preço e desvínculo ficam pendentes (selos "Novo" e "Alterado"), contam na barra e vão no Salvar único como bloco `items` (`link`, `set_price`, `unlink`) só com a diferença; erros por insumo, inclusive de outra página.
+- Fornecedor inativo: busca desabilitada; vincular com Situação "Inativo" é barrado antes de enviar.
+- `listSupplierItems` e `listItemOptions` no `service`, schemas `supplier-item` e `supplier-price`, `usePendingItemChanges`, `useSupplierItems`, `useItemOptions`.
+### Alterado
+- `useSupplierEditForm` é dono das alterações pendentes e entrega um `EditSubmission` ao Salvar; `useSaveSupplier` aceita `items` e devolve `itemErrors`.
+### Decisões
+- API simulada na verificação no navegador; a pilha real não foi exercitada (sem Docker no ambiente).
+
 ## 2026-12-18 — Purchasing 03: editar fornecedor (frontend)
 **Módulos afetados:** purchasing (frontend).
 ### Adicionado

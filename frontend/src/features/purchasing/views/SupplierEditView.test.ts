@@ -53,7 +53,13 @@ async function mountView(supplier: Supplier | Error = SUPPLIER) {
   return get
 }
 
-beforeEach(() => setActivePinia(createPinia()))
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.spyOn(supplierService, 'listSupplierItems').mockResolvedValue({
+    data: [],
+    meta: { page: 1, page_size: 10, total_items: 0, total_pages: 0 },
+  })
+})
 
 afterEach(() => {
   wrapper?.unmount()
