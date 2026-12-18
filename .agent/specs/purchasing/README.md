@@ -177,6 +177,14 @@ Descartada: manter o prazo com outro valor (o problema apontado é a ideia de pr
 13. Sem migração nem índice novo no `stock_count` e no `inventory` (Stock-Count 39 §6.4; Inventory 55 D4).
 14. Busca de insumo da compra só por nome; seletor de fornecedor da linha pela rota da Inventory 53 (02 D9; Inventory 55 D5).
 
+### Specs de frontend da Onda 2 (fase 4, em escrita)
+
+Divisão, rotas e desenhos sem frame aprovados pelo usuário em 2026-12-18. Uma spec por vez, com aprovação; o índice completo, as dependências e o gate entram ao fim da série de specs.
+
+| Spec | Arquivo | Camada | Situação | Depende de |
+|------|---------|--------|----------|------------|
+| Purchasing 05 — Base da Onda 2 e lista de Compras | [`SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md`](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 02 (backend) |
+
 ### Telas e estados da Onda 2 (insumo do design, fase 3)
 
 Só o que as specs da Onda 2 tornam possível. **Fora:** Visão Geral com cards e filtros por período e fornecedor, Compras recorrentes e Análise de preços (Onda 3), mesmo com frames antigos; telas de Fornecedores (Onda 1, já desenhadas). Valores em R$ visíveis a admin e estoquista; o cozinheiro não entra em Compras (estado "sem permissão", como a Contagem). Textos de erro do backend estão nas specs (§4) e aguardam o design.
