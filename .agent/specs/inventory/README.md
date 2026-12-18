@@ -177,6 +177,6 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (fechado em 2026-12-18; 
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 52 — Fornecedores e vendedores](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Backlog | `suppliers` e `supplier_vendors`, CRUD, Ativo/Inativo, vendedor principal, lista com busca e contadores; fachada `supplier_bridge` |
+| [Inventory 52 — Fornecedores e vendedores](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Backlog | `suppliers` e `supplier_vendors`, CRUD, Ativo/Inativo, vendedor principal, lista com busca e contadores; fachada `supplier_bridge` |
 | [Inventory 53 — Vínculo insumo × fornecedor, preço e histórico](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Backlog | `supplier_items` e `supplier_price_history`, preço por unidade-base, correção manual, fornecedores do insumo; `UNIQUE (company_id, id)` em `inventory_items` |
 | [Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Backlog | Fornecedor na Entrada e preço na mesma transação; origem `purchasing`; `post_purchase_entry` e `reverse_purchase_entry` no `public.py` |

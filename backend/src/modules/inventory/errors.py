@@ -582,3 +582,35 @@ def import_changed() -> AppError:
 
 def import_review_required() -> AppError:
     return ConflictError(code="IMPORT_REVIEW_REQUIRED", message="Alguma linha mudou ou já existe. Revise a prévia novamente.")
+
+
+# --- suppliers (Inventory 52) -----------------------------------------------------------------
+
+
+def supplier_not_found() -> AppError:
+    # Also for a supplier of another company: nothing about it is revealed
+    return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.")
+
+
+def supplier_already_exists(*, inactive: bool) -> AppError:
+    message = (
+        "Já existe um fornecedor inativo com este nome. Reative-o em vez de cadastrar outro."
+        if inactive
+        else "Já existe um fornecedor com este nome."
+    )
+    return ConflictError(code="SUPPLIER_ALREADY_EXISTS", message=message, field="name")
+
+
+def vendor_not_found(field: str) -> AppError:
+    # Also for a vendor of another supplier or company; field is the path of the row (vendors.1.id)
+    return NotFoundError(code="VENDOR_NOT_FOUND", message="Vendedor não encontrado.", field=field)
+
+
+def supplier_changed() -> AppError:
+    return ConflictError(
+        code="SUPPLIER_CHANGED",
+        message=(
+            "Este fornecedor foi alterado por outra pessoa depois que você abriu a tela. "
+            "Recarregue para ver as mudanças."
+        ),
+    )

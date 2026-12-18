@@ -438,6 +438,11 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(delete(InventoryCategory).where(InventoryCategory.company_id == company_id))
     # After the recipes and orders that hold them (RESTRICT, Tech-spec 10 and Production 07)
     await session.execute(delete(ConservationMode).where(ConservationMode.company_id == company_id))
+    # Vendors before suppliers (composite RESTRICT foreign key, Inventory 52)
+    from src.modules.inventory.database.supplier_model import Supplier, SupplierVendor
+
+    await session.execute(delete(SupplierVendor).where(SupplierVendor.company_id == company_id))
+    await session.execute(delete(Supplier).where(Supplier.company_id == company_id))
 
 
 @pytest.fixture
@@ -772,3 +777,68 @@ async def seed_committed_lot(
         await session.flush()
         await session.commit()
     return item, lot
+
+
+# --- suppliers (Inventory 52) -----------------------------------------------------------------
+
+
+async def insert_supplier(
+    session: AsyncSession, company: Company, created_by, *, name: str, is_active: bool = True, description: str | None = None
+):
+    from src.modules.inventory.database.supplier_model import Supplier
+
+    supplier = Supplier(
+        company_id=company.id,
+        created_by=created_by,
+        name=name,
+        normalized_name=normalize_name(name),
+        description=description,
+        is_active=is_active,
+    )
+    session.add(supplier)
+    await session.flush()
+    return supplier
+
+
+async def insert_vendor(
+    session: AsyncSession, supplier, created_by, *, name: str, phone: str = "11987654321", is_primary: bool = False
+):
+    from src.modules.inventory.database.supplier_model import SupplierVendor
+
+    vendor = SupplierVendor(
+        company_id=supplier.company_id,
+        supplier_id=supplier.id,
+        created_by=created_by,
+        name=name,
+        normalized_name=normalize_name(name),
+        phone=phone,
+        is_primary=is_primary,
+    )
+    session.add(vendor)
+    await session.flush()
+    return vendor
+
+
+@pytest.fixture
+def make_supplier(db_session, admin_a, admin_b, company_a):
+    """Insert a supplier straight into the database (company A by default)."""
+
+    async def factory(company: Company | None = None, *, name: str, is_active: bool = True, description: str | None = None):
+        company = company or company_a
+        creator = admin_a[0].id if company.id == company_a.id else admin_b[0].id
+        return await insert_supplier(
+            db_session, company, creator, name=name, is_active=is_active, description=description
+        )
+
+    return factory
+
+
+@pytest.fixture
+def make_vendor(db_session, admin_a, admin_b, company_a):
+    """Insert a vendor straight into the database, in the supplier's company."""
+
+    async def factory(supplier, *, name: str, phone: str = "11987654321", is_primary: bool = False):
+        creator = admin_a[0].id if supplier.company_id == company_a.id else admin_b[0].id
+        return await insert_vendor(db_session, supplier, creator, name=name, phone=phone, is_primary=is_primary)
+
+    return factory

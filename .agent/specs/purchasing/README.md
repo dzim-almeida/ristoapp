@@ -16,7 +16,7 @@ Specs de backend escritas e **aprovadas em 2026-12-18** (skill `series`, fase 2)
 
 | Spec | Arquivo | Camada | Situação | Cobre | Decisões |
 |------|---------|--------|----------|-------|----------|
-| Inventory 52 — Fornecedores e vendedores | [`SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md`](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Backlog (aprovada; Revisão 1) | F-01, F-02, F-05 | 3, 7, 8 |
+| Inventory 52 — Fornecedores e vendedores | [`SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md`](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Backlog (aprovada; Revisão 1) | F-01, F-02, F-05 | 3, 7, 8 |
 | Inventory 53 — Vínculo, preço e histórico | [`SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md`](../inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Backlog (aprovada; Revisão 1) | F-03, F-04, I-01, I-02, I-05 | 3, 7, 9 |
 | Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato | [`SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md`](../inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Backlog (aprovada) | I-03, I-04; base de E-01 e E-03 | 3, 5, 7, 9, 15, 17 |
 

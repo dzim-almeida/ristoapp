@@ -49,7 +49,7 @@ As setas pontilhadas são o **gate** entre as sessões (§4). A Inventory 54 **n
 
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
-| B1 | [Inventory 52](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) — fornecedores e vendedores | `inventory` | Backend | — | `tdd`, `migration` |
+| B1 | [Inventory 52](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) — fornecedores e vendedores | `inventory` | Backend | — | `tdd`, `migration` |
 | B2 | [Inventory 53](../inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) — vínculo, preço e histórico | `inventory` | Backend | B1 | `tdd`, `migration` |
 | B3 | [Inventory 54](../inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) — fornecedor na Entrada, origem `purchasing`, contrato | `inventory` | Backend | B1, B2 | `tdd`, `migration` |
 | F1 | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) — base de Fornecedores e Lista | `purchasing` | Frontend | Gate B1 | `tdd`, `design` |

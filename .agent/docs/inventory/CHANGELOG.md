@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-18 — Inventory 52: fornecedores e vendedores (backend)
+**Módulos afetados:** inventory (backend); purchasing (a spec pertence à série de Compras, Onda 1).
+### Adicionado
+- Tabelas `suppliers` e `supplier_vendors` (migração `285bc109e4a9`): nome único por empresa pela forma normalizada, FK composta `(company_id, supplier_id)`, índice parcial `uq_supplier_vendors_primary` (um principal por fornecedor) e `CHECK` do telefone (só dígitos, 10 ou 11).
+- Rotas `GET/POST /api/v1/inventory/suppliers`, `GET` e `PATCH /suppliers/{supplier_id}` (admin e estoquista; cozinheiro `403`). O `PATCH` é a gravação única do Editar: `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como lista completa (com `id` atualiza, sem `id` cria, ausente remove), tudo ou nada.
+- Lista com busca por fornecedor ou vendedor (sem acento, nunca por telefone), filtro de situação, vendedor principal e contagens (`item_count` sempre `0` até a Inventory 53).
+- Fachada `services/supplier_bridge.py` (vazia) e teste de arquitetura que impede o resto do `inventory` de importar arquivos de fornecedor.
+### Decisões
+- `suppliers.updated_at` é gravado com `clock_timestamp()` quando algo muda (não `now()`): duas gravações na mesma transação precisam diferir.
+
 ## 2026-12-14 — Inventory 51: opção "conta no CMV" nas telas de grupos (frontend)
 **Módulos afetados:** inventory (frontend). Sem mudança de API.
 ### Adicionado

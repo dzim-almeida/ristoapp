@@ -471,3 +471,35 @@ def test_sales_public_contract_exposes_the_readings_and_no_model():
 
     assert set(public.__all__) == SALES_PUBLIC_API
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Inventory 52 §6.7 (Q3): the rest of the inventory uses suppliers only through services/supplier_bridge.py
+SUPPLIER_FILES = {
+    "database/supplier_model.py",
+    "database/supplier_repository.py",
+    "schemas/suppliers.py",
+    "services/suppliers.py",
+    "services/supplier_items.py",
+    "services/supplier_bridge.py",
+    "routers/suppliers.py",
+}
+SUPPLIER_MODULES = {
+    "src.modules.inventory." + path.removesuffix(".py").replace("/", ".")
+    for path in SUPPLIER_FILES
+    if path != "services/supplier_bridge.py"
+}
+
+
+def test_inventory_uses_suppliers_only_through_the_bridge():
+    """Inventory 52 · case 30."""
+    inventory = SRC / "modules" / "inventory"
+    violations = [
+        f"{_where(path, line)} imports {name}"
+        for path in _python_files(inventory)
+        if path.relative_to(inventory).as_posix() not in SUPPLIER_FILES | {"public.py"}
+        for line, name in _imported_modules(path)
+        if name in SUPPLIER_MODULES
+    ]
+
+    assert not violations, "\n".join(violations)
+    assert (inventory / "services" / "supplier_bridge.py").exists()
