@@ -4,7 +4,7 @@ Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Frames lidos e escri
 
 ## Fornecedores (página "RistoApp - Board", seção "Fornecedores — Rodada 1 · Lista, Cadastrar e Editar", `2092:1190`)
 
-Sessão de design da série de Compras ([acordo](../ACORDO.md), skill `series` fase 3). Backend: [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [Inventory 53](../../../specs/inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md). Situação: **aprovado (2026-12-18)**. O usuário aprovou a Rodada 1 e encerrou o design sem a Rodada 2: os estados ficam para a implementação (lista abaixo). Ordem do fluxo, da esquerda para a direita: Lista → Cadastrar → Editar.
+Sessão de design da série de Compras ([acordo](../ACORDO.md), skill `series` fase 3). Backend: [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [Inventory 53](../../../specs/active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md). Situação: **aprovado (2026-12-18)**. O usuário aprovou a Rodada 1 e encerrou o design sem a Rodada 2: os estados ficam para a implementação (lista abaixo). Ordem do fluxo, da esquerda para a direita: Lista → Cadastrar → Editar.
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|

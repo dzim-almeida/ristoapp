@@ -28,6 +28,8 @@ from src.modules.inventory.schemas.suppliers import (
     VendorRequest,
     VendorUpsertRequest,
 )
+from src.modules.inventory.services import items as items_service
+from src.modules.inventory.services import supplier_items
 from src.modules.inventory.services.categories import constraint_name
 
 logger = logging.getLogger(__name__)
@@ -215,9 +217,17 @@ async def save_supplier(
     probe = await repository.get_supplier(session, company_id=ctx.company_id, supplier_id=supplier_id)
     if probe is None:
         raise errors.supplier_not_found()
-    # (Inventory 53 validates the items block here, locking the items first)
+    # 2. the items of the items block, locked first and ordered by id (Inventory 53 §6.2.5); 404 with the row path
+    item_changes = payload.items if payload.items and (
+        payload.items.link or payload.items.set_price or payload.items.unlink
+    ) else None
+    locked_items = {}
+    if item_changes is not None:
+        ids = [row.item_id for row in item_changes.link] + [row.item_id for row in item_changes.set_price]
+        ids += item_changes.unlink
+        locked_items = await items_service.lock_items(session, ctx, ids, supplier_items.item_fields(item_changes))
 
-    # 2. locked, and the token (409)
+    # 3. the supplier locked, and the token (409)
     supplier = await repository.get_supplier(session, company_id=ctx.company_id, supplier_id=supplier_id, lock=True)
     if supplier is None:
         raise errors.supplier_not_found()
@@ -225,7 +235,7 @@ async def save_supplier(
         raise errors.supplier_changed()
 
     sent = payload.model_fields_set
-    # 3. data and situation: checks first, nothing is written before every business rule passed
+    # 4. data and situation: checks first, nothing is written before every business rule passed
     normalized: str | None = None
     if "name" in sent and payload.name is not None and payload.name != supplier.name:
         normalized = normalize_name(payload.name)
@@ -236,9 +246,10 @@ async def save_supplier(
             if other is not None and other.id != supplier.id:
                 raise errors.supplier_already_exists(inactive=not other.is_active)
 
-    # 4. vendors: planned without touching anything
+    # 5. vendors: planned without touching anything
     plan = _plan_vendors(supplier, payload.vendors) if payload.vendors is not None else None
 
+    was_active = supplier.is_active
     changed = False
 
     async def write() -> None:
@@ -256,6 +267,14 @@ async def save_supplier(
         if plan is not None and plan.any:
             await _apply_vendors(session, ctx, supplier, plan)
             changed = True
+        if item_changes is not None:
+            # 6. the links, against the situation the supplier ends with (Inventory 53 §6.2.8)
+            inactivating = "is_active" in sent and payload.is_active is False and was_active
+            if await supplier_items.apply_item_changes(
+                session, ctx, supplier, locked_items, item_changes,
+                final_active=supplier.is_active, inactivating=inactivating,
+            ):  # fmt: skip
+                changed = True
         if changed:
             # Explicit: a vendor or a link does not touch this row, and the mixin would not notice.
             # clock_timestamp, not now(): two saves in one transaction (tests) must differ too.

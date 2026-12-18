@@ -842,3 +842,29 @@ def make_vendor(db_session, admin_a, admin_b, company_a):
         return await insert_vendor(db_session, supplier, creator, name=name, phone=phone, is_primary=is_primary)
 
     return factory
+
+
+@pytest.fixture
+def link_supplier(db_session, admin_a, admin_b, company_a):
+    """Link an item to a supplier straight in the database (Inventory 53). price is per BASE unit."""
+
+    async def factory(supplier, item, price: Decimal | None = None):
+        from datetime import UTC, datetime
+
+        from src.modules.inventory.database.supplier_model import SupplierItem
+
+        creator = admin_a[0].id if supplier.company_id == company_a.id else admin_b[0].id
+        link = SupplierItem(
+            company_id=supplier.company_id,
+            supplier_id=supplier.id,
+            item_id=uuid.UUID(str(getattr(item, "id", item))),
+            created_by=creator,
+            price=price,
+            price_source="manual" if price is not None else None,
+            price_updated_at=datetime.now(UTC) if price is not None else None,
+        )
+        db_session.add(link)
+        await db_session.flush()
+        return link
+
+    return factory

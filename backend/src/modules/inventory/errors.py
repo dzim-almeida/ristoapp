@@ -614,3 +614,47 @@ def supplier_changed() -> AppError:
             "Recarregue para ver as mudanças."
         ),
     )
+
+
+# --- supplier links and prices (Inventory 53) ------------------------------------------------
+
+
+def supplier_item_not_found(field: str | None = None) -> AppError:
+    return NotFoundError(
+        code="SUPPLIER_ITEM_NOT_FOUND", message="Este insumo não está vinculado ao fornecedor.", field=field
+    )
+
+
+def item_not_found_at(field: str) -> AppError:
+    # The item sent in a body: the same code as the item routes, tied to the field
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.", field=field)
+
+
+def item_inactive_at(field: str | None) -> AppError:
+    return ConflictError(
+        code="ITEM_INACTIVE", message="Este insumo está inativo. Reative-o antes de continuar.", field=field
+    )
+
+
+def supplier_item_already_linked(field: str) -> AppError:
+    return ConflictError(
+        code="SUPPLIER_ITEM_ALREADY_LINKED", message="Este insumo já está vinculado ao fornecedor.", field=field
+    )
+
+
+def supplier_inactive(field: str | None = None) -> AppError:
+    return ConflictError(
+        code="SUPPLIER_INACTIVE", message="Este fornecedor está inativo. Reative-o antes de continuar.", field=field
+    )
+
+
+def semi_prepared_supplier_not_allowed(field: str) -> AppError:
+    return ConflictError(
+        code="SEMI_PREPARED_SUPPLIER_NOT_ALLOWED", message="Insumos produzidos não têm fornecedor.", field=field
+    )
+
+
+def item_supplier_limit_reached(field: str | None = None) -> AppError:
+    return ConflictError(
+        code="ITEM_SUPPLIER_LIMIT_REACHED", message="Limite de 20 fornecedores por insumo atingido.", field=field
+    )

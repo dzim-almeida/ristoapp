@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-18 — Inventory 53: vínculo insumo × fornecedor, preço e histórico (backend)
+**Módulos afetados:** inventory (backend); purchasing (série de Compras, Onda 1).
+### Adicionado
+- Tabelas `supplier_items` (vínculo e preço atual, por unidade-base) e `supplier_price_history` (histórico só de inserção, pelo par fornecedor × insumo) e `uq_inventory_items_company_id` em `inventory_items` (alvo das FKs compostas que impedem vínculo entre empresas), na migração `5f6c02bbb7de`.
+- Rotas do vínculo: `GET`, `POST` em `/suppliers/{id}/items`, `PATCH` e `DELETE` em `/suppliers/{id}/items/{item_id}`, `GET /items/{id}/suppliers` e `GET /suppliers/{id}/item-options` (busca para vincular, até 20, com `is_linked` e `at_supplier_limit`).
+- Bloco `items` (`link`, `set_price`, `unlink`, até 100 operações) na gravação única `PATCH /suppliers/{id}`, avaliado contra a situação final do fornecedor, com `field = items.{bloco}.{i}.item_id`.
+- `lock_items` (trava em lote por `id`), `apply_price` (único ponto que muda preço) e `supplier_bridge.clear_item_prices`.
+### Alterado
+- `item_count` do fornecedor passou a contar os vínculos. A troca de unidade base do insumo limpa os preços dos vínculos (`price_source = base_unit_change`, com histórico).
+### Decisões
+- Ordem de travas insumo → fornecedor → vínculo em toda escrita de preço (evita impasse com a Entrada, Inventory 54).
+
 ## 2026-12-18 — Inventory 52: fornecedores e vendedores (backend)
 **Módulos afetados:** inventory (backend); purchasing (a spec pertence à série de Compras, Onda 1).
 ### Adicionado

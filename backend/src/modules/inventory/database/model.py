@@ -157,6 +157,8 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     __table_args__ = (
         UniqueConstraint("company_id", "normalized_name", name=ITEM_UNIQUE_NAME_CONSTRAINT),
         UniqueConstraint("company_id", "normalized_sku", name=ITEM_UNIQUE_SKU_CONSTRAINT),
+        # Target of the composite foreign keys of the supplier tables (Inventory 53, Q1)
+        UniqueConstraint("company_id", "id", name="uq_inventory_items_company_id"),
         CheckConstraint("base_unit IN ('g', 'ml', 'un')", name="base_unit_valid"),
         CheckConstraint(
             "(base_unit = 'g' AND unit IN ('kg', 'g')) OR (base_unit = 'ml' AND unit IN ('l', 'ml'))"
