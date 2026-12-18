@@ -1,6 +1,6 @@
 # Acordo — purchasing (Compras)
 
-_Última atualização: 2026-12-18 · Status: **fechado** (críticas respondidas; decisões leves confirmadas em bloco pelo usuário)_
+_Última atualização: 2026-12-18 (decisão 13 corrigida nas specs da Onda 2) · Status: **fechado** (críticas respondidas; decisões leves confirmadas em bloco pelo usuário)_
 
 ## 1. Contexto
 
@@ -42,8 +42,8 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 9. Preço do insumo por fornecedor, na unidade-base do insumo, exibido na unidade de exibição. Todo preço novo vira histórico (valor, data, origem). Atualiza com o preço unitário de toda entrada com fornecedor e pode ser corrigido à mão no fornecedor e no detalhe do insumo. O último valor vence.
 10. Pedido: código `PD-NNNN` por empresa; nome, descrição opcional. **Fornecedor por item.** O item guarda quantidade, unidade, preço de referência e fornecedor como estavam no pedido, e não muda depois.
 11. Fornecedor sugerido do item: o da última compra do insumo; sem histórico, o vinculado de menor preço. Preço de referência: o do fornecedor; sem fornecedor, a última compra do insumo.
-12. Status do pedido: Rascunho, Expirado, Feito, Concluído, Cancelado. Do item: Pendente, Recebido, Cancelado. "Recebendo" é só exibição de um Feito com itens recebidos.
-13. Rascunho expira em 3 dias; cada edição soma 3. Expirado é terminal, não edita nem cancela. A expiração por prazo é calculada na leitura.
+12. Status do pedido: Rascunho, Expirado (só pela recorrência, decisão 13), Feito, Concluído, Cancelado. Do item: Pendente, Recebido, Cancelado. "Recebendo" é só exibição de um Feito com itens recebidos.
+13. **(corrigido em 2026-12-18, Q3′ A das specs da Onda 2)** Rascunho **não tem prazo**: fica salvo até virar pedido ("Feito") ou ser **descartado** (apagado, sem rastro; não se cancela). "Expirado" só existe pela recorrência (decisão 14, R-04): o rascunho não enviado substituído pela ocorrência seguinte; é terminal, não edita nem cancela. ~~Rascunho expira em 3 dias; cada edição soma 3; expiração por prazo calculada na leitura.~~ Motivo: o usuário achou ruim o rascunho com prazo (perde trabalho sem ganho).
 14. Recorrência gera o rascunho ao acessar Compras, sem agendador nem notificação. Só o período mais recente gera. O rascunho não enviado da mesma recorrência expira quando o novo entra, na mesma transação. Chave única por recorrência e período evita rascunho duplo.
 15. Recebimento por item: quantidade, unidade ou embalagem e preço pago; cada aceite grava uma Entrada. Quantidade menor que a pedida conta como Recebido, com a diferença visível. O pedido conclui quando nenhum item está Pendente.
 16. Cancelar o recebimento de um item exige motivo; o item sai do valor comprado e da análise de preços.
@@ -59,7 +59,7 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 - As telas de Fornecedores ficam na feature `purchasing` e leem a API `/inventory/suppliers` com schema próprio. **(corrigido 2026-12-18, usuário)** Até a Onda 3 elas são abertas pelo menu **Estoque** (botão "Fornecedores" na Visão Geral, rotas `/estoque/fornecedores`); `/compras` segue em desenvolvimento e, na Onda 3, o botão e as rotas passam para o módulo Compras (decisão 2 vale para o pedido, não para estas telas na Onda 1).
 - Telas de Estoque e Movimentações mudam (fornecedor e preço no detalhe do insumo; fornecedor na Nova movimentação).
 - O saldo do bruto é velho entre contagens; por isso "Insumos importantes" usa saldo projetado, não o saldo cru.
-- Sem agendador: a recorrência e a expiração dependem de alguém abrir Compras ou de cálculo na leitura.
+- Sem agendador: a recorrência depende de alguém abrir Compras. Rascunho sem prazo (decisão 13, corrigida).
 
 ## 4. Endpoints e erros (esboço; as specs fecham)
 
@@ -67,7 +67,7 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 - `/purchasing/orders` (lista, criar rascunho, editar, confirmar, cancelar), `/orders/recommendations` e `/orders/{id}/items/{item}/receive`, `/cancel-receipt`, `/correct`.
 - `/purchasing/recurrences` (CRUD) e a geração ao acessar.
 - `/purchasing/overview/summary` e `/orders/{id}/price-analysis`.
-- Erros previstos: `ORDER_EXPIRED`, `ORDER_NOT_DRAFT`, `ORDER_HAS_RECEIPTS`, `ITEM_ALREADY_RECEIVED`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`, `NO_CONSUMPTION_BASE`.
+- Erros previstos: `ORDER_EXPIRED` (só na Onda 3, recorrência), `ORDER_NOT_DRAFT`, `ORDER_HAS_RECEIPTS`, `ITEM_ALREADY_RECEIVED`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`, `NO_CONSUMPTION_BASE`.
 
 ## 5. Mapeamento das specs (em ondas, cada uma usável sozinha)
 

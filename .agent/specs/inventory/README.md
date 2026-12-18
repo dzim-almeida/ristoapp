@@ -180,3 +180,11 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (fechado em 2026-12-18; 
 | [Inventory 52 — Fornecedores e vendedores](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Concluída | `suppliers` e `supplier_vendors`, CRUD, Ativo/Inativo, vendedor principal, lista com busca e contadores; fachada `supplier_bridge` |
 | [Inventory 53 — Vínculo insumo × fornecedor, preço e histórico](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Concluída | `supplier_items` e `supplier_price_history`, preço por unidade-base, correção manual, fornecedores do insumo; `UNIQUE (company_id, id)` em `inventory_items` |
 | [Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato](./completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Concluída | Fornecedor na Entrada e preço na mesma transação; origem `purchasing`; `post_purchase_entry` e `reverse_purchase_entry` no `public.py` |
+
+## 10. Série de Compras, Onda 2 (em especificação)
+
+Leituras para o `purchasing` previstas na Inventory 52 §6.7 e na 54 §2. Mapa, dependências e perguntas no [índice do `purchasing`](../purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 55 — Leituras de fornecedor, preço e última compra para Compras](./SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend | Backlog (aprovada em 2026-12-18) | `get_item_supplier_links`, `get_last_purchases` e `StockItemInfo.max_stock` no `public.py`, só leitura, sem migração |

@@ -29,7 +29,7 @@ Já decidido com o usuário: recorrência gera rascunho ao acessar Compras, sem 
 - **P-01** Pedido com nome, descrição (opcional), "Insumos importantes" e "Insumos do pedido".
 - **P-02** **Insumos importantes**: recomendações pela saída do estoque (§8), com inclusão fácil no pedido.
 - **P-03** **Insumos do pedido**: busca, adicionar, quantidade, unidade ou embalagem, fornecedor (com o preço dele como referência), subtotal, remover. Uso fácil em celular e computador.
-- **P-04** Todo pedido nasce **rascunho**. Expira em 3 dias; cada edição soma mais 3. Expirado não edita nem cancela. Rascunho de recorrência expira também pela próxima ocorrência (R-04), o que vier primeiro.
+- **P-04** _(Revisto em 2026-12-18: rascunho sem prazo, descartado em vez de cancelado; ver o [acordo](./ACORDO.md), decisão 13.)_ Todo pedido nasce **rascunho**. Expira em 3 dias; cada edição soma mais 3. Expirado não edita nem cancela. Rascunho de recorrência expira também pela próxima ocorrência (R-04), o que vier primeiro.
 - **P-05** Confirmar rascunho vira pedido feito, com total estimado.
 - **P-06** Cancelar pedido, com motivo. Com item já recebido, só depois de estornar todas as entradas.
 
@@ -40,7 +40,7 @@ Já decidido com o usuário: recorrência gera rascunho ao acessar Compras, sem 
 - **R-03** O rascunho gerado aceita itens a mais.
 - **R-04** Rascunho de recorrência não enviado **expira** quando chega a próxima ocorrência da mesma recorrência; o novo rascunho entra no lugar. "Enviado" = pedido confirmado (P-05).
 - **R-05** Se vários períodos venceram sem acesso, só o mais recente gera rascunho; os anteriores não viram rascunho nenhum.
-- **R-06** Cancelar um rascunho gerado continua possível enquanto ele não expirou. Reabrir não existe: expirado é terminal (Q-06); a ocorrência seguinte ou um novo rascunho cobre o caso.
+- **R-06** _(Revisto em 2026-12-18: rascunho se descarta; ver a decisão 13 do acordo.)_ Cancelar um rascunho gerado continua possível enquanto ele não expirou. Reabrir não existe: expirado é terminal (Q-06); a ocorrência seguinte ou um novo rascunho cobre o caso.
 
 ## 5. Recebimento
 

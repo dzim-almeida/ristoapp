@@ -19,6 +19,8 @@
 > - Sai o `search` de `GET /suppliers/{supplier_id}/items`: a busca do Editar não filtra mais a tabela.
 > - Caso 16 revisto; casos 31 a 43 novos.
 
+> **Revisão 2 (2026-12-18) — `apply_price` com dono do preço (Revisão 1 da [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md); Q6 A da Onda 2 de Compras, aprovada pelo usuário):** `apply_price` (§6.4) ganha `take_ownership: bool = False`. Com o mesmo valor e `take_ownership=True` (só a Entrada usa), passa `price_source` e `price_movement_id` para a Entrada nova, sem histórico e sem mudar `price_updated_at`; devolve `False` como hoje. Sem o parâmetro, nada muda nesta spec.
+
 ---
 
 ## 1. Objetivo

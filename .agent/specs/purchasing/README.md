@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Fase atual: volta do design (fase 4): frames de Fornecedores aprovados ([links](../../docs/purchasing/figma/LINKS.md)) e [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) aplicadas como Revisão 1 nas Inventory 52 e 53 (2026-12-18); **specs de frontend de Fornecedores (Purchasing 01 a 04) aprovadas em 2026-12-18**, com Fornecedores no menu Estoque até a Onda 3; o [roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md) está escrito (2026-12-18) e a implementação aguarda o usuário escolher as branches e confirmar modelo e esforço das sessões.
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; próximo: design da Onda 2 (fase 3)** ([Onda 2](#onda-2-pedido-rascunho-insumos-importantes-e-recebimento)); depois vem o design da Onda 2. O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído.
 
 ## Onde ler (nesta ordem)
 
@@ -79,15 +79,129 @@ Prefixo `/api/v1/inventory`, admin e estoquista (cozinheiro `403`).
 | `POST /movements` (Entrada com `supplier_id`), `POST /movements/{movement_id}/reversal` (recusa `purchasing`) | Inventory 54 §4 |
 | Contrato público: `post_purchase_entry`, `reverse_purchase_entry` | Inventory 54 §6.5 |
 
-## Ondas seguintes (fora desta fase)
+## Onda 2: pedido, rascunho, insumos importantes e recebimento
 
-- **Onda 2 (pedido):** `stock_count` expõe leitura pública de consumo por ciclo validado; `purchasing` backend de pedido, rascunho, insumos importantes, recebimento e estorno.
-- **Onda 3 (gestão):** recorrência, Visão Geral e Análise de preços.
-- **Design:** uma sessão depois das specs de backend (skill `series`, fase 3).
+Specs de backend da Onda 2 (skill `series`, fase 2), escritas e **aprovadas em 2026-12-18**, com as respostas às perguntas abaixo. A Onda 2 não depende de nada da Onda 3. Uma spec muda o `stock_count` (leitura pública nova, decisão 4) e uma o `inventory` (leituras previstas na Inventory 52 §6.7 e 54 §2; pergunta Q5).
+
+| Ordem | Spec | Módulo | Camada | Situação | Cobre | Decisões |
+|-------|------|--------|--------|----------|-------|----------|
+| 1 | [Stock-Count 39 — Leitura pública do consumo por ciclo validado](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (aprovada em 2026-12-18) | base de P-02 e §8 | 4, 19 |
+| 2 | [Inventory 55 — Leituras de fornecedor, preço e última compra para Compras](../inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) | `inventory` | Backend | Backlog (aprovada em 2026-12-18) | base de P-03 e §8 | 4, 7, 10, 11 |
+| 3 | [Purchasing 01 — Fundação do módulo](./SPEC-01-FOUNDATION-PURCHASING.md) | `purchasing` | Backend + migração | Backlog (aprovada em 2026-12-18) | base de P e E; T-02 | 2, 3, 4, 5, 10, 12, 13, 15 a 18 |
+| 4 | [Purchasing 02 — Pedido e rascunho](./SPEC-02-ORDERS-DRAFTS-PURCHASING.md) | `purchasing` | Backend | Backlog (aprovada em 2026-12-18) | P-01, P-03 a P-06, T-01 a T-03 | 2, 3, 10 a 13, 18, 20 (parcial) |
+| 5 | [Purchasing 03 — Insumos importantes](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) | `purchasing` | Backend | Backlog (aprovada em 2026-12-18) | P-02, §8 | 3, 4, 11, 19 |
+| 6 | [Purchasing 04 — Recebimento, cancelamento e correção](./SPEC-04-RECEIPTS-PURCHASING.md) | `purchasing` | Backend | Backlog (aprovada em 2026-12-18) | E-01 a E-04, P-06 | 3, 5, 12, 15 a 18 |
+
+Divisão: a sugerida pela coordenadora (A a E), mais a **Inventory 55**, porque o pedido precisa ler fornecedor, preço, última compra e o estoque máximo, e mudança de contrato de outro módulo é spec desse módulo (skill `spec` §2.4). As tabelas do pedido nascem todas na Purchasing 01 (uma migração só; os recebimentos inclusive), e as regras chegam nas 02 a 04.
+
+### Dependências da Onda 2
+
+```mermaid
+flowchart LR
+  I53["Inventory 53"] --> I55["Inventory 55<br/>leituras para Compras"]
+  I54["Inventory 54<br/>contrato de compras"] --> I55
+  I52["Inventory 52"] & I53 & I54 --> P01["Purchasing 01<br/>fundação"]
+  SC39["Stock-Count 39<br/>consumo por ciclo"] --> P03
+  P01 --> P02["Purchasing 02<br/>pedido e rascunho"]
+  I55 --> P02
+  P02 --> P03["Purchasing 03<br/>insumos importantes"]
+  I55 --> P03
+  P02 --> P04["Purchasing 04<br/>recebimento"]
+  I54 --> P04
+  P02 & P03 & P04 -.-> D["Design da Onda 2 (fase 3)"]
+  D -.-> F["Specs de frontend da Onda 2 (fase 4)"]
+```
+
+Ordem de implementação sugerida (o roteiro sai na fase 4): Stock-Count 39 e Inventory 55 (independentes entre si, depois da Onda 1) → Purchasing 01 → 02 → 03 e 04.
+
+### Endpoints da Onda 2
+
+Prefixo `/api/v1/purchasing`. Admin e estoquista; cozinheiro `403 FORBIDDEN_ROLE`; pedido de outra empresa `404`.
+
+| Método e rota | Papéis | Spec |
+|---------------|--------|------|
+| `GET /orders` (lista básica: status, busca, paginação) | admin, estoquista | Purchasing 02 §4.2 |
+| `POST /orders` (rascunho) | admin, estoquista | Purchasing 02 §4.1 |
+| `GET /orders/item-options` (busca de insumo, até 20) | admin, estoquista | Purchasing 02 §4.7 |
+| `GET /orders/recommendations` (Insumos importantes, até 50) | admin, estoquista | Purchasing 03 §4 |
+| `GET /orders/{order_id}` | admin, estoquista | Purchasing 02 §4.3; recebimentos na Purchasing 04 §5.2 |
+| `PATCH /orders/{order_id}` (rascunho, lista completa, `expected_updated_at`) | admin, estoquista | Purchasing 02 §4.4 |
+| `DELETE /orders/{order_id}` (descartar rascunho) | admin, estoquista | Purchasing 02 §4.9 |
+| `POST /orders/{order_id}/confirm` ("Feito") | admin, estoquista | Purchasing 02 §4.5 |
+| `POST /orders/{order_id}/cancel` (motivo; Feito e Concluído) | admin, estoquista | Purchasing 02 §4.6 |
+| `POST /orders/{order_id}/items/{order_item_id}/receive` | admin, estoquista | Purchasing 04 §4.1 |
+| `POST /orders/{order_id}/items/{order_item_id}/cancel-receipt` | pendente: admin, estoquista; recebido: admin com senha | Purchasing 04 §4.2 |
+| `POST /orders/{order_id}/items/{order_item_id}/correct` | admin, com senha | Purchasing 04 §4.3 |
+| Contrato público `stock_count`: `get_item_consumption`, `ItemConsumption` | — | Stock-Count 39 §4 |
+| Contrato público `inventory`: `get_item_supplier_links`, `get_last_purchases`, `ItemSupplierLink`, `LastPurchase`; `StockItemInfo.max_stock` | — | Inventory 55 §4 |
+| Lido pela tela, sem mudança: `GET /inventory/items/{item_id}/suppliers` (seletor de fornecedor da linha) | admin, estoquista | Inventory 53 §4 |
+
+Códigos de erro do acordo §4: `ORDER_NOT_DRAFT`, `ORDER_HAS_RECEIPTS`, `ITEM_ALREADY_RECEIVED`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE` mantidos (`ORDER_EXPIRED` fica para a recorrência, Onda 3). Novos: `ORDER_NOT_FOUND`, `ORDER_CHANGED`, `ORDER_EMPTY`, `ORDER_ALREADY_CANCELLED`, `ORDER_IS_DRAFT`, `ORDER_NOT_PLACED`, `ORDER_ITEM_NOT_FOUND`, `ORDER_ITEM_CANCELLED`, `ITEM_NOT_RECEIVED`, `PASSWORD_REQUIRED`. `NO_CONSUMPTION_BASE` virou o estado `consumption_base = "none"` da resposta (Purchasing 03 D7).
+
+### Perguntas da Onda 2
+
+**Respostas do usuário (2026-12-18):** Q1 **C**, Q2 **A**, Q3′ **A** (rascunho sem prazo), Q4 **B**, Q5 **A**, Q6 **A**, todas aplicadas nas specs (notas no topo de cada uma). A Q3 original (renovar o prazo) caiu: o usuário achou ruim o rascunho com prazo e escolheu a Q3′ A.
+
+| # | Pergunta | Resposta | Onde |
+|---|----------|----------|------|
+| Q1 | O que conta como consumo do ciclo | **C:** tudo o que saiu, menos entradas e perdas (`waste`) | Stock-Count 39 D1, §6.1 (6) |
+| Q2 | Histórico menor que 14 dias | **A:** usa o que houver (pelo menos um ciclo de 1 dia) | Stock-Count 39 D8 |
+| Q3 / Q3′ | Rascunho: prazo ou não | **Q3′ A:** rascunho sem prazo; descartar apaga; não se cancela. Decisão 13 do acordo **(corrigido)** | Purchasing 01 D2, D7; 02 D3, §4.9 |
+| Q4 | Fornecedor do pedido desvinculado ou inativado no recebimento | **B:** recebe sem fornecedor (`without_supplier`) | Purchasing 04 D2, §6.1 |
+| Q5 | Leituras novas no `inventory` | **A:** spec própria (Inventory 55) | Inventory 55 |
+| Q6 | Correção: ordem e preço | **A:** Entrada nova antes do estorno, com a Revisão 1 da Inventory 54 (e a Revisão 2 da 53) | Purchasing 04 §6.3, D5 |
+
+**Q3′. O que fazer com o rascunho** — respondida: **A** (registro das opções).
+
+- **A (recomendada) — Rascunho sem prazo.** O pedido nasce rascunho e fica salvo até alguém dar "Feito" ou **descartar** (descartar apaga o rascunho, que não tem Entrada nem histórico; o código `PD-NNNN` não volta). Sem expiração por tempo: sai `ORDER_EXPIRED` da Onda 2, `expires_at` e o índice dele. "Expirado" só nasce na Onda 3, quando a próxima ocorrência de uma recorrência substitui o rascunho não enviado (R-04). A lista "Rascunhos" mostra "atualizado em", para achar os esquecidos. Ganha: ninguém perde trabalho; menos regra e menos estado na tela. Custa: rascunhos velhos acumulam até alguém descartar.
+- B — Sem rascunho gravado. O pedido é montado na tela e só vai para o banco no "Feito", que já nasce com código. Ganha: o mais simples no backend. Custa: perde o pedido ao trocar de aparelho (começar no celular, terminar no computador) ou recarregar a página; ninguém continua o pedido de outra pessoa; a recorrência da Onda 3 precisa de rascunho gravado de qualquer jeito.
+- C — Um rascunho por empresa ("pedido em montagem"), sem prazo. Compras abre sempre nele; o "Feito" o fecha e o próximo começa vazio. Ganha: a equipe monta um pedido só, junto. Custa: não dá para preparar dois pedidos ao mesmo tempo (hortifrúti e laticínios) e briga com o rascunho próprio de cada recorrência.
+
+Descartada: manter o prazo com outro valor (o problema apontado é a ideia de prazo, não os 3 dias).
+
+### Decisões leves (aprovadas em bloco em 2026-12-18)
+
+1. `PD-NNNN` por empresa, sem ano, 4 dígitos mínimos (Purchasing 01 D1).
+2. Até 100 linhas por pedido; um insumo uma vez por pedido (01 D8).
+3. Sem "Expirado" na Onda 2 (rascunho sem prazo, Q3′ A); o status gravado nasce com a recorrência na Onda 3 (01 D2). Rascunho descartado é apagado e o `PD-NNNN` não volta.
+4. Rascunho com `expected_updated_at` obrigatório e `PATCH` com a lista completa de linhas (02 D1, D2).
+5. Cópias da linha refeitas a cada gravação do rascunho e congeladas no "Feito" (02 D4).
+6. Fornecedor sem preço cai para a última compra; sugestão "único vínculo" quando nenhum tem preço (02 D6, D7).
+7. Lista básica sem `status` = Feito, Concluído e Cancelado; rascunhos pelo filtro, por `updated_at` desc (02 D8; Q-04).
+8. Cancelar pedido vale de rascunho, Feito e Concluído sem Entrada ativa; sem token, sem senha (01 D7; 02 D10).
+9. Insumos importantes: alvo = maior entre 7 dias e o mínimo; sem consumo fica fora mesmo abaixo do mínimo; máximo que zera a compra tira o insumo; passo = menor embalagem ativa (sem embalagem, 1 unidade de exibição), arredondando para cima depois do teto; até 50 por menor cobertura (03 D2 a D6).
+10. `NO_CONSUMPTION_BASE` vira estado da resposta, não erro HTTP (03 D7).
+11. Recebimento aceita quantidade maior e unidade ou embalagem diferente da pedida; ações devolvem o `OrderOut` inteiro (04 D1, D9).
+12. Ordem de travas pedido → insumo → fornecedor → vínculo, com o motivo (04 §6.4, D10); diverge da sugestão "insumos → … → pedido" do prompt da série.
+13. Sem migração nem índice novo no `stock_count` e no `inventory` (Stock-Count 39 §6.4; Inventory 55 D4).
+14. Busca de insumo do pedido só por nome; seletor de fornecedor da linha pela rota da Inventory 53 (02 D9; Inventory 55 D5).
+
+### Telas e estados da Onda 2 (insumo do design, fase 3)
+
+Só o que as specs da Onda 2 tornam possível. **Fora:** Visão Geral com cards e filtros por período e fornecedor, Pedidos recorrentes e Análise de preços (Onda 3), mesmo com frames antigos; telas de Fornecedores (Onda 1, já desenhadas). Valores em R$ visíveis a admin e estoquista; o cozinheiro não entra em Compras (estado "sem permissão", como a Contagem). Textos de erro do backend estão nas specs (§4) e aguardam o design.
+
+1. **Pedidos (lista básica)** — `GET /orders` → `OrderListOut`: `code`, `name`, `status` (`draft`, `placed`, `completed`, `cancelled`), `receiving` ("Recebendo"), `created_at`, `created_by_name`, `updated_at`, `placed_at`, `completed_at`, `cancelled_at`, `estimated_total`, `items_count`, `supplier_names` (até 3) e `suppliers_count`. Filtro de status (padrão: Feito, Concluído e Cancelado; "Rascunhos" à parte, por "atualizado em"), busca por nome ou código, paginação. Estados: carregando, vazio, busca sem resultado, erro com "Tentar novamente" (T-03), sem permissão. Ação: "Novo pedido".
+2. **Novo pedido / rascunho** — `POST /orders`, `GET`/`PATCH /orders/{order_id}` → `OrderOut`: `code`, `name`, `description`, `status`, `updated_at` (token), `estimated_total`, `items_without_price` e `items[]` com `item` (`name`, `sku`, `unit`, `base_unit`), `quantity`, `unit` ou `package` (`name`, `factor`), `quantity_display`, `supplier`, `reference_price` (por unidade de exibição) e `reference_source` (`supplier` ou `last_purchase`), `estimated_total`. Seções:
+   - **Insumos importantes** (`GET /orders/recommendations` → `RecommendationsOut`): `consumption_base` (`ready`/`none`), `total`, `items[]` com `item`, `category`, `balance`, `projected_balance`, `daily_consumption`, `coverage_days`, `min_stock`, `max_stock`, `reasons` (`coverage`, `below_min`), `suggested_quantity` e `suggested_unit`, `suggested_package` (`name`, `factor`, `count`), `suggested_supplier` e `suggested_supplier_source`, `reference_price`, `estimated_total`, `window` (`start`, `end`, `days`, `cycles`, `last_count_code`). Estados: sem base ("ainda não há duas contagens validadas"), nenhum insumo importante, mais de 50 (`total`), insumo já no pedido (a tela sabe pelas linhas), incluir no pedido (um toque).
+   - **Insumos do pedido**: busca (`GET /orders/item-options` → `item`, `category`, `balance`, `packages[]`, `suggested_supplier`, `suggested_supplier_source`, `reference_price`, `reference_source`, `last_purchase_price`), quantidade, unidade ou embalagem, fornecedor (lista de `GET /inventory/items/{item_id}/suppliers`, com preço e inativos fora), subtotal, remover. Estados: rascunho vazio, linha sem preço, busca sem resultado, insumo semi-preparado não aparece.
+   - Ações: salvar (`PATCH`), "Feito" (`confirm`), descartar rascunho (`DELETE /orders/{order_id}`, com confirmação; sem motivo). Erros: por linha (`field = items.{i}.item_id|unit|package_id|supplier_id`: `ITEM_INACTIVE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `UNIT_NOT_ALLOWED`, `PACKAGE_INACTIVE`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`), `ORDER_CHANGED` (recarregar), `ORDER_EMPTY`, `ORDER_NOT_DRAFT`.
+3. ~~Rascunho expirado~~ — sai da Onda 2 (Q3′ A). Em vez dele: **confirmação de descarte** do rascunho ("o rascunho será apagado").
+4. **Pedido Feito / Recebendo** — `OrderOut` com `placed_at`, `placed_by_name`, `estimated_total` (congelado), `received_total`, `active_receipts` e, por linha, `status` (`pending`, `received`, `cancelled`), `receipt` (ativo), `receipts[]` (trilha), `received_quantity_display`, `difference_display` (Q-03), `cancelled_*`. Ações por linha: Receber; Cancelar recebimento; Corrigir (só admin). Ação do pedido: Cancelar (desabilitada com `active_receipts > 0`; `ORDER_HAS_RECEIPTS`).
+5. **Pop-up Receber insumo** — `quantity`, `unit` ou `package_id` (pode diferir do pedido), `cost` (`total_value` ou `unit_price`), `received_at` (padrão agora), `notes`, `without_supplier`; mostra o pedido (quantidade, preço de referência, fornecedor). Erros: `ITEM_ALREADY_RECEIVED`, `ORDER_ITEM_CANCELLED`, `ORDER_NOT_PLACED`, `SUPPLIER_NOT_LINKED`/`SUPPLIER_INACTIVE` (Q4 B: duas saídas, ir a Fornecedores ou "Receber sem fornecedor", `without_supplier`), `ITEM_INACTIVE`, `UNIT_NOT_ALLOWED`, `PACKAGE_INACTIVE`, `RECEIVED_AT_IN_FUTURE`.
+6. **Pop-up Cancelar recebimento** — duas variantes: item pendente ("não veio": motivo; admin e estoquista) e item recebido (estorno: motivo e senha; só admin). Erros: `PASSWORD_REQUIRED`, `INVALID_PASSWORD`, `INSUFFICIENT_STOCK`, `FORBIDDEN_ROLE`.
+7. **Pop-up Corrigir valor** (só admin) — os campos do Receber, motivo e senha, com o recebimento atual ao lado. Erros: `ITEM_NOT_RECEIVED`, `INVALID_PASSWORD`, `INSUFFICIENT_STOCK` e os do Receber.
+8. **Pop-up Cancelar pedido** — motivo (10 a 500). Erros: `ORDER_HAS_RECEIPTS`, `ORDER_IS_DRAFT` (rascunho se descarta), `ORDER_ALREADY_CANCELLED`.
+9. **Pedido Concluído / Cancelado** — somente leitura, com a trilha de recebimentos (ativo, estornado, `replaces_receipt_id` da correção, `reversal_movement`) e o motivo do cancelamento; no Concluído, Corrigir e Cancelar recebimento continuam para o admin.
+
+Responsivo: celular e computador (P-03, "uso fácil"); a busca mais adicionar em até 2 toques (V2 §12).
 
 ## Pendências que as specs da Onda 1 resolvem ou registram
 
 - ~~Constraint `(company_id, id)` em `inventory_items`~~: decidida na Inventory 53 (D1), com a recomendação A da pergunta Q1 (aprovada).
-- Como obter consumo por ciclo no `stock_count` (parcial, estornado): conferir na spec da Onda 2; não bloqueia a Onda 1.
+- ~~Como obter consumo por ciclo no `stock_count` (parcial, estornado)~~: Stock-Count 39 §6.1.
 - Nomes finais de menu e termos na tela: ficam para o design.
-- Para a Onda 2 (registrado na Inventory 54): leituras de fornecedor e preço para o pedido entram no `public.py` sob demanda; o recebimento de um item cujo fornecedor foi desvinculado ou inativado depois do pedido é recusado (`SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`) e a spec do recebimento decide o que a tela oferece; índice em `stock_movements.supplier_id` se o "fornecedor da última compra" (decisão 11) ler o livro.
+- ~~Leituras de fornecedor e preço para o pedido~~: Inventory 55. ~~Recebimento com fornecedor desvinculado ou inativado~~: Purchasing 04 D2 (Q4). ~~Índice em `stock_movements.supplier_id`~~: não precisa (Inventory 55 D4).
+
+## Ondas seguintes
+
+- **Onda 3 (gestão):** recorrência (com o status gravado "Expirado" e a chave por recorrência e período), Visão Geral completa e Análise de preços.
