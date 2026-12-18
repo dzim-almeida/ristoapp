@@ -186,6 +186,7 @@ Divisão, rotas e desenhos sem frame aprovados pelo usuário em 2026-12-18. Uma 
 | Purchasing 05 — Base da Onda 2 e lista de Compras | [`SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md`](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 02 (backend) |
 | Purchasing 06 — Nova compra e rascunho | [`SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md`](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 05; Purchasing 02 (backend, com a Revisão 2) |
 | Purchasing 07 — Sugestão de Compras no rascunho | [`SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md`](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 06; Purchasing 03 (backend) |
+| Purchasing 08 — Receber compra: Pedidos, entrega e "Confirmar entrega" | [`SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md`](./SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 06; Purchasing 04 (backend); Transactions 22 antes ou junto |
 
 ### Telas e estados da Onda 2 (insumo do design, fase 3)
 
