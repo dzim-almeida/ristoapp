@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/novo` (nome `estoque-fornecedor-novo`) e o breadcrumb, "Início › Estoque › Fornecedores › Cadastrar fornecedor". O resto da spec não muda.
 
+> **Revisão 2 (2026-12-18) — rádio nativo, sem `reka-ui` (achado ao escrever o roteiro; segue a regra de lint, sem mudar comportamento nem visual):** o `VendorPrimaryRadio` sobre `RadioGroupRoot`/`RadioGroupItem` violaria o `no-restricted-imports` do `frontend/eslint.config.js` (só `src/shared/components/**` importa `reka-ui`, UI-02 R2). Sem tocar em `shared/` (D2: um `BaseRadio` seria spec da série UI), o rádio usa `<input type="radio">` nativo e o grupo vira `role="radiogroup"`. Os casos de teste do rádio continuam valendo (clicar no rótulo marca e desmarca os outros).
+
 ---
 
 ## 1. Objetivo
@@ -89,7 +91,7 @@ frontend/src/features/purchasing/
     └── SupplierCreateView.test.ts             # CRIAR
 ```
 
-Conferido no código (2026-12-18): `AddMemberView`/`AddMemberForm` (Team 05) e `GroupFormView` (stock-count) são os padrões de formulário de página com `onBeforeRouteLeave`; `BaseInput` aceita `mask` (maska) e `PHONE_MASK` está em `@/shared/utils/phone`; `BaseTextarea` tem `counter`; `BaseTooltip` existe. `reka-ui` (`RadioGroupRoot`/`RadioGroupItem`) já é dependência (usado por `BaseSegmentedControl`).
+Conferido no código (2026-12-18): `AddMemberView`/`AddMemberForm` (Team 05) e `GroupFormView` (stock-count) são os padrões de formulário de página com `onBeforeRouteLeave`; `BaseInput` aceita `mask` (maska) e `PHONE_MASK` está em `@/shared/utils/phone`; `BaseTextarea` tem `counter`; `BaseTooltip` existe. `reka-ui` já é dependência (usado por `BaseSegmentedControl`), mas **só `shared/components/` pode importá-la** (regra de lint `no-restricted-imports`, UI-02 R2; ver a Revisão 2): o rádio desta spec usa `<input type="radio">` nativo.
 
 ---
 
@@ -216,14 +218,14 @@ Props: `vendors: VendorFormRow[]` (`v-model:vendors`), `errors: VendorRowErrors`
   - lixeira (`BaseIconButton`, `Trash2`, rótulo "Remover vendedor {nome ou n}").
 - Erro por campo: a mensagem do `vendorRowErrors` aparece sob o campo depois de **sair do campo** (`blur` local) ou quando `showErrors`; o erro do servidor (`errors[i].name|phone`) vale até o usuário editar aquele campo.
 - **Adicionar vendedor:** botão tracejado (mesmo markup de `ItemPackagesList`), ícone `Plus`. Acrescenta uma linha vazia, com `is_primary: true` se for a primeira (D3), e leva o foco ao "Nome do vendedor" dela. Desabilitado com 10 vendedores; nesse caso aparece, abaixo, "Limite de 10 vendedores atingido."
-- **Principal:** os rádios formam um grupo (`RadioGroupRoot`, `aria-label` "Vendedor principal"); marcar um desmarca os outros. Sempre há exatamente um principal enquanto houver vendedores.
+- **Principal:** os rádios formam um grupo (`<ul role="radiogroup" aria-label="Vendedor principal">`, todos com o mesmo `name`); marcar um desmarca os outros. Sempre há exatamente um principal enquanto houver vendedores.
 - **Remover:** tira a linha e devolve o foco ao botão "Adicionar vendedor". A lixeira do **principal** fica desabilitada quando há mais de um vendedor, com a dica "Escolha outro vendedor principal antes de remover este." (`BaseTooltip` sobre um `span` que envolve o botão desabilitado). Com um vendedor só, a lixeira funciona e o fornecedor fica sem vendedores (D3).
 - Sem vendedores: texto "Nenhum vendedor cadastrado." em `text-text-muted` e o botão tracejado.
 - Celular: os campos empilham (nome, telefone, principal e lixeira em linha), sem rolagem horizontal.
 
 ### 9.3. `VendorPrimaryRadio.vue`
 
-`RadioGroupItem` da `reka-ui` com o visual do frame (círculo com borda; marcado: borda e miolo `primary`). Props: `value`, `checked` implícito pelo grupo, `label` ("Principal" ou "Tornar principal"). Foco visível (`focus-visible:ring-4 ring-focus-ring`). Só tokens de `style.css` (D2).
+`<input type="radio">` nativo (classe `sr-only peer`) dentro de um `<label>`, com um círculo desenhado ao lado e o visual do frame (círculo com borda; marcado: borda e miolo `primary`, via `peer-checked:`). Props: `name`, `checked`, `label`; emite `select` no `change`. As setas do teclado entre rádios de mesmo `name` são do navegador. O foco fica no input oculto e o anel aparece no círculo (`peer-focus-visible:ring-4 ring-focus-ring`) ("Principal" ou "Tornar principal"). Só tokens de `style.css` (D2).
 
 ### 9.4. `SupplierCreateForm.vue`
 
@@ -266,7 +268,7 @@ Estados sem frame desta tela (desenho mínimo, a aprovar): fornecedor sem vended
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Depois do cadastro, abre o **Editar** do fornecedor, com aviso, em vez de voltar para a lista | O próprio frame manda "vincular os insumos depois de salvar"; levar ao Editar encurta o caminho (a lista continua a um clique) |
-| D2 | O rádio "Principal" é um componente da feature (`VendorPrimaryRadio`), sobre `reka-ui` | `shared/` não tem `BaseRadio`; criar um é spec da série UI e esta é a única tela que usa. Se outra tela precisar, sobe para `shared/` |
+| D2 | O rádio "Principal" é um componente da feature (`VendorPrimaryRadio`), sobre `<input type="radio">` nativo (Revisão 2) | `shared/` não tem `BaseRadio`; criar um é spec da série UI e esta é a única tela que usa. Se outra tela precisar, sobe para `shared/` |
 | D3 | Sempre um principal quando há vendedores: o primeiro vira principal; a lixeira do principal fica desabilitada enquanto houver outros; com um vendedor só, pode remover e ficar sem | A Revisão 1 da Inventory 52 tirou `VENDOR_IS_PRIMARY`: o principal é regra do corpo; a tela evita o estado inválido (LINKS: "escolher outro antes") |
 | D4 | Os erros de linha vêm de `vendorRowErrors`, que roda o mesmo `vendorRowSchema` do formulário | O erro de um campo de uma lista dinâmica não depende de como a biblioteca distribui erros por caminho |
 | D5 | "Sujo" por comparação dos valores normalizados com os iniciais | Desfazer a edição volta a "limpo" e o resultado não depende do `isDirty` da biblioteca |

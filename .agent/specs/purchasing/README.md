@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Fase atual: volta do design (fase 4): frames de Fornecedores aprovados ([links](../../docs/purchasing/figma/LINKS.md)) e [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) aplicadas como Revisão 1 nas Inventory 52 e 53 (2026-12-18); **specs de frontend de Fornecedores (Purchasing 01 a 04) aprovadas em 2026-12-18**, com Fornecedores no menu Estoque até a Onda 3; o roteiro de implementação é o próximo passo.
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Fase atual: volta do design (fase 4): frames de Fornecedores aprovados ([links](../../docs/purchasing/figma/LINKS.md)) e [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) aplicadas como Revisão 1 nas Inventory 52 e 53 (2026-12-18); **specs de frontend de Fornecedores (Purchasing 01 a 04) aprovadas em 2026-12-18**, com Fornecedores no menu Estoque até a Onda 3; o [roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md) está escrito (2026-12-18) e a implementação aguarda o usuário escolher as branches e confirmar modelo e esforço das sessões.
 
 ## Onde ler (nesta ordem)
 
@@ -12,7 +12,7 @@ Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 deci
 
 Quase toda a onda mora no `inventory` (decisão 7, opção C: fornecedor, vendedores, vínculo insumo × fornecedor e preço no `inventory`, com tabelas e arquivos próprios para extração futura). O backend do `purchasing` só começa na Onda 2. Os arquivos das specs ficam em `.agent/specs/inventory/`; este índice mantém o mapa da série.
 
-Specs de backend escritas e **aprovadas em 2026-12-18** (skill `series`, fase 2), com a recomendação A das perguntas Q1 a Q4 e as decisões leves. Sem roteiro: ele nasce depois do design (fase 3).
+Specs de backend escritas e **aprovadas em 2026-12-18** (skill `series`, fase 2), com a recomendação A das perguntas Q1 a Q4 e as decisões leves. Roteiro: [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md).
 
 | Spec | Arquivo | Camada | Situação | Cobre | Decisões |
 |------|---------|--------|----------|-------|----------|
