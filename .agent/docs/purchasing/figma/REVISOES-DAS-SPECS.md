@@ -1,6 +1,6 @@
 # Revisões das specs pedidas pelo design — `purchasing` (Fornecedores)
 
-_2026-12-18 · Status: **aprovado pelo usuário (2026-12-18)**: Q1 a Q4 na recomendação A e as 8 propostas leves em bloco (§5). Nada aqui foi aplicado nas specs ainda: o passo 2 aplica como "Revisão N" (skill `series` §6)._
+_2026-12-18 · Status: **aprovado pelo usuário (2026-12-18)**: Q1 a Q4 na recomendação A e as 8 propostas leves em bloco (§5). **Aplicado como Revisão 1** nas [Inventory 52](../../../specs/inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [53](../../../specs/inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) em 2026-12-18 (skill `series` §6, passo 2); a 54 não muda._
 
 Base: frames aprovados em [`LINKS.md`](./LINKS.md) (Fornecedores 01 Lista `2083:1190`, 02 Cadastrar `2085:1297`, 03 Editar `2085:1535`; conferidos pelo Figma MCP nesta sessão, só leitura), [acordo](../ACORDO.md) decisões 3, 7, 8 e 9, [V2](../VISAO-FUNCIONALIDADES-V2.md) §1 e as specs aprovadas [Inventory 52](../../../specs/inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md), [53](../../../specs/inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) e [54](../../../specs/inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
 

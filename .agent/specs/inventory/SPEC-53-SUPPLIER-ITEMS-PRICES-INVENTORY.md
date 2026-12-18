@@ -6,9 +6,18 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (fornecedores e a fachada `supplier_bridge`) |
 | Bloqueia     | [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); specs de frontend de Fornecedores e do detalhe do insumo (fase 4) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../purchasing/README.md) (pendência da constraint composta). Sem frame |
+| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../purchasing/README.md) (pendência da constraint composta); Figma Fornecedores 03 Editar (`2085:1535`, [links](../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
+
+> **Revisão 1 (2026-12-18) — vínculos no Salvar único do Editar (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** ([revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3; Q4 na recomendação A)
+> - A gravação única da [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`PATCH /suppliers/{supplier_id}`, Revisão 1 dela) ganha o bloco `items` como **diferença** (a tabela do Editar é paginada): `link`, `set_price`, `unlink`, até 100 operações, cada insumo uma vez (§4.1). As regras de cada operação são as das rotas por par; o primeiro erro desfaz tudo, com `field = items.{bloco}.{i}.item_id`.
+> - Regras do vínculo avaliadas contra a **situação final** do fornecedor na gravação (inativar e vincular juntos → `409 SUPPLIER_INACTIVE`).
+> - Ordem de travas para vários insumos: insumos por `id` (`lock_items`, nova em `services/items.py`) → fornecedor → vínculos (§6.2.5).
+> - Rota nova `GET /suppliers/{supplier_id}/item-options` (busca para vincular, até 20, com `is_linked` e `at_supplier_limit`).
+> - As rotas de escrita por par ficam para o detalhe do insumo e usam as mesmas funções do bloco `items`, sem `commit` dentro (§6.4).
+> - Sai o `search` de `GET /suppliers/{supplier_id}/items`: a busca do Editar não filtra mais a tabela.
+> - Caso 16 revisto; casos 31 a 43 novos.
 
 ---
 
@@ -22,7 +31,8 @@ Esta spec decide a pendência do índice: `inventory_items` ganha `UNIQUE (compa
 
 **Dentro do escopo**
 - Tabelas `supplier_items` (vínculo e preço atual) e `supplier_price_history` (histórico), e `uq_inventory_items_company_id`, com a migração.
-- Rotas do vínculo pelo fornecedor (lista paginada, vincular, corrigir preço, desvincular) e a leitura dos fornecedores de um insumo (detalhe do insumo).
+- Rotas do vínculo pelo fornecedor (lista paginada, vincular, corrigir preço, desvincular; as de escrita servem ao detalhe do insumo) e a leitura dos fornecedores de um insumo (detalhe do insumo).
+- Bloco `items` da gravação única do Editar ([Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §4.1) e a busca de insumo para vincular (`item-options`), Revisão 1.
 - `item_count` real na lista e no detalhe do fornecedor (troca a função provisória da Inventory 52).
 - Troca de unidade base do insumo limpa o preço dos vínculos (D7), pela fachada.
 
@@ -42,7 +52,7 @@ Esta spec decide a pendência do índice: `inventory_items` ganha `UNIQUE (compa
 | `backend/src/modules/inventory/schemas/suppliers.py` | alterar | Requests, query e `Out` do vínculo (§5) |
 | `backend/src/modules/inventory/services/supplier_items.py` | criar | Casos de uso do vínculo e do preço (§6.4) |
 | `backend/src/modules/inventory/services/supplier_bridge.py` | alterar | `clear_item_prices` (§6.5) |
-| `backend/src/modules/inventory/services/items.py` | alterar | `change_base_unit` chama `supplier_bridge.clear_item_prices` (§6.5) |
+| `backend/src/modules/inventory/services/items.py` | alterar | `change_base_unit` chama `supplier_bridge.clear_item_prices` (§6.5); `lock_items` (trava em lote, §6.4, Revisão 1) |
 | `backend/src/modules/inventory/routers/suppliers.py` | alterar | Rotas do §4 |
 | `backend/src/modules/inventory/errors.py` | alterar | Bloco de fornecedores: erros do vínculo (§4) |
 | `backend/src/modules/inventory/constants.py` | alterar | `SUPPLIERS_PER_ITEM_MAX = 20` |
@@ -51,7 +61,9 @@ Esta spec decide a pendência do índice: `inventory_items` ganha `UNIQUE (compa
 | `backend/tests/modules/inventory/conftest.py` | alterar | Fixture `link_supplier(supplier, item, price=None)` |
 | `backend/tests/modules/inventory/test_supplier_items.py` | criar | Casos 01 a 20 |
 | `backend/tests/modules/inventory/test_item_suppliers_api.py` | criar | Casos 21 a 25 |
-| `backend/tests/modules/inventory/test_supplier_items_concurrency.py` | criar | Casos 26 a 28 (`committed_company`) |
+| `backend/tests/modules/inventory/test_supplier_save_items.py` | criar | Casos 31 a 40 (bloco `items` da gravação única) |
+| `backend/tests/modules/inventory/test_supplier_item_options.py` | criar | Casos 41 e 42 |
+| `backend/tests/modules/inventory/test_supplier_items_concurrency.py` | criar | Casos 26 a 28 e 43 (`committed_company`) |
 | `backend/tests/modules/inventory/test_supplier_items_migration.py` | criar | Casos 29 e 30 (Postgres local) |
 
 Conferido no código (2026-12-18):
@@ -73,12 +85,37 @@ Prefixo `/api/v1/inventory`. Todas: `InventoryWriterContext` (admin e estoquista
 | `PATCH /suppliers/{supplier_id}/items/{item_id}` | `200` | `SuccessResponse[SupplierItemOut]` |
 | `DELETE /suppliers/{supplier_id}/items/{item_id}` | `204` | Sem corpo |
 | `GET /items/{item_id}/suppliers` | `200` | `SuccessResponse[list[ItemSupplierOut]]` (sem paginação: até 20 por insumo, `api-contract.md` §4.7) |
+| `GET /suppliers/{supplier_id}/item-options` | `200` | `SuccessResponse[list[SupplierItemOptionOut]]`; query `SupplierItemOptionsQuery`; até 20 resultados (`api-contract.md` §4.7; Revisão 1) |
+| `PATCH /suppliers/{supplier_id}` | `200` | Bloco `items` da gravação única da Inventory 52 (§4.1) |
 
-As duas telas (fornecedor, F-03 e F-04; detalhe do insumo, I-01 e I-02) usam as mesmas rotas de escrita: o vínculo é identificado pelo par fornecedor × insumo.
+O vínculo é identificado pelo par fornecedor × insumo. O detalhe do insumo (I-01, I-02) grava pelas rotas por par; a tela do fornecedor (F-03, F-04) grava pelo bloco `items` da gravação única (§4.1, Revisão 1). As duas chegam às mesmas funções (§6.4).
 
 Ordens fixas:
 - `GET /suppliers/{supplier_id}/items`: nome normalizado do insumo, depois `id` do insumo.
 - `GET /items/{item_id}/suppliers`: fornecedores ativos primeiro, depois nome normalizado do fornecedor, depois `id`.
+- `GET /suppliers/{supplier_id}/item-options`: nome normalizado do insumo, depois `id`; só insumos brutos e ativos da empresa cujo nome ou SKU normalizado contém o `search` (sem acento). Os 20 primeiros.
+
+### 4.1. Bloco `items` da gravação única (Revisão 1)
+
+Diferença, não lista completa: a tabela do Editar é paginada e a tela não tem todos os vínculos. Exemplo fictício, dentro do corpo do `PATCH /suppliers/{supplier_id}` da Inventory 52:
+
+```json
+"items": {
+  "link":      [ { "item_id": "3c2a…", "price": "38.9000" } ],
+  "set_price": [ { "item_id": "91fd…", "price": "24.5000" }, { "item_id": "a7e0…", "price": null } ],
+  "unlink":    [ "5d44…" ]
+}
+```
+
+| Operação | Regra | Erros |
+|----------|-------|-------|
+| `link` `{item_id, price?}` | A do vincular (§6.2.1), com o fornecedor na situação final da gravação | `404 ITEM_NOT_FOUND`, `409 ITEM_INACTIVE`, `409 SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`, `409 SUPPLIER_ITEM_ALREADY_LINKED`, `409 ITEM_SUPPLIER_LIMIT_REACHED`, `409 SUPPLIER_INACTIVE` |
+| `set_price` `{item_id, price}` | A do corrigir (§6.2.3): `null` limpa; o mesmo valor não grava nada; aceita inativos | `404 ITEM_NOT_FOUND`, `404 SUPPLIER_ITEM_NOT_FOUND` |
+| `unlink` `item_id` | A do desvincular (§6.2.4): o histórico do par fica | `404 ITEM_NOT_FOUND`, `404 SUPPLIER_ITEM_NOT_FOUND` |
+
+- Cada `item_id` aparece uma vez somando as três listas; até 100 operações (`SUPPLIER_SAVE_ITEM_CHANGES_MAX`). Fora disso → `422`, `field=items`.
+- Na gravação, todo erro de uma operação traz `field = items.{bloco}.{i}.item_id` (`items.link.0.item_id`), exceto o `SUPPLIER_INACTIVE`: `field=is_active` quando a própria gravação inativa o fornecedor, `—` quando ele já estava inativo.
+- `null` explícito em `items` → `422`. Bloco vazio não muda nada.
 
 Erros:
 
@@ -92,7 +129,7 @@ Erros:
 | `ITEM_INACTIVE` | `409` | — | Vincular um insumo inativo (o código de hoje) |
 | `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED` | `409` | `item_id` | Vincular um insumo produzido |
 | `ITEM_SUPPLIER_LIMIT_REACHED` | `409` | — | O insumo já tem 20 fornecedores |
-| `VALIDATION_ERROR` | `422` | por campo | Preço como número JSON, zero, negativo, com mais de 4 casas ou acima do teto; `PATCH` sem a chave `price`; campo extra |
+| `VALIDATION_ERROR` | `422` | por campo | Preço como número JSON, zero, negativo, com mais de 4 casas ou acima do teto; `PATCH` sem a chave `price`; campo extra; `item-options` sem `search`; na gravação, `item_id` repetido entre as listas ou mais de 100 operações (Revisão 1) |
 | `FORBIDDEN_ROLE` | `403` | — | Cozinheiro |
 
 Mensagens novas:
@@ -116,14 +153,8 @@ class SupplierPriceSource(StrEnum):  # lives in supplier_model.py; re-exported h
 
 
 class ListSupplierItemsQuery(PaginationParams):
+    # No search (Revision 1): the search of the edit form finds items to link, not linked ones
     model_config = ConfigDict(extra="forbid")
-
-    search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=ITEM_NAME_MAX_LENGTH)] = None  # name or SKU
-
-    @field_validator("search")
-    @classmethod
-    def blank_to_none(cls, value: str | None) -> str | None:
-        return value or None
 
 
 class LinkSupplierItemRequest(BaseModel):
@@ -139,6 +170,39 @@ class SupplierPriceRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     price: UnitPrice | None
+
+
+class SupplierItemPriceChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: uuid.UUID
+    price: UnitPrice | None  # required key, as SupplierPriceRequest: null clears the price
+
+
+class SupplierItemChanges(BaseModel):
+    """The items block of the single save (Inventory 52 rev. 1): a diff, since the table is paginated."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    link: list[LinkSupplierItemRequest] = []
+    set_price: list[SupplierItemPriceChange] = []
+    unlink: list[uuid.UUID] = []
+
+    @model_validator(mode="after")
+    def each_item_once(self) -> Self:
+        ids = [change.item_id for change in self.link] + [change.item_id for change in self.set_price] + self.unlink
+        # loc () inside the nested model: the error comes out with field "items" (checked with pydantic 2.13)
+        if len(ids) > SUPPLIER_SAVE_ITEM_CHANGES_MAX:
+            raise field_error(type(self).__name__, (), "Salve até 100 alterações de insumos por vez.", None)
+        if len(ids) != len(set(ids)):
+            raise field_error(type(self).__name__, (), "Cada insumo pode aparecer uma vez só.", None)
+        return self
+
+
+class SupplierItemOptionsQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    search: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=ITEM_NAME_MAX_LENGTH)]  # name or SKU
 
 
 class SupplierItemRefOut(BaseModel):
@@ -177,7 +241,17 @@ class ItemSupplierOut(SupplierPriceOut):
     primary_vendor_name: str | None  # who to call; the phone stays in the supplier detail
     unit: Unit  # display unit of the item: the unit of `price`
     linked_at: datetime
+
+
+class SupplierItemOptionOut(BaseModel):
+    """A search result of the edit form (Revision 1)."""
+
+    item: SupplierItemRefOut
+    is_linked: bool  # "Já vinculado"
+    at_supplier_limit: bool  # the item already has 20 suppliers
 ```
+
+`UpdateSupplierRequest` (Inventory 52 §5) ganha `items: SupplierItemChanges | None = None`; `null` explícito → `422`. `SUPPLIER_SAVE_ITEM_CHANGES_MAX = 100` entra no `constants.py`, ao lado de `SUPPLIERS_PER_ITEM_MAX` (o mesmo teto do `page_size`).
 
 `SupplierPriceRequest` sem a chave `price` → `422` ("Informe o preço."): a chave é obrigatória para `null` ser uma escolha, não um esquecimento.
 
@@ -263,9 +337,11 @@ class SupplierPriceHistory(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
 2. **Preço informado** está em R$ por **unidade de exibição** do insumo (o que a tela mostra, "R$ 32,90 / kg"). Gravado na base: `price / factor_to_base(unit)`, com 8 casas (exato: o fator é 1 ou 1000 e a entrada tem até 4 casas). Devolvido na unidade de exibição com 4 casas (`display_cost`). Se a unidade de exibição mudar (kg → g), o preço exibido acompanha.
 3. **Corrigir** (`PATCH`): grava o preço novo (`source = manual`, `price_movement_id = null`) e uma linha de histórico. **O mesmo valor não muda nada** (nem histórico, nem `price_updated_at`). `null` limpa o preço, com histórico (`price = null`). Fornecedor inativo e insumo inativo **aceitam** a correção (só vínculo novo é recusado).
 4. **Desvincular** (`DELETE`): apaga o vínculo; o histórico do par fica (D5). Vincular de novo começa sem preço, ou com o `price` enviado.
-5. **Toda escrita trava na mesma ordem: insumo → fornecedor → vínculo.** `lock_item` (o de hoje, `FOR UPDATE`) primeiro; depois o fornecedor com `FOR SHARE` quando a regra lê a situação (vincular); depois o vínculo com `FOR NO KEY UPDATE` + `populate_existing` (corrigir, desvincular). A Entrada da Inventory 54 segue a mesma ordem. Motivo: a Entrada trava o insumo e atualiza o vínculo; se a correção manual travasse o vínculo antes do insumo, as duas se esperariam (aprendizado `_shared/2026-12-12-for-update-parent-deadlocks-fk-insert.md`). A trava do insumo também serializa o limite de 20.
+5. **Toda escrita trava na mesma ordem: insumo → fornecedor → vínculo.** Na gravação única (Revisão 1), **todos** os insumos do bloco `items` primeiro, ordenados por `id` (`lock_items`), depois o fornecedor com `FOR NO KEY UPDATE` (Inventory 52 §6.2.7, que também cobre a leitura da situação), depois os vínculos; a ordem por `id` evita impasse entre duas gravações. `lock_item` (o de hoje, `FOR UPDATE`) primeiro; depois o fornecedor com `FOR SHARE` quando a regra lê a situação (vincular); depois o vínculo com `FOR NO KEY UPDATE` + `populate_existing` (corrigir, desvincular). A Entrada da Inventory 54 segue a mesma ordem. Motivo: a Entrada trava o insumo e atualiza o vínculo; se a correção manual travasse o vínculo antes do insumo, as duas se esperariam (aprendizado `_shared/2026-12-12-for-update-parent-deadlocks-fk-insert.md`). A trava do insumo também serializa o limite de 20.
 6. Corrida no par → `IntegrityError` em `uq_supplier_items_supplier_item` → `409 SUPPLIER_ITEM_ALREADY_LINKED`, como sem corrida.
 7. `actor_name` do histórico é `ctx.name`, como no livro-razão.
+8. **Gravação única** (Revisão 1): as regras de `link` avaliam a situação **final** do fornecedor nesta gravação (inativar e vincular juntos → `409 SUPPLIER_INACTIVE`; reativar e vincular → aceito). Vincular com preço gera uma linha de histórico só. Qualquer mudança em `items` faz a Inventory 52 gravar `suppliers.updated_at` (52 §6.2.6); as rotas por par não.
+9. **`item-options`**: só leitura, sem trava; `is_linked` pelo par em `supplier_items`; `at_supplier_limit` quando o insumo já tem 20 vínculos. Fornecedor de outra empresa → `404 SUPPLIER_NOT_FOUND`.
 
 ### 6.3. `database/supplier_repository.py`
 
@@ -295,6 +371,16 @@ async def link_item(session, ctx, supplier_id, payload: LinkSupplierItemRequest)
 async def set_price(session, ctx, supplier_id, item_id, payload: SupplierPriceRequest) -> SupplierItemOut: ...
 async def unlink_item(session, ctx, supplier_id, item_id) -> None: ...
 async def list_item_suppliers(session, ctx, item_id) -> list[ItemSupplierOut]: ...
+async def list_item_options(session, ctx, supplier_id, query: SupplierItemOptionsQuery) -> list[SupplierItemOptionOut]: ...
+
+
+async def apply_item_changes(
+    session: AsyncSession, ctx: SecurityContext, supplier: Supplier, items: dict[uuid.UUID, InventoryItem],
+    changes: SupplierItemChanges,
+) -> bool:
+    """The items block of the single save (Revision 1). The caller (services/suppliers.save_supplier) locked
+    the items and the supplier and commits. Runs link, set_price and unlink with the same staged functions as
+    the pair routes; errors carry the path of the row in field. Returns whether anything changed."""
 
 
 def apply_price(
@@ -309,6 +395,8 @@ def apply_price(
 - Ordem das recusas em toda escrita: fornecedor do path (`404 SUPPLIER_NOT_FOUND`, leitura sem trava) → insumo → vínculo. A leitura sem trava só responde o `404`; a trava vem depois, na ordem do §6.2.5, com `populate_existing` (o objeto já está na sessão).
 - `link_item`: fornecedor (`404`) → `lock_item` (`404 ITEM_NOT_FOUND` com `field=item_id`) → regras do insumo do §6.2.1 → fornecedor `FOR SHARE` e situação → conta vínculos do insumo → insere o vínculo (savepoint para traduzir a corrida) → `apply_price` se veio `price` → `commit`.
 - `set_price` e `unlink_item`: fornecedor (`404`) → `lock_item` (`404 ITEM_NOT_FOUND`) → vínculo `FOR NO KEY UPDATE` (`404 SUPPLIER_ITEM_NOT_FOUND`) → muda → `commit`.
+- **Revisão 1:** a regra de cada operação (vincular, corrigir, desvincular) mora numa função sem `commit`, que recebe o insumo e o fornecedor já travados e um `field` opcional para o erro. A rota por par trava, chama e faz `commit`; `apply_item_changes` chama a mesma função por linha. Uma regra só para as duas portas.
+- `lock_items(session, ctx, item_ids) -> dict[uuid.UUID, InventoryItem]` (`services/items.py`, Revisão 1): `FOR UPDATE` + `populate_existing` numa consulta, `ORDER BY id`, filtrada por `company_id`. Id que não voltou → `404 ITEM_NOT_FOUND` com o `field` da primeira linha que o usa. Não usa fornecedor (a fachada da 52 §6.7 continua valendo).
 - `list_item_suppliers`: `404 ITEM_NOT_FOUND` para insumo de outra empresa; insumo produzido devolve lista vazia.
 - Logs só com ids.
 
@@ -345,6 +433,9 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 | D9 | Sem rota de leitura do histórico nesta spec | YAGNI: nenhuma tela da V2 lista o histórico; o vínculo devolve a última mudança. O design pode pedir a rota (revisão desta spec na fase 4) |
 | D10 | Até 20 fornecedores por insumo; lista do insumo sem paginação | `api-contract.md` §4.7 exige limite de negócio para lista sem paginação; 20 é o mesmo teto das embalagens |
 | D11 | Ordem das travas insumo → fornecedor → vínculo em toda escrita de preço | Evita o impasse com a Entrada (§6.2.5) |
+| D12 | Bloco `items` da gravação única como diferença, até 100 operações, com as funções das rotas por par (Revisão 1) | Decisão do usuário no design (formulário único); a tabela do Editar é paginada; uma regra só para as duas portas |
+| D13 | Rota `item-options` com `is_linked` e `at_supplier_limit`, até 20 resultados (Revisão 1) | Q4 do design, recomendação A: a tela não sabe quais insumos já estão vinculados; o `GET /items` não pode usar fornecedor fora da fachada (52 §6.7) |
+| D14 | Sem `search` na lista de vínculos do fornecedor (Revisão 1) | A busca do Editar procura insumos para vincular, não filtra a tabela (design, Rodada 1) |
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
@@ -358,7 +449,8 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 - [ ] Preço recebido e devolvido na unidade de exibição, gravado na base, com histórico de toda mudança e sem histórico para o mesmo valor (casos 05 a 10).
 - [ ] Fornecedores do insumo no detalhe, com ordem e preço (casos 21 a 25).
 - [ ] Troca de unidade base limpa os preços com histórico; exclusão de insumo recém-criado leva vínculos e histórico (casos 17 e 18).
-- [ ] Isolamento por empresa no service e no banco (casos 19, 20 e 25).
+- [ ] Isolamento por empresa no service e no banco (casos 19, 20, 25, 38 e 42).
+- [ ] Bloco `items` da gravação única, tudo ou nada, e busca para vincular (casos 31 a 43).
 - [ ] Concorrência sem impasse e sem duplicidade (casos 26 a 28).
 - [ ] Migração sobe e desce; `alembic check` limpo (casos 29 e 30).
 - [ ] Suíte completa do backend verde.
@@ -384,7 +476,7 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 | 13 | Vincular de novo depois do `DELETE`, sem preço | `price=null`; o histórico antigo continua |
 | 14 | `PATCH`/`DELETE` de par sem vínculo | `404 SUPPLIER_ITEM_NOT_FOUND` |
 | 15 | 21º fornecedor do mesmo insumo | `409 ITEM_SUPPLIER_LIMIT_REACHED` |
-| 16 | `GET /suppliers/{id}/items` com busca por nome sem acento e por SKU; paginação | Só os do fornecedor, em ordem de nome; `meta` certo |
+| 16 | `GET /suppliers/{id}/items` com paginação; com `search` (Revisão 1) | Só os do fornecedor, em ordem de nome; `meta` certo; `search` → `422` (campo extra) |
 | 17 | Troca de unidade base de insumo recém-criado com dois vínculos com preço e um sem | Os dois com preço ficam `null`, `price_source=base_unit_change`, duas linhas de histórico; o sem preço não muda |
 | 18 | Excluir insumo recém-criado com vínculo e histórico | `204`; vínculo e histórico apagados |
 | 19 | Isolamento: insumo da empresa B no corpo; fornecedor da B no path | `404 ITEM_NOT_FOUND` com `field=item_id`; `404 SUPPLIER_NOT_FOUND` |
@@ -400,6 +492,28 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 | 24 | Cozinheiro | `403 FORBIDDEN_ROLE` |
 | 25 | Vínculos da empresa B ao mesmo nome de insumo | Fora da lista da A |
 
+### `test_supplier_save_items.py` (Revisão 1; todo `PATCH` com o `expected_updated_at` do último `GET`)
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 31 | `link` sem preço e com `"38.9000"` | `200`; dois vínculos; uma linha de histórico só, a do com preço |
+| 32 | `set_price` com valor novo, com o mesmo valor e com `null` | Histórico só no novo e no `null` |
+| 33 | `unlink` | Vínculo some; histórico do par fica |
+| 34 | `item_id` em `link` e em `unlink`; 101 operações; `items: null` | `422` com `field=items` |
+| 35 | Cada recusa de `link` (insumo inexistente, inativo, produzido, já vinculado, com 20 fornecedores) e de `set_price`/`unlink` (par sem vínculo) | O código do §4.1 com `field=items.{bloco}.{i}.item_id` |
+| 36 | `is_active: false` e `link` na mesma gravação; `is_active: true` e `link` num fornecedor inativo | `409 SUPPLIER_INACTIVE`, `field=is_active`; `200` |
+| 37 | Tudo ou nada: dois `link` válidos e um terceiro inválido, mais nome novo | Erro do terceiro; nenhum vínculo novo; nome igual |
+| 38 | Isolamento: insumo da empresa B em `link` | `404 ITEM_NOT_FOUND`, `field=items.link.0.item_id` |
+| 39 | Gravação só com `items` | `updated_at` do fornecedor novo; `item_count` certo |
+| 40 | `set_price` com fornecedor inativo e insumo inativo | `200` (D8) |
+
+### `test_supplier_item_options.py` (Revisão 1)
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 41 | `search` por nome sem acento e por SKU, com insumos vinculado, com 20 fornecedores, inativo e produzido; 25 resultados possíveis | Só brutos e ativos, em ordem de nome, no máximo 20; `is_linked` e `at_supplier_limit` certos |
+| 42 | Fornecedor da empresa B; cozinheiro; sem `search` | `404 SUPPLIER_NOT_FOUND`; `403 FORBIDDEN_ROLE`; `422` |
+
 ### `test_supplier_items_concurrency.py` (`committed_company`, provado com as travas desligadas)
 
 | # | Caso | Esperado |
@@ -407,6 +521,7 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 | 26 | Dois `POST` do mesmo par ao mesmo tempo | Um `201`, um `409 SUPPLIER_ITEM_ALREADY_LINKED` |
 | 27 | Dois `POST` de fornecedores diferentes para um insumo com 19 vínculos | Um `201`, um `409 ITEM_SUPPLIER_LIMIT_REACHED` |
 | 28 | Dois `PATCH` de preço do mesmo vínculo ao mesmo tempo | Os dois `200`; o preço final é o do segundo a gravar; duas linhas de histórico, sem `DeadlockDetected` |
+| 43 | Gravações de dois fornecedores que vinculam os mesmos dois insumos, enviados em ordens opostas; e uma gravação com `set_price` ao mesmo tempo que o `PATCH` por par do mesmo vínculo | Sem `DeadlockDetected`; todos `200` |
 
 ### `test_supplier_items_migration.py` (Postgres local)
 
