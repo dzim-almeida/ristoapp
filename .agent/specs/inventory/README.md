@@ -170,3 +170,13 @@ Do [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) (Revisã
 |------|--------|----------|---------|
 | [Inventory 50 — Opção "conta no CMV" no grupo de insumo](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | Backend | Concluída (2026-12-13) | `counts_in_cmv` no grupo (padrão marcado), rota `PATCH /groups/{id}/cmv`, filtro e leituras públicas dos insumos CMV |
 | [Inventory 51 — Opção "conta no CMV" nas telas de grupos](./completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | Frontend | Concluída (2026-12-14) | Coluna e filtro CMV na lista; "Tirar do CMV" e "Incluir no CMV" no detalhe do grupo |
+
+## 9. Série de Compras, Onda 1 (em planejamento)
+
+Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (fechado em 2026-12-18; decisão 7: fornecedor no `inventory`). O mapa da série, as dependências e os endpoints estão no [índice do `purchasing`](../purchasing/README.md). Escritas e aprovadas em 2026-12-18.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 52 — Fornecedores e vendedores](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Backlog | `suppliers` e `supplier_vendors`, CRUD, Ativo/Inativo, vendedor principal, lista com busca e contadores; fachada `supplier_bridge` |
+| [Inventory 53 — Vínculo insumo × fornecedor, preço e histórico](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Backlog | `supplier_items` e `supplier_price_history`, preço por unidade-base, correção manual, fornecedores do insumo; `UNIQUE (company_id, id)` em `inventory_items` |
+| [Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Backlog | Fornecedor na Entrada e preço na mesma transação; origem `purchasing`; `post_purchase_entry` e `reverse_purchase_entry` no `public.py` |
