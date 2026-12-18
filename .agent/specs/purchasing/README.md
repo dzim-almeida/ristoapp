@@ -184,6 +184,7 @@ Divisão, rotas e desenhos sem frame aprovados pelo usuário em 2026-12-18. Uma 
 | Spec | Arquivo | Camada | Situação | Depende de |
 |------|---------|--------|----------|------------|
 | Purchasing 05 — Base da Onda 2 e lista de Compras | [`SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md`](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 02 (backend) |
+| Purchasing 06 — Nova compra e rascunho | [`SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md`](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 05; Purchasing 02 (backend, com a Revisão 2) |
 
 ### Telas e estados da Onda 2 (insumo do design, fase 3)
 
