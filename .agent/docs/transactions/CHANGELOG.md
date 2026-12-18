@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-18 — Inventory 54: fornecedor na Entrada e estorno de compras
+
+**Módulos afetados:** transactions (backend); inventory; purchasing
+
+### Adicionado
+- A Entrada (`POST /movements`) aceita `supplier_id` (fornecedor ativo e vinculado ao insumo) e atualiza o preço dele; `MovementOut.supplier`.
+- Origem `purchasing` no livro: o estorno pela rota recusa a linha (`409 PURCHASE_MOVEMENT_NOT_REVERSIBLE`); o estorno de Entrada manual que definiu o preço do fornecedor devolve o preço anterior.
+- `stage_reversal`, extraída de `reverse_movement`, e o card "Estornos" contando as de compras por linha.
+
 ## 2026-12-07 — Card de perda vira "Perdas/Desperdício" (Nova movimentação)
 
 **Módulos afetados:** transactions (frontend)

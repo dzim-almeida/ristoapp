@@ -4,7 +4,7 @@ Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Frames lidos e escri
 
 ## Fornecedores (página "RistoApp - Board", seção "Fornecedores — Rodada 1 · Lista, Cadastrar e Editar", `2092:1190`)
 
-Sessão de design da série de Compras ([acordo](../ACORDO.md), skill `series` fase 3). Backend: [Inventory 52](../../../specs/inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [Inventory 53](../../../specs/inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md). Situação: **aprovado (2026-12-18)**. O usuário aprovou a Rodada 1 e encerrou o design sem a Rodada 2: os estados ficam para a implementação (lista abaixo). Ordem do fluxo, da esquerda para a direita: Lista → Cadastrar → Editar.
+Sessão de design da série de Compras ([acordo](../ACORDO.md), skill `series` fase 3). Backend: [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [Inventory 53](../../../specs/inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md). Situação: **aprovado (2026-12-18)**. O usuário aprovou a Rodada 1 e encerrou o design sem a Rodada 2: os estados ficam para a implementação (lista abaixo). Ordem do fluxo, da esquerda para a direita: Lista → Cadastrar → Editar.
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|
@@ -34,6 +34,7 @@ Frames antigos (inspiração, não editados): Fornecedores `1544:6887`, Cadastra
 
 | Antigo | Novo | Motivo |
 |--------|------|--------|
+| Breadcrumb "Início › Compras › Fornecedores" | "Início › Estoque › Fornecedores" | Decisão do usuário (2026-12-18): fornecedores no menu Estoque até a Onda 3 (Purchasing 01, Revisão 1) |
 | Tabela "Compras por Fornecedor" (abaixo do ideal, compra avulsa) | Removida | Sistema não tem "ideal"; compra avulsa fora do MVP (V2 §11); pedido do usuário |
 | Cards Fornecedores ativos / Vendedores / Insumos vinculados | Removidos | Sem rota na Inventory 52; não ajudam a achar o fornecedor |
 | Busca "por nome ou SKU", filtro "Todas as categorias", "Todos os status" | Busca "por fornecedor ou vendedor" e select "Todas as situações" | F-05; D6 da Inventory 52; select padrão das tabelas |
@@ -64,7 +65,7 @@ Decisão do usuário (2026-12-18): o design para nas três telas acima. Na fase 
 
 # Pedidos e Recebimento (Onda 2)
 
-Página "RistoApp - Board", seção **"Pedidos e Recebimento — Onda 2 · aprovado (2026-12-18)"** (`2131:1511`), à direita da seção de Fornecedores. Sessão de design da Onda 2 ([specs](../../../specs/purchasing/README.md), Purchasing 02 a 04). Situação: **aprovado pelo usuário em 2026-12-18**. As telas foram testadas numa página própria ("Pedidos e Recebimento • Testes"), que foi removida depois de mover os frames. Reaproveita a casca `Shell / Sidebar` (`2082:1191`) e `Shell / Topbar` (`2082:1285`) e os padrões de Fornecedores; o modal segue o `BaseDialog`; ícones Lucide.
+Página "RistoApp - Board", seção **"Pedidos e Recebimento — Onda 2 · aprovado (2026-12-18)"** (`2131:1511`), à direita da seção de Fornecedores. Sessão de design da Onda 2 ([specs](../../../specs/purchasing/README.md); backend da Onda 2: `SPEC-02-ORDERS-DRAFTS`, `SPEC-03-RECOMMENDATIONS` e `SPEC-04-RECEIPTS`; neste texto, "Purchasing 02 a 04" são essas, não as specs de frontend de Fornecedores com os mesmos números). Situação: **aprovado pelo usuário em 2026-12-18**. As telas foram testadas numa página própria ("Pedidos e Recebimento • Testes"), que foi removida depois de mover os frames. Reaproveita a casca `Shell / Sidebar` (`2082:1191`) e `Shell / Topbar` (`2082:1285`) e os padrões de Fornecedores; o modal segue o `BaseDialog`; ícones Lucide.
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|

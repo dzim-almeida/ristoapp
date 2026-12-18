@@ -11,6 +11,7 @@ from src.core.database.base import Base
 # A module missing here makes autogenerate propose dropping its tables.
 import src.modules.auth.database.model  # noqa: F401
 import src.modules.inventory.database.model  # noqa: F401
+import src.modules.inventory.database.supplier_model  # noqa: F401
 import src.modules.recipes.database.model  # noqa: F401
 import src.modules.production.database.model  # noqa: F401
 import src.modules.operational.database.model  # noqa: F401

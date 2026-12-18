@@ -1,0 +1,44 @@
+# Purchasing — Histórico de alterações
+
+## 2026-12-18 — Purchasing 04: insumos e preços no Editar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Cartão "Insumos e preços" no Editar fornecedor: tabela paginada de vínculos (insumo, SKU e categoria, preço por unidade de exibição, data e origem da última atualização), busca de insumos para vincular ("Já vinculado" e "Limite de 20 fornecedores" desabilitados), diálogo "Editar preço" (com "Limpar preço"), desvincular desfazível e "Informar preço" nos insumos sem preço.
+- Alterações de vínculo, preço e desvínculo ficam pendentes (selos "Novo" e "Alterado"), contam na barra e vão no Salvar único como bloco `items` (`link`, `set_price`, `unlink`) só com a diferença; erros por insumo, inclusive de outra página.
+- Fornecedor inativo: busca desabilitada; vincular com Situação "Inativo" é barrado antes de enviar.
+- `listSupplierItems` e `listItemOptions` no `service`, schemas `supplier-item` e `supplier-price`, `usePendingItemChanges`, `useSupplierItems`, `useItemOptions`.
+### Alterado
+- `useSupplierEditForm` é dono das alterações pendentes e entrega um `EditSubmission` ao Salvar; `useSaveSupplier` aceita `items` e devolve `itemErrors`.
+### Decisões
+- API simulada na verificação no navegador; a pilha real não foi exercitada (sem Docker no ambiente).
+
+## 2026-12-18 — Purchasing 03: editar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Tela `/estoque/fornecedores/:supplierId` ("Fornecedor" no breadcrumb): cabeçalho com nome, selo e datas; cartões de dados (com Situação Ativo/Inativo) e de vendedores; barra fixa com "N alterações pendentes", "Descartar alterações" e "Salvar alterações".
+- Salvar único: um `PATCH` com `expected_updated_at` e só o que mudou (`vendors` como lista completa). `SUPPLIER_CHANGED` e `VENDOR_NOT_FOUND` mostram o alerta "Recarregar e descartar minhas alterações" sem perder o digitado; erros de nome e de telefone por campo e por linha; confirmações de inativar, descartar e sair.
+- Aviso "Fornecedor cadastrado…" quando a tela abre vinda do Cadastrar; ponto de encaixe da seção de insumos (Purchasing 04) e `items` já aceito no corpo.
+### Decisões
+- O fornecedor é uma fotografia (`staleTime: Infinity`, sem refetch ao voltar o foco): o `updated_at` dela é o token do Salvar.
+
+## 2026-12-18 — Purchasing 02: cadastrar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Tela `/estoque/fornecedores/novo` ("Cadastrar fornecedor"): nome e descrição (contador `N/500`), vendedores no padrão das embalagens (nome, telefone com máscara, rádio "Principal", lixeira, botão tracejado, até 10) e o aviso "Insumos e preços". O primeiro vendedor nasce principal e a lixeira do principal fica desabilitada enquanto há outros.
+- Erros por `code`: `SUPPLIER_ALREADY_EXISTS` no campo Nome; `VALIDATION_ERROR` por campo e por linha (`vendors.1.phone`); alerta geral nos demais.
+- Saída com dados preenchidos pede "Descartar o cadastro?" (`useLeaveGuard`, também no fechamento da aba). Depois de salvar abre o Editar do novo fornecedor com `state.created` (a rota do Editar entra na Purchasing 03).
+- `createSupplier` no `service`, `supplier-form.schema.ts`, `useCreateSupplier`, `SupplierDataFields` e `SupplierVendorsEditor`, reaproveitados na edição.
+### Decisões
+- Rádio "Principal" nativo (`<input type="radio">`), sem `reka-ui` (Revisão 2 da spec).
+
+## 2026-12-18 — Purchasing 01: base de Fornecedores e Lista (frontend)
+**Módulos afetados:** purchasing (frontend); inventory (frontend: botão na Visão Geral e `createInventoryRoutes`); nav (rota `/estoque/fornecedores`).
+### Adicionado
+- Lista de fornecedores em `/estoque/fornecedores` (admin e estoquista; o cozinheiro cai em `forbidden`): busca por fornecedor ou vendedor, filtro de situação, vendedor principal com telefone, nº de vendedores e de insumos, menu ⋮ com "Editar fornecedor", cartões no celular e os estados de carregando, erro, vazio e sem resultado. Filtros na URL (`busca`, `situacao`, `pagina`).
+- Base da feature `purchasing`: `service.ts` (`listSuppliers`), schemas zod (`supplierSchema`, `vendorSchema`), `purchasingKeys`, constantes de limite.
+- Botão "Fornecedores" na Visão Geral de Estoque (só admin e estoquista).
+### Alterado
+- `createInventoryRoutes(extraChildren)` no `inventory`; o `router.ts` pendura `supplierRoutes` sob `estoque`. `/compras` segue o placeholder.
+### Decisões
+- Fornecedores ficam no menu Estoque até a Onda 3 (decisão do usuário, Revisão 1 da spec).
+- Selo de situação com ponto e linha inativa esmaecida, como no frame; o rodapé usa `BaseTableFooter` (UI-04), não o texto do frame.

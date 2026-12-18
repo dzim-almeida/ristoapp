@@ -1,0 +1,236 @@
+import { describe, expect, it } from 'vitest'
+
+import type { PendingItemChanges, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
+import {
+  buildUpdatePayload,
+  cloneEditValues,
+  countChanges,
+  effectiveItemCount,
+  formatUnitPrice,
+  itemMeta,
+  priceUpdateText,
+  toEditValues,
+  toItemErrors,
+  toItemsBlock,
+} from './utils'
+
+const SUPPLIER: Supplier = {
+  id: '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
+  name: 'Distribuidora Alvorada',
+  description: null,
+  is_active: true,
+  vendors: [
+    { id: '9c1f1a6f-7a1f-4e1b-8d8f-1b2c3d4e5f60', name: 'Mariana Souza', phone: '11987654321', is_primary: true },
+    { id: '9c1f1a6f-7a1f-4e1b-8d8f-1b2c3d4e5f61', name: 'Renata Faria', phone: '11974560011', is_primary: false },
+  ],
+  item_count: 4,
+  created_at: '2026-09-03T10:00:00.000Z',
+  updated_at: '2026-12-15T14:03:11.204Z',
+}
+const TOKEN = SUPPLIER.updated_at
+
+function edited(change: (values: SupplierEditValues) => void): { base: SupplierEditValues; now: SupplierEditValues } {
+  const base = toEditValues(SUPPLIER)
+  const now = cloneEditValues(base)
+  change(now)
+  return { base, now }
+}
+
+describe('toEditValues (Purchasing 03 §7)', () => {
+  it('turns a null description into an empty text, formats phones and gives each line its own key', () => {
+    // case 1
+    const values = toEditValues(SUPPLIER)
+
+    expect(values.description).toBe('')
+    expect(values.vendors.map((vendor) => vendor.phone)).toEqual(['(11) 98765-4321', '(11) 97456-0011'])
+    expect(new Set(values.vendors.map((vendor) => vendor.key)).size).toBe(2)
+  })
+})
+
+describe('buildUpdatePayload (Purchasing 03 §8.3)', () => {
+  it('sends only the token when nothing changed', () => {
+    // case 2
+    const { base, now } = edited(() => {})
+
+    expect(buildUpdatePayload(base, now, TOKEN)).toEqual({ expected_updated_at: TOKEN })
+  })
+
+  it('sends the name and the token when only the name changed', () => {
+    // case 3
+    const { base, now } = edited((values) => (values.name = ' Alvorada Nova '))
+
+    expect(buildUpdatePayload(base, now, TOKEN)).toEqual({ expected_updated_at: TOKEN, name: 'Alvorada Nova' })
+  })
+
+  it('clears the description with null and leaves an equal one out', () => {
+    // case 4
+    const base = { ...toEditValues(SUPPLIER), description: 'Secos' }
+    const cleared = { ...base, description: '  ' }
+
+    expect(buildUpdatePayload(base, cleared, TOKEN).description).toBeNull()
+    expect(buildUpdatePayload(base, { ...base }, TOKEN)).not.toHaveProperty('description')
+  })
+
+  it('sends the situation when it changed', () => {
+    // case 5
+    const { base, now } = edited((values) => (values.is_active = false))
+
+    expect(buildUpdatePayload(base, now, TOKEN)).toEqual({ expected_updated_at: TOKEN, is_active: false })
+  })
+
+  it('sends the whole vendor list: existing with id, new without, removed absent, digits only', () => {
+    // case 6
+    const { base, now } = edited((values) => {
+      values.vendors[0]!.name = 'Mariana Souza Lima'
+      values.vendors.pop() // Renata leaves
+      values.vendors.push({ key: 'n1', id: null, name: 'Bruno Dias', phone: '(11) 91234-5678', is_primary: false })
+    })
+
+    expect(buildUpdatePayload(base, now, TOKEN).vendors).toEqual([
+      { id: SUPPLIER.vendors[0]!.id, name: 'Mariana Souza Lima', phone: '11987654321', is_primary: true },
+      { name: 'Bruno Dias', phone: '11912345678', is_primary: false },
+    ])
+  })
+
+  it('treats swapping the primary as a change of the vendors', () => {
+    // case 7
+    const { base, now } = edited((values) => {
+      values.vendors[0]!.is_primary = false
+      values.vendors[1]!.is_primary = true
+    })
+
+    expect(buildUpdatePayload(base, now, TOKEN).vendors).toHaveLength(2)
+  })
+
+  it('carries the items block only when it has an operation', () => {
+    // case 8
+    const { base, now } = edited(() => {})
+    const empty = { link: [], set_price: [], unlink: [] }
+    const block = { link: [{ item_id: 'a', price: '10.0000' }], set_price: [], unlink: [] }
+
+    expect(buildUpdatePayload(base, now, TOKEN, empty)).not.toHaveProperty('items')
+    expect(buildUpdatePayload(base, now, TOKEN, block).items).toEqual(block)
+  })
+})
+
+describe('countChanges', () => {
+  it('counts name, description and situation once each', () => {
+    // case 9
+    const { base, now } = edited((values) => {
+      values.name = 'Outro'
+      values.description = 'Nova'
+      values.is_active = false
+    })
+
+    expect(countChanges(base, now)).toBe(3)
+  })
+
+  it('counts an added and a removed vendor, adds the item operations and returns to zero when undone', () => {
+    // case 9
+    const { base, now } = edited((values) => {
+      values.vendors.pop()
+      values.vendors.push({ key: 'n1', id: null, name: 'Bruno Dias', phone: '(11) 91234-5678', is_primary: false })
+    })
+
+    expect(countChanges(base, now)).toBe(2)
+    expect(countChanges(base, now, 3)).toBe(5)
+    expect(countChanges(base, cloneEditValues(base))).toBe(0)
+    const typedAndUndone = cloneEditValues(base)
+    typedAndUndone.name = 'Outro'
+    typedAndUndone.name = base.name
+    expect(countChanges(base, typedAndUndone)).toBe(0)
+  })
+})
+
+const REF: SupplierItemRef = {
+  id: '3c2a0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
+  name: 'Leite integral',
+  sku: 'LT-014',
+  category_name: 'Laticínios',
+  unit: 'l',
+  base_unit: 'ml',
+  is_active: true,
+}
+const EMPTY: PendingItemChanges = { link: [], setPrice: [], unlink: [] }
+
+describe('formatUnitPrice and itemMeta (Purchasing 04 §8.3)', () => {
+  it('formats the price per display unit with two to four places', () => {
+    // case 1
+    expect(formatUnitPrice('24.5000', 'l')).toBe('R$ 24,50 / L')
+    expect(formatUnitPrice('0.0125', 'kg')).toBe('R$ 0,0125 / kg')
+    expect(formatUnitPrice('1234.5', 'kg')).toBe('R$ 1.234,50 / kg')
+  })
+
+  it('shows the SKU and the category, or only the category', () => {
+    // case 2
+    expect(itemMeta(REF)).toBe('SKU LT-014 · Laticínios')
+    expect(itemMeta({ ...REF, sku: null })).toBe('Laticínios')
+  })
+
+  it('gives the date and the origin of the last price change, or null without a price', () => {
+    // case 3
+    const row = (source: SupplierItem['price_source']): SupplierItem => ({
+      item: REF,
+      price: '24.5000',
+      price_updated_at: '2026-12-12T15:00:00.000Z',
+      price_source: source,
+      linked_at: '2026-09-03T10:00:00.000Z',
+    })
+
+    expect(priceUpdateText(row('entry'))).toEqual({ date: '12/12/2026', source: 'Entrada' })
+    expect(priceUpdateText({ ...row(null), price: null, price_updated_at: null })).toBeNull()
+    expect(
+      (['manual', 'entry', 'reversal', 'base_unit_change'] as const).map((source) => priceUpdateText(row(source))!.source),
+    ).toEqual(['Manual', 'Entrada', 'Estorno', 'Unidade alterada'])
+  })
+})
+
+describe('toItemsBlock, toItemErrors and effectiveItemCount', () => {
+  it('has no block without an operation', () => {
+    // case 4
+    expect(toItemsBlock(EMPTY).block).toBeUndefined()
+  })
+
+  it('builds the three lists with the ids in the order sent, omitting a missing price on link and keeping null on set_price', () => {
+    // case 4
+    const changes: PendingItemChanges = {
+      link: [{ item: REF, price: null }, { item: { ...REF, id: 'b' }, price: '10.0000' }],
+      setPrice: [{ itemId: 'c', price: null, page: 2 }],
+      unlink: [{ itemId: 'd', page: 1 }],
+    }
+
+    const { block, index } = toItemsBlock(changes)
+
+    expect(block).toEqual({
+      link: [{ item_id: REF.id }, { item_id: 'b', price: '10.0000' }],
+      set_price: [{ item_id: 'c', price: null }],
+      unlink: ['d'],
+    })
+    expect(block!.link[0]).not.toHaveProperty('price')
+    expect(index).toEqual({ link: [REF.id, 'b'], set_price: ['c'], unlink: ['d'] })
+  })
+
+  it('translates the paths of the API back to the item id and ignores other paths', () => {
+    // case 5
+    const index = { link: ['a', 'b'], set_price: ['c'], unlink: ['d'] }
+
+    expect(
+      toItemErrors(
+        { 'items.link.1.item_id': 'Já vinculado.', 'items.unlink.0': 'Sem vínculo.', 'items.set_price.5.item_id': 'x', name: 'y', 'is_active': 'z' },
+        index,
+      ),
+    ).toEqual({ b: 'Já vinculado.', d: 'Sem vínculo.' })
+  })
+
+  it('adds the pending links and subtracts the pending unlinks', () => {
+    // case 6
+    const changes: PendingItemChanges = {
+      link: [{ item: REF, price: null }, { item: { ...REF, id: 'b' }, price: null }],
+      setPrice: [],
+      unlink: [{ itemId: 'd', page: 1 }],
+    }
+
+    expect(effectiveItemCount(12, changes)).toBe(13)
+    expect(effectiveItemCount(12, EMPTY)).toBe(12)
+  })
+})

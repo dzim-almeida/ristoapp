@@ -2,20 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Nenhuma spec nova. Usa `core/validators` (`BRPhone`) e a estrutura do `inventory` (Inventory 01 a 51) |
 | Bloqueia     | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); spec de frontend das telas de Fornecedores (fase 4 da série, depois do design) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01, F-02, F-05 e Q-05; [índice da série](../purchasing/README.md). Figma: Fornecedores 01 Lista (`2083:1190`), 02 Cadastrar (`2085:1297`) e 03 Editar (`2085:1535`) ([links](../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01, F-02, F-05 e Q-05; [índice da série](../../purchasing/README.md). Figma: Fornecedores 01 Lista (`2083:1190`), 02 Cadastrar (`2085:1297`) e 03 Editar (`2085:1535`) ([links](../../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
-> **Revisão 1 (2026-12-18) — Editar em formulário único (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** o frame 03 grava dados, situação, vendedores, vínculos e preços num só "Salvar alterações", tudo ou nada ([revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2; Q1 a Q4 na recomendação A).
+> **Revisão 1 (2026-12-18) — Editar em formulário único (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** o frame 03 grava dados, situação, vendedores, vínculos e preços num só "Salvar alterações", tudo ou nada ([revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2; Q1 a Q4 na recomendação A).
 > - `PATCH /suppliers/{supplier_id}` vira a **gravação única** do Editar (§4.1): `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como **lista completa** (com `id` atualiza, sem `id` cria, ausente remove). O bloco `items` entra na [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (Revisão 1 dela).
 > - Saem `PATCH /suppliers/{supplier_id}/status` e as quatro rotas de vendedor (Q2; Q3: o menu ⋮ da lista só abre o Editar). Saem `VENDOR_LIMIT_REACHED` e `VENDOR_IS_PRIMARY`: o limite e o principal viram validação do corpo (`422`).
 > - Erro de negócio para no primeiro e traz o caminho da linha em `field` (`vendors.{i}.id`), como o `core/errors.py` já monta para o `422`.
 > - Toda gravação que muda algo grava `suppliers.updated_at`; a Entrada (Inventory 54) e as rotas por par da 53 não.
 > - O aviso de nome parecido saiu do design (fica o `409`). Casos 08 a 11, 17 a 27 e 29 revistos; casos 33 a 37 novos.
+
+> **Revisão 2 (2026-12-18):** `item_count` passou a contar `supplier_items` com a [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`count_items_by_supplier` real). `suppliers.updated_at` é gravado com `clock_timestamp()` (não `now()`): duas gravações na mesma transação precisam diferir. Arquivo de apoio fora da lista: `tests/modules/inventory/conftest.py` (`purge_company` apaga fornecedores). Docs do §8: `rules/backend-architecture.md` e `CODEMAP.md`.
 
 ---
 
@@ -38,7 +40,7 @@ O fornecedor mora no `inventory` (decisão 7), em tabelas sem prefixo `inventory
 - Fornecedor na Entrada: [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
 - Telas: spec de frontend da série, depois do design.
 - Auditoria das edições de fornecedor e vendedor (o documento original pedia; a V2 não traz, e "tudo que o escopo não cita saiu do MVP"). Registrado em §7 (D9).
-- Aviso de nome parecido (o documento original §9): o design o removeu ([links do Figma](../../docs/purchasing/figma/LINKS.md), divergências); o backend recusa só o nome igual (D4).
+- Aviso de nome parecido (o documento original §9): o design o removeu ([links do Figma](../../../docs/purchasing/figma/LINKS.md), divergências); o backend recusa só o nome igual (D4).
 - Rotas por ação de vendedor (incluir, editar, tornar principal, remover) e de situação: removidas na Revisão 1 (Q2 e Q3); o Editar grava tudo pela rota única.
 - Busca por telefone: telefone é dado pessoal e não vai em query string (`api-contract.md` §1.5). Registrado em §7 (D6).
 - Exclusão de fornecedor: nunca (decisão 8). Inativar é o caminho.
@@ -423,15 +425,15 @@ A decisão 7 pede que "o resto do `inventory` use fornecedor só por funções d
 
 ## 9. Critérios de aceite
 
-- [ ] Admin e estoquista cadastram, leem, editam, inativam e reativam fornecedores; o cozinheiro recebe `403` em toda rota (casos 01 a 12).
-- [ ] Nome único por empresa, também sob corrida (casos 04, 05 e 28).
-- [ ] Lista com busca por fornecedor ou vendedor, filtro de situação, vendedor principal, `vendor_count` e `item_count`, paginada (casos 13 a 16).
-- [ ] Vendedores pela gravação única: telefone brasileiro, até 10, um principal, criar, atualizar e remover numa gravação, também sob corrida (casos 18 a 27 e 29).
-- [ ] Gravação única tudo ou nada, com `expected_updated_at` e `updated_at` (casos 33 a 37).
-- [ ] Isolamento: nada de outra empresa é lido ou alterado (casos 17 e 27).
-- [ ] Fachada protegida pelo teste de arquitetura (caso 30).
-- [ ] Migração sobe e desce (casos 31 e 32); `uv run alembic check` sem pendências.
-- [ ] Suíte completa do backend verde (`TEST_DB=local uv run pytest`).
+- [x] Admin e estoquista cadastram, leem, editam, inativam e reativam fornecedores; o cozinheiro recebe `403` em toda rota (casos 01 a 12).
+- [x] Nome único por empresa, também sob corrida (casos 04, 05 e 28).
+- [x] Lista com busca por fornecedor ou vendedor, filtro de situação, vendedor principal, `vendor_count` e `item_count`, paginada (casos 13 a 16).
+- [x] Vendedores pela gravação única: telefone brasileiro, até 10, um principal, criar, atualizar e remover numa gravação, também sob corrida (casos 18 a 27 e 29).
+- [x] Gravação única tudo ou nada, com `expected_updated_at` e `updated_at` (casos 33 a 37).
+- [x] Isolamento: nada de outra empresa é lido ou alterado (casos 17 e 27).
+- [x] Fachada protegida pelo teste de arquitetura (caso 30).
+- [x] Migração sobe e desce (casos 31 e 32); `uv run alembic check` sem pendências.
+- [x] Suíte completa do backend verde (`TEST_DB=local uv run pytest`).
 
 ## 10. Casos de teste
 

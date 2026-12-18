@@ -20,6 +20,8 @@
 
 > **Revisão 6 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
 
+> **Revisão 7 (2026-12-18) — Fornecedores (Inventory 53):** a troca de unidade base limpa o preço de todos os vínculos de fornecedor do insumo (`supplier_bridge.clear_item_prices`, origem `base_unit_change`, com histórico): preço por grama não vale por mililitro.
+
 ---
 
 ## 1. Objetivo

@@ -497,6 +497,22 @@ async def get_items_by_ids(
     return list(await session.scalars(stmt))
 
 
+async def lock_items_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> list[InventoryItem]:
+    """FOR UPDATE on several items in one query, ordered by id: two callers locking overlapping sets
+    in opposite orders never wait for each other (Inventory 53 §6.2.5). Unknown ids and other
+    companies' are left out."""
+    stmt = (
+        select(InventoryItem)
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
+        .order_by(InventoryItem.id)
+        .with_for_update(of=InventoryItem)
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def search_item_ids(
     session: AsyncSession, *, company_id: uuid.UUID, normalized_search: str, limit: int
 ) -> list[uuid.UUID]:
@@ -868,7 +884,11 @@ async def summary_totals(
     )
     # A line reversed by hand is its own reversal; the lines of a document share its reference
     reversal_key = case(
-        (reversal_lines.c.origin.is_(None), cast(reversal_lines.c.id, Text)),
+        # A purchasing line is reversed by item (purchasing decision 17), like a manual one (Inventory 54 D8)
+        (
+            or_(reversal_lines.c.origin.is_(None), reversal_lines.c.origin == StockOrigin.PURCHASING),
+            cast(reversal_lines.c.id, Text),
+        ),
         else_=reversal_lines.c.origin + ":" + cast(reversal_lines.c.reference_id, Text),
     )
     reversals = select(func.count(func.distinct(reversal_key))).select_from(reversal_lines)

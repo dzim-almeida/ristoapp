@@ -2,15 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md), [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) |
 | Bloqueia     | Specs da Onda 2 do `purchasing` (recebimento e estorno do pedido, E-01 a E-04); spec de frontend da Nova movimentação com fornecedor (fase 4) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 5, 7, 9, 15 e 17; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-03, I-04 e base de E-01 e E-03; [Transactions 02](../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) (Entrada) e [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno). Sem frame |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 5, 7, 9, 15 e 17; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-03, I-04 e base de E-01 e E-03; [Transactions 02](../../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) (Entrada) e [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno). Sem frame |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
-> **Revisão 1 (2026-12-18) — Entrada com o mesmo custo passa a ser a dona do preço (specs da Onda 2 de Compras; Q6 A, aprovada pelo usuário em 2026-12-18):** ([Purchasing 04](../purchasing/SPEC-04-RECEIPTS-PURCHASING.md) §6.3)
+> **Revisão 1 (2026-12-18) — Entrada com o mesmo custo passa a ser a dona do preço (specs da Onda 2 de Compras; Q6 A, aprovada pelo usuário em 2026-12-18):** ([Purchasing 04](../../purchasing/SPEC-04-RECEIPTS-PURCHASING.md) §6.3)
 > - **Motivo:** a correção de valor do recebimento grava a Entrada nova **antes** de estornar a antiga (o estorno exige saldo, caso 28). Se o custo unitário for o mesmo (correção só da quantidade), `apply_price` não grava nada, o `price_movement_id` continua o da Entrada antiga e o estorno dela devolve o preço anterior ao recebimento (§6.6). O mesmo acontece hoje com duas Entradas manuais de mesmo custo e o estorno da primeira.
 > - **Mudança:** `record_entry_price` (§6.6) com o **mesmo valor** não grava histórico nem muda `price_updated_at`, mas passa `price_source = entry` e `price_movement_id` para a Entrada nova. Um preço igual confirmado por uma Entrada mais nova pertence a ela; o estorno da antiga deixa de mexer no preço. Correção manual com o mesmo valor (`source = manual`) continua sem mudar nada.
 > - **Onde:** `services/supplier_bridge.py` (`record_entry_price`) e `services/supplier_items.py` (`apply_price` ganha `take_ownership: bool = False`, usado só pela Entrada; [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), Revisão 2).
@@ -343,23 +343,23 @@ Dois itens corrigidos no mesmo pedido são dois estornos (decisão 17: estorno p
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Transactions 02](../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md): revisão — `supplier_id` na Entrada.
-- [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md): revisão — `PURCHASE_MOVEMENT_NOT_REVERSIBLE` e a volta do preço.
+- [Transactions 02](../../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md): revisão — `supplier_id` na Entrada.
+- [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md): revisão — `PURCHASE_MOVEMENT_NOT_REVERSIBLE` e a volta do preço.
 - `rules/backend-architecture.md` §4, contrato do `inventory`: item "Compras, para o `purchasing` (Inventory 54)" com os 5 nomes e a regra de quem confere a senha.
 - `docs/inventory/SUMMARY.md`, `docs/inventory/CHANGELOG.md`, `docs/transactions/SUMMARY.md` e `docs/transactions/CHANGELOG.md`.
 - `docs/purchasing/README.md`: a Onda 1 pronta no backend.
 
 ## 9. Critérios de aceite
 
-- [ ] Entrada aceita fornecedor ativo e vinculado e recusa os outros casos com os códigos do §4.1 (casos 01 a 07).
-- [ ] Entrada com fornecedor atualiza o preço na mesma transação, com histórico; o mesmo valor não grava nada; Entrada recusada não muda preço (casos 08 a 11).
-- [ ] `MovementOut.supplier` em lista, criação e estorno (casos 12 e 13).
-- [ ] Estorno em Movimentações recusa a origem `purchasing`; estorno de Entrada manual com fornecedor devolve o preço anterior só se ele veio dela (casos 14 a 16).
-- [ ] `post_purchase_entry` grava com origem `purchasing` e referência, sem `commit`, com as mesmas recusas da rota (casos 17 a 23).
-- [ ] `reverse_purchase_entry` estorna só linha de compra da mesma referência, sem `commit`, com as recusas e a volta do preço (casos 24 a 30).
-- [ ] Concorrência sem impasse nem preço errado (casos 31 a 34).
-- [ ] Migração sobe e desce; `alembic check` limpo (casos 35 e 36).
-- [ ] `tests/test_architecture.py` verde com as listas novas; suíte completa do backend verde.
+- [x] Entrada aceita fornecedor ativo e vinculado e recusa os outros casos com os códigos do §4.1 (casos 01 a 07).
+- [x] Entrada com fornecedor atualiza o preço na mesma transação, com histórico; o mesmo valor não grava nada; Entrada recusada não muda preço (casos 08 a 11).
+- [x] `MovementOut.supplier` em lista, criação e estorno (casos 12 e 13).
+- [x] Estorno em Movimentações recusa a origem `purchasing`; estorno de Entrada manual com fornecedor devolve o preço anterior só se ele veio dela (casos 14 a 16).
+- [x] `post_purchase_entry` grava com origem `purchasing` e referência, sem `commit`, com as mesmas recusas da rota (casos 17 a 23).
+- [x] `reverse_purchase_entry` estorna só linha de compra da mesma referência, sem `commit`, com as recusas e a volta do preço (casos 24 a 30).
+- [x] Concorrência sem impasse nem preço errado (casos 31 a 34).
+- [x] Migração sobe e desce; `alembic check` limpo (casos 35 e 36).
+- [x] `tests/test_architecture.py` verde com as listas novas; suíte completa do backend verde.
 
 ## 10. Casos de teste
 

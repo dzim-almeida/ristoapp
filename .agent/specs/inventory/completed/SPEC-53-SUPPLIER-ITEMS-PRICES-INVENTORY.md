@@ -2,15 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (fornecedores e a fachada `supplier_bridge`) |
 | Bloqueia     | [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); specs de frontend de Fornecedores e do detalhe do insumo (fase 4) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../purchasing/README.md) (pendência da constraint composta); Figma Fornecedores 03 Editar (`2085:1535`, [links](../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../../purchasing/README.md) (pendência da constraint composta); Figma Fornecedores 03 Editar (`2085:1535`, [links](../../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
-> **Revisão 1 (2026-12-18) — vínculos no Salvar único do Editar (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** ([revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3; Q4 na recomendação A)
+> **Revisão 1 (2026-12-18) — vínculos no Salvar único do Editar (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** ([revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3; Q4 na recomendação A)
 > - A gravação única da [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`PATCH /suppliers/{supplier_id}`, Revisão 1 dela) ganha o bloco `items` como **diferença** (a tabela do Editar é paginada): `link`, `set_price`, `unlink`, até 100 operações, cada insumo uma vez (§4.1). As regras de cada operação são as das rotas por par; o primeiro erro desfaz tudo, com `field = items.{bloco}.{i}.item_id`.
 > - Regras do vínculo avaliadas contra a **situação final** do fornecedor na gravação (inativar e vincular juntos → `409 SUPPLIER_INACTIVE`).
 > - Ordem de travas para vários insumos: insumos por `id` (`lock_items`, nova em `services/items.py`) → fornecedor → vínculos (§6.2.5).
@@ -442,20 +442,20 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
 - [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md): revisão — `item_count` real.
-- [Inventory 04](./completed/SPEC-04-ITEM-LIFECYCLE-INVENTORY.md): revisão — a troca de unidade base limpa o preço dos fornecedores.
+- [Inventory 04](./SPEC-04-ITEM-LIFECYCLE-INVENTORY.md): revisão — a troca de unidade base limpa o preço dos fornecedores.
 - `docs/inventory/SUMMARY.md` e `CHANGELOG.md`.
 
 ## 9. Critérios de aceite
 
-- [ ] Vincular, corrigir preço e desvincular pelas rotas do fornecedor, com as recusas do §4 (casos 01 a 16).
-- [ ] Preço recebido e devolvido na unidade de exibição, gravado na base, com histórico de toda mudança e sem histórico para o mesmo valor (casos 05 a 10).
-- [ ] Fornecedores do insumo no detalhe, com ordem e preço (casos 21 a 25).
-- [ ] Troca de unidade base limpa os preços com histórico; exclusão de insumo recém-criado leva vínculos e histórico (casos 17 e 18).
-- [ ] Isolamento por empresa no service e no banco (casos 19, 20, 25, 38 e 42).
-- [ ] Bloco `items` da gravação única, tudo ou nada, e busca para vincular (casos 31 a 43).
-- [ ] Concorrência sem impasse e sem duplicidade (casos 26 a 28).
-- [ ] Migração sobe e desce; `alembic check` limpo (casos 29 e 30).
-- [ ] Suíte completa do backend verde.
+- [x] Vincular, corrigir preço e desvincular pelas rotas do fornecedor, com as recusas do §4 (casos 01 a 16).
+- [x] Preço recebido e devolvido na unidade de exibição, gravado na base, com histórico de toda mudança e sem histórico para o mesmo valor (casos 05 a 10).
+- [x] Fornecedores do insumo no detalhe, com ordem e preço (casos 21 a 25).
+- [x] Troca de unidade base limpa os preços com histórico; exclusão de insumo recém-criado leva vínculos e histórico (casos 17 e 18).
+- [x] Isolamento por empresa no service e no banco (casos 19, 20, 25, 38 e 42).
+- [x] Bloco `items` da gravação única, tudo ou nada, e busca para vincular (casos 31 a 43).
+- [x] Concorrência sem impasse e sem duplicidade (casos 26 a 28).
+- [x] Migração sobe e desce; `alembic check` limpo (casos 29 e 30).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

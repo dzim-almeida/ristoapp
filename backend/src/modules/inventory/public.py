@@ -103,6 +103,16 @@ from src.modules.inventory.services.production_output import (
     post_production_output,
 )
 from src.modules.inventory.services.contract import StockReference, StockShortage
+
+# Purchases, for the purchasing module (Inventory 54, purchasing decision 5): the Entrada of a received
+# order item and its reversal. Nothing commits.
+from src.modules.inventory.schemas.movements import PurchaseRequest
+from src.modules.inventory.services.purchase_ledger import (
+    PostedPurchase,
+    ReversedPurchase,
+    post_purchase_entry,
+    reverse_purchase_entry,
+)
 from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
     SemiPreparedNameTakenError,
@@ -351,4 +361,10 @@ __all__ = [
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    # Purchases, for the purchasing module (Inventory 54)
+    "PurchaseRequest",
+    "PostedPurchase",
+    "ReversedPurchase",
+    "post_purchase_entry",
+    "reverse_purchase_entry",
 ]

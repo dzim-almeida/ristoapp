@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-18
 - **Módulo:** purchasing
-- **Spec relacionada:** Purchasing 03 e 04 (backend); specs de frontend da Onda 2 (a escrever)
+- **Spec relacionada:** backend da Onda 2 `SPEC-03-RECOMMENDATIONS-PURCHASING` e `SPEC-04-RECEIPTS-PURCHASING` (não as specs de frontend de Fornecedores com os mesmos números); specs de frontend da Onda 2 (a escrever)
 - **Tipo:** decisão
 
 ## Contexto

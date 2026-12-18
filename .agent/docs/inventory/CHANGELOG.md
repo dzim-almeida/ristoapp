@@ -1,6 +1,45 @@
 # Inventory — Histórico de alterações
 
-> Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+
+## 2026-12-18 — Purchasing 01: botão "Fornecedores" na Visão Geral de Estoque (frontend)
+**Módulos afetados:** inventory (frontend); purchasing. Sem mudança de API.
+### Adicionado
+- Botão "Fornecedores" (admin e estoquista) depois de "Grupos" na Visão Geral; `createInventoryRoutes(extraChildren)` pendura as rotas de fornecedores sob `estoque`.
+
+## 2026-12-18 — Inventory 54: fornecedor na Entrada, origem `purchasing` e contrato de compras (backend)
+**Módulos afetados:** inventory (backend); transactions (a Entrada e o estorno); purchasing (contrato para a Onda 2).
+### Adicionado
+- `stock_movements.supplier_id` (opcional, só em `purchase`, FK composta com `suppliers`), origem `purchasing` (`CHECK origin_valid` recriado) e os `CHECK` `supplier_only_on_purchase` e `purchasing_origin_types`, na migração `d301118bfa41`.
+- `supplier_id` no corpo da Entrada (`POST /movements`): só fornecedor ativo e vinculado ao insumo (`404 SUPPLIER_NOT_FOUND`, `409 SUPPLIER_INACTIVE`, `422 SUPPLIER_NOT_LINKED`, sempre com `field=supplier_id`); a Entrada atualiza o preço do vínculo pelo custo unitário, com histórico, na mesma transação e com o insumo travado. `MovementOut.supplier` (`{id, name}` ou `null`).
+- Estorno de Entrada que definiu o preço devolve o preço anterior (`price_source = reversal`); a rota de estorno recusa linha de origem `purchasing` com `409 PURCHASE_MOVEMENT_NOT_REVERSIBLE`.
+- `public.py`: `PurchaseRequest`, `PostedPurchase`, `ReversedPurchase`, `post_purchase_entry` e `reverse_purchase_entry` (sem `commit`), em `services/purchase_ledger.py`.
+### Alterado
+- `stage_movement` aceita `reference` (a Entrada do recebimento) e `reverse_movement` foi dividido em `stage_reversal` (mesmo comportamento). O card de estornos conta o estorno de compras por linha (decisão 17).
+### Decisões
+- A importação de movimentações por planilha segue sem fornecedor (D9). A linha de estorno não leva fornecedor (D2).
+
+## 2026-12-18 — Inventory 53: vínculo insumo × fornecedor, preço e histórico (backend)
+**Módulos afetados:** inventory (backend); purchasing (série de Compras, Onda 1).
+### Adicionado
+- Tabelas `supplier_items` (vínculo e preço atual, por unidade-base) e `supplier_price_history` (histórico só de inserção, pelo par fornecedor × insumo) e `uq_inventory_items_company_id` em `inventory_items` (alvo das FKs compostas que impedem vínculo entre empresas), na migração `5f6c02bbb7de`.
+- Rotas do vínculo: `GET`, `POST` em `/suppliers/{id}/items`, `PATCH` e `DELETE` em `/suppliers/{id}/items/{item_id}`, `GET /items/{id}/suppliers` e `GET /suppliers/{id}/item-options` (busca para vincular, até 20, com `is_linked` e `at_supplier_limit`).
+- Bloco `items` (`link`, `set_price`, `unlink`, até 100 operações) na gravação única `PATCH /suppliers/{id}`, avaliado contra a situação final do fornecedor, com `field = items.{bloco}.{i}.item_id`.
+- `lock_items` (trava em lote por `id`), `apply_price` (único ponto que muda preço) e `supplier_bridge.clear_item_prices`.
+### Alterado
+- `item_count` do fornecedor passou a contar os vínculos. A troca de unidade base do insumo limpa os preços dos vínculos (`price_source = base_unit_change`, com histórico).
+### Decisões
+- Ordem de travas insumo → fornecedor → vínculo em toda escrita de preço (evita impasse com a Entrada, Inventory 54).
+
+## 2026-12-18 — Inventory 52: fornecedores e vendedores (backend)
+**Módulos afetados:** inventory (backend); purchasing (a spec pertence à série de Compras, Onda 1).
+### Adicionado
+- Tabelas `suppliers` e `supplier_vendors` (migração `285bc109e4a9`): nome único por empresa pela forma normalizada, FK composta `(company_id, supplier_id)`, índice parcial `uq_supplier_vendors_primary` (um principal por fornecedor) e `CHECK` do telefone (só dígitos, 10 ou 11).
+- Rotas `GET/POST /api/v1/inventory/suppliers`, `GET` e `PATCH /suppliers/{supplier_id}` (admin e estoquista; cozinheiro `403`). O `PATCH` é a gravação única do Editar: `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como lista completa (com `id` atualiza, sem `id` cria, ausente remove), tudo ou nada.
+- Lista com busca por fornecedor ou vendedor (sem acento, nunca por telefone), filtro de situação, vendedor principal e contagens (`item_count` sempre `0` até a Inventory 53).
+- Fachada `services/supplier_bridge.py` (vazia) e teste de arquitetura que impede o resto do `inventory` de importar arquivos de fornecedor.
+### Decisões
+- `suppliers.updated_at` é gravado com `clock_timestamp()` quando algo muda (não `now()`): duas gravações na mesma transação precisam diferir.
 
 ## 2026-12-14 — Inventory 51: opção "conta no CMV" nas telas de grupos (frontend)
 **Módulos afetados:** inventory (frontend). Sem mudança de API.
@@ -75,101 +114,4 @@
 - Importação de insumos: coluna "Grupo" obrigatória e "Categoria" opcional, presa ao grupo; a importação não cria nem reativa categoria (sai `category_action`, entra `original_group`).
 - A trava do grupo nas escritas da Inventory 46 passa a `FOR NO KEY UPDATE` (corrige um deadlock entre desvincular e cadastrar insumo).
 - Scripts de seed criam o grupo "Geral" com as categorias vinculadas.
-
-## 2026-12-12 — Inventory 46: grupos de insumos (backend)
-**Módulos afetados:** inventory (backend)
-### Adicionado
-- Tabelas `inventory_groups` (nome único sem acento e sem maiúsculas, `is_system` com um por empresa) e `inventory_group_categories` (vínculo N:N grupo ↔ categoria, `CASCADE` dos dois lados); `inventory_items.group_id`, ainda nulo; tipo `group` na auditoria.
-- Migração `097ca7dd5579` com os dados: um grupo por categoria de insumo comprado; o grupo de sistema **Produção** para os produzidos, que passam à categoria de estoque com o nome da categoria da sub-receita (criada se faltar); um vínculo por par em uso; "Semi-preparados" vazia excluída; "Produção" de insumo comprado vira o grupo "Produção (comprados)". O `downgrade` recusa quando há auditoria de grupo.
-- Rotas `GET /groups`, `GET /groups/options`, `GET /groups/{id}` (todos os papéis) e `POST`/`PATCH`/`DELETE /groups`, `POST /groups/{id}/categories` (criar e vincular, ou vincular existente, inclusive inativa) e `DELETE /groups/{id}/categories/{category_id}` (só admin). Limites de 10 grupos (trava por empresa) e 15 categorias por grupo (`FOR UPDATE` no grupo); "Produção" reservado; grupo de sistema travado; auditoria de cada escrita.
-### Alterado
-- `services/categories.py`: `insert_category` extraído de `create_category` (sem mudança de comportamento das rotas de categoria).
-### Decisões
-- Caso 53 testado com a troca de categoria de um insumo já no grupo (Revisão 2 da spec): o `INSERT` esperaria a trava do grupo.
-
-## 2026-12-10 — Revisão de nomenclatura: "Comprados" e "Produzidos" ([ADR-002](./adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md)) e Inventory 44
-**Módulos afetados:** inventory (frontend e backend), production, sales, movements
-### Alterado
-- O seletor e o filtro de tipo passam de "Insumo bruto" / "Insumo semi-preparado" para **"Comprados"** / **"Produzidos"**; selos e textos "Semi-preparado" viram "Produzido" (estoque, vendas, movimentações, lotes). Identificadores e URLs (`?tipo=bruto`, `?tipo=semi-preparado`) não mudam.
-- Tabela de lotes do insumo: coluna "Lote / Fabricação" vira "Lote".
-### Adicionado
-- Inventory 45 (backend): mensagens de erro com o vocabulário novo ("insumos comprados", "produzidos", "produção"); códigos e contrato não mudam. Vale também para `sales`, `tech-spec` (`recipes`) e `production`.
-- Inventory 44 (backend): `GET /inventory/lots?exclude_depleted=true` deixa os lotes de saldo zero fora da página e do total. O padrão da API não muda.
-
-## 2026-12-10 — Merge da `develop` (importação de insumos) na série da contagem
-**Módulos afetados:** inventory (backend, frontend e docs), sales (frontend)
-### Corrigido
-- `is_below_minimum` aceita limite pendente (`None`): com um insumo importado sem mínimo, o resumo do Estoque respondia 500. Insumo com limites pendentes nunca conta como abaixo do mínimo (F12 e Inventory 43).
-### Alterado
-- Revisão de merge do Alembic `a5ec30c7b330`, sem operações: junta a head da importação (`e41b9ac7026d`) e a da série da contagem (`c8c1681ad041`).
-- A spec dos limites pendentes passa a ser a Inventory 43 (o 27 já era das leituras para contagens).
-- Visão Geral: o aviso de limites pendentes fica acima da faixa da última contagem. O lembrete de saldo de vendas continua fora (Inventory 32), e o cozinheiro não vê o aviso (não busca o resumo).
-- Vendas: a prévia e o resultado seguem sem mínimo, nível nem falta (Sales 20 e 21). Os ajustes da `develop` para mínimo pendente nesses campos saem junto com eles, e `BelowMinimumTable.vue` continua removido.
-
-## 2026-12-11 — Confirmação de nova categoria na importação de insumos
-
-- A prévia exibe os nomes de categorias com inicial maiúscula e reconhece grafias equivalentes em qualquer caixa.
-- A ação Criar categoria abre uma confirmação com o nome formatado e atualiza a prévia após o cadastro.
-
-## 2026-12-10 — Conferência antes de confirmar a importação
-
-- A confirmação pede uma nova prévia se o cadastro de categorias mudar o vínculo de um insumo depois da conferência.
-
-## 2026-12-11 — Fator de Correção na importação de insumos
-
-- O modelo, a associação de colunas e a prévia incluem o Fator de Correção. Quando ausente, o cadastro usa 1,00.
-
-## 2026-12-10 — Precisão numérica na importação Excel
-
-- Remove resíduos de ponto flutuante das células numéricas, mantendo a validação de casas decimais e o texto informado na planilha.
-
-## 2026-12-09 — Categorias na importação de insumos
-
-- A prévia reconhece categorias ativas com grafia equivalente, sugere criar ou reativar as demais e pode ser atualizada após o ajuste.
-- A prévia mostra o campo e o motivo da validação em português, incluindo nome longo e limites de estoque inválidos.
-- Insumos em unidades (un) exigem números inteiros no mínimo, máximo e saldo inicial da planilha.
-
-## 2026-12-03 — Conferência de importação de insumos
-
-- Removido o passo a passo. A prévia usa o rodapé padrão e exibe 20 linhas por página.
-- A seleção em lote prioriza insumos com limites pendentes. O cadastro confirmado volta automaticamente para a Visão Geral do Estoque.
-
-## 2026-12-02 — Limites de estoque pendentes na importação (Inventory 43)
-**Módulos afetados:** inventory, sales e recipes
-### Alterado
-- Mínimo e máximo ausentes deixam de bloquear a importação. A prévia mostra as pendências e o Estoque oferece um aviso com acesso à lista filtrada.
-- A lista, os indicadores, Vendas e Fichas Técnicas passam a reconhecer o estado de limites pendentes.
-
-## 2026-12-02 — Padronização da importação de insumos
-**Módulo afetado:** inventory (frontend)
-### Alterado
-- Envio de CSV e Excel por seletor ou arraste, com leitura automática, cartão do arquivo e opção de troca no padrão de Vendas.
-- Seletores do sistema para associar colunas e prévia paginada com situação por linha, valores de estoque e contador da seleção.
-
-## 2026-12-01 — Importação de insumos CSV e Excel
-**Módulos afetados:** inventory, core (leitor tabular), sales (adaptador do leitor)
-### Adicionado
-- Modelo CSV e rotas de prévia e confirmação para Admin e Estoquista; associação manual de colunas, indicação de linhas inválidas/repetidas e seleção das válidas.
-- Confirmação relê e valida arquivo e colunas e grava os insumos selecionados em uma transação; cadastro existente gera auditoria e saldo inicial com custo.
-- Nova página em Estoque e instruções em `frontend/src/features/inventory/IMPORTACAO.md`.
-### Alterado
-- Leitura de CSV/XLSX extraída de vendas para `core/tabular.py`, mantendo o adaptador do módulo de vendas.
-
-## 2026-12-07 — Inventory 42, Revisão 4: a guarda do código digitado também no aparelho
-
-**Módulos afetados:** operational (backend), inventory (docs)
-
-### Alterado
-- `GET /operational/inventory/lots/by-code` responde sempre 403 `FORBIDDEN_ROLE` (código digitado é só do admin e o aparelho nunca é admin). `GET /operational/inventory/labels` com `code` responde 403; com `lot_id` e porção (QR) segue 200.
-
-## 2026-12-07 — Inventory 42, Revisão 3: o código digitado é só do admin, no servidor e no aparelho
-
-**Módulos afetados:** inventory (backend e frontend)
-
-### Alterado
-- `GET /inventory/labels/by-code` com `code` e `GET /inventory/lots/by-code`: só o admin (decisão 168). Estoquista e cozinheiro recebem 403 `FORBIDDEN_ROLE`, sem dado. O admin recebe o mesmo de antes. A leitura por `lot_id` e porção segue aberta a todos.
-- Aparelho: o `DeviceLabelReadingDialog` lê só pela câmera (sai a aba "Digitar código").
-
-### Removido
-- `lookup` e `findLot` do `useDeviceLabelReading`, a prop `mode` do `DeviceReadList` e as props `device` e `included` do `LabelCodeLookup` (só o aparelho as usava).
 

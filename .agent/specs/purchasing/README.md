@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1: specs de backend aprovadas e revistas pelo design de Fornecedores ([links](../../docs/purchasing/figma/LINKS.md), [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)); specs de frontend dela na fase 4. **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; próximo: design da Onda 2 (fase 3)** ([Onda 2](#onda-2-pedido-rascunho-insumos-importantes-e-recebimento)); depois vem o design da Onda 2. O roteiro nasce depois das specs de frontend.
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; próximo: design da Onda 2 (fase 3)** ([Onda 2](#onda-2-pedido-rascunho-insumos-importantes-e-recebimento)); depois vem o design da Onda 2. O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído.
 
 ## Onde ler (nesta ordem)
 
@@ -12,17 +12,46 @@ Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 deci
 
 Quase toda a onda mora no `inventory` (decisão 7, opção C: fornecedor, vendedores, vínculo insumo × fornecedor e preço no `inventory`, com tabelas e arquivos próprios para extração futura). O backend do `purchasing` só começa na Onda 2. Os arquivos das specs ficam em `.agent/specs/inventory/`; este índice mantém o mapa da série.
 
-Specs de backend escritas e **aprovadas em 2026-12-18** (skill `series`, fase 2), com a recomendação A das perguntas Q1 a Q4 e as decisões leves. Sem roteiro: ele nasce depois do design (fase 3).
+Specs de backend escritas e **aprovadas em 2026-12-18** (skill `series`, fase 2), com a recomendação A das perguntas Q1 a Q4 e as decisões leves. Roteiro: [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md).
 
 | Spec | Arquivo | Camada | Situação | Cobre | Decisões |
 |------|---------|--------|----------|-------|----------|
-| Inventory 52 — Fornecedores e vendedores | [`SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md`](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Backlog (aprovada; Revisão 1) | F-01, F-02, F-05 | 3, 7, 8 |
-| Inventory 53 — Vínculo, preço e histórico | [`SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md`](../inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Backlog (aprovada; Revisão 1) | F-03, F-04, I-01, I-02, I-05 | 3, 7, 9 |
-| Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato | [`SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md`](../inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Backlog (aprovada) | I-03, I-04; base de E-01 e E-03 | 3, 5, 7, 9, 15, 17 |
+| Inventory 52 — Fornecedores e vendedores | [`SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md`](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Concluída (2026-12-18) | F-01, F-02, F-05 | 3, 7, 8 |
+| Inventory 53 — Vínculo, preço e histórico | [`SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md`](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Concluída (2026-12-18) | F-03, F-04, I-01, I-02, I-05 | 3, 7, 9 |
+| Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato | [`SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md`](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Concluída (2026-12-18) | I-03, I-04; base de E-01 e E-03 | 3, 5, 7, 9, 15, 17 |
 
 A divisão proposta (três specs) foi mantida: cada uma é uma entrega testável e a ordem segue as tabelas (fornecedor → vínculo → livro-razão).
 
-Specs de frontend da Onda 1 (telas de Fornecedores, fornecedores no detalhe do insumo, fornecedor na Nova movimentação): fase 4, depois do design.
+### Specs de frontend de Fornecedores (fase 4)
+
+Feature `frontend/src/features/purchasing/` (rotas penduradas em `/estoque` até a Onda 3, [Revisão 1 da Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md)), que lê a API `/inventory/suppliers` com schema próprio (acordo §3). Uma branch para a série, um commit por spec, um PR no fim. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md). As recomendações das decisões abertas foram aprovadas em 2026-12-18.
+
+| Spec | Arquivo | Camada | Situação | Cobre | Depende de |
+|------|---------|--------|----------|-------|------------|
+| Purchasing 01 — Base de Fornecedores e Lista | [`SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md`](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-05; rota `/estoque/fornecedores`, service, schemas | Inventory 52 |
+| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md`](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | Purchasing 01, Inventory 52 |
+| Purchasing 03 — Editar fornecedor: dados, situação, vendedores e Salvar único | [`SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md`](./completed/SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | Purchasing 02, Inventory 52 (rev. 1) |
+| Purchasing 04 — Insumos e preços no Editar | [`SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md`](./completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-03, F-04, I-05 (origem do preço na tela) | Purchasing 03, Inventory 53 (rev. 1) |
+
+```mermaid
+flowchart LR
+  I52["Inventory 52<br/>(rev. 1)"] --> P01["Purchasing 01<br/>base e lista"]
+  P01 --> P02["Purchasing 02<br/>cadastrar"]
+  P02 --> P03["Purchasing 03<br/>editar (Salvar único)"]
+  I53["Inventory 53<br/>(rev. 1)"] --> P04["Purchasing 04<br/>insumos e preços"]
+  P03 --> P04
+```
+
+Gate backend → frontend: cada spec de frontend só é **verificada contra a pilha real** quando a spec de backend que ela consome estiver implementada (01 a 03: Inventory 52; 04: Inventory 53). Até lá, a verificação usa a API simulada e registra "não verificado" para a pilha real.
+
+**Fora desta série (sem frame):** fornecedor no detalhe do insumo (I-01, I-02) e fornecedor na Nova movimentação (I-03); cada um tem spec própria depois do design.
+
+| Rota | Tela | Spec |
+|------|------|------|
+| `/compras` | Continua o placeholder "em desenvolvimento" até a Onda 2 | Purchasing 01 D1 |
+| `/estoque/fornecedores` | Lista (botão "Fornecedores" na Visão Geral de Estoque; passa para Compras na Onda 3) | Purchasing 01 |
+| `/estoque/fornecedores/novo` | Cadastrar | Purchasing 02 |
+| `/estoque/fornecedores/:supplierId` | Editar | Purchasing 03 e 04 |
 
 ### Dependências
 

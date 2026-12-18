@@ -19,6 +19,7 @@ Fornecedores, compras avulsas, compras recorrentes, Visão Geral de pedidos e an
 - `VISAO-FUNCIONALIDADES-V2.md`: lista objetiva pelo Escopo Final do usuário, com status de pedido, paridade, dependências e questões em aberto. É a base atual do planejamento.
 - `VISAO-FUNCIONALIDADES.md`: a V1, pelos cinco documentos originais; superada, guardada para a paridade.
 - `ACORDO.md`: decisões numeradas, fechado em 2026-12-18. Skill `series`, fase 1.
+- Onda 1 (Fornecedores) concluída em 2026-12-18: backend (Inventory 52 a 54) e frontend (Purchasing 01 a 04): índice em [`specs/purchasing/README.md`](../../specs/purchasing/README.md). Design de Fornecedores aprovado: [`figma/LINKS.md`](./figma/LINKS.md).
 - Onda 2: specs de backend aprovadas em 2026-12-18 (Purchasing 01–04, Stock-Count 39 e Inventory 55); perguntas, telas e estados para o design no [índice das specs](../../specs/purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
 
 ## Papéis
@@ -28,3 +29,5 @@ Gerente = `admin`; Estoquista = `stockist`; o cozinheiro (`cook`) não acessa Co
 ## Anexos
 
 Os cinco documentos de origem estão em [`anexos/`](./anexos/), copiados em 2026-12-17 para o planejamento não depender de upload externo. São a fonte do texto original; a lista de funcionalidades cita cada um por seção.
+
+Resumo e histórico do que já foi implementado: [`SUMMARY.md`](./SUMMARY.md) e [`CHANGELOG.md`](./CHANGELOG.md).

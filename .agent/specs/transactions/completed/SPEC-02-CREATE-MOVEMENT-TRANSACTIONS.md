@@ -24,6 +24,8 @@
 
 > **Revisão 6 (2026-10-29) — Reservas (Inventory 14):** Saída acima do saldo livre recusada com `409 INSUFFICIENT_FREE_STOCK`; Perda, Ajuste e Entrada não conferem a reserva (acordo do `production`, decisão 5).
 
+> **Revisão 10 (2026-12-18) — Fornecedores (Inventory 54):** o corpo da Entrada aceita `supplier_id` opcional (fornecedor ativo e vinculado ao insumo), que atualiza o preço dele na mesma transação; `MovementOut.supplier`.
+
 ---
 
 > **Revisão 7 (2026-11-05) — Transactions 13:** Saída e Ajuste positivo de insumo semi-preparado aceitam `lot_id` opcional; `MovementOut.lots` traz os lotes tocados.

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./SPEC-02-ORDERS-DRAFTS-PURCHASING.md) (pedido Feito); [Inventory 54](../inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`post_purchase_entry`, `reverse_purchase_entry`) |
+| Dependências | [Purchasing 02](./SPEC-02-ORDERS-DRAFTS-PURCHASING.md) (pedido Feito); [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`post_purchase_entry`, `reverse_purchase_entry`) |
 | Bloqueia     | Spec de frontend do Recebimento (fase 4); Análise de preços (Onda 3) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15, 16, 17 e 18; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01 a E-04, P-06, T-01 a T-03, §10, Q-03 e Q-07; [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno com senha). Sem frame |
 
@@ -210,7 +210,7 @@ Sem fornecedor (Q4 B): `without_supplier=true` vale sempre, não só depois de u
 
 Por que a Entrada nova vem antes: o estorno exige saldo (`INSUFFICIENT_STOCK`, 54 caso 28). Uma correção de valor costuma chegar dias depois, quando a contagem já baixou parte do que entrou; estornando primeiro, a correção seria recusada. Com a Entrada nova antes, o saldo cobre o estorno sempre que a quantidade nova for pelo menos a parte já consumida.
 
-Efeito no preço do fornecedor: a Entrada nova grava o preço novo; o estorno da antiga não o devolve, porque o preço atual já veio da nova (54 §6.6). **Exceção** resolvida pela Q6 A: se o custo unitário novo for **igual** ao antigo (correção só da quantidade), a 54 não grava nada (`apply_price`, "mesmo valor não muda nada"), o `price_movement_id` continua sendo o da Entrada antiga, e o estorno devolve o preço **anterior** ao recebimento. A [Revisão 1 da Inventory 54](../inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) resolve: Entrada com o mesmo custo passa a ser a dona do preço (`price_movement_id`), sem histórico novo, e o estorno da antiga não mexe no preço.
+Efeito no preço do fornecedor: a Entrada nova grava o preço novo; o estorno da antiga não o devolve, porque o preço atual já veio da nova (54 §6.6). **Exceção** resolvida pela Q6 A: se o custo unitário novo for **igual** ao antigo (correção só da quantidade), a 54 não grava nada (`apply_price`, "mesmo valor não muda nada"), o `price_movement_id` continua sendo o da Entrada antiga, e o estorno devolve o preço **anterior** ao recebimento. A [Revisão 1 da Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) resolve: Entrada com o mesmo custo passa a ser a dona do preço (`price_movement_id`), sem histórico novo, e o estorno da antiga não mexe no preço.
 
 ### 6.4. Concorrência, travas e idempotência
 
@@ -245,7 +245,7 @@ O detalhe (`GET /orders/{order_id}`) lê os recebimentos do pedido numa consulta
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Inventory 54](../inventory/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md): Revisão 1 (aplicada em 2026-12-18, Q6 A) — Entrada com o mesmo custo passa a ser a dona do preço. Implementada na própria Inventory 54, antes desta.
+- [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md): Revisão 1 (aplicada em 2026-12-18, Q6 A) — Entrada com o mesmo custo passa a ser a dona do preço. Implementada na própria Inventory 54, antes desta.
 - [Purchasing 02](./SPEC-02-ORDERS-DRAFTS-PURCHASING.md): revisão — `OrderOut` e `OrderItemOut` com os campos de recebimento; o caso 46 passa a usar a rota.
 - `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](./README.md) com as rotas.
 

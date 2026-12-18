@@ -137,6 +137,12 @@ INVENTORY_PUBLIC_API = {
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    # Purchases, for the purchasing module (Inventory 54 §6.5)
+    "PurchaseRequest",
+    "PostedPurchase",
+    "ReversedPurchase",
+    "post_purchase_entry",
+    "reverse_purchase_entry",
     # Ledger of validated counts (Inventory 28 §6.10)
     "CountBalanceNegativeError",
     "CountDiscard",
@@ -313,7 +319,7 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 # test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
 LEDGER_DATE_OF_THE_FACT = {
     ("movements.py", "stage_movement"),  # Entrada: the receipt (149); called by `create_movement` and the spreadsheet import
-    ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
+    ("movements.py", "stage_reversal"),  # reversal: the rule of Inventory 37 §6.1 (148)
     ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
     ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
@@ -471,3 +477,35 @@ def test_sales_public_contract_exposes_the_readings_and_no_model():
 
     assert set(public.__all__) == SALES_PUBLIC_API
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
+# Inventory 52 §6.7 (Q3): the rest of the inventory uses suppliers only through services/supplier_bridge.py
+SUPPLIER_FILES = {
+    "database/supplier_model.py",
+    "database/supplier_repository.py",
+    "schemas/suppliers.py",
+    "services/suppliers.py",
+    "services/supplier_items.py",
+    "services/supplier_bridge.py",
+    "routers/suppliers.py",
+}
+SUPPLIER_MODULES = {
+    "src.modules.inventory." + path.removesuffix(".py").replace("/", ".")
+    for path in SUPPLIER_FILES
+    if path != "services/supplier_bridge.py"
+}
+
+
+def test_inventory_uses_suppliers_only_through_the_bridge():
+    """Inventory 52 · case 30."""
+    inventory = SRC / "modules" / "inventory"
+    violations = [
+        f"{_where(path, line)} imports {name}"
+        for path in _python_files(inventory)
+        if path.relative_to(inventory).as_posix() not in SUPPLIER_FILES | {"public.py"}
+        for line, name in _imported_modules(path)
+        if name in SUPPLIER_MODULES
+    ]
+
+    assert not violations, "\n".join(violations)
+    assert (inventory / "services" / "supplier_bridge.py").exists()

@@ -76,3 +76,11 @@ LOT_SEARCH_MAX_LENGTH = 120
 LABEL_USES_SHOWN = 20  # readings a label shows, not reversed, for the admin to reverse (Inventory 38)
 
 EXPIRED_LOSS_REASON = "Validade vencida"  # fixed reason of "Descartar lote" (decision 69)
+
+# --- suppliers (Inventory 52) ---
+SUPPLIER_NAME_MAX_LENGTH = 120  # 2 to 120 characters (original doc §3)
+SUPPLIER_DESCRIPTION_MAX_LENGTH = 500
+VENDOR_NAME_MAX_LENGTH = 150  # as PersonName
+VENDORS_PER_SUPPLIER_MAX = 10
+SUPPLIERS_PER_ITEM_MAX = 20  # same ceiling as the packages of an item (Inventory 53 D10)
+SUPPLIER_SAVE_ITEM_CHANGES_MAX = 100  # operations of the items block of the single save; the page_size ceiling

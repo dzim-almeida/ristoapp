@@ -1,0 +1,142 @@
+import type { z } from 'zod'
+
+import type { itemOptionSchema, supplierItemRefSchema, supplierItemSchema } from './schemas/supplier-item.schema'
+import type { supplierListEntrySchema, supplierSchema, vendorSchema } from './schemas/supplier.schema'
+
+export type Vendor = z.infer<typeof vendorSchema>
+export type SupplierListEntry = z.infer<typeof supplierListEntrySchema>
+export type Supplier = z.infer<typeof supplierSchema>
+export type SupplierItem = z.infer<typeof supplierItemSchema>
+export type ItemOption = z.infer<typeof itemOptionSchema>
+export type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
+
+/** The "situação" filter of the list: all, only active or only inactive suppliers. */
+export type SupplierStatusFilter = 'all' | 'active' | 'inactive'
+
+export interface SupplierFilters {
+  search: string
+  status: SupplierStatusFilter
+  page: number
+}
+
+// Same shape as the other lists: features do not import each other (frontend rule §3)
+export interface PaginationMeta {
+  page: number
+  page_size: number
+  total_items: number
+  total_pages: number
+}
+
+export interface Paginated<T> {
+  data: T[]
+  meta: PaginationMeta
+}
+
+/** A vendor line of the form; `key` is a local id for v-for only, `id` the server id (null when new). */
+export interface VendorFormRow {
+  key: string
+  id: string | null
+  name: string
+  /** The masked text typed; the payload uses only the digits. */
+  phone: string
+  is_primary: boolean
+}
+
+export interface SupplierFormValues {
+  name: string
+  description: string
+  vendors: VendorFormRow[]
+}
+
+export interface VendorPayload {
+  name: string
+  phone: string
+  is_primary: boolean
+}
+
+export interface CreateSupplierPayload {
+  name: string
+  description?: string
+  vendors: VendorPayload[]
+}
+
+/** Errors per vendor line, by field name. */
+export type VendorRowErrors = Array<{ name?: string; phone?: string }>
+
+/** What the form shows after a failed submit; the form only displays it (as AddMemberFeedback does). */
+export interface SupplierFeedback {
+  /** General message above the form (network, 5xx...); null when it is about fields. */
+  alert: string | null
+  /** Keys: 'name', 'description', 'vendors' and 'vendors[i].name|phone'. */
+  fields: Record<string, string>
+  /** First field with an error, in screen order. */
+  focus: string | null
+}
+
+/** The items block of the single save (Inventory 53 §4.1); the Purchasing 04 fills it. */
+export interface SupplierItemsBlock {
+  link: Array<{ item_id: string; price?: string | null }>
+  set_price: Array<{ item_id: string; price: string | null }> // the key is required: null clears
+  unlink: string[]
+}
+
+export interface UpdateSupplierPayload {
+  expected_updated_at: string // the updated_at the form loaded (Q1)
+  name?: string
+  description?: string | null // null clears it
+  is_active?: boolean
+  vendors?: Array<{ id?: string; name: string; phone: string; is_primary: boolean }> // the whole list
+  items?: SupplierItemsBlock
+}
+
+export interface SupplierEditValues {
+  name: string
+  description: string
+  is_active: boolean
+  vendors: VendorFormRow[]
+}
+
+/** What the edit form shows after a failed save (Purchasing 03 §8.6). */
+export interface SaveFeedback {
+  alert: string | null
+  /** Keys: 'name', 'description', 'is_active', 'vendors' and 'vendors[i].name|phone'. */
+  fields: Record<string, string>
+  /** The snapshot is old (SUPPLIER_CHANGED, VENDOR_NOT_FOUND): only reloading is safe. */
+  stale: boolean
+  notFound: boolean
+  focus: string | null
+  /** Errors of the items block by item id (Purchasing 04 §8.7); nothing was saved, the pending changes stay. */
+  itemErrors: Record<string, string>
+}
+
+// --- items and prices (Purchasing 04 §7.3) ----------------------------------------------------
+
+export interface PendingLink {
+  item: SupplierItemRef
+  price: string | null
+}
+
+/** An item already linked whose price changed; `page` is where its row is. */
+export interface PendingPrice {
+  itemId: string
+  price: string | null
+  page: number
+}
+
+export interface PendingUnlink {
+  itemId: string
+  page: number
+}
+
+export interface PendingItemChanges {
+  link: PendingLink[]
+  setPrice: PendingPrice[]
+  unlink: PendingUnlink[]
+}
+
+/** Item ids of the items block, in the order sent: the `{i}` of an `items.{block}.{i}` error maps back to them. */
+export interface ItemsBlockIndex {
+  link: string[]
+  set_price: string[]
+  unlink: string[]
+}
