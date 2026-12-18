@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); Inventory 05 e 48 (rota-mãe `estoque`, padrão do botão "Grupos"); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
-| Bloqueia     | [Purchasing 02](../SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md), [Purchasing 03](../SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) e [Purchasing 04](../SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (usam a rota, o service e as constantes que esta spec cria) |
+| Bloqueia     | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md), [Purchasing 03](../SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) e [Purchasing 04](../SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (usam a rota, o service e as constantes que esta spec cria) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-05; [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §5 (Q3); Figma Fornecedores 01 · Lista (`2083:1190`) ([links](../../../docs/purchasing/figma/LINKS.md)); [aprendizado do design](../../../docs/purchasing/learn/2026-12-18-suppliers-design-stops-at-main-screens.md) |
 
 > **Série de frontend de Fornecedores (Onda 1):** Purchasing 01 (esta), 02 (cadastrar), 03 (editar: dados, situação e vendedores) e 04 (insumos e preços no editar). Uma branch para a série, um commit por spec, um PR só no fim (`AGENT.md` §7). Entre a 01 e a 03 a branch não é integrada: os links "Cadastrar fornecedor" e "Editar fornecedor" desta spec só abrem tela quando a 02 e a 03 entram.

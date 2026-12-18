@@ -29,7 +29,7 @@ Feature `frontend/src/features/purchasing/` (rotas penduradas em `/estoque` até
 | Spec | Arquivo | Camada | Situação | Cobre | Depende de |
 |------|---------|--------|----------|-------|------------|
 | Purchasing 01 — Base de Fornecedores e Lista | [`SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md`](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-05; rota `/estoque/fornecedores`, service, schemas | Inventory 52 |
-| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md`](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-01, F-02 | Purchasing 01, Inventory 52 |
+| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md`](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | Purchasing 01, Inventory 52 |
 | Purchasing 03 — Editar fornecedor: dados, situação, vendedores e Salvar único | [`SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md`](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-01, F-02 | Purchasing 02, Inventory 52 (rev. 1) |
 | Purchasing 04 — Insumos e preços no Editar | [`SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md`](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-03, F-04, I-05 (origem do preço na tela) | Purchasing 03, Inventory 53 (rev. 1) |
 

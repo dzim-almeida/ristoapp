@@ -13,12 +13,12 @@ A feature guarda o frontend de **Fornecedores** (Purchasing 01 a 04): lista, cad
 | `route.ts` | `supplierRoutes` (filhas de `estoque`), nomes de rota de cadastro e edição e `purchasingRoutes` (o placeholder) |
 | `constants.ts` | Tamanho de página, atraso da busca e `purchasingKeys` (chaves do TanStack Query) |
 | `types.ts` | Tipos derivados dos schemas e dos filtros da lista |
-| `utils.ts` | Substantivos, contagem de vendedores e data |
+| `utils.ts` | Substantivos, contagem de vendedores, data, linha de vendedor nova, `toCreatePayload` e `toFormField` |
 | `service.ts` | `supplierService`: chamadas à API `/inventory/suppliers`, validadas com zod |
-| `schemas/` | Respostas da API e filtros da lista na URL |
-| `composables/` | `useSupplierFilters` (filtros na URL) e `useSuppliers` (página da lista) |
-| `components/` | `SupplierFilters`, `SuppliersTable` e `SupplierActionsMenu` |
-| `views/` | `SuppliersView` (a lista) e `PurchasingView` (placeholder) |
+| `schemas/` | Respostas da API, filtros da lista na URL e o formulário do fornecedor (`supplier-form.schema.ts`, compartilhado com a edição) |
+| `composables/` | `useSupplierFilters` (filtros na URL), `useSuppliers` (página da lista), `useCreateSupplier` (cadastro e erros da API) e `useLeaveGuard` (confirmação de sair com alterações) |
+| `components/` | `SupplierFilters`, `SuppliersTable`, `SupplierActionsMenu`; `SupplierCreateForm`, `SupplierDataFields`, `SupplierVendorsEditor` e `VendorPrimaryRadio` (rádio nativo, sem `reka-ui`) |
+| `views/` | `SuppliersView` (a lista), `SupplierCreateView` (cadastro) e `PurchasingView` (placeholder) |
 
 ## Dependências
 

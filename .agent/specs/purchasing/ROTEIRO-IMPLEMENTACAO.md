@@ -53,7 +53,7 @@ As setas pontilhadas são o **gate** entre as sessões (§4). A Inventory 54 **n
 | B2 | [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) — vínculo, preço e histórico | `inventory` | Backend | B1 | `tdd`, `migration` |
 | B3 | [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) — fornecedor na Entrada, origem `purchasing`, contrato | `inventory` | Backend | B1, B2 | `tdd`, `migration` |
 | F1 | [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) — base de Fornecedores e Lista | `purchasing` | Frontend | Gate B1 | `tdd`, `design` |
-| F2 | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) — cadastrar fornecedor | `purchasing` | Frontend | F1, Gate B1 | `tdd`, `design` |
+| F2 | [Purchasing 02](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) — cadastrar fornecedor | `purchasing` | Frontend | F1, Gate B1 | `tdd`, `design` |
 | F3 | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) — editar, situação, vendedores e Salvar único | `purchasing` | Frontend | F2, Gate B1 | `tdd`, `design` |
 | F4 | [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) — insumos e preços no Editar | `purchasing` | Frontend | F3, Gate B2 | `tdd`, `design` |
 
@@ -91,7 +91,7 @@ Todas terminam com a skill `code-review` e a §7 da skill `doc`.
 
 ### 3.5. F2 — Purchasing 02: cadastrar (frontend)
 
-- Componentes compartilhados com o Editar: `SupplierDataFields` (slot `#extra`), `SupplierVendorsEditor`, `VendorPrimaryRadio` (rádio **nativo**, [Revisão 2](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md): só `shared/components/` importa `reka-ui`, e o `npm run lint` recusa o resto).
+- Componentes compartilhados com o Editar: `SupplierDataFields` (slot `#extra`), `SupplierVendorsEditor`, `VendorPrimaryRadio` (rádio **nativo**, [Revisão 2](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md): só `shared/components/` importa `reka-ui`, e o `npm run lint` recusa o resto).
 - Schema `supplier-form.schema.ts` e `toCreatePayload`; depois do sucesso, navegar ao Editar com `state: { created: true }` (aviso `SUPPLIER_CREATED_NOTICE`). **A rota do Editar só existe em F3**: até lá, o teste cobre o `router.push` com mock e a verificação no navegador fica para depois de F3.
 - **Pronto quando:** os 26 casos passam e a verificação visual do Cadastrar está relatada.
 

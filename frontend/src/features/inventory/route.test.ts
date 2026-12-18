@@ -24,6 +24,7 @@ vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }
 vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SuppliersView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/SupplierCreateView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/PurchasingView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
@@ -246,5 +247,27 @@ describe('supplier routes under Estoque (Purchasing 01 revision 1)', () => {
 
     expect(router.currentRoute.value.name).toBe('compras')
     expect(router.currentRoute.value.path).toBe('/compras')
+  })
+})
+
+describe('supplier registration route (Purchasing 02)', () => {
+  it('opens /estoque/fornecedores/novo for an admin with the breadcrumb of the revision 1, and not for the cook', async () => {
+    // Purchasing 02 · case 26
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+    await router.push('/estoque/fornecedores/novo')
+    const { breadcrumb } = navigation('admin')
+
+    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Fornecedores', 'Cadastrar fornecedor'])
+    expect(document.title).toBe('Cadastrar fornecedor · RistoApp')
+  })
+
+  it('keeps the cook out of the registration page', async () => {
+    // Purchasing 02 · case 26
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/estoque/fornecedores/novo')
+
+    expect(router.currentRoute.value.name).toBe('forbidden')
   })
 })

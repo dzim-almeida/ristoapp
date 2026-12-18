@@ -69,3 +69,41 @@ describe('supplierService.listSuppliers (Purchasing 01 §8.2)', () => {
     await expect(supplierService.listSuppliers({ search: '', status: 'all', page: 1 })).rejects.toThrow()
   })
 })
+
+describe('supplierService.createSupplier (Purchasing 02 §8.2)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  it('posts the payload and returns the supplier of the response', async () => {
+    const supplier = {
+      id: ENTRY.id,
+      name: 'Distribuidora Alvorada',
+      description: null,
+      is_active: true,
+      vendors: [{ id: ENTRY.primary_vendor.id, name: 'Mariana Souza', phone: '11987654321', is_primary: true }],
+      item_count: 0,
+      created_at: ENTRY.updated_at,
+      updated_at: ENTRY.updated_at,
+    }
+    mock.onPost('/inventory/suppliers').reply((config) => {
+      expect(JSON.parse(config.data)).toEqual({
+        name: 'Distribuidora Alvorada',
+        vendors: [{ name: 'Mariana Souza', phone: '11987654321', is_primary: true }],
+      })
+      return [201, { success: true, data: supplier }]
+    })
+
+    const created = await supplierService.createSupplier({
+      name: 'Distribuidora Alvorada',
+      vendors: [{ name: 'Mariana Souza', phone: '11987654321', is_primary: true }],
+    })
+
+    expect(created.vendors).toHaveLength(1)
+  })
+})

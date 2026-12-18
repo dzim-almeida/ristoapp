@@ -2,15 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (rota, service, constantes, schemas de resposta); [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`POST /suppliers`) |
-| Bloqueia     | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (reaproveita os campos de dados, o editor de vendedores e o schema do formulário) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; Figma Fornecedores 02 · Cadastrar (`2085:1297`) ([links](../../docs/purchasing/figma/LINKS.md), Rodada 0 decisão 2 e Rodada 1 ajuste 1) |
+| Dependências | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (rota, service, constantes, schemas de resposta); [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`POST /suppliers`) |
+| Bloqueia     | [Purchasing 03](../SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (reaproveita os campos de dados, o editor de vendedores e o schema do formulário) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; Figma Fornecedores 02 · Cadastrar (`2085:1297`) ([links](../../../docs/purchasing/figma/LINKS.md), Rodada 0 decisão 2 e Rodada 1 ajuste 1) |
 
-> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/novo` (nome `estoque-fornecedor-novo`) e o breadcrumb, "Início › Estoque › Fornecedores › Cadastrar fornecedor". O resto da spec não muda.
+> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/novo` (nome `estoque-fornecedor-novo`) e o breadcrumb, "Início › Estoque › Fornecedores › Cadastrar fornecedor". O resto da spec não muda.
 
 > **Revisão 2 (2026-12-18) — rádio nativo, sem `reka-ui` (achado ao escrever o roteiro; segue a regra de lint, sem mudar comportamento nem visual):** o `VendorPrimaryRadio` sobre `RadioGroupRoot`/`RadioGroupItem` violaria o `no-restricted-imports` do `frontend/eslint.config.js` (só `src/shared/components/**` importa `reka-ui`, UI-02 R2). Sem tocar em `shared/` (D2: um `BaseRadio` seria spec da série UI), o rádio usa `<input type="radio">` nativo e o grupo vira `role="radiogroup"`. Os casos de teste do rádio continuam valendo (clicar no rótulo marca e desmarca os outros).
+
+> **Revisão 3 (2026-12-18) — implementação:** (1) `vendorRowSchema` leva o campo `key` (id local da linha), exigido pelo tipo do TanStack Form (`SupplierFormValues`); (2) a lixeira desabilitada usa `aria-disabled` (o `BaseIconButton` não usa o atributo nativo); (3) o cabeçalho "PRINCIPAL" da coluna do rádio aparece só a partir de `md`, como no frame; (4) o asterisco de obrigatório do frame não aparece: o `BaseField` do sistema só marca `required` para leitores de tela; (5) a verificação no navegador usou a API simulada e uma rota de edição provisória só para a verificação (removida); a pilha real fica "não verificada"; (6) arquivo de apoio fora da lista: `features/inventory/route.test.ts` (caso 26).
+>
+> **Fidelidade — Cadastrar fornecedor** (Figma `2085:1297`, 1280 / 768 / 390 px): voltar, título, cartões de dados e vendedores, linhas com nome, telefone, "Principal / Tornar principal" e lixeira, botão tracejado, aviso azul e barra de ações batem com o frame; breadcrumb "Estoque" (Revisão 1). Em 390 px os campos empilham e a barra de ações põe o primário primeiro, sem rolagem horizontal. Erro `SUPPLIER_ALREADY_EXISTS` verificado no campo Nome; o envio válido mandou telefone só com dígitos e o primeiro vendedor como principal.
 
 ---
 
@@ -285,16 +289,16 @@ Estados sem frame desta tela (desenho mínimo, a aprovar): fornecedor sem vended
 
 ## 13. Critérios de aceite
 
-- [ ] `/estoque/fornecedores/novo` mostra o frame 02: voltar, título, cartões de dados e vendedores, aviso e barra de ações.
-- [ ] Nome obrigatório de 2 a 120 caracteres; descrição opcional com contador `N/500`.
-- [ ] Vendedor: nome de 2 a 150, telefone brasileiro com máscara; erro "Telefone inválido. Informe DDD e número." na linha; só um principal; o primeiro vendedor já nasce principal.
-- [ ] Máximo de 10 vendedores: botão desabilitado e "Limite de 10 vendedores atingido."
-- [ ] Cadastrar envia só dígitos no telefone e abre o Editar do novo fornecedor com o aviso.
-- [ ] `SUPPLIER_ALREADY_EXISTS` aparece no campo Nome, com a mensagem de ativo ou inativo.
-- [ ] Sair com dados preenchidos pede confirmação; sair vazio e o sucesso não pedem.
-- [ ] Tablet e celular sem rolagem horizontal (390 px).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` passam.
-- [ ] Verificação visual contra o frame `2085:1297` em 1280, 768 e 390 px (skill `verify`; API simulada se o backend ainda não existir, e "não verificado" para a pilha real).
+- [x] `/estoque/fornecedores/novo` mostra o frame 02: voltar, título, cartões de dados e vendedores, aviso e barra de ações.
+- [x] Nome obrigatório de 2 a 120 caracteres; descrição opcional com contador `N/500`.
+- [x] Vendedor: nome de 2 a 150, telefone brasileiro com máscara; erro "Telefone inválido. Informe DDD e número." na linha; só um principal; o primeiro vendedor já nasce principal.
+- [x] Máximo de 10 vendedores: botão desabilitado e "Limite de 10 vendedores atingido."
+- [x] Cadastrar envia só dígitos no telefone e abre o Editar do novo fornecedor com o aviso.
+- [x] `SUPPLIER_ALREADY_EXISTS` aparece no campo Nome, com a mensagem de ativo ou inativo.
+- [x] Sair com dados preenchidos pede confirmação; sair vazio e o sucesso não pedem.
+- [x] Tablet e celular sem rolagem horizontal (390 px).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` passam.
+- [x] Verificação visual contra o frame `2085:1297` em 1280, 768 e 390 px (skill `verify`; API simulada se o backend ainda não existir, e "não verificado" para a pilha real).
 
 ## 14. Casos de teste
 

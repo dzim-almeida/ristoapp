@@ -4,7 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
-export const SUPPLIER_NEW_ROUTE_NAME = 'estoque-fornecedor-novo' // the route is added by Purchasing 02
+export const SUPPLIER_NEW_ROUTE_NAME = 'estoque-fornecedor-novo'
 export const SUPPLIER_EDIT_ROUTE_NAME = 'estoque-fornecedor' // the route is added by Purchasing 03
 // SUPPLIERS_ROUTE_NAME ('estoque-fornecedores') lives in shared/layout/MainLayout/navigation.ts
 
@@ -15,7 +15,16 @@ export const supplierRoutes: RouteRecordRaw[] = [
     // Narrower than 'estoque' (which the cook also sees): admin and stockist only (decision 3)
     path: 'fornecedores',
     meta: { title: 'Fornecedores', roles: ['admin', 'stockist'] },
-    children: [{ path: '', name: SUPPLIERS_ROUTE_NAME, component: () => import('./views/SuppliersView.vue') }],
+    children: [
+      { path: '', name: SUPPLIERS_ROUTE_NAME, component: () => import('./views/SuppliersView.vue') },
+      // Before ':supplierId' (Purchasing 03)
+      {
+        path: 'novo',
+        name: SUPPLIER_NEW_ROUTE_NAME,
+        component: () => import('./views/SupplierCreateView.vue'),
+        meta: { title: 'Cadastrar fornecedor' },
+      },
+    ],
   },
 ]
 

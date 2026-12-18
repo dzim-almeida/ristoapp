@@ -1,11 +1,12 @@
 # Purchasing — Resumo da implementação
 
-_Última atualização: 2026-12-18 (Purchasing 01)_
+_Última atualização: 2026-12-18 (Purchasing 02)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
 | Frontend | Lista de fornecedores em `/estoque/fornecedores` (busca, situação, vendedor principal, insumos, cartões no celular), botão "Fornecedores" na Visão Geral de Estoque e a base da feature (`service`, schemas, chaves) | Purchasing 01 |
+| Frontend | Cadastrar fornecedor em `/estoque/fornecedores/novo` (dados, vendedores com principal, erros por campo, confirmação de descarte) | Purchasing 02 |
 
 Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `docs/inventory/SUMMARY.md`.
 

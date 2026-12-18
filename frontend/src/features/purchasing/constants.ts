@@ -12,3 +12,6 @@ export const purchasingKeys = {
   itemOptions: (supplierId: string, search: string) =>
     ['purchasing', 'supplier', supplierId, 'item-options', search] as const,
 }
+
+export const SUPPLIER_FORM_FIELD_ORDER = ['name', 'description', 'vendors'] as const // screen order, to focus the first error
+export const SUPPLIER_CREATED_NOTICE = 'Fornecedor cadastrado. Agora vincule os insumos e informe o preço de cada um.'

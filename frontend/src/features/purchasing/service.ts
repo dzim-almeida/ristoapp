@@ -1,11 +1,12 @@
 import { http } from '@/shared/api/client'
-import { paginatedEnvelope } from '@/shared/api/envelope'
+import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { SUPPLIERS_PAGE_SIZE } from './constants'
-import { supplierListEntrySchema } from './schemas/supplier.schema'
-import type { Paginated, SupplierFilters, SupplierListEntry } from './types'
+import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.schema'
+import type { CreateSupplierPayload, Paginated, Supplier, SupplierFilters, SupplierListEntry } from './types'
 
 const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
+const supplierEnvelope = successEnvelope(supplierSchema)
 
 /** The phone is personal data: it never goes in the query string (api-contract §1.5). */
 function toSupplierParams(filters: SupplierFilters): Record<string, string | number> {
@@ -21,5 +22,10 @@ export const supplierService = {
     const { data } = await http.get<unknown>('/inventory/suppliers', { params: toSupplierParams(filters) })
     const parsed = supplierListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async createSupplier(payload: CreateSupplierPayload): Promise<Supplier> {
+    const { data } = await http.post<unknown>('/inventory/suppliers', payload)
+    return supplierEnvelope.parse(data).data
   },
 }
