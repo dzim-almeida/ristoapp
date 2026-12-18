@@ -56,7 +56,7 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 ## 3. Consequências
 
 - O `inventory` cresce: fornecedores, vendedores, vínculo e preço, fornecedor opcional na Entrada (migração), origem `purchasing` e as duas funções públicas da decisão 5. O `stock_count` ganha uma leitura pública.
-- As telas de Fornecedores ficam na feature `purchasing` (menu Compras) e leem a API `/inventory/suppliers` com schema próprio.
+- As telas de Fornecedores ficam na feature `purchasing` e leem a API `/inventory/suppliers` com schema próprio. **(corrigido 2026-12-18, usuário)** Até a Onda 3 elas são abertas pelo menu **Estoque** (botão "Fornecedores" na Visão Geral, rotas `/estoque/fornecedores`); `/compras` segue em desenvolvimento e, na Onda 3, o botão e as rotas passam para o módulo Compras (decisão 2 vale para o pedido, não para estas telas na Onda 1).
 - Telas de Estoque e Movimentações mudam (fornecedor e preço no detalhe do insumo; fornecedor na Nova movimentação).
 - O saldo do bruto é velho entre contagens; por isso "Insumos importantes" usa saldo projetado, não o saldo cru.
 - Sem agendador: a recorrência e a expiração dependem de alguém abrir Compras ou de cálculo na leitura.

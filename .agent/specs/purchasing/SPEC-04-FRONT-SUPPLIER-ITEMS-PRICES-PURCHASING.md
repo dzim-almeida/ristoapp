@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda aprovação) |
+| Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra de ações, ponto de encaixe); [Inventory 53](../inventory/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Revisão 1 (`GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, bloco `items` do `PATCH`) |
 | Bloqueia     | — (fecha a série de frontend de Fornecedores) |

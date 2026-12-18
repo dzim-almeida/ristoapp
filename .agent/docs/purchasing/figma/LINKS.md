@@ -34,6 +34,7 @@ Frames antigos (inspiração, não editados): Fornecedores `1544:6887`, Cadastra
 
 | Antigo | Novo | Motivo |
 |--------|------|--------|
+| Breadcrumb "Início › Compras › Fornecedores" | "Início › Estoque › Fornecedores" | Decisão do usuário (2026-12-18): fornecedores no menu Estoque até a Onda 3 (Purchasing 01, Revisão 1) |
 | Tabela "Compras por Fornecedor" (abaixo do ideal, compra avulsa) | Removida | Sistema não tem "ideal"; compra avulsa fora do MVP (V2 §11); pedido do usuário |
 | Cards Fornecedores ativos / Vendedores / Insumos vinculados | Removidos | Sem rota na Inventory 52; não ajudam a achar o fornecedor |
 | Busca "por nome ou SKU", filtro "Todas as categorias", "Todos os status" | Busca "por fornecedor ou vendedor" e select "Todas as situações" | F-05; D6 da Inventory 52; select padrão das tabelas |

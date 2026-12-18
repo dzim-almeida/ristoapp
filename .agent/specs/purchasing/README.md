@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Fase atual: volta do design (fase 4): frames de Fornecedores aprovados ([links](../../docs/purchasing/figma/LINKS.md)) e [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) aplicadas como Revisão 1 nas Inventory 52 e 53 (2026-12-18); **specs de frontend de Fornecedores escritas em 2026-12-18 (Purchasing 01 a 04), aguardando aprovação**; o roteiro nasce depois da aprovação delas.
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 21 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Fase atual: volta do design (fase 4): frames de Fornecedores aprovados ([links](../../docs/purchasing/figma/LINKS.md)) e [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) aplicadas como Revisão 1 nas Inventory 52 e 53 (2026-12-18); **specs de frontend de Fornecedores (Purchasing 01 a 04) aprovadas em 2026-12-18**, com Fornecedores no menu Estoque até a Onda 3; o roteiro de implementação é o próximo passo.
 
 ## Onde ler (nesta ordem)
 
@@ -24,14 +24,14 @@ A divisão proposta (três specs) foi mantida: cada uma é uma entrega testável
 
 ### Specs de frontend de Fornecedores (fase 4)
 
-Feature `frontend/src/features/purchasing/`, que lê a API `/inventory/suppliers` com schema próprio (acordo §3). Uma branch para a série, um commit por spec, um PR no fim. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md). Os textos "propostos" e as telas **sem frame** de cada spec aguardam a aprovação do usuário (skill `series` §6.4).
+Feature `frontend/src/features/purchasing/` (rotas penduradas em `/estoque` até a Onda 3, [Revisão 1 da Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md)), que lê a API `/inventory/suppliers` com schema próprio (acordo §3). Uma branch para a série, um commit por spec, um PR no fim. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md). As recomendações das decisões abertas foram aprovadas em 2026-12-18.
 
 | Spec | Arquivo | Camada | Situação | Cobre | Depende de |
 |------|---------|--------|----------|-------|------------|
-| Purchasing 01 — Base de Fornecedores e Lista | [`SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md`](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) | Frontend | Backlog (aguarda aprovação) | F-05; rota `/compras/fornecedores`, service, schemas | Inventory 52 |
-| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md`](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Backlog (aguarda aprovação) | F-01, F-02 | Purchasing 01, Inventory 52 |
-| Purchasing 03 — Editar fornecedor: dados, situação, vendedores e Salvar único | [`SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md`](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) | Frontend | Backlog (aguarda aprovação) | F-01, F-02 | Purchasing 02, Inventory 52 (rev. 1) |
-| Purchasing 04 — Insumos e preços no Editar | [`SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md`](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) | Frontend | Backlog (aguarda aprovação) | F-03, F-04, I-05 (origem do preço na tela) | Purchasing 03, Inventory 53 (rev. 1) |
+| Purchasing 01 — Base de Fornecedores e Lista | [`SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md`](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-05; rota `/estoque/fornecedores`, service, schemas | Inventory 52 |
+| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md`](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-01, F-02 | Purchasing 01, Inventory 52 |
+| Purchasing 03 — Editar fornecedor: dados, situação, vendedores e Salvar único | [`SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md`](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-01, F-02 | Purchasing 02, Inventory 52 (rev. 1) |
+| Purchasing 04 — Insumos e preços no Editar | [`SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md`](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | F-03, F-04, I-05 (origem do preço na tela) | Purchasing 03, Inventory 53 (rev. 1) |
 
 ```mermaid
 flowchart LR
@@ -48,10 +48,10 @@ Gate backend → frontend: cada spec de frontend só é **verificada contra a pi
 
 | Rota | Tela | Spec |
 |------|------|------|
-| `/compras` | Redireciona para Fornecedores até a Onda 3 | Purchasing 01 D1 |
-| `/compras/fornecedores` | Lista | Purchasing 01 |
-| `/compras/fornecedores/novo` | Cadastrar | Purchasing 02 |
-| `/compras/fornecedores/:supplierId` | Editar | Purchasing 03 e 04 |
+| `/compras` | Continua o placeholder "em desenvolvimento" até a Onda 2 | Purchasing 01 D1 |
+| `/estoque/fornecedores` | Lista (botão "Fornecedores" na Visão Geral de Estoque; passa para Compras na Onda 3) | Purchasing 01 |
+| `/estoque/fornecedores/novo` | Cadastrar | Purchasing 02 |
+| `/estoque/fornecedores/:supplierId` | Editar | Purchasing 03 e 04 |
 
 ### Dependências
 

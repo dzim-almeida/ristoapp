@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda aprovação) |
+| Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) e [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) (campos de dados, editor de vendedores, schema do formulário, `useLeaveGuard`, `toFormField`); [Inventory 52](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) Revisão 1 (`GET` e `PATCH /suppliers/{supplier_id}`) |
 | Bloqueia     | [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (entra como mais uma seção do mesmo formulário e do mesmo Salvar) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2 e §6; Figma Fornecedores 03 · Editar (`2085:1535`) ([links](../../docs/purchasing/figma/LINKS.md), Rodada 0 decisões 3 a 5) |
 
+> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/:supplierId` (nome `estoque-fornecedor`) e o breadcrumb, "Início › Estoque › Fornecedores › Fornecedor". O resto da spec não muda.
+
 ---
 
 ## 1. Objetivo
 
-A página **Editar fornecedor** em `/compras/fornecedores/:supplierId`: um **formulário único** com "Salvar alterações" e "Descartar alterações". Dados, situação e vendedores só gravam no Salvar, **tudo ou nada**, pela gravação única da Inventory 52 (`PATCH /suppliers/{supplier_id}`, Revisão 1), com o token de concorrência `expected_updated_at`. A seção "Insumos e preços" do frame entra na Purchasing 04, no mesmo formulário e no mesmo Salvar; esta spec deixa o ponto de encaixe pronto.
+A página **Editar fornecedor** em `/estoque/fornecedores/:supplierId`: um **formulário único** com "Salvar alterações" e "Descartar alterações". Dados, situação e vendedores só gravam no Salvar, **tudo ou nada**, pela gravação única da Inventory 52 (`PATCH /suppliers/{supplier_id}`, Revisão 1), com o token de concorrência `expected_updated_at`. A seção "Insumos e preços" do frame entra na Purchasing 04, no mesmo formulário e no mesmo Salvar; esta spec deixa o ponto de encaixe pronto.
 
 ## 2. Escopo
 
@@ -39,7 +41,7 @@ Frame **Fornecedores 03 · Editar fornecedor** (`2085:1535`), 1280 × 2259 px, l
 
 | Bloco | Frame | Esta spec |
 |-------|-------|-----------|
-| Breadcrumb | "Início › Compras › Fornecedores › Distribuidora Alvorada" | **Diverge:** o último item é "Fornecedor" (D1) |
+| Breadcrumb | "Início › Compras › Fornecedores › Distribuidora Alvorada" | **Diverge:** "Início › Estoque › Fornecedores › Fornecedor" (Revisão 1; o último item é fixo, D1) |
 | Voltar | "Voltar para Fornecedores" | Igual |
 | Cabeçalho | "Distribuidora Alvorada" com selo verde "Ativo"; abaixo "Cadastrado em 03/09/2026 · Atualizado em 15/12/2026" | Igual (nome e selo da situação **gravada**; datas de `created_at` e `updated_at`) |
 | Cartão "Dados do fornecedor" | "Nome, observações e situação."; nome com a dica "De 2 a 120 caracteres."; descrição com "58/500"; "SITUAÇÃO" com o alternador **Ativo / Inativo** e a dica "Fornecedor inativo não aparece em novos vínculos nem em novas entradas. O histórico continua." | Igual (`BaseSegmentedControl`) |
@@ -107,7 +109,7 @@ frontend/src/features/purchasing/
 },
 ```
 
-Papéis herdados da rota-mãe. Id fora do formato de UUID: o `GET` responde `422` ou `404`; a tela trata os dois como "não encontrado" (§9.4).
+Papéis herdados da rota `fornecedores` (Purchasing 01 §5). Id fora do formato de UUID: o `GET` responde `422` ou `404`; a tela trata os dois como "não encontrado" (§9.4).
 
 ---
 
@@ -326,7 +328,7 @@ Erros do §8.6. O corpo de erro nunca é lido por `status`; sempre pelo `code`.
 
 ## 13. Critérios de aceite
 
-- [ ] `/compras/fornecedores/:supplierId` mostra o cabeçalho (nome, selo, datas), os cartões de dados e de vendedores e a barra, como o frame 03.
+- [ ] `/estoque/fornecedores/:supplierId` mostra o cabeçalho (nome, selo, datas), os cartões de dados e de vendedores e a barra, como o frame 03.
 - [ ] A Situação é um alternador Ativo/Inativo com a dica do frame; inativar pede confirmação ao Salvar.
 - [ ] Nada grava antes do Salvar; "Salvar alterações" faz **uma** chamada `PATCH` com `expected_updated_at` e só o que mudou.
 - [ ] Barra: "Nenhuma alteração para salvar" com botões desabilitados; "N alterações pendentes" com botões ativos.

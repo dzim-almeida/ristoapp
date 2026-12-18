@@ -2,25 +2,28 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda aprovação) |
+| Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 52](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); NAV-01 (rota `compras`); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
+| Dependências | [Inventory 52](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); Inventory 05 e 48 (rota-mãe `estoque`, padrão do botão "Grupos"); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
 | Bloqueia     | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md), [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) e [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (usam a rota, o service e as constantes que esta spec cria) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 2, 3, 7 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-05; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §5 (Q3); Figma Fornecedores 01 · Lista (`2083:1190`) ([links](../../docs/purchasing/figma/LINKS.md)); [aprendizado do design](../../docs/purchasing/learn/2026-12-18-suppliers-design-stops-at-main-screens.md) |
 
 > **Série de frontend de Fornecedores (Onda 1):** Purchasing 01 (esta), 02 (cadastrar), 03 (editar: dados, situação e vendedores) e 04 (insumos e preços no editar). Uma branch para a série, um commit por spec, um PR só no fim (`AGENT.md` §7). Entre a 01 e a 03 a branch não é integrada: os links "Cadastrar fornecedor" e "Editar fornecedor" desta spec só abrem tela quando a 02 e a 03 entram.
 
+> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário):** por ora os fornecedores são cadastrados **no módulo Estoque**: rotas `/estoque/fornecedores`, breadcrumb "Início › Estoque › Fornecedores" e um botão "Fornecedores" na Visão Geral de Estoque. `/compras` **continua o placeholder** "em desenvolvimento" (nada muda nele). Na Onda 3, quando existir a Visão Geral de Compras, o botão e as rotas passam para o módulo Compras (V-03 já prevê o atalho). O código segue na feature `purchasing`; muda só onde as rotas se penduram. Esta revisão altera o §1 a §5, o §9.6 (novo), as decisões D1 e D2, os critérios e os casos 17 e 23 a 27.
+
 ---
 
 ## 1. Objetivo
 
-Trocar o placeholder `/compras` ("em desenvolvimento") pela primeira tela real do módulo: a **lista de fornecedores** em `/compras/fornecedores` (F-05). Esta spec também cria a **base da feature `purchasing`** que as três specs seguintes usam: rotas, constantes, tipos, schemas zod, `service.ts` e as chaves de consulta.
+A primeira tela real do módulo: a **lista de fornecedores** em `/estoque/fornecedores` (F-05), aberta por um botão "Fornecedores" da Visão Geral de Estoque (Revisão 1). O placeholder `/compras` não muda. Esta spec também cria a **base da feature `purchasing`** que as três specs seguintes usam: rotas, constantes, tipos, schemas zod, `service.ts` e as chaves de consulta.
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Rota-mãe `compras` com os filhos `fornecedores` (lista), e os nomes de rota de `novo` e `:supplierId` (as rotas em si entram nas 02 e 03).
-- Acesso só para admin e estoquista; o cozinheiro não vê o item "Compras" no menu e cai em `forbidden` pela URL (acordo, decisão 3).
+- Rota `fornecedores` **filha de `estoque`** (lista), e os nomes de rota de `novo` e `:supplierId` (as rotas em si entram nas 02 e 03).
+- Botão "Fornecedores" na Visão Geral de Estoque, ao lado de "Grupos", só para admin e estoquista.
+- Acesso só para admin e estoquista; o cozinheiro não vê o botão e cai em `forbidden` pela URL (acordo, decisão 3).
 - Lista paginada com busca por fornecedor ou vendedor, filtro de situação, vendedor principal, nº de vendedores e nº de insumos; o menu ⋮ da linha com **só** "Editar fornecedor" (Q3, recomendação A); a linha também abre o Editar pelo nome.
 - Estados sem frame: carregando, erro com "Tentar novamente", lista vazia, busca sem resultado, erro de permissão da API; celular em cartões.
 - `service.ts` com `listSuppliers`, schemas zod das respostas `SupplierListOut` e `SupplierOut`, `VendorOut`.
@@ -32,7 +35,8 @@ Trocar o placeholder `/compras` ("em desenvolvimento") pela primeira tela real d
 - Os três cards de totais e a tabela "Compras por Fornecedor" do frame antigo: removidos pelo design ([LINKS](../../docs/purchasing/figma/LINKS.md), Rodada 0).
 - Fornecedor no detalhe do insumo e na Nova movimentação (sem frame; spec própria depois).
 - Qualquer mudança no backend: as rotas são as da Inventory 52 e 53.
-- Visão Geral, pedido e recorrência do módulo (Ondas 2 e 3): `/compras` aponta para Fornecedores até lá (D1).
+- Visão Geral, pedido e recorrência do módulo Compras (Ondas 2 e 3). O placeholder `/compras` fica como está; mover Fornecedores para o menu Compras é da Onda 3 (D1).
+- Item próprio "Fornecedores" no menu lateral: só o botão da Visão Geral (D2).
 
 ---
 
@@ -42,14 +46,14 @@ Arquivo `uQ1EIUdvEy6pG1Uu570cXb`, seção "Fornecedores — Rodada 1" (`2092:119
 
 | Frame | `node-id` | O que mostra |
 |-------|-----------|--------------|
-| Fornecedores 01 · Lista de fornecedores | `2083:1190` | Breadcrumb "Início › Compras › Fornecedores"; título, subtítulo e botão; barra com busca e select; tabela com 7 linhas; rodapé com paginação |
+| Fornecedores 01 · Lista de fornecedores | `2083:1190` | Breadcrumb "Início › Compras › Fornecedores" (nesta spec: "Início › Estoque › Fornecedores"); título, subtítulo e botão; barra com busca e select; tabela com 7 linhas; rodapé com paginação |
 
 Conteúdo do frame (os textos são os da spec):
 
 | Bloco | Frame | Esta spec |
 |-------|-------|-----------|
 | Título e subtítulo | "Fornecedores" · "Cadastre fornecedores e vendedores e mantenha o preço dos insumos que cada um vende." | Igual |
-| Botão do cabeçalho | "Cadastrar fornecedor", primário, ícone `+` | Igual (`Plus`); leva à rota `compras-fornecedor-novo` |
+| Botão do cabeçalho | "Cadastrar fornecedor", primário, ícone `+` | Igual (`Plus`); leva à rota `estoque-fornecedor-novo` |
 | Busca | Placeholder "Buscar por fornecedor ou vendedor" | Igual; `aria-label` "Buscar fornecedor" |
 | Filtro | Select "Todas as situações" (opções Ativos e Inativos, [LINKS](../../docs/purchasing/figma/LINKS.md) ajuste 2) | Igual; rótulo acessível "Filtrar por situação" |
 | Colunas | FORNECEDOR · VENDEDOR PRINCIPAL · INSUMOS (à direita) · SITUAÇÃO · menu ⋮ | Igual; a coluna do menu tem o rótulo só para leitores de tela (padrão das tabelas) |
@@ -66,6 +70,8 @@ Conteúdo do frame (os textos são os da spec):
 | Texto do rodapé | "Mostrando 1–7 de 7" | O de `BaseTableFooter` (acima) |
 | Menu ⋮ da linha | Só o botão, sem itens | "Editar fornecedor" (Q3, recomendação A) |
 | Exemplos de nome e telefone do frame | Dados de exemplo | Só no teste, fictícios |
+| Breadcrumb | "Início › Compras › Fornecedores" | "Início › Estoque › Fornecedores" (Revisão 1, decisão do usuário) |
+| Botão "Fornecedores" na Visão Geral de Estoque | Não desenhado | Secundário, ícone `Truck`, como o "Grupos" (§9.6, a aprovar) |
 | Cartões no celular | Não desenhado | §9.2 |
 
 **Sem frame (desenho mínimo desta spec, a aprovar):** §9.3.
@@ -77,7 +83,7 @@ Conteúdo do frame (os textos são os da spec):
 ```
 frontend/src/features/purchasing/
 ├── README.md                                  # ALTERAR — tabela do primeiro nível (AGENT.md §5)
-├── route.ts                                   # ALTERAR — rota-mãe, 'fornecedores' (§5)
+├── route.ts                                   # ALTERAR — `supplierRoutes`, nomes de rota (§5); o placeholder `compras` não muda
 ├── constants.ts                               # CRIAR — limites, chaves de consulta, textos (§8.1)
 ├── types.ts                                   # CRIAR — tipos derivados dos schemas (§7.3)
 ├── utils.ts                                   # CRIAR — substantivos, contagem de vendedores, datas (§8.3)
@@ -97,13 +103,25 @@ frontend/src/features/purchasing/
 │   └── SupplierActionsMenu.vue                # CRIAR — menu ⋮ (§9.4)
 └── views/
     ├── SuppliersView.vue                      # CRIAR — a página (§9.5)
-    ├── SuppliersView.test.ts                  # CRIAR
-    └── PurchasingView.vue                     # REMOVER — o placeholder
+    └── SuppliersView.test.ts                  # CRIAR
 ```
 
-Fora de `features/purchasing/`: nada em produção. O `router.ts` já espalha `purchasingRoutes`.
+(`views/PurchasingView.vue`, o placeholder de `/compras`, **fica**.)
 
-Conferido no código (2026-12-18): `features/purchasing/` tem só `README.md`, `route.ts` e `views/PurchasingView.vue`; nenhuma outra feature o importa; `router.test.ts` não cita `compras`; os testes do `MainLayout` usam uma rota `compras` própria (`MainLayout.test.ts:30`), não a da feature. `ModuleUnderConstruction` segue em uso por outras features (a view só deixa de usá-lo).
+Fora de `features/purchasing/` (código de produção de outros módulos, **incluído nesta spec pela Revisão 1**; a aprovação desta spec cobre a alteração):
+
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `frontend/src/shared/layout/MainLayout/navigation.ts` | alterar | `SUPPLIERS_ROUTE_NAME = 'estoque-fornecedores'`, ao lado de `LOGOUT_ROUTE_NAME`: o nome mora aqui porque `shared/` não importa de `features/` e o `inventory` não importa o `purchasing` (regra de dependência §3.3) |
+| `frontend/src/features/inventory/route.ts` | alterar | `createInventoryRoutes(extraChildren: RouteRecordRaw[] = [])`: as rotas de hoje mais os filhos extras de `estoque`, como `createSettingsRoutes` (Team 04). `inventoryRoutes` continua exportado como `createInventoryRoutes()`, então nada que o usa muda |
+| `frontend/src/router.ts` | alterar | `...createInventoryRoutes(supplierRoutes)` no lugar de `...inventoryRoutes` (composição; `supplierRoutes` vem do `purchasing`) |
+| `frontend/src/features/inventory/views/InventoryView.vue` | alterar | Botão "Fornecedores" (§9.6) |
+| `frontend/src/features/inventory/views/InventoryView.test.ts` | alterar | Casos 26 e 27 |
+| `frontend/src/features/inventory/route.test.ts` | alterar | Caso 23 |
+| `frontend/src/router.test.ts` | alterar | Caso 24 |
+| `frontend/src/features/inventory/README.md` | alterar, se citar a Visão Geral | Uma linha sobre o botão e as rotas penduradas por `router.ts` |
+
+Conferido no código (2026-12-18): `features/purchasing/` tem só `README.md`, `route.ts` e `views/PurchasingView.vue`; nenhuma outra feature o importa; `router.test.ts` não cita `compras`; os testes do `MainLayout` usam uma rota `compras` própria (`MainLayout.test.ts:30`), não a da feature. `createSettingsRoutes([...teamRoutes, ...operationalSettingsRoutes])` (`router.ts`) é o precedente de uma feature recebendo filhos de outras; `inventory` importa só `features/auth` hoje; o botão "Grupos" da `InventoryView` usa `RouterLink custom` + `BaseButton` e o `canEdit` (admin e estoquista) já existe na view.
 
 ---
 
@@ -111,34 +129,27 @@ Conferido no código (2026-12-18): `features/purchasing/` tem só `README.md`, `
 
 ```ts
 // features/purchasing/route.ts
-export const PURCHASING_ROUTE_NAME = 'compras'
-export const SUPPLIERS_ROUTE_NAME = 'compras-fornecedores'
-export const SUPPLIER_NEW_ROUTE_NAME = 'compras-fornecedor-novo' // the route is added by Purchasing 02
-export const SUPPLIER_EDIT_ROUTE_NAME = 'compras-fornecedor' // the route is added by Purchasing 03
+export const SUPPLIER_NEW_ROUTE_NAME = 'estoque-fornecedor-novo' // the route is added by Purchasing 02
+export const SUPPLIER_EDIT_ROUTE_NAME = 'estoque-fornecedor' // the route is added by Purchasing 03
+// SUPPLIERS_ROUTE_NAME ('estoque-fornecedores') lives in shared/layout/MainLayout/navigation.ts
 
-export const purchasingRoutes: RouteRecordRaw[] = [
+/** Children of 'estoque' (router.ts hands them to createInventoryRoutes). Until Wave 3 they live under Estoque. */
+export const supplierRoutes: RouteRecordRaw[] = [
   {
-    path: 'compras', // relative: child of the MainLayout
-    // Named parent with the sidebar item: it stays active in every page below it. Until the
-    // order screens exist (waves 2 and 3), Compras opens Fornecedores (Purchasing 01 D1)
-    name: PURCHASING_ROUTE_NAME,
-    redirect: { name: SUPPLIERS_ROUTE_NAME },
-    // Admin and stockist order and receive; the cook does not access Compras (decision 3)
-    meta: { title: 'Compras', nav: { icon: ShoppingCart, order: 50 }, roles: ['admin', 'stockist'] },
-    children: [
-      {
-        // Unnamed parent: the breadcrumb links its path ("Início › Compras › Fornecedores › Cadastrar fornecedor")
-        path: 'fornecedores',
-        meta: { title: 'Fornecedores' },
-        children: [{ path: '', name: SUPPLIERS_ROUTE_NAME, component: () => import('./views/SuppliersView.vue') }],
-      },
-    ],
+    // Unnamed parent: the breadcrumb links its path ("Início › Estoque › Fornecedores › Cadastrar fornecedor").
+    // Narrower than 'estoque' (which the cook also sees): admin and stockist only (decision 3)
+    path: 'fornecedores',
+    meta: { title: 'Fornecedores', roles: ['admin', 'stockist'] },
+    children: [{ path: '', name: SUPPLIERS_ROUTE_NAME, component: () => import('./views/SuppliersView.vue') }],
   },
 ]
+
+// purchasingRoutes (the 'compras' placeholder) stays as it is
 ```
 
 - A 02 acrescenta `novo` **antes** de `:supplierId`; a 03 acrescenta `:supplierId` (aprendizado `_shared/2026-12-12-breadcrumb-needs-nested-routes.md`: o breadcrumb lê `route.matched`, daí o pai sem nome).
-- O item "Compras" do menu continua com `order: 50`. Com `roles`, o menu esconde o item do cozinheiro (`useNavigation`, Team 04 §5.3) e a URL direta cai em `forbidden` (`installAuthGuard`).
+- O item "Estoque" do menu fica ativo em toda página abaixo dele. A rota-filha declara `roles: ['admin', 'stockist']`: o guarda exige que **toda** rota casada aceite o papel (`hasRequiredRoles`, `features/auth/route.ts`), então o cozinheiro, que entra em `estoque`, cai em `forbidden` em `/estoque/fornecedores`.
+- O item "Compras" e o placeholder `/compras` não mudam.
 - Título da aba: "Fornecedores · RistoApp".
 - Cada página tem um `<h1>`: o da lista é "Fornecedores".
 
@@ -306,6 +317,10 @@ Props: `suppliers`, `loading`, `busy`, `error`, `hasFilters`, `phone` (cartões)
 
 `<section aria-labelledby="suppliers-page-title">`. Cabeçalho: `h1` "Fornecedores", subtítulo, botão "Cadastrar fornecedor" (`Plus`, `w-full sm:w-auto`). Cartão com `h2 sr-only` "Lista de fornecedores", `SupplierFilters`, `SuppliersTable` e `BaseTableFooter` (`page-size` 20, `noun` `suppliersNoun`; só com dados e sem erro). A view lê os filtros, monta a consulta e navega; nenhuma regra de negócio.
 
+### 9.6. Botão "Fornecedores" na Visão Geral de Estoque (sem frame, a aprovar)
+
+Em `InventoryView.vue`, na `data-part="header-actions"`, **depois** de "Grupos" e antes de "Importar insumos": `RouterLink custom` com `BaseButton` secundário, `leading-icon` `Truck`, texto "Fornecedores", `class="w-full sm:w-auto"`, levando a `{ name: SUPPLIERS_ROUTE_NAME }` (de `shared/layout/MainLayout/navigation.ts`). `v-if="canEdit"` (admin e estoquista): o cozinheiro não vê o botão (o modo de consulta do cozinheiro não muda). Sem contador nem selo.
+
 ---
 
 ## 10. Ações e erros
@@ -325,8 +340,8 @@ A decisão é sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nest
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | `/compras` redireciona para `/compras/fornecedores` até existirem as telas de pedido | Fornecedores é a única tela do módulo na Onda 1; o item do menu não pode abrir um placeholder. A Onda 3 troca o redirecionamento pela Visão Geral (V-03 já prevê o atalho para Fornecedores) |
-| D2 | O menu "Compras" some para o cozinheiro (`roles: ['admin', 'stockist']` na rota-mãe) | Acordo, decisão 3; o `useNavigation` filtra pelo `meta.roles` |
+| D1 | Fornecedores vive no módulo **Estoque** até a Onda 3; `/compras` segue como placeholder | Decisão do usuário (Revisão 1): Compras só ganha telas com o pedido. Na Onda 3 as rotas e o botão passam para Compras (V-03 já prevê o atalho); como o código mora em `purchasing`, muda só o ponto onde `router.ts` pendura as rotas, o nome e o caminho |
+| D2 | Acesso acionado por um botão da Visão Geral de Estoque, sem item novo no menu lateral; só admin e estoquista (`roles` na rota-filha e `v-if="canEdit"` no botão) | Mesmo padrão do "Grupos" (Inventory 48); acordo, decisão 3. O guarda manda o cozinheiro a `forbidden` pela URL |
 | D3 | Menu ⋮ só com "Editar fornecedor"; a linha também abre o Editar pelo nome | Q3 do design, recomendação A (aprovada): inativar fica no Editar, com a confirmação, e o `PATCH /status` saiu da Inventory 52 |
 | D4 | Filtros na URL (`busca`, `situacao`, `pagina`) | Mesmo padrão das listas de grupos e insumos: recarregar e o botão voltar mantêm a lista |
 | D5 | `page_size` 20 (padrão do `PaginationParams`) | O frame mostra 7 linhas de exemplo; sem pedido de outro tamanho |
@@ -337,7 +352,8 @@ A decisão é sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nest
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
 - `docs/purchasing/SUMMARY.md` (novo, com a primeira entrega do frontend) e `CHANGELOG.md`; `docs/purchasing/README.md` (o placeholder deixa de existir).
-- `docs/nav/SUMMARY.md`: Compras abre Fornecedores e some para o cozinheiro.
+- `docs/nav/SUMMARY.md` e `docs/inventory/SUMMARY.md` e `CHANGELOG.md`: botão "Fornecedores" na Visão Geral de Estoque; `/compras` segue em desenvolvimento.
+- `docs/purchasing/ACORDO.md` §3 e §5 e `figma/LINKS.md`: Fornecedores no menu Estoque até a Onda 3 (nota **(corrigido)**).
 - `.agent/AGENT.md` §1 e `CODEMAP.md`: linha do `purchasing` cita o frontend de Fornecedores.
 - `specs/purchasing/README.md`: situação das specs.
 - `frontend/src/features/purchasing/README.md`: tabela do primeiro nível.
@@ -346,14 +362,15 @@ A decisão é sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nest
 
 ## 13. Critérios de aceite
 
-- [ ] `/compras` leva a `/compras/fornecedores`; o item "Compras" fica ativo em toda página abaixo dele.
-- [ ] O cozinheiro não vê "Compras" no menu; `/compras/fornecedores` pela URL cai na tela "sem permissão" (`forbidden`).
+- [ ] A Visão Geral de Estoque tem o botão "Fornecedores" (admin e estoquista), que abre `/estoque/fornecedores`; o item "Estoque" fica ativo em toda página abaixo.
+- [ ] O cozinheiro não vê o botão; `/estoque/fornecedores` pela URL cai na tela "sem permissão" (`forbidden`).
+- [ ] `/compras` continua mostrando "em desenvolvimento", sem alteração.
 - [ ] A lista traz fornecedor, "N vendedores", vendedor principal com telefone formatado, insumos e situação, como o frame 01.
 - [ ] Busca por fornecedor ou vendedor e filtro de situação mudam a URL e a lista; recarregar mantém.
 - [ ] Os estados do §9.3 aparecem (carregando, erro com "Tentar novamente", vazio, sem resultado com "Limpar filtros").
 - [ ] Em 390 px a lista vira cartões, sem rolagem horizontal.
 - [ ] Nenhum telefone vai na query string.
-- [ ] `PurchasingView.vue` removido; README da feature atualizado; `python3 .agent/tools/check_harness.py` sem achados.
+- [ ] README da feature (e o do `inventory`, se citar a Visão Geral) atualizado; `python3 .agent/tools/check_harness.py` sem achados.
 - [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
 - [ ] Verificação visual no navegador contra o frame `2083:1190` em 1280, 768 e 390 px (skill `verify`, com a API simulada se o backend da Inventory 52 ainda não existir; registrar "não verificado" para a pilha real).
 
@@ -382,14 +399,18 @@ A decisão é sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nest
 16. `phone` renderiza cartões com os mesmos dados.
 
 **`views/SuppliersView.test.ts`**
-17. Título, subtítulo e botão "Cadastrar fornecedor" levam à rota `compras-fornecedor-novo`.
+17. Título, subtítulo e botão "Cadastrar fornecedor" levam à rota `estoque-fornecedor-novo`.
 18. Digitar na busca (com o relógio simulado) muda `?busca=` e refaz a consulta; "Limpar busca" remove o parâmetro.
 19. Escolher "Inativos" grava `?situacao=inativos` e volta à página 1.
 20. Página além do fim volta à última existente.
 21. Menu ⋮ → "Editar fornecedor" navega para o Editar.
 22. Erro `FORBIDDEN_ROLE` da API mostra a mensagem do servidor.
 
-**`route.test.ts` (acrescentar ao teste de rotas, ou arquivo novo ao lado de `route.ts`)**
-23. `compras` redireciona para `compras-fornecedores`.
-24. Cozinheiro é mandado para `forbidden` em `/compras/fornecedores`; admin e estoquista entram.
-25. O breadcrumb de `/compras/fornecedores` é "Início › Compras › Fornecedores".
+**`features/inventory/route.test.ts` e `router.test.ts` (acrescentar aos testes de rotas existentes)**
+23. `createInventoryRoutes(supplierRoutes)` pendura `fornecedores` sob `estoque`; `inventoryRoutes` (sem filhos extras) continua com as rotas de antes.
+24. Cozinheiro é mandado para `forbidden` em `/estoque/fornecedores`; admin e estoquista entram; `/estoque` e `/estoque/grupos` seguem abertos ao cozinheiro.
+25. O breadcrumb de `/estoque/fornecedores` é "Início › Estoque › Fornecedores"; `/compras` segue sem redirecionamento.
+
+**`features/inventory/views/InventoryView.test.ts` (acrescentar)**
+26. Admin e estoquista veem o botão "Fornecedores" depois de "Grupos", e ele leva a `estoque-fornecedores`.
+27. O cozinheiro não vê o botão "Fornecedores".

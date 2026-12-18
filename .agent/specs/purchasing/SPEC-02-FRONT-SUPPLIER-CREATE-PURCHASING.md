@@ -2,17 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aguarda aprovação) |
+| Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (rota, service, constantes, schemas de resposta); [Inventory 52](../inventory/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`POST /suppliers`) |
 | Bloqueia     | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (reaproveita os campos de dados, o editor de vendedores e o schema do formulário) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; Figma Fornecedores 02 · Cadastrar (`2085:1297`) ([links](../../docs/purchasing/figma/LINKS.md), Rodada 0 decisão 2 e Rodada 1 ajuste 1) |
 
+> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/novo` (nome `estoque-fornecedor-novo`) e o breadcrumb, "Início › Estoque › Fornecedores › Cadastrar fornecedor". O resto da spec não muda.
+
 ---
 
 ## 1. Objetivo
 
-A tela **Cadastrar fornecedor** em `/compras/fornecedores/novo`: dados (nome e descrição) e vendedores (nome, telefone e um principal) num só envio. Insumos e preços entram depois, no Editar (decisão 2 da Rodada 0 do design; o `POST /suppliers` não aceita insumos). Esta spec também cria as duas peças que o Editar reaproveita: os **campos de dados** e o **editor de vendedores**.
+A tela **Cadastrar fornecedor** em `/estoque/fornecedores/novo`: dados (nome e descrição) e vendedores (nome, telefone e um principal) num só envio. Insumos e preços entram depois, no Editar (decisão 2 da Rodada 0 do design; o `POST /suppliers` não aceita insumos). Esta spec também cria as duas peças que o Editar reaproveita: os **campos de dados** e o **editor de vendedores**.
 
 ## 2. Escopo
 
@@ -36,7 +38,7 @@ Frame **Fornecedores 02 · Cadastrar fornecedor** (`2085:1297`), 1280 × 1294 px
 
 | Bloco | Frame | Esta spec |
 |-------|-------|-----------|
-| Breadcrumb | "Início › Compras › Fornecedores › Cadastrar fornecedor" | Igual (`meta.title` "Cadastrar fornecedor") |
+| Breadcrumb | "Início › Compras › Fornecedores › Cadastrar fornecedor" | **Diverge:** "Início › Estoque › Fornecedores › Cadastrar fornecedor" (Revisão 1); `meta.title` "Cadastrar fornecedor" |
 | Voltar | Botão secundário com seta "Voltar para Fornecedores" | Igual (`RouterLink custom` + `BaseButton`) |
 | Título e subtítulo | "Cadastrar fornecedor" · "Informe os dados do fornecedor e os vendedores. Os insumos e os preços são vinculados depois de salvar." | Igual |
 | Cartão "Dados do fornecedor" | Ícone, "Nome e observações para a equipe."; "NOME DO FORNECEDOR \*" com a dica "De 2 a 120 caracteres."; "DESCRIÇÃO (opcional)" com contador "66/500" | Igual (`BaseSectionHeader` com `Truck`; `BaseField`; `BaseTextarea counter`) |
@@ -103,7 +105,7 @@ Conferido no código (2026-12-18): `AddMemberView`/`AddMemberForm` (Team 05) e `
 },
 ```
 
-Papéis: herdados da rota-mãe `compras` (admin e estoquista). "Cancelar", "Voltar para Fornecedores" e o sucesso usam `router.push` com os nomes de rota da Purchasing 01.
+Papéis: herdados da rota `fornecedores` (admin e estoquista; Purchasing 01 §5). "Cancelar", "Voltar para Fornecedores" e o sucesso usam `router.push` com os nomes de rota da Purchasing 01.
 
 ---
 
@@ -281,7 +283,7 @@ Estados sem frame desta tela (desenho mínimo, a aprovar): fornecedor sem vended
 
 ## 13. Critérios de aceite
 
-- [ ] `/compras/fornecedores/novo` mostra o frame 02: voltar, título, cartões de dados e vendedores, aviso e barra de ações.
+- [ ] `/estoque/fornecedores/novo` mostra o frame 02: voltar, título, cartões de dados e vendedores, aviso e barra de ações.
 - [ ] Nome obrigatório de 2 a 120 caracteres; descrição opcional com contador `N/500`.
 - [ ] Vendedor: nome de 2 a 150, telefone brasileiro com máscara; erro "Telefone inválido. Informe DDD e número." na linha; só um principal; o primeiro vendedor já nasce principal.
 - [ ] Máximo de 10 vendedores: botão desabilitado e "Limite de 10 vendedores atingido."
