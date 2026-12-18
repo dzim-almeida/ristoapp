@@ -10,10 +10,10 @@ O módulo planeja e registra as contagens físicas dos restaurantes e mostra a d
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `public.py` | Contrato público (vazio: nenhum módulo consome o `stock_count`) |
+| `public.py` | Contrato público (Stock-Count 39): `get_item_consumption` e `ItemConsumption`, o consumo por insumo nos últimos ciclos validados, lido pelo `purchasing` |
 | `routers/` | Routers do módulo (`/api/v1/stock-count`), um por recurso, sem cache: `groups`, `routines` (rotinas, agenda, Visão Geral, responsáveis e CMV por ciclo fechado), `executions` (execuções, ocorrências, resultado, validação, correção, estorno, relatório e trilha), `items` (itens, medição, etiquetas, envio, recontagem, rodadas e lotes) |
 | `schemas/` | Corpos de entrada e saída: `common` (busca e referência), `groups`, `routines`, `schedule`, `executions`, `items`, `results`, `report`, `cmv` |
-| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada; a contagem completa pelos grupos CMV), `executions/` (pasta: `reading`, `writing`, `ad_hoc`, `occurrences` e `life_cycle`, reexportados pelo `__init__`), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `markers` (marco do insumo), `count_labels` (etiquetas lidas), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `write_off` (plano da baixa: referência, etiquetas, pendências e avisos, sem gravar), `validation` (pendências, validar e baixar, e corrigir), `reversal` (estorno da contagem inteira), `closings` (fechamento de ciclo e contagem tardia), `report` (relatório da contagem e o ciclo que ela fecha, calculados na leitura), `cmv` (CMV por ciclo fechado, pelos insumos que o fechamento do fim exigiu: `build_cycles` puro, revisões e as duas leituras) |
+| `services/` | Casos de uso: `groups`, `routines`, `recurrence` (datas previstas, função pura), `schedule` (agenda virtual e indicadores), `composition` (composição congelada; a contagem completa pelos grupos CMV), `executions/` (pasta: `reading`, `writing`, `ad_hoc`, `occurrences` e `life_cycle`, reexportados pelo `__init__`), `access` (quem pode agir), `events` (trilha só de inserção), `measurements` (medir, excluir e enviar), `markers` (marco do insumo), `count_labels` (etiquetas lidas), `movement_check` (marcador do livro-razão), `divergence` (fórmulas, funções puras), `review` (resultado, lotes, rodadas e trilha), `recount`, `write_off` (plano da baixa: referência, etiquetas, pendências e avisos, sem gravar), `validation` (pendências, validar e baixar, e corrigir), `reversal` (estorno da contagem inteira), `closings` (fechamento de ciclo e contagem tardia), `report` (relatório da contagem e o ciclo que ela fecha, calculados na leitura), `consumption` (consumo por ciclo validado, base do relatório e do `public.py`), `cmv` (CMV por ciclo fechado, pelos insumos que o fechamento do fim exigiu: `build_cycles` puro, revisões e as duas leituras) |
 | `database/` | `model/`: models por agregado (`enums`, `groups`, `routines`, `executions` com os itens dos fechamentos, `items` com rodadas, medições e etiquetas, `events` com o contador `CT`); o `__init__` reexporta tudo e registra as tabelas. `repository/`: consultas por agregado (`common`, `groups`, `routines`, `executions`, `items`, `review`, `validation`, `report`, `closings`), sem `commit`, reexportadas pelo `__init__` |
 | `dependencies.py` | Papéis do módulo (`member_dependency`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
@@ -25,7 +25,7 @@ O módulo planeja e registra as contagens físicas dos restaurantes e mostra a d
 - Camadas: `router → service → repository → model` ([regras do backend](../../../../.agent/rules/backend-architecture.md)).
 - Usa `src/core` (envelopes, erros, sessão do banco, mixins de model).
 - Depende de `auth` e `inventory`, sempre por `public.py`.
-- Quem usa, por `public.py`: nenhum módulo.
+- Quem usa, por `public.py`: `purchasing` (consumo por ciclo, Stock-Count 39).
 
 ## Testes
 

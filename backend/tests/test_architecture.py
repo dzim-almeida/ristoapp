@@ -479,6 +479,21 @@ def test_sales_public_contract_exposes_the_readings_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
+# Stock-Count 39: what the purchasing module reads of the stock count (purchasing decisions 4 and 19)
+STOCK_COUNT_PUBLIC_API = {"ItemConsumption", "get_item_consumption"}
+
+
+def test_stock_count_public_contract_exposes_the_consumption_and_no_model():
+    """Stock-Count 39 · §4."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.stock_count.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == STOCK_COUNT_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
 # Inventory 52 §6.7 (Q3): the rest of the inventory uses suppliers only through services/supplier_bridge.py
 SUPPLIER_FILES = {
     "database/supplier_model.py",

@@ -86,10 +86,12 @@ from src.modules.stock_count.database.repository.validation import (
 )
 from src.modules.stock_count.database.repository.report import (
     ClosingRow,
+    ConsumptionWindow,
     CountedRound,
     closing_item_ids,
     closing_markers,
     completed_closings,
+    consumption_windows,
     counted_rounds_of_items,
     last_complete_cut,
     last_completed_execution,

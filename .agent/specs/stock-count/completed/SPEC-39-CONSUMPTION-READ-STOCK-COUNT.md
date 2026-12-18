@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 18 (janela do relatório, concluída); Stock-Count 17 (estorno da contagem, concluída) |
-| Bloqueia     | [Purchasing 03](../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (Insumos importantes) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 4 e 19; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §8, §12 e Q-02; [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) itens 1 e 7; [índice de Compras](../purchasing/README.md). Sem tela |
+| Bloqueia     | [Purchasing 03](../../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (Insumos importantes) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 4 e 19; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §8, §12 e Q-02; [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) itens 1 e 7; [índice de Compras](../../purchasing/README.md). Sem tela |
 
 > **Respostas do usuário (2026-12-18):** Q1 **C** (consumo sem as perdas) e Q2 **A** (histórico curto usa o que houver). Aplicadas no §6.1 (regra 6), no §6.2 e nas decisões D1 e D8.
 
@@ -29,7 +29,7 @@ Motivo de a leitura morar aqui: o bruto só baixa na validação da contagem (AD
 - Testes de arquitetura: `STOCK_COUNT_PUBLIC_API`.
 
 **Fora do escopo**
-- Regras de "Insumos importantes" (cobertura, dias-alvo, quantidade sugerida, fornecedor): [Purchasing 03](../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md).
+- Regras de "Insumos importantes" (cobertura, dias-alvo, quantidade sugerida, fornecedor): [Purchasing 03](../../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md).
 - Rota HTTP: não há; a leitura é só do contrato.
 - Migração: nenhuma (só leitura; índices de hoje bastam, §6.4).
 
@@ -181,19 +181,21 @@ async def consumption_windows(
 | D7 | Janela de menos de 1 dia fica fora | Duas contagens no mesmo turno dariam consumo diário enorme |
 | D8 | Histórico mais curto que `min_window_days` usa o que houver (pelo menos um ciclo de 1 dia) | **Q2 A (usuário, 2026-12-18)** |
 
+> **Revisão 2 (2026-12-18) — implementação:** (1) fora do §3, arquivos de apoio: `tests/modules/stock_count/test_stock_count_foundation.py` (o caso 17 deixou de afirmar `public.__all__ == []`). (2) O contrato recebe `SecurityContext` (o tipo que o `report.py` e o `inventory` já usam), não `TenantContext`. (3) O caso 15 ficou como teste puro das somas (`consumed_quantity`/`consumed_value`); o relatório inteiro segue coberto pelas suítes das Stock-Count 18 e 30, verdes.
+
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Stock-Count 18](./completed/SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md): revisão — o "consumo real" passa a vir de `services/consumption.py` (sem mudança de resultado).
+- [Stock-Count 18](./SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md): revisão — o "consumo real" passa a vir de `services/consumption.py` (sem mudança de resultado).
 - `rules/backend-architecture.md` §4: contrato do `stock_count` (primeiro consumidor: `purchasing`).
 - `docs/stock-count/SUMMARY.md` e `CHANGELOG.md`.
 
 ## 9. Critérios de aceite
 
-- [ ] `get_item_consumption` devolve janela, dias, consumo e ciclos pelas regras do §6.1 (casos 01 a 11).
-- [ ] Isolamento: só insumos e contagens da empresa do contexto (caso 12).
-- [ ] Datas independentes do fuso (caso 13); número fixo de consultas (caso 14).
-- [ ] O relatório da contagem devolve o mesmo "real" de antes (caso 15; suíte da Stock-Count 18 e 30 verde).
-- [ ] `tests/test_architecture.py` com `STOCK_COUNT_PUBLIC_API`; suíte completa do backend verde.
+- [x] `get_item_consumption` devolve janela, dias, consumo e ciclos pelas regras do §6.1 (casos 01 a 11).
+- [x] Isolamento: só insumos e contagens da empresa do contexto (caso 12).
+- [x] Datas independentes do fuso (caso 13); número fixo de consultas (caso 14).
+- [x] O relatório da contagem devolve o mesmo "real" de antes (caso 15; suíte da Stock-Count 18 e 30 verde).
+- [x] `tests/test_architecture.py` com `STOCK_COUNT_PUBLIC_API`; suíte completa do backend verde.
 
 ## 10. Casos de teste
 

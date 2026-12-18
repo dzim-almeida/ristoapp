@@ -85,7 +85,7 @@ Specs de backend da Onda 2 (skill `series`, fase 2), escritas e **aprovadas em 2
 
 | Ordem | Spec | Módulo | Camada | Situação | Cobre | Decisões |
 |-------|------|--------|--------|----------|-------|----------|
-| 1 | [Stock-Count 39 — Leitura pública do consumo por ciclo validado](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | `stock-count` | Backend | Backlog (aprovada em 2026-12-18) | base de P-02 e §8 | 4, 19 |
+| 1 | [Stock-Count 39 — Leitura pública do consumo por ciclo validado](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | `stock-count` | Backend | Concluída (2026-12-18) | base de P-02 e §8 | 4, 19 |
 | 2 | [Inventory 55 — Leituras de fornecedor, preço e última compra para Compras](../inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) | `inventory` | Backend | Backlog (aprovada em 2026-12-18; Revisão 1) | base de P-03 e §8; resumo do fornecedor | 4, 7, 10, 11, 22 |
 | 3 | [Purchasing 01 — Fundação do módulo](./SPEC-01-FOUNDATION-PURCHASING.md) | `purchasing` | Backend + migração | Backlog (aprovada em 2026-12-18; Revisão 1) | base de P e E; T-02 | 2, 3, 4, 5, 10, 12, 13, 15 a 18, 22 |
 | 4 | [Purchasing 02 — Compra e rascunho](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) | `purchasing` | Backend | Backlog (aprovada em 2026-12-18; Revisões 1 e 2) | P-01, P-03 a P-06, T-01 a T-03 | 2, 3, 10 a 13, 18, 20 (parcial), 22 |

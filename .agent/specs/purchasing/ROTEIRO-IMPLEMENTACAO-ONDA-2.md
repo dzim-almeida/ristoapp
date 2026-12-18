@@ -59,7 +59,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
-| B1 | [Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) — leitura pública do consumo por ciclo validado | `stock-count` | Backend | Onda 1 | `tdd` |
+| B1 | [Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) — leitura pública do consumo por ciclo validado | `stock-count` | Backend | Onda 1 | `tdd` |
 | B2 | [Inventory 55](../inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) — leituras de fornecedor, preço, última compra e resumo do fornecedor | `inventory` | Backend | Inventory 53 e 54 | `tdd` |
 | B3 | [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md) — fundação do módulo (cinco tabelas, papéis, contador `CP-`) | `purchasing` | Backend + migração | Onda 1 | `tdd`, `migration` |
 | B4 | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) — compra e rascunho, `orders[]` | `purchasing` | Backend | B2, B3 | `tdd` |

@@ -283,4 +283,4 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `s
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Stock-Count 39 — Leitura pública do consumo por ciclo validado](./SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | Backend | Backlog (aprovada em 2026-12-18) | `get_item_consumption` no `public.py`: consumo e dias por insumo nos últimos ciclos validados (parcial, estornado e "nunca contado" definidos); o "consumo real" do relatório passa a vir do mesmo cálculo |
+| [Stock-Count 39 — Leitura pública do consumo por ciclo validado](./completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-18) | `get_item_consumption` no `public.py`: consumo e dias por insumo nos últimos ciclos validados (parcial, estornado e "nunca contado" definidos); o "consumo real" do relatório passa a vir do mesmo cálculo |

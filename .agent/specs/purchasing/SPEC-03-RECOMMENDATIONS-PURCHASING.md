@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) (consumo por ciclo); [Inventory 55](../inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) (`max_stock`, vínculos, última compra); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (router e `pricing`) |
+| Dependências | [Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) (consumo por ciclo); [Inventory 55](../inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) (`max_stock`, vínculos, última compra); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (router e `pricing`) |
 | Bloqueia     | Spec de frontend da Nova compra (fase 4) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 4, 11 e 19; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12 ("consumo numa leitura agregada") e Q-02; [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Sem frame |
 
