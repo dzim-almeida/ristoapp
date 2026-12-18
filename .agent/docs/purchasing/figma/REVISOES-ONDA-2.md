@@ -1,6 +1,6 @@
 # Revisões das specs pedidas pelo design da Onda 2 — `purchasing` (Compra e Pedido)
 
-_2026-12-18 · Status: **aplicado** nas specs de backend como "Revisão 1" (Purchasing 01 a 04, Inventory 55, Stock-Count 39). As decisões do usuário abaixo valem; os itens "Decisão leve" aguardam o ok em bloco (§5)._
+_2026-12-18 · Status: **aplicado** nas specs de backend como "Revisão 1" (Purchasing 01 a 04, Inventory 55, Stock-Count 39) e **confirmado pelo usuário em bloco (2026-12-18)**: as 10 decisões leves do §4, inclusive o texto do erro da Inventory 54 (Revisão 2, aplicada em `inventory/errors.py`)._
 
 Base: frames aprovados em [`LINKS.md`](./LINKS.md) ("Pedidos 01 a 06", seção `2131:1511` do Figma), o [aprendizado](../learn/2026-12-18-orders-design-diverges-from-wave2-specs.md) que listou as divergências do design e a **nova decisão do usuário** de renomear (§1).
 
@@ -76,7 +76,7 @@ O Figma ainda diz "Pedidos", "Novo pedido", "Receber pedido", "Cancelar pedido",
 7. **Concluir compra** vale com qualquer papel de Compras (admin e estoquista), sem senha, porque só cancela pendentes (nada de estoque).
 8. **Vendedor principal** vem do `inventory` (Inventory 55 Revisão 1), não da tela lendo Fornecedores.
 9. **Código `CP-`**: o contador, a busca (`CP-0042`, `0042`, `42`) e o `reference_code` das Entradas passam a usar o prefixo novo. Entradas nunca gravadas de `purchasing` ainda (Onda 2 não implementada), então não há dado antigo.
-10. **Texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`** (Inventory 54, **já implementada** em `inventory/errors.py`): hoje diz "Entradas de pedidos de compra só podem ser estornadas pelo pedido, em Compras." Proposta: "Entradas de compras só podem ser estornadas pela compra, em Compras." **Não alterei o código** (spec concluída; fora da trilha desta sessão): vira uma Revisão na Inventory 54 e uma linha de código, **depois do ok do usuário**.
+10. **Texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`** (Inventory 54, **já implementada** em `inventory/errors.py`): hoje diz "Entradas de pedidos de compra só podem ser estornadas pelo pedido, em Compras." Proposta: "Entradas de compras só podem ser estornadas pela compra, em Compras." **Confirmado pelo usuário e aplicado** (Revisão 2 da Inventory 54 e `inventory/errors.py`).
 
 ---
 

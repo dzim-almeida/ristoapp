@@ -16,6 +16,8 @@
 > - **Onde:** `services/supplier_bridge.py` (`record_entry_price`) e `services/supplier_items.py` (`apply_price` ganha `take_ownership: bool = False`, usado só pela Entrada; [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), Revisão 2).
 > - **Casos:** o caso 10 passa a esperar `price_movement_id` da segunda Entrada (sem histórico novo, `price_updated_at` igual). Caso novo 37 (`test_movements_supplier.py`): duas Entradas manuais de mesmo custo, estorno da primeira → preço igual, sem histórico `reversal`. Caso novo 38 (`test_purchase_ledger_public.py`): `post_purchase_entry` com o mesmo custo e depois `reverse_purchase_entry` da anterior → preço igual.
 
+
+> **Revisão 2 (2026-12-18) — vocabulário (Compra e Pedido, usuário):** o texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE` passa a ser "Entradas de compras só podem ser estornadas pela compra, em Compras." (antes "pedidos de compra… pelo pedido"). Só texto; código, status e regra não mudam. Aplicado em `inventory/errors.py`.
 ---
 
 ## 1. Objetivo
@@ -104,7 +106,7 @@ Linha com origem `purchasing`:
 
 | Código | Status | Mensagem |
 |--------|--------|----------|
-| `PURCHASE_MOVEMENT_NOT_REVERSIBLE` | `409` | "Entradas de pedidos de compra só podem ser estornadas pelo pedido, em Compras." |
+| `PURCHASE_MOVEMENT_NOT_REVERSIBLE` | `409` | "Entradas de compras só podem ser estornadas pela compra, em Compras." |
 
 O estorno de uma Entrada manual com fornecedor segue as regras de hoje e, se o preço do fornecedor veio dela, devolve o preço anterior (§6.6).
 

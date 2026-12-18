@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-18 — Inventory 54: texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE` (Compra e Pedido)
+**Módulos afetados:** inventory (backend, só texto).
+### Alterado
+- Mensagem passa a "Entradas de compras só podem ser estornadas pela compra, em Compras." (vocabulário Compra e Pedido, Revisão 2 da Inventory 54). Código, status e regra iguais.
+
 ## 2026-12-18 — Purchasing 01: botão "Fornecedores" na Visão Geral de Estoque (frontend)
 **Módulos afetados:** inventory (frontend); purchasing. Sem mudança de API.
 ### Adicionado

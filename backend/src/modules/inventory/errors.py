@@ -678,5 +678,5 @@ def supplier_not_linked() -> AppError:
 def purchase_movement_not_reversible() -> AppError:
     return ConflictError(
         code="PURCHASE_MOVEMENT_NOT_REVERSIBLE",
-        message="Entradas de pedidos de compra só podem ser estornadas pelo pedido, em Compras.",
+        message="Entradas de compras só podem ser estornadas pela compra, em Compras.",
     )
