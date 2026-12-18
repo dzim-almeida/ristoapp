@@ -1,0 +1,87 @@
+# Acordo — purchasing (Compras)
+
+_Última atualização: 2026-12-18 · Status: **fechado** (críticas respondidas; decisões leves confirmadas em bloco pelo usuário)_
+
+## 1. Contexto
+
+### 1.1. Material lido
+
+Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./anexos/ESCOPO_FINAL_DE_COMPRAS.txt), a [V2](./VISAO-FUNCIONALIDADES-V2.md) (lista de funcionalidades, aprovada inteira como MVP pelo usuário) e as telas de Compras do Figma (arquivo RistoApp, página "RistoApp - Board").
+
+### 1.2. Fatos do sistema que moldaram as decisões
+
+- Compras é só um placeholder no frontend; não há backend (`frontend/src/features/purchasing/README.md`).
+- O bruto só é baixado pela validação da contagem; não há Saída, Perda nem Ajuste manual de bruto (ADR-002 da contagem, itens 1 e 7). Entre contagens o saldo só recebe compras.
+- A contagem grava uma linha por insumo contado, mesmo com diferença zero (docstring de `inventory/services/count_ledger.py`).
+- O livro-razão é só de inserção e guarda referência opaca de origem: `origin`, `reference_id`, `reference_code` (`inventory/database/model.py`).
+- Estorno de entrada: só admin, com a própria senha e justificativa (Transactions 04).
+- Semi-preparado não recebe entrada por compra (`SEMI_PREPARED_PURCHASE_NOT_ALLOWED`).
+- O `inventory` nunca importa outro módulo de negócio, e há precedente de gancho registrado por outro módulo: `register_usage_check` (`inventory/public.py`).
+- O `public.py` do `stock_count` está vazio; ninguém o consome.
+- O `public.py` do `inventory` não expõe a gravação de Entrada por outro módulo (`stage_movement`) nem o estorno de linha com origem; hoje `reverse_movement` recusa qualquer linha com origem (`inventory/services/movements.py`).
+- FK para tabela de outro módulo vai como string, sem importar o model (`rules/backend-architecture.md` §4.4).
+- Limites do insumo: só mínimo e máximo (`inventory_items`). Valores em R$ só escondidos do cozinheiro (`can_view_costs`).
+- Backend sem agendador; telefone só brasileiro (`shared/utils/phone.ts`).
+- Frontend: uma feature não importa outra; precedente de schema próprio para ler API alheia (`useSalesStatus`).
+
+## 2. Decisões
+
+### Escopo e termos
+1. O MVP é a V2 inteira, todos os IDs.
+2. Toda requisição de compra é **pedido**. Módulo `purchasing`; menu "Compras".
+3. Papéis: admin e estoquista pedem e recebem; só o admin estorna (com senha); o estoquista vê valores; o cozinheiro não acessa.
+
+### Arquitetura
+4. **(corrigido)** `purchasing` depende de `auth`, `inventory` e `stock_count`, só por `public.py`. Nenhum deles depende do `purchasing`. O `stock_count` ganha uma leitura pública de consumo por ciclo validado. Fornecedor, vendedor e preço moram no `inventory` (decisão 7).
+5. Receber grava a Entrada pelo `public.py` do `inventory`, com origem `purchasing` e o código do pedido como referência. O `purchasing` nunca escreve no livro-razão direto. O `inventory` expõe duas funções públicas novas: gravar Entrada e estornar linha de origem `purchasing`. O estorno direto em Movimentações dessa origem continua recusado, para não deixar o recebimento "Ativo" sem Entrada.
+6. Entrega em ondas (§5). O design vem depois das specs de backend (skill `series`).
+7. **(decidido pelo usuário)** Fornecedor, vendedores, vínculo insumo × fornecedor e preço ficam no módulo `inventory` (opção C). A Entrada valida o vínculo e atualiza o preço na mesma transação, sem gancho. A P-1 deixa de existir. Para uma extração futura em módulo próprio ser barata: tabelas `suppliers`, `supplier_vendors`, `supplier_items` e `supplier_price_history` (sem prefixo `inventory_`); arquivos próprios em `routers/`, `schemas/`, `services/` e `database/`; as tabelas de fornecedor só ligam ao insumo por `item_id`; e o resto do `inventory` usa fornecedor só por funções de um bloco dedicado do `public.py`.
+
+### Dados e regras
+8. Fornecedor (no `inventory`): nome, descrição, Ativo/Inativo (nunca excluído); vários vendedores, um principal; telefone brasileiro. Pode existir sem insumo.
+9. Preço do insumo por fornecedor, na unidade-base do insumo, exibido na unidade de exibição. Todo preço novo vira histórico (valor, data, origem). Atualiza com o preço unitário de toda entrada com fornecedor e pode ser corrigido à mão no fornecedor e no detalhe do insumo. O último valor vence.
+10. Pedido: código `PD-NNNN` por empresa; nome, descrição opcional. **Fornecedor por item.** O item guarda quantidade, unidade, preço de referência e fornecedor como estavam no pedido, e não muda depois.
+11. Fornecedor sugerido do item: o da última compra do insumo; sem histórico, o vinculado de menor preço. Preço de referência: o do fornecedor; sem fornecedor, a última compra do insumo.
+12. Status do pedido: Rascunho, Expirado, Feito, Concluído, Cancelado. Do item: Pendente, Recebido, Cancelado. "Recebendo" é só exibição de um Feito com itens recebidos.
+13. Rascunho expira em 3 dias; cada edição soma 3. Expirado é terminal, não edita nem cancela. A expiração por prazo é calculada na leitura.
+14. Recorrência gera o rascunho ao acessar Compras, sem agendador nem notificação. Só o período mais recente gera. O rascunho não enviado da mesma recorrência expira quando o novo entra, na mesma transação. Chave única por recorrência e período evita rascunho duplo.
+15. Recebimento por item: quantidade, unidade ou embalagem e preço pago; cada aceite grava uma Entrada. Quantidade menor que a pedida conta como Recebido, com a diferença visível. O pedido conclui quando nenhum item está Pendente.
+16. Cancelar o recebimento de um item exige motivo; o item sai do valor comprado e da análise de preços.
+17. Corrigir valor de item recebido: estorno da entrada, mais entrada nova, com motivo; só admin. O vínculo estorno ↔ entrada nova fica na tabela de recebimento do `purchasing`, sem alterar o livro-razão.
+18. Cancelar pedido exige motivo; com entrada ativa, só depois de estornar todas.
+19. **Insumos importantes:** pelo consumo do ciclo validado da contagem, com saldo projetado, cobertura em dias, janela de pelo menos 14 dias e dias-alvo 7, fixos. Fora: sem consumo, nunca contado, semi-preparado, inativo. Detalhe em [V2 §8](./VISAO-FUNCIONALIDADES-V2.md).
+20. Visão Geral: lista paginada dos pedidos feitos, com filtros, e cards (pedidos do mês, valor comprado, aguardando recebimento, rascunhos). Rascunhos só pelo filtro "Rascunhos".
+21. Análise de preços só em pedido Concluído: preço de referência × pago por insumo, diferença por unidade e impacto em R$.
+
+## 3. Consequências
+
+- O `inventory` cresce: fornecedores, vendedores, vínculo e preço, fornecedor opcional na Entrada (migração), origem `purchasing` e as duas funções públicas da decisão 5. O `stock_count` ganha uma leitura pública.
+- As telas de Fornecedores ficam na feature `purchasing` (menu Compras) e leem a API `/inventory/suppliers` com schema próprio.
+- Telas de Estoque e Movimentações mudam (fornecedor e preço no detalhe do insumo; fornecedor na Nova movimentação).
+- O saldo do bruto é velho entre contagens; por isso "Insumos importantes" usa saldo projetado, não o saldo cru.
+- Sem agendador: a recorrência e a expiração dependem de alguém abrir Compras ou de cálculo na leitura.
+
+## 4. Endpoints e erros (esboço; as specs fecham)
+
+- `/api/v1/inventory/suppliers` (lista, cadastro, detalhe, status, vendedores) e `/suppliers/{id}/items` (vínculo e preço); fornecedor no corpo da Entrada de `/inventory/movements`.
+- `/purchasing/orders` (lista, criar rascunho, editar, confirmar, cancelar), `/orders/recommendations` e `/orders/{id}/items/{item}/receive`, `/cancel-receipt`, `/correct`.
+- `/purchasing/recurrences` (CRUD) e a geração ao acessar.
+- `/purchasing/overview/summary` e `/orders/{id}/price-analysis`.
+- Erros previstos: `ORDER_EXPIRED`, `ORDER_NOT_DRAFT`, `ORDER_HAS_RECEIPTS`, `ITEM_ALREADY_RECEIVED`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`, `NO_CONSUMPTION_BASE`.
+
+## 5. Mapeamento das specs (em ondas, cada uma usável sozinha)
+
+- **Onda 1 — base, quase toda no `inventory`:** fornecedores, vendedores, vínculo e preço; fornecedor na Entrada; origem `purchasing` e as duas funções públicas; telas de Fornecedores, detalhe do insumo e Nova movimentação. O backend do `purchasing` só começa na onda 2.
+- **Onda 2 — pedido:** `stock_count` (leitura de consumo); `purchasing` backend de pedido, rascunho, insumos importantes, recebimento e estorno; telas do pedido e do recebimento.
+- **Onda 3 — gestão:** recorrência, Visão Geral e Análise de preços, backend e telas.
+- Design: uma sessão depois das specs de backend, reaproveitando os frames existentes de Fornecedores, Visão Geral, Fazer Pedido e Análise de Preços.
+
+## 6. Pontos pendentes
+
+- ~~Ok em bloco das decisões leves: 8, 10, 11, 12, 13, 15, 16, 18, 20 e 21.~~ Confirmado pelo usuário em 2026-12-18.
+- Conferir na spec do `stock_count` como obter o consumo por ciclo validado de cada insumo, incluindo contagem parcial e ciclo estornado.
+- Nomes finais de menu e termos na tela.
+
+## 7. Fora do escopo (registrado)
+
+Lembretes e notificações por WhatsApp; etapa "Registrar compra"; contato WhatsApp por insumo; estratégias Abastecer, Esvaziar, Ideal e Personalizado; recebimento com responsável por insumo e "Salvar progresso"; telefone internacional; reabrir pedido expirado; tela de configuração dos parâmetros de "Insumos importantes".
