@@ -4,14 +4,14 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 52](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (fornecedores e a fachada `supplier_bridge`) |
+| Dependências | [Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (fornecedores e a fachada `supplier_bridge`) |
 | Bloqueia     | [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); specs de frontend de Fornecedores e do detalhe do insumo (fase 4) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../purchasing/README.md) (pendência da constraint composta); Figma Fornecedores 03 Editar (`2085:1535`, [links](../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
 > **Revisão 1 (2026-12-18) — vínculos no Salvar único do Editar (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** ([revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3; Q4 na recomendação A)
-> - A gravação única da [Inventory 52](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`PATCH /suppliers/{supplier_id}`, Revisão 1 dela) ganha o bloco `items` como **diferença** (a tabela do Editar é paginada): `link`, `set_price`, `unlink`, até 100 operações, cada insumo uma vez (§4.1). As regras de cada operação são as das rotas por par; o primeiro erro desfaz tudo, com `field = items.{bloco}.{i}.item_id`.
+> - A gravação única da [Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`PATCH /suppliers/{supplier_id}`, Revisão 1 dela) ganha o bloco `items` como **diferença** (a tabela do Editar é paginada): `link`, `set_price`, `unlink`, até 100 operações, cada insumo uma vez (§4.1). As regras de cada operação são as das rotas por par; o primeiro erro desfaz tudo, com `field = items.{bloco}.{i}.item_id`.
 > - Regras do vínculo avaliadas contra a **situação final** do fornecedor na gravação (inativar e vincular juntos → `409 SUPPLIER_INACTIVE`).
 > - Ordem de travas para vários insumos: insumos por `id` (`lock_items`, nova em `services/items.py`) → fornecedor → vínculos (§6.2.5).
 > - Rota nova `GET /suppliers/{supplier_id}/item-options` (busca para vincular, até 20, com `is_linked` e `at_supplier_limit`).
@@ -32,7 +32,7 @@ Esta spec decide a pendência do índice: `inventory_items` ganha `UNIQUE (compa
 **Dentro do escopo**
 - Tabelas `supplier_items` (vínculo e preço atual) e `supplier_price_history` (histórico), e `uq_inventory_items_company_id`, com a migração.
 - Rotas do vínculo pelo fornecedor (lista paginada, vincular, corrigir preço, desvincular; as de escrita servem ao detalhe do insumo) e a leitura dos fornecedores de um insumo (detalhe do insumo).
-- Bloco `items` da gravação única do Editar ([Inventory 52](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §4.1) e a busca de insumo para vincular (`item-options`), Revisão 1.
+- Bloco `items` da gravação única do Editar ([Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §4.1) e a busca de insumo para vincular (`item-options`), Revisão 1.
 - `item_count` real na lista e no detalhe do fornecedor (troca a função provisória da Inventory 52).
 - Troca de unidade base do insumo limpa o preço dos vínculos (D7), pela fachada.
 
@@ -439,7 +439,7 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Inventory 52](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md): revisão — `item_count` real.
+- [Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md): revisão — `item_count` real.
 - [Inventory 04](./completed/SPEC-04-ITEM-LIFECYCLE-INVENTORY.md): revisão — a troca de unidade base limpa o preço dos fornecedores.
 - `docs/inventory/SUMMARY.md` e `CHANGELOG.md`.
 

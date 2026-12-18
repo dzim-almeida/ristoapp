@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 52](../active/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); Inventory 05 e 48 (rota-mãe `estoque`, padrão do botão "Grupos"); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
+| Dependências | [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); Inventory 05 e 48 (rota-mãe `estoque`, padrão do botão "Grupos"); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
 | Bloqueia     | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md), [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) e [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (usam a rota, o service e as constantes que esta spec cria) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 2, 3, 7 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-05; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §5 (Q3); Figma Fornecedores 01 · Lista (`2083:1190`) ([links](../../docs/purchasing/figma/LINKS.md)); [aprendizado do design](../../docs/purchasing/learn/2026-12-18-suppliers-design-stops-at-main-screens.md) |
 
