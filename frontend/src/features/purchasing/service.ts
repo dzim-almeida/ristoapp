@@ -1,0 +1,25 @@
+import { http } from '@/shared/api/client'
+import { paginatedEnvelope } from '@/shared/api/envelope'
+
+import { SUPPLIERS_PAGE_SIZE } from './constants'
+import { supplierListEntrySchema } from './schemas/supplier.schema'
+import type { Paginated, SupplierFilters, SupplierListEntry } from './types'
+
+const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
+
+/** The phone is personal data: it never goes in the query string (api-contract §1.5). */
+function toSupplierParams(filters: SupplierFilters): Record<string, string | number> {
+  const params: Record<string, string | number> = { page: filters.page, page_size: SUPPLIERS_PAGE_SIZE }
+  if (filters.search) params.search = filters.search
+  if (filters.status !== 'all') params.status = filters.status
+  return params
+}
+
+/** Calls the API; it handles no error and does not navigate (rule §2). The Purchasing 02 to 04 add to this object. */
+export const supplierService = {
+  async listSuppliers(filters: SupplierFilters): Promise<Paginated<SupplierListEntry>> {
+    const { data } = await http.get<unknown>('/inventory/suppliers', { params: toSupplierParams(filters) })
+    const parsed = supplierListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+}

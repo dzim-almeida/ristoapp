@@ -4,11 +4,11 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (rota, service, constantes, schemas de resposta); [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`POST /suppliers`) |
+| Dependências | [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (rota, service, constantes, schemas de resposta); [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`POST /suppliers`) |
 | Bloqueia     | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (reaproveita os campos de dados, o editor de vendedores e o schema do formulário) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; Figma Fornecedores 02 · Cadastrar (`2085:1297`) ([links](../../docs/purchasing/figma/LINKS.md), Rodada 0 decisão 2 e Rodada 1 ajuste 1) |
 
-> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/novo` (nome `estoque-fornecedor-novo`) e o breadcrumb, "Início › Estoque › Fornecedores › Cadastrar fornecedor". O resto da spec não muda.
+> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/novo` (nome `estoque-fornecedor-novo`) e o breadcrumb, "Início › Estoque › Fornecedores › Cadastrar fornecedor". O resto da spec não muda.
 
 > **Revisão 2 (2026-12-18) — rádio nativo, sem `reka-ui` (achado ao escrever o roteiro; segue a regra de lint, sem mudar comportamento nem visual):** o `VendorPrimaryRadio` sobre `RadioGroupRoot`/`RadioGroupItem` violaria o `no-restricted-imports` do `frontend/eslint.config.js` (só `src/shared/components/**` importa `reka-ui`, UI-02 R2). Sem tocar em `shared/` (D2: um `BaseRadio` seria spec da série UI), o rádio usa `<input type="radio">` nativo e o grupo vira `role="radiogroup"`. Os casos de teste do rádio continuam valendo (clicar no rótulo marca e desmarca os outros).
 

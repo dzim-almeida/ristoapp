@@ -81,6 +81,7 @@ async function mountView(path = '/estoque', role: Role = 'admin') {
       { path: '/producao/lotes/:lotId', name: 'producao-lote', component: { render: () => null } },
       { path: '/estoque', name: 'estoque-visao-geral', component: { render: () => null } },
       { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
+      { path: '/estoque/fornecedores', name: 'estoque-fornecedores', component: { render: () => null } },
       { path: '/estoque/insumos/novo', name: 'estoque-insumo-novo', component: { render: () => null } },
       { path: '/estoque/insumos/importar', name: 'estoque-importar-insumos', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
@@ -208,6 +209,28 @@ describe('InventoryView', () => {
     await button!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/estoque/grupos')
+  })
+
+  it.each(['admin', 'stockist'] as const)('shows the "Fornecedores" button after "Grupos" to %s', async (role) => {
+    // Purchasing 01 · case 26
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+
+    await mountView('/estoque', role)
+
+    const labels = wrapper!.findAll('[data-part="header-actions"] button').map((b) => b.text())
+    expect(labels.indexOf('Fornecedores')).toBe(labels.indexOf('Grupos') + 1)
+    await wrapper!.findAll('[data-part="header-actions"] button').find((b) => b.text() === 'Fornecedores')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('estoque-fornecedores')
+  })
+
+  it('hides the "Fornecedores" button from the cook', async () => {
+    // Purchasing 01 · case 27
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+
+    await mountView('/estoque', 'cook')
+
+    expect(wrapper!.findAll('[data-part="header-actions"] button').map((b) => b.text())).not.toContain('Fornecedores')
   })
 
   it('shows the notice of the registration once and removes it from the history', async () => {

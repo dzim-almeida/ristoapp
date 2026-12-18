@@ -7,11 +7,13 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import { installAuthGuard } from '@/features/auth/route'
 import { authService } from '@/features/auth/service'
 import type { AuthResponse, Role } from '@/features/auth/types'
+import { supplierRoutes } from '@/features/purchasing/route'
 import { createAppRouter, NOT_FOUND_ROUTE_NAME, routes } from '@/router'
+import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { BASE_UNIT_CHANGE_ROUTE_NAME, GROUP_DETAIL_ROUTE_NAME, GROUPS_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
+import { createInventoryRoutes, inventoryRoutes, BASE_UNIT_CHANGE_ROUTE_NAME, GROUP_DETAIL_ROUTE_NAME, GROUPS_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
@@ -21,6 +23,8 @@ vi.mock('./views/GroupDetailView.vue', () => ({ default: { render: () => null } 
 vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/SuppliersView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/PurchasingView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -194,5 +198,53 @@ describe('inventory route', () => {
     refresh.mockResolvedValue(session('cook'))
     await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b/unidade-base')
     expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+})
+
+describe('supplier routes under Estoque (Purchasing 01 revision 1)', () => {
+  it('hangs "fornecedores" under estoque only when the extra children are handed over', () => {
+    // case 23
+    const childPaths = (records: ReturnType<typeof createInventoryRoutes>) => (records[0]!.children ?? []).map((child) => child.path)
+
+    expect(childPaths(createInventoryRoutes(supplierRoutes))).toContain('fornecedores')
+    expect(childPaths(inventoryRoutes)).not.toContain('fornecedores')
+    expect(childPaths(inventoryRoutes)).toEqual(childPaths(createInventoryRoutes()))
+  })
+
+  it.each(['admin', 'stockist'] as const)('opens the supplier list for a %s, inside Estoque', async (role) => {
+    // case 24
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
+
+    await router.push('/estoque/fornecedores')
+    const { breadcrumb, activeName } = navigation(role)
+
+    expect(router.currentRoute.value.name).toBe(SUPPLIERS_ROUTE_NAME)
+    // case 25
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Fornecedores'])
+    expect(activeName.value).toBe('estoque')
+    expect(document.title).toBe('Fornecedores · RistoApp')
+  })
+
+  it('keeps the cook out of the suppliers while Estoque stays open to them', async () => {
+    // case 24
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/estoque/fornecedores')
+    expect(router.currentRoute.value.name).toBe('forbidden')
+
+    await router.push('/estoque')
+    expect(router.currentRoute.value.name).toBe(INVENTORY_OVERVIEW_ROUTE_NAME)
+    await router.push('/estoque/grupos')
+    expect(router.currentRoute.value.name).toBe(GROUPS_ROUTE_NAME)
+  })
+
+  it('leaves /compras as the placeholder, without redirect', async () => {
+    // case 25
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+
+    await router.push('/compras')
+
+    expect(router.currentRoute.value.name).toBe('compras')
+    expect(router.currentRoute.value.path).toBe('/compras')
   })
 })

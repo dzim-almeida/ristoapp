@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-18 — Purchasing 01: botão "Fornecedores" na Visão Geral de Estoque (frontend)
+**Módulos afetados:** inventory (frontend); purchasing. Sem mudança de API.
+### Adicionado
+- Botão "Fornecedores" (admin e estoquista) depois de "Grupos" na Visão Geral; `createInventoryRoutes(extraChildren)` pendura as rotas de fornecedores sob `estoque`.
+
 ## 2026-12-18 — Inventory 54: fornecedor na Entrada, origem `purchasing` e contrato de compras (backend)
 **Módulos afetados:** inventory (backend); transactions (a Entrada e o estorno); purchasing (contrato para a Onda 2).
 ### Adicionado

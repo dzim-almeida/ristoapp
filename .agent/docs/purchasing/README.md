@@ -28,3 +28,5 @@ Gerente = `admin`; Estoquista = `stockist`; o cozinheiro (`cook`) não acessa Co
 ## Anexos
 
 Os cinco documentos de origem estão em [`anexos/`](./anexos/), copiados em 2026-12-17 para o planejamento não depender de upload externo. São a fonte do texto original; a lista de funcionalidades cita cada um por seção.
+
+Resumo e histórico do que já foi implementado: [`SUMMARY.md`](./SUMMARY.md) e [`CHANGELOG.md`](./CHANGELOG.md).

@@ -2,7 +2,7 @@
 
 _Criado em 2026-12-18. Todas as specs abaixo estão aprovadas pelo usuário e em backlog._
 
-> **Decisões do usuário que moldam este roteiro (2026-12-18):** (1) as recomendações das perguntas Q1 a Q4 do backend e as cinco decisões abertas do frontend foram aprovadas; (2) **Fornecedores ficam no menu Estoque até a Onda 3** (botão "Fornecedores" na Visão Geral de Estoque; `/compras` continua o placeholder), [Revisão 1 da Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md); (3) o backend desta série são as Inventory 52 a 54, o frontend são as Purchasing 01 a 04.
+> **Decisões do usuário que moldam este roteiro (2026-12-18):** (1) as recomendações das perguntas Q1 a Q4 do backend e as cinco decisões abertas do frontend foram aprovadas; (2) **Fornecedores ficam no menu Estoque até a Onda 3** (botão "Fornecedores" na Visão Geral de Estoque; `/compras` continua o placeholder), [Revisão 1 da Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md); (3) o backend desta série são as Inventory 52 a 54, o frontend são as Purchasing 01 a 04.
 
 Este roteiro diz **em que ordem** implementar as sete specs da Onda 1, **qual módulo** cada uma ativa na skill `doc`, **o que espera de quem** (gate entre as duas sessões) e **o que conferir** antes de passar para a próxima. Ele não substitui as specs: o que fazer está nelas; aqui estão a ordem, as dependências e os pontos de atenção. Em conflito, vale o roteiro para a ordem e a spec para o conteúdo.
 
@@ -52,7 +52,7 @@ As setas pontilhadas são o **gate** entre as sessões (§4). A Inventory 54 **n
 | B1 | [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) — fornecedores e vendedores | `inventory` | Backend | — | `tdd`, `migration` |
 | B2 | [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) — vínculo, preço e histórico | `inventory` | Backend | B1 | `tdd`, `migration` |
 | B3 | [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) — fornecedor na Entrada, origem `purchasing`, contrato | `inventory` | Backend | B1, B2 | `tdd`, `migration` |
-| F1 | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) — base de Fornecedores e Lista | `purchasing` | Frontend | Gate B1 | `tdd`, `design` |
+| F1 | [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) — base de Fornecedores e Lista | `purchasing` | Frontend | Gate B1 | `tdd`, `design` |
 | F2 | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) — cadastrar fornecedor | `purchasing` | Frontend | F1, Gate B1 | `tdd`, `design` |
 | F3 | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) — editar, situação, vendedores e Salvar único | `purchasing` | Frontend | F2, Gate B1 | `tdd`, `design` |
 | F4 | [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) — insumos e preços no Editar | `purchasing` | Frontend | F3, Gate B2 | `tdd`, `design` |

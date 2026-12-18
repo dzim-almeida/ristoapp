@@ -5,6 +5,7 @@ _Última atualização: 2026-10-08 (stories da AppShell após o Inventory)_
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
+| Rotas | `/estoque/fornecedores` (filha de `estoque`, só admin e estoquista, Purchasing 01); `/compras` segue em desenvolvimento | Purchasing 01 |
 | Rotas | Rota-mãe `/` com o `MainLayout` (carregado sob demanda) e os seis módulos: Painel (`/painel`), Estoque, Movimentações, Contagem, Compras e Configurações, cada um com `meta.title` e `meta.nav` | NAV-01 |
 | Módulos | `features/<módulo>/route.ts` + `views/<Módulo>View.vue` (hoje, "em desenvolvimento") | NAV-01 |
 | Telas | `ModuleUnderConstruction` (título e ícone do `meta`, "Voltar ao Painel" fora do Painel) e `NotFoundView` ("Página não encontrada" dentro do layout) | NAV-01 |

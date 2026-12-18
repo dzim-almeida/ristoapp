@@ -2,15 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); Inventory 05 e 48 (rota-mãe `estoque`, padrão do botão "Grupos"); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
-| Bloqueia     | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md), [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) e [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (usam a rota, o service e as constantes que esta spec cria) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 2, 3, 7 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-05; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §5 (Q3); Figma Fornecedores 01 · Lista (`2083:1190`) ([links](../../docs/purchasing/figma/LINKS.md)); [aprendizado do design](../../docs/purchasing/learn/2026-12-18-suppliers-design-stops-at-main-screens.md) |
+| Dependências | [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`GET /suppliers`, Revisão 1); Inventory 05 e 48 (rota-mãe `estoque`, padrão do botão "Grupos"); Spec 12 (guarda por papel); UI-01 a UI-17 (`Base*`) |
+| Bloqueia     | [Purchasing 02](../SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md), [Purchasing 03](../SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) e [Purchasing 04](../SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (usam a rota, o service e as constantes que esta spec cria) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-05; [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §5 (Q3); Figma Fornecedores 01 · Lista (`2083:1190`) ([links](../../../docs/purchasing/figma/LINKS.md)); [aprendizado do design](../../../docs/purchasing/learn/2026-12-18-suppliers-design-stops-at-main-screens.md) |
 
 > **Série de frontend de Fornecedores (Onda 1):** Purchasing 01 (esta), 02 (cadastrar), 03 (editar: dados, situação e vendedores) e 04 (insumos e preços no editar). Uma branch para a série, um commit por spec, um PR só no fim (`AGENT.md` §7). Entre a 01 e a 03 a branch não é integrada: os links "Cadastrar fornecedor" e "Editar fornecedor" desta spec só abrem tela quando a 02 e a 03 entram.
 
 > **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário):** por ora os fornecedores são cadastrados **no módulo Estoque**: rotas `/estoque/fornecedores`, breadcrumb "Início › Estoque › Fornecedores" e um botão "Fornecedores" na Visão Geral de Estoque. `/compras` **continua o placeholder** "em desenvolvimento" (nada muda nele). Na Onda 3, quando existir a Visão Geral de Compras, o botão e as rotas passam para o módulo Compras (V-03 já prevê o atalho). O código segue na feature `purchasing`; muda só onde as rotas se penduram. Esta revisão altera o §1 a §5, o §9.6 (novo), as decisões D1 e D2, os critérios e os casos 17 e 23 a 27.
+
+> **Revisão 2 (2026-12-18) — implementação:** (1) a verificação no navegador usou a API simulada (`page.route`), por isso a pilha real fica "não verificada"; (2) arquivos de apoio fora da lista: `features/inventory/README.md` (linha do `route.ts`) e `docs/nav/SUMMARY.md`; (3) `route.ts` do `purchasing` importa `SUPPLIERS_ROUTE_NAME` de `shared/layout/MainLayout/navigation.ts`, como a §5 prevê; (4) o selo de situação leva o ponto (`dot`) do frame e as células de linha inativa herdam a cor esmaecida do `rowMuted`.
+>
+> **Fidelidade — Lista de fornecedores** (Figma `2083:1190`, 1280 / 768 / 390 px): cabeçalho, busca, select, colunas, nome com "N vendedores", vendedor principal com telefone, insumos à direita, selo com ponto e linha inativa esmaecida batem com o frame. Diferenças aceitas: rodapé do `BaseTableFooter` (D7) e sem paginação visível com uma página só; breadcrumb "Estoque" no lugar de "Compras" (Revisão 1); menu lateral é o do sistema. 768 px mantém a tabela; 390 px vira cartões, sem rolagem horizontal; o placeholder da busca é cortado em 390 px (texto da spec).
 
 ---
 
@@ -32,7 +36,7 @@ A primeira tela real do módulo: a **lista de fornecedores** em `/estoque/fornec
 **Fora do escopo**
 - Cadastrar (Purchasing 02); editar, situação, vendedores (03); insumos e preços (04).
 - Inativar ou reativar pelo menu ⋮: a Q3 do design ficou na recomendação A, a situação só muda no Editar.
-- Os três cards de totais e a tabela "Compras por Fornecedor" do frame antigo: removidos pelo design ([LINKS](../../docs/purchasing/figma/LINKS.md), Rodada 0).
+- Os três cards de totais e a tabela "Compras por Fornecedor" do frame antigo: removidos pelo design ([LINKS](../../../docs/purchasing/figma/LINKS.md), Rodada 0).
 - Fornecedor no detalhe do insumo e na Nova movimentação (sem frame; spec própria depois).
 - Qualquer mudança no backend: as rotas são as da Inventory 52 e 53.
 - Visão Geral, pedido e recorrência do módulo Compras (Ondas 2 e 3). O placeholder `/compras` fica como está; mover Fornecedores para o menu Compras é da Onda 3 (D1).
@@ -55,7 +59,7 @@ Conteúdo do frame (os textos são os da spec):
 | Título e subtítulo | "Fornecedores" · "Cadastre fornecedores e vendedores e mantenha o preço dos insumos que cada um vende." | Igual |
 | Botão do cabeçalho | "Cadastrar fornecedor", primário, ícone `+` | Igual (`Plus`); leva à rota `estoque-fornecedor-novo` |
 | Busca | Placeholder "Buscar por fornecedor ou vendedor" | Igual; `aria-label` "Buscar fornecedor" |
-| Filtro | Select "Todas as situações" (opções Ativos e Inativos, [LINKS](../../docs/purchasing/figma/LINKS.md) ajuste 2) | Igual; rótulo acessível "Filtrar por situação" |
+| Filtro | Select "Todas as situações" (opções Ativos e Inativos, [LINKS](../../../docs/purchasing/figma/LINKS.md) ajuste 2) | Igual; rótulo acessível "Filtrar por situação" |
 | Colunas | FORNECEDOR · VENDEDOR PRINCIPAL · INSUMOS (à direita) · SITUAÇÃO · menu ⋮ | Igual; a coluna do menu tem o rótulo só para leitores de tela (padrão das tabelas) |
 | Fornecedor | Nome em negrito e, embaixo, "2 vendedores", "1 vendedor" ou "Sem vendedores" | Igual |
 | Vendedor principal | Nome e telefone `(11) 98765-4321`; sem vendedor: "Sem vendedor" em cinza | Igual; telefone com `formatPhone` |
@@ -362,17 +366,17 @@ A decisão é sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nest
 
 ## 13. Critérios de aceite
 
-- [ ] A Visão Geral de Estoque tem o botão "Fornecedores" (admin e estoquista), que abre `/estoque/fornecedores`; o item "Estoque" fica ativo em toda página abaixo.
-- [ ] O cozinheiro não vê o botão; `/estoque/fornecedores` pela URL cai na tela "sem permissão" (`forbidden`).
-- [ ] `/compras` continua mostrando "em desenvolvimento", sem alteração.
-- [ ] A lista traz fornecedor, "N vendedores", vendedor principal com telefone formatado, insumos e situação, como o frame 01.
-- [ ] Busca por fornecedor ou vendedor e filtro de situação mudam a URL e a lista; recarregar mantém.
-- [ ] Os estados do §9.3 aparecem (carregando, erro com "Tentar novamente", vazio, sem resultado com "Limpar filtros").
-- [ ] Em 390 px a lista vira cartões, sem rolagem horizontal.
-- [ ] Nenhum telefone vai na query string.
-- [ ] README da feature (e o do `inventory`, se citar a Visão Geral) atualizado; `python3 .agent/tools/check_harness.py` sem achados.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
-- [ ] Verificação visual no navegador contra o frame `2083:1190` em 1280, 768 e 390 px (skill `verify`, com a API simulada se o backend da Inventory 52 ainda não existir; registrar "não verificado" para a pilha real).
+- [x] A Visão Geral de Estoque tem o botão "Fornecedores" (admin e estoquista), que abre `/estoque/fornecedores`; o item "Estoque" fica ativo em toda página abaixo.
+- [x] O cozinheiro não vê o botão; `/estoque/fornecedores` pela URL cai na tela "sem permissão" (`forbidden`).
+- [x] `/compras` continua mostrando "em desenvolvimento", sem alteração.
+- [x] A lista traz fornecedor, "N vendedores", vendedor principal com telefone formatado, insumos e situação, como o frame 01.
+- [x] Busca por fornecedor ou vendedor e filtro de situação mudam a URL e a lista; recarregar mantém.
+- [x] Os estados do §9.3 aparecem (carregando, erro com "Tentar novamente", vazio, sem resultado com "Limpar filtros").
+- [x] Em 390 px a lista vira cartões, sem rolagem horizontal.
+- [x] Nenhum telefone vai na query string.
+- [x] README da feature (e o do `inventory`, se citar a Visão Geral) atualizado; `python3 .agent/tools/check_harness.py` sem achados.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
+- [x] Verificação visual no navegador contra o frame `2083:1190` em 1280, 768 e 390 px (skill `verify`, com a API simulada se o backend da Inventory 52 ainda não existir; registrar "não verificado" para a pilha real).
 
 ## 14. Casos de teste
 

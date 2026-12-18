@@ -33,8 +33,7 @@ export const inventoryDeviceRoutes: RouteRecordRaw[] = [
   },
 ]
 
-export const inventoryRoutes: RouteRecordRaw[] = [
-  {
+const estoqueRoute: RouteRecordRaw = {
     path: 'estoque', // relative: child of the MainLayout
     // Named parent with the sidebar item: it stays active in every page below it
     // (/estoque/grupos, /estoque/insumos/...), like Configurações (Team 04 §5.1).
@@ -93,5 +92,19 @@ export const inventoryRoutes: RouteRecordRaw[] = [
         meta: { title: 'Trocar unidade base', roles: ['admin', 'stockist'] },
       },
     ],
-  },
-]
+}
+
+/**
+ * The routes of Estoque. `extraChildren` hang under 'estoque' (router.ts hands over the supplier routes of the
+ * purchasing feature, Purchasing 01 revision 1), as createSettingsRoutes does for the settings pages.
+ */
+export function createInventoryRoutes(extraChildren: RouteRecordRaw[] = []): RouteRecordRaw[] {
+  return [
+    {
+      ...estoqueRoute,
+      children: [...(estoqueRoute.children ?? []), ...extraChildren],
+    },
+  ]
+}
+
+export const inventoryRoutes: RouteRecordRaw[] = createInventoryRoutes()
