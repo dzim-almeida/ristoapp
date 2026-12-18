@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 22 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; design da Onda 2 **aprovado** (2026-12-18) e as specs de backend revisadas pela volta do design (**Revisão 1**: a requisição é a **Compra**, `CP-NNNN`; **Pedido** é o grupo de um fornecedor dentro da compra; entrega por fornecedor; [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md)); próximo: specs de frontend da Onda 2 (fase 4)** ([Onda 2](#onda-2-compra-rascunho-insumos-importantes-e-recebimento)). O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído.
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 22 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; design da Onda 2 **aprovado** (2026-12-18) e as specs de backend revisadas pela volta do design (**Revisão 1**: a requisição é a **Compra**, `CP-NNNN`; **Pedido** é o grupo de um fornecedor dentro da compra; entrega por fornecedor; [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md)); specs de frontend da Onda 2 **escritas e aprovadas em 2026-12-18** (Purchasing 05 a 09 e Transactions 22, [roteiro da Onda 2](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md)); pendente: Revisão 2 da Purchasing 02 (backend)** ([Onda 2](#onda-2-compra-rascunho-insumos-importantes-e-recebimento)). O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído.
 
 ## Onde ler (nesta ordem)
 
@@ -177,9 +177,11 @@ Descartada: manter o prazo com outro valor (o problema apontado é a ideia de pr
 13. Sem migração nem índice novo no `stock_count` e no `inventory` (Stock-Count 39 §6.4; Inventory 55 D4).
 14. Busca de insumo da compra só por nome; seletor de fornecedor da linha pela rota da Inventory 53 (02 D9; Inventory 55 D5).
 
-### Specs de frontend da Onda 2 (fase 4, em escrita)
+### Specs de frontend da Onda 2 (fase 4)
 
-Divisão, rotas e desenhos sem frame aprovados pelo usuário em 2026-12-18. Uma spec por vez, com aprovação; o índice completo, as dependências e o gate entram ao fim da série de specs.
+Feature `frontend/src/features/purchasing/` (as telas de Compras), que lê a API `/api/v1/purchasing` com schema próprio. Divisão, rotas e desenhos sem frame **aprovados pelo usuário em 2026-12-18** ("aprovo as recomendações"); cada spec aprovada uma a uma no mesmo dia. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md) (Pedidos 01 a 06; leia "Pedido" do topo como Compra, [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-2.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md).
+
+Decisões do usuário na proposta (2026-12-18): **P1 A** (spec Transactions 22: Movimentações aceita a origem `purchasing`, com filtro e link); **P2 A** (Revisão 2 da Purchasing 02: a linha do rascunho traz `category`, `stock`, `last_purchase` e `packages`; a coordenadora escreve, **pendente**); **P3** (sem telefone do vendedor no rascunho); divisão em cinco specs; desenhos sem frame pelas recomendações.
 
 | Spec | Arquivo | Camada | Situação | Depende de |
 |------|---------|--------|----------|------------|
@@ -188,6 +190,31 @@ Divisão, rotas e desenhos sem frame aprovados pelo usuário em 2026-12-18. Uma 
 | Purchasing 07 — Sugestão de Compras no rascunho | [`SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md`](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 06; Purchasing 03 (backend) |
 | Purchasing 08 — Receber compra: Pedidos, entrega e "Confirmar entrega" | [`SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md`](./SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 06; Purchasing 04 (backend); Transactions 22 antes ou junto |
 | Purchasing 09 — Ajustes e encerramento da compra | [`SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md`](./SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 08; Purchasing 02 e 04 (backend) |
+| Transactions 22 — Origem "Compras" em Movimentações | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](../transactions/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend (`transactions`) | Backlog (aprovada em 2026-12-18) | Inventory 54; Purchasing 06 (rota da compra). Entra antes ou junto da Purchasing 08 |
+
+```mermaid
+flowchart LR
+  P02B["Purchasing 02<br/>backend (+ Revisão 2)"] --> F05["Purchasing 05<br/>lista e base"]
+  F05 --> F06["Purchasing 06<br/>Nova compra e rascunho"]
+  P02B --> F06
+  F06 --> F07["Purchasing 07<br/>Sugestão de Compras"]
+  P03B["Purchasing 03<br/>backend"] --> F07
+  F06 --> F08["Purchasing 08<br/>Receber compra"]
+  P04B["Purchasing 04<br/>backend"] --> F08
+  T22["Transactions 22<br/>origem Compras"] --> F08
+  F06 --> T22
+  F08 --> F09["Purchasing 09<br/>ajustes e encerramento"]
+  P04B --> F09
+```
+
+Gate backend → frontend: cada spec de frontend é **verificada contra a pilha real** só quando a de backend que ela consome estiver implementada (05 e 06: Purchasing 02, a 06 com a Revisão 2; 07: Purchasing 03; 08 e 09: Purchasing 04; Transactions 22: Purchasing 04 gravando Entradas). Até lá, testes com `axios-mock-adapter`, verificação no navegador com a API simulada e "não verificado" para a pilha real.
+
+| Rota | Nome | Tela | Spec |
+|------|------|------|------|
+| `/compras` | `compras` → `compras-lista` | Lista de Compras (abas Compras e Rascunhos); só admin e estoquista (o cozinheiro perde o item do menu) | Purchasing 05 |
+| `/compras/nova` | `compras-nova` | Nova compra (local até o primeiro salvamento) | Purchasing 06 e 07 |
+| `/compras/:purchaseId` | `compras-compra` | Rascunho (06, 07) ou Receber compra, Concluída e Cancelada (08, 09), pela situação | Purchasing 06 a 09 |
+| `/estoque/fornecedores…` | — | Fornecedores, sem mudança até a Onda 3 | Purchasing 01 a 04 |
 
 ### Telas e estados da Onda 2 (insumo do design, fase 3)
 

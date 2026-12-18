@@ -1,5 +1,15 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Onda 2: specs de frontend de Compras (Purchasing 05 a 09) e Transactions 22
+**Módulos afetados:** purchasing (specs de frontend, índice, roteiro), transactions (Transactions 22, spec). Sem código de produção.
+### Adicionado
+- Purchasing 05 (base da Onda 2 e lista de Compras em `/compras`, abas Compras e Rascunhos), 06 (Nova compra e rascunho), 07 (Sugestão de Compras), 08 (Receber compra: Pedidos, entrega, "Confirmar entrega") e 09 (Corrigir valor, Cancelar recebimento, Concluir e Cancelar compra, compra fechada em leitura), todas aprovadas pelo usuário.
+- Transactions 22: Movimentações aceita a origem `purchasing` (filtro "Compras", link `CP-NNNN`); sem ela, a primeira Entrada de compra quebra a lista.
+- [`ROTEIRO-IMPLEMENTACAO-ONDA-2.md`](../../specs/purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-2.md) e o aprendizado sobre campos do frame sem campo na API.
+### Decisões
+- Usuário (2026-12-18): P1 A (Transactions 22), P2 A (Revisão 2 da Purchasing 02 para a linha do rascunho: `category`, `stock`, `last_purchase`, `packages`; **pendente**, com a coordenadora), P3 (sem telefone do vendedor no rascunho), divisão em cinco specs e desenhos sem frame pelas recomendações (lista com abas, entrega na unidade da compra, fornecedor inativo avisado antes e desvinculado depois, botões no fim da tela, "Fazer compra").
+- `/compras` passa a ser só de admin e estoquista: o cozinheiro perde o item "Compras" do menu (decisão 3).
+
 ## 2026-12-18 — Compras: "Pedidos" viram Compras e Pedido é o grupo do fornecedor (specs)
 **Módulos afetados:** purchasing (specs de backend, docs), inventory (Inventory 55, spec), stock-count (Stock-Count 39, texto). Sem código de produção.
 ### Alterado
