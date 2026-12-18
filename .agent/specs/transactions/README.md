@@ -60,6 +60,14 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 |------|---------|--------|----------|---------------|
 | Transactions 21 | [`SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md`](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | Frontend | Concluída (2026-12-07; navegador não verificado) | Movimentações de volta com Saída, Perda e Ajuste no "Nova movimentação" para admin e estoquista; saem a aba "Perdas declaradas" e "Minhas movimentações" (164, 159) |
 
+### Compras, Onda 2 (série do `purchasing`)
+
+Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A, aprovada pelo usuário em 2026-12-18). Ordem no [roteiro da Onda 2 de Compras](../purchasing/README.md#specs-de-frontend-da-onda-2-fase-4).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 22 | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](./SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend | Backlog (aprovada em 2026-12-18) | Movimentações aceita a origem `purchasing`: filtro "Compras", link `CP-NNNN` para a compra e o texto de não estornável |
+
 ## 2. Dependências
 
 ```mermaid
