@@ -51,7 +51,7 @@ As setas pontilhadas são o **gate** entre as sessões (§4). A Inventory 54 **n
 |---|------|----------------------|--------|------------|--------|
 | B1 | [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) — fornecedores e vendedores | `inventory` | Backend | — | `tdd`, `migration` |
 | B2 | [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) — vínculo, preço e histórico | `inventory` | Backend | B1 | `tdd`, `migration` |
-| B3 | [Inventory 54](../active/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) — fornecedor na Entrada, origem `purchasing`, contrato | `inventory` | Backend | B1, B2 | `tdd`, `migration` |
+| B3 | [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) — fornecedor na Entrada, origem `purchasing`, contrato | `inventory` | Backend | B1, B2 | `tdd`, `migration` |
 | F1 | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) — base de Fornecedores e Lista | `purchasing` | Frontend | Gate B1 | `tdd`, `design` |
 | F2 | [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) — cadastrar fornecedor | `purchasing` | Frontend | F1, Gate B1 | `tdd`, `design` |
 | F3 | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) — editar, situação, vendedores e Salvar único | `purchasing` | Frontend | F2, Gate B1 | `tdd`, `design` |
