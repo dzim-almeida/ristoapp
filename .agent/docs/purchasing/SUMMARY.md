@@ -20,5 +20,5 @@ Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `
 
 ## Pendências conhecidas
 - Fornecedor no detalhe do insumo (`GET /items/{item_id}/suppliers` e rotas por par) e na Nova movimentação (Inventory 54): sem tela ainda.
-- Ondas 2 e 3 de Compras (pedidos, recebimento): em planejamento.
+- Onda 2 de Compras (compra, Pedido por fornecedor, entrega e recebimento): specs de backend revisadas depois do design (Revisão 1, `figma/REVISOES-ONDA-2.md`); specs de frontend em escrita. Onda 3 (recorrência, Visão Geral, análise de preços): em planejamento.
 - Verificação contra a pilha real (backend local): não feita; Lista, Cadastrar, Editar e Insumos e preços foram verificados no navegador com a API simulada.

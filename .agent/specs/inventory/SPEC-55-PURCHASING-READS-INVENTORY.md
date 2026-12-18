@@ -5,10 +5,15 @@
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](./completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`stock_movements.supplier_id`) |
-| Bloqueia     | [Purchasing 02](../purchasing/SPEC-02-ORDERS-DRAFTS-PURCHASING.md) (fornecedor sugerido e preço de referência), [Purchasing 03](../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (máximo do insumo) |
+| Bloqueia     | [Purchasing 02](../purchasing/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (fornecedor sugerido e preço de referência), [Purchasing 03](../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (máximo do insumo) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 4, 7, 10 e 11; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-03 e §8; [Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §6.7 ("leituras de fornecedor para o `purchasing` entram nas specs da Onda 2"); [Inventory 54](./completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) §2 e D1. Sem tela |
 
 > **Por que esta spec existe (divergência registrada):** o pedido precisa ler fornecedor, preço e a última compra de cada insumo, e essas tabelas são do `inventory` (decisão 7). A Inventory 52 §6.7 e a 54 §2 já previam leituras novas no `public.py` "na Onda 2, sob demanda". Mudança no contrato de outro módulo é spec desse módulo (skill `spec` §2.4). **Q5 A (usuário, 2026-12-18):** spec própria do `inventory`.
+
+> **Revisão 1 (2026-12-18) — Compra e Pedido; resumo do fornecedor (design da Onda 2, usuário):**
+> 1. **Vocabulário.** O que esta spec chama de "pedido" é a **compra** (`CP-NNNN`); **Pedido** é o grupo de um fornecedor dentro da compra (Purchasing 02 Revisão 1). Só texto: nenhum nome do contrato muda.
+> 2. **Leitura nova `get_supplier_summaries`** (e `SupplierSummary`): para cada `supplier_id` pedido, o nome, a situação (`is_active`) e o **vendedor principal** (nome e telefone). Motivo: o desenho mostra o vendedor principal e o telefone sob o nome de cada Pedido ("José Santos · (11) 98432-1120"), e o `purchasing` não lê as tabelas de fornecedor (decisão 7). Uma consulta, em lote, só leitura, sem trava, pela fachada `supplier_bridge` (52 §6.7); id de outra empresa fica ausente. Entra no `INVENTORY_PUBLIC_API` e no caso de teste 15.
+> 3. **Não muda:** `lock_stock_items` (travar vários insumos por `id`, que a entrega da Purchasing 04 usa) **já é público**; nada a acrescentar.
 
 ---
 
@@ -22,10 +27,11 @@ Expor ao `purchasing`, só para leitura, o que ele precisa para montar um item d
 - `get_item_supplier_links` e `ItemSupplierLink` (vínculos por insumo, com o fornecedor).
 - `get_last_purchases` e `LastPurchase` (última Entrada não estornada por insumo, e a última com fornecedor).
 - `StockItemInfo.max_stock`.
+- `get_supplier_summaries` e `SupplierSummary` (Revisão 1: nome, situação e vendedor principal por fornecedor).
 - Bloco "Reads for the purchasing module (Inventory 55)" no `public.py` e `INVENTORY_PUBLIC_API`.
 
 **Fora do escopo**
-- Regra do fornecedor sugerido e do preço de referência: [Purchasing 02](../purchasing/SPEC-02-ORDERS-DRAFTS-PURCHASING.md) §6.3.
+- Regra do fornecedor sugerido e do preço de referência: [Purchasing 02](../purchasing/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) §6.3.
 - Rotas HTTP: nenhuma. A tela do pedido lista os fornecedores do insumo pela rota que já existe, `GET /inventory/items/{item_id}/suppliers` (Inventory 53), com schema próprio na feature (precedente `useSalesStatus`, acordo §1.2).
 - Migração e índice: nenhum (§6.4).
 
@@ -39,9 +45,9 @@ Expor ao `purchasing`, só para leitura, o que ele precisa para montar um item d
 | `backend/src/modules/inventory/database/repository.py` | alterar | `last_purchases(...)` (§6.2) |
 | `backend/src/modules/inventory/services/stock_items.py` | alterar | `StockItemInfo.max_stock` (§6.3) |
 | `backend/src/modules/inventory/public.py` | alterar | Bloco "Reads for the purchasing module (Inventory 55)"; docstring cita o `purchasing` |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os 4 nomes novos |
+| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os 6 nomes novos (os 4 originais mais `get_supplier_summaries` e `SupplierSummary`, Revisão 1) |
 | `backend/src/modules/inventory/README.md` | alterar | `services/purchase_reads.py`; `purchasing` entre quem usa o `public.py` |
-| `backend/tests/modules/inventory/test_purchase_reads_public.py` | criar | Casos 01 a 14 |
+| `backend/tests/modules/inventory/test_purchase_reads_public.py` | criar | Casos 01 a 15 |
 
 Conferido no código (2026-12-18):
 - `StockItemInfo` só é construído em `services/stock_items.py:55`; nenhum teste o constrói. O campo novo (com o `max_stock` de `inventory_items`, unidade-base) não quebra os leitores de hoje (`recipes`, `production`, `sales`, `stock_count`), que leem por nome.
@@ -88,6 +94,23 @@ async def get_last_purchases(
 ```
 
 `StockItemInfo` ganha `max_stock: Decimal | None  # base unit (Inventory 55)`.
+
+```python
+@dataclass(frozen=True, slots=True)
+class SupplierSummary:  # Revisão 1: what a Pedido shows under the supplier name
+    supplier_id: uuid.UUID
+    name: str
+    is_active: bool
+    primary_vendor_name: str | None  # None without vendors
+    primary_vendor_phone: str | None  # digits only, as VendorOut (Inventory 52)
+
+
+async def get_supplier_summaries(
+    session: AsyncSession, ctx: TenantContext, supplier_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, SupplierSummary]:
+    """Name, situation and primary vendor of each supplier. Ids of other companies are absent. One query
+    (suppliers joined to the primary vendor by the partial unique index of Inventory 52). Reads only."""
+```
 
 ## 5. Schemas
 
@@ -173,3 +196,4 @@ from src.modules.inventory.services.purchase_reads import (
 | 12 | Insumo da empresa B, com Entradas, pedido pela empresa A | Ausente |
 | 13 | `get_stock_items` de insumo com máximo 5 kg | `max_stock=5000` (g); sem máximo → `None` |
 | 14 | 3 e 40 insumos | Mesmo número de consultas em cada leitura (1 e 2) |
+| 15 | `get_supplier_summaries` com fornecedor com vendedor principal, sem vendedor, inativo e de outra empresa; com 2 e 30 fornecedores | Principal com nome e telefone; `None`; `is_active=False`; ausente; uma consulta nos dois tamanhos |

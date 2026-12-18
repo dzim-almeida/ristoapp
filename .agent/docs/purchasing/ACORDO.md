@@ -1,6 +1,6 @@
 # Acordo — purchasing (Compras)
 
-_Última atualização: 2026-12-18 (decisão 13 corrigida nas specs da Onda 2) · Status: **fechado** (críticas respondidas; decisões leves confirmadas em bloco pelo usuário)_
+_Última atualização: 2026-12-18 (decisão 2 corrigida e decisão 22 nova: Compra e Pedido, depois do design da Onda 2) · Status: **fechado** (críticas respondidas; decisões leves confirmadas em bloco pelo usuário)_
 
 ## 1. Contexto
 
@@ -28,7 +28,7 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 
 ### Escopo e termos
 1. O MVP é a V2 inteira, todos os IDs.
-2. Toda requisição de compra é **pedido**. Módulo `purchasing`; menu "Compras".
+2. **(corrigido em 2026-12-18, usuário, depois do design da Onda 2)** Toda requisição de compra é **compra** (código `CP-NNNN`; antes "pedido", `PD-NNNN`). **Pedido** é o grupo de um fornecedor dentro da compra (decisão 22). Módulo `purchasing`; menu "Compras". ~~Toda requisição de compra é pedido.~~ Motivo: com itens de fornecedores diferentes numa mesma compra, "pedido" passa a ser o que se envia a cada fornecedor.
 3. Papéis: admin e estoquista pedem e recebem; só o admin estorna (com senha); o estoquista vê valores; o cozinheiro não acessa.
 
 ### Arquitetura
@@ -40,7 +40,7 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 ### Dados e regras
 8. Fornecedor (no `inventory`): nome, descrição, Ativo/Inativo (nunca excluído); vários vendedores, um principal; telefone brasileiro. Pode existir sem insumo.
 9. Preço do insumo por fornecedor, na unidade-base do insumo, exibido na unidade de exibição. Todo preço novo vira histórico (valor, data, origem). Atualiza com o preço unitário de toda entrada com fornecedor e pode ser corrigido à mão no fornecedor e no detalhe do insumo. O último valor vence.
-10. Pedido: código `PD-NNNN` por empresa; nome, descrição opcional. **Fornecedor por item.** O item guarda quantidade, unidade, preço de referência e fornecedor como estavam no pedido, e não muda depois.
+10. Compra (antes "pedido"): código `CP-NNNN` por empresa (decisão 2 corrigida); nome, descrição opcional. **Fornecedor por item.** O item guarda quantidade, unidade, preço de referência e fornecedor como estavam no pedido, e não muda depois.
 11. Fornecedor sugerido do item: o da última compra do insumo; sem histórico, o vinculado de menor preço. Preço de referência: o do fornecedor; sem fornecedor, a última compra do insumo.
 12. Status do pedido: Rascunho, Expirado (só pela recorrência, decisão 13), Feito, Concluído, Cancelado. Do item: Pendente, Recebido, Cancelado. "Recebendo" é só exibição de um Feito com itens recebidos.
 13. **(corrigido em 2026-12-18, Q3′ A das specs da Onda 2)** Rascunho **não tem prazo**: fica salvo até virar pedido ("Feito") ou ser **descartado** (apagado, sem rastro; não se cancela). "Expirado" só existe pela recorrência (decisão 14, R-04): o rascunho não enviado substituído pela ocorrência seguinte; é terminal, não edita nem cancela. ~~Rascunho expira em 3 dias; cada edição soma 3; expiração por prazo calculada na leitura.~~ Motivo: o usuário achou ruim o rascunho com prazo (perde trabalho sem ganho).
@@ -51,7 +51,8 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 18. Cancelar pedido exige motivo; com entrada ativa, só depois de estornar todas.
 19. **Insumos importantes:** pelo consumo do ciclo validado da contagem, com saldo projetado, cobertura em dias, janela de pelo menos 14 dias e dias-alvo 7, fixos. Fora: sem consumo, nunca contado, semi-preparado, inativo. Detalhe em [V2 §8](./VISAO-FUNCIONALIDADES-V2.md).
 20. Visão Geral: lista paginada dos pedidos feitos, com filtros, e cards (pedidos do mês, valor comprado, aguardando recebimento, rascunhos). Rascunhos só pelo filtro "Rascunhos".
-21. Análise de preços só em pedido Concluído: preço de referência × pago por insumo, diferença por unidade e impacto em R$.
+22. **(nova, 2026-12-18, usuário)** **Compra e Pedido.** A **Compra** reúne os itens, com fornecedor por item (decisão 10). Dentro dela, cada fornecedor (e "Sem fornecedor") forma um **Pedido**: **derivado** das linhas, sem tabela, sem código e sem status gravado (status calculado: aguardando, parcial, entregue). O recebimento é por **entrega** de um Pedido (tabela própria `purchase_deliveries`: quem, quando, quais itens); o que "não veio" fica pendente para outra entrega; **Concluir compra** (motivo) cancela os pendentes e fecha a compra; **Concluir e Cancelar valem para a compra inteira**. Supera, para a tela, o recebimento item a item da decisão 15 (cada aceite continua gravando uma Entrada por item). Detalhe em [`figma/REVISOES-ONDA-2.md`](./figma/REVISOES-ONDA-2.md).
+21. Análise de preços só em compra Concluída: preço de referência × pago por insumo, diferença por unidade e impacto em R$.
 
 ## 3. Consequências
 
@@ -64,10 +65,10 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 ## 4. Endpoints e erros (esboço; as specs fecham)
 
 - `/api/v1/inventory/suppliers` (lista, cadastro, detalhe, status, vendedores) e `/suppliers/{id}/items` (vínculo e preço); fornecedor no corpo da Entrada de `/inventory/movements`.
-- `/purchasing/orders` (lista, criar rascunho, editar, confirmar, cancelar), `/orders/recommendations` e `/orders/{id}/items/{item}/receive`, `/cancel-receipt`, `/correct`.
+- `/purchasing/purchases` (lista, criar rascunho, editar, confirmar, descartar, cancelar, **concluir**), `/purchases/recommendations`, `/purchases/{id}/deliveries` (**entrega por Pedido**, com "Não veio"), e `/purchases/{id}/items/{item}/cancel-receipt` e `/correct` (**decisão 22**; antes `/orders`, recebimento item a item).
 - `/purchasing/recurrences` (CRUD) e a geração ao acessar.
 - `/purchasing/overview/summary` e `/orders/{id}/price-analysis`.
-- Erros previstos: `ORDER_EXPIRED` (só na Onda 3, recorrência), `ORDER_NOT_DRAFT`, `ORDER_HAS_RECEIPTS`, `ITEM_ALREADY_RECEIVED`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`, `NO_CONSUMPTION_BASE`.
+- Erros previstos: `PURCHASE_EXPIRED` (só na Onda 3, recorrência), `PURCHASE_NOT_DRAFT`, `PURCHASE_HAS_RECEIPTS`, `DELIVERY_ITEMS_MISMATCH`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`, `NO_CONSUMPTION_BASE` (os de pedido viraram `PURCHASE_*` pela decisão 22).
 
 ## 5. Mapeamento das specs (em ondas, cada uma usável sozinha)
 

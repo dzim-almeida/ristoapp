@@ -10,6 +10,8 @@
 
 > **Respostas do usuário (2026-12-18):** Q1 **C** (consumo sem as perdas) e Q2 **A** (histórico curto usa o que houver). Aplicadas no §6.1 (regra 6), no §6.2 e nas decisões D1 e D8.
 
+> **Revisão 1 (2026-12-18) — vocabulário (design da Onda 2, usuário):** onde a spec dizia "pedido", leia **compra** ("Nova compra", `CP-NNNN`; Purchasing 02 Revisão 1). Só texto: o contrato `get_item_consumption` e os casos de teste não mudam.
+
 ---
 
 ## 1. Objetivo
@@ -164,7 +166,7 @@ async def consumption_windows(
 ### 6.4. Desempenho
 
 - Sem índice novo: a junção usa os índices de hoje (`stock_count_items.item_id`, `stock_count_items.execution_id`, `ix_stock_count_executions_company_status`, `uq_stock_count_rounds_live_per_item`) e a do livro usa `ix_stock_movements_item_entry`.
-- A leitura não trava nada e não escreve: pode rodar a cada abertura de "Novo pedido".
+- A leitura não trava nada e não escreve: pode rodar a cada abertura de "Nova compra".
 
 ## 7. Decisões desta spec
 
@@ -175,7 +177,7 @@ async def consumption_windows(
 | D3 | Contagem estornada não é corte; as linhas se anulam dentro da janela | Write-off 56: a contagem estornada continua `completed`, mas o livro desfez a baixa |
 | D4 | Insumo com uma contagem só fica fora | Sem ciclo não há dias; o `purchasing` trata como "sem base" (decisão 19: "nunca contado" fica de fora) |
 | D5 | Janela pelo `marked_at` e pelos números de lançamento da rodada | É a janela do relatório (Stock-Count 18 D1): o consumo do "Insumos importantes" bate com o relatório da contagem |
-| D6 | `min_window_days` é parâmetro; o valor (14) é do `purchasing` | A regra de negócio é do pedido (decisão 19); a contagem só sabe ciclos |
+| D6 | `min_window_days` é parâmetro; o valor (14) é do `purchasing` | A regra de negócio é da compra (decisão 19); a contagem só sabe ciclos |
 | D7 | Janela de menos de 1 dia fica fora | Duas contagens no mesmo turno dariam consumo diário enorme |
 | D8 | Histórico mais curto que `min_window_days` usa o que houver (pelo menos um ciclo de 1 dia) | **Q2 A (usuário, 2026-12-18)** |
 

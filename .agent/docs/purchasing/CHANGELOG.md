@@ -1,5 +1,16 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Compras: "Pedidos" viram Compras e Pedido é o grupo do fornecedor (specs)
+**Módulos afetados:** purchasing (specs de backend, docs), inventory (Inventory 55, spec), stock-count (Stock-Count 39, texto). Sem código de produção.
+### Alterado
+- Acordo: decisão 2 corrigida (a requisição é a **Compra**, `CP-NNNN`) e decisão 22 nova (**Pedido** = grupo do fornecedor dentro da compra, derivado; entrega com tabela própria; Concluir e Cancelar valem para a compra inteira).
+- Purchasing 01 a 04 renomeadas e revisadas (Revisão 1): `/purchases`, `purchases*`, `PURCHASE_*`, `orders[]`, `purchase_deliveries`, `POST .../deliveries` (entrega por Pedido, "Não veio" pendente), `POST .../close` (Concluir compra); a Purchasing 03 perde quantidade e valor sugeridos. A spec 02 mudou de nome de arquivo (`SPEC-02-PURCHASES-DRAFTS-PURCHASING.md`).
+- Inventory 55: `get_supplier_summaries` (vendedor principal e telefone do fornecedor).
+### Adicionado
+- `figma/REVISOES-ONDA-2.md` (revisões pedidas pelo design da Onda 2) e o aprendizado do vocabulário.
+### Decisões
+- Os frames do Figma continuam com "Pedido"; servem só de exemplo e base, e o padrão do sistema prevalece (`figma/LINKS.md`).
+
 ## 2026-12-18 — Purchasing 04: insumos e preços no Editar fornecedor (frontend)
 **Módulos afetados:** purchasing (frontend).
 ### Adicionado

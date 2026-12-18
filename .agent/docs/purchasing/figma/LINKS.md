@@ -63,7 +63,9 @@ Decisão do usuário (2026-12-18): o design para nas três telas acima. Na fase 
 - **Editar:** fornecedor inativo (badge e situação "Inativo"), sem insumos vinculados, busca de insumo aberta (resultados com "Já vinculado"; recusas `ITEM_INACTIVE`, `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`, `ITEM_SUPPLIER_LIMIT_REACHED`, `SUPPLIER_INACTIVE`), diálogo de preço ao vincular e ao editar (R$ por unidade de exibição, opcional, "Limpar preço"), desvincular, alterações pendentes (barra com contagem e botões ativos), sair sem salvar (confirmar descarte), confirmar inativação, falha ao salvar.
 - **Tablet e celular:** seguem o `MainLayout` responsivo; a tabela da lista vira cartões no celular, como as demais listas.
 
-# Pedidos e Recebimento (Onda 2)
+# Pedidos e Recebimento (Onda 2) — leia como "Compras"
+
+> **Nomes (usuário, 2026-12-18, depois da aprovação das telas):** o que os frames chamam de "Pedido" (`PD-NNNN`, "Novo pedido", "Receber pedido", "Cancelar pedido", "Concluir pedido", "Voltar para Pedidos") é a **Compra** (`CP-NNNN`, "Nova compra", "Receber compra", "Cancelar compra", "Concluir compra", "Voltar para Compras"); cada **cartão de fornecedor** é o **Pedido**. Os frames **não foram redesenhados**: servem só de **exemplo e base**, e o **padrão estrito do sistema prevalece** (spec > UI-01 > código existente > frame). Os botões "Concluir compra" e "Cancelar compra" vão **no fim da tela**, no padrão de botões do sistema. Ver [`REVISOES-ONDA-2.md`](./REVISOES-ONDA-2.md) §1.
 
 Página "RistoApp - Board", seção **"Pedidos e Recebimento — Onda 2 · aprovado (2026-12-18)"** (`2131:1511`), à direita da seção de Fornecedores. Sessão de design da Onda 2 ([specs](../../../specs/purchasing/README.md); backend da Onda 2: `SPEC-02-ORDERS-DRAFTS`, `SPEC-03-RECOMMENDATIONS` e `SPEC-04-RECEIPTS`; neste texto, "Purchasing 02 a 04" são essas, não as specs de frontend de Fornecedores com os mesmos números). Situação: **aprovado pelo usuário em 2026-12-18**. As telas foram testadas numa página própria ("Pedidos e Recebimento • Testes"), que foi removida depois de mover os frames. Reaproveita a casca `Shell / Sidebar` (`2082:1191`) e `Shell / Topbar` (`2082:1285`) e os padrões de Fornecedores; o modal segue o `BaseDialog`; ícones Lucide.
 
@@ -118,7 +120,7 @@ Resposta do usuário: o insumo que não veio **pode chegar numa entrega posterio
 - Estados: carregando, erro com "Tentar novamente", sem permissão (cozinheiro), sem base de consumo, nenhuma sugestão, rascunho vazio, busca sem resultado, erros por linha do pedido (`ITEM_INACTIVE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `UNIT_NOT_ALLOWED`, `PACKAGE_INACTIVE`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`), `ORDER_CHANGED`, `ORDER_EMPTY`, erros da entrega (valor não informado, `SUPPLIER_INACTIVE` ou desvinculado no recebimento, `RECEIVED_AT_IN_FUTURE`, `INSUFFICIENT_STOCK`), entrega recusada.
 - Celular.
 
-## Divergências e pontos para a fase 4 (revisão das specs)
+## Divergências e pontos para a fase 4 (revisão das specs) — **aplicados em 2026-12-18** (ver [`REVISOES-ONDA-2.md`](./REVISOES-ONDA-2.md); a tabela abaixo é o registro de origem, com as rotas e nomes de antes)
 
 | Desenho | Spec hoje | O que pede |
 |---------|-----------|------------|
