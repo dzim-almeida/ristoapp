@@ -70,10 +70,11 @@ Página "RistoApp - Board", seção **"Pedidos e Recebimento — Onda 2 · aprov
 | Frame | `node-id` | Link |
 |-------|-----------|------|
 | Pedidos 01 · Novo pedido | `2112:1725` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2112-1725 |
-| Pedidos 02 · Receber pedido | `2113:1939` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2113-1939 |
-| Pedidos 03 · Confirmar entrega | `2119:1810` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2119-1810 |
+| Pedidos 02 · Receber pedido | `2132:1726` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2132-1726 |
+| Pedidos 03 · Confirmar entrega | `2132:1965` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2132-1965 |
 | Pedidos 04 · Confirmar entrega · muitos insumos | `2124:1725` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2124-1725 |
 | Pedidos 05 · Entrega confirmada · itens abertos | `2126:1740` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2126-1740 |
+| Pedidos 06 · Concluir pedido | `2134:1838` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2134-1838 |
 
 Apagadas a pedido do usuário: as alternativas da Rodada 2 (Novo pedido A e B, Receber pedido A e C, pop-up "Receber entrega") e o "Receber vários".
 
@@ -93,13 +94,21 @@ Apagadas a pedido do usuário: as alternativas da Rodada 2 (Novo pedido A e B, R
    - Itens de um mesmo fornecedor só são recebidos **juntos**, pela **"Receber entrega"**.
    - "Receber entrega" abre o cartão em modo de registro:
      - por item, a quantidade (já preenchida com a do pedido), a unidade e o **valor total pago** (a preencher);
-     - a caixa de seleção (checkbox) **"Não veio"** por item;
+     - a caixa de seleção (checkbox) **"Não veio"** por item (o insumo fica pendente para uma próxima entrega; ver a seção "Entrega parcial e Concluir pedido");
      - o total da entrega e os botões "Cancelar" e "Registrar entrega".
    - "Registrar entrega" abre o **modal de confirmação**, no padrão do `BaseDialog` (512 px, ícone e título, fechar, descrição, rodapé cinza com as ações). Ele mostra uma tabela com o resumo dos itens (Insumo, Quantidade, Valor; o que não veio marcado "Não veio") e o total do recebimento na última linha; abaixo, **Data** e **Hora** do recebimento (padrão: agora; saíram do cartão), quem recebe, e "Voltar" ou "Confirmar entrega". Com muitos insumos: contador acima da tabela ("12 insumos · 2 não vieram"); cabeçalho e linha do total fixos e a lista rolando por dentro (cerca de 6 linhas visíveis); os que não vieram no fim; data, hora e botões sempre visíveis.
    - O sistema registra **quem recebeu**. A entrega confirmada vira uma faixa compacta (sem faixa verde nem chips): ícone de confirmado, fornecedor, "Entregue em {data} às {hora} · por {nome}", total e nº de insumos, e "Ver itens". Aberta, mostra Insumo, Recebido e Valor.
    - **Depois de confirmada, a edição é item a item**, pelo menu ⋯ da linha: Corrigir valor e Cancelar recebimento (admin, com senha; Purchasing 04).
    - Fornecedores e insumos já recebidos vão para o **fim** da tela (os cartões e, dentro deles, as linhas).
    - "Selecionar vários" foi descartado.
+
+## Entrega parcial e Concluir pedido (aprovado em 2026-12-18)
+
+Resposta do usuário: o insumo que não veio **pode chegar numa entrega posterior** (opção A). Testado numa página própria e movido para o Board, no lugar dos frames 02 e 03 anteriores (`2113:1939`, `2119:1810`, apagados). O frame 04 passou a dizer "Pendente" e "N ficam pendentes".
+
+- **"Não veio" deixa o insumo pendente** (não cancela, sem motivo). O cartão do fornecedor mostra as entregas confirmadas ("Entrega de {data} às {hora} · por {nome} · N insumos", total, "Ver itens") e, abaixo, os pendentes ("não veio na entrega de {data}"), com "Receber entrega" para a próxima entrega. O modal de confirmação avisa "{insumo} continua pendente e pode vir numa próxima entrega."
+- **"Concluir pedido"** (botão no topo, ao lado de "Cancelar pedido", pedido pelo usuário): abre um modal com os pendentes (insumo e fornecedor) e **Motivo** obrigatório; ao concluir, os pendentes são cancelados com esse motivo e o pedido fica Concluído. Sem pendentes, o pedido já conclui sozinho.
+- **Para a fase 4:** a rota de entrega só grava os itens recebidos; "Concluir pedido" é ação nova (cancela os pendentes com um motivo e conclui, numa transação); o pedido pode ter várias entregas por fornecedor (exibição agrupada por entrega pede um id de entrega).
 
 ## Sem frame (descrito apenas)
 

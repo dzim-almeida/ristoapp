@@ -15,4 +15,4 @@ Sessão de design da Onda 2 (skill `series`, fase 3). O usuário aprovou só dua
 - Termos: "Estoque" (não "saldo projetado"), "Acaba em ~N dias" com a data prevista (não "cobertura").
 
 ## Como aplicar
-Na fase 4, revisar as specs 03 e 04 (rota de entrega tudo ou nada, motivo do "Não veio", campos sugeridos fora) antes de escrever as specs de frontend. Pergunta em aberto: o insumo que "não veio" pode chegar numa entrega posterior?
+Na fase 4, revisar as specs 03 e 04 (rota de entrega tudo ou nada, motivo do "Não veio", campos sugeridos fora) antes de escrever as specs de frontend. Resposta do usuário: o que "não veio" **fica pendente** para uma próxima entrega; "Concluir pedido" (ação nova, com motivo) cancela os pendentes e fecha o pedido.
