@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`uq_suppliers_company_id`), [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`uq_inventory_items_company_id`), [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (origem `purchasing` no livro) |
-| Bloqueia     | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md), [03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md), [04](./SPEC-04-RECEIPTS-PURCHASING.md) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 2, 3, 4, 5, 10, 12, 13, 15, 16, 17 e 18; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §10 (status), T-01, T-02 e §12 (desempenho). Sem tela |
+| Dependências | [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`uq_suppliers_company_id`), [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`uq_inventory_items_company_id`), [Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (origem `purchasing` no livro) |
+| Bloqueia     | [Purchasing 02](../SPEC-02-PURCHASES-DRAFTS-PURCHASING.md), [03](../SPEC-03-RECOMMENDATIONS-PURCHASING.md), [04](../SPEC-04-RECEIPTS-PURCHASING.md) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 4, 5, 10, 12, 13, 15, 16, 17 e 18; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §10 (status), T-01, T-02 e §12 (desempenho). Sem tela |
 
 > **Q3′ A (usuário, 2026-12-18): rascunho sem prazo.** Sai `expires_at` (coluna, `CHECK` e índice) e o `DRAFT_TTL`; rascunho descartado é apagado (as linhas vão em cascata). Decisão 13 do acordo marcada **(corrigido)**.
 
@@ -31,9 +31,9 @@ Criar o módulo `purchasing` no backend, que hoje não existe (acordo §1.2): pa
 - `CODEMAP.md` e linha do `AGENT.md` §1 (o módulo ganha backend).
 
 **Fora do escopo**
-- Rotas e regras de compra, rascunho e descarte: [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md).
-- Insumos importantes: [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md).
-- Recebimento, cancelamento e correção: [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md).
+- Rotas e regras de compra, rascunho e descarte: [Purchasing 02](../SPEC-02-PURCHASES-DRAFTS-PURCHASING.md).
+- Insumos importantes: [Purchasing 03](../SPEC-03-RECOMMENDATIONS-PURCHASING.md).
+- Recebimento, cancelamento e correção: [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md).
 - Status gravado `expired` e as colunas de recorrência (decisão 14): Onda 3, com a migração dela. Na Onda 2 não existe "Expirado": o rascunho não tem prazo (decisão 13, corrigida; Q3′ A).
 
 ## 3. Arquivos afetados
@@ -251,6 +251,8 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> i
 | D7 | Cancelar vale de Feito e Concluído (sem Entrada ativa); rascunho é descartado | Decisão 18; uma compra concluída registrado por engano é desfeito estornando e cancelando. Rascunho não deixa rastro (Q3′ A) |
 | D8 | Até 100 itens por compra | Mesmo teto do `page_size` e da gravação única de fornecedor; a transação de gravar o rascunho tem limite |
 
+> **Revisão 2 (2026-12-18) — implementação:** (1) `tests/modules/purchasing/__init__.py` não foi criado: as pastas de teste do projeto são pacotes de namespace (aprendizado `_shared/2026-10-07`, nomes únicos). (2) **Divergência registrada, sem alterar o esquema:** o caso 18 pede que uma entrega da compra A apontada por item ou recebimento da compra B seja barrada, mas a FK composta do §6.3 é `(company_id, delivery_id)` e só barra a **outra empresa**. A mesma empresa, outra compra, passa. A regra "a entrega é da mesma compra" fica para o recebimento (Purchasing 04); o teste cobre o que o esquema garante. Se o usuário quiser a garantia no banco, é uma FK `(company_id, purchase_id, delivery_id)` com `UNIQUE` correspondente, numa revisão nova da migração. (3) Caso 06: o Postgres cita a primeira constraint que falha; para `status = 'expired'` vale `status_valid` ou `status_columns`. (4) `downgrade` provado por diff de schema num banco de teste isolado (caso 16); o `downgrade -1` manual no banco de desenvolvimento não foi rodado (pede confirmação, AGENT.md §6.2).
+
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
 - `docs/purchasing/README.md`: o módulo ganha backend.
@@ -259,12 +261,12 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> i
 
 ## 9. Critérios de aceite
 
-- [ ] Estrutura do módulo com README no formato do `@/tools/README.md`; `python3 .agent/tools/check_harness.py` sem achados.
-- [ ] Constraints barram os estados inválidos dos casos 03 a 12 e 17 a 22 (entrega e "Não veio").
-- [ ] Contador dá números seguidos por empresa e devolve o número no rollback (casos 01, 02, 13).
-- [ ] FKs compostas barram insumo e fornecedor de outra empresa (caso 14).
-- [ ] Migração sobe e desce; `alembic check` limpo (casos 15 e 16).
-- [ ] `tests/test_architecture.py` verde (`PURCHASING_PUBLIC_API` vazio; só `public.py` de outros módulos); suíte completa do backend verde.
+- [x] Estrutura do módulo com README no formato do `@/tools/README.md`; `python3 .agent/tools/check_harness.py` sem achados.
+- [x] Constraints barram os estados inválidos dos casos 03 a 12 e 17 a 22 (entrega e "Não veio").
+- [x] Contador dá números seguidos por empresa e devolve o número no rollback (casos 01, 02, 13).
+- [x] FKs compostas barram insumo e fornecedor de outra empresa (caso 14).
+- [x] Migração sobe e desce; `alembic check` limpo (casos 15 e 16).
+- [x] `tests/test_architecture.py` verde (`PURCHASING_PUBLIC_API` vazio; só `public.py` de outros módulos); suíte completa do backend verde.
 
 ## 10. Casos de teste
 

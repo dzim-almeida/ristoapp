@@ -1,6 +1,6 @@
 # Purchasing — Compras
 
-Módulo em **planejamento**. Hoje existe só o placeholder `frontend/src/features/purchasing/` (rota `/compras`, "em desenvolvimento"); não há backend.
+Módulo com a Onda 1 (Fornecedores) pronta e a Onda 2 (Compras) em implementação. O backend de compras vive em `backend/src/modules/purchasing/` (Purchasing 01 em diante); os fornecedores vivem no `inventory`. `/compras` ainda é o placeholder do frontend até a Purchasing 05.
 
 ## Visão geral
 

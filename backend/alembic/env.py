@@ -17,6 +17,7 @@ import src.modules.production.database.model  # noqa: F401
 import src.modules.operational.database.model  # noqa: F401
 import src.modules.sales.database.model  # noqa: F401
 import src.modules.stock_count.database.model  # noqa: F401
+import src.modules.purchasing.database.model  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

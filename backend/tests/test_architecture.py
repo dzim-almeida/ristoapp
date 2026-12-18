@@ -486,6 +486,21 @@ def test_sales_public_contract_exposes_the_readings_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
+# Purchasing 01: nobody consumes the purchasing module (decision 7); its public contract is empty
+PURCHASING_PUBLIC_API: set[str] = set()
+
+
+def test_purchasing_public_contract_is_empty_and_exposes_no_model():
+    """Purchasing 01 · §3."""
+    from src.core.database.base import Base
+
+    public = importlib.import_module("src.modules.purchasing.public")
+    exported = [getattr(public, name) for name in public.__all__]
+
+    assert set(public.__all__) == PURCHASING_PUBLIC_API
+    assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
+
+
 # Stock-Count 39: what the purchasing module reads of the stock count (purchasing decisions 4 and 19)
 STOCK_COUNT_PUBLIC_API = {"ItemConsumption", "get_item_consumption"}
 

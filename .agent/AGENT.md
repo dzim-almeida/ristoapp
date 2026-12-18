@@ -25,7 +25,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `sales` (vendas e baixa de estoque) | Implementado (até Sales 21) | `@/docs/sales/` | `@/specs/sales/` |
 | `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–32; ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
 | `ci` (integração contínua e loop de PR) | Implementado (CI-01 e CI-02) | `@/docs/ci/` | `@/specs/ci/` |
-| `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Ondas 2 e 3 em planejamento | `@/docs/purchasing/` | `@/specs/purchasing/` |
+| `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Onda 2 (Compras) em implementação (backend: Purchasing 01 em diante); Onda 3 em planejamento | `@/docs/purchasing/` | `@/specs/purchasing/` |
 
 ### Stack
 

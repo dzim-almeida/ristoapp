@@ -1,5 +1,13 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Purchasing 01: fundação do módulo (backend + migração)
+**Módulos afetados:** purchasing (backend + migração `345c6ac08893`). Sem rota.
+### Adicionado
+- Módulo `backend/src/modules/purchasing/` (`public.py` vazio, `constants`, `dependencies` com `PurchasingContext`, `errors.forbidden_role`, `database/model` e `repository`).
+- Tabelas `purchases`, `purchase_items`, `purchase_deliveries`, `purchase_receipts` e `purchase_counters`, com FKs compostas para `inventory_items` e `suppliers`, o código `CP-NNNN` por empresa (contador por upsert) e as constraints dos status. O `downgrade` apaga as cinco (e todas as compras).
+### Verificado
+- 23 testes novos (casos 01 a 22; os 15 e 16 num banco de teste isolado, com diff de schema no `downgrade`) e a suíte do backend.
+
 ## 2026-12-18 — Purchasing 02 Revisão 2: dados de estoque na linha do rascunho (spec)
 **Módulos afetados:** purchasing (Purchasing 02 e 03, specs). Sem código de produção.
 ### Alterado

@@ -1,0 +1,20 @@
+"""Limits and the code format of the purchasing module (Purchasing 01 §6.1)."""
+
+CODE_PREFIX = "CP-"
+CODE_MIN_DIGITS = 4  # CP-0001 ... CP-9999, CP-10000 (decision 10): per company, never reused
+PURCHASE_NAME_MAX_LENGTH = 120
+PURCHASE_NAME_MIN_LENGTH = 2
+PURCHASE_DESCRIPTION_MAX_LENGTH = 500
+PURCHASE_ITEMS_MAX = 100  # lines per purchase; the same ceiling as page_size and the supplier save
+REASON_MIN_LENGTH = 10  # cancel, cancel receipt and correction (as the ledger reversal, decision 14)
+REASON_MAX_LENGTH = 500  # as MOVEMENT_REASON_MAX_LENGTH of the inventory
+ACTOR_NAME_MAX_LENGTH = 150  # as the ledger
+ITEM_NAME_MAX_LENGTH = 120  # copies of the inventory, sized as there
+ITEM_SKU_MAX_LENGTH = 40
+PACKAGE_NAME_MAX_LENGTH = 60
+SUPPLIER_NAME_MAX_LENGTH = 120
+MOVEMENT_CODE_MAX_LENGTH = 20  # "MV-..." of the ledger
+
+
+def format_code(number: int) -> str:
+    return f"{CODE_PREFIX}{number:0{CODE_MIN_DIGITS}d}"

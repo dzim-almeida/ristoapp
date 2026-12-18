@@ -1,0 +1,183 @@
+"""Fixtures of the purchasing module tests (Purchasing 01 §3).
+
+Companies, roles, headers, items and suppliers come from the inventory tests (imported by name,
+which registers them in this folder too).
+"""
+
+import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import delete, update
+
+from src.modules.inventory.public import normalize_name
+from src.modules.purchasing.database.model import (
+    Purchase,
+    PurchaseCounter,
+    PurchaseDelivery,
+    PurchaseItem,
+    PurchaseReceipt,
+)
+from src.modules.purchasing.database.repository import next_code_number
+
+# Fixtures of the inventory tests reused here
+from tests.modules.inventory.conftest import (  # noqa: F401
+    add_balance,
+    add_movement,
+    admin_a,
+    admin_b,
+    as_admin,
+    as_admin_b,
+    as_cook,
+    as_stockist,
+    category_a,
+    committed_company,
+    company_a,
+    company_b,
+    cook_a,
+    count_ctx,
+    error,
+    group_a,
+    group_b,
+    headers_of,
+    link_group_category,
+    link_supplier,
+    make_item_group,
+    make_category,
+    make_item,
+    make_package,
+    make_supplier,
+    make_vendor,
+    stockist_a,
+    with_cost,
+)
+
+PURCHASING_URL = "/api/v1/purchasing"
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+async def purge_purchasing(session, company_id) -> None:
+    """Remove the purchasing data of a company committed by a test, before the inventory's purge_company
+    (the module holds RESTRICT foreign keys to items, suppliers and the ledger)."""
+    await session.execute(delete(PurchaseReceipt).where(PurchaseReceipt.company_id == company_id))
+    await session.execute(
+        update(PurchaseItem).where(PurchaseItem.company_id == company_id).values(missed_delivery_id=None)
+    )
+    await session.execute(delete(PurchaseDelivery).where(PurchaseDelivery.company_id == company_id))
+    await session.execute(delete(PurchaseItem).where(PurchaseItem.company_id == company_id))
+    await session.execute(delete(Purchase).where(Purchase.company_id == company_id))
+    await session.execute(delete(PurchaseCounter).where(PurchaseCounter.company_id == company_id))
+
+
+@pytest.fixture
+async def committed_purchasing_company(committed_company):
+    """The inventory's committed_company, with the purchasing data removed before its own cleanup."""
+    yield committed_company
+    async with committed_company["factory"]() as session:
+        await purge_purchasing(session, committed_company["company"].id)
+        await session.commit()
+
+
+@pytest.fixture
+def make_purchase(db_session, company_a, admin_a):
+    """Insert a purchase (company A, draft, created by admin A); columns given override the defaults.
+    Code numbers come from the module's counter."""
+
+    async def factory(company=None, *, user=None, **columns) -> Purchase:
+        company = company or company_a
+        user = user or admin_a
+        name = columns.pop("name", "Compra da semana")
+        values = {
+            "company_id": company.id,
+            "created_by": user[0].id,
+            "created_by_name": user[0].name,
+            "code_number": await next_code_number(db_session, company_id=company.id),
+            "name": name,
+            "normalized_name": normalize_name(name),
+            "status": "draft",
+        }
+        purchase = Purchase(**(values | columns))
+        db_session.add(purchase)
+        await db_session.flush()
+        return purchase
+
+    return factory
+
+
+@pytest.fixture
+def make_purchase_item(db_session):
+    """Insert a line of a purchase for an inventory item (2 kg typed in kg, pending); columns override."""
+
+    async def factory(purchase, item, *, position: int = 0, **columns) -> PurchaseItem:
+        values = {
+            "company_id": purchase.company_id,
+            "purchase_id": purchase.id,
+            "position": position,
+            "item_id": item.id,
+            "item_name": item.name,
+            "unit": item.unit,
+            "base_unit": item.base_unit,
+            "quantity": Decimal("2"),
+            "input_unit": "kg",
+            "quantity_base": Decimal("2000"),
+        }
+        row = PurchaseItem(**(values | columns))
+        db_session.add(row)
+        await db_session.flush()
+        return row
+
+    return factory
+
+
+@pytest.fixture
+def make_delivery(db_session, admin_a):
+    """Insert a delivery of a purchase (without supplier unless given)."""
+
+    async def factory(purchase, **columns) -> PurchaseDelivery:
+        values = {
+            "company_id": purchase.company_id,
+            "purchase_id": purchase.id,
+            "received_at": now(),
+            "received_by_name": admin_a[0].name,
+            "created_by": admin_a[0].id,
+        }
+        delivery = PurchaseDelivery(**(values | columns))
+        db_session.add(delivery)
+        await db_session.flush()
+        return delivery
+
+    return factory
+
+
+@pytest.fixture
+def make_receipt(db_session, admin_a, add_movement):
+    """Insert a receipt of a line in a delivery, with a real Entrada in the ledger (an active receipt)."""
+
+    async def factory(purchase_item, delivery, *, movement, **columns) -> PurchaseReceipt:
+        values = {
+            "company_id": purchase_item.company_id,
+            "purchase_id": purchase_item.purchase_id,
+            "purchase_item_id": purchase_item.id,
+            "delivery_id": delivery.id,
+            "movement_id": movement.id,
+            "movement_code": f"MV-{uuid.uuid4().hex[:8]}",
+            "quantity": Decimal("2"),
+            "input_unit": "kg",
+            "quantity_base": Decimal("2000"),
+            "total_value": Decimal("70.00"),
+            "unit_cost": Decimal("0.03500000"),
+            "received_at": now(),
+            "received_by_name": admin_a[0].name,
+            "status": "active",
+            "created_by": admin_a[0].id,
+        }
+        receipt = PurchaseReceipt(**(values | columns))
+        db_session.add(receipt)
+        await db_session.flush()
+        return receipt
+
+    return factory
