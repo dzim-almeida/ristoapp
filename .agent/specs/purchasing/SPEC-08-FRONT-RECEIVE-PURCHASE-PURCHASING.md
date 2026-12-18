@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseView`, `purchaseSchema`, `useNotice`); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (backend, Revisão 1: `POST /purchases/{id}/deliveries`, campos de recebimento); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 1 (`orders[]` com o vendedor principal) |
+| Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseView`, `purchaseSchema`, `useNotice`); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (backend, Revisão 1: `POST /purchases/{id}/deliveries`, campos de recebimento); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 1 (`orders[]` com o vendedor principal) |
 | Bloqueia     | Purchasing 09 (`SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md`, a escrever) (ajustes e encerramento entram nesta tela); Transactions 22 (`specs/transactions/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`, a escrever) deve entrar antes ou junto (a entrega grava Entradas com origem `purchasing`) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01, E-02, Q-03; Figma **Pedidos 02 · Receber pedido** (`2132:1726`), **03 · Confirmar entrega** (`2132:1965`), **04 · Confirmar entrega · muitos insumos** (`2124:1725`), **05 · Entrega confirmada · itens abertos** (`2126:1740`) ([LINKS](../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados em 2026-12-18 (proposta §3.2 e §3.3) |
 

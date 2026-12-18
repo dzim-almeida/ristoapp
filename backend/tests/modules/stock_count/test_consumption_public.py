@@ -10,14 +10,12 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import event, func, select, text
+from sqlalchemy import event, text
 
-from src.modules.inventory.database.model import StockMovement
 from src.modules.inventory.public import LedgerTotal, MovementType
 from src.modules.stock_count import public
-from src.modules.stock_count.database.model import StockCountItem, StockCountRound
 from src.modules.stock_count.services.consumption import consumed_quantity, consumed_value
-from tests.modules.stock_count.conftest import completed
+from tests.modules.stock_count.count_world import CountWorld
 
 pytestmark = pytest.mark.anyio
 
@@ -30,55 +28,8 @@ def at(days: float) -> datetime:
 
 
 @pytest.fixture
-def world(db_session, admin_a, make_execution, make_item, add_movement):
-    """A tiny builder: `count(items, days)` makes a validated count; `line(item, kind, grams)` a ledger line."""
-
-    class World:
-        async def marker(self) -> int:
-            return await db_session.scalar(select(func.max(StockMovement.entry_number)))
-
-        async def line(self, item, kind: str, grams, *, of=None):
-            fields = {"movement_type": kind, "quantity": str(grams), "total_value": Decimal(str(grams)) / 100}
-            if kind in ("count_consumption", "count_surplus"):
-                fields |= {"origin": "stock_count", "reference_id": uuid.uuid4(), "reference_code": "CT-9999"}
-            elif kind in ("waste", "stock_adjustment", "reversal"):
-                fields["reason"] = "Planejado"
-            if of is not None:
-                fields["reversal_of_id"] = of.id
-            return await add_movement(item, **fields)
-
-        async def count(self, items, days: float, *, reverse: bool = False, excluded=(), company=None, user=None):
-            """A completed count of the items, marked `days` after T0, its marker the ledger's last entry."""
-            user = user or admin_a
-            columns = completed(user)
-            if reverse:
-                columns |= {
-                    "reversed_at": datetime.now(UTC), "reversed_by": user[0].id,
-                    "reversed_by_name": user[0].name, "reversal_reason": "Contagem errada",
-                }  # fmt: skip
-            execution = await make_execution(company, **columns)
-            marker = await self.marker()
-            for position, item in enumerate(items):
-                gone = item in excluded
-                row = StockCountItem(
-                    company_id=execution.company_id, execution_id=execution.id, item_id=item.id, position=position,
-                    item_name=item.name, category_name="Secos", kind=item.kind, unit=item.unit, base_unit=item.base_unit,
-                    status="excluded" if gone else "counted",
-                    **({"excluded_at": datetime.now(UTC), "excluded_by": user[0].id, "excluded_by_name": "x", "excluded_reason": "Fora"} if gone else {}),
-                )  # fmt: skip
-                db_session.add(row)
-                await db_session.flush()
-                db_session.add(
-                    StockCountRound(
-                        company_id=execution.company_id, count_item_id=row.id, number=1, kind="initial", status="submitted",
-                        reference_balance=Decimal(0), ledger_marker_start=0, ledger_marker_end=marker, marker_balance=Decimal(0),
-                        marker_entry=marker, marked_at=at(days), submitted_at=at(days),
-                    )
-                )  # fmt: skip
-            await db_session.flush()
-            return execution
-
-    return World()
+def world(db_session, admin_a, make_execution, add_movement):
+    return CountWorld(db_session, admin_a, make_execution, add_movement, at)
 
 
 @pytest.fixture

@@ -1,5 +1,14 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Purchasing 02: compra e rascunho (backend)
+**Módulos afetados:** purchasing (backend). Sem migração.
+### Adicionado
+- Rotas de `/api/v1/purchasing/purchases`: criar rascunho, listar (sem `status`: Feito, Concluído e Cancelado), detalhe, editar (lista completa de linhas, token `expected_updated_at`, `PURCHASE_CHANGED`), confirmar ("Feito", copia de novo e congela as linhas e o total), descartar o rascunho (`DELETE`, apaga), cancelar com motivo e a busca de insumo (`item-options`, até 20, com fornecedor sugerido e preço de referência).
+- O detalhe devolve os **Pedidos** (`orders[]`, um por fornecedor e "Sem fornecedor", derivados das linhas, com vendedor principal e situação do fornecedor) e, no rascunho, o contexto de estoque de cada linha (`category`, `stock`, `last_purchase`, `packages`; Revisão 2), com número fixo de consultas.
+- Serviços `pricing` (decisão 11), `purchase_lines`, `stock_projection` (funções puras), `purchases` e `purchase_reads`; trava da compra `FOR NO KEY UPDATE`.
+### Verificado
+- 94 testes novos (casos 01 a 75) na suíte do backend; os de concorrência falham sem a trava.
+
 ## 2026-12-18 — Purchasing 01: fundação do módulo (backend + migração)
 **Módulos afetados:** purchasing (backend + migração `345c6ac08893`). Sem rota.
 ### Adicionado

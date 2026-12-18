@@ -62,7 +62,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | B1 | [Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) — leitura pública do consumo por ciclo validado | `stock-count` | Backend | Onda 1 | `tdd` |
 | B2 | [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) — leituras de fornecedor, preço, última compra e resumo do fornecedor | `inventory` | Backend | Inventory 53 e 54 | `tdd` |
 | B3 | [Purchasing 01](./completed/SPEC-01-FOUNDATION-PURCHASING.md) — fundação do módulo (cinco tabelas, papéis, contador `CP-`) | `purchasing` | Backend + migração | Onda 1 | `tdd`, `migration` |
-| B4 | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) — compra e rascunho, `orders[]` | `purchasing` | Backend | B2, B3 | `tdd` |
+| B4 | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) — compra e rascunho, `orders[]` | `purchasing` | Backend | B2, B3 | `tdd` |
 | B5 | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) — insumos importantes | `purchasing` | Backend | B1, B2, B4 | `tdd` |
 | B6 | [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) — entrega por Pedido, estorno, correção, Concluir compra | `purchasing` | Backend | B4 (Inventory 54 já pronta) | `tdd` |
 | F1 | [Purchasing 05](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) — base da Onda 2 e lista de Compras | `purchasing` | Frontend | Gate B4 | `tdd`, `design` |

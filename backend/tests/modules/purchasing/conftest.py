@@ -5,7 +5,7 @@ which registers them in this folder too).
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -20,6 +20,8 @@ from src.modules.purchasing.database.model import (
     PurchaseReceipt,
 )
 from src.modules.purchasing.database.repository import next_code_number
+from tests.modules.stock_count.conftest import make_execution  # noqa: F401
+from tests.modules.stock_count.count_world import CountWorld
 
 # Fixtures of the inventory tests reused here
 from tests.modules.inventory.conftest import (  # noqa: F401
@@ -181,3 +183,49 @@ def make_receipt(db_session, admin_a, add_movement):
         return receipt
 
     return factory
+
+
+@pytest.fixture
+def now_origin() -> datetime:
+    """The instant the counts of a test are measured from (read once, so the windows are exact)."""
+    return datetime.now(UTC)
+
+
+@pytest.fixture
+def count_world(db_session, admin_a, make_execution, add_movement, now_origin):
+    """Validated counts of the stock count and ledger lines between them; `days` count from now."""
+    return CountWorld(db_session, admin_a, make_execution, add_movement, lambda days: now_origin + timedelta(days=days))
+
+
+@pytest.fixture
+def count_queries(db_session):
+    """`with count_queries() as statements:` records the statements the session runs inside the block."""
+    from contextlib import contextmanager
+
+    from sqlalchemy import event
+
+    engine = db_session.sync_session.get_bind()
+
+    @contextmanager
+    def counting():
+        statements: list[str] = []
+
+        def record(conn, cursor, statement, *args):
+            statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            yield statements
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+    return counting
+
+
+@pytest.fixture
+def placed_columns(admin_a):
+    """The columns a placed purchase needs (Purchasing 01 `ck_purchases_status_columns`)."""
+    return {
+        "status": "placed", "placed_at": now(), "placed_by": admin_a[0].id, "placed_by_name": admin_a[0].name,
+        "estimated_total": Decimal("10.00"),
+    }  # fmt: skip

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18; Revisão 1 em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (compra Feita e `orders[]`); [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`post_purchase_entry`, `reverse_purchase_entry`); [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1 (`get_supplier_summaries`) |
+| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (compra Feita e `orders[]`); [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`post_purchase_entry`, `reverse_purchase_entry`); [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1 (`get_supplier_summaries`) |
 | Bloqueia     | Spec de frontend de "Receber compra" (fase 4); Análise de preços (Onda 3) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15, 16, 17, 18 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01 a E-04, P-06, T-01 a T-03, §10, Q-03 e Q-07; [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno com senha). Frames "Pedidos 02 a 06" do Figma ([LINKS](../../docs/purchasing/figma/LINKS.md)); as telas usam os nomes "Compra" e "Pedido" da Revisão 1 |
 
@@ -318,7 +318,7 @@ O detalhe (`GET /purchases/{purchase_id}`) lê os recebimentos e as entregas da 
 
 - [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md): Revisão 1 (aplicada em 2026-12-18, Q6 A) — Entrada com o mesmo custo passa a ser a dona do preço. Implementada na própria Inventory 54, antes desta.
 - [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1: `get_supplier_summaries` no `public.py` (a trava em lote `lock_stock_items` já é pública).
-- [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): `PurchaseOut` e `PurchaseItemOut` com os campos de recebimento; o caso 46 passa a usar a rota de entrega.
+- [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): `PurchaseOut` e `PurchaseItemOut` com os campos de recebimento; o caso 46 passa a usar a rota de entrega.
 - `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](./README.md) com as rotas.
 
 ## 9. Critérios de aceite

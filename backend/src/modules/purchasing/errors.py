@@ -1,9 +1,117 @@
 # Error codes of the purchasing module. Codes are stable (the frontend relies on them);
 # messages are shown to the end user, hence PT-BR. Factories enter with the specs that use them.
-from src.core.errors import AppError, ForbiddenError
+from fastapi import status
+
+from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+
+
+def _unprocessable(code: str, message: str, field: str) -> AppError:
+    # Business rule tied to one form field (api-contract §5.3)
+    return AppError(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, code=code, message=message, field=field)
 
 
 def forbidden_role() -> AppError:
     """A role rule that depends on the state (Purchasing 04: cancel the receipt of a received item).
     Same meaning, same code as the auth one (api-contract.md §5.2)."""
     return ForbiddenError(code="FORBIDDEN_ROLE", message="Operação não autorizada para o seu perfil de acesso.")
+
+
+# --- purchase (Purchasing 02 §4) ----------------------------------------------------------------
+
+
+def purchase_not_found() -> AppError:
+    # Also for a purchase of another company
+    return NotFoundError(code="PURCHASE_NOT_FOUND", message="Compra não encontrada.")
+
+
+def purchase_not_draft() -> AppError:
+    return ConflictError(code="PURCHASE_NOT_DRAFT", message="Só rascunhos podem ser editados ou confirmados.")
+
+
+def purchase_is_draft() -> AppError:
+    return ConflictError(code="PURCHASE_IS_DRAFT", message="Rascunhos não são cancelados. Descarte o rascunho.")
+
+
+def purchase_changed() -> AppError:
+    return ConflictError(
+        code="PURCHASE_CHANGED",
+        message="Esta compra foi alterada por outra pessoa depois que você abriu a tela. Recarregue para ver as mudanças.",
+    )
+
+
+def purchase_empty() -> AppError:
+    return ConflictError(code="PURCHASE_EMPTY", message="Inclua ao menos um insumo antes de confirmar a compra.")
+
+
+def purchase_has_receipts() -> AppError:
+    return ConflictError(
+        code="PURCHASE_HAS_RECEIPTS",
+        message="Esta compra tem insumos recebidos. Estorne os recebimentos antes de cancelar.",
+    )
+
+
+def purchase_already_cancelled() -> AppError:
+    return ConflictError(code="PURCHASE_ALREADY_CANCELLED", message="Esta compra já foi cancelada.")
+
+
+# --- lines (Purchasing 02 §4.8): the codes and texts of the inventory, tied to `items.{i}.{field}` ------
+
+
+def _line(index: int, name: str) -> str:
+    return f"items.{index}.{name}"
+
+
+def item_not_found(index: int) -> AppError:
+    # Also for an item of another company
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.", field=_line(index, "item_id"))
+
+
+def semi_prepared_purchase_not_allowed(index: int) -> AppError:
+    return ConflictError(
+        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED",
+        message="Insumos produzidos não recebem entrada por compra.",
+        field=_line(index, "item_id"),
+    )
+
+
+def item_inactive(index: int) -> AppError:
+    return ConflictError(
+        code="ITEM_INACTIVE", message="Este insumo está inativo. Reative-o antes de continuar.", field=_line(index, "item_id")
+    )
+
+
+def unit_not_allowed(index: int) -> AppError:
+    return _unprocessable(
+        "UNIT_NOT_ALLOWED", "Esta unidade não combina com a unidade de medida do insumo.", _line(index, "unit")
+    )
+
+
+def package_not_found(index: int) -> AppError:
+    # Also for a package of another item or company
+    return NotFoundError(
+        code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.", field=_line(index, "package_id")
+    )
+
+
+def package_inactive(index: int) -> AppError:
+    return ConflictError(
+        code="PACKAGE_INACTIVE",
+        message="Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.",
+        field=_line(index, "package_id"),
+    )
+
+
+def supplier_not_linked(index: int) -> AppError:
+    return _unprocessable(
+        "SUPPLIER_NOT_LINKED",
+        "Este fornecedor não está vinculado ao insumo. Vincule-o no detalhe do insumo ou no fornecedor.",
+        _line(index, "supplier_id"),
+    )
+
+
+def supplier_inactive(index: int) -> AppError:
+    return ConflictError(
+        code="SUPPLIER_INACTIVE",
+        message="Este fornecedor está inativo. Reative-o antes de continuar.",
+        field=_line(index, "supplier_id"),
+    )

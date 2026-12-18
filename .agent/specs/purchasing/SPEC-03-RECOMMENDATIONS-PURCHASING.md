@@ -4,12 +4,12 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) (consumo por ciclo); [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (`max_stock`, vínculos, última compra); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (router e `pricing`) |
+| Dependências | [Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) (consumo por ciclo); [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (`max_stock`, vínculos, última compra); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (router e `pricing`) |
 | Bloqueia     | Spec de frontend da Nova compra (fase 4) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 4, 11 e 19; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12 ("consumo numa leitura agregada") e Q-02; [ADR-002](../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Sem frame |
 
 > **Revisão 1 (2026-12-18) — Compra e Pedido; sugestão sem quantidade nem valor (design da Onda 2, usuário):**
-> **Revisão 2 (2026-12-18):** as fórmulas do §6.2 (consumo diário, saldo projetado e cobertura) vivem em `services/stock_projection.py` (funções puras), criado pela [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 2, que as usa na linha do rascunho. `services/recommendations.py` importa de lá; as regras, os arredondamentos e os casos 01 a 14 não mudam.
+> **Revisão 2 (2026-12-18):** as fórmulas do §6.2 (consumo diário, saldo projetado e cobertura) vivem em `services/stock_projection.py` (funções puras), criado pela [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 2, que as usa na linha do rascunho. `services/recommendations.py` importa de lá; as regras, os arredondamentos e os casos 01 a 14 não mudam.
 >
 > 1. **Vocabulário:** o que esta spec chamava de "pedido" é a **compra** (`CP-NNNN`; rota `/purchases`, Purchasing 02 Revisão 1). A lista alimenta a tela "Nova compra".
 > 2. **A sugestão não traz quantidade nem valor** (usuário: "não temos dados precisos para isso"). Saem `suggested_quantity`, `suggested_unit`, `suggested_package`, `reference_price`, `reference_source` e `estimated_total` da resposta, o arredondamento à embalagem e a leitura de embalagens. A linha entra na compra com a quantidade em branco e o fornecedor sugerido já preenchido.
@@ -30,7 +30,7 @@ Mostrar no Nova compra os **insumos que precisam ser comprados**, pela **saída*
 - `RECOMMENDATION_WINDOW_MIN_DAYS = 14`, `RECOMMENDATION_TARGET_DAYS = 7`, `RECOMMENDATIONS_MAX = 50` no `constants.py`.
 
 **Fora do escopo**
-- Incluir na compra: a tela manda a linha no `PATCH /purchases/{purchase_id}` da [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (P-02, "inclusão fácil"); nada novo no backend.
+- Incluir na compra: a tela manda a linha no `PATCH /purchases/{purchase_id}` da [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (P-02, "inclusão fácil"); nada novo no backend.
 - Tela de configuração de janela e dias-alvo (acordo §7).
 - Semi-preparado (não recebe compra) e insumo inativo: ficam de fora (decisão 19).
 

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`, `PurchaseListOut`; backend); [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (base da feature: `service`, chaves, `utils`); NAV-01 (item "Compras" do menu); UI-01 a UI-17 (`Base*`) |
+| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`, `PurchaseListOut`; backend); [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (base da feature: `service`, chaves, `utils`); NAV-01 (item "Compras" do menu); UI-01 a UI-17 (`Base*`) |
 | Bloqueia     | Purchasing 06 (rascunho), 07 (sugestões), 08 (receber) e 09 (ajustes e encerramento) de frontend: usam as rotas, os schemas, o `purchaseService` e as chaves que esta spec cria |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 2, 3, 12, 13, 20 (parcial) e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) T-03, Q-04; [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1 e §5; [aprendizado do vocabulário](../../docs/purchasing/learn/2026-12-18-purchase-and-order-vocabulary.md). **Sem frame** para a lista (desenho mínimo aprovado pelo usuário em 2026-12-18, §3); casca e breadcrumb dos frames "Pedidos 01 e 02" (`2112:1725`, `2132:1726`, [LINKS](../../docs/purchasing/figma/LINKS.md)) |
 

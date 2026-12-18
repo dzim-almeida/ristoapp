@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 05 de frontend](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (rotas, schemas, `purchaseService`, chaves, selo); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: criar, editar, confirmar, descartar, detalhe, `item-options`), **com a Revisão 2** (§6.1); [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`GET /inventory/items/{item_id}/suppliers`, já implementada) |
+| Dependências | [Purchasing 05 de frontend](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (rotas, schemas, `purchaseService`, chaves, selo); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: criar, editar, confirmar, descartar, detalhe, `item-options`), **com a Revisão 2** (§6.1); [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`GET /inventory/items/{item_id}/suppliers`, já implementada) |
 | Bloqueia     | Purchasing 07 (Sugestão de Compras entra nesta tela); Purchasing 08 (a mesma rota `:purchaseId` mostra a compra Feita) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 13 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-05, T-01 a T-03, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`, [LINKS](../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados pelo usuário em 2026-12-18 |
 

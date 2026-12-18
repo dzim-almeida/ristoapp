@@ -2,25 +2,25 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 01](./completed/SPEC-01-FOUNDATION-PURCHASING.md); [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (vínculos, última compra) |
-| Bloqueia     | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (usa o fornecedor sugerido e o router), [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebe uma compra Feita); specs de frontend da Onda 2 (fase 4) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 12, 13, 18 e 20 (parcial: lista básica); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-06, T-01 a T-03, §10, §12 e Q-04, Q-06. Sem frame (o design vem depois desta fase) |
+| Dependências | [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md); [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (vínculos, última compra) |
+| Bloqueia     | [Purchasing 03](../SPEC-03-RECOMMENDATIONS-PURCHASING.md) (usa o fornecedor sugerido e o router), [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md) (recebe uma compra Feita); specs de frontend da Onda 2 (fase 4) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 12, 13, 18 e 20 (parcial: lista básica); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-06, T-01 a T-03, §10, §12 e Q-04, Q-06. Sem frame (o design vem depois desta fase) |
 
 > **Q3′ A (usuário, 2026-12-18): rascunho sem prazo.** O rascunho fica salvo até alguém dar "Feito" ou **descartar** (`DELETE /purchases/{purchase_id}`, apaga o rascunho). Saem a expiração, `PURCHASE_EXPIRED`, `expires_at` e o status de exibição `expired` da Onda 2. Rascunho não se cancela: descarta-se. Decisão 13 do acordo **(corrigido)**.
 
 > **Revisão 1 (2026-12-18) — Compra e Pedido (design da Onda 2, usuário):**
 > 1. **Vocabulário.** O que esta spec chamava de "pedido" (`PD-NNNN`) passa a se chamar **compra** (`CP-NNNN`; usuário: "mudar novamente o nome de Pedidos para Compras"). Rota `/purchases`, tabelas `purchases`, `purchase_items`, `purchase_receipts` e `purchase_counters`, schemas `Purchase*`, erros `PURCHASE_*` (a Purchasing 01 define as tabelas). Código e identificadores em inglês; textos de tela em PT-BR ("Nova compra", "Compras").
 > 2. **Pedido é o grupo de um fornecedor dentro da compra.** Uma compra com itens de fornecedores diferentes tem um **Pedido** por fornecedor, mais o Pedido "Sem fornecedor" para as linhas sem fornecedor. **Decisão do usuário (2026-12-18): o Pedido é derivado, sem tabela própria e sem código próprio**: agrupa as linhas pelo `supplier_id` (o fornecedor continua por linha, decisão 10). O detalhe da compra devolve `orders[]` (§5, §6.7a); o status do Pedido é calculado, nunca gravado.
-> 3. **Fornecedor do Pedido com vendedor principal.** `orders[].supplier` traz o vendedor principal (nome e telefone) que o design mostra sob o nome (leitura nova da [Inventory 55 Revisão 1](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md)). `SupplierRefOut` das linhas não muda.
-> 4. **Nada muda** nas rotas de rascunho (criar, editar, confirmar, descartar, cancelar e listar) além do nome e do prefixo. "Cancelar compra" vale para a compra inteira (usuário); "Concluir compra" é da [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md).
+> 3. **Fornecedor do Pedido com vendedor principal.** `orders[].supplier` traz o vendedor principal (nome e telefone) que o design mostra sob o nome (leitura nova da [Inventory 55 Revisão 1](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md)). `SupplierRefOut` das linhas não muda.
+> 4. **Nada muda** nas rotas de rascunho (criar, editar, confirmar, descartar, cancelar e listar) além do nome e do prefixo. "Cancelar compra" vale para a compra inteira (usuário); "Concluir compra" é da [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md).
 > 5. **Textos de tela:** o status "Feito" aparece como "Feita", "Concluída" e "Cancelada" (concordância com "compra"); os valores do enum continuam `draft`, `placed`, `completed` e `cancelled`.
 
-> **Revisão 2 (2026-12-18) — dados de estoque na linha do rascunho (design da Onda 2, usuário):** o frame da linha do rascunho mostra categoria, Estoque, Uso por dia, Previsão de acabar e Última compra, e o `PurchaseItemOut` não trazia nada disso (achado ao escrever a [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md)). O usuário aprovou (P2 A) incluir:
+> **Revisão 2 (2026-12-18) — dados de estoque na linha do rascunho (design da Onda 2, usuário):** o frame da linha do rascunho mostra categoria, Estoque, Uso por dia, Previsão de acabar e Última compra, e o `PurchaseItemOut` não trazia nada disso (achado ao escrever a [Purchasing 06](../SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md)). O usuário aprovou (P2 A) incluir:
 > 1. **`PurchaseItemOut` ganha quatro campos, só no detalhe do RASCUNHO** (`null` nas compras Feita, Concluída e Cancelada, que mostram a cópia congelada, decisão 10): `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` (`unit_price`, `date`) e `packages` (embalagens ativas do insumo, para trocar unidade ou embalagem de uma linha reaberta). Nada disso é gravado: é lido no momento da leitura (D13).
-> 2. **Mesmas leituras em lote do §6.2** (`get_stock_items`, `get_item_packages`, `get_last_purchases`) **mais** `stock_count.public.get_item_consumption` ([Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)), com `item_ids`. Número fixo de consultas para 1 ou 100 linhas (§6.7b).
-> 3. **As fórmulas são as da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) §6.2**, extraídas para `services/stock_projection.py` (funções puras) e usadas pelas duas specs; a 03 passa a importar de lá (nota de revisão nela).
+> 2. **Mesmas leituras em lote do §6.2** (`get_stock_items`, `get_item_packages`, `get_last_purchases`) **mais** `stock_count.public.get_item_consumption` ([Stock-Count 39](../../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)), com `item_ids`. Número fixo de consultas para 1 ou 100 linhas (§6.7b).
+> 3. **As fórmulas são as da [Purchasing 03](../SPEC-03-RECOMMENDATIONS-PURCHASING.md) §6.2**, extraídas para `services/stock_projection.py` (funções puras) e usadas pelas duas specs; a 03 passa a importar de lá (nota de revisão nela).
 > 4. **`stock` sem base de consumo** (insumo sem ciclo de contagem): `balance` vem, os outros três são `null`. Sem rota nova, sem erro novo, sem mudança nas requisições.
 
 ---
@@ -39,10 +39,10 @@ A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" 
 - Token de concorrência no rascunho (`expected_updated_at`).
 
 **Fora do escopo**
-- "Insumos importantes" (`GET /purchases/recommendations`): [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md).
-- Recebimento, cancelamento de recebimento, correção e os campos de recebimento no `PurchaseOut`: [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md). A regra "cancelar só sem Entrada ativa" nasce aqui e passa a ter efeito quando houver recebimento.
+- "Insumos importantes" (`GET /purchases/recommendations`): [Purchasing 03](../SPEC-03-RECOMMENDATIONS-PURCHASING.md).
+- Recebimento, cancelamento de recebimento, correção e os campos de recebimento no `PurchaseOut`: [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md). A regra "cancelar só sem Entrada ativa" nasce aqui e passa a ter efeito quando houver recebimento.
 - Visão Geral (filtros por período e fornecedor, cards, atalhos), recorrência e análise de preços: Onda 3.
-- Lista dos fornecedores de um insumo para o seletor: a tela usa `GET /inventory/items/{item_id}/suppliers` (Inventory 53; [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) D5).
+- Lista dos fornecedores de um insumo para o seletor: a tela usa `GET /inventory/items/{item_id}/suppliers` (Inventory 53; [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) D5).
 
 ## 3. Arquivos afetados
 
@@ -428,7 +428,7 @@ Só quando a compra é rascunho. Com os `item_id` das linhas (não se conta o in
 1. `get_stock_items` → `category`, `balance` e as unidades de exibição.
 2. `get_item_packages` → `packages`: só as **ativas**, por `name`.
 3. `get_last_purchases` → `last_purchase`: `unit_price = unit_cost × fator da unidade de exibição`, 4 casas `HALF_UP`; `date = received_at`. Insumo nunca comprado: `null`.
-4. `get_item_consumption(min_window_days=14, item_ids=...)` ([Stock-Count 39](../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)) → `daily_consumption`, `projected_balance` e `coverage_days` por `stock_projection` (fórmulas do §6.2 da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md): `d = consumed / days`, `e = now - window_end` em dias, `p = max(0, balance - d × e)`, `k = p / d`). Insumo sem ciclo: os três valores `null`. Consumo `d <= 0` (zero ou sobra líquida): `daily_consumption` e `projected_balance` vêm, `coverage_days = null`; **`stock_projection` devolve `None` para a cobertura quando `d <= 0` e nunca divide por zero** (a Purchasing 03 já tira esses insumos antes de calcular `k`, §6.2 regra 1, e não muda). Insumo ausente do dicionário de `get_item_consumption` = sem ciclo.
+4. `get_item_consumption(min_window_days=14, item_ids=...)` ([Stock-Count 39](../../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)) → `daily_consumption`, `projected_balance` e `coverage_days` por `stock_projection` (fórmulas do §6.2 da [Purchasing 03](../SPEC-03-RECOMMENDATIONS-PURCHASING.md): `d = consumed / days`, `e = now - window_end` em dias, `p = max(0, balance - d × e)`, `k = p / d`). Insumo sem ciclo: os três valores `null`. Consumo `d <= 0` (zero ou sobra líquida): `daily_consumption` e `projected_balance` vêm, `coverage_days = null`; **`stock_projection` devolve `None` para a cobertura quando `d <= 0` e nunca divide por zero** (a Purchasing 03 já tira esses insumos antes de calcular `k`, §6.2 regra 1, e não muda). Insumo ausente do dicionário de `get_item_consumption` = sem ciclo.
 
 Quantidades em 3 casas e `coverage_days` em 1 casa, `ROUND_HALF_UP`, na unidade de exibição (`to_display` do `inventory`). Insumo que ficou inativo ou semi-preparado depois de entrar no rascunho continua com as linhas (a confirmação recusa, §4.8). Nada é gravado nem travado. As quatro leituras são públicas e só de leitura: o `purchasing` não toca tabela de outro módulo.
 
@@ -468,21 +468,23 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 | D12 | Trava da compra com `FOR NO KEY UPDATE` | Serializa as escritas na compra sem bloquear o `INSERT` das linhas e dos recebimentos (FK) de outra transação (`_shared/2026-12-12`) |
 | D13 | `category`, `stock`, `last_purchase` e `packages` só no rascunho, lidos na hora e nunca gravados (Revisão 2) | A compra Feita congela a cópia (decisão 10); o rascunho "mostra o preço de hoje" (D4), e o mesmo vale para o estoque. Sem coluna nova nem migração |
 
+> **Revisão 3 (2026-12-18) — implementação:** (1) Fora do §3, arquivos de apoio: `backend/src/main.py` também acrescenta `/api/v1/purchasing` a `NO_STORE_PREFIXES` (as respostas trazem custos); `tests/modules/purchasing/purchase_helpers.py` e `tests/modules/stock_count/count_world.py` (o construtor de contagens validadas, extraído do teste da Stock-Count 39 e reaproveitado nos casos 67 a 69). (2) `repository.add_purchase` não recebe as linhas: o id da compra é um padrão do servidor e só existe depois do `flush`; `add_purchase_items` grava as linhas. (3) O confirmar monta as requisições das linhas com `model_construct` (a quantidade já é `Decimal`, que o `DecimalText` recusa; aprendizado `_shared/2026-12-02`). (4) Caso 26: o exemplo da spec (0,333 kg a R$ 10,0001/kg) não cai num meio-centavo; o teste usa 0,1 kg a R$ 10,05/kg (R$ 1,005 → 1,01), que separa `ROUND_HALF_UP` do arredondamento do banqueiro. (5) `get_item_consumption` recebe o `ctx` do contrato (`TenantContext`) nas leituras do rascunho. (6) Casos de concorrência provados: sem o `FOR NO KEY UPDATE` no repository, os casos 59, 60 e 61 falham.
+
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
 - `docs/purchasing/README.md`, `SUMMARY.md`, `CHANGELOG.md`.
-- [Índice da série](./README.md): endpoints com a seção desta spec.
+- [Índice da série](../README.md): endpoints com a seção desta spec.
 
 ## 9. Critérios de aceite
 
-- [ ] Criar, editar, confirmar e cancelar com as regras e recusas do §4 (casos 01 a 46).
-- [ ] Rascunho sem prazo: descartar apaga, cancelar recusa (casos 31 a 36).
-- [ ] Fornecedor sugerido e preço de referência pela decisão 11 (casos 21 a 28, 54 a 57).
-- [ ] Lista, detalhe e busca com número fixo de consultas e isolamento (casos 47 a 58).
-- [ ] Cozinheiro `403`; outra empresa `404` em toda rota.
-- [ ] Linha do rascunho com `category`, `stock`, `last_purchase` e `packages`, nulos na compra Feita (casos 67 a 75).
-- [ ] Concorrência sem `500` nem perda de edição (casos 59 a 62).
-- [ ] Suíte completa do backend verde.
+- [x] Criar, editar, confirmar e cancelar com as regras e recusas do §4 (casos 01 a 46).
+- [x] Rascunho sem prazo: descartar apaga, cancelar recusa (casos 31 a 36).
+- [x] Fornecedor sugerido e preço de referência pela decisão 11 (casos 21 a 28, 54 a 57).
+- [x] Lista, detalhe e busca com número fixo de consultas e isolamento (casos 47 a 58).
+- [x] Cozinheiro `403`; outra empresa `404` em toda rota.
+- [x] Linha do rascunho com `category`, `stock`, `last_purchase` e `packages`, nulos na compra Feita (casos 67 a 75).
+- [x] Concorrência sem `500` nem perda de edição (casos 59 a 62).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 
