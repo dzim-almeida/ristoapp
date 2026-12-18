@@ -5,19 +5,19 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Nenhuma spec nova. Usa `core/validators` (`BRPhone`) e a estrutura do `inventory` (Inventory 01 a 51) |
-| Bloqueia     | [Inventory 53](../../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); spec de frontend das telas de Fornecedores (fase 4 da série, depois do design) |
+| Bloqueia     | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); spec de frontend das telas de Fornecedores (fase 4 da série, depois do design) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01, F-02, F-05 e Q-05; [índice da série](../../purchasing/README.md). Figma: Fornecedores 01 Lista (`2083:1190`), 02 Cadastrar (`2085:1297`) e 03 Editar (`2085:1535`) ([links](../../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
 > **Revisão 1 (2026-12-18) — Editar em formulário único (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** o frame 03 grava dados, situação, vendedores, vínculos e preços num só "Salvar alterações", tudo ou nada ([revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2; Q1 a Q4 na recomendação A).
-> - `PATCH /suppliers/{supplier_id}` vira a **gravação única** do Editar (§4.1): `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como **lista completa** (com `id` atualiza, sem `id` cria, ausente remove). O bloco `items` entra na [Inventory 53](../../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (Revisão 1 dela).
+> - `PATCH /suppliers/{supplier_id}` vira a **gravação única** do Editar (§4.1): `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como **lista completa** (com `id` atualiza, sem `id` cria, ausente remove). O bloco `items` entra na [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (Revisão 1 dela).
 > - Saem `PATCH /suppliers/{supplier_id}/status` e as quatro rotas de vendedor (Q2; Q3: o menu ⋮ da lista só abre o Editar). Saem `VENDOR_LIMIT_REACHED` e `VENDOR_IS_PRIMARY`: o limite e o principal viram validação do corpo (`422`).
 > - Erro de negócio para no primeiro e traz o caminho da linha em `field` (`vendors.{i}.id`), como o `core/errors.py` já monta para o `422`.
 > - Toda gravação que muda algo grava `suppliers.updated_at`; a Entrada (Inventory 54) e as rotas por par da 53 não.
 > - O aviso de nome parecido saiu do design (fica o `409`). Casos 08 a 11, 17 a 27 e 29 revistos; casos 33 a 37 novos.
 
-> **Revisão 2 (2026-12-18):** `item_count` passou a contar `supplier_items` com a [Inventory 53](../../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`count_items_by_supplier` real). `suppliers.updated_at` é gravado com `clock_timestamp()` (não `now()`): duas gravações na mesma transação precisam diferir. Arquivo de apoio fora da lista: `tests/modules/inventory/conftest.py` (`purge_company` apaga fornecedores). Docs do §8: `rules/backend-architecture.md` e `CODEMAP.md`.
+> **Revisão 2 (2026-12-18):** `item_count` passou a contar `supplier_items` com a [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`count_items_by_supplier` real). `suppliers.updated_at` é gravado com `clock_timestamp()` (não `now()`): duas gravações na mesma transação precisam diferir. Arquivo de apoio fora da lista: `tests/modules/inventory/conftest.py` (`purge_company` apaga fornecedores). Docs do §8: `rules/backend-architecture.md` e `CODEMAP.md`.
 
 ---
 
@@ -32,11 +32,11 @@ O fornecedor mora no `inventory` (decisão 7), em tabelas sem prefixo `inventory
 **Dentro do escopo**
 - Tabelas `suppliers` e `supplier_vendors`, com a migração.
 - Rotas de fornecedor: lista, cadastro (com vendedores), detalhe e a **gravação única** do Editar: dados, situação e vendedores (Revisão 1). A Inventory 53 acrescenta o bloco `items` a essa gravação.
-- `item_count` na lista e no detalhe, contado de `supplier_items` (tabela da [Inventory 53](../../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md)). Nesta spec o contador é sempre `0`; a 53 liga a contagem (§6.4).
+- `item_count` na lista e no detalhe, contado de `supplier_items` (tabela da [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md)). Nesta spec o contador é sempre `0`; a 53 liga a contagem (§6.4).
 - A fachada interna `services/supplier_bridge.py` nasce aqui, vazia de regra, com o teste de arquitetura que a protege (§6.7; Q3).
 
 **Fora do escopo**
-- Vínculo insumo × fornecedor e preço: [Inventory 53](../../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md).
+- Vínculo insumo × fornecedor e preço: [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md).
 - Fornecedor na Entrada: [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
 - Telas: spec de frontend da série, depois do design.
 - Auditoria das edições de fornecedor e vendedor (o documento original pedia; a V2 não traz, e "tudo que o escopo não cita saiu do MVP"). Registrado em §7 (D9).
@@ -112,7 +112,7 @@ Forma de `PATCH` com listas: `api-contract.md` §2 (sem `PUT`) e o precedente `P
 | `name`, `description` | Não muda | `name: null` → `422`; `description: null` limpa |
 | `is_active` | Não muda | Grava a situação (o mesmo valor não muda nada); `null` → `422` |
 | `vendors` | Vendedores não mudam | **Lista completa**, até 10: linha com `id` atualiza aquele vendedor; sem `id` cria; vendedor atual cujo `id` não veio é removido. `[]` remove todos; `null` → `422` |
-| `items` | Vínculos não mudam | Bloco da [Inventory 53](../../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) §4.1 |
+| `items` | Vínculos não mudam | Bloco da [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) §4.1 |
 
 Tudo numa transação: o primeiro erro desfaz tudo. Corpo sem mudança efetiva (só o `expected_updated_at`, ou tudo igual ao gravado) → `200`, nada gravado, `updated_at` igual. Regras e ordem no §6.2.
 

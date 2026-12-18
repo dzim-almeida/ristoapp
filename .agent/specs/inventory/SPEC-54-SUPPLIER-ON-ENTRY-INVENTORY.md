@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md), [Inventory 53](../active/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) |
+| Dependências | [Inventory 52](./completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md), [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) |
 | Bloqueia     | Specs da Onda 2 do `purchasing` (recebimento e estorno do pedido, E-01 a E-04); spec de frontend da Nova movimentação com fornecedor (fase 4) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 5, 7, 9, 15 e 17; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-03, I-04 e base de E-01 e E-03; [Transactions 02](../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md) (Entrada) e [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno). Sem frame |
 
