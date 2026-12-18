@@ -129,13 +129,13 @@ Param no **primeiro** erro, na ordem das linhas e, em cada linha, na ordem da ta
 | `VALIDATION_ERROR` | `422` | caminho do campo | Formato (§5): nome, mais de 100 itens, insumo repetido, unidade e embalagem juntas, casas decimais |
 
 Mensagens novas (texto de tela, aguardam o design):
-- `PURCHASE_NOT_FOUND`: "Compra não encontrado."
+- `PURCHASE_NOT_FOUND`: "Compra não encontrada."
 - `PURCHASE_NOT_DRAFT`: "Só rascunhos podem ser editados ou confirmados."
 - `PURCHASE_IS_DRAFT`: "Rascunhos não são cancelados. Descarte o rascunho."
-- `PURCHASE_CHANGED`: "Esta compra foi alterado por outra pessoa depois que você abriu a tela. Recarregue para ver as mudanças."
+- `PURCHASE_CHANGED`: "Esta compra foi alterada por outra pessoa depois que você abriu a tela. Recarregue para ver as mudanças."
 - `PURCHASE_EMPTY`: "Inclua ao menos um insumo antes de confirmar a compra."
 - `PURCHASE_HAS_RECEIPTS`: "Esta compra tem insumos recebidos. Estorne os recebimentos antes de cancelar."
-- `PURCHASE_ALREADY_CANCELLED`: "Esta compra já foi cancelado."
+- `PURCHASE_ALREADY_CANCELLED`: "Esta compra já foi cancelada."
 - `SUPPLIER_NOT_LINKED` e `SUPPLIER_INACTIVE`: os textos da Inventory 54 e 52.
 
 ### 4.9. `DELETE /purchases/{purchase_id}` — descartar rascunho

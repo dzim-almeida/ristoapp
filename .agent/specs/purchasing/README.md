@@ -169,7 +169,7 @@ Descartada: manter o prazo com outro valor (o problema apontado é a ideia de pr
 5. Cópias da linha refeitas a cada gravação do rascunho e congeladas no "Feito" (02 D4).
 6. Fornecedor sem preço cai para a última compra; sugestão "único vínculo" quando nenhum tem preço (02 D6, D7).
 7. Lista básica sem `status` = Feito, Concluído e Cancelado; rascunhos pelo filtro, por `updated_at` desc (02 D8; Q-04).
-8. Cancelar compra vale de rascunho, Feito e Concluído sem Entrada ativa; sem token, sem senha (01 D7; 02 D10).
+8. Cancelar compra vale de Feito e Concluído sem Entrada ativa; rascunho não se cancela, descarta-se (Q3′ A, `PURCHASE_IS_DRAFT`); sem token, sem senha (01 D7; 02 D10).
 9. Insumos importantes: alvo = maior entre 7 dias e o mínimo; sem consumo fica fora mesmo abaixo do mínimo; máximo que zera a compra tira o insumo; passo = menor embalagem ativa (sem embalagem, 1 unidade de exibição), arredondando para cima depois do teto; até 50 por menor cobertura (03 D2 a D6).
 10. `NO_CONSUMPTION_BASE` vira estado da resposta, não erro HTTP (03 D7).
 11. Recebimento aceita quantidade maior e unidade ou embalagem diferente da pedida; ações devolvem o `PurchaseOut` inteiro (04 D1, D9).
