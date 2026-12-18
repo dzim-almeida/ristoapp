@@ -15,8 +15,9 @@ def daily_consumption(consumed: Decimal, days: Decimal) -> Decimal:
 
 
 def days_since(now: datetime, window_end: datetime) -> Decimal:
-    """e = now - the last cut, in days (instants: no time zone enters)."""
-    return Decimal(str((now - window_end).total_seconds())) / _DAY_SECONDS
+    """e = now - the last cut, in days (instants: no time zone enters). Never negative: a cut ahead of the
+    clock (a database clock ahead of the app's) counts as now, so the projection does not grow."""
+    return max(_ZERO, Decimal(str((now - window_end).total_seconds())) / _DAY_SECONDS)
 
 
 def projected_balance(balance: Decimal, daily: Decimal, elapsed_days: Decimal) -> Decimal:

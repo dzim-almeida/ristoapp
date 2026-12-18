@@ -16,5 +16,10 @@ SUPPLIER_NAME_MAX_LENGTH = 120
 MOVEMENT_CODE_MAX_LENGTH = 20  # "MV-..." of the ledger
 
 
+RECOMMENDATION_WINDOW_MIN_DAYS = 14  # decision 19: the consumption of the last 14 days of cycles, at least
+RECOMMENDATION_TARGET_DAYS = 7  # the coverage under which an item is "important"
+RECOMMENDATIONS_MAX = 50  # fixed limit of the list (api-contract.md §4.7)
+
+
 def format_code(number: int) -> str:
     return f"{CODE_PREFIX}{number:0{CODE_MIN_DIGITS}d}"

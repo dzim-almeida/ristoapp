@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Stock-Count 18 (janela do relatório, concluída); Stock-Count 17 (estorno da contagem, concluída) |
-| Bloqueia     | [Purchasing 03](../../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (Insumos importantes) |
+| Bloqueia     | [Purchasing 03](../../purchasing/completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (Insumos importantes) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 4 e 19; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §8, §12 e Q-02; [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) itens 1 e 7; [índice de Compras](../../purchasing/README.md). Sem tela |
 
 > **Respostas do usuário (2026-12-18):** Q1 **C** (consumo sem as perdas) e Q2 **A** (histórico curto usa o que houver). Aplicadas no §6.1 (regra 6), no §6.2 e nas decisões D1 e D8.
@@ -29,7 +29,7 @@ Motivo de a leitura morar aqui: o bruto só baixa na validação da contagem (AD
 - Testes de arquitetura: `STOCK_COUNT_PUBLIC_API`.
 
 **Fora do escopo**
-- Regras de "Insumos importantes" (cobertura, dias-alvo, quantidade sugerida, fornecedor): [Purchasing 03](../../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md).
+- Regras de "Insumos importantes" (cobertura, dias-alvo, quantidade sugerida, fornecedor): [Purchasing 03](../../purchasing/completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md).
 - Rota HTTP: não há; a leitura é só do contrato.
 - Migração: nenhuma (só leitura; índices de hoje bastam, §6.4).
 

@@ -1,5 +1,15 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Purchasing 03: Insumos importantes (backend)
+**Módulos afetados:** purchasing (backend). Sem migração.
+### Adicionado
+- `GET /api/v1/purchasing/purchases/recommendations`: os insumos brutos e ativos que entram por cobertura abaixo de 7 dias ou saldo projetado abaixo do mínimo, por menor cobertura, até 50 (`total` antes do corte), com saldo projetado, uso diário, janela do consumo e fornecedor sugerido. Sem quantidade nem valor sugeridos. Sem base de consumo vira `consumption_base = "none"`, não erro.
+- `services/recommendations.py` (regras puras `evaluate` e a leitura, com número fixo de consultas) e `schemas/recommendations.py`.
+### Alterado
+- `stock_projection.days_since` nunca devolve dias negativos (corte à frente do relógio conta como agora).
+### Verificado
+- 27 testes novos (casos 01 a 26) e a suíte do backend.
+
 ## 2026-12-18 — Purchasing 02: compra e rascunho (backend)
 **Módulos afetados:** purchasing (backend). Sem migração.
 ### Adicionado

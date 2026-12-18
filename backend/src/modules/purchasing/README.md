@@ -13,7 +13,7 @@ O módulo guarda a compra (rascunho, Feito, Concluído ou Cancelado), as linhas 
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `purchasing`) |
 | `routers/` | Rotas de `/api/v1/purchasing` (`purchases`: estáticas antes de `/{purchase_id}`) |
 | `schemas/` | Corpos de entrada e saída da compra (`purchases`) |
-| `services/` | Casos de uso: `purchases` (criar, editar, confirmar, descartar, cancelar), `purchase_reads` (lista, detalhe, Pedidos derivados, contexto de estoque do rascunho, busca de insumo), `purchase_lines` (validação e cópia das linhas), `pricing` (fornecedor sugerido e preço de referência) e `stock_projection` (consumo diário, saldo projetado e cobertura, funções puras) |
+| `services/` | Casos de uso: `purchases` (criar, editar, confirmar, descartar, cancelar), `purchase_reads` (lista, detalhe, Pedidos derivados, contexto de estoque do rascunho, busca de insumo), `purchase_lines` (validação e cópia das linhas), `recommendations` ("Insumos importantes": regras puras e a leitura, sem quantidade nem valor sugeridos), `pricing` (fornecedor sugerido e preço de referência) e `stock_projection` (consumo diário, saldo projetado e cobertura, funções puras) |
 | `database/` | `model.py` (enums e as cinco tabelas: `purchases`, `purchase_items`, `purchase_deliveries`, `purchase_receipts`, `purchase_counters`) e `repository.py` (contador `next_code_number`), sem `commit` |
 | `dependencies.py` | Papéis do módulo (`PurchasingContext`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.purchasing.dependencies import PurchasingContext
+from src.modules.purchasing.schemas.recommendations import RecommendationsOut
 from src.modules.purchasing.schemas.purchases import (
     CancelPurchaseRequest,
     ConfirmPurchaseRequest,
@@ -18,7 +19,7 @@ from src.modules.purchasing.schemas.purchases import (
     PurchaseOut,
     UpdatePurchaseRequest,
 )
-from src.modules.purchasing.services import purchase_reads, purchases
+from src.modules.purchasing.services import purchase_reads, purchases, recommendations
 
 # Admin and stockist (decision 3); the cook gets 403 FORBIDDEN_ROLE on every route
 router = APIRouter(prefix="/api/v1/purchasing", tags=["purchasing"])
@@ -40,6 +41,13 @@ async def list_item_options(
     ctx: PurchasingContext, query: Annotated[PurchaseItemOptionsQuery, Query()], session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[list[PurchaseItemOptionOut]]:
     return SuccessResponse(data=await purchase_reads.list_item_options(session, ctx, query))
+
+
+@router.get("/purchases/recommendations", response_model=SuccessResponse[RecommendationsOut])
+async def list_recommendations(
+    ctx: PurchasingContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[RecommendationsOut]:
+    return SuccessResponse(data=await recommendations.list_recommendations(session, ctx))
 
 
 @router.post("/purchases", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[PurchaseOut])

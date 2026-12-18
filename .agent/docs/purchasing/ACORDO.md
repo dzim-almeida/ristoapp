@@ -69,6 +69,7 @@ Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./ane
 - `/purchasing/recurrences` (CRUD) e a geração ao acessar.
 - `/purchasing/overview/summary` e `/orders/{id}/price-analysis`.
 - Erros previstos: `PURCHASE_EXPIRED` (só na Onda 3, recorrência), `PURCHASE_NOT_DRAFT`, `PURCHASE_HAS_RECEIPTS`, `DELIVERY_ITEMS_MISMATCH`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`, `NO_CONSUMPTION_BASE` (os de pedido viraram `PURCHASE_*` pela decisão 22).
+  > **Nota (Purchasing 03 D7, 2026-12-18):** `NO_CONSUMPTION_BASE` não é erro HTTP: vira o estado `consumption_base = "none"` da resposta de `GET /purchases/recommendations`.
 
 ## 5. Mapeamento das specs (em ondas, cada uma usável sozinha)
 

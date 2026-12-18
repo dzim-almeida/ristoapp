@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (editor do rascunho, `addLine`, `PurchaseLineRow`); [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (backend, Revisão 1: `GET /purchases/recommendations` sem quantidade nem valor) |
+| Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (editor do rascunho, `addLine`, `PurchaseLineRow`); [Purchasing 03](./completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (backend, Revisão 1: `GET /purchases/recommendations` sem quantidade nem valor) |
 | Bloqueia     | — |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 11 e 19; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`), cartão "Sugestão de Compras" (`2112:2234`) ([LINKS](../../docs/purchasing/figma/LINKS.md), decisão 3 do usuário); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §3; estados sem frame aprovados em 2026-12-18 |
 

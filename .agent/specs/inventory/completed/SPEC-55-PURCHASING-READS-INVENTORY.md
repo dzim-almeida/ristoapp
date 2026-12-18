@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`stock_movements.supplier_id`) |
-| Bloqueia     | [Purchasing 02](../../purchasing/completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (fornecedor sugerido e preço de referência), [Purchasing 03](../../purchasing/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (máximo do insumo) |
+| Bloqueia     | [Purchasing 02](../../purchasing/completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (fornecedor sugerido e preço de referência), [Purchasing 03](../../purchasing/completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (máximo do insumo) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 4, 7, 10 e 11; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-03 e §8; [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §6.7 ("leituras de fornecedor para o `purchasing` entram nas specs da Onda 2"); [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) §2 e D1. Sem tela |
 
 > **Por que esta spec existe (divergência registrada):** o pedido precisa ler fornecedor, preço e a última compra de cada insumo, e essas tabelas são do `inventory` (decisão 7). A Inventory 52 §6.7 e a 54 §2 já previam leituras novas no `public.py` "na Onda 2, sob demanda". Mudança no contrato de outro módulo é spec desse módulo (skill `spec` §2.4). **Q5 A (usuário, 2026-12-18):** spec própria do `inventory`.
