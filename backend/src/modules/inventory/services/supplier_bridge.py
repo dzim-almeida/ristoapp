@@ -8,6 +8,7 @@ from collections.abc import Collection
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.database import supplier_repository
@@ -18,8 +19,10 @@ __all__ = [
     "check_entry_supplier",
     "clear_item_prices",
     "record_entry_price",
+    "item_supplier_links",
     "revert_entry_price",
     "supplier_names",
+    "supplier_summaries",
 ]
 
 
@@ -101,4 +104,20 @@ async def supplier_names(
 ) -> dict[uuid.UUID, str]:
     return await supplier_repository.supplier_names(
         session, company_id=ctx.company_id, supplier_ids=list(supplier_ids)
+    )
+
+
+async def item_supplier_links(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> list[supplier_repository.ItemLinkRow]:
+    """Inventory 55: the links of the items, one query, reads only."""
+    return await supplier_repository.links_of_items(session, company_id=ctx.company_id, item_ids=item_ids)
+
+
+async def supplier_summaries(
+    session: AsyncSession, ctx: TenantContext, supplier_ids: Collection[uuid.UUID]
+) -> list[supplier_repository.SupplierSummaryRow]:
+    """Inventory 55: name, situation and primary vendor of the suppliers, one query, reads only."""
+    return await supplier_repository.summaries_of_suppliers(
+        session, company_id=ctx.company_id, supplier_ids=supplier_ids
     )

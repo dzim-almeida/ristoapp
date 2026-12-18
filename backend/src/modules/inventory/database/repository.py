@@ -3,6 +3,7 @@ and none of them commits: the transaction belongs to the use case."""
 
 import re
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -2155,3 +2156,36 @@ async def get_label_uses(
         return {}
     stmt = select(StockLabelUse).where(StockLabelUse.company_id == company_id, StockLabelUse.id.in_(use_ids))
     return {use.id: use for use in await session.scalars(stmt)}
+
+
+@dataclass(frozen=True, slots=True)
+class LastPurchaseRow:
+    item_id: uuid.UUID
+    unit_cost: Decimal
+    received_at: datetime
+    supplier_id: uuid.UUID | None  # the latest Entrada with a supplier, maybe an older line
+
+
+async def last_purchases(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> list[LastPurchaseRow]:
+    """The latest Entrada not reversed of each item, by ledger order (Inventory 55 §6.2), and the
+    supplier of the latest one that had a supplier. Two queries, whatever the number of items."""
+    if not item_ids:
+        return []
+    reversal = aliased(StockMovement)
+    base = (
+        select(StockMovement.item_id, StockMovement.unit_cost, StockMovement.effective_at, StockMovement.supplier_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id.in_(list(item_ids)),
+            StockMovement.movement_type == "purchase",
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .distinct(StockMovement.item_id)
+        .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
+    )
+    latest = (await session.execute(base)).tuples().all()
+    with_supplier = (await session.execute(base.where(StockMovement.supplier_id.is_not(None)))).tuples().all()
+    suppliers = {item_id: supplier_id for item_id, _, _, supplier_id in with_supplier}
+    return [LastPurchaseRow(item_id, cost, at, suppliers.get(item_id)) for item_id, cost, at, _ in latest]

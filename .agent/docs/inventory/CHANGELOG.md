@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-18 — Inventory 55: leituras de fornecedor, preço e última compra para Compras (backend)
+**Módulos afetados:** inventory (backend). Sem rota, migração ou índice novo.
+### Adicionado
+- No `public.py`, para o `purchasing`: `get_item_supplier_links` (vínculos por insumo, com situação e preço), `get_last_purchases` (última Entrada não estornada, pela ordem do livro, e o último fornecedor) e `get_supplier_summaries` (nome, situação e vendedor principal), com os DTOs `ItemSupplierLink`, `LastPurchase` e `SupplierSummary`. Uma, duas e uma consulta, qualquer que seja o número de insumos ou fornecedores. As tabelas de fornecedor continuam atrás da fachada `supplier_bridge`.
+- `StockItemInfo.max_stock` (unidade-base).
+### Verificado
+- 15 testes novos (casos 01 a 15) e a suíte do backend.
+
 ## 2026-12-18 — Inventory 54: texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE` (Compra e Pedido)
 **Módulos afetados:** inventory (backend, só texto).
 ### Alterado

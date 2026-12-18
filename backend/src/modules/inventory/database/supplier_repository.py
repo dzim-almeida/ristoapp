@@ -2,7 +2,9 @@
 company_id and none of them commits: the transaction belongs to the use case."""
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import and_, exists, func, select, update
@@ -367,3 +369,71 @@ async def supplier_names(
         return {}
     stmt = select(Supplier.id, Supplier.name).where(Supplier.company_id == company_id, Supplier.id.in_(supplier_ids))
     return {supplier_id: name for supplier_id, name in (await session.execute(stmt)).tuples().all()}
+
+
+@dataclass(frozen=True, slots=True)
+class ItemLinkRow:
+    item_id: uuid.UUID
+    supplier_id: uuid.UUID | None  # None: the item of the company has no link
+    supplier_name: str | None
+    supplier_is_active: bool | None
+    price: Decimal | None
+    price_updated_at: datetime | None
+
+
+async def links_of_items(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> list[ItemLinkRow]:
+    """One row per link of the items of the company (Inventory 55 §6.1), plus one without supplier for
+    an item that has none, so the caller tells "no link" from "not of the company". By supplier name."""
+    if not item_ids:
+        return []
+    stmt = (
+        select(
+            InventoryItem.id,
+            Supplier.id,
+            Supplier.name,
+            Supplier.is_active,
+            SupplierItem.price,
+            SupplierItem.price_updated_at,
+        )
+        .select_from(InventoryItem)
+        .outerjoin(
+            SupplierItem,
+            and_(SupplierItem.item_id == InventoryItem.id, SupplierItem.company_id == company_id),
+        )
+        .outerjoin(Supplier, and_(Supplier.id == SupplierItem.supplier_id, Supplier.company_id == company_id))
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(list(item_ids)))
+        .order_by(InventoryItem.id, Supplier.normalized_name, Supplier.id)
+    )
+    return [ItemLinkRow(*row) for row in (await session.execute(stmt)).tuples().all()]
+
+
+@dataclass(frozen=True, slots=True)
+class SupplierSummaryRow:
+    supplier_id: uuid.UUID
+    name: str
+    is_active: bool
+    primary_vendor_name: str | None
+    primary_vendor_phone: str | None
+
+
+async def summaries_of_suppliers(
+    session: AsyncSession, *, company_id: uuid.UUID, supplier_ids: Collection[uuid.UUID]
+) -> list[SupplierSummaryRow]:
+    """Name, situation and primary vendor of the suppliers of the company, in one query (Inventory 55)."""
+    if not supplier_ids:
+        return []
+    stmt = (
+        select(Supplier.id, Supplier.name, Supplier.is_active, SupplierVendor.name, SupplierVendor.phone)
+        .outerjoin(
+            SupplierVendor,
+            and_(
+                SupplierVendor.supplier_id == Supplier.id,
+                SupplierVendor.company_id == company_id,
+                SupplierVendor.is_primary.is_(True),
+            ),
+        )
+        .where(Supplier.company_id == company_id, Supplier.id.in_(list(supplier_ids)))
+    )
+    return [SupplierSummaryRow(*row) for row in (await session.execute(stmt)).tuples().all()]

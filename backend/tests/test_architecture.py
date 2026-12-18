@@ -298,6 +298,13 @@ INVENTORY_PUBLIC_API = {
     "DatedReversal",
     "get_cycle_ledger_totals",
     "get_dated_reversals",
+    # Reads for the purchasing module (Inventory 55)
+    "ItemSupplierLink",
+    "LastPurchase",
+    "SupplierSummary",
+    "get_item_supplier_links",
+    "get_last_purchases",
+    "get_supplier_summaries",
 }
 
 

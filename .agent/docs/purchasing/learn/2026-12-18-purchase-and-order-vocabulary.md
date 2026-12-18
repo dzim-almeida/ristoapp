@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-18
 - **Módulo:** purchasing
-- **Spec relacionada:** [Purchasing 01 a 04](../../../specs/purchasing/README.md) (Revisão 1), [Inventory 55](../../../specs/inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) (Revisão 1)
+- **Spec relacionada:** [Purchasing 01 a 04](../../../specs/purchasing/README.md) (Revisão 1), [Inventory 55](../../../specs/inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (Revisão 1)
 - **Tipo:** decisão
 
 ## Contexto

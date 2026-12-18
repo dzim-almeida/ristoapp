@@ -187,4 +187,4 @@ Leituras para o `purchasing` previstas na Inventory 52 §6.7 e na 54 §2. Mapa, 
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 55 — Leituras de fornecedor, preço e última compra para Compras](./SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend | Backlog (aprovada em 2026-12-18) | `get_item_supplier_links`, `get_last_purchases` e `StockItemInfo.max_stock` no `public.py`, só leitura, sem migração |
+| [Inventory 55 — Leituras de fornecedor, preço e última compra para Compras](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend | Concluída (2026-12-18) | `get_item_supplier_links`, `get_last_purchases` e `StockItemInfo.max_stock` no `public.py`, só leitura, sem migração |
