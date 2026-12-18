@@ -133,7 +133,7 @@ export const recommendationsSchema = z.object({
   items: z.array(recommendationSchema).max(50),
 })
 
-// Plano B of Purchasing 06 and the lines added here: only the packages of GET /inventory/items/{id}
+// Lines added from a suggestion and not saved yet: only the packages of GET /inventory/items/{id}
 export const itemPackagesSchema = z.object({
   packages: z.array(packageRefSchema.extend({ is_active: z.boolean() })),
 })
@@ -177,7 +177,7 @@ lineFromRecommendation(rec): DraftLine
 
 ### 8.4. `useItemPackages(itemId, enabled)`
 
-`useQuery` com `purchasingKeys.itemPackages(itemId)` (chave nova: `['purchasing', 'item-packages', itemId]`), só quando a linha está aberta **e** `line.packages === null`. Enquanto carrega, o select de unidade mostra só as unidades; com erro, também, e a dica "Não foi possível carregar as embalagens." com "Tentar novamente". Depois de salvar, a linha passa a ter `packages` pela Revisão 2 (ou pelo plano B da 06, que usa a mesma consulta).
+`useQuery` com `purchasingKeys.itemPackages(itemId)` (chave nova: `['purchasing', 'item-packages', itemId]`), só quando a linha está aberta **e** `line.packages === null`. Enquanto carrega, o select de unidade mostra só as unidades; com erro, também, e a dica "Não foi possível carregar as embalagens." com "Tentar novamente". Depois de salvar, a linha passa a ter `packages` pela Revisão 2 da Purchasing 02.
 
 ### 8.5. `useRecommendations()`
 

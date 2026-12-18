@@ -8,7 +8,7 @@
 | Bloqueia     | Purchasing 07 (Sugestão de Compras entra nesta tela); Purchasing 08 (a mesma rota `:purchaseId` mostra a compra Feita) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 13 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-05, T-01 a T-03, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`, [LINKS](../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados pelo usuário em 2026-12-18 |
 
-> **Pendente da Revisão 2 da Purchasing 02 (backend).** O usuário aprovou (2026-12-18, P2 A) que a linha do **rascunho** traga os dados de estoque que o frame mostra. A coordenadora escreve a revisão; esta spec usa os campos do §7.1 marcados "Revisão 2" (`category`, `stock`, `last_purchase`, `packages`). Se a revisão sair diferente, esta spec ganha uma nota de revisão antes de ser ativada. **Plano B**, já decidido para o caso de `packages` não entrar na revisão: a linha aberta lê as embalagens em `GET /inventory/items/{item_id}` (schema próprio, só `packages`), uma vez por insumo aberto.
+> **Revisão 1 (2026-12-18) — Revisão 2 da Purchasing 02 aprovada (coordenadora e usuário):** o `PurchaseItemOut` do rascunho traz `category`, `stock`, `last_purchase` e `packages` exatamente como o §7.1 desta spec (Purchasing 02 §5 e casos 67 a 74). Saem o aviso de "pendente" e o plano B das embalagens por `GET /inventory/items/{item_id}`: as linhas do rascunho já trazem `packages`. Essa leitura continua só para a linha incluída pela sugestão e ainda não salva ([Purchasing 07](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) §8.4).
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 02 (com a Revisão 2) estar implementada. Até lá, API simulada.
 
@@ -154,7 +154,6 @@ Filhas de `compras` (Purchasing 05 §5), `nova` antes de `:purchaseId`:
 | `DELETE /purchasing/purchases/{purchase_id}` | — | `204` | 02 §4.9 |
 | `GET /purchasing/purchases/item-options` | `search` (1 a 120; a tela manda a partir de 2) | `SuccessResponse[list[PurchaseItemOptionOut]]`, até 20 | 02 §4.7 |
 | `GET /inventory/items/{item_id}/suppliers` | — | `SuccessResponse[list[ItemSupplierOut]]`, até 20 | Inventory 53 §4 |
-| `GET /inventory/items/{item_id}` | — | `SuccessResponse[ItemOut]`; a tela lê só `packages` | **Só no plano B** (topo) |
 
 Linha do corpo (`PurchaseItemRequest`): `{ item_id, quantity, unit | package_id, supplier_id | null }`; `quantity` em texto (`"9"`, `"2.500"`), exatamente um de `unit` e `package_id`.
 
@@ -270,7 +269,7 @@ export const itemSupplierSchema = z.object({
 })
 ```
 
-Schema próprio da feature para ler a API do `inventory` (acordo §3; precedente da Onda 1). O plano B (embalagens por `GET /inventory/items/{id}`) usa `z.object({ packages: z.array(packageRefSchema.extend({ is_active: z.boolean() })) })`, só as ativas.
+Schema próprio da feature para ler a API do `inventory` (acordo §3; precedente da Onda 1). As embalagens de uma linha sem `packages` (só a incluída pela sugestão) são da Purchasing 07 §7.
 
 ### 7.3. `schemas/purchase-draft-form.schema.ts` — formulário
 
@@ -485,7 +484,6 @@ Validação local antes de chamar a API (`purchaseDraftFormSchema`): nome, descr
 
 - `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; `specs/purchasing/README.md` (situação).
 - `frontend/src/features/purchasing/README.md`: arquivos novos.
-- Se a Revisão 2 da Purchasing 02 sair diferente do §7.1, nota de revisão nesta spec **antes** de ativá-la.
 
 ---
 

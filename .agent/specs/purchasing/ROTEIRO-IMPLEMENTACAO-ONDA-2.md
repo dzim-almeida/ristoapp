@@ -2,7 +2,7 @@
 
 _Criado em 2026-12-18. Specs de backend aprovadas (Revisão 1 depois do design); specs de frontend Purchasing 05 a 09 e Transactions 22 aprovadas pelo usuário uma a uma em 2026-12-18. Todas em backlog._
 
-> **Decisões do usuário que moldam este roteiro (2026-12-18):** (1) vocabulário: a requisição é a **Compra** (`CP-NNNN`, `/compras`), o **Pedido** é o grupo de um fornecedor dentro dela (derivado) e a **Entrega** é o recebimento de um Pedido ([decisão 22](../../docs/purchasing/ACORDO.md)); (2) o Figma é exemplo e base, o padrão do sistema prevalece; (3) **P1 A**: Transactions 22 (Movimentações aceita a origem `purchasing`); (4) **P2 A**: Revisão 2 da Purchasing 02 (linha do rascunho com `category`, `stock`, `last_purchase`, `packages`), **ainda não escrita**; (5) **P3**: sem telefone do vendedor no rascunho; (6) tudo na branch `feat/purchasing`.
+> **Decisões do usuário que moldam este roteiro (2026-12-18):** (1) vocabulário: a requisição é a **Compra** (`CP-NNNN`, `/compras`), o **Pedido** é o grupo de um fornecedor dentro dela (derivado) e a **Entrega** é o recebimento de um Pedido ([decisão 22](../../docs/purchasing/ACORDO.md)); (2) o Figma é exemplo e base, o padrão do sistema prevalece; (3) **P1 A**: Transactions 22 (Movimentações aceita a origem `purchasing`); (4) **P2 A**: Revisão 2 da Purchasing 02 (linha do rascunho com `category`, `stock`, `last_purchase`, `packages`), escrita e aprovada em 2026-12-18; (5) **P3**: sem telefone do vendedor no rascunho; (6) tudo na branch `feat/purchasing`.
 
 Este roteiro diz **em que ordem** implementar as doze specs da Onda 2, **qual módulo** cada uma ativa na skill `doc`, **o que o frontend espera do backend** (gate) e **o que conferir** antes de passar adiante. O que fazer está nas specs; em conflito, vale o roteiro para a ordem e a spec para o conteúdo.
 
@@ -62,7 +62,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | B1 | [Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) — leitura pública do consumo por ciclo validado | `stock-count` | Backend | Onda 1 | `tdd` |
 | B2 | [Inventory 55](../inventory/SPEC-55-PURCHASING-READS-INVENTORY.md) — leituras de fornecedor, preço, última compra e resumo do fornecedor | `inventory` | Backend | Inventory 53 e 54 | `tdd` |
 | B3 | [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md) — fundação do módulo (cinco tabelas, papéis, contador `CP-`) | `purchasing` | Backend + migração | Onda 1 | `tdd`, `migration` |
-| B4 | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) — compra e rascunho, `orders[]` | `purchasing` | Backend | B2, B3, **Revisão 2 aprovada** | `tdd` |
+| B4 | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) — compra e rascunho, `orders[]` | `purchasing` | Backend | B2, B3 | `tdd` |
 | B5 | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) — insumos importantes | `purchasing` | Backend | B1, B2, B4 | `tdd` |
 | B6 | [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) — entrega por Pedido, estorno, correção, Concluir compra | `purchasing` | Backend | B4 (Inventory 54 já pronta) | `tdd` |
 | F1 | [Purchasing 05](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) — base da Onda 2 e lista de Compras | `purchasing` | Frontend | Gate B4 | `tdd`, `design` |
@@ -74,9 +74,9 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 
 Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`.
 
-### 3.0. Antes de começar: pergunta em aberto
+### 3.0. Antes de começar
 
-- **Revisão 2 da Purchasing 02** (P2 A, aprovada no conteúdo; texto com a coordenadora): precisa estar escrita e aprovada **antes do B4**. Se `packages` ficar de fora, a Purchasing 06 já traz o plano B (`GET /inventory/items/{id}`); se `stock` ou `last_purchase` mudarem de forma, a Purchasing 06 ganha nota de revisão antes de ser ativada.
+- **Revisão 2 da Purchasing 02** (P2 A): **escrita e aprovada em 2026-12-18** (casos 67 a 74), no formato do §7.1 da Purchasing 06; nenhuma pergunta em aberto.
 
 ### 3.1. B1 — Stock-Count 39 (backend)
 
@@ -119,7 +119,6 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 
 ### 3.8. F2 — Purchasing 06: Nova compra e rascunho (frontend)
 
-- Confirmar antes de ativar que a Revisão 2 saiu como o §7.1 da spec; senão, nota de revisão primeiro.
 - Unidades e `toInstant` copiados de `movements` (uma feature não importa outra); baseline por função própria (aprendizado do módulo).
 - A `PurchaseView` monta um estado provisório para compra Feita até o F5.
 - **Pronto quando:** os 54 casos passam e a verificação contra o frame `2112:1725` está relatada.
