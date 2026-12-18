@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Nenhuma spec nova. Usa `core/validators` (`BRPhone`) e a estrutura do `inventory` (Inventory 01 a 51) |
-| Bloqueia     | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); spec de frontend das telas de Fornecedores (fase 4 da série, depois do design) |
+| Bloqueia     | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (vínculo e preço), [Inventory 54](../../active/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); spec de frontend das telas de Fornecedores (fase 4 da série, depois do design) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01, F-02, F-05 e Q-05; [índice da série](../../purchasing/README.md). Figma: Fornecedores 01 Lista (`2083:1190`), 02 Cadastrar (`2085:1297`) e 03 Editar (`2085:1535`) ([links](../../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
@@ -37,7 +37,7 @@ O fornecedor mora no `inventory` (decisão 7), em tabelas sem prefixo `inventory
 
 **Fora do escopo**
 - Vínculo insumo × fornecedor e preço: [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md).
-- Fornecedor na Entrada: [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
+- Fornecedor na Entrada: [Inventory 54](../../active/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
 - Telas: spec de frontend da série, depois do design.
 - Auditoria das edições de fornecedor e vendedor (o documento original pedia; a V2 não traz, e "tudo que o escopo não cita saiu do MVP"). Registrado em §7 (D9).
 - Aviso de nome parecido (o documento original §9): o design o removeu ([links do Figma](../../../docs/purchasing/figma/LINKS.md), divergências); o backend recusa só o nome igual (D4).
@@ -388,7 +388,7 @@ A decisão 7 pede que "o resto do `inventory` use fornecedor só por funções d
 - Os **arquivos de fornecedor** são: `database/supplier_model.py`, `database/supplier_repository.py`, `schemas/suppliers.py`, `services/suppliers.py`, `services/supplier_items.py` (Inventory 53), `services/supplier_bridge.py` e `routers/suppliers.py`.
 - Teste novo em `tests/test_architecture.py` (caso 30): nenhum arquivo de `src/modules/inventory/` **fora** desse conjunto importa um arquivo de fornecedor que não seja `services/supplier_bridge.py`. Exceção: `public.py`, que pode reexportar da fachada.
 - Os arquivos de fornecedor podem importar o resto do `inventory` (insumos, unidades, erros, `lock_item`): a direção é fornecedor → estoque, como será depois da extração (`purchasing → inventory`).
-- O `public.py` só ganha o que outro módulo usa (YAGNI, `backend-architecture.md` §4.2): na Onda 1, as duas funções da decisão 5 ([Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md)). Leituras de fornecedor para o `purchasing` entram nas specs da Onda 2.
+- O `public.py` só ganha o que outro módulo usa (YAGNI, `backend-architecture.md` §4.2): na Onda 1, as duas funções da decisão 5 ([Inventory 54](../../active/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md)). Leituras de fornecedor para o `purchasing` entram nas specs da Onda 2.
 
 ### 6.8. Migração (`inventory: create suppliers`)
 

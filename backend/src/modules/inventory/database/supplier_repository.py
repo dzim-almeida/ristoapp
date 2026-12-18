@@ -3,6 +3,7 @@ company_id and none of them commits: the transaction belongs to the use case."""
 
 import uuid
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sqlalchemy import and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -326,3 +327,43 @@ async def delete_link(session: AsyncSession, link: SupplierItem) -> None:
 def add_price_history(session: AsyncSession, row: SupplierPriceHistory) -> SupplierPriceHistory:
     session.add(row)
     return row
+
+
+# --- Entrada support (Inventory 54 §6.6) -------------------------------------------------------
+
+
+async def price_before(
+    session: AsyncSession, *, company_id: uuid.UUID, supplier_id: uuid.UUID, item_id: uuid.UUID, movement_id: uuid.UUID
+) -> Decimal | None:
+    """The price of the pair right before the history row written by the Entrada `movement_id`
+    (None if there was none, or if it was cleared)."""
+    pair = (
+        SupplierPriceHistory.company_id == company_id,
+        SupplierPriceHistory.supplier_id == supplier_id,
+        SupplierPriceHistory.item_id == item_id,
+    )
+    own = await session.scalar(
+        select(SupplierPriceHistory).where(*pair, SupplierPriceHistory.movement_id == movement_id).limit(1)
+    )
+    if own is None:
+        return None
+    previous = await session.scalar(
+        select(SupplierPriceHistory)
+        .where(
+            *pair,
+            (SupplierPriceHistory.created_at < own.created_at)
+            | ((SupplierPriceHistory.created_at == own.created_at) & (SupplierPriceHistory.id < own.id)),
+        )
+        .order_by(SupplierPriceHistory.created_at.desc(), SupplierPriceHistory.id.desc())
+        .limit(1)
+    )
+    return previous.price if previous is not None else None
+
+
+async def supplier_names(
+    session: AsyncSession, *, company_id: uuid.UUID, supplier_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    if not supplier_ids:
+        return {}
+    stmt = select(Supplier.id, Supplier.name).where(Supplier.company_id == company_id, Supplier.id.in_(supplier_ids))
+    return {supplier_id: name for supplier_id, name in (await session.execute(stmt)).tuples().all()}

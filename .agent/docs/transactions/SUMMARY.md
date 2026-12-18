@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
+_Última atualização: 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 

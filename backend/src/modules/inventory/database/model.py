@@ -13,6 +13,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
@@ -231,6 +232,7 @@ class StockOrigin(StrEnum):
     PRODUCTION = "production"
     SALES = "sales"  # sale postings (sales decision 5)
     STOCK_COUNT = "stock_count"  # validated counts (count decision 83)
+    PURCHASING = "purchasing"  # receipts of purchase orders (purchasing decision 5)
 
 
 # Lots are written only by production orders (sales decision 5)
@@ -313,6 +315,17 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
             "(movement_type <> 'label_use' OR quantity < 0) AND (movement_type <> 'label_return' OR quantity > 0)",
             name="label_line_signs",
         ),
+        # The supplier of an Entrada (Inventory 54); the supplier tables are kept apart (purchasing decision 7)
+        ForeignKeyConstraint(
+            ["company_id", "supplier_id"], ["suppliers.company_id", "suppliers.id"],
+            name="fk_stock_movements_supplier_suppliers", ondelete="RESTRICT",
+        ),  # fmt: skip
+        CheckConstraint("supplier_id IS NULL OR movement_type = 'purchase'", name="supplier_only_on_purchase"),
+        # A purchasing line is the Entrada of a receipt or its reversal (purchasing decisions 5 and 17)
+        CheckConstraint(
+            "origin IS DISTINCT FROM 'purchasing' OR movement_type IN ('purchase', 'reversal')",
+            name="purchasing_origin_types",
+        ),
         # Cost of goods by the date of the fact (count decisions 130 and 131)
         Index("ix_stock_movements_company_effective", "company_id", "effective_at"),
         Index(
@@ -338,6 +351,8 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
     total_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))  # signed like quantity
     unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # total_value / quantity
+    # Only on a purchase (Inventory 54, D1); the foreign key is composite, declared in __table_args__
+    supplier_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     average_cost_after: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # decision 4
     # Filled only on the Entrada de produção (decision 47). NO ACTION, not RESTRICT: the item
     # cascade removes lines and lots in the same statement

@@ -884,7 +884,11 @@ async def summary_totals(
     )
     # A line reversed by hand is its own reversal; the lines of a document share its reference
     reversal_key = case(
-        (reversal_lines.c.origin.is_(None), cast(reversal_lines.c.id, Text)),
+        # A purchasing line is reversed by item (purchasing decision 17), like a manual one (Inventory 54 D8)
+        (
+            or_(reversal_lines.c.origin.is_(None), reversal_lines.c.origin == StockOrigin.PURCHASING),
+            cast(reversal_lines.c.id, Text),
+        ),
         else_=reversal_lines.c.origin + ":" + cast(reversal_lines.c.reference_id, Text),
     )
     reversals = select(func.count(func.distinct(reversal_key))).select_from(reversal_lines)

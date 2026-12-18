@@ -658,3 +658,25 @@ def item_supplier_limit_reached(field: str | None = None) -> AppError:
     return ConflictError(
         code="ITEM_SUPPLIER_LIMIT_REACHED", message="Limite de 20 fornecedores por insumo atingido.", field=field
     )
+
+
+# --- supplier on the Entrada (Inventory 54) --------------------------------------------------
+
+
+def supplier_not_found_for_entry() -> AppError:
+    return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.", field="supplier_id")
+
+
+def supplier_not_linked() -> AppError:
+    return _unprocessable(
+        "SUPPLIER_NOT_LINKED",
+        "Este fornecedor não está vinculado ao insumo. Vincule-o no detalhe do insumo ou no fornecedor.",
+        "supplier_id",
+    )
+
+
+def purchase_movement_not_reversible() -> AppError:
+    return ConflictError(
+        code="PURCHASE_MOVEMENT_NOT_REVERSIBLE",
+        message="Entradas de pedidos de compra só podem ser estornadas pelo pedido, em Compras.",
+    )

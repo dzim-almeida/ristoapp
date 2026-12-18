@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (fornecedores e a fachada `supplier_bridge`) |
-| Bloqueia     | [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); specs de frontend de Fornecedores e do detalhe do insumo (fase 4) |
+| Bloqueia     | [Inventory 54](../../active/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); specs de frontend de Fornecedores e do detalhe do insumo (fase 4) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../../purchasing/README.md) (pendência da constraint composta); Figma Fornecedores 03 Editar (`2085:1535`, [links](../../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
@@ -37,7 +37,7 @@ Esta spec decide a pendência do índice: `inventory_items` ganha `UNIQUE (compa
 - Troca de unidade base do insumo limpa o preço dos vínculos (D7), pela fachada.
 
 **Fora do escopo**
-- Fornecedor na Entrada e preço atualizado pela Entrada: [Inventory 54](../SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
+- Fornecedor na Entrada e preço atualizado pela Entrada: [Inventory 54](../../active/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
 - Leitura do histórico de preço por rota: fica para quando uma tela precisar (o design decide; Onda 3 usa o preço guardado no pedido, decisão 10). O vínculo já devolve a última mudança (`price_updated_at`, `price_source`). Registrado em §7 (D9).
 - Fornecedor sugerido e preço de referência do pedido (decisão 11): Onda 2.
 - Telas: specs de frontend, depois do design.

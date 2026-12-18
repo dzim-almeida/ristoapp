@@ -137,6 +137,12 @@ INVENTORY_PUBLIC_API = {
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    # Purchases, for the purchasing module (Inventory 54 §6.5)
+    "PurchaseRequest",
+    "PostedPurchase",
+    "ReversedPurchase",
+    "post_purchase_entry",
+    "reverse_purchase_entry",
     # Ledger of validated counts (Inventory 28 §6.10)
     "CountBalanceNegativeError",
     "CountDiscard",
@@ -313,7 +319,7 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 # test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
 LEDGER_DATE_OF_THE_FACT = {
     ("movements.py", "stage_movement"),  # Entrada: the receipt (149); called by `create_movement` and the spreadsheet import
-    ("movements.py", "reverse_movement"),  # reversal: the rule of Inventory 37 §6.1 (148)
+    ("movements.py", "stage_reversal"),  # reversal: the rule of Inventory 37 §6.1 (148)
     ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
     ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
