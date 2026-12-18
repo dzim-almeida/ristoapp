@@ -17,6 +17,12 @@
 > 4. **Nada muda** nas rotas de rascunho (criar, editar, confirmar, descartar, cancelar e listar) além do nome e do prefixo. "Cancelar compra" vale para a compra inteira (usuário); "Concluir compra" é da [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md).
 > 5. **Textos de tela:** o status "Feito" aparece como "Feita", "Concluída" e "Cancelada" (concordância com "compra"); os valores do enum continuam `draft`, `placed`, `completed` e `cancelled`.
 
+> **Revisão 2 (2026-12-18) — dados de estoque na linha do rascunho (design da Onda 2, usuário):** o frame da linha do rascunho mostra categoria, Estoque, Uso por dia, Previsão de acabar e Última compra, e o `PurchaseItemOut` não trazia nada disso (achado ao escrever a [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md)). O usuário aprovou (P2 A) incluir:
+> 1. **`PurchaseItemOut` ganha quatro campos, só no detalhe do RASCUNHO** (`null` nas compras Feita, Concluída e Cancelada, que mostram a cópia congelada, decisão 10): `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` (`unit_price`, `date`) e `packages` (embalagens ativas do insumo, para trocar unidade ou embalagem de uma linha reaberta). Nada disso é gravado: é lido no momento da leitura (D13).
+> 2. **Mesmas leituras em lote do §6.2** (`get_stock_items`, `get_item_packages`, `get_last_purchases`) **mais** `stock_count.public.get_item_consumption` ([Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)), com `item_ids`. Número fixo de consultas para 1 ou 100 linhas (§6.7b).
+> 3. **As fórmulas são as da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) §6.2**, extraídas para `services/stock_projection.py` (funções puras) e usadas pelas duas specs; a 03 passa a importar de lá (nota de revisão nela).
+> 4. **`stock` sem base de consumo** (insumo sem ciclo de contagem): `balance` vem, os outros três são `null`. Sem rota nova, sem erro novo, sem mudança nas requisições.
+
 ---
 
 ## 1. Objetivo
@@ -50,14 +56,15 @@ A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" 
 | `backend/src/modules/purchasing/services/pricing.py` | criar | Fornecedor sugerido e preço de referência (§6.3) |
 | `backend/src/modules/purchasing/services/purchase_lines.py` | criar | Validação e cópia das linhas (§6.2) |
 | `backend/src/modules/purchasing/services/purchases.py` | criar | Criar, editar, confirmar, cancelar (§6.4 a §6.6) |
-| `backend/src/modules/purchasing/services/purchase_reads.py` | criar | Lista, detalhe, opções de insumo, status de exibição (§6.1, §6.7) |
+| `backend/src/modules/purchasing/services/purchase_reads.py` | criar | Lista, detalhe, opções de insumo, status de exibição (§6.1, §6.7); contexto das linhas do rascunho (§6.7b) |
+| `backend/src/modules/purchasing/services/stock_projection.py` | criar | Consumo diário, saldo projetado e cobertura, funções puras (§6.7b; reaproveitadas pela Purchasing 03) |
 | `backend/src/modules/purchasing/database/repository.py` | alterar | Leitura com trava, itens, lista agregada (§6.8) |
 | `backend/src/modules/purchasing/errors.py` | alterar | Fábricas do §4.8 |
 | `backend/src/modules/purchasing/README.md` | alterar | `routers/`, `schemas/`, `services/` |
 | `backend/src/main.py` | alterar | `app.include_router(purchasing_purchases_router)` |
 | `backend/tests/modules/purchasing/test_purchases_drafts.py` | criar | Casos 01 a 30 |
 | `backend/tests/modules/purchasing/test_purchases_lifecycle.py` | criar | Casos 31 a 46 (descarte e ciclo de vida) |
-| `backend/tests/modules/purchasing/test_purchases_reads.py` | criar | Casos 47 a 58 e 63 a 66 |
+| `backend/tests/modules/purchasing/test_purchases_reads.py` | criar | Casos 47 a 58, 63 a 66 e 67 a 74 |
 | `backend/tests/modules/purchasing/test_purchases_concurrency.py` | criar | Casos 59 a 62 (`committed_company`) |
 
 Conferido no código (2026-12-18):
@@ -268,6 +275,18 @@ class SupplierOrderOut(BaseModel):
     # Purchasing 04 adds received_total and deliveries
 
 
+class LineStockOut(BaseModel):  # Revisão 2: what the draft line shows about the stock; display unit of the item
+    balance: Decimal  # 3 places; the raw balance (old between counts, ADR-002)
+    projected_balance: Decimal | None  # 3 places; None without a consumption base (Purchasing 03 §6.2)
+    daily_consumption: Decimal | None  # display unit per day, 3 places; None without a consumption base
+    coverage_days: Decimal | None  # 1 place; None without a consumption base or with no consumption (d <= 0)
+
+
+class LineLastPurchaseOut(BaseModel):  # Revisão 2
+    unit_price: Decimal  # R$ per display unit, 4 places (as reference_price)
+    date: datetime  # received_at of the latest Entrada not reversed (Inventory 55 §4)
+
+
 class PurchaseItemOut(BaseModel):
     id: uuid.UUID
     position: int
@@ -284,6 +303,11 @@ class PurchaseItemOut(BaseModel):
     cancelled_at: datetime | None
     cancelled_by_name: str | None
     cancel_reason: str | None
+    # Revisão 2: only on a DRAFT line; None on Feita, Concluída and Cancelada (frozen copy, decision 10)
+    category: str | None  # the group name without a category, as StockItemInfo.category
+    stock: LineStockOut | None
+    last_purchase: LineLastPurchaseOut | None  # None for an item never bought, even on a draft
+    packages: list[PackageRefOut] | None  # active ones, by name
 
 
 class PurchaseOut(BaseModel):
@@ -393,9 +417,20 @@ Trava a compra → não é rascunho → `PURCHASE_NOT_DRAFT` → `repository.del
 
 ### 6.7. Leituras (`purchase_reads`)
 
-- Detalhe: compra + linhas, **duas** consultas, mais a dos fornecedores do §6.7a (**três**; a Purchasing 04 soma a dos recebimentos).
+- Detalhe: compra + linhas, **duas** consultas, mais a dos fornecedores do §6.7a (**três**; a Purchasing 04 soma a dos recebimentos). **Rascunho** (Revisão 2): soma as leituras do §6.7b, em número fixo para 1 ou 100 linhas (caso 71). Vale para toda resposta que devolve o rascunho (criar, editar e detalhe).
 - Lista: uma consulta paginada com agregados por subconsulta (contagem de linhas, fornecedores distintos, soma dos `estimated_total` para o rascunho), mais o `count`. Filtro de status pelo gravado, usando `ix_purchases_company_status_created`. Busca: `normalized_name ILIKE %normalize_name(search)%` **ou** `code_number = <dígitos>` quando a busca, sem o prefixo `CP-`, só tem dígitos.
 - `item-options`: `search_item_ids` → `get_stock_items` → brutos e ativos → por `name` → os 20 primeiros → embalagens, vínculos e última compra em lote → `pricing`. Número fixo de consultas.
+
+### 6.7b. Contexto das linhas do rascunho (`purchase_reads.build_draft_context`, Revisão 2)
+
+Só quando a compra é rascunho. Com os `item_id` das linhas (não se conta o insumo duas vezes: um insumo por compra, 01 D8), em lote:
+
+1. `get_stock_items` → `category`, `balance` e as unidades de exibição.
+2. `get_item_packages` → `packages`: só as **ativas**, por `name`.
+3. `get_last_purchases` → `last_purchase`: `unit_price = unit_cost × fator da unidade de exibição`, 4 casas `HALF_UP`; `date = received_at`. Insumo nunca comprado: `null`.
+4. `get_item_consumption(min_window_days=14, item_ids=...)` ([Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)) → `daily_consumption`, `projected_balance` e `coverage_days` por `stock_projection` (fórmulas do §6.2 da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md): `d = consumed / days`, `e = now - window_end` em dias, `p = max(0, balance - d × e)`, `k = p / d`). Insumo sem ciclo: os três valores `null`. Consumo `d <= 0` (sobra líquida): `daily_consumption` e `projected_balance` vêm, `coverage_days = null`.
+
+Quantidades em 3 casas e `coverage_days` em 1 casa, `ROUND_HALF_UP`, na unidade de exibição (`to_display` do `inventory`). Insumo que ficou inativo ou semi-preparado depois de entrar no rascunho continua com as linhas (a confirmação recusa, §4.8). Nada é gravado nem travado. As quatro leituras são públicas e só de leitura: o `purchasing` não toca tabela de outro módulo.
 
 ### 6.7a. Pedidos da compra (`purchase_reads.build_orders`, Revisão 1)
 
@@ -431,6 +466,7 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 | D10 | Cancelar e descartar sem token e sem senha; estornar é que pede senha (Purchasing 04) | Decisão 3 (estoquista pede e cancela; só o admin estorna) |
 | D11 | Linhas da compra cancelada ficam como estão | O status da compra decide a exibição; o `CHECK` do item cancelado exige motivo próprio (decisão 16) |
 | D12 | Trava da compra com `FOR NO KEY UPDATE` | Serializa as escritas na compra sem bloquear o `INSERT` das linhas e dos recebimentos (FK) de outra transação (`_shared/2026-12-12`) |
+| D13 | `category`, `stock`, `last_purchase` e `packages` só no rascunho, lidos na hora e nunca gravados (Revisão 2) | A compra Feita congela a cópia (decisão 10); o rascunho "mostra o preço de hoje" (D4), e o mesmo vale para o estoque. Sem coluna nova nem migração |
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
@@ -444,6 +480,7 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 - [ ] Fornecedor sugerido e preço de referência pela decisão 11 (casos 21 a 28, 54 a 57).
 - [ ] Lista, detalhe e busca com número fixo de consultas e isolamento (casos 47 a 58).
 - [ ] Cozinheiro `403`; outra empresa `404` em toda rota.
+- [ ] Linha do rascunho com `category`, `stock`, `last_purchase` e `packages`, nulos na compra Feita (casos 67 a 74).
 - [ ] Concorrência sem `500` nem perda de edição (casos 59 a 62).
 - [ ] Suíte completa do backend verde.
 
@@ -530,6 +567,19 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 | 64 | Status derivado: nada recebido; um de dois recebidos; todos recebidos; todos cancelados | `awaiting`; `partial`; `delivered`; `cancelled` |
 | 65 | Fornecedor com vendedor principal; fornecedor sem vendedor; fornecedor depois inativado | `primary_vendor` com nome e telefone; `null`; `is_active=false` com o nome da cópia da linha |
 | 66 | Rascunho | `orders=[]`; detalhe com 1 e 100 linhas, mesmo número de consultas |
+
+### `test_purchases_reads.py`, casos da Revisão 2
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 67 | Rascunho com 1 linha: insumo com saldo 6 kg, consumo 14 kg em 14 dias, corte há 2 dias, embalagem ativa, última compra a R$ 30,00/kg | `stock = {balance "6.000", daily_consumption "1.000", projected_balance "4.000", coverage_days "4.0"}`, `category` do insumo, `packages` com a embalagem, `last_purchase.unit_price "30.0000"` e `date` |
+| 68 | Rascunho com insumo sem ciclo de contagem | `stock.balance` vem; `projected_balance`, `daily_consumption` e `coverage_days` `null` |
+| 69 | Insumo com sobra líquida (`consumed <= 0`) | `daily_consumption` e `projected_balance` vêm; `coverage_days` `null` |
+| 70 | Insumo nunca comprado; embalagem inativa | `last_purchase` `null`; a embalagem inativa fora de `packages` |
+| 71 | Detalhe do rascunho com 1 e 100 linhas | Mesmo número de consultas |
+| 72 | Compra Feita, Concluída e Cancelada | `category`, `stock`, `last_purchase` e `packages` `null` em toda linha |
+| 73 | Exibição em g e em `un` | Quantidades em 3 casas na unidade de exibição; `unit_price` por unidade de exibição |
+| 74 | Linhas de um rascunho da empresa B | `404`; nenhum dado de estoque da empresa A vaza (leituras filtradas por `ctx`) |
 
 ### `test_purchases_concurrency.py` (`committed_company`, provado com as travas desligadas)
 

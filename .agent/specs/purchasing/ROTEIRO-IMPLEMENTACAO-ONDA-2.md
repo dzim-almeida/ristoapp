@@ -99,7 +99,7 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 - Rotas de rascunho, confirmação, descarte, cancelamento, lista, detalhe com `orders[]` e `item-options`; **com a Revisão 2** no detalhe do rascunho.
 - Trava `FOR NO KEY UPDATE` na compra (aprendizado `_shared/2026-12-12`); concorrência com `committed_company`.
 - Avisar o frontend ao concluir: destrava F1 e F2 (§4).
-- **Pronto quando:** os 66 casos (mais os da Revisão 2) passam e o detalhe mantém o número fixo de consultas.
+- **Pronto quando:** os 74 casos (66 mais os 67 a 74 da Revisão 2) passam e o detalhe mantém o número fixo de consultas.
 
 ### 3.5. B5 — Purchasing 03 (backend)
 
