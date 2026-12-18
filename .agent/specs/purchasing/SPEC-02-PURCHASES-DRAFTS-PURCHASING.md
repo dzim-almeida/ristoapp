@@ -64,7 +64,7 @@ A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" 
 | `backend/src/main.py` | alterar | `app.include_router(purchasing_purchases_router)` |
 | `backend/tests/modules/purchasing/test_purchases_drafts.py` | criar | Casos 01 a 30 |
 | `backend/tests/modules/purchasing/test_purchases_lifecycle.py` | criar | Casos 31 a 46 (descarte e ciclo de vida) |
-| `backend/tests/modules/purchasing/test_purchases_reads.py` | criar | Casos 47 a 58, 63 a 66 e 67 a 74 |
+| `backend/tests/modules/purchasing/test_purchases_reads.py` | criar | Casos 47 a 58, 63 a 66 e 67 a 75 |
 | `backend/tests/modules/purchasing/test_purchases_concurrency.py` | criar | Casos 59 a 62 (`committed_company`) |
 
 Conferido no código (2026-12-18):
@@ -428,7 +428,7 @@ Só quando a compra é rascunho. Com os `item_id` das linhas (não se conta o in
 1. `get_stock_items` → `category`, `balance` e as unidades de exibição.
 2. `get_item_packages` → `packages`: só as **ativas**, por `name`.
 3. `get_last_purchases` → `last_purchase`: `unit_price = unit_cost × fator da unidade de exibição`, 4 casas `HALF_UP`; `date = received_at`. Insumo nunca comprado: `null`.
-4. `get_item_consumption(min_window_days=14, item_ids=...)` ([Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)) → `daily_consumption`, `projected_balance` e `coverage_days` por `stock_projection` (fórmulas do §6.2 da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md): `d = consumed / days`, `e = now - window_end` em dias, `p = max(0, balance - d × e)`, `k = p / d`). Insumo sem ciclo: os três valores `null`. Consumo `d <= 0` (sobra líquida): `daily_consumption` e `projected_balance` vêm, `coverage_days = null`.
+4. `get_item_consumption(min_window_days=14, item_ids=...)` ([Stock-Count 39](../stock-count/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)) → `daily_consumption`, `projected_balance` e `coverage_days` por `stock_projection` (fórmulas do §6.2 da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md): `d = consumed / days`, `e = now - window_end` em dias, `p = max(0, balance - d × e)`, `k = p / d`). Insumo sem ciclo: os três valores `null`. Consumo `d <= 0` (zero ou sobra líquida): `daily_consumption` e `projected_balance` vêm, `coverage_days = null`; **`stock_projection` devolve `None` para a cobertura quando `d <= 0` e nunca divide por zero** (a Purchasing 03 já tira esses insumos antes de calcular `k`, §6.2 regra 1, e não muda). Insumo ausente do dicionário de `get_item_consumption` = sem ciclo.
 
 Quantidades em 3 casas e `coverage_days` em 1 casa, `ROUND_HALF_UP`, na unidade de exibição (`to_display` do `inventory`). Insumo que ficou inativo ou semi-preparado depois de entrar no rascunho continua com as linhas (a confirmação recusa, §4.8). Nada é gravado nem travado. As quatro leituras são públicas e só de leitura: o `purchasing` não toca tabela de outro módulo.
 
@@ -480,7 +480,7 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 - [ ] Fornecedor sugerido e preço de referência pela decisão 11 (casos 21 a 28, 54 a 57).
 - [ ] Lista, detalhe e busca com número fixo de consultas e isolamento (casos 47 a 58).
 - [ ] Cozinheiro `403`; outra empresa `404` em toda rota.
-- [ ] Linha do rascunho com `category`, `stock`, `last_purchase` e `packages`, nulos na compra Feita (casos 67 a 74).
+- [ ] Linha do rascunho com `category`, `stock`, `last_purchase` e `packages`, nulos na compra Feita (casos 67 a 75).
 - [ ] Concorrência sem `500` nem perda de edição (casos 59 a 62).
 - [ ] Suíte completa do backend verde.
 
@@ -580,6 +580,7 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 | 72 | Compra Feita, Concluída e Cancelada | `category`, `stock`, `last_purchase` e `packages` `null` em toda linha |
 | 73 | Exibição em g e em `un` | Quantidades em 3 casas na unidade de exibição; `unit_price` por unidade de exibição |
 | 74 | Linhas de um rascunho da empresa B | `404`; nenhum dado de estoque da empresa A vaza (leituras filtradas por `ctx`) |
+| 75 | `stock_projection` (função pura) com `d = 0` e com `d < 0` | Cobertura `None`, sem `ZeroDivisionError`; saldo projetado `max(0, balance - d × e)` calculado normalmente |
 
 ### `test_purchases_concurrency.py` (`committed_company`, provado com as travas desligadas)
 

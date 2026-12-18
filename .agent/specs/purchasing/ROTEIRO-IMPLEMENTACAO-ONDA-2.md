@@ -76,7 +76,7 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 
 ### 3.0. Antes de começar
 
-- **Revisão 2 da Purchasing 02** (P2 A): **escrita e aprovada em 2026-12-18** (casos 67 a 74), no formato do §7.1 da Purchasing 06; nenhuma pergunta em aberto.
+- **Revisão 2 da Purchasing 02** (P2 A): **escrita e aprovada em 2026-12-18** (casos 67 a 75), no formato do §7.1 da Purchasing 06; nenhuma pergunta em aberto.
 
 ### 3.1. B1 — Stock-Count 39 (backend)
 
@@ -99,7 +99,7 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 - Rotas de rascunho, confirmação, descarte, cancelamento, lista, detalhe com `orders[]` e `item-options`; **com a Revisão 2** no detalhe do rascunho.
 - Trava `FOR NO KEY UPDATE` na compra (aprendizado `_shared/2026-12-12`); concorrência com `committed_company`.
 - Avisar o frontend ao concluir: destrava F1 e F2 (§4).
-- **Pronto quando:** os 74 casos (66 mais os 67 a 74 da Revisão 2) passam e o detalhe mantém o número fixo de consultas.
+- **Pronto quando:** os 75 casos (66 mais os 67 a 75 da Revisão 2) passam e o detalhe mantém o número fixo de consultas.
 
 ### 3.5. B5 — Purchasing 03 (backend)
 

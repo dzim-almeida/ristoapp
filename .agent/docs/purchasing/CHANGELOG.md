@@ -3,7 +3,7 @@
 ## 2026-12-18 — Purchasing 02 Revisão 2: dados de estoque na linha do rascunho (spec)
 **Módulos afetados:** purchasing (Purchasing 02 e 03, specs). Sem código de produção.
 ### Alterado
-- Purchasing 02: `PurchaseItemOut` ganha `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` e `packages`, só no detalhe do rascunho e lidos na hora (D13, §6.7b, casos 67 a 74). Usuário aprovou (P2 A). O formato é o do §7.1 da Purchasing 06.
+- Purchasing 02: `PurchaseItemOut` ganha `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` e `packages`, só no detalhe do rascunho e lidos na hora (D13, §6.7b, casos 67 a 75). Usuário aprovou (P2 A). O formato é o do §7.1 da Purchasing 06.
 - Purchasing 03: as fórmulas de projeção passam a `services/stock_projection.py`, compartilhado com a 02; regras e casos iguais.
 
 ## 2026-12-18 — Onda 2: specs de frontend de Compras (Purchasing 05 a 09) e Transactions 22

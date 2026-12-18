@@ -181,7 +181,7 @@ Descartada: manter o prazo com outro valor (o problema apontado é a ideia de pr
 
 Feature `frontend/src/features/purchasing/` (as telas de Compras), que lê a API `/api/v1/purchasing` com schema próprio. Divisão, rotas e desenhos sem frame **aprovados pelo usuário em 2026-12-18** ("aprovo as recomendações"); cada spec aprovada uma a uma no mesmo dia. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md) (Pedidos 01 a 06; leia "Pedido" do topo como Compra, [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-2.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md).
 
-Decisões do usuário na proposta (2026-12-18): **P1 A** (spec Transactions 22: Movimentações aceita a origem `purchasing`, com filtro e link); **P2 A** (Revisão 2 da Purchasing 02: a linha do rascunho traz `category`, `stock`, `last_purchase` e `packages`; escrita e aprovada em 2026-12-18, casos 67 a 74); **P3** (sem telefone do vendedor no rascunho); divisão em cinco specs; desenhos sem frame pelas recomendações.
+Decisões do usuário na proposta (2026-12-18): **P1 A** (spec Transactions 22: Movimentações aceita a origem `purchasing`, com filtro e link); **P2 A** (Revisão 2 da Purchasing 02: a linha do rascunho traz `category`, `stock`, `last_purchase` e `packages`; escrita e aprovada em 2026-12-18, casos 67 a 75); **P3** (sem telefone do vendedor no rascunho); divisão em cinco specs; desenhos sem frame pelas recomendações.
 
 | Spec | Arquivo | Camada | Situação | Depende de |
 |------|---------|--------|----------|------------|
