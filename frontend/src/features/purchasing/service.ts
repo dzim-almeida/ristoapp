@@ -3,7 +3,14 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { SUPPLIERS_PAGE_SIZE } from './constants'
 import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.schema'
-import type { CreateSupplierPayload, Paginated, Supplier, SupplierFilters, SupplierListEntry } from './types'
+import type {
+  CreateSupplierPayload,
+  Paginated,
+  Supplier,
+  SupplierFilters,
+  SupplierListEntry,
+  UpdateSupplierPayload,
+} from './types'
 
 const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
 const supplierEnvelope = successEnvelope(supplierSchema)
@@ -22,6 +29,16 @@ export const supplierService = {
     const { data } = await http.get<unknown>('/inventory/suppliers', { params: toSupplierParams(filters) })
     const parsed = supplierListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async getSupplier(supplierId: string): Promise<Supplier> {
+    const { data } = await http.get<unknown>(`/inventory/suppliers/${encodeURIComponent(supplierId)}`)
+    return supplierEnvelope.parse(data).data
+  },
+
+  async updateSupplier(supplierId: string, payload: UpdateSupplierPayload): Promise<Supplier> {
+    const { data } = await http.patch<unknown>(`/inventory/suppliers/${encodeURIComponent(supplierId)}`, payload)
+    return supplierEnvelope.parse(data).data
   },
 
   async createSupplier(payload: CreateSupplierPayload): Promise<Supplier> {

@@ -26,6 +26,8 @@ export const supplierFormSchema = z.object({
   vendors: z.array(vendorRowSchema).max(VENDORS_PER_SUPPLIER_MAX, 'Cada fornecedor pode ter até 10 vendedores.'),
 })
 
+export const supplierEditSchema = supplierFormSchema.extend({ is_active: z.boolean() })
+
 export const supplierFormDefaults: SupplierFormValues = { name: '', description: '', vendors: [] }
 
 /** First message of each field of each vendor line: what the editor shows under the fields (D4). */

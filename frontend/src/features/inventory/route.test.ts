@@ -25,6 +25,7 @@ vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null
 vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SuppliersView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SupplierCreateView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/SupplierEditView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/PurchasingView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
@@ -267,6 +268,30 @@ describe('supplier registration route (Purchasing 02)', () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
 
     await router.push('/estoque/fornecedores/novo')
+
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+})
+
+describe('supplier edit route (Purchasing 03)', () => {
+  const EDIT_PATH = '/estoque/fornecedores/8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f'
+
+  it('opens the edit page with the static title "Fornecedor" in the breadcrumb, and "novo" still wins over the id', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+
+    await router.push(EDIT_PATH)
+    const { breadcrumb } = navigation('stockist')
+    expect(router.currentRoute.value.name).toBe('estoque-fornecedor')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Fornecedores', 'Fornecedor'])
+
+    await router.push('/estoque/fornecedores/novo')
+    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
+  })
+
+  it('keeps the cook out of the edit page', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push(EDIT_PATH)
 
     expect(router.currentRoute.value.name).toBe('forbidden')
   })

@@ -15,3 +15,6 @@ export const purchasingKeys = {
 
 export const SUPPLIER_FORM_FIELD_ORDER = ['name', 'description', 'vendors'] as const // screen order, to focus the first error
 export const SUPPLIER_CREATED_NOTICE = 'Fornecedor cadastrado. Agora vincule os insumos e informe o preço de cada um.'
+
+export const SUPPLIER_SAVED_NOTICE = 'Alterações salvas.'
+export const NOTICE_MS = 6000

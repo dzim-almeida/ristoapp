@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra de ações, ponto de encaixe); [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Revisão 1 (`GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, bloco `items` do `PATCH`) |
+| Dependências | [Purchasing 03](./completed/SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra de ações, ponto de encaixe); [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Revisão 1 (`GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, bloco `items` do `PATCH`) |
 | Bloqueia     | — (fecha a série de frontend de Fornecedores) |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04 e I-05; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3 e §6; Figma Fornecedores 03 · Editar (`2085:1535`), cartão "Insumos e preços" ([links](../../docs/purchasing/figma/LINKS.md), Rodada 1 ajuste 3) |
 

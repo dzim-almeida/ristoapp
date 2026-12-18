@@ -1,5 +1,14 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-18 — Purchasing 03: editar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Tela `/estoque/fornecedores/:supplierId` ("Fornecedor" no breadcrumb): cabeçalho com nome, selo e datas; cartões de dados (com Situação Ativo/Inativo) e de vendedores; barra fixa com "N alterações pendentes", "Descartar alterações" e "Salvar alterações".
+- Salvar único: um `PATCH` com `expected_updated_at` e só o que mudou (`vendors` como lista completa). `SUPPLIER_CHANGED` e `VENDOR_NOT_FOUND` mostram o alerta "Recarregar e descartar minhas alterações" sem perder o digitado; erros de nome e de telefone por campo e por linha; confirmações de inativar, descartar e sair.
+- Aviso "Fornecedor cadastrado…" quando a tela abre vinda do Cadastrar; ponto de encaixe da seção de insumos (Purchasing 04) e `items` já aceito no corpo.
+### Decisões
+- O fornecedor é uma fotografia (`staleTime: Infinity`, sem refetch ao voltar o foco): o `updated_at` dela é o token do Salvar.
+
 ## 2026-12-18 — Purchasing 02: cadastrar fornecedor (frontend)
 **Módulos afetados:** purchasing (frontend).
 ### Adicionado

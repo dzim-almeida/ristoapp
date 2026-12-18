@@ -5,7 +5,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 export const SUPPLIER_NEW_ROUTE_NAME = 'estoque-fornecedor-novo'
-export const SUPPLIER_EDIT_ROUTE_NAME = 'estoque-fornecedor' // the route is added by Purchasing 03
+export const SUPPLIER_EDIT_ROUTE_NAME = 'estoque-fornecedor'
 // SUPPLIERS_ROUTE_NAME ('estoque-fornecedores') lives in shared/layout/MainLayout/navigation.ts
 
 /** Children of 'estoque' (router.ts hands them to createInventoryRoutes). Until Wave 3 they live under Estoque. */
@@ -23,6 +23,14 @@ export const supplierRoutes: RouteRecordRaw[] = [
         name: SUPPLIER_NEW_ROUTE_NAME,
         component: () => import('./views/SupplierCreateView.vue'),
         meta: { title: 'Cadastrar fornecedor' },
+      },
+      {
+        path: ':supplierId',
+        name: SUPPLIER_EDIT_ROUTE_NAME,
+        component: () => import('./views/SupplierEditView.vue'),
+        props: true,
+        // Static title: the navigation contract reads no dynamic title (Inventory 48 D5)
+        meta: { title: 'Fornecedor' },
       },
     ],
   },

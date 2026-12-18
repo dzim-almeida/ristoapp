@@ -68,3 +68,37 @@ export interface SupplierFeedback {
   /** First field with an error, in screen order. */
   focus: string | null
 }
+
+/** The items block of the single save (Inventory 53 §4.1); the Purchasing 04 fills it. */
+export interface SupplierItemsBlock {
+  link: Array<{ item_id: string; price?: string | null }>
+  set_price: Array<{ item_id: string; price: string | null }> // the key is required: null clears
+  unlink: string[]
+}
+
+export interface UpdateSupplierPayload {
+  expected_updated_at: string // the updated_at the form loaded (Q1)
+  name?: string
+  description?: string | null // null clears it
+  is_active?: boolean
+  vendors?: Array<{ id?: string; name: string; phone: string; is_primary: boolean }> // the whole list
+  items?: SupplierItemsBlock
+}
+
+export interface SupplierEditValues {
+  name: string
+  description: string
+  is_active: boolean
+  vendors: VendorFormRow[]
+}
+
+/** What the edit form shows after a failed save (Purchasing 03 §8.6). */
+export interface SaveFeedback {
+  alert: string | null
+  /** Keys: 'name', 'description', 'is_active', 'vendors' and 'vendors[i].name|phone'. */
+  fields: Record<string, string>
+  /** The snapshot is old (SUPPLIER_CHANGED, VENDOR_NOT_FOUND): only reloading is safe. */
+  stale: boolean
+  notFound: boolean
+  focus: string | null
+}

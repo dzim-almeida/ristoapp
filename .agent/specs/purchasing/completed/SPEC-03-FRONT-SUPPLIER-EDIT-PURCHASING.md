@@ -2,13 +2,17 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) e [Purchasing 02](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) (campos de dados, editor de vendedores, schema do formulário, `useLeaveGuard`, `toFormField`); [Inventory 52](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) Revisão 1 (`GET` e `PATCH /suppliers/{supplier_id}`) |
-| Bloqueia     | [Purchasing 04](./SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (entra como mais uma seção do mesmo formulário e do mesmo Salvar) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; [revisões pedidas pelo design](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2 e §6; Figma Fornecedores 03 · Editar (`2085:1535`) ([links](../../docs/purchasing/figma/LINKS.md), Rodada 0 decisões 3 a 5) |
+| Dependências | [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) e [Purchasing 02](./SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) (campos de dados, editor de vendedores, schema do formulário, `useLeaveGuard`, `toFormField`); [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) Revisão 1 (`GET` e `PATCH /suppliers/{supplier_id}`) |
+| Bloqueia     | [Purchasing 04](../SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (entra como mais uma seção do mesmo formulário e do mesmo Salvar) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 8; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-01 e F-02; [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2 e §6; Figma Fornecedores 03 · Editar (`2085:1535`) ([links](../../../docs/purchasing/figma/LINKS.md), Rodada 0 decisões 3 a 5) |
 
-> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/:supplierId` (nome `estoque-fornecedor`) e o breadcrumb, "Início › Estoque › Fornecedores › Fornecedor". O resto da spec não muda.
+> **Revisão 1 (2026-12-18) — Fornecedores no menu Estoque (decisão do usuário, ver [Purchasing 01](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1):** a rota é `/estoque/fornecedores/:supplierId` (nome `estoque-fornecedor`) e o breadcrumb, "Início › Estoque › Fornecedores › Fornecedor". O resto da spec não muda.
+
+> **Revisão 1 (2026-12-18) — implementação:** (1) `structuredClone` não copia os proxies reativos do Vue: os valores do formulário são copiados por `cloneEditValues` (em `utils.ts`); (2) `SupplierEditForm` recebe o `feedback` já no mount (`watch` com `immediate`) e o expõe `reseed`, `discard`, `baseline` e `isDirty`; a view decide a confirmação de inativar; (3) `SUPPLIER_INACTIVE` sem `field=is_active` vira alerta; (4) arquivo de apoio fora da lista: `features/inventory/route.test.ts` (rota de edição); (5) verificação no navegador com a API simulada (pilha real "não verificada").
+>
+> **Fidelidade — Editar fornecedor** (Figma `2085:1535`, 1280 / 768 / 390 px, sem a seção de insumos, que é da Purchasing 04): cabeçalho com nome e selo, cartões de dados e de vendedores, Situação em alternador com a dica, barra de ações com contagem e botões, tudo conforme o frame; breadcrumb "Fornecedor" (D1). Conflito (`SUPPLIER_CHANGED`) verificado: alerta com o botão de recarregar e dados digitados mantidos; o `PATCH` enviou só `expected_updated_at` e `name`. Em 390 px os campos empilham, a barra de ações fica fixa na base e empilha os botões, sem rolagem horizontal.
 
 ---
 
@@ -54,7 +58,7 @@ Frame **Fornecedores 03 · Editar fornecedor** (`2085:1535`), 1280 × 2259 px, l
 | Ponto | Frame | Esta spec |
 |-------|-------|-----------|
 | Último item do breadcrumb | Nome do fornecedor | `Fornecedor`, texto fixo do `meta.title`: o contrato de navegação só lê título estático (Inventory 48 D5). O nome vai no `h1` (D1) |
-| Dados de exemplo | Fictícios; "12 insumos" aqui contra "28" na lista para a mesma Distribuidora Alvorada ([revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §7) | Só incoerência dos dados de exemplo; a tela mostra `item_count` da API |
+| Dados de exemplo | Fictícios; "12 insumos" aqui contra "28" na lista para a mesma Distribuidora Alvorada ([revisões](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §7) | Só incoerência dos dados de exemplo; a tela mostra `item_count` da API |
 | Barra de ações | No fim do conteúdo | Fixa na base da janela enquanto a página for mais alta que a tela (D5) |
 
 **Sem frame (desenho mínimo, a aprovar):** §9.
@@ -328,19 +332,19 @@ Erros do §8.6. O corpo de erro nunca é lido por `status`; sempre pelo `code`.
 
 ## 13. Critérios de aceite
 
-- [ ] `/estoque/fornecedores/:supplierId` mostra o cabeçalho (nome, selo, datas), os cartões de dados e de vendedores e a barra, como o frame 03.
-- [ ] A Situação é um alternador Ativo/Inativo com a dica do frame; inativar pede confirmação ao Salvar.
-- [ ] Nada grava antes do Salvar; "Salvar alterações" faz **uma** chamada `PATCH` com `expected_updated_at` e só o que mudou.
-- [ ] Barra: "Nenhuma alteração para salvar" com botões desabilitados; "N alterações pendentes" com botões ativos.
-- [ ] "Descartar alterações" confirma e volta ao último estado salvo; sair sem salvar confirma.
-- [ ] `SUPPLIER_CHANGED` mostra o alerta com "Recarregar e descartar minhas alterações"; os dados digitados ficam até o usuário recarregar.
-- [ ] Erro de nome repetido aparece no campo; erro de telefone aparece na linha do vendedor certa.
-- [ ] Depois do Salvar, o cabeçalho e "Atualizado em" mostram o retorno do servidor e a barra volta a "Nenhuma alteração".
-- [ ] Vindo do Cadastrar, o aviso "Fornecedor cadastrado…" aparece uma vez.
-- [ ] Fornecedor inexistente mostra "Fornecedor não encontrado".
-- [ ] Tablet e celular sem rolagem horizontal (390 px); barra fixa não cobre o último campo (`pb` na página).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` passam.
-- [ ] Verificação visual contra o frame `2085:1535` em 1280, 768 e 390 px (skill `verify`; API simulada se preciso, "não verificado" para a pilha real).
+- [x] `/estoque/fornecedores/:supplierId` mostra o cabeçalho (nome, selo, datas), os cartões de dados e de vendedores e a barra, como o frame 03.
+- [x] A Situação é um alternador Ativo/Inativo com a dica do frame; inativar pede confirmação ao Salvar.
+- [x] Nada grava antes do Salvar; "Salvar alterações" faz **uma** chamada `PATCH` com `expected_updated_at` e só o que mudou.
+- [x] Barra: "Nenhuma alteração para salvar" com botões desabilitados; "N alterações pendentes" com botões ativos.
+- [x] "Descartar alterações" confirma e volta ao último estado salvo; sair sem salvar confirma.
+- [x] `SUPPLIER_CHANGED` mostra o alerta com "Recarregar e descartar minhas alterações"; os dados digitados ficam até o usuário recarregar.
+- [x] Erro de nome repetido aparece no campo; erro de telefone aparece na linha do vendedor certa.
+- [x] Depois do Salvar, o cabeçalho e "Atualizado em" mostram o retorno do servidor e a barra volta a "Nenhuma alteração".
+- [x] Vindo do Cadastrar, o aviso "Fornecedor cadastrado…" aparece uma vez.
+- [x] Fornecedor inexistente mostra "Fornecedor não encontrado".
+- [x] Tablet e celular sem rolagem horizontal (390 px); barra fixa não cobre o último campo (`pb` na página).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json`, `npm run lint` e `python3 .agent/tools/check_harness.py` passam.
+- [x] Verificação visual contra o frame `2085:1535` em 1280, 768 e 390 px (skill `verify`; API simulada se preciso, "não verificado" para a pilha real).
 
 ## 14. Casos de teste
 
