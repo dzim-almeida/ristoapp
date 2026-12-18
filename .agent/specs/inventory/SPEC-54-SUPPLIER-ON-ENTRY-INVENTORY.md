@@ -10,6 +10,12 @@
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
+> **Revisão 1 (2026-12-18) — Entrada com o mesmo custo passa a ser a dona do preço (specs da Onda 2 de Compras; Q6 A, aprovada pelo usuário em 2026-12-18):** ([Purchasing 04](../purchasing/SPEC-04-RECEIPTS-PURCHASING.md) §6.3)
+> - **Motivo:** a correção de valor do recebimento grava a Entrada nova **antes** de estornar a antiga (o estorno exige saldo, caso 28). Se o custo unitário for o mesmo (correção só da quantidade), `apply_price` não grava nada, o `price_movement_id` continua o da Entrada antiga e o estorno dela devolve o preço anterior ao recebimento (§6.6). O mesmo acontece hoje com duas Entradas manuais de mesmo custo e o estorno da primeira.
+> - **Mudança:** `record_entry_price` (§6.6) com o **mesmo valor** não grava histórico nem muda `price_updated_at`, mas passa `price_source = entry` e `price_movement_id` para a Entrada nova. Um preço igual confirmado por uma Entrada mais nova pertence a ela; o estorno da antiga deixa de mexer no preço. Correção manual com o mesmo valor (`source = manual`) continua sem mudar nada.
+> - **Onde:** `services/supplier_bridge.py` (`record_entry_price`) e `services/supplier_items.py` (`apply_price` ganha `take_ownership: bool = False`, usado só pela Entrada; [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), Revisão 2).
+> - **Casos:** o caso 10 passa a esperar `price_movement_id` da segunda Entrada (sem histórico novo, `price_updated_at` igual). Caso novo 37 (`test_movements_supplier.py`): duas Entradas manuais de mesmo custo, estorno da primeira → preço igual, sem histórico `reversal`. Caso novo 38 (`test_purchase_ledger_public.py`): `post_purchase_entry` com o mesmo custo e depois `reverse_purchase_entry` da anterior → preço igual.
+
 ---
 
 ## 1. Objetivo

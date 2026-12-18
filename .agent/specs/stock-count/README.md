@@ -276,3 +276,11 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 | 4 | [Inventory 51 — Opção "conta no CMV" nas telas de grupos](../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-14) | 179, L2 |
 | 5 | [Stock-Count 37 — Contagem completa ou parcial](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-12-14) | 180, L3 |
 | 6 | [Stock-Count 38 — Contagem completa dividida pelos grupos de insumo](./completed/SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md) | `stock-count` | Backend + migração | Concluída (2026-12-14) | 180 (revisa a D2 da 35) |
+
+## Série de Compras, Onda 2 (em especificação)
+
+Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `stock_count` ganha o primeiro consumidor do `public.py`, o `purchasing`. O mapa da série, as dependências e as perguntas estão no [índice do `purchasing`](../purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 39 — Leitura pública do consumo por ciclo validado](./SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | Backend | Backlog (aprovada em 2026-12-18) | `get_item_consumption` no `public.py`: consumo e dias por insumo nos últimos ciclos validados (parcial, estornado e "nunca contado" definidos); o "consumo real" do relatório passa a vir do mesmo cálculo |

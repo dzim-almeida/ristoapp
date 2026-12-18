@@ -19,6 +19,7 @@ Fornecedores, compras avulsas, compras recorrentes, Visão Geral de pedidos e an
 - `VISAO-FUNCIONALIDADES-V2.md`: lista objetiva pelo Escopo Final do usuário, com status de pedido, paridade, dependências e questões em aberto. É a base atual do planejamento.
 - `VISAO-FUNCIONALIDADES.md`: a V1, pelos cinco documentos originais; superada, guardada para a paridade.
 - `ACORDO.md`: decisões numeradas, fechado em 2026-12-18. Skill `series`, fase 1.
+- Onda 2: specs de backend aprovadas em 2026-12-18 (Purchasing 01–04, Stock-Count 39 e Inventory 55); perguntas, telas e estados para o design no [índice das specs](../../specs/purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
 
 ## Papéis
 
