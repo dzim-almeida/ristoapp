@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Inventory 55 Revisão 3: quantidade da última compra (backend)
+**Módulos afetados:** inventory (backend), pedida pela Purchasing 10. Sem rota, migração nem índice.
+### Adicionado
+- `LastPurchase.quantity_base`: a quantidade, na unidade-base, da mesma Entrada de `unit_cost` e `received_at` (a mais recente não estornada). O `supplier_id` continua o da última Entrada com fornecedor. Continuam duas consultas, qualquer que seja o número de insumos. Quem já lê `LastPurchase` ignora o campo novo.
+### Verificado
+- Casos 16 a 18 de `test_purchase_reads_public.py`; suítes do `inventory` e do `purchasing` verdes.
+
 ## 2026-12-19 — Inventory 56: fornecedores no detalhe do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Sem backend novo.
 ### Adicionado

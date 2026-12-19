@@ -187,6 +187,7 @@ from src.modules.inventory.services.purchase_reads import (
 
 - [x] `get_item_supplier_links` devolve os vínculos com situação e preço, isolados por empresa (casos 01 a 05).
 - [x] `get_last_purchases` segue a ordem do livro, ignora estornadas e acha o último fornecedor (casos 06 a 12).
+- [x] `LastPurchase.quantity_base` traz a quantidade da última Entrada não estornada, na unidade-base (casos 16 a 18, Revisão 3; implementada em 2026-12-19).
 - [x] `StockItemInfo.max_stock` preenchido (caso 13); número fixo de consultas (caso 14).
 - [x] `tests/test_architecture.py` verde com a lista nova; suíte completa do backend verde.
 

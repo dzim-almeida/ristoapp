@@ -2163,6 +2163,7 @@ class LastPurchaseRow:
     item_id: uuid.UUID
     unit_cost: Decimal
     received_at: datetime
+    quantity: Decimal  # base units, of the same Entrada (Inventory 55 Revision 3)
     supplier_id: uuid.UUID | None  # the latest Entrada with a supplier, maybe an older line
 
 
@@ -2175,7 +2176,13 @@ async def last_purchases(
         return []
     reversal = aliased(StockMovement)
     base = (
-        select(StockMovement.item_id, StockMovement.unit_cost, StockMovement.effective_at, StockMovement.supplier_id)
+        select(
+            StockMovement.item_id,
+            StockMovement.unit_cost,
+            StockMovement.effective_at,
+            StockMovement.supplier_id,
+            StockMovement.quantity,
+        )
         .where(
             StockMovement.company_id == company_id,
             StockMovement.item_id.in_(list(item_ids)),
@@ -2187,5 +2194,7 @@ async def last_purchases(
     )
     latest = (await session.execute(base)).tuples().all()
     with_supplier = (await session.execute(base.where(StockMovement.supplier_id.is_not(None)))).tuples().all()
-    suppliers = {item_id: supplier_id for item_id, _, _, supplier_id in with_supplier}
-    return [LastPurchaseRow(item_id, cost, at, suppliers.get(item_id)) for item_id, cost, at, _ in latest]
+    suppliers = {row[0]: row[3] for row in with_supplier}
+    return [
+        LastPurchaseRow(item_id, cost, at, quantity, suppliers.get(item_id)) for item_id, cost, at, _, quantity in latest
+    ]

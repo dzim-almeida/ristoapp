@@ -6,7 +6,7 @@ _Última atualização: 2026-12-19 (Inventory 56, fornecedores no detalhe do ins
 | Área | Entrega | Spec |
 |------|---------|------|
 | Frontend | Fornecedores no detalhe do insumo: cartão depois das embalagens (admin e estoquista), com preço, data e origem da última mudança, vincular, editar preço e desvincular (confirmação), gravando na hora pelas rotas por par | 56 |
-| Backend | Leituras públicas para Compras (`get_item_supplier_links`, `get_last_purchases`, `get_supplier_summaries`), sem escrita e sem travar linha | 55 |
+| Backend | Leituras públicas para Compras (`get_item_supplier_links`, `get_last_purchases` (com a quantidade da última Entrada, Revisão 3), `get_supplier_summaries`), sem escrita e sem travar linha | 55 |
 | Backend | Fornecedores e vendedores (`suppliers`, `supplier_vendors`): `GET/POST /suppliers`, `GET /suppliers/{id}` e a gravação única `PATCH /suppliers/{id}` (dados, situação, `vendors` como lista completa, bloco `items`; `expected_updated_at` obrigatório, `409 SUPPLIER_CHANGED`); admin e estoquista, nunca excluídos; fachada `services/supplier_bridge.py` com teste de arquitetura | 52 |
 | Backend | Vínculo insumo × fornecedor com preço por unidade-base e histórico só de inserção (`supplier_items`, `supplier_price_history`): rotas por par, `GET /items/{id}/suppliers`, `GET /suppliers/{id}/item-options`; troca de unidade base limpa os preços; `uq_inventory_items_company_id` (FKs compostas) | 53 |
 | Backend | Fornecedor na Entrada (`stock_movements.supplier_id`): valida vínculo e situação, atualiza o preço na mesma transação e o devolve no estorno; origem `purchasing`; `public.py` com `post_purchase_entry` e `reverse_purchase_entry` para o `purchasing` (Onda 2) | 54 |
