@@ -23,6 +23,8 @@
 > 3. **As fórmulas são as da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) §6.2**, extraídas para `services/stock_projection.py` (funções puras) e usadas pelas duas specs; a 03 passa a importar de lá (nota de revisão nela).
 > 4. **`stock` sem base de consumo** (insumo sem ciclo de contagem): `balance` vem, os outros três são `null`. Sem rota nova, sem erro novo, sem mudança nas requisições.
 
+> **Revisão 3 (2026-12-19) — origem da compra e quantidade zerada (design da Onda 3, usuário):** (1) a **Lista de compra** ([Purchasing 10](../SPEC-10-PURCHASE-LISTS-PURCHASING.md) e [11](../SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)) abre a Nova compra já montada. `CreatePurchaseRequest` ganha **`source_list_id`** (opcional, só na criação) e `PurchaseOut` e `PurchaseListOut` ganham **`source_list`** (`id` ou `null`, `name`), para "CP-0047 · da lista {nome}". Campos acrescentados: a tela da Onda 2 não quebra; sem rota, status nem erro novos. (2) **Pergunta do design respondida: a quantidade zerada fica só na tela.** A Nova compra a partir da lista vem com a linha em branco ("0"), e a [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (D8, caso 17) já bloqueia salvar e "Fazer compra" até preencher. **O `ck_purchase_items_quantity_positive` não muda** e não há migração no modelo da compra da Onda 2 (a opção "o rascunho aceita 0" foi descartada). Recomendação aceita até o usuário dizer o contrário ([`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, item 1).
+
 ---
 
 ## 1. Objetivo

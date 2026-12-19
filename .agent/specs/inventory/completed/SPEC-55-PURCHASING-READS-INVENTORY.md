@@ -165,6 +165,18 @@ from src.modules.inventory.services.purchase_reads import (
 
 > **Revisão 2 (2026-12-18) — implementação:** (1) os parâmetros `ctx` das leituras novas são `TenantContext`, como em `get_stock_items`; a fachada `supplier_bridge` ganhou `item_supplier_links` e `supplier_summaries` (e o `supplier_repository` `links_of_items` e `summaries_of_suppliers`). (2) `get_item_supplier_links` lê numa só consulta, com `outerjoin` do insumo da empresa, para distinguir "sem vínculo" (`[]`) de "outra empresa" (ausente). (3) Caso 05: provado pelo texto das consultas (nenhuma tem `FOR UPDATE/SHARE` nem escreve), não por uma segunda sessão.
 
+> **Revisão 3 (2026-12-19) — quantidade da última compra (design da Onda 3, usuário):** o desenho das **Listas de compra** mostra, por insumo, a "última compra" com **quantidade e data** ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md), decisão 2; [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md)), e `LastPurchase` só traz custo, data e fornecedor. O usuário escolheu **estender o `inventory`** (2026-12-19), em vez de ler a quantidade dos recebimentos de Compras (que ignoraria a Entrada avulsa e poderia divergir do fornecedor sugerido) ou de tirar a quantidade do desenho. Mudança **só aditiva**, sem migração nem índice:
+> 1. `LastPurchase` ganha **`quantity_base: Decimal`** (a quantidade da Entrada mais recente não estornada, **na unidade-base**, como `stock_movements.quantity`, que numa Entrada é sempre positiva). É a mesma Entrada de `unit_cost` e `received_at`; o `supplier_id` continua o da última Entrada **com** fornecedor (D3), pode ser de uma linha mais antiga.
+> 2. Arquivos: `inventory/database/repository.py` (`LastPurchaseRow` e `last_purchases` passam a selecionar `StockMovement.quantity`), `inventory/services/purchase_reads.py` (`LastPurchase` e `get_last_purchases`), `inventory/public.py` (sem nome novo) e `tests/modules/inventory/test_purchase_reads_public.py` (casos 16 a 18). Continuam **duas consultas**, qualquer que seja o número de insumos (caso 14).
+> 3. Quem já lê `LastPurchase` (Purchasing 02, `pricing` e `purchase_reads`) **ignora o campo novo**: nada quebra. Quem passa a usá-lo é a [Purchasing 10](../../purchasing/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`PurchaseListLastPurchaseOut.quantity_display = to_display(quantity_base, unit)`).
+> 4. **Ordem de implementação:** esta revisão entra **antes** da Purchasing 10 (que a lê); é pequena e independente.
+>
+> | # | Caso (Revisão 3) | Esperado |
+> |---|------------------|----------|
+> | 16 | Última Entrada de 5 kg (insumo em g) | `quantity_base=5000` |
+> | 17 | A última Entrada foi estornada; a anterior tinha 2 kg | `quantity_base=2000`, `unit_cost` e `received_at` da anterior |
+> | 18 | Última Entrada de 3 kg sem fornecedor; a anterior de 1 kg com fornecedor F | `quantity_base=3000` (da última), `supplier_id=F` |
+
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
 - [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §6.7: revisão — as leituras do `purchasing` estão aqui.
