@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (rotas por par e `GET /items/{item_id}/suppliers`); [Purchasing 04](../purchasing/completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (diálogo "Editar preço", rótulos de origem, `UnitPrice`); a tela `ItemDetailView` e o cartão das embalagens de hoje, como padrão visual |
-| Bloqueia     | — (a [Transactions 23](../transactions/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) liga a esta tela por um link, mas não depende dela) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-01, I-02 e I-05; **sem frame no Figma**: desenho mínimo aprovado pelo usuário em 2026-12-19 (§3) |
+| Dependências | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (rotas por par e `GET /items/{item_id}/suppliers`); [Purchasing 04](../../purchasing/completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (diálogo "Editar preço", rótulos de origem, `UnitPrice`); a tela `ItemDetailView` e o cartão das embalagens de hoje, como padrão visual |
+| Bloqueia     | — (a [Transactions 23](../../transactions/completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) liga a esta tela por um link, mas não depende dela) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-01, I-02 e I-05; **sem frame no Figma**: desenho mínimo aprovado pelo usuário em 2026-12-19 (§3) |
+
+> **Revisão 1 (2026-12-19) — implementação:** (1) `ItemSuppliersCard` não recebe a prop `canEdit` (§9.1): o cartão só é montado no ramo de quem edita, então a prop seria sempre `true`. (2) Os diálogos de vincular e de preço recebem a função `submit` do cartão (uma só instância de `useItemSupplierActions`, para a trava "uma ação por vez" valer entre os três) e **não fecham sozinhos**: fecham quando o resultado é `outcome`; erro mantém aberto (§9.3 e §9.4). (3) `SupplierPriceDialog` abre já com o preço atual (o `watch` da abertura é `immediate`). (4) Arquivo de apoio novo: `components/item-suppliers.fixtures.ts` (dados fictícios dos testes e da story). (5) Casos 42 e 43 viraram um teste; o 46 cobre o fluxo inteiro de vincular (busca, escolha, envio, aviso e foco); o `BaseIconButton` desabilitado usa `aria-disabled`, e os testes olham isso. (6) O foco volta ao botão ou ao lápis depois de um atraso de 50 ms (o diálogo devolve o foco ao desmontar). (7) Verificado: Vitest inteiro (3265 testes), `vue-tsc -p tsconfig.app.json` e lint sem achados; **navegador e pilha real: não verificado** (o critério de aceite do navegador fica para a verificação final da série, skill `verify`).
 
 ## 1. Objetivo
 
@@ -22,8 +24,8 @@ No detalhe do insumo (`/estoque/:itemId`), o admin e o estoquista passam a **ver
 - Erros da API por `code` (§10).
 
 **Fora do escopo**
-- Histórico completo de preços (lista de mudanças): a API não tem rota de leitura do histórico. A tela mostra só a **última** mudança (data e origem). A lista e a análise de preços ficam para a Onda 3 ([acordo](../../docs/purchasing/ACORDO.md), "Análise de preços").
-- Fornecedor na Entrada: [Transactions 23](../transactions/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md).
+- Histórico completo de preços (lista de mudanças): a API não tem rota de leitura do histórico. A tela mostra só a **última** mudança (data e origem). A lista e a análise de preços ficam para a Onda 3 ([acordo](../../../docs/purchasing/ACORDO.md), "Análise de preços").
+- Fornecedor na Entrada: [Transactions 23](../../transactions/completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md).
 - Telas de Fornecedores (`/estoque/fornecedores`): já existem (Purchasing 01 a 04); o vínculo feito lá aparece aqui na próxima leitura.
 - Vendedor e telefone do fornecedor: o cartão mostra só o nome do vendedor principal (`primary_vendor_name`); o telefone fica no detalhe do fornecedor (Inventory 53 §5).
 - Cozinheiro: não vê o cartão (D11). Aparelho compartilhado: não usa esta tela.
@@ -64,6 +66,7 @@ Divergências intencionais em relação ao padrão: nenhuma além da lista não 
 |---------|------|-------|
 | `frontend/src/features/inventory/schemas/item-supplier.schema.ts` | criar | Respostas da API: `itemSupplierSchema`, `supplierOptionSchema`, envelopes (§7.1) |
 | `frontend/src/features/inventory/schemas/item-supplier-form.schema.ts` | criar | Formulário do preço e do vínculo (§7.2) |
+| `frontend/src/features/inventory/components/item-suppliers.fixtures.ts` | criar | Fornecedores fictícios dos testes e da story (arquivo de apoio) |
 | `frontend/src/features/inventory/schemas/item-supplier.schema.test.ts` | criar | Casos 1 a 4 |
 | `frontend/src/features/inventory/types.ts` | alterar | `ItemSupplier`, `SupplierOption`, `SupplierPriceSource` (§7.3) |
 | `frontend/src/features/inventory/constants.ts` | alterar | `inventoryKeys.itemSuppliers` e `supplierSearch`, limites, rótulos de origem e textos (§8.1) |
@@ -100,7 +103,7 @@ Nenhuma rota nova. O cartão vive em `ITEM_DETAIL_ROUTE_NAME` (`estoque-insumo`)
 
 ## 6. Contrato consumido
 
-Prefixo `/api/v1/inventory`. Todas as rotas abaixo são de `InventoryWriterContext`: **admin e estoquista; o cozinheiro recebe `403 FORBIDDEN_ROLE`** ([Inventory 53 §4](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md)).
+Prefixo `/api/v1/inventory`. Todas as rotas abaixo são de `InventoryWriterContext`: **admin e estoquista; o cozinheiro recebe `403 FORBIDDEN_ROLE`** ([Inventory 53 §4](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md)).
 
 | Chamada | Query ou corpo | Resposta | Erros tratados |
 |---------|----------------|----------|----------------|

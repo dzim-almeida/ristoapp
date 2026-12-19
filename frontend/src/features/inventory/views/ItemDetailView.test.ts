@@ -11,6 +11,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
+import { itemSupplier } from '../components/item-suppliers.fixtures'
 import { inventoryService } from '../service'
 import type { GroupDetail, HistoryEntry, Item, ItemPackage } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
@@ -175,6 +176,7 @@ beforeEach(() => {
   )
   vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
   vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
+  vi.spyOn(inventoryService, 'listItemSuppliers').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -854,5 +856,62 @@ describe('ItemDetailView for the cook (Inventory 41 §10.2)', () => {
     expect(wrapper!.find('a[href*="/producao/lotes"]').exists()).toBe(true)
     expect(wrapper!.text()).toContain('Ver lotes')
     expect(wrapper!.text()).not.toContain('Saldo')
+  })
+})
+
+describe('ItemDetailView · suppliers (Inventory 56)', () => {
+  it('59: shows the card after the packages and before the history, for the admin', async () => {
+    vi.mocked(inventoryService.listItemSuppliers).mockResolvedValue([itemSupplier()])
+    await mountView('admin')
+    const text = wrapper!.text()
+    expect(text).toContain('Hortifrúti São José')
+    expect(text.indexOf('Embalagens de compra')).toBeLessThan(text.indexOf('Fornecedores vinculados'))
+    expect(text.indexOf('Fornecedores vinculados')).toBeLessThan(text.indexOf('Histórico'))
+  })
+
+  it('60: the cook has no card and the suppliers route is never asked', async () => {
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({
+      id: ITEM.id,
+      name: 'Milho em conserva',
+      unit: 'kg',
+      group: { id: GROUP.id, name: 'Geral', is_system: false },
+      category: null,
+      kind: 'raw',
+    } as never)
+    await mountView('cook')
+    expect(wrapper!.text()).not.toContain('Fornecedores vinculados')
+    expect(inventoryService.listItemSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('61: a semi-prepared item shows only the note and does not ask the API', async () => {
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, kind: 'semi_prepared' } as Item)
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="no-suppliers"]').text()).toBe('Insumos produzidos não têm fornecedor.')
+    expect(wrapper!.text()).not.toContain('Fornecedores vinculados')
+    expect(inventoryService.listItemSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('62: the notice of the card appears in the floating alert of the page', async () => {
+    vi.mocked(inventoryService.listItemSuppliers).mockResolvedValue([itemSupplier()])
+    vi.spyOn(inventoryService, 'setSupplierPrice').mockResolvedValue()
+    await mountView('admin')
+    wrapper!.get('[aria-label="Editar preço de Hortifrúti São José"]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await typeDecimal('price', '26,00')
+    ;[...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => b.textContent?.trim() === 'Salvar')!.click()
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Preço atualizado.')
+  })
+
+  it('63: a deleted item turns the page into "Insumo não encontrado"', async () => {
+    vi.mocked(inventoryService.listItemSuppliers).mockResolvedValue([itemSupplier()])
+    vi.spyOn(inventoryService, 'unlinkSupplier').mockRejectedValue(apiError(404, 'ITEM_NOT_FOUND', 'Insumo não encontrado.'))
+    await mountView('admin')
+    vi.mocked(inventoryService.getItem).mockRejectedValue(apiError(404, 'ITEM_NOT_FOUND', 'Insumo não encontrado.'))
+    wrapper!.get('[aria-label="Desvincular Hortifrúti São José"]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button, [role="dialog"] button')].find((b) => b.textContent?.trim() === 'Desvincular')!.click()
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Insumo não encontrado')
   })
 })

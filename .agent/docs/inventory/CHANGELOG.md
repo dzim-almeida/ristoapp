@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Inventory 56: fornecedores no detalhe do insumo (frontend)
+**Módulos afetados:** inventory (frontend). Sem backend novo.
+### Adicionado
+- Cartão "Fornecedores" no `ItemDetailView`, depois das embalagens e antes do histórico (admin e estoquista; o cozinheiro não o vê e a rota nunca é chamada no ramo dele): fornecedores vinculados com preço na unidade de exibição, data e origem da última mudança (a API não tem rota de histórico), "Vincular fornecedor", "Editar preço" e "Desvincular" com confirmação. Cada ação grava na hora pelas rotas por par e relê a lista; nada depende do "Salvar alterações" do formulário do insumo.
+- Estados: carregando, vazio, erro com "Tentar novamente", insumo inativo e limite de 20 (botão desabilitado com a dica), fornecedor inativo (selo; editar preço e desvincular seguem), insumo produzido (só a nota "Insumos produzidos não têm fornecedor.").
+- Erros por `code` (vínculo já feito ou removido, fornecedor inativo ou inexistente, limite, insumo inativo, papel perdido, preço recusado).
+- `inventoryService`: `listItemSuppliers`, `searchSuppliers`, `linkSupplier`, `setSupplierPrice`, `unlinkSupplier`; schemas, chaves de cache e rótulos de origem **próprios da feature** (as features não se importam; a cópia da `purchasing` não foi tocada).
+### Verificado
+- Vitest inteiro, `vue-tsc -p tsconfig.app.json` e lint (ver o resumo). No navegador e contra a pilha real: não verificado.
+
 ## 2026-12-19 — Inventory 54 Revisão 1: a Entrada com o mesmo custo é a dona do preço (backend)
 **Módulos afetados:** inventory (backend), pedida pela Purchasing 04. Sem rota nem migração.
 ### Alterado

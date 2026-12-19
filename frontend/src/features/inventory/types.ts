@@ -1,5 +1,7 @@
 import type { z } from 'zod'
 
+import type { itemSupplierSchema, supplierOptionSchema } from './schemas/item-supplier.schema'
+
 import type {
   categoryFormSchema,
   categoryOptionSchema,
@@ -273,3 +275,9 @@ export interface LabelBatchPayload {
   order_id?: string
   operations: LabelOperation[]
 }
+
+// --- suppliers of the item (Inventory 56) -------------------------------------------------------
+
+export type SupplierPriceSource = 'manual' | 'entry' | 'reversal' | 'base_unit_change'
+export type ItemSupplier = z.infer<typeof itemSupplierSchema>
+export type SupplierOption = z.infer<typeof supplierOptionSchema>
