@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { supplierService } from './service'
+import { purchaseService, supplierService } from './service'
 
 const ENTRY = {
   id: '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
@@ -159,5 +159,66 @@ describe('supplierService items and options (Purchasing 04 §8.2)', () => {
 
     mock.onGet('/inventory/suppliers/abc/items').replyOnce(200, page([{ ...ROW, price_source: 'magic' }]))
     await expect(supplierService.listSupplierItems('abc', 1)).rejects.toThrow()
+  })
+})
+
+const PURCHASE = {
+  id: '3c2a1b0f-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
+  code: 'CP-0042',
+  name: 'Compra da semana',
+  status: 'placed',
+  receiving: false,
+  created_at: '2026-12-15T14:03:11.204Z',
+  created_by_name: 'Marina Lopes',
+  updated_at: '2026-12-15T14:03:11.204Z',
+  placed_at: '2026-12-15T14:10:00.000Z',
+  completed_at: null,
+  cancelled_at: null,
+  estimated_total: '95.80',
+  items_count: 3,
+  supplier_names: ['Alvorada'],
+  suppliers_count: 1,
+}
+
+describe('purchaseService.listPurchases (Purchasing 05 §8.2)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  it('calls /purchasing/purchases with page and page_size, without status and search when empty', async () => {
+    // case 6
+    mock.onGet('/purchasing/purchases').reply(200, page([PURCHASE]))
+
+    const result = await purchaseService.listPurchases({ tab: 'purchases', status: 'all', search: '', page: 1 })
+
+    expect(mock.history.get[0]?.params).toEqual({ page: 1, page_size: 20 })
+    expect(result.data[0]?.code).toBe('CP-0042')
+  })
+
+  it('asks the drafts with status=draft and the search', async () => {
+    // case 7
+    mock.onGet('/purchasing/purchases').reply(200, page([]))
+
+    await purchaseService.listPurchases({ tab: 'drafts', status: 'all', search: '42', page: 1 })
+
+    expect(mock.history.get[0]?.params).toEqual({ page: 1, page_size: 20, status: 'draft', search: '42' })
+  })
+
+  it('accepts a purchase without suppliers and dates, and refuses a bad code or a missing field', async () => {
+    // case 8
+    mock.onGet('/purchasing/purchases').replyOnce(200, page([{ ...PURCHASE, supplier_names: [], suppliers_count: 0, placed_at: null }]))
+    await expect(purchaseService.listPurchases({ tab: 'purchases', status: 'all', search: '', page: 1 })).resolves.toBeDefined()
+
+    mock.onGet('/purchasing/purchases').replyOnce(200, page([{ ...PURCHASE, code: 'PD-0042' }]))
+    await expect(purchaseService.listPurchases({ tab: 'purchases', status: 'all', search: '', page: 1 })).rejects.toThrow()
+
+    const { items_count: _omitted, ...incomplete } = PURCHASE
+    mock.onGet('/purchasing/purchases').replyOnce(200, page([incomplete]))
+    await expect(purchaseService.listPurchases({ tab: 'purchases', status: 'all', search: '', page: 1 })).rejects.toThrow()
   })
 })

@@ -1,3 +1,4 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { createPinia, setActivePinia } from 'pinia'
@@ -8,6 +9,7 @@ import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } fro
 import { installAuthGuard } from './features/auth/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME } from './features/production/route'
 import { authService } from './features/auth/service'
+import { purchaseService } from './features/purchasing/service'
 import type { AuthResponse } from './features/auth/types'
 import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
 import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
@@ -98,7 +100,7 @@ describe('routes', () => {
 
   it('gives the cook Estoque (Inventory 41) and no movements item (Transactions 21 §6)', () => {
     // Inventory 41 §6 puts Estoque back in the cook's menu; Transactions 21 takes out "Minhas movimentações"
-    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções', 'Compras'])
+    expect(menu('cook').map((route) => route.meta!.title)).toEqual(['Painel', 'Estoque', 'Fichas Técnicas', 'Produções'])
     expect(menu('stockist').map((route) => route.meta!.title)).toContain('Movimentações')
   })
 
@@ -350,14 +352,17 @@ describe('MainLayout with the real routes', () => {
     vi.unstubAllGlobals()
   })
 
-  async function open(path: string): Promise<void> {
+  async function open(path: string, accessRole: 'admin' | null = null): Promise<void> {
+    // The purchase list loads its page when it opens and links to 'compras-nova', a route Purchasing 06 adds (Purchasing 05 D9)
+    if (!router.hasRoute('compras-nova')) router.addRoute({ path: '/compras/nova', name: 'compras-nova', component: { render: () => null } })
+    vi.spyOn(purchaseService, 'listPurchases').mockResolvedValue({ data: [], meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 } })
     withSession()
     await router.push(path)
     mounted = mount(RouterView, {
       attachTo: document.body,
       global: {
-        plugins: [router],
-        provide: { [CURRENT_USER as symbol]: computed(() => ({ ...SESSION.user, role: null })) },
+        plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]],
+        provide: { [CURRENT_USER as symbol]: computed(() => ({ ...SESSION.user, role: null, accessRole })) },
       },
     })
     await vi.waitFor(() => expect(document.querySelector('main')).not.toBeNull())
@@ -374,11 +379,11 @@ describe('MainLayout with the real routes', () => {
 
   it('marks the open module in the sidebar and in the breadcrumb', async () => {
     // NAV-01 case 17; Transactions 05 case 18: /movimentacoes is no longer provisional
-    await open('/compras')
+    await open('/compras', 'admin') // the item is for admin and stockist (Purchasing 05)
 
     expect(activeItems()).toEqual(['Compras'])
     expect(breadcrumb()).toEqual(['Início', 'Compras'])
-    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Compras em desenvolvimento')
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Compras') // Purchasing 05: no longer the placeholder
   })
 
   it('has no active item on the not found page', async () => {

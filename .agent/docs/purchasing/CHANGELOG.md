@@ -1,5 +1,15 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 05: base da Onda 2 e lista de Compras (frontend)
+**Módulos afetados:** purchasing (frontend), nav (`/compras`). Sem backend novo.
+### Adicionado
+- `/compras` deixa de ser placeholder: rota-mãe `compras` (só admin e estoquista; o cozinheiro perde o item do menu e cai em `forbidden`) com a lista `compras-lista`, abas Compras e Rascunhos, situação (Feitas, Concluídas, Canceladas), busca por nome ou código, paginação e filtros na URL, cartões no celular e os estados de carregando, erro, vazio e sem resultado.
+- `purchaseService.listPurchases`, schemas da compra e dos filtros, `purchasingKeys.purchases*`, rótulos e selos de situação (`PurchaseStatusBadge`, "Recebendo" em azul) e os nomes de rota `compras-nova` e `compras-compra` (as rotas entram nas Purchasing 06 e 08).
+### Removido
+- `PurchasingView` (o placeholder).
+### Verificado
+- Vitest inteiro (3008 testes), `vue-tsc -p tsconfig.app.json` e lint sem achados. No navegador e contra a pilha real: não verificado (ver o resumo da série).
+
 ## 2026-12-19 — Purchasing 04: entrega por Pedido, estorno, correção e Concluir compra (backend)
 **Módulos afetados:** purchasing (backend), inventory (`apply_price` com `take_ownership`, Inventory 54 Revisão 1). Sem migração.
 ### Adicionado

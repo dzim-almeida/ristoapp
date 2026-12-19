@@ -2,12 +2,16 @@ import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { SUPPLIER_ITEMS_PAGE_SIZE, SUPPLIERS_PAGE_SIZE } from './constants'
+import { purchaseListEntrySchema } from './schemas/purchase.schema'
+import { toPurchaseParams } from './schemas/purchase-filters.schema'
 import { itemOptionSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.schema'
 import type {
   CreateSupplierPayload,
   ItemOption,
   Paginated,
+  PurchaseFilters,
+  PurchaseListEntry,
   Supplier,
   SupplierItem,
   SupplierFilters,
@@ -15,6 +19,7 @@ import type {
   UpdateSupplierPayload,
 } from './types'
 
+const purchaseListEnvelope = paginatedEnvelope(purchaseListEntrySchema)
 const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
 const supplierEnvelope = successEnvelope(supplierSchema)
 const supplierItemsEnvelope = paginatedEnvelope(supplierItemSchema)
@@ -64,5 +69,16 @@ export const supplierService = {
   async createSupplier(payload: CreateSupplierPayload): Promise<Supplier> {
     const { data } = await http.post<unknown>('/inventory/suppliers', payload)
     return supplierEnvelope.parse(data).data
+  },
+}
+
+/** The purchases (`/purchasing`, another API than the suppliers): Purchasing 06 to 09 add to this object. */
+export const purchaseService = {
+  async listPurchases(filters: PurchaseFilters): Promise<Paginated<PurchaseListEntry>> {
+    const { data } = await http.get<unknown>('/purchasing/purchases', {
+      params: toPurchaseParams(filters),
+    })
+    const parsed = purchaseListEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
   },
 }

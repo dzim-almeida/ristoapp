@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import type { PendingItemChanges, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
+import type { PendingItemChanges, PurchaseListEntry, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
 import {
   buildUpdatePayload,
+  draftsNoun,
+  formatDateTime,
+  purchaseDateText,
+  purchasesNoun,
+  purchaseStatusKey,
+  supplierNamesText,
   cloneEditValues,
   countChanges,
   effectiveItemCount,
@@ -232,5 +238,52 @@ describe('toItemsBlock, toItemErrors and effectiveItemCount', () => {
 
     expect(effectiveItemCount(12, changes)).toBe(13)
     expect(effectiveItemCount(12, EMPTY)).toBe(12)
+  })
+})
+
+const ENTRY: PurchaseListEntry = {
+  id: '3c2a1b0f-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
+  code: 'CP-0042',
+  name: 'Compra',
+  status: 'placed',
+  receiving: false,
+  created_at: '2026-12-10T12:00:00.000Z',
+  created_by_name: 'Marina',
+  updated_at: '2026-12-10T12:00:00.000Z',
+  placed_at: '2026-12-16T12:00:00.000Z',
+  completed_at: '2026-12-17T12:00:00.000Z',
+  cancelled_at: '2026-12-18T12:00:00.000Z',
+  estimated_total: '10.00',
+  items_count: 1,
+  supplier_names: [],
+  suppliers_count: 0,
+}
+
+describe('purchase list helpers (Purchasing 05 §8.3)', () => {
+  it('shows "receiving" only for a placed purchase with something received', () => {
+    // case 9
+    expect(purchaseStatusKey({ status: 'placed', receiving: true })).toBe('receiving')
+    expect(purchaseStatusKey({ status: 'placed', receiving: false })).toBe('placed')
+    expect(purchaseStatusKey({ status: 'completed', receiving: true })).toBe('completed')
+  })
+
+  it('writes the date of the fact of each status', () => {
+    // case 10
+    expect(purchaseDateText({ ...ENTRY })).toBe('Feita em 16/12/2026')
+    expect(purchaseDateText({ ...ENTRY, status: 'completed' })).toBe('Concluída em 17/12/2026')
+    expect(purchaseDateText({ ...ENTRY, status: 'cancelled' })).toBe('Cancelada em 18/12/2026')
+  })
+
+  it('lists the supplier names, adds "+N" and says "Sem fornecedor" without any', () => {
+    // case 11
+    expect(supplierNamesText([], 0)).toBe('Sem fornecedor')
+    expect(supplierNamesText(['A', 'B'], 2)).toBe('A, B')
+    expect(supplierNamesText(['A', 'B', 'C'], 5)).toBe('A, B, C +2')
+  })
+
+  it('formats the date and time and the nouns in the singular and the plural', () => {
+    // case 12
+    expect(formatDateTime('2026-12-16T20:40:00.000Z')).toMatch(/^16\/12\/2026 às \d{2}:\d{2}$/)
+    expect([purchasesNoun(1), purchasesNoun(2), draftsNoun(1), draftsNoun(0)]).toEqual(['compra', 'compras', 'rascunho', 'rascunhos'])
   })
 })

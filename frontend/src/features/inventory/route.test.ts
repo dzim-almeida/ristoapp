@@ -26,7 +26,7 @@ vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } 
 vi.mock('@/features/purchasing/views/SuppliersView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SupplierCreateView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SupplierEditView.vue', () => ({ default: { render: () => null } }))
-vi.mock('@/features/purchasing/views/PurchasingView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/PurchasesView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -240,14 +240,22 @@ describe('supplier routes under Estoque (Purchasing 01 revision 1)', () => {
     expect(router.currentRoute.value.name).toBe(GROUPS_ROUTE_NAME)
   })
 
-  it('leaves /compras as the placeholder, without redirect', async () => {
-    // case 25
+  it('resolves /compras to the purchase list, without leaving the path (Purchasing 05 · case 27)', async () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
 
     await router.push('/compras')
 
-    expect(router.currentRoute.value.name).toBe('compras')
+    expect(router.currentRoute.value.name).toBe('compras-lista')
     expect(router.currentRoute.value.path).toBe('/compras')
+  })
+
+  it('stops the cook at /compras and hides the item from the cook menu (Purchasing 05 · case 26)', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/compras')
+
+    expect(router.currentRoute.value.name).not.toBe('compras-lista')
+    expect(router.currentRoute.value.path).not.toBe('/compras')
   })
 })
 

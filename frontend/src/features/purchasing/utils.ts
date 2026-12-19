@@ -6,6 +6,7 @@ import { PRICE_SOURCE_LABELS, UNIT_LABELS } from './constants'
 import type {
   CreateSupplierPayload,
   ItemsBlockIndex,
+  PurchaseListEntry,
   PendingItemChanges,
   Supplier,
   SupplierItem,
@@ -19,6 +20,46 @@ import type {
 } from './types'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+const DATE_TIME = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+}) // fmt: skip
+
+/** "compra" or "compras" in the range of the table footer. */
+export function purchasesNoun(count: number): string {
+  return count === 1 ? 'compra' : 'compras'
+}
+
+/** "rascunho" or "rascunhos" in the range of the table footer. */
+export function draftsNoun(count: number): string {
+  return count === 1 ? 'rascunho' : 'rascunhos'
+}
+
+/** "16/12/2026 às 17:40", in the browser time zone. */
+export function formatDateTime(iso: string): string {
+  const [date, time] = DATE_TIME.format(new Date(iso)).split(', ')
+  return `${date} às ${time}`
+}
+
+/** The key of the status badge: a placed purchase with something received is "receiving" (decision 12). */
+export function purchaseStatusKey(entry: { status: PurchaseListEntry['status']; receiving: boolean }) {
+  return entry.status === 'placed' && entry.receiving ? ('receiving' as const) : entry.status
+}
+
+/** "Feita em 16/12/2026", "Concluída em …" or "Cancelada em …": the date of the fact of each status. */
+export function purchaseDateText(entry: PurchaseListEntry): string {
+  if (entry.status === 'completed' && entry.completed_at) return `Concluída em ${formatDate(entry.completed_at)}`
+  if (entry.status === 'cancelled' && entry.cancelled_at) return `Cancelada em ${formatDate(entry.cancelled_at)}`
+  if (entry.placed_at) return `Feita em ${formatDate(entry.placed_at)}`
+  return `Criada em ${formatDate(entry.created_at)}`
+}
+
+/** "A, B, C +2" (the API sends up to 3 names), or "Sem fornecedor" without any. */
+export function supplierNamesText(names: string[], count: number): string {
+  if (count === 0 || names.length === 0) return 'Sem fornecedor'
+  const extra = count - names.length
+  return extra > 0 ? `${names.join(', ')} +${extra}` : names.join(', ')
+}
 
 /** "fornecedor" or "fornecedores" in the range of the table footer. */
 export function suppliersNoun(count: number): string {

@@ -36,11 +36,21 @@ export const supplierRoutes: RouteRecordRaw[] = [
   },
 ]
 
+export const PURCHASES_ROUTE_NAME = 'compras' // the parent: menu item and breadcrumb level
+export const PURCHASES_LIST_ROUTE_NAME = 'compras-lista'
+export const PURCHASE_NEW_ROUTE_NAME = 'compras-nova' // the route is added by Purchasing 06
+export const PURCHASE_ROUTE_NAME = 'compras-compra' // the route is added by Purchasing 06 (draft) and 08 (the others)
+
+/** Compras (Wave 2): admin and stockist only (decision 3); the cook has no menu item and is stopped by URL. */
 export const purchasingRoutes: RouteRecordRaw[] = [
   {
     path: 'compras', // relative: child of the MainLayout
-    name: 'compras',
-    component: () => import('./views/PurchasingView.vue'),
-    meta: { title: 'Compras', nav: { icon: ShoppingCart, order: 50 } },
+    name: PURCHASES_ROUTE_NAME,
+    redirect: { name: PURCHASES_LIST_ROUTE_NAME },
+    meta: { title: 'Compras', nav: { icon: ShoppingCart, order: 50 }, roles: ['admin', 'stockist'] },
+    children: [
+      { path: '', name: PURCHASES_LIST_ROUTE_NAME, component: () => import('./views/PurchasesView.vue') },
+      // Purchasing 06 adds 'nova' before ':purchaseId' (the static segment wins)
+    ],
   },
 ]

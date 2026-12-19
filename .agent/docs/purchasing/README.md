@@ -1,6 +1,6 @@
 # Purchasing — Compras
 
-Módulo com a Onda 1 (Fornecedores) pronta e a Onda 2 (Compras) em implementação. O backend de compras vive em `backend/src/modules/purchasing/` (Purchasing 01 em diante); os fornecedores vivem no `inventory`. `/compras` ainda é o placeholder do frontend até a Purchasing 05.
+Módulo com a Onda 1 (Fornecedores) pronta e a Onda 2 (Compras) em implementação. O backend de compras vive em `backend/src/modules/purchasing/` (Purchasing 01 em diante); os fornecedores vivem no `inventory`. `/compras` é a lista de Compras desde a Purchasing 05 (frontend).
 
 ## Visão geral
 

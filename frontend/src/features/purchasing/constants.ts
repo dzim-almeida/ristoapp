@@ -1,12 +1,40 @@
-import type { SupplierFilters } from './types'
+import type { BadgeTone } from '@/shared/components'
+
+import type { PurchaseFilters, SupplierFilters } from './types'
 
 export const SUPPLIERS_PAGE_SIZE = 20
+export const PURCHASES_PAGE_SIZE = 20
 export const SEARCH_DEBOUNCE_MS = 300
+
+export const PURCHASE_STATUS_BADGES = {
+  draft: { label: 'Rascunho', tone: 'neutral' },
+  placed: { label: 'Feita', tone: 'neutral' },
+  receiving: { label: 'Recebendo', tone: 'info' }, // placed with something received (decision 12)
+  completed: { label: 'Concluída', tone: 'success' },
+  cancelled: { label: 'Cancelada', tone: 'danger' },
+} as const satisfies Record<string, { label: string; tone: BadgeTone }>
+
+export const PURCHASE_TAB_OPTIONS = [
+  { value: 'purchases', label: 'Compras' },
+  { value: 'drafts', label: 'Rascunhos' },
+] as const
+
+export const PURCHASE_STATUS_FILTER_OPTIONS = [
+  { value: 'all', label: 'Todas as situações' },
+  { value: 'placed', label: 'Feitas' },
+  { value: 'completed', label: 'Concluídas' },
+  { value: 'cancelled', label: 'Canceladas' },
+] as const
 
 /** Every write invalidates `purchasingKeys.all` (Purchasing 02 to 04 reuse these keys). */
 export const purchasingKeys = {
   all: ['purchasing'] as const,
   suppliers: (filters: SupplierFilters) => ['purchasing', 'suppliers', filters] as const,
+  purchases: (filters: PurchaseFilters) => ['purchasing', 'purchases', filters] as const,
+  purchase: (purchaseId: string) => ['purchasing', 'purchase', purchaseId] as const,
+  purchaseItemOptions: (search: string) => ['purchasing', 'purchase-item-options', search] as const, // Purchasing 06
+  itemSuppliers: (itemId: string) => ['purchasing', 'item-suppliers', itemId] as const, // Purchasing 06
+  recommendations: () => ['purchasing', 'recommendations'] as const, // Purchasing 07
   supplier: (supplierId: string) => ['purchasing', 'supplier', supplierId] as const,
   supplierItems: (supplierId: string, page: number) => ['purchasing', 'supplier', supplierId, 'items', page] as const,
   itemOptions: (supplierId: string, search: string) =>

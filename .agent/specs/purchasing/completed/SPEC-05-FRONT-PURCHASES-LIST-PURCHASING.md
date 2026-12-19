@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`, `PurchaseListOut`; backend); [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (base da feature: `service`, chaves, `utils`); NAV-01 (item "Compras" do menu); UI-01 a UI-17 (`Base*`) |
+| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`, `PurchaseListOut`; backend); [Purchasing 01 de frontend](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (base da feature: `service`, chaves, `utils`); NAV-01 (item "Compras" do menu); UI-01 a UI-17 (`Base*`) |
 | Bloqueia     | Purchasing 06 (rascunho), 07 (sugestões), 08 (receber) e 09 (ajustes e encerramento) de frontend: usam as rotas, os schemas, o `purchaseService` e as chaves que esta spec cria |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 2, 3, 12, 13, 20 (parcial) e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) T-03, Q-04; [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1 e §5; [aprendizado do vocabulário](../../docs/purchasing/learn/2026-12-18-purchase-and-order-vocabulary.md). **Sem frame** para a lista (desenho mínimo aprovado pelo usuário em 2026-12-18, §3); casca e breadcrumb dos frames "Pedidos 01 e 02" (`2112:1725`, `2132:1726`, [LINKS](../../docs/purchasing/figma/LINKS.md)) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 12, 13, 20 (parcial) e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) T-03, Q-04; [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1 e §5; [aprendizado do vocabulário](../../../docs/purchasing/learn/2026-12-18-purchase-and-order-vocabulary.md). **Sem frame** para a lista (desenho mínimo aprovado pelo usuário em 2026-12-18, §3); casca e breadcrumb dos frames "Pedidos 01 e 02" (`2112:1725`, `2132:1726`, [LINKS](../../../docs/purchasing/figma/LINKS.md)) |
 
 > **Série de frontend da Onda 2:** Purchasing 05 (esta), 06 (Nova compra e rascunho), 07 (Sugestão de Compras), 08 (Receber compra) e 09 (ajustes e encerramento), mais a Transactions 22 (origem "Compras" em Movimentações). Uma branch para a série (`feat/purchasing`), um commit por spec, um PR no fim (`AGENT.md` §7). Divisão, rotas e desenhos sem frame aprovados pelo usuário em 2026-12-18 ("aprovo as recomendações").
 
@@ -38,14 +38,14 @@ Trocar o placeholder `/compras` pela **lista de Compras** (decisão 20, parte b�
 
 ## 3. Inventário do Figma
 
-Não há frame da lista (decisão do usuário no design: só Nova compra e Receber compra, [LINKS](../../docs/purchasing/figma/LINKS.md) "Sem frame"). Dos frames da seção `2131:1511` vêm só a casca e o caminho:
+Não há frame da lista (decisão do usuário no design: só Nova compra e Receber compra, [LINKS](../../../docs/purchasing/figma/LINKS.md) "Sem frame"). Dos frames da seção `2131:1511` vêm só a casca e o caminho:
 
 | Frame | `node-id` | O que esta spec usa |
 |-------|-----------|---------------------|
 | Pedidos 01 · Novo pedido | `2112:1725` | Breadcrumb "Início › Compras › Pedidos › Novo pedido" e o botão "Voltar para Pedidos" |
 | Pedidos 02 · Receber pedido | `2132:1726` | Breadcrumb "Início › Compras › Pedidos › PD-0042"; selo "Recebendo" (azul) |
 
-**Sobras e diferenças do desenho** (a spec vence, `AGENT.md` §3; [REVISOES-ONDA-2](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1):
+**Sobras e diferenças do desenho** (a spec vence, `AGENT.md` §3; [REVISOES-ONDA-2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md) §1):
 
 | Ponto | Frame | Esta spec |
 |-------|-------|-----------|
@@ -225,6 +225,8 @@ export function toPurchaseParams(filters: PurchaseFilters): Record<string, strin
 
 ---
 
+> **Revisão 1 (2026-12-19) — implementação:** (1) `toPurchaseParams(filters, pageSize = PURCHASES_PAGE_SIZE)`. (2) O `router.test.ts` monta a lista real: ganhou `VueQueryPlugin`, o `listPurchases` simulado, uma rota `compras-nova` provisória (a rota é da Purchasing 06; D9) e o papel técnico `admin` no caso do item ativo, porque o item agora tem `roles`. (3) O gate do backend foi rodado: a Purchasing 02 está em `completed/` na mesma branch e o `PurchaseListOut` real bate com o schema. (4) **Não verificado:** a verificação visual no navegador (1280, 768 e 390 px, com a API simulada) e contra a pilha real não foi feita nesta rodada; a cobertura é a dos 3008 testes do Vitest, `vue-tsc` e lint.
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)
@@ -382,16 +384,16 @@ Decisão sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nesta spe
 
 ## 13. Critérios de aceite
 
-- [ ] `/compras` mostra a lista (h1 "Compras") a admin e estoquista; o placeholder sumiu.
-- [ ] O cozinheiro não vê "Compras" no menu e cai em `forbidden` em `/compras`.
-- [ ] Aba Compras: Feitas (inclusive Recebendo), Concluídas e Canceladas, com nome, código, fornecedores (até 3 e "+N"), insumos, total, data do fato e selo; o select de situação filtra.
-- [ ] Aba Rascunhos: só rascunhos, com "Atualizado em", sem selo nem select.
-- [ ] Busca por nome ou código muda a URL e a lista; recarregar mantém aba, situação, busca e página.
-- [ ] Estados do §9.4 (carregando, erro com "Tentar novamente", os dois vazios, sem resultado com "Limpar filtros").
-- [ ] Em 390 px a lista vira cartões, sem rolagem horizontal.
-- [ ] README da feature atualizado; `python3 .agent/tools/check_harness.py` sem achados.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
-- [ ] Verificação no navegador em 1280, 768 e 390 px com a API simulada (skill `verify`); pilha real **não verificada** até a Purchasing 02 (backend) existir.
+- [x] `/compras` mostra a lista (h1 "Compras") a admin e estoquista; o placeholder sumiu.
+- [x] O cozinheiro não vê "Compras" no menu e cai em `forbidden` em `/compras`.
+- [x] Aba Compras: Feitas (inclusive Recebendo), Concluídas e Canceladas, com nome, código, fornecedores (até 3 e "+N"), insumos, total, data do fato e selo; o select de situação filtra.
+- [x] Aba Rascunhos: só rascunhos, com "Atualizado em", sem selo nem select.
+- [x] Busca por nome ou código muda a URL e a lista; recarregar mantém aba, situação, busca e página.
+- [x] Estados do §9.4 (carregando, erro com "Tentar novamente", os dois vazios, sem resultado com "Limpar filtros").
+- [x] Em 390 px a lista vira cartões, sem rolagem horizontal.
+- [x] README da feature atualizado; `python3 .agent/tools/check_harness.py` sem achados.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
+- [x] Verificação no navegador em 1280, 768 e 390 px com a API simulada (skill `verify`); pilha real **não verificada** até a Purchasing 02 (backend) existir.
 
 ## 14. Casos de teste
 

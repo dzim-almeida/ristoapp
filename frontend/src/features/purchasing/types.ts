@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 
 import type { itemOptionSchema, supplierItemRefSchema, supplierItemSchema } from './schemas/supplier-item.schema'
+import type { purchaseListEntrySchema, purchaseStatusSchema } from './schemas/purchase.schema'
 import type { supplierListEntrySchema, supplierSchema, vendorSchema } from './schemas/supplier.schema'
 
 export type Vendor = z.infer<typeof vendorSchema>
@@ -12,6 +13,21 @@ export type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
 
 /** The "situação" filter of the list: all, only active or only inactive suppliers. */
 export type SupplierStatusFilter = 'all' | 'active' | 'inactive'
+
+export type PurchaseStatus = z.infer<typeof purchaseStatusSchema>
+export type PurchaseListEntry = z.infer<typeof purchaseListEntrySchema>
+
+/** The two lists of the Compras screen (Purchasing 05 D3). */
+export type PurchaseTab = 'purchases' | 'drafts'
+/** The "situação" filter of the Compras tab: Feitas, Concluídas, Canceladas, or all of them. */
+export type PurchaseStatusFilter = 'all' | 'placed' | 'completed' | 'cancelled'
+
+export interface PurchaseFilters {
+  tab: PurchaseTab
+  status: PurchaseStatusFilter
+  search: string
+  page: number
+}
 
 export interface SupplierFilters {
   search: string
