@@ -29,7 +29,7 @@ Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `
 
 ## Pendências conhecidas
 - Fornecedor no detalhe do insumo (`GET /items/{item_id}/suppliers` e rotas por par) e na Nova movimentação (Inventory 54): sem tela ainda.
-- Onda 3 (recorrência com "Expirado", Visão Geral completa, Análise de preços e Fornecedores no menu Compras): em planejamento.
+- Onda 3 (recorrência com "Expirado", Visão Geral completa, Análise de preços e Fornecedores no menu Compras): specs de backend Purchasing 10 a 13 aprovadas em 2026-12-19 (Q1 a Q4 A e decisões leves; ver o [índice](../../specs/purchasing/README.md)); design e frontend depois.
 - Fornecedor na Entrada manual e no detalhe do insumo (I-01 a I-03): specs próprias depois do design.
 - Receber em outra unidade ou embalagem, observação da entrega e corrigir a data da entrega: fora da Onda 2 (specs 08 e 09, "Fora do escopo").
 - A FK composta `(company_id, delivery_id)` só garante a empresa, não a compra da entrega (Purchasing 01, Revisão 2): a integridade "entrega da mesma compra" é do serviço.
