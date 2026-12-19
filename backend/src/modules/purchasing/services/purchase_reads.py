@@ -27,12 +27,23 @@ from src.modules.inventory.public import (
 from src.modules.purchasing import errors
 from src.modules.purchasing.constants import format_code
 from src.modules.purchasing.database import repository
-from src.modules.purchasing.database.model import Purchase, PurchaseItem, PurchaseItemStatus, PurchaseStatus
+from src.modules.purchasing.database.model import (
+    Purchase,
+    PurchaseDelivery,
+    PurchaseItem,
+    PurchaseItemStatus,
+    PurchaseReceipt,
+    PurchaseStatus,
+    ReceiptStatus,
+)
 from src.modules.purchasing.schemas.purchases import (
+    DeliveryOut,
     ItemRefOut,
     LineLastPurchaseOut,
     LineStockOut,
     ListPurchasesQuery,
+    MissedDeliveryOut,
+    MovementRefOut,
     OrderSupplierOut,
     PackageRefOut,
     PurchaseDisplayStatus,
@@ -41,6 +52,7 @@ from src.modules.purchasing.schemas.purchases import (
     PurchaseItemOut,
     PurchaseListOut,
     PurchaseOut,
+    ReceiptOut,
     SupplierOrderOut,
     SupplierOrderStatus,
     SupplierRefOut,
@@ -72,11 +84,75 @@ def _package_out(package) -> PackageRefOut:
     return PackageRefOut(id=package.id, name=package.name, factor=package.factor.quantize(FACTOR_PLACES))
 
 
+# --- receipts (Purchasing 04 §5.2) ---------------------------------------------------------------
+
+
+class _Receipts:
+    """The receipts and deliveries of a purchase, indexed for the output. Empty for a draft."""
+
+    def __init__(self, receipts: list[PurchaseReceipt], deliveries: list[PurchaseDelivery]) -> None:
+        self.receipts = receipts
+        self.deliveries = deliveries
+        self.delivery_by_id = {delivery.id: delivery for delivery in deliveries}
+        self.by_item: dict[uuid.UUID, list[PurchaseReceipt]] = defaultdict(list)
+        for receipt in receipts:
+            self.by_item[receipt.purchase_item_id].append(receipt)
+
+    def active_of(self, item_id: uuid.UUID) -> PurchaseReceipt | None:
+        return next((r for r in self.by_item.get(item_id, []) if r.status == ReceiptStatus.ACTIVE.value), None)
+
+    @property
+    def active(self) -> list[PurchaseReceipt]:
+        return [receipt for receipt in self.receipts if receipt.status == ReceiptStatus.ACTIVE.value]
+
+
+def _receipt_out(receipt: PurchaseReceipt, line: PurchaseItem) -> ReceiptOut:
+    unit = Unit(line.unit)
+    return ReceiptOut(
+        id=receipt.id,
+        delivery_id=receipt.delivery_id,
+        status=ReceiptStatus(receipt.status),
+        movement=MovementRefOut(id=receipt.movement_id, code=receipt.movement_code),
+        quantity=receipt.quantity.quantize(QUANTITY_PLACES),
+        unit=Unit(receipt.input_unit) if receipt.input_unit is not None else None,
+        package=(
+            PackageRefOut(id=receipt.package_id, name=receipt.package_name, factor=receipt.package_factor.quantize(FACTOR_PLACES))
+            if receipt.package_id is not None
+            else None
+        ),
+        quantity_display=to_display(receipt.quantity_base, unit),
+        total_value=receipt.total_value,
+        unit_price=pricing.display_price(receipt.unit_cost, unit),
+        supplier=(
+            SupplierRefOut(id=receipt.supplier_id, name=line.supplier_name)
+            if receipt.supplier_id is not None and line.supplier_name is not None
+            else None
+        ),
+        received_at=receipt.received_at,
+        received_by_name=receipt.received_by_name,
+        created_at=receipt.created_at,
+        reversed_at=receipt.reversed_at,
+        reversed_by_name=receipt.reversed_by_name,
+        reversal_reason=receipt.reversal_reason,
+        reversal_movement=(
+            MovementRefOut(id=receipt.reversal_movement_id, code=receipt.reversal_movement_code)
+            if receipt.reversal_movement_id is not None
+            else None
+        ),
+        replaces_receipt_id=receipt.replaces_receipt_id,
+    )
+
+
 # --- lines ---------------------------------------------------------------------------------------
 
 
-def _line_out(line: PurchaseItem, *, context: "_DraftContext | None") -> PurchaseItemOut:
+def _line_out(line: PurchaseItem, *, context: "_DraftContext | None", receipts: _Receipts | None = None) -> PurchaseItemOut:
     unit = Unit(line.unit)
+    own = receipts.by_item.get(line.id, []) if receipts is not None else []
+    active = receipts.active_of(line.id) if receipts is not None else None
+    quantity_display = to_display(line.quantity_base, unit)
+    received_display = to_display(active.quantity_base, unit) if active is not None else None
+    missed = receipts.delivery_by_id.get(line.missed_delivery_id) if receipts is not None and line.missed_delivery_id else None
     draft = context.of(line.item_id) if context is not None else None
     return PurchaseItemOut(
         id=line.id,
@@ -91,7 +167,7 @@ def _line_out(line: PurchaseItem, *, context: "_DraftContext | None") -> Purchas
             if line.package_id is not None
             else None
         ),
-        quantity_display=to_display(line.quantity_base, unit),
+        quantity_display=quantity_display,
         supplier=SupplierRefOut(id=line.supplier_id, name=line.supplier_name) if line.supplier_id is not None else None,
         reference_price=pricing.display_price(line.reference_price, unit),
         reference_source=line.reference_source,
@@ -104,6 +180,11 @@ def _line_out(line: PurchaseItem, *, context: "_DraftContext | None") -> Purchas
         stock=draft.stock if draft else None,
         last_purchase=draft.last_purchase if draft else None,
         packages=draft.packages if draft else None,
+        receipt=_receipt_out(active, line) if active is not None else None,
+        receipts=[_receipt_out(receipt, line) for receipt in own],
+        received_quantity_display=received_display,
+        difference_display=quantity_display - received_display if received_display is not None else None,
+        missed_delivery=MissedDeliveryOut(id=missed.id, received_at=missed.received_at) if missed is not None else None,
     )
 
 
@@ -186,7 +267,7 @@ def _order_status(lines: list[PurchaseItem]) -> SupplierOrderStatus:
 
 
 async def build_orders(
-    session: AsyncSession, ctx: TenantContext, lines: list[PurchaseItem]
+    session: AsyncSession, ctx: TenantContext, lines: list[PurchaseItem], receipts: _Receipts | None = None
 ) -> list[SupplierOrderOut]:
     """The Pedidos of a purchase that is not a draft (Revision 1): the lines grouped by supplier, "Sem
     fornecedor" last. The name is the copy of the line; the situation and the primary vendor are read now,
@@ -214,6 +295,20 @@ async def build_orders(
                 is_active=summary.is_active if summary is not None else False,
                 primary_vendor=vendor,
             )
+        group_ids = {line.id for line in group}
+        active = [receipt for receipt in (receipts.active if receipts else []) if receipt.purchase_item_id in group_ids]
+        deliveries = [
+            DeliveryOut(
+                id=delivery.id,
+                received_at=delivery.received_at,
+                received_by_name=delivery.received_by_name,
+                created_at=delivery.created_at,
+                received_count=sum(1 for receipt in active if receipt.delivery_id == delivery.id),
+                received_total=_money(sum((receipt.total_value for receipt in active if receipt.delivery_id == delivery.id), _ZERO)),
+            )
+            for delivery in (receipts.deliveries if receipts else [])
+            if delivery.supplier_id == supplier_id
+        ]
         order = SupplierOrderOut(
             supplier=supplier,
             status=_order_status(group),
@@ -221,6 +316,8 @@ async def build_orders(
             items_count=len(group),
             pending_count=sum(1 for line in group if line.status == PurchaseItemStatus.PENDING.value),
             estimated_total=_money(sum((line.estimated_total for line in group if line.estimated_total is not None), _ZERO)),
+            received_total=_money(sum((receipt.total_value for receipt in active), _ZERO)),
+            deliveries=deliveries,
         )
         key = (1, "", str(supplier_id)) if supplier_id is None else (0, normalize_name(group[0].supplier_name), str(supplier_id))
         orders.append((key, order))
@@ -235,7 +332,11 @@ async def build_purchase_out(
 ) -> PurchaseOut:
     is_draft = purchase.status == PurchaseStatus.DRAFT.value
     context = await build_draft_context(session, ctx, lines) if is_draft else None
-    orders = [] if is_draft else await build_orders(session, ctx, lines)
+    receipts = _Receipts([], []) if is_draft else _Receipts(
+        await repository.get_receipts(session, company_id=ctx.company_id, purchase_id=purchase.id),
+        await repository.get_deliveries(session, company_id=ctx.company_id, purchase_id=purchase.id),
+    )
+    orders = [] if is_draft else await build_orders(session, ctx, lines, receipts)
     estimated = (
         purchase.estimated_total
         if purchase.estimated_total is not None and not is_draft
@@ -260,7 +361,9 @@ async def build_purchase_out(
         cancel_reason=purchase.cancel_reason,
         estimated_total=_money(estimated),
         items_without_price=sum(1 for line in lines if line.reference_price is None),
-        items=[_line_out(line, context=context) for line in lines],
+        received_total=_money(sum((receipt.total_value for receipt in receipts.active), _ZERO)),
+        active_receipts=len(receipts.active),
+        items=[_line_out(line, context=context, receipts=receipts) for line in lines],
         orders=orders,
     )
 

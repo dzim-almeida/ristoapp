@@ -241,3 +241,22 @@ async def test_reversing_the_entry_that_set_the_price_brings_the_previous_one_ba
     )
     assert [(row.price, row.source) for row in rows] == [(Decimal("0.03500000"), "entry"), (None, "reversal")]
     assert rows[-1].movement_id == reversed_.reversal_id
+
+
+async def test_an_entrada_with_the_same_cost_owns_the_price_and_the_older_reversal_leaves_it(
+    db_session, count_ctx, flour, order, make_supplier, link_supplier
+):
+    """Inventory 54 Revision 1 · case 38 (done in Purchasing 04): no new history, the older Entrada's reversal keeps the price."""
+    supplier = await make_supplier(name="Alvorada")
+    link = await link_supplier(supplier, flour)
+    first = await post_purchase_entry(db_session, count_ctx, entry(flour, supplier_id=str(supplier.id)), reference=order)
+    second = await post_purchase_entry(db_session, count_ctx, entry(flour, supplier_id=str(supplier.id)), reference=order)
+    await db_session.flush()
+    history = await db_session.scalar(select(func.count()).select_from(SupplierPriceHistory))
+
+    await reverse_purchase_entry(db_session, count_ctx, first.movement_id, reference=order, reason=REASON)
+
+    await db_session.flush()
+    await db_session.refresh(link)
+    assert (link.price, link.price_movement_id) == (Decimal("0.03500000"), second.movement_id)
+    assert await db_session.scalar(select(func.count()).select_from(SupplierPriceHistory)) == history

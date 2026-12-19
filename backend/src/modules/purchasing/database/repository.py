@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.purchasing.database.model import (
     Purchase,
     PurchaseCounter,
+    PurchaseDelivery,
     PurchaseItem,
     PurchaseReceipt,
 )
@@ -157,3 +158,71 @@ async def line_aggregates(
         .group_by(PurchaseItem.purchase_id, PurchaseItem.supplier_id, PurchaseItem.supplier_name)
     )
     return [LineAggregate(*row) for row in (await session.execute(stmt)).all()]
+
+
+# --- receipts and deliveries (Purchasing 04) -----------------------------------------------------
+
+
+async def get_purchase_item(
+    session: AsyncSession, *, company_id: uuid.UUID, purchase_id: uuid.UUID, purchase_item_id: uuid.UUID, lock: bool = False
+) -> PurchaseItem | None:
+    """A line of the purchase (a line of another purchase or company is None). lock=True: FOR NO KEY
+    UPDATE with a fresh read, under the lock the caller already holds on the purchase."""
+    stmt = select(PurchaseItem).where(
+        PurchaseItem.id == purchase_item_id, PurchaseItem.purchase_id == purchase_id, PurchaseItem.company_id == company_id
+    )
+    stmt = stmt.with_for_update(key_share=True).execution_options(populate_existing=True) if lock else stmt
+    return await session.scalar(stmt)
+
+
+async def get_receipts(
+    session: AsyncSession, *, company_id: uuid.UUID, purchase_id: uuid.UUID
+) -> list[PurchaseReceipt]:
+    """Every receipt of the purchase, oldest first (the correction trail)."""
+    stmt = (
+        select(PurchaseReceipt)
+        .where(PurchaseReceipt.company_id == company_id, PurchaseReceipt.purchase_id == purchase_id)
+        .order_by(PurchaseReceipt.created_at, PurchaseReceipt.replaces_receipt_id.is_not(None), PurchaseReceipt.id)
+        .execution_options(populate_existing=True)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+async def get_deliveries(
+    session: AsyncSession, *, company_id: uuid.UUID, purchase_id: uuid.UUID
+) -> list[PurchaseDelivery]:
+    stmt = (
+        select(PurchaseDelivery)
+        .where(PurchaseDelivery.company_id == company_id, PurchaseDelivery.purchase_id == purchase_id)
+        .order_by(PurchaseDelivery.received_at, PurchaseDelivery.created_at, PurchaseDelivery.id)
+        .execution_options(populate_existing=True)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+async def get_active_receipt(
+    session: AsyncSession, *, company_id: uuid.UUID, purchase_item_id: uuid.UUID
+) -> PurchaseReceipt | None:
+    stmt = (
+        select(PurchaseReceipt)
+        .where(
+            PurchaseReceipt.company_id == company_id,
+            PurchaseReceipt.purchase_item_id == purchase_item_id,
+            PurchaseReceipt.status == "active",
+        )
+        .execution_options(populate_existing=True)
+    )
+    return await session.scalar(stmt)
+
+
+async def add_delivery(session: AsyncSession, delivery: PurchaseDelivery) -> PurchaseDelivery:
+    """Flushed: the receipts and the missed lines point to its id (a server default)."""
+    session.add(delivery)
+    await session.flush()
+    return delivery
+
+
+async def add_receipt(session: AsyncSession, receipt: PurchaseReceipt) -> PurchaseReceipt:
+    session.add(receipt)
+    await session.flush()
+    return receipt

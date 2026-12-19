@@ -30,7 +30,7 @@ from src.modules.purchasing.constants import (
     REASON_MAX_LENGTH,
     REASON_MIN_LENGTH,
 )
-from src.modules.purchasing.database.model import PurchaseItemStatus, ReferenceSource
+from src.modules.purchasing.database.model import PurchaseItemStatus, ReceiptStatus, ReferenceSource
 
 # g and ml are base units: whole numbers keep every balance exact in kg and L (inventory decision 22)
 WHOLE_QUANTITY_UNITS = frozenset({Unit.G, Unit.ML})
@@ -217,6 +217,49 @@ class OrderSupplierOut(SupplierRefOut):
     primary_vendor: VendorRefOut | None  # null without vendors
 
 
+class MovementRefOut(BaseModel):
+    id: uuid.UUID
+    code: str  # "MV-..."
+
+
+class ReceiptOut(BaseModel):
+    id: uuid.UUID
+    delivery_id: uuid.UUID  # the delivery it belongs to (Revision 1)
+    status: ReceiptStatus
+    movement: MovementRefOut  # the Entrada
+    quantity: Decimal  # as typed, 3 places
+    unit: Unit | None
+    package: PackageRefOut | None
+    quantity_display: Decimal  # display unit of the item, 3 places
+    total_value: Decimal  # R$ paid, 2 places
+    unit_price: Decimal  # R$ per display unit, 4 places
+    supplier: SupplierRefOut | None  # null when received without supplier
+    received_at: datetime
+    received_by_name: str
+    created_at: datetime
+    reversed_at: datetime | None
+    reversed_by_name: str | None
+    reversal_reason: str | None
+    reversal_movement: MovementRefOut | None
+    replaces_receipt_id: uuid.UUID | None  # a correction points to the receipt it replaced (decision 17)
+
+
+class DeliveryOut(BaseModel):
+    """One delivery of a Pedido: "Entrega de 18/12/2026 às 14:40 por Marina Lopes · 2 insumos" (Revision 1)."""
+
+    id: uuid.UUID
+    received_at: datetime
+    received_by_name: str
+    created_at: datetime
+    received_count: int  # lines with an active receipt in this delivery
+    received_total: Decimal  # R$, 2 places: sum of the active receipts
+
+
+class MissedDeliveryOut(BaseModel):
+    id: uuid.UUID
+    received_at: datetime  # "não veio na entrega de 18/12"
+
+
 class SupplierOrderStatus(StrEnum):
     """Derived, never stored (Revision 1, §6.7a)."""
 
@@ -235,6 +278,8 @@ class SupplierOrderOut(BaseModel):
     items_count: int
     pending_count: int
     estimated_total: Decimal  # sum of the lines' estimated_total, 2 places; lines without a price are out
+    received_total: Decimal  # sum of the active receipts of the Pedido, 2 places (a cancelled line is out, Q-07)
+    deliveries: list[DeliveryOut]  # oldest first; one whose receipts were all reversed shows received_count=0
 
 
 class LineStockOut(BaseModel):
@@ -272,6 +317,12 @@ class PurchaseItemOut(BaseModel):
     stock: LineStockOut | None
     last_purchase: LineLastPurchaseOut | None  # None for an item never bought, even on a draft
     packages: list[PackageRefOut] | None  # active ones, by name
+    # Purchasing 04: the receipts of the line
+    receipt: ReceiptOut | None  # the active one
+    receipts: list[ReceiptOut]  # every receipt of the line, oldest first: the correction trail
+    received_quantity_display: Decimal | None  # of the active receipt, display unit
+    difference_display: Decimal | None  # ordered - received, display unit; > 0 = less than ordered (Q-03)
+    missed_delivery: MissedDeliveryOut | None  # pending line that did not come in a delivery
 
 
 class PurchaseOut(BaseModel):
@@ -292,6 +343,8 @@ class PurchaseOut(BaseModel):
     cancel_reason: str | None
     estimated_total: Decimal  # 2 places; draft: sum of the lines now; placed on: frozen (P-05)
     items_without_price: int  # lines without a reference price (not in the total)
+    received_total: Decimal  # sum of the active receipts, 2 places (a cancelled line is out, Q-07)
+    active_receipts: int  # the screen enables "Cancelar compra" only with zero
     items: list[PurchaseItemOut]  # by position
     orders: list[SupplierOrderOut]  # the Pedidos (Revision 1); [] on a draft
 

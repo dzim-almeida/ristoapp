@@ -1,6 +1,5 @@
 """Discard, confirm and cancel a purchase (Purchasing 02 §10, cases 31 to 46)."""
 
-import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -10,7 +9,7 @@ from sqlalchemy import func, select, update
 from src.modules.inventory.database.supplier_model import Supplier, SupplierItem
 from src.modules.purchasing.database.model import Purchase, PurchaseItem
 from tests.modules.inventory.conftest import error
-from tests.modules.purchasing.purchase_helpers import BASE, cancel, confirm, created, get, line, patch
+from tests.modules.purchasing.purchase_helpers import BASE, came, cancel, confirm, created, deliver, get, line, line_of, patch
 
 pytestmark = pytest.mark.anyio
 
@@ -235,16 +234,15 @@ async def test_cancel_twice(client, as_admin, supplied):
     assert (response.status_code, error(response)["code"]) == (409, "PURCHASE_ALREADY_CANCELLED")
 
 
-async def test_cancel_with_an_active_receipt_is_refused(
-    client, as_admin, db_session, supplied, make_delivery, make_receipt, add_movement
-):
-    """Case 46: the receipt is built straight in the database until Purchasing 04."""
+async def test_cancel_with_an_active_receipt_is_refused(client, as_admin, supplied):
+    """Case 46: the receipt comes from the delivery route (Purchasing 04)."""
     placed = (await confirm(client, as_admin, await created(client, as_admin, *_lines(supplied)))).json()["data"]
-    purchase = await db_session.get(Purchase, uuid.UUID(placed["id"]))
-    [first, *_] = (await db_session.scalars(select(PurchaseItem).order_by(PurchaseItem.position))).all()
-    delivery = await make_delivery(purchase)
-    entrada = await add_movement(supplied["flour"], movement_type="purchase", quantity="2000", total_value=Decimal("70.00"))
-    await make_receipt(first, delivery, movement=entrada)
+    flour, sugar = line_of(placed, "Farinha"), line_of(placed, "Açúcar")
+    delivered = await deliver(
+        client, as_admin, placed, supplier=supplied["supplier"],
+        received=[came(flour["id"], "2", "kg", "70.00"), came(sugar["id"], "3", "kg", "30.00")],
+    )  # fmt: skip
+    assert delivered.status_code == 201, delivered.text
 
     response = await cancel(client, as_admin, placed["id"])
 

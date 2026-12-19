@@ -26,8 +26,10 @@ from tests.modules.stock_count.count_world import CountWorld
 # Fixtures of the inventory tests reused here
 from tests.modules.inventory.conftest import (  # noqa: F401
     add_balance,
+    ADMIN_PASSWORD,  # noqa: F401
     add_movement,
     admin_a,
+    admin_password,
     admin_b,
     as_admin,
     as_admin_b,
@@ -229,3 +231,40 @@ def placed_columns(admin_a):
         "status": "placed", "placed_at": now(), "placed_by": admin_a[0].id, "placed_by_name": admin_a[0].name,
         "estimated_total": Decimal("10.00"),
     }  # fmt: skip
+
+
+@pytest.fixture
+async def order_world(client, as_admin, make_item, make_package, make_supplier, link_supplier, make_vendor):
+    """Farinha (g, shown in kg) and Milho em lata (un, with a Caixa of 12), both sold by Alvorada, which has
+    a primary vendor. `place(*lines)` creates and confirms a purchase; `place_default()` buys 2 kg of flour
+    and 1 box of cans from Alvorada."""
+    from tests.modules.purchasing.purchase_helpers import confirm, created, line
+
+    flour = await make_item(name="Farinha")
+    tins = await make_item(name="Milho em lata", base_unit="un", unit="un")
+    box = await make_package(tins, name="Caixa 12 un", factor="12")
+    alvorada = await make_supplier(name="Alvorada")
+    await link_supplier(alvorada, flour, Decimal("0.0329"))
+    await link_supplier(alvorada, tins, Decimal("3.5"))
+    await make_vendor(alvorada, name="José Santos", phone="11984321120", is_primary=True)
+
+    class World:
+        pass
+
+    world = World()
+    world.flour, world.tins, world.box, world.supplier = flour, tins, box, alvorada
+
+    async def place(*lines, name="Compra da semana"):
+        data = await created(client, as_admin, *lines, name=name)
+        response = await confirm(client, as_admin, data)
+        assert response.status_code == 200, response.text
+        return response.json()["data"]
+
+    async def place_default():
+        return await place(
+            line(flour, "2", "kg", supplier_id=str(alvorada.id)),
+            line(tins, "1", None, package_id=str(box.id), supplier_id=str(alvorada.id)),
+        )
+
+    world.place, world.place_default = place, place_default
+    return world

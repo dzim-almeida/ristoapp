@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18; Revisão 1 em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (compra Feita e `orders[]`); [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`post_purchase_entry`, `reverse_purchase_entry`); [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1 (`get_supplier_summaries`) |
+| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (compra Feita e `orders[]`); [Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`post_purchase_entry`, `reverse_purchase_entry`); [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1 (`get_supplier_summaries`) |
 | Bloqueia     | Spec de frontend de "Receber compra" (fase 4); Análise de preços (Onda 3) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15, 16, 17, 18 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01 a E-04, P-06, T-01 a T-03, §10, Q-03 e Q-07; [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno com senha). Frames "Pedidos 02 a 06" do Figma ([LINKS](../../docs/purchasing/figma/LINKS.md)); as telas usam os nomes "Compra" e "Pedido" da Revisão 1 |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15, 16, 17, 18 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01 a E-04, P-06, T-01 a T-03, §10, Q-03 e Q-07; [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno com senha). Frames "Pedidos 02 a 06" do Figma ([LINKS](../../../docs/purchasing/figma/LINKS.md)); as telas usam os nomes "Compra" e "Pedido" da Revisão 1 |
 
 > **Respostas do usuário (2026-12-18):** Q4 **B** (receber sem o fornecedor da compra) e Q6 **A** (Entrada nova antes do estorno, com a Revisão 1 da Inventory 54). Aplicadas no §6.1, §6.3 e nas decisões D2 e D5.
 
@@ -267,7 +267,7 @@ Papel (`AdminContext`; estoquista `403 FORBIDDEN_ROLE`) → senha (`verify_user_
 
 Por que a Entrada nova vem antes: o estorno exige saldo (`INSUFFICIENT_STOCK`, 54 caso 28). Uma correção de valor costuma chegar dias depois, quando a contagem já baixou parte do que entrou; estornando primeiro, a correção seria recusada. Com a Entrada nova antes, o saldo cobre o estorno sempre que a quantidade nova for pelo menos a parte já consumida.
 
-Efeito no preço do fornecedor: a Entrada nova grava o preço novo; o estorno da antiga não o devolve, porque o preço atual já veio da nova (54 §6.6). **Exceção** resolvida pela Q6 A: se o custo unitário novo for **igual** ao antigo (correção só da quantidade), a 54 não grava nada (`apply_price`, "mesmo valor não muda nada"), o `price_movement_id` continua sendo o da Entrada antiga, e o estorno devolve o preço **anterior** ao recebimento. A [Revisão 1 da Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) resolve: Entrada com o mesmo custo passa a ser a dona do preço (`price_movement_id`), sem histórico novo, e o estorno da antiga não mexe no preço.
+Efeito no preço do fornecedor: a Entrada nova grava o preço novo; o estorno da antiga não o devolve, porque o preço atual já veio da nova (54 §6.6). **Exceção** resolvida pela Q6 A: se o custo unitário novo for **igual** ao antigo (correção só da quantidade), a 54 não grava nada (`apply_price`, "mesmo valor não muda nada"), o `price_movement_id` continua sendo o da Entrada antiga, e o estorno devolve o preço **anterior** ao recebimento. A [Revisão 1 da Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) resolve: Entrada com o mesmo custo passa a ser a dona do preço (`price_movement_id`), sem histórico novo, e o estorno da antiga não mexe no preço.
 
 ### 6.3a. Concluir compra (`receipts.close_purchase`)
 
@@ -314,23 +314,25 @@ O detalhe (`GET /purchases/{purchase_id}`) lê os recebimentos e as entregas da 
 | D14 | Pedido derivado: sem tabela de Pedido; a entrega é a única tabela nova | Decisão do usuário (2026-12-18); ver Purchasing 01 D9 |
 | D15 | Concluir compra cancela os pendentes de todos os Pedidos com um motivo, sem senha | Revisão 1 (design, frame 06) e usuário: vale para a compra inteira; cancelar pendente não mexe no estoque |
 
+> **Revisão 2 (2026-12-19) — implementação:** (1) **Divergência registrada e resolvida sem parar:** a Revisão 1 da Inventory 54 (a Entrada com o mesmo custo toma o preço, caso 31 desta spec) constava como aplicada, mas o código não a tinha. Foi implementada aqui (`apply_price(take_ownership)` e `record_entry_price`, em `inventory`, fora do §3), com o caso 38 da 54; é a mudança prevista e aprovada (Q6 A). (2) Os tipos de saída (`ReceiptOut`, `DeliveryOut`, `MissedDeliveryOut`, `MovementRefOut`) ficam em `schemas/purchases.py`, junto de `PurchaseItemOut`, para não criar import circular; `schemas/receipts.py` tem só os pedidos. (3) A trilha de correção ordena por `created_at` e, no empate (mesma transação), pelo recebimento que substitui vir depois. (4) Caso 49: no lugar da validação da contagem, que exigiria montar uma contagem inteira, o outro escritor do insumo é uma Perda manual (também trava o insumo). (5) Caso 28: um estorno nunca tira a compra de Concluída e uma compra Feita sempre tem pendente, então o teste confere que ela continua Concluída. (6) Prova de concorrência: sem o `FOR NO KEY UPDATE` os casos 44 e 50 falham; o 42 passa mesmo assim, pela rede do índice único (`DELIVERY_ITEMS_MISMATCH`). (7) Fora do §3, apoio: `purchase_helpers.py`, fixture `order_world`, caso 46 da Purchasing 02 reescrito pela rota de entrega.
+
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md): Revisão 1 (aplicada em 2026-12-18, Q6 A) — Entrada com o mesmo custo passa a ser a dona do preço. Implementada na própria Inventory 54, antes desta.
-- [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1: `get_supplier_summaries` no `public.py` (a trava em lote `lock_stock_items` já é pública).
-- [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): `PurchaseOut` e `PurchaseItemOut` com os campos de recebimento; o caso 46 passa a usar a rota de entrega.
-- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](./README.md) com as rotas.
+- [Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md): Revisão 1 (aplicada em 2026-12-18, Q6 A) — Entrada com o mesmo custo passa a ser a dona do preço. Implementada na própria Inventory 54, antes desta.
+- [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) Revisão 1: `get_supplier_summaries` no `public.py` (a trava em lote `lock_stock_items` já é pública).
+- [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): `PurchaseOut` e `PurchaseItemOut` com os campos de recebimento; o caso 46 passa a usar a rota de entrega.
+- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md) com as rotas.
 
 ## 9. Critérios de aceite
 
-- [ ] Entrega grava uma Entrada por insumo, com origem `purchasing`, `reference_code = CP-NNNN`, fornecedor e preço atualizado; "Não veio" deixa o item pendente (casos 01 a 09).
-- [ ] Conclusão automática, "Recebendo" e Pedido derivado (casos 04, 10 e 11).
-- [ ] Recusas de estado, de conjunto, papel e do `inventory`, com o `field` desta rota (casos 12 a 21).
-- [ ] Cancelar recebimento e corrigir com estorno vinculado, senha e papéis (casos 22 a 37).
-- [ ] Concluir compra cancela só os pendentes, com o motivo (casos 38 a 41).
-- [ ] Tudo ou nada (casos 20 e 37); cancelar a compra depois de estornar tudo (caso 36).
-- [ ] Concorrência sem `500`, sem `DeadlockDetected` e sem Entrada dobrada (casos 42 a 51).
-- [ ] Suíte completa do backend verde.
+- [x] Entrega grava uma Entrada por insumo, com origem `purchasing`, `reference_code = CP-NNNN`, fornecedor e preço atualizado; "Não veio" deixa o item pendente (casos 01 a 09).
+- [x] Conclusão automática, "Recebendo" e Pedido derivado (casos 04, 10 e 11).
+- [x] Recusas de estado, de conjunto, papel e do `inventory`, com o `field` desta rota (casos 12 a 21).
+- [x] Cancelar recebimento e corrigir com estorno vinculado, senha e papéis (casos 22 a 37).
+- [x] Concluir compra cancela só os pendentes, com o motivo (casos 38 a 41).
+- [x] Tudo ou nada (casos 20 e 37); cancelar a compra depois de estornar tudo (caso 36).
+- [x] Concorrência sem `500`, sem `DeadlockDetected` e sem Entrada dobrada (casos 42 a 51).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 

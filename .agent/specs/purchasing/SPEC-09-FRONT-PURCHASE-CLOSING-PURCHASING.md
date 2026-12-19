@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 08 de frontend](./SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) (`PurchaseReceive`, cartões de Pedido, faixas de entrega); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (backend: `cancel-receipt`, `correct`, `close`); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: `cancel`) |
+| Dependências | [Purchasing 08 de frontend](./SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) (`PurchaseReceive`, cartões de Pedido, faixas de entrega); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (backend: `cancel-receipt`, `correct`, `close`); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: `cancel`) |
 | Bloqueia     | — (última spec de frontend da Onda 2 em `purchasing`) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 16, 17, 18 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-02 a E-04, P-06, Q-07; Figma **Pedidos 05 · Entrega confirmada · itens abertos** (`2126:1740`, menu ⋯) e **06 · Concluir pedido** (`2134:1838`) ([LINKS](../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados em 2026-12-18 (proposta §3.4 a §3.6, §3.8 e §3.9) |
 

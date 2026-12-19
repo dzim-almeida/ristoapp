@@ -115,3 +115,41 @@ def supplier_inactive(index: int) -> AppError:
         message="Este fornecedor está inativo. Reative-o antes de continuar.",
         field=_line(index, "supplier_id"),
     )
+
+
+# --- receipts (Purchasing 04 §4.5) ----------------------------------------------------------------
+
+
+def purchase_item_not_found() -> AppError:
+    # Also for a line of another purchase or company
+    return NotFoundError(code="PURCHASE_ITEM_NOT_FOUND", message="Insumo da compra não encontrado.")
+
+
+def purchase_not_placed() -> AppError:
+    return ConflictError(code="PURCHASE_NOT_PLACED", message="Esta compra não está aguardando recebimento.")
+
+
+def delivery_items_mismatch() -> AppError:
+    return ConflictError(
+        code="DELIVERY_ITEMS_MISMATCH",
+        message="Os insumos pendentes deste fornecedor mudaram. Recarregue a compra e confira a entrega.",
+    )
+
+
+def delivery_empty() -> AppError:
+    return _unprocessable(
+        "DELIVERY_EMPTY", "Marque ao menos um insumo como recebido. Se nada chegou, não registre a entrega.", "received"
+    )
+
+
+def purchase_item_cancelled() -> AppError:
+    return ConflictError(code="PURCHASE_ITEM_CANCELLED", message="O recebimento deste insumo foi cancelado.")
+
+
+def item_not_received() -> AppError:
+    return ConflictError(code="ITEM_NOT_RECEIVED", message="Este insumo ainda não foi recebido.")
+
+
+def invalid_password() -> AppError:
+    # Never 401: the frontend reads 401 as an expired session (inventory decision 28)
+    return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")

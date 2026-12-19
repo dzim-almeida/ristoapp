@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Inventory 52](../../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (`uq_suppliers_company_id`), [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`uq_inventory_items_company_id`), [Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (origem `purchasing` no livro) |
-| Bloqueia     | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md), [03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md), [04](../SPEC-04-RECEIPTS-PURCHASING.md) |
+| Bloqueia     | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md), [03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md), [04](./SPEC-04-RECEIPTS-PURCHASING.md) |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 4, 5, 10, 12, 13, 15, 16, 17 e 18; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §10 (status), T-01, T-02 e §12 (desempenho). Sem tela |
 
 > **Q3′ A (usuário, 2026-12-18): rascunho sem prazo.** Sai `expires_at` (coluna, `CHECK` e índice) e o `DRAFT_TTL`; rascunho descartado é apagado (as linhas vão em cascata). Decisão 13 do acordo marcada **(corrigido)**.
@@ -33,7 +33,7 @@ Criar o módulo `purchasing` no backend, que hoje não existe (acordo §1.2): pa
 **Fora do escopo**
 - Rotas e regras de compra, rascunho e descarte: [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md).
 - Insumos importantes: [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md).
-- Recebimento, cancelamento e correção: [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md).
+- Recebimento, cancelamento e correção: [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md).
 - Status gravado `expired` e as colunas de recorrência (decisão 14): Onda 3, com a migração dela. Na Onda 2 não existe "Expirado": o rascunho não tem prazo (decisão 13, corrigida; Q3′ A).
 
 ## 3. Arquivos afetados

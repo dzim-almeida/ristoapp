@@ -67,7 +67,13 @@ async def record_entry_price(
 
     if movement.unit_cost is not None:
         supplier_items.apply_price(
-            session, ctx, link, movement.unit_cost, source=SupplierPriceSource.ENTRY, movement_id=movement.id
+            session,
+            ctx,
+            link,
+            movement.unit_cost,
+            source=SupplierPriceSource.ENTRY,
+            movement_id=movement.id,
+            take_ownership=True,
         )
 
 

@@ -64,7 +64,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | B3 | [Purchasing 01](./completed/SPEC-01-FOUNDATION-PURCHASING.md) — fundação do módulo (cinco tabelas, papéis, contador `CP-`) | `purchasing` | Backend + migração | Onda 1 | `tdd`, `migration` |
 | B4 | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) — compra e rascunho, `orders[]` | `purchasing` | Backend | B2, B3 | `tdd` |
 | B5 | [Purchasing 03](./completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md) — insumos importantes | `purchasing` | Backend | B1, B2, B4 | `tdd` |
-| B6 | [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) — entrega por Pedido, estorno, correção, Concluir compra | `purchasing` | Backend | B4 (Inventory 54 já pronta) | `tdd` |
+| B6 | [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) — entrega por Pedido, estorno, correção, Concluir compra | `purchasing` | Backend | B4 (Inventory 54 já pronta) | `tdd` |
 | F1 | [Purchasing 05](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) — base da Onda 2 e lista de Compras | `purchasing` | Frontend | Gate B4 | `tdd`, `design` |
 | F2 | [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) — Nova compra e rascunho | `purchasing` | Frontend | F1, Gate B4 (com a Revisão 2) | `tdd`, `design` |
 | F3 | [Purchasing 07](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) — Sugestão de Compras | `purchasing` | Frontend | F2, Gate B5 | `tdd`, `design` |

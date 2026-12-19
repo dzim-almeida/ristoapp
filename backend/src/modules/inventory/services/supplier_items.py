@@ -72,11 +72,16 @@ def apply_price(
     *,
     source: SupplierPriceSource,
     movement_id: uuid.UUID | None = None,
+    take_ownership: bool = False,
 ) -> bool:
     """The one place a price changes: sets the link and adds the history row. `price` is per BASE unit.
-    Returns False (and writes nothing) when the price is the same. Used by the manual edit, by the base
-    unit change and by the Entrada (Inventory 54). No commit."""
+    Returns False when the price is the same, writing no history. take_ownership (the Entrada only,
+    Inventory 54 Revision 1): the same price confirmed by a newer Entrada passes to it (`price_source`
+    and `price_movement_id`), so the reversal of the older one leaves the price alone. Used by the manual
+    edit, by the base unit change and by the Entrada. No commit."""
     if link.price == price:
+        if take_ownership and price is not None and movement_id is not None and link.price_updated_at is not None:
+            link.price_source, link.price_movement_id = source.value, movement_id
         return False
     # datetime.now, not now(): the rows of one transaction must keep their order (same-transaction ties)
     moment = datetime.now(UTC)

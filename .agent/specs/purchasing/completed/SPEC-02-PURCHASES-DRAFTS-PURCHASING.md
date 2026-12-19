@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-18) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md); [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (vínculos, última compra) |
-| Bloqueia     | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (usa o fornecedor sugerido e o router), [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md) (recebe uma compra Feita); specs de frontend da Onda 2 (fase 4) |
+| Bloqueia     | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (usa o fornecedor sugerido e o router), [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebe uma compra Feita); specs de frontend da Onda 2 (fase 4) |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 12, 13, 18 e 20 (parcial: lista básica); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-06, T-01 a T-03, §10, §12 e Q-04, Q-06. Sem frame (o design vem depois desta fase) |
 
 > **Q3′ A (usuário, 2026-12-18): rascunho sem prazo.** O rascunho fica salvo até alguém dar "Feito" ou **descartar** (`DELETE /purchases/{purchase_id}`, apaga o rascunho). Saem a expiração, `PURCHASE_EXPIRED`, `expires_at` e o status de exibição `expired` da Onda 2. Rascunho não se cancela: descarta-se. Decisão 13 do acordo **(corrigido)**.
@@ -14,7 +14,7 @@
 > 1. **Vocabulário.** O que esta spec chamava de "pedido" (`PD-NNNN`) passa a se chamar **compra** (`CP-NNNN`; usuário: "mudar novamente o nome de Pedidos para Compras"). Rota `/purchases`, tabelas `purchases`, `purchase_items`, `purchase_receipts` e `purchase_counters`, schemas `Purchase*`, erros `PURCHASE_*` (a Purchasing 01 define as tabelas). Código e identificadores em inglês; textos de tela em PT-BR ("Nova compra", "Compras").
 > 2. **Pedido é o grupo de um fornecedor dentro da compra.** Uma compra com itens de fornecedores diferentes tem um **Pedido** por fornecedor, mais o Pedido "Sem fornecedor" para as linhas sem fornecedor. **Decisão do usuário (2026-12-18): o Pedido é derivado, sem tabela própria e sem código próprio**: agrupa as linhas pelo `supplier_id` (o fornecedor continua por linha, decisão 10). O detalhe da compra devolve `orders[]` (§5, §6.7a); o status do Pedido é calculado, nunca gravado.
 > 3. **Fornecedor do Pedido com vendedor principal.** `orders[].supplier` traz o vendedor principal (nome e telefone) que o design mostra sob o nome (leitura nova da [Inventory 55 Revisão 1](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md)). `SupplierRefOut` das linhas não muda.
-> 4. **Nada muda** nas rotas de rascunho (criar, editar, confirmar, descartar, cancelar e listar) além do nome e do prefixo. "Cancelar compra" vale para a compra inteira (usuário); "Concluir compra" é da [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md).
+> 4. **Nada muda** nas rotas de rascunho (criar, editar, confirmar, descartar, cancelar e listar) além do nome e do prefixo. "Cancelar compra" vale para a compra inteira (usuário); "Concluir compra" é da [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md).
 > 5. **Textos de tela:** o status "Feito" aparece como "Feita", "Concluída" e "Cancelada" (concordância com "compra"); os valores do enum continuam `draft`, `placed`, `completed` e `cancelled`.
 
 > **Revisão 2 (2026-12-18) — dados de estoque na linha do rascunho (design da Onda 2, usuário):** o frame da linha do rascunho mostra categoria, Estoque, Uso por dia, Previsão de acabar e Última compra, e o `PurchaseItemOut` não trazia nada disso (achado ao escrever a [Purchasing 06](../SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md)). O usuário aprovou (P2 A) incluir:
@@ -40,7 +40,7 @@ A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" 
 
 **Fora do escopo**
 - "Insumos importantes" (`GET /purchases/recommendations`): [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md).
-- Recebimento, cancelamento de recebimento, correção e os campos de recebimento no `PurchaseOut`: [Purchasing 04](../SPEC-04-RECEIPTS-PURCHASING.md). A regra "cancelar só sem Entrada ativa" nasce aqui e passa a ter efeito quando houver recebimento.
+- Recebimento, cancelamento de recebimento, correção e os campos de recebimento no `PurchaseOut`: [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md). A regra "cancelar só sem Entrada ativa" nasce aqui e passa a ter efeito quando houver recebimento.
 - Visão Geral (filtros por período e fornecedor, cards, atalhos), recorrência e análise de preços: Onda 3.
 - Lista dos fornecedores de um insumo para o seletor: a tela usa `GET /inventory/items/{item_id}/suppliers` (Inventory 53; [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) D5).
 

@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Inventory 54 Revisão 1: a Entrada com o mesmo custo é a dona do preço (backend)
+**Módulos afetados:** inventory (backend), pedida pela Purchasing 04. Sem rota nem migração.
+### Alterado
+- `apply_price` ganha `take_ownership` (só a Entrada o usa): com o preço igual, passa `price_source = entry` e `price_movement_id` para a Entrada nova, sem histórico nem `price_updated_at` novo. O estorno da Entrada antiga deixa de devolver o preço anterior (correção só da quantidade).
+
 ## 2026-12-18 — Inventory 55: leituras de fornecedor, preço e última compra para Compras (backend)
 **Módulos afetados:** inventory (backend). Sem rota, migração ou índice novo.
 ### Adicionado

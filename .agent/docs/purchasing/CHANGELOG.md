@@ -1,5 +1,15 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 04: entrega por Pedido, estorno, correção e Concluir compra (backend)
+**Módulos afetados:** purchasing (backend), inventory (`apply_price` com `take_ownership`, Inventory 54 Revisão 1). Sem migração.
+### Adicionado
+- Rotas `POST /purchases/{id}/deliveries` (um Pedido por vez, tudo ou nada, com "Não veio", `without_supplier` e a data do fato), `.../items/{item_id}/cancel-receipt` e `.../correct` (admin, com senha; a Entrada nova antes do estorno da antiga) e `POST /purchases/{id}/close` (cancela os pendentes com motivo).
+- `PurchaseOut` com recebimentos, entregas, `received_total`, `active_receipts`, diferença recebida e `missed_delivery`; conclusão automática da compra; travas compra → insumos (em lote, por id) → fornecedor → vínculo.
+### Alterado
+- Inventory: `apply_price(take_ownership=True)` na Entrada: o mesmo custo confirmado por uma Entrada mais nova passa a ser dela (sem histórico novo), e o estorno da antiga não mexe no preço (a Revisão 1 da Inventory 54 estava na spec e faltava no código).
+### Verificado
+- 76 testes novos (casos 01 a 51 e a 38 da Inventory 54 Revisão 1); concorrência dos casos 44 e 50 provada sem a trava.
+
 ## 2026-12-18 — Purchasing 03: Insumos importantes (backend)
 **Módulos afetados:** purchasing (backend). Sem migração.
 ### Adicionado
