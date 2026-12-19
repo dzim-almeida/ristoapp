@@ -8,6 +8,9 @@
 | Bloqueia     | Purchasing 15 a 19 de frontend: usam os schemas, o `purchaseService`, as chaves e os nomes de rota que esta spec cria |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisão 3 e §3 ("Fornecedores no menu Compras"); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-03; decisões 3 e 8 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1 (vocabulário); [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1 e D1 (Fornecedores no Estoque **até a Onda 3**). Frames: breadcrumbs de "Listas de compra 01 a 03" (`2149:2372`, `2149:2485`, `2149:2600`) e o botão "Fornecedores" do "Visão Geral 01" (`2149:2261`) |
 
+
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
+
 > **Série de frontend da Onda 3:** Purchasing 14 (esta), 15 (Listas: lista e detalhe), 16 (Nova lista e Editar lista), 17 (Nova compra a partir da lista), 18 (Visão Geral) e 19 (Análise de preços). Uma branch para a série (`feat/purchasing`), um commit por spec, um PR no fim (`AGENT.md` §7). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
 
 > **Gate:** a parte de **Fornecedores** (§5.2) não depende de backend novo e se verifica contra a pilha real já. A parte das **listas** (schemas e `purchaseService`, §7 e §8) fica **não verificada contra a pilha real** até as Purchasing 10 e 11 (backend) estarem implementadas na branch; até lá, `axios-mock-adapter` e, no navegador, API simulada (`page.route`).

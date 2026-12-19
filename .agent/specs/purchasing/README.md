@@ -360,7 +360,7 @@ Saíram, pela Revisão 1: `POST /recurrences/generate`, `PATCH .../status` (paus
 
 ### Specs de frontend da Onda 3 (fase 4)
 
-Feature `frontend/src/features/purchasing/`, que lê a API `/api/v1/purchasing` (e `/inventory/suppliers` no filtro de fornecedor) com schema próprio. **Escritas em 2026-12-19, em backlog, não aprovadas**: o usuário aprova uma a uma. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md), seção "Onda 3" (lidos pelo Figma MCP em estrutura e textos; a comparação visual ficou "não verificada" porque a imagem é bloqueada pelo proxy). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
+Feature `frontend/src/features/purchasing/`, que lê a API `/api/v1/purchasing` (e `/inventory/suppliers` no filtro de fornecedor) com schema próprio. **Escritas em 2026-12-19 e aprovadas uma a uma pelo usuário no mesmo dia**, com os desenhos mínimos "proposta, a aprovar" que trazem; em backlog de implementação. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md), seção "Onda 3" (lidos pelo Figma MCP em estrutura e textos; a comparação visual ficou "não verificada" porque a imagem é bloqueada pelo proxy). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
 
 | Spec | Arquivo | Camada | Situação | Depende de |
 |------|---------|--------|----------|------------|
@@ -394,7 +394,7 @@ Gate backend → frontend: cada spec de frontend é **verificada contra a pilha 
 - **Q-F2 → A** (Purchasing 16 D3): a prévia "Próxima compra" do formulário é calculada na tela, com a regra do backend, só para exibir.
 - **Q-F3 → cartões sem legenda e sem atalhos** (Purchasing 18 §3.1, opção B): só rótulo, valor e ícone, como o frame.
 
-Continuam a aprovar: cada spec, uma a uma, e os desenhos sem frame marcados "proposta, a aprovar".
+Aprovação (2026-12-19): as seis specs e os desenhos sem frame que trazem. Falta só a implementação (roteiro aprovado).
 
 | Rota | Nome | Tela | Spec |
 |------|------|------|------|

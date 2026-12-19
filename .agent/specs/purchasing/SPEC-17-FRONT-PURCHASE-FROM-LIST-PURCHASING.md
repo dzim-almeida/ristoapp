@@ -8,6 +8,9 @@
 | Bloqueia     | Purchasing 18 (a linha "CP-0047 · da lista {nome}" lê a mesma origem) |
 | Referência   | Decisões 1 e 2 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, decisões leves 1, 3, 4 e 5; Purchasing 11 §6.3 (o que a tela faz). Frame **Listas de compra 04 · Nova compra a partir da lista** (`2161:2818`, cópia do "Compra 01 · Nova compra" `2112:1725`) |
 
+
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
+
 > **Gate:** não verificada contra a pilha real até as Purchasing 10 e 11 (backend) estarem implementadas. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
 > **Sem rascunho novo:** esta spec **não** cria editor nem rascunho próprios. Ela semeia o editor da Purchasing 06 com as linhas da lista e manda a origem no primeiro `POST`; tudo o mais (busca, linha aberta, fornecedor, Sugestão de Compras, salvar, Fazer compra, descartar, sair sem salvar, erros) é o da Purchasing 06 e 07.

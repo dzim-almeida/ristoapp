@@ -8,6 +8,9 @@
 | Bloqueia     | Purchasing 19 (o item "Análise de preços" do menu ⋯ abre a vista da 19) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03; decisão 6 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); Purchasing 05 **Revisão 1** (o menu ⋯ substitui o "Sem menu ⋮ na linha"). Frame **Visão Geral 01 · Compras** (`2149:2261`). **Sem frame:** o menu ⋯ das situações que não são Feita, os estados dos cartões, o período inválido e o celular |
 
+
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
+
 > **Gate:** não verificada contra a pilha real até a Purchasing 12 (backend) estar implementada (e a 11 para a origem na linha). Até lá, `axios-mock-adapter` e API simulada no navegador.
 
 > **Q-F3 respondida pelo usuário (2026-12-19): cartões sem legenda e sem atalhos** (opção B, como o frame). Os desenhos mínimos do §9.6 são **proposta, a aprovar pelo usuário**.

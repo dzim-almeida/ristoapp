@@ -8,6 +8,9 @@
 | Bloqueia     | — (a Purchasing 18 liga para a vista pelo menu ⋯; funciona antes desta spec abrindo a compra) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 9, 10, 16, 17, 21 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03; decisão 7 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [aprendizado do contrato](../../docs/purchasing/learn/2026-12-19-design-field-without-contract-check-first.md). Frame **Compra 07 · Análise de preços (compra Concluída)** (`2149:2717`). **Sem frame:** redução de preço, nada recebido, `PURCHASE_NOT_COMPLETED`, celular |
 
+
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
+
 > **Gate:** não verificada contra a pilha real até a Purchasing 13 (backend, com a Revisão 1) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
 > **Desenhos mínimos a aprovar:** os textos sem frame (§8.3, marcados "proposta") e os estados do §9.6.

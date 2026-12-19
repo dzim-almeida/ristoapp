@@ -8,6 +8,9 @@
 | Bloqueia     | Purchasing 16 (o formulário reaproveita a tabela de insumos e os textos do calendário); Purchasing 17 ("Fazer compra" sai do detalhe) |
 | Referência   | Decisões 1 a 5 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1, §3 e §4 (decisões leves 5, 6 e 8); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06. Frames **Listas de compra 01 · Listas** (`2149:2372`) e **Listas de compra 02 · Detalhe da lista** (`2149:2485`) |
 
+
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
+
 > **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend, com a Revisão 2 e a Inventory 55 Revisão 3) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
 > **Q-F1 respondida pelo usuário (2026-12-19): B.** A linha mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra no resumo. Campos na [Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md).

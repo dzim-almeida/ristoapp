@@ -1,6 +1,6 @@
 # Roteiro de implementação — Compras, Onda 3 (`purchasing`)
 
-_Criado em 2026-12-19; perguntas Q-F1 a Q-F3 respondidas no mesmo dia. **Proposto, aguardando aprovação do usuário.** Specs de backend Purchasing 10 a 13 aprovadas e revisadas depois do design (Revisão 1) e a Inventory 55 Revisão 3; specs de frontend Purchasing 14 a 19 **escritas em backlog, ainda não aprovadas** (cada uma é aprovada uma a uma)._
+_Criado em 2026-12-19; perguntas Q-F1 a Q-F3 respondidas no mesmo dia. **Aprovado pelo usuário em 2026-12-19.** Specs de backend Purchasing 10 a 13 aprovadas e revisadas depois do design (Revisão 1) e a Inventory 55 Revisão 3; specs de frontend Purchasing 14 a 19 **aprovadas uma a uma em 2026-12-19** (com os desenhos mínimos "proposta, a aprovar" que trazem), ainda em backlog de implementação._
 
 > **Decisões do usuário que moldam este roteiro (2026-12-19):** (1) a recorrência virou **Lista de compra**, que não gera rascunho nem expira (decisão 1 do design); (2) a lista guarda só os insumos e "Fazer compra" abre a Nova compra com a quantidade zerada (decisão 2); (3) última compra com quantidade: **estender o `inventory`** (Inventory 55 Revisão 3); (4) quantidade zerada **só na tela** (decisão leve 1); (5) Fornecedores no menu Compras, com redirecionamento (decisão 8); (6) tudo na branch `feat/purchasing`.
 
@@ -76,7 +76,7 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 
 ### 3.0. Antes de começar
 
-- **Aprovar as specs de frontend** uma a uma (nenhuma está aprovada) e os desenhos mínimos marcados "proposta, a aprovar". Perguntas respondidas em 2026-12-19: **Q-F1 B**, **Q-F2 A**, **Q-F3** sem legenda nem atalho.
+- **Specs de frontend e desenhos mínimos aprovados** pelo usuário em 2026-12-19 ("Aprovo cada uma"). Perguntas respondidas em 2026-12-19: **Q-F1 B**, **Q-F2 A**, **Q-F3** sem legenda nem atalho.
 - A **Revisão 2 da Purchasing 10** (Q-F1 B: `last_purchase` na lista e no detalhe, `supplier_names` e `suppliers_count` na linha; casos 56 a 63) está escrita: o B1 a implementa junto com o resto da spec (sem migração nova).
 
 ### 3.1. B0 — Inventory 55 Revisão 3 (backend)

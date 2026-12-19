@@ -8,6 +8,9 @@
 | Bloqueia     | — |
 | Referência   | Decisões 1, 2 e 3 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4 (decisões leves 6, 7 e 9); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01. Frame **Listas de compra 03 · Editar lista** (`2149:2600`). **Sem frame:** Nova lista, diálogos de excluir, inativar e sair sem salvar, estados (§9.6) |
 
+
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
+
 > **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
 > **Desenhos mínimos a aprovar:** a Nova lista (§9.1), os diálogos (§9.5) e os estados (§9.6) são **proposta, a aprovar pelo usuário** (skill `series` §6, item 4). A pergunta **Q-F2** (§11, D3) foi respondida pelo usuário em 2026-12-19: **A** (prévia calculada na tela).
