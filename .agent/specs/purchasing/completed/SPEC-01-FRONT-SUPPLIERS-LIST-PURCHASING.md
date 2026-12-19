@@ -15,6 +15,8 @@
 > **Revisão 2 (2026-12-18) — implementação:** (1) a verificação no navegador usou a API simulada (`page.route`), por isso a pilha real fica "não verificada"; (2) arquivos de apoio fora da lista: `features/inventory/README.md` (linha do `route.ts`) e `docs/nav/SUMMARY.md`; (3) `route.ts` do `purchasing` importa `SUPPLIERS_ROUTE_NAME` de `shared/layout/MainLayout/navigation.ts`, como a §5 prevê; (4) o selo de situação leva o ponto (`dot`) do frame e as células de linha inativa herdam a cor esmaecida do `rowMuted`.
 >
 > **Fidelidade — Lista de fornecedores** (Figma `2083:1190`, 1280 / 768 / 390 px): cabeçalho, busca, select, colunas, nome com "N vendedores", vendedor principal com telefone, insumos à direita, selo com ponto e linha inativa esmaecida batem com o frame. Diferenças aceitas: rodapé do `BaseTableFooter` (D7) e sem paginação visível com uma página só; breadcrumb "Estoque" no lugar de "Compras" (Revisão 1); menu lateral é o do sistema. 768 px mantém a tabela; 390 px vira cartões, sem rolagem horizontal; o placeholder da busca é cortado em 390 px (texto da spec).
+>
+> **Revisão 3 (2026-12-19) — Fornecedores passa para Compras ([Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md), D1 desta spec cumprida):** as rotas são filhas de `compras` (`/compras/fornecedores…`, nomes `compras-fornecedores`, `compras-fornecedor-novo` e `compras-fornecedor`), o breadcrumb diz "Início › Compras › Fornecedores", os endereços `/estoque/fornecedores…` redirecionam com a `query` e o botão "Fornecedores" saiu da Visão Geral de Estoque (ele volta no cabeçalho de Compras, Purchasing 18). `SUPPLIERS_ROUTE_NAME` voltou para `features/purchasing/route.ts`.
 
 ---
 

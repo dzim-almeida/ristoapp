@@ -1,5 +1,71 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 19: Análise de preços da compra Concluída (frontend)
+**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
+### Adicionado
+- Na compra **Concluída**, o alternador "Entregas · Análise de preços" (`?vista=analise`, gravada com `router.replace`; ignorada nas outras situações). A Análise lê `GET /purchasing/purchases/{id}/price-analysis` (`usePriceAnalysis`, `price-analysis.schema.ts`) só com a vista aberta.
+- `PriceAnalysisPanel`: resumo Estimado, Pago e Diferença (vermelha quando pagou mais, verde quando pagou menos), barra de dois segmentos (`PriceAnalysisBar`, `role="img"`), legenda com "N% do estimado", a explicação do efeito do preço ("Os preços subiram/baixaram R$ X (Y%) nos N insumos comparados.") e o resto da diferença (insumo sem referência, o que não veio, a quantidade); um `PriceAnalysisOrderCard` por Pedido ("Sem fornecedor" por último) com a tabela por insumo, selos "Sem referência", "Não veio" (com o motivo), "Valor corrigido" e o efeito no Pedido; cartões no celular.
+- Estados: carregando, erro com "Tentar novamente", `PURCHASE_NOT_COMPLETED` (alerta informativo e a compra é relida), nada recebido e redução de preço.
+- Os textos só escolhem entre as parcelas da resposta (`signedMoney`, `signedPercent`, `impactTone`, `paidShareText`, `priceEffectText`, `restText`, `analysisOrderLines` em `utils.ts`); a única conta é a razão pago/estimado do texto.
+### Verificado
+- Casos 1 a 27 mais extras; suíte completa do frontend (452 arquivos, 3537 testes), `vue-tsc`, `lint` e `check_harness.py` limpos.
+- Navegador com a pilha real (Purchasing 13 com a Revisão 1) em 1280 e 390 px. Não verificado no navegador: `PURCHASE_NOT_COMPLETED` e a comparação com o frame `2149:2717`.
+
+## 2026-12-19 — Purchasing 18: Visão Geral de Compras (frontend)
+**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
+### Adicionado
+- `/compras` ganhou a Visão Geral: botões "Listas de compra" e "Fornecedores" ao lado de "Nova compra", as abas acima de quatro cartões do mês (valor comprado, compras do mês, aguardando recebimento, rascunhos abertos; só rótulo e valor, sem legenda nem atalho; "—" e "Tentar novamente" quando falham, sem travar a lista), em `PurchasesSummaryCards` e `usePurchasesSummary`.
+- Filtros de período (`?de=&ate=`) e de fornecedor (`?fornecedor=`, inativos marcados, até 100) na aba Compras, junto de situação, busca e página; período impossível na URL é ignorado; "Limpar filtros" zera os quatro.
+- A linha mostra "CP-NNNN · da lista {nome}" (`source_list`) e ganhou a coluna de ações com o menu ⋯ (`PurchaseRowMenu`) nas duas abas: abrir, receber entrega, análise de preços (`?vista=analise`, a vista é da Purchasing 19), **descartar rascunho** e **cancelar compra** direto da lista (com os diálogos e os erros das Purchasing 06 e 09; cancelar fica desabilitado com recebimento, com a dica à vista).
+- `purchaseService.getPurchasesSummary`, `supplierService.listSupplierOptions`, `usePurchaseRowActions`, `useSupplierOptions`.
+### Verificado
+- Casos 2 a 30 (utils, serviço, filtros na URL, cartões, menu, tabela e tela); suíte completa do frontend (449 arquivos, 3504 testes), `vue-tsc`, `lint` e `check_harness.py` limpos.
+- Navegador com a pilha real em 1280 e 390 px: cartões, origem, filtros de fornecedor e período, menus de cada situação, descartar e cancelar pela lista com os avisos e a releitura dos cartões. Comparação visual com o frame `2149:2261` e o aviso `PURCHASE_NOT_FOUND` do descarte: não verificados no navegador.
+
+## 2026-12-19 — Purchasing 17: Nova compra a partir da lista (frontend)
+**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
+### Adicionado
+- `/compras/nova?lista={id}` (só UUID; outro valor é ignorado): lê o detalhe da lista (`usePurchaseList`) e semeia o editor da Purchasing 06 com o nome, a descrição e uma linha por insumo ativo, na ordem da lista, com o fornecedor da lista (sem fornecedor quando indisponível), a referência, a última compra e a quantidade em branco. Nada é gravado até salvar: "Alterações não salvas" já ao abrir e sair pergunta.
+- Subtítulo "Criada a partir da lista {nome} · ainda não salva" e, depois do primeiro salvamento, "CP-NNNN · da lista {nome} · Criada por …"; o primeiro `POST` manda `source_list_id` (o `PATCH` nunca), e a URL passa a `/compras/{id}` sem `?lista=`.
+- Aviso dos insumos inativos que ficaram de fora; estados "Lista de compra não encontrada" (com "Nova compra" e "Voltar para Listas de compra") e de erro com "Tentar novamente". Lista excluída antes do primeiro salvamento: alerta e o próximo salvamento grava sem a origem.
+### Alterado
+- Em **todo** rascunho: a linha com quantidade em branco mostra "0 {unidade}" em cinza (antes "Informe") e o campo aberto fica vazio com o placeholder "0"; o rodapé do cartão de insumos diz "N com quantidade zerada" (Purchasing 06 ganhou a Revisão 4).
+### Verificado
+- Casos 1 a 21 mais os extras (utils, formulário e salvamento do rascunho, editor, linha, tela); suíte completa do frontend (447 arquivos, 3472 testes), `vue-tsc`, `lint` e `check_harness.py` limpos.
+- Navegador com a pilha real em 1280 e 390 px: "Fazer compra" no detalhe, linhas e rodapé, erro de quantidade em cada linha, salvar com a origem (CP-NNNN · da lista …, também depois de recarregar), descartar, lista inexistente, `?lista=abc` e a pergunta de sair. Não verificado no navegador: o aviso de insumo inativo (só Vitest).
+
+## 2026-12-19 — Purchasing 16: Nova lista e Editar lista (frontend)
+**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
+### Adicionado
+- `/compras/listas/nova` e `/compras/listas/:listId/editar` (`PurchaseListFormView`): cartões "Dados da lista", "Calendário" (semanal com dias marcados, quinzenal, mensal com dia do mês, "Começa em"; seletor no celular) e "Insumos da lista" (busca com "Já na lista", limite de 100, lixeira), barra de salvar fixa no rodapé em 390 px.
+- Prévia "Próxima compra" calculada na tela com a regra do backend (`previewNextDates`), só para exibir.
+- Grava com `POST` na Nova lista e `PATCH` só com o que mudou e `expected_updated_at` na edição; abre o detalhe com "Lista de compra salva." ou "Alterações salvas.". Inativar, excluir ("Lista excluída.") e sair com alterações pedem confirmação; erros do §10 no campo, no insumo ou no alerta, e o conflito oferece "Recarregar e descartar minhas alterações".
+- `PurchaseItemSearchField` e `PurchaseListItemsTable` ganharam props para o formulário (texto, erros, insumo novo).
+### Verificado
+- Casos 1 a 40 (schemas, utils, composables, componentes, tela e rotas); suíte completa do frontend (447 arquivos, 3447 testes), `vue-tsc`, `lint` e `check_harness.py` limpos.
+- Navegador com a pilha real em 1280 e 390 px: Nova lista, Editar (conflito de nome, mensal com dia 31, data passada, sair com alterações, inativar, excluir, lista excluída). Com as rotas desta spec, a verificação de navegador da Purchasing 15 também foi feita com a pilha real (lista, filtros, detalhe, estados vazios e erro).
+
+## 2026-12-19 — Purchasing 15: Listas de compra, lista e detalhe (frontend)
+**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
+### Adicionado
+- `/compras/listas` (rota-mãe `listas`, breadcrumb "Início › Compras › Listas de compra"): tabela com nome, frequência, próxima compra ("Para hoje", data ou "Inativa"), última compra (código e situação), fornecedores e insumos; busca e situação (`?busca`, `?situacao=ativas|inativas`, `?pagina`) na URL; cartões em 390 px.
+- `/compras/listas/:listId`: cabeçalho com selo, frequência e próximas datas, "Editar lista" e "Fazer compra" (`/compras/nova?lista={id}`, desabilitado com a dica quando todos os insumos estão inativos), cartão-resumo (descrição, última compra, quem atualizou) e a tabela de insumos com fornecedor e sua origem, última compra, preço de referência e os avisos do que "Fazer compra" fará. Estados "não encontrada" e erro com "Tentar novamente".
+- `PurchaseListItemsTable` já aceita `removable` e `pendingItemIds` para o formulário da Purchasing 16.
+### Verificado
+- Casos 1 a 34 (utils, filtros, tabelas, telas e rotas); suíte completa do frontend (442 arquivos, 3374 testes), `vue-tsc` e `lint` limpos.
+- A verificação de navegador da tela foi feita depois, com a pilha real, junto da Purchasing 16.
+
+## 2026-12-19 — Purchasing 14: base da Onda 3 e Fornecedores no menu Compras (frontend)
+**Módulos afetados:** purchasing (frontend), inventory (o botão "Fornecedores" saiu da Visão Geral de Estoque), nav (rotas) e `shared/layout` (`SUPPLIERS_ROUTE_NAME` removido).
+### Adicionado
+- Schemas das listas de compra (`purchase-list.schema.ts`: linha, detalhe, insumo, `last_purchase`, `supplier_names`), `source_list` na compra e na linha da lista de compras, tipos, chaves `purchaseLists`/`purchaseList` e as cinco funções do `purchaseService` (`listPurchaseLists`, `getPurchaseList`, `createPurchaseList`, `updatePurchaseList`, `deletePurchaseList`); `createPurchase` aceita `source_list_id`. Nomes das rotas das listas (as rotas entram nas Purchasing 15 e 16).
+- `supplierRedirectRoutes`: `/estoque/fornecedores`, `/novo` e `/:supplierId` redirecionam para os endereços novos, mantendo a `query`.
+### Alterado
+- Fornecedores passou para `/compras/fornecedores…` (rotas filhas de `compras`, nomes `compras-fornecedores`, `compras-fornecedor-novo`, `compras-fornecedor`); breadcrumb "Início › Compras › Fornecedores"; `roles` vêm do pai `compras`. `SUPPLIERS_ROUTE_NAME` voltou para `features/purchasing/route.ts`.
+- Sem subitem na barra lateral (decisão D2): o item "Compras" fica ativo.
+### Verificado
+- Casos 1 a 17 (`service.test.ts`, `purchase-list.schema.test.ts`, `inventory/route.test.ts`, `InventoryView.test.ts`, `router.test.ts`); suíte completa do frontend (437 arquivos, 3330 testes), `vue-tsc` e `lint` limpos; navegador com a pilha real (1280 e 390 px).
+
 ## 2026-12-19 — Purchasing 13: Análise de preços da compra Concluída (backend)
 **Módulos afetados:** purchasing (backend). Sem migração nem `public.py`.
 ### Adicionado
@@ -46,12 +112,12 @@
 - **Q-F2 A:** prévia da próxima compra calculada na tela. **Q-F3:** cartões da Visão Geral sem legenda e sem atalhos (como o frame).
 ### Alterado
 - [Purchasing 10](../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) **Revisão 2**: `last_purchase` (`PurchaseListLastOrderOut`) na linha e no detalhe, `supplier_names` e `suppliers_count` na linha; casos 56 a 63; sem migração nova.
-- Specs de frontend [14](../../specs/purchasing/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md), [15](../../specs/purchasing/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md), [16](../../specs/purchasing/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) e [18](../../specs/purchasing/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) com as respostas; índice e roteiro atualizados. As specs de frontend continuam em backlog, a aprovar uma a uma.
+- Specs de frontend [14](../../specs/purchasing/completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md), [15](../../specs/purchasing/completed/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md), [16](../../specs/purchasing/completed/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) e [18](../../specs/purchasing/completed/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) com as respostas; índice e roteiro atualizados. As specs de frontend continuam em backlog, a aprovar uma a uma.
 
 ## 2026-12-19 — Onda 3: specs de frontend (Purchasing 14 a 19) e roteiro proposto
 **Módulos afetados:** purchasing (specs e docs). Sem código de produção.
 ### Adicionado
-- Specs de frontend da Onda 3, em backlog e **não aprovadas**: [Purchasing 14](../../specs/purchasing/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base das listas e Fornecedores em `/compras/fornecedores`, com redirecionamento das rotas antigas), [15](../../specs/purchasing/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (Listas de compra: lista e detalhe), [16](../../specs/purchasing/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) (Nova lista e Editar lista, inativar e excluir), [17](../../specs/purchasing/SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) (Nova compra a partir da lista, sobre o rascunho da Purchasing 06), [18](../../specs/purchasing/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) (Visão Geral: cartões, filtros de período e fornecedor, botões e menu ⋯ por situação) e [19](../../specs/purchasing/SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) (Análise de preços), cada uma com o Inventário do Figma e a tabela campo do frame × campo da API.
+- Specs de frontend da Onda 3, em backlog e **não aprovadas**: [Purchasing 14](../../specs/purchasing/completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base das listas e Fornecedores em `/compras/fornecedores`, com redirecionamento das rotas antigas), [15](../../specs/purchasing/completed/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (Listas de compra: lista e detalhe), [16](../../specs/purchasing/completed/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) (Nova lista e Editar lista, inativar e excluir), [17](../../specs/purchasing/completed/SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) (Nova compra a partir da lista, sobre o rascunho da Purchasing 06), [18](../../specs/purchasing/completed/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) (Visão Geral: cartões, filtros de período e fornecedor, botões e menu ⋯ por situação) e [19](../../specs/purchasing/completed/SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) (Análise de preços), cada uma com o Inventário do Figma e a tabela campo do frame × campo da API.
 - [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](../../specs/purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-3.md), **proposto**: ordem B0 a B4 e F1 a F6, gate e verificação final; seção da Onda 3 no [índice](../../specs/purchasing/README.md) com rotas e dependências.
 ### Pendente (decisões do usuário)
 - **Q-F1:** o frame das listas mostra a "última compra" da lista e os "fornecedores", que a Purchasing 10 não tem (decisão leve 8). Recomendação C: Revisão 2 da Purchasing 10 só com a última compra.

@@ -28,6 +28,9 @@ export const itemRefSchema = z.object({
 export const packageRefSchema = z.object({ id: z.uuid(), name: z.string().min(1), factor: decimalText })
 export const supplierRefSchema = z.object({ id: z.uuid(), name: z.string().min(1) })
 
+/** The list a purchase came from (Purchasing 11): `id` is null once the list was deleted; the name is a copy. */
+export const sourceListSchema = z.object({ id: z.uuid().nullable(), name: z.string().min(1) })
+
 export const purchaseListEntrySchema = z.object({
   id: z.uuid(),
   code: z.string().regex(/^CP-\d{4,}$/),
@@ -44,6 +47,7 @@ export const purchaseListEntrySchema = z.object({
   items_count: z.number().int().nonnegative(),
   supplier_names: z.array(z.string()).max(3),
   suppliers_count: z.number().int().nonnegative(),
+  source_list: sourceListSchema.nullable(), // Purchasing 11
 })
 
 export const referenceSourceSchema = z.enum(['supplier', 'last_purchase'])
@@ -161,6 +165,7 @@ export const purchaseSchema = z.object({
   active_receipts: z.number().int().nonnegative(),
   items: z.array(purchaseItemSchema),
   orders: z.array(supplierOrderSchema), // the Pedidos; [] on a draft
+  source_list: sourceListSchema.nullable(), // Purchasing 11; null when the purchase did not come from a list
 })
 
 export const purchaseItemOptionSchema = z.object({
@@ -174,3 +179,14 @@ export const purchaseItemOptionSchema = z.object({
   reference_source: referenceSourceSchema.nullable(),
   last_purchase_price: decimalText.nullable(),
 })
+
+/** The four numbers of the month on top of the list of purchases (Purchasing 18 §7.1); `month` is not shown. */
+export const purchasesSummarySchema = z.object({
+  month: z.iso.date(),
+  placed_count: z.number().int().nonnegative(),
+  purchased_total: decimalText,
+  awaiting_receipt_count: z.number().int().nonnegative(),
+  draft_count: z.number().int().nonnegative(),
+})
+/** An option of the supplier filter: from `SupplierListOut`. */
+export const supplierOptionSchema = z.object({ id: z.uuid(), name: z.string().min(1), is_active: z.boolean() })

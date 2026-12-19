@@ -50,6 +50,17 @@ describe('PurchaseLineRow (Purchasing 06 §9.6)', () => {
     expect(wrapper!.get('[data-part="estimate"]').text()).toContain('65,80')
   })
 
+  it('writes a blank quantity as a muted "0 kg" and leaves the open field empty with the placeholder "0" (Purchasing 17 D4)', async () => {
+    await mountRow({ line: line({ quantity: '' }), open: true })
+
+    const summary = wrapper!.get('[data-part="quantity"] p')
+    expect(summary.text()).toBe('0 kg')
+    expect(summary.classes()).toContain('text-text-muted')
+    const input = wrapper!.get('input[name^="quantity-"]')
+    expect((input.element as HTMLInputElement).value).toBe('')
+    expect(input.attributes('placeholder')).toBe('0')
+  })
+
   it('shows a dash and "Sem preço" when there is no reference price', async () => {
     // case 44
     await mountRow({ line: line({ referencePrice: null, referenceSource: null, supplierId: null, supplierName: null }) })

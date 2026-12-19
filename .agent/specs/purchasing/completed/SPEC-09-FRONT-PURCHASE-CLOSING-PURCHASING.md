@@ -366,3 +366,5 @@ Erros: §6.2. Nenhuma ação pede confirmação além do próprio diálogo.
 42. Linha corrigida com "Corrigido em … · antes …".
 43. Linha estornada continua na entrega com "Cancelado" e "Recebimento cancelado · {motivo}".
 44. Faixa de entrega com todos os recebimentos estornados: "recebimentos cancelados".
+
+> **Revisão 2 (2026-12-19):** a compra Concluída ganha o alternador "Entregas · Análise de preços" abaixo do cabeçalho (`?vista=analise`, [Purchasing 19](./SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md)); "Entregas" mostra o conteúdo desta spec sem mudança, e o cabeçalho e o aviso da compra fechada ficam nas duas vistas.

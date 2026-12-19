@@ -2,16 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 05 a 09 de frontend](./completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (feature, rotas `compras`, `purchaseService`, chaves); [Purchasing 01 a 04 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (telas de Fornecedores); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) **com a Revisão 2** (rotas `/purchase-lists`) e [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list`), só para a parte das listas (§3, gate) |
+| Dependências | [Purchasing 05 a 09 de frontend](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (feature, rotas `compras`, `purchaseService`, chaves); [Purchasing 01 a 04 de frontend](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (telas de Fornecedores); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) **com a Revisão 2** (rotas `/purchase-lists`) e [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list`), só para a parte das listas (§3, gate) |
 | Bloqueia     | Purchasing 15 a 19 de frontend: usam os schemas, o `purchaseService`, as chaves e os nomes de rota que esta spec cria |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisão 3 e §3 ("Fornecedores no menu Compras"); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-03; decisões 3 e 8 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1 (vocabulário); [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1 e D1 (Fornecedores no Estoque **até a Onda 3**). Frames: breadcrumbs de "Listas de compra 01 a 03" (`2149:2372`, `2149:2485`, `2149:2600`) e o botão "Fornecedores" do "Visão Geral 01" (`2149:2261`) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisão 3 e §3 ("Fornecedores no menu Compras"); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-03; decisões 3 e 8 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1 (vocabulário); [Purchasing 01 de frontend](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1 e D1 (Fornecedores no Estoque **até a Onda 3**). Frames: breadcrumbs de "Listas de compra 01 a 03" (`2149:2372`, `2149:2485`, `2149:2600`) e o botão "Fornecedores" do "Visão Geral 01" (`2149:2261`) |
 
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
 
-> **Série de frontend da Onda 3:** Purchasing 14 (esta), 15 (Listas: lista e detalhe), 16 (Nova lista e Editar lista), 17 (Nova compra a partir da lista), 18 (Visão Geral) e 19 (Análise de preços). Uma branch para a série (`feat/purchasing`), um commit por spec, um PR no fim (`AGENT.md` §7). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
+> **Revisão 1 (2026-12-19) — implementação:** (1) o contrato real do backend (`purchase_lists.py`, `purchases.py`) foi lido antes dos schemas e confere com o §7 (enums, `last_purchase`, `source_list`); (2) a Purchasing 10 e a 11 já estavam em `completed/`, então a pilha real das listas pôde ser exercitada, mas as telas só chegam nas 15 a 17; (3) arquivos de apoio fora da lista: `PurchasesTable.test.ts`, `PurchasesView.test.ts`, `utils.test.ts` e `service.test.ts` (fixtures de linha da compra ganharam `source_list: null`, previsto no §7.2) e `features/inventory/README.md` (linha do `route.ts`); (4) a verificação no navegador (Chromium, 1280 e 390 px, backend e Vite locais com Postgres 16 do sistema, conta de admin fictícia) conferiu: `/estoque/fornecedores?busca=alvorada&pagina=2` abre `/compras/fornecedores` com a mesma `query`, `/estoque/fornecedores/novo` abre `/compras/fornecedores/novo`, breadcrumb "Início › Compras › Fornecedores (› Cadastrar fornecedor)", item "Compras" ativo (a barra lateral fica recolhida no celular), e a Visão Geral de Estoque com "Grupos", "Importar insumos" e "Novo Insumo" e sem "Fornecedores", sem erro de console. **Não verificado no navegador:** o cozinheiro em `/compras/fornecedores` e no endereço antigo (coberto pelo caso 14 do `route.test.ts`).
+
+> **Série de frontend da Onda 3:** Purchasing 14 (esta), 15 (Listas: lista e detalhe), 16 (Nova lista e Editar lista), 17 (Nova compra a partir da lista), 18 (Visão Geral) e 19 (Análise de preços). Uma branch para a série (`feat/purchasing`), um commit por spec, um PR no fim (`AGENT.md` §7). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](../ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
 
 > **Gate:** a parte de **Fornecedores** (§5.2) não depende de backend novo e se verifica contra a pilha real já. A parte das **listas** (schemas e `purchaseService`, §7 e §8) fica **não verificada contra a pilha real** até as Purchasing 10 e 11 (backend) estarem implementadas na branch; até lá, `axios-mock-adapter` e, no navegador, API simulada (`page.route`).
 
@@ -50,7 +52,7 @@ Lido pelo Figma MCP (`get_metadata`, estrutura e textos) em 2026-12-19; a imagem
 | Listas de compra 02 · Detalhe | `2149:2485` | Breadcrumb "… › Listas de compra › Hortifrúti da semana" |
 | Listas de compra 03 · Editar | `2149:2600` | Breadcrumb "… › Listas de compra › Hortifrúti da semana › Editar" |
 
-**Sem frame** ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Sem frame"): "Fornecedores no menu Compras: só rota, menu e redirecionamento". As telas de Fornecedores ficam como estão (frames da Onda 1, `2083:1190`, `2085:1297`, `2085:1535`), só com o breadcrumb novo.
+**Sem frame** ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md), "Sem frame"): "Fornecedores no menu Compras: só rota, menu e redirecionamento". As telas de Fornecedores ficam como estão (frames da Onda 1, `2083:1190`, `2085:1297`, `2085:1535`), só com o breadcrumb novo.
 
 **Sobras e diferenças do desenho** (a spec vence):
 
@@ -272,7 +274,7 @@ export const purchaseListDetailSchema = z.object({
 
 Os enums são fechados de propósito: um valor novo do backend é mudança de contrato e quebra o parse (aprendizado `frame-fields-missing-from-api`); por isso a série não usa `.catch`.
 
-**Q-F1 respondida (usuário, 2026-12-19: B):** a [Purchasing 10 Revisão 2](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) acrescenta a última compra feita a partir da lista (linha e detalhe) e os fornecedores da linha. O schema acima ganha:
+**Q-F1 respondida (usuário, 2026-12-19: B):** a [Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) acrescenta a última compra feita a partir da lista (linha e detalhe) e os fornecedores da linha. O schema acima ganha:
 
 ```ts
 export const listLastPurchaseSchema = z.object({
@@ -364,10 +366,10 @@ Sem escrita nesta spec. Redirecionamento e permissão:
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md): nota "Revisão N" — Fornecedores em `/compras/fornecedores` desde a Purchasing 14; o botão da Visão Geral de Estoque saiu (D1 dela cumprida).
+- [Purchasing 01 de frontend](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md): nota "Revisão N" — Fornecedores em `/compras/fornecedores` desde a Purchasing 14; o botão da Visão Geral de Estoque saiu (D1 dela cumprida).
 - `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; `docs/nav/SUMMARY.md`; `docs/inventory/CHANGELOG.md` (o botão saiu da Visão Geral de Estoque).
 - `frontend/src/features/purchasing/README.md`: propósito e a tabela (Fornecedores em Compras; schemas das listas).
-- [Índice](./README.md): situação desta spec.
+- [Índice](../README.md): situação desta spec.
 
 ---
 

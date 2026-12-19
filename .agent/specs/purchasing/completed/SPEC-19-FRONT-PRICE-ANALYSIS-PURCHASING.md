@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 08](./completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) e [09](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) de frontend (`PurchaseReceive`, a compra Concluída em leitura); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base da série); backend [Purchasing 13](./completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) **com a Revisão 1** (`quantity_effect`, `without_reference_paid`, `not_received_estimated`, `estimated_total` por linha) |
+| Dependências | [Purchasing 08](./SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) e [09](./SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) de frontend (`PurchaseReceive`, a compra Concluída em leitura); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base da série); backend [Purchasing 13](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) **com a Revisão 1** (`quantity_effect`, `without_reference_paid`, `not_received_estimated`, `estimated_total` por linha) |
 | Bloqueia     | — (a Purchasing 18 liga para a vista pelo menu ⋯; funciona antes desta spec abrindo a compra) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 9, 10, 16, 17, 21 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03; decisão 7 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [aprendizado do contrato](../../docs/purchasing/learn/2026-12-19-design-field-without-contract-check-first.md). Frame **Compra 07 · Análise de preços (compra Concluída)** (`2149:2717`). **Sem frame:** redução de preço, nada recebido, `PURCHASE_NOT_COMPLETED`, celular |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 9, 10, 16, 17, 21 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03; decisão 7 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); [aprendizado do contrato](../../../docs/purchasing/learn/2026-12-19-design-field-without-contract-check-first.md). Frame **Compra 07 · Análise de preços (compra Concluída)** (`2149:2717`). **Sem frame:** redução de preço, nada recebido, `PURCHASE_NOT_COMPLETED`, celular |
 
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
@@ -345,8 +345,8 @@ Nenhuma escrita.
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 09 de frontend](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md): nota "Revisão N" — a compra Concluída ganha o alternador "Entregas · Análise de preços" (Purchasing 19).
-- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
+- [Purchasing 09 de frontend](./SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md): nota "Revisão N" — a compra Concluída ganha o alternador "Entregas · Análise de preços" (Purchasing 19).
+- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
 
 ---
 
@@ -402,3 +402,5 @@ Fixtures fictícias com os números do frame: estimado R$ 236,00, pago R$ 255,70
 25. Linha sem referência: "Sem referência", "R$ 4,20/kg" e "R$ 42,00", "—" nas duas últimas.
 26. Linha que não veio: "Não veio", a referência, "—", o motivo e "fora dos totais"; corrigida: "Valor corrigido".
 27. Rodapé "Os preços subiram R$ 2,10 (+3,0%) neste Pedido"; "Sem fornecedor" no título do Pedido sem fornecedor.
+
+> **Revisão 1 (2026-12-19):** implementada. Desvios: (1) a função de Pedido da §8.3 chama-se `analysisOrderLines` (já existe `orderLines` em `utils.ts`, do recebimento); (2) o frame mostra "H-008 · Hortifrúti", mas a referência do insumo na resposta (`itemRefSchema`) não traz a categoria: a linha mostra só "SKU H-008" (`analysisItemMeta`), sem linha quando não há SKU; (3) a cor `brand` do app é vermelha e se confundiria com o vermelho de "Pago a mais": o segmento e o ponto de "Estimado" (e o "Pago" da barra de redução) usam o tom neutro `text-muted`, e o "Pago a menos" o fundo `border`; (4) o resto da diferença negativo aparece com sinal ("O resto da diferença (−R$ 12,00) …") e, com duas ou mais parcelas, a junção é ", e" como no frame; (5) `PurchaseReceive` avisa a `PurchaseView` pelo evento `notCompleted` do painel e relê a compra (`purchasingKeys.purchase`), e sem nova tentativa em qualquer erro (`retry: false`, como as outras leituras da feature); (6) com insumo recebido sem fornecedor sem referência, "Recebido sem fornecedor" aparece como selo `neutral` (proposta aprovada). **Pilha real:** a Purchasing 13 (com a Revisão 1) já está no backend, então a Análise foi verificada no navegador com ela (1280 e 390 px): alternador, `?vista=analise` mantida ao recarregar, resumo, barra, os dois textos, três Pedidos (um "Sem fornecedor"), linha comparada com subida e com baixa, sem referência, "Não veio" com o motivo, compra em que nada veio e a compra Feita sem alternador. Não verificado no navegador: `PURCHASE_NOT_COMPLETED` (só Vitest) e a comparação com o frame `2149:2717`.

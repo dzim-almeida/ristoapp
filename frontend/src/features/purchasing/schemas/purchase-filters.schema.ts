@@ -15,6 +15,9 @@ export const purchaseQuerySchema = z.object({
     .catch((ctx) => String(ctx.value ?? '').trim().slice(0, PURCHASE_SEARCH_MAX))
     .default(''),
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
+  de: z.iso.date().optional().catch(undefined), // period start, only in the Compras tab (Purchasing 18)
+  ate: z.iso.date().optional().catch(undefined),
+  fornecedor: z.uuid().optional().catch(undefined), // only in the Compras tab
 })
 
 const STATUS_FROM_URL = { feitas: 'placed', concluidas: 'completed', canceladas: 'cancelled' } as const
@@ -28,14 +31,22 @@ export function readPurchaseQuery(query: Record<string, unknown>): PurchaseFilte
     situacao: first(query.situacao),
     busca: first(query.busca),
     pagina: first(query.pagina),
+    de: first(query.de),
+    ate: first(query.ate),
+    fornecedor: first(query.fornecedor),
   })
   const tab = parsed.aba === 'rascunhos' ? 'drafts' : 'purchases'
+  // An impossible period (end before start) is no period; the period and the supplier belong to the Compras tab
+  const impossible = parsed.de !== undefined && parsed.ate !== undefined && parsed.ate < parsed.de
+  const period = tab === 'purchases' && !impossible ? { start: parsed.de ?? null, end: parsed.ate ?? null } : { start: null, end: null }
   return {
     tab,
     // The status filter only exists in the Compras tab
     status: tab === 'purchases' && parsed.situacao ? STATUS_FROM_URL[parsed.situacao] : 'all',
     search: parsed.busca,
     page: parsed.pagina,
+    period,
+    supplierId: tab === 'purchases' ? (parsed.fornecedor ?? null) : null,
   }
 }
 
@@ -45,6 +56,11 @@ export function toPurchaseQuery(filters: PurchaseFilters): Record<string, string
   if (filters.tab === 'drafts') query.aba = 'rascunhos'
   if (filters.tab === 'purchases' && filters.status !== 'all') query.situacao = STATUS_TO_URL[filters.status]
   if (filters.search) query.busca = filters.search
+  if (filters.tab === 'purchases') {
+    if (filters.period.start) query.de = filters.period.start
+    if (filters.period.end) query.ate = filters.period.end
+    if (filters.supplierId) query.fornecedor = filters.supplierId
+  }
   if (filters.page > 1) query.pagina = String(filters.page)
   return query
 }
@@ -55,5 +71,10 @@ export function toPurchaseParams(filters: PurchaseFilters, pageSize: number = PU
   if (filters.tab === 'drafts') params.status = 'draft'
   else if (filters.status !== 'all') params.status = filters.status
   if (filters.search) params.search = filters.search
+  if (filters.tab === 'purchases') {
+    if (filters.period.start) params.date_from = filters.period.start
+    if (filters.period.end) params.date_to = filters.period.end
+    if (filters.supplierId) params.supplier_id = filters.supplierId
+  }
   return params
 }

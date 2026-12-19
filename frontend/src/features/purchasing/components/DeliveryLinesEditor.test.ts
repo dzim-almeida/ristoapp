@@ -34,7 +34,7 @@ async function mountEditor(order = alvorada, props: Record<string, unknown> = {}
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: { render: () => null } },
-      { path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: { render: () => null } },
+      { path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: { render: () => null } },
     ],
   })
   await router.push('/')

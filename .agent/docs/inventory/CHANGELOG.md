@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Purchasing 14: o botão "Fornecedores" saiu da Visão Geral de Estoque (frontend)
+**Módulos afetados:** inventory (frontend), pedida pela [Purchasing 14](../../specs/purchasing/completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md).
+### Alterado
+- `InventoryView` perde o botão "Fornecedores" (Fornecedores passou para `/compras/fornecedores`, decisão 8 do design da Onda 3); `createInventoryRoutes` passa a receber só os redirecionamentos dos endereços antigos `/estoque/fornecedores…`.
+
 ## 2026-12-19 — Inventory 55 Revisão 3: quantidade da última compra (backend)
 **Módulos afetados:** inventory (backend), pedida pela Purchasing 10. Sem rota, migração nem índice.
 ### Adicionado

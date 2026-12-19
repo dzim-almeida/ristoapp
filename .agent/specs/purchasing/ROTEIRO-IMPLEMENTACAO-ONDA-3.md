@@ -65,12 +65,12 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | B2 | [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) — origem da compra | `purchasing` | Backend | B1 | `tdd` |
 | B3 | [Purchasing 12](./completed/SPEC-12-OVERVIEW-PURCHASING.md) — filtros e cartões da Visão Geral | `purchasing` | Backend | B1 (índices), B2 (`source_list` na linha) | `tdd` |
 | B4 | [Purchasing 13](./completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços (com a Revisão 1) | `purchasing` | Backend | Onda 2 (pode ir em paralelo a B1–B3) | `tdd` |
-| F1 | [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) — base da Onda 3 e Fornecedores no menu Compras | `purchasing` | Frontend | Gate B1 e B2 (só a parte das listas) | `tdd` |
-| F2 | [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) — Listas de compra: lista e detalhe | `purchasing` | Frontend | F1, Gate B1 (com a Revisão 2) | `tdd`, `design` |
-| F3 | [Purchasing 16](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) — Nova lista e Editar lista | `purchasing` | Frontend | F2, Gate B1 | `tdd`, `design` |
-| F4 | [Purchasing 17](./SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) — Nova compra a partir da lista | `purchasing` | Frontend | F2, Gate B1 e B2 | `tdd`, `design` |
-| F5 | [Purchasing 18](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) — Visão Geral | `purchasing` | Frontend | F1, F2 (rota das listas), Gate B3 | `tdd`, `design` |
-| F6 | [Purchasing 19](./SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços | `purchasing` | Frontend | F1, Gate B4 | `tdd`, `design` |
+| F1 | [Purchasing 14](./completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) — base da Onda 3 e Fornecedores no menu Compras | `purchasing` | Frontend | Gate B1 e B2 (só a parte das listas) | `tdd` |
+| F2 | [Purchasing 15](./completed/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) — Listas de compra: lista e detalhe | `purchasing` | Frontend | F1, Gate B1 (com a Revisão 2) | `tdd`, `design` |
+| F3 | [Purchasing 16](./completed/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) — Nova lista e Editar lista | `purchasing` | Frontend | F2, Gate B1 | `tdd`, `design` |
+| F4 | [Purchasing 17](./completed/SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) — Nova compra a partir da lista | `purchasing` | Frontend | F2, Gate B1 e B2 | `tdd`, `design` |
+| F5 | [Purchasing 18](./completed/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) — Visão Geral | `purchasing` | Frontend | F1, F2 (rota das listas), Gate B3 | `tdd`, `design` |
+| F6 | [Purchasing 19](./completed/SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços | `purchasing` | Frontend | F1, Gate B4 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`. F3 e F4 podem trocar de ordem; F6 pode ir em paralelo a F2–F5.
 

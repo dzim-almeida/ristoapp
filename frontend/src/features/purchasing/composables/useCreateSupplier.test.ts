@@ -32,7 +32,7 @@ const VALUES: SupplierFormValues = {
 function setup() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: { render: () => null } }],
+    routes: [{ path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: { render: () => null } }],
   })
   const queryClient = new QueryClient()
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
@@ -70,7 +70,7 @@ describe('useCreateSupplier (Purchasing 02 §8.3)', () => {
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: purchasingKeys.all }))
     expect(created).toHaveBeenCalled()
     expect(router.currentRoute.value.params.supplierId).toBe(SUPPLIER.id)
-    expect(push).toHaveBeenCalledWith({ name: 'estoque-fornecedor', params: { supplierId: SUPPLIER.id }, state: { created: true } })
+    expect(push).toHaveBeenCalledWith({ name: 'compras-fornecedor', params: { supplierId: SUPPLIER.id }, state: { created: true } })
   })
 
   it('puts the server message on the name and focuses it when the name already exists', async () => {

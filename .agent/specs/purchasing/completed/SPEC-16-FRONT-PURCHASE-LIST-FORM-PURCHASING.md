@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (rotas `listas`, `PurchaseListItemsTable`, textos do calendário, `usePurchaseList`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (service e schemas); [Purchasing 06](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseItemSearchField`, `useLeaveGuard`, `useNotice`); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`POST`, `PATCH`, `DELETE /purchase-lists`) |
+| Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (rotas `listas`, `PurchaseListItemsTable`, textos do calendário, `usePurchaseList`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (service e schemas); [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseItemSearchField`, `useLeaveGuard`, `useNotice`); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`POST`, `PATCH`, `DELETE /purchase-lists`) |
 | Bloqueia     | — |
-| Referência   | Decisões 1, 2 e 3 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4 (decisões leves 6, 7 e 9); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01. Frame **Listas de compra 03 · Editar lista** (`2149:2600`). **Sem frame:** Nova lista, diálogos de excluir, inativar e sair sem salvar, estados (§9.6) |
+| Referência   | Decisões 1, 2 e 3 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4 (decisões leves 6, 7 e 9); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01. Frame **Listas de compra 03 · Editar lista** (`2149:2600`). **Sem frame:** Nova lista, diálogos de excluir, inativar e sair sem salvar, estados (§9.6) |
 
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
@@ -345,21 +345,21 @@ Decisão sempre pelo `code` (`toApiError`).
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
+- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
 
 ---
 
 ## 13. Critérios de aceite
 
-- [ ] Nova lista grava nome, descrição, calendário e insumos (`POST`) e abre o detalhe com "Lista de compra salva."; a lista nasce Ativa.
-- [ ] Editar lista abre com os valores gravados, a linha "Atualizada por …" e grava só o que mudou (`PATCH` com `expected_updated_at`), abrindo o detalhe com "Alterações salvas.".
-- [ ] Trocar a frequência mostra só o campo dela (dias, dia do mês) e a prévia "Próxima compra: …" acompanha; dados incompletos pedem os dias.
-- [ ] Incluir pela busca ("Já na lista" no repetido; limite de 100), remover pela lixeira.
-- [ ] Inativar pede confirmação; excluir pede confirmação e volta à lista de listas com "Lista excluída."; sair com alterações pergunta.
-- [ ] Erros do §10 no lugar certo; conflito oferece recarregar.
-- [ ] Em 390 px: cartões em coluna, barra fixa no rodapé, sem rolagem horizontal.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam; `check_harness.py` sem achados.
-- [ ] Navegador (skill `verify`) com a API simulada; pilha real **não verificada** até a Purchasing 10 (backend).
+- [x] Nova lista grava nome, descrição, calendário e insumos (`POST`) e abre o detalhe com "Lista de compra salva."; a lista nasce Ativa.
+- [x] Editar lista abre com os valores gravados, a linha "Atualizada por …" e grava só o que mudou (`PATCH` com `expected_updated_at`), abrindo o detalhe com "Alterações salvas.".
+- [x] Trocar a frequência mostra só o campo dela (dias, dia do mês) e a prévia "Próxima compra: …" acompanha; dados incompletos pedem os dias.
+- [x] Incluir pela busca ("Já na lista" no repetido; limite de 100), remover pela lixeira.
+- [x] Inativar pede confirmação; excluir pede confirmação e volta à lista de listas com "Lista excluída."; sair com alterações pergunta.
+- [x] Erros do §10 no lugar certo; conflito oferece recarregar.
+- [x] Em 390 px: cartões em coluna, barra fixa no rodapé, sem rolagem horizontal.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam; `check_harness.py` sem achados.
+- [x] Navegador (skill `verify`) verificado com a pilha real (backend da Purchasing 10 já concluído), em 1280 e 390 px.
 
 ## 14. Casos de teste
 

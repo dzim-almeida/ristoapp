@@ -25,7 +25,7 @@ Ponto de entrada do agente. Leia este arquivo inteiro antes de qualquer tarefa. 
 | `sales` (vendas e baixa de estoque) | Implementado (até Sales 21) | `@/docs/sales/` | `@/specs/sales/` |
 | `stock-count` (contagens de estoque; backend `stock_count`, frontend `features/stock-count`) | Implementado (Stock-Count 01–32; ver o SUMMARY) | `@/docs/stock-count/` | `@/specs/stock-count/` |
 | `ci` (integração contínua e loop de PR) | Implementado (CI-01 e CI-02) | `@/docs/ci/` | `@/specs/ci/` |
-| `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Onda 2 (Compras) implementada: backend Stock-Count 39, Inventory 55 e Purchasing 01–04, frontend Purchasing 05–09 e Transactions 22 (lista, Nova compra, Sugestão de Compras, recebimento por Pedido, ajustes e encerramento); Onda 3 em planejamento: specs de backend Purchasing 10–13 aprovadas, design a seguir | `@/docs/purchasing/` | `@/specs/purchasing/` |
+| `purchasing` (compras: fornecedores, pedidos, recebimento) | Onda 1 (Fornecedores) implementada: backend Inventory 52–54 e frontend Purchasing 01–04; Onda 2 (Compras) implementada: backend Stock-Count 39, Inventory 55 e Purchasing 01–04, frontend Purchasing 05–09 e Transactions 22 (lista, Nova compra, Sugestão de Compras, recebimento por Pedido, ajustes e encerramento); Onda 3 implementada: backend Inventory 55 Revisão 3 e Purchasing 10–13, frontend Purchasing 14–19 (Fornecedores no menu Compras, listas de compra, "Fazer compra" pela lista, Visão Geral completa e Análise de preços) | `@/docs/purchasing/` | `@/specs/purchasing/` |
 
 ### Stack
 

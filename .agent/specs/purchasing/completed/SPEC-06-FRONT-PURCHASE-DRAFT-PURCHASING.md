@@ -314,6 +314,8 @@ Os erros por linha vão em `lines.{i}.quantity` e `lines.{i}.measure`. Valores t
 
 > **Revisão 3 (2026-12-19):** o ramo "compra já foi feita" do `PurchaseView` passou a montar `PurchaseReceive` (Purchasing 08); o texto provisório saiu.
 
+> **Revisão 4 (2026-12-19, Purchasing 17):** a linha com a quantidade em branco passou a mostrar "0 {unidade}" em cinza (antes, "Informe" em âmbar) e o campo aberto continua vazio, com o placeholder "0"; o rodapé do cartão "Insumos da compra" diz "N com quantidade zerada" (em âmbar, antes de "N sem preço, fora do total"), em todo rascunho; o `PurchaseDraftEditor` aceita uma semente e a lista de origem (`seed`, `sourceList`) e `usePurchaseDraftForm` e `useSavePurchaseDraft` ganharam a semente e `sourceListId` (primeiro `POST`).
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)

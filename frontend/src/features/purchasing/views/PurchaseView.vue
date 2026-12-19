@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ArrowLeft, SearchX } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { z } from 'zod'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
@@ -10,11 +11,15 @@ import PurchaseDraftEditor from '../components/PurchaseDraftEditor.vue'
 import PurchaseReceive from '../components/PurchaseReceive.vue'
 import { useNotice } from '../composables/useNotice'
 import { usePurchase } from '../composables/usePurchase'
-import { PURCHASES_LIST_ROUTE_NAME } from '../route'
+import { usePurchaseList } from '../composables/usePurchaseList'
+import { LIST_ITEMS_LEFT_OUT } from '../constants'
+import { PURCHASE_LISTS_ROUTE_NAME, PURCHASE_NEW_ROUTE_NAME, PURCHASES_LIST_ROUTE_NAME } from '../route'
+import { draftFromList } from '../utils'
 
 const props = defineProps<{ purchaseId?: string }>()
 
 const router = useRouter()
+const route = useRoute()
 const purchaseId = computed(() => props.purchaseId)
 const { query, notFound } = usePurchase(purchaseId)
 const { notice, noticeTone, announce } = useNotice()
@@ -24,7 +29,30 @@ const purchase = computed(() => query.data.value ?? null)
 const isNew = computed(() => !props.purchaseId)
 const loadFailed = computed(() => query.isError.value && !notFound.value)
 const loadMessage = computed(() => (query.error.value ? toApiError(query.error.value).message : ''))
-const loading = computed(() => !isNew.value && !purchase.value && !query.isError.value)
+const loading = computed(() => (!isNew.value && !purchase.value && !query.isError.value) || listLoading.value)
+
+// --- a purchase made from a list: `/compras/nova?lista={id}` (Purchasing 17 §9.1) ---------------------
+const listId = computed(() => {
+  const raw = Array.isArray(route.query.lista) ? route.query.lista[0] : route.query.lista
+  return !props.purchaseId && z.uuid().safeParse(raw).success ? (raw as string) : undefined
+})
+const { query: listQuery, notFound: listNotFound } = usePurchaseList(listId)
+const fromList = computed(() => (listId.value && listQuery.data.value ? draftFromList(listQuery.data.value) : null))
+const sourceList = computed(() => (fromList.value && listQuery.data.value ? { id: listQuery.data.value.id, name: listQuery.data.value.name } : null))
+const listLoading = computed(() => Boolean(listId.value) && !listQuery.data.value && !listQuery.isError.value)
+const listFailed = computed(() => Boolean(listId.value) && listQuery.isError.value && !listNotFound.value)
+const listMissing = computed(() => Boolean(listId.value) && listNotFound.value)
+const leftOutText = computed(() => (fromList.value && fromList.value.leftOut > 0 ? LIST_ITEMS_LEFT_OUT(fromList.value.leftOut) : null))
+const listMessage = computed(() => (listQuery.error.value ? toApiError(listQuery.error.value).message : ''))
+
+function blankPurchase(): void {
+  void router.replace({ name: PURCHASE_NEW_ROUTE_NAME })
+}
+
+function backToLists(): void {
+  void router.push({ name: PURCHASE_LISTS_ROUTE_NAME })
+}
+
 const showsDraft = computed(() => isNew.value || purchase.value?.status === 'draft')
 const showsReceive = computed(() => !isNew.value && purchase.value !== null && purchase.value.status !== 'draft' && !notFound.value)
 
@@ -46,7 +74,17 @@ async function reload(): Promise<void> {
       <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
     </div>
 
-    <PurchaseDraftEditor v-if="showsDraft && !loading" ref="editor" :purchase="purchase" @notice="announce" @reload="reload">
+    <BaseAlert v-if="leftOutText && showsDraft && !loading" tone="info" class="mx-auto mb-6 max-w-5xl">{{ leftOutText }}</BaseAlert>
+
+    <PurchaseDraftEditor
+      v-if="showsDraft && !loading && !listMissing && !listFailed"
+      ref="editor"
+      :purchase="purchase"
+      :seed="fromList?.values ?? null"
+      :source-list="sourceList"
+      @notice="announce"
+      @reload="reload"
+    >
       <template #recommendations="slotProps"><slot name="recommendations" v-bind="slotProps" /></template>
     </PurchaseDraftEditor>
 
@@ -59,11 +97,29 @@ async function reload(): Promise<void> {
             <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="navigate">Voltar para Compras</BaseButton>
           </RouterLink>
         </div>
-        <h1 id="purchase-title" class="text-2xl font-bold tracking-tight text-text">Compra</h1>
+        <h1 id="purchase-title" class="text-2xl font-bold tracking-tight text-text">{{ isNew ? 'Nova compra' : 'Compra' }}</h1>
       </header>
 
       <BaseEmptyState
-        v-if="notFound"
+        v-if="listMissing"
+        :icon="SearchX"
+        title="Lista de compra não encontrada"
+        description="Ela pode ter sido excluída. Você pode montar uma compra em branco."
+        as="h2"
+      >
+        <template #actions>
+          <BaseButton @click="blankPurchase">Nova compra</BaseButton>
+          <BaseButton variant="secondary" @click="backToLists">Voltar para Listas de compra</BaseButton>
+        </template>
+      </BaseEmptyState>
+      <BaseAlert v-else-if="listFailed" tone="danger" live>
+        <div class="flex flex-wrap items-center gap-3">
+          <span>{{ listMessage }}</span>
+          <BaseButton variant="secondary" size="sm" @click="listQuery.refetch()">Tentar novamente</BaseButton>
+        </div>
+      </BaseAlert>
+      <BaseEmptyState
+        v-else-if="notFound"
         :icon="SearchX"
         title="Compra não encontrada"
         description="Ela pode ter sido descartada ou não pertencer a esta empresa."

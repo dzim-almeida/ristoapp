@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Building2, ListChecks, Plus } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
 
+import CancelPurchaseDialog from '../components/CancelPurchaseDialog.vue'
 import PurchaseFilters from '../components/PurchaseFilters.vue'
+import PurchasesSummaryCards from '../components/PurchasesSummaryCards.vue'
 import PurchasesTable from '../components/PurchasesTable.vue'
 import { useNotice } from '../composables/useNotice'
 import { usePurchaseFilters } from '../composables/usePurchaseFilters'
+import { usePurchaseRowActions } from '../composables/usePurchaseRowActions'
 import { usePurchases } from '../composables/usePurchases'
-import { PURCHASES_PAGE_SIZE } from '../constants'
-import { PURCHASE_NEW_ROUTE_NAME } from '../route'
+import { usePurchasesSummary } from '../composables/usePurchasesSummary'
+import { useSupplierOptions } from '../composables/useSupplierOptions'
+import { PURCHASE_TAB_OPTIONS, PURCHASES_PAGE_SIZE } from '../constants'
+import { PURCHASE_LISTS_ROUTE_NAME, PURCHASE_NEW_ROUTE_NAME, SUPPLIERS_ROUTE_NAME } from '../route'
+import type { PurchaseTab } from '../types'
 import { draftsNoun, purchasesNoun } from '../utils'
 
 const router = useRouter()
@@ -30,8 +36,12 @@ onMounted(() => {
   }
 })
 
-const { filters, searchText, hasActiveFilters, applySearch, setPage, setTab, setStatus, clear } = usePurchaseFilters()
+const { filters, searchText, hasActiveFilters, applySearch, setPage, setTab, setStatus, setPeriod, setSupplier, clear } = usePurchaseFilters()
 const purchases = usePurchases(filters)
+const summary = usePurchasesSummary()
+const suppliers = useSupplierOptions()
+const rowActions = usePurchaseRowActions(announce)
+const tabOptions = PURCHASE_TAB_OPTIONS.map((option) => ({ ...option }))
 
 const page = computed(() => purchases.data.value)
 const loadError = computed(() => (purchases.error.value ? toApiError(purchases.error.value).message : null))
@@ -59,6 +69,12 @@ function create(): void {
       </div>
       <div data-part="header-actions" class="flex flex-wrap items-center gap-3">
         <!-- BaseButton is always a <button>: RouterLink custom gives it the navigation -->
+        <RouterLink v-slot="{ navigate }" :to="{ name: PURCHASE_LISTS_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="ListChecks" class="w-full sm:w-auto" @click="navigate">Listas de compra</BaseButton>
+        </RouterLink>
+        <RouterLink v-slot="{ navigate }" :to="{ name: SUPPLIERS_ROUTE_NAME }" custom>
+          <BaseButton variant="secondary" :leading-icon="Building2" class="w-full sm:w-auto" @click="navigate">Fornecedores</BaseButton>
+        </RouterLink>
         <RouterLink v-slot="{ navigate }" :to="{ name: PURCHASE_NEW_ROUTE_NAME }" custom>
           <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="navigate">Nova compra</BaseButton>
         </RouterLink>
@@ -69,16 +85,38 @@ function create(): void {
       <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
     </div>
 
+    <div data-part="tabs" class="max-w-full overflow-x-auto">
+      <BaseSegmentedControl
+        :model-value="filters.tab"
+        :options="tabOptions"
+        legend="Tipo de lista"
+        tone="brand"
+        @update:model-value="setTab($event as PurchaseTab)"
+      />
+    </div>
+
+    <PurchasesSummaryCards
+      :summary="summary.data.value ?? null"
+      :loading="summary.isPending.value"
+      :error="summary.isError.value"
+      @retry="summary.refetch()"
+    />
+
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 class="sr-only">{{ isDrafts ? 'Lista de rascunhos' : 'Lista de compras' }}</h2>
       <PurchaseFilters
         v-model:search-text="searchText"
         :tab="filters.tab"
         :status="filters.status"
+        :period="filters.period"
+        :supplier-id="filters.supplierId"
+        :suppliers="suppliers.options.value"
+        :suppliers-failed="suppliers.failed.value"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
-        @update:tab="setTab"
         @update:status="setStatus"
+        @update:period="setPeriod"
+        @update:supplier-id="setSupplier"
       />
       <PurchasesTable
         :purchases="loadError ? [] : (page?.data ?? [])"
@@ -88,9 +126,12 @@ function create(): void {
         :error="loadError"
         :has-filters="hasActiveFilters || filters.page > 1"
         :phone="phone"
+        :actions-disabled="rowActions.busy.value"
         @clear-filters="clear"
         @retry="purchases.refetch()"
         @create="create"
+        @discard="rowActions.askDiscard"
+        @cancel="rowActions.askCancel"
       />
       <BaseTableFooter
         v-if="page && !loadError"
@@ -102,5 +143,25 @@ function create(): void {
         @update:page="setPage"
       />
     </div>
+
+    <BaseConfirmDialog
+      v-model:open="rowActions.discardOpen.value"
+      title="Descartar o rascunho?"
+      confirm-label="Descartar rascunho"
+      cancel-label="Continuar"
+      tone="danger"
+      :loading="rowActions.discarding.value"
+      @confirm="rowActions.discard"
+    >
+      <p>O rascunho {{ rowActions.target.value?.name }} ({{ rowActions.target.value?.code }}) será apagado. O código não volta.</p>
+    </BaseConfirmDialog>
+
+    <CancelPurchaseDialog
+      v-model:open="rowActions.cancelOpen.value"
+      :code="rowActions.target.value?.code ?? ''"
+      :submitting="rowActions.cancelSubmitting.value"
+      :feedback="rowActions.cancelFeedback.value"
+      @confirm="rowActions.cancel"
+    />
   </section>
 </template>

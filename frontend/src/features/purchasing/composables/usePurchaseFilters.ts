@@ -7,6 +7,8 @@ import { readPurchaseQuery, toPurchaseQuery } from '../schemas/purchase-filters.
 import { PURCHASE_SEARCH_MAX } from '../schemas/purchase.schema'
 import type { PurchaseFilters, PurchaseStatusFilter, PurchaseTab } from '../types'
 
+const NO_PERIOD = { start: null, end: null }
+
 /** Filters of the purchase list, kept in the URL (Purchasing 05 §8.4, as useSupplierFilters does). */
 export function usePurchaseFilters() {
   const route = useRoute()
@@ -41,16 +43,21 @@ export function usePurchaseFilters() {
     filters,
     searchText,
     hasActiveFilters: computed(
-      () => Boolean(filters.value.search) || (filters.value.tab === 'purchases' && filters.value.status !== 'all'),
+      () =>
+        Boolean(filters.value.search) ||
+        (filters.value.tab === 'purchases' &&
+          (filters.value.status !== 'all' || Boolean(filters.value.period.start || filters.value.period.end || filters.value.supplierId))),
     ),
     applySearch,
     setPage: (page: number) => write({ ...filters.value, page }),
-    // The tab keeps the search; the status belongs to the Compras tab only
-    setTab: (tab: PurchaseTab) => write({ ...filters.value, tab, status: 'all', page: 1 }),
+    // The tab keeps the search; the status, the period and the supplier belong to the Compras tab only
+    setTab: (tab: PurchaseTab) => write({ ...filters.value, tab, status: 'all', period: NO_PERIOD, supplierId: null, page: 1 }),
     setStatus: (status: PurchaseStatusFilter) => write({ ...filters.value, status, page: 1 }),
+    setPeriod: (period: PurchaseFilters['period']) => write({ ...filters.value, period, page: 1 }),
+    setSupplier: (supplierId: string | null) => write({ ...filters.value, supplierId, page: 1 }),
     clear: async () => {
       searchText.value = ''
-      await write({ tab: filters.value.tab, status: 'all', search: '', page: 1 })
+      await write({ tab: filters.value.tab, status: 'all', search: '', page: 1, period: NO_PERIOD, supplierId: null })
     },
   }
 }

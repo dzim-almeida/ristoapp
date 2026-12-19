@@ -5,7 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseBadge, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
-import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { SUPPLIERS_ROUTE_NAME } from '../route'
 
 import SupplierEditForm from '../components/SupplierEditForm.vue'
 import { useLeaveGuard } from '../composables/useLeaveGuard'

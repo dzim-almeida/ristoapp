@@ -229,6 +229,8 @@ export function toPurchaseParams(filters: PurchaseFilters): Record<string, strin
 
 > **Revisão 1 (2026-12-19) — implementação:** (1) `toPurchaseParams(filters, pageSize = PURCHASES_PAGE_SIZE)`. (2) O `router.test.ts` monta a lista real: ganhou `VueQueryPlugin`, o `listPurchases` simulado, uma rota `compras-nova` provisória (a rota é da Purchasing 06; D9) e o papel técnico `admin` no caso do item ativo, porque o item agora tem `roles`. (3) O gate do backend foi rodado: a Purchasing 02 está em `completed/` na mesma branch e o `PurchaseListOut` real bate com o schema. (4) **Não verificado:** a verificação visual no navegador (1280, 768 e 390 px, com a API simulada) e contra a pilha real não foi feita nesta rodada; a cobertura é a dos 3008 testes do Vitest, `vue-tsc` e lint.
 
+> **Revisão 2 (2026-12-19, Purchasing 18):** a Revisão 1 (design da Onda 3) foi cumprida pela [Purchasing 18](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md): as abas saíram do `PurchaseFilters` para a tela e ficam acima dos quatro cartões do mês; a aba Compras ganhou os filtros de período e fornecedor na URL (`de`, `ate`, `fornecedor`); a linha mostra a origem ("CP-NNNN · da lista …") e ganhou a coluna e o menu ⋯ (`PurchaseRowMenu`), no lugar do "Sem menu ⋮" (D6); o cabeçalho ganhou "Listas de compra" e "Fornecedores".
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)

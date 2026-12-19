@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) ("Fazer compra" no detalhe, `usePurchaseList`); [Purchasing 06](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) e [07](./completed/SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) de frontend (o rascunho e a Sugestão, **reaproveitados**); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (`source_list` no schema, `source_list_id` no `createPurchase`); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (detalhe da lista) e [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra) |
+| Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) ("Fazer compra" no detalhe, `usePurchaseList`); [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) e [07](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) de frontend (o rascunho e a Sugestão, **reaproveitados**); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (`source_list` no schema, `source_list_id` no `createPurchase`); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (detalhe da lista) e [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra) |
 | Bloqueia     | Purchasing 18 (a linha "CP-0047 · da lista {nome}" lê a mesma origem) |
-| Referência   | Decisões 1 e 2 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, decisões leves 1, 3, 4 e 5; Purchasing 11 §6.3 (o que a tela faz). Frame **Listas de compra 04 · Nova compra a partir da lista** (`2161:2818`, cópia do "Compra 01 · Nova compra" `2112:1725`) |
+| Referência   | Decisões 1 e 2 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, decisões leves 1, 3, 4 e 5; Purchasing 11 §6.3 (o que a tela faz). Frame **Listas de compra 04 · Nova compra a partir da lista** (`2161:2818`, cópia do "Compra 01 · Nova compra" `2112:1725`) |
 
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
@@ -251,21 +251,21 @@ Um rascunho com origem reaberto em `/compras/:purchaseId` (salvo antes) mostra o
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 06](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md): nota "Revisão N" — a linha em branco mostra "0 {unidade}" e o rodapé "N com quantidade zerada" (D4); o editor aceita uma semente e a origem (Purchasing 17).
-- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
+- [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md): nota "Revisão N" — a linha em branco mostra "0 {unidade}" e o rodapé "N com quantidade zerada" (D4); o editor aceita uma semente e a origem (Purchasing 17).
+- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
 
 ---
 
 ## 13. Critérios de aceite
 
-- [ ] "Fazer compra" no detalhe abre `/compras/nova?lista={id}` com o nome, a descrição e uma linha por insumo ativo, cada uma com o fornecedor da lista (ou sem fornecedor, se indisponível), a referência e a quantidade "0 {unidade}".
-- [ ] Subtítulo "Criada a partir da lista {nome} · ainda não salva"; "Alterações não salvas" já ao abrir; sair pergunta.
-- [ ] Rodapé "N com quantidade zerada"; salvar e "Fazer compra" pedem a quantidade de cada linha.
-- [ ] O primeiro salvamento manda `source_list_id`; depois, "CP-NNNN · da lista {nome}" no subtítulo e a URL sem `?lista=`.
-- [ ] Insumos inativos ficam de fora com o aviso; lista não encontrada mostra o estado do §9.1.
-- [ ] A Nova compra em branco e o rascunho comum continuam como na Purchasing 06 e 07 (regressão).
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
-- [ ] Navegador (skill `verify`) com a API simulada; pilha real **não verificada** até as Purchasing 10 e 11 (backend).
+- [x] "Fazer compra" no detalhe abre `/compras/nova?lista={id}` com o nome, a descrição e uma linha por insumo ativo, cada uma com o fornecedor da lista (ou sem fornecedor, se indisponível), a referência e a quantidade "0 {unidade}".
+- [x] Subtítulo "Criada a partir da lista {nome} · ainda não salva"; "Alterações não salvas" já ao abrir; sair pergunta.
+- [x] Rodapé "N com quantidade zerada"; salvar e "Fazer compra" pedem a quantidade de cada linha.
+- [x] O primeiro salvamento manda `source_list_id`; depois, "CP-NNNN · da lista {nome}" no subtítulo e a URL sem `?lista=`.
+- [x] Insumos inativos ficam de fora com o aviso; lista não encontrada mostra o estado do §9.1.
+- [x] A Nova compra em branco e o rascunho comum continuam como na Purchasing 06 e 07 (regressão).
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
+- [x] Navegador (skill `verify`) verificado com a pilha real (backend das Purchasing 10 e 11 já concluído), em 1280 e 390 px.
 
 ## 14. Casos de teste
 

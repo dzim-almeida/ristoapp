@@ -124,11 +124,8 @@ function chooseSupplier(value: string | null): void {
         <template v-else>—</template>
       </p>
       <div class="text-sm" data-part="quantity">
-        <template v-if="quantity.main">
-          <p class="font-medium text-text tabular-nums">{{ quantity.main }}</p>
-          <p v-if="quantity.detail" class="text-xs text-text-muted">{{ quantity.detail }}</p>
-        </template>
-        <p v-else class="font-medium text-amber">Informe</p>
+        <p class="font-medium tabular-nums" :class="quantity.blank ? 'text-text-muted' : 'text-text'">{{ quantity.main }}</p>
+        <p v-if="quantity.detail" class="text-xs text-text-muted">{{ quantity.detail }}</p>
       </div>
       <p class="truncate text-sm" :class="line.supplierId ? 'text-text' : 'text-text-muted'" data-part="supplier">
         {{ line.supplierName ?? 'Sem fornecedor' }}
@@ -184,6 +181,7 @@ function chooseSupplier(value: string | null): void {
             :places="places"
             :suffix="suffix"
             :name="`quantity-${line.key}`"
+            placeholder="0"
             @update:model-value="emit('update', { quantity: $event ?? '' })"
           />
         </BaseField>

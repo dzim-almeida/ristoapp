@@ -1,11 +1,14 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { SUPPLIER_ITEMS_PAGE_SIZE, SUPPLIERS_PAGE_SIZE } from './constants'
+import { PURCHASE_LISTS_PAGE_SIZE, SUPPLIER_ITEMS_PAGE_SIZE, SUPPLIER_OPTIONS_PAGE_SIZE, SUPPLIERS_PAGE_SIZE } from './constants'
 import { itemSupplierSchema } from './schemas/item-supplier.schema'
 import { itemPackagesSchema, recommendationsSchema } from './schemas/recommendation.schema'
-import { purchaseItemOptionSchema, purchaseListEntrySchema, purchaseSchema } from './schemas/purchase.schema'
+import { purchaseItemOptionSchema, purchaseListEntrySchema, purchaseSchema, purchasesSummarySchema, supplierOptionSchema } from './schemas/purchase.schema'
 import { toPurchaseParams } from './schemas/purchase-filters.schema'
+import { toPurchaseListParams } from './schemas/purchase-list-filters.schema'
+import { priceAnalysisSchema } from './schemas/price-analysis.schema'
+import { purchaseListDetailSchema, purchaseListRowSchema } from './schemas/purchase-list.schema'
 import { itemOptionSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.schema'
 import type {
@@ -13,25 +16,38 @@ import type {
   ItemOption,
   CorrectReceiptBody,
   CreatePurchaseBody,
+  CreatePurchaseListBody,
   ItemSupplier,
   PackageRef,
   Paginated,
+  PriceAnalysis,
   Purchase,
   PurchaseFilters,
   PurchaseItemOption,
+  PurchaseListDetail,
   PurchaseListEntry,
+  PurchaseListFilters,
+  PurchaseListRow,
+  PurchasesSummary,
   ReceiveDeliveryBody,
   Recommendations,
   UpdatePurchaseBody,
+  UpdatePurchaseListBody,
   Supplier,
   SupplierItem,
   SupplierFilters,
   SupplierListEntry,
+  SupplierOption,
   UpdateSupplierPayload,
 } from './types'
 
 const purchaseListEnvelope = paginatedEnvelope(purchaseListEntrySchema)
+const purchasesSummaryEnvelope = successEnvelope(purchasesSummarySchema)
+const supplierOptionsEnvelope = paginatedEnvelope(supplierOptionSchema)
 const purchaseEnvelope = successEnvelope(purchaseSchema)
+const priceAnalysisEnvelope = successEnvelope(priceAnalysisSchema)
+const purchaseListsEnvelope = paginatedEnvelope(purchaseListRowSchema)
+const purchaseListDetailEnvelope = successEnvelope(purchaseListDetailSchema)
 const recommendationsEnvelope = successEnvelope(recommendationsSchema)
 const itemPackagesEnvelope = successEnvelope(itemPackagesSchema)
 const purchaseItemOptionsEnvelope = successEnvelope(purchaseItemOptionSchema.array())
@@ -55,6 +71,13 @@ export const supplierService = {
     const { data } = await http.get<unknown>('/inventory/suppliers', { params: toSupplierParams(filters) })
     const parsed = supplierListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
+  },
+
+  /** Every supplier (up to the API page maximum) for the filter of the list of purchases, with the inactive ones (D5). */
+  async listSupplierOptions(): Promise<{ options: SupplierOption[]; total: number }> {
+    const { data } = await http.get<unknown>('/inventory/suppliers', { params: { page: 1, page_size: SUPPLIER_OPTIONS_PAGE_SIZE } })
+    const parsed = supplierOptionsEnvelope.parse(data)
+    return { options: parsed.data, total: parsed.meta.total_items }
   },
 
   async getSupplier(supplierId: string): Promise<Supplier> {
@@ -98,9 +121,21 @@ export const purchaseService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
+  /** The numbers of the month for the cards (Purchasing 12). */
+  async getPurchasesSummary(): Promise<PurchasesSummary> {
+    const { data } = await http.get<unknown>('/purchasing/purchases/summary')
+    return purchasesSummaryEnvelope.parse(data).data
+  },
+
   async getPurchase(purchaseId: string): Promise<Purchase> {
     const { data } = await http.get<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}`)
     return purchaseEnvelope.parse(data).data
+  },
+
+  /** Estimated x paid of a completed purchase (Purchasing 13 revision 1); 409 `PURCHASE_NOT_COMPLETED` otherwise. */
+  async getPriceAnalysis(purchaseId: string): Promise<PriceAnalysis> {
+    const { data } = await http.get<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}/price-analysis`)
+    return priceAnalysisEnvelope.parse(data).data
   },
 
   async createPurchase(body: CreatePurchaseBody): Promise<Purchase> {
@@ -181,5 +216,31 @@ export const purchaseService = {
   async listItemSuppliers(itemId: string): Promise<ItemSupplier[]> {
     const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}/suppliers`)
     return itemSuppliersEnvelope.parse(data).data
+  },
+
+  /** The lists of purchase (Purchasing 10 §4.1): `status` only when not "all", `search` only when filled. */
+  async listPurchaseLists(filters: PurchaseListFilters, pageSize = PURCHASE_LISTS_PAGE_SIZE): Promise<Paginated<PurchaseListRow>> {
+    const { data } = await http.get<unknown>('/purchasing/purchase-lists', { params: toPurchaseListParams(filters, pageSize) })
+    const parsed = purchaseListsEnvelope.parse(data)
+    return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async getPurchaseList(listId: string): Promise<PurchaseListDetail> {
+    const { data } = await http.get<unknown>(`/purchasing/purchase-lists/${encodeURIComponent(listId)}`)
+    return purchaseListDetailEnvelope.parse(data).data
+  },
+
+  async createPurchaseList(body: CreatePurchaseListBody): Promise<PurchaseListDetail> {
+    const { data } = await http.post<unknown>('/purchasing/purchase-lists', body)
+    return purchaseListDetailEnvelope.parse(data).data
+  },
+
+  async updatePurchaseList(listId: string, body: UpdatePurchaseListBody): Promise<PurchaseListDetail> {
+    const { data } = await http.patch<unknown>(`/purchasing/purchase-lists/${encodeURIComponent(listId)}`, body)
+    return purchaseListDetailEnvelope.parse(data).data
+  },
+
+  async deletePurchaseList(listId: string): Promise<void> {
+    await http.delete(`/purchasing/purchase-lists/${encodeURIComponent(listId)}`)
   },
 }

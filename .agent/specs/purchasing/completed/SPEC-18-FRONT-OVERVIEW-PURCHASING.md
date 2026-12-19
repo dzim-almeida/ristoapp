@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 05 de frontend](./completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (a lista `/compras`, **estendida**, não duplicada); [Purchasing 09](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) (`CancelPurchaseDialog`, `usePurchaseActions`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (rotas de Fornecedores e das listas, `source_list`); [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (a rota "Listas de compra" existe); backend [Purchasing 12](./completed/SPEC-12-OVERVIEW-PURCHASING.md) (filtros e `GET /purchases/summary`) e [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` na linha) |
+| Dependências | [Purchasing 05 de frontend](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (a lista `/compras`, **estendida**, não duplicada); [Purchasing 09](./SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) (`CancelPurchaseDialog`, `usePurchaseActions`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (rotas de Fornecedores e das listas, `source_list`); [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (a rota "Listas de compra" existe); backend [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) (filtros e `GET /purchases/summary`) e [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` na linha) |
 | Bloqueia     | Purchasing 19 (o item "Análise de preços" do menu ⋯ abre a vista da 19) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03; decisão 6 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); Purchasing 05 **Revisão 1** (o menu ⋯ substitui o "Sem menu ⋮ na linha"). Frame **Visão Geral 01 · Compras** (`2149:2261`). **Sem frame:** o menu ⋯ das situações que não são Feita, os estados dos cartões, o período inválido e o celular |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03; decisão 6 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); Purchasing 05 **Revisão 1** (o menu ⋯ substitui o "Sem menu ⋮ na linha"). Frame **Visão Geral 01 · Compras** (`2149:2261`). **Sem frame:** o menu ⋯ das situações que não são Feita, os estados dos cartões, o período inválido e o celular |
 
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
@@ -314,21 +314,21 @@ O texto do diálogo de descarte é **proposta** (o do editor, Purchasing 06, fal
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 05 de frontend](./completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md): nota "Revisão N" — menu ⋯, cartões, filtros e botões entraram pela Purchasing 18 (cumpre a Revisão 1).
-- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
+- [Purchasing 05 de frontend](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md): nota "Revisão N" — menu ⋯, cartões, filtros e botões entraram pela Purchasing 18 (cumpre a Revisão 1).
+- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
 
 ---
 
 ## 13. Critérios de aceite
 
-- [ ] Cabeçalho com "Listas de compra", "Fornecedores" e "Nova compra", cada um na rota certa.
-- [ ] Os quatro cartões com os números do mês, na ordem do frame, sem legenda nem atalho; erro nos cartões não trava a lista.
-- [ ] Período e fornecedor filtram a aba Compras, ficam na URL e combinam com situação, busca e página.
-- [ ] A linha mostra "CP-NNNN · da lista {nome}" quando a compra veio de uma lista.
-- [ ] Menu ⋯ com os itens de cada situação; descartar e cancelar funcionam da lista, com os avisos; "Cancelar compra" desabilitado com recebimento.
-- [ ] Em 390 px: sem rolagem horizontal; cartões, filtros e linhas empilhados.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
-- [ ] Navegador (skill `verify`, 1280 e 390 px) com a API simulada; pilha real **não verificada** até a Purchasing 12 (backend).
+- [x] Cabeçalho com "Listas de compra", "Fornecedores" e "Nova compra", cada um na rota certa.
+- [x] Os quatro cartões com os números do mês, na ordem do frame, sem legenda nem atalho; erro nos cartões não trava a lista.
+- [x] Período e fornecedor filtram a aba Compras, ficam na URL e combinam com situação, busca e página.
+- [x] A linha mostra "CP-NNNN · da lista {nome}" quando a compra veio de uma lista.
+- [x] Menu ⋯ com os itens de cada situação; descartar e cancelar funcionam da lista, com os avisos; "Cancelar compra" desabilitado com recebimento.
+- [x] Em 390 px: sem rolagem horizontal; cartões, filtros e linhas empilhados.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam.
+- [x] Navegador (skill `verify`, 1280 e 390 px) verificado com a pilha real (backend da Purchasing 12 já concluído).
 
 ## 14. Casos de teste
 

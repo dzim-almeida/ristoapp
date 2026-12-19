@@ -6,6 +6,12 @@ import type { deliveryLineSchema } from './schemas/delivery-form.schema'
 import type { recommendationSchema, recommendationsSchema } from './schemas/recommendation.schema'
 import type { draftLineSchema, PurchaseDraftInput } from './schemas/purchase-draft-form.schema'
 import type {
+  priceAnalysisLineSchema,
+  priceAnalysisOrderSchema,
+  priceAnalysisSchema,
+  priceAnalysisTotalsSchema,
+} from './schemas/price-analysis.schema'
+import type {
   deliverySchema,
   lineStockSchema,
   receiptSchema,
@@ -16,11 +22,33 @@ import type {
   purchaseListEntrySchema,
   purchaseSchema,
   purchaseStatusSchema,
+  purchasesSummarySchema,
+  sourceListSchema,
+  supplierOptionSchema,
 } from './schemas/purchase.schema'
+import type {
+  listLastPurchaseSchema,
+  purchaseListDetailSchema,
+  purchaseListFrequencySchema,
+  purchaseListItemSchema,
+  purchaseListProblemSchema,
+  purchaseListRowSchema,
+  purchaseListStatusSchema,
+} from './schemas/purchase-list.schema'
+import type { purchaseListFormSchema } from './schemas/purchase-list-form.schema'
 import type { supplierListEntrySchema, supplierSchema, vendorSchema } from './schemas/supplier.schema'
 
 export type Vendor = z.infer<typeof vendorSchema>
 export type SupplierListEntry = z.infer<typeof supplierListEntrySchema>
+/** An option of the supplier filter of the list of purchases (Purchasing 18). */
+export type SupplierOption = z.infer<typeof supplierOptionSchema>
+export type PurchasesSummary = z.infer<typeof purchasesSummarySchema>
+/** The price analysis of a completed purchase (Purchasing 19). */
+export type PriceAnalysis = z.infer<typeof priceAnalysisSchema>
+export type PriceAnalysisLine = z.infer<typeof priceAnalysisLineSchema>
+export type PriceAnalysisTotals = z.infer<typeof priceAnalysisTotalsSchema>
+export type PriceAnalysisOrder = z.infer<typeof priceAnalysisOrderSchema>
+export type PurchaseRowAction = 'open' | 'receive' | 'analysis' | 'discard' | 'cancel'
 export type Supplier = z.infer<typeof supplierSchema>
 export type SupplierItem = z.infer<typeof supplierItemSchema>
 export type ItemOption = z.infer<typeof itemOptionSchema>
@@ -63,12 +91,70 @@ export interface CreatePurchaseBody {
   name: string
   description?: string
   items: PurchaseItemRequest[]
+  /** The list "Fazer compra" came from (Purchasing 11, used by Purchasing 17); sent only when there is one. */
+  source_list_id?: string
 }
 export interface UpdatePurchaseBody {
   expected_updated_at: string
   name?: string
   description?: string | null
   items?: PurchaseItemRequest[]
+}
+
+export type SourceList = z.infer<typeof sourceListSchema>
+
+// Purchase lists (Purchasing 14 §7.3)
+export type PurchaseListRow = z.infer<typeof purchaseListRowSchema>
+export type PurchaseListDetail = z.infer<typeof purchaseListDetailSchema>
+export type PurchaseListItem = z.infer<typeof purchaseListItemSchema>
+export type PurchaseListLastPurchase = z.infer<typeof listLastPurchaseSchema>
+export type PurchaseListFrequency = z.infer<typeof purchaseListFrequencySchema>
+export type PurchaseListStatus = z.infer<typeof purchaseListStatusSchema>
+export type PurchaseListProblem = z.infer<typeof purchaseListProblemSchema>
+
+/** The "situação" filter of the list of purchase lists. */
+export type PurchaseListStatusFilter = 'all' | 'active' | 'inactive'
+
+/** The filters of the list of lists (Purchasing 15): the "situação" and the search. */
+export interface PurchaseListFilters {
+  status: PurchaseListStatusFilter
+  search: string
+  page: number
+}
+
+/** `POST /purchase-lists` (Purchasing 10 §5). `starts_on` defaults to today in the list's time zone. */
+export interface CreatePurchaseListBody {
+  name: string
+  description?: string
+  frequency: PurchaseListFrequency
+  weekdays?: number[]
+  month_day?: number
+  starts_on?: string
+  item_ids: string[]
+}
+
+/** `PATCH /purchase-lists/{id}`: `description`, `weekdays` and `month_day` accept `null` to clear; `item_ids` is the full list. */
+export interface UpdatePurchaseListBody {
+  expected_updated_at: string
+  name?: string
+  description?: string | null
+  frequency?: PurchaseListFrequency
+  weekdays?: number[] | null
+  month_day?: number | null
+  starts_on?: string
+  status?: PurchaseListStatus
+  item_ids?: string[]
+}
+
+export type PurchaseListFormValues = z.input<typeof purchaseListFormSchema>
+
+/** What the list form shows after a refused save (Purchasing 16 §7.2). `fields`: `name`, `description`, `weekdays`, `monthDay`, `startsOn`, `items`, `items.{itemId}`. */
+export interface PurchaseListFeedback {
+  alert: string | null
+  stale: boolean
+  notFound: boolean
+  limit: boolean
+  fields: Record<string, string>
 }
 
 export type PurchaseStatus = z.infer<typeof purchaseStatusSchema>
@@ -84,6 +170,10 @@ export interface PurchaseFilters {
   status: PurchaseStatusFilter
   search: string
   page: number
+  /** The date of the purchase, `YYYY-MM-DD`; only in the Compras tab (Purchasing 18). */
+  period: { start: string | null; end: string | null }
+  /** Only in the Compras tab (Purchasing 18). */
+  supplierId: string | null
 }
 
 export interface SupplierFilters {

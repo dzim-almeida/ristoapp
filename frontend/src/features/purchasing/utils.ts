@@ -2,12 +2,33 @@ import type { ApiError } from '@/shared/api/errors'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 import { formatPhone, normalizePhone } from '@/shared/utils/phone'
 
-import { PRICE_SOURCE_LABELS, UNIT_LABELS, UNIT_RATIO_TO_BASE } from './constants'
+import {
+  ANALYSIS_NAMES_MAX,
+  BIWEEKLY_DAYS,
+  CALENDAR_LOOKAHEAD_DAYS,
+  CANCEL_PURCHASE_BLOCKED_HINT,
+  FREQUENCY_LABELS,
+  FROM_LIST_CODE,
+  LIST_TIMEZONE,
+  LIST_PROBLEM_LABELS,
+  PRICE_SOURCE_LABELS,
+  PURCHASE_LIST_ITEMS_REVIEW_NOTICE,
+  PURCHASE_STATUS_BADGES,
+  SUPPLIER_SOURCE_LABELS,
+  UNIT_LABELS,
+  UNIT_RATIO_TO_BASE,
+  WEEKDAY_SHORT,
+} from './constants'
 
 import type {
   CorrectReceiptBody,
   CreatePurchaseBody,
   CreateSupplierPayload,
+  PriceAnalysis,
+  PriceAnalysisLine,
+  PriceAnalysisOrder,
+  PriceAnalysisTotals,
+  CreatePurchaseListBody,
   ActionFeedback,
   Delivery,
   DeliveryFeedback,
@@ -23,13 +44,23 @@ import type {
   PurchaseItemOption,
   PurchaseItemRequest,
   PurchaseListEntry,
+  PurchaseRowAction,
+  PurchaseListDetail,
+  PurchaseListFeedback,
+  PurchaseListFormValues,
+  PurchaseListFrequency,
+  PurchaseListItem,
+  PurchaseListLastPurchase,
+  PurchaseListRow,
   Purchase,
   Receipt,
   ReceiveDeliveryBody,
   SupplierOrder,
   UpdatePurchaseBody,
+  UpdatePurchaseListBody,
   PendingItemChanges,
   Supplier,
+  SupplierOption,
   SupplierItem,
   SupplierItemRef,
   SupplierEditValues,
@@ -73,6 +104,31 @@ export function purchaseDateText(entry: PurchaseListEntry): string {
   if (entry.status === 'cancelled' && entry.cancelled_at) return `Cancelada em ${formatDate(entry.cancelled_at)}`
   if (entry.placed_at) return `Feita em ${formatDate(entry.placed_at)}`
   return `Criada em ${formatDate(entry.created_at)}`
+}
+
+/** "CP-0047 · da lista Hortifrúti da semana", or only the code when the purchase did not come from a list (Purchasing 18). */
+export function sourceListText(entry: Pick<PurchaseListEntry, 'code' | 'source_list'>): string {
+  return entry.source_list ? FROM_LIST_CODE(entry.code, entry.source_list.name) : entry.code
+}
+
+/** The items of the menu ⋯ of a row, by situation (Purchasing 18 §9.4); "Cancelar compra" is blocked by a receipt (D7). */
+export function rowActions(entry: Pick<PurchaseListEntry, 'status' | 'receiving'>): { action: PurchaseRowAction; disabled: boolean; hint: string | null }[] {
+  const item = (action: PurchaseRowAction, disabled = false, hint: string | null = null) => ({ action, disabled, hint })
+  switch (entry.status) {
+    case 'draft':
+      return [item('open'), item('discard')]
+    case 'placed':
+      return [item('open'), item('receive'), item('cancel', entry.receiving, entry.receiving ? CANCEL_PURCHASE_BLOCKED_HINT : null)]
+    case 'completed':
+      return [item('open'), item('analysis')]
+    default:
+      return [item('open')]
+  }
+}
+
+/** "Ceasa Central" or "Ceasa Central (inativo)": the inactive suppliers stay in the filter (D5). */
+export function supplierOptionText(option: Pick<SupplierOption, 'name' | 'is_active'>): string {
+  return option.is_active ? option.name : `${option.name} (inativo)`
 }
 
 /** "A, B, C +2" (the API sends up to 3 names), or "Sem fornecedor" without any. */
@@ -334,16 +390,24 @@ export function draftTotals(lines: DraftLine[]): { total: string; withoutPrice: 
 
 const DAY_MONTH = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
 
-/** "8 kg" | "1 cx 6 L" with the detail "= 6 L" (the display unit), or an empty main while the quantity is blank. */
-export function quantityText(line: DraftLine): { main: string; detail: string | null } {
+/** True while the quantity is blank or not above zero: the line still needs a quantity (Purchasing 17 D4). */
+const isBlankQuantity = (quantity: string): boolean => !/^\d+(\.\d+)?$/.test(quantity.trim()) || Number(quantity) === 0
+
+/** How many lines still have a blank (or zero) quantity: the footer's "N com quantidade zerada". */
+export function blankQuantityCount(lines: DraftLine[]): number {
+  return lines.filter((each) => isBlankQuantity(each.quantity)).length
+}
+
+/** "8 kg" | "1 cx 6 L" with the detail "= 6 L" (the display unit); a blank quantity reads "0 kg" with `blank: true`. */
+export function quantityText(line: DraftLine): { main: string; detail: string | null; blank: boolean } {
   const quantity = line.quantity.trim()
-  if (!/^\d+(\.\d+)?$/.test(quantity)) return { main: '', detail: null }
+  if (isBlankQuantity(quantity)) return { main: `0 ${UNIT_LABELS[line.item.unit]}`, detail: null, blank: true }
   const shown = formatDecimal(quantity)
   const found = measureOf(line.measure)
-  if ('unit' in found) return { main: `${shown} ${UNIT_LABELS[found.unit as (typeof UNIT_KEYS)[number]]}`, detail: null }
+  if ('unit' in found) return { main: `${shown} ${UNIT_LABELS[found.unit as (typeof UNIT_KEYS)[number]]}`, detail: null, blank: false }
   const name = line.packages?.find((each) => each.id === found.package_id)?.name ?? 'embalagem'
   const display = quantityDisplay(line.quantity, line.measure, line.item, line.packages)
-  return { main: `${shown} ${name}`, detail: display === null ? null : `= ${formatDecimal(display)} ${UNIT_LABELS[line.item.unit]}` }
+  return { main: `${shown} ${name}`, detail: display === null ? null : `= ${formatDecimal(display)} ${UNIT_LABELS[line.item.unit]}`, blank: false }
 }
 
 /** "~2 dias · 20/12" (today + coverage); urgent under 7 days; null without a consumption base. */
@@ -389,6 +453,35 @@ export function lineFromOption(option: PurchaseItemOption): DraftLine {
     stock: { balance: option.balance, projected_balance: null, daily_consumption: null, coverage_days: null },
     lastPurchase: null,
     lastPurchasePrice: option.last_purchase_price,
+  }
+}
+
+/** A list item becomes a line (Purchasing 11 §6.3): blank quantity, the display unit, the list's supplier when usable. */
+export function lineFromListItem(item: PurchaseListItem): DraftLine {
+  const usable = item.problem === null
+  return {
+    key: item.item.id,
+    item: item.item,
+    category: item.category,
+    quantity: '', // "0 kg" on screen (D4); the form refuses to save it
+    measure: `unit:${item.item.unit}`,
+    supplierId: usable ? (item.supplier?.id ?? null) : null,
+    supplierName: usable ? (item.supplier?.name ?? null) : null,
+    referencePrice: item.reference_price, // with supplier_unavailable, the API already gives the last purchase's price
+    referenceSource: item.reference_source,
+    packages: item.packages,
+    stock: { balance: item.balance, projected_balance: null, daily_consumption: null, coverage_days: null },
+    lastPurchase: item.last_purchase ? { unit_price: item.last_purchase.unit_price, date: item.last_purchase.date } : null,
+    lastPurchasePrice: item.last_purchase?.unit_price ?? null,
+  }
+}
+
+/** The seed of the editor: the list's name and description and the lines of the active items, in the list's order. */
+export function draftFromList(list: PurchaseListDetail): { values: PurchaseDraftValues; leftOut: number } {
+  const active = [...list.items].filter((each) => each.problem !== 'item_inactive').sort((a, b) => a.position - b.position)
+  return {
+    values: { name: list.name, description: list.description ?? '', lines: active.map(lineFromListItem) },
+    leftOut: list.items.length - active.length,
   }
 }
 
@@ -475,9 +568,14 @@ export function toItemsBody(lines: DraftLine[]): PurchaseItemRequest[] {
   }))
 }
 
-export function toCreateBody(values: PurchaseDraftValues): CreatePurchaseBody {
+export function toCreateBody(values: PurchaseDraftValues, sourceListId: string | null = null): CreatePurchaseBody {
   const description = values.description.trim()
-  return { name: values.name.trim(), ...(description ? { description } : {}), items: toItemsBody(values.lines as DraftLine[]) }
+  return {
+    name: values.name.trim(),
+    ...(description ? { description } : {}),
+    items: toItemsBody(values.lines as DraftLine[]),
+    ...(sourceListId ? { source_list_id: sourceListId } : {}),
+  }
 }
 
 const lineSignature = (line: DraftLine) => `${line.key}|${line.quantity.trim()}|${line.measure}|${line.supplierId ?? ''}`
@@ -842,4 +940,454 @@ export function toCorrectBody(
     reason: form.reason.trim(),
     password: form.password, // as typed, never trimmed
   }
+}
+
+// --- purchase lists (Purchasing 15 §8.3) ----------------------------------------------------------
+
+/** "YYYY-MM-DD" as a day of the calendar: noon UTC, so the browser time zone never shifts it. */
+function calendarDay(date: string): Date {
+  return new Date(`${date}T12:00:00Z`)
+}
+
+/** "21/12" of a calendar day (read at noon UTC, so no time zone moves it). */
+const DAY_MONTH_UTC = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+
+function weekdayShort(date: string): string {
+  return WEEKDAY_SHORT[calendarDay(date).getUTCDay()]!
+}
+
+/** "A", "A e B" or "A, B e C". */
+function joinWithAnd(parts: string[]): string {
+  if (parts.length <= 1) return parts.join('')
+  return `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}`
+}
+
+/** "Diária" | "Semanal · Seg, Qua e Sáb" (ISO 1 to 7 ascending) | "Quinzenal" | "Mensal · dia 5". */
+export function frequencyText(list: Pick<PurchaseListRow, 'frequency' | 'weekdays' | 'month_day'>): string {
+  const label = FREQUENCY_LABELS[list.frequency]
+  if (list.frequency === 'weekly' && list.weekdays?.length) {
+    const days = [...list.weekdays].sort((a, b) => a - b).map((weekday) => WEEKDAY_SHORT[weekday % 7]!)
+    return `${label} · ${joinWithAnd(days)}`
+  }
+  if (list.frequency === 'monthly' && list.month_day !== null) return `${label} · dia ${list.month_day}`
+  return label
+}
+
+/** "seg, 21/12": the column "Próxima compra" of the list. */
+export function nextDateShort(date: string): string {
+  return `${weekdayShort(date).toLowerCase()}, ${DAY_MONTH_UTC.format(calendarDay(date))}`
+}
+
+function dateWithWeekday(date: string): string {
+  return `${weekdayShort(date).toLowerCase()} ${DAY_MONTH_UTC.format(calendarDay(date))}`
+}
+
+/**
+ * "hoje, sáb 19/12 · depois seg 21/12", "seg 21/12 · depois qua 23/12", "seg 21/12", or null without dates.
+ * "hoje" is the server's day (`due_today`), never the browser's clock (Purchasing 15 D2).
+ */
+export function nextDatesText(list: Pick<PurchaseListRow, 'next_dates' | 'due_today'>): string | null {
+  const [first, second] = list.next_dates
+  if (!first) return null
+  const head = list.due_today ? `hoje, ${dateWithWeekday(first)}` : dateWithWeekday(first)
+  return second ? `${head} · depois ${dateWithWeekday(second)}` : head
+}
+
+/** "9 kg · 16/12" (the display unit, never a package) or "Sem compras ainda". */
+export function listLastPurchaseText(last: PurchaseListItem['last_purchase'], unit: DisplayUnit): string {
+  if (last === null) return 'Sem compras ainda'
+  return `${formatDecimal(last.quantity_display, { minPlaces: 0, maxPlaces: 3 })} ${UNIT_LABELS[unit]} · ${DAY_MONTH.format(new Date(last.date))}`
+}
+
+/** The supplier cell of an item: the name and what is under it; the problem cases read "Sem fornecedor". */
+export function listSupplierText(item: Pick<PurchaseListItem, 'supplier' | 'supplier_source' | 'problem'>): { name: string; detail: string | null } {
+  const { supplier } = item
+  if (supplier === null) return { name: 'Sem fornecedor', detail: null }
+  if (item.problem === 'supplier_unavailable') {
+    return { name: 'Sem fornecedor', detail: supplier.is_active ? `${supplier.name} não está mais vinculado` : `${supplier.name} está inativo` }
+  }
+  return { name: supplier.name, detail: item.supplier_source ? SUPPLIER_SOURCE_LABELS[item.supplier_source] : null }
+}
+
+/** The warning of an item; an active supplier under `supplier_unavailable` is an unlinked one (D5). */
+export function listProblemLabel(item: Pick<PurchaseListItem, 'problem' | 'supplier'>): string | null {
+  if (item.problem === 'item_inactive') return LIST_PROBLEM_LABELS.item_inactive
+  if (item.problem === 'supplier_unavailable') {
+    return item.supplier?.is_active === false ? LIST_PROBLEM_LABELS.supplier_unavailable : LIST_PROBLEM_LABELS.supplier_unlinked
+  }
+  return null
+}
+
+export function listsNoun(count: number): string {
+  return count === 1 ? 'lista' : 'listas'
+}
+
+/** "Fazer compra" needs at least one item that is not inactive (§9.3). */
+export function canMakePurchase(list: Pick<PurchaseListDetail, 'items'>): boolean {
+  return list.items.some((item) => item.problem !== 'item_inactive')
+}
+
+/** "Concluída · 16/12" or, with `full`, "Concluída · 16/12/2026"; a placed purchase with a receipt reads "Recebendo". */
+export function listLastOrderText(last: PurchaseListLastPurchase, full = false): string {
+  const label = PURCHASE_STATUS_BADGES[purchaseStatusKey(last)].label
+  return `${label} · ${full ? formatDate(last.date) : DAY_MONTH.format(new Date(last.date))}`
+}
+
+/** "SKU H-008 · Hortifrúti", or only the category without a SKU. */
+export function listItemMeta(item: Pick<PurchaseListItem, 'item' | 'category'>): string {
+  return item.item.sku ? `SKU ${item.item.sku} · ${item.category}` : item.category
+}
+
+
+// --- purchase list form (Purchasing 16 §8.3) -------------------------------------------------------
+
+const TODAY_PARTS = new Intl.DateTimeFormat('en-CA', { timeZone: LIST_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** "YYYY-MM-DD" of the instant in the time zone of the lists (São Paulo): at 01:30 UTC it is still the day before. */
+export function localToday(now: Date, timeZone = LIST_TIMEZONE): string {
+  const format = timeZone === LIST_TIMEZONE ? TODAY_PARTS : new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const parts = Object.fromEntries(format.formatToParts(now).map((part) => [part.type, part.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
+const DAY_MS = 86_400_000
+const dayNumber = (day: string): number => Math.floor(calendarDay(day).getTime() / DAY_MS)
+const isoWeekday = (day: string): number => calendarDay(day).getUTCDay() || 7
+const daysInMonthOf = (day: string): number => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate()
+const addDays = (day: string, count: number): string => new Date(calendarDay(day).getTime() + count * DAY_MS).toISOString().slice(0, 10)
+
+export interface ListCalendar {
+  frequency: PurchaseListFrequency
+  weekdays: number[]
+  monthDay: number | null
+  startsOn: string | null
+}
+
+/**
+ * The next dates of the calendar while it is edited: a mirror of the rule of the server (Purchasing 10 §6.4, decision
+ * D3), only to show the preview. Never before `startsOn`; `[]` while the calendar is incomplete.
+ */
+export function previewNextDates(calendar: ListCalendar, today: string, count = 2): string[] {
+  const { frequency, weekdays, monthDay, startsOn } = calendar
+  if (startsOn === null) return []
+  if (frequency === 'weekly' && weekdays.length === 0) return []
+  if (frequency === 'monthly' && monthDay === null) return []
+  const start = today > startsOn ? today : startsOn
+  const found: string[] = []
+  for (let offset = 0; offset <= CALENDAR_LOOKAHEAD_DAYS && found.length < count; offset += 1) {
+    const day = addDays(start, offset)
+    const matches =
+      frequency === 'daily' ||
+      (frequency === 'weekly' && weekdays.includes(isoWeekday(day))) ||
+      (frequency === 'biweekly' && (dayNumber(day) - dayNumber(startsOn)) % BIWEEKLY_DAYS === 0) ||
+      (frequency === 'monthly' && Number(day.slice(8, 10)) === Math.min(monthDay!, daysInMonthOf(day)))
+    if (matches) found.push(day)
+  }
+  return found
+}
+
+/** An item picked in the search, as the table shows it until the save brings the reading of the server (D4). */
+export function listItemFromOption(option: PurchaseItemOption, position: number): PurchaseListItem {
+  const supplier = option.suggested_supplier
+  return {
+    id: crypto.randomUUID(),
+    position,
+    item: option.item,
+    category: option.category,
+    balance: option.balance,
+    packages: option.packages,
+    supplier: supplier ? { id: supplier.id, name: supplier.name, is_active: true, primary_vendor: null } : null,
+    supplier_source: option.suggested_supplier_source,
+    reference_price: option.reference_price,
+    reference_source: option.reference_source,
+    last_purchase: null,
+    problem: null,
+  }
+}
+
+/** A copy by hand: structuredClone rejects the reactive proxies (`purchasing/learn/2026-12-18-vue-reactive-proxies-break-structuredclone.md`). */
+export function cloneListValues(values: PurchaseListFormValues): PurchaseListFormValues {
+  return {
+    ...values,
+    weekdays: [...values.weekdays],
+    items: values.items.map((each) => ({
+      ...each,
+      item: { ...each.item },
+      packages: each.packages.map((pack) => ({ ...pack })),
+      supplier: each.supplier ? { ...each.supplier, primary_vendor: each.supplier.primary_vendor ? { ...each.supplier.primary_vendor } : null } : null,
+      last_purchase: each.last_purchase ? { ...each.last_purchase } : null,
+    })),
+  }
+}
+
+/** The form values of a list, or of a new one (`null`: Ativa, weekly with no day, starting today, no items). */
+export function toListValues(detail: PurchaseListDetail | null, now: Date): PurchaseListFormValues {
+  if (detail === null) {
+    return { name: '', description: '', status: 'active', frequency: 'weekly', weekdays: [], monthDay: null, startsOn: localToday(now), startsOnChanged: false, items: [] }
+  }
+  return cloneListValues({
+    name: detail.name,
+    description: detail.description ?? '',
+    status: detail.status,
+    frequency: detail.frequency,
+    weekdays: [...(detail.weekdays ?? [])].sort((a, b) => a - b),
+    monthDay: detail.month_day,
+    startsOn: detail.starts_on,
+    startsOnChanged: false,
+    items: detail.items,
+  })
+}
+
+const sortedWeekdays = (values: PurchaseListFormValues): number[] => [...values.weekdays].sort((a, b) => a - b)
+const sameDays = (a: number[], b: number[]): boolean => a.length === b.length && a.every((day, index) => day === b[index])
+const itemIds = (values: PurchaseListFormValues): string[] => values.items.map((each) => each.item.id)
+const sameItems = (a: PurchaseListFormValues, b: PurchaseListFormValues): boolean => {
+  const left = itemIds(a)
+  const right = itemIds(b)
+  return left.length === right.length && left.every((id, index) => id === right[index])
+}
+
+export function toCreateListBody(values: PurchaseListFormValues): CreatePurchaseListBody {
+  const description = values.description.trim()
+  return {
+    name: values.name.trim(),
+    ...(description ? { description } : {}),
+    frequency: values.frequency,
+    ...(values.frequency === 'weekly' ? { weekdays: sortedWeekdays(values) } : {}),
+    ...(values.frequency === 'monthly' && values.monthDay !== null ? { month_day: values.monthDay } : {}),
+    // The server fills today (São Paulo) when it is not sent: only a date the person changed goes
+    ...(values.startsOnChanged && values.startsOn !== null ? { starts_on: values.startsOn } : {}),
+    item_ids: itemIds(values),
+  }
+}
+
+/** Only what changed (D5); the calendar fields follow the rule of §6: the field the old frequency used goes `null`. */
+export function toUpdateListBody(values: PurchaseListFormValues, baseline: PurchaseListFormValues, expectedUpdatedAt: string): UpdatePurchaseListBody {
+  const body: UpdatePurchaseListBody = { expected_updated_at: expectedUpdatedAt }
+  if (values.name.trim() !== baseline.name.trim()) body.name = values.name.trim()
+  if (values.description.trim() !== baseline.description.trim()) body.description = values.description.trim() || null
+  if (values.status !== baseline.status) body.status = values.status
+  if (values.frequency !== baseline.frequency) {
+    body.frequency = values.frequency
+    if (values.frequency === 'weekly') body.weekdays = sortedWeekdays(values)
+    else if (baseline.frequency === 'weekly') body.weekdays = null
+    if (values.frequency === 'monthly') body.month_day = values.monthDay
+    else if (baseline.frequency === 'monthly') body.month_day = null
+  } else {
+    if (values.frequency === 'weekly' && !sameDays(sortedWeekdays(values), sortedWeekdays(baseline))) body.weekdays = sortedWeekdays(values)
+    if (values.frequency === 'monthly' && values.monthDay !== baseline.monthDay) body.month_day = values.monthDay
+  }
+  if (values.startsOn !== null && values.startsOn !== baseline.startsOn) body.starts_on = values.startsOn
+  if (!sameItems(values, baseline)) body.item_ids = itemIds(values)
+  return body
+}
+
+/** How many fields differ from the saved state; zero means nothing to save. */
+export function countListChanges(values: PurchaseListFormValues, baseline: PurchaseListFormValues): number {
+  const checks = [
+    values.name.trim() !== baseline.name.trim(),
+    values.description.trim() !== baseline.description.trim(),
+    values.status !== baseline.status,
+    values.frequency !== baseline.frequency,
+    values.frequency === 'weekly' && !sameDays(sortedWeekdays(values), sortedWeekdays(baseline)),
+    values.frequency === 'monthly' && values.monthDay !== baseline.monthDay,
+    values.startsOn !== baseline.startsOn,
+    !sameItems(values, baseline),
+  ]
+  return checks.filter(Boolean).length
+}
+
+const LIST_FIELD = { name: 'name', description: 'description', weekdays: 'weekdays', month_day: 'monthDay', starts_on: 'startsOn', item_ids: 'items' } as const
+
+/** Turns an API error into what the form shows (§10); decided by the `code`, the item errors by the order that was sent (D6). */
+export function toListErrors(error: ApiError, sentItemIds: string[]): PurchaseListFeedback {
+  const feedback: PurchaseListFeedback = { alert: null, stale: false, notFound: false, limit: false, fields: {} }
+  switch (error.code) {
+    case 'PURCHASE_LIST_CHANGED':
+      return { ...feedback, stale: true, alert: error.message }
+    case 'PURCHASE_LIST_NOT_FOUND':
+      return { ...feedback, notFound: true }
+    case 'PURCHASE_LIST_LIMIT_REACHED':
+      return { ...feedback, limit: true, alert: error.message }
+    case 'PURCHASE_LIST_NAME_TAKEN':
+      return { ...feedback, fields: { name: error.message } }
+    case 'PURCHASE_LIST_STARTS_IN_PAST':
+      return { ...feedback, fields: { startsOn: error.message } }
+    case 'VALIDATION_ERROR':
+    case 'ITEM_NOT_FOUND':
+    case 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED':
+    case 'ITEM_INACTIVE': {
+      let itemErrors = false
+      for (const [path, message] of Object.entries(error.fields)) {
+        const match = /^item_ids\.(\d+)$/.exec(path)
+        if (match) {
+          const id = sentItemIds[Number(match[1])]
+          if (id && !feedback.fields[`items.${id}`]) {
+            feedback.fields[`items.${id}`] = message
+            itemErrors = true
+          }
+        } else if (path in LIST_FIELD) {
+          const mapped = LIST_FIELD[path as keyof typeof LIST_FIELD]
+          if (!feedback.fields[mapped]) feedback.fields[mapped] = message
+        }
+      }
+      if (itemErrors) feedback.alert = PURCHASE_LIST_ITEMS_REVIEW_NOTICE
+      else if (Object.keys(feedback.fields).length === 0) feedback.alert = error.message
+      return feedback
+    }
+  }
+  return { ...feedback, alert: error.message }
+}
+
+// ---- Price analysis (Purchasing 19 §8.3): the texts only pick among the parcels of the answer ----
+
+const MINUS = '\u2212'
+const ZERO = '0.00'
+
+function magnitude(value: string): string {
+  return value.startsWith('-') ? value.slice(1) : value
+}
+
+function negate(value: string): string {
+  return value.startsWith('-') ? value.slice(1) : `-${value}`
+}
+
+/** "+R$ 19,70" | "−R$ 25,00" (U+2212) | "R$ 0,00". */
+export function signedMoney(value: string): string {
+  const order = compareDecimal(value, ZERO)
+  if (order === 0) return formatMoney(ZERO)
+  return `${order > 0 ? '+' : MINUS}${formatMoney(magnitude(value))}`
+}
+
+/** "+7,7%" | "−6,3%" | "0,0%"; null stays null. */
+export function signedPercent(value: string | null): string | null {
+  if (value === null) return null
+  const order = compareDecimal(value, ZERO)
+  const shown = `${formatDecimal(magnitude(value), { minPlaces: 1, maxPlaces: 1 })}%`
+  if (order === 0) return shown
+  return `${order > 0 ? '+' : MINUS}${shown}`
+}
+
+/** Paid more is red, paid less is green, equal or nothing is neutral (D4). */
+export function impactTone(value: string | null): 'danger' | 'success' | 'neutral' {
+  if (value === null) return 'neutral'
+  const order = compareDecimal(value, ZERO)
+  if (order > 0) return 'danger'
+  return order < 0 ? 'success' : 'neutral'
+}
+
+/** "Pago R$ 255,70 · 108,3% do estimado"; null without an estimate. */
+export function paidShareText(totals: Pick<PriceAnalysisTotals, 'estimated_total' | 'paid_total'>): string | null {
+  const estimated = Number(totals.estimated_total)
+  if (!(estimated > 0)) return null
+  const share = ((Number(totals.paid_total) / estimated) * 100).toFixed(1)
+  return `Pago ${formatMoney(totals.paid_total)} · ${formatDecimal(share, { minPlaces: 1, maxPlaces: 1 })}% do estimado`
+}
+
+/** "1 insumo" | "N insumos". */
+export function analysisItemsNoun(count: number): string {
+  return count === 1 ? '1 insumo' : `${count} insumos`
+}
+
+type EffectTotals = Pick<PriceAnalysisTotals, 'price_impact' | 'price_impact_percent'>
+
+/** The effect of the price alone, for the purchase or for one Pedido (D2: no sums here). */
+export function priceEffectText(totals: EffectTotals, comparedCount: number, scope: 'purchase' | 'order'): string {
+  if (comparedCount === 0) {
+    return scope === 'purchase' ? 'Nenhum insumo tinha preço de referência para comparar.' : 'Nenhum insumo comparado neste Pedido.'
+  }
+  const order = compareDecimal(totals.price_impact, ZERO)
+  const tail =
+    scope === 'order'
+      ? ' neste Pedido'
+      : comparedCount === 1
+        ? ' no 1 insumo comparado.'
+        : ` nos ${comparedCount} insumos comparados.`
+  if (order === 0) return `Os preços ficaram iguais${tail}`
+  const percent = signedPercent(totals.price_impact_percent)
+  const amount = `${formatMoney(magnitude(totals.price_impact))}${percent ? ` (${percent})` : ''}`
+  return `Os preços ${order > 0 ? 'subiram' : 'baixaram'} ${amount}${tail}`
+}
+
+function joinParts(parts: string[]): string {
+  if (parts.length <= 1) return parts.join('')
+  return `${parts.slice(0, -1).join(', ')}, e ${parts[parts.length - 1]}`
+}
+
+/** What is left of the difference once the price is taken out: items without reference, items that did not come, the quantity. */
+export function restText(analysis: PriceAnalysis): string | null {
+  const { totals } = analysis
+  const restValue = addDecimal(totals.difference, negate(totals.price_impact), 2) // identity of Purchasing 13 §6.3
+  if (compareDecimal(restValue, ZERO) === 0) return null
+  const parts: string[] = []
+
+  const noReference = analysis.items.filter((line) => line.status === 'received' && line.reference_price === null && line.paid_total !== null)
+  if (noReference.length > 0 && compareDecimal(totals.without_reference_paid, ZERO) !== 0) {
+    if (noReference.length <= ANALYSIS_NAMES_MAX) {
+      for (const line of noReference) parts.push(`${signedMoney(line.paid_total as string)} de ${line.item.name}, que não tinha preço de referência`)
+    } else {
+      parts.push(`${signedMoney(totals.without_reference_paid)} de ${noReference.length} insumos sem preço de referência`)
+    }
+  }
+
+  const notCame = analysis.items.filter((line) => line.status === 'cancelled' && line.estimated_total !== null)
+  if (notCame.length > 0 && compareDecimal(totals.not_received_estimated, ZERO) !== 0) {
+    if (notCame.length <= ANALYSIS_NAMES_MAX) {
+      for (const line of notCame) parts.push(`${signedMoney(negate(magnitude(line.estimated_total as string)))} de ${line.item.name}, que não veio`)
+    } else {
+      parts.push(`${signedMoney(negate(magnitude(totals.not_received_estimated)))} de ${notCame.length} insumos que não vieram`)
+    }
+  }
+
+  const quantityOrder = compareDecimal(totals.quantity_effect, ZERO)
+  if (quantityOrder !== 0) {
+    parts.push(`${signedMoney(totals.quantity_effect)} porque chegou ${quantityOrder > 0 ? 'mais' : 'menos'} do que o pedido`)
+  }
+
+  if (parts.length === 0) return null // a rest the lines cannot explain: say nothing instead of an empty sentence
+  const shown = compareDecimal(restValue, ZERO) > 0 ? formatMoney(restValue) : signedMoney(restValue)
+  return `O resto da diferença (${shown}) não é preço: ${joinParts(parts)}.`
+}
+
+/** The lines of a Pedido: received by position, then the ones that did not come (D8). */
+export function analysisOrderLines(analysis: PriceAnalysis, order: PriceAnalysisOrder): PriceAnalysisLine[] {
+  const key = order.supplier?.id ?? null
+  const own = analysis.items.filter((line) => (line.supplier?.id ?? null) === key)
+  const byPosition = (a: PriceAnalysisLine, b: PriceAnalysisLine) => a.position - b.position
+  return [
+    ...own.filter((line) => line.status === 'received').sort(byPosition),
+    ...own.filter((line) => line.status === 'cancelled').sort(byPosition),
+  ]
+}
+
+/** The received lines that had a reference price: the ones the price effect speaks about. */
+export function comparedLinesCount(lines: PriceAnalysisLine[]): number {
+  return lines.filter((line) => line.status === 'received' && line.reference_price !== null && line.price_impact !== null).length
+}
+
+type UnitKey = keyof typeof UNIT_LABELS
+
+/** "9 kg". */
+export function analysisQuantityText(quantity: string, unit: UnitKey): string {
+  return `${formatDecimal(quantity)} ${UNIT_LABELS[unit]}`
+}
+
+/** "R$ 5,20/kg". */
+export function unitMoneyText(value: string, unit: UnitKey): string {
+  return `${formatMoney(value)}/${UNIT_LABELS[unit]}`
+}
+
+/** "+R$ 0,40/kg". */
+export function signedUnitMoney(value: string, unit: UnitKey): string {
+  return `${signedMoney(value)}/${UNIT_LABELS[unit]}`
+}
+
+/** 1 when more was paid than estimated, -1 when less, 0 when equal (the bar and the legend of the summary). */
+export function compareTotals(totals: Pick<PriceAnalysisTotals, 'paid_total' | 'estimated_total'>): -1 | 0 | 1 {
+  return compareDecimal(totals.paid_total, totals.estimated_total)
+}
+
+/** "SKU H-008", or null: the item reference of the analysis carries no category (Purchasing 19 §3, revision 1). */
+export function analysisItemMeta(item: { sku: string | null }): string | null {
+  return item.sku ? `SKU ${item.sku}` : null
 }

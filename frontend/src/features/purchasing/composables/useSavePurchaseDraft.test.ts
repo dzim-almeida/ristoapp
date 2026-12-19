@@ -8,6 +8,7 @@ import { ApiError } from '@/shared/api/errors'
 
 import { DRAFT_SAVED_NOTICE, PURCHASE_DISCARDED_NOTICE, PURCHASE_NOT_DRAFT_NOTICE, PURCHASE_PLACED_NOTICE } from '../constants'
 import { line, purchase } from '../purchase.fixtures'
+import { LIST_GONE_ON_SAVE } from '../constants'
 import { purchaseService } from '../service'
 import type { Purchase } from '../types'
 import { usePurchaseDraftForm } from './usePurchaseDraftForm'
@@ -18,7 +19,7 @@ const stub = { render: () => null }
 const announce = vi.fn()
 const allowNextLeave = vi.fn()
 
-async function setup(initial: Purchase | null) {
+async function setup(initial: Purchase | null, origin: string | null = null) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -29,19 +30,20 @@ async function setup(initial: Purchase | null) {
   })
   await router.push(initial ? `/compras/${initial.id}` : '/compras/nova')
   const source: Ref<Purchase | null> = ref(initial)
+  const sourceListId = ref<string | null>(origin)
   let api!: ReturnType<typeof useSavePurchaseDraft>
   let form!: ReturnType<typeof usePurchaseDraftForm>
   const Host = defineComponent({
     setup() {
       form = usePurchaseDraftForm(source)
-      api = useSavePurchaseDraft({ purchase: source, form, allowNextLeave, announce })
+      api = useSavePurchaseDraft({ purchase: source, form, allowNextLeave, announce, sourceListId })
       return () => null
     },
   })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = mount(Host, { global: { plugins: [router, [VueQueryPlugin, { queryClient: client }]] } })
   await flushPromises()
-  return { api, form, wrapper, client, source }
+  return { api, form, wrapper, client, source, sourceListId }
 }
 
 const apiError = (code: string, message = 'Falhou', fields: { field: string; message: string }[] = [], status = 409) =>
@@ -182,5 +184,62 @@ describe('useSavePurchaseDraft (Purchasing 06 §8.5)', () => {
   it('toPurchaseFeedback falls back to the message', () => {
     expect(toPurchaseFeedback(apiError('PURCHASE_NOT_FOUND')).notFound).toBe(true)
     expect(toPurchaseFeedback(apiError('SOMETHING', 'Algo'))).toMatchObject({ alert: 'Algo', fields: {} })
+  })
+})
+
+describe('useSavePurchaseDraft with a source list (Purchasing 17 §8.4)', () => {
+  const LIST_ID = '11111111-1111-4111-8111-111111111111'
+
+  async function filled() {
+    const created = await setup(null, LIST_ID)
+    created.form.values.name = 'Hortifrúti da semana'
+    created.form.addLine(line({ quantity: '2' }))
+    return created
+  }
+
+  it('sends source_list_id on the first POST and never on the PATCH', async () => {
+    // case 9
+    const create = vi.spyOn(purchaseService, 'createPurchase').mockResolvedValue(purchase())
+    const update = vi.spyOn(purchaseService, 'updatePurchase').mockResolvedValue(purchase())
+    const { api, form } = await filled()
+
+    await api.save()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ source_list_id: LIST_ID }))
+
+    form.values.name = 'Outro'
+    await api.save()
+    expect(update).toHaveBeenCalledOnce()
+    expect(update.mock.calls[0]![1]).not.toHaveProperty('source_list_id')
+  })
+
+  it('"Fazer compra" on an unsaved purchase creates with the origin and then confirms', async () => {
+    // case 10
+    const create = vi.spyOn(purchaseService, 'createPurchase').mockResolvedValue(purchase())
+    const confirm = vi.spyOn(purchaseService, 'confirmPurchase').mockResolvedValue(purchase({ status: 'placed' }))
+    const { api } = await filled()
+
+    await api.place()
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ source_list_id: LIST_ID }))
+    expect(confirm).toHaveBeenCalledWith(purchase().id, purchase().updated_at)
+  })
+
+  it('warns when the origin list was deleted, keeps the form and saves without the origin next time', async () => {
+    // case 11
+    const create = vi
+      .spyOn(purchaseService, 'createPurchase')
+      .mockRejectedValueOnce(apiError('PURCHASE_LIST_NOT_FOUND', 'Lista não encontrada', [{ field: 'source_list_id', message: 'Lista não encontrada' }], 404))
+      .mockResolvedValueOnce(purchase())
+    const { api, form, sourceListId } = await filled()
+
+    await api.save()
+
+    expect(api.feedback.value?.alert).toBe(LIST_GONE_ON_SAVE)
+    expect(sourceListId.value).toBeNull()
+    expect(form.values.name).toBe('Hortifrúti da semana')
+    expect(form.lines.value).toHaveLength(1)
+
+    await api.save()
+    expect(create.mock.calls[1]![0]).not.toHaveProperty('source_list_id')
   })
 })

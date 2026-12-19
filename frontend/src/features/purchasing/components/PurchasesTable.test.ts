@@ -25,6 +25,7 @@ const ENTRY: PurchaseListEntry = {
   items_count: 3,
   supplier_names: ['Alvorada', 'Beta'],
   suppliers_count: 4,
+  source_list: null,
 }
 
 const router = createRouter({
@@ -132,5 +133,38 @@ describe('PurchasesTable (Purchasing 05 §9.2)', () => {
     expect(text).toContain('Alvorada, Beta +2')
     expect(text).toContain('3 insumos · R$ 1.234,50')
     expect(text).toContain('Feita')
+  })
+
+  describe('overview (Purchasing 18 §9.5)', () => {
+    it('writes the origin below the name when the purchase came from a list, and only the code otherwise', () => {
+      // case 21
+      mountTable({ purchases: [{ ...ENTRY, code: 'CP-0047', source_list: { id: ID, name: 'Hortifrúti da semana' } }, { ...ENTRY, id: 'other', code: 'CP-0046' }] })
+
+      const rows = wrapper!.findAll('tbody tr')
+      expect(rows[0]!.text()).toContain('CP-0047 · da lista Hortifrúti da semana')
+      expect(rows[1]!.text()).toContain('CP-0046')
+      expect(rows[1]!.text()).not.toContain('da lista')
+    })
+
+    it.each([['purchases'], ['drafts']])('has a column of actions with the menu ⋯ of each row in the %s tab', (tab) => {
+      // case 22
+      mountTable({ tab, purchases: [{ ...ENTRY, status: tab === 'drafts' ? 'draft' : 'placed' }] })
+
+      expect(wrapper!.get('thead').text()).toContain('Ações')
+      expect(wrapper!.find('tbody tr button[aria-label="Ações da compra CP-0042"]').exists()).toBe(true)
+    })
+
+    it('puts the menu ⋯ in the card on the phone, and forwards discard and cancel', () => {
+      // case 22
+      mountTable({ phone: true })
+
+      expect(wrapper!.find('button[aria-label="Ações da compra CP-0042"]').exists()).toBe(true)
+    })
+
+    it('waits while an action is going on', () => {
+      mountTable({ actionsDisabled: true })
+
+      expect(wrapper!.get('button[aria-label="Ações da compra CP-0042"]').attributes('aria-disabled')).toBe('true')
+    })
   })
 })

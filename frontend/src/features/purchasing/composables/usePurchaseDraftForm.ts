@@ -28,11 +28,13 @@ function toValues(purchase: Purchase | null): PurchaseDraftValues {
 
 /**
  * Values, lines and the baseline of the draft screen (Purchasing 06 §8.4). `baseline` is the last saved state;
- * "dirty" is `changeCount > 0` over the normalized values.
+ * "dirty" is `changeCount > 0` over the normalized values. A `seed` (the list of Purchasing 17) fills the values of a purchase that
+ * does not exist yet while the baseline stays empty, so the form is dirty from the start: nothing was saved.
  */
-export function usePurchaseDraftForm(purchase: Ref<Purchase | null>) {
+export function usePurchaseDraftForm(purchase: Ref<Purchase | null>, seed?: Ref<PurchaseDraftValues | null>) {
   const baseline = ref<PurchaseDraftValues>(toValues(purchase.value))
   const values = reactive<PurchaseDraftValues>(cloneValues(baseline.value))
+  let seeded = false
   /** One open line at a time; a new line opens at once. */
   const openKey = ref<string | null>(null)
 
@@ -92,6 +94,15 @@ export function usePurchaseDraftForm(purchase: Ref<Purchase | null>) {
     load(baseline.value)
     openKey.value = null
   }
+
+  /** The seed fills the form once, while it is still untouched; what the user typed is never overwritten. */
+  function applySeed(): void {
+    if (seeded || !seed?.value || purchase.value !== null || isDirty.value) return
+    seeded = true
+    load(seed.value)
+  }
+  applySeed()
+  if (seed) watch(seed, applySeed)
 
   // The purchase of the route arrived or changed under a clean form: follow it
   watch(

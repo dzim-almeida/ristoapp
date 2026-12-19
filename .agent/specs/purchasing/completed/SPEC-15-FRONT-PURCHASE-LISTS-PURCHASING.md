@@ -2,18 +2,18 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 14 de frontend](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (schemas, `purchaseService`, chaves, nomes de rota); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`GET /purchase-lists`, `GET /purchase-lists/{id}`) **com a Revisão 2** (última compra da lista e fornecedores na linha) e [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (quantidade da última compra) |
+| Dependências | [Purchasing 14 de frontend](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (schemas, `purchaseService`, chaves, nomes de rota); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`GET /purchase-lists`, `GET /purchase-lists/{id}`) **com a Revisão 2** (última compra da lista e fornecedores na linha) e [Inventory 55 Revisão 3](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (quantidade da última compra) |
 | Bloqueia     | Purchasing 16 (o formulário reaproveita a tabela de insumos e os textos do calendário); Purchasing 17 ("Fazer compra" sai do detalhe) |
-| Referência   | Decisões 1 a 5 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1, §3 e §4 (decisões leves 5, 6 e 8); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06. Frames **Listas de compra 01 · Listas** (`2149:2372`) e **Listas de compra 02 · Detalhe da lista** (`2149:2485`) |
+| Referência   | Decisões 1 a 5 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1, §3 e §4 (decisões leves 5, 6 e 8); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06. Frames **Listas de compra 01 · Listas** (`2149:2372`) e **Listas de compra 02 · Detalhe da lista** (`2149:2485`) |
 
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
 
 > **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend, com a Revisão 2 e a Inventory 55 Revisão 3) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
-> **Q-F1 respondida pelo usuário (2026-12-19): B.** A linha mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra no resumo. Campos na [Purchasing 10 Revisão 2](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md).
+> **Q-F1 respondida pelo usuário (2026-12-19): B.** A linha mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra no resumo. Campos na [Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md).
 
 ---
 
@@ -39,7 +39,7 @@ Mostrar as **listas de compra** da empresa (R-01): uma tabela com o nome, o cale
 
 ## 3. Inventário do Figma
 
-Lidos pelo Figma MCP (`get_metadata`: estrutura e textos de cada camada) em 2026-12-19. A imagem não foi baixada (proxy); **comparação visual: não verificada contra o frame**. Padrão visual: os frames seguem o sistema implementado (`BaseCard`, `BaseTable` com linha de 64 px, `BaseBadge`, `BaseSectionHeader`, `BaseFilterBar`, `BaseTableFooter`), [aprendizado](../../docs/purchasing/learn/2026-12-19-wave3-design-follows-implemented-system.md).
+Lidos pelo Figma MCP (`get_metadata`: estrutura e textos de cada camada) em 2026-12-19. A imagem não foi baixada (proxy); **comparação visual: não verificada contra o frame**. Padrão visual: os frames seguem o sistema implementado (`BaseCard`, `BaseTable` com linha de 64 px, `BaseBadge`, `BaseSectionHeader`, `BaseFilterBar`, `BaseTableFooter`), [aprendizado](../../../docs/purchasing/learn/2026-12-19-wave3-design-follows-implemented-system.md).
 
 **Listas de compra 01 · Listas (`2149:2372`)**
 
@@ -370,20 +370,20 @@ Decisão sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nesta spe
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- A **Revisão 2 da [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (Q-F1 B, já escrita) precisa estar implementada antes da verificação contra a pilha real.
-- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
+- A **Revisão 2 da [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (Q-F1 B, já escrita) precisa estar implementada antes da verificação contra a pilha real.
+- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
 
 ---
 
 ## 13. Critérios de aceite
 
-- [ ] `/compras/listas` mostra as listas (nome, frequência, próxima compra ou "Para hoje" ou "Inativa", última compra, fornecedores e insumos) a admin e estoquista; o nome abre o detalhe; sem botões na linha.
-- [ ] Busca e situação mudam a URL e a lista; recarregar mantém os filtros.
-- [ ] O detalhe mostra o calendário com "Próxima compra: hoje, sáb 19/12 · depois seg 21/12" (lista Ativa), a descrição, "Atualizada … por …" e, por insumo, fornecedor com a origem, última compra, referência e os avisos.
-- [ ] "Editar lista" e "Fazer compra" levam às rotas certas (`?lista={id}`); "Fazer compra" desabilitado só quando todos os insumos estão inativos.
-- [ ] Estados do §9.8; em 390 px, cartões sem rolagem horizontal.
-- [ ] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam; `check_harness.py` sem achados.
-- [ ] Navegador (skill `verify`, 1280 e 390 px) com a API simulada; pilha real **não verificada** até a Purchasing 10 (backend).
+- [x] `/compras/listas` mostra as listas (nome, frequência, próxima compra ou "Para hoje" ou "Inativa", última compra, fornecedores e insumos) a admin e estoquista; o nome abre o detalhe; sem botões na linha.
+- [x] Busca e situação mudam a URL e a lista; recarregar mantém os filtros.
+- [x] O detalhe mostra o calendário com "Próxima compra: hoje, sáb 19/12 · depois seg 21/12" (lista Ativa), a descrição, "Atualizada … por …" e, por insumo, fornecedor com a origem, última compra, referência e os avisos.
+- [x] "Editar lista" e "Fazer compra" levam às rotas certas (`?lista={id}`); "Fazer compra" desabilitado só quando todos os insumos estão inativos.
+- [x] Estados do §9.8; em 390 px, cartões sem rolagem horizontal.
+- [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam; `check_harness.py` sem achados.
+- [ ] Navegador (skill `verify`, 1280 e 390 px) com a API simulada; pilha real **não verificada** até a Purchasing 10 (backend). **Adiado (2026-12-19):** a tela real quebra até a Purchasing 16 criar as rotas `compras-listas-nova` e `compras-listas-editar` (a branch só se integra no fim da série); a verificação no navegador, já com a pilha real do backend, entra na verificação final da série (roteiro §6).
 
 ## 14. Casos de teste
 

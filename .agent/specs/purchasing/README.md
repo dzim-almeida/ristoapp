@@ -364,12 +364,12 @@ Feature `frontend/src/features/purchasing/`, que lê a API `/api/v1/purchasing` 
 
 | Spec | Arquivo | Camada | Situação | Depende de |
 |------|---------|--------|----------|------------|
-| Purchasing 14 — Base da Onda 3 e Fornecedores no menu Compras | [`SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md`](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) | Frontend | Backlog | Purchasing 05 a 09 de frontend; Purchasing 10 e 11 (backend, só a parte das listas) |
-| Purchasing 15 — Listas de compra: lista e detalhe | [`SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md`](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) | Frontend | Backlog (Q-F1: B) | Purchasing 14; Purchasing 10 com a Revisão 2 (backend) |
-| Purchasing 16 — Nova lista e Editar lista | [`SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md`](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) | Frontend | Backlog (Q-F2: A; desenhos sem frame a aprovar) | Purchasing 15; Purchasing 10 (backend) |
-| Purchasing 17 — Nova compra a partir da lista | [`SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md`](./SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) | Frontend | Backlog | Purchasing 15, 06 e 07; Purchasing 10 e 11 (backend) |
-| Purchasing 18 — Visão Geral: cartões, filtros, atalhos e menu ⋯ | [`SPEC-18-FRONT-OVERVIEW-PURCHASING.md`](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) | Frontend | Backlog (Q-F3: sem legenda nem atalho) | Purchasing 14, 15, 05 e 09; Purchasing 12 e 11 (backend) |
-| Purchasing 19 — Análise de preços | [`SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md`](./SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) | Frontend | Backlog | Purchasing 14, 08 e 09; Purchasing 13 com a Revisão 1 (backend) |
+| Purchasing 14 — Base da Onda 3 e Fornecedores no menu Compras | [`SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md`](./completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 05 a 09 de frontend; Purchasing 10 e 11 (backend, só a parte das listas) |
+| Purchasing 15 — Listas de compra: lista e detalhe | [`SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md`](./completed/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 14; Purchasing 10 com a Revisão 2 (backend) |
+| Purchasing 16 — Nova lista e Editar lista | [`SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md`](./completed/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 15; Purchasing 10 (backend) |
+| Purchasing 17 — Nova compra a partir da lista | [`SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md`](./completed/SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 15, 06 e 07; Purchasing 10 e 11 (backend) |
+| Purchasing 18 — Visão Geral: cartões, filtros, atalhos e menu ⋯ | [`SPEC-18-FRONT-OVERVIEW-PURCHASING.md`](./completed/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 14, 15, 05 e 09; Purchasing 12 e 11 (backend) |
+| Purchasing 19 — Análise de preços | [`SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md`](./completed/SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 14, 08 e 09; Purchasing 13 com a Revisão 1 (backend) |
 
 ```mermaid
 flowchart LR

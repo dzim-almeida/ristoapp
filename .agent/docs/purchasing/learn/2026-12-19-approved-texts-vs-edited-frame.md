@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-19
 - **Módulo:** purchasing
-- **Spec relacionada:** [Purchasing 15](../../../specs/purchasing/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (Q-F1), [Purchasing 18](../../../specs/purchasing/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) (Q-F3)
+- **Spec relacionada:** [Purchasing 15](../../../specs/purchasing/completed/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (Q-F1), [Purchasing 18](../../../specs/purchasing/completed/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) (Q-F3)
 - **Tipo:** armadilha
 
 ## Contexto

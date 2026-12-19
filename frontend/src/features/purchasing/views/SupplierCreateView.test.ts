@@ -28,12 +28,12 @@ async function mountView() {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/estoque/fornecedores', name: 'estoque-fornecedores', component: { render: () => null } },
-      { path: '/estoque/fornecedores/novo', name: 'estoque-fornecedor-novo', component: SupplierCreateView },
-      { path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: { render: () => null } },
+      { path: '/compras/fornecedores', name: 'compras-fornecedores', component: { render: () => null } },
+      { path: '/compras/fornecedores/novo', name: 'compras-fornecedor-novo', component: SupplierCreateView },
+      { path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: { render: () => null } },
     ],
   })
-  await router.push('/estoque/fornecedores/novo')
+  await router.push('/compras/fornecedores/novo')
   // The view is the page of the route: it is rendered by a RouterView, so onBeforeRouteLeave works
   const Shell = defineComponent({ setup: () => () => h(BaseTooltipProvider, () => h(RouterView)) })
   wrapper = mount(Shell, {
@@ -59,13 +59,13 @@ describe('SupplierCreateView (Purchasing 02 §9.5)', () => {
     await mountView()
     await button('Voltar para Fornecedores')!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedores')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedores')
     wrapper!.unmount()
 
     await mountView()
     await button('Cancelar')!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedores')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedores')
   })
 
   it('asks "Descartar o cadastro?" when there is typed data: stay, then discard', async () => {
@@ -76,17 +76,17 @@ describe('SupplierCreateView (Purchasing 02 §9.5)', () => {
     await button('Cancelar')!.trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('Descartar o cadastro?')
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor-novo')
 
     dialogButton('Continuar editando')!.click()
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor-novo')
 
     await button('Cancelar')!.trigger('click')
     await flushPromises()
     dialogButton('Descartar')!.click()
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedores')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedores')
   })
 
   it('does not ask for confirmation after a successful save', async () => {
@@ -100,7 +100,7 @@ describe('SupplierCreateView (Purchasing 02 §9.5)', () => {
     await flushPromises()
 
     expect(document.body.textContent).not.toContain('Descartar o cadastro?')
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor')
     expect(router.currentRoute.value.params.supplierId).toBe(CREATED.id)
   })
 })
