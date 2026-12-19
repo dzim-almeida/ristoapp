@@ -59,6 +59,57 @@ export const lineStockSchema = z.object({
 })
 export const lastPurchaseSchema = z.object({ unit_price: decimalText, date: isoDateTime }) // per display unit
 
+export const movementRefSchema = z.object({ id: z.uuid(), code: z.string() })
+
+export const receiptSchema = z.object({
+  id: z.uuid(),
+  delivery_id: z.uuid(),
+  status: z.enum(['active', 'reversed']),
+  movement: movementRefSchema,
+  quantity: decimalText,
+  unit: unitSchema.nullable(),
+  package: packageRefSchema.nullable(),
+  quantity_display: decimalText,
+  total_value: decimalText,
+  unit_price: decimalText,
+  supplier: supplierRefSchema.nullable(), // null = received without supplier
+  received_at: isoDateTime,
+  received_by_name: z.string(),
+  created_at: isoDateTime,
+  reversed_at: isoDateTime.nullable(),
+  reversed_by_name: z.string().nullable(),
+  reversal_reason: z.string().nullable(),
+  reversal_movement: movementRefSchema.nullable(),
+  replaces_receipt_id: z.uuid().nullable(),
+})
+
+export const deliverySchema = z.object({
+  id: z.uuid(),
+  received_at: isoDateTime,
+  received_by_name: z.string(),
+  created_at: isoDateTime,
+  received_count: z.number().int().nonnegative(),
+  received_total: decimalText,
+})
+
+export const supplierOrderSchema = z.object({
+  supplier: z
+    .object({
+      id: z.uuid(),
+      name: z.string().min(1),
+      is_active: z.boolean(),
+      primary_vendor: z.object({ name: z.string(), phone: z.string() }).nullable(),
+    })
+    .nullable(), // null = "Sem fornecedor"
+  status: z.enum(['awaiting', 'partial', 'delivered', 'cancelled']),
+  item_ids: z.array(z.uuid()),
+  items_count: z.number().int().nonnegative(),
+  pending_count: z.number().int().nonnegative(),
+  estimated_total: decimalText,
+  received_total: decimalText,
+  deliveries: z.array(deliverySchema), // oldest first
+})
+
 export const purchaseItemSchema = z.object({
   id: z.uuid(),
   position: z.number().int().nonnegative(),
@@ -80,6 +131,12 @@ export const purchaseItemSchema = z.object({
   stock: lineStockSchema.nullable(),
   last_purchase: lastPurchaseSchema.nullable(),
   packages: z.array(packageRefSchema).nullable(), // active packages of the item, by name
+  // Purchasing 04 (receiving); null or [] before the first delivery
+  receipt: receiptSchema.nullable(),
+  receipts: z.array(receiptSchema),
+  received_quantity_display: decimalText.nullable(),
+  difference_display: decimalText.nullable(),
+  missed_delivery: z.object({ id: z.uuid(), received_at: isoDateTime }).nullable(),
 })
 
 export const purchaseSchema = z.object({
@@ -100,8 +157,10 @@ export const purchaseSchema = z.object({
   cancel_reason: z.string().nullable(),
   estimated_total: decimalText,
   items_without_price: z.number().int().nonnegative(),
+  received_total: decimalText,
+  active_receipts: z.number().int().nonnegative(),
   items: z.array(purchaseItemSchema),
-  orders: z.array(z.unknown()), // the Pedidos: typed by Purchasing 08; [] on a draft
+  orders: z.array(supplierOrderSchema), // the Pedidos; [] on a draft
 })
 
 export const purchaseItemOptionSchema = z.object({

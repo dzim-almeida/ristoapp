@@ -1,5 +1,5 @@
 // Fictitious data of the purchase screens, shared by their tests (Purchasing 06). Never imported by production code.
-import type { DraftLine, ItemSupplier, Purchase, PurchaseItem, PurchaseItemOption, Recommendation, Recommendations } from './types'
+import type { Delivery, DraftLine, ItemSupplier, Purchase, PurchaseItem, Receipt, SupplierOrder, PurchaseItemOption, Recommendation, Recommendations } from './types'
 
 export const FLOUR_REF = { id: '11111111-1111-4111-8111-111111111111', name: 'Farinha de trigo', sku: 'SEC-01', unit: 'kg', base_unit: 'g' } as const
 export const TINS_REF = { id: '22222222-2222-4222-8222-222222222222', name: 'Milho em lata', sku: null, unit: 'un', base_unit: 'un' } as const
@@ -29,6 +29,11 @@ export function item(fields: Partial<PurchaseItem> = {}): PurchaseItem {
     stock: STOCK,
     last_purchase: { unit_price: '30.0000', date: '2026-12-09T12:00:00.000Z' },
     packages: [],
+    receipt: null,
+    receipts: [],
+    received_quantity_display: null,
+    difference_display: null,
+    missed_delivery: null,
     ...fields,
   }
 }
@@ -52,6 +57,8 @@ export function purchase(fields: Partial<Purchase> = {}): Purchase {
     cancel_reason: null,
     estimated_total: '65.80',
     items_without_price: 0,
+    received_total: '0.00',
+    active_receipts: 0,
     items: [item()],
     orders: [],
     ...fields,
@@ -135,4 +142,132 @@ export function recommendations(count = 6, fields: Partial<Recommendations> = {}
     items: Array.from({ length: count }, (_, index) => recommendation(index + 1)),
     ...fields,
   }
+}
+
+// --- A placed purchase being received (Purchasing 08) ---------------------------------------------
+
+const ref = (n: number, name: string, sku: string | null, unit: 'kg' | 'un' = 'kg') =>
+  ({ id: `bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb${n}`, name, sku, unit, base_unit: unit === 'kg' ? 'g' : 'un' }) as const
+
+export const ORDER_ITEMS = {
+  flour: ref(1, 'Farinha de trigo', 'SEC-01'),
+  corn: ref(2, 'Milho em lata', 'H-012', 'un'),
+  tomato: ref(3, 'Tomate', 'HF-03'),
+  salt: ref(4, 'Sal refinado', null),
+  milk: ref(5, 'Leite integral', 'LT-01', 'un'),
+} as const
+
+export const HORTA_REF = { id: '99999999-9999-4999-8999-999999999991', name: 'Horta Verde' } as const
+export const SOL_REF = { id: '99999999-9999-4999-8999-999999999992', name: 'Laticínios Sol' } as const
+
+export const DELIVERY_1: Delivery = {
+  id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1',
+  received_at: '2026-12-18T17:40:00.000Z',
+  received_by_name: 'Marina Lopes',
+  created_at: '2026-12-18T17:41:00.000Z',
+  received_count: 1,
+  received_total: '302.40',
+}
+export const DELIVERY_2: Delivery = {
+  id: 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',
+  received_at: '2026-12-17T12:10:00.000Z',
+  received_by_name: 'Marina Lopes',
+  created_at: '2026-12-17T12:11:00.000Z',
+  received_count: 1,
+  received_total: '40.00',
+}
+
+function receipt(deliveryId: string, fields: Partial<Receipt> = {}): Receipt {
+  return {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1',
+    delivery_id: deliveryId,
+    status: 'active',
+    movement: { id: 'ffffffff-ffff-4fff-8fff-fffffffffff1', code: 'MV-FFFFFFF1' },
+    quantity: '8.000',
+    unit: 'kg',
+    package: null,
+    quantity_display: '8.000',
+    total_value: '302.40',
+    unit_price: '37.8000',
+    supplier: SUPPLIER_REF,
+    received_at: DELIVERY_1.received_at,
+    received_by_name: 'Marina Lopes',
+    created_at: DELIVERY_1.created_at,
+    reversed_at: null,
+    reversed_by_name: null,
+    reversal_reason: null,
+    reversal_movement: null,
+    replaces_receipt_id: null,
+    ...fields,
+  }
+}
+
+function placedLine(position: number, ref: PurchaseItem['item'], supplier: PurchaseItem['supplier'], fields: Partial<PurchaseItem> = {}): PurchaseItem {
+  return item({
+    id: `cccccccc-cccc-4ccc-8ccc-ccccccccccc${position + 1}`,
+    position,
+    item: ref,
+    quantity: '8.000',
+    unit: ref.unit,
+    quantity_display: '8.000',
+    supplier,
+    reference_price: '37.8000',
+    estimated_total: '302.40',
+    category: null,
+    stock: null,
+    last_purchase: null,
+    packages: null,
+    ...fields,
+  })
+}
+
+/** Alvorada: flour received in a delivery, corn did not come; Horta: tomato waiting; no supplier: salt; Sol: milk delivered. */
+export function placedPurchase(fields: Partial<Purchase> = {}): Purchase {
+  const flourReceipt = receipt(DELIVERY_1.id)
+  const milkReceipt = receipt(DELIVERY_2.id, {
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2',
+    quantity: '10.000',
+    unit: 'un',
+    quantity_display: '10.000',
+    total_value: '40.00',
+    unit_price: '4.0000',
+    supplier: SOL_REF,
+    received_at: DELIVERY_2.received_at,
+  })
+  const items = [
+    placedLine(0, ORDER_ITEMS.flour, SUPPLIER_REF, { status: 'received', receipt: flourReceipt, receipts: [flourReceipt], received_quantity_display: '8.000', difference_display: '0.000' }),
+    placedLine(1, ORDER_ITEMS.corn, SUPPLIER_REF, { quantity: '24.000', quantity_display: '24.000', unit: 'un', estimated_total: '84.00', reference_price: '3.5000', missed_delivery: { id: DELIVERY_1.id, received_at: DELIVERY_1.received_at } }),
+    placedLine(2, ORDER_ITEMS.tomato, HORTA_REF, { quantity: '5.000', quantity_display: '5.000', estimated_total: '35.00', reference_price: '7.0000' }),
+    placedLine(3, ORDER_ITEMS.salt, null, { quantity: '2.000', quantity_display: '2.000', estimated_total: null, reference_price: null, reference_source: null }),
+    placedLine(4, ORDER_ITEMS.milk, SOL_REF, { status: 'received', quantity: '10.000', unit: 'un', quantity_display: '10.000', receipt: milkReceipt, receipts: [milkReceipt], received_quantity_display: '10.000', difference_display: '0.000' }),
+  ]
+  const order = (supplier: SupplierOrder['supplier'], status: SupplierOrder['status'], indexes: number[], pending: number, deliveries: Delivery[], fields: Partial<SupplierOrder> = {}): SupplierOrder => ({
+    supplier,
+    status,
+    item_ids: indexes.map((index) => items[index]!.id),
+    items_count: indexes.length,
+    pending_count: pending,
+    estimated_total: '0.00',
+    received_total: deliveries.reduce((sum, each) => sum + Number(each.received_total), 0).toFixed(2),
+    deliveries,
+    ...fields,
+  })
+  const vendor = { name: 'José Santos', phone: '11987654321' }
+  return purchase({
+    status: 'placed',
+    receiving: true,
+    placed_at: '2026-12-16T20:40:00.000Z',
+    placed_by_name: 'Marina Lopes',
+    received_total: '342.40',
+    active_receipts: 2,
+    estimated_total: '423.40',
+    items,
+    orders: [
+      order({ ...SOL_REF, is_active: true, primary_vendor: null }, 'delivered', [4], 0, [DELIVERY_2]),
+      order(null, 'awaiting', [3], 1, []),
+      order({ ...HORTA_REF, is_active: true, primary_vendor: null }, 'awaiting', [2], 1, []),
+      order({ ...SUPPLIER_REF, is_active: true, primary_vendor: vendor }, 'partial', [0, 1], 1, [DELIVERY_1]),
+    ],
+    ...fields,
+  })
 }

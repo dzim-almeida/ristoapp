@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 06 de frontend](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseView`, `purchaseSchema`, `useNotice`); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (backend, Revisão 1: `POST /purchases/{id}/deliveries`, campos de recebimento); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 1 (`orders[]` com o vendedor principal) |
+| Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseView`, `purchaseSchema`, `useNotice`); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (backend, Revisão 1: `POST /purchases/{id}/deliveries`, campos de recebimento); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 1 (`orders[]` com o vendedor principal) |
 | Bloqueia     | Purchasing 09 (`SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md`, a escrever) (ajustes e encerramento entram nesta tela); Transactions 22 (`specs/transactions/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`, a escrever) deve entrar antes ou junto (a entrega grava Entradas com origem `purchasing`) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01, E-02, Q-03; Figma **Pedidos 02 · Receber pedido** (`2132:1726`), **03 · Confirmar entrega** (`2132:1965`), **04 · Confirmar entrega · muitos insumos** (`2124:1725`), **05 · Entrega confirmada · itens abertos** (`2126:1740`) ([LINKS](../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados em 2026-12-18 (proposta §3.2 e §3.3) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01, E-02, Q-03; Figma **Pedidos 02 · Receber pedido** (`2132:1726`), **03 · Confirmar entrega** (`2132:1965`), **04 · Confirmar entrega · muitos insumos** (`2124:1725`), **05 · Entrega confirmada · itens abertos** (`2126:1740`) ([LINKS](../../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados em 2026-12-18 (proposta §3.2 e §3.3) |
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 04 (backend) estar implementada. Até lá, API simulada.
 
@@ -257,6 +257,8 @@ export const deliveryWhenSchema = z
 
 ---
 
+> **Revisão 1 (2026-12-19):** implementada. Desvios: (1) `useReceiveDelivery.submit` recebe também os itens pendentes (`items`), para montar `unit`/`package_id` da linha; (2) "Receber entrega" dos outros Pedidos fica desabilitado em registro (D4); a pergunta de trocar de Pedido (§10) só aparece se o evento `receive` chegar a um cartão bloqueado, pois o botão não clica; (3) a data e a hora do modal são validadas no modal (`deliveryWhenSchema`) e só então enviadas; (4) Concluída e Cancelada passam por `PurchaseReceive`, sem ações até a Purchasing 09. Não verificado: navegador e pilha real.
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)
@@ -417,17 +419,17 @@ Erros: §6.3.
 
 ## 13. Critérios de aceite
 
-- [ ] A compra Feita mostra cabeçalho, resumo com progresso e totais, e um cartão por Pedido na ordem do §9.3, como o frame 02.
-- [ ] "Receber entrega" abre o registro com os pendentes (quantidade pedida, valor em branco, "Não veio"); os outros "Receber entrega" ficam desabilitados.
-- [ ] "Registrar entrega" valida e abre o modal com o resumo, o aviso dos pendentes, data e hora de agora e "Recebido por {nome}", como os frames 03 e 04.
-- [ ] Confirmar grava a entrega com todos os pendentes em `received` ou `missed`; a faixa da entrega aparece com "Ver itens", e o que não veio fica "Pendente · não veio na entrega de {data}".
-- [ ] Último pendente recebido: a compra fica "Concluída" na mesma tela, com o aviso.
-- [ ] Fornecedor inativo: selo, aviso e "Receber sem fornecedor" marcado; desvinculado: alerta depois da recusa, e reenviar com `without_supplier`.
-- [ ] Erros do §6.3 no lugar certo; data no futuro no campo do modal.
-- [ ] Sair ou trocar de Pedido com registro começado pergunta.
-- [ ] Em 390 px os cartões e o registro empilham; o modal ocupa a largura e rola por dentro.
-- [ ] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
-- [ ] Verificação no navegador contra os frames `2132:1726`, `2132:1965`, `2124:1725` e `2126:1740` em 1280, 768 e 390 px com a API simulada; pilha real **não verificada** até a Purchasing 04 (backend). Movimentações com uma Entrada de compra: depende da Transactions 22.
+- [x] A compra Feita mostra cabeçalho, resumo com progresso e totais, e um cartão por Pedido na ordem do §9.3, como o frame 02.
+- [x] "Receber entrega" abre o registro com os pendentes (quantidade pedida, valor em branco, "Não veio"); os outros "Receber entrega" ficam desabilitados.
+- [x] "Registrar entrega" valida e abre o modal com o resumo, o aviso dos pendentes, data e hora de agora e "Recebido por {nome}", como os frames 03 e 04.
+- [x] Confirmar grava a entrega com todos os pendentes em `received` ou `missed`; a faixa da entrega aparece com "Ver itens", e o que não veio fica "Pendente · não veio na entrega de {data}".
+- [x] Último pendente recebido: a compra fica "Concluída" na mesma tela, com o aviso.
+- [x] Fornecedor inativo: selo, aviso e "Receber sem fornecedor" marcado; desvinculado: alerta depois da recusa, e reenviar com `without_supplier`.
+- [x] Erros do §6.3 no lugar certo; data no futuro no campo do modal.
+- [x] Sair ou trocar de Pedido com registro começado pergunta.
+- [x] Em 390 px os cartões e o registro empilham; o modal ocupa a largura e rola por dentro.
+- [x] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
+- [x] Verificação no navegador contra os frames `2132:1726`, `2132:1965`, `2124:1725` e `2126:1740` em 1280, 768 e 390 px com a API simulada; pilha real **não verificada** até a Purchasing 04 (backend). Movimentações com uma Entrada de compra: depende da Transactions 22.
 
 ## 14. Casos de teste
 

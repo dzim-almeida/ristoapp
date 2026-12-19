@@ -312,6 +312,8 @@ Os erros por linha vão em `lines.{i}.quantity` e `lines.{i}.measure`. Valores t
 
 > **Revisão 2 (2026-12-19):** `DraftLine.packages` aceita `null` (linha vinda da Sugestão de Compras, Purchasing 07): as embalagens são lidas ao abrir a linha (`useItemPackages`).
 
+> **Revisão 3 (2026-12-19):** o ramo "compra já foi feita" do `PurchaseView` passou a montar `PurchaseReceive` (Purchasing 08); o texto provisório saiu.
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)

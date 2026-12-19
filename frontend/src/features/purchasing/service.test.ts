@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { item, itemSupplier, FLOUR_REF, option, purchase, recommendations } from './purchase.fixtures'
+import { item, itemSupplier, FLOUR_REF, option, placedPurchase, purchase, recommendations } from './purchase.fixtures'
 import { purchaseService, supplierService } from './service'
 
 const ENTRY = {
@@ -336,5 +336,49 @@ describe('purchaseService, recommendations (Purchasing 07 §8.2)', () => {
     const result = await purchaseService.getItemPackages(FLOUR_REF.id)
 
     expect(result.map((each) => each.name)).toEqual(['caixa', 'saco'])
+  })
+})
+
+describe('purchaseService, receiving (Purchasing 08 §8.2)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  it('reads a placed purchase with orders, deliveries, receipts and missed deliveries', async () => {
+    // case 10
+    const placed = placedPurchase()
+    mock.onGet(`/purchasing/purchases/${placed.id}`).reply(200, { success: true, data: placed })
+
+    const result = await purchaseService.getPurchase(placed.id)
+
+    expect(result.orders).toHaveLength(4)
+    expect(result.orders[3]!.deliveries[0]!.received_count).toBe(1)
+    expect(result.items[0]!.receipt?.movement.code).toBe('MV-FFFFFFF1')
+    expect(result.items[1]!.missed_delivery?.id).toBeTruthy()
+    expect(result.received_total).toBe('342.40')
+  })
+
+  it('posts the delivery and reads the 201', async () => {
+    // case 11
+    const placed = placedPurchase()
+    mock.onPost(`/purchasing/purchases/${placed.id}/deliveries`).reply(201, { success: true, data: placed })
+    const body = { supplier_id: null, received: [], missed: [], received_at: '2026-12-18T17:40:00.000Z', without_supplier: false }
+
+    const result = await purchaseService.receiveDelivery(placed.id, body)
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual(body)
+    expect(result.id).toBe(placed.id)
+  })
+
+  it('refuses a Pedido with an unknown status', async () => {
+    // case 12
+    const placed = placedPurchase()
+    mock.onGet(`/purchasing/purchases/${placed.id}`).reply(200, { success: true, data: { ...placed, orders: [{ ...placed.orders[0], status: 'lost' }] } })
+    await expect(purchaseService.getPurchase(placed.id)).rejects.toThrow()
   })
 })

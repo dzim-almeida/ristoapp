@@ -7,6 +7,7 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import PurchaseDraftEditor from '../components/PurchaseDraftEditor.vue'
+import PurchaseReceive from '../components/PurchaseReceive.vue'
 import { useNotice } from '../composables/useNotice'
 import { usePurchase } from '../composables/usePurchase'
 import { PURCHASES_LIST_ROUTE_NAME } from '../route'
@@ -25,6 +26,7 @@ const loadFailed = computed(() => query.isError.value && !notFound.value)
 const loadMessage = computed(() => (query.error.value ? toApiError(query.error.value).message : ''))
 const loading = computed(() => !isNew.value && !purchase.value && !query.isError.value)
 const showsDraft = computed(() => isNew.value || purchase.value?.status === 'draft')
+const showsReceive = computed(() => !isNew.value && purchase.value !== null && purchase.value.status !== 'draft' && !notFound.value)
 
 function backToList(): void {
   void router.push({ name: PURCHASES_LIST_ROUTE_NAME })
@@ -47,6 +49,8 @@ async function reload(): Promise<void> {
     <PurchaseDraftEditor v-if="showsDraft && !loading" ref="editor" :purchase="purchase" @notice="announce" @reload="reload">
       <template #recommendations="slotProps"><slot name="recommendations" v-bind="slotProps" /></template>
     </PurchaseDraftEditor>
+
+    <PurchaseReceive v-else-if="showsReceive && purchase" :purchase="purchase" @notice="announce" />
 
     <section v-else class="mx-auto flex max-w-5xl flex-col gap-6 pb-4" aria-labelledby="purchase-title">
       <header class="flex flex-col gap-3 border-b border-border/80 pb-5">
@@ -77,15 +81,6 @@ async function reload(): Promise<void> {
         <BaseSkeleton class="h-48 w-full rounded-2xl" />
         <BaseSkeleton class="h-64 w-full rounded-2xl" />
       </div>
-      <!-- Until Purchasing 08 brings the screen of the other situations (D11) -->
-      <BaseEmptyState
-        v-else
-        title="Esta compra já foi feita."
-        description="A tela de recebimento chega com a próxima etapa."
-        as="h2"
-      >
-        <template #actions><BaseButton variant="secondary" @click="backToList">Voltar para Compras</BaseButton></template>
-      </BaseEmptyState>
     </section>
   </div>
 </template>

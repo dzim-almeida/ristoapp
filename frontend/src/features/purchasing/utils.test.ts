@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
-import { BOX, FLOUR_REF, GENERATED_AT, itemSupplier, line, recommendation, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
+import { ApiError } from '@/shared/api/errors'
+
+import { BOX, DELIVERY_1, DELIVERY_2, FLOUR_REF, GENERATED_AT, itemSupplier, line, ORDER_ITEMS, placedPurchase, recommendation, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
 import type { PendingItemChanges, PurchaseDraftValues, PurchaseListEntry, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
 import {
   buildUpdatePayload,
+  deliveredText,
+  deliveryLines,
+  deliveryTitle,
+  deliveryTotal,
+  nowParts,
+  orderLines,
+  pendingBadge,
+  pendingNote,
+  receiveProgress,
+  sortOrders,
+  toDeliveryBody,
+  toDeliveryErrors,
+  toInstant,
   dailyText,
   forecastBadge,
   lineFromRecommendation,
@@ -428,5 +443,102 @@ describe('recommendation helpers (Purchasing 07 §8.3)', () => {
     expect(result).toMatchObject({ quantity: '', measure: 'unit:kg', supplierId: SUPPLIER_REF.id, packages: null, referencePrice: null })
     expect(result.stock).toEqual({ balance: '12.500', projected_balance: '12.500', daily_consumption: '3.700', coverage_days: '2.6' })
     expect(lineFromRecommendation(recommendation(1, { suggested_supplier: null, suggested_supplier_source: null })).supplierId).toBeNull()
+  })
+})
+
+describe('receiving helpers (Purchasing 08 §8.3)', () => {
+  const purchase = placedPurchase()
+  const alvorada = purchase.orders[3]!
+  const none = purchase.orders[1]!
+  const horta = purchase.orders[2]!
+  const sol = purchase.orders[0]!
+
+  it('sorts the Pedidos: partial, awaiting, "Sem fornecedor" with pending, delivered, cancelled', () => {
+    // case 1
+    const cancelled = { ...horta, status: 'cancelled' as const, pending_count: 0, supplier: { ...horta.supplier!, name: 'Cancelado' } }
+    const sorted = sortOrders([sol, none, cancelled, horta, alvorada])
+    expect(sorted.map((order) => order.supplier?.name ?? 'Sem fornecedor')).toEqual(['Alvorada', 'Horta Verde', 'Sem fornecedor', 'Laticínios Sol', 'Cancelado'])
+  })
+
+  it('counts the progress without the cancelled lines and the Pedidos still to receive', () => {
+    // case 2
+    const withCancelled = { ...purchase, items: purchase.items.map((each, index) => (index === 3 ? { ...each, status: 'cancelled' as const } : each)) }
+    expect(receiveProgress(purchase)).toEqual({ received: 2, total: 5, pending: 3, ordersToReceive: 3 })
+    expect(receiveProgress(withCancelled)).toMatchObject({ received: 2, total: 4, pending: 2 })
+  })
+
+  it('separates the lines of a Pedido and of a delivery', () => {
+    // case 3
+    expect(orderLines(purchase, alvorada).pending.map((each) => each.item.name)).toEqual(['Milho em lata'])
+    expect(orderLines(purchase, alvorada).received.map((each) => each.item.name)).toEqual(['Farinha de trigo'])
+    expect(deliveryLines(purchase, DELIVERY_1).map((each) => each.item.name)).toEqual(['Farinha de trigo'])
+    expect(deliveryLines(purchase, DELIVERY_2).map((each) => each.item.name)).toEqual(['Leite integral'])
+  })
+
+  it('notes a missed line and badges it "Pendente"; without a delivery it is "Aguardando"', () => {
+    // case 4
+    const [corn, tomato] = [purchase.items[1]!, purchase.items[2]!]
+    expect(pendingNote(corn)).toMatch(/^H-012 · não veio na entrega de \d{2}\/\d{2}$/)
+    expect(pendingBadge(corn)).toEqual({ label: 'Pendente', tone: 'amber' })
+    expect(pendingNote(tomato)).toBe('HF-03')
+    expect(pendingBadge(tomato)).toEqual({ label: 'Aguardando', tone: 'neutral' })
+  })
+
+  it('titles a delivery and tells when a Pedido was delivered, with one or two deliveries', () => {
+    // case 5
+    expect(deliveryTitle(DELIVERY_1)).toMatch(/^Entrega de \d{2}\/\d{2}\/2026 às \d{2}:\d{2}$/)
+    expect(deliveredText(sol)).toMatch(/^Entregue em \d{2}\/12\/2026 às \d{2}:\d{2} · por Marina Lopes$/)
+    expect(deliveredText({ ...sol, deliveries: [DELIVERY_2, DELIVERY_1] })).toMatch(/^2 entregas · última em /)
+  })
+
+  it('builds the body with units, packages, missed lines and the time zone of the browser', () => {
+    // case 6
+    const pending = [purchase.items[1]!, { ...purchase.items[2]!, unit: null, package: BOX }]
+    const lines = [
+      { purchaseItemId: pending[0]!.id, missed: false, quantity: '24', totalValue: '84.00' },
+      { purchaseItemId: pending[1]!.id, missed: true, quantity: '5', totalValue: '' },
+    ]
+    const body = toDeliveryBody(alvorada, pending, lines, { date: '18/12/2026', time: '14:40' }, false)
+    expect(body.supplier_id).toBe(SUPPLIER_REF.id)
+    expect(body.received).toEqual([{ purchase_item_id: pending[0]!.id, quantity: '24', unit: 'un', total_value: '84.00' }])
+    expect(body.missed).toEqual([pending[1]!.id])
+    expect(body.received_at).toBe(new Date(2026, 11, 18, 14, 40).toISOString())
+
+    const byPackage = toDeliveryBody(horta, [pending[1]!], [{ ...lines[1]!, missed: false, totalValue: '50.00' }], { date: '18/12/2026', time: '14:40' }, true)
+    expect(byPackage.received[0]).toMatchObject({ package_id: BOX.id, total_value: '50.00' })
+    expect(byPackage.received[0]).not.toHaveProperty('unit')
+    expect(byPackage.without_supplier).toBe(true)
+    expect(toDeliveryBody(none, [pending[0]!], [lines[0]!], { date: '18/12/2026', time: '14:40' }, false).supplier_id).toBeNull()
+  })
+
+  it('totals only the lines that came', () => {
+    // case 7
+    expect(
+      deliveryTotal([
+        { purchaseItemId: 'a', missed: false, quantity: '1', totalValue: '10.50' },
+        { purchaseItemId: 'b', missed: true, quantity: '1', totalValue: '99.00' },
+        { purchaseItemId: 'c', missed: false, quantity: '1', totalValue: '' },
+        { purchaseItemId: 'd', missed: false, quantity: '1', totalValue: '4.50' },
+      ]),
+    ).toBe('15.00')
+  })
+
+  it('maps the field of the API to the line SENT, not to the pending one', () => {
+    // case 8
+    const error = new ApiError(422, 'VALIDATION_ERROR', 'Dados inválidos', { 'received.1.total_value': 'Valor inválido', received_at: 'No futuro' })
+    const feedback = toDeliveryErrors(error, ['first-sent', 'second-sent'])
+    expect(feedback.lines).toEqual({ 'second-sent': { totalValue: 'Valor inválido' } })
+    expect(feedback.when).toBe('No futuro')
+    expect(feedback.modal).toBeNull()
+    expect(toDeliveryErrors(new ApiError(500, 'INTERNAL_ERROR', 'Falhou'), []).modal).toBe('Falhou')
+  })
+
+  it('reads typed days and times strictly and writes now in the mask', () => {
+    // case 9
+    expect(toInstant('31/02/2026', '10:00')).toBeNull()
+    expect(toInstant('18/12/2026', '24:00')).toBeNull()
+    expect(toInstant('18/12/2026', '23:59')?.getHours()).toBe(23)
+    expect(nowParts(new Date(2026, 11, 3, 9, 5))).toEqual({ date: '03/12/2026', time: '09:05' })
+    expect(ORDER_ITEMS.flour.name).toBe('Farinha de trigo')
   })
 })

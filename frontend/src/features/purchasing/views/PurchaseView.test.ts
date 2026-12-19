@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { purchase, recommendations } from '../purchase.fixtures'
+import { placedPurchase, purchase, recommendations } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import PurchaseView from './PurchaseView.vue'
 
@@ -96,12 +96,14 @@ describe('PurchaseView (Purchasing 06 §9.1)', () => {
     expect(document.body.textContent).toContain('CP-0043')
   })
 
-  it('shows the provisional branch for a purchase that was already made', async () => {
-    // case 54
-    vi.spyOn(purchaseService, 'getPurchase').mockResolvedValue(purchase({ status: 'placed' }))
+  it('mounts the receiving screen for a purchase that was already made', async () => {
+    // case 50
+    vi.spyOn(purchaseService, 'getPurchase').mockResolvedValue(placedPurchase())
     await mountView(`/compras/${purchase().id}`)
 
-    expect(document.body.textContent).toContain('Esta compra já foi feita.')
+    expect(document.body.textContent).not.toContain('Esta compra já foi feita.')
+    expect(document.querySelector('h1')!.textContent).toBe('Compra da semana')
+    expect(document.querySelector('[data-part="summary"]')).toBeTruthy()
     expect(button('Salvar rascunho')).toBeUndefined()
   })
 })

@@ -19,6 +19,7 @@ import type {
   PurchaseFilters,
   PurchaseItemOption,
   PurchaseListEntry,
+  ReceiveDeliveryBody,
   Recommendations,
   UpdatePurchaseBody,
   Supplier,
@@ -125,6 +126,12 @@ export const purchaseService = {
   async listPurchaseItemOptions(search: string): Promise<PurchaseItemOption[]> {
     const { data } = await http.get<unknown>('/purchasing/purchases/item-options', { params: { search } })
     return purchaseItemOptionsEnvelope.parse(data).data
+  },
+
+  /** One delivery of a Pedido: every pending line of it comes in `received` or `missed` (Purchasing 08 §6.2). */
+  async receiveDelivery(purchaseId: string, body: ReceiveDeliveryBody): Promise<Purchase> {
+    const { data } = await http.post<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}/deliveries`, body)
+    return purchaseEnvelope.parse(data).data
   },
 
   /** The items to buy (Purchasing 03 Revision 1): no quantity, price or package. */

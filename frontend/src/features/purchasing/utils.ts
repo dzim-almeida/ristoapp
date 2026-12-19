@@ -1,3 +1,4 @@
+import type { ApiError } from '@/shared/api/errors'
 import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 import { formatPhone, normalizePhone } from '@/shared/utils/phone'
 
@@ -6,6 +7,9 @@ import { PRICE_SOURCE_LABELS, UNIT_LABELS, UNIT_RATIO_TO_BASE } from './constant
 import type {
   CreatePurchaseBody,
   CreateSupplierPayload,
+  Delivery,
+  DeliveryFeedback,
+  DeliveryLineValues,
   DraftLine,
   ItemsBlockIndex,
   ItemSupplier,
@@ -17,6 +21,10 @@ import type {
   PurchaseItemOption,
   PurchaseItemRequest,
   PurchaseListEntry,
+  Purchase,
+  Receipt,
+  ReceiveDeliveryBody,
+  SupplierOrder,
   UpdatePurchaseBody,
   PendingItemChanges,
   Supplier,
@@ -512,4 +520,214 @@ export function toLineErrors(fields: Record<string, string>): Record<string, str
     }
   }
   return errors
+}
+
+// --- Receiving (Purchasing 08 §8.3) ------------------------------------------------------------
+
+/** "{DD}/{MM}" of an instant. */
+const dayMonth = (iso: string): string => DAY_MONTH.format(new Date(iso))
+
+/** The key of a Pedido: its supplier id, or 'none' for "Sem fornecedor". */
+export const orderKey = (order: SupplierOrder): string => order.supplier?.id ?? 'none'
+
+/** Pending first (partial, then awaiting; "Sem fornecedor" last in each), then delivered, then cancelled (D8). */
+export function sortOrders(orders: SupplierOrder[]): SupplierOrder[] {
+  const rank = (order: SupplierOrder): number => {
+    const base = { partial: 0, awaiting: 2, delivered: 4, cancelled: 5 }[order.status]
+    return order.status === 'partial' || order.status === 'awaiting' ? base + (order.supplier === null ? 1 : 0) : base
+  }
+  return orders
+    .map((order, index) => ({ order, index }))
+    .sort((a, b) => rank(a.order) - rank(b.order) || a.index - b.index)
+    .map(({ order }) => order)
+}
+
+/** "3 de 8 insumos recebidos": cancelled lines are out of the total. */
+export function receiveProgress(purchase: Purchase): { received: number; total: number; pending: number; ordersToReceive: number } {
+  const live = purchase.items.filter((each) => each.status !== 'cancelled')
+  const received = live.filter((each) => each.status === 'received').length
+  return {
+    received,
+    total: live.length,
+    pending: live.length - received,
+    ordersToReceive: purchase.orders.filter((order) => order.pending_count > 0).length,
+  }
+}
+
+/** The lines of a Pedido: the pending ones and the received ones, by position. */
+export function orderLines(purchase: Purchase, order: SupplierOrder): { pending: PurchaseItem[]; received: PurchaseItem[] } {
+  const ids = new Set(order.item_ids)
+  const mine = purchase.items.filter((each) => ids.has(each.id)).sort((a, b) => a.position - b.position)
+  return { pending: mine.filter((each) => each.status === 'pending'), received: mine.filter((each) => each.status === 'received') }
+}
+
+/** The lines whose active receipt belongs to a delivery. */
+export function deliveryLines(purchase: Purchase, delivery: Delivery): PurchaseItem[] {
+  return purchase.items.filter((each) => each.receipt?.delivery_id === delivery.id && each.receipt.status === 'active')
+}
+
+/** "H-012 · não veio na entrega de 18/12", or only the SKU. */
+export function pendingNote(item: PurchaseItem): string {
+  const missed = item.missed_delivery ? `não veio na entrega de ${dayMonth(item.missed_delivery.received_at)}` : null
+  const text = [item.item.sku, missed].filter(Boolean).join(' · ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** "Pendente" (amber) after a missed delivery, "Aguardando" (neutral) before any. */
+export function pendingBadge(item: PurchaseItem): { label: 'Pendente' | 'Aguardando'; tone: 'amber' | 'neutral' } {
+  return item.missed_delivery ? { label: 'Pendente', tone: 'amber' } : { label: 'Aguardando', tone: 'neutral' }
+}
+
+/** "Entrega de 18/12/2026 às 14:40". */
+export function deliveryTitle(delivery: Delivery): string {
+  return `Entrega de ${formatDateTime(delivery.received_at)}`
+}
+
+/** "Entregue em 17/12/2026 às 09:10 · por Marina Lopes"; with two or more: "2 entregas · última em …". */
+export function deliveredText(order: SupplierOrder): string {
+  const done = order.deliveries.filter((each) => each.received_count > 0)
+  const list = done.length > 0 ? done : order.deliveries
+  const last = list[list.length - 1]
+  if (!last) return ''
+  if (list.length > 1) return `${list.length} entregas · última em ${formatDateTime(last.received_at)}`
+  return `Entregue em ${formatDateTime(last.received_at)} · por ${last.received_by_name}`
+}
+
+/** The local day "DD/MM/AAAA" and time "HH:MM" typed → the instant; null when not a real date or time. Copy of the movements one. */
+export function toInstant(date: string, time: string): Date | null {
+  const day = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date)
+  const clock = /^(\d{2}):(\d{2})$/.exec(time)
+  if (!day || !clock) return null
+  const [dd, mm, yyyy] = [Number(day[1]), Number(day[2]), Number(day[3])]
+  const [hours, minutes] = [Number(clock[1]), Number(clock[2])]
+  if (hours > 23 || minutes > 59) return null
+  const instant = new Date(yyyy, mm - 1, dd, hours, minutes)
+  if (instant.getDate() !== dd || instant.getMonth() !== mm - 1) return null // 31/02 rolls over
+  return instant
+}
+
+/** "03/12/2026" and "14:20" of now, in the browser's time zone (the masked fields). */
+export function nowParts(now: Date = new Date()): { date: string; time: string } {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return {
+    date: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`,
+    time: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+  }
+}
+
+/** The body of a delivery: every pending line of the Pedido, each one in `received` or `missed` (D1). */
+export function toDeliveryBody(
+  order: SupplierOrder,
+  items: PurchaseItem[],
+  lines: DeliveryLineValues[],
+  when: { date: string; time: string },
+  withoutSupplier: boolean,
+): ReceiveDeliveryBody {
+  const received: ReceiveDeliveryBody['received'] = []
+  const missed: string[] = []
+  lines.forEach((line, index) => {
+    const item = items[index]!
+    if (line.missed) {
+      missed.push(item.id)
+      return
+    }
+    received.push({
+      purchase_item_id: item.id,
+      quantity: line.quantity.trim(),
+      ...(item.package ? { package_id: item.package.id } : { unit: item.unit ?? item.item.unit }),
+      total_value: line.totalValue.trim(),
+    })
+  })
+  return {
+    supplier_id: order.supplier?.id ?? null,
+    received,
+    missed,
+    received_at: (toInstant(when.date, when.time) ?? new Date()).toISOString(),
+    without_supplier: withoutSupplier,
+  }
+}
+
+/** The sum of the paid values of the lines that came. */
+export function deliveryTotal(lines: DeliveryLineValues[]): string {
+  return lines.reduce((total, line) => (line.missed || !/^\d+(\.\d+)?$/.test(line.totalValue.trim()) ? total : addDecimal(total, line.totalValue.trim(), 2)), '0.00')
+}
+
+const LINE_FIELD_OF_API: Record<string, string> = {
+  quantity: 'quantity',
+  unit: 'quantity',
+  package_id: 'quantity',
+  total_value: 'totalValue',
+  purchase_item_id: 'item',
+}
+
+/**
+ * An API error of a delivery → where the screen shows it (§6.3). `sentIds` are the `purchase_item_id` of `received`,
+ * in the order sent: `received.1.total_value` is the second line SENT, not the second pending one.
+ */
+export function toDeliveryErrors(error: ApiError, sentIds: string[]): DeliveryFeedback {
+  const feedback: DeliveryFeedback = {
+    modal: null,
+    card: null,
+    lines: {},
+    when: null,
+    supplierProblem: null,
+    mismatch: false,
+    notPlaced: false,
+    notFound: false,
+    problemItemId: null,
+  }
+  for (const [path, message] of Object.entries(error.fields)) {
+    const match = /^received\.(\d+)\.(\w+)$/.exec(path)
+    const itemId = match ? sentIds[Number(match[1])] : undefined
+    const field = match ? LINE_FIELD_OF_API[match[2]!] : undefined
+    if (itemId && field) feedback.lines[itemId] = { ...feedback.lines[itemId], [field]: message }
+    else if (path === 'received_at') feedback.when = message
+  }
+  const hasLines = Object.keys(feedback.lines).length > 0
+  switch (error.code) {
+    case 'DELIVERY_ITEMS_MISMATCH':
+    case 'DELIVERY_EMPTY':
+      feedback.card = error.message
+      feedback.mismatch = error.code === 'DELIVERY_ITEMS_MISMATCH'
+      return feedback
+    case 'PURCHASE_NOT_PLACED':
+      feedback.notPlaced = true
+      return feedback
+    case 'PURCHASE_NOT_FOUND':
+      feedback.notFound = true
+      return feedback
+    case 'SUPPLIER_NOT_LINKED':
+      feedback.supplierProblem = 'not_linked'
+      feedback.problemItemId = Object.keys(feedback.lines)[0] ?? null
+      return feedback
+    case 'SUPPLIER_INACTIVE':
+      feedback.supplierProblem = 'inactive'
+      return feedback
+    case 'RECEIVED_AT_IN_FUTURE':
+      feedback.when ??= error.message
+      return feedback
+  }
+  if (!hasLines && feedback.when === null) feedback.modal = error.message
+  return feedback
+}
+
+/** "8 kg" or "1 saco 25 kg": the quantity of a line as ordered. */
+export function itemQuantityText(item: PurchaseItem): string {
+  const shown = formatDecimal(item.quantity)
+  if (item.package) return `${shown} ${item.package.name}`
+  return `${shown} ${UNIT_LABELS[item.unit ?? item.item.unit]}`
+}
+
+/** "8 kg" or "1 saco 25 kg": what a receipt took in, as typed. */
+export function receiptQuantityText(receipt: { quantity: string; unit: Receipt['unit']; package: Receipt['package'] }, fallbackUnit: DisplayUnit): string {
+  const shown = formatDecimal(receipt.quantity)
+  if (receipt.package) return `${shown} ${receipt.package.name}`
+  return `${shown} ${UNIT_LABELS[receipt.unit ?? fallbackUnit]}`
+}
+
+/** g, ml, un and packages take whole numbers. */
+export function deliveryLineShape(item: PurchaseItem): { whole: boolean; noun: string } {
+  if (item.package) return { whole: true, noun: 'embalagens' }
+  const unit = item.unit ?? item.item.unit
+  return { whole: unit === 'g' || unit === 'ml' || unit === 'un', noun: UNIT_LABELS[unit] }
 }

@@ -1,5 +1,13 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 08: Receber compra (frontend)
+
+- A compra Feita em `/compras/:purchaseId` (`PurchaseReceive`): cabeçalho, resumo com progresso e totais (`ReceiveSummaryCard`), um cartão por Pedido na ordem parcial, aguardando, "Sem fornecedor" e entregue (`SupplierOrderCard`), faixas de entrega com "Ver itens" (`DeliveryStrip`).
+- "Receber entrega" abre o registro (`DeliveryLinesEditor`): quantidade recebida, valor total pago ou "Não veio"; um registro por vez. "Registrar entrega" abre "Confirmar entrega" (`ConfirmDeliveryDialog`) com data e hora de agora e "Recebido por". A entrega manda todos os pendentes do Pedido, em `received` ou `missed`.
+- Fornecedor inativo (selo, aviso e "Receber sem fornecedor" marcado) e desvinculado (alerta depois da recusa, reenvio com `without_supplier`); erros da entrega no lugar certo pelo `code`; sair ou trocar de Pedido com registro começado pergunta.
+- `purchaseService.receiveDelivery`; os schemas da compra ganham `orders`, entregas, recebimentos e `missed_delivery`.
+- Não verificado: navegador e pilha real (só Vitest, vue-tsc e lint).
+
 ## 2026-12-19 — Transactions 22: Movimentações mostra a origem Compras
 
 - A lista de Movimentações aceita `origin: "purchasing"`, filtra por "Compras" e liga `CP-NNNN` à compra; a Entrada de compra só se estorna pela compra (ver `docs/transactions/CHANGELOG.md`).

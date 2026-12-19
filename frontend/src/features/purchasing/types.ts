@@ -2,10 +2,14 @@ import type { z } from 'zod'
 
 import type { itemOptionSchema, supplierItemRefSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import type { itemSupplierSchema } from './schemas/item-supplier.schema'
+import type { deliveryLineSchema } from './schemas/delivery-form.schema'
 import type { recommendationSchema, recommendationsSchema } from './schemas/recommendation.schema'
 import type { draftLineSchema, PurchaseDraftInput } from './schemas/purchase-draft-form.schema'
 import type {
+  deliverySchema,
   lineStockSchema,
+  receiptSchema,
+  supplierOrderSchema,
   purchaseItemOptionSchema,
   purchaseItemSchema,
   packageRefSchema,
@@ -25,6 +29,9 @@ export type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
 /** The "situação" filter of the list: all, only active or only inactive suppliers. */
 export type SupplierStatusFilter = 'all' | 'active' | 'inactive'
 
+export type Receipt = z.infer<typeof receiptSchema>
+export type Delivery = z.infer<typeof deliverySchema>
+export type SupplierOrder = z.infer<typeof supplierOrderSchema>
 export type Recommendation = z.infer<typeof recommendationSchema>
 export type Recommendations = z.infer<typeof recommendationsSchema>
 export type PackageRef = z.infer<typeof packageRefSchema>
@@ -205,4 +212,41 @@ export interface ItemsBlockIndex {
   link: string[]
   set_price: string[]
   unlink: string[]
+}
+
+// --- Receiving (Purchasing 08) -----------------------------------------------------------------
+export type DeliveryLineValues = z.infer<typeof deliveryLineSchema>
+
+export interface ReceivedLineBody {
+  purchase_item_id: string
+  quantity: string
+  unit?: string
+  package_id?: string
+  total_value: string
+}
+export interface ReceiveDeliveryBody {
+  supplier_id: string | null
+  received: ReceivedLineBody[]
+  missed: string[]
+  received_at: string
+  without_supplier: boolean
+}
+
+/** What the receiving screen shows after a refused delivery (Purchasing 08 §6.3, §8.5). */
+export interface DeliveryFeedback {
+  /** Alert inside the confirm modal. */
+  modal: string | null
+  /** Alert on the Pedido card (the modal is closed). */
+  card: string | null
+  /** `{purchaseItemId: {quantity|totalValue|item: message}}` */
+  lines: Record<string, Record<string, string>>
+  /** The error of the date field of the modal. */
+  when: string | null
+  supplierProblem: 'inactive' | 'not_linked' | null
+  /** The lines of the Pedido changed under the screen: "Recarregar compra". */
+  mismatch: boolean
+  notPlaced: boolean
+  notFound: boolean
+  /** The line that named the unlinked supplier, for the text of the alert. */
+  problemItemId: string | null
 }
