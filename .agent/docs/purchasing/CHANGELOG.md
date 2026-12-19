@@ -1,5 +1,13 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Onda 3: specs de backend de Compras (Purchasing 10 a 13)
+**Módulos afetados:** purchasing (specs de backend, índice). Sem código de produção.
+### Adicionado
+- [Purchasing 10](../../specs/purchasing/SPEC-10-RECURRENCES-PURCHASING.md) (recorrências: cadastro, calendário diário, semanal, quinzenal e mensal, pausar, reativar, excluir; a migração única da Onda 3), [11](../../specs/purchasing/SPEC-11-RECURRENCE-DRAFTS-PURCHASING.md) (`POST /recurrences/generate`: o rascunho da ocorrência mais recente e o anterior "Expirado" na mesma transação; `PURCHASE_EXPIRED`), [12](../../specs/purchasing/SPEC-12-OVERVIEW-PURCHASING.md) (Visão Geral: período e fornecedor em `GET /purchases`, cards em `GET /purchases/summary`) e [13](../../specs/purchasing/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) (Análise de preços da compra Concluída).
+- No índice: endpoints, mapa de dependências, perguntas Q1 a Q4 (specs escritas com a recomendação A), decisões leves e a lista de telas e estados da Onda 3 para o design.
+### Decisões
+- Usuário (2026-12-19): "aprovo todas as recomendações": Q1 A (recorrência guarda a quantidade), Q2 A (rota própria de geração), Q3 A (valor comprado = recebimentos ativos pela data da entrega), Q4 A (impacto sobre a quantidade recebida), as 13 decisões leves e Fornecedores no menu Compras (mover, com redirecionamento; fica para o design e o frontend).
+
 ## 2026-12-19 — Onda 2 de Compras: verificação no navegador com o backend real
 
 - Verificado com backend e Vite locais (Playwright, 1280 e 390 px, sem overflow horizontal): lista, Nova compra, salvar, "Fazer compra", entregas por Pedido (com "Não veio" e fornecedor inativo), Movimentações com a origem Compras, corrigir valor (senha errada e certa), cancelar recebimento, "Concluir compra", "Cancelar compra" e duas abas no mesmo rascunho.
