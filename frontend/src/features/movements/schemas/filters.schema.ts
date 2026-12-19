@@ -23,8 +23,8 @@ export const movementsQuerySchema = z.object({
     .nullable()
     .catch(null)
     .default(null),
-  // Lines of production orders (Transactions 12), sale postings (Transactions 17) or counts only
-  origem: z.enum(['producao', 'vendas', 'contagem']).nullable().catch(null).default(null),
+  // Lines of production orders (Transactions 12), sale postings (Transactions 17), counts or purchases (Transactions 22) only
+  origem: z.enum(['producao', 'vendas', 'contagem', 'compras']).nullable().catch(null).default(null),
   categoria: z.uuid().nullable().catch(null).default(null),
   periodo: z.enum(['hoje', '7-dias', 'mes', 'personalizado']).catch(DEFAULT_PERIOD).default(DEFAULT_PERIOD),
   de: z.string().regex(DAY).nullable().catch(null).default(null),
@@ -32,7 +32,7 @@ export const movementsQuerySchema = z.object({
   pagina: z.coerce.number().int().min(1).catch(1).default(1),
 })
 
-const ORIGINS = { producao: 'production', vendas: 'sales', contagem: 'stock_count' } as const
+const ORIGINS = { producao: 'production', vendas: 'sales', contagem: 'stock_count', compras: 'purchasing' } as const
 
 /** route.query → filters. "personalizado" without both days (or with them reversed) is the default period. */
 export function readMovementsQuery(query: Record<string, unknown>): MovementsFilters {

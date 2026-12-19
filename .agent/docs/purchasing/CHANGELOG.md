@@ -1,5 +1,9 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Transactions 22: Movimentações mostra a origem Compras
+
+- A lista de Movimentações aceita `origin: "purchasing"`, filtra por "Compras" e liga `CP-NNNN` à compra; a Entrada de compra só se estorna pela compra (ver `docs/transactions/CHANGELOG.md`).
+
 ## 2026-12-19 — Purchasing 07: Sugestão de Compras no rascunho (frontend)
 
 - Cartão "Sugestão de Compras" entre "Dados da compra" e "Insumos da compra" (`RecommendationsCard`, `RecommendationRow`): as 4 primeiras e "Ver todas as N", estoque, uso médio e um selo por linha ("Acaba em ~N dias" com a previsão, ou "Abaixo do mínimo"), estados de carregando, erro (sem travar o rascunho), sem base, nenhuma sugestão e todas incluídas.

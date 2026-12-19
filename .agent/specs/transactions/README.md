@@ -66,7 +66,7 @@ Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Transactions 22 | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](./SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend | Backlog (aprovada em 2026-12-18) | Movimentações aceita a origem `purchasing`: filtro "Compras", link `CP-NNNN` para a compra e o texto de não estornável |
+| Transactions 22 | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](./completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Movimentações aceita a origem `purchasing`: filtro "Compras", link `CP-NNNN` para a compra e o texto de não estornável |
 
 ## 2. Dependências
 

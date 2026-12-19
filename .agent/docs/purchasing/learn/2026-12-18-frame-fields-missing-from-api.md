@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-18
 - **Módulo:** purchasing
-- **Spec relacionada:** [Purchasing 06](../../../specs/purchasing/completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md), [Transactions 22](../../../specs/transactions/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md)
+- **Spec relacionada:** [Purchasing 06](../../../specs/purchasing/completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md), [Transactions 22](../../../specs/transactions/completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md)
 - **Tipo:** armadilha
 
 ## Contexto

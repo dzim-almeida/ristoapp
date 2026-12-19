@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-18) |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (editor do rascunho, `addLine`, `PurchaseLineRow`); [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (backend, Revisão 1: `GET /purchases/recommendations` sem quantidade nem valor) |
 | Bloqueia     | — |

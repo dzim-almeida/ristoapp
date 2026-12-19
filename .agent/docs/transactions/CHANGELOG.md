@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Transactions 22: origem "Compras" em Movimentações (frontend)
+
+**Módulos afetados:** transactions (frontend); purchasing
+
+### Adicionado
+- `movementOriginSchema` aceita `purchasing` (antes, a primeira Entrada de compra derrubava a lista por "resposta fora do contrato").
+- Filtro "Compras" (`?origem=compras` ↔ `origin=purchasing`); `CP-NNNN` como link para a compra (`compras-compra`, protegido por `router.hasRoute`); no detalhe, o rótulo "Compra" e o texto de não estornável.
+- Não verificado: navegador e pilha real.
+
 ## 2026-12-18 — Inventory 54: fornecedor na Entrada e estorno de compras
 
 **Módulos afetados:** transactions (backend); inventory; purchasing

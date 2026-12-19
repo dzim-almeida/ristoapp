@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-18) |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`, `PurchaseListOut`; backend); [Purchasing 01 de frontend](./SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (base da feature: `service`, chaves, `utils`); NAV-01 (item "Compras" do menu); UI-01 a UI-17 (`Base*`) |
 | Bloqueia     | Purchasing 06 (rascunho), 07 (sugestões), 08 (receber) e 09 (ajustes e encerramento) de frontend: usam as rotas, os schemas, o `purchaseService` e as chaves que esta spec cria |

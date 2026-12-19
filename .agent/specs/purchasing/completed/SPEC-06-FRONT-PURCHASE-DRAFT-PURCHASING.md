@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Concluída (2026-12-18) |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 05 de frontend](./SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (rotas, schemas, `purchaseService`, chaves, selo); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: criar, editar, confirmar, descartar, detalhe, `item-options`), **com a Revisão 2** (§6.1); [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`GET /inventory/items/{item_id}/suppliers`, já implementada) |
 | Bloqueia     | Purchasing 07 (Sugestão de Compras entra nesta tela); Purchasing 08 (a mesma rota `:purchaseId` mostra a compra Feita) |

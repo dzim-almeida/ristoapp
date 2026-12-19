@@ -94,6 +94,23 @@ export const COUNT_CONSUMPTION = movement({
   is_reversible: false,
 })
 
+/** An Entrada written by the first delivery of purchase CP-0042 (Inventory 54, Purchasing 04): reversed only through the purchase. */
+export const PURCHASE_ENTRY = movement({
+  id: '8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f',
+  code: 'MV-8C9D0E1F',
+  movement_type: 'purchase',
+  quantity: '5.000',
+  stock_quantity: '5.000',
+  unit_cost: '32.9000',
+  total_value: '164.50',
+  balance_after: '11.000',
+  reason: null,
+  notes: null,
+  origin: 'purchasing',
+  reference: { id: '3e4f5a6b-7c8d-4e9f-8a0b-2c3d4e5f6a7b', code: 'CP-0042' },
+  is_reversible: false,
+})
+
 export function page(movements: Movement[], meta: Partial<Paginated<Movement>['meta']> = {}): Paginated<Movement> {
   return { data: movements, meta: { page: 1, page_size: 20, total_items: movements.length, total_pages: 1, ...meta } }
 }

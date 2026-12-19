@@ -59,6 +59,9 @@ describe('movements filters in the URL', () => {
     expect(TYPE_FILTERS[filters.type!]).toEqual({ type: 'production_output' })
     expect(readMovementsQuery({ origem: 'x' }).origin).toBeNull()
     expect(readMovementsQuery({ origem: 'contagem' }).origin).toBe('stock_count')
+    // Transactions 22 · case 03
+    expect(readMovementsQuery({ origem: 'compras' }).origin).toBe('purchasing')
+    expect(toMovementsQuery(readMovementsQuery({ origem: 'compras' }))).toEqual({ origem: 'compras' })
     expect(toMovementsQuery(filters)).toEqual({ tipo: 'entrada-producao', origem: 'producao' })
   })
 

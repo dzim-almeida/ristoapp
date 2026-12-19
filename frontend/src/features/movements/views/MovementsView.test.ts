@@ -329,6 +329,18 @@ describe('MovementsView', () => {
       expect(router.currentRoute.value.query).toMatchObject({ origem: 'vendas' })
     })
 
+    it('filters by the purchase origin and writes it in the URL', async () => {
+      // Transactions 22 · case 02
+      const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+      await mountMovementsView()
+
+      filterSelect('Filtrar por origem').vm.$emit('update:modelValue', 'purchasing')
+      await flushPromises()
+
+      expect(list.mock.calls.at(-1)![0]).toMatchObject({ origin: 'purchasing' })
+      expect(router.currentRoute.value.query).toMatchObject({ origem: 'compras' })
+    })
+
     it('filters by a new type and writes it in the URL', async () => {
       // Transactions 17 · case 16; the types of Transactions 20 §6.2
       const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
