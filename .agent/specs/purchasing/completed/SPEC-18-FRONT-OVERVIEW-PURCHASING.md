@@ -11,7 +11,7 @@
 
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
 
-> **Revisão 1 (2026-12-19):** (pedido do usuário) cartões com o ícone colorido (valor verde, aguardando recebimento âmbar, os outros cinza) e o primeiro rótulo é "Valor de compras no mês"; o filtro de período segue o de Movimentações: seletor Todo o período / Hoje / Últimos 7 dias / Este mês / Personalizado, com o calendário só em "Personalizado" (`?periodo=`, e `de`/`ate` juntos no personalizado). Substitui o seletor de datas solto do §7.2.
+> **Revisão 1 (2026-12-19):** (pedido do usuário) cartões com o ícone colorido (valor verde, aguardando recebimento âmbar, os outros cinza) e os rótulos são "Valor de compras no mês" e "Compras concluídas" (só o rótulo: o número segue `placed_count`); o filtro de período segue o de Movimentações: seletor Todo o período / Hoje / Últimos 7 dias / Este mês / Personalizado, com o calendário só em "Personalizado" (`?periodo=`, e `de`/`ate` juntos no personalizado). Substitui o seletor de datas solto do §7.2.
 
 > **Gate:** não verificada contra a pilha real até a Purchasing 12 (backend) estar implementada (e a 11 para a origem na linha). Até lá, `axios-mock-adapter` e API simulada no navegador.
 

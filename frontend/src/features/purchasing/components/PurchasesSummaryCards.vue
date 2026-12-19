@@ -19,7 +19,7 @@ const emit = defineEmits<{ retry: [] }>()
 /** Label, value and icon only, in the order of the frame (Q-F3 B: no caption, no shortcut); the tone colors the icon: green for money, amber for what waits, gray for counts. */
 const cards = (): { label: string; value: string | number; icon: typeof Banknote; tone: IconTileTone }[] => [
   { label: 'Valor de compras no mês', value: summary && !error ? formatMoney(summary.purchased_total) : '—', icon: Banknote, tone: 'success' },
-  { label: 'Compras do mês', value: summary && !error ? summary.placed_count : '—', icon: ShoppingCart, tone: 'neutral' },
+  { label: 'Compras concluídas', value: summary && !error ? summary.placed_count : '—', icon: ShoppingCart, tone: 'neutral' },
   { label: 'Aguardando recebimento', value: summary && !error ? summary.awaiting_receipt_count : '—', icon: Truck, tone: 'amber' },
   { label: 'Rascunhos abertos', value: summary && !error ? summary.draft_count : '—', icon: FileText, tone: 'neutral' },
 ]

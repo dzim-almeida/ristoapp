@@ -3,7 +3,7 @@
 ## 2026-12-19 — Ajustes da Visão Geral e da Sugestão de Compras (frontend, trilha leve)
 **Módulos afetados:** purchasing (frontend e backend). Revisão das Purchasing 02, 07, 10, 16 e 18.
 ### Alterado
-- Cartões da Visão Geral com o ícone colorido: valor em verde (`success`), aguardando recebimento em âmbar, os demais em cinza. O rótulo do primeiro passou a **"Valor de compras no mês"**.
+- Cartões da Visão Geral com o ícone colorido: valor em verde (`success`), aguardando recebimento em âmbar, os demais em cinza. Os rótulos passaram a **"Valor de compras no mês"** e **"Compras concluídas"** (só o rótulo, a pedido: o número continua sendo `placed_count`, compras feitas ou concluídas no mês, sem mudança no backend).
 - Filtro de período como em Movimentações: um seletor (Todo o período, Hoje, Últimos 7 dias, Este mês, Personalizado) e, em "Personalizado", o calendário de dois dias. Na URL: `?periodo=hoje|7-dias|mes|personalizado` (e `de`/`ate` só no personalizado, os dois dias juntos). Sem `periodo` vale o período todo, como antes. Os presets viram `date_from`/`date_to` no dia de São Paulo ao consultar a lista (`purchasePeriodDays`). A Purchasing 18 aceitava `?de=&ate=` soltos: esse endereço agora vale o período todo.
 - Sugestão de Compras: cartão na cor da marca em tom bem suave (antes âmbar); cabeçalho de colunas único (Insumo, Estoque, Uso médio, Previsão) e linhas em colunas de largura fixa (`RECOMMENDATION_COLUMNS`), para os valores manterem a posição; no celular cada valor leva o nome embaixo, como antes.
 - Quantidades da Sugestão com duas casas (`5,66 kg`, `3,70 kg/dia`, `mínimo 5,00 L`) e a unidade `un` sempre inteira (`6 un`), arredondando para o mais próximo (`quantityText`).
@@ -13,9 +13,6 @@
 - Registro da entrega: cabeçalho de colunas (Insumo, Quantidade recebida, Valor total pago (R$), Situação) sobre linhas de colunas fixas (`DELIVERY_COLUMNS`); cada linha diz "Pedido: N kg" sob o nome (antes só aparecia quando a quantidade mudava); no celular os rótulos ficam sobre os campos.
 - Compra Concluída: o alternador "Entregas · Análise de preços" ocupa só a largura das opções (`self-start`), não a linha toda.
 - **Backend (contrato):** `GET /purchasing/purchases/item-options` e os itens de `GET /purchasing/purchase-lists/{id}` ganharam `projected_balance`, `daily_consumption` e `coverage_days` (nulos sem base de consumo, como em `LineStockOut`). O cálculo saiu de `build_draft_context` para `services/line_stock.py` (`read_line_stocks`), compartilhado pelo rascunho, pela busca e pela lista, sem consulta a mais por item. No frontend, `lineFromOption`, `lineFromListItem` e `listItemFromOption` levam os três números para a linha: o "Uso por dia" e a "Previsão de acabar" aparecem no rascunho vindo de "Fazer compra" ou da busca, antes de salvar.
-### Pendente
-- Cartão "Compras concluídas" pedido no lugar de "Compras do mês": o backend só conta feitas + concluídas no mês (`placed_count`); falta decisão do usuário.
-
 ## 2026-12-19 — Purchasing 19: Análise de preços da compra Concluída (frontend)
 **Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
 ### Adicionado

@@ -23,7 +23,7 @@ describe('PurchasesSummaryCards (Purchasing 18 §9.3)', () => {
 
     expect(cards()).toEqual([
       ['Valor de compras no mês', 'R$ 18.450,80'],
-      ['Compras do mês', '14'],
+      ['Compras concluídas', '14'],
       ['Aguardando recebimento', '3'],
       ['Rascunhos abertos', '2'],
     ])
