@@ -7,6 +7,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
+| Frontend | Origem "Compras" na lista de Movimentações: aceita `origin: "purchasing"`, filtro `?origem=compras`, `CP-NNNN` como link para a compra e o texto de não estornável no detalhe | 22 |
 | Backend | Livro-razão com `reason`, `notes`, `actor_name` e `balance_after` (migração `04a352bde6ae`, com preenchimento das linhas antigas e conferência soma = último saldo); `CHECK balance_after >= 0`; índice único parcial em `reversal_of_id`; índice por empresa e data | 01 |
 | Backend | `ledger.append` como único ponto de gravação; saldo e custo médio lidos da última linha (`LATERAL`) em lista, detalhe e resumo do estoque | 01 |
 | Backend | `POST /api/v1/inventory/movements` (admin e estoquista): Entrada, Saída, Perda e Ajuste, com o insumo travado; baixas pelo custo médio do momento; `409 INSUFFICIENT_STOCK`; quantidade inteira em g e ml | 02 |

@@ -2,6 +2,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import { ApiError } from '@/shared/api/errors'
@@ -105,5 +106,46 @@ describe('PurchaseView (Purchasing 06 §9.1)', () => {
     expect(document.querySelector('h1')!.textContent).toBe('Compra da semana')
     expect(document.querySelector('[data-part="summary"]')).toBeTruthy()
     expect(button('Salvar rascunho')).toBeUndefined()
+  })
+
+  it('registers a delivery and shows the new state at once, without a render error (browser check, Purchasing 08)', async () => {
+    // regression: the answer arrived while the record still held the old lines and the editor crashed on the new pending ones
+    setActivePinia(createPinia())
+    // Alvorada with two pending lines (corn and salt): after the delivery of the corn only the salt is pending
+    const base = placedPurchase()
+    const alvoradaOf = (purchase: ReturnType<typeof placedPurchase>, pending: number, status: 'partial') =>
+      purchase.orders.map((order) =>
+        order.supplier?.name === 'Alvorada' ? { ...order, status, pending_count: pending, item_ids: [...order.item_ids, base.items[3]!.id] } : order,
+      )
+    const before = { ...base, orders: alvoradaOf(base, 2, 'partial') }
+    const after = placedPurchase({
+      received_total: '426.40',
+      active_receipts: 3,
+      items: base.items.map((each, index) => (index === 1 ? { ...each, status: 'received' as const, missed_delivery: null } : each)),
+      orders: alvoradaOf(base, 1, 'partial'),
+    })
+    vi.spyOn(purchaseService, 'getPurchase').mockResolvedValue(before)
+    const send = vi.spyOn(purchaseService, 'receiveDelivery').mockResolvedValue(after)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await mountView(`/compras/${before.id}`)
+    expect(document.querySelector('[data-part="progress-text"]')!.textContent).toBe('2 de 5 insumos recebidos')
+
+    const full = [...document.querySelectorAll<HTMLElement>('[data-part="order-full"]')].find((node) => node.querySelector('h2')!.textContent === 'Alvorada')!
+    ;[...full.querySelectorAll('button')].find((node) => node.textContent?.trim() === 'Receber entrega')!.click()
+    await flushPromises()
+    for (const value of document.querySelectorAll<HTMLInputElement>('input[name^="value-"]')) {
+      value.value = '84'
+      value.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    await flushPromises()
+    button('Registrar entrega')!.click()
+    await flushPromises()
+    ;[...document.querySelectorAll('[role="dialog"] button')].find((node) => node.textContent?.trim() === 'Confirmar entrega')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+
+    expect(send).toHaveBeenCalledOnce()
+    expect(document.querySelector('[data-part="progress-text"]')!.textContent).toBe('3 de 5 insumos recebidos')
+    expect(document.querySelector('[data-part="received-total"]')!.textContent).toContain('426,40')
+    expect(warn.mock.calls.filter((call) => String(call[0]).includes('Unhandled error'))).toEqual([])
   })
 })

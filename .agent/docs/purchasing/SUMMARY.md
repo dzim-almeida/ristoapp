@@ -1,6 +1,6 @@
 # Purchasing — Resumo da implementação
 
-_Última atualização: 2026-12-18 (specs de frontend da Onda 2)_
+_Última atualização: 2026-12-19 (Onda 2 de Compras implementada: backend Purchasing 01 a 04 e frontend Purchasing 05 a 09)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -9,6 +9,15 @@ _Última atualização: 2026-12-18 (specs de frontend da Onda 2)_
 | Frontend | Cadastrar fornecedor em `/estoque/fornecedores/novo` (dados, vendedores com principal, erros por campo, confirmação de descarte) | Purchasing 02 |
 | Frontend | Editar fornecedor em `/estoque/fornecedores/:supplierId`: dados, situação, vendedores, Salvar único com `expected_updated_at`, recarregar em conflito | Purchasing 03 |
 | Frontend | Insumos e preços no Editar fornecedor: tabela paginada, busca e vínculo, preço por unidade de exibição, desvincular, alterações pendentes enviadas como bloco `items` no Salvar único | Purchasing 04 |
+| Backend | Módulo `purchasing`: compra e rascunho (`CP-NNNN`, `/purchases`), Pedido derivado por fornecedor, "Fazer compra", cancelar e descartar; leitura com estoque, uso, previsão e última compra (Revisão 2); migração `345c6ac08893` | Purchasing 01 e 02 |
+| Backend | "Insumos importantes" (`GET /purchases/recommendations`, sem quantidade nem valor sugeridos); entrega por fornecedor com Entradas no estoque, cancelar recebimento, corrigir valor e "Concluir compra" | Purchasing 03 e 04 |
+| Backend | Leituras públicas que as Compras usam: consumo por ciclo validado (`stock_count`, Stock-Count 39) e fornecedor, preço e última compra (`inventory`, Inventory 55) | Stock-Count 39, Inventory 55 |
+| Frontend | Lista de Compras em `/compras` (abas Compras e Rascunhos, busca, situação na URL) | Purchasing 05 |
+| Frontend | Nova compra e rascunho (`/compras/nova`, `/compras/:id`): busca de insumos, quantidade por unidade ou embalagem, fornecedor e preço de referência, estimativa, salvar, "Fazer compra", descartar, aviso de sair | Purchasing 06 |
+| Frontend | Cartão "Sugestão de Compras" no rascunho (Incluir com o fornecedor sugerido e a quantidade em branco) | Purchasing 07 |
+| Frontend | Compra Feita: resumo, um cartão por Pedido, registro da entrega, "Confirmar entrega", fornecedor inativo ou desvinculado (receber sem fornecedor) | Purchasing 08 |
+| Frontend | Barra "Concluir compra" e "Cancelar compra", ⋯ do admin (Corrigir valor, Cancelar recebimento), compra Concluída e Cancelada em leitura com a trilha | Purchasing 09 |
+| Frontend | Origem "Compras" em Movimentações (filtro e link `CP-NNNN`) | Transactions 22 |
 
 Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `docs/inventory/SUMMARY.md`.
 
@@ -20,5 +29,8 @@ Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `
 
 ## Pendências conhecidas
 - Fornecedor no detalhe do insumo (`GET /items/{item_id}/suppliers` e rotas por par) e na Nova movimentação (Inventory 54): sem tela ainda.
-- Onda 2 de Compras (compra, Pedido por fornecedor, entrega e recebimento): specs de backend revisadas depois do design (Revisão 1, `figma/REVISOES-ONDA-2.md`); specs de frontend Purchasing 05 a 09 e Transactions 22 aprovadas (roteiro em `specs/purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-2.md`); Revisão 2 da Purchasing 02 aprovada. Onda 3 (recorrência, Visão Geral, análise de preços): em planejamento.
-- Verificação contra a pilha real (backend local): não feita; Lista, Cadastrar, Editar e Insumos e preços foram verificados no navegador com a API simulada.
+- Onda 3 (recorrência com "Expirado", Visão Geral completa, Análise de preços e Fornecedores no menu Compras): em planejamento.
+- Fornecedor na Entrada manual e no detalhe do insumo (I-01 a I-03): specs próprias depois do design.
+- Receber em outra unidade ou embalagem, observação da entrega e corrigir a data da entrega: fora da Onda 2 (specs 08 e 09, "Fora do escopo").
+- A FK composta `(company_id, delivery_id)` só garante a empresa, não a compra da entrega (Purchasing 01, Revisão 2): a integridade "entrega da mesma compra" é do serviço.
+- Verificação no navegador contra a pilha real (backend e Vite locais, Playwright, 1280 e 390 px) em 2026-12-19: lista, Nova compra, salvar, "Fazer compra", entregas por Pedido (inclusive "Não veio" e fornecedor inativo com "Receber sem fornecedor"), Movimentações com a origem Compras, corrigir valor com senha errada e certa, cancelar recebimento, "Concluir compra", "Cancelar compra" e duas abas no mesmo rascunho. **Não verificados no navegador:** fluxos com estoquista e cozinheiro (ícone ⋯ e `/compras`, cobertos só por testes de componente e de rota), Sugestão com base de consumo (precisa de duas contagens validadas) e a comparação visual com os frames do Figma.

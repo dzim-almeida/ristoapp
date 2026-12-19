@@ -1,5 +1,11 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Onda 2 de Compras: verificação no navegador com o backend real
+
+- Verificado com backend e Vite locais (Playwright, 1280 e 390 px, sem overflow horizontal): lista, Nova compra, salvar, "Fazer compra", entregas por Pedido (com "Não veio" e fornecedor inativo), Movimentações com a origem Compras, corrigir valor (senha errada e certa), cancelar recebimento, "Concluir compra", "Cancelar compra" e duas abas no mesmo rascunho.
+- Corrigido o que a verificação achou: na segunda entrega de uma compra (Pedido que continua com pendentes) o editor quebrava no render e o resumo ficava velho; ver `learn/2026-12-19-response-arrives-before-the-record-closes.md` e a Revisão 3 da Purchasing 08.
+- Não verificado no navegador: estoquista e cozinheiro, a Sugestão com base de consumo e a comparação com os frames do Figma.
+
 ## 2026-12-19 — Purchasing 09: ajustes e encerramento da compra (frontend)
 
 - Barra de ações no fim da tela (`PurchaseActionsBar`): "Concluir compra" (cancela os pendentes com um motivo) e "Cancelar compra" (com motivo; desabilitado com recebimento ativo, com a dica visível; também na Concluída sem recebimento ativo).

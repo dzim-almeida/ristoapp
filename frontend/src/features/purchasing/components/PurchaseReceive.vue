@@ -194,6 +194,7 @@ async function reload(): Promise<void> {
       :recording="draft.activeKey.value === orderKey(order)"
       :blocked="draft.activeKey.value !== null && draft.activeKey.value !== orderKey(order)"
       :lines="draft.lines.value"
+      :record-items="draft.items.value"
       :feedback="receive.feedback.value"
       :without-supplier="draft.withoutSupplier.value"
       :phone="phone"

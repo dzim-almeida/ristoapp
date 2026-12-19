@@ -261,6 +261,8 @@ export const deliveryWhenSchema = z
 
 > **Revisão 2 (2026-12-19):** a Purchasing 09 preencheu o ponto de encaixe (barra, aviso e diálogos em `PurchaseReceive`) e `deliveryLines` virou `deliveryLinesWithTrail` (inclui os recebimentos estornados).
 
+> **Revisão 3 (2026-12-19):** a verificação no navegador com o backend real achou um erro de render na segunda entrega de uma compra (Pedido que continua com pendentes depois da resposta): o editor lia os pendentes novos da compra com as linhas antigas do registro. `SupplierOrderCard` ganhou `recordItems` (a fotografia do registro, `draft.items`) e o editor tolera linha sem item; teste de regressão em `PurchaseView.test.ts`. Aprendizado em `docs/purchasing/learn/`.
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)

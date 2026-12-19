@@ -115,7 +115,7 @@ const differs = (index: number): boolean => lines[index]!.quantity !== '' && Num
     <p v-if="general" class="text-sm text-danger-text" role="alert" data-part="general-error">{{ general }}</p>
 
     <ul class="flex flex-col divide-y divide-divider rounded-xl border border-border" aria-label="Insumos da entrega">
-      <li v-for="(line, index) in lines" :key="line.purchaseItemId" class="px-4 py-3" :class="line.missed ? 'bg-surface-subtle opacity-70' : ''" :data-key="items[index]!.id">
+      <li v-for="(line, index) in lines.filter((_, at) => items[at])" :key="line.purchaseItemId" class="px-4 py-3" :class="line.missed ? 'bg-surface-subtle opacity-70' : ''" :data-key="items[index]!.id">
         <div class="grid items-start gap-3" :class="phone ? 'grid-cols-1' : 'grid-cols-[minmax(0,1.6fr)_1fr_1fr_auto]'">
           <div class="min-w-0">
             <p class="truncate font-semibold text-text">{{ items[index]!.item.name }}</p>

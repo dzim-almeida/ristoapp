@@ -12,7 +12,7 @@ import { cancelledNote, deliveredText, deliveryLinesWithTrail, itemQuantityText,
 import DeliveryLinesEditor from './DeliveryLinesEditor.vue'
 import DeliveryStrip from './DeliveryStrip.vue'
 
-const { purchase, order, recording = false, blocked = false, lines = [], feedback = null, withoutSupplier = false, phone = false, adjustable = false } = defineProps<{
+const { purchase, order, recording = false, blocked = false, lines = [], recordItems = null, feedback = null, withoutSupplier = false, phone = false, adjustable = false } = defineProps<{
   purchase: Purchase
   order: SupplierOrder
   /** This Pedido is the one being received. */
@@ -20,6 +20,8 @@ const { purchase, order, recording = false, blocked = false, lines = [], feedbac
   /** Another Pedido is being received: "Receber entrega" waits (D4). */
   blocked?: boolean
   lines?: DeliveryLineValues[]
+  /** The pending lines the record was opened with, in the order of `lines`: the purchase may change under it (the answer of the delivery arrives before the record closes). */
+  recordItems?: PurchaseItem[] | null
   feedback?: DeliveryFeedback | null
   withoutSupplier?: boolean
   phone?: boolean
@@ -143,7 +145,7 @@ const canReceive = computed(() => purchase.status === 'placed' && order.pending_
       <DeliveryLinesEditor
         v-if="recording"
         :order="order"
-        :items="parts.pending"
+        :items="recordItems ?? parts.pending"
         :lines="lines"
         :errors="feedback?.lines ?? {}"
         :supplier-problem="feedback?.supplierProblem ?? null"
