@@ -21,6 +21,7 @@ import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
 import ItemLotsSection from '../components/ItemLotsSection.vue'
 import ItemPackagesList from '../components/ItemPackagesList.vue'
+import ItemSuppliersCard from '../components/ItemSuppliersCard.vue'
 import ItemSummaryCards from '../components/ItemSummaryCards.vue'
 import PackageFormDialog from '../components/PackageFormDialog.vue'
 import StockLevelBadge from '../components/StockLevelBadge.vue'
@@ -423,6 +424,7 @@ const supportLine = computed(() => {
         <p data-part="no-packages" class="text-sm text-text-muted">
           Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
         </p>
+        <p data-part="no-suppliers" class="mt-2 text-sm text-text-muted">Insumos produzidos não têm fornecedor.</p>
       </BaseCard>
       <BaseCard v-else size="lg" as="div">
         <ItemPackagesList
@@ -435,6 +437,9 @@ const supportLine = computed(() => {
           @remove="(current) => packages.requestDelete(item!, current)"
         />
       </BaseCard>
+
+      <!-- Inventory 56: independent of the form's "Salvar alterações" (D3) -->
+      <ItemSuppliersCard v-if="!isSemiPrepared" :item="item" @notice="say" />
 
       <BaseCard size="lg" as="div">
         <ItemHistoryList

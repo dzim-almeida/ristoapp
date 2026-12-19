@@ -1,7 +1,7 @@
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { GROUPS_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE, LINKABLE_CATEGORIES_PAGE_SIZE } from './constants'
+import { GROUPS_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE, LINKABLE_CATEGORIES_PAGE_SIZE, SUPPLIER_SEARCH_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema } from './schemas/category.schema'
 import { countOverviewSchema } from './schemas/count-overview.schema'
 import { groupDetailSchema, groupOptionSchema, groupSchema } from './schemas/group.schema'
@@ -30,6 +30,8 @@ import type {
   CreateItemPayload,
   HistoryEntry,
   Item,
+  ItemSupplier,
+  SupplierOption,
   SimilarItem,
   CategoryOption,
   InventoryFilters,
@@ -47,6 +49,7 @@ import type {
   UpdateItemPayload,
   ItemLot,
 } from './types'
+import { itemSupplierSchema, supplierOptionSchema } from './schemas/item-supplier.schema'
 import { itemLotSchema } from './schemas/lot.schema'
 
 const listEnvelope = paginatedEnvelope(itemListSchema)
@@ -68,6 +71,8 @@ const itemEnvelope = successEnvelope(itemSchema)
 const similarEnvelope = successEnvelope(similarItemSchema.array())
 const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
+const itemSuppliersEnvelope = successEnvelope(itemSupplierSchema.array())
+const supplierOptionsEnvelope = paginatedEnvelope(supplierOptionSchema)
 
 // axios writes group_id[]=a by default; the API reads the repeated form group_id=a&group_id=b (Inventory 47 §4.3)
 const REPEATED_PARAMS = { indexes: null } as const
@@ -91,6 +96,8 @@ export function toListParams(filters: InventoryFilters): Record<string, string |
 // The id is a validated UUID; encoded anyway, by habit
 export const itemUrl = (itemId: string) => `/inventory/items/${encodeURIComponent(itemId)}`
 const packageUrl = (itemId: string, packageId: string) => `${itemUrl(itemId)}/packages/${encodeURIComponent(packageId)}`
+const supplierItemUrl = (supplierId: string, itemId: string) =>
+  `/inventory/suppliers/${encodeURIComponent(supplierId)}/items/${encodeURIComponent(itemId)}`
 const categoryUrl = (categoryId: string) => `/inventory/categories/${encodeURIComponent(categoryId)}`
 
 const groupUrl = (groupId: string) => `/inventory/groups/${encodeURIComponent(groupId)}`
@@ -310,6 +317,35 @@ export const inventoryService = {
 
   async deletePackage(itemId: string, packageId: string): Promise<void> {
     await http.delete(packageUrl(itemId, packageId))
+  },
+
+  // --- suppliers of the item (Inventory 56 §8.2) -------------------------------------------
+
+  async listItemSuppliers(itemId: string): Promise<ItemSupplier[]> {
+    const { data } = await http.get<unknown>(`${itemUrl(itemId)}/suppliers`)
+    return itemSuppliersEnvelope.parse(data).data
+  },
+
+  /** Active suppliers by name or vendor, to link one to the item. */
+  async searchSuppliers(term: string): Promise<SupplierOption[]> {
+    const { data } = await http.get<unknown>('/inventory/suppliers', {
+      params: { search: term, status: 'active', page_size: SUPPLIER_SEARCH_SIZE },
+    })
+    return supplierOptionsEnvelope.parse(data).data
+  },
+
+  /** The body of the answer is dropped (D5): the page reads the list again. */
+  async linkSupplier(supplierId: string, itemId: string, price: string | null): Promise<void> {
+    await http.post(`/inventory/suppliers/${encodeURIComponent(supplierId)}/items`, { item_id: itemId, price })
+  },
+
+  /** The `price` key always goes: null clears the price on purpose. */
+  async setSupplierPrice(supplierId: string, itemId: string, price: string | null): Promise<void> {
+    await http.patch(supplierItemUrl(supplierId, itemId), { price })
+  },
+
+  async unlinkSupplier(supplierId: string, itemId: string): Promise<void> {
+    await http.delete(supplierItemUrl(supplierId, itemId))
   },
 
   async getItemHistory(itemId: string, page: number): Promise<Paginated<HistoryEntry>> {

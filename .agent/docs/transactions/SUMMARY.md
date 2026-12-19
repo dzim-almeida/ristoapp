@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-12-19 (Transactions 22: origem Compras em Movimentações); 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
+_Última atualização: 2026-12-19 (Transactions 23: fornecedor na Entrada; Transactions 22: origem Compras em Movimentações); 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
@@ -28,6 +28,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 | Frontend | Campo "Lote" (código ou QR) no modal, "Livre para saída", atalho `?novo=saida&insumo&lote` da página do lote, "Consumo em OP" e os lotes no detalhe; mensagens do separado e do vencido iguais às da API. Lote e atalho saíram na Transactions 20 | 14 |
 | Frontend | Só "Nova Entrada", com a data do recebimento. Selos e filtros da contagem e da etiqueta. Abas "Movimentações" e "Perdas declaradas", com cartões, situação na contagem e menu por papel. Diálogos para declarar, corrigir e cancelar, e a ponte `useDeclaredLoss` com o `DeclaredLossHost` | 20 |
 | Frontend | "Nova movimentação" com Entrada, Saída, Perda e Ajuste (admin e estoquista); a lista sem abas; "Perdas declaradas" e "Minhas movimentações" saem da web (ficam no aparelho) | 21 |
+| Frontend | Fornecedor opcional na Entrada: só fornecedores ativos e vinculados ao insumo, com o preço, e o aviso discreto de que o custo atualiza o preço do fornecedor | 23 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/movements.py` — `create_movement`, `build_movement_outs`, `list_movements`, `get_summary`, `reverse_movement`
@@ -44,6 +45,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 - A feature `movements` não importa de `features/inventory`; lê da sessão só nome e papel.
 
 ## Pendências conhecidas
+- Transactions 23 (2026-12-19): o fornecedor da Entrada ainda não aparece na lista nem no detalhe de Movimentações (`MovementOut.supplier` já vem do backend). Navegador e pilha real: não verificados. Risco: a `purchasing` guarda os fornecedores de um insumo por 30 s, e uma Entrada com fornecedor muda o preço de referência.
 - Transactions 21: Figma conferido em 2026-12-07 (J01 a J03 e `317-2`; divergências na spec, §17). Verificação no navegador não feita.
 - Transactions 20: arquivos sem uso a apagar quando o usuário confirmar (`MovementTypeCards`, `MovementLotField`, `QrScanDialog`, `useItemLots`, e o `earlierExpiring` de `utils.ts`); verificação no navegador não feita.
 - Verificação final do roteiro §4 feita em 2026-10-13 (V1 a V11 ✅; resultado no `CHANGELOG.md`). Falta só conferir o teclado nas stories da UI-06.

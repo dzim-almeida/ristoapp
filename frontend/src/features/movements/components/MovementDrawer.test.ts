@@ -9,11 +9,12 @@ import { useAuthStore } from '@/features/auth/store'
 import { ApiError } from '@/shared/api/errors'
 import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
 
-import { BOX, ITEM_ID, movement, movementItem } from '../fixtures'
+import { BOX, ITEM_ID, SUPPLIER_ID, entrySupplier, movement, movementItem } from '../fixtures'
 import { movementsService } from '../service'
 import { toMovementFeedback } from '../composables/useCreateMovement'
 import { localDateTime, RECEIVED_AT_IN_FUTURE } from '../schemas/movement-form.schema'
 import MovementDrawer from './MovementDrawer.vue'
+import MovementSupplierField from './MovementSupplierField.vue'
 
 let wrapper: VueWrapper | undefined
 
@@ -28,7 +29,8 @@ beforeEach(() => {
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
     company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'stockist' },
-  })
+  })  // Transactions 23: the Entrada reads the suppliers of the chosen item
+  vi.spyOn(movementsService, 'listItemSuppliers').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -45,6 +47,7 @@ async function openDrawer(onCreated: (value: unknown) => void = () => {}) {
     routes: [
       { path: '/', component: { render: () => null } },
       { path: '/producao/lotes', name: 'producao-lotes', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
     ],
   })
   await router.push('/')
@@ -359,5 +362,153 @@ describe('MovementDrawer with a semi-prepared item (Inventory 13, Transactions 2
     const feedback = toMovementFeedback(new ApiError(422, 'SEMI_LOT_MANUAL_NOT_ALLOWED', 'Produzido com lote não pode ser lançado à mão.'))
     expect(feedback.alert).toBe('Produzido com lote não pode ser lançado à mão.')
     expect(feedback.semiLots).toBe(true)
+  })
+})
+
+describe('MovementDrawer · supplier of the Entrada (Transactions 23)', () => {
+  const OTHER = '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c'
+  const SUPPLIERS = [
+    entrySupplier(),
+    entrySupplier({ price: null, supplier: { id: OTHER, name: 'Laticínios Boa Vista', is_active: true } }),
+    entrySupplier({ supplier: { id: '8b3e2d74-3e4f-4a51-8c6d-7e8f9a0b1c2d', name: 'Distribuidora Antiga', is_active: false } }),
+  ]
+  const supplierSelect = () => wrapper!.findComponent(MovementSupplierField).findComponent({ name: 'BaseSelect' })
+
+  async function fill(panel: HTMLElement, supplierRows = SUPPLIERS) {
+    vi.mocked(movementsService.listItemSuppliers).mockResolvedValue(supplierRows)
+    await chooseFilet(panel)
+    await flushPromises()
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '15')
+    cost!.vm.$emit('update:modelValue', '5.80')
+    await flushPromises()
+  }
+
+  it('45: the field is not there before an item is chosen', async () => {
+    const panel = await openDrawer()
+    expect(panel.querySelector('[data-part="supplier-field"]')).toBeNull()
+    expect(movementsService.listItemSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('46: choosing the item reads the suppliers and shows the field between the quantity and the cost', async () => {
+    const panel = await openDrawer()
+    await fill(panel)
+    expect(movementsService.listItemSuppliers).toHaveBeenCalledWith(ITEM_ID)
+    const field = panel.querySelector('[data-part="supplier-field"]')!
+    expect(field.textContent).toContain('Fornecedor (opcional)')
+    const text = panel.textContent ?? ''
+    expect(text.indexOf('Fornecedor (opcional)')).toBeGreaterThan(text.indexOf('Entrada calculada'))
+    expect(text.indexOf('Fornecedor (opcional)')).toBeLessThan(text.indexOf('Custo de aquisição'))
+  })
+
+  it('47: only the active suppliers are offered', async () => {
+    const panel = await openDrawer()
+    await fill(panel)
+    const labels = (supplierSelect().props('options') as { label: string }[]).map((option) => option.label)
+    expect(labels).toEqual(['Sem fornecedor', 'Hortifrúti São José — R$ 5,20 / kg', 'Laticínios Boa Vista — sem preço'])
+  })
+
+  it('48: Saída, Perda and Ajuste have no supplier field and no read', async () => {
+    const panel = await openDrawer()
+    await chooseKind(panel, 'Saída')
+    await chooseFilet(panel)
+    expect(panel.querySelector('[data-part="supplier-field"]')).toBeNull()
+    expect(movementsService.listItemSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('49: a semi-prepared item has no supplier field', async () => {
+    const panel = await openDrawer()
+    vi.mocked(movementsService.listItemSuppliers).mockResolvedValue(SUPPLIERS)
+    await chooseFilet(panel, movementItem({ kind: 'semi_prepared' }))
+    expect(panel.querySelector('[data-part="supplier-field"]')).toBeNull()
+  })
+
+  it('50: registers with the supplier', async () => {
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const panel = await openDrawer()
+    await fill(panel)
+    supplierSelect().vm.$emit('update:modelValue', SUPPLIER_ID)
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+    expect(create.mock.calls[0]![0]).toMatchObject({ movement_type: 'purchase', supplier_id: SUPPLIER_ID })
+  })
+
+  it('51: registers without a supplier: the body of today, without the key', async () => {
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const panel = await openDrawer()
+    await fill(panel)
+    confirmButton().click()
+    await flushPromises()
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('supplier_id')
+  })
+
+  it('52: changing the item or the kind goes back to "Sem fornecedor"', async () => {
+    const panel = await openDrawer()
+    await fill(panel)
+    supplierSelect().vm.$emit('update:modelValue', SUPPLIER_ID)
+    await flushPromises()
+    expect(supplierSelect().props('modelValue')).toBe(SUPPLIER_ID)
+    await chooseKind(panel, 'Saída')
+    await chooseKind(panel, 'Entrada')
+    await flushPromises()
+    expect(supplierSelect().props('modelValue')).toBeNull()
+  })
+
+  it('53: SUPPLIER_NOT_LINKED shows the message, drops the choice, reads again and keeps the rest', async () => {
+    const message = 'Este fornecedor não está vinculado ao insumo. Vincule-o no detalhe do insumo ou no fornecedor.'
+    vi.spyOn(movementsService, 'createMovement').mockRejectedValue(new ApiError(422, 'SUPPLIER_NOT_LINKED', message, { supplier_id: message }))
+    const panel = await openDrawer()
+    await fill(panel)
+    supplierSelect().vm.$emit('update:modelValue', SUPPLIER_ID)
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+    expect(panel.textContent).toContain(message)
+    expect(supplierSelect().props('modelValue')).toBeNull()
+    expect(movementsService.listItemSuppliers).toHaveBeenCalledTimes(2)
+    expect(fieldValue(panel, 'quantity')).toBe('15')
+  })
+
+  it('54: SUPPLIER_INACTIVE and SUPPLIER_NOT_FOUND show the texts of the screen', async () => {
+    const create = vi.spyOn(movementsService, 'createMovement').mockRejectedValueOnce(new ApiError(409, 'SUPPLIER_INACTIVE', 'x'))
+    const panel = await openDrawer()
+    await fill(panel)
+    supplierSelect().vm.$emit('update:modelValue', SUPPLIER_ID)
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+    expect(panel.textContent).toContain('Este fornecedor está inativo. Escolha outro ou registre sem fornecedor.')
+    create.mockRejectedValueOnce(new ApiError(404, 'SUPPLIER_NOT_FOUND', 'x'))
+    supplierSelect().vm.$emit('update:modelValue', SUPPLIER_ID)
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+    expect(panel.textContent).toContain('Este fornecedor não existe mais. Escolha outro ou registre sem fornecedor.')
+  })
+
+  it('55: a failed read of the suppliers does not stop the Entrada', async () => {
+    const create = vi.spyOn(movementsService, 'createMovement').mockResolvedValue(movement())
+    const panel = await openDrawer()
+    vi.mocked(movementsService.listItemSuppliers).mockRejectedValue(new Error('x'))
+    await chooseFilet(panel)
+    await flushPromises()
+    expect(panel.querySelector('[data-part="supplier-load-error"]')).not.toBeNull()
+    const [quantity, cost] = wrapper!.findAllComponents(BaseDecimalInput)
+    quantity!.vm.$emit('update:modelValue', '15')
+    cost!.vm.$emit('update:modelValue', '100.00')
+    await flushPromises()
+    confirmButton().click()
+    await flushPromises()
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('supplier_id')
+  })
+
+  it('56: the notice of the price shows once the supplier is chosen (the form goes back to defaults on close, case 4 of the form schema)', async () => {
+    const panel = await openDrawer()
+    await fill(panel)
+    supplierSelect().vm.$emit('update:modelValue', SUPPLIER_ID)
+    await flushPromises()
+    expect(panel.querySelector('[data-part="supplier-price-notice"]')?.textContent).toContain('passa de R$ 5,20 / kg para R$ 5,80 / kg')
   })
 })

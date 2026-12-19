@@ -188,3 +188,11 @@ Leituras para o `purchasing` previstas na Inventory 52 §6.7 e na 54 §2. Mapa, 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 55 — Leituras de fornecedor, preço e última compra para Compras](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend | Concluída (2026-12-18) | `get_item_supplier_links`, `get_last_purchases` e `StockItemInfo.max_stock` no `public.py`, só leitura, sem migração |
+
+## 11. Fornecedor no detalhe do insumo (frontend, em especificação)
+
+Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário em 2026-12-19; sessão de especificação de frontend, fase de specs). A segunda está no módulo `transactions` ([Transactions 23](../transactions/completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md)). Depende só do backend já concluído (Inventory 53 e 54).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 56 — Fornecedores no detalhe do insumo](./completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) | Frontend | Concluída (2026-12-19) | Cartão "Fornecedores" no `ItemDetailView`: lista com preço, data e origem da última mudança; vincular, editar preço e desvincular pelas rotas por par (V2 I-01, I-02 e I-05) |

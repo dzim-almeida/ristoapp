@@ -8,9 +8,13 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { inventoryKeys } from '../constants'
+import { INACTIVE_SUPPLIER, itemSupplier } from '../components/item-suppliers.fixtures'
 import { inventoryService } from '../service'
 import type { HistoryEntry, Item, ItemLot } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
+
+// Two fictitious suppliers, one inactive and without price (Inventory 56)
+const SUPPLIERS = [itemSupplier(), INACTIVE_SUPPLIER]
 
 const SECOS = { id: 'd23fab43-c70f-473b-ac39-629e6694bb38', name: 'Secos' }
 
@@ -121,6 +125,7 @@ const meta = {
         cost_per_unit: '3.2000',
       })
       inventoryService.findSimilarItems = async () => []
+      inventoryService.listItemSuppliers = async () => SUPPLIERS
       return {
         components: { BaseTooltipProvider },
         setup: () => {

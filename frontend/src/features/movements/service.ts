@@ -10,9 +10,11 @@ import {
   movementsSummarySchema,
 } from './schemas/movement.schema'
 import { lossItemOptionSchema, savedLossSchema } from './schemas/declared-loss.schema'
+import { entrySupplierSchema } from './schemas/item-supplier.schema'
 import type {
   CategoryOption,
   DeclareLossPayload,
+  EntrySupplier,
   LossItemOption,
   SavedLoss,
   UpdateLossPayload,
@@ -32,6 +34,7 @@ const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
 const itemEnvelope = successEnvelope(movementItemSchema)
 const movementEnvelope = successEnvelope(movementSchema)
+const entrySuppliersEnvelope = successEnvelope(entrySupplierSchema.array())
 
 const savedLossEnvelope = successEnvelope(savedLossSchema)
 const lossItemsEnvelope = paginatedEnvelope(lossItemOptionSchema)
@@ -83,6 +86,12 @@ export const movementsService = {
   async getItem(itemId: string): Promise<MovementItem> {
     const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}`)
     return itemEnvelope.parse(data).data
+  },
+
+  /** The suppliers linked to the item, active first (Inventory 53); the drawer keeps the active ones. */
+  async listItemSuppliers(itemId: string): Promise<EntrySupplier[]> {
+    const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}/suppliers`)
+    return entrySuppliersEnvelope.parse(data).data
   },
 
   async createMovement(payload: CreateMovementPayload): Promise<Movement> {

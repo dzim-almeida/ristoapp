@@ -26,6 +26,8 @@ export interface MovementFormValues {
   costMode: CostMode
   /** Unit price (per typed unit) or total value. */
   cost: string | null
+  /** The supplier of the Entrada, active and linked to the item; null = without supplier (Transactions 23). */
+  supplierId: string | null
   reason: string
   notes: string
   /** When it arrived, local day and time (count decision 130, Transactions 20). */
@@ -76,6 +78,7 @@ export const movementFormDefaults = (now: Date = new Date()): MovementFormValues
   quantity: null,
   costMode: 'unit_price',
   cost: null,
+  supplierId: null,
   reason: '',
   notes: '',
   receivedDate: localDateTime(now).date,
@@ -168,6 +171,7 @@ export function toCreateMovementPayload(values: MovementFormValues): CreateMovem
       ...common,
       ...(values.packageId ? { package_id: values.packageId } : { unit: values.unit as Unit }),
       cost: values.costMode === 'total' ? { total_value: cost } : { unit_price: cost },
+      ...(values.supplierId ? { supplier_id: values.supplierId } : {}),
       ...(reason ? { reason } : {}),
       received_at: (toInstant(values.receivedDate, values.receivedTime) ?? new Date()).toISOString(),
     }

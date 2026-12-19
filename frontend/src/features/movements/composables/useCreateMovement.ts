@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import { toApiError, type ApiError } from '@/shared/api/errors'
 
-import { MANUAL_MOVEMENT_GONE } from '../constants'
+import { MANUAL_MOVEMENT_GONE, SUPPLIER_GONE_MESSAGE, SUPPLIER_INACTIVE_MESSAGE } from '../constants'
 import { RECEIVED_AT_IN_FUTURE, type MovementFormValues } from '../schemas/movement-form.schema'
 import { movementsService } from '../service'
 import type { CreateMovementPayload, Movement } from '../types'
@@ -22,6 +22,10 @@ export interface MovementFeedback {
   reloadItem: boolean
   /** A semi-prepared item with a lot: the panel links to the lots (Transactions 21 §11). */
   semiLots: boolean
+  /** The supplier is not usable any more: the panel goes back to "Sem fornecedor" (Transactions 23). */
+  dropSupplier: boolean
+  /** ...and reads the suppliers of the item again. */
+  reloadSuppliers: boolean
 }
 
 // API field → form field (Transactions 02 §4.1)
@@ -37,10 +41,11 @@ const FIELDS: Record<string, keyof MovementFormValues> = {
   reason: 'reason',
   notes: 'notes',
   received_at: 'receivedDate',
+  supplier_id: 'supplierId',
 }
 
 export function toMovementFeedback(error: ApiError): MovementFeedback {
-  const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false, semiLots: false }
+  const feedback: MovementFeedback = { alert: null, fields: {}, dropItem: false, dropPackage: false, reloadItem: false, semiLots: false, dropSupplier: false, reloadSuppliers: false }
   switch (error.code) {
     case 'ITEM_INACTIVE':
       return { ...feedback, alert: 'Este insumo está inativo. Reative-o antes de continuar.', dropItem: true }
@@ -62,6 +67,13 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
     case 'SEMI_LOT_MANUAL_NOT_ALLOWED':
       // A semi-prepared item leaves only its "Sem lote" by hand: the lots are where its labels are
       return { ...feedback, alert: error.message, semiLots: true }
+    // The supplier was unlinked, inactivated or deleted after the drawer read the list (Transactions 23 §10)
+    case 'SUPPLIER_NOT_LINKED':
+      return { ...feedback, fields: { supplierId: error.message }, dropSupplier: true, reloadSuppliers: true }
+    case 'SUPPLIER_INACTIVE':
+      return { ...feedback, fields: { supplierId: SUPPLIER_INACTIVE_MESSAGE }, dropSupplier: true, reloadSuppliers: true }
+    case 'SUPPLIER_NOT_FOUND':
+      return { ...feedback, fields: { supplierId: SUPPLIER_GONE_MESSAGE }, dropSupplier: true, reloadSuppliers: true }
     case 'UNIT_NOT_ALLOWED':
     case 'PACKAGE_QUANTITY_NOT_EXACT':
     case 'VALIDATION_ERROR': {

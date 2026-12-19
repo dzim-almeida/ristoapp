@@ -17,6 +17,8 @@ export const movementsKeys = {
   itemSearch: (term: string, kind: 'raw' | 'any' = 'raw') => ['inventory', 'movements', 'item-search', term, kind] as const,
   lossItemSearch: (term: string) => ['inventory', 'declared-losses', 'item-search', term] as const,
   item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
+  /** The suppliers of an item for the Entrada (Transactions 23). */
+  itemSuppliers: (itemId: string) => ['inventory', 'movements', 'item-suppliers', itemId] as const,
   /** "Minhas movimentações" (Inventory 34). */
   mine: (page: number) => ['inventory', 'movements', 'mine', page] as const,
 }
@@ -225,3 +227,14 @@ export const LOSS_FUTURE = 'A data da perda não pode estar no futuro.'
 export const LOSS_NOT_YOURS = 'Só quem declarou pode corrigir antes da contagem ser validada.'
 export const LOSS_CLOSED = 'A contagem já foi validada. Só o administrador pode corrigir.'
 
+
+// --- supplier of the Entrada (Transactions 23 §8.1) ----------------------------------------------
+export const NO_SUPPLIER_LABEL = 'Sem fornecedor'
+export const SUPPLIER_LOADING_LABEL = 'Carregando fornecedores…'
+export const SUPPLIERS_LOAD_ERROR = 'Não foi possível carregar os fornecedores. Você pode registrar sem fornecedor.'
+export const NO_LINKED_SUPPLIER = 'Nenhum fornecedor ativo vinculado a este insumo.'
+export const LINK_SUPPLIER_LABEL = 'Vincular no detalhe do insumo'
+export const SUPPLIER_INACTIVE_MESSAGE = 'Este fornecedor está inativo. Escolha outro ou registre sem fornecedor.'
+export const SUPPLIER_GONE_MESSAGE = 'Este fornecedor não existe mais. Escolha outro ou registre sem fornecedor.'
+/** The detail of the item, by route name: features do not import each other. */
+export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'

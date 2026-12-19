@@ -1,8 +1,8 @@
 import type { BadgeTone } from '@/shared/components'
-import { addDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { LOSS_SITUATION_TONES, TYPE_BADGES, type TypeBadge } from './constants'
-import type { BaseUnit, DeclaredLoss, ItemKind, LossesSummary, Movement, MovementItem, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, Unit } from './types'
+import { LOSS_SITUATION_TONES, TYPE_BADGES, UNIT_LABELS, type TypeBadge } from './constants'
+import type { BaseUnit, DeclaredLoss, EntrySupplier, ItemKind, LossesSummary, Movement, MovementItem, MovementOrigin, MovementPackage, MovementType, Period, PeriodPreset, Unit } from './types'
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
@@ -250,3 +250,26 @@ export function lossesNoun(count: number): string {
 
 
 
+
+// --- supplier of the Entrada (Transactions 23 §8.2) ------------------------------------------------
+
+/** "Hortifrúti São José — R$ 5,20 / kg", or "— sem preço". */
+export function supplierOptionLabel(row: EntrySupplier): string {
+  const price = formatUnitCost(row.price, UNIT_LABELS[row.unit] ?? row.unit)
+  return `${row.supplier.name} — ${price ?? 'sem preço'}`
+}
+
+/**
+ * What the Entrada does to the price of the supplier: the cost per display unit of the item (4 places)
+ * against the price it has now, compared in 4 places. null when there is no cost or nothing changes.
+ */
+export function supplierPriceChange(
+  perDisplay: string | null,
+  supplierPrice: string | null,
+): { from: string | null; to: string } | null {
+  if (perDisplay === null) return null
+  const to = multiplyDecimal(perDisplay, '1', 4) // the API keeps 4 places of price
+  if (supplierPrice === null) return { from: null, to }
+  const from = multiplyDecimal(supplierPrice, '1', 4)
+  return compareDecimal(to, from) === 0 ? null : { from, to }
+}

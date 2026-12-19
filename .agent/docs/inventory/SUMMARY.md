@@ -1,10 +1,11 @@
 # Inventory — Resumo da implementação
 
-_Última atualização: 2026-12-19 (Inventory 55, leituras públicas para Compras; Inventory 54, Revisão 3: o preço manual só é desfeito pelo estorno se a Entrada o definiu); 2026-12-18 (Inventory 52 a 54, Onda 1 de Fornecedores, backend); 2026-12-14 (Inventory 51, telas do CMV nos grupos); 2026-12-13 (Inventory 50, opção "conta no CMV" do grupo; backend); 2026-12-12 (Inventory 46 a 49, fim da série dos grupos de insumo, ADR-003); 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
+_Última atualização: 2026-12-19 (Inventory 56, fornecedores no detalhe do insumo; Inventory 55, leituras públicas para Compras; Inventory 54, Revisão 3: o preço manual só é desfeito pelo estorno se a Entrada o definiu); 2026-12-18 (Inventory 52 a 54, Onda 1 de Fornecedores, backend); 2026-12-14 (Inventory 51, telas do CMV nos grupos); 2026-12-13 (Inventory 50, opção "conta no CMV" do grupo; backend); 2026-12-12 (Inventory 46 a 49, fim da série dos grupos de insumo, ADR-003); 2026-12-10 (merge da `develop`: Inventory 43, limites pendentes na importação); 2026-12-07 (Inventory 42: leitor só QR; "Digitar código" só para o admin, no app, na contagem, no servidor e no aparelho (Revisões 3 e 4); Inventory 41: Estoque do cozinheiro e leitura no app como baixa total); 2026-12-04 (Stock-Count 22: reserva e separação removidas, com as tabelas); 2026-11-06 (Inventory 16 a 20, série da parte 3 do `production`); 2026-10-26 (Inventory 11 a 13, série `tech-spec`)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
 |------|---------|------|
+| Frontend | Fornecedores no detalhe do insumo: cartão depois das embalagens (admin e estoquista), com preço, data e origem da última mudança, vincular, editar preço e desvincular (confirmação), gravando na hora pelas rotas por par | 56 |
 | Backend | Leituras públicas para Compras (`get_item_supplier_links`, `get_last_purchases`, `get_supplier_summaries`), sem escrita e sem travar linha | 55 |
 | Backend | Fornecedores e vendedores (`suppliers`, `supplier_vendors`): `GET/POST /suppliers`, `GET /suppliers/{id}` e a gravação única `PATCH /suppliers/{id}` (dados, situação, `vendors` como lista completa, bloco `items`; `expected_updated_at` obrigatório, `409 SUPPLIER_CHANGED`); admin e estoquista, nunca excluídos; fachada `services/supplier_bridge.py` com teste de arquitetura | 52 |
 | Backend | Vínculo insumo × fornecedor com preço por unidade-base e histórico só de inserção (`supplier_items`, `supplier_price_history`): rotas por par, `GET /items/{id}/suppliers`, `GET /suppliers/{id}/item-options`; troca de unidade base limpa os preços; `uq_inventory_items_company_id` (FKs compostas) | 53 |
@@ -78,6 +79,7 @@ _Última atualização: 2026-12-19 (Inventory 55, leituras públicas para Compra
 - Ordem no tempo dentro de um teste com `db_session`: `now()` empata em toda a transação; compare por id ou use `committed_company`.
 
 ## Pendências conhecidas
+- Inventory 56 (2026-12-19): a API não tem rota de histórico de preço; o cartão mostra só a data e a origem da **última** mudança. A lista completa fica para a Análise de preços (Onda 3). Navegador e pilha real: não verificados.
 - Inventory 42 (2026-12-07; Revisões 3 e 4 aplicaram a decisão 168 no servidor):
   - O código digitado é só do admin: `GET /inventory/labels/by-code` com `code` e `GET /inventory/lots/by-code` respondem 403 ao estoquista e ao cozinheiro. O aparelho não tem mais a aba "Digitar código".
   - A Revisão 4 aplicou a mesma guarda no aparelho: `GET /operational/inventory/lots/by-code` sempre 403 e o `code` em `GET /operational/inventory/labels` 403. Resta no frontend o `readByLabel` do aparelho, sem chamador, que passaria a receber 403: remover numa limpeza futura.
