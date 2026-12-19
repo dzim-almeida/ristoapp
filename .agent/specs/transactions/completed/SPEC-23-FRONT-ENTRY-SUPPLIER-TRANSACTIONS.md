@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`supplier_id` na Entrada, preço do fornecedor atualizado na mesma transação, erros `SUPPLIER_*`; já implementada); [Inventory 53](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`GET /items/{item_id}/suppliers`); [Transactions 21](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) (a gaveta "Nova movimentação" de hoje) |
-| Bloqueia     | — (a [Inventory 56](../inventory/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) é a tela onde se vincula; **recomendado** entrar antes, senão nenhum insumo tem fornecedor para escolher, mas as duas não dependem uma da outra) |
-| Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-03 e I-04; **sem frame no Figma**: desenho mínimo aprovado pelo usuário em 2026-12-19 (§3) |
+| Dependências | [Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (`supplier_id` na Entrada, preço do fornecedor atualizado na mesma transação, erros `SUPPLIER_*`; já implementada); [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`GET /items/{item_id}/suppliers`); [Transactions 21](./SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) (a gaveta "Nova movimentação" de hoje) |
+| Bloqueia     | — (a [Inventory 56](../../inventory/completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) é a tela onde se vincula; **recomendado** entrar antes, senão nenhum insumo tem fornecedor para escolher, mas as duas não dependem uma da outra) |
+| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-03 e I-04; **sem frame no Figma**: desenho mínimo aprovado pelo usuário em 2026-12-19 (§3) |
+
+> **Revisão 1 (2026-12-19) — implementação:** (1) O aviso de preço (§3.3, §8.2) arredonda o custo por unidade de exibição e o preço do fornecedor a 4 casas (`multiplyDecimal(x, '1', 4)`) antes de comparar, como o caso 19 pede. (2) `SUPPLIER_ID` e `entrySupplier()` entram em `fixtures.ts` (arquivo de apoio). (3) Os casos 25 e 26 são um teste só; o caso 27 (sucesso invalida `['inventory']`) já era o teste "sends the payload and reloads…" de `useCreateMovement.test.ts`; o caso 56 do desenho virou "o aviso aparece depois de escolher o fornecedor" (o formulário volta ao padrão ao fechar pelo `form.reset`, coberto pelo caso 4), porque o auxiliar `openDrawer` monta a gaveta sempre aberta. (4) A lista de fornecedores da gaveta usa a rota `estoque-insumo` por nome, como a spec manda; o teste do campo monta um roteador com ela. (5) Verificado: Vitest inteiro, `vue-tsc -p tsconfig.app.json` e lint sem achados (ver o resumo); **navegador e pilha real: não verificado** (critério de aceite do navegador fica para a verificação final, skill `verify`).
 
 ## 1. Objetivo
 
@@ -21,7 +23,7 @@ Na "Nova movimentação" do tipo **Entrada**, o admin e o estoquista podem infor
 - Leitura própria da feature `movements` dos fornecedores do insumo (D1).
 
 **Fora do escopo**
-- Vincular fornecedor ou editar preço: [Inventory 56](../inventory/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md). A gaveta só leva até lá por um link.
+- Vincular fornecedor ou editar preço: [Inventory 56](../../inventory/completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md). A gaveta só leva até lá por um link.
 - Mostrar o fornecedor na lista, no resumo ou no detalhe de Movimentações (`MovementOut.supplier` já vem do backend, mas nenhum pedido da V2 o usa; o schema `movement.schema.ts` o ignora e continua válido). Sugestão registrada: uma linha "Fornecedor" no detalhe da movimentação, numa spec própria se o usuário quiser.
 - Preencher o custo com o preço do fornecedor: não faz (a pessoa digita o que pagou; o preço de referência já aparece no rótulo da opção).
 - Estorno da Entrada de origem `purchasing` (só pela compra): já existe (Transactions 22), não se repete aqui.
@@ -75,7 +77,7 @@ Uma linha discreta sob o custo (`data-part="supplier-price-notice"`, `role="stat
 | `frontend/src/features/movements/constants.ts` | alterar | `movementsKeys.itemSuppliers`, textos e rótulo da opção "sem fornecedor" (§8.1) |
 | `frontend/src/features/movements/service.ts` | alterar | `movementsService.listItemSuppliers` (§8.1) |
 | `frontend/src/features/movements/utils.ts` | alterar | `supplierOptionLabel` e `supplierPriceChange` (§8.2) |
-| `frontend/src/features/movements/fixtures.ts` | alterar | `entrySupplier()` para os testes |
+| `frontend/src/features/movements/fixtures.ts` | alterar | `entrySupplier()` e `SUPPLIER_ID` para os testes |
 | `frontend/src/features/movements/composables/useItemSuppliers.ts` | criar | Consulta dos fornecedores ativos do insumo (§8.3) |
 | `frontend/src/features/movements/composables/useCreateMovement.ts` | alterar | Campo `supplier_id`, três códigos novos e `dropSupplier`/`reloadSuppliers` no `MovementFeedback` (§10) |
 | `frontend/src/features/movements/components/MovementSupplierField.vue` | criar | O campo e seus estados (§9.1) |
@@ -100,7 +102,7 @@ Uma linha discreta sob o custo (`data-part="supplier-price-notice"`, `role="stat
 
 ## 5. Rota e navegação
 
-Nenhuma rota nova. O link "Vincular no detalhe do insumo" usa o nome da rota `estoque-insumo` (parâmetro `itemId`) **por string**, como a gaveta já faz com `producao-lotes` ([`frontend-architecture.md`](../../rules/frontend-architecture.md) §3.3: features não importam arquivos uma da outra, mas navegam por nome de rota). Ao seguir o link a gaveta fecha (a descrição da gaveta já diz que fechar descarta o que foi digitado, D2 da Transactions 21).
+Nenhuma rota nova. O link "Vincular no detalhe do insumo" usa o nome da rota `estoque-insumo` (parâmetro `itemId`) **por string**, como a gaveta já faz com `producao-lotes` ([`frontend-architecture.md`](../../../rules/frontend-architecture.md) §3.3: features não importam arquivos uma da outra, mas navegam por nome de rota). Ao seguir o link a gaveta fecha (a descrição da gaveta já diz que fechar descarta o que foi digitado, D2 da Transactions 21).
 
 ## 6. Contrato consumido
 
@@ -227,7 +229,7 @@ Prop nova opcional `supplier?: EntrySupplier | null` (padrão `null`). Só na En
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | A leitura dos fornecedores do insumo é **própria da feature `movements`**: `entrySupplierSchema` com só três campos, `movementsService.listItemSuppliers`, chave de cache e rótulos próprios. Cópia de ideia da `purchasing` (Purchasing 06 D6) e da [Inventory 56](../inventory/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) §11 D1, **sem importá-las** | `frontend-architecture.md` §3.3 (features não se importam; `shared/` não tem regra de negócio). Aqui a cópia é de um schema de 3 campos e uma chamada; a duplicação fica registrada nas duas specs e a cópia da `purchasing` não é tocada |
+| D1 | A leitura dos fornecedores do insumo é **própria da feature `movements`**: `entrySupplierSchema` com só três campos, `movementsService.listItemSuppliers`, chave de cache e rótulos próprios. Cópia de ideia da `purchasing` (Purchasing 06 D6) e da [Inventory 56](../../inventory/completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) §11 D1, **sem importá-las** | `frontend-architecture.md` §3.3 (features não se importam; `shared/` não tem regra de negócio). Aqui a cópia é de um schema de 3 campos e uma chamada; a duplicação fica registrada nas duas specs e a cópia da `purchasing` não é tocada |
 | D2 | O campo fica entre a Quantidade e o Custo; o aviso, sob o custo | Aprovado pelo usuário (2026-12-19): o fornecedor vem antes do valor que ele afeta, e o aviso fica junto do custo que o motiva |
 | D3 | O aviso usa a mesma conta de "Equivale a …" (`Number`, 4 casas) e é só de leitura | Já é o padrão da seção (D3 da Transactions 10). Se o preço gravado diferir só na oitava casa (a API guarda por unidade-base com 8 casas), a tela não avisa e o backend grava: sem efeito visível no preço mostrado (4 casas) |
 | D4 | O aviso aparece mesmo com a data de recebimento no passado | O último valor gravado vence, mesmo com data no passado (Inventory 54 D3); esconder o aviso seria prometer o contrário |
@@ -245,7 +247,7 @@ Prop nova opcional `supplier?: EntrySupplier | null` (padrão `null`). Só na En
 - `frontend/src/features/movements/README.md`: `components/`, `composables/`, `schemas/`.
 - `docs/transactions/CHANGELOG.md` e `SUMMARY.md` (Transactions 23; fornecedor na Entrada); `docs/purchasing/SUMMARY.md`: tirar "e na Nova movimentação (Inventory 54): sem tela ainda" das "Pendências conhecidas"; `AGENT.md` §1: `transactions` passa a "até Transactions 23".
 - `specs/transactions/README.md`: linha da Transactions 23 e dependências (a linha entra como Backlog nesta fase).
-- Nota de revisão na [Transactions 21](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) **só se** o texto da spec descrever a gaveta da Entrada como "sem fornecedor" (a conferir ao concluir): `> **Revisão N (YYYY-MM-DD):** a Entrada ganha o fornecedor opcional (Transactions 23).`
+- Nota de revisão na [Transactions 21](./SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) **só se** o texto da spec descrever a gaveta da Entrada como "sem fornecedor" (a conferir ao concluir): `> **Revisão N (YYYY-MM-DD):** a Entrada ganha o fornecedor opcional (Transactions 23).`
 - Aprendizado em `docs/transactions/learn/` a escrever **se** a verificação achar algo (regra `session-learnings`).
 
 ## 13. Critérios de aceite

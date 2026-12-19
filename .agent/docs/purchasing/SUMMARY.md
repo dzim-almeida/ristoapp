@@ -18,6 +18,8 @@ _Última atualização: 2026-12-19 (Onda 2 de Compras implementada: backend Purc
 | Frontend | Compra Feita: resumo, um cartão por Pedido, registro da entrega, "Confirmar entrega", fornecedor inativo ou desvinculado (receber sem fornecedor) | Purchasing 08 |
 | Frontend | Barra "Concluir compra" e "Cancelar compra", ⋯ do admin (Corrigir valor, Cancelar recebimento), compra Concluída e Cancelada em leitura com a trilha | Purchasing 09 |
 | Frontend | Origem "Compras" em Movimentações (filtro e link `CP-NNNN`) | Transactions 22 |
+| Frontend | Fornecedor opcional na Entrada da Nova movimentação, com o aviso de que o custo atualiza o preço dele | Transactions 23 |
+| Frontend | Fornecedores no detalhe do insumo (cartão com preço, origem e data da última mudança; vincular, editar preço e desvincular) | Inventory 56 |
 
 Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `docs/inventory/SUMMARY.md`.
 
@@ -28,9 +30,8 @@ Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `
 - `router.ts` entrega `supplierRoutes` ao `createInventoryRoutes`; `SUPPLIERS_ROUTE_NAME` vive em `shared/layout/MainLayout/navigation.ts`.
 
 ## Pendências conhecidas
-- Fornecedor no detalhe do insumo (`GET /items/{item_id}/suppliers` e rotas por par) e na Nova movimentação (Inventory 54): sem tela ainda.
+- Fornecedor no detalhe do insumo (Inventory 56) e na Nova movimentação (Transactions 23) prontos; a lista de mudanças de preço fica para a Análise de preços da Onda 3 (a API não tem rota de histórico).
 - Onda 3 (recorrência com "Expirado", Visão Geral completa, Análise de preços e Fornecedores no menu Compras): specs de backend Purchasing 10 a 13 aprovadas em 2026-12-19 (Q1 a Q4 A e decisões leves; ver o [índice](../../specs/purchasing/README.md)); design e frontend depois.
-- Fornecedor na Entrada manual e no detalhe do insumo (I-01 a I-03): specs próprias depois do design.
 - Receber em outra unidade ou embalagem, observação da entrega e corrigir a data da entrega: fora da Onda 2 (specs 08 e 09, "Fora do escopo").
 - A FK composta `(company_id, delivery_id)` só garante a empresa, não a compra da entrega (Purchasing 01, Revisão 2): a integridade "entrega da mesma compra" é do serviço.
 - Verificação no navegador contra a pilha real (backend e Vite locais, Playwright, 1280 e 390 px) em 2026-12-19: lista, Nova compra, salvar, "Fazer compra", entregas por Pedido (inclusive "Não veio" e fornecedor inativo com "Receber sem fornecedor"), Movimentações com a origem Compras, corrigir valor com senha errada e certa, cancelar recebimento, "Concluir compra", "Cancelar compra" e duas abas no mesmo rascunho. **Não verificados no navegador:** fluxos com estoquista e cozinheiro (ícone ⋯ e `/compras`, cobertos só por testes de componente e de rota), Sugestão com base de consumo (precisa de duas contagens validadas) e a comparação visual com os frames do Figma.
