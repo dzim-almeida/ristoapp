@@ -20,7 +20,8 @@ from src.modules.purchasing.schemas.purchases import (
     PurchasesSummaryOut,
     UpdatePurchaseRequest,
 )
-from src.modules.purchasing.services import purchase_reads, purchases, recommendations
+from src.modules.purchasing.schemas.price_analysis import PriceAnalysisOut
+from src.modules.purchasing.services import price_analysis, purchase_reads, purchases, recommendations
 
 # Admin and stockist (decision 3); the cook gets 403 FORBIDDEN_ROLE on every route
 router = APIRouter(prefix="/api/v1/purchasing", tags=["purchasing"])
@@ -68,6 +69,13 @@ async def get_purchase(
     purchase_id: uuid.UUID, ctx: PurchasingContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[PurchaseOut]:
     return SuccessResponse(data=await purchase_reads.get_purchase_out(session, ctx, purchase_id))
+
+
+@router.get("/purchases/{purchase_id}/price-analysis", response_model=SuccessResponse[PriceAnalysisOut])
+async def get_price_analysis(
+    purchase_id: uuid.UUID, ctx: PurchasingContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[PriceAnalysisOut]:
+    return SuccessResponse(data=await price_analysis.get_price_analysis(session, ctx, purchase_id))
 
 
 @router.patch("/purchases/{purchase_id}", response_model=SuccessResponse[PurchaseOut])

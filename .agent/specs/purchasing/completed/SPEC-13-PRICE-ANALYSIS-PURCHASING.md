@@ -2,15 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (preço de referência congelado na linha); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos, correção, Concluir compra) |
+| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (preço de referência congelado na linha); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos, correção, Concluir compra) |
 | Bloqueia     | Spec de frontend da Análise de preços (fase 4) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 9, 10, 11, 16, 17, 21 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03, T-02, Q-03, Q-07; texto original em `anexos/RistoApp_Compras_Analise_de_Precos.md` (o acordo e as specs vencem). **Design aprovado (2026-12-19):** frame "Compra 07 · Análise de preços (compra Concluída)" em [`LINKS.md`](../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 9, 10, 11, 16, 17, 21 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03, T-02, Q-03, Q-07; texto original em `anexos/RistoApp_Compras_Analise_de_Precos.md` (o acordo e as specs vencem). **Design aprovado (2026-12-19):** frame "Compra 07 · Análise de preços (compra Concluída)" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
-> **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q4 A** (impacto em R$ sobre o quê) (impacto do preço sobre a quantidade **recebida**, e o resumo com o estimado da compra, o pago e as duas diferenças). Ver o índice, [perguntas da Onda 3](./README.md#perguntas-da-onda-3).
+> **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q4 A** (impacto em R$ sobre o quê) (impacto do preço sobre a quantidade **recebida**, e o resumo com o estimado da compra, o pago e as duas diferenças). Ver o índice, [perguntas da Onda 3](../README.md#perguntas-da-onda-3).
 
-> **Revisão 1 (2026-12-19) — texto do "resto da diferença" (design da Onda 3, usuário):** o desenho aprovado mostra a Análise como alternador "Entregas · Análise de preços" no topo da compra Concluída, com Estimado, Pago e Diferença, uma **barra** estimado × pago e um **texto explicativo** (decisão 7 do [`LINKS.md`](../../docs/purchasing/figma/LINKS.md)): "Os preços subiram R$ 2,70 (+1,3%) nos 5 insumos comparados." e, abaixo, de onde vem **o resto da diferença** ("O resto da diferença (R$ X) não é preço: …": insumo sem referência e o que não veio). O texto do preço usa `price_impact`, `price_impact_percent` e `compared_count` **sem mudança**. O texto do resto **não** saía da resposta (a divergência da tabela do `LINKS.md` dizia "já na resposta", e não estava): faltava o estimado dos insumos que não vieram, o pago dos sem referência e o efeito da quantidade. Acrescenta, **sem mudar nenhum campo existente**:
+> **Revisão 1 (2026-12-19) — texto do "resto da diferença" (design da Onda 3, usuário):** o desenho aprovado mostra a Análise como alternador "Entregas · Análise de preços" no topo da compra Concluída, com Estimado, Pago e Diferença, uma **barra** estimado × pago e um **texto explicativo** (decisão 7 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)): "Os preços subiram R$ 2,70 (+1,3%) nos 5 insumos comparados." e, abaixo, de onde vem **o resto da diferença** ("O resto da diferença (R$ X) não é preço: …": insumo sem referência e o que não veio). O texto do preço usa `price_impact`, `price_impact_percent` e `compared_count` **sem mudança**. O texto do resto **não** saía da resposta (a divergência da tabela do `LINKS.md` dizia "já na resposta", e não estava): faltava o estimado dos insumos que não vieram, o pago dos sem referência e o efeito da quantidade. Acrescenta, **sem mudar nenhum campo existente**:
 > 1. `PriceAnalysisTotalsOut` (compra e Pedidos): `quantity_effect`, `without_reference_paid` e `not_received_estimated`, com a identidade **`difference = price_impact + quantity_effect + without_reference_paid − not_received_estimated`** (§6.3).
 > 2. `PriceAnalysisLineOut.estimated_total`: o total estimado **congelado** da linha na compra (`None` sem referência), também para a linha cancelada ("Não veio", "fora dos totais").
 > 3. Texto de tela do `PURCHASE_NOT_COMPLETED` e os textos "Os preços subiram/baixaram" ficam para a spec de frontend; "Sem referência", "Valor corrigido", "Não veio" e "fora dos totais" já têm campo (`reference_price` nulo, `corrected`, `status="cancelled"`).
@@ -188,16 +188,16 @@ Exemplo (caso 02): referência R$ 32,90/kg, pedido 2 kg, recebido 2 kg por R$ 70
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
 - `docs/purchasing/ACORDO.md` §4: `/orders/{id}/price-analysis` virou `GET /purchases/{purchase_id}/price-analysis` (nota, ao concluir).
-- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](./README.md).
+- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
 
 ## 9. Critérios de aceite
 
-- [ ] Só a compra Concluída tem análise (casos 01, 20, 21).
-- [ ] Por insumo: referência congelada × pago vigente, diferença por unidade, percentual e impacto, com os arredondamentos do §6.2 (casos 02 a 12).
-- [ ] Cancelados, sem referência, corrigidos e recebidos sem fornecedor tratados como no §6.2 (casos 13 a 17).
-- [ ] Totais da compra e por Pedido (casos 18, 19) e a identidade do resto da diferença (casos 26 a 31).
-- [ ] Cozinheiro `403`; outra empresa `404`; três consultas fixas (casos 22 a 24); nada gravado (caso 25).
-- [ ] Suíte completa do backend verde.
+- [x] Só a compra Concluída tem análise (casos 01, 20, 21).
+- [x] Por insumo: referência congelada × pago vigente, diferença por unidade, percentual e impacto, com os arredondamentos do §6.2 (casos 02 a 12).
+- [x] Cancelados, sem referência, corrigidos e recebidos sem fornecedor tratados como no §6.2 (casos 13 a 17).
+- [x] Totais da compra e por Pedido (casos 18, 19) e a identidade do resto da diferença (casos 26 a 31).
+- [x] Cozinheiro `403`; outra empresa `404`; três consultas fixas (casos 22 a 24); nada gravado (caso 25).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 
@@ -236,3 +236,8 @@ Exemplo (caso 02): referência R$ 32,90/kg, pedido 2 kg, recebido 2 kg por R$ 70
 | 29 | Revisão 1: recebida sem referência por R$ 20,00 | `without_reference_paid="20.00"`; `estimated_total=null` na linha; fora de `quantity_effect` |
 | 30 | Revisão 1: compra com 1 comparada com quantidade diferente, 1 sem referência e 1 cancelada (caso 18) | A identidade do §6.3 vale **exata** na compra e em cada Pedido |
 | 31 | Revisão 1: tudo recebido na quantidade pedida, sem cancelada nem sem referência | `quantity_effect="0.00"`, `without_reference_paid="0.00"`, `not_received_estimated="0.00"`; `difference = price_impact` |
+
+> **Revisão 2 (2026-12-19) — notas da implementação (sem mudar contrato):**
+> 1. Os casos são montados direto no banco (`build` em `test_price_analysis.py`), para controlar a referência congelada, a quantidade e o valor de cada recebimento; o caso 20 (rascunho) fica num teste à parte porque o rascunho não tem as colunas de "Feito".
+> 2. Todo valor em R$ dos totais sai com 2 casas, inclusive as somas vazias (`"0.00"`).
+> 3. O caso 24 confere que as consultas às tabelas de compra são exatamente três (compra, linhas, recebimentos) e que o total de consultas não cresce de 1 para 100 linhas.

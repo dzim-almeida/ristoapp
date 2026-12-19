@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-19
 - **Módulo:** purchasing
-- **Spec relacionada:** [Purchasing 10](../../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md), [Purchasing 13](../../../specs/purchasing/SPEC-13-PRICE-ANALYSIS-PURCHASING.md), [Inventory 55](../../../specs/inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (Revisão 3)
+- **Spec relacionada:** [Purchasing 10](../../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md), [Purchasing 13](../../../specs/purchasing/completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md), [Inventory 55](../../../specs/inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (Revisão 3)
 - **Tipo:** decisão
 
 ## Contexto

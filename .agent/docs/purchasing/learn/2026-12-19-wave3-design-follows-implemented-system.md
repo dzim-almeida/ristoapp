@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-19
 - **Módulo:** purchasing
-- **Spec relacionada:** [Purchasing 10](../../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) a [13](../../../specs/purchasing/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) (backend, aprovadas antes do design)
+- **Spec relacionada:** [Purchasing 10](../../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) a [13](../../../specs/purchasing/completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) (backend, aprovadas antes do design)
 - **Tipo:** decisão
 
 ## Contexto

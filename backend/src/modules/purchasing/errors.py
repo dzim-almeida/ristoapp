@@ -51,6 +51,12 @@ def purchase_has_receipts() -> AppError:
     )
 
 
+def purchase_not_completed() -> AppError:
+    return ConflictError(
+        code="PURCHASE_NOT_COMPLETED", message="A análise de preços fica disponível quando a compra é concluída."
+    )
+
+
 def purchase_already_cancelled() -> AppError:
     return ConflictError(code="PURCHASE_ALREADY_CANCELLED", message="Esta compra já foi cancelada.")
 

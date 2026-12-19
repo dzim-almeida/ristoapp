@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 08](./completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) e [09](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) de frontend (`PurchaseReceive`, a compra Concluída em leitura); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base da série); backend [Purchasing 13](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) **com a Revisão 1** (`quantity_effect`, `without_reference_paid`, `not_received_estimated`, `estimated_total` por linha) |
+| Dependências | [Purchasing 08](./completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) e [09](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) de frontend (`PurchaseReceive`, a compra Concluída em leitura); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base da série); backend [Purchasing 13](./completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) **com a Revisão 1** (`quantity_effect`, `without_reference_paid`, `not_received_estimated`, `estimated_total` por linha) |
 | Bloqueia     | — (a Purchasing 18 liga para a vista pelo menu ⋯; funciona antes desta spec abrindo a compra) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 9, 10, 16, 17, 21 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03; decisão 7 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [aprendizado do contrato](../../docs/purchasing/learn/2026-12-19-design-field-without-contract-check-first.md). Frame **Compra 07 · Análise de preços (compra Concluída)** (`2149:2717`). **Sem frame:** redução de preço, nada recebido, `PURCHASE_NOT_COMPLETED`, celular |
 

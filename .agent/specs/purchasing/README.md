@@ -252,7 +252,7 @@ Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2
 | 1 | [Purchasing 10 — Listas de compra: cadastro, calendário indicativo, situação e exclusão (e a migração da Onda 3)](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Backend + migração | Concluída (2026-12-19) | R-01, R-06 (parte) | 3, 10, 11, 14 |
 | 2 | [Purchasing 11 — Compra a partir da lista: a origem da compra](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) | Backend | Concluída (2026-12-19) | R-03 (a lista abre a Nova compra) | 10, 13 |
 | 3 | [Purchasing 12 — Visão Geral: filtros por período e fornecedor e os cards](./completed/SPEC-12-OVERVIEW-PURCHASING.md) | Backend | Concluída (2026-12-19) | V-01, V-02 (V-03 é só de tela) | 3, 12, 16, 20 |
-| 4 | [Purchasing 13 — Análise de preços da compra concluída](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Backend | Backlog (Revisão 1) | A-01 a A-03 | 9, 10, 11, 16, 17, 21, 22 |
+| 4 | [Purchasing 13 — Análise de preços da compra concluída](./completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Backend | Concluída (2026-12-19) | A-01 a A-03 | 9, 10, 11, 16, 17, 21, 22 |
 
 Divisão: a sugerida (A recorrência, B Visão Geral, C Análise). Depois do design, a recorrência deixou de gerar rascunho: a **10** guarda a lista e a migração; a **11**, que gerava rascunho e expirava o anterior, ficou só com a **origem da compra**. As especificações antigas `SPEC-10-RECURRENCES-PURCHASING.md` e `SPEC-11-RECURRENCE-DRAFTS-PURCHASING.md` foram renomeadas.
 
