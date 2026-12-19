@@ -44,7 +44,7 @@ flowchart LR
 
 Gate backend → frontend: cada spec de frontend só é **verificada contra a pilha real** quando a spec de backend que ela consome estiver implementada (01 a 03: Inventory 52; 04: Inventory 53). Até lá, a verificação usa a API simulada e registra "não verificado" para a pilha real.
 
-**Fora desta série (sem frame):** fornecedor no detalhe do insumo (I-01, I-02) e fornecedor na Nova movimentação (I-03); cada um tem spec própria depois do design.
+**Fora desta série (sem frame):** fornecedor no detalhe do insumo (I-01, I-02) e fornecedor na Nova movimentação (I-03); cada um tem spec própria: [Inventory 56](../inventory/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) (detalhe do insumo) e [Transactions 23](../transactions/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) (Entrada), escritas em 2026-12-19 e aguardando aprovação.
 
 | Rota | Tela | Spec |
 |------|------|------|
