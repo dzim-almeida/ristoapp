@@ -106,10 +106,7 @@ export type SourceList = z.infer<typeof sourceListSchema>
 // Purchase lists (Purchasing 14 §7.3)
 export type PurchaseListRow = z.infer<typeof purchaseListRowSchema>
 export type PurchaseListDetail = z.infer<typeof purchaseListDetailSchema>
-export type PurchaseListItem = z.infer<typeof purchaseListItemSchema> & {
-  /** Only on an item picked in the form and not saved yet: the price of its last purchase, as the search knows it (quantity and date come with the save). */
-  pending_last_price?: string | null
-}
+export type PurchaseListItem = z.infer<typeof purchaseListItemSchema>
 export type PurchaseListLastPurchase = z.infer<typeof listLastPurchaseSchema>
 export type PurchaseListFrequency = z.infer<typeof purchaseListFrequencySchema>
 export type PurchaseListStatus = z.infer<typeof purchaseListStatusSchema>

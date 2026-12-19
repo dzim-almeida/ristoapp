@@ -398,6 +398,14 @@ class PurchaseListOut(BaseModel):
     source_list: PurchaseSourceListOut | None
 
 
+class OptionLastPurchaseOut(BaseModel):
+    """The last Entrada of an item as the search shows it: the same three numbers of a list item."""
+
+    quantity_display: Decimal  # display unit, 3 places
+    unit_price: Decimal  # R$ per display unit, 4 places
+    date: datetime  # received_at of the latest Entrada not reversed
+
+
 class PurchaseItemOptionOut(BaseModel):
     item: ItemRefOut
     category: str  # the group name without a category, as StockItemInfo.category
@@ -408,6 +416,7 @@ class PurchaseItemOptionOut(BaseModel):
     reference_price: Decimal | None  # of the suggested supplier (or the last purchase), per display unit
     reference_source: ReferenceSource | None
     last_purchase_price: Decimal | None  # per display unit: the fallback when the line has no supplier price
+    last_purchase: OptionLastPurchaseOut | None  # None for an item never bought: what the line shows as "Última compra"
     # The projection of LineStockOut, so a line picked here shows its daily use and forecast before it is saved
     projected_balance: Decimal | None  # 3 places; None without a consumption base
     daily_consumption: Decimal | None  # display unit per day, 3 places; None without a consumption base

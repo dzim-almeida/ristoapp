@@ -486,6 +486,11 @@ describe('the stock of a line that is not saved yet (daily use and forecast)', (
     expect(lineFromOption(option()).stock).toEqual({ balance: '12.000', projected_balance: null, daily_consumption: null, coverage_days: null })
   })
 
+  it('a line picked in the search shows the last purchase of its option, or none', () => {
+    expect(lineFromOption(option()).lastPurchase).toEqual({ unit_price: '3.2000', date: '2026-12-12T13:00:00.000Z' })
+    expect(lineFromOption(option({ last_purchase: null, last_purchase_price: null })).lastPurchase).toBeNull()
+  })
+
   it('a line made from a list item carries the projection of the item', () => {
     expect(lineFromListItem(purchaseListItem(PROJECTION)).stock).toEqual({ balance: '6.000', ...PROJECTION })
   })
@@ -805,7 +810,7 @@ describe('purchase list form helpers (Purchasing 16 §8.3)', () => {
     expect(previewNextDates({ ...daily, startsOn: null }, '2026-12-19')).toEqual([])
   })
 
-  it('listItemFromOption keeps the supplier, source and reference of the search, with no last purchase and no problem', () => {
+  it('listItemFromOption keeps the supplier, source, reference and last purchase of the search, with no problem', () => {
     // case 5
     const built = listItemFromOption(option(), 3)
 
@@ -814,8 +819,8 @@ describe('purchase list form helpers (Purchasing 16 §8.3)', () => {
     expect(built.supplier).toEqual({ id: SUPPLIER_REF.id, name: SUPPLIER_REF.name, is_active: true, primary_vendor: null })
     expect(built.supplier_source).toBe('last_purchase')
     expect(built.reference_price).toBe('3.5000')
-    expect(built.last_purchase).toBeNull()
-    expect(built.pending_last_price).toBe('3.2000') // the search knows the price of the last purchase, not its quantity or date
+    expect(built.last_purchase).toEqual(option().last_purchase) // the search already knows the last purchase
+    expect(listItemFromOption(option({ last_purchase: null }), 0).last_purchase).toBeNull()
     expect(built.problem).toBeNull()
     expect(listItemFromOption(option({ suggested_supplier: null, suggested_supplier_source: null }), 0).supplier).toBeNull()
   })

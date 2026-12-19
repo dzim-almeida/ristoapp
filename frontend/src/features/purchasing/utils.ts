@@ -452,7 +452,7 @@ export function lineFromOption(option: PurchaseItemOption): DraftLine {
     referenceSource: option.reference_source,
     packages: option.packages,
     stock: { balance: option.balance, projected_balance: option.projected_balance, daily_consumption: option.daily_consumption, coverage_days: option.coverage_days },
-    lastPurchase: null,
+    lastPurchase: option.last_purchase ? { unit_price: option.last_purchase.unit_price, date: option.last_purchase.date } : null,
     lastPurchasePrice: option.last_purchase_price,
   }
 }
@@ -1138,8 +1138,7 @@ export function listItemFromOption(option: PurchaseItemOption, position: number)
     supplier_source: option.suggested_supplier_source,
     reference_price: option.reference_price,
     reference_source: option.reference_source,
-    last_purchase: null,
-    pending_last_price: option.last_purchase_price,
+    last_purchase: option.last_purchase,
     problem: null,
     projected_balance: option.projected_balance,
     daily_consumption: option.daily_consumption,

@@ -44,6 +44,7 @@ from src.modules.purchasing.schemas.purchases import (
     ListPurchasesQuery,
     MissedDeliveryOut,
     MovementRefOut,
+    OptionLastPurchaseOut,
     OrderSupplierOut,
     PackageRefOut,
     PurchaseDisplayStatus,
@@ -499,6 +500,15 @@ async def list_item_options(
                 reference_price=pricing.display_price(reference[0], unit) if reference is not None else None,
                 reference_source=reference[1] if reference is not None else None,
                 last_purchase_price=pricing.display_price(last.unit_cost, unit) if last is not None else None,
+                last_purchase=(
+                    OptionLastPurchaseOut(
+                        quantity_display=to_display(last.quantity_base, unit).quantize(QUANTITY_PLACES),
+                        unit_price=pricing.display_price(last.unit_cost, unit),
+                        date=last.received_at,
+                    )
+                    if last is not None
+                    else None
+                ),
                 projected_balance=stocks[info.id].projected_balance,
                 daily_consumption=stocks[info.id].daily_consumption,
                 coverage_days=stocks[info.id].coverage_days,

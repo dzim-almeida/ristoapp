@@ -178,6 +178,8 @@ export const purchaseItemOptionSchema = z.object({
   reference_price: decimalText.nullable(),
   reference_source: referenceSourceSchema.nullable(),
   last_purchase_price: decimalText.nullable(),
+  /** The last Entrada: what the line and the list form show as "Última compra"; null for an item never bought. */
+  last_purchase: z.object({ quantity_display: decimalText, unit_price: decimalText, date: isoDateTime }).nullable(),
   // The projection of the consumption, as a saved line shows it; null without a consumption base
   projected_balance: decimalText.nullable(),
   daily_consumption: decimalText.nullable(),

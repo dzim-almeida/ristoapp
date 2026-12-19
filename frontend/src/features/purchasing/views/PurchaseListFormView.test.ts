@@ -97,7 +97,7 @@ describe('PurchaseListFormView (Purchasing 16 §9.1)', () => {
     expect(button('Excluir lista')).toBeDefined()
   })
 
-  it('puts an item picked in the search in the table with the price of its last purchase, and the trash button takes it out', async () => {
+  it('puts an item picked in the search in the table with its last purchase, and the trash button takes it out', async () => {
     // case 33
     vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(purchaseListDetail())
     vi.spyOn(purchaseService, 'listPurchaseItemOptions').mockResolvedValue([option()])
@@ -108,8 +108,7 @@ describe('PurchaseListFormView (Purchasing 16 §9.1)', () => {
     const rows = [...document.querySelectorAll('tbody tr')]
     const added = rows.find((row) => row.textContent?.includes('Milho em lata'))!
     expect(added.textContent).toContain('Novo')
-    expect(added.textContent).toContain('R$ 3,20/un') // the price of the last purchase, known from the search
-    expect(added.textContent).toContain('preço da última compra')
+    expect(added.textContent).toContain('6 un · 12/12') // the last purchase, known from the search
     expect(document.body.textContent).toContain('Alterações não salvas')
 
     await click(document.querySelector(`button[aria-label="Remover ${TINS_REF.name} da lista"]`)!)

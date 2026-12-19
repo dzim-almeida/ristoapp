@@ -114,6 +114,7 @@ export function option(fields: Partial<PurchaseItemOption> = {}): PurchaseItemOp
     reference_price: '3.5000',
     reference_source: 'supplier',
     last_purchase_price: '3.2000',
+    last_purchase: { quantity_display: '6.000', unit_price: '3.2000', date: '2026-12-12T13:00:00.000Z' },
     projected_balance: null,
     daily_consumption: null,
     coverage_days: null,

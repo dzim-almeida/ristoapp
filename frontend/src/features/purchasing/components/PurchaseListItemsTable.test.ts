@@ -109,21 +109,20 @@ describe('PurchaseListItemsTable (Purchasing 15 §9.5)', () => {
     expect(emitted('remove')).toEqual([['11111111-1111-4111-8111-111111111111']])
   })
 
-  it('marks the items not saved yet with "Novo" and "—" as the last purchase (Purchasing 16 D4)', () => {
-    mountTable({ pendingItemIds: ['11111111-1111-4111-8111-111111111111'], items: [purchaseListItem({ last_purchase: null })] })
+  it('marks the items not saved yet with "Novo" and shows the last purchase the search brought', () => {
+    mountTable({
+      pendingItemIds: ['11111111-1111-4111-8111-111111111111'],
+      items: [purchaseListItem({ last_purchase: { quantity_display: '6.000', unit_price: '24.0000', date: '2026-12-18T13:00:00.000Z' } })],
+    })
 
     expect(row()).toContain('Novo')
-    expect(row()).not.toContain('Sem compras ainda')
-    expect(wrapper!.get('tbody tr td:nth-child(3)').text()).toBe('—')
+    expect(wrapper!.get('tbody tr td:nth-child(3)').text()).toMatch(/^6 kg · 18\/12$/)
   })
 
-  it('shows the price of the last purchase of an item not saved yet, when the search knew it', () => {
-    mountTable({ pendingItemIds: ['11111111-1111-4111-8111-111111111111'], items: [{ ...purchaseListItem({ last_purchase: null }), pending_last_price: '3.2000' }] })
+  it('says "Sem compras ainda" for an item not saved yet that was never bought', () => {
+    mountTable({ pendingItemIds: ['11111111-1111-4111-8111-111111111111'], items: [purchaseListItem({ last_purchase: null })] })
 
-    const cell = wrapper!.get('tbody tr td:nth-child(3)').text()
-    expect(cell).toContain('R$ 3,20/kg')
-    expect(cell).toContain('preço da última compra')
-    expect(cell).not.toBe('—')
+    expect(wrapper!.get('tbody tr td:nth-child(3)').text()).toBe('Sem compras ainda')
   })
 
   it('shows the error of an item on its row and the empty state when there are no items', () => {
