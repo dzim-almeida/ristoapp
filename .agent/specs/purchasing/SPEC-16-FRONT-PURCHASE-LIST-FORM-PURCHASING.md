@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (rotas `listas`, `PurchaseListItemsTable`, textos do calendário, `usePurchaseList`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (service e schemas); [Purchasing 06](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseItemSearchField`, `useLeaveGuard`, `useNotice`); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`POST`, `PATCH`, `DELETE /purchase-lists`) |
+| Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (rotas `listas`, `PurchaseListItemsTable`, textos do calendário, `usePurchaseList`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (service e schemas); [Purchasing 06](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseItemSearchField`, `useLeaveGuard`, `useNotice`); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`POST`, `PATCH`, `DELETE /purchase-lists`) |
 | Bloqueia     | — |
 | Referência   | Decisões 1, 2 e 3 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4 (decisões leves 6, 7 e 9); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01. Frame **Listas de compra 03 · Editar lista** (`2149:2600`). **Sem frame:** Nova lista, diálogos de excluir, inativar e sair sem salvar, estados (§9.6) |
 

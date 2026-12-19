@@ -249,7 +249,7 @@ Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2
 | Ordem | Spec | Camada | Situação | Cobre | Decisões |
 |-------|------|--------|----------|-------|----------|
 | 0 | [Inventory 55 — Revisão 3: quantidade da última compra](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend (`inventory`) | Concluída (2026-12-18); Revisão 3 escrita, a implementar antes da 10 | `LastPurchase.quantity_base` | 4, 7, 11 |
-| 1 | [Purchasing 10 — Listas de compra: cadastro, calendário indicativo, situação e exclusão (e a migração da Onda 3)](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Backend + migração | Backlog (Revisões 1 e 2) | R-01, R-06 (parte) | 3, 10, 11, 14 |
+| 1 | [Purchasing 10 — Listas de compra: cadastro, calendário indicativo, situação e exclusão (e a migração da Onda 3)](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Backend + migração | Concluída (2026-12-19) | R-01, R-06 (parte) | 3, 10, 11, 14 |
 | 2 | [Purchasing 11 — Compra a partir da lista: a origem da compra](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) | Backend | Backlog (Revisão 1, reescrita) | R-03 (a lista abre a Nova compra) | 10, 13 |
 | 3 | [Purchasing 12 — Visão Geral: filtros por período e fornecedor e os cards](./SPEC-12-OVERVIEW-PURCHASING.md) | Backend | Backlog (Revisão 1) | V-01, V-02 (V-03 é só de tela) | 3, 12, 16, 20 |
 | 4 | [Purchasing 13 — Análise de preços da compra concluída](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Backend | Backlog (Revisão 1) | A-01 a A-03 | 9, 10, 11, 16, 17, 21, 22 |
@@ -390,7 +390,7 @@ flowchart LR
 Gate backend → frontend: cada spec de frontend é **verificada contra a pilha real** só quando a de backend que ela consome estiver implementada (14 listas e 15 a 17: Purchasing 10, e a 11 para a origem; 18: Purchasing 12; 19: Purchasing 13 com a Revisão 1). A parte de Fornecedores da 14 não tem gate. Até lá, testes com `axios-mock-adapter`, navegador com a API simulada e "não verificado" para a pilha real.
 
 **Perguntas respondidas pelo usuário (2026-12-19):**
-- **Q-F1 → B** (Purchasing 15 §3.1): a linha da lista mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra. Campos na **[Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (`last_purchase`, `supplier_names`, `suppliers_count`; casos 56 a 63).
+- **Q-F1 → B** (Purchasing 15 §3.1): a linha da lista mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra. Campos na **[Purchasing 10 Revisão 2](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (`last_purchase`, `supplier_names`, `suppliers_count`; casos 56 a 63).
 - **Q-F2 → A** (Purchasing 16 D3): a prévia "Próxima compra" do formulário é calculada na tela, com a regra do backend, só para exibir.
 - **Q-F3 → cartões sem legenda e sem atalhos** (Purchasing 18 §3.1, opção B): só rótulo, valor e ícone, como o frame.
 

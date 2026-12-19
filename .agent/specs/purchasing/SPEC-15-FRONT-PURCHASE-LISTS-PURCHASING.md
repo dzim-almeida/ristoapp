@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 14 de frontend](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (schemas, `purchaseService`, chaves, nomes de rota); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`GET /purchase-lists`, `GET /purchase-lists/{id}`) **com a Revisão 2** (última compra da lista e fornecedores na linha) e [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (quantidade da última compra) |
+| Dependências | [Purchasing 14 de frontend](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (schemas, `purchaseService`, chaves, nomes de rota); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`GET /purchase-lists`, `GET /purchase-lists/{id}`) **com a Revisão 2** (última compra da lista e fornecedores na linha) e [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (quantidade da última compra) |
 | Bloqueia     | Purchasing 16 (o formulário reaproveita a tabela de insumos e os textos do calendário); Purchasing 17 ("Fazer compra" sai do detalhe) |
 | Referência   | Decisões 1 a 5 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1, §3 e §4 (decisões leves 5, 6 e 8); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06. Frames **Listas de compra 01 · Listas** (`2149:2372`) e **Listas de compra 02 · Detalhe da lista** (`2149:2485`) |
 
@@ -13,7 +13,7 @@
 
 > **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend, com a Revisão 2 e a Inventory 55 Revisão 3) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
-> **Q-F1 respondida pelo usuário (2026-12-19): B.** A linha mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra no resumo. Campos na [Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md).
+> **Q-F1 respondida pelo usuário (2026-12-19): B.** A linha mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra no resumo. Campos na [Purchasing 10 Revisão 2](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md).
 
 ---
 
@@ -370,7 +370,7 @@ Decisão sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nesta spe
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- A **Revisão 2 da [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (Q-F1 B, já escrita) precisa estar implementada antes da verificação contra a pilha real.
+- A **Revisão 2 da [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (Q-F1 B, já escrita) precisa estar implementada antes da verificação contra a pilha real.
 - `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
 
 ---

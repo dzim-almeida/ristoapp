@@ -61,7 +61,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | # | Spec | Módulo (skill `doc`) | Camada | Depende de | Skills |
 |---|------|----------------------|--------|------------|--------|
 | B0 | [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) — `LastPurchase.quantity_base` | `inventory` | Backend | Onda 2 | `tdd` |
-| B1 | [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) — listas de compra e a migração da Onda 3 | `purchasing` | Backend + migração | B0 | `tdd`, `migration` |
+| B1 | [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) — listas de compra e a migração da Onda 3 | `purchasing` | Backend + migração | B0 | `tdd`, `migration` |
 | B2 | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) — origem da compra | `purchasing` | Backend | B1 | `tdd` |
 | B3 | [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) — filtros e cartões da Visão Geral | `purchasing` | Backend | B1 (índices), B2 (`source_list` na linha) | `tdd` |
 | B4 | [Purchasing 13](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços (com a Revisão 1) | `purchasing` | Backend | Onda 2 (pode ir em paralelo a B1–B3) | `tdd` |

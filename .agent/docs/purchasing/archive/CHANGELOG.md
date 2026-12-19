@@ -1,0 +1,127 @@
+# purchasing — Histórico de alterações (arquivo)
+
+Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/tools/rotate_changelogs.py`, da mais nova para a mais antiga.
+
+## 2026-12-19 — Purchasing 06: Nova compra e rascunho (frontend)
+
+- Telas `/compras/nova` e `/compras/:purchaseId` (`PurchaseView` → `PurchaseDraftEditor`): dados da compra, busca de insumos (mínimo 2 letras, "Já na compra"), linhas com quantidade por unidade ou embalagem, fornecedor e preço de referência, estimativa e total, barra com Descartar, Salvar rascunho e Fazer compra, confirmações e "Sair sem salvar?".
+- `purchaseService` ganha `getPurchase`, `createPurchase`, `updatePurchase`, `confirmPurchase`, `discardPurchase`, `listPurchaseItemOptions` e `listItemSuppliers`; erros da API viram erros de campo por `code` (`PURCHASE_CHANGED` pede recarregar, `PURCHASE_NOT_DRAFT` recarrega).
+- Compra já feita mostra um ramo provisório ("Esta compra já foi feita.") até a Purchasing 08. O aviso de rascunho descartado aparece na lista (`history.state.notice`).
+- Não verificado: navegador e pilha real (só Vitest, vue-tsc e lint).
+
+## 2026-12-19 — Purchasing 05: base da Onda 2 e lista de Compras (frontend)
+**Módulos afetados:** purchasing (frontend), nav (`/compras`). Sem backend novo.
+### Adicionado
+- `/compras` deixa de ser placeholder: rota-mãe `compras` (só admin e estoquista; o cozinheiro perde o item do menu e cai em `forbidden`) com a lista `compras-lista`, abas Compras e Rascunhos, situação (Feitas, Concluídas, Canceladas), busca por nome ou código, paginação e filtros na URL, cartões no celular e os estados de carregando, erro, vazio e sem resultado.
+- `purchaseService.listPurchases`, schemas da compra e dos filtros, `purchasingKeys.purchases*`, rótulos e selos de situação (`PurchaseStatusBadge`, "Recebendo" em azul) e os nomes de rota `compras-nova` e `compras-compra` (as rotas entram nas Purchasing 06 e 08).
+### Removido
+- `PurchasingView` (o placeholder).
+### Verificado
+- Vitest inteiro (3008 testes), `vue-tsc -p tsconfig.app.json` e lint sem achados. No navegador e contra a pilha real: não verificado (ver o resumo da série).
+
+## 2026-12-19 — Purchasing 04: entrega por Pedido, estorno, correção e Concluir compra (backend)
+**Módulos afetados:** purchasing (backend), inventory (`apply_price` com `take_ownership`, Inventory 54 Revisão 1). Sem migração.
+### Adicionado
+- Rotas `POST /purchases/{id}/deliveries` (um Pedido por vez, tudo ou nada, com "Não veio", `without_supplier` e a data do fato), `.../items/{item_id}/cancel-receipt` e `.../correct` (admin, com senha; a Entrada nova antes do estorno da antiga) e `POST /purchases/{id}/close` (cancela os pendentes com motivo).
+- `PurchaseOut` com recebimentos, entregas, `received_total`, `active_receipts`, diferença recebida e `missed_delivery`; conclusão automática da compra; travas compra → insumos (em lote, por id) → fornecedor → vínculo.
+### Alterado
+- Inventory: `apply_price(take_ownership=True)` na Entrada: o mesmo custo confirmado por uma Entrada mais nova passa a ser dela (sem histórico novo), e o estorno da antiga não mexe no preço (a Revisão 1 da Inventory 54 estava na spec e faltava no código).
+### Verificado
+- 76 testes novos (casos 01 a 51 e a 38 da Inventory 54 Revisão 1); concorrência dos casos 44 e 50 provada sem a trava.
+
+## 2026-12-18 — Purchasing 03: Insumos importantes (backend)
+**Módulos afetados:** purchasing (backend). Sem migração.
+### Adicionado
+- `GET /api/v1/purchasing/purchases/recommendations`: os insumos brutos e ativos que entram por cobertura abaixo de 7 dias ou saldo projetado abaixo do mínimo, por menor cobertura, até 50 (`total` antes do corte), com saldo projetado, uso diário, janela do consumo e fornecedor sugerido. Sem quantidade nem valor sugeridos. Sem base de consumo vira `consumption_base = "none"`, não erro.
+- `services/recommendations.py` (regras puras `evaluate` e a leitura, com número fixo de consultas) e `schemas/recommendations.py`.
+### Alterado
+- `stock_projection.days_since` nunca devolve dias negativos (corte à frente do relógio conta como agora).
+### Verificado
+- 27 testes novos (casos 01 a 26) e a suíte do backend.
+
+## 2026-12-18 — Purchasing 02: compra e rascunho (backend)
+**Módulos afetados:** purchasing (backend). Sem migração.
+### Adicionado
+- Rotas de `/api/v1/purchasing/purchases`: criar rascunho, listar (sem `status`: Feito, Concluído e Cancelado), detalhe, editar (lista completa de linhas, token `expected_updated_at`, `PURCHASE_CHANGED`), confirmar ("Feito", copia de novo e congela as linhas e o total), descartar o rascunho (`DELETE`, apaga), cancelar com motivo e a busca de insumo (`item-options`, até 20, com fornecedor sugerido e preço de referência).
+- O detalhe devolve os **Pedidos** (`orders[]`, um por fornecedor e "Sem fornecedor", derivados das linhas, com vendedor principal e situação do fornecedor) e, no rascunho, o contexto de estoque de cada linha (`category`, `stock`, `last_purchase`, `packages`; Revisão 2), com número fixo de consultas.
+- Serviços `pricing` (decisão 11), `purchase_lines`, `stock_projection` (funções puras), `purchases` e `purchase_reads`; trava da compra `FOR NO KEY UPDATE`.
+### Verificado
+- 94 testes novos (casos 01 a 75) na suíte do backend; os de concorrência falham sem a trava.
+
+## 2026-12-18 — Purchasing 01: fundação do módulo (backend + migração)
+**Módulos afetados:** purchasing (backend + migração `345c6ac08893`). Sem rota.
+### Adicionado
+- Módulo `backend/src/modules/purchasing/` (`public.py` vazio, `constants`, `dependencies` com `PurchasingContext`, `errors.forbidden_role`, `database/model` e `repository`).
+- Tabelas `purchases`, `purchase_items`, `purchase_deliveries`, `purchase_receipts` e `purchase_counters`, com FKs compostas para `inventory_items` e `suppliers`, o código `CP-NNNN` por empresa (contador por upsert) e as constraints dos status. O `downgrade` apaga as cinco (e todas as compras).
+### Verificado
+- 23 testes novos (casos 01 a 22; os 15 e 16 num banco de teste isolado, com diff de schema no `downgrade`) e a suíte do backend.
+
+## 2026-12-18 — Purchasing 02 Revisão 2: dados de estoque na linha do rascunho (spec)
+**Módulos afetados:** purchasing (Purchasing 02 e 03, specs). Sem código de produção.
+### Alterado
+- Purchasing 02: `PurchaseItemOut` ganha `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` e `packages`, só no detalhe do rascunho e lidos na hora (D13, §6.7b, casos 67 a 75). Usuário aprovou (P2 A). O formato é o do §7.1 da Purchasing 06.
+- Purchasing 03: as fórmulas de projeção passam a `services/stock_projection.py`, compartilhado com a 02; regras e casos iguais.
+
+## 2026-12-18 — Onda 2: specs de frontend de Compras (Purchasing 05 a 09) e Transactions 22
+**Módulos afetados:** purchasing (specs de frontend, índice, roteiro), transactions (Transactions 22, spec). Sem código de produção.
+### Adicionado
+- Purchasing 05 (base da Onda 2 e lista de Compras em `/compras`, abas Compras e Rascunhos), 06 (Nova compra e rascunho), 07 (Sugestão de Compras), 08 (Receber compra: Pedidos, entrega, "Confirmar entrega") e 09 (Corrigir valor, Cancelar recebimento, Concluir e Cancelar compra, compra fechada em leitura), todas aprovadas pelo usuário.
+- Transactions 22: Movimentações aceita a origem `purchasing` (filtro "Compras", link `CP-NNNN`); sem ela, a primeira Entrada de compra quebra a lista.
+- [`ROTEIRO-IMPLEMENTACAO-ONDA-2.md`](../../../specs/purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-2.md) e o aprendizado sobre campos do frame sem campo na API.
+### Decisões
+- Usuário (2026-12-18): P1 A (Transactions 22), P2 A (Revisão 2 da Purchasing 02 para a linha do rascunho: `category`, `stock`, `last_purchase`, `packages`; **pendente**, com a coordenadora), P3 (sem telefone do vendedor no rascunho), divisão em cinco specs e desenhos sem frame pelas recomendações (lista com abas, entrega na unidade da compra, fornecedor inativo avisado antes e desvinculado depois, botões no fim da tela, "Fazer compra").
+- `/compras` passa a ser só de admin e estoquista: o cozinheiro perde o item "Compras" do menu (decisão 3).
+
+## 2026-12-18 — Compras: "Pedidos" viram Compras e Pedido é o grupo do fornecedor (specs)
+**Módulos afetados:** purchasing (specs de backend, docs), inventory (Inventory 55, spec), stock-count (Stock-Count 39, texto). Sem código de produção.
+### Alterado
+- Acordo: decisão 2 corrigida (a requisição é a **Compra**, `CP-NNNN`) e decisão 22 nova (**Pedido** = grupo do fornecedor dentro da compra, derivado; entrega com tabela própria; Concluir e Cancelar valem para a compra inteira).
+- Purchasing 01 a 04 renomeadas e revisadas (Revisão 1): `/purchases`, `purchases*`, `PURCHASE_*`, `orders[]`, `purchase_deliveries`, `POST .../deliveries` (entrega por Pedido, "Não veio" pendente), `POST .../close` (Concluir compra); a Purchasing 03 perde quantidade e valor sugeridos. A spec 02 mudou de nome de arquivo (`SPEC-02-PURCHASES-DRAFTS-PURCHASING.md`).
+- Inventory 55: `get_supplier_summaries` (vendedor principal e telefone do fornecedor).
+### Adicionado
+- `figma/REVISOES-ONDA-2.md` (revisões pedidas pelo design da Onda 2) e o aprendizado do vocabulário.
+### Decisões
+- Os frames do Figma continuam com "Pedido"; servem só de exemplo e base, e o padrão do sistema prevalece (`figma/LINKS.md`).
+
+## 2026-12-18 — Purchasing 04: insumos e preços no Editar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Cartão "Insumos e preços" no Editar fornecedor: tabela paginada de vínculos (insumo, SKU e categoria, preço por unidade de exibição, data e origem da última atualização), busca de insumos para vincular ("Já vinculado" e "Limite de 20 fornecedores" desabilitados), diálogo "Editar preço" (com "Limpar preço"), desvincular desfazível e "Informar preço" nos insumos sem preço.
+- Alterações de vínculo, preço e desvínculo ficam pendentes (selos "Novo" e "Alterado"), contam na barra e vão no Salvar único como bloco `items` (`link`, `set_price`, `unlink`) só com a diferença; erros por insumo, inclusive de outra página.
+- Fornecedor inativo: busca desabilitada; vincular com Situação "Inativo" é barrado antes de enviar.
+- `listSupplierItems` e `listItemOptions` no `service`, schemas `supplier-item` e `supplier-price`, `usePendingItemChanges`, `useSupplierItems`, `useItemOptions`.
+### Alterado
+- `useSupplierEditForm` é dono das alterações pendentes e entrega um `EditSubmission` ao Salvar; `useSaveSupplier` aceita `items` e devolve `itemErrors`.
+### Decisões
+- API simulada na verificação no navegador; a pilha real não foi exercitada (sem Docker no ambiente).
+
+## 2026-12-18 — Purchasing 03: editar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Tela `/estoque/fornecedores/:supplierId` ("Fornecedor" no breadcrumb): cabeçalho com nome, selo e datas; cartões de dados (com Situação Ativo/Inativo) e de vendedores; barra fixa com "N alterações pendentes", "Descartar alterações" e "Salvar alterações".
+- Salvar único: um `PATCH` com `expected_updated_at` e só o que mudou (`vendors` como lista completa). `SUPPLIER_CHANGED` e `VENDOR_NOT_FOUND` mostram o alerta "Recarregar e descartar minhas alterações" sem perder o digitado; erros de nome e de telefone por campo e por linha; confirmações de inativar, descartar e sair.
+- Aviso "Fornecedor cadastrado…" quando a tela abre vinda do Cadastrar; ponto de encaixe da seção de insumos (Purchasing 04) e `items` já aceito no corpo.
+### Decisões
+- O fornecedor é uma fotografia (`staleTime: Infinity`, sem refetch ao voltar o foco): o `updated_at` dela é o token do Salvar.
+
+## 2026-12-18 — Purchasing 02: cadastrar fornecedor (frontend)
+**Módulos afetados:** purchasing (frontend).
+### Adicionado
+- Tela `/estoque/fornecedores/novo` ("Cadastrar fornecedor"): nome e descrição (contador `N/500`), vendedores no padrão das embalagens (nome, telefone com máscara, rádio "Principal", lixeira, botão tracejado, até 10) e o aviso "Insumos e preços". O primeiro vendedor nasce principal e a lixeira do principal fica desabilitada enquanto há outros.
+- Erros por `code`: `SUPPLIER_ALREADY_EXISTS` no campo Nome; `VALIDATION_ERROR` por campo e por linha (`vendors.1.phone`); alerta geral nos demais.
+- Saída com dados preenchidos pede "Descartar o cadastro?" (`useLeaveGuard`, também no fechamento da aba). Depois de salvar abre o Editar do novo fornecedor com `state.created` (a rota do Editar entra na Purchasing 03).
+- `createSupplier` no `service`, `supplier-form.schema.ts`, `useCreateSupplier`, `SupplierDataFields` e `SupplierVendorsEditor`, reaproveitados na edição.
+### Decisões
+- Rádio "Principal" nativo (`<input type="radio">`), sem `reka-ui` (Revisão 2 da spec).
+
+## 2026-12-18 — Purchasing 01: base de Fornecedores e Lista (frontend)
+**Módulos afetados:** purchasing (frontend); inventory (frontend: botão na Visão Geral e `createInventoryRoutes`); nav (rota `/estoque/fornecedores`).
+### Adicionado
+- Lista de fornecedores em `/estoque/fornecedores` (admin e estoquista; o cozinheiro cai em `forbidden`): busca por fornecedor ou vendedor, filtro de situação, vendedor principal com telefone, nº de vendedores e de insumos, menu ⋮ com "Editar fornecedor", cartões no celular e os estados de carregando, erro, vazio e sem resultado. Filtros na URL (`busca`, `situacao`, `pagina`).
+- Base da feature `purchasing`: `service.ts` (`listSuppliers`), schemas zod (`supplierSchema`, `vendorSchema`), `purchasingKeys`, constantes de limite.
+- Botão "Fornecedores" na Visão Geral de Estoque (só admin e estoquista).
+### Alterado
+- `createInventoryRoutes(extraChildren)` no `inventory`; o `router.ts` pendura `supplierRoutes` sob `estoque`. `/compras` segue o placeholder.
+### Decisões
+- Fornecedores ficam no menu Estoque até a Onda 3 (decisão do usuário, Revisão 1 da spec).
+- Selo de situação com ponto e linha inativa esmaecida, como no frame; o rodapé usa `BaseTableFooter` (UI-04), não o texto do frame.

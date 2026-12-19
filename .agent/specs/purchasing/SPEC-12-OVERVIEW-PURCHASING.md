@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
+| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
 | Bloqueia     | Spec de frontend da Visão Geral (fase 4) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03, T-03, §12 ("lista e cards: paginação e contagem no servidor, em uma consulta agregada"), Q-04, Q-07. **Design aprovado (2026-12-19):** frame "Visão Geral 01 · Compras" em [`LINKS.md`](../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 

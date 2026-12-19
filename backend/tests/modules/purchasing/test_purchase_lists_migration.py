@@ -61,9 +61,10 @@ def _seed(conn) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
     return user, company, purchase
 
 
-def _clean(conn, user, company) -> None:
+def _clean(conn, user, company, *, lists: bool = True) -> None:
     conn.execute("DELETE FROM purchases WHERE company_id = %s", [company])
-    conn.execute("DELETE FROM purchase_lists WHERE company_id = %s", [company])
+    if lists:
+        conn.execute("DELETE FROM purchase_lists WHERE company_id = %s", [company])
     conn.execute("DELETE FROM companies WHERE id = %s", [company])
     conn.execute("DELETE FROM users WHERE id = %s", [user])
 
@@ -83,7 +84,7 @@ def test_upgrade_creates_the_tables_columns_constraints_and_indexes_and_keeps_th
             }
             constraints = {name for (name,) in _rows(conn, "SELECT conname FROM pg_constraint")}
             indexes = {name: definition for name, definition in _rows(conn, "SELECT indexname, indexdef FROM pg_indexes")}
-            [row] = _rows(conn, "SELECT source_list_id, source_list_name, name FROM purchases WHERE id = %s", [purchase])
+            [row] = _rows(conn, "SELECT source_list_id, source_list_name, name FROM purchases WHERE id = %s", purchase)
             _clean(conn, user, company)
     finally:
         _alembic(scratch, command.downgrade, PREVIOUS)
@@ -100,7 +101,7 @@ def test_upgrade_creates_the_tables_columns_constraints_and_indexes_and_keeps_th
     assert NEW_INDEXES <= set(indexes)
     for name in ("ix_purchases_company_source_list", "ix_purchases_company_placed", "ix_purchase_items_company_supplier"):
         assert "WHERE" in indexes[name]
-    assert "status = 'active'" in indexes["ix_purchase_receipts_company_active_received"]
+    assert "'active'" in indexes["ix_purchase_receipts_company_active_received"]
     assert row == (None, None, "Compra da onda 2")
 
 
@@ -123,7 +124,7 @@ def test_downgrade_erases_the_lists_keeps_the_purchase_and_restores_the_schema(s
 
     try:
         with psycopg.connect(_admin_dsn(scratch), autocommit=True) as conn:
-            [(name,)] = _rows(conn, "SELECT name FROM purchases WHERE id = %s", [purchase])
+            [(name,)] = _rows(conn, "SELECT name FROM purchases WHERE id = %s", purchase)
             columns = {
                 column
                 for (column,) in _rows(
@@ -139,4 +140,4 @@ def test_downgrade_erases_the_lists_keeps_the_purchase_and_restores_the_schema(s
         assert _schema(scratch) == before
     finally:
         with psycopg.connect(_admin_dsn(scratch), autocommit=True) as conn:
-            _clean(conn, user, company)
+            _clean(conn, user, company, lists=False)

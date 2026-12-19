@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 05 a 09 de frontend](./completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (feature, rotas `compras`, `purchaseService`, chaves); [Purchasing 01 a 04 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (telas de Fornecedores); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) **com a Revisão 2** (rotas `/purchase-lists`) e [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list`), só para a parte das listas (§3, gate) |
+| Dependências | [Purchasing 05 a 09 de frontend](./completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (feature, rotas `compras`, `purchaseService`, chaves); [Purchasing 01 a 04 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) (telas de Fornecedores); backend [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) **com a Revisão 2** (rotas `/purchase-lists`) e [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list`), só para a parte das listas (§3, gate) |
 | Bloqueia     | Purchasing 15 a 19 de frontend: usam os schemas, o `purchaseService`, as chaves e os nomes de rota que esta spec cria |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisão 3 e §3 ("Fornecedores no menu Compras"); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-03; decisões 3 e 8 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1 (vocabulário); [Purchasing 01 de frontend](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) Revisão 1 e D1 (Fornecedores no Estoque **até a Onda 3**). Frames: breadcrumbs de "Listas de compra 01 a 03" (`2149:2372`, `2149:2485`, `2149:2600`) e o botão "Fornecedores" do "Visão Geral 01" (`2149:2261`) |
 
@@ -272,7 +272,7 @@ export const purchaseListDetailSchema = z.object({
 
 Os enums são fechados de propósito: um valor novo do backend é mudança de contrato e quebra o parse (aprendizado `frame-fields-missing-from-api`); por isso a série não usa `.catch`.
 
-**Q-F1 respondida (usuário, 2026-12-19: B):** a [Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) acrescenta a última compra feita a partir da lista (linha e detalhe) e os fornecedores da linha. O schema acima ganha:
+**Q-F1 respondida (usuário, 2026-12-19: B):** a [Purchasing 10 Revisão 2](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) acrescenta a última compra feita a partir da lista (linha e detalhe) e os fornecedores da linha. O schema acima ganha:
 
 ```ts
 export const listLastPurchaseSchema = z.object({
