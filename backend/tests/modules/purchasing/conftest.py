@@ -5,7 +5,7 @@ which registers them in this folder too).
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -17,6 +17,8 @@ from src.modules.purchasing.database.model import (
     PurchaseCounter,
     PurchaseDelivery,
     PurchaseItem,
+    PurchaseList,
+    PurchaseListItem,
     PurchaseReceipt,
 )
 from src.modules.purchasing.database.repository import next_code_number
@@ -74,6 +76,9 @@ async def purge_purchasing(session, company_id) -> None:
     await session.execute(delete(PurchaseDelivery).where(PurchaseDelivery.company_id == company_id))
     await session.execute(delete(PurchaseItem).where(PurchaseItem.company_id == company_id))
     await session.execute(delete(Purchase).where(Purchase.company_id == company_id))
+    # The lists go after the purchases: the foreign key of the purchase to its list is RESTRICT
+    await session.execute(delete(PurchaseListItem).where(PurchaseListItem.company_id == company_id))
+    await session.execute(delete(PurchaseList).where(PurchaseList.company_id == company_id))
     await session.execute(delete(PurchaseCounter).where(PurchaseCounter.company_id == company_id))
 
 
@@ -108,6 +113,39 @@ def make_purchase(db_session, company_a, admin_a):
         db_session.add(purchase)
         await db_session.flush()
         return purchase
+
+    return factory
+
+
+@pytest.fixture
+def make_purchase_list(db_session, company_a, admin_a):
+    """Insert a purchase list (company A, weekly on Mondays, active, created by admin A) with its items in
+    the order given; columns given override the defaults."""
+
+    async def factory(company=None, *, user=None, items=(), **columns) -> PurchaseList:
+        company = company or company_a
+        user = user or admin_a
+        name = columns.pop("name", "Compra de hortifruti")
+        values = {
+            "company_id": company.id,
+            "created_by": user[0].id,
+            "created_by_name": user[0].name,
+            "updated_by_name": user[0].name,
+            "name": name,
+            "normalized_name": normalize_name(name),
+            "frequency": "weekly",
+            "weekdays": [1],
+            "starts_on": date(2026, 12, 1),
+        }
+        purchase_list = PurchaseList(**(values | columns))
+        db_session.add(purchase_list)
+        await db_session.flush()
+        for position, item in enumerate(items):
+            db_session.add(
+                PurchaseListItem(company_id=company.id, list_id=purchase_list.id, position=position, item_id=item.id)
+            )
+        await db_session.flush()
+        return purchase_list
 
     return factory
 

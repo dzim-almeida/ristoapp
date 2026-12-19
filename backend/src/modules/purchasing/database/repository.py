@@ -4,9 +4,10 @@ them commits: the transaction belongs to the use case."""
 import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, delete, exists, func, or_, select
+from sqlalchemy import Select, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +16,8 @@ from src.modules.purchasing.database.model import (
     PurchaseCounter,
     PurchaseDelivery,
     PurchaseItem,
+    PurchaseList,
+    PurchaseListItem,
     PurchaseReceipt,
 )
 
@@ -226,3 +229,152 @@ async def add_receipt(session: AsyncSession, receipt: PurchaseReceipt) -> Purcha
     session.add(receipt)
     await session.flush()
     return receipt
+
+
+# --- purchase lists (Purchasing 10 §6.8) -----------------------------------------------------------
+
+
+async def get_purchase_list(
+    session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID, lock: bool = False, exclusive: bool = False
+) -> PurchaseList | None:
+    """The list of the company. lock=True: FOR NO KEY UPDATE, which serializes the writes on the list and
+    does not conflict with the FOR KEY SHARE of a purchase being created from it (Purchasing 11); exclusive=True:
+    FOR UPDATE, which does (the deletion waits for that purchase and then sees it). Both read the row again
+    (`populate_existing`, `_shared/2026-11-05`)."""
+    stmt = select(PurchaseList).where(PurchaseList.id == list_id, PurchaseList.company_id == company_id)
+    if lock or exclusive:
+        stmt = stmt.with_for_update(key_share=lock and not exclusive).execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def get_purchase_list_items(
+    session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
+) -> list[PurchaseListItem]:
+    """The items of the given lists, by list and position: one query for any number of lists."""
+    if not list_ids:
+        return []
+    stmt = (
+        select(PurchaseListItem)
+        .where(PurchaseListItem.company_id == company_id, PurchaseListItem.list_id.in_(list(list_ids)))
+        .order_by(PurchaseListItem.list_id, PurchaseListItem.position)
+        .execution_options(populate_existing=True)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+async def count_purchase_lists(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(PurchaseList).where(PurchaseList.company_id == company_id)
+    return await session.scalar(stmt) or 0
+
+
+async def add_purchase_list(session: AsyncSession, purchase_list: PurchaseList) -> PurchaseList:
+    """Flushed, so that its id (a server default) exists for the items to point to."""
+    session.add(purchase_list)
+    await session.flush()
+    return purchase_list
+
+
+async def add_purchase_list_items(session: AsyncSession, items: Sequence[PurchaseListItem]) -> None:
+    session.add_all(items)
+    await session.flush()
+
+
+async def replace_purchase_list_items(
+    session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID, items: Sequence[PurchaseListItem]
+) -> None:
+    """Swaps every item of the list. Delete, flush, insert: the unique keys on (list, position) and
+    (list, item) would collide inside one flush."""
+    await session.execute(
+        delete(PurchaseListItem).where(PurchaseListItem.company_id == company_id, PurchaseListItem.list_id == list_id)
+    )
+    session.add_all(items)
+    await session.flush()
+
+
+async def detach_list_purchases(session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID) -> None:
+    """Clears the origin of the purchases made from the list; the copy of the name stays (D8)."""
+    await session.execute(
+        update(Purchase)
+        .where(Purchase.company_id == company_id, Purchase.source_list_id == list_id)
+        .values(source_list_id=None)
+        .execution_options(synchronize_session=False)
+    )
+
+
+async def delete_purchase_list(session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID) -> None:
+    """The items go with it, by the cascade of the foreign key."""
+    await session.execute(delete(PurchaseList).where(PurchaseList.company_id == company_id, PurchaseList.id == list_id))
+
+
+def _purchase_list_filter(stmt: Select, *, company_id: uuid.UUID, status: str | None, search_name: str | None):
+    stmt = stmt.where(PurchaseList.company_id == company_id)
+    if status:
+        stmt = stmt.where(PurchaseList.status == status)
+    if search_name:
+        stmt = stmt.where(PurchaseList.normalized_name.ilike(f"%{_escape_like(search_name)}%", escape="\\"))
+    return stmt
+
+
+async def list_purchase_lists(
+    session: AsyncSession, *, company_id: uuid.UUID, status: str | None, search_name: str | None, offset: int, limit: int
+) -> tuple[list[PurchaseList], int]:
+    """One page, by normalized name, and the total."""
+    filters = {"company_id": company_id, "status": status, "search_name": search_name}
+    total = await session.scalar(_purchase_list_filter(select(func.count()).select_from(PurchaseList), **filters))
+    stmt = (
+        _purchase_list_filter(select(PurchaseList), **filters)
+        .order_by(PurchaseList.normalized_name, PurchaseList.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all()), total or 0
+
+
+async def list_item_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Number of items of each list, in one query."""
+    if not list_ids:
+        return {}
+    stmt = (
+        select(PurchaseListItem.list_id, func.count())
+        .where(PurchaseListItem.company_id == company_id, PurchaseListItem.list_id.in_(list(list_ids)))
+        .group_by(PurchaseListItem.list_id)
+    )
+    return {list_id: count for list_id, count in (await session.execute(stmt)).all()}
+
+
+@dataclass(frozen=True, slots=True)
+class LastOrderRow:
+    list_id: uuid.UUID
+    purchase_id: uuid.UUID
+    code_number: int
+    status: str
+    receiving: bool
+    placed_at: datetime | None
+
+
+async def last_orders(
+    session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, LastOrderRow]:
+    """The latest purchase made from each list (Purchasing 10 Revision 2): no draft, by `placed_at`. One
+    query for any number of lists, served by `ix_purchases_company_source_list`."""
+    if not list_ids:
+        return {}
+    received = exists().where(
+        PurchaseItem.company_id == Purchase.company_id,
+        PurchaseItem.purchase_id == Purchase.id,
+        PurchaseItem.status == "received",
+    )
+    stmt = (
+        select(
+            Purchase.source_list_id, Purchase.id, Purchase.code_number, Purchase.status,
+            (Purchase.status == "placed") & received, Purchase.placed_at,
+        )
+        .where(
+            Purchase.company_id == company_id, Purchase.source_list_id.in_(list(list_ids)), Purchase.status != "draft"
+        )
+        .distinct(Purchase.source_list_id)
+        .order_by(Purchase.source_list_id, Purchase.placed_at.desc().nulls_last(), Purchase.id.desc())
+    )  # fmt: skip
+    return {row[0]: LastOrderRow(*row) for row in (await session.execute(stmt)).all()}

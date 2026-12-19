@@ -2,7 +2,7 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Em andamento |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Purchasing 01](./completed/SPEC-01-FOUNDATION-PURCHASING.md) (tabelas da compra), [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`pricing`, `PurchaseItemOptionOut`, `SuggestionSource`), [Inventory 55](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) **Revisão 3** (`LastPurchase.quantity_base`) |
 | Bloqueia     | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra, nesta migração), [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) (índices da Visão Geral nesta migração); specs de frontend da Onda 3 |
@@ -24,6 +24,14 @@
 > 2. `supplier_names` (até 3, distintos, por nome) e `suppliers_count` em `PurchaseListRowOut`: os fornecedores que "Fazer compra" usaria hoje, isto é, o fornecedor mostrado (D6) dos insumos **sem `problem`**.
 > 3. A leitura da lista passa a ler os insumos de todas as listas da página e as leituras em lote do `inventory`, como o detalhe, com número **fixo** de consultas (§6.7); o índice `ix_purchases_company_source_list` (já na migração) serve a última compra.
 > 4. Casos 56 a 63 (§10). O nome do campo `last_purchase` do detalhe da lista não colide com o `last_purchase` de cada insumo (`PurchaseListItemOut`), que continua como está.
+>
+> **Revisão 3 (2026-12-19) — notas da implementação (sem mudar contrato nem migração):**
+> 1. **Caso 45** vive em `test_purchase_lists_concurrency.py` (sessões reais, como `test_purchases_concurrency.py`), não em `test_purchase_lists.py`; ganhou o caso `PATCH` × `DELETE` (um vencedor, nunca `500`). Arquivos de apoio novos: `tests/modules/purchasing/purchase_list_helpers.py` e a fixture `make_purchase_list` no `conftest.py`.
+> 2. **`purchase_list_items`** ganhou `ck_purchase_list_items_position_not_negative` (`position >= 0`), igual ao `stock_count_routine_groups`; a spec não o citava (§6.3). Não muda a leitura nem a API.
+> 3. **Casos 14 e 15** comparam o primeiro segmento do caminho do campo (`weekdays`, `item_ids`...): o erro de um elemento da lista pode trazer o índice (`weekdays.0`).
+> 4. **Caso 53:** a compra `expired` é recusada por `ck_purchases_status_columns` ou `ck_purchases_status_valid` (o Postgres devolve a primeira que falha); o teste aceita as duas.
+> 5. **Insumo de outra empresa** numa lista no `POST` responde `404 ITEM_NOT_FOUND` com `item_ids.{i}` (caso 19), pelo `get_stock_items`, que omite ids de outra empresa.
+> 6. A criação **não trava** a contagem de listas: duas criações simultâneas na 50ª posição podem passar de 50 (limite de conveniência, não de integridade; sem consequência no `purchasing`).
 
 ---
 

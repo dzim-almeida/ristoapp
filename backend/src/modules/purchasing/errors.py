@@ -2,7 +2,8 @@
 # messages are shown to the end user, hence PT-BR. Factories enter with the specs that use them.
 from fastapi import status
 
-from src.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from src.core.errors import VALIDATION_ERROR_MESSAGE, AppError, ConflictError, ForbiddenError, NotFoundError
+from src.core.schemas import ErrorDetail
 
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
@@ -153,3 +154,66 @@ def item_not_received() -> AppError:
 def invalid_password() -> AppError:
     # Never 401: the frontend reads 401 as an expired session (inventory decision 28)
     return _unprocessable("INVALID_PASSWORD", "Senha incorreta.", "password")
+
+
+# --- purchase lists (Purchasing 10 §4.6) ----------------------------------------------------------
+
+
+def purchase_list_not_found() -> AppError:
+    # Also for a list of another company
+    return NotFoundError(code="PURCHASE_LIST_NOT_FOUND", message="Lista de compra não encontrada.")
+
+
+def purchase_list_name_taken() -> AppError:
+    return ConflictError(
+        code="PURCHASE_LIST_NAME_TAKEN", message="Já existe uma lista de compra com este nome.", field="name"
+    )
+
+
+def purchase_list_changed() -> AppError:
+    return ConflictError(
+        code="PURCHASE_LIST_CHANGED",
+        message="Esta lista foi alterada por outra pessoa depois que você abriu a tela. Recarregue para ver as mudanças.",
+    )
+
+
+def purchase_list_limit_reached(limit: int) -> AppError:
+    return ConflictError(
+        code="PURCHASE_LIST_LIMIT_REACHED",
+        message=f"Limite de {limit} listas de compra atingido. Exclua uma lista antes de cadastrar outra.",
+    )
+
+
+def purchase_list_starts_in_past() -> AppError:
+    return _unprocessable(
+        "PURCHASE_LIST_STARTS_IN_PAST", "A data de início não pode ser anterior a hoje.", "starts_on"
+    )
+
+
+def purchase_list_calendar_invalid(field: str) -> AppError:
+    """The calendar resulting from a PATCH does not match its frequency: the answer the schema gives."""
+    return AppError(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        code="VALIDATION_ERROR",
+        message=VALIDATION_ERROR_MESSAGE,
+        details=[ErrorDetail(field=field, message="Não combina com a frequência.")],
+    )
+
+
+def list_item_not_found(index: int) -> AppError:
+    # Also for an item of another company
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.", field=f"item_ids.{index}")
+
+
+def list_item_semi_prepared(index: int) -> AppError:
+    return ConflictError(
+        code="SEMI_PREPARED_PURCHASE_NOT_ALLOWED",
+        message="Insumos produzidos não recebem entrada por compra.",
+        field=f"item_ids.{index}",
+    )
+
+
+def list_item_inactive(index: int) -> AppError:
+    return ConflictError(
+        code="ITEM_INACTIVE", message="Este insumo está inativo. Reative-o antes de continuar.", field=f"item_ids.{index}"
+    )

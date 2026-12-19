@@ -1,20 +1,20 @@
 # `backend/src/modules/purchasing/` — Compras
 
-> Compras do restaurante: a compra (`CP-NNNN`), as linhas, as entregas dos fornecedores e os recebimentos que viram Entradas no estoque.
+> Compras do restaurante: a compra (`CP-NNNN`), as linhas, as entregas dos fornecedores, os recebimentos que viram Entradas no estoque e as listas de compra.
 
 ## Propósito
 
-O módulo guarda a compra (rascunho, Feito, Concluído ou Cancelado), as linhas com cópia do insumo, da embalagem, do fornecedor e do preço de referência, as entregas de cada fornecedor e os recebimentos de cada linha. O **Pedido** (as linhas de um fornecedor dentro da compra) não tem tabela: é derivado na leitura. O estoque e os fornecedores são lidos e escritos só pelo `public.py` do `inventory` (Entrada com origem `purchasing`); o consumo por ciclo vem do `stock_count`. Admin e estoquista entram; o cozinheiro fica de fora (decisão 3). Desde a Purchasing 02 há as rotas da compra e do rascunho (criar, editar, confirmar, descartar, cancelar, listar, detalhe com os Pedidos e a busca de insumo); a entrega por Pedido, o estorno, a correção de valor e o Concluir compra vêm da Purchasing 04, que grava as Entradas pelo `public.py` do `inventory`.
+O módulo guarda a compra (rascunho, Feito, Concluído ou Cancelado), as linhas com cópia do insumo, da embalagem, do fornecedor e do preço de referência, as entregas de cada fornecedor e os recebimentos de cada linha. O **Pedido** (as linhas de um fornecedor dentro da compra) não tem tabela: é derivado na leitura. O estoque e os fornecedores são lidos e escritos só pelo `public.py` do `inventory` (Entrada com origem `purchasing`); o consumo por ciclo vem do `stock_count`. Admin e estoquista entram; o cozinheiro fica de fora (decisão 3). Desde a Purchasing 02 há as rotas da compra e do rascunho (criar, editar, confirmar, descartar, cancelar, listar, detalhe com os Pedidos e a busca de insumo); a entrega por Pedido, o estorno, a correção de valor e o Concluir compra vêm da Purchasing 04, que grava as Entradas pelo `public.py` do `inventory`. A **lista de compra** (Purchasing 10) guarda só um nome, um calendário indicativo (diária, semanal, quinzenal ou mensal) e os insumos que a equipe compra sempre: não gera rascunho nem expira; a leitura mostra por insumo o fornecedor, a última compra, o preço de referência e o aviso (`problem`), e por lista a última compra feita a partir dela.
 
 ## Arquivos
 
 | Entrada | Responsabilidade |
 |---------|------------------|
 | `public.py` | Contrato público (vazio: nenhum módulo consome o `purchasing`) |
-| `routers/` | Rotas de `/api/v1/purchasing`: `purchases` (estáticas antes de `/{purchase_id}`) e `receipts` (entrega, cancelar recebimento, corrigir, concluir) |
-| `schemas/` | Corpos de entrada e saída da compra (`purchases`) |
-| `services/` | Casos de uso: `purchases` (criar, editar, confirmar, descartar, cancelar), `purchase_reads` (lista, detalhe, Pedidos derivados, contexto de estoque do rascunho, busca de insumo), `purchase_lines` (validação e cópia das linhas), `receipts` (entrega por Pedido, estorno, correção e Concluir compra, tudo ou nada), `recommendations` ("Insumos importantes": regras puras e a leitura, sem quantidade nem valor sugeridos), `pricing` (fornecedor sugerido e preço de referência) e `stock_projection` (consumo diário, saldo projetado e cobertura, funções puras) |
-| `database/` | `model.py` (enums e as cinco tabelas: `purchases`, `purchase_items`, `purchase_deliveries`, `purchase_receipts`, `purchase_counters`) e `repository.py` (contador `next_code_number`), sem `commit` |
+| `routers/` | Rotas de `/api/v1/purchasing`: `purchases` (estáticas antes de `/{purchase_id}`), `receipts` (entrega, cancelar recebimento, corrigir, concluir) e `purchase_lists` (listas de compra: listar, cadastrar, detalhe, editar com situação, excluir) |
+| `schemas/` | Corpos de entrada e saída da compra (`purchases`), da entrega (`receipts`), das recomendações e das listas de compra (`purchase_lists`) |
+| `services/` | Casos de uso: `purchases` (criar, editar, confirmar, descartar, cancelar), `purchase_reads` (lista, detalhe, Pedidos derivados, contexto de estoque do rascunho, busca de insumo), `purchase_lines` (validação e cópia das linhas), `receipts` (entrega por Pedido, estorno, correção e Concluir compra, tudo ou nada), `recommendations` ("Insumos importantes": regras puras e a leitura, sem quantidade nem valor sugeridos), `pricing` (fornecedor sugerido e preço de referência) e `stock_projection` (consumo diário, saldo projetado e cobertura, funções puras), `purchase_lists` (cadastrar, editar e excluir a lista), `purchase_list_reads` (lista e detalhe com fornecedor, última compra, preço de referência e `problem`) e `purchase_list_calendar` (calendário indicativo copiado da Contagem, funções puras) |
+| `database/` | `model.py` (enums e as sete tabelas: `purchases`, `purchase_items`, `purchase_deliveries`, `purchase_receipts`, `purchase_counters`, `purchase_lists`, `purchase_list_items`; a compra guarda a origem `source_list_id` e a cópia do nome) e `repository.py` (contador `next_code_number`, leituras e escritas), sem `commit` |
 | `dependencies.py` | Papéis do módulo (`PurchasingContext`: admin e estoquista) |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Limites, `format_code` (`CP-NNNN`) |

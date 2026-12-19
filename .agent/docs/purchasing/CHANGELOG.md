@@ -1,5 +1,16 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 10: listas de compra e a migração da Onda 3 (backend)
+**Módulos afetados:** purchasing (backend), com a [Inventory 55 Revisão 3](../../specs/inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (`LastPurchase.quantity_base`) feita antes.
+### Adicionado
+- Listas de compra: `GET/POST /purchase-lists` e `GET/PATCH/DELETE /purchase-lists/{list_id}` (admin e estoquista). A lista guarda nome, descrição, calendário indicativo (diária, semanal, quinzenal, mensal; fuso de São Paulo gravado) e os insumos em ordem; não gera rascunho nem expira. `PATCH` com `expected_updated_at` muda dados, situação (Ativa/Inativa) e a lista completa de insumos; só os insumos que entram são conferidos (o inativado depois não trava a lista).
+- Leitura: `next_dates` (até duas) e `due_today` calculados a cada resposta; por insumo, o fornecedor mostrado (o da última compra, mesmo inativo ou desvinculado; sem histórico, o de menor preço), a última compra (quantidade, preço e data), o preço de referência e o `problem` (`item_inactive`, `supplier_unavailable`). Revisão 2: `last_purchase` (última compra feita a partir da lista, sem rascunho) na linha e no detalhe, `supplier_names` e `suppliers_count` na linha. Número fixo de consultas para qualquer número de insumos ou listas.
+- Erros novos: `PURCHASE_LIST_NOT_FOUND`, `PURCHASE_LIST_NAME_TAKEN`, `PURCHASE_LIST_CHANGED`, `PURCHASE_LIST_LIMIT_REACHED` (50 por empresa), `PURCHASE_LIST_STARTS_IN_PAST`.
+- Migração `7d6ec646cf40` (encadeada em `345c6ac08893`): tabelas `purchase_lists` e `purchase_list_items`, `purchases.source_list_id` e `source_list_name` (FK composta `RESTRICT`, `CHECK` da cópia do nome) e os índices da Visão Geral (`ix_purchases_company_placed`, `ix_purchases_company_source_list`, `ix_purchase_items_company_supplier`, `ix_purchase_receipts_company_active_received`). Nenhum `CHECK` existente muda; as compras da Onda 2 ficam com a origem nula.
+- Excluir a lista limpa a origem das compras (`FOR UPDATE` na lista; a cópia do nome fica). Nenhuma rota grava a origem ainda: é a [Purchasing 11](../../specs/purchasing/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md).
+### Verificado
+- Casos 01 a 63 (calendário, rotas, constraints, concorrência, migração); ver o resumo e o estado do `downgrade` na spec.
+
 ## 2026-12-19 — Onda 3: respostas Q-F1 a Q-F3 e Revisão 2 da Purchasing 10
 **Módulos afetados:** purchasing (specs e docs). Sem código de produção.
 ### Decisões (usuário)
