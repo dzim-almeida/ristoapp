@@ -8,6 +8,7 @@ import { BaseTooltipProvider } from '@/shared/components'
 import { placedPurchase } from '../purchase.fixtures'
 import type { DeliveryLineValues, PurchaseItem } from '../types'
 import { orderLines } from '../utils'
+import { DELIVERY_COLUMNS } from '../constants'
 import DeliveryLinesEditor from './DeliveryLinesEditor.vue'
 
 let wrapper: VueWrapper | undefined
@@ -48,6 +49,25 @@ async function mountEditor(order = alvorada, props: Record<string, unknown> = {}
 
 const button = (label: string) => [...document.body.querySelectorAll('button')].find((node) => node.textContent?.trim() === label) as HTMLButtonElement | undefined
 describe('DeliveryLinesEditor (Purchasing 08 §9.5)', () => {
+  it('names the columns once over the rows, and each row says how much was ordered', async () => {
+    const { pending } = await mountEditor()
+
+    const header = document.querySelector('[data-part="columns"]')!
+    expect([...header.querySelectorAll('span')].map((each) => each.textContent?.trim())).toEqual(['Insumo', 'Quantidade recebida', 'Valor total pago (R$)', 'Situação'])
+    expect(header.className).toContain(DELIVERY_COLUMNS)
+    expect(document.querySelector(`[data-key="${pending[0]!.id}"] > div`)!.className).toContain(DELIVERY_COLUMNS)
+    expect(document.querySelector(`[data-key="${pending[0]!.id}"]`)!.textContent).toContain('Pedido: 24 un')
+  })
+
+  it('keeps the labels over the fields on a phone, with no header', async () => {
+    const { pending } = await mountEditor(alvorada, { phone: true })
+
+    expect(document.querySelector('[data-part="columns"]')).toBeNull()
+    const label = document.querySelector(`[data-key="${pending[0]!.id}"] label`)!
+    expect(label.className).not.toContain('sr-only')
+  })
+
+
   it('prefills the ordered quantity with the unit suffix and leaves the value blank', async () => {
     // case 39
     const { pending } = await mountEditor()

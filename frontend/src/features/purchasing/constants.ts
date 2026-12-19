@@ -39,6 +39,8 @@ export const DRAFT_SAVED_NOTICE = 'Rascunho salvo.'
 export const SEARCH_DEBOUNCE_MS = 300
 export const RECOMMENDATIONS_COLLAPSED = 4 // rows shown before "Ver todas as N" (frame 01)
 /** Fixed columns of the suggestions (item, stock, daily use, forecast, button): the header and every row share them, so the values keep their place. */
+/** Fixed columns of the delivery lines (item, quantity, value, situation): the header and every row share them. */
+export const DELIVERY_COLUMNS = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem]'
 export const RECOMMENDATION_COLUMNS = 'grid-cols-[minmax(0,1fr)_7rem_8.5rem_13rem_6.5rem]'
 export const RECOMMENDATIONS_STALE_MS = 5 * 60_000 // the list changes only with counts and entries
 

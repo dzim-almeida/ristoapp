@@ -194,7 +194,7 @@ async function reload(): Promise<void> {
       <p class="text-sm text-text-muted" data-part="subtitle">{{ placedLine }}</p>
     </header>
 
-    <BaseSegmentedControl v-if="switchable" v-model="view" :options="[...PURCHASE_VIEW_OPTIONS]" :legend="PURCHASE_VIEW_LEGEND" tone="brand" :block="phone" />
+    <BaseSegmentedControl v-if="switchable" v-model="view" :options="[...PURCHASE_VIEW_OPTIONS]" :legend="PURCHASE_VIEW_LEGEND" tone="brand" :block="phone" class="self-start" />
 
     <PurchaseClosedNotice v-if="notice" :text="notice.text" />
 

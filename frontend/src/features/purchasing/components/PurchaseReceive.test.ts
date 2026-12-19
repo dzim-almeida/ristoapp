@@ -293,6 +293,12 @@ describe('PurchaseReceive, view switch of a completed purchase (Purchasing 19 §
     expect(document.querySelector('[data-part="progress-text"]')).not.toBeNull()
   })
 
+  it('keeps the switch as wide as its options, not stretched over the whole row', async () => {
+    await mountScreen(closedPurchase())
+
+    expect(switcher()!.className).toContain('self-start')
+  })
+
   it('writes ?vista=analise with replace when "Análise de preços" is chosen, and takes it away on "Entregas"', async () => {
     // case 14
     const purchase = closedPurchase()

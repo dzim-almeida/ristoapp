@@ -6,7 +6,7 @@ import { RouterLink } from 'vue-router'
 import { BaseAlert, BaseButton, BaseCheckbox, BaseDecimalInput, BaseField } from '@/shared/components'
 import { formatMoney } from '@/shared/utils/decimal'
 
-import { UNIT_LABELS } from '../constants'
+import { DELIVERY_COLUMNS, UNIT_LABELS } from '../constants'
 import { deliveryLinesSchema } from '../schemas/delivery-form.schema'
 import { SUPPLIER_EDIT_ROUTE_NAME } from '../route'
 import type { DeliveryLineValues, PurchaseItem, SupplierOrder } from '../types'
@@ -91,7 +91,6 @@ function suffixOf(index: number): string {
   return item.package ? item.package.name : UNIT_LABELS[item.unit ?? item.item.unit]
 }
 
-const differs = (index: number): boolean => lines[index]!.quantity !== '' && Number(lines[index]!.quantity) !== Number(items[index]!.quantity)
 </script>
 
 <template>
@@ -114,14 +113,28 @@ const differs = (index: number): boolean => lines[index]!.quantity !== '' && Num
 
     <p v-if="general" class="text-sm text-danger-text" role="alert" data-part="general-error">{{ general }}</p>
 
+    <div class="flex flex-col">
+      <!-- The names of the columns, once; on a phone each field carries its own label -->
+      <div
+        v-if="!phone"
+        class="mb-2 grid gap-3 px-4 text-2xs font-semibold tracking-wider text-text-muted uppercase"
+        :class="DELIVERY_COLUMNS"
+        data-part="columns"
+        aria-hidden="true"
+      >
+        <span>Insumo</span>
+        <span>Quantidade recebida</span>
+        <span>Valor total pago (R$)</span>
+        <span>Situação</span>
+      </div>
     <ul class="flex flex-col divide-y divide-divider rounded-xl border border-border" aria-label="Insumos da entrega">
       <li v-for="(line, index) in lines.filter((_, at) => items[at])" :key="line.purchaseItemId" class="px-4 py-3" :class="line.missed ? 'bg-surface-subtle opacity-70' : ''" :data-key="items[index]!.id">
-        <div class="grid items-start gap-3" :class="phone ? 'grid-cols-1' : 'grid-cols-[minmax(0,1.6fr)_1fr_1fr_auto]'">
+        <div class="grid items-start gap-3" :class="phone ? 'grid-cols-1' : DELIVERY_COLUMNS">
           <div class="min-w-0">
             <p class="truncate font-semibold text-text">{{ items[index]!.item.name }}</p>
-            <p class="truncate text-xs text-text-muted">{{ items[index]!.item.sku }}</p>
+            <p class="truncate text-xs text-text-muted">{{ [items[index]!.item.sku, `Pedido: ${itemQuantityText(items[index]!)}`].filter(Boolean).join(' · ') }}</p>
           </div>
-          <BaseField label="Quantidade recebida" :error="errorOf(index, 'quantity')" class="[&>div:first-child>label]:sr-only">
+          <BaseField label="Quantidade recebida" :error="errorOf(index, 'quantity')" :class="phone ? '' : '[&>div:first-child>label]:sr-only'">
             <BaseDecimalInput
               :model-value="line.quantity === '' ? null : line.quantity"
               :places="placesOf(index)"
@@ -130,9 +143,8 @@ const differs = (index: number): boolean => lines[index]!.quantity !== '' && Num
               :disabled="line.missed"
               @update:model-value="edit(index, { quantity: $event ?? '' })"
             />
-            <p v-if="differs(index)" class="mt-1 text-xs text-text-muted">Pedido: {{ itemQuantityText(items[index]!) }}</p>
           </BaseField>
-          <BaseField label="Valor total pago" :error="errorOf(index, 'totalValue')" class="[&>div:first-child>label]:sr-only">
+          <BaseField label="Valor total pago" :error="errorOf(index, 'totalValue')" :class="phone ? '' : '[&>div:first-child>label]:sr-only'">
             <BaseDecimalInput
               :model-value="line.totalValue === '' ? null : line.totalValue"
               :places="2"
@@ -157,6 +169,7 @@ const differs = (index: number): boolean => lines[index]!.quantity !== '' && Num
         <p v-if="errorOf(index, 'item')" class="mt-1 text-xs text-danger-text" role="alert">{{ errorOf(index, 'item') }}</p>
       </li>
     </ul>
+    </div>
 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm text-text-body">

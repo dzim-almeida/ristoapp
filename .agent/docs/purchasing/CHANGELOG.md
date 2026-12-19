@@ -10,7 +10,10 @@
 - Formulário da lista de compra: em "Quando comprar" os dias da semana ficam ao lado de "Frequência" (embaixo dela no celular) e "Começa em" fica sempre numa linha abaixo; em lista nova, "Começa em" acompanha o primeiro dia que cai num dos dias escolhidos (`nextWeekdayDate`) até o usuário digitar uma data, e volta a hoje fora do semanal; a lista salva não muda sozinha.
 - Cartão "Insumos da lista": o cabeçalho vem primeiro, depois a busca, depois a tabela, com o mesmo espaçamento (a busca entra pelo slot `toolbar` da tabela).
 - Insumo recém-incluído na lista mostra na "Última compra" o preço da última compra que a busca já conhece ("R$ 24,00/kg · preço da última compra") em vez de "—"; a quantidade e a data seguem só depois de salvar (a busca não as traz).
+- Registro da entrega: cabeçalho de colunas (Insumo, Quantidade recebida, Valor total pago (R$), Situação) sobre linhas de colunas fixas (`DELIVERY_COLUMNS`); cada linha diz "Pedido: N kg" sob o nome (antes só aparecia quando a quantidade mudava); no celular os rótulos ficam sobre os campos.
+- Compra Concluída: o alternador "Entregas · Análise de preços" ocupa só a largura das opções (`self-start`), não a linha toda.
 ### Pendente
+- "Uso por dia" e "Previsão de acabar" ficam "—" na linha ainda não salva (vinda da lista ou da busca), porque a busca de insumos e a lista só devolvem o saldo; no rascunho salvo o servidor calcula. Preencher antes de salvar pede campos novos na API (decisão do usuário).
 - Cartão "Compras concluídas" pedido no lugar de "Compras do mês": o backend só conta feitas + concluídas no mês (`placed_count`); falta decisão do usuário.
 
 ## 2026-12-19 — Purchasing 19: Análise de preços da compra Concluída (frontend)
