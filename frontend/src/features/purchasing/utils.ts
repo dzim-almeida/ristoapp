@@ -11,6 +11,7 @@ import type {
   ItemSupplier,
   LineStock,
   PackageRef,
+  Recommendation,
   PurchaseDraftValues,
   PurchaseItem,
   PurchaseItemOption,
@@ -287,12 +288,12 @@ export function measureOf(measure: string): { unit: string } | { package_id: str
 }
 
 /** The quantity typed in the display unit of the item, 3 places; null while blank or not a number. */
-export function quantityDisplay(quantity: string, measure: string, item: { unit: DisplayUnit }, packages: PackageRef[]): string | null {
+export function quantityDisplay(quantity: string, measure: string, item: { unit: DisplayUnit }, packages: PackageRef[] | null): string | null {
   const text = quantity.trim()
   if (!/^\d+(\.\d+)?$/.test(text)) return null
   const target = UNIT_RATIO_TO_BASE[item.unit]
   const found = measureOf(measure)
-  const factor = 'unit' in found ? UNIT_RATIO_TO_BASE[found.unit as (typeof UNIT_KEYS)[number]] : packages.find((each) => each.id === found.package_id)?.factor
+  const factor = 'unit' in found ? UNIT_RATIO_TO_BASE[found.unit as (typeof UNIT_KEYS)[number]] : packages?.find((each) => each.id === found.package_id)?.factor
   if (factor === undefined) return null
   const base = multiplyDecimal(text, factor, 4)
   // display = base / ratio of the item: 1 or 1000, so a product by 1 or 0.001
@@ -330,7 +331,7 @@ export function quantityText(line: DraftLine): { main: string; detail: string | 
   const shown = formatDecimal(quantity)
   const found = measureOf(line.measure)
   if ('unit' in found) return { main: `${shown} ${UNIT_LABELS[found.unit as (typeof UNIT_KEYS)[number]]}`, detail: null }
-  const name = line.packages.find((each) => each.id === found.package_id)?.name ?? 'embalagem'
+  const name = line.packages?.find((each) => each.id === found.package_id)?.name ?? 'embalagem'
   const display = quantityDisplay(line.quantity, line.measure, line.item, line.packages)
   return { main: `${shown} ${name}`, detail: display === null ? null : `= ${formatDecimal(display)} ${UNIT_LABELS[line.item.unit]}` }
 }
@@ -378,6 +379,54 @@ export function lineFromOption(option: PurchaseItemOption): DraftLine {
     stock: { balance: option.balance, projected_balance: null, daily_consumption: null, coverage_days: null },
     lastPurchase: null,
     lastPurchasePrice: option.last_purchase_price,
+  }
+}
+
+/** The suggestions that are not in the purchase yet, in the order of the API (D1). */
+export function visibleRecommendations(items: Recommendation[], lineItemIds: string[]): Recommendation[] {
+  const inPurchase = new Set(lineItemIds)
+  return items.filter((each) => !inPurchase.has(each.item.id))
+}
+
+/** One badge per row (D2): "Acaba em ~N dias" with the forecast date, else "Abaixo do mínimo" with the minimum (D3). */
+export function forecastBadge(rec: Recommendation, generatedAt: string): { label: string; detail: string } {
+  if (rec.reasons.includes('coverage')) {
+    const days = Number(rec.coverage_days)
+    const rounded = Math.round(days)
+    const date = DAY_MONTH.format(new Date(new Date(generatedAt).getTime() + days * 86_400_000))
+    const label = days < 1 ? 'Acaba em menos de 1 dia' : `Acaba em ~${rounded} ${rounded === 1 ? 'dia' : 'dias'}`
+    return { label, detail: `previsão ${date}` }
+  }
+  const minimum = rec.min_stock === null ? '' : `${formatDecimal(rec.min_stock)} ${UNIT_LABELS[rec.item.unit]}`
+  return { label: 'Abaixo do mínimo', detail: `mínimo ${minimum}`.trim() }
+}
+
+/** "3,7 kg/dia". */
+export function dailyText(rec: Recommendation): string {
+  return `${formatDecimal(rec.daily_consumption)} ${UNIT_LABELS[rec.item.unit]}/dia`
+}
+
+/** A suggestion becomes a line: blank quantity, the display unit, the suggested supplier; packages unknown (D7). */
+export function lineFromRecommendation(rec: Recommendation): DraftLine {
+  return {
+    key: rec.item.id,
+    item: rec.item,
+    category: rec.category,
+    quantity: '',
+    measure: `unit:${rec.item.unit}`,
+    supplierId: rec.suggested_supplier?.id ?? null,
+    supplierName: rec.suggested_supplier?.name ?? null,
+    referencePrice: null,
+    referenceSource: null,
+    packages: null,
+    stock: {
+      balance: rec.balance,
+      projected_balance: rec.projected_balance,
+      daily_consumption: rec.daily_consumption,
+      coverage_days: rec.coverage_days,
+    },
+    lastPurchase: null,
+    lastPurchasePrice: null,
   }
 }
 

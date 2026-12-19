@@ -11,7 +11,7 @@ function cloneLine(line: DraftLine): DraftLine {
   return {
     ...line,
     item: { ...line.item },
-    packages: line.packages.map((each) => ({ ...each })),
+    packages: line.packages ? line.packages.map((each) => ({ ...each })) : null,
     stock: line.stock ? { ...line.stock } : null,
     lastPurchase: line.lastPurchase ? { ...line.lastPurchase } : null,
   }

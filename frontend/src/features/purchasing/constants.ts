@@ -25,6 +25,8 @@ export const PURCHASE_PLACED_NOTICE = 'Compra feita. Agora é só receber as ent
 export const PURCHASE_DISCARDED_NOTICE = 'Rascunho descartado.'
 export const DRAFT_SAVED_NOTICE = 'Rascunho salvo.'
 export const SEARCH_DEBOUNCE_MS = 300
+export const RECOMMENDATIONS_COLLAPSED = 4 // rows shown before "Ver todas as N" (frame 01)
+export const RECOMMENDATIONS_STALE_MS = 5 * 60_000 // the list changes only with counts and entries
 
 export const PURCHASE_STATUS_BADGES = {
   draft: { label: 'Rascunho', tone: 'neutral' },
@@ -55,6 +57,7 @@ export const purchasingKeys = {
   purchaseItemOptions: (search: string) => ['purchasing', 'purchase-item-options', search] as const, // Purchasing 06
   itemSuppliers: (itemId: string) => ['purchasing', 'item-suppliers', itemId] as const, // Purchasing 06
   recommendations: () => ['purchasing', 'recommendations'] as const, // Purchasing 07
+  itemPackages: (itemId: string) => ['purchasing', 'item-packages', itemId] as const, // Purchasing 07
   supplier: (supplierId: string) => ['purchasing', 'supplier', supplierId] as const,
   supplierItems: (supplierId: string, page: number) => ['purchasing', 'supplier', supplierId, 'items', page] as const,
   itemOptions: (supplierId: string, search: string) =>

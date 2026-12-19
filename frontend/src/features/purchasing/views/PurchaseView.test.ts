@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { purchase } from '../purchase.fixtures'
+import { purchase, recommendations } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import PurchaseView from './PurchaseView.vue'
 
@@ -26,6 +26,7 @@ afterEach(() => {
 })
 
 async function mountView(path: string) {
+  vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(0))
   const stub = { render: () => null }
   router = createRouter({
     history: createMemoryHistory(),

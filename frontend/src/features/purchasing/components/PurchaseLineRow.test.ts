@@ -134,4 +134,29 @@ describe('PurchaseLineRow (Purchasing 06 §9.6)', () => {
     expect(row.emitted('setSupplier')?.[0]).toEqual([null])
     expect(SUPPLIER_REF.id).toBeTruthy()
   })
+
+  it('reads the packages of a line that came from a suggestion when it opens', async () => {
+    // case 19
+    vi.spyOn(purchaseService, 'listItemSuppliers').mockResolvedValue([])
+    const packages = vi.spyOn(purchaseService, 'getItemPackages').mockResolvedValue([BOX])
+    await mountRow({ line: line({ packages: null }) })
+    expect(packages).not.toHaveBeenCalled()
+
+    props.open = true
+    await flushPromises()
+    expect(packages).toHaveBeenCalledOnce()
+    const values = (row.findAllComponents({ name: 'BaseSelect' })[0]!.props('options') as { value: string }[]).map((each) => each.value)
+    expect(values).toContain(`package:${BOX.id}`)
+
+  })
+
+  it('offers only the units and a hint when the packages cannot be read', async () => {
+    // case 19
+    vi.spyOn(purchaseService, 'listItemSuppliers').mockResolvedValue([])
+    vi.spyOn(purchaseService, 'getItemPackages').mockRejectedValue(new Error('boom'))
+    await mountRow({ open: true, line: line({ packages: null }) })
+    const onError = (row.findAllComponents({ name: 'BaseSelect' })[0]!.props('options') as { value: string }[]).map((each) => each.value)
+    expect(onError.some((value) => value.startsWith('package:'))).toBe(false)
+    expect(wrapper!.text()).toContain('Não foi possível carregar as embalagens.')
+  })
 })

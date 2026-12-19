@@ -3,6 +3,7 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { SUPPLIER_ITEMS_PAGE_SIZE, SUPPLIERS_PAGE_SIZE } from './constants'
 import { itemSupplierSchema } from './schemas/item-supplier.schema'
+import { itemPackagesSchema, recommendationsSchema } from './schemas/recommendation.schema'
 import { purchaseItemOptionSchema, purchaseListEntrySchema, purchaseSchema } from './schemas/purchase.schema'
 import { toPurchaseParams } from './schemas/purchase-filters.schema'
 import { itemOptionSchema, supplierItemSchema } from './schemas/supplier-item.schema'
@@ -12,11 +13,13 @@ import type {
   ItemOption,
   CreatePurchaseBody,
   ItemSupplier,
+  PackageRef,
   Paginated,
   Purchase,
   PurchaseFilters,
   PurchaseItemOption,
   PurchaseListEntry,
+  Recommendations,
   UpdatePurchaseBody,
   Supplier,
   SupplierItem,
@@ -27,6 +30,8 @@ import type {
 
 const purchaseListEnvelope = paginatedEnvelope(purchaseListEntrySchema)
 const purchaseEnvelope = successEnvelope(purchaseSchema)
+const recommendationsEnvelope = successEnvelope(recommendationsSchema)
+const itemPackagesEnvelope = successEnvelope(itemPackagesSchema)
 const purchaseItemOptionsEnvelope = successEnvelope(purchaseItemOptionSchema.array())
 const itemSuppliersEnvelope = successEnvelope(itemSupplierSchema.array())
 const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
@@ -120,6 +125,22 @@ export const purchaseService = {
   async listPurchaseItemOptions(search: string): Promise<PurchaseItemOption[]> {
     const { data } = await http.get<unknown>('/purchasing/purchases/item-options', { params: { search } })
     return purchaseItemOptionsEnvelope.parse(data).data
+  },
+
+  /** The items to buy (Purchasing 03 Revision 1): no quantity, price or package. */
+  async getRecommendations(): Promise<Recommendations> {
+    const { data } = await http.get<unknown>('/purchasing/purchases/recommendations')
+    return recommendationsEnvelope.parse(data).data
+  },
+
+  /** The active packages of an item, by name: lines that came from a suggestion do not know them (Purchasing 07 §8.4). */
+  async getItemPackages(itemId: string): Promise<PackageRef[]> {
+    const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}`)
+    const { packages } = itemPackagesEnvelope.parse(data).data
+    return packages
+      .filter((each) => each.is_active)
+      .map(({ id, name, factor }) => ({ id, name, factor }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   },
 
   /** The suppliers of an item: the route of the inventory (Purchasing 06 D6), read with a schema of this feature. */

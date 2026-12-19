@@ -29,7 +29,7 @@ export const draftLineSchema = z.object({
   // what the screen shows and estimates with; refreshed by the API on save
   referencePrice: z.string().nullable(), // per display unit
   referenceSource: referenceSourceSchema.nullable(),
-  packages: z.array(packageRefSchema),
+  packages: z.array(packageRefSchema).nullable(), // null = not read yet (line from a suggestion, Purchasing 07)
   stock: lineStockSchema.nullable(),
   lastPurchase: lastPurchaseSchema.nullable(),
   lastPurchasePrice: z.string().nullable(), // fallback when the supplier has no price

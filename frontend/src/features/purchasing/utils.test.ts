@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { BOX, FLOUR_REF, itemSupplier, line, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
+import { BOX, FLOUR_REF, GENERATED_AT, itemSupplier, line, recommendation, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
 import type { PendingItemChanges, PurchaseDraftValues, PurchaseListEntry, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
 import {
   buildUpdatePayload,
+  dailyText,
+  forecastBadge,
+  lineFromRecommendation,
+  visibleRecommendations,
   countDraftChanges,
   draftsNoun,
   draftTotals,
@@ -387,5 +391,42 @@ describe('draft helpers (Purchasing 06 §8.3)', () => {
       name: 'n',
       lines: 'm',
     })
+  })
+})
+
+describe('recommendation helpers (Purchasing 07 §8.3)', () => {
+  it('drops the items already in the purchase and keeps the order of the API', () => {
+    // case 1
+    const items = [recommendation(1), recommendation(2), recommendation(3)]
+    expect(visibleRecommendations(items, [items[1]!.item.id]).map((each) => each.item.name)).toEqual(['Insumo 1', 'Insumo 3'])
+  })
+
+  it('builds the "Acaba em" badge from the coverage, rounded, with the forecast date', () => {
+    // case 2
+    const date = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(new Date(GENERATED_AT).getTime() + 2.6 * 86_400_000))
+    expect(forecastBadge(recommendation(1, { coverage_days: '2.6' }), GENERATED_AT)).toEqual({ label: 'Acaba em ~3 dias', detail: `previsão ${date}` })
+    expect(forecastBadge(recommendation(1, { coverage_days: '1.2' }), GENERATED_AT).label).toBe('Acaba em ~1 dia')
+    expect(forecastBadge(recommendation(1, { coverage_days: '0.4' }), GENERATED_AT).label).toBe('Acaba em menos de 1 dia')
+  })
+
+  it('shows "Abaixo do mínimo" with the minimum, and prefers the coverage when both reasons apply', () => {
+    // case 3
+    const below = recommendation(1, { reasons: ['below_min'], min_stock: '5.000', item: { ...recommendation(1).item, unit: 'l', base_unit: 'ml' } })
+    expect(forecastBadge(below, GENERATED_AT)).toEqual({ label: 'Abaixo do mínimo', detail: 'mínimo 5 L' })
+    expect(forecastBadge(recommendation(1, { reasons: ['below_min', 'coverage'] }), GENERATED_AT).label).toBe('Acaba em ~3 dias')
+  })
+
+  it('writes the daily use with the display unit', () => {
+    // case 4
+    expect(dailyText(recommendation(1, { daily_consumption: '3.700' }))).toBe('3,7 kg/dia')
+    expect(dailyText(recommendation(1, { daily_consumption: '6.000', item: { ...recommendation(1).item, unit: 'un', base_unit: 'un' } }))).toBe('6 un/dia')
+  })
+
+  it('turns a suggestion into a line with a blank quantity, the display unit, the supplier and unknown packages', () => {
+    // case 5
+    const result = lineFromRecommendation(recommendation(1))
+    expect(result).toMatchObject({ quantity: '', measure: 'unit:kg', supplierId: SUPPLIER_REF.id, packages: null, referencePrice: null })
+    expect(result.stock).toEqual({ balance: '12.500', projected_balance: '12.500', daily_consumption: '3.700', coverage_days: '2.6' })
+    expect(lineFromRecommendation(recommendation(1, { suggested_supplier: null, suggested_supplier_source: null })).supplierId).toBeNull()
   })
 })

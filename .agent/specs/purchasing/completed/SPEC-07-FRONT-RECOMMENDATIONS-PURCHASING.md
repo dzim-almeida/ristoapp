@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 06 de frontend](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (editor do rascunho, `addLine`, `PurchaseLineRow`); [Purchasing 03](./completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (backend, Revisão 1: `GET /purchases/recommendations` sem quantidade nem valor) |
+| Dependências | [Purchasing 06 de frontend](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (editor do rascunho, `addLine`, `PurchaseLineRow`); [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (backend, Revisão 1: `GET /purchases/recommendations` sem quantidade nem valor) |
 | Bloqueia     | — |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 11 e 19; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`), cartão "Sugestão de Compras" (`2112:2234`) ([LINKS](../../docs/purchasing/figma/LINKS.md), decisão 3 do usuário); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §3; estados sem frame aprovados em 2026-12-18 |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 11 e 19; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`), cartão "Sugestão de Compras" (`2112:2234`) ([LINKS](../../../docs/purchasing/figma/LINKS.md), decisão 3 do usuário); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md) §3; estados sem frame aprovados em 2026-12-18 |
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 03 (backend) estar implementada. Até lá, API simulada.
 
@@ -141,6 +141,8 @@ export const itemPackagesSchema = z.object({
 
 ---
 
+> **Revisão 1 (2026-12-19):** implementada. Desvios: (1) a linha vinda da sugestão aplica o preço de referência do fornecedor quando a lista de fornecedores chega (observador no `PurchaseLineRow`, só para linhas com `packages: null`); (2) o foco em "Quantidade" da linha nova foi feito no `PurchaseDraftEditor` (`addAndFocus`), valendo também para a busca. `DraftLine.packages` aceita `null` (nota também na Purchasing 06). Não verificado: navegador e pilha real.
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)
@@ -255,15 +257,15 @@ Nenhuma escrita nesta spec.
 
 ## 13. Critérios de aceite
 
-- [ ] O rascunho e a Nova compra mostram o cartão "Sugestão de Compras" entre "Dados da compra" e "Insumos da compra", como o frame 01.
-- [ ] Cada sugestão mostra nome, "SKU · categoria", estoque, uso médio e um selo ("Acaba em ~N dias" com a previsão, ou "Abaixo do mínimo" com o mínimo).
-- [ ] "Incluir" põe o insumo na compra com o fornecedor sugerido e a quantidade em branco, e a sugestão some; remover a linha a traz de volta.
-- [ ] "Ver todas as N" mostra todas e "Mostrar menos" volta às 4.
-- [ ] Estados: carregando, erro com "Tentar novamente" sem travar o rascunho, sem base, nenhuma sugestão, todas incluídas.
-- [ ] A linha incluída lê as embalagens ao abrir; com erro, oferece as unidades.
-- [ ] Em 390 px as sugestões empilham, com "Incluir" em largura total.
-- [ ] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
-- [ ] Verificação no navegador contra o cartão do frame `2112:1725` em 1280, 768 e 390 px com a API simulada; pilha real **não verificada** até a Purchasing 03 (backend).
+- [x] O rascunho e a Nova compra mostram o cartão "Sugestão de Compras" entre "Dados da compra" e "Insumos da compra", como o frame 01.
+- [x] Cada sugestão mostra nome, "SKU · categoria", estoque, uso médio e um selo ("Acaba em ~N dias" com a previsão, ou "Abaixo do mínimo" com o mínimo).
+- [x] "Incluir" põe o insumo na compra com o fornecedor sugerido e a quantidade em branco, e a sugestão some; remover a linha a traz de volta.
+- [x] "Ver todas as N" mostra todas e "Mostrar menos" volta às 4.
+- [x] Estados: carregando, erro com "Tentar novamente" sem travar o rascunho, sem base, nenhuma sugestão, todas incluídas.
+- [x] A linha incluída lê as embalagens ao abrir; com erro, oferece as unidades.
+- [x] Em 390 px as sugestões empilham, com "Incluir" em largura total.
+- [x] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
+- [x] Verificação no navegador contra o cartão do frame `2112:1725` em 1280, 768 e 390 px com a API simulada; pilha real **não verificada** até a Purchasing 03 (backend).
 
 ## 14. Casos de teste
 

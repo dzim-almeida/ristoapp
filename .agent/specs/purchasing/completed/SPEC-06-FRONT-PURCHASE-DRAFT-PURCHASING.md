@@ -8,7 +8,7 @@
 | Bloqueia     | Purchasing 07 (Sugestão de Compras entra nesta tela); Purchasing 08 (a mesma rota `:purchaseId` mostra a compra Feita) |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 13 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-05, T-01 a T-03, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`, [LINKS](../../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados pelo usuário em 2026-12-18 |
 
-> **Revisão 1 (2026-12-18) — Revisão 2 da Purchasing 02 aprovada (coordenadora e usuário):** o `PurchaseItemOut` do rascunho traz `category`, `stock`, `last_purchase` e `packages` exatamente como o §7.1 desta spec (Purchasing 02 §5 e casos 67 a 75). Saem o aviso de "pendente" e o plano B das embalagens por `GET /inventory/items/{item_id}`: as linhas do rascunho já trazem `packages`. Essa leitura continua só para a linha incluída pela sugestão e ainda não salva ([Purchasing 07](../SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) §8.4).
+> **Revisão 1 (2026-12-18) — Revisão 2 da Purchasing 02 aprovada (coordenadora e usuário):** o `PurchaseItemOut` do rascunho traz `category`, `stock`, `last_purchase` e `packages` exatamente como o §7.1 desta spec (Purchasing 02 §5 e casos 67 a 75). Saem o aviso de "pendente" e o plano B das embalagens por `GET /inventory/items/{item_id}`: as linhas do rascunho já trazem `packages`. Essa leitura continua só para a linha incluída pela sugestão e ainda não salva ([Purchasing 07](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) §8.4).
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 02 (com a Revisão 2) estar implementada. Até lá, API simulada.
 
@@ -309,6 +309,8 @@ Os erros por linha vão em `lines.{i}.quantity` e `lines.{i}.measure`. Valores t
 ---
 
 > **Revisão 1 (2026-12-19):** implementada. Desvios: (1) `DraftLine` ganhou `supplierName` para o resumo da linha sem esperar a lista de fornecedores; (2) `PurchaseLineRow` usa lista em grade (`li`) em vez de `BaseTable` com linha expandida, para abrir a linha sem quebrar a tabela; (3) o ramo de compra já feita do `PurchaseView` é provisório até a Purchasing 08; (4) o aviso de descarte é lido pela `PurchasesView` (`history.state.notice`). Não verificado: navegador e pilha real. Testes de integração com `fixtures` em `purchase.fixtures.ts`.
+
+> **Revisão 2 (2026-12-19):** `DraftLine.packages` aceita `null` (linha vinda da Sugestão de Compras, Purchasing 07): as embalagens são lidas ao abrir a linha (`useItemPackages`).
 
 ## 8. Dados
 

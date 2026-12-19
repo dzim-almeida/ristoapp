@@ -1,5 +1,5 @@
 // Fictitious data of the purchase screens, shared by their tests (Purchasing 06). Never imported by production code.
-import type { DraftLine, ItemSupplier, Purchase, PurchaseItem, PurchaseItemOption } from './types'
+import type { DraftLine, ItemSupplier, Purchase, PurchaseItem, PurchaseItemOption, Recommendation, Recommendations } from './types'
 
 export const FLOUR_REF = { id: '11111111-1111-4111-8111-111111111111', name: 'Farinha de trigo', sku: 'SEC-01', unit: 'kg', base_unit: 'g' } as const
 export const TINS_REF = { id: '22222222-2222-4222-8222-222222222222', name: 'Milho em lata', sku: null, unit: 'un', base_unit: 'un' } as const
@@ -101,6 +101,38 @@ export function itemSupplier(fields: Partial<ItemSupplier> = {}): ItemSupplier {
     price_updated_at: '2026-12-10T12:00:00.000Z',
     price_source: 'manual',
     linked_at: '2026-12-01T12:00:00.000Z',
+    ...fields,
+  }
+}
+
+export const GENERATED_AT = '2026-12-18T12:00:00.000Z'
+
+export function recommendation(index = 1, fields: Partial<Recommendation> = {}): Recommendation {
+  return {
+    item: { id: `aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa${index}`, name: `Insumo ${index}`, sku: `INS-0${index}`, unit: 'kg', base_unit: 'g' },
+    category: 'Secos',
+    balance: '12.500',
+    projected_balance: '12.500',
+    daily_consumption: '3.700',
+    coverage_days: '2.6',
+    min_stock: '5.000',
+    max_stock: null,
+    reasons: ['coverage'],
+    suggested_supplier: SUPPLIER_REF,
+    suggested_supplier_source: 'last_purchase',
+    window: { start: '2026-12-01T12:00:00.000Z', end: '2026-12-15T12:00:00.000Z', days: '14.0000', cycles: 2, last_count_code: 'CT-0042' },
+    ...fields,
+  }
+}
+
+export function recommendations(count = 6, fields: Partial<Recommendations> = {}): Recommendations {
+  return {
+    generated_at: GENERATED_AT,
+    window_min_days: 14,
+    target_days: 7,
+    consumption_base: 'ready',
+    total: count,
+    items: Array.from({ length: count }, (_, index) => recommendation(index + 1)),
     ...fields,
   }
 }

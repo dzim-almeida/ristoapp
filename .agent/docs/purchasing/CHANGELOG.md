@@ -1,5 +1,13 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 07: Sugestão de Compras no rascunho (frontend)
+
+- Cartão "Sugestão de Compras" entre "Dados da compra" e "Insumos da compra" (`RecommendationsCard`, `RecommendationRow`): as 4 primeiras e "Ver todas as N", estoque, uso médio e um selo por linha ("Acaba em ~N dias" com a previsão, ou "Abaixo do mínimo"), estados de carregando, erro (sem travar o rascunho), sem base, nenhuma sugestão e todas incluídas.
+- "Incluir" põe o insumo na compra com o fornecedor sugerido e a quantidade em branco (foco na quantidade); a sugestão sai do cartão e volta se a linha for removida.
+- `DraftLine.packages` aceita `null` (linha vinda da sugestão): as embalagens são lidas ao abrir a linha (`GET /inventory/items/{id}`, `useItemPackages`) e o preço de referência chega com a lista de fornecedores.
+- `purchaseService.getRecommendations` e `getItemPackages`; chaves `recommendations` e `itemPackages`.
+- Não verificado: navegador e pilha real (só Vitest, vue-tsc e lint).
+
 ## 2026-12-19 — Purchasing 06: Nova compra e rascunho (frontend)
 
 - Telas `/compras/nova` e `/compras/:purchaseId` (`PurchaseView` → `PurchaseDraftEditor`): dados da compra, busca de insumos (mínimo 2 letras, "Já na compra"), linhas com quantidade por unidade ou embalagem, fornecedor e preço de referência, estimativa e total, barra com Descartar, Salvar rascunho e Fazer compra, confirmações e "Sair sem salvar?".

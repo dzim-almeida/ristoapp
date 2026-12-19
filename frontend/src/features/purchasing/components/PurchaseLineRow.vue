@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, Trash2, User } from '@lucide/vue'
-import { computed, toRef } from 'vue'
+import { computed, toRef, watch } from 'vue'
 
 import {
   BaseBadge,
@@ -13,6 +13,7 @@ import {
 } from '@/shared/components'
 import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 
+import { useItemPackages } from '../composables/useItemPackages'
 import { useItemSuppliers } from '../composables/useItemSuppliers'
 import { UNIT_LABELS, UNITS_BY_BASE } from '../constants'
 import type { DraftLine, ItemSupplier } from '../types'
@@ -48,6 +49,24 @@ const suppliers = useItemSuppliers(
   computed(() => open),
 )
 
+// A line that came from a suggestion does not know the packages of its item: read them when it opens (Purchasing 07 §8.4)
+const packagesQuery = useItemPackages(
+  computed(() => lineRef.value.item.id),
+  computed(() => open && lineRef.value.packages === null),
+)
+const packages = computed(() => line.packages ?? packagesQuery.data.value ?? [])
+const packagesFailed = computed(() => line.packages === null && packagesQuery.isError.value)
+
+// ...and the price of its supplier arrives with the supplier list (Purchasing 06 §8.3)
+watch(
+  () => suppliers.query.data.value,
+  (loaded) => {
+    if (!loaded || line.packages !== null || line.referencePrice !== null || line.supplierId === null) return
+    const current = suppliers.active.value.find((each) => each.supplier.id === line.supplierId)
+    if (current) emit('setSupplier', current)
+  },
+)
+
 const unitLabel = computed(() => UNIT_LABELS[line.item.unit])
 const hasErrors = computed(() => Object.keys(errors).length > 0)
 const estimate = computed(() => lineEstimate(line))
@@ -58,12 +77,12 @@ const places = computed(() => ('unit' in found.value && ['kg', 'l'].includes(fou
 const suffix = computed(() =>
   'unit' in found.value
     ? UNIT_LABELS[found.value.unit as keyof typeof UNIT_LABELS]
-    : (line.packages.find((each) => each.id === (found.value as { package_id: string }).package_id)?.name ?? ''),
+    : (packages.value.find((each) => each.id === (found.value as { package_id: string }).package_id)?.name ?? ''),
 )
 
 const measureOptions = computed<SelectOption[]>(() => [
   ...UNITS_BY_BASE[line.item.base_unit].map((unit) => ({ value: `unit:${unit.value}`, label: unit.label })),
-  ...line.packages.map((pack) => ({ value: `package:${pack.id}`, label: `1 ${pack.name}` })),
+  ...packages.value.map((pack) => ({ value: `package:${pack.id}`, label: `1 ${pack.name}` })),
 ])
 
 const NO_SUPPLIER = '__none__'
@@ -168,13 +187,19 @@ function chooseSupplier(value: string | null): void {
             @update:model-value="emit('update', { quantity: $event ?? '' })"
           />
         </BaseField>
-        <BaseField label="Unidade ou embalagem" :error="errors.measure" required>
-          <BaseSelect
-            :model-value="line.measure"
-            :options="measureOptions"
-            @update:model-value="emit('update', { measure: $event ?? line.measure })"
-          />
-        </BaseField>
+        <div class="flex flex-col gap-1.5">
+          <BaseField label="Unidade ou embalagem" :error="errors.measure" required>
+            <BaseSelect
+              :model-value="line.measure"
+              :options="measureOptions"
+              @update:model-value="emit('update', { measure: $event ?? line.measure })"
+            />
+          </BaseField>
+          <p v-if="packagesFailed" class="flex items-center gap-2 text-xs text-text-muted">
+            Não foi possível carregar as embalagens.
+            <BaseButton variant="ghost" size="sm" @click="packagesQuery.refetch()">Tentar novamente</BaseButton>
+          </p>
+        </div>
         <div class="flex flex-col gap-1.5">
           <BaseField label="Fornecedor" :error="errors.supplierId">
             <BaseSelect

@@ -2,6 +2,7 @@ import type { z } from 'zod'
 
 import type { itemOptionSchema, supplierItemRefSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import type { itemSupplierSchema } from './schemas/item-supplier.schema'
+import type { recommendationSchema, recommendationsSchema } from './schemas/recommendation.schema'
 import type { draftLineSchema, PurchaseDraftInput } from './schemas/purchase-draft-form.schema'
 import type {
   lineStockSchema,
@@ -24,6 +25,8 @@ export type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
 /** The "situação" filter of the list: all, only active or only inactive suppliers. */
 export type SupplierStatusFilter = 'all' | 'active' | 'inactive'
 
+export type Recommendation = z.infer<typeof recommendationSchema>
+export type Recommendations = z.infer<typeof recommendationsSchema>
 export type PackageRef = z.infer<typeof packageRefSchema>
 export type Purchase = z.infer<typeof purchaseSchema>
 export type PurchaseItem = z.infer<typeof purchaseItemSchema>

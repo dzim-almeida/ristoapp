@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { item, itemSupplier, FLOUR_REF, option, purchase } from './purchase.fixtures'
+import { item, itemSupplier, FLOUR_REF, option, purchase, recommendations } from './purchase.fixtures'
 import { purchaseService, supplierService } from './service'
 
 const ENTRY = {
@@ -293,5 +293,48 @@ describe('purchaseService, draft and detail (Purchasing 06 §8.2)', () => {
     const { items: _items, ...incomplete } = purchase()
     mock.onGet(`/purchasing/purchases/${purchase().id}`).replyOnce(200, ok(incomplete))
     await expect(purchaseService.getPurchase(purchase().id)).rejects.toThrow()
+  })
+})
+
+describe('purchaseService, recommendations (Purchasing 07 §8.2)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  it('reads the recommendations', async () => {
+    // case 6
+    mock.onGet('/purchasing/purchases/recommendations').reply(200, { success: true, data: recommendations(2) })
+    const result = await purchaseService.getRecommendations()
+    expect(result.items).toHaveLength(2)
+    expect(result.items[0]?.suggested_supplier?.name).toBe('Alvorada')
+  })
+
+  it('accepts "none" with no items and refuses an unknown reason', async () => {
+    // case 7
+    mock.onGet('/purchasing/purchases/recommendations').replyOnce(200, { success: true, data: recommendations(0, { consumption_base: 'none' }) })
+    await expect(purchaseService.getRecommendations()).resolves.toMatchObject({ consumption_base: 'none', items: [] })
+
+    const bad = recommendations(1)
+    ;(bad.items[0] as { reasons: string[] }).reasons = ['mystery']
+    mock.onGet('/purchasing/purchases/recommendations').replyOnce(200, { success: true, data: bad })
+    await expect(purchaseService.getRecommendations()).rejects.toThrow()
+  })
+
+  it('returns only the active packages of an item, by name', async () => {
+    // case 8
+    const pack = (name: string, active: boolean) => ({ id: crypto.randomUUID(), name, factor: '12.0000', is_active: active, in_use: false })
+    mock.onGet(`/inventory/items/${FLOUR_REF.id}`).reply(200, {
+      success: true,
+      data: { id: FLOUR_REF.id, name: 'Farinha', packages: [pack('saco', true), pack('caixa', true), pack('antiga', false)] },
+    })
+
+    const result = await purchaseService.getItemPackages(FLOUR_REF.id)
+
+    expect(result.map((each) => each.name)).toEqual(['caixa', 'saco'])
   })
 })

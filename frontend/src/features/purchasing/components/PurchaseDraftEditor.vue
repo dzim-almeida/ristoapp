@@ -15,6 +15,7 @@ import { formatDate, formatDateTime, lineFromOption } from '../utils'
 import PurchaseDataCard from './PurchaseDataCard.vue'
 import PurchaseDraftBar from './PurchaseDraftBar.vue'
 import PurchaseItemsCard from './PurchaseItemsCard.vue'
+import RecommendationsCard from './RecommendationsCard.vue'
 import PurchaseStatusBadge from './PurchaseStatusBadge.vue'
 
 const { purchase = null } = defineProps<{ purchase?: Purchase | null }>()
@@ -77,8 +78,19 @@ watch(fields, async (current) => {
   ;(target as HTMLElement | null)?.focus()
 })
 
+/** The new line opens at once and the eye goes to its quantity (Purchasing 06 §9.5, 07 §9.1). */
+async function addAndFocus(line: DraftLine): Promise<void> {
+  if (!form.addLine(line)) return
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-key="${line.key}"] input[name^="quantity-"]`)?.focus()
+}
+
 function addFromSearch(option: PurchaseItemOption): void {
-  form.addLine(lineFromOption(option))
+  void addAndFocus(lineFromOption(option))
+}
+
+function includeLine(line: DraftLine): void {
+  void addAndFocus(line)
 }
 
 function patchLine(key: string, patch: Partial<DraftLine>): void {
@@ -132,7 +144,9 @@ defineExpose({ reseed: form.reseed, addLine: form.addLine, isDirty: form.isDirty
       @edit-description="actions.clearField('description')"
     />
 
-    <slot name="recommendations" :add-line="form.addLine" :lines="form.lines.value" />
+    <slot name="recommendations" :add-line="form.addLine" :lines="form.lines.value">
+      <RecommendationsCard :line-item-ids="form.lines.value.map((line) => line.key)" :phone="phone" @include="includeLine" />
+    </slot>
 
     <PurchaseItemsCard
       :lines="form.lines.value"

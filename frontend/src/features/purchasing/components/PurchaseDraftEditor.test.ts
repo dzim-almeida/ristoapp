@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { line, purchase } from '../purchase.fixtures'
+import { line, purchase, recommendations } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import type { Purchase } from '../types'
 import PurchaseDraftEditor from './PurchaseDraftEditor.vue'
@@ -28,6 +28,7 @@ afterEach(() => {
 })
 
 async function mountEditor(saved: Purchase | null = null) {
+  if (!vi.isMockFunction(purchaseService.getRecommendations)) vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(0))
   events = { notice: [], reload: 0 }
   const stub = { render: () => null }
   const Editor = defineComponent({
@@ -194,5 +195,38 @@ describe('PurchaseDraftEditor (Purchasing 06 §9.2)', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('compras-lista')
     expect(line().key).toBeTruthy()
+  })
+
+  it('puts the suggestion card between "Dados da compra" and "Insumos da compra"', async () => {
+    // case 17
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(2))
+    await mountEditor()
+
+    const headings = [...document.querySelectorAll('h2, h3')].map((node) => node.textContent?.trim())
+    const data = headings.findIndex((text) => text?.includes('Dados da compra'))
+    const cards = headings.findIndex((text) => text?.includes('Sugestão de Compras'))
+    const items = headings.findIndex((text) => text?.includes('Insumos da compra'))
+    expect(data).toBeGreaterThanOrEqual(0)
+    expect(cards).toBeGreaterThan(data)
+    expect(items).toBeGreaterThan(cards)
+  })
+
+  it('adds an included suggestion as an open line and takes it off the card; removing the line brings it back', async () => {
+    // case 18
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(2))
+    vi.spyOn(purchaseService, 'listItemSuppliers').mockResolvedValue([])
+    vi.spyOn(purchaseService, 'getItemPackages').mockResolvedValue([])
+    await mountEditor()
+
+    document.querySelector<HTMLButtonElement>('button[aria-label="Incluir Insumo 1 na compra"]')!.click()
+    await flushPromises()
+
+    expect(document.querySelector('ul[aria-label="Insumos da compra"] li')!.textContent).toContain('Insumo 1')
+    expect(document.querySelector('button[aria-label="Incluir Insumo 1 na compra"]')).toBeNull()
+    expect(document.querySelector('input[name^="quantity-"]')).toBeTruthy()
+
+    document.querySelector<HTMLButtonElement>('button[aria-label="Remover Insumo 1"]')!.click()
+    await flushPromises()
+    expect(document.querySelector('button[aria-label="Incluir Insumo 1 na compra"]')).toBeTruthy()
   })
 })
