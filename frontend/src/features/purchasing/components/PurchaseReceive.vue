@@ -7,12 +7,20 @@ import { RouterLink } from 'vue-router'
 import { BaseAlert, BaseButton, BaseConfirmDialog } from '@/shared/components'
 
 import { useDeliveryDraft } from '../composables/useDeliveryDraft'
+import { usePurchaseActions } from '../composables/usePurchaseActions'
+import { useReceiptActions } from '../composables/useReceiptActions'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
 import { useReceiveDelivery } from '../composables/useReceiveDelivery'
 import { PURCHASES_LIST_ROUTE_NAME } from '../route'
-import type { Purchase, SupplierOrder } from '../types'
-import { formatDateTime, orderKey, orderLines, receiveProgress, sortOrders } from '../utils'
+import type { Purchase, PurchaseItem, SupplierOrder } from '../types'
+import { canCancel, canClose, closedNotice, formatDate, formatDateTime, orderKey, orderLines, pendingLines, receiveProgress, sortOrders } from '../utils'
+import CancelPurchaseDialog from './CancelPurchaseDialog.vue'
+import CancelReceiptDialog from './CancelReceiptDialog.vue'
+import ClosePurchaseDialog from './ClosePurchaseDialog.vue'
 import ConfirmDeliveryDialog from './ConfirmDeliveryDialog.vue'
+import CorrectReceiptDialog from './CorrectReceiptDialog.vue'
+import PurchaseActionsBar from './PurchaseActionsBar.vue'
+import PurchaseClosedNotice from './PurchaseClosedNotice.vue'
 import PurchaseStatusBadge from './PurchaseStatusBadge.vue'
 import ReceiveSummaryCard from './ReceiveSummaryCard.vue'
 import SupplierOrderCard from './SupplierOrderCard.vue'
@@ -26,13 +34,65 @@ const draft = useDeliveryDraft()
 const guard = useLeaveGuard(() => draft.isDirty.value)
 const receive = useReceiveDelivery(toRef(() => purchase.id), (message, tone) => emit('notice', message, tone))
 
+const purchaseId = toRef(() => purchase.id)
+const purchaseActions = usePurchaseActions(purchaseId, (message, tone) => emit('notice', message, tone))
+const receiptActions = useReceiptActions(purchaseId, (message, tone) => emit('notice', message, tone))
+
 const progress = computed(() => receiveProgress(purchase))
 const orders = computed(() => sortOrders(purchase.orders))
 const placedLine = computed(() => {
   const when = purchase.placed_at ? ` · Feita em ${formatDateTime(purchase.placed_at)}` : ''
   const by = purchase.placed_by_name ? ` por ${purchase.placed_by_name}` : ''
-  return `${purchase.code}${when}${by}`
+  const closed =
+    purchase.status === 'completed' && purchase.completed_at
+      ? ` · Concluída em ${formatDate(purchase.completed_at)}`
+      : purchase.status === 'cancelled' && purchase.cancelled_at
+        ? ` · Cancelada em ${formatDate(purchase.cancelled_at)}`
+        : ''
+  return `${purchase.code}${when}${by}${closed}`
 })
+const notice = computed(() => closedNotice(purchase))
+/** The admin adjusts receipts of a placed or completed purchase; never a cancelled one. */
+const adjustable = computed(() => purchase.status === 'placed' || purchase.status === 'completed')
+
+// --- closing and adjusting (Purchasing 09) -----------------------------------------------------
+const closeOpen = ref(false)
+const cancelOpen = ref(false)
+const cancelReceiptOpen = ref(false)
+const correctOpen = ref(false)
+const target = ref<PurchaseItem | null>(null)
+
+function openClose(): void {
+  purchaseActions.clearFeedback()
+  closeOpen.value = true
+}
+function openCancel(): void {
+  purchaseActions.clearFeedback()
+  cancelOpen.value = true
+}
+function openCorrect(item: PurchaseItem): void {
+  receiptActions.reset()
+  target.value = item
+  correctOpen.value = true
+}
+function openCancelReceipt(item: PurchaseItem): void {
+  receiptActions.reset()
+  target.value = item
+  cancelReceiptOpen.value = true
+}
+
+async function closePurchase(reason: string): Promise<void> {
+  if ((await purchaseActions.close(reason)) !== 'error') closeOpen.value = false
+}
+async function cancelPurchase(reason: string): Promise<void> {
+  if ((await purchaseActions.cancel(reason)) !== 'error') cancelOpen.value = false
+}
+async function cancelReceipt(form: { reason: string; password: string }): Promise<void> {
+  if (target.value && (await receiptActions.cancelReceipt(target.value, form)) !== 'error') cancelReceiptOpen.value = false
+}
+async function correctReceipt(form: { quantity: string; totalValue: string; withoutSupplier: boolean; reason: string; password: string }): Promise<void> {
+  if (target.value && (await receiptActions.correctReceipt(target.value, form)) !== 'error') correctOpen.value = false
+}
 
 // --- confirmations -----------------------------------------------------------------------------
 const modalOpen = ref(false)
@@ -113,6 +173,8 @@ async function reload(): Promise<void> {
       <p class="text-sm text-text-muted" data-part="subtitle">{{ placedLine }}</p>
     </header>
 
+    <PurchaseClosedNotice v-if="notice" :text="notice.text" />
+
     <BaseAlert v-if="receive.feedback.value?.modal && !modalOpen" tone="danger" live>{{ receive.feedback.value.modal }}</BaseAlert>
 
     <ReceiveSummaryCard
@@ -135,6 +197,9 @@ async function reload(): Promise<void> {
       :feedback="receive.feedback.value"
       :without-supplier="draft.withoutSupplier.value"
       :phone="phone"
+      :adjustable="adjustable"
+      @correct="openCorrect"
+      @cancel-receipt="openCancelReceipt"
       @receive="onReceive(order)"
       @update-line="updateLine"
       @update:without-supplier="draft.withoutSupplier.value = $event"
@@ -143,7 +208,43 @@ async function reload(): Promise<void> {
       @reload="reload"
     />
 
-    <!-- Purchasing 09 puts the action bar here -->
+    <PurchaseActionsBar
+      :can-close="canClose(purchase)"
+      :cancel-visible="canCancel(purchase).visible"
+      :cancel-enabled="canCancel(purchase).enabled"
+      @close="openClose"
+      @cancel="openCancel"
+    />
+
+    <ClosePurchaseDialog
+      v-model:open="closeOpen"
+      :lines="pendingLines(purchase)"
+      :submitting="purchaseActions.submitting.value === 'close'"
+      :feedback="purchaseActions.feedback.value"
+      @confirm="closePurchase"
+    />
+    <CancelPurchaseDialog
+      v-model:open="cancelOpen"
+      :code="purchase.code"
+      :submitting="purchaseActions.submitting.value === 'cancel'"
+      :feedback="purchaseActions.feedback.value"
+      @confirm="cancelPurchase"
+    />
+    <CancelReceiptDialog
+      v-model:open="cancelReceiptOpen"
+      :item="target"
+      :submitting="receiptActions.submitting.value === 'cancel-receipt'"
+      :feedback="receiptActions.feedback.value"
+      @confirm="cancelReceipt"
+    />
+    <CorrectReceiptDialog
+      v-model:open="correctOpen"
+      :item="target"
+      :submitting="receiptActions.submitting.value === 'correct'"
+      :feedback="receiptActions.feedback.value"
+      :supplier-problem="receiptActions.supplierProblem.value"
+      @confirm="correctReceipt"
+    />
 
     <ConfirmDeliveryDialog
       v-if="draft.order.value"

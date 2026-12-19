@@ -5,7 +5,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { placedPurchase } from '../purchase.fixtures'
+import { cancelledPurchase, closedPurchase, correctedFlour, placedPurchase, reversedFlour } from '../purchase.fixtures'
+import type { SupplierOrder } from '../types'
 import SupplierOrderCard from './SupplierOrderCard.vue'
 
 let wrapper: VueWrapper | undefined
@@ -17,7 +18,7 @@ afterEach(() => {
 })
 
 const purchase = placedPurchase()
-const [sol, none, horta, alvorada] = purchase.orders as [(typeof purchase.orders)[0], (typeof purchase.orders)[0], (typeof purchase.orders)[0], (typeof purchase.orders)[0]]
+const [sol, none, horta, alvorada] = purchase.orders as [SupplierOrder, SupplierOrder, SupplierOrder, SupplierOrder]
 
 async function mountCard(order: (typeof purchase.orders)[number], props: Record<string, unknown> = {}, source = purchase) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
@@ -126,5 +127,62 @@ describe('SupplierOrderCard (Purchasing 08 §9.4)', () => {
 
     await mountCard(horta, { blocked: true })
     expect(button('Receber entrega')!.disabled).toBe(true)
+  })
+
+  describe('after closing and adjusting (Purchasing 09)', () => {
+    it('draws a cancelled Pedido compact, with the count and the reasons in "Ver itens"', async () => {
+      // case 41
+      const cancelled = cancelledPurchase()
+      await mountCard(cancelled.orders[2]!, {}, cancelled)
+
+      expect(document.querySelector('[data-part="order-compact"]')).toBeTruthy()
+      expect(document.querySelector('[data-part="delivered-text"]')!.textContent).toBe('1 insumo cancelado')
+      button('Ver itens')!.click()
+      await flushPromises()
+      expect(document.querySelector('[data-part="cancelled-lines"]')!.textContent).toContain('Cancelado · Comprada por engano')
+    })
+
+    it('shows a corrected line with what it was before', async () => {
+      // case 42
+      const source = { ...purchase, items: purchase.items.map((each, index) => (index === 0 ? correctedFlour() : each)) }
+      await mountCard(alvorada, {}, source)
+      button('Ver itens')!.click()
+      await flushPromises()
+
+      expect(document.querySelector('[data-part="correction-note"]')!.textContent).toMatch(/^Corrigido em \d{2}\/12 · antes 8 kg por R\$ 302,40$/)
+      expect(document.querySelector('[data-part="delivery-items"]')!.textContent).toContain('R$ 280,00')
+    })
+
+    it('keeps a reversed receipt in its delivery with "Cancelado" and the reason', async () => {
+      // case 43
+      const source = { ...purchase, items: purchase.items.map((each, index) => (index === 0 ? reversedFlour() : each)) }
+      await mountCard(alvorada, {}, source)
+      button('Ver itens')!.click()
+      await flushPromises()
+
+      const items = document.querySelector('[data-part="delivery-items"]')!
+      expect(items.textContent).toContain('Farinha de trigo')
+      expect(items.textContent).toContain('Cancelado')
+      expect(items.querySelector('[data-part="cancelled-note"]')!.textContent).toBe('Recebimento cancelado · Entrega recusada na conferência')
+    })
+
+    it('says "recebimentos cancelados" on a delivery whose receipts were all reversed', async () => {
+      // case 44
+      const source = { ...purchase, items: purchase.items.map((each, index) => (index === 0 ? reversedFlour() : each)) }
+      const order = { ...alvorada, deliveries: [{ ...alvorada.deliveries[0]!, received_count: 0, received_total: '0.00' }] }
+      await mountCard(order, {}, source)
+
+      expect(document.querySelector('[data-part="delivery-meta"]')!.textContent).toContain('recebimentos cancelados')
+    })
+
+    it('lists the lines cancelled by the close under a delivered Pedido', async () => {
+      const done = closedPurchase()
+      await mountCard(done.orders[3]!, {}, done)
+      button('Ver itens')!.click()
+      await flushPromises()
+
+      expect(document.querySelector('[data-part="cancelled-lines"]')!.textContent).toContain('Milho em lata')
+      expect(document.querySelector('[data-part="cancelled-lines"]')!.textContent).toContain('Cancelado · Fornecedor sem estoque')
+    })
   })
 })

@@ -5,8 +5,10 @@ import { formatPhone, normalizePhone } from '@/shared/utils/phone'
 import { PRICE_SOURCE_LABELS, UNIT_LABELS, UNIT_RATIO_TO_BASE } from './constants'
 
 import type {
+  CorrectReceiptBody,
   CreatePurchaseBody,
   CreateSupplierPayload,
+  ActionFeedback,
   Delivery,
   DeliveryFeedback,
   DeliveryLineValues,
@@ -561,9 +563,9 @@ export function orderLines(purchase: Purchase, order: SupplierOrder): { pending:
   return { pending: mine.filter((each) => each.status === 'pending'), received: mine.filter((each) => each.status === 'received') }
 }
 
-/** The lines whose active receipt belongs to a delivery. */
-export function deliveryLines(purchase: Purchase, delivery: Delivery): PurchaseItem[] {
-  return purchase.items.filter((each) => each.receipt?.delivery_id === delivery.id && each.receipt.status === 'active')
+/** The lines with a receipt in the delivery, active or reversed: a cancelled receipt stays visible in its delivery (D8). */
+export function deliveryLinesWithTrail(purchase: Purchase, delivery: Delivery): PurchaseItem[] {
+  return purchase.items.filter((each) => each.receipts.some((receipt) => receipt.delivery_id === delivery.id))
 }
 
 /** "H-012 · não veio na entrega de 18/12", or only the SKU. */
@@ -730,4 +732,114 @@ export function deliveryLineShape(item: PurchaseItem): { whole: boolean; noun: s
   if (item.package) return { whole: true, noun: 'embalagens' }
   const unit = item.unit ?? item.item.unit
   return { whole: unit === 'g' || unit === 'ml' || unit === 'un', noun: UNIT_LABELS[unit] }
+}
+
+// --- Closing and adjusting (Purchasing 09 §8.3) ---------------------------------------------------------
+
+/** The pending lines with the supplier name, for the "Concluir compra" dialog. */
+export function pendingLines(purchase: Purchase): { item: PurchaseItem; supplierName: string }[] {
+  return purchase.items.filter((each) => each.status === 'pending').map((item) => ({ item, supplierName: item.supplier?.name ?? 'Sem fornecedor' }))
+}
+
+/** "Concluir compra" exists while the purchase waits for deliveries and something is pending. */
+export function canClose(purchase: Purchase): boolean {
+  return purchase.status === 'placed' && purchase.items.some((each) => each.status === 'pending')
+}
+
+/** "Cancelar compra": visible when placed or completed, enabled without an active receipt (decision 18). */
+export function canCancel(purchase: Purchase): { visible: boolean; enabled: boolean } {
+  const visible = purchase.status === 'placed' || purchase.status === 'completed'
+  return { visible, enabled: visible && purchase.active_receipts === 0 }
+}
+
+/** The lines cancelled by "Concluir compra": cancelled and never received. */
+export function closedPendingLines(purchase: Purchase): PurchaseItem[] {
+  return purchase.items.filter((each) => each.status === 'cancelled' && each.receipts.length === 0)
+}
+
+/** "Corrigido em 19/12 · antes 2 kg por R$ 70,00": the receipt that the active one replaced. */
+export function correctionNote(item: PurchaseItem): string | null {
+  const active = item.receipt
+  if (!active || active.replaces_receipt_id === null) return null
+  const before = item.receipts.find((each) => each.id === active.replaces_receipt_id)
+  if (!before) return null
+  return `Corrigido em ${dayMonth(active.created_at)} · antes ${receiptQuantityText(before, item.item.unit)} por ${formatMoney(before.total_value)}`
+}
+
+/** "Recebimento cancelado · {motivo}" (reversed receipt) or "Cancelado · {motivo}" (pending cancelled by the close). */
+export function cancelledNote(item: PurchaseItem): string | null {
+  if (item.status !== 'cancelled') return null
+  const reversed = [...item.receipts].reverse().find((each) => each.status === 'reversed')
+  if (item.receipt === null && reversed) return `Recebimento cancelado · ${reversed.reversal_reason ?? item.cancel_reason ?? ''}`.replace(/ · $/, '')
+  return `Cancelado · ${item.cancel_reason ?? ''}`.replace(/ · $/, '')
+}
+
+/** The notice under the header of a closed purchase; null when the badge and the subtitle already say it. */
+export function closedNotice(purchase: Purchase): { tone: 'neutral'; text: string } | null {
+  if (purchase.status === 'cancelled' && purchase.cancelled_at) {
+    const by = purchase.cancelled_by_name ? ` por ${purchase.cancelled_by_name}` : ''
+    const why = purchase.cancel_reason ? `: ${purchase.cancel_reason}` : ''
+    return { tone: 'neutral', text: `Compra cancelada em ${formatDate(purchase.cancelled_at)}${by}${why}` }
+  }
+  if (purchase.status === 'completed' && purchase.completed_at) {
+    const cancelled = closedPendingLines(purchase)
+    if (cancelled.length === 0) return null
+    const many = cancelled.length > 1
+    const why = cancelled[0]!.cancel_reason ? `: ${cancelled[0]!.cancel_reason}` : ''
+    return {
+      tone: 'neutral',
+      text: `Compra concluída em ${formatDate(purchase.completed_at)}. ${cancelled.length} ${many ? 'insumos pendentes foram cancelados' : 'insumo pendente foi cancelado'}${why}`,
+    }
+  }
+  return null
+}
+
+const GONE_CODES = new Set([
+  'PURCHASE_ALREADY_CANCELLED',
+  'PURCHASE_NOT_PLACED',
+  'PURCHASE_ITEM_CANCELLED',
+  'ITEM_NOT_RECEIVED',
+  'PURCHASE_ITEM_NOT_FOUND',
+  'MOVEMENT_ALREADY_REVERSED',
+])
+const ACTION_FIELD: Record<string, string> = { reason: 'reason', password: 'password', quantity: 'quantity', total_value: 'totalValue' }
+
+/** An API error of a closing or adjusting action → where the dialog shows it (§6.2). */
+export function toActionFeedback(error: ApiError): ActionFeedback {
+  const feedback: ActionFeedback = { alert: null, fields: {}, gone: null, supplierProblem: false, notFound: false }
+  for (const [path, message] of Object.entries(error.fields)) {
+    const field = ACTION_FIELD[path]
+    if (field) feedback.fields[field] = message
+  }
+  if (GONE_CODES.has(error.code)) {
+    feedback.gone = error.message
+  } else if (error.code === 'PURCHASE_NOT_FOUND') {
+    feedback.notFound = true
+  } else if (error.code === 'INVALID_PASSWORD') {
+    feedback.fields.password ??= error.message
+  } else if (error.code === 'SUPPLIER_NOT_LINKED' || error.code === 'SUPPLIER_INACTIVE') {
+    feedback.supplierProblem = true
+    feedback.alert = error.message
+  } else if (Object.keys(feedback.fields).length === 0) {
+    feedback.alert = error.message
+  }
+  return feedback
+}
+
+/** The body of a correction: the unit or package of the active receipt, no `received_at` (D5). */
+export function toCorrectBody(
+  receipt: NonNullable<PurchaseItem['receipt']>,
+  form: { quantity: string; totalValue: string; withoutSupplier: boolean; reason: string; password: string },
+  itemUnit: DisplayUnit,
+  lineHasSupplier: boolean,
+): CorrectReceiptBody {
+  return {
+    quantity: form.quantity.trim(),
+    ...(receipt.package ? { package_id: receipt.package.id } : { unit: receipt.unit ?? itemUnit }),
+    total_value: form.totalValue.trim(),
+    // The receipt came without supplier on a line that has one: it keeps coming without
+    without_supplier: form.withoutSupplier || (receipt.supplier === null && lineHasSupplier),
+    reason: form.reason.trim(),
+    password: form.password, // as typed, never trimmed
+  }
 }

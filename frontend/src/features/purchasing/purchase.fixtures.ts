@@ -271,3 +271,86 @@ export function placedPurchase(fields: Partial<Purchase> = {}): Purchase {
     ...fields,
   })
 }
+
+// --- Closing and adjusting (Purchasing 09) ---------------------------------------------------------------
+
+/** "Concluir compra" cancelled corn, tomato and salt: Alvorada keeps its delivery, the others are cancelled. */
+export function closedPurchase(fields: Partial<Purchase> = {}): Purchase {
+  const base = placedPurchase()
+  const cancelledItem = (each: PurchaseItem): PurchaseItem => ({
+    ...each,
+    status: 'cancelled',
+    cancelled_at: '2026-12-19T12:00:00.000Z',
+    cancelled_by_name: 'Marina Lopes',
+    cancel_reason: 'Fornecedor sem estoque',
+    missed_delivery: null,
+  })
+  const items = base.items.map((each, index) => (index >= 1 && index <= 3 ? cancelledItem(each) : each))
+  const [sol, none, horta, alvorada] = base.orders as [SupplierOrder, SupplierOrder, SupplierOrder, SupplierOrder]
+  return {
+    ...base,
+    status: 'completed',
+    receiving: false,
+    completed_at: '2026-12-19T12:00:00.000Z',
+    items,
+    orders: [
+      sol,
+      { ...none, status: 'cancelled', pending_count: 0 },
+      { ...horta, status: 'cancelled', pending_count: 0 },
+      { ...alvorada, status: 'delivered', pending_count: 0 },
+    ],
+    ...fields,
+  }
+}
+
+/** Cancelled without any receipt. */
+export function cancelledPurchase(fields: Partial<Purchase> = {}): Purchase {
+  const base = placedPurchase()
+  const items = base.items.map((each) => ({
+    ...each,
+    status: 'cancelled' as const,
+    receipt: null,
+    receipts: [],
+    received_quantity_display: null,
+    difference_display: null,
+    missed_delivery: null,
+    cancel_reason: 'Comprada por engano',
+  }))
+  return {
+    ...base,
+    status: 'cancelled',
+    receiving: false,
+    cancelled_at: '2026-12-19T13:00:00.000Z',
+    cancelled_by_name: 'Marina Lopes',
+    cancel_reason: 'Comprada por engano',
+    received_total: '0.00',
+    active_receipts: 0,
+    items,
+    orders: base.orders.map((order) => ({ ...order, status: 'cancelled' as const, pending_count: 0, deliveries: [], received_total: '0.00' })),
+    ...fields,
+  }
+}
+
+/** The flour line of the placed purchase after a correction: 8 kg for R$ 302,40 became 7 kg for R$ 280,00. */
+export function correctedFlour(): PurchaseItem {
+  const old = placedPurchase().items[0]!
+  const before = { ...old.receipt!, status: 'reversed' as const, reversed_at: '2026-12-19T12:00:00.000Z', reversed_by_name: 'Marina Lopes', reversal_reason: 'Valor digitado errado' }
+  const after = {
+    ...old.receipt!,
+    id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee9',
+    quantity: '7.000',
+    quantity_display: '7.000',
+    total_value: '280.00',
+    unit_price: '40.0000',
+    created_at: '2026-12-19T12:00:00.000Z',
+    replaces_receipt_id: before.id,
+  }
+  return { ...old, receipt: after, receipts: [before, after], received_quantity_display: '7.000' }
+}
+
+/** The flour line after "Cancelar recebimento": cancelled, with a reversed receipt. */
+export function reversedFlour(): PurchaseItem {
+  const old = placedPurchase().items[0]!
+  const before = { ...old.receipt!, status: 'reversed' as const, reversed_at: '2026-12-19T12:00:00.000Z', reversed_by_name: 'Marina Lopes', reversal_reason: 'Entrega recusada na conferência' }
+  return { ...old, status: 'cancelled', receipt: null, receipts: [before], cancel_reason: 'Entrega recusada na conferência', received_quantity_display: null, difference_display: null }
+}

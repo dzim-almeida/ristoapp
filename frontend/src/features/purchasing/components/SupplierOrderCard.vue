@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Box, ChevronDown, ChevronUp, CircleCheck, Package, Phone, Truck, User } from '@lucide/vue'
+import { Box, ChevronDown, ChevronUp, CircleCheck, CircleX, Package, Phone, Truck, User } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 import { BaseAlert, BaseBadge, BaseButton, BaseCard, BaseIconTile } from '@/shared/components'
@@ -7,12 +7,12 @@ import { formatMoney } from '@/shared/utils/decimal'
 import { formatPhone } from '@/shared/utils/phone'
 
 import { NO_SUPPLIER_ORDER_HINT } from '../constants'
-import type { DeliveryFeedback, DeliveryLineValues, Purchase, SupplierOrder } from '../types'
-import { deliveredText, deliveryLines, itemQuantityText, itemsNoun, orderLines, pendingBadge, pendingNote } from '../utils'
+import type { DeliveryFeedback, DeliveryLineValues, Purchase, PurchaseItem, SupplierOrder } from '../types'
+import { cancelledNote, deliveredText, deliveryLinesWithTrail, itemQuantityText, itemsNoun, orderLines, pendingBadge, pendingNote } from '../utils'
 import DeliveryLinesEditor from './DeliveryLinesEditor.vue'
 import DeliveryStrip from './DeliveryStrip.vue'
 
-const { purchase, order, recording = false, blocked = false, lines = [], feedback = null, withoutSupplier = false, phone = false } = defineProps<{
+const { purchase, order, recording = false, blocked = false, lines = [], feedback = null, withoutSupplier = false, phone = false, adjustable = false } = defineProps<{
   purchase: Purchase
   order: SupplierOrder
   /** This Pedido is the one being received. */
@@ -23,6 +23,8 @@ const { purchase, order, recording = false, blocked = false, lines = [], feedbac
   feedback?: DeliveryFeedback | null
   withoutSupplier?: boolean
   phone?: boolean
+  /** The purchase is placed or completed: the admin sees the ⋯ of the received lines (Purchasing 09). */
+  adjustable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -32,6 +34,8 @@ const emit = defineEmits<{
   register: []
   cancel: []
   reload: []
+  correct: [item: PurchaseItem]
+  cancelReceipt: [item: PurchaseItem]
 }>()
 
 const parts = computed(() => orderLines(purchase, order))
@@ -40,6 +44,9 @@ const name = computed(() => order.supplier?.name ?? 'Sem fornecedor')
 const vendor = computed(() => order.supplier?.primary_vendor ?? null)
 const receivedCount = computed(() => order.deliveries.reduce((sum, each) => sum + each.received_count, 0))
 const open = ref(false)
+/** Lines cancelled without ever being received (by "Concluir compra" or a cancelled purchase). */
+const cancelledLines = computed(() => purchase.items.filter((each) => order.item_ids.includes(each.id) && each.status === 'cancelled' && each.receipts.length === 0))
+const cancelledOrder = computed(() => order.status === 'cancelled')
 const canReceive = computed(() => purchase.status === 'placed' && order.pending_count > 0)
 </script>
 
@@ -47,28 +54,41 @@ const canReceive = computed(() => purchase.status === 'placed' && order.pending_
   <!-- Delivered (or cancelled): a compact card at the end -->
   <BaseCard v-if="compact" :data-order="order.supplier?.id ?? 'none'" data-part="order-compact">
     <div class="flex flex-wrap items-center gap-3">
-      <CircleCheck v-if="order.status !== 'cancelled'" class="size-5 shrink-0 text-success" aria-hidden="true" />
+      <CircleCheck v-if="!cancelledOrder" class="size-5 shrink-0 text-success" aria-hidden="true" />
+      <CircleX v-else class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
       <div class="min-w-0 flex-1">
         <h2 class="truncate font-semibold text-text">{{ name }}</h2>
-        <p class="text-xs text-text-muted" data-part="delivered-text">{{ order.status === 'cancelled' ? 'Pedido cancelado' : deliveredText(order) }}</p>
+        <p class="text-xs text-text-muted" data-part="delivered-text">{{ cancelledOrder ? `${cancelledLines.length} ${cancelledLines.length === 1 ? 'insumo cancelado' : 'insumos cancelados'}` : deliveredText(order) }}</p>
       </div>
-      <template v-if="order.status !== 'cancelled'">
+      <template v-if="!cancelledOrder">
         <p class="text-sm font-semibold text-text tabular-nums" data-part="order-total">{{ formatMoney(order.received_total) }}</p>
         <p class="text-xs text-text-muted" data-part="order-count">{{ receivedCount }} {{ itemsNoun(receivedCount) }}</p>
-        <BaseButton variant="ghost" size="sm" :trailing-icon="open ? ChevronUp : ChevronDown" :aria-expanded="open" @click="open = !open">
-          {{ open ? 'Ocultar itens' : 'Ver itens' }}
-        </BaseButton>
       </template>
+      <BaseButton variant="ghost" size="sm" :trailing-icon="open ? ChevronUp : ChevronDown" :aria-expanded="open" @click="open = !open">
+        {{ open ? 'Ocultar itens' : 'Ver itens' }}
+      </BaseButton>
     </div>
     <div v-if="open" class="mt-3 flex flex-col gap-2">
       <DeliveryStrip
         v-for="delivery in order.deliveries"
         :key="delivery.id"
         :delivery="delivery"
-        :items="deliveryLines(purchase, delivery)"
+        :items="deliveryLinesWithTrail(purchase, delivery)"
         :show-without-supplier="order.supplier !== null"
+        :adjustable="adjustable"
         start-open
+        @correct="emit('correct', $event)"
+        @cancel-receipt="emit('cancelReceipt', $event)"
       />
+      <ul v-if="cancelledLines.length > 0" class="flex flex-col divide-y divide-divider rounded-xl border border-border" aria-label="Insumos cancelados" data-part="cancelled-lines">
+        <li v-for="line in cancelledLines" :key="line.id" class="flex flex-wrap items-center gap-3 px-4 py-2 text-sm" :data-key="line.id">
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-medium text-text-muted">{{ line.item.name }}</p>
+            <p class="text-xs text-text-muted" data-part="cancelled-note">{{ cancelledNote(line) }}</p>
+          </div>
+          <BaseBadge tone="neutral">Cancelado</BaseBadge>
+        </li>
+      </ul>
     </div>
   </BaseCard>
 
@@ -113,8 +133,11 @@ const canReceive = computed(() => purchase.status === 'placed' && order.pending_
         v-for="delivery in order.deliveries"
         :key="delivery.id"
         :delivery="delivery"
-        :items="deliveryLines(purchase, delivery)"
+        :items="deliveryLinesWithTrail(purchase, delivery)"
         :show-without-supplier="order.supplier !== null"
+        :adjustable="adjustable"
+        @correct="emit('correct', $event)"
+        @cancel-receipt="emit('cancelReceipt', $event)"
       />
 
       <DeliveryLinesEditor

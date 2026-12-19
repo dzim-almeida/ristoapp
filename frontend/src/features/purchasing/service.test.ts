@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
-import { item, itemSupplier, FLOUR_REF, option, placedPurchase, purchase, recommendations } from './purchase.fixtures'
+import { closedPurchase, item, itemSupplier, FLOUR_REF, option, placedPurchase, purchase, recommendations } from './purchase.fixtures'
 import { purchaseService, supplierService } from './service'
 
 const ENTRY = {
@@ -380,5 +380,54 @@ describe('purchaseService, receiving (Purchasing 08 §8.2)', () => {
     const placed = placedPurchase()
     mock.onGet(`/purchasing/purchases/${placed.id}`).reply(200, { success: true, data: { ...placed, orders: [{ ...placed.orders[0], status: 'lost' }] } })
     await expect(purchaseService.getPurchase(placed.id)).rejects.toThrow()
+  })
+})
+
+describe('purchaseService, closing and adjusting (Purchasing 09 §8.2)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  const placed = placedPurchase()
+  const answer = { success: true, data: closedPurchase() }
+
+  it('sends the reason to close and to cancel the purchase', async () => {
+    // case 7
+    mock.onPost(`/purchasing/purchases/${placed.id}/close`).reply(200, answer)
+    mock.onPost(`/purchasing/purchases/${placed.id}/cancel`).reply(200, answer)
+
+    await purchaseService.closePurchase(placed.id, 'Fornecedor sem estoque')
+    await purchaseService.cancelPurchase(placed.id, 'Comprada por engano')
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ reason: 'Fornecedor sem estoque' })
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ reason: 'Comprada por engano' })
+  })
+
+  it('cancels a receipt with the reason and the password as typed', async () => {
+    // case 8
+    const itemId = placed.items[0]!.id
+    mock.onPost(`/purchasing/purchases/${placed.id}/items/${itemId}/cancel-receipt`).reply(200, answer)
+
+    await purchaseService.cancelReceipt(placed.id, itemId, { reason: 'Entrega recusada', password: ' senha com espaço ' })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ reason: 'Entrega recusada', password: ' senha com espaço ' })
+  })
+
+  it('corrects a receipt with the unit of the active one and reads the 201', async () => {
+    // case 9
+    const itemId = placed.items[0]!.id
+    mock.onPost(`/purchasing/purchases/${placed.id}/items/${itemId}/correct`).reply(201, answer)
+    const body = { quantity: '7', unit: 'kg', total_value: '280.00', without_supplier: false, reason: 'Valor digitado errado', password: 'x' }
+
+    const result = await purchaseService.correctReceipt(placed.id, itemId, body)
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual(body)
+    expect(mock.history.post[0]!.data).not.toContain('received_at')
+    expect(result.status).toBe('completed')
   })
 })

@@ -6,9 +6,10 @@ import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
+import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { placedPurchase } from '../purchase.fixtures'
+import { cancelledPurchase, closedPurchase, placedPurchase, reversedFlour } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import PurchaseReceive from './PurchaseReceive.vue'
 import SupplierOrderCard from './SupplierOrderCard.vue'
@@ -17,14 +18,18 @@ let wrapper: VueWrapper | undefined
 let router: Router
 let notices: string[]
 
-beforeEach(() => {
-  setActivePinia(createPinia())
+function signIn(role: 'admin' | 'stockist') {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
     user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
-    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role },
   })
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  signIn('admin')
 })
 
 afterEach(() => {
@@ -34,7 +39,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountScreen(purchase = placedPurchase()) {
+async function mountScreen(purchase = placedPurchase(), role: 'admin' | 'stockist' = 'admin') {
+  if (role !== 'admin') signIn(role)
   notices = []
   const stub = { render: () => null }
   const Screen = defineComponent({ setup: () => () => h(PurchaseReceive, { purchase, onNotice: (m: string) => notices.push(m) }) })
@@ -173,5 +179,102 @@ describe('PurchaseReceive (Purchasing 08 §9.1)', () => {
     expect(body.received[0]).toMatchObject({ quantity: '24', unit: 'un', total_value: '84.00' })
     expect(notices).toEqual(['Entrega registrada. Os insumos recebidos entraram no estoque.'])
     expect(document.querySelector('[data-part="recording"]')).toBeNull()
+  })
+
+  describe('closed purchases and closing actions (Purchasing 09)', () => {
+    const menus = () => document.querySelectorAll('button[aria-label^="Ações para"]')
+
+    it('shows a completed purchase with "Concluída em" and no "Receber entrega"', async () => {
+      // case 35
+      await mountScreen(closedPurchase())
+
+      expect(document.querySelector('[data-part="subtitle"]')!.textContent).toMatch(/· Concluída em \d{2}\/12\/2026$/)
+      expect(buttons('Receber entrega')).toHaveLength(0)
+      expect(document.body.textContent).toContain('Concluída')
+    })
+
+    it('tells how many pending lines the close cancelled, and why', async () => {
+      // case 36
+      await mountScreen(closedPurchase())
+
+      expect(document.querySelector('[data-part="closed-notice"]')!.textContent).toMatch(
+        /^Compra concluída em \d{2}\/12\/2026\. 3 insumos pendentes foram cancelados: Fornecedor sem estoque$/,
+      )
+    })
+
+    it('shows a cancelled purchase with the reason, no bar and no ⋯', async () => {
+      // case 37
+      await mountScreen(cancelledPurchase())
+
+      expect(document.querySelector('[data-part="closed-notice"]')!.textContent).toMatch(/^Compra cancelada em \d{2}\/12\/2026 por Marina Lopes: Comprada por engano$/)
+      expect(document.querySelector('[data-part="actions-bar"]')).toBeNull()
+      expect(menus()).toHaveLength(0)
+      expect(buttons('Receber entrega')).toHaveLength(0)
+    })
+
+    it('keeps the ⋯ for the admin on a completed purchase, and hides it from the stockist', async () => {
+      // case 38
+      await mountScreen(closedPurchase())
+      buttons('Ver itens')[0]!.click()
+      await flushPromises()
+      expect(menus()).toHaveLength(1)
+      wrapper!.unmount()
+
+      await mountScreen(closedPurchase(), 'stockist')
+      buttons('Ver itens')[0]!.click()
+      await flushPromises()
+      expect(menus()).toHaveLength(0)
+    })
+
+    it('shows as completed the answer that comes after reversing the last received line', async () => {
+      // case 39
+      const flour = reversedFlour()
+      const done = closedPurchase()
+      await mountScreen({ ...done, items: done.items.map((each, index) => (index === 0 ? flour : each)), active_receipts: 1 })
+
+      expect(document.body.textContent).toContain('Concluída')
+      expect(buttons('Receber entrega')).toHaveLength(0)
+    })
+
+    it('puts the actions bar after the last card', async () => {
+      // case 40
+      await mountScreen(placedPurchase({ active_receipts: 0 }))
+
+      const bar = document.querySelector('[data-part="actions-bar"]')!
+      const cards = [...document.querySelectorAll('[data-part="order-full"], [data-part="order-compact"]')]
+      expect(cards.length).toBeGreaterThan(0)
+      expect(bar.compareDocumentPosition(cards.at(-1)!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    })
+
+    it('closes the purchase from the bar: dialog, reason, request and notice', async () => {
+      const purchase = await mountScreen()
+      const close = vi.spyOn(purchaseService, 'closePurchase').mockResolvedValue(closedPurchase({ id: purchase.id }))
+
+      buttons('Concluir compra')[0]!.click()
+      await flushPromises()
+      const area = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+      await type(area as unknown as HTMLInputElement, 'Fornecedor sem estoque')
+      buttons('Concluir compra').at(-1)!.click()
+      await flushPromises()
+
+      expect(close).toHaveBeenCalledWith(purchase.id, 'Fornecedor sem estoque')
+      expect(notices).toEqual(['Compra concluída.'])
+    })
+
+    it('closes the dialog, announces and reads again when the purchase is no longer waiting for deliveries', async () => {
+      // case 23 of Purchasing 09
+      const purchase = await mountScreen()
+      vi.spyOn(purchaseService, 'closePurchase').mockRejectedValue(new ApiError(409, 'PURCHASE_NOT_PLACED', 'A compra não está mais feita.'))
+
+      buttons('Concluir compra')[0]!.click()
+      await flushPromises()
+      await type(document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]') as unknown as HTMLInputElement, 'Fornecedor sem estoque')
+      buttons('Concluir compra').at(-1)!.click()
+      await flushPromises()
+
+      expect(notices).toEqual(['A compra não está mais feita.'])
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+      expect(purchase.id).toBeTruthy()
+    })
   })
 })

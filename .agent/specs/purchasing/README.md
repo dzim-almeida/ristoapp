@@ -189,7 +189,7 @@ Decisões do usuário na proposta (2026-12-18): **P1 A** (spec Transactions 22: 
 | Purchasing 06 — Nova compra e rascunho | [`SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md`](./completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 05; Purchasing 02 (backend, com a Revisão 2) |
 | Purchasing 07 — Sugestão de Compras no rascunho | [`SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md`](./completed/SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 06; Purchasing 03 (backend) |
 | Purchasing 08 — Receber compra: Pedidos, entrega e "Confirmar entrega" | [`SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md`](./completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 06; Purchasing 04 (backend); Transactions 22 antes ou junto |
-| Purchasing 09 — Ajustes e encerramento da compra | [`SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md`](./SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) | Frontend | Backlog (aprovada em 2026-12-18) | Purchasing 08; Purchasing 02 e 04 (backend) |
+| Purchasing 09 — Ajustes e encerramento da compra | [`SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md`](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 08; Purchasing 02 e 04 (backend) |
 | Transactions 22 — Origem "Compras" em Movimentações | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](../transactions/completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend (`transactions`) | Concluída (2026-12-19) | Inventory 54; Purchasing 06 (rota da compra). Entra antes ou junto da Purchasing 08 |
 
 ```mermaid

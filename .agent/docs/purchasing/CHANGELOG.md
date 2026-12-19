@@ -1,5 +1,13 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 09: ajustes e encerramento da compra (frontend)
+
+- Barra de ações no fim da tela (`PurchaseActionsBar`): "Concluir compra" (cancela os pendentes com um motivo) e "Cancelar compra" (com motivo; desabilitado com recebimento ativo, com a dica visível; também na Concluída sem recebimento ativo).
+- Menu ⋯ das linhas recebidas, só para o admin (Feita e Concluída): "Corrigir valor" (estorno mais Entrada nova) e "Cancelar recebimento" (estorno), ambos com motivo e senha; erros pelo `code` (senha no campo, `INSUFFICIENT_STOCK` no diálogo, "alguém mudou a compra" fecha, relê e avisa; "Corrigir sem fornecedor" depois da recusa do fornecedor).
+- Compra Concluída e Cancelada em leitura: subtítulo, aviso com o motivo, Pedidos cancelados, trilha na linha ("Corrigido em … · antes …", "Recebimento cancelado · motivo"); a linha estornada continua na sua entrega.
+- `purchaseService.closePurchase`, `cancelPurchase`, `cancelReceipt`, `correctReceipt`; `deliveryLines` virou `deliveryLinesWithTrail`.
+- Não verificado: navegador e pilha real (só Vitest, vue-tsc e lint).
+
 ## 2026-12-19 — Purchasing 08: Receber compra (frontend)
 
 - A compra Feita em `/compras/:purchaseId` (`PurchaseReceive`): cabeçalho, resumo com progresso e totais (`ReceiveSummaryCard`), um cartão por Pedido na ordem parcial, aguardando, "Sem fornecedor" e entregue (`SupplierOrderCard`), faixas de entrega com "Ver itens" (`DeliveryStrip`).

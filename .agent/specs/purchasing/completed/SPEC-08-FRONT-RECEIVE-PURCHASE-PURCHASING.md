@@ -259,6 +259,8 @@ export const deliveryWhenSchema = z
 
 > **Revisão 1 (2026-12-19):** implementada. Desvios: (1) `useReceiveDelivery.submit` recebe também os itens pendentes (`items`), para montar `unit`/`package_id` da linha; (2) "Receber entrega" dos outros Pedidos fica desabilitado em registro (D4); a pergunta de trocar de Pedido (§10) só aparece se o evento `receive` chegar a um cartão bloqueado, pois o botão não clica; (3) a data e a hora do modal são validadas no modal (`deliveryWhenSchema`) e só então enviadas; (4) Concluída e Cancelada passam por `PurchaseReceive`, sem ações até a Purchasing 09. Não verificado: navegador e pilha real.
 
+> **Revisão 2 (2026-12-19):** a Purchasing 09 preencheu o ponto de encaixe (barra, aviso e diálogos em `PurchaseReceive`) e `deliveryLines` virou `deliveryLinesWithTrail` (inclui os recebimentos estornados).
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)

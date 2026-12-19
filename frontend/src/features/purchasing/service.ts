@@ -11,6 +11,7 @@ import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.sche
 import type {
   CreateSupplierPayload,
   ItemOption,
+  CorrectReceiptBody,
   CreatePurchaseBody,
   ItemSupplier,
   PackageRef,
@@ -126,6 +127,32 @@ export const purchaseService = {
   async listPurchaseItemOptions(search: string): Promise<PurchaseItemOption[]> {
     const { data } = await http.get<unknown>('/purchasing/purchases/item-options', { params: { search } })
     return purchaseItemOptionsEnvelope.parse(data).data
+  },
+
+  /** "Concluir compra": the pending lines are cancelled with the reason (Purchasing 04 §4.4). */
+  async closePurchase(purchaseId: string, reason: string): Promise<Purchase> {
+    const { data } = await http.post<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}/close`, { reason })
+    return purchaseEnvelope.parse(data).data
+  },
+
+  /** "Cancelar compra": only without an active receipt (Purchasing 02 §4.6). */
+  async cancelPurchase(purchaseId: string, reason: string): Promise<Purchase> {
+    const { data } = await http.post<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}/cancel`, { reason })
+    return purchaseEnvelope.parse(data).data
+  },
+
+  /** Reverses the Entrada of a received line; the password is sent as typed (Purchasing 04 §4.2). */
+  async cancelReceipt(purchaseId: string, purchaseItemId: string, body: { reason: string; password: string }): Promise<Purchase> {
+    const path = `/purchasing/purchases/${encodeURIComponent(purchaseId)}/items/${encodeURIComponent(purchaseItemId)}/cancel-receipt`
+    const { data } = await http.post<unknown>(path, body)
+    return purchaseEnvelope.parse(data).data
+  },
+
+  /** Reverses the receipt and enters the corrected one (Purchasing 04 §4.3), `201`. */
+  async correctReceipt(purchaseId: string, purchaseItemId: string, body: CorrectReceiptBody): Promise<Purchase> {
+    const path = `/purchasing/purchases/${encodeURIComponent(purchaseId)}/items/${encodeURIComponent(purchaseItemId)}/correct`
+    const { data } = await http.post<unknown>(path, body)
+    return purchaseEnvelope.parse(data).data
   },
 
   /** One delivery of a Pedido: every pending line of it comes in `received` or `missed` (Purchasing 08 §6.2). */

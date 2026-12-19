@@ -250,3 +250,26 @@ export interface DeliveryFeedback {
   /** The line that named the unlinked supplier, for the text of the alert. */
   problemItemId: string | null
 }
+
+// --- Closing and adjusting (Purchasing 09) --------------------------------------------------------
+export interface CorrectReceiptBody {
+  quantity: string
+  unit?: string
+  package_id?: string
+  total_value: string
+  without_supplier: boolean
+  reason: string
+  password: string
+}
+
+/** What a dialog of Purchasing 09 shows after a refusal (§6.2). */
+export interface ActionFeedback {
+  alert: string | null
+  /** `reason`, `password`, `quantity`, `totalValue`. */
+  fields: Record<string, string>
+  /** Somebody changed the purchase: the dialog closes, the purchase is read again and this message is the notice. */
+  gone: string | null
+  /** The supplier of the receipt is not linked or inactive any more (the correction offers "Corrigir sem fornecedor"). */
+  supplierProblem: boolean
+  notFound: boolean
+}

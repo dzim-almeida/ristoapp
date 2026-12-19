@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { BOX, DELIVERY_1, DELIVERY_2, FLOUR_REF, GENERATED_AT, itemSupplier, line, ORDER_ITEMS, placedPurchase, recommendation, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
+import { BOX, cancelledPurchase, closedPurchase, correctedFlour, DELIVERY_1, DELIVERY_2, FLOUR_REF, GENERATED_AT, itemSupplier, line, ORDER_ITEMS, placedPurchase, recommendation, reversedFlour, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
 import type { PendingItemChanges, PurchaseDraftValues, PurchaseListEntry, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
 import {
   buildUpdatePayload,
+  canCancel,
+  canClose,
+  cancelledNote,
+  closedNotice,
+  correctionNote,
+  pendingLines,
+  toActionFeedback,
+  toCorrectBody,
   deliveredText,
-  deliveryLines,
+  deliveryLinesWithTrail,
   deliveryTitle,
   deliveryTotal,
   nowParts,
@@ -471,8 +479,8 @@ describe('receiving helpers (Purchasing 08 §8.3)', () => {
     // case 3
     expect(orderLines(purchase, alvorada).pending.map((each) => each.item.name)).toEqual(['Milho em lata'])
     expect(orderLines(purchase, alvorada).received.map((each) => each.item.name)).toEqual(['Farinha de trigo'])
-    expect(deliveryLines(purchase, DELIVERY_1).map((each) => each.item.name)).toEqual(['Farinha de trigo'])
-    expect(deliveryLines(purchase, DELIVERY_2).map((each) => each.item.name)).toEqual(['Leite integral'])
+    expect(deliveryLinesWithTrail(purchase, DELIVERY_1).map((each) => each.item.name)).toEqual(['Farinha de trigo'])
+    expect(deliveryLinesWithTrail(purchase, DELIVERY_2).map((each) => each.item.name)).toEqual(['Leite integral'])
   })
 
   it('notes a missed line and badges it "Pendente"; without a delivery it is "Aguardando"', () => {
@@ -540,5 +548,77 @@ describe('receiving helpers (Purchasing 08 §8.3)', () => {
     expect(toInstant('18/12/2026', '23:59')?.getHours()).toBe(23)
     expect(nowParts(new Date(2026, 11, 3, 9, 5))).toEqual({ date: '03/12/2026', time: '09:05' })
     expect(ORDER_ITEMS.flour.name).toBe('Farinha de trigo')
+  })
+})
+
+describe('closing helpers (Purchasing 09 §8.3)', () => {
+  const placed = placedPurchase()
+
+  it('lists the pending lines with their supplier, "Sem fornecedor" included', () => {
+    // case 1
+    expect(pendingLines(placed).map((each) => [each.item.item.name, each.supplierName])).toEqual([
+      ['Milho em lata', 'Alvorada'],
+      ['Tomate', 'Horta Verde'],
+      ['Sal refinado', 'Sem fornecedor'],
+    ])
+  })
+
+  it('knows when a purchase can be closed and cancelled', () => {
+    // case 2
+    expect(canClose(placed)).toBe(true)
+    expect(canClose(closedPurchase())).toBe(false)
+    expect(canClose({ ...placed, items: placed.items.map((each) => ({ ...each, status: 'received' as const })) })).toBe(false)
+    expect(canCancel(placed)).toEqual({ visible: true, enabled: false })
+    expect(canCancel({ ...placed, active_receipts: 0 })).toEqual({ visible: true, enabled: true })
+    expect(canCancel(closedPurchase({ active_receipts: 0 }))).toEqual({ visible: true, enabled: true })
+    expect(canCancel(cancelledPurchase())).toEqual({ visible: false, enabled: false })
+  })
+
+  it('notes a correction with the receipt it replaced', () => {
+    // case 3
+    expect(correctionNote(correctedFlour())).toMatch(/^Corrigido em \d{2}\/12 · antes 8 kg por R\$ 302,40$/)
+    expect(correctionNote(placed.items[0]!)).toBeNull()
+    const twice = correctedFlour()
+    const third = { ...twice.receipt!, id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee8', quantity: '6.000', total_value: '250.00', replaces_receipt_id: twice.receipt!.id }
+    const again = { ...twice, receipt: third, receipts: [...twice.receipts.map((each) => ({ ...each, status: 'reversed' as const })), third] }
+    expect(correctionNote(again)).toMatch(/antes 7 kg por R\$ 280,00$/)
+  })
+
+  it('tells a cancelled receipt from a pending line cancelled by the close', () => {
+    // case 4
+    expect(cancelledNote(reversedFlour())).toBe('Recebimento cancelado · Entrega recusada na conferência')
+    expect(cancelledNote(closedPurchase().items[1]!)).toBe('Cancelado · Fornecedor sem estoque')
+    expect(cancelledNote(placed.items[1]!)).toBeNull()
+  })
+
+  it('writes the notice of a cancelled purchase, of a purchase closed with cancelled lines, and none for a plain completion', () => {
+    // case 5
+    expect(closedNotice(cancelledPurchase())?.text).toMatch(/^Compra cancelada em \d{2}\/12\/2026 por Marina Lopes: Comprada por engano$/)
+    expect(closedNotice(closedPurchase())?.text).toMatch(/^Compra concluída em \d{2}\/12\/2026\. 3 insumos pendentes foram cancelados: Fornecedor sem estoque$/)
+    const plain = closedPurchase()
+    expect(closedNotice({ ...plain, items: plain.items.map((each) => ({ ...each, status: 'received' as const })) })).toBeNull()
+  })
+
+  it('keeps a reversed receipt in its delivery', () => {
+    // case 6
+    const source = { ...placed, items: placed.items.map((each, index) => (index === 0 ? reversedFlour() : each)) }
+    expect(deliveryLinesWithTrail(source, DELIVERY_1).map((each) => each.item.name)).toEqual(['Farinha de trigo'])
+  })
+
+  it('turns an API error into the place where the dialog shows it', () => {
+    expect(toActionFeedback(new ApiError(422, 'INVALID_PASSWORD', 'Senha incorreta.')).fields.password).toBe('Senha incorreta.')
+    expect(toActionFeedback(new ApiError(409, 'ITEM_NOT_RECEIVED', 'Mudou.')).gone).toBe('Mudou.')
+    expect(toActionFeedback(new ApiError(409, 'INSUFFICIENT_STOCK', 'Sem saldo.')).alert).toBe('Sem saldo.')
+    expect(toActionFeedback(new ApiError(422, 'VALIDATION_ERROR', 'x', { total_value: 'Inválido' })).fields.totalValue).toBe('Inválido')
+    expect(toActionFeedback(new ApiError(404, 'PURCHASE_NOT_FOUND', 'x')).notFound).toBe(true)
+  })
+
+  it('builds the correction body with the unit or package of the receipt, no received_at, the password as typed', () => {
+    const receipt = placed.items[0]!.receipt!
+    const form = { quantity: '7', totalValue: '280.00', withoutSupplier: false, reason: '  Valor digitado errado  ', password: ' p ' }
+    const body = toCorrectBody(receipt, form, 'kg', true)
+    expect(body).toEqual({ quantity: '7', unit: 'kg', total_value: '280.00', without_supplier: false, reason: 'Valor digitado errado', password: ' p ' })
+    expect(toCorrectBody({ ...receipt, supplier: null }, form, 'kg', true).without_supplier).toBe(true)
+    expect(toCorrectBody({ ...receipt, unit: null, package: BOX }, form, 'kg', true)).toMatchObject({ package_id: BOX.id })
   })
 })

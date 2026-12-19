@@ -70,7 +70,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | F3 | [Purchasing 07](./completed/SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) — Sugestão de Compras | `purchasing` | Frontend | F2, Gate B5 | `tdd`, `design` |
 | F4 | [Transactions 22](../transactions/completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) — origem "Compras" em Movimentações | `transactions` | Frontend | F2 (rota da compra) | `tdd` |
 | F5 | [Purchasing 08](./completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) — Receber compra | `purchasing` | Frontend | F2, F4, Gate B6 | `tdd`, `design` |
-| F6 | [Purchasing 09](./SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) — ajustes e encerramento | `purchasing` | Frontend | F5, Gate B6 | `tdd`, `design` |
+| F6 | [Purchasing 09](./completed/SPEC-09-FRONT-PURCHASE-CLOSING-PURCHASING.md) — ajustes e encerramento | `purchasing` | Frontend | F5, Gate B6 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`.
 

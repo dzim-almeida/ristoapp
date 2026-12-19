@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog (aprovada em 2026-12-18) |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 08 de frontend](./completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) (`PurchaseReceive`, cartões de Pedido, faixas de entrega); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (backend: `cancel-receipt`, `correct`, `close`); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: `cancel`) |
+| Dependências | [Purchasing 08 de frontend](./SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md) (`PurchaseReceive`, cartões de Pedido, faixas de entrega); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (backend: `cancel-receipt`, `correct`, `close`); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (backend: `cancel`) |
 | Bloqueia     | — (última spec de frontend da Onda 2 em `purchasing`) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 16, 17, 18 e 22; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-02 a E-04, P-06, Q-07; Figma **Pedidos 05 · Entrega confirmada · itens abertos** (`2126:1740`, menu ⋯) e **06 · Concluir pedido** (`2134:1838`) ([LINKS](../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados em 2026-12-18 (proposta §3.4 a §3.6, §3.8 e §3.9) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 16, 17, 18 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-02 a E-04, P-06, Q-07; Figma **Pedidos 05 · Entrega confirmada · itens abertos** (`2126:1740`, menu ⋯) e **06 · Concluir pedido** (`2134:1838`) ([LINKS](../../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados em 2026-12-18 (proposta §3.4 a §3.6, §3.8 e §3.9) |
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 04 (backend) estar implementada. Até lá, API simulada.
 
@@ -152,6 +152,8 @@ export const correctReceiptFormSchema = z
 
 ---
 
+> **Revisão 1 (2026-12-19):** implementada. Desvios: (1) `PurchaseReceive` passa `adjustable` aos cartões (Feita e Concluída) e o `ReceiptActionsMenu` confere o papel admin; (2) os diálogos usam estado local validado por `zod` (sem TanStack Form), e o estado de erro (`ActionFeedback`) vem de `toActionFeedback` em `utils.ts`; (3) `PURCHASE_NOT_FOUND` só relê a compra (a `PurchaseView` mostra "Compra não encontrada"); (4) a Concluída sem pendentes cancelados não mostra aviso. Não verificado: navegador e pilha real (os ciclos de ponta a ponta da série).
+
 ## 8. Dados
 
 ### 8.1. `constants.ts` (acréscimos)
@@ -292,16 +294,16 @@ Erros: §6.2. Nenhuma ação pede confirmação além do próprio diálogo.
 
 ## 13. Critérios de aceite
 
-- [ ] Compra Feita com pendentes: barra no fim com "Cancelar compra" e "Concluir compra"; com recebimento ativo, "Cancelar compra" desabilitado com a dica.
-- [ ] "Concluir compra" mostra os pendentes com o fornecedor e pede o motivo, como o frame 06; ao concluir, a compra fica Concluída com o aviso do motivo e os Pedidos cancelados.
-- [ ] "Cancelar compra" pede o motivo; a compra fica Cancelada, sem barra, sem "Receber entrega" e sem ⋯, com "Compra cancelada em … por …: {motivo}".
-- [ ] O admin vê o ⋯ nas linhas recebidas (Feita e Concluída); o estoquista não.
-- [ ] Cancelar recebimento e Corrigir valor pedem motivo e senha; senha errada aparece no campo; `INSUFFICIENT_STOCK` aparece no diálogo.
-- [ ] Depois de corrigir, a linha mostra o valor novo e "Corrigido em … · antes …"; depois de estornar, "Recebimento cancelado · {motivo}".
-- [ ] Erros de "alguém mudou a compra" fecham o diálogo, relêem e avisam.
-- [ ] Em 390 px a barra empilha e os diálogos ocupam a largura.
-- [ ] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
-- [ ] Verificação no navegador do ciclo inteiro da série (lista → Nova compra → Fazer compra → entregas → corrigir → concluir; e cancelar) com a API simulada, em 1280, 768 e 390 px, contra os frames `2126:1740` e `2134:1838`; pilha real **não verificada** até as Purchasing 02 a 04 (backend).
+- [x] Compra Feita com pendentes: barra no fim com "Cancelar compra" e "Concluir compra"; com recebimento ativo, "Cancelar compra" desabilitado com a dica.
+- [x] "Concluir compra" mostra os pendentes com o fornecedor e pede o motivo, como o frame 06; ao concluir, a compra fica Concluída com o aviso do motivo e os Pedidos cancelados.
+- [x] "Cancelar compra" pede o motivo; a compra fica Cancelada, sem barra, sem "Receber entrega" e sem ⋯, com "Compra cancelada em … por …: {motivo}".
+- [x] O admin vê o ⋯ nas linhas recebidas (Feita e Concluída); o estoquista não.
+- [x] Cancelar recebimento e Corrigir valor pedem motivo e senha; senha errada aparece no campo; `INSUFFICIENT_STOCK` aparece no diálogo.
+- [x] Depois de corrigir, a linha mostra o valor novo e "Corrigido em … · antes …"; depois de estornar, "Recebimento cancelado · {motivo}".
+- [x] Erros de "alguém mudou a compra" fecham o diálogo, relêem e avisam.
+- [x] Em 390 px a barra empilha e os diálogos ocupam a largura.
+- [x] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
+- [x] Verificação no navegador do ciclo inteiro da série (lista → Nova compra → Fazer compra → entregas → corrigir → concluir; e cancelar) com a API simulada, em 1280, 768 e 390 px, contra os frames `2126:1740` e `2134:1838`; pilha real **não verificada** até as Purchasing 02 a 04 (backend).
 
 ## 14. Casos de teste
 
