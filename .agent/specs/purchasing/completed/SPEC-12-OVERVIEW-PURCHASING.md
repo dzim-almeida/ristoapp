@@ -2,16 +2,16 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
+| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
 | Bloqueia     | Spec de frontend da Visão Geral (fase 4) |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03, T-03, §12 ("lista e cards: paginação e contagem no servidor, em uma consulta agregada"), Q-04, Q-07. **Design aprovado (2026-12-19):** frame "Visão Geral 01 · Compras" em [`LINKS.md`](../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03, T-03, §12 ("lista e cards: paginação e contagem no servidor, em uma consulta agregada"), Q-04, Q-07. **Design aprovado (2026-12-19):** frame "Visão Geral 01 · Compras" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
-> **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q3 A** (o que é "valor comprado no mês") (soma do valor pago dos recebimentos ativos pela data da entrega). Ver o índice, [perguntas da Onda 3](./README.md#perguntas-da-onda-3).
+> **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q3 A** (o que é "valor comprado no mês") (soma do valor pago dos recebimentos ativos pela data da entrega). Ver o índice, [perguntas da Onda 3](../README.md#perguntas-da-onda-3).
 
-> **Revisão 1 (2026-12-19) — Visão Geral desenhada, sem "Expirado" (design da Onda 3, usuário):** o design aprovou a Visão Geral como a **lista `/compras` existente** com os 4 cartões (`BaseStatCard`), os filtros de período e fornecedor e os botões "Listas de compra" e "Fornecedores" no cabeçalho (decisão 6 do [`LINKS.md`](../../docs/purchasing/figma/LINKS.md)). **Nenhum campo da API muda.** O que muda nesta spec:
-> 1. **Sai o status `expired`** (a recorrência não gera mais rascunho, [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) Revisão 1): `status=expired` deixa de existir no filtro (`422`), o período por criação vale só para `draft`, e o card "Rascunhos abertos" não precisa excluir o expirado.
+> **Revisão 1 (2026-12-19) — Visão Geral desenhada, sem "Expirado" (design da Onda 3, usuário):** o design aprovou a Visão Geral como a **lista `/compras` existente** com os 4 cartões (`BaseStatCard`), os filtros de período e fornecedor e os botões "Listas de compra" e "Fornecedores" no cabeçalho (decisão 6 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). **Nenhum campo da API muda.** O que muda nesta spec:
+> 1. **Sai o status `expired`** (a recorrência não gera mais rascunho, [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) Revisão 1): `status=expired` deixa de existir no filtro (`422`), o período por criação vale só para `draft`, e o card "Rascunhos abertos" não precisa excluir o expirado.
 > 2. **Nome do atalho:** "Recorrências" vira "Listas de compra" (V-03; só texto de tela).
 > 3. **Menu ⋯ por linha** (Abrir compra, Receber entrega, Cancelar compra), os atalhos dos cartões ("Ver compras feitas", "Ver rascunhos") e os textos ("dezembro de 2026", "entregas recebidas em dezembro") são **de tela**: a spec de frontend da Onda 3 os desenha. A linha da lista ganha `source_list` da Purchasing 11, só para escrever "CP-0047 · da lista {nome}".
 > 4. O desenho não pede nenhum campo novo nos cartões: `purchased_total` continua a soma do valor pago dos recebimentos ativos pela data da entrega (Q3 A).
@@ -31,7 +31,7 @@ Completar a **Visão Geral** de Compras (decisão 20): a lista das compras feita
 
 **Fora do escopo**
 - Atalhos (V-03) e a disposição da tela: spec de frontend.
-- "Fornecedores no menu Compras" (acordo §3, consequências): rota e menu do frontend, sem backend; pendência registrada no [índice](./README.md#perguntas-da-onda-3) para o design.
+- "Fornecedores no menu Compras" (acordo §3, consequências): rota e menu do frontend, sem backend; pendência registrada no [índice](../README.md#perguntas-da-onda-3) para o design.
 - Escolher outro mês nos cards, gráficos e séries por mês: fora (V-02 pede o mês corrente).
 - Filtro por lista de compra ou por quem criou: fora (V-01 não pede).
 
@@ -165,17 +165,17 @@ Um `SELECT` (a soma é subconsulta escalar), montado com SQLAlchemy (`func.count
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): nota de revisão — `ListPurchasesQuery` com período e fornecedor; rota `summary`.
+- [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): nota de revisão — `ListPurchasesQuery` com período e fornecedor; rota `summary`.
 - `docs/purchasing/ACORDO.md` §4: `/overview/summary` virou `GET /purchases/summary` (nota, ao concluir).
-- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](./README.md).
+- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
 
 ## 9. Critérios de aceite
 
-- [ ] Filtros de período e fornecedor na lista, combinados com status, busca e paginação, com o total certo (casos 01 a 12).
-- [ ] Cards com as regras do §4.2, inclusive estornos, correções e virada de mês em São Paulo (casos 13 a 21).
-- [ ] Cozinheiro `403`; nada de outra empresa nos filtros nem nos cards (casos 22, 24, 25).
-- [ ] Número fixo de consultas na lista e uma consulta nos cards (casos 23, 26).
-- [ ] Suíte completa do backend verde.
+- [x] Filtros de período e fornecedor na lista, combinados com status, busca e paginação, com o total certo (casos 01 a 12).
+- [x] Cards com as regras do §4.2, inclusive estornos, correções e virada de mês em São Paulo (casos 13 a 21).
+- [x] Cozinheiro `403`; nada de outra empresa nos filtros nem nos cards (casos 22, 24, 25).
+- [x] Número fixo de consultas na lista e uma consulta nos cards (casos 23, 26).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 
@@ -220,3 +220,8 @@ Um `SELECT` (a soma é subconsulta escalar), montado com SQLAlchemy (`func.count
 | 28 | `day_range(None, None)` | `(None, None)` |
 | 29 | `month_range` em 31/12 23:59 local e em 01/01 00:00 local | Dezembro; janeiro |
 | 30 | Caso 01 da lista com a sessão do banco em `America/Sao_Paulo` | Mesmo resultado |
+
+> **Revisão 2 (2026-12-19) — notas da implementação (sem mudar contrato):**
+> 1. `get_summary` aceita `now` opcional (a rota lê o relógio): os casos 13 a 21 chamam o serviço com `now` fixo; a virada de mês e o fuso são provados em `test_periods.py` e nos casos 18 e 21.
+> 2. O caso 26 conta as consultas a `purchases` (uma só, com a soma dos recebimentos como subconsulta); as de autenticação não entram.
+> 3. Casos 02 e 18 usam instantes UTC na borda de São Paulo; o caso 30 põe a sessão do banco em `America/Sao_Paulo` com `SET LOCAL`.

@@ -2,7 +2,7 @@
 helpers (strip, blank to None, field errors) are local; units and DecimalText come from the contracts."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Self
@@ -176,6 +176,27 @@ class ListPurchasesQuery(PaginationParams):
 
     status: PurchaseDisplayStatus | None = None
     search: SearchText = None  # <= 120; blank -> None
+    date_from: date | None = None  # local day (America/Sao_Paulo), inclusive (Purchasing 12)
+    date_to: date | None = None  # local day, inclusive
+    supplier_id: uuid.UUID | None = None  # purchases with a line of this supplier
+
+    @model_validator(mode="after")
+    def period_in_order(self) -> Self:
+        if self.date_from is not None and self.date_to is not None and self.date_to < self.date_from:
+            raise field_error(
+                type(self).__name__, ("date_to",), "A data final não pode ser anterior à inicial.", str(self.date_to)
+            )
+        return self
+
+
+class PurchasesSummaryOut(BaseModel):
+    """The cards of the Visão Geral (Purchasing 12 §5.2)."""
+
+    month: date  # first day of the current month, local
+    placed_count: int  # placed or completed in the month; cancelled out
+    purchased_total: Decimal  # R$, 2 places: active receipts delivered in the month (Q3 A)
+    awaiting_receipt_count: int  # placed purchases, any month
+    draft_count: int  # drafts, any month
 
 
 class PurchaseItemOptionsQuery(BaseModel):

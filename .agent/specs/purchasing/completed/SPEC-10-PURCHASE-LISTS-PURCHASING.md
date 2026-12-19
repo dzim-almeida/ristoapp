@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md) (tabelas da compra), [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`pricing`, `PurchaseItemOptionOut`, `SuggestionSource`), [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) **Revisão 3** (`LastPurchase.quantity_base`) |
-| Bloqueia     | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra, nesta migração), [Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md) (índices da Visão Geral nesta migração); specs de frontend da Onda 3 |
+| Bloqueia     | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra, nesta migração), [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) (índices da Visão Geral nesta migração); specs de frontend da Onda 3 |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 10, 11 e 14; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06, T-01, T-03. Precedente de calendário: rotinas da Contagem ([Stock-Count 03](../../stock-count/completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md)), `stock_count/services/recurrence.py`. **Design aprovado (2026-12-19):** frames "Listas de compra 01 a 04" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
 > **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3.
@@ -37,7 +37,7 @@
 
 ## 1. Objetivo
 
-Cadastrar **listas de compra** (R-01): nome, descrição, **calendário indicativo** (diária, semanal, quinzenal ou mensal) e os **insumos** que a equipe compra sempre. A lista pode ser **editada**, **inativada**, **reativada** e **excluída**. Ela **não gera nada**: o calendário só diz "Para hoje" e "Próxima compra". Para cada insumo, a leitura mostra o fornecedor que a Nova compra vai usar, a última compra e o preço de referência. Esta spec também traz a **migração única da Onda 3**: as tabelas da lista, a origem na compra (usada pela [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)) e os índices da Visão Geral ([Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md)).
+Cadastrar **listas de compra** (R-01): nome, descrição, **calendário indicativo** (diária, semanal, quinzenal ou mensal) e os **insumos** que a equipe compra sempre. A lista pode ser **editada**, **inativada**, **reativada** e **excluída**. Ela **não gera nada**: o calendário só diz "Para hoje" e "Próxima compra". Para cada insumo, a leitura mostra o fornecedor que a Nova compra vai usar, a última compra e o preço de referência. Esta spec também traz a **migração única da Onda 3**: as tabelas da lista, a origem na compra (usada pela [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)) e os índices da Visão Geral ([Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md)).
 
 ## 2. Escopo
 
@@ -317,7 +317,7 @@ Constraints: `UNIQUE (company_id, id)` (`uq_purchase_lists_company_id`, alvo das
 
 - `ck_purchases_source_list_copy`: `source_list_id IS NULL OR source_list_name IS NOT NULL` (compra com origem tem o nome copiado; a lista pode sumir depois).
 - Índice parcial `ix_purchases_company_source_list (company_id, source_list_id) WHERE source_list_id IS NOT NULL`: a exclusão da lista limpa a origem sem varrer a empresa.
-- Índice `ix_purchases_company_placed (company_id, placed_at) WHERE placed_at IS NOT NULL`: período da Visão Geral ([Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md) §6.2).
+- Índice `ix_purchases_company_placed (company_id, placed_at) WHERE placed_at IS NOT NULL`: período da Visão Geral ([Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) §6.2).
 
 **`purchase_items`** — índice `ix_purchase_items_company_supplier (company_id, supplier_id) WHERE supplier_id IS NOT NULL`: filtro por fornecedor da Visão Geral (12 §6.2).
 

@@ -104,10 +104,34 @@ def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _list_filter(stmt: Select, *, company_id: uuid.UUID, status: str | None, search_name: str | None, code: int | None):
+def _list_filter(
+    stmt: Select,
+    *,
+    company_id: uuid.UUID,
+    status: str | None,
+    search_name: str | None,
+    code: int | None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    supplier_id: uuid.UUID | None = None,
+):
     stmt = stmt.where(Purchase.company_id == company_id)
     # Without a status: everything but the drafts, which only the filter brings (Q-04)
     stmt = stmt.where(Purchase.status == status) if status else stmt.where(Purchase.status != "draft")
+    # The period is the date of the purchase ("Feito em"); a draft has none, so it goes by creation (Purchasing 12 D3)
+    moment = Purchase.created_at if status == "draft" else Purchase.placed_at
+    if start is not None:
+        stmt = stmt.where(moment >= start)
+    if end is not None:
+        stmt = stmt.where(moment < end)
+    if supplier_id is not None:
+        stmt = stmt.where(
+            exists().where(
+                PurchaseItem.company_id == Purchase.company_id,
+                PurchaseItem.purchase_id == Purchase.id,
+                PurchaseItem.supplier_id == supplier_id,
+            )
+        )
     if search_name:
         match = Purchase.normalized_name.ilike(f"%{_escape_like(search_name)}%", escape="\\")
         stmt = stmt.where(or_(match, Purchase.code_number == code) if code is not None else match)
@@ -123,13 +147,53 @@ async def list_purchases(
     code: int | None,
     offset: int,
     limit: int,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    supplier_id: uuid.UUID | None = None,
 ) -> tuple[list[Purchase], int]:
     """One page and the total. Drafts by `updated_at` (the forgotten ones go last), the rest by `created_at`."""
-    filters = {"company_id": company_id, "status": status, "search_name": search_name, "code": code}
+    filters = {
+        "company_id": company_id, "status": status, "search_name": search_name, "code": code,
+        "start": start, "end": end, "supplier_id": supplier_id,
+    }  # fmt: skip
     total = await session.scalar(_list_filter(select(func.count()).select_from(Purchase), **filters))
     order = (Purchase.updated_at.desc(), Purchase.id.desc()) if status == "draft" else (Purchase.created_at.desc(), Purchase.id.desc())
     stmt = _list_filter(select(Purchase), **filters).order_by(*order).offset(offset).limit(limit)
     return list((await session.scalars(stmt)).all()), total or 0
+
+
+@dataclass(frozen=True, slots=True)
+class SummaryCounts:
+    placed_count: int
+    awaiting_receipt_count: int
+    draft_count: int
+    purchased_total: Decimal
+
+
+async def summary_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, month_start: datetime, month_end: datetime
+) -> SummaryCounts:
+    """The four cards in one SELECT; the value is a scalar subquery over the active receipts (Purchasing 12 §6.4)."""
+    purchased = (
+        select(func.coalesce(func.sum(PurchaseReceipt.total_value), 0))
+        .where(
+            PurchaseReceipt.company_id == company_id,
+            PurchaseReceipt.status == "active",
+            PurchaseReceipt.received_at >= month_start,
+            PurchaseReceipt.received_at < month_end,
+        )
+        .scalar_subquery()
+    )
+    stmt = select(
+        func.count().filter(
+            Purchase.status.in_(("placed", "completed")), Purchase.placed_at >= month_start, Purchase.placed_at < month_end
+        ),
+        func.count().filter(Purchase.status == "placed"),
+        func.count().filter(Purchase.status == "draft"),
+        purchased,
+    ).where(Purchase.company_id == company_id, Purchase.status.in_(("draft", "placed", "completed")))
+    placed, awaiting, drafts, total = (await session.execute(stmt)).one()
+    return SummaryCounts(placed, awaiting, drafts, total)
 
 
 @dataclass(frozen=True, slots=True)

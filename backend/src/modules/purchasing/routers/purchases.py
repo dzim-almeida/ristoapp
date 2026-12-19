@@ -17,6 +17,7 @@ from src.modules.purchasing.schemas.purchases import (
     PurchaseItemOptionsQuery,
     PurchaseListOut,
     PurchaseOut,
+    PurchasesSummaryOut,
     UpdatePurchaseRequest,
 )
 from src.modules.purchasing.services import purchase_reads, purchases, recommendations
@@ -34,6 +35,11 @@ async def list_purchases(
 ) -> PaginatedResponse[PurchaseListOut]:
     items, total = await purchase_reads.list_purchases(session, ctx, query)
     return PaginatedResponse.build(items, total, query)
+
+
+@router.get("/purchases/summary", response_model=SuccessResponse[PurchasesSummaryOut])
+async def get_summary(ctx: PurchasingContext, session: AsyncSession = Depends(get_db)) -> SuccessResponse[PurchasesSummaryOut]:
+    return SuccessResponse(data=await purchase_reads.get_summary(session, ctx))
 
 
 @router.get("/purchases/item-options", response_model=SuccessResponse[list[PurchaseItemOptionOut]])

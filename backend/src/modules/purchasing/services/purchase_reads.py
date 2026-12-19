@@ -25,7 +25,7 @@ from src.modules.inventory.public import (
     to_display,
 )
 from src.modules.purchasing import errors
-from src.modules.purchasing.constants import format_code
+from src.modules.purchasing.constants import DEFAULT_TIMEZONE, format_code
 from src.modules.purchasing.database import repository
 from src.modules.purchasing.database.model import (
     Purchase,
@@ -53,13 +53,14 @@ from src.modules.purchasing.schemas.purchases import (
     PurchaseListOut,
     PurchaseOut,
     PurchaseSourceListOut,
+    PurchasesSummaryOut,
     ReceiptOut,
     SupplierOrderOut,
     SupplierOrderStatus,
     SupplierRefOut,
     VendorRefOut,
 )
-from src.modules.purchasing.services import pricing, stock_projection
+from src.modules.purchasing.services import periods, pricing, stock_projection
 from src.modules.stock_count.public import get_item_consumption
 
 CONSUMPTION_WINDOW_DAYS = 14  # decision 19: the consumption of the last 14 days of cycles, at least
@@ -402,6 +403,7 @@ async def list_purchases(
     session: AsyncSession, ctx: TenantContext, query: ListPurchasesQuery
 ) -> tuple[list[PurchaseListOut], int]:
     name, code = _search_terms(query.search)
+    start, end = periods.day_range(query.date_from, query.date_to, DEFAULT_TIMEZONE)
     purchases, total = await repository.list_purchases(
         session,
         company_id=ctx.company_id,
@@ -410,6 +412,9 @@ async def list_purchases(
         code=code,
         offset=query.offset,
         limit=query.page_size,
+        start=start,
+        end=end,
+        supplier_id=query.supplier_id,
     )
     aggregates = await repository.line_aggregates(
         session, company_id=ctx.company_id, purchase_ids=[purchase.id for purchase in purchases]
@@ -449,6 +454,24 @@ async def list_purchases(
             )
         )
     return out, total
+
+
+# --- cards ---------------------------------------------------------------------------------------
+
+
+async def get_summary(
+    session: AsyncSession, ctx: TenantContext, *, now: datetime | None = None
+) -> PurchasesSummaryOut:
+    """The cards of the Visão Geral: `now` read once, the local month, one aggregate query (Purchasing 12 §6.3)."""
+    month, start, end = periods.month_range(now or datetime.now(UTC), DEFAULT_TIMEZONE)
+    counts = await repository.summary_counts(session, company_id=ctx.company_id, month_start=start, month_end=end)
+    return PurchasesSummaryOut(
+        month=month,
+        placed_count=counts.placed_count,
+        purchased_total=_money(Decimal(counts.purchased_total)),
+        awaiting_receipt_count=counts.awaiting_receipt_count,
+        draft_count=counts.draft_count,
+    )
 
 
 # --- item options --------------------------------------------------------------------------------
