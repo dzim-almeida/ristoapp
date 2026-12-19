@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { rowActions, sourceListText, supplierOptionText, toCreateBody, blankQuantityCount, draftFromList, lineFromListItem, cloneListValues, countListChanges, listItemFromOption, localToday, nextWeekdayDate, previewNextDates, toCreateListBody, toListErrors, toListValues, toUpdateListBody } from './utils'
+import { rowActions, sourceListText, supplierOptionText, toCreateBody, blankQuantityCount, draftFromList, lineFromListItem, lineFromOption, cloneListValues, countListChanges, listItemFromOption, localToday, nextWeekdayDate, previewNextDates, toCreateListBody, toListErrors, toListValues, toUpdateListBody } from './utils'
 import { option } from './purchase.fixtures'
 import { LIST_ID, LIST_ORDER, purchaseListDetail, purchaseListItem, purchaseListRow } from './purchase.fixtures'
 import { BOX, cancelledPurchase, closedPurchase, correctedFlour, DELIVERY_1, DELIVERY_2, FLOUR_REF, GENERATED_AT, itemSupplier, line, ORDER_ITEMS, placedPurchase, recommendation, reversedFlour, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
@@ -475,6 +475,23 @@ describe('recommendation helpers (Purchasing 07 §8.3)', () => {
     expect(result).toMatchObject({ quantity: '', measure: 'unit:kg', supplierId: SUPPLIER_REF.id, packages: null, referencePrice: null })
     expect(result.stock).toEqual({ balance: '12.500', projected_balance: '12.500', daily_consumption: '3.700', coverage_days: '2.6' })
     expect(lineFromRecommendation(recommendation(1, { suggested_supplier: null, suggested_supplier_source: null })).supplierId).toBeNull()
+  })
+})
+
+describe('the stock of a line that is not saved yet (daily use and forecast)', () => {
+  const PROJECTION = { projected_balance: '8.000', daily_consumption: '2.000', coverage_days: '4.0' }
+
+  it('a line picked in the search carries the projection of its option', () => {
+    expect(lineFromOption(option(PROJECTION)).stock).toEqual({ balance: '12.000', ...PROJECTION })
+    expect(lineFromOption(option()).stock).toEqual({ balance: '12.000', projected_balance: null, daily_consumption: null, coverage_days: null })
+  })
+
+  it('a line made from a list item carries the projection of the item', () => {
+    expect(lineFromListItem(purchaseListItem(PROJECTION)).stock).toEqual({ balance: '6.000', ...PROJECTION })
+  })
+
+  it('a list item picked in the form keeps the projection of its option', () => {
+    expect(listItemFromOption(option(PROJECTION), 0)).toMatchObject(PROJECTION)
   })
 })
 

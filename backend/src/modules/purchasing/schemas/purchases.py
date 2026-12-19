@@ -408,3 +408,7 @@ class PurchaseItemOptionOut(BaseModel):
     reference_price: Decimal | None  # of the suggested supplier (or the last purchase), per display unit
     reference_source: ReferenceSource | None
     last_purchase_price: Decimal | None  # per display unit: the fallback when the line has no supplier price
+    # The projection of LineStockOut, so a line picked here shows its daily use and forecast before it is saved
+    projected_balance: Decimal | None  # 3 places; None without a consumption base
+    daily_consumption: Decimal | None  # display unit per day, 3 places; None without a consumption base
+    coverage_days: Decimal | None  # 1 place; None without a consumption base or with no consumption

@@ -178,6 +178,10 @@ export const purchaseItemOptionSchema = z.object({
   reference_price: decimalText.nullable(),
   reference_source: referenceSourceSchema.nullable(),
   last_purchase_price: decimalText.nullable(),
+  // The projection of the consumption, as a saved line shows it; null without a consumption base
+  projected_balance: decimalText.nullable(),
+  daily_consumption: decimalText.nullable(),
+  coverage_days: decimalText.nullable(),
 })
 
 /** The four numbers of the month on top of the list of purchases (Purchasing 18 §7.1); `month` is not shown. */

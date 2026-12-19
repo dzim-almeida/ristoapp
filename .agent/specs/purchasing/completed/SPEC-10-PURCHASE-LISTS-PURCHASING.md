@@ -8,6 +8,8 @@
 | Bloqueia     | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra, nesta migração), [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) (índices da Visão Geral nesta migração); specs de frontend da Onda 3 |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 10, 11 e 14; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06, T-01, T-03. Precedente de calendário: rotinas da Contagem ([Stock-Count 03](../../stock-count/completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md)), `stock_count/services/recurrence.py`. **Design aprovado (2026-12-19):** frames "Listas de compra 01 a 04" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
+> **Revisão 4 (2026-12-19):** (pedido do usuário) `PurchaseListItemOut` ganha `projected_balance`, `daily_consumption` e `coverage_days` (nulos sem base de consumo), calculados como na linha do rascunho (`services/line_stock.py`), para a Compra a partir da lista mostrar o uso por dia e a previsão antes de salvar.
+
 > **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3.
 >
 > **Revisão 1 (2026-12-19) — a recorrência virou "Lista de compra" (design da Onda 3, usuário):** o usuário trocou o comportamento no design (decisão 1 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). A recorrência **não gera rascunho**: é uma **lista** salva com os insumos e um calendário **só indicativo**; "Fazer compra" abre a Nova compra já montada ([Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)). Esta spec foi reescrita (arquivo renomeado de `SPEC-10-RECURRENCES-PURCHASING.md`). O que mudou, em ordem:

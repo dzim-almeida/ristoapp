@@ -60,15 +60,13 @@ from src.modules.purchasing.schemas.purchases import (
     SupplierRefOut,
     VendorRefOut,
 )
-from src.modules.purchasing.services import periods, pricing, stock_projection
-from src.modules.stock_count.public import get_item_consumption
+from src.modules.purchasing.services import periods, pricing
+from src.modules.purchasing.services.line_stock import read_line_stocks
 
-CONSUMPTION_WINDOW_DAYS = 14  # decision 19: the consumption of the last 14 days of cycles, at least
 ITEM_OPTIONS_LIMIT = 20
 LIST_SUPPLIER_NAMES_MAX = 3
 MONEY_PLACES = Decimal("0.01")
 QUANTITY_PLACES = Decimal("0.001")
-COVERAGE_PLACES = Decimal("0.1")
 FACTOR_PLACES = Decimal("0.0001")
 _ZERO = Decimal(0)
 
@@ -228,7 +226,7 @@ async def build_draft_context(
     stock = await get_stock_items(session, ctx, item_ids)
     packages = await get_item_packages(session, ctx, item_ids)
     last_purchases = await get_last_purchases(session, ctx, item_ids)
-    consumption = await get_item_consumption(session, ctx, min_window_days=CONSUMPTION_WINDOW_DAYS, item_ids=item_ids)
+    stocks = await read_line_stocks(session, ctx, stock.values(), now=now)
 
     contexts: dict[uuid.UUID, _LineContext] = {}
     for item_id in item_ids:
@@ -236,23 +234,10 @@ async def build_draft_context(
         if info is None:  # the item is gone from the stock reads: the line keeps its copy only
             continue
         unit = Unit(info.unit)
-        projected = daily = coverage = None
-        cycle = consumption.get(item_id)
-        if cycle is not None:
-            d = stock_projection.daily_consumption(cycle.consumed, cycle.days)
-            p = stock_projection.projected_balance(info.balance, d, stock_projection.days_since(now, cycle.window_end))
-            k = stock_projection.coverage_days(p, d)
-            daily, projected = to_display(d, unit), to_display(p, unit)
-            coverage = k.quantize(COVERAGE_PLACES, rounding=ROUND_HALF_UP) if k is not None else None
         last = last_purchases.get(item_id)
         contexts[item_id] = _LineContext(
             category=info.category,
-            stock=LineStockOut(
-                balance=to_display(info.balance, unit),
-                projected_balance=projected,
-                daily_consumption=daily,
-                coverage_days=coverage,
-            ),
+            stock=stocks[item_id],
             last_purchase=(
                 LineLastPurchaseOut(unit_price=pricing.display_price(last.unit_cost, unit), date=last.received_at)
                 if last is not None
@@ -478,10 +463,11 @@ async def get_summary(
 
 
 async def list_item_options(
-    session: AsyncSession, ctx: TenantContext, query: PurchaseItemOptionsQuery
+    session: AsyncSession, ctx: TenantContext, query: PurchaseItemOptionsQuery, *, now: datetime | None = None
 ) -> list[PurchaseItemOptionOut]:
     """Raw, active items whose name contains the search, by name, 20 at most (P-03), each with the active
-    packages, the suggested supplier and the reference prices (decision 11). A fixed number of queries."""
+    packages, the suggested supplier, the reference prices (decision 11) and the projection of its consumption
+    (as a saved line shows it). A fixed number of queries."""
     ids = await search_item_ids(session, ctx, query.search)
     stock = await get_stock_items(session, ctx, list(ids))
     chosen = sorted(
@@ -492,6 +478,7 @@ async def list_item_options(
     packages = await get_item_packages(session, ctx, chosen_ids)
     links = await get_item_supplier_links(session, ctx, chosen_ids)
     last_purchases = await get_last_purchases(session, ctx, chosen_ids)
+    stocks = await read_line_stocks(session, ctx, chosen, now=now)
     options = []
     for info in chosen:
         unit = Unit(info.unit)
@@ -512,6 +499,9 @@ async def list_item_options(
                 reference_price=pricing.display_price(reference[0], unit) if reference is not None else None,
                 reference_source=reference[1] if reference is not None else None,
                 last_purchase_price=pricing.display_price(last.unit_cost, unit) if last is not None else None,
+                projected_balance=stocks[info.id].projected_balance,
+                daily_consumption=stocks[info.id].daily_consumption,
+                coverage_days=stocks[info.id].coverage_days,
             )
         )
     return options

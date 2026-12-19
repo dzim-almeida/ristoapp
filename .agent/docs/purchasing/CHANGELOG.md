@@ -1,7 +1,7 @@
 # Purchasing — Histórico de alterações
 
 ## 2026-12-19 — Ajustes da Visão Geral e da Sugestão de Compras (frontend, trilha leve)
-**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend. Revisão das Purchasing 07 e 18.
+**Módulos afetados:** purchasing (frontend e backend). Revisão das Purchasing 02, 07, 10, 16 e 18.
 ### Alterado
 - Cartões da Visão Geral com o ícone colorido: valor em verde (`success`), aguardando recebimento em âmbar, os demais em cinza. O rótulo do primeiro passou a **"Valor de compras no mês"**.
 - Filtro de período como em Movimentações: um seletor (Todo o período, Hoje, Últimos 7 dias, Este mês, Personalizado) e, em "Personalizado", o calendário de dois dias. Na URL: `?periodo=hoje|7-dias|mes|personalizado` (e `de`/`ate` só no personalizado, os dois dias juntos). Sem `periodo` vale o período todo, como antes. Os presets viram `date_from`/`date_to` no dia de São Paulo ao consultar a lista (`purchasePeriodDays`). A Purchasing 18 aceitava `?de=&ate=` soltos: esse endereço agora vale o período todo.
@@ -12,8 +12,8 @@
 - Insumo recém-incluído na lista mostra na "Última compra" o preço da última compra que a busca já conhece ("R$ 24,00/kg · preço da última compra") em vez de "—"; a quantidade e a data seguem só depois de salvar (a busca não as traz).
 - Registro da entrega: cabeçalho de colunas (Insumo, Quantidade recebida, Valor total pago (R$), Situação) sobre linhas de colunas fixas (`DELIVERY_COLUMNS`); cada linha diz "Pedido: N kg" sob o nome (antes só aparecia quando a quantidade mudava); no celular os rótulos ficam sobre os campos.
 - Compra Concluída: o alternador "Entregas · Análise de preços" ocupa só a largura das opções (`self-start`), não a linha toda.
+- **Backend (contrato):** `GET /purchasing/purchases/item-options` e os itens de `GET /purchasing/purchase-lists/{id}` ganharam `projected_balance`, `daily_consumption` e `coverage_days` (nulos sem base de consumo, como em `LineStockOut`). O cálculo saiu de `build_draft_context` para `services/line_stock.py` (`read_line_stocks`), compartilhado pelo rascunho, pela busca e pela lista, sem consulta a mais por item. No frontend, `lineFromOption`, `lineFromListItem` e `listItemFromOption` levam os três números para a linha: o "Uso por dia" e a "Previsão de acabar" aparecem no rascunho vindo de "Fazer compra" ou da busca, antes de salvar.
 ### Pendente
-- "Uso por dia" e "Previsão de acabar" ficam "—" na linha ainda não salva (vinda da lista ou da busca), porque a busca de insumos e a lista só devolvem o saldo; no rascunho salvo o servidor calcula. Preencher antes de salvar pede campos novos na API (decisão do usuário).
 - Cartão "Compras concluídas" pedido no lugar de "Compras do mês": o backend só conta feitas + concluídas no mês (`placed_count`); falta decisão do usuário.
 
 ## 2026-12-19 — Purchasing 19: Análise de preços da compra Concluída (frontend)

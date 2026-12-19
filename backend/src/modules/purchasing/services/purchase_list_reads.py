@@ -44,6 +44,7 @@ from src.modules.purchasing.schemas.purchase_lists import (
 )
 from src.modules.purchasing.schemas.purchases import (
     ItemRefOut,
+    LineStockOut,
     OrderSupplierOut,
     PackageRefOut,
     PurchaseDisplayStatus,
@@ -51,6 +52,7 @@ from src.modules.purchasing.schemas.purchases import (
     VendorRefOut,
 )
 from src.modules.purchasing.services import pricing
+from src.modules.purchasing.services.line_stock import read_line_stocks
 from src.modules.purchasing.services.purchase_list_calendar import local_today, next_dates
 
 SUPPLIER_NAMES_MAX = 3
@@ -143,7 +145,7 @@ def _supplier_out(shown: _Shown) -> OrderSupplierOut | None:
     )
 
 
-def _item_out(row: PurchaseListItem, shown: _Shown, packages: list) -> PurchaseListItemOut:
+def _item_out(row: PurchaseListItem, shown: _Shown, packages: list, stock: LineStockOut) -> PurchaseListItemOut:
     info = shown.info
     unit = Unit(info.unit)
     reference = shown.reference
@@ -172,6 +174,9 @@ def _item_out(row: PurchaseListItem, shown: _Shown, packages: list) -> PurchaseL
             else None
         ),
         problem=shown.problem,
+        projected_balance=stock.projected_balance,
+        daily_consumption=stock.daily_consumption,
+        coverage_days=stock.coverage_days,
     )
 
 
@@ -215,7 +220,10 @@ async def get_purchase_list_out(
     shown = await _resolve(session, ctx, item_ids)
     packages = await get_item_packages(session, ctx, item_ids) if item_ids else {}
     last_orders = await repository.last_orders(session, company_id=ctx.company_id, list_ids=[purchase_list.id])
-    items = [_item_out(row, shown[row.item_id], packages.get(row.item_id, [])) for row in rows if row.item_id in shown]
+    stocks = await read_line_stocks(session, ctx, [each.info for each in shown.values()], now=now)
+    items = [
+        _item_out(row, shown[row.item_id], packages.get(row.item_id, []), stocks[row.item_id]) for row in rows if row.item_id in shown
+    ]
     dates, due_today = _schedule(purchase_list, now)
     return PurchaseListDetailOut(
         id=purchase_list.id,

@@ -66,6 +66,10 @@ export const purchaseListItemSchema = z.object({
   reference_source: referenceSourceSchema.nullable(),
   last_purchase: z.object({ quantity_display: decimalText, unit_price: decimalText, date: isoDateTime }).nullable(),
   problem: purchaseListProblemSchema.nullable(),
+  // The projection of the consumption, so "Fazer compra" shows it before the draft is saved; null without a base
+  projected_balance: decimalText.nullable(),
+  daily_consumption: decimalText.nullable(),
+  coverage_days: decimalText.nullable(),
 })
 
 export const purchaseListDetailSchema = z.object({

@@ -8,6 +8,8 @@
 | Bloqueia     | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) (usa o fornecedor sugerido e o router), [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebe uma compra Feita); specs de frontend da Onda 2 (fase 4) |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 12, 13, 18 e 20 (parcial: lista básica); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-06, T-01 a T-03, §10, §12 e Q-04, Q-06. Sem frame (o design vem depois desta fase) |
 
+> **Revisão 4 (2026-12-19):** (pedido do usuário) `PurchaseItemOptionOut` (a busca de insumos) ganha `projected_balance`, `daily_consumption` e `coverage_days` (nulos sem base de consumo), calculados como `LineStockOut` pela função compartilhada `read_line_stocks`.
+
 > **Q3′ A (usuário, 2026-12-18): rascunho sem prazo.** O rascunho fica salvo até alguém dar "Feito" ou **descartar** (`DELETE /purchases/{purchase_id}`, apaga o rascunho). Saem a expiração, `PURCHASE_EXPIRED`, `expires_at` e o status de exibição `expired` da Onda 2. Rascunho não se cancela: descarta-se. Decisão 13 do acordo **(corrigido)**.
 
 > **Revisão 1 (2026-12-18) — Compra e Pedido (design da Onda 2, usuário):**

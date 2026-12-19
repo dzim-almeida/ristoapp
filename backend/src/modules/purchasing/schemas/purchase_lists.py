@@ -134,6 +134,10 @@ class PurchaseListItemOut(BaseModel):
     reference_source: ReferenceSource | None
     last_purchase: PurchaseListLastPurchaseOut | None  # None for an item never bought
     problem: PurchaseListLineProblem | None
+    # The projection of LineStockOut, so "Fazer compra" shows the daily use and forecast before the draft is saved
+    projected_balance: Decimal | None  # 3 places; None without a consumption base
+    daily_consumption: Decimal | None  # display unit per day, 3 places; None without a consumption base
+    coverage_days: Decimal | None  # 1 place; None without a consumption base or with no consumption
 
 
 class PurchaseListLastOrderOut(BaseModel):

@@ -451,7 +451,7 @@ export function lineFromOption(option: PurchaseItemOption): DraftLine {
     referencePrice: option.reference_price,
     referenceSource: option.reference_source,
     packages: option.packages,
-    stock: { balance: option.balance, projected_balance: null, daily_consumption: null, coverage_days: null },
+    stock: { balance: option.balance, projected_balance: option.projected_balance, daily_consumption: option.daily_consumption, coverage_days: option.coverage_days },
     lastPurchase: null,
     lastPurchasePrice: option.last_purchase_price,
   }
@@ -471,7 +471,7 @@ export function lineFromListItem(item: PurchaseListItem): DraftLine {
     referencePrice: item.reference_price, // with supplier_unavailable, the API already gives the last purchase's price
     referenceSource: item.reference_source,
     packages: item.packages,
-    stock: { balance: item.balance, projected_balance: null, daily_consumption: null, coverage_days: null },
+    stock: { balance: item.balance, projected_balance: item.projected_balance, daily_consumption: item.daily_consumption, coverage_days: item.coverage_days },
     lastPurchase: item.last_purchase ? { unit_price: item.last_purchase.unit_price, date: item.last_purchase.date } : null,
     lastPurchasePrice: item.last_purchase?.unit_price ?? null,
   }
@@ -1141,6 +1141,9 @@ export function listItemFromOption(option: PurchaseItemOption, position: number)
     last_purchase: null,
     pending_last_price: option.last_purchase_price,
     problem: null,
+    projected_balance: option.projected_balance,
+    daily_consumption: option.daily_consumption,
+    coverage_days: option.coverage_days,
   }
 }
 

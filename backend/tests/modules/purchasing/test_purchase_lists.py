@@ -375,6 +375,25 @@ async def test_detail_shows_the_supplier_of_the_last_purchase_and_its_price(
     assert item["problem"] is None
 
 
+async def test_detail_items_carry_the_projection_of_the_consumption(client, as_admin, make_item, add_movement, count_world):
+    """Daily use, projected balance and forecast come with each item, so "Fazer compra" shows them before saving."""
+    wheat = await make_item(name="Trigo")
+    await add_movement(wheat, quantity="14000", movement_type="initial_balance")
+    await count_world.count([wheat], -16)
+    await count_world.line(wheat, "count_consumption", -14000)
+    await count_world.count([wheat], -2)
+    plain = await make_item(name="Sal")
+    await add_movement(plain, quantity="500")
+
+    data = await created(client, as_admin, wheat, plain)
+
+    by_name = {item["item"]["name"]: item for item in data["items"]}
+    assert by_name["Trigo"]["daily_consumption"] == "1.000"
+    assert Decimal(by_name["Trigo"]["projected_balance"]) <= Decimal(by_name["Trigo"]["balance"])
+    assert by_name["Trigo"]["coverage_days"] is not None
+    assert (by_name["Sal"]["projected_balance"], by_name["Sal"]["daily_consumption"], by_name["Sal"]["coverage_days"]) == (None, None, None)
+
+
 async def test_without_a_last_purchase_the_cheapest_active_link_is_shown(
     client, as_admin, flour, make_supplier, link_supplier
 ):
