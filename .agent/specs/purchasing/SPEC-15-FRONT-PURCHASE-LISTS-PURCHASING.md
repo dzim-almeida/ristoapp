@@ -4,13 +4,13 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 14 de frontend](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (schemas, `purchaseService`, chaves, nomes de rota); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`GET /purchase-lists`, `GET /purchase-lists/{id}`) e [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (quantidade da última compra) |
+| Dependências | [Purchasing 14 de frontend](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (schemas, `purchaseService`, chaves, nomes de rota); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`GET /purchase-lists`, `GET /purchase-lists/{id}`) **com a Revisão 2** (última compra da lista e fornecedores na linha) e [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) (quantidade da última compra) |
 | Bloqueia     | Purchasing 16 (o formulário reaproveita a tabela de insumos e os textos do calendário); Purchasing 17 ("Fazer compra" sai do detalhe) |
 | Referência   | Decisões 1 a 5 do design da Onda 3 ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md), "Onda 3"); [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1, §3 e §4 (decisões leves 5, 6 e 8); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06. Frames **Listas de compra 01 · Listas** (`2149:2372`) e **Listas de compra 02 · Detalhe da lista** (`2149:2485`) |
 
-> **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend, com a Inventory 55 Revisão 3) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
+> **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend, com a Revisão 2 e a Inventory 55 Revisão 3) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
-> **Pergunta aberta antes da aprovação: Q-F1** (§3.1). As colunas e o bloco "Última compra" desta spec estão escritos com a recomendação **C**; com A ou B, mudam só o §3.1, o §9.2, o §9.4 e os casos 14 e 20.
+> **Q-F1 respondida pelo usuário (2026-12-19): B.** A linha mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra no resumo. Campos na [Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md).
 
 ---
 
@@ -22,7 +22,7 @@ Mostrar as **listas de compra** da empresa (R-01): uma tabela com o nome, o cale
 
 **Dentro do escopo**
 - Rotas `/compras/listas` (lista) e `/compras/listas/:listId` (detalhe), filhas de `compras`.
-- Lista: busca por nome, situação (Ativas, Inativas), paginação e filtros na URL; a linha **sem botões**, o nome abre a lista (decisão 5 do design); cartões no celular; estados.
+- Lista: busca por nome, situação (Ativas, Inativas), paginação e filtros na URL; colunas Lista, Próxima compra, Última compra, Fornecedores e Insumos; a linha **sem botões**, o nome abre a lista (decisão 5 do design); cartões no celular; estados.
 - Detalhe: cabeçalho com situação, calendário e próxima compra, "Editar lista" e "Fazer compra"; cartão de resumo; tabela "Insumos da lista" com os avisos por insumo; estados.
 - Textos do calendário (funções puras, usadas também pela 16).
 
@@ -46,11 +46,11 @@ Lidos pelo Figma MCP (`get_metadata`: estrutura e textos de cada camada) em 2026
 | Título | "Listas de compra"; subtítulo "Guarde os insumos que você compra sempre e monte a compra a partir da lista." | Igual (texto aprovado) |
 | Ação | "Nova lista" (primário, `Plus`) | Igual, para a rota da Purchasing 16 |
 | Filtros | Busca "Buscar lista por nome"; select "Todas as situações" | Igual; opções "Todas as situações", "Ativas", "Inativas" |
-| Colunas | LISTA · PRÓXIMA COMPRA · ÚLTIMA COMPRA · FORNECEDORES · INSUMOS | LISTA · PRÓXIMA COMPRA · ÚLTIMA COMPRA · INSUMOS (Q-F1, recomendação C) |
+| Colunas | LISTA · PRÓXIMA COMPRA · ÚLTIMA COMPRA · FORNECEDORES · INSUMOS | Igual (Q-F1 B) |
 | Célula Lista | Nome; ícone `Repeat` + "Semanal · Seg, Qua e Sáb", "Quinzenal", "Mensal · dia 5" | Igual (`frequencyText`) |
 | Célula Próxima compra | Selo "Para hoje" (com ponto); data "seg, 21/12"; selo "Inativa" | Igual |
-| Célula Última compra | "CP-0041" + "Concluída · 16/12"; "—" | Q-F1 |
-| Célula Fornecedores | "Hortifrúti São José, Ceasa Central" | Q-F1 (sai na recomendação C) |
+| Célula Última compra | "CP-0041" + "Concluída · 16/12"; "—" | Igual (`last_purchase`, Revisão 2 da Purchasing 10) |
+| Célula Fornecedores | "Hortifrúti São José, Ceasa Central" | Igual (`supplier_names`, `suppliers_count`; "+N" acima de 3) |
 | Rodapé | "Exibindo 1 a 6 de 6 listas" | `BaseTableFooter` com o substantivo "lista(s)" |
 
 **Listas de compra 02 · Detalhe da lista (`2149:2485`)**
@@ -61,7 +61,7 @@ Lidos pelo Figma MCP (`get_metadata`: estrutura e textos de cada camada) em 2026
 | Título | Nome + selo "Ativa" | Igual; "Inativa" no tom neutro |
 | Linha do calendário | `Repeat` "Semanal · Seg, Qua e Sáb · Próxima compra: hoje, 19/12" | "Semanal · Seg, Qua e Sáb · Próxima compra: hoje, sáb 19/12 · depois seg 21/12" (o texto aprovado da lista de textos do `LINKS.md`) |
 | Ações | "Editar lista" (secundário, `Pencil`); "Fazer compra" (primário, `ShoppingCart`) | Igual |
-| Cartão de resumo | "Descrição" + texto; "Última compra" "CP-0041" "Concluída · 16/12/2026"; "Atualizada" "15/12/2026" "por Marina Lopes" | Descrição e Atualizada iguais; Última compra pela Q-F1 |
+| Cartão de resumo | "Descrição" + texto; "Última compra" "CP-0041" "Concluída · 16/12/2026"; "Atualizada" "15/12/2026" "por Marina Lopes" | Igual |
 | Cartão de insumos | `BaseSectionHeader` "Insumos da lista" (ícone de lista) + selo "9 insumos" | Igual |
 | Colunas | INSUMO · FORNECEDOR · ÚLTIMA COMPRA · PREÇO DE REFERÊNCIA | Igual |
 | Insumo | Nome; "H-008 · Hortifrúti"; selo de aviso (`AlertTriangle`) "Fornecedor inativo: entra sem fornecedor" ou "Insumo inativo: não entra na compra" | Igual (`problem`) |
@@ -75,9 +75,9 @@ Lidos pelo Figma MCP (`get_metadata`: estrutura e textos de cada camada) em 2026
 | Texto do frame | Campo | Situação |
 |----------------|-------|----------|
 | Nome, calendário, "Para hoje", "seg, 21/12", "Inativa", nº de insumos (lista) | `name`, `frequency`, `weekdays`, `month_day`, `due_today`, `next_dates`, `status`, `items_count` (`PurchaseListRowOut`) | Existe |
-| **"Última compra" na linha: "CP-0041 · Concluída · 16/12"** | — | **Não existe.** A Purchasing 10 tirou a "última compra da lista" (decisão leve 8 do `REVISOES-ONDA-3.md` §4; `PurchaseListRowOut` sem o campo) |
-| **"Fornecedores" na linha: nomes** | — | **Não existe** no `PurchaseListRowOut` |
-| **"Última compra" no resumo do detalhe** | — | **Não existe** no `PurchaseListDetailOut` |
+| "Última compra" na linha: "CP-0041 · Concluída · 16/12" | `PurchaseListRowOut.last_purchase` (`code`, `status`, `receiving`, `date`) | Existe com a Revisão 2 da Purchasing 10 (Q-F1 B) |
+| "Fornecedores" na linha: nomes | `supplier_names`, `suppliers_count` | Existe com a Revisão 2 |
+| "Última compra" no resumo do detalhe | `PurchaseListDetailOut.last_purchase` | Existe com a Revisão 2 |
 | Descrição, "Atualizada {data} por {nome}" | `description`, `updated_at`, `updated_by_name` | Existe |
 | Por insumo: nome, SKU, categoria | `item.name`, `item.sku`, `category` | Existe |
 | Fornecedor e "da última compra" / "menor preço vinculado" | `supplier.name`, `supplier_source` | Existe |
@@ -86,12 +86,12 @@ Lidos pelo Figma MCP (`get_metadata`: estrutura e textos de cada camada) em 2026
 | "R$ 5,20/kg", "Sem preço" | `reference_price`, `item.unit`; `null` | Existe |
 | Avisos | `problem` | Existe |
 
-**Q-F1 — a "última compra" e os "fornecedores" que o frame mostra e a API não tem.** O frame aprovado mostra, na linha da lista, a última compra **feita a partir da lista** (código, situação e data) e os nomes dos fornecedores; no detalhe, a mesma última compra no resumo. A decisão leve 8 (aceita pelo usuário) tirou a "última compra da lista" da Purchasing 10, e nenhum dos dois campos está no contrato. Frame e decisão aprovados se contradizem; esta spec não escolhe sozinha.
+**Q-F1 — respondida: B (usuário, 2026-12-19).** Registro da pergunta, para a história: O frame aprovado mostra, na linha da lista, a última compra **feita a partir da lista** (código, situação e data) e os nomes dos fornecedores; no detalhe, a mesma última compra no resumo. A decisão leve 8 (aceita pelo usuário) tirou a "última compra da lista" da Purchasing 10, e nenhum dos dois campos está no contrato. Frame e decisão aprovados se contradizem; esta spec não escolhe sozinha.
 - **A — Tirar da tela.** A linha fica com Lista, Próxima compra e Insumos; o resumo, com Descrição e Atualizada. Ganha: nenhuma mudança de backend. Custa: perde a informação do frame (quando foi a última compra feita com a lista).
 - **B — Revisão da Purchasing 10 com os dois campos.** `last_purchase` (`id`, `code`, `status`, `receiving`, `date`) na linha e no detalhe, pela origem `source_list_id` (Purchasing 11), e `supplier_names` + `suppliers_count` na linha. Ganha: o frame inteiro. Custa: os fornecedores da linha exigem calcular o fornecedor sugerido de **todos** os insumos de **todas** as listas da página (até 20 × 100 insumos, leituras do `inventory` por página), e o nome de cada um muda com a última compra.
 - **C (recomendada) — Revisão da Purchasing 10 só com a última compra.** `last_purchase` (`id`, `code`, `status`, `receiving`, `date`: `placed_at`, ou `created_at` do rascunho) na linha e no detalhe, lida de `purchases` pelo índice `ix_purchases_company_source_list` (já na migração da Purchasing 10): uma consulta agregada a mais, fixa. A coluna "Fornecedores" sai (o detalhe já mostra o fornecedor de cada insumo). Ganha: o dado mais útil do frame, barato e sem regra nova; mantém a decisão 4 (sem **histórico** por lista: só a última). Custa: uma revisão de backend antes da implementação e reabre a decisão leve 8.
 
-Com C, a linha e o resumo mostram "CP-0041" e "{situação} · {dd/mm}" (situação pelo `PURCHASE_STATUS_BADGES`, "Recebendo" quando `receiving`); "—" sem compra. O schema (Purchasing 14 §7.1) ganha `last_purchase: { id, code, status, receiving, date } | null` na linha e no detalhe. O código da compra é link para `compras-compra`. **Não implementar** a coluna nem o bloco antes da resposta.
+Com B, a linha mostra "CP-0041" e "{situação} · {dd/mm}" (situação pelo `PURCHASE_STATUS_BADGES`, "Recebendo" quando `receiving`), "—" sem compra, e os fornecedores por `supplierNamesText` (Purchasing 05: até 3 nomes e "+N"; "Sem fornecedor" com 0). O resumo do detalhe mostra a mesma última compra. O código da compra é link para `compras-compra`. Campos na Purchasing 10 Revisão 2; schema na Purchasing 14 §7.1.
 
 **Sobras e diferenças do desenho** (a spec vence):
 
@@ -281,10 +281,11 @@ Props: `lists`, `loading`, `busy`, `error`, `hasFilters`, `phone`. Emite `clear-
 |--------|----------|
 | LISTA | Nome em negrito, link para `PURCHASE_LIST_ROUTE_NAME` (`truncate`, `title`); abaixo, `Repeat` (12 px) + `frequencyText` em cinza |
 | PRÓXIMA COMPRA | `due_today` → `BaseBadge` `dot` "Para hoje" (`brand`); Inativa → `BaseBadge` `dot` "Inativa" (`neutral`); senão `nextDateShort(next_dates[0])`; sem data → "—" |
-| ÚLTIMA COMPRA | **Q-F1 C:** código (link para a compra) e "{situação} · dd/mm" em cinza; "—" sem compra |
+| ÚLTIMA COMPRA | Código (link para a compra) e "{situação} · dd/mm" em cinza; "—" sem compra |
+| FORNECEDORES | `supplierNamesText(supplier_names, suppliers_count)`; "Sem fornecedor" em cinza com 0 |
 | INSUMOS | `items_count`, à direita, `tabular-nums` |
 
-Sem botões nem menu na linha (decisão 5 do design). **Celular** (`stacked`, slot `card`): nome (link) e o selo da próxima compra na mesma linha; frequência; "Próxima compra: …" (quando não é selo); última compra (Q-F1); "N insumos". Sem rolagem horizontal em 390 px.
+Sem botões nem menu na linha (decisão 5 do design). **Celular** (`stacked`, slot `card`): nome (link) e o selo da próxima compra na mesma linha; frequência; "Próxima compra: …" (quando não é selo); última compra; fornecedores; "N insumos". Sem rolagem horizontal em 390 px.
 
 ### 9.3. `PurchaseListHeader.vue`
 
@@ -296,7 +297,7 @@ Props: `list` (detalhe). Emite nada; navega por `RouterLink custom`.
 
 ### 9.4. `PurchaseListSummaryCard.vue`
 
-`BaseCard` com três blocos separados por divisória vertical (empilhados no celular): **Descrição** (o texto, ou "Sem descrição" em cinza), **Última compra** (Q-F1 C: código como link, "{situação} · dd/mm/aaaa"; "Nenhuma compra feita com esta lista" sem compra — proposta) e **Atualizada** (`formatDate(updated_at)` e "por {updated_by_name}").
+`BaseCard` com três blocos separados por divisória vertical (empilhados no celular): **Descrição** (o texto, ou "Sem descrição" em cinza), **Última compra** (código como link, "{situação} · dd/mm/aaaa"; "Nenhuma compra feita com esta lista" sem compra — proposta) e **Atualizada** (`formatDate(updated_at)` e "por {updated_by_name}").
 
 ### 9.5. `PurchaseListItemsTable.vue`
 
@@ -361,19 +362,19 @@ Decisão sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nesta spe
 | D3 | "Para hoje" no tom `brand`; Ativa `success`; Inativa `neutral` | Destaque do que fazer hoje com a cor da marca; situação com os tons das outras listas (Contagem, Fornecedores) |
 | D4 | Avisos por insumo no tom `amber` com `AlertTriangle` | É aviso, não erro: a compra continua possível (o insumo só fica de fora ou entra sem fornecedor) |
 | D5 | Fornecedor desvinculado com texto próprio ("não está mais vinculado") | O `problem` junta inativo e desvinculado; o `is_active` separa os dois, e "está inativo" seria falso para o desvinculado |
-| D6 | Coluna "Fornecedores" da linha fora e "Última compra" pela Q-F1 C | §3.1 (recomendação, a confirmar) |
+| D6 | Colunas "Última compra" e "Fornecedores" na linha e "Última compra" no resumo | Q-F1 B (usuário, 2026-12-19); campos da Purchasing 10 Revisão 2 |
 | D7 | Dias da semana copiados da Contagem | Uma feature não importa outra (`frontend-architecture.md`); mesmo precedente da Purchasing 06 D10 |
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- Se Q-F1 for B ou C: **Revisão 2 da [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (campo, consulta e casos de teste) e do schema da Purchasing 14, **antes** de implementar esta spec.
+- A **Revisão 2 da [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (Q-F1 B, já escrita) precisa estar implementada antes da verificação contra a pilha real.
 - `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
 
 ---
 
 ## 13. Critérios de aceite
 
-- [ ] `/compras/listas` mostra as listas (nome, frequência, próxima compra ou "Para hoje" ou "Inativa", insumos e, com Q-F1 C, a última compra) a admin e estoquista; o nome abre o detalhe; sem botões na linha.
+- [ ] `/compras/listas` mostra as listas (nome, frequência, próxima compra ou "Para hoje" ou "Inativa", última compra, fornecedores e insumos) a admin e estoquista; o nome abre o detalhe; sem botões na linha.
 - [ ] Busca e situação mudam a URL e a lista; recarregar mantém os filtros.
 - [ ] O detalhe mostra o calendário com "Próxima compra: hoje, sáb 19/12 · depois seg 21/12" (lista Ativa), a descrição, "Atualizada … por …" e, por insumo, fornecedor com a origem, última compra, referência e os avisos.
 - [ ] "Editar lista" e "Fazer compra" levam às rotas certas (`?lista={id}`); "Fazer compra" desabilitado só quando todos os insumos estão inativos.
@@ -401,7 +402,7 @@ Decisão sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nesta spe
 11. Nome como link para `compras-listas-lista` com o `listId`; frequência embaixo.
 12. Próxima compra: "Para hoje" (`due_today`), "seg, 21/12", "Inativa"; sem botão nem menu na linha.
 13. Insumos à direita.
-14. (Q-F1 C) Última compra: código como link e "Concluída · 16/12"; "Recebendo · 18/12"; "—".
+14. Última compra: código como link e "Concluída · 16/12"; "Recebendo · 18/12"; "—". Fornecedores: "Hortifrúti São José, Ceasa Central"; "A, B, C +2"; "Sem fornecedor".
 15. Carregando, erro ("Tentar novamente" emite `retry`), vazio ("Nova lista" emite `create`), sem resultado ("Limpar filtros" emite `clear-filters`).
 16. `phone` renderiza cartões com os mesmos dados.
 
@@ -425,7 +426,7 @@ Decisão sempre pelo `code` (`api-contract.md` §5.4). Nenhuma escrita nesta spe
 29. Lista Inativa: selo "Inativa", só a frequência; "Fazer compra" habilitado.
 30. "Editar lista" leva a `compras-listas-editar`; "Fazer compra" leva a `compras-nova` com `?lista={id}`.
 31. Todos os insumos inativos: "Fazer compra" desabilitado com a dica visível.
-32. Resumo: descrição (ou "Sem descrição") e "Atualizada 15/12/2026 por {nome}".
+32. Resumo: descrição (ou "Sem descrição"), última compra ("CP-0041", "Concluída · 16/12/2026", ou "Nenhuma compra feita com esta lista") e "Atualizada 15/12/2026 por {nome}".
 33. `PURCHASE_LIST_NOT_FOUND` mostra "Lista de compra não encontrada" e o botão de voltar; outro erro mostra "Tentar novamente".
 
 **Rotas (`features/inventory/route.test.ts` ou o teste de rotas da feature)**

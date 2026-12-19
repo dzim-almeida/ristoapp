@@ -18,6 +18,12 @@
 > 5. **Migração enxuta:** sem `expired`, `occurrence_on` e `expired_at` na compra; a compra ganha só a **origem** (`source_list_id`, `source_list_name`). A [Purchasing 01](./completed/SPEC-01-FOUNDATION-PURCHASING.md) **não muda** (o `CHECK` de status e o caso 06 ficam).
 > 6. **`problem` da linha:** `item_inactive` e `supplier_unavailable` (sai `package_unavailable`: a lista não guarda embalagem).
 > 7. **Quantidade zerada:** resolvida **só na tela** (a Purchasing 06 já bloqueia salvar com a linha em branco ou 0); nada muda no `CHECK` da Purchasing 02 ([`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, item 1).
+>
+> **Revisão 2 (2026-12-19) — última compra da lista e fornecedores na linha (spec de frontend [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md), pergunta Q-F1, resposta do usuário: B):** o frame aprovado "Listas de compra 01" mostra, na linha, a **última compra feita a partir da lista** (código, situação, data) e os **fornecedores**; o "Listas de compra 02" mostra a mesma última compra no resumo. A decisão leve 8 (`REVISOES-ONDA-3.md` §4) tinha tirado a "última compra da lista"; o usuário a trouxe de volta (só a **última**, sem histórico: a decisão 4 do design continua). Acrescenta, **sem mudar campo existente** nem a migração:
+> 1. `PurchaseListLastOrderOut` (`id`, `code`, `status`, `receiving`, `date`) como `last_purchase` em `PurchaseListRowOut` e `PurchaseListDetailOut` (§5): a compra mais recente com `source_list_id` = a lista, **fora os rascunhos**, pela data da compra (`placed_at`); `null` sem nenhuma.
+> 2. `supplier_names` (até 3, distintos, por nome) e `suppliers_count` em `PurchaseListRowOut`: os fornecedores que "Fazer compra" usaria hoje, isto é, o fornecedor mostrado (D6) dos insumos **sem `problem`**.
+> 3. A leitura da lista passa a ler os insumos de todas as listas da página e as leituras em lote do `inventory`, como o detalhe, com número **fixo** de consultas (§6.7); o índice `ix_purchases_company_source_list` (já na migração) serve a última compra.
+> 4. Casos 56 a 63 (§10). O nome do campo `last_purchase` do detalhe da lista não colide com o `last_purchase` de cada insumo (`PurchaseListItemOut`), que continua como está.
 
 ---
 
@@ -202,6 +208,14 @@ class PurchaseListItemOut(BaseModel):
     problem: PurchaseListLineProblem | None
 
 
+class PurchaseListLastOrderOut(BaseModel):  # Revision 2: the last purchase made from the list (not a draft)
+    id: uuid.UUID
+    code: str  # "CP-0041"
+    status: PurchaseDisplayStatus  # placed | completed | cancelled
+    receiving: bool  # placed with an item received (as PurchaseListOut)
+    date: datetime  # placed_at
+
+
 class PurchaseListDetailOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -216,6 +230,7 @@ class PurchaseListDetailOut(BaseModel):
     due_today: bool  # active and today is a date of the list ("Para hoje")
     items_count: int
     items_with_problem: int
+    last_purchase: PurchaseListLastOrderOut | None  # Revision 2
     created_at: datetime
     created_by_name: str
     updated_at: datetime  # the token of PATCH
@@ -233,10 +248,13 @@ class PurchaseListRowOut(BaseModel):
     next_dates: list[date]
     due_today: bool
     items_count: int
+    last_purchase: PurchaseListLastOrderOut | None  # Revision 2
+    supplier_names: list[str]  # Revision 2: distinct, by name, at most 3; the suppliers of the items without problem
+    suppliers_count: int  # Revision 2
     updated_at: datetime
 ```
 
-`ItemRefOut`, `PackageRefOut`, `OrderSupplierOut`, `PurchaseName`, `PurchaseDescription`, `SuggestionSource` e `ReferenceSource` vêm de `schemas/purchases.py`, de `services/pricing.py` e do model (mesmo módulo). `PurchaseListFrequency` e `PurchaseListStatus` moram no `database/model.py` (como os enums da compra) e o schema os reexporta.
+`ItemRefOut`, `PackageRefOut`, `OrderSupplierOut`, `PurchaseDisplayStatus` (Revisão 2), `PurchaseName`, `PurchaseDescription`, `SuggestionSource` e `ReferenceSource` vêm de `schemas/purchases.py`, de `services/pricing.py` e do model (mesmo módulo). `PurchaseListFrequency` e `PurchaseListStatus` moram no `database/model.py` (como os enums da compra) e o schema os reexporta.
 
 ## 6. Especificação técnica
 
@@ -347,6 +365,8 @@ Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação 
   4. `last_purchase` (`PurchaseListLastPurchaseOut`): `quantity_display = to_display(LastPurchase.quantity_base, unit)`, `unit_price = display_price(unit_cost)`, `date = received_at`; `None` para insumo nunca comprado.
 - **`problem`** de cada insumo, na ordem: inativo ou produzido → `item_inactive`; fornecedor mostrado inativo ou sem vínculo ativo com o insumo → `supplier_unavailable`; senão `None`. É o que "Fazer compra" fará com a linha (Purchasing 11 §6.2); a tela avisa antes.
 - **Lista:** uma consulta paginada + `count` + contagem de insumos por lista (uma consulta): três consultas, fixas. `next_dates` e `due_today` vêm do calendário puro.
+- **Revisão 2 — última compra da lista** (lista e detalhe): uma consulta para as listas da página (ou a do detalhe): `DISTINCT ON (source_list_id)` em `purchases` com `company_id = ctx.company_id`, `source_list_id IN (...)`, `status <> 'draft'`, ordem `source_list_id, placed_at DESC, id DESC`, com `receiving` por `EXISTS` de linha `received` (como `PurchaseListOut`). Usa `ix_purchases_company_source_list`.
+- **Revisão 2 — fornecedores da linha:** os insumos de todas as listas da página numa consulta, as leituras em lote do `inventory` uma vez para todos os insumos (as mesmas do detalhe) e o fornecedor mostrado de cada insumo pela regra D6; entram só os insumos sem `problem`; `supplier_names` = até 3 nomes distintos por nome normalizado, `suppliers_count` = o total distinto. A lista passa de três para um número **fixo** maior de consultas (página, `count`, insumos, última compra e as leituras do `inventory`), igual para 1 ou 20 listas (caso 44).
 
 ### 6.8. Repository
 
@@ -394,6 +414,7 @@ Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação 
 - [ ] Cozinheiro `403`; outra empresa `404` em toda rota; nenhuma leitura vaza dado de outra empresa (casos 42, 43).
 - [ ] Número fixo de consultas no detalhe e na lista (caso 44); concorrência sem `500` (caso 45).
 - [ ] Constraints novas barram os estados inválidos (casos 46 a 53); migração sobe e desce, `alembic check` limpo (casos 54 e 55).
+- [ ] Revisão 2: `last_purchase` na lista e no detalhe, `supplier_names` e `suppliers_count` na lista, com número fixo de consultas (casos 56 a 63).
 - [ ] Suíte completa do backend verde, sem mexer no caso 06 da Purchasing 01.
 
 ## 10. Casos de teste
@@ -472,3 +493,16 @@ Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação 
 |---|------|----------|
 | 54 | `upgrade` a partir de `345c6ac08893` com compras da Onda 2 gravadas | Tabelas, colunas, constraints e índices do §6.3; as compras antigas intactas |
 | 55 | `downgrade` com uma lista e uma compra com origem | Tabelas removidas, compra mantida sem origem, schema igual ao de `345c6ac08893` (diff) |
+
+### `test_purchase_lists.py` — Revisão 2 (última compra da lista e fornecedores)
+
+| # | Caso | Esperado |
+|---|------|----------|
+| 56 | Lista sem compra feita a partir dela | `last_purchase=null` na lista e no detalhe |
+| 57 | Duas compras feitas com a lista (Concluída em 12/12, Feita em 18/12) e um rascunho mais novo | `last_purchase` = a Feita de 18/12 (o rascunho não conta) |
+| 58 | A última é Feita com um insumo recebido | `status="placed"`, `receiving=true` |
+| 59 | A última é Cancelada | Aparece, `status="cancelled"` |
+| 60 | Compra mais nova feita com outra lista da mesma empresa; compra da empresa B com uma lista dela | Nenhuma das duas vira a `last_purchase` da lista |
+| 61 | Lista com 3 insumos: dois do fornecedor A (última compra), um com fornecedor inativo | `supplier_names=["A"]`, `suppliers_count=1` (o inativo não entra) |
+| 62 | Lista com insumos de 5 fornecedores | 3 nomes por ordem alfabética, `suppliers_count=5` |
+| 63 | Lista com 1 e 20 listas, cada uma com até 100 insumos | Mesmo número de consultas (com a última compra e as leituras do `inventory`) |

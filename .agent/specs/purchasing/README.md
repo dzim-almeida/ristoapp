@@ -249,7 +249,7 @@ Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2
 | Ordem | Spec | Camada | Situação | Cobre | Decisões |
 |-------|------|--------|----------|-------|----------|
 | 0 | [Inventory 55 — Revisão 3: quantidade da última compra](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend (`inventory`) | Concluída (2026-12-18); Revisão 3 escrita, a implementar antes da 10 | `LastPurchase.quantity_base` | 4, 7, 11 |
-| 1 | [Purchasing 10 — Listas de compra: cadastro, calendário indicativo, situação e exclusão (e a migração da Onda 3)](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Backend + migração | Backlog (Revisão 1) | R-01, R-06 (parte) | 3, 10, 11, 14 |
+| 1 | [Purchasing 10 — Listas de compra: cadastro, calendário indicativo, situação e exclusão (e a migração da Onda 3)](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Backend + migração | Backlog (Revisões 1 e 2) | R-01, R-06 (parte) | 3, 10, 11, 14 |
 | 2 | [Purchasing 11 — Compra a partir da lista: a origem da compra](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) | Backend | Backlog (Revisão 1, reescrita) | R-03 (a lista abre a Nova compra) | 10, 13 |
 | 3 | [Purchasing 12 — Visão Geral: filtros por período e fornecedor e os cards](./SPEC-12-OVERVIEW-PURCHASING.md) | Backend | Backlog (Revisão 1) | V-01, V-02 (V-03 é só de tela) | 3, 12, 16, 20 |
 | 4 | [Purchasing 13 — Análise de preços da compra concluída](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Backend | Backlog (Revisão 1) | A-01 a A-03 | 9, 10, 11, 16, 17, 21, 22 |
@@ -280,7 +280,7 @@ Prefixo `/api/v1/purchasing`. Admin e estoquista; cozinheiro `403 FORBIDDEN_ROLE
 
 | Método e rota | Spec |
 |---------------|------|
-| `GET /purchase-lists` (lista: situação, busca, paginação) | Purchasing 10 §4.1 |
+| `GET /purchase-lists` (lista: situação, busca, paginação; última compra e fornecedores, Revisão 2) | Purchasing 10 §4.1 |
 | `POST /purchase-lists` | Purchasing 10 §4.2 |
 | `GET /purchase-lists/{list_id}` (insumos com fornecedor, última compra e preço de referência) | Purchasing 10 §4.3 |
 | `PATCH /purchase-lists/{list_id}` (`expected_updated_at`, lista completa de insumos, situação) | Purchasing 10 §4.4 |
@@ -365,10 +365,10 @@ Feature `frontend/src/features/purchasing/`, que lê a API `/api/v1/purchasing` 
 | Spec | Arquivo | Camada | Situação | Depende de |
 |------|---------|--------|----------|------------|
 | Purchasing 14 — Base da Onda 3 e Fornecedores no menu Compras | [`SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md`](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) | Frontend | Backlog | Purchasing 05 a 09 de frontend; Purchasing 10 e 11 (backend, só a parte das listas) |
-| Purchasing 15 — Listas de compra: lista e detalhe | [`SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md`](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) | Frontend | Backlog (pergunta Q-F1) | Purchasing 14; Purchasing 10 (backend) |
-| Purchasing 16 — Nova lista e Editar lista | [`SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md`](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) | Frontend | Backlog (pergunta Q-F2; desenhos sem frame a aprovar) | Purchasing 15; Purchasing 10 (backend) |
+| Purchasing 15 — Listas de compra: lista e detalhe | [`SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md`](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) | Frontend | Backlog (Q-F1: B) | Purchasing 14; Purchasing 10 com a Revisão 2 (backend) |
+| Purchasing 16 — Nova lista e Editar lista | [`SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md`](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) | Frontend | Backlog (Q-F2: A; desenhos sem frame a aprovar) | Purchasing 15; Purchasing 10 (backend) |
 | Purchasing 17 — Nova compra a partir da lista | [`SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md`](./SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) | Frontend | Backlog | Purchasing 15, 06 e 07; Purchasing 10 e 11 (backend) |
-| Purchasing 18 — Visão Geral: cartões, filtros, atalhos e menu ⋯ | [`SPEC-18-FRONT-OVERVIEW-PURCHASING.md`](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) | Frontend | Backlog (pergunta Q-F3) | Purchasing 14, 15, 05 e 09; Purchasing 12 e 11 (backend) |
+| Purchasing 18 — Visão Geral: cartões, filtros, atalhos e menu ⋯ | [`SPEC-18-FRONT-OVERVIEW-PURCHASING.md`](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) | Frontend | Backlog (Q-F3: sem legenda nem atalho) | Purchasing 14, 15, 05 e 09; Purchasing 12 e 11 (backend) |
 | Purchasing 19 — Análise de preços | [`SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md`](./SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) | Frontend | Backlog | Purchasing 14, 08 e 09; Purchasing 13 com a Revisão 1 (backend) |
 
 ```mermaid
@@ -389,10 +389,12 @@ flowchart LR
 
 Gate backend → frontend: cada spec de frontend é **verificada contra a pilha real** só quando a de backend que ela consome estiver implementada (14 listas e 15 a 17: Purchasing 10, e a 11 para a origem; 18: Purchasing 12; 19: Purchasing 13 com a Revisão 1). A parte de Fornecedores da 14 não tem gate. Até lá, testes com `axios-mock-adapter`, navegador com a API simulada e "não verificado" para a pilha real.
 
-**Perguntas abertas (antes de aprovar):**
-- **Q-F1** (Purchasing 15 §3.1): o frame mostra a "última compra" **da lista** e os "fornecedores" na linha e no detalhe; a Purchasing 10 não os tem (decisão leve 8). Recomendação **C**: Revisão 2 da Purchasing 10 só com a última compra feita a partir da lista (pelo `source_list_id`); a coluna "Fornecedores" sai.
-- **Q-F2** (Purchasing 16 D3): a prévia "Próxima compra" no formulário não tem rota. Recomendação **A**: calcular na tela com a mesma regra do backend, só para exibir.
-- **Q-F3** (Purchasing 18 §3.1): o frame (como o usuário o deixou) mostra os cartões sem legenda nem atalho; os textos aprovados e a decisão 6 pedem os dois. Recomendação **A**: legenda e atalho pelos textos aprovados.
+**Perguntas respondidas pelo usuário (2026-12-19):**
+- **Q-F1 → B** (Purchasing 15 §3.1): a linha da lista mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra. Campos na **[Purchasing 10 Revisão 2](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (`last_purchase`, `supplier_names`, `suppliers_count`; casos 56 a 63).
+- **Q-F2 → A** (Purchasing 16 D3): a prévia "Próxima compra" do formulário é calculada na tela, com a regra do backend, só para exibir.
+- **Q-F3 → cartões sem legenda e sem atalhos** (Purchasing 18 §3.1, opção B): só rótulo, valor e ícone, como o frame.
+
+Continuam a aprovar: cada spec, uma a uma, e os desenhos sem frame marcados "proposta, a aprovar".
 
 | Rota | Nome | Tela | Spec |
 |------|------|------|------|

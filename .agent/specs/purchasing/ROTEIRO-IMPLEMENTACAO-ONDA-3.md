@@ -1,6 +1,6 @@
 # Roteiro de implementação — Compras, Onda 3 (`purchasing`)
 
-_Criado em 2026-12-19. **Proposto, aguardando aprovação do usuário.** Specs de backend Purchasing 10 a 13 aprovadas e revisadas depois do design (Revisão 1) e a Inventory 55 Revisão 3; specs de frontend Purchasing 14 a 19 **escritas em backlog, ainda não aprovadas** (cada uma é aprovada uma a uma)._
+_Criado em 2026-12-19; perguntas Q-F1 a Q-F3 respondidas no mesmo dia. **Proposto, aguardando aprovação do usuário.** Specs de backend Purchasing 10 a 13 aprovadas e revisadas depois do design (Revisão 1) e a Inventory 55 Revisão 3; specs de frontend Purchasing 14 a 19 **escritas em backlog, ainda não aprovadas** (cada uma é aprovada uma a uma)._
 
 > **Decisões do usuário que moldam este roteiro (2026-12-19):** (1) a recorrência virou **Lista de compra**, que não gera rascunho nem expira (decisão 1 do design); (2) a lista guarda só os insumos e "Fazer compra" abre a Nova compra com a quantidade zerada (decisão 2); (3) última compra com quantidade: **estender o `inventory`** (Inventory 55 Revisão 3); (4) quantidade zerada **só na tela** (decisão leve 1); (5) Fornecedores no menu Compras, com redirecionamento (decisão 8); (6) tudo na branch `feat/purchasing`.
 
@@ -66,18 +66,18 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 | B3 | [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) — filtros e cartões da Visão Geral | `purchasing` | Backend | B1 (índices), B2 (`source_list` na linha) | `tdd` |
 | B4 | [Purchasing 13](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços (com a Revisão 1) | `purchasing` | Backend | Onda 2 (pode ir em paralelo a B1–B3) | `tdd` |
 | F1 | [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) — base da Onda 3 e Fornecedores no menu Compras | `purchasing` | Frontend | Gate B1 e B2 (só a parte das listas) | `tdd` |
-| F2 | [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) — Listas de compra: lista e detalhe | `purchasing` | Frontend | F1, Gate B1 (e a resposta da Q-F1) | `tdd`, `design` |
-| F3 | [Purchasing 16](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) — Nova lista e Editar lista | `purchasing` | Frontend | F2, Gate B1 (e a resposta da Q-F2) | `tdd`, `design` |
+| F2 | [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) — Listas de compra: lista e detalhe | `purchasing` | Frontend | F1, Gate B1 (com a Revisão 2) | `tdd`, `design` |
+| F3 | [Purchasing 16](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) — Nova lista e Editar lista | `purchasing` | Frontend | F2, Gate B1 | `tdd`, `design` |
 | F4 | [Purchasing 17](./SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) — Nova compra a partir da lista | `purchasing` | Frontend | F2, Gate B1 e B2 | `tdd`, `design` |
-| F5 | [Purchasing 18](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) — Visão Geral | `purchasing` | Frontend | F1, F2 (rota das listas), Gate B3 (e a resposta da Q-F3) | `tdd`, `design` |
+| F5 | [Purchasing 18](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) — Visão Geral | `purchasing` | Frontend | F1, F2 (rota das listas), Gate B3 | `tdd`, `design` |
 | F6 | [Purchasing 19](./SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços | `purchasing` | Frontend | F1, Gate B4 | `tdd`, `design` |
 
 Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`. F3 e F4 podem trocar de ordem; F6 pode ir em paralelo a F2–F5.
 
 ### 3.0. Antes de começar
 
-- **Aprovar as specs de frontend** uma a uma (nenhuma está aprovada). As perguntas abertas: **Q-F1** (Purchasing 15 §3.1: a "última compra" e os "fornecedores" que o frame mostra na lista), **Q-F2** (Purchasing 16 D3: a prévia da próxima compra calculada na tela), **Q-F3** (Purchasing 18 §3.1: legenda e atalho dos cartões). Os desenhos mínimos marcados "proposta, a aprovar" em cada spec.
-- Se a **Q-F1** for B ou C, escrever e aprovar a **Revisão 2 da Purchasing 10** (campo `last_purchase` da lista) **antes do B1**, para a migração e a leitura saírem de uma vez. Se a **Q-F2** for C, a rota de prévia entra na mesma revisão.
+- **Aprovar as specs de frontend** uma a uma (nenhuma está aprovada) e os desenhos mínimos marcados "proposta, a aprovar". Perguntas respondidas em 2026-12-19: **Q-F1 B**, **Q-F2 A**, **Q-F3** sem legenda nem atalho.
+- A **Revisão 2 da Purchasing 10** (Q-F1 B: `last_purchase` na lista e no detalhe, `supplier_names` e `suppliers_count` na linha; casos 56 a 63) está escrita: o B1 a implementa junto com o resto da spec (sem migração nova).
 
 ### 3.1. B0 — Inventory 55 Revisão 3 (backend)
 
@@ -89,7 +89,7 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 - A **migração única da Onda 3** (tabelas da lista, origem na compra, índices da Visão Geral). Encadear no head do momento (`uv run alembic heads`), revisar o autogenerate à mão (`CHECK`s e índices parciais), `downgrade` só com confirmação do usuário (`AGENT.md` §6.2) e provado por diff de schema (aprendizado `_shared/2026-12-04`).
 - Calendário copiado da Contagem, sem importar o `stock_count`.
 - Avisar o frontend ao concluir: destrava F1 (listas), F2 e F3.
-- **Pronto quando:** os 55 casos passam (mais os da Revisão 2, se houver) e `alembic check` está limpo.
+- **Pronto quando:** os 63 casos passam (55 mais os 56 a 63 da Revisão 2) e `alembic check` está limpo.
 
 ### 3.3. B2 — Purchasing 11 (backend)
 
@@ -114,14 +114,14 @@ Todas terminam com a skill `code-review` (formato da §3) e a §7 da skill `doc`
 
 ### 3.7. F2 — Purchasing 15: listas (frontend)
 
-- Implementar a coluna e o bloco "Última compra" só depois da resposta da Q-F1 (e da Revisão 2 da Purchasing 10, se B ou C).
+- Colunas "Última compra" e "Fornecedores" e o bloco "Última compra" do resumo pela Revisão 2 da Purchasing 10 (Q-F1 B).
 - Rotas aninhadas `listas` › `:listId` › `''` (breadcrumb); dias da semana copiados da Contagem.
 - **Pronto quando:** os 34 casos passam e a verificação contra os frames `2149:2372` e `2149:2485` está relatada.
 
 ### 3.8. F3 — Purchasing 16: Nova e Editar lista (frontend)
 
 - `PurchaseItemSearchField` ganha props de texto (regressão da Purchasing 06 no caso 26).
-- Prévia do calendário pela resposta da Q-F2; os casos do calendário repetem os do backend (Purchasing 10, casos 01 a 12).
+- Prévia do calendário calculada na tela (Q-F2 A); os casos do calendário repetem os do backend (Purchasing 10, casos 01 a 12).
 - **Pronto quando:** os 40 casos passam e a verificação contra o frame `2149:2600` está relatada (a Nova lista, sem frame, pelo desenho aprovado).
 
 ### 3.9. F4 — Purchasing 17: compra a partir da lista (frontend)
@@ -177,8 +177,8 @@ Depois de B4 e F6, na branch integrada, com backend e frontend locais, em sessã
 | # | Fluxo | Resultado esperado |
 |---|-------|--------------------|
 | 1 | Admin abre `/estoque/fornecedores` (favorito antigo) | Vai para `/compras/fornecedores`, "Início › Compras › Fornecedores"; a Visão Geral de Estoque não tem mais o botão |
-| 2 | Compras: cabeçalho e cartões | "Listas de compra", "Fornecedores", "Nova compra"; quatro cartões do mês |
-| 3 | "Listas de compra" → "Nova lista": nome, semanal (seg, qua, sáb), dois insumos (um inativado depois em Estoque) | Detalhe com "Próxima compra: …"; depois de inativar o insumo, o aviso "Insumo inativo: não entra na compra" |
+| 2 | Compras: cabeçalho e cartões | "Listas de compra", "Fornecedores", "Nova compra"; quatro cartões do mês, sem legenda nem atalho |
+| 3 | "Listas de compra" → "Nova lista": nome, semanal (seg, qua, sáb), dois insumos (um inativado depois em Estoque) | Detalhe com "Próxima compra: …"; depois de inativar o insumo, o aviso "Insumo inativo: não entra na compra"; depois da primeira compra, a linha da lista com a última compra e os fornecedores |
 | 4 | Editar a lista: muda para mensal, inclui um insumo, salva; duas abas no mesmo Editar | Prévia acompanha; a segunda aba recebe o conflito com "Recarregar e descartar minhas alterações" |
 | 5 | "Fazer compra" | Nova compra com o nome da lista, quantidade "0 kg", "N com quantidade zerada", "Criada a partir da lista … · ainda não salva"; o insumo inativo ficou de fora |
 | 6 | Tenta salvar com 0; preenche e salva | "Informe a quantidade."; depois, `CP-NNNN · da lista …` e a mesma origem na linha da Visão Geral |

@@ -10,7 +10,7 @@
 
 > **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
 
-> **Desenhos mínimos a aprovar:** a Nova lista (§9.1), os diálogos (§9.5) e os estados (§9.6) são **proposta, a aprovar pelo usuário** (skill `series` §6, item 4). A pergunta **Q-F2** (§11, D3) também.
+> **Desenhos mínimos a aprovar:** a Nova lista (§9.1), os diálogos (§9.5) e os estados (§9.6) são **proposta, a aprovar pelo usuário** (skill `series` §6, item 4). A pergunta **Q-F2** (§11, D3) foi respondida pelo usuário em 2026-12-19: **A** (prévia calculada na tela).
 
 ---
 
@@ -24,7 +24,7 @@ Cadastrar e editar uma **lista de compra** (R-01): nome, descrição, situação
 - Rotas `/compras/listas/nova` e `/compras/listas/:listId/editar`.
 - Um formulário para as duas (`PurchaseListFormView`), com três cartões (Dados da lista, Quando comprar, Insumos da lista) e a barra de ações no fim.
 - Busca de insumo para incluir (a da Nova compra), remover insumo, limite de 100, insumo repetido.
-- Próximas datas calculadas na tela enquanto se edita (Q-F2, recomendação A).
+- Próximas datas calculadas na tela enquanto se edita (Q-F2 A, resposta do usuário).
 - Salvar (`POST` ou `PATCH` com `expected_updated_at` e a lista completa de insumos), inativar com confirmação, excluir com confirmação, sair sem salvar, conflito `PURCHASE_LIST_CHANGED`, erros por campo e por insumo.
 
 **Fora do escopo**
@@ -59,7 +59,7 @@ Frame **Listas de compra 03 · Editar lista** (`2149:2600`), lido pelo Figma MCP
 | Frequência, Dias da semana, Dia do mês | `frequency`, `weekdays` (ISO 1 a 7), `month_day` (1 a 31) | iguais |
 | Começa em | `starts_on` (`YYYY-MM-DD`; no `POST`, padrão hoje; no `PATCH`, só se mudou) | `starts_on` |
 | "Atualizada por {nome} em {data} às {hora}" | — | `updated_by_name`, `updated_at` |
-| **"Próxima compra: …" enquanto edita** | — | **Não há rota de prévia.** O detalhe traz `next_dates` do que está **gravado**; ao mudar a frequência na tela, o valor gravado fica errado. Q-F2 (§11, D3) |
+| **"Próxima compra: …" enquanto edita** | — | **Não há rota de prévia.** O detalhe traz `next_dates` do que está **gravado**; ao mudar a frequência na tela, o valor gravado fica errado. Q-F2 A: a tela calcula (§11, D3) |
 | Insumos | `item_ids` (lista completa, 1 a 100, sem repetir; a ordem é a posição) | `items[]` |
 | Fornecedor, última compra e referência de um insumo **recém-incluído** | — | Da busca (`PurchaseItemOptionOut`: `suggested_supplier`, `reference_price`); **sem a última compra** (quantidade e data) até salvar |
 
@@ -333,7 +333,7 @@ Decisão sempre pelo `code` (`toApiError`).
 |---|---------|--------|
 | D1 | Um formulário para Nova e Editar, com Salvar único | Decisão 3 do design (formulário com Dados, Quando comprar e Insumos) e Purchasing 10 D11 (situação no mesmo `PATCH`) |
 | D2 | A situação muda no Salvar; inativar pede confirmação, reativar não | Purchasing 10 D11; inativar tira a lista do calendário (efeito que a pessoa pode não esperar), reativar não tira nada |
-| D3 | **Q-F2 — prévia da próxima compra calculada na tela (recomendação A).** A tela repete a regra do calendário da Purchasing 10 §6.4 (`previewNextDates`, fuso de São Paulo) só para mostrar a prévia enquanto se edita | O frame mostra a prévia no formulário e a API não tem rota de prévia. **Alternativas:** B — mostrar a prévia só do que está gravado (fica errada ao mudar a frequência; na Nova lista, nada); C — rota de prévia na Purchasing 10 (`GET /purchase-lists/preview`, como a Contagem tem), com uma chamada por mudança. A custa uma regra duplicada (pequena, testada com os mesmos casos do backend) e vale só para exibir; quem decide é o servidor, cujo resultado o detalhe mostra depois de salvar |
+| D3 | **Q-F2 — prévia da próxima compra calculada na tela (A, resposta do usuário em 2026-12-19).** A tela repete a regra do calendário da Purchasing 10 §6.4 (`previewNextDates`, fuso de São Paulo) só para mostrar a prévia enquanto se edita | O frame mostra a prévia no formulário e a API não tem rota de prévia. **Alternativas:** B — mostrar a prévia só do que está gravado (fica errada ao mudar a frequência; na Nova lista, nada); C — rota de prévia na Purchasing 10 (`GET /purchase-lists/preview`, como a Contagem tem), com uma chamada por mudança. A custa uma regra duplicada (pequena, testada com os mesmos casos do backend) e vale só para exibir; quem decide é o servidor, cujo resultado o detalhe mostra depois de salvar |
 | D4 | O insumo incluído mostra o fornecedor e a referência da busca e "—" na última compra até salvar | A busca (`PurchaseItemOptionOut`) não traz a quantidade nem a data da última compra; a leitura do servidor chega com a resposta do Salvar. Sem rota nova |
 | D5 | `PATCH` só com o que mudou; `item_ids` completo quando a lista de insumos mudou | Contrato da Purchasing 10 §4.4; um insumo já inativo que ficou na lista não recusa o envio (D10 dela) |
 | D6 | Erro de insumo pelo índice do corpo enviado | O `field` da API é `item_ids.{i}`; a tela guarda a ordem enviada (`sentItemIds`), como a Purchasing 06 faz com as linhas |
@@ -342,7 +342,6 @@ Decisão sempre pelo `code` (`toApiError`).
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- Se Q-F2 for C: Revisão da [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (rota de prévia) antes desta spec.
 - `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](./README.md).
 
 ---

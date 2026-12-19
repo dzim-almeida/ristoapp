@@ -10,7 +10,7 @@
 
 > **Gate:** não verificada contra a pilha real até a Purchasing 12 (backend) estar implementada (e a 11 para a origem na linha). Até lá, `axios-mock-adapter` e API simulada no navegador.
 
-> **Perguntas abertas antes da aprovação: Q-F3** (§3.1, legenda e atalho dos cartões). Os desenhos mínimos do §9.6 são **proposta, a aprovar pelo usuário**.
+> **Q-F3 respondida pelo usuário (2026-12-19): cartões sem legenda e sem atalhos** (opção B, como o frame). Os desenhos mínimos do §9.6 são **proposta, a aprovar pelo usuário**.
 
 ---
 
@@ -22,7 +22,7 @@ Completar a **Visão Geral** de Compras (decisão 20) sobre a lista `/compras` q
 
 **Dentro do escopo**
 - Cabeçalho: "Listas de compra", "Fornecedores" e "Nova compra".
-- Cartões (`GET /purchases/summary`) com carregando e erro sem travar a lista.
+- Cartões (`GET /purchases/summary`), só rótulo e valor (Q-F3 B), com carregando e erro sem travar a lista.
 - Filtros de período (`BaseDateRangePicker`) e fornecedor (`BaseSelect`) na aba Compras, na URL, combinados com situação, busca e página.
 - Linha: origem da lista abaixo do nome; coluna de ações com o menu ⋯ (`PurchaseRowMenu`) nas duas abas.
 - Ações do menu: abrir, receber entrega, análise de preços (navegam), **descartar rascunho** e **cancelar compra** (na própria lista, com os diálogos e as regras já existentes).
@@ -44,7 +44,7 @@ Frame **Visão Geral 01 · Compras** (`2149:2261`), lido pelo Figma MCP (`get_me
 | Breadcrumb | "Início › Compras" | Igual |
 | Cabeçalho | `h1` "Compras"; subtítulo "Monte compras, acompanhe as entregas de cada fornecedor e receba no estoque."; botões "Listas de compra" (secundário, ícone de lista), "Fornecedores" (secundário, `Building`), "Nova compra" (primário, `Plus`) | Igual |
 | Abas | `BaseSegmentedControl` "Compras · Rascunhos", **acima** dos cartões | Igual (a ordem muda: abas, cartões, cartão da lista) |
-| Cartões | `BaseStatCard` × 4, nesta ordem: "Valor comprado no mês" R$ 18.450,80 (ícone de dinheiro), "Compras do mês" 14 (carrinho), "Aguardando recebimento" 3 (caminhão), "Rascunhos abertos" 2 (arquivo) | Igual; legenda e atalho pela Q-F3 |
+| Cartões | `BaseStatCard` × 4, nesta ordem: "Valor comprado no mês" R$ 18.450,80 (ícone de dinheiro), "Compras do mês" 14 (carrinho), "Aguardando recebimento" 3 (caminhão), "Rascunhos abertos" 2 (arquivo) | Igual: só rótulo, valor e ícone, sem legenda nem atalho (Q-F3 B) |
 | Filtros | Busca "Buscar por nome ou código (CP-0042)"; "Todas as situações"; período "01/12/2026 – 19/12/2026" (calendário); "Todos os fornecedores" | Igual; o período começa **vazio** ("Todo o período", D3) |
 | Colunas | COMPRA · FORNECEDORES · INSUMOS · TOTAL ESTIMADO · DATA · SITUAÇÃO · (ações) | Igual |
 | Célula Compra | Nome; "CP-0047 · da lista Hortifrúti da semana" ou "CP-0046" | Igual (`source_list`) |
@@ -61,13 +61,13 @@ Frame **Visão Geral 01 · Compras** (`2149:2261`), lido pelo Figma MCP (`get_me
 | Compras do mês | `placed_count` | Existe |
 | Aguardando recebimento | `awaiting_receipt_count` | Existe |
 | Rascunhos abertos | `draft_count` | Existe |
-| "dezembro de 2026", "entregas recebidas em dezembro" (textos aprovados) | `month` | Existe |
+| "dezembro de 2026", "entregas recebidas em dezembro" (textos aprovados) | `month` | Existe, mas **não aparece** (Q-F3 B): a tela não usa `month` |
 | "da lista {nome}" | `PurchaseListOut.source_list.name` | Existe (Purchasing 11) |
 | Período e fornecedor | `date_from`, `date_to`, `supplier_id` em `GET /purchases` | Existe (Purchasing 12) |
 | Opções do filtro de fornecedor | `GET /inventory/suppliers` (Inventory 52, `SupplierListOut`: `id`, `name`, `is_active`) | Existe, paginado até 100 por página |
 | Menu ⋯ por situação | `status`, `receiving` da linha | Existe; "Cancelar compra" desabilitado com `receiving` (D7) |
 
-**Q-F3 — legenda e atalho dos cartões.** A lista de textos aprovados do `LINKS.md` traz "dezembro de 2026", "entregas recebidas em dezembro", "Ver compras feitas" e "Ver rascunhos", e a decisão 6 diz que "Aguardando recebimento" e "Rascunhos abertos" têm **atalho**. O frame, como o usuário o deixou ("vale como está"), mostra **só o rótulo e o valor** de cada cartão (sem legenda nem atalho).
+**Q-F3 — legenda e atalho dos cartões. Respondida pelo usuário em 2026-12-19: cartões sem legenda e sem atalhos (B).** Registro da pergunta: A lista de textos aprovados do `LINKS.md` traz "dezembro de 2026", "entregas recebidas em dezembro", "Ver compras feitas" e "Ver rascunhos", e a decisão 6 diz que "Aguardando recebimento" e "Rascunhos abertos" têm **atalho**. O frame, como o usuário o deixou ("vale como está"), mostra **só o rótulo e o valor** de cada cartão (sem legenda nem atalho).
 - **A (recomendada) — Legenda e atalho pelos textos aprovados**, no slot `caption` do `BaseStatCard`: "Valor comprado no mês" com "entregas recebidas em dezembro"; "Compras do mês" com "dezembro de 2026"; "Aguardando recebimento" com o link "Ver compras feitas" (aba Compras, situação Feitas); "Rascunhos abertos" com o link "Ver rascunhos" (aba Rascunhos). Ganha: diz de que mês são os números e cumpre o atalho da decisão 6. Custa: os cartões ficam um pouco mais altos que no frame.
 - B — Como o frame: só rótulo e valor; sem atalho. Ganha: fiel ao frame. Custa: "do mês" sem dizer o mês; o atalho da decisão 6 some.
 - C — Sem legenda; o cartão inteiro vira link nos dois de atalho. Ganha: visual do frame com atalho. Custa: um cartão-link não tem o padrão no sistema (`BaseStatCard` não é link) e esconde a ação.
@@ -88,7 +88,7 @@ Frame **Visão Geral 01 · Compras** (`2149:2261`), lido pelo Figma MCP (`get_me
 frontend/src/features/purchasing/
 ├── constants.ts                               # ALTERAR — cartões, menu, chaves (§8.1)
 ├── types.ts                                   # ALTERAR — PurchaseFilters com período e fornecedor; PurchasesSummary (§7.3)
-├── utils.ts                                   # ALTERAR — monthText, sourceListText, rowActions (§8.3)
+├── utils.ts                                   # ALTERAR — sourceListText, rowActions (§8.3)
 ├── utils.test.ts                              # ALTERAR — casos 1 a 4
 ├── service.ts                                 # ALTERAR — getPurchasesSummary, listSupplierOptions; listPurchases com os filtros (§8.2)
 ├── service.test.ts                            # ALTERAR — casos 5 a 7
@@ -126,7 +126,7 @@ Sem rota nova: `/compras` (`compras-lista`) ganha os parâmetros `de`, `ate` (`Y
 
 - "Listas de compra" → `PURCHASE_LISTS_ROUTE_NAME`; "Fornecedores" → `SUPPLIERS_ROUTE_NAME` (Purchasing 14).
 - Menu ⋯: "Abrir compra" e "Receber entrega" → `PURCHASE_ROUTE_NAME`; "Análise de preços" → `PURCHASE_ROUTE_NAME` com `query: { vista: 'analise' }` (a vista é da Purchasing 19; antes dela, abre a compra Concluída normalmente).
-- Atalhos dos cartões (Q-F3 A): "Ver compras feitas" → `compras-lista` com `{ situacao: 'feitas' }` (aba Compras, sem os outros filtros); "Ver rascunhos" → `{ aba: 'rascunhos' }`.
+- Sem atalhos nos cartões (Q-F3 B): o filtro "Feitas" e a aba Rascunhos continuam o caminho para essas compras.
 
 ---
 
@@ -205,8 +205,6 @@ supplierOptions: () => ['purchasing', 'supplier-options'] as const,
 ### 8.3. `utils.ts` (acréscimos, funções puras)
 
 ```ts
-monthText(month: string): string // "dezembro de 2026"
-monthNameText(month: string): string // "dezembro"
 sourceListText(entry): string // "CP-0047 · da lista Hortifrúti da semana" | "CP-0046"
 rowActions(entry): { action: PurchaseRowAction; disabled: boolean; hint: string | null }[]
   // draft: open, discard | placed: open, receive, cancel (disabled with receiving, hint CANCEL_PURCHASE_BLOCKED_HINT)
@@ -236,12 +234,14 @@ Na aba Compras, a `BaseFilterBar` tem, depois da busca e da situação: `BaseDat
 
 Grade `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`, nesta ordem:
 
-| Cartão | `value` | `icon` | Legenda (Q-F3 A) |
-|--------|---------|--------|------------------|
-| Valor comprado no mês | `formatMoney(purchased_total)` | `Banknote` | "entregas recebidas em {mês}" |
-| Compras do mês | `placed_count` | `ShoppingCart` | `monthText(month)` |
-| Aguardando recebimento | `awaiting_receipt_count` | `Truck` | Link "Ver compras feitas" |
-| Rascunhos abertos | `draft_count` | `FileText` | Link "Ver rascunhos" |
+| Cartão | `value` | `icon` |
+|--------|---------|--------|
+| Valor comprado no mês | `formatMoney(purchased_total)` | `Banknote` |
+| Compras do mês | `placed_count` | `ShoppingCart` |
+| Aguardando recebimento | `awaiting_receipt_count` | `Truck` |
+| Rascunhos abertos | `draft_count` | `FileText` |
+
+Sem `caption` e sem link (Q-F3 B, como o frame).
 
 Carregando: `loading` nos quatro. Erro (proposta): os quatro com valor "—" e, abaixo da grade, `SUMMARY_ERROR_TEXT` + botão `ghost` `size="sm"` "Tentar novamente"; a lista abaixo continua funcionando. Zeros no começo do mês: "R$ 0,00" e "0", sem estado especial. Os cartões aparecem nas duas abas.
 
@@ -300,7 +300,7 @@ O texto do diálogo de descarte é **proposta** (o do editor, Purchasing 06, fal
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | A Visão Geral é a lista `/compras` estendida | Decisão 6 do design; Purchasing 12 D1 (uma lista só) |
-| D2 | Abas acima dos cartões; cartões nas duas abas | O frame, como o usuário o deixou ("vale como está") |
+| D2 | Abas acima dos cartões; cartões nas duas abas, só rótulo e valor | O frame, como o usuário o deixou ("vale como está"); Q-F3 B: sem legenda e sem atalho, mesmo com os textos da lista aprovada e o atalho da decisão 6 |
 | D3 | Período começa vazio ("Todo o período") | A lista de hoje mostra tudo; o frame mostra um filtro aplicado como exemplo. Começar no mês esconderia compras antigas ainda abertas |
 | D4 | Período e fornecedor só na aba Compras | O frame mostra os filtros na aba Compras; nos rascunhos, a busca e "Atualizado em" bastam para achar o esquecido (Purchasing 05 D3) |
 | D5 | Fornecedor num `BaseSelect` com até 100 fornecedores (o máximo da página da API), inativos com "(inativo)"; o da URL fora da lista aparece como "Fornecedor selecionado" | Um restaurante tem poucos fornecedores; uma busca dentro do filtro pede um combobox paginado (outra spec, se precisar). Inativos ficam porque compras antigas são deles |
@@ -319,7 +319,7 @@ O texto do diálogo de descarte é **proposta** (o do editor, Purchasing 06, fal
 ## 13. Critérios de aceite
 
 - [ ] Cabeçalho com "Listas de compra", "Fornecedores" e "Nova compra", cada um na rota certa.
-- [ ] Os quatro cartões com os números do mês, na ordem do frame; erro nos cartões não trava a lista.
+- [ ] Os quatro cartões com os números do mês, na ordem do frame, sem legenda nem atalho; erro nos cartões não trava a lista.
 - [ ] Período e fornecedor filtram a aba Compras, ficam na URL e combinam com situação, busca e página.
 - [ ] A linha mostra "CP-NNNN · da lista {nome}" quando a compra veio de uma lista.
 - [ ] Menu ⋯ com os itens de cada situação; descartar e cancelar funcionam da lista, com os avisos; "Cancelar compra" desabilitado com recebimento.
@@ -330,7 +330,7 @@ O texto do diálogo de descarte é **proposta** (o do editor, Purchasing 06, fal
 ## 14. Casos de teste
 
 **`utils.test.ts`**
-1. `monthText("2026-12-01")` → "dezembro de 2026"; `monthNameText` → "dezembro".
+1. (removido com a Q-F3 B: sem textos do mês)
 2. `sourceListText`: com origem → "CP-0047 · da lista Hortifrúti da semana"; lista excluída (`id: null`) → o mesmo texto; sem origem → "CP-0046".
 3. `rowActions`: rascunho (abrir, descartar); Feita (abrir, receber, cancelar habilitado); Recebendo (cancelar desabilitado com a dica); Concluída (abrir, análise); Cancelada (abrir).
 4. `supplierOptionText`: ativo e "(inativo)".
@@ -348,7 +348,7 @@ O texto do diálogo de descarte é **proposta** (o do editor, Purchasing 06, fal
 
 **`components/PurchasesSummaryCards.test.ts`**
 12. Ordem e valores: "Valor comprado no mês" R$ 18.450,80; "Compras do mês" 14; "Aguardando recebimento" 3; "Rascunhos abertos" 2.
-13. (Q-F3 A) Legendas "entregas recebidas em dezembro" e "dezembro de 2026"; links "Ver compras feitas" (`situacao=feitas`) e "Ver rascunhos" (`aba=rascunhos`).
+13. Nenhum cartão tem legenda nem link (Q-F3 B).
 14. Carregando: esqueletos nos quatro.
 15. Erro: "—" nos quatro, o texto e "Tentar novamente" refaz a consulta.
 

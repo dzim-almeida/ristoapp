@@ -1,5 +1,14 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Onda 3: respostas Q-F1 a Q-F3 e Revisão 2 da Purchasing 10
+**Módulos afetados:** purchasing (specs e docs). Sem código de produção.
+### Decisões (usuário)
+- **Q-F1 B:** a lista de listas mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra. Reabre a decisão leve 8 (só a **última**, sem histórico).
+- **Q-F2 A:** prévia da próxima compra calculada na tela. **Q-F3:** cartões da Visão Geral sem legenda e sem atalhos (como o frame).
+### Alterado
+- [Purchasing 10](../../specs/purchasing/SPEC-10-PURCHASE-LISTS-PURCHASING.md) **Revisão 2**: `last_purchase` (`PurchaseListLastOrderOut`) na linha e no detalhe, `supplier_names` e `suppliers_count` na linha; casos 56 a 63; sem migração nova.
+- Specs de frontend [14](../../specs/purchasing/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md), [15](../../specs/purchasing/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md), [16](../../specs/purchasing/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) e [18](../../specs/purchasing/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) com as respostas; índice e roteiro atualizados. As specs de frontend continuam em backlog, a aprovar uma a uma.
+
 ## 2026-12-19 — Onda 3: specs de frontend (Purchasing 14 a 19) e roteiro proposto
 **Módulos afetados:** purchasing (specs e docs). Sem código de produção.
 ### Adicionado
