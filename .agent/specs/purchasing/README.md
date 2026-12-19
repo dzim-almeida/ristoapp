@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 22 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; design da Onda 2 **aprovado** (2026-12-18) e as specs de backend revisadas pela volta do design (**Revisão 1**: a requisição é a **Compra**, `CP-NNNN`; **Pedido** é o grupo de um fornecedor dentro da compra; entrega por fornecedor; [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md)); specs de frontend da Onda 2 **escritas e aprovadas em 2026-12-18** (Purchasing 05 a 09 e Transactions 22, [roteiro da Onda 2](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md)); Revisão 2 da Purchasing 02 (backend) escrita e aprovada** ([Onda 2](#onda-2-compra-rascunho-insumos-importantes-e-recebimento)). O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído. **Onda 3: specs de backend escritas e aprovadas em 2026-12-19 (Purchasing 10 a 13; Q1 a Q4 A e decisões leves)**, com as perguntas Q1 a Q4 e a lista de telas e estados para o design (seção "Onda 3" abaixo). **Design da Onda 3 aprovado em 2026-12-19 e specs de backend revisadas (Revisão 1): a recorrência virou "Lista de compra" e não gera rascunho** ([revisões](../../docs/purchasing/figma/REVISOES-ONDA-3.md)); specs de frontend e roteiro da Onda 3 ainda por escrever.
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 22 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; design da Onda 2 **aprovado** (2026-12-18) e as specs de backend revisadas pela volta do design (**Revisão 1**: a requisição é a **Compra**, `CP-NNNN`; **Pedido** é o grupo de um fornecedor dentro da compra; entrega por fornecedor; [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md)); specs de frontend da Onda 2 **escritas e aprovadas em 2026-12-18** (Purchasing 05 a 09 e Transactions 22, [roteiro da Onda 2](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md)); Revisão 2 da Purchasing 02 (backend) escrita e aprovada** ([Onda 2](#onda-2-compra-rascunho-insumos-importantes-e-recebimento)). O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído. **Onda 3: specs de backend escritas e aprovadas em 2026-12-19 (Purchasing 10 a 13; Q1 a Q4 A e decisões leves)**, com as perguntas Q1 a Q4 e a lista de telas e estados para o design (seção "Onda 3" abaixo). **Design da Onda 3 aprovado em 2026-12-19 e specs de backend revisadas (Revisão 1): a recorrência virou "Lista de compra" e não gera rascunho** ([revisões](../../docs/purchasing/figma/REVISOES-ONDA-3.md)); **specs de frontend da Onda 3 escritas em 2026-12-19 (Purchasing 14 a 19, backlog, aguardando aprovação uma a uma) e [roteiro da Onda 3](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) proposto**.
 
 ## Onde ler (nesta ordem)
 
@@ -244,7 +244,7 @@ Responsivo: celular e computador (P-03, "uso fácil"); a busca mais adicionar em
 
 ## Onda 3: listas de compra, Visão Geral e Análise de preços
 
-Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2026-12-19** pelo usuário ("aprovo todas as recomendações"): Q1 a Q4 **A** e as decisões leves. **Design da Onda 3 aprovado em 2026-12-19** ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)) e **specs revisadas na volta do design** (**Revisão 1**, [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md)): a **recorrência virou "Lista de compra"**, que não gera rascunho, e o status "Expirado" saiu. Specs de frontend e roteiro da Onda 3 **ainda não escritos** (fase 4, passos 3 a 6). Uma revisão toca o `inventory` (Inventory 55 Revisão 3: `LastPurchase.quantity_base`, resposta do usuário). Uma migração só, na Purchasing 10 (as tabelas da lista, a origem na compra e os índices da Visão Geral), como a Onda 2 fez na Purchasing 01. Numeração: segue a da série (a última spec, de frontend, é a 09).
+Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2026-12-19** pelo usuário ("aprovo todas as recomendações"): Q1 a Q4 **A** e as decisões leves. **Design da Onda 3 aprovado em 2026-12-19** ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)) e **specs revisadas na volta do design** (**Revisão 1**, [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md)): a **recorrência virou "Lista de compra"**, que não gera rascunho, e o status "Expirado" saiu. Specs de frontend da Onda 3 **escritas em 2026-12-19, em backlog e não aprovadas** ([seção abaixo](#specs-de-frontend-da-onda-3-fase-4)); [roteiro](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) **proposto, aguardando aprovação**. Uma revisão toca o `inventory` (Inventory 55 Revisão 3: `LastPurchase.quantity_base`, resposta do usuário). Uma migração só, na Purchasing 10 (as tabelas da lista, a origem na compra e os índices da Visão Geral), como a Onda 2 fez na Purchasing 01. Numeração: segue a da série (a última spec, de frontend, é a 09).
 
 | Ordem | Spec | Camada | Situação | Cobre | Decisões |
 |-------|------|--------|----------|-------|----------|
@@ -269,10 +269,10 @@ flowchart LR
   P02 --> P13["Purchasing 13<br/>Análise de preços"]
   P04 --> P13
   P10 & P11 & P12 & P13 -.-> D["Design da Onda 3 (aprovado)"]
-  D -.-> F["Specs de frontend da Onda 3 (fase 4, a escrever)"]
+  D -.-> F["Specs de frontend da Onda 3<br/>Purchasing 14 a 19 (backlog)"]
 ```
 
-Ordem de implementação sugerida (o roteiro sai na fase 4): Inventory 55 Revisão 3 → 10 → 11 → 12; a 13 não depende das outras e pode ir em paralelo.
+Ordem de implementação: Inventory 55 Revisão 3 → 10 → 11 → 12; a 13 não depende das outras e pode ir em paralelo. Frontend e gate: [roteiro da Onda 3](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
 
 ### Endpoints da Onda 3
 
@@ -357,6 +357,54 @@ Saíram, pela Revisão 1: `POST /recurrences/generate`, `PATCH .../status` (paus
 11. Período da lista pela data da compra (`placed_at`); rascunho e expirado pela criação (12 D3); fornecedor de outra empresa no filtro dá lista vazia (12 D7).
 12. Cards: compras do mês sem as canceladas; aguardando recebimento e rascunhos sem limite de mês (12 D5); `GET /purchases/summary` no lugar do `/overview/summary` do esboço (12 D2).
 13. Análise: só Concluída; referência congelada; pago vigente; linha sem referência aparece sem comparação; totais também por Pedido (13 D1 a D3, D5, D8).
+
+### Specs de frontend da Onda 3 (fase 4)
+
+Feature `frontend/src/features/purchasing/`, que lê a API `/api/v1/purchasing` (e `/inventory/suppliers` no filtro de fornecedor) com schema próprio. **Escritas em 2026-12-19, em backlog, não aprovadas**: o usuário aprova uma a uma. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md), seção "Onda 3" (lidos pelo Figma MCP em estrutura e textos; a comparação visual ficou "não verificada" porque a imagem é bloqueada pelo proxy). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
+
+| Spec | Arquivo | Camada | Situação | Depende de |
+|------|---------|--------|----------|------------|
+| Purchasing 14 — Base da Onda 3 e Fornecedores no menu Compras | [`SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md`](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) | Frontend | Backlog | Purchasing 05 a 09 de frontend; Purchasing 10 e 11 (backend, só a parte das listas) |
+| Purchasing 15 — Listas de compra: lista e detalhe | [`SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md`](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) | Frontend | Backlog (pergunta Q-F1) | Purchasing 14; Purchasing 10 (backend) |
+| Purchasing 16 — Nova lista e Editar lista | [`SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md`](./SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) | Frontend | Backlog (pergunta Q-F2; desenhos sem frame a aprovar) | Purchasing 15; Purchasing 10 (backend) |
+| Purchasing 17 — Nova compra a partir da lista | [`SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md`](./SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) | Frontend | Backlog | Purchasing 15, 06 e 07; Purchasing 10 e 11 (backend) |
+| Purchasing 18 — Visão Geral: cartões, filtros, atalhos e menu ⋯ | [`SPEC-18-FRONT-OVERVIEW-PURCHASING.md`](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md) | Frontend | Backlog (pergunta Q-F3) | Purchasing 14, 15, 05 e 09; Purchasing 12 e 11 (backend) |
+| Purchasing 19 — Análise de preços | [`SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md`](./SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) | Frontend | Backlog | Purchasing 14, 08 e 09; Purchasing 13 com a Revisão 1 (backend) |
+
+```mermaid
+flowchart LR
+  P10B["Purchasing 10<br/>backend"] -.gate.-> F14["Purchasing 14<br/>base e Fornecedores"]
+  P11B["Purchasing 11<br/>backend"] -.gate.-> F14
+  F14 --> F15["Purchasing 15<br/>listas: lista e detalhe"]
+  P10B -.gate.-> F15
+  F15 --> F16["Purchasing 16<br/>Nova e Editar lista"]
+  F15 --> F17["Purchasing 17<br/>compra a partir da lista"]
+  P11B -.gate.-> F17
+  F14 --> F18["Purchasing 18<br/>Visão Geral"]
+  F15 --> F18
+  P12B["Purchasing 12<br/>backend"] -.gate.-> F18
+  F14 --> F19["Purchasing 19<br/>Análise de preços"]
+  P13B["Purchasing 13<br/>backend"] -.gate.-> F19
+```
+
+Gate backend → frontend: cada spec de frontend é **verificada contra a pilha real** só quando a de backend que ela consome estiver implementada (14 listas e 15 a 17: Purchasing 10, e a 11 para a origem; 18: Purchasing 12; 19: Purchasing 13 com a Revisão 1). A parte de Fornecedores da 14 não tem gate. Até lá, testes com `axios-mock-adapter`, navegador com a API simulada e "não verificado" para a pilha real.
+
+**Perguntas abertas (antes de aprovar):**
+- **Q-F1** (Purchasing 15 §3.1): o frame mostra a "última compra" **da lista** e os "fornecedores" na linha e no detalhe; a Purchasing 10 não os tem (decisão leve 8). Recomendação **C**: Revisão 2 da Purchasing 10 só com a última compra feita a partir da lista (pelo `source_list_id`); a coluna "Fornecedores" sai.
+- **Q-F2** (Purchasing 16 D3): a prévia "Próxima compra" no formulário não tem rota. Recomendação **A**: calcular na tela com a mesma regra do backend, só para exibir.
+- **Q-F3** (Purchasing 18 §3.1): o frame (como o usuário o deixou) mostra os cartões sem legenda nem atalho; os textos aprovados e a decisão 6 pedem os dois. Recomendação **A**: legenda e atalho pelos textos aprovados.
+
+| Rota | Nome | Tela | Spec |
+|------|------|------|------|
+| `/compras` | `compras` → `compras-lista` | Visão Geral: cartões, filtros (`?de`, `?ate`, `?fornecedor`), menu ⋯ | Purchasing 18 (sobre a 05) |
+| `/compras/fornecedores` · `/novo` · `/:supplierId` | `compras-fornecedores`, `compras-fornecedor-novo`, `compras-fornecedor` | Fornecedores (telas da Onda 1) | Purchasing 14 |
+| `/estoque/fornecedores…` | — | Redirecionam para `/compras/fornecedores…` (com a `query`) | Purchasing 14 |
+| `/compras/listas` | `compras-listas` | Listas de compra | Purchasing 15 |
+| `/compras/listas/nova` | `compras-listas-nova` | Nova lista | Purchasing 16 |
+| `/compras/listas/:listId` | `compras-listas-lista` | Detalhe da lista | Purchasing 15 |
+| `/compras/listas/:listId/editar` | `compras-listas-editar` | Editar lista | Purchasing 16 |
+| `/compras/nova?lista={id}` | `compras-nova` | Nova compra a partir da lista | Purchasing 17 |
+| `/compras/:purchaseId?vista=analise` | `compras-compra` | Análise de preços (compra Concluída) | Purchasing 19 |
 
 ### Telas e estados da Onda 3 (insumo do design, fase 3)
 

@@ -1,5 +1,15 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Onda 3: specs de frontend (Purchasing 14 a 19) e roteiro proposto
+**Módulos afetados:** purchasing (specs e docs). Sem código de produção.
+### Adicionado
+- Specs de frontend da Onda 3, em backlog e **não aprovadas**: [Purchasing 14](../../specs/purchasing/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (base das listas e Fornecedores em `/compras/fornecedores`, com redirecionamento das rotas antigas), [15](../../specs/purchasing/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (Listas de compra: lista e detalhe), [16](../../specs/purchasing/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) (Nova lista e Editar lista, inativar e excluir), [17](../../specs/purchasing/SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) (Nova compra a partir da lista, sobre o rascunho da Purchasing 06), [18](../../specs/purchasing/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) (Visão Geral: cartões, filtros de período e fornecedor, botões e menu ⋯ por situação) e [19](../../specs/purchasing/SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) (Análise de preços), cada uma com o Inventário do Figma e a tabela campo do frame × campo da API.
+- [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](../../specs/purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-3.md), **proposto**: ordem B0 a B4 e F1 a F6, gate e verificação final; seção da Onda 3 no [índice](../../specs/purchasing/README.md) com rotas e dependências.
+### Pendente (decisões do usuário)
+- **Q-F1:** o frame das listas mostra a "última compra" da lista e os "fornecedores", que a Purchasing 10 não tem (decisão leve 8). Recomendação C: Revisão 2 da Purchasing 10 só com a última compra.
+- **Q-F2:** prévia da próxima compra no formulário (recomendação A: calcular na tela). **Q-F3:** legenda e atalho dos cartões da Visão Geral (recomendação A: os textos aprovados).
+- Desenhos mínimos sem frame marcados "proposta, a aprovar" (Nova lista, diálogos, estados, menu ⋯ das situações sem frame, celular). Comparação visual com os frames: não verificada (o Figma MCP leu estrutura e textos; a imagem é bloqueada pelo proxy).
+
 ## 2026-12-19 — Onda 3: volta do design, revisões das specs de backend (Revisão 1)
 **Módulos afetados:** purchasing (specs e docs), inventory (nota de revisão na Inventory 55). Sem código de produção.
 ### Alterado

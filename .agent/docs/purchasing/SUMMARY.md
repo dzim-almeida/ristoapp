@@ -1,6 +1,6 @@
 # Purchasing — Resumo da implementação
 
-_Última atualização: 2026-12-19 (Onda 2 de Compras implementada: backend Purchasing 01 a 04 e frontend Purchasing 05 a 09)_
+_Última atualização: 2026-12-19 (Onda 2 de Compras implementada; specs de frontend da Onda 3 escritas, aguardando aprovação)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -31,7 +31,7 @@ Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `
 
 ## Pendências conhecidas
 - Fornecedor no detalhe do insumo (Inventory 56) e na Nova movimentação (Transactions 23) prontos; a lista de mudanças de preço fica para a Análise de preços da Onda 3 (a API não tem rota de histórico).
-- Onda 3 (listas de compra, Visão Geral completa, Análise de preços e Fornecedores no menu Compras): specs de backend Purchasing 10 a 13 aprovadas em 2026-12-19 e **revisadas depois do design** (Revisão 1: a recorrência virou "Lista de compra", sem geração nem "Expirado"; ver [`REVISOES-ONDA-3.md`](./figma/REVISOES-ONDA-3.md) e o [índice](../../specs/purchasing/README.md)). Faltam as specs de frontend e o roteiro da Onda 3; a Inventory 55 Revisão 3 (`LastPurchase.quantity_base`) entra antes da Purchasing 10.
+- Onda 3 (listas de compra, Visão Geral completa, Análise de preços e Fornecedores no menu Compras): specs de backend Purchasing 10 a 13 aprovadas em 2026-12-19 e **revisadas depois do design** (Revisão 1: a recorrência virou "Lista de compra", sem geração nem "Expirado"; ver [`REVISOES-ONDA-3.md`](./figma/REVISOES-ONDA-3.md) e o [índice](../../specs/purchasing/README.md)). Specs de frontend Purchasing 14 a 19 **escritas em 2026-12-19, em backlog, aguardando aprovação** (perguntas Q-F1 a Q-F3 e desenhos sem frame no [índice](../../specs/purchasing/README.md#specs-de-frontend-da-onda-3-fase-4)); [roteiro da Onda 3](../../specs/purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-3.md) **proposto**. A Inventory 55 Revisão 3 (`LastPurchase.quantity_base`) entra antes da Purchasing 10.
 - Receber em outra unidade ou embalagem, observação da entrega e corrigir a data da entrega: fora da Onda 2 (specs 08 e 09, "Fora do escopo").
 - A FK composta `(company_id, delivery_id)` só garante a empresa, não a compra da entrega (Purchasing 01, Revisão 2): a integridade "entrega da mesma compra" é do serviço.
 - Verificação no navegador contra a pilha real (backend e Vite locais, Playwright, 1280 e 390 px) em 2026-12-19: lista, Nova compra, salvar, "Fazer compra", entregas por Pedido (inclusive "Não veio" e fornecedor inativo com "Receber sem fornecedor"), Movimentações com a origem Compras, corrigir valor com senha errada e certa, cancelar recebimento, "Concluir compra", "Cancelar compra" e duas abas no mesmo rascunho. **Não verificados no navegador:** fluxos com estoquista e cozinheiro (ícone ⋯ e `/compras`, cobertos só por testes de componente e de rota), Sugestão com base de consumo (precisa de duas contagens validadas) e a comparação visual com os frames do Figma.
