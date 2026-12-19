@@ -1,5 +1,13 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 11: origem da compra (backend)
+**Módulos afetados:** purchasing (backend). Sem migração (as colunas vieram na Purchasing 10) nem rota nova.
+### Adicionado
+- `POST /purchases` aceita `source_list_id`: a lista é lida com `FOR KEY SHARE` (a exclusão a trava com `FOR UPDATE`, sem deadlock) e a compra grava a origem com a cópia do nome de agora. Lista inexistente ou de outra empresa: `404 PURCHASE_LIST_NOT_FOUND` com `field=source_list_id`, nada gravado e o contador `CP-` intacto; lista Inativa é aceita.
+- `source_list` (`id`, `name`; `id` nulo depois de excluir a lista; `null` sem origem) em `PurchaseOut` e `PurchaseListOut`, sem consulta a mais. O `PATCH` não aceita `source_list_id` (`422`).
+### Verificado
+- Casos 01 a 14 de `test_purchase_origin.py`; suíte completa do backend (ver o resumo).
+
 > Entradas anteriores a 2026-12-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 ## 2026-12-19 — Purchasing 10: listas de compra e a migração da Onda 3 (backend)
@@ -9,7 +17,7 @@
 - Leitura: `next_dates` (até duas) e `due_today` calculados a cada resposta; por insumo, o fornecedor mostrado (o da última compra, mesmo inativo ou desvinculado; sem histórico, o de menor preço), a última compra (quantidade, preço e data), o preço de referência e o `problem` (`item_inactive`, `supplier_unavailable`). Revisão 2: `last_purchase` (última compra feita a partir da lista, sem rascunho) na linha e no detalhe, `supplier_names` e `suppliers_count` na linha. Número fixo de consultas para qualquer número de insumos ou listas.
 - Erros novos: `PURCHASE_LIST_NOT_FOUND`, `PURCHASE_LIST_NAME_TAKEN`, `PURCHASE_LIST_CHANGED`, `PURCHASE_LIST_LIMIT_REACHED` (50 por empresa), `PURCHASE_LIST_STARTS_IN_PAST`.
 - Migração `7d6ec646cf40` (encadeada em `345c6ac08893`): tabelas `purchase_lists` e `purchase_list_items`, `purchases.source_list_id` e `source_list_name` (FK composta `RESTRICT`, `CHECK` da cópia do nome) e os índices da Visão Geral (`ix_purchases_company_placed`, `ix_purchases_company_source_list`, `ix_purchase_items_company_supplier`, `ix_purchase_receipts_company_active_received`). Nenhum `CHECK` existente muda; as compras da Onda 2 ficam com a origem nula.
-- Excluir a lista limpa a origem das compras (`FOR UPDATE` na lista; a cópia do nome fica). Nenhuma rota grava a origem ainda: é a [Purchasing 11](../../specs/purchasing/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md).
+- Excluir a lista limpa a origem das compras (`FOR UPDATE` na lista; a cópia do nome fica). Nenhuma rota grava a origem ainda: é a [Purchasing 11](../../specs/purchasing/completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md).
 ### Verificado
 - Casos 01 a 63 (calendário, rotas, constraints, concorrência, migração); ver o resumo e o estado do `downgrade` na spec.
 
@@ -35,7 +43,7 @@
 ## 2026-12-19 — Onda 3: volta do design, revisões das specs de backend (Revisão 1)
 **Módulos afetados:** purchasing (specs e docs), inventory (nota de revisão na Inventory 55). Sem código de produção.
 ### Alterado
-- A **recorrência virou "Lista de compra"** e não gera rascunho (decisão 1 do design). [Purchasing 10](../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) reescrita (só os insumos; `next_dates` e `due_today` calculados na leitura; situação Ativa/Inativa no `PATCH`; migração sem `expired`) e [Purchasing 11](../../specs/purchasing/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) reescrita (sai a geração e o "Expirado"; fica a origem da compra, `source_list`). Os arquivos foram renomeados.
+- A **recorrência virou "Lista de compra"** e não gera rascunho (decisão 1 do design). [Purchasing 10](../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) reescrita (só os insumos; `next_dates` e `due_today` calculados na leitura; situação Ativa/Inativa no `PATCH`; migração sem `expired`) e [Purchasing 11](../../specs/purchasing/completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) reescrita (sai a geração e o "Expirado"; fica a origem da compra, `source_list`). Os arquivos foram renomeados.
 - [Purchasing 12](../../specs/purchasing/SPEC-12-OVERVIEW-PURCHASING.md): sai o `status=expired`; atalho "Listas de compra". [Purchasing 13](../../specs/purchasing/SPEC-13-PRICE-ANALYSIS-PURCHASING.md): `quantity_effect`, `without_reference_paid`, `not_received_estimated` e `estimated_total` por linha, para o texto do "resto da diferença".
 - [Inventory 55](../../specs/inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) **Revisão 3** (`LastPurchase.quantity_base`); notas nas concluídas [Purchasing 02](../../specs/purchasing/completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (origem; a quantidade zerada fica só na tela, o `CHECK` não muda) e [Purchasing 05](../../specs/purchasing/completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (menu ⋯ por linha, para a spec de frontend da Onda 3).
 ### Adicionado
@@ -48,7 +56,7 @@
 ## 2026-12-19 — Onda 3: specs de backend de Compras (Purchasing 10 a 13)
 **Módulos afetados:** purchasing (specs de backend, índice). Sem código de produção.
 ### Adicionado
-- [Purchasing 10](../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (recorrências: cadastro, calendário diário, semanal, quinzenal e mensal, pausar, reativar, excluir; a migração única da Onda 3), [11](../../specs/purchasing/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`POST /recurrences/generate`: o rascunho da ocorrência mais recente e o anterior "Expirado" na mesma transação; `PURCHASE_EXPIRED`), [12](../../specs/purchasing/SPEC-12-OVERVIEW-PURCHASING.md) (Visão Geral: período e fornecedor em `GET /purchases`, cards em `GET /purchases/summary`) e [13](../../specs/purchasing/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) (Análise de preços da compra Concluída).
+- [Purchasing 10](../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (recorrências: cadastro, calendário diário, semanal, quinzenal e mensal, pausar, reativar, excluir; a migração única da Onda 3), [11](../../specs/purchasing/completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`POST /recurrences/generate`: o rascunho da ocorrência mais recente e o anterior "Expirado" na mesma transação; `PURCHASE_EXPIRED`), [12](../../specs/purchasing/SPEC-12-OVERVIEW-PURCHASING.md) (Visão Geral: período e fornecedor em `GET /purchases`, cards em `GET /purchases/summary`) e [13](../../specs/purchasing/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) (Análise de preços da compra Concluída).
 - No índice: endpoints, mapa de dependências, perguntas Q1 a Q4 (specs escritas com a recomendação A), decisões leves e a lista de telas e estados da Onda 3 para o design.
 ### Decisões
 - Usuário (2026-12-19): "aprovo todas as recomendações": Q1 A (recorrência guarda a quantidade), Q2 A (rota própria de geração), Q3 A (valor comprado = recebimentos ativos pela data da entrega), Q4 A (impacto sobre a quantidade recebida), as 13 decisões leves e Fornecedores no menu Compras (mover, com redirecionamento; fica para o design e o frontend).

@@ -21,6 +21,7 @@ _Última atualização: 2026-12-19 (Purchasing 10, listas de compra, e a Invento
 | Frontend | Fornecedor opcional na Entrada da Nova movimentação, com o aviso de que o custo atualiza o preço dele | Transactions 23 |
 | Frontend | Fornecedores no detalhe do insumo (cartão com preço, origem e data da última mudança; vincular, editar preço e desvincular) | Inventory 56 |
 | Backend | Listas de compra (`/purchase-lists`): cadastro, edição com situação e insumos, exclusão, calendário indicativo (`next_dates`, `due_today`), fornecedor, última compra, preço e aviso por insumo, última compra e fornecedores na linha; migração `7d6ec646cf40` (listas, origem da compra e índices da Visão Geral); `LastPurchase.quantity_base` no `inventory` | Purchasing 10, Inventory 55 Revisão 3 |
+| Backend | Origem da compra: `POST /purchases` com `source_list_id` e `source_list` (`id`, `name`) nas leituras; o nome é copiado na criação e sobrevive à exclusão da lista | Purchasing 11 |
 
 Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `docs/inventory/SUMMARY.md`.
 

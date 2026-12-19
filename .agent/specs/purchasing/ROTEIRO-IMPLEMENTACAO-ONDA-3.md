@@ -62,7 +62,7 @@ As setas pontilhadas são o **gate** (§4). O frontend pode escrever e testar an
 |---|------|----------------------|--------|------------|--------|
 | B0 | [Inventory 55 Revisão 3](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) — `LastPurchase.quantity_base` | `inventory` | Backend | Onda 2 | `tdd` |
 | B1 | [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) — listas de compra e a migração da Onda 3 | `purchasing` | Backend + migração | B0 | `tdd`, `migration` |
-| B2 | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) — origem da compra | `purchasing` | Backend | B1 | `tdd` |
+| B2 | [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) — origem da compra | `purchasing` | Backend | B1 | `tdd` |
 | B3 | [Purchasing 12](./SPEC-12-OVERVIEW-PURCHASING.md) — filtros e cartões da Visão Geral | `purchasing` | Backend | B1 (índices), B2 (`source_list` na linha) | `tdd` |
 | B4 | [Purchasing 13](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) — Análise de preços (com a Revisão 1) | `purchasing` | Backend | Onda 2 (pode ir em paralelo a B1–B3) | `tdd` |
 | F1 | [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) — base da Onda 3 e Fornecedores no menu Compras | `purchasing` | Frontend | Gate B1 e B2 (só a parte das listas) | `tdd` |

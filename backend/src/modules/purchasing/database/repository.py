@@ -247,6 +247,20 @@ async def get_purchase_list(
     return await session.scalar(stmt)
 
 
+async def get_purchase_list_for_share(
+    session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID
+) -> PurchaseList | None:
+    """The list of the company with FOR KEY SHARE: it conflicts with the FOR UPDATE of the deletion, not with
+    the edits (FOR NO KEY UPDATE), and keeps the list alive until the purchase that points to it is written.
+    Both start from the list, so there is no deadlock (`_shared/2026-12-12`)."""
+    stmt = (
+        select(PurchaseList)
+        .where(PurchaseList.id == list_id, PurchaseList.company_id == company_id)
+        .with_for_update(read=True, key_share=True)
+    )
+    return await session.scalar(stmt)
+
+
 async def get_purchase_list_items(
     session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
 ) -> list[PurchaseListItem]:

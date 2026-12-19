@@ -159,9 +159,9 @@ def invalid_password() -> AppError:
 # --- purchase lists (Purchasing 10 §4.6) ----------------------------------------------------------
 
 
-def purchase_list_not_found() -> AppError:
-    # Also for a list of another company
-    return NotFoundError(code="PURCHASE_LIST_NOT_FOUND", message="Lista de compra não encontrada.")
+def purchase_list_not_found(field: str | None = None) -> AppError:
+    # Also for a list of another company; `field` points at the body when it came as `source_list_id`
+    return NotFoundError(code="PURCHASE_LIST_NOT_FOUND", message="Lista de compra não encontrada.", field=field)
 
 
 def purchase_list_name_taken() -> AppError:

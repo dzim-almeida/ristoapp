@@ -52,6 +52,7 @@ from src.modules.purchasing.schemas.purchases import (
     PurchaseItemOut,
     PurchaseListOut,
     PurchaseOut,
+    PurchaseSourceListOut,
     ReceiptOut,
     SupplierOrderOut,
     SupplierOrderStatus,
@@ -74,6 +75,13 @@ _ZERO = Decimal(0)
 def _display_status(status: str) -> PurchaseDisplayStatus:
     """The stored status is the displayed one: no deadline, nothing computed on read (decision 13)."""
     return PurchaseDisplayStatus(status)
+
+
+def _source_list(purchase: Purchase) -> PurchaseSourceListOut | None:
+    """The origin of the purchase; the name is the copy made when it was created (Purchasing 11 §6.2)."""
+    if purchase.source_list_name is None:
+        return None
+    return PurchaseSourceListOut(id=purchase.source_list_id, name=purchase.source_list_name)
 
 
 def _money(value: Decimal) -> Decimal:
@@ -365,6 +373,7 @@ async def build_purchase_out(
         active_receipts=len(receipts.active),
         items=[_line_out(line, context=context, receipts=receipts) for line in lines],
         orders=orders,
+        source_list=_source_list(purchase),
     )
 
 
@@ -436,6 +445,7 @@ async def list_purchases(
                 items_count=sum(row.lines for row in rows),
                 supplier_names=names,
                 suppliers_count=len(suppliers),
+                source_list=_source_list(purchase),
             )
         )
     return out, total

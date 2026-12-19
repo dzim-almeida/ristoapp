@@ -2,15 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (lista, colunas `source_list_*` e migração); [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (compra e rascunho) |
+| Dependências | [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (lista, colunas `source_list_*` e migração); [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (compra e rascunho) |
 | Bloqueia     | Specs de frontend da Onda 3: "Fazer compra" na lista, a linha "CP-0047 · da lista {nome}" e o aviso "Criada a partir da lista {nome}" |
-| Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 10 e 13 (corrigida); [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-03, R-06. **Design aprovado (2026-12-19):** frame "Listas de compra 04 · Nova compra a partir da lista" em [`LINKS.md`](../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 10 e 13 (corrigida); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-03, R-06. **Design aprovado (2026-12-19):** frame "Listas de compra 04 · Nova compra a partir da lista" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
 > **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3.
 >
-> **Revisão 1 (2026-12-19) — a geração de rascunho sai (design da Onda 3, usuário):** a recorrência virou **lista de compra** e **não gera rascunho** (decisão 1 do [`LINKS.md`](../../docs/purchasing/figma/LINKS.md)). Esta spec foi reescrita (arquivo renomeado de `SPEC-11-RECURRENCE-DRAFTS-PURCHASING.md`). **Saem:** `POST /recurrences/generate`, `GenerationOut`, o status `expired` e o filtro "Expirados", `PURCHASE_EXPIRED`, a expiração do rascunho anterior (R-04), a concorrência da geração e a `build_generated_lines`. **Fica só** a parte que a tela ainda precisa do backend: a compra guarda **de que lista veio** (`source_list`), para escrever "CP-0047 · da lista {nome}" e "Criada a partir da lista {nome}". Montar as linhas da Nova compra é **só da tela**, a partir do detalhe da lista ([Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) §6.7): nenhuma rota "itens da lista para a compra" ([`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, item 3).
+> **Revisão 1 (2026-12-19) — a geração de rascunho sai (design da Onda 3, usuário):** a recorrência virou **lista de compra** e **não gera rascunho** (decisão 1 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). Esta spec foi reescrita (arquivo renomeado de `SPEC-11-RECURRENCE-DRAFTS-PURCHASING.md`). **Saem:** `POST /recurrences/generate`, `GenerationOut`, o status `expired` e o filtro "Expirados", `PURCHASE_EXPIRED`, a expiração do rascunho anterior (R-04), a concorrência da geração e a `build_generated_lines`. **Fica só** a parte que a tela ainda precisa do backend: a compra guarda **de que lista veio** (`source_list`), para escrever "CP-0047 · da lista {nome}" e "Criada a partir da lista {nome}". Montar as linhas da Nova compra é **só da tela**, a partir do detalhe da lista ([Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) §6.7): nenhuma rota "itens da lista para a compra" ([`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, item 3).
 
 ---
 
@@ -106,18 +106,18 @@ Se `source_list_id` veio: lê a lista da empresa com **`FOR KEY SHARE`** (`repos
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): nota (já escrita): `CreatePurchaseRequest.source_list_id`, `source_list` nas saídas.
+- [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): nota (já escrita): `CreatePurchaseRequest.source_list_id`, `source_list` nas saídas.
 - `docs/purchasing/ACORDO.md` §4: "Expirado" e `PURCHASE_EXPIRED` ficam como **cancelados** (decisão 1 do design); nota ao concluir.
-- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](./README.md).
+- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
 
 ## 9. Critérios de aceite
 
-- [ ] `POST /purchases` com `source_list_id` grava a origem e a cópia do nome; sem ele, a compra fica sem origem (casos 01 a 03).
-- [ ] Lista de outra empresa ou inexistente: `404`, nada gravado; lista Inativa aceita (casos 04 a 06).
-- [ ] O `PATCH` não muda a origem (caso 07).
-- [ ] As leituras trazem `source_list`, com o nome copiado depois de renomear e `id = null` depois de excluir (casos 08 a 10).
-- [ ] Mesma lista origina várias compras (caso 11); sem consulta a mais nas listas (caso 12); concorrência com a exclusão da lista sem `500` (caso 13); cozinheiro `403` (caso 14).
-- [ ] Suíte completa do backend verde.
+- [x] `POST /purchases` com `source_list_id` grava a origem e a cópia do nome; sem ele, a compra fica sem origem (casos 01 a 03).
+- [x] Lista de outra empresa ou inexistente: `404`, nada gravado; lista Inativa aceita (casos 04 a 06).
+- [x] O `PATCH` não muda a origem (caso 07).
+- [x] As leituras trazem `source_list`, com o nome copiado depois de renomear e `id = null` depois de excluir (casos 08 a 10).
+- [x] Mesma lista origina várias compras (caso 11); sem consulta a mais nas listas (caso 12); concorrência com a exclusão da lista sem `500` (caso 13); cozinheiro `403` (caso 14).
+- [x] Suíte completa do backend verde.
 
 ## 10. Casos de teste
 
@@ -139,3 +139,8 @@ Se `source_list_id` veio: lê a lista da empresa com **`FOR KEY SHARE`** (`repos
 | 12 | Lista de compras com 1 e 20 compras, com e sem origem | Mesmo número de consultas |
 | 13 | Criar com origem e excluir a lista ao mesmo tempo (`committed_company`) | Ou a compra nasce e a exclusão limpa a origem, ou o `POST` dá `404`; nunca `500` |
 | 14 | Cozinheiro em `POST /purchases` | `403 FORBIDDEN_ROLE` (regressão) |
+
+> **Revisão 2 (2026-12-19) — notas da implementação (sem mudar contrato):**
+> 1. `get_purchase_list_for_share` trava a lista com `FOR KEY SHARE` **antes** de `build_lines`; com a trava, a lista não some entre a leitura e o `INSERT`, então o `IntegrityError` da FK que o §6.1 previa como rede de segurança não é capturado (não há como acontecer). A concorrência com a exclusão (caso 13) é coberta pela trava: o `DELETE` espera a criação.
+> 2. `errors.purchase_list_not_found` ganhou o parâmetro opcional `field` (Purchasing 10 o usava sem campo).
+> 3. Caso 13 roda sem monkeypatch de atraso: aceita `201` ou `404` e nunca `500`.

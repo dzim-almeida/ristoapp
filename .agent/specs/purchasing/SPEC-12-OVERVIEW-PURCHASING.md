@@ -4,14 +4,14 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
+| Dependências | [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
 | Bloqueia     | Spec de frontend da Visão Geral (fase 4) |
 | Referência   | [Acordo](../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03, T-03, §12 ("lista e cards: paginação e contagem no servidor, em uma consulta agregada"), Q-04, Q-07. **Design aprovado (2026-12-19):** frame "Visão Geral 01 · Compras" em [`LINKS.md`](../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
 > **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q3 A** (o que é "valor comprado no mês") (soma do valor pago dos recebimentos ativos pela data da entrega). Ver o índice, [perguntas da Onda 3](./README.md#perguntas-da-onda-3).
 
 > **Revisão 1 (2026-12-19) — Visão Geral desenhada, sem "Expirado" (design da Onda 3, usuário):** o design aprovou a Visão Geral como a **lista `/compras` existente** com os 4 cartões (`BaseStatCard`), os filtros de período e fornecedor e os botões "Listas de compra" e "Fornecedores" no cabeçalho (decisão 6 do [`LINKS.md`](../../docs/purchasing/figma/LINKS.md)). **Nenhum campo da API muda.** O que muda nesta spec:
-> 1. **Sai o status `expired`** (a recorrência não gera mais rascunho, [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) Revisão 1): `status=expired` deixa de existir no filtro (`422`), o período por criação vale só para `draft`, e o card "Rascunhos abertos" não precisa excluir o expirado.
+> 1. **Sai o status `expired`** (a recorrência não gera mais rascunho, [Purchasing 11](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) Revisão 1): `status=expired` deixa de existir no filtro (`422`), o período por criação vale só para `draft`, e o card "Rascunhos abertos" não precisa excluir o expirado.
 > 2. **Nome do atalho:** "Recorrências" vira "Listas de compra" (V-03; só texto de tela).
 > 3. **Menu ⋯ por linha** (Abrir compra, Receber entrega, Cancelar compra), os atalhos dos cartões ("Ver compras feitas", "Ver rascunhos") e os textos ("dezembro de 2026", "entregas recebidas em dezembro") são **de tela**: a spec de frontend da Onda 3 os desenha. A linha da lista ganha `source_list` da Purchasing 11, só para escrever "CP-0047 · da lista {nome}".
 > 4. O desenho não pede nenhum campo novo nos cartões: `purchased_total` continua a soma do valor pago dos recebimentos ativos pela data da entrega (Q3 A).

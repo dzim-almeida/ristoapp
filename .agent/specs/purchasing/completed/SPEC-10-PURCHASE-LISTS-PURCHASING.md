@@ -5,12 +5,12 @@
 | Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md) (tabelas da compra), [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`pricing`, `PurchaseItemOptionOut`, `SuggestionSource`), [Inventory 55](../../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) **Revisão 3** (`LastPurchase.quantity_base`) |
-| Bloqueia     | [Purchasing 11](../SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra, nesta migração), [Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md) (índices da Visão Geral nesta migração); specs de frontend da Onda 3 |
+| Bloqueia     | [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (origem da compra, nesta migração), [Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md) (índices da Visão Geral nesta migração); specs de frontend da Onda 3 |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 10, 11 e 14; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06, T-01, T-03. Precedente de calendário: rotinas da Contagem ([Stock-Count 03](../../stock-count/completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md)), `stock_count/services/recurrence.py`. **Design aprovado (2026-12-19):** frames "Listas de compra 01 a 04" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
 > **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3.
 >
-> **Revisão 1 (2026-12-19) — a recorrência virou "Lista de compra" (design da Onda 3, usuário):** o usuário trocou o comportamento no design (decisão 1 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). A recorrência **não gera rascunho**: é uma **lista** salva com os insumos e um calendário **só indicativo**; "Fazer compra" abre a Nova compra já montada ([Purchasing 11](../SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)). Esta spec foi reescrita (arquivo renomeado de `SPEC-10-RECURRENCES-PURCHASING.md`). O que mudou, em ordem:
+> **Revisão 1 (2026-12-19) — a recorrência virou "Lista de compra" (design da Onda 3, usuário):** o usuário trocou o comportamento no design (decisão 1 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). A recorrência **não gera rascunho**: é uma **lista** salva com os insumos e um calendário **só indicativo**; "Fazer compra" abre a Nova compra já montada ([Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)). Esta spec foi reescrita (arquivo renomeado de `SPEC-10-RECURRENCES-PURCHASING.md`). O que mudou, em ordem:
 > 1. **Vocabulário:** recorrência → lista de compra (`purchase_lists`, `purchase_list_items`, `/purchase-lists`, `PURCHASE_LIST_*`); `paused` → `inactive`.
 > 2. **Só os insumos (a Q1 A cai):** a lista não guarda quantidade, unidade, embalagem nem fornecedor. A leitura devolve, por insumo, o fornecedor sugerido, a última compra (quantidade e data) e o preço de referência.
 > 3. **Calendário indicativo:** sem `next_occurrence_on`, sem `last_occurrence_on`, sem geração. A leitura calcula `next_dates` (até duas datas) e `due_today` ("Para hoje").
@@ -37,7 +37,7 @@
 
 ## 1. Objetivo
 
-Cadastrar **listas de compra** (R-01): nome, descrição, **calendário indicativo** (diária, semanal, quinzenal ou mensal) e os **insumos** que a equipe compra sempre. A lista pode ser **editada**, **inativada**, **reativada** e **excluída**. Ela **não gera nada**: o calendário só diz "Para hoje" e "Próxima compra". Para cada insumo, a leitura mostra o fornecedor que a Nova compra vai usar, a última compra e o preço de referência. Esta spec também traz a **migração única da Onda 3**: as tabelas da lista, a origem na compra (usada pela [Purchasing 11](../SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)) e os índices da Visão Geral ([Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md)).
+Cadastrar **listas de compra** (R-01): nome, descrição, **calendário indicativo** (diária, semanal, quinzenal ou mensal) e os **insumos** que a equipe compra sempre. A lista pode ser **editada**, **inativada**, **reativada** e **excluída**. Ela **não gera nada**: o calendário só diz "Para hoje" e "Próxima compra". Para cada insumo, a leitura mostra o fornecedor que a Nova compra vai usar, a última compra e o preço de referência. Esta spec também traz a **migração única da Onda 3**: as tabelas da lista, a origem na compra (usada pela [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)) e os índices da Visão Geral ([Purchasing 12](../SPEC-12-OVERVIEW-PURCHASING.md)).
 
 ## 2. Escopo
 
@@ -50,7 +50,7 @@ Cadastrar **listas de compra** (R-01): nome, descrição, **calendário indicati
 
 **Fora do escopo**
 - Gerar rascunho, expirar, agendador, notificação, lembrete, horário e responsável: **não existem** (decisão 1 do design; acordo §7).
-- Gravar a origem na compra e a rota da compra: [Purchasing 11](../SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md). Nesta spec as colunas existem, e nenhuma rota as grava.
+- Gravar a origem na compra e a rota da compra: [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md). Nesta spec as colunas existem, e nenhuma rota as grava.
 - Quantidade, unidade, embalagem e fornecedor por insumo na lista: fora (decisão 2 do design).
 - Histórico de compras por lista: fora (decisão 4 do design); a leitura mostra só a última compra **do insumo**.
 - Frequência "personalizada" do texto original (`anexos/RistoApp_Compras_Recorrentes.md` §3): fora (D2).
@@ -361,7 +361,7 @@ O dia vira à meia-noite do fuso da lista (D4). A lista é **indicativa**: nada 
 
 ### 6.6. Excluir (`purchase_lists.delete_purchase_list`)
 
-Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação da compra, [Purchasing 11](../SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) §6.1: uma compra em criação termina antes, e a exclusão a enxerga) + `populate_existing` → `404` → `UPDATE purchases SET source_list_id = NULL WHERE company_id = ctx.company_id AND source_list_id = :id` (a cópia `source_list_name` fica) → apaga a lista (os insumos vão pela cascata) → `commit`. Log `purchase_list_deleted`.
+Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação da compra, [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) §6.1: uma compra em criação termina antes, e a exclusão a enxerga) + `populate_existing` → `404` → `UPDATE purchases SET source_list_id = NULL WHERE company_id = ctx.company_id AND source_list_id = :id` (a cópia `source_list_name` fica) → apaga a lista (os insumos vão pela cascata) → `commit`. Log `purchase_list_deleted`.
 
 ### 6.7. Leituras (`purchase_list_reads`)
 

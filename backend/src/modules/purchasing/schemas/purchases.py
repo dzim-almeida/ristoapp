@@ -132,6 +132,7 @@ class CreatePurchaseRequest(BaseModel):
     name: PurchaseName
     description: Annotated[PurchaseDescription | None, BeforeValidator(blank_to_none)] = None
     items: list[PurchaseItemRequest] = Field(default_factory=list, max_length=PURCHASE_ITEMS_MAX)
+    source_list_id: uuid.UUID | None = None  # the list "Fazer compra" came from; set only here (Purchasing 11)
 
     @model_validator(mode="after")
     def items_once(self) -> Self:
@@ -325,6 +326,13 @@ class PurchaseItemOut(BaseModel):
     missed_delivery: MissedDeliveryOut | None  # pending line that did not come in a delivery
 
 
+class PurchaseSourceListOut(BaseModel):
+    """The list a purchase came from (Purchasing 11)."""
+
+    id: uuid.UUID | None  # None once the list was deleted
+    name: str  # copy of the name when the purchase was created
+
+
 class PurchaseOut(BaseModel):
     id: uuid.UUID
     code: str  # "CP-0042"
@@ -347,6 +355,7 @@ class PurchaseOut(BaseModel):
     active_receipts: int  # the screen enables "Cancelar compra" only with zero
     items: list[PurchaseItemOut]  # by position
     orders: list[SupplierOrderOut]  # the Pedidos (Revision 1); [] on a draft
+    source_list: PurchaseSourceListOut | None  # None when the purchase did not come from a list
 
 
 class PurchaseListOut(BaseModel):
@@ -365,6 +374,7 @@ class PurchaseListOut(BaseModel):
     items_count: int
     supplier_names: list[str]  # distinct, by name, at most 3
     suppliers_count: int  # distinct suppliers of the lines
+    source_list: PurchaseSourceListOut | None
 
 
 class PurchaseItemOptionOut(BaseModel):
