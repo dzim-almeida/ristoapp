@@ -24,16 +24,21 @@ const rowErrors = computed(() =>
 </script>
 
 <template>
-  <BaseCard data-field="items" class="flex flex-col gap-4">
-    <PurchaseItemSearchField
-      :existing-keys="items.map((each) => each.item.id)"
-      :disabled="atLimit"
-      :disabled-hint="atLimit ? 'Limite de 100 insumos por lista.' : null"
-      placeholder="Buscar insumo por nome para adicionar à lista"
-      already-label="Já na lista"
-      @select="emit('select', $event)"
-    />
-    <p v-if="errors.items" class="text-sm text-danger-text" role="alert">{{ errors.items }}</p>
-    <PurchaseListItemsTable :items="items" removable :pending-item-ids="pendingItemIds" :errors="rowErrors" @remove="emit('remove', $event)" />
+  <BaseCard data-field="items">
+    <PurchaseListItemsTable :items="items" removable :pending-item-ids="pendingItemIds" :errors="rowErrors" @remove="emit('remove', $event)">
+      <template #toolbar>
+        <div class="flex flex-col gap-2">
+          <PurchaseItemSearchField
+            :existing-keys="items.map((each) => each.item.id)"
+            :disabled="atLimit"
+            :disabled-hint="atLimit ? 'Limite de 100 insumos por lista.' : null"
+            placeholder="Buscar insumo por nome para adicionar à lista"
+            already-label="Já na lista"
+            @select="emit('select', $event)"
+          />
+          <p v-if="errors.items" class="text-sm text-danger-text" role="alert">{{ errors.items }}</p>
+        </div>
+      </template>
+    </PurchaseListItemsTable>
   </BaseCard>
 </template>

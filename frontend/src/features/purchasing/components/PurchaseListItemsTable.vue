@@ -39,8 +39,10 @@ const columns = (): TableColumn[] => [
 const priceText = (row: PurchaseListItem) =>
   row.reference_price === null ? null : `${formatMoney(row.reference_price)}/${UNIT_LABELS[row.item.unit]}`
 const isPending = (row: PurchaseListItem) => pendingItemIds.includes(row.item.id)
-// A new item has no reading of its last purchase until the save (Purchasing 16 D4)
-const lastText = (row: PurchaseListItem) => (isPending(row) ? '—' : listLastPurchaseText(row.last_purchase, row.item.unit))
+// A new item has no reading of its last purchase until the save (Purchasing 16 D4): the search knows only its price
+const pendingPrice = (row: PurchaseListItem) =>
+  isPending(row) && row.pending_last_price ? `${formatMoney(row.pending_last_price)}/${UNIT_LABELS[row.item.unit]}` : null
+const lastText = (row: PurchaseListItem) => (isPending(row) ? (pendingPrice(row) ?? '—') : listLastPurchaseText(row.last_purchase, row.item.unit))
 </script>
 
 <template>
@@ -50,6 +52,9 @@ const lastText = (row: PurchaseListItem) => (isPending(row) ? '—' : listLastPu
         <BaseBadge size="md" aria-live="polite">{{ items.length }} {{ itemsNoun(items.length) }}</BaseBadge>
       </template>
     </BaseSectionHeader>
+
+    <!-- The form puts the search of items here: header, search, table -->
+    <slot name="toolbar" />
 
     <div class="[&>div]:rounded-xl">
       <BaseTable :columns="columns()" :rows="items" :row-key="(row: PurchaseListItem) => row.id" :stacked="phone" caption="Insumos da lista">
@@ -73,7 +78,11 @@ const lastText = (row: PurchaseListItem) => (isPending(row) ? '—' : listLastPu
           </div>
         </template>
         <template #cell-last="{ row }">
-          <span :class="row.last_purchase ? 'text-text' : 'text-text-muted'">{{ lastText(row) }}</span>
+          <div v-if="pendingPrice(row)" class="text-text">
+            <p class="tabular-nums">{{ pendingPrice(row) }}</p>
+            <p class="mt-0.5 text-xs text-text-muted">preço da última compra</p>
+          </div>
+          <span v-else :class="row.last_purchase ? 'text-text' : 'text-text-muted'">{{ lastText(row) }}</span>
         </template>
         <template #cell-price="{ row }">
           <span v-if="row.problem === 'item_inactive'" class="text-text-muted">—</span>
@@ -107,7 +116,7 @@ const lastText = (row: PurchaseListItem) => (isPending(row) ? '—' : listLastPu
             <p class="text-sm text-text">
               {{ listSupplierText(row).name }}<span v-if="listSupplierText(row).detail" class="text-text-muted"> · {{ listSupplierText(row).detail }}</span>
             </p>
-            <p class="text-sm text-text-muted">Última compra: {{ lastText(row) }}</p>
+            <p class="text-sm text-text-muted">Última compra: {{ lastText(row) }}<span v-if="pendingPrice(row)"> (preço)</span></p>
             <p class="text-sm text-text-muted">
               Referência:
               <span v-if="row.problem === 'item_inactive'">—</span>

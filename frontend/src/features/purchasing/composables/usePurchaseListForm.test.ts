@@ -110,4 +110,32 @@ describe('usePurchaseListForm (Purchasing 16 §8.4)', () => {
     await nextTick()
     expect(form.values.name).toBe('Digitado')
   })
+
+  it('on a new weekly list "Começa em" follows the chosen days, until the user types a date', () => {
+    const form = empty()
+
+    form.setWeekdays([1])
+    expect(form.values.startsOn).toBe('2026-12-21') // the 19th is a Saturday
+    form.setWeekdays([1, 6])
+    expect(form.values.startsOn).toBe('2026-12-19')
+    form.setWeekdays([])
+    expect(form.values.startsOn).toBe('2026-12-19')
+
+    form.setWeekdays([1])
+    form.setStartsOn('2026-12-30')
+    form.setWeekdays([2])
+    expect(form.values.startsOn).toBe('2026-12-30')
+  })
+
+  it('goes back to today when the frequency leaves "Semanal", and does not follow in the edit form', () => {
+    const form = empty()
+    form.setWeekdays([1])
+    form.setFrequency('daily')
+    expect(form.values).toMatchObject({ frequency: 'daily', weekdays: [], startsOn: '2026-12-19' })
+
+    const detail = purchaseListDetail()
+    const edit = usePurchaseListForm(ref(detail))
+    edit.setWeekdays([2])
+    expect(edit.values.startsOn).toBe(detail.starts_on)
+  })
 })

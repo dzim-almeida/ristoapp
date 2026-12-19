@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { BaseSkeleton } from '@/shared/components'
+import { BaseSkeleton, BaseStatCard } from '@/shared/components'
 
 import PurchasesSummaryCards from './PurchasesSummaryCards.vue'
 
@@ -22,11 +22,17 @@ describe('PurchasesSummaryCards (Purchasing 18 §9.3)', () => {
     mountCards({ summary: SUMMARY })
 
     expect(cards()).toEqual([
-      ['Valor comprado no mês', 'R$ 18.450,80'],
+      ['Valor de compras no mês', 'R$ 18.450,80'],
       ['Compras do mês', '14'],
       ['Aguardando recebimento', '3'],
       ['Rascunhos abertos', '2'],
     ])
+  })
+
+  it('colors the icon of each card: green for the value, amber for the awaiting ones, gray for the rest', () => {
+    mountCards({ summary: SUMMARY })
+
+    expect(wrapper!.findAllComponents(BaseStatCard).map((card) => card.props('tone'))).toEqual(['success', 'neutral', 'amber', 'neutral'])
   })
 
   it('has no caption and no link on any card (Q-F3 B)', () => {

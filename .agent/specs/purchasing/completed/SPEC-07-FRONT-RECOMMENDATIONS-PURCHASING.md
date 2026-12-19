@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 11 e 19; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`), cartão "Sugestão de Compras" (`2112:2234`) ([LINKS](../../../docs/purchasing/figma/LINKS.md), decisão 3 do usuário); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md) §3; estados sem frame aprovados em 2026-12-18 |
 
+> **Revisão 1 (2026-12-19):** (pedido do usuário) o cartão passa da cor âmbar para a cor da marca em tom bem suave; as linhas têm colunas de largura fixa (Estoque, Uso médio, Previsão, Incluir) com o nome de cada coluna uma vez no cabeçalho, e no celular o nome fica sob o valor; as quantidades têm duas casas e a unidade `un` é sempre inteira (`6 un`, `3,70 kg/dia`).
+
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 03 (backend) estar implementada. Até lá, API simulada.
 
 ---

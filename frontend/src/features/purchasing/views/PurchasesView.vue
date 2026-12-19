@@ -36,7 +36,7 @@ onMounted(() => {
   }
 })
 
-const { filters, searchText, hasActiveFilters, applySearch, setPage, setTab, setStatus, setPeriod, setSupplier, clear } = usePurchaseFilters()
+const { filters, periodChoice, searchText, hasActiveFilters, applySearch, setPage, setTab, setStatus, setPeriod, setCustomRange, setSupplier, clear } = usePurchaseFilters()
 const purchases = usePurchases(filters)
 const summary = usePurchasesSummary()
 const suppliers = useSupplierOptions()
@@ -108,14 +108,16 @@ function create(): void {
         v-model:search-text="searchText"
         :tab="filters.tab"
         :status="filters.status"
-        :period="filters.period"
+        :preset="periodChoice"
+        :range="filters.period"
         :supplier-id="filters.supplierId"
         :suppliers="suppliers.options.value"
         :suppliers-failed="suppliers.failed.value"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
         @update:status="setStatus"
-        @update:period="setPeriod"
+        @update:preset="setPeriod"
+        @update:range="setCustomRange"
         @update:supplier-id="setSupplier"
       />
       <PurchasesTable

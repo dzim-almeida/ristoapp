@@ -65,7 +65,8 @@ const previewText = computed(() => {
   <BaseCard>
     <BaseSectionHeader title="Quando comprar" :icon="CalendarDays" />
     <div class="mt-5 flex flex-col gap-5">
-      <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem] sm:items-start">
+      <!-- The frequency, with the weekdays beside it on a weekly list (they wrap under it when the card is narrow) -->
+      <div data-part="frequency-row" class="grid gap-x-8 gap-y-5 sm:items-start" :class="frequency === 'weekly' ? 'sm:grid-cols-[auto_minmax(0,1fr)]' : ''">
         <BaseField label="Frequência" required data-field="frequency" class="min-w-0">
           <!-- Four options do not fit a phone (390 px) without cutting the labels: a select takes their place -->
           <BaseSelect
@@ -85,33 +86,20 @@ const previewText = computed(() => {
             @update:model-value="emit('update:frequency', $event as PurchaseListFrequency)"
           />
         </BaseField>
-        <BaseField label="Começa em" :error="startsOnError" required data-field="startsOn" class="min-w-0">
-          <BaseInput
-            :model-value="startsOnText"
-            name="purchase-list-starts-on"
-            mask="##/##/####"
-            inputmode="numeric"
-            placeholder="dd/mm/aaaa"
-            :leading-icon="CalendarDays"
-            :invalid="Boolean(startsOnError)"
-            :disabled="disabled"
-            @update:model-value="typeStartsOn($event ?? '')"
-          />
-        </BaseField>
-      </div>
 
-      <fieldset v-if="frequency === 'weekly'" class="flex flex-col gap-2" data-field="weekdays">
-        <legend class="mb-2 text-xs font-semibold tracking-wider text-text-body uppercase">Dias da semana <span aria-hidden="true">*</span></legend>
-        <BaseChipGroup
-          :model-value="weekdays.map(String)"
-          :options="LIST_WEEKDAY_CHIPS"
-          legend="Dias da semana"
-          :invalid="Boolean(weekdaysError)"
-          :disabled="disabled"
-          @update:model-value="emit('update:weekdays', $event.map(Number))"
-        />
-        <p v-if="weekdaysError" class="text-sm text-danger-text" role="alert">{{ weekdaysError }}</p>
-      </fieldset>
+        <fieldset v-if="frequency === 'weekly'" class="flex min-w-0 flex-col gap-2" data-field="weekdays">
+          <legend class="mb-2 text-xs font-semibold tracking-wider text-text-body uppercase">Dias da semana <span aria-hidden="true">*</span></legend>
+          <BaseChipGroup
+            :model-value="weekdays.map(String)"
+            :options="LIST_WEEKDAY_CHIPS"
+            legend="Dias da semana"
+            :invalid="Boolean(weekdaysError)"
+            :disabled="disabled"
+            @update:model-value="emit('update:weekdays', $event.map(Number))"
+          />
+          <p v-if="weekdaysError" class="text-sm text-danger-text" role="alert">{{ weekdaysError }}</p>
+        </fieldset>
+      </div>
 
       <BaseField
         v-if="frequency === 'monthly'"
@@ -129,6 +117,20 @@ const previewText = computed(() => {
           :invalid="Boolean(monthDayError)"
           :disabled="disabled"
           @update:model-value="emit('update:monthDay', $event === null ? null : Number($event))"
+        />
+      </BaseField>
+
+      <BaseField label="Começa em" :error="startsOnError" required data-field="startsOn" class="min-w-0 sm:max-w-56">
+        <BaseInput
+          :model-value="startsOnText"
+          name="purchase-list-starts-on"
+          mask="##/##/####"
+          inputmode="numeric"
+          placeholder="dd/mm/aaaa"
+          :leading-icon="CalendarDays"
+          :invalid="Boolean(startsOnError)"
+          :disabled="disabled"
+          @update:model-value="typeStartsOn($event ?? '')"
         />
       </BaseField>
 

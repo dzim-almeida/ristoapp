@@ -24,6 +24,23 @@ describe('PurchaseListScheduleCard (Purchasing 16 §9.3)', () => {
     expect(wrapper.emitted('update:weekdays')?.at(-1)).toEqual([[1, 6]])
   })
 
+  it('puts the weekdays beside the frequency, and "Começa em" below them', () => {
+    const wrapper = mountCard()
+    const row = wrapper.get('[data-part="frequency-row"]')
+
+    expect(row.find('[data-field="frequency"]').exists()).toBe(true)
+    expect(row.find('[data-field="weekdays"]').exists()).toBe(true)
+    expect(row.find('[data-field="startsOn"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="startsOn"]').exists()).toBe(true)
+  })
+
+  it('keeps the frequency alone in its row on the other frequencies, "Começa em" still below', () => {
+    const wrapper = mountCard({ frequency: 'daily', weekdays: [] })
+
+    expect(wrapper.get('[data-part="frequency-row"]').find('[data-field="weekdays"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="startsOn"]').exists()).toBe(true)
+  })
+
   it('shows the day of the month with its hint on a monthly list, and neither days nor day on daily and biweekly', () => {
     // case 28
     const monthly = mountCard({ frequency: 'monthly', weekdays: [], monthDay: 5 })

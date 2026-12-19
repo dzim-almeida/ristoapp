@@ -106,7 +106,10 @@ export type SourceList = z.infer<typeof sourceListSchema>
 // Purchase lists (Purchasing 14 §7.3)
 export type PurchaseListRow = z.infer<typeof purchaseListRowSchema>
 export type PurchaseListDetail = z.infer<typeof purchaseListDetailSchema>
-export type PurchaseListItem = z.infer<typeof purchaseListItemSchema>
+export type PurchaseListItem = z.infer<typeof purchaseListItemSchema> & {
+  /** Only on an item picked in the form and not saved yet: the price of its last purchase, as the search knows it (quantity and date come with the save). */
+  pending_last_price?: string | null
+}
 export type PurchaseListLastPurchase = z.infer<typeof listLastPurchaseSchema>
 export type PurchaseListFrequency = z.infer<typeof purchaseListFrequencySchema>
 export type PurchaseListStatus = z.infer<typeof purchaseListStatusSchema>
@@ -164,14 +167,19 @@ export type PurchaseListEntry = z.infer<typeof purchaseListEntrySchema>
 export type PurchaseTab = 'purchases' | 'drafts'
 /** The "situação" filter of the Compras tab: Feitas, Concluídas, Canceladas, or all of them. */
 export type PurchaseStatusFilter = 'all' | 'placed' | 'completed' | 'cancelled'
+/** The period of the Compras tab, as in Movimentações; "todo" is no period at all (the default). */
+export type PurchasePeriodPreset = 'todo' | 'hoje' | '7-dias' | 'mes' | 'personalizado'
 
 export interface PurchaseFilters {
   tab: PurchaseTab
   status: PurchaseStatusFilter
   search: string
   page: number
-  /** The date of the purchase, `YYYY-MM-DD`; only in the Compras tab (Purchasing 18). */
-  period: { start: string | null; end: string | null }
+  /**
+   * The date of the purchase, only in the Compras tab (Purchasing 18). `start` and `end` (`YYYY-MM-DD`) are set only when the
+   * preset is "personalizado"; the other presets become days when the list is asked (`toPurchaseParams`).
+   */
+  period: { preset: PurchasePeriodPreset; start: string | null; end: string | null }
   /** Only in the Compras tab (Purchasing 18). */
   supplierId: string | null
 }

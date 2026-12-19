@@ -2,7 +2,7 @@ import { computed, reactive, ref, watch, type Ref } from 'vue'
 
 import { PURCHASE_LIST_ITEMS_MAX } from '../schemas/purchase-list.schema'
 import type { PurchaseItemOption, PurchaseListDetail, PurchaseListFormValues, PurchaseListFrequency } from '../types'
-import { cloneListValues, countListChanges, listItemFromOption, localToday, previewNextDates, toListValues } from '../utils'
+import { cloneListValues, countListChanges, listItemFromOption, localToday, nextWeekdayDate, previewNextDates, toListValues } from '../utils'
 
 /**
  * Values and baseline of the purchase list form (Purchasing 16 §8.4), as `usePurchaseDraftForm` does for the draft.
@@ -41,15 +41,31 @@ export function usePurchaseListForm(detail: Ref<PurchaseListDetail | null>) {
     if (index >= 0) values.items.splice(index, 1)
   }
 
+  // On a new list "Começa em" follows the chosen weekdays (the first day that falls on one of them) until the user types a date
+  const creating = computed(() => detail.value === null)
+  const startsOnTyped = ref(false)
+  function followStartsOn(): void {
+    if (!creating.value || startsOnTyped.value) return
+    values.startsOn = nextWeekdayDate(today, values.frequency === 'weekly' ? values.weekdays : [])
+    values.startsOnChanged = values.startsOn !== baseline.value.startsOn
+  }
+
+  function setWeekdays(days: number[]): void {
+    values.weekdays = days
+    followStartsOn()
+  }
+
   /** The days and the day of the month belong to one frequency each: the other ones are cleared. */
   function setFrequency(frequency: PurchaseListFrequency): void {
     values.frequency = frequency
     if (frequency !== 'weekly') values.weekdays = []
     if (frequency !== 'monthly') values.monthDay = null
+    followStartsOn()
   }
 
   /** `null` while the typed text is not a real day; only a date that differs from the saved one is "changed". */
   function setStartsOn(day: string | null): void {
+    startsOnTyped.value = true
     values.startsOn = day
     values.startsOnChanged = day !== baseline.value.startsOn
   }
@@ -76,5 +92,5 @@ export function usePurchaseListForm(detail: Ref<PurchaseListDetail | null>) {
     },
   )
 
-  return { values, baseline, today, changeCount, isDirty, pendingItemIds, preview, snapshot, addItem, removeItem, setFrequency, setStartsOn, reseed, discard }
+  return { values, baseline, today, changeCount, isDirty, pendingItemIds, preview, snapshot, addItem, removeItem, setFrequency, setWeekdays, setStartsOn, reseed, discard }
 }

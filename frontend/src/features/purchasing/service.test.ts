@@ -20,7 +20,7 @@ import {
 } from './purchase.fixtures'
 import { purchaseService, supplierService } from './service'
 
-const NO_PERIOD = { start: null, end: null }
+const NO_PERIOD = { preset: 'todo', start: null, end: null } as const
 
 const ENTRY = {
   id: '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f',
@@ -557,7 +557,7 @@ describe('purchaseService, overview (Purchasing 18 §8.2)', () => {
   it('sends date_from, date_to and supplier_id in the Compras tab and none of them in the drafts tab', async () => {
     // case 5
     mock.onGet('/purchasing/purchases').reply(200, { success: true, data: [], meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 } })
-    const filters = { tab: 'purchases', status: 'all', search: '', page: 1, period: { start: '2026-12-01', end: '2026-12-19' }, supplierId: SUPPLIER } as const
+    const filters = { tab: 'purchases', status: 'all', search: '', page: 1, period: { preset: 'personalizado', start: '2026-12-01', end: '2026-12-19' }, supplierId: SUPPLIER } as const
 
     await purchaseService.listPurchases(filters)
     await purchaseService.listPurchases({ ...filters, tab: 'drafts' })

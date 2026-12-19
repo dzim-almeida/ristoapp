@@ -97,7 +97,7 @@ describe('PurchaseListFormView (Purchasing 16 §9.1)', () => {
     expect(button('Excluir lista')).toBeDefined()
   })
 
-  it('puts an item picked in the search in the table with "—" as the last purchase, and the trash button takes it out', async () => {
+  it('puts an item picked in the search in the table with the price of its last purchase, and the trash button takes it out', async () => {
     // case 33
     vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(purchaseListDetail())
     vi.spyOn(purchaseService, 'listPurchaseItemOptions').mockResolvedValue([option()])
@@ -108,11 +108,24 @@ describe('PurchaseListFormView (Purchasing 16 §9.1)', () => {
     const rows = [...document.querySelectorAll('tbody tr')]
     const added = rows.find((row) => row.textContent?.includes('Milho em lata'))!
     expect(added.textContent).toContain('Novo')
-    expect(added.textContent).toContain('—')
+    expect(added.textContent).toContain('R$ 3,20/un') // the price of the last purchase, known from the search
+    expect(added.textContent).toContain('preço da última compra')
     expect(document.body.textContent).toContain('Alterações não salvas')
 
     await click(document.querySelector(`button[aria-label="Remover ${TINS_REF.name} da lista"]`)!)
     expect(document.body.textContent).not.toContain('Milho em lata')
+  })
+
+  it('puts the header "Insumos da lista" first, then the search, then the table', async () => {
+    vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(purchaseListDetail())
+    await mountView(EDIT)
+
+    const heading = document.querySelector('#purchase-list-items-title')!
+    const search = document.querySelector('[data-field="items"] input')!
+    const table = document.querySelector('[data-field="items"] table')!
+    const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(after(heading, search)).toBe(true)
+    expect(after(search, table)).toBe(true)
   })
 
   it('disables "Salvar lista" with the hint while nothing changed', async () => {

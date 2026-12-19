@@ -83,7 +83,7 @@ const lastFilters = () =>
     status: string
     search: string
     page: number
-    period: { start: string | null; end: string | null }
+    period: { preset: string; start: string | null; end: string | null }
     supplierId: string | null
   }
 
@@ -198,24 +198,72 @@ describe('PurchasesView, overview (Purchasing 18 §9.1)', () => {
     expect(wrapper!.text()).toContain('R$ 18.450,80')
   })
 
-  it('writes ?de and ?ate when a period is chosen, goes back to page 1 and asks date_from and date_to', async () => {
+  it('writes ?periodo when a preset is chosen, goes back to page 1 and drops it again with "Todo o período"', async () => {
     // case 25
     await mountView('/compras?pagina=2')
+    const periodSelect = () => wrapper!.findAllComponents(BaseSelect)[1]!
+    expect(periodSelect().props('options')).toEqual([
+      { value: 'todo', label: 'Todo o período' },
+      { value: 'hoje', label: 'Hoje' },
+      { value: '7-dias', label: 'Últimos 7 dias' },
+      { value: 'mes', label: 'Este mês' },
+      { value: 'personalizado', label: 'Personalizado' },
+    ])
+    expect(periodSelect().props('modelValue')).toBe('todo')
+    expect(wrapper!.findComponent(BaseDateRangePicker).exists()).toBe(false)
 
-    wrapper!.findComponent(BaseDateRangePicker).vm.$emit('update:modelValue', { start: '2026-12-01', end: '2026-12-19' })
+    periodSelect().vm.$emit('update:modelValue', '7-dias')
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({ de: '2026-12-01', ate: '2026-12-19' })
-    expect(lastFilters()).toMatchObject({ page: 1, period: { start: '2026-12-01', end: '2026-12-19' } })
+    expect(router.currentRoute.value.query).toEqual({ periodo: '7-dias' })
+    expect(lastFilters()).toMatchObject({ page: 1, period: { preset: '7-dias', start: null, end: null } })
+    expect(wrapper!.findComponent(BaseDateRangePicker).exists()).toBe(false)
+
+    periodSelect().vm.$emit('update:modelValue', 'todo')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('"Personalizado" shows the calendar; the URL changes only once both days are picked', async () => {
+    // case 25b
+    await mountView()
+    const callsBefore = list.mock.calls.length
+
+    wrapper!.findAllComponents(BaseSelect)[1]!.vm.$emit('update:modelValue', 'personalizado')
+    await flushPromises()
+
+    expect(wrapper!.findAllComponents(BaseSelect)[1]!.props('modelValue')).toBe('personalizado')
+    const picker = wrapper!.findComponent(BaseDateRangePicker)
+    expect(picker.exists()).toBe(true)
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(list.mock.calls).toHaveLength(callsBefore)
+
+    picker.vm.$emit('update:modelValue', { start: '2026-12-01', end: null })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+
+    picker.vm.$emit('update:modelValue', { start: '2026-12-01', end: '2026-12-19' })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ periodo: 'personalizado', de: '2026-12-01', ate: '2026-12-19' })
+    expect(lastFilters()).toMatchObject({ page: 1, period: { preset: 'personalizado', start: '2026-12-01', end: '2026-12-19' } })
+    expect(wrapper!.findComponent(BaseDateRangePicker).exists()).toBe(true)
+  })
+
+  it('opens on "Personalizado" with the days of the URL', async () => {
+    // case 25c
+    await mountView('/compras?periodo=personalizado&de=2026-12-01&ate=2026-12-19')
+
+    expect(wrapper!.findAllComponents(BaseSelect)[1]!.props('modelValue')).toBe('personalizado')
+    expect(wrapper!.findComponent(BaseDateRangePicker).props('modelValue')).toMatchObject({ start: '2026-12-01', end: '2026-12-19' })
   })
 
   it('writes ?fornecedor and asks supplier_id; the drafts tab hides both filters and asks without them', async () => {
     // case 26
     await mountView()
     const selects = wrapper!.findAllComponents(BaseSelect)
-    expect(selects).toHaveLength(2)
+    expect(selects).toHaveLength(3)
 
-    selects[1]!.vm.$emit('update:modelValue', SUPPLIER.id)
+    selects[2]!.vm.$emit('update:modelValue', SUPPLIER.id)
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ fornecedor: SUPPLIER.id })
     expect(lastFilters().supplierId).toBe(SUPPLIER.id)
@@ -223,7 +271,7 @@ describe('PurchasesView, overview (Purchasing 18 §9.1)', () => {
     wrapper!.findComponent(BaseSegmentedControl).vm.$emit('update:modelValue', 'drafts')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ aba: 'rascunhos' })
-    expect(lastFilters()).toMatchObject({ tab: 'drafts', supplierId: null, period: { start: null, end: null } })
+    expect(lastFilters()).toMatchObject({ tab: 'drafts', supplierId: null, period: { preset: 'todo', start: null, end: null } })
     expect(wrapper!.findComponent(BaseDateRangePicker).exists()).toBe(false)
     expect(wrapper!.findAllComponents(BaseSelect)).toHaveLength(0)
   })
@@ -231,13 +279,13 @@ describe('PurchasesView, overview (Purchasing 18 §9.1)', () => {
   it('"Limpar filtros" clears the search, the situation, the period and the supplier', async () => {
     // case 27
     list.mockResolvedValue(pageOf([]))
-    await mountView(`/compras?busca=pao&situacao=feitas&de=2026-12-01&ate=2026-12-19&fornecedor=${SUPPLIER.id}`)
+    await mountView(`/compras?busca=pao&situacao=feitas&periodo=personalizado&de=2026-12-01&ate=2026-12-19&fornecedor=${SUPPLIER.id}`)
 
     await wrapper!.findAll('button').find((each) => each.text() === 'Limpar filtros')!.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({})
-    expect(lastFilters()).toMatchObject({ search: '', status: 'all', period: { start: null, end: null }, supplierId: null })
+    expect(lastFilters()).toMatchObject({ search: '', status: 'all', period: { preset: 'todo', start: null, end: null }, supplierId: null })
   })
 
   it('discards a draft from the menu: dialog, DELETE, notice and a new read of the list and of the cards', async () => {

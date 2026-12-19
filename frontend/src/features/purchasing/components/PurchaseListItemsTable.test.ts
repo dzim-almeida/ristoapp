@@ -117,6 +117,15 @@ describe('PurchaseListItemsTable (Purchasing 15 §9.5)', () => {
     expect(wrapper!.get('tbody tr td:nth-child(3)').text()).toBe('—')
   })
 
+  it('shows the price of the last purchase of an item not saved yet, when the search knew it', () => {
+    mountTable({ pendingItemIds: ['11111111-1111-4111-8111-111111111111'], items: [{ ...purchaseListItem({ last_purchase: null }), pending_last_price: '3.2000' }] })
+
+    const cell = wrapper!.get('tbody tr td:nth-child(3)').text()
+    expect(cell).toContain('R$ 3,20/kg')
+    expect(cell).toContain('preço da última compra')
+    expect(cell).not.toBe('—')
+  })
+
   it('shows the error of an item on its row and the empty state when there are no items', () => {
     mountTable({ errors: { '11111111-1111-4111-8111-111111111111': 'Insumo inativo.' } })
     expect(row()).toContain('Insumo inativo.')

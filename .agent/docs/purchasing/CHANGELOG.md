@@ -1,5 +1,18 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Ajustes da Visão Geral e da Sugestão de Compras (frontend, trilha leve)
+**Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend. Revisão das Purchasing 07 e 18.
+### Alterado
+- Cartões da Visão Geral com o ícone colorido: valor em verde (`success`), aguardando recebimento em âmbar, os demais em cinza. O rótulo do primeiro passou a **"Valor de compras no mês"**.
+- Filtro de período como em Movimentações: um seletor (Todo o período, Hoje, Últimos 7 dias, Este mês, Personalizado) e, em "Personalizado", o calendário de dois dias. Na URL: `?periodo=hoje|7-dias|mes|personalizado` (e `de`/`ate` só no personalizado, os dois dias juntos). Sem `periodo` vale o período todo, como antes. Os presets viram `date_from`/`date_to` no dia de São Paulo ao consultar a lista (`purchasePeriodDays`). A Purchasing 18 aceitava `?de=&ate=` soltos: esse endereço agora vale o período todo.
+- Sugestão de Compras: cartão na cor da marca em tom bem suave (antes âmbar); cabeçalho de colunas único (Insumo, Estoque, Uso médio, Previsão) e linhas em colunas de largura fixa (`RECOMMENDATION_COLUMNS`), para os valores manterem a posição; no celular cada valor leva o nome embaixo, como antes.
+- Quantidades da Sugestão com duas casas (`5,66 kg`, `3,70 kg/dia`, `mínimo 5,00 L`) e a unidade `un` sempre inteira (`6 un`), arredondando para o mais próximo (`quantityText`).
+- Formulário da lista de compra: em "Quando comprar" os dias da semana ficam ao lado de "Frequência" (embaixo dela no celular) e "Começa em" fica sempre numa linha abaixo; em lista nova, "Começa em" acompanha o primeiro dia que cai num dos dias escolhidos (`nextWeekdayDate`) até o usuário digitar uma data, e volta a hoje fora do semanal; a lista salva não muda sozinha.
+- Cartão "Insumos da lista": o cabeçalho vem primeiro, depois a busca, depois a tabela, com o mesmo espaçamento (a busca entra pelo slot `toolbar` da tabela).
+- Insumo recém-incluído na lista mostra na "Última compra" o preço da última compra que a busca já conhece ("R$ 24,00/kg · preço da última compra") em vez de "—"; a quantidade e a data seguem só depois de salvar (a busca não as traz).
+### Pendente
+- Cartão "Compras concluídas" pedido no lugar de "Compras do mês": o backend só conta feitas + concluídas no mês (`placed_count`); falta decisão do usuário.
+
 ## 2026-12-19 — Purchasing 19: Análise de preços da compra Concluída (frontend)
 **Módulos afetados:** purchasing (frontend). Sem mudança de contrato nem de backend.
 ### Adicionado

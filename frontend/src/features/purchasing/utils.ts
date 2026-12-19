@@ -40,6 +40,7 @@ import type {
   PackageRef,
   Recommendation,
   PurchaseDraftValues,
+  PurchaseFilters,
   PurchaseItem,
   PurchaseItemOption,
   PurchaseItemRequest,
@@ -500,13 +501,19 @@ export function forecastBadge(rec: Recommendation, generatedAt: string): { label
     const label = days < 1 ? 'Acaba em menos de 1 dia' : `Acaba em ~${rounded} ${rounded === 1 ? 'dia' : 'dias'}`
     return { label, detail: `previsão ${date}` }
   }
-  const minimum = rec.min_stock === null ? '' : `${formatDecimal(rec.min_stock)} ${UNIT_LABELS[rec.item.unit]}`
+  const minimum = rec.min_stock === null ? '' : formatUnitQuantity(rec.min_stock, rec.item.unit)
   return { label: 'Abaixo do mínimo', detail: `mínimo ${minimum}`.trim() }
 }
 
-/** "3,7 kg/dia". */
+/** "5,66 kg": two decimals; the unit "un" is never a fraction ("6 un"). */
+export function formatUnitQuantity(value: string, unit: keyof typeof UNIT_LABELS): string {
+  const places = unit === 'un' ? 0 : 2
+  return `${formatDecimal(value, { minPlaces: places, maxPlaces: places })} ${UNIT_LABELS[unit]}`
+}
+
+/** "3,70 kg/dia". */
 export function dailyText(rec: Recommendation): string {
-  return `${formatDecimal(rec.daily_consumption)} ${UNIT_LABELS[rec.item.unit]}/dia`
+  return `${formatUnitQuantity(rec.daily_consumption, rec.item.unit)}/dia`
 }
 
 /** A suggestion becomes a line: blank quantity, the display unit, the suggested supplier; packages unknown (D7). */
@@ -1056,6 +1063,27 @@ const isoWeekday = (day: string): number => calendarDay(day).getUTCDay() || 7
 const daysInMonthOf = (day: string): number => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate()
 const addDays = (day: string, count: number): string => new Date(calendarDay(day).getTime() + count * DAY_MS).toISOString().slice(0, 10)
 
+/**
+ * The days a period filter asks of the API, in the day of São Paulo (inclusive, as `date_from` and `date_to`): "hoje" is
+ * today, "7-dias" the last seven days with today, "mes" the first of the month up to today, "personalizado" the picked days.
+ * `null` when the filter is the whole period or the custom days are not both there yet.
+ */
+export function purchasePeriodDays(period: PurchaseFilters['period'], now: Date): { from: string; to: string } | null {
+  const today = localToday(now)
+  switch (period.preset) {
+    case 'hoje':
+      return { from: today, to: today }
+    case '7-dias':
+      return { from: addDays(today, -6), to: today }
+    case 'mes':
+      return { from: `${today.slice(0, 8)}01`, to: today }
+    case 'personalizado':
+      return period.start && period.end ? { from: period.start, to: period.end } : null
+    default:
+      return null
+  }
+}
+
 export interface ListCalendar {
   frequency: PurchaseListFrequency
   weekdays: number[]
@@ -1086,6 +1114,16 @@ export function previewNextDates(calendar: ListCalendar, today: string, count = 
   return found
 }
 
+/** The first day, today included, that falls on one of the ISO weekdays; today while none is chosen. */
+export function nextWeekdayDate(today: string, weekdays: number[]): string {
+  if (weekdays.length === 0) return today
+  for (let offset = 0; offset < 7; offset += 1) {
+    const day = addDays(today, offset)
+    if (weekdays.includes(isoWeekday(day))) return day
+  }
+  return today
+}
+
 /** An item picked in the search, as the table shows it until the save brings the reading of the server (D4). */
 export function listItemFromOption(option: PurchaseItemOption, position: number): PurchaseListItem {
   const supplier = option.suggested_supplier
@@ -1101,6 +1139,7 @@ export function listItemFromOption(option: PurchaseItemOption, position: number)
     reference_price: option.reference_price,
     reference_source: option.reference_source,
     last_purchase: null,
+    pending_last_price: option.last_purchase_price,
     problem: null,
   }
 }

@@ -6,6 +6,7 @@ import { defineComponent, h } from 'vue'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { RECOMMENDATION_COLUMNS } from '../constants'
 import { recommendation, recommendations, SUPPLIER_REF } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import RecommendationsCard from './RecommendationsCard.vue'
@@ -60,11 +61,50 @@ describe('RecommendationsCard (Purchasing 07 §9.1)', () => {
     await mountCard()
 
     const [first, second] = [...rows()]
-    expect(first!.querySelector('[data-part="stock"]')!.textContent).toContain('12,5 kg')
-    expect(first!.querySelector('[data-part="daily"]')!.textContent).toContain('3,7 kg/dia')
+    expect(first!.querySelector('[data-part="stock"]')!.textContent).toContain('12,50 kg')
+    expect(first!.querySelector('[data-part="daily"]')!.textContent).toContain('3,70 kg/dia')
     expect(first!.querySelector('[data-part="badge"]')!.textContent).toContain('Acaba em ~3 dias')
     expect(second!.querySelector('[data-part="badge"]')!.textContent).toContain('Abaixo do mínimo')
-    expect(second!.querySelector('[data-part="badge"]')!.textContent).toContain('mínimo 5 kg')
+    expect(second!.querySelector('[data-part="badge"]')!.textContent).toContain('mínimo 5,00 kg')
+  })
+
+  it('writes the unit "un" whole and the others with two decimals', async () => {
+    const unit = { ...recommendation(1).item, unit: 'un', base_unit: 'un' } as const
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(
+      recommendations(1, { items: [recommendation(1, { item: unit, projected_balance: '5.658', daily_consumption: '11.432' })] }),
+    )
+    await mountCard()
+
+    const row = rows()[0]!
+    expect(row.querySelector('[data-part="stock"]')!.textContent).toContain('6 un')
+    expect(row.querySelector('[data-part="daily"]')!.textContent).toContain('11 un/dia')
+  })
+
+  it('names the columns once, over rows that share the same fixed columns', async () => {
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(2))
+    await mountCard()
+
+    const header = document.querySelector('[data-part="columns"]')!
+    expect([...header.querySelectorAll('span')].map((each) => each.textContent)).toEqual(['Insumo', 'Estoque', 'Uso médio', 'Previsão', ''])
+    const grids = [header, ...[...rows()].map((row) => row.firstElementChild!)]
+    for (const grid of grids) expect(grid.className).toContain(RECOMMENDATION_COLUMNS)
+  })
+
+  it('keeps the name under each value on a phone, without the header', async () => {
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(1))
+    await mountCard({ phone: true })
+
+    expect(document.querySelector('[data-part="columns"]')).toBeNull()
+    expect(rows()[0]!.querySelector('[data-part="stock"] p:last-child')!.className).not.toContain('sr-only')
+  })
+
+  it('uses the brand color in a soft tone, not the amber', async () => {
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(1))
+    await mountCard()
+
+    const section = document.querySelector('section')!
+    expect(section.className).toContain('bg-primary-soft/40')
+    expect(section.className).not.toContain('amber')
   })
 
   it('emits the line with the suggested supplier when "Incluir" is clicked', async () => {

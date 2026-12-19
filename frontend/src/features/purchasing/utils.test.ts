@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { rowActions, sourceListText, supplierOptionText, toCreateBody, blankQuantityCount, draftFromList, lineFromListItem, cloneListValues, countListChanges, listItemFromOption, localToday, previewNextDates, toCreateListBody, toListErrors, toListValues, toUpdateListBody } from './utils'
+import { rowActions, sourceListText, supplierOptionText, toCreateBody, blankQuantityCount, draftFromList, lineFromListItem, cloneListValues, countListChanges, listItemFromOption, localToday, nextWeekdayDate, previewNextDates, toCreateListBody, toListErrors, toListValues, toUpdateListBody } from './utils'
 import { option } from './purchase.fixtures'
 import { LIST_ID, LIST_ORDER, purchaseListDetail, purchaseListItem, purchaseListRow } from './purchase.fixtures'
 import { BOX, cancelledPurchase, closedPurchase, correctedFlour, DELIVERY_1, DELIVERY_2, FLOUR_REF, GENERATED_AT, itemSupplier, line, ORDER_ITEMS, placedPurchase, recommendation, reversedFlour, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
@@ -41,6 +41,7 @@ import {
   toDeliveryErrors,
   toInstant,
   dailyText,
+  formatUnitQuantity,
   forecastBadge,
   lineFromRecommendation,
   visibleRecommendations,
@@ -449,14 +450,23 @@ describe('recommendation helpers (Purchasing 07 §8.3)', () => {
   it('shows "Abaixo do mínimo" with the minimum, and prefers the coverage when both reasons apply', () => {
     // case 3
     const below = recommendation(1, { reasons: ['below_min'], min_stock: '5.000', item: { ...recommendation(1).item, unit: 'l', base_unit: 'ml' } })
-    expect(forecastBadge(below, GENERATED_AT)).toEqual({ label: 'Abaixo do mínimo', detail: 'mínimo 5 L' })
+    expect(forecastBadge(below, GENERATED_AT)).toEqual({ label: 'Abaixo do mínimo', detail: 'mínimo 5,00 L' })
     expect(forecastBadge(recommendation(1, { reasons: ['below_min', 'coverage'] }), GENERATED_AT).label).toBe('Acaba em ~3 dias')
   })
 
   it('writes the daily use with the display unit', () => {
     // case 4
-    expect(dailyText(recommendation(1, { daily_consumption: '3.700' }))).toBe('3,7 kg/dia')
+    expect(dailyText(recommendation(1, { daily_consumption: '3.700' }))).toBe('3,70 kg/dia')
     expect(dailyText(recommendation(1, { daily_consumption: '6.000', item: { ...recommendation(1).item, unit: 'un', base_unit: 'un' } }))).toBe('6 un/dia')
+  })
+
+  it('writes a quantity with two decimals, and the unit "un" always whole', () => {
+    expect(formatUnitQuantity('5.658', 'kg')).toBe('5,66 kg')
+    expect(formatUnitQuantity('14141.5', 'kg')).toBe('14.141,50 kg')
+    expect(formatUnitQuantity('7', 'l')).toBe('7,00 L')
+    expect(formatUnitQuantity('5.658', 'un')).toBe('6 un')
+    expect(formatUnitQuantity('55744.4', 'un')).toBe('55.744 un')
+    expect(formatUnitQuantity('0', 'un')).toBe('0 un')
   })
 
   it('turns a suggestion into a line with a blank quantity, the display unit, the supplier and unknown packages', () => {
@@ -465,6 +475,20 @@ describe('recommendation helpers (Purchasing 07 §8.3)', () => {
     expect(result).toMatchObject({ quantity: '', measure: 'unit:kg', supplierId: SUPPLIER_REF.id, packages: null, referencePrice: null })
     expect(result.stock).toEqual({ balance: '12.500', projected_balance: '12.500', daily_consumption: '3.700', coverage_days: '2.6' })
     expect(lineFromRecommendation(recommendation(1, { suggested_supplier: null, suggested_supplier_source: null })).supplierId).toBeNull()
+  })
+})
+
+describe('nextWeekdayDate (Começa em of a new weekly list)', () => {
+  // 2026-12-19 is a Saturday (ISO weekday 6)
+  it('is the first day, today included, that falls on a chosen weekday', () => {
+    expect(nextWeekdayDate('2026-12-19', [1])).toBe('2026-12-21')
+    expect(nextWeekdayDate('2026-12-19', [6])).toBe('2026-12-19')
+    expect(nextWeekdayDate('2026-12-19', [5, 1])).toBe('2026-12-21')
+    expect(nextWeekdayDate('2026-12-19', [7, 2])).toBe('2026-12-20')
+  })
+
+  it('is today while no weekday is chosen', () => {
+    expect(nextWeekdayDate('2026-12-19', [])).toBe('2026-12-19')
   })
 })
 
@@ -774,6 +798,7 @@ describe('purchase list form helpers (Purchasing 16 §8.3)', () => {
     expect(built.supplier_source).toBe('last_purchase')
     expect(built.reference_price).toBe('3.5000')
     expect(built.last_purchase).toBeNull()
+    expect(built.pending_last_price).toBe('3.2000') // the search knows the price of the last purchase, not its quantity or date
     expect(built.problem).toBeNull()
     expect(listItemFromOption(option({ suggested_supplier: null, suggested_supplier_source: null }), 0).supplier).toBeNull()
   })

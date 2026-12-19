@@ -38,6 +38,8 @@ export const PURCHASE_DISCARDED_NOTICE = 'Rascunho descartado.'
 export const DRAFT_SAVED_NOTICE = 'Rascunho salvo.'
 export const SEARCH_DEBOUNCE_MS = 300
 export const RECOMMENDATIONS_COLLAPSED = 4 // rows shown before "Ver todas as N" (frame 01)
+/** Fixed columns of the suggestions (item, stock, daily use, forecast, button): the header and every row share them, so the values keep their place. */
+export const RECOMMENDATION_COLUMNS = 'grid-cols-[minmax(0,1fr)_7rem_8.5rem_13rem_6.5rem]'
 export const RECOMMENDATIONS_STALE_MS = 5 * 60_000 // the list changes only with counts and entries
 
 export const PURCHASE_STATUS_BADGES = {
@@ -58,6 +60,14 @@ export const PURCHASE_STATUS_FILTER_OPTIONS = [
   { value: 'placed', label: 'Feitas' },
   { value: 'completed', label: 'Concluídas' },
   { value: 'cancelled', label: 'Canceladas' },
+] as const
+
+export const PURCHASE_PERIOD_OPTIONS = [
+  { value: 'todo', label: 'Todo o período' },
+  { value: 'hoje', label: 'Hoje' },
+  { value: '7-dias', label: 'Últimos 7 dias' },
+  { value: 'mes', label: 'Este mês' },
+  { value: 'personalizado', label: 'Personalizado' },
 ] as const
 
 /** Every write invalidates `purchasingKeys.all` (Purchasing 02 to 04 reuse these keys). */

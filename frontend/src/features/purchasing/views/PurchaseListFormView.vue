@@ -171,7 +171,7 @@ async function reload(): Promise<void> {
         :month-day-error="fields.monthDay"
         :starts-on-error="fields.startsOn"
         @update:frequency="form.setFrequency"
-        @update:weekdays="(days) => { form.values.weekdays = days; actions.clearField('weekdays') }"
+        @update:weekdays="(days) => { form.setWeekdays(days); actions.clearField('weekdays') }"
         @update:month-day="(day) => { form.values.monthDay = day; actions.clearField('monthDay') }"
         @update:starts-on="(day) => { form.setStartsOn(day); actions.clearField('startsOn') }"
       />
