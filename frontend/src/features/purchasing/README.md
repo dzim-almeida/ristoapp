@@ -4,7 +4,7 @@
 
 ## Propósito
 
-A feature guarda o frontend de **Fornecedores** (Purchasing 01 a 04): lista, cadastro, edição, insumos e preços. Até a Onda 3 as rotas ficam penduradas em `estoque` (`/estoque/fornecedores`, só admin e estoquista), e `router.ts` entrega `supplierRoutes` ao `createInventoryRoutes`. Desde a Purchasing 05, `/compras` é a **lista de Compras** (rota-mãe `compras`, só admin e estoquista; abas Compras e Rascunhos, busca e situação na URL); as telas de Nova compra e da compra entram nas Purchasing 06 a 09.
+A feature guarda o frontend de **Fornecedores** (Purchasing 01 a 04): lista, cadastro, edição, insumos e preços. Até a Onda 3 as rotas ficam penduradas em `estoque` (`/estoque/fornecedores`, só admin e estoquista), e `router.ts` entrega `supplierRoutes` ao `createInventoryRoutes`. Desde a Purchasing 05, `/compras` é a **lista de Compras** (rota-mãe `compras`, só admin e estoquista; abas Compras e Rascunhos, busca e situação na URL); a Purchasing 06 trouxe a **Nova compra** e o editor do rascunho (`/compras/nova`, `/compras/:purchaseId`); recebimento e fechamento entram nas Purchasing 07 a 09.
 
 ## Arquivos
 
@@ -13,12 +13,13 @@ A feature guarda o frontend de **Fornecedores** (Purchasing 01 a 04): lista, cad
 | `route.ts` | `supplierRoutes` (filhas de `estoque`), nomes de rota de cadastro e edição e `purchasingRoutes` (`/compras` e a lista), com os nomes das rotas da compra |
 | `constants.ts` | Tamanhos de página, limites (insumos por Salvar, fornecedores por insumo), atraso da busca, rótulos de origem e unidade, e `purchasingKeys` (chaves do TanStack Query) |
 | `types.ts` | Tipos derivados dos schemas e dos filtros da lista |
+| `purchase.fixtures.ts` | Dados fictícios das telas de compra, só para os testes (nunca importado pelo código de produção) |
 | `utils.ts` | Substantivos, contagem de vendedores, data, linha de vendedor nova, `toCreatePayload`, `toFormField` e a edição (`toEditValues`, `buildUpdatePayload`, `countChanges`) e os insumos (`formatUnitPrice`, `itemMeta`, `pendingOperations`, `toItemsBlock`, `toItemErrors`) |
-| `service.ts` | `supplierService` (API `/inventory/suppliers`, inclui `listSupplierItems` e `listItemOptions`) e `purchaseService` (API `/purchasing`, `listPurchases`), validados com zod |
+| `service.ts` | `supplierService` (API `/inventory/suppliers`, inclui `listSupplierItems` e `listItemOptions`) e `purchaseService` (API `/purchasing`: lista, leitura, criação, edição, `confirm`, descarte e busca de insumos) e a leitura dos fornecedores de um insumo, validados com zod |
 | `schemas/` | Respostas da API, filtros da lista na URL e o formulário do fornecedor (`supplier-form.schema.ts`, compartilhado com a edição), os vínculos (`supplier-item.schema.ts`) o preço (`supplier-price.schema.ts`) e a compra (`purchase.schema.ts`, `purchase-filters.schema.ts`) |
-| `composables/` | `useSupplierFilters` (filtros na URL), `useSuppliers` (página da lista), `useCreateSupplier` (cadastro e erros da API), `useLeaveGuard` (confirmação de sair com alterações), `useSupplier` (a fotografia do fornecedor), `useSupplierEditForm`, `useSaveSupplier` (o Salvar único), `usePendingItemChanges`, `useSupplierItems`, `useItemOptions` e `useNotice`, `usePurchaseFilters` e `usePurchases` (a lista de compras) |
-| `components/` | `SupplierFilters`, `SuppliersTable`, `SupplierActionsMenu`; `SupplierCreateForm`, `SupplierDataFields`, `SupplierVendorsEditor` e `VendorPrimaryRadio` (rádio nativo, sem `reka-ui`); `SupplierEditForm`, `SupplierStatusField`, `SupplierSaveBar`, `SupplierItemsSection`, `SupplierItemsTable`, `ItemSearchField` `SupplierPriceDialog` (edição e insumos); `PurchaseFilters`, `PurchasesTable` e `PurchaseStatusBadge` (lista de compras) |
-| `views/` | `SuppliersView` (a lista), `SupplierCreateView` (cadastro), `SupplierEditView` (edição) e `PurchasesView` (lista de compras) |
+| `composables/` | `useSupplierFilters` (filtros na URL), `useSuppliers` (página da lista), `useCreateSupplier` (cadastro e erros da API), `useLeaveGuard` (confirmação de sair com alterações), `useSupplier` (a fotografia do fornecedor), `useSupplierEditForm`, `useSaveSupplier` (o Salvar único), `usePendingItemChanges`, `useSupplierItems`, `useItemOptions` e `useNotice`, `usePurchaseFilters` e `usePurchases` (a lista de compras); `usePurchase`, `usePurchaseItemOptions`, `useItemSuppliers`, `usePurchaseDraftForm` (valores, linhas e baseline do rascunho) e `useSavePurchaseDraft` (salvar, Fazer compra e descartar) |
+| `components/` | `SupplierFilters`, `SuppliersTable`, `SupplierActionsMenu`; `SupplierCreateForm`, `SupplierDataFields`, `SupplierVendorsEditor` e `VendorPrimaryRadio` (rádio nativo, sem `reka-ui`); `SupplierEditForm`, `SupplierStatusField`, `SupplierSaveBar`, `SupplierItemsSection`, `SupplierItemsTable`, `ItemSearchField` `SupplierPriceDialog` (edição e insumos); `PurchaseFilters`, `PurchasesTable` e `PurchaseStatusBadge` (lista de compras); `PurchaseDraftEditor`, `PurchaseDataCard`, `PurchaseItemsCard`, `PurchaseItemSearchField`, `PurchaseLineRow` e `PurchaseDraftBar` (Nova compra e rascunho) |
+| `views/` | `SuppliersView` (a lista), `SupplierCreateView` (cadastro), `SupplierEditView` (edição) e `PurchasesView` (lista de compras) e `PurchaseView` (Nova compra e compra aberta) |
 
 ## Dependências
 

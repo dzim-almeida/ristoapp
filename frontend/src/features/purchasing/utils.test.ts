@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
-import type { PendingItemChanges, PurchaseListEntry, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
+import { BOX, FLOUR_REF, itemSupplier, line, STOCK, SUPPLIER_REF, TINS_REF } from './purchase.fixtures'
+import type { PendingItemChanges, PurchaseDraftValues, PurchaseListEntry, Supplier, SupplierEditValues, SupplierItem, SupplierItemRef } from './types'
 import {
   buildUpdatePayload,
+  countDraftChanges,
   draftsNoun,
+  draftTotals,
+  estimateLine,
+  forecastText,
+  lastPurchaseText,
+  quantityDisplay,
+  quantityText,
+  referenceText,
+  supplierOptionLabel,
+  toItemsBody,
+  toLineErrors,
+  toUpdateBody,
   formatDateTime,
   purchaseDateText,
   purchasesNoun,
@@ -285,5 +298,94 @@ describe('purchase list helpers (Purchasing 05 §8.3)', () => {
     // case 12
     expect(formatDateTime('2026-12-16T20:40:00.000Z')).toMatch(/^16\/12\/2026 às \d{2}:\d{2}$/)
     expect([purchasesNoun(1), purchasesNoun(2), draftsNoun(1), draftsNoun(0)]).toEqual(['compra', 'compras', 'rascunho', 'rascunhos'])
+  })
+})
+
+describe('draft helpers (Purchasing 06 §8.3)', () => {
+  const kgItem = { unit: 'kg' as const }
+
+  it('converts the quantity to the display unit of the item', () => {
+    // case 1
+    expect(quantityDisplay('2', 'unit:kg', kgItem, [])).toBe('2.000')
+    expect(quantityDisplay('500', 'unit:g', kgItem, [])).toBe('0.500')
+    expect(quantityDisplay('3', 'package:44444444-4444-4444-8444-444444444444', { unit: 'un' }, [BOX])).toBe('36.000')
+    expect(quantityDisplay('1', 'package:p', { unit: 'l' }, [{ id: 'p', name: 'cx 6 L', factor: '6000.0000' }])).toBe('6.000')
+    expect(quantityDisplay('', 'unit:kg', kgItem, [])).toBeNull()
+  })
+
+  it('estimates half up in 2 places and gives null without a price or a quantity', () => {
+    // case 2
+    expect(estimateLine('0.333', '10.0001')).toBe('3.33')
+    expect(estimateLine('0.100', '10.0500')).toBe('1.01')
+    expect(estimateLine('2.000', null)).toBeNull()
+    expect(estimateLine(null, '10.0000')).toBeNull()
+  })
+
+  it('sums the lines with a price and counts those without', () => {
+    // case 3
+    const priced = line({ quantity: '2' })
+    const noPrice = line({ key: 'b', quantity: '1', referencePrice: null, referenceSource: null })
+    expect(draftTotals([priced, noPrice])).toEqual({ total: '65.80', withoutPrice: 1 })
+  })
+
+  it('writes the quantity of a unit and of a package with its detail', () => {
+    // case 4
+    expect(quantityText(line({ quantity: '8' }))).toEqual({ main: '8 kg', detail: null })
+    const cans = line({ item: TINS_REF, measure: `package:${BOX.id}`, quantity: '1', packages: [BOX] })
+    expect(quantityText(cans)).toEqual({ main: '1 cx 12 un', detail: '= 12 un' })
+    expect(quantityText(line({ quantity: '' }))).toEqual({ main: '', detail: null })
+  })
+
+  it('forecasts the end of the stock: urgent under 7 days, none without a base', () => {
+    // case 5
+    const now = new Date('2026-12-18T12:00:00.000Z')
+    expect(forecastText({ ...STOCK, coverage_days: '2.0' }, now)).toEqual({ text: '~2 dias · 20/12', urgent: true })
+    expect(forecastText({ ...STOCK, coverage_days: '9.5' }, now)?.urgent).toBe(false)
+    expect(forecastText({ ...STOCK, coverage_days: null }, now)).toBeNull()
+    expect(forecastText(null, now)).toBeNull()
+  })
+
+  it('labels the supplier options and the reference price', () => {
+    // case 6
+    expect(supplierOptionLabel(itemSupplier())).toBe('Alvorada — R$ 32,90/kg')
+    expect(supplierOptionLabel(itemSupplier({ price: null }))).toBe('Alvorada — sem preço')
+    expect(referenceText('5.2000', 'supplier', 'kg')).toBe('R$ 5,20/kg · do fornecedor')
+    expect(referenceText('5.2000', 'last_purchase', 'kg')).toBe('R$ 5,20/kg · da última compra')
+    expect(referenceText(null, null, 'kg')).toBe('Sem preço')
+    expect(lastPurchaseText(null, 'kg')).toBe('Sem compra')
+  })
+
+  it('builds the items body by unit or by package, with null for no supplier and the quantity as text', () => {
+    // case 7
+    const body = toItemsBody([
+      line({ quantity: '2.500' }),
+      line({ key: 'b', item: TINS_REF, measure: `package:${BOX.id}`, quantity: '3', supplierId: null, packages: [BOX] }),
+    ])
+    expect(body).toEqual([
+      { item_id: FLOUR_REF.id, quantity: '2.500', unit: 'kg', supplier_id: SUPPLIER_REF.id },
+      { item_id: TINS_REF.id, quantity: '3', package_id: BOX.id, supplier_id: null },
+    ])
+  })
+
+  it('sends only the token when nothing changed, the whole list when a line changed, and null for a cleared description', () => {
+    // case 8
+    const base: PurchaseDraftValues = { name: 'Compra', description: 'Semana', lines: [line()] }
+    expect(toUpdateBody(base, base, 'T')).toEqual({ expected_updated_at: 'T' })
+    const edited = toUpdateBody({ ...base, lines: [line({ quantity: '3' })] }, base, 'T')
+    expect(edited.items).toHaveLength(1)
+    expect(edited.name).toBeUndefined()
+    expect(toUpdateBody({ ...base, description: '  ' }, base, 'T').description).toBeNull()
+    expect(countDraftChanges({ ...base, name: 'Outra', lines: [] }, base)).toBe(2)
+  })
+
+  it('maps the API errors of a line to the fields of the form', () => {
+    // case 9
+    expect(toLineErrors({ 'items.2.supplier_id': 'x', 'items.0.package_id': 'y', 'items.1.quantity': 'z', name: 'n', items: 'm' })).toEqual({
+      'lines.2.supplierId': 'x',
+      'lines.0.measure': 'y',
+      'lines.1.quantity': 'z',
+      name: 'n',
+      lines: 'm',
+    })
   })
 })

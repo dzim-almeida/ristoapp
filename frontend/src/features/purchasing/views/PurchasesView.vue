@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseButton, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseTableFooter } from '@/shared/components'
 
 import PurchaseFilters from '../components/PurchaseFilters.vue'
 import PurchasesTable from '../components/PurchasesTable.vue'
+import { useNotice } from '../composables/useNotice'
 import { usePurchaseFilters } from '../composables/usePurchaseFilters'
 import { usePurchases } from '../composables/usePurchases'
 import { PURCHASES_PAGE_SIZE } from '../constants'
@@ -17,6 +18,17 @@ import { draftsNoun, purchasesNoun } from '../utils'
 
 const router = useRouter()
 const phone = useMediaQuery('(max-width: 639px)')
+
+const { notice, noticeTone, announce } = useNotice()
+
+// Coming from a discarded draft: the notice shows once, and the state is cleared (Purchasing 06 §8.5)
+onMounted(() => {
+  const message = history.state?.notice
+  if (typeof message === 'string') {
+    announce(message)
+    history.replaceState({ ...history.state, notice: undefined }, '')
+  }
+})
 
 const { filters, searchText, hasActiveFilters, applySearch, setPage, setTab, setStatus, clear } = usePurchaseFilters()
 const purchases = usePurchases(filters)
@@ -52,6 +64,10 @@ function create(): void {
         </RouterLink>
       </div>
     </header>
+
+    <div v-if="notice" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
+      <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
+    </div>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 class="sr-only">{{ isDrafts ? 'Lista de rascunhos' : 'Lista de compras' }}</h2>

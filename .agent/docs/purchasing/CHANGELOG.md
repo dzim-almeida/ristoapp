@@ -1,5 +1,12 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Purchasing 06: Nova compra e rascunho (frontend)
+
+- Telas `/compras/nova` e `/compras/:purchaseId` (`PurchaseView` → `PurchaseDraftEditor`): dados da compra, busca de insumos (mínimo 2 letras, "Já na compra"), linhas com quantidade por unidade ou embalagem, fornecedor e preço de referência, estimativa e total, barra com Descartar, Salvar rascunho e Fazer compra, confirmações e "Sair sem salvar?".
+- `purchaseService` ganha `getPurchase`, `createPurchase`, `updatePurchase`, `confirmPurchase`, `discardPurchase`, `listPurchaseItemOptions` e `listItemSuppliers`; erros da API viram erros de campo por `code` (`PURCHASE_CHANGED` pede recarregar, `PURCHASE_NOT_DRAFT` recarrega).
+- Compra já feita mostra um ramo provisório ("Esta compra já foi feita.") até a Purchasing 08. O aviso de rascunho descartado aparece na lista (`history.state.notice`).
+- Não verificado: navegador e pilha real (só Vitest, vue-tsc e lint).
+
 ## 2026-12-19 — Purchasing 05: base da Onda 2 e lista de Compras (frontend)
 **Módulos afetados:** purchasing (frontend), nav (`/compras`). Sem backend novo.
 ### Adicionado

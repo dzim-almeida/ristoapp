@@ -4,6 +4,26 @@ import type { PurchaseFilters, SupplierFilters } from './types'
 
 export const SUPPLIERS_PAGE_SIZE = 20
 export const PURCHASES_PAGE_SIZE = 20
+export const PURCHASE_ITEM_SEARCH_MIN_LENGTH = 2
+export const PURCHASE_ITEM_OPTIONS_LIMIT = 20 // mirror of the API
+export const PURCHASE_FORM_FIELD_ORDER = ['name', 'description', 'lines'] as const // to focus the first error
+/** Copy of movements/constants.ts (UNITS_BY_BASE): a feature does not import another (Purchasing 06 D10). */
+export const UNITS_BY_BASE = {
+  g: [
+    { value: 'kg', label: 'Quilograma (kg)' },
+    { value: 'g', label: 'Grama (g)' },
+  ],
+  ml: [
+    { value: 'l', label: 'Litro (L)' },
+    { value: 'ml', label: 'Mililitro (ml)' },
+  ],
+  un: [{ value: 'un', label: 'Unidade (un)' }],
+} as const
+export const UNIT_RATIO_TO_BASE = { kg: '1000', g: '1', l: '1000', ml: '1', un: '1' } as const
+export const PURCHASE_NOT_DRAFT_NOTICE = 'Esta compra já foi feita. Os insumos não podem mais ser alterados.'
+export const PURCHASE_PLACED_NOTICE = 'Compra feita. Agora é só receber as entregas de cada fornecedor.'
+export const PURCHASE_DISCARDED_NOTICE = 'Rascunho descartado.'
+export const DRAFT_SAVED_NOTICE = 'Rascunho salvo.'
 export const SEARCH_DEBOUNCE_MS = 300
 
 export const PURCHASE_STATUS_BADGES = {

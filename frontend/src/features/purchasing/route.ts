@@ -38,8 +38,8 @@ export const supplierRoutes: RouteRecordRaw[] = [
 
 export const PURCHASES_ROUTE_NAME = 'compras' // the parent: menu item and breadcrumb level
 export const PURCHASES_LIST_ROUTE_NAME = 'compras-lista'
-export const PURCHASE_NEW_ROUTE_NAME = 'compras-nova' // the route is added by Purchasing 06
-export const PURCHASE_ROUTE_NAME = 'compras-compra' // the route is added by Purchasing 06 (draft) and 08 (the others)
+export const PURCHASE_NEW_ROUTE_NAME = 'compras-nova'
+export const PURCHASE_ROUTE_NAME = 'compras-compra' // draft (Purchasing 06) and the other situations (08)
 
 /** Compras (Wave 2): admin and stockist only (decision 3); the cook has no menu item and is stopped by URL. */
 export const purchasingRoutes: RouteRecordRaw[] = [
@@ -50,7 +50,21 @@ export const purchasingRoutes: RouteRecordRaw[] = [
     meta: { title: 'Compras', nav: { icon: ShoppingCart, order: 50 }, roles: ['admin', 'stockist'] },
     children: [
       { path: '', name: PURCHASES_LIST_ROUTE_NAME, component: () => import('./views/PurchasesView.vue') },
-      // Purchasing 06 adds 'nova' before ':purchaseId' (the static segment wins)
+      // 'nova' before ':purchaseId' (the static segment wins). One view for both: it picks the screen by the situation (Purchasing 06 D4)
+      {
+        path: 'nova',
+        name: PURCHASE_NEW_ROUTE_NAME,
+        component: () => import('./views/PurchaseView.vue'),
+        meta: { title: 'Nova compra' },
+      },
+      {
+        path: ':purchaseId',
+        name: PURCHASE_ROUTE_NAME,
+        component: () => import('./views/PurchaseView.vue'),
+        props: true,
+        // Static title: the navigation contract reads no dynamic title (Inventory 48 D5)
+        meta: { title: 'Compra' },
+      },
     ],
   },
 ]

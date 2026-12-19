@@ -45,3 +45,73 @@ export const purchaseListEntrySchema = z.object({
   supplier_names: z.array(z.string()).max(3),
   suppliers_count: z.number().int().nonnegative(),
 })
+
+export const referenceSourceSchema = z.enum(['supplier', 'last_purchase'])
+export const suggestionSourceSchema = z.enum(['last_purchase', 'lowest_price', 'only_link'])
+export const purchaseItemStatusSchema = z.enum(['pending', 'received', 'cancelled'])
+
+// Revision 2 of Purchasing 02: only on a draft line (null on the others)
+export const lineStockSchema = z.object({
+  balance: decimalText, // display unit
+  projected_balance: decimalText.nullable(), // null without a consumption base
+  daily_consumption: decimalText.nullable(),
+  coverage_days: decimalText.nullable(),
+})
+export const lastPurchaseSchema = z.object({ unit_price: decimalText, date: isoDateTime }) // per display unit
+
+export const purchaseItemSchema = z.object({
+  id: z.uuid(),
+  position: z.number().int().nonnegative(),
+  item: itemRefSchema,
+  quantity: decimalText,
+  unit: unitSchema.nullable(),
+  package: packageRefSchema.nullable(),
+  quantity_display: decimalText,
+  supplier: supplierRefSchema.nullable(),
+  reference_price: decimalText.nullable(),
+  reference_source: referenceSourceSchema.nullable(),
+  estimated_total: decimalText.nullable(),
+  status: purchaseItemStatusSchema,
+  cancelled_at: isoDateTime.nullable(),
+  cancelled_by_name: z.string().nullable(),
+  cancel_reason: z.string().nullable(),
+  // Revision 2 (draft only)
+  category: z.string().nullable(),
+  stock: lineStockSchema.nullable(),
+  last_purchase: lastPurchaseSchema.nullable(),
+  packages: z.array(packageRefSchema).nullable(), // active packages of the item, by name
+})
+
+export const purchaseSchema = z.object({
+  id: z.uuid(),
+  code: z.string().regex(/^CP-\d{4,}$/),
+  name: z.string().min(1),
+  description: z.string().nullable(),
+  status: purchaseStatusSchema,
+  receiving: z.boolean(),
+  created_at: isoDateTime,
+  created_by_name: z.string(),
+  updated_at: isoDateTime, // the token of PATCH and confirm
+  placed_at: isoDateTime.nullable(),
+  placed_by_name: z.string().nullable(),
+  completed_at: isoDateTime.nullable(),
+  cancelled_at: isoDateTime.nullable(),
+  cancelled_by_name: z.string().nullable(),
+  cancel_reason: z.string().nullable(),
+  estimated_total: decimalText,
+  items_without_price: z.number().int().nonnegative(),
+  items: z.array(purchaseItemSchema),
+  orders: z.array(z.unknown()), // the Pedidos: typed by Purchasing 08; [] on a draft
+})
+
+export const purchaseItemOptionSchema = z.object({
+  item: itemRefSchema,
+  category: z.string(),
+  balance: decimalText,
+  packages: z.array(packageRefSchema),
+  suggested_supplier: supplierRefSchema.nullable(),
+  suggested_supplier_source: suggestionSourceSchema.nullable(),
+  reference_price: decimalText.nullable(),
+  reference_source: referenceSourceSchema.nullable(),
+  last_purchase_price: decimalText.nullable(),
+})

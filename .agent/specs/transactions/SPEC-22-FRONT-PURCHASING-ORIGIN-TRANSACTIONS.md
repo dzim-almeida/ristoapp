@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog (aprovada em 2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (origem `purchasing` no livro-razão e o erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`, já implementada); [Purchasing 06 de frontend](../purchasing/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (rota `compras-compra`, para o link) |
+| Dependências | [Inventory 54](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (origem `purchasing` no livro-razão e o erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`, já implementada); [Purchasing 06 de frontend](../purchasing/completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (rota `compras-compra`, para o link) |
 | Bloqueia     | [Purchasing 08 de frontend](../purchasing/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md): entra antes ou junto. A primeira entrega de compra grava Entradas com `origin: "purchasing"`, e hoje a lista de Movimentações recusa essa resposta |
 | Referência   | [Acordo de Compras](../../docs/purchasing/ACORDO.md) decisão 5; [proposta das specs de frontend da Onda 2](../../docs/purchasing/figma/REVISOES-ONDA-2.md) §5 ("Fora do desenho e a decidir"), **P1 A aprovada pelo usuário em 2026-12-18**; Transactions 17 (link da referência) e 12 (rotas escritas como texto). Sem frame |
 

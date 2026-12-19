@@ -1,7 +1,17 @@
 import type { z } from 'zod'
 
 import type { itemOptionSchema, supplierItemRefSchema, supplierItemSchema } from './schemas/supplier-item.schema'
-import type { purchaseListEntrySchema, purchaseStatusSchema } from './schemas/purchase.schema'
+import type { itemSupplierSchema } from './schemas/item-supplier.schema'
+import type { draftLineSchema, PurchaseDraftInput } from './schemas/purchase-draft-form.schema'
+import type {
+  lineStockSchema,
+  purchaseItemOptionSchema,
+  purchaseItemSchema,
+  packageRefSchema,
+  purchaseListEntrySchema,
+  purchaseSchema,
+  purchaseStatusSchema,
+} from './schemas/purchase.schema'
 import type { supplierListEntrySchema, supplierSchema, vendorSchema } from './schemas/supplier.schema'
 
 export type Vendor = z.infer<typeof vendorSchema>
@@ -13,6 +23,43 @@ export type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
 
 /** The "situação" filter of the list: all, only active or only inactive suppliers. */
 export type SupplierStatusFilter = 'all' | 'active' | 'inactive'
+
+export type PackageRef = z.infer<typeof packageRefSchema>
+export type Purchase = z.infer<typeof purchaseSchema>
+export type PurchaseItem = z.infer<typeof purchaseItemSchema>
+export type PurchaseItemOption = z.infer<typeof purchaseItemOptionSchema>
+export type ItemSupplier = z.infer<typeof itemSupplierSchema>
+export type LineStock = z.infer<typeof lineStockSchema>
+export type DraftLine = z.infer<typeof draftLineSchema>
+export type PurchaseDraftValues = PurchaseDraftInput
+
+/** What the draft screen shows after a refused save (Purchasing 06 §7.4): a banner, a stale snapshot or errors by field. */
+export interface PurchaseFeedback {
+  alert: string | null
+  stale: boolean
+  notFound: boolean
+  /** `name`, `description`, `lines.{i}.quantity|measure|supplierId|item`. */
+  fields: Record<string, string>
+}
+
+export interface PurchaseItemRequest {
+  item_id: string
+  quantity: string
+  unit?: string
+  package_id?: string
+  supplier_id: string | null
+}
+export interface CreatePurchaseBody {
+  name: string
+  description?: string
+  items: PurchaseItemRequest[]
+}
+export interface UpdatePurchaseBody {
+  expected_updated_at: string
+  name?: string
+  description?: string | null
+  items?: PurchaseItemRequest[]
+}
 
 export type PurchaseStatus = z.infer<typeof purchaseStatusSchema>
 export type PurchaseListEntry = z.infer<typeof purchaseListEntrySchema>

@@ -1,12 +1,22 @@
-import { formatDecimal } from '@/shared/utils/decimal'
+import { addDecimal, compareDecimal, formatDecimal, formatMoney, multiplyDecimal } from '@/shared/utils/decimal'
 import { formatPhone, normalizePhone } from '@/shared/utils/phone'
 
-import { PRICE_SOURCE_LABELS, UNIT_LABELS } from './constants'
+import { PRICE_SOURCE_LABELS, UNIT_LABELS, UNIT_RATIO_TO_BASE } from './constants'
 
 import type {
+  CreatePurchaseBody,
   CreateSupplierPayload,
+  DraftLine,
   ItemsBlockIndex,
+  ItemSupplier,
+  LineStock,
+  PackageRef,
+  PurchaseDraftValues,
+  PurchaseItem,
+  PurchaseItemOption,
+  PurchaseItemRequest,
   PurchaseListEntry,
+  UpdatePurchaseBody,
   PendingItemChanges,
   Supplier,
   SupplierItem,
@@ -264,4 +274,193 @@ export function toItemErrors(fields: Record<string, string>, index: ItemsBlockIn
 /** The item count the card shows: the server's plus the pending links minus the pending unlinks. */
 export function effectiveItemCount(itemCount: number, changes: PendingItemChanges): number {
   return itemCount + changes.link.length - changes.unlink.length
+}
+
+// --- the draft of a purchase (Purchasing 06 §8.3) -------------------------------------------------
+
+type DisplayUnit = DraftLine['item']['unit']
+const UNIT_KEYS = ['kg', 'g', 'l', 'ml', 'un'] as const
+
+/** 'unit:kg' -> { unit: 'kg' }; 'package:<id>' -> { package_id }. */
+export function measureOf(measure: string): { unit: string } | { package_id: string } {
+  return measure.startsWith('package:') ? { package_id: measure.slice('package:'.length) } : { unit: measure.slice('unit:'.length) }
+}
+
+/** The quantity typed in the display unit of the item, 3 places; null while blank or not a number. */
+export function quantityDisplay(quantity: string, measure: string, item: { unit: DisplayUnit }, packages: PackageRef[]): string | null {
+  const text = quantity.trim()
+  if (!/^\d+(\.\d+)?$/.test(text)) return null
+  const target = UNIT_RATIO_TO_BASE[item.unit]
+  const found = measureOf(measure)
+  const factor = 'unit' in found ? UNIT_RATIO_TO_BASE[found.unit as (typeof UNIT_KEYS)[number]] : packages.find((each) => each.id === found.package_id)?.factor
+  if (factor === undefined) return null
+  const base = multiplyDecimal(text, factor, 4)
+  // display = base / ratio of the item: 1 or 1000, so a product by 1 or 0.001
+  return multiplyDecimal(base, target === '1000' ? '0.001' : '1', 3)
+}
+
+/** quantity × reference price, 2 places half up; null without either. */
+export function estimateLine(quantityInDisplay: string | null, referencePrice: string | null): string | null {
+  if (quantityInDisplay === null || referencePrice === null) return null
+  return multiplyDecimal(quantityInDisplay, referencePrice, 2)
+}
+
+export function lineEstimate(line: DraftLine): string | null {
+  return estimateLine(quantityDisplay(line.quantity, line.measure, line.item, line.packages), line.referencePrice)
+}
+
+/** The footer of the items card: the sum of the estimates and how many lines have no price. */
+export function draftTotals(lines: DraftLine[]): { total: string; withoutPrice: number } {
+  let total = '0.00'
+  let withoutPrice = 0
+  for (const line of lines) {
+    if (line.referencePrice === null) withoutPrice += 1
+    const estimate = lineEstimate(line)
+    if (estimate !== null) total = addDecimal(total, estimate, 2)
+  }
+  return { total, withoutPrice }
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+
+/** "8 kg" | "1 cx 6 L" with the detail "= 6 L" (the display unit), or an empty main while the quantity is blank. */
+export function quantityText(line: DraftLine): { main: string; detail: string | null } {
+  const quantity = line.quantity.trim()
+  if (!/^\d+(\.\d+)?$/.test(quantity)) return { main: '', detail: null }
+  const shown = formatDecimal(quantity)
+  const found = measureOf(line.measure)
+  if ('unit' in found) return { main: `${shown} ${UNIT_LABELS[found.unit as (typeof UNIT_KEYS)[number]]}`, detail: null }
+  const name = line.packages.find((each) => each.id === found.package_id)?.name ?? 'embalagem'
+  const display = quantityDisplay(line.quantity, line.measure, line.item, line.packages)
+  return { main: `${shown} ${name}`, detail: display === null ? null : `= ${formatDecimal(display)} ${UNIT_LABELS[line.item.unit]}` }
+}
+
+/** "~2 dias · 20/12" (today + coverage); urgent under 7 days; null without a consumption base. */
+export function forecastText(stock: LineStock | null, now: Date): { text: string; urgent: boolean } | null {
+  if (stock === null || stock.coverage_days === null) return null
+  const days = Number(stock.coverage_days)
+  const date = new Date(now.getTime() + days * 86_400_000)
+  const rounded = Math.round(days)
+  return { text: `~${rounded} ${rounded === 1 ? 'dia' : 'dias'} · ${DAY_MONTH.format(date)}`, urgent: compareDecimal(stock.coverage_days, '7') < 0 }
+}
+
+/** "R$ 5,20/kg · 09/12" or "Sem compra". */
+export function lastPurchaseText(last: DraftLine['lastPurchase'], unit: DisplayUnit): string {
+  if (last === null) return 'Sem compra'
+  return `${formatMoney(last.unit_price)}/${UNIT_LABELS[unit]} · ${DAY_MONTH.format(new Date(last.date))}`
+}
+
+/** "Hortifrúti São José — R$ 5,20/kg" or "… — sem preço". */
+export function supplierOptionLabel(option: ItemSupplier): string {
+  const price = option.price === null ? 'sem preço' : `${formatMoney(option.price)}/${UNIT_LABELS[option.unit]}`
+  return `${option.supplier.name} — ${price}`
+}
+
+/** "R$ 5,20/kg · do fornecedor" or "· da última compra"; "Sem preço" without one. */
+export function referenceText(price: string | null, source: DraftLine['referenceSource'], unit: DisplayUnit): string {
+  if (price === null || source === null) return 'Sem preço'
+  return `${formatMoney(price)}/${UNIT_LABELS[unit]} · ${source === 'supplier' ? 'do fornecedor' : 'da última compra'}`
+}
+
+/** A search result becomes a line: blank quantity, the display unit and the suggested supplier (D8). */
+export function lineFromOption(option: PurchaseItemOption): DraftLine {
+  return {
+    key: option.item.id,
+    item: option.item,
+    category: option.category,
+    quantity: '',
+    measure: `unit:${option.item.unit}`,
+    supplierId: option.suggested_supplier?.id ?? null,
+    supplierName: option.suggested_supplier?.name ?? null,
+    referencePrice: option.reference_price,
+    referenceSource: option.reference_source,
+    packages: option.packages,
+    stock: { balance: option.balance, projected_balance: null, daily_consumption: null, coverage_days: null },
+    lastPurchase: null,
+    lastPurchasePrice: option.last_purchase_price,
+  }
+}
+
+/** A saved line becomes a form line. */
+export function lineFromItem(item: PurchaseItem): DraftLine {
+  return {
+    key: item.item.id,
+    item: item.item,
+    category: item.category,
+    quantity: item.quantity,
+    measure: item.package ? `package:${item.package.id}` : `unit:${item.unit ?? item.item.unit}`,
+    supplierId: item.supplier?.id ?? null,
+    supplierName: item.supplier?.name ?? null,
+    referencePrice: item.reference_price,
+    referenceSource: item.reference_source,
+    packages: item.packages ?? (item.package ? [item.package] : []),
+    stock: item.stock,
+    lastPurchase: item.last_purchase,
+    lastPurchasePrice: item.last_purchase?.unit_price ?? null,
+  }
+}
+
+/** The price of a line when its supplier changes: the supplier's own, else the last purchase (decision 11), else none. */
+export function priceForSupplier(line: DraftLine, supplier: ItemSupplier | null): Pick<DraftLine, 'referencePrice' | 'referenceSource'> {
+  if (supplier?.price != null) return { referencePrice: supplier.price, referenceSource: 'supplier' }
+  if (line.lastPurchasePrice !== null) return { referencePrice: line.lastPurchasePrice, referenceSource: 'last_purchase' }
+  return { referencePrice: null, referenceSource: null }
+}
+
+export function toItemsBody(lines: DraftLine[]): PurchaseItemRequest[] {
+  return lines.map((line) => ({
+    item_id: line.item.id,
+    quantity: line.quantity.trim(),
+    ...measureOf(line.measure),
+    supplier_id: line.supplierId,
+  }))
+}
+
+export function toCreateBody(values: PurchaseDraftValues): CreatePurchaseBody {
+  const description = values.description.trim()
+  return { name: values.name.trim(), ...(description ? { description } : {}), items: toItemsBody(values.lines as DraftLine[]) }
+}
+
+const lineSignature = (line: DraftLine) => `${line.key}|${line.quantity.trim()}|${line.measure}|${line.supplierId ?? ''}`
+const linesChanged = (values: PurchaseDraftValues, baseline: PurchaseDraftValues) =>
+  values.lines.map((line) => lineSignature(line as DraftLine)).join(';') !== baseline.lines.map((line) => lineSignature(line as DraftLine)).join(';')
+
+/** The token and only what changed; `items` is always the whole list when a line changed (Purchasing 02 D1). */
+export function toUpdateBody(values: PurchaseDraftValues, baseline: PurchaseDraftValues, expectedUpdatedAt: string): UpdatePurchaseBody {
+  const body: UpdatePurchaseBody = { expected_updated_at: expectedUpdatedAt }
+  if (values.name.trim() !== baseline.name.trim()) body.name = values.name.trim()
+  if (values.description.trim() !== baseline.description.trim()) body.description = values.description.trim() || null
+  if (linesChanged(values, baseline)) body.items = toItemsBody(values.lines as DraftLine[])
+  return body
+}
+
+/** The changes behind "Alterações não salvas": name, description and each line added, removed or changed. */
+export function countDraftChanges(values: PurchaseDraftValues, baseline: PurchaseDraftValues): number {
+  let count = 0
+  if (values.name.trim() !== baseline.name.trim()) count += 1
+  if (values.description.trim() !== baseline.description.trim()) count += 1
+  const before = new Map(baseline.lines.map((line) => [line.key, lineSignature(line as DraftLine)]))
+  const now = new Map(values.lines.map((line) => [line.key, lineSignature(line as DraftLine)]))
+  for (const [key, signature] of now) if (before.get(key) !== signature) count += 1
+  for (const key of before.keys()) if (!now.has(key)) count += 1
+  return count
+}
+
+const LINE_FIELD = { item_id: 'item', quantity: 'quantity', unit: 'measure', package_id: 'measure', supplier_id: 'supplierId' } as const
+
+/** 'items.2.supplier_id' -> 'lines.2.supplierId'; 'name' stays. Errors of another shape are dropped. */
+export function toLineErrors(fields: Record<string, string>): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const [path, message] of Object.entries(fields)) {
+    const match = /^items\.(\d+)\.(\w+)$/.exec(path)
+    if (match) {
+      const mapped = LINE_FIELD[match[2] as keyof typeof LINE_FIELD]
+      if (mapped && !errors[`lines.${match[1]}.${mapped}`]) errors[`lines.${match[1]}.${mapped}`] = message
+    } else if (path === 'name' || path === 'description') {
+      errors[path] = message
+    } else if (path === 'items') {
+      errors.lines = message
+    }
+  }
+  return errors
 }

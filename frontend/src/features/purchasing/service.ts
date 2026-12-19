@@ -2,16 +2,22 @@ import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
 import { SUPPLIER_ITEMS_PAGE_SIZE, SUPPLIERS_PAGE_SIZE } from './constants'
-import { purchaseListEntrySchema } from './schemas/purchase.schema'
+import { itemSupplierSchema } from './schemas/item-supplier.schema'
+import { purchaseItemOptionSchema, purchaseListEntrySchema, purchaseSchema } from './schemas/purchase.schema'
 import { toPurchaseParams } from './schemas/purchase-filters.schema'
 import { itemOptionSchema, supplierItemSchema } from './schemas/supplier-item.schema'
 import { supplierListEntrySchema, supplierSchema } from './schemas/supplier.schema'
 import type {
   CreateSupplierPayload,
   ItemOption,
+  CreatePurchaseBody,
+  ItemSupplier,
   Paginated,
+  Purchase,
   PurchaseFilters,
+  PurchaseItemOption,
   PurchaseListEntry,
+  UpdatePurchaseBody,
   Supplier,
   SupplierItem,
   SupplierFilters,
@@ -20,6 +26,9 @@ import type {
 } from './types'
 
 const purchaseListEnvelope = paginatedEnvelope(purchaseListEntrySchema)
+const purchaseEnvelope = successEnvelope(purchaseSchema)
+const purchaseItemOptionsEnvelope = successEnvelope(purchaseItemOptionSchema.array())
+const itemSuppliersEnvelope = successEnvelope(itemSupplierSchema.array())
 const supplierListEnvelope = paginatedEnvelope(supplierListEntrySchema)
 const supplierEnvelope = successEnvelope(supplierSchema)
 const supplierItemsEnvelope = paginatedEnvelope(supplierItemSchema)
@@ -80,5 +89,42 @@ export const purchaseService = {
     })
     const parsed = purchaseListEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
+  },
+
+  async getPurchase(purchaseId: string): Promise<Purchase> {
+    const { data } = await http.get<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}`)
+    return purchaseEnvelope.parse(data).data
+  },
+
+  async createPurchase(body: CreatePurchaseBody): Promise<Purchase> {
+    const { data } = await http.post<unknown>('/purchasing/purchases', body)
+    return purchaseEnvelope.parse(data).data
+  },
+
+  async updatePurchase(purchaseId: string, body: UpdatePurchaseBody): Promise<Purchase> {
+    const { data } = await http.patch<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}`, body)
+    return purchaseEnvelope.parse(data).data
+  },
+
+  async confirmPurchase(purchaseId: string, expectedUpdatedAt: string): Promise<Purchase> {
+    const { data } = await http.post<unknown>(`/purchasing/purchases/${encodeURIComponent(purchaseId)}/confirm`, {
+      expected_updated_at: expectedUpdatedAt,
+    })
+    return purchaseEnvelope.parse(data).data
+  },
+
+  async discardPurchase(purchaseId: string): Promise<void> {
+    await http.delete(`/purchasing/purchases/${encodeURIComponent(purchaseId)}`)
+  },
+
+  async listPurchaseItemOptions(search: string): Promise<PurchaseItemOption[]> {
+    const { data } = await http.get<unknown>('/purchasing/purchases/item-options', { params: { search } })
+    return purchaseItemOptionsEnvelope.parse(data).data
+  },
+
+  /** The suppliers of an item: the route of the inventory (Purchasing 06 D6), read with a schema of this feature. */
+  async listItemSuppliers(itemId: string): Promise<ItemSupplier[]> {
+    const { data } = await http.get<unknown>(`/inventory/items/${encodeURIComponent(itemId)}/suppliers`)
+    return itemSuppliersEnvelope.parse(data).data
   },
 }

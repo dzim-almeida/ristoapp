@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { http } from '@/shared/api/client'
 import { configureSession } from '@/shared/api/session'
 
+import { item, itemSupplier, FLOUR_REF, option, purchase } from './purchase.fixtures'
 import { purchaseService, supplierService } from './service'
 
 const ENTRY = {
@@ -220,5 +221,77 @@ describe('purchaseService.listPurchases (Purchasing 05 §8.2)', () => {
     const { items_count: _omitted, ...incomplete } = PURCHASE
     mock.onGet('/purchasing/purchases').replyOnce(200, page([incomplete]))
     await expect(purchaseService.listPurchases({ tab: 'purchases', status: 'all', search: '', page: 1 })).rejects.toThrow()
+  })
+})
+
+describe('purchaseService, draft and detail (Purchasing 06 §8.2)', () => {
+  let mock: MockAdapter
+
+  beforeEach(() => {
+    configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
+    mock = new MockAdapter(http)
+  })
+
+  afterEach(() => mock.restore())
+
+  const ok = (data: unknown) => ({ success: true, data })
+
+  it('reads a draft with stock, last purchase, packages and category, and a placed purchase with them null', async () => {
+    // case 10
+    mock.onGet(`/purchasing/purchases/${purchase().id}`).replyOnce(200, ok(purchase()))
+    const draft = await purchaseService.getPurchase(purchase().id)
+    expect(draft.items[0]?.stock?.coverage_days).toBe('4.0')
+    expect(draft.items[0]?.category).toBe('Secos')
+
+    const placed = purchase({ status: 'placed', items: [item({ category: null, stock: null, last_purchase: null, packages: null })] })
+    mock.onGet(`/purchasing/purchases/${purchase().id}`).replyOnce(200, ok(placed))
+    const frozen = await purchaseService.getPurchase(purchase().id)
+    expect([frozen.items[0]?.stock, frozen.items[0]?.packages]).toEqual([null, null])
+  })
+
+  it('creates and updates with the body of the spec', async () => {
+    // case 11
+    mock.onPost('/purchasing/purchases').reply(201, ok(purchase()))
+    mock.onPatch(`/purchasing/purchases/${purchase().id}`).reply(200, ok(purchase()))
+
+    await purchaseService.createPurchase({ name: 'Compra', items: [] })
+    await purchaseService.updatePurchase(purchase().id, { expected_updated_at: 'T', name: 'Outra' })
+
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ name: 'Compra', items: [] })
+    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ expected_updated_at: 'T', name: 'Outra' })
+  })
+
+  it('confirms with the token and discards with a 204', async () => {
+    // case 12
+    mock.onPost(`/purchasing/purchases/${purchase().id}/confirm`).reply(200, ok(purchase({ status: 'placed' })))
+    mock.onDelete(`/purchasing/purchases/${purchase().id}`).reply(204)
+
+    const placed = await purchaseService.confirmPurchase(purchase().id, 'T')
+    await expect(purchaseService.discardPurchase(purchase().id)).resolves.toBeUndefined()
+
+    expect(placed.status).toBe('placed')
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ expected_updated_at: 'T' })
+  })
+
+  it('searches the items of the purchase and reads the suppliers of an item from the inventory API', async () => {
+    // case 13
+    mock.onGet('/purchasing/purchases/item-options').reply(200, ok([option()]))
+    mock.onGet(`/inventory/items/${FLOUR_REF.id}/suppliers`).reply(200, ok([itemSupplier()]))
+
+    const options = await purchaseService.listPurchaseItemOptions('mil')
+    const suppliers = await purchaseService.listItemSuppliers(FLOUR_REF.id)
+
+    expect(mock.history.get[0]?.params).toEqual({ search: 'mil' })
+    expect([options[0]?.item.name, suppliers[0]?.supplier.name]).toEqual(['Milho em lata', 'Alvorada'])
+  })
+
+  it('refuses an answer outside the contract', async () => {
+    // case 14
+    mock.onGet(`/purchasing/purchases/${purchase().id}`).replyOnce(200, ok({ ...purchase(), code: 'PD-0001' }))
+    await expect(purchaseService.getPurchase(purchase().id)).rejects.toThrow()
+
+    const { items: _items, ...incomplete } = purchase()
+    mock.onGet(`/purchasing/purchases/${purchase().id}`).replyOnce(200, ok(incomplete))
+    await expect(purchaseService.getPurchase(purchase().id)).rejects.toThrow()
   })
 })
