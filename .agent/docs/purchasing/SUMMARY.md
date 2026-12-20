@@ -19,6 +19,7 @@ _Última atualização: 2026-12-19 (Onda 2 de Compras implementada: backend Purc
 | Frontend | Barra "Concluir compra" e "Cancelar compra", ⋯ do admin (Corrigir valor, Cancelar recebimento), compra Concluída e Cancelada em leitura com a trilha | Purchasing 09 |
 | Frontend | Origem "Compras" em Movimentações (filtro e link `CP-NNNN`) | Transactions 22 |
 | Frontend | Fornecedor opcional na Entrada da Nova movimentação, com o aviso de que o custo atualiza o preço dele | Transactions 23 |
+| Frontend | Fornecedores no cadastro do insumo (escolha com preço opcional, gravado junto do insumo) | Inventory 57 e 58 |
 | Frontend | Fornecedores no detalhe do insumo (cartão com preço, origem e data da última mudança; vincular, editar preço e desvincular) | Inventory 56 |
 
 Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `docs/inventory/SUMMARY.md`.

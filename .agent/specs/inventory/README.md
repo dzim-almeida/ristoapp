@@ -196,3 +196,5 @@ Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 56 — Fornecedores no detalhe do insumo](./completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) | Frontend | Concluída (2026-12-19) | Cartão "Fornecedores" no `ItemDetailView`: lista com preço, data e origem da última mudança; vincular, editar preço e desvincular pelas rotas por par (V2 I-01, I-02 e I-05) |
+| [Inventory 57 — Fornecedores no cadastro do insumo (backend)](./completed/SPEC-57-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Backend | Concluída (2026-12-20) | `suppliers` no `POST /items`, atômico: insumo, embalagens, saldo e vínculos com preço em uma transação |
+| [Inventory 58 — Fornecedores no cadastro do insumo (frontend)](./completed/SPEC-58-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Frontend | Concluída (2026-12-20) | Seção "Fornecedores" no cadastro: busca de fornecedor ativo, preço opcional, até 20, erros por linha |

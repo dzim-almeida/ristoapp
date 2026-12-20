@@ -142,6 +142,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'minStock',
   'maxStock',
   'packages',
+  'suppliers',
 ] as const
 
 /** Pause after the last key before the similar names are asked (Inventory 07 §8.3). */
@@ -192,3 +193,10 @@ export const ITEM_SUPPLIER_NOTICES = {
 } as const
 export const ITEM_SUPPLIERS_LOAD_ERROR = 'Não foi possível carregar os fornecedores.'
 export const ITEM_SUPPLIER_SAVE_ERROR = 'Não foi possível salvar. Tente novamente.'
+
+// --- suppliers on the registration (Inventory 58 §8.3) --------------------------------------------
+export const NEW_ITEM_SUPPLIERS_HINT =
+  'Opcional. Escolha os fornecedores deste insumo e, se quiser, o preço de cada um. Dá para fazer isso depois, no detalhe do insumo.'
+export const NEW_ITEM_SUPPLIERS_EMPTY = 'Nenhum fornecedor escolhido.'
+export const NEW_ITEM_PRICE_NEEDS_UNIT = 'Escolha a unidade do insumo para informar o preço.'
+export const NEW_ITEM_UNIT_CHANGED = 'A unidade mudou: informe os preços de novo.'

@@ -2,6 +2,25 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-20 — Inventory 58: fornecedores no cadastro do insumo (frontend)
+**Módulos afetados:** inventory (frontend). Usa a Inventory 57.
+### Adicionado
+- Seção "Fornecedores" no cadastro do insumo (`/estoque/novo`), depois das embalagens: busca de fornecedor ativo (só com 2 letras ou mais; os já escolhidos ficam desabilitados com "Já adicionado"), até 20 fornecedores com preço opcional por unidade de exibição e botão de remover.
+- `POST /items` leva `suppliers` só quando há fornecedor escolhido; o corpo sem fornecedor é o de hoje. Erros por linha (`SUPPLIER_INACTIVE`, `SUPPLIER_NOT_FOUND`, preço recusado) com o foco na linha; nada é criado em caso de erro.
+- Trocar a unidade (inclusive kg para g) limpa os preços digitados e avisa "A unidade mudou: informe os preços de novo."; os fornecedores ficam. "Cadastrar outro" esvazia a seção.
+- A lista escolhida fica em estado local da tela (`useNewItemSuppliers`), fora de `ItemFormValues`: a edição do insumo e a troca de unidade base não mudam.
+### Verificado
+- Vitest inteiro, `vue-tsc -p tsconfig.app.json` e lint (ver o resumo). No navegador e contra a pilha real: não verificado.
+
+## 2026-12-20 — Inventory 57: fornecedores no cadastro do insumo (backend)
+**Módulos afetados:** inventory (backend). Contrato do `POST /items` (campo opcional novo). Sem migração.
+### Adicionado
+- `POST /inventory/items` aceita `suppliers` (`supplier_id` e `price` opcional por linha; até 20; sem repetido). O insumo, as embalagens, o saldo inicial e os vínculos com preço (com a primeira linha de histórico, origem `manual`) saem na mesma transação.
+- Os fornecedores são travados (`FOR SHARE`, por id) e conferidos **antes** de qualquer escrita: `SUPPLIER_NOT_FOUND` (404) e `SUPPLIER_INACTIVE` (409) com `field = suppliers.{i}.supplier_id`; preço recusado em `suppliers.{i}.price`; repetido ou acima de 20, `422`. A fachada `supplier_bridge` ganha `lock_new_item_suppliers`, `stage_new_item_links` e `LockedSuppliers`.
+- `errors.supplier_not_found` aceita `field`. A importação por planilha herda o campo vazio e não muda.
+### Verificado
+- Suíte do backend inteira (`TEST_DB=local`, 3472 testes), inclusive os casos de concorrência (sem o `FOR SHARE` o caso 16 falha). Sem model nem migração: `alembic check` não rodado.
+
 ## 2026-12-19 — Inventory 56: fornecedores no detalhe do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Sem backend novo.
 ### Adicionado

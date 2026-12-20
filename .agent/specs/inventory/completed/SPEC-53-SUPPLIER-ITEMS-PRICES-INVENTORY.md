@@ -23,6 +23,8 @@
 
 ---
 
+> **Revisão 3 (2026-12-20) — cadastro do insumo ([Inventory 57](./SPEC-57-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md)):** `POST /items` também vincula fornecedores (com preço) na mesma transação do insumo, pelas mesmas regras de `stage_link`; as rotas por par e a gravação única não mudam.
+
 ## 1. Objetivo
 
 Um insumo pode ter **vários fornecedores**, e cada vínculo guarda o **preço daquele fornecedor**, em R$ por **unidade-base** do insumo, exibido na **unidade de exibição** (decisão 9). O preço é informado ou corrigido à mão na tela do fornecedor e no detalhe do insumo; toda mudança vira **histórico** com valor, data e origem (I-05). O último valor vence.

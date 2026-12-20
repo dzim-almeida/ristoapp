@@ -8,8 +8,11 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
+import { ApiError } from '@/shared/api/errors'
+
+import NewItemSuppliersSection from '../components/NewItemSuppliersSection.vue'
 import { inventoryService } from '../service'
-import type { GroupDetail, Item } from '../types'
+import type { GroupDetail, Item, SupplierOption } from '../types'
 import AddItemView from './AddItemView.vue'
 
 const SECOS = { id: '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d71', name: 'Secos' }
@@ -308,5 +311,108 @@ describe('AddItemView', () => {
     await mountView('stockist')
     expect(wrapper!.get('[data-part="no-groups"]').text()).toContain('Peça a um administrador para cadastrar um grupo.')
     expect(wrapper!.get('[data-part="no-groups"]').text()).not.toContain('Ir para Grupos')
+  })
+})
+
+describe('AddItemView · suppliers (Inventory 58)', () => {
+  const A: SupplierOption = { id: '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b', name: 'Hortifrúti São José', is_active: true, primary_vendor: { name: 'Rafael Souza' } }
+  const B: SupplierOption = { id: '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c', name: 'Laticínios Boa Vista', is_active: true, primary_vendor: null }
+  const sectionVm = () => wrapper!.findComponent(NewItemSuppliersSection)
+
+  async function addSupplier(option: SupplierOption, price: string | null = null) {
+    sectionVm().vm.$emit('add', option)
+    await flushPromises()
+    if (price) sectionVm().vm.$emit('price', option.id, price)
+    await flushPromises()
+  }
+
+  it('33: registers without suppliers with the body of today', async () => {
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)
+    await mountView()
+    await fillValidForm()
+    await submit()
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('suppliers')
+  })
+
+  it('34: registers with two suppliers and their prices', async () => {
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)
+    await mountView()
+    await fillValidForm()
+    await addSupplier(A, '24.5000')
+    await addSupplier(B)
+    await submit()
+    expect(create.mock.calls[0]![0].suppliers).toEqual([
+      { supplier_id: A.id, price: '24.5000' },
+      { supplier_id: B.id, price: null },
+    ])
+  })
+
+  it('35: an inactive supplier lands on its row, with the focus there and no success dialog', async () => {
+    vi.spyOn(inventoryService, 'createItem').mockRejectedValue(
+      new ApiError(409, 'SUPPLIER_INACTIVE', 'Este fornecedor está inativo. Reative-o antes de continuar.', {
+        'suppliers.1.supplier_id': 'Este fornecedor está inativo. Reative-o antes de continuar.',
+      }),
+    )
+    await mountView()
+    await fillValidForm()
+    await addSupplier(A)
+    await addSupplier(B)
+    await submit()
+    expect(wrapper!.get('[data-part="supplier-row-error"]').text()).toContain('Este fornecedor está inativo')
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(wrapper!.findAll('[data-part="new-supplier-line"]')[1]!.element.contains(document.activeElement)).toBe(true)
+  })
+
+  it('36: changing the unit clears the typed prices, keeps the suppliers and says so', async () => {
+    await mountView()
+    await fillValidForm()
+    await addSupplier(A, '24.5000')
+    select('Escolha a unidade').vm.$emit('update:modelValue', 'l')
+    await flushPromises()
+    expect(sectionVm().props('rows')).toEqual([expect.objectContaining({ supplierId: A.id, price: null })])
+    expect(wrapper!.get('[data-part="unit-changed"]').text()).toContain('A unidade mudou')
+  })
+
+  it('37: kg to g also clears the prices', async () => {
+    await mountView()
+    await fillValidForm()
+    await addSupplier(A, '24.5000')
+    select('Escolha a unidade').vm.$emit('update:modelValue', 'g')
+    await flushPromises()
+    expect(sectionVm().props('rows')[0]!.price).toBeNull()
+  })
+
+  it('38: "Cadastrar outro" empties the section', async () => {
+    vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)
+    await mountView()
+    await fillValidForm()
+    await addSupplier(A)
+    await submit()
+    ;[...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')].find((b) => b.textContent?.includes('Cadastrar outro'))!.click()
+    await flushPromises()
+    expect(sectionVm().props('rows')).toEqual([])
+  })
+
+  it('39: a price of zero is not sent, and the focus goes to its row', async () => {
+    const create = vi.spyOn(inventoryService, 'createItem').mockResolvedValue({ name: 'Milho em conserva' } as Item)
+    await mountView()
+    await fillValidForm()
+    await addSupplier(A, '0')
+    await submit()
+    expect(create).not.toHaveBeenCalled()
+    expect(wrapper!.text()).toContain('Informe um preço maior que zero.')
+    expect(document.activeElement?.getAttribute('name')).toBe('suppliers[0].price')
+  })
+
+  it('40: a failed supplier search shows the message', async () => {
+    vi.spyOn(inventoryService, 'searchSuppliers').mockRejectedValue(new Error('x'))
+    await mountView()
+    const input = wrapper!.get('[data-field="suppliers"] input[role="combobox"]')
+    ;(input.element as HTMLInputElement).focus()
+    ;(input.element as HTMLInputElement).value = 'hort'
+    await input.trigger('input')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await flushPromises()
+    expect(document.body.textContent).toContain('Não foi possível buscar os fornecedores.')
   })
 })

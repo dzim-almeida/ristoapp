@@ -6,8 +6,9 @@ import { z } from 'zod'
 import { compareDecimal } from '@/shared/utils/decimal'
 
 import { ITEM_LIMITS, UNIT_TO_BASE } from '../constants'
-import type { CreateItemPayload, ItemFormValues, Unit } from '../types'
+import type { CreateItemPayload, ItemFormValues, NewItemSupplier, Unit } from '../types'
 import { normalizeName } from '../utils'
+import { supplierPriceFormSchema } from './item-supplier-form.schema'
 
 type Issue = (message: string, path: (string | number)[]) => void
 
@@ -176,6 +177,17 @@ export function toCreateItemPayload(values: ItemFormValues): CreateItemPayload {
       values.costMode === 'total' ? { total_value: values.initialCost } : { unit_price: values.initialCost }
   }
   return payload
+}
+
+/** The suppliers of the body; an empty list leaves the key out, so the body is the one of today (Inventory 58 §7). */
+export function toSuppliersPayload(rows: NewItemSupplier[]): CreateItemPayload['suppliers'] {
+  return rows.length ? rows.map((row) => ({ supplier_id: row.supplierId, price: row.price })) : undefined
+}
+
+/** The message of a price the API would refuse (zero or above the ceiling); null when it is fine. */
+export function supplierPriceMessage(price: string | null): string | null {
+  const result = supplierPriceFormSchema.safeParse({ price })
+  return result.success ? null : (result.error.issues[0]?.message ?? null)
 }
 
 // --- notice brought to the overview (Inventory 07 §9.8) --------------------------------------

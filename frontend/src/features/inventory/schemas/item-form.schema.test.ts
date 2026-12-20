@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ItemFormValues } from '../types'
 import { basePreview, normalizeName } from '../utils'
-import { itemFormDefaults, itemFormSchema, toCreateItemPayload } from './item-form.schema'
+import { itemFormDefaults, itemFormSchema, supplierPriceMessage, toCreateItemPayload, toSuppliersPayload } from './item-form.schema'
 
 const CATEGORY_ID = '7c0e8a3e-1f5b-4c2a-9d3e-2b1f0a9c8d7e'
 const GROUP_ID = '9b2f1c3a-5d4e-4f60-8a71-0c2d3e4f5a6b'
@@ -182,5 +182,34 @@ describe('item utils', () => {
     // case 12
     expect(basePreview('10', '1200', 'g')).toBe('12.000 g')
     expect(basePreview('1.5', '1000', 'ml')).toBe('1.500 ml')
+  })
+})
+
+describe('suppliers of the registration (Inventory 58)', () => {
+  const rows = [
+    { supplierId: '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b', name: 'Hortifrúti São José', vendorName: null, price: '24.5000' },
+    { supplierId: '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c', name: 'Laticínios Boa Vista', vendorName: null, price: null },
+  ]
+
+  it('1: an empty list leaves the key out', () => {
+    expect(toSuppliersPayload([])).toBeUndefined()
+  })
+
+  it('2: sends each supplier with its price or null', () => {
+    expect(toSuppliersPayload(rows)).toEqual([
+      { supplier_id: rows[0]!.supplierId, price: '24.5000' },
+      { supplier_id: rows[1]!.supplierId, price: null },
+    ])
+  })
+
+  it('3: names the price the API would refuse', () => {
+    expect(supplierPriceMessage(null)).toBeNull()
+    expect(supplierPriceMessage('0')).toBe('Informe um preço maior que zero.')
+    expect(supplierPriceMessage('100000')).toBe('O preço pode ir até R$ 99.999,9999.')
+    expect(supplierPriceMessage('24.5')).toBeNull()
+  })
+
+  it('4: the body of the form alone has no suppliers key', () => {
+    expect(toCreateItemPayload({ ...itemFormDefaults(), name: 'Milho', unit: 'kg' })).not.toHaveProperty('suppliers')
   })
 })
