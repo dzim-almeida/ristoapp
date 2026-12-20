@@ -2,9 +2,9 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h, nextTick, ref } from 'vue'
 
-import { BOX, movementItem } from '../fixtures'
+import { BOX, entrySupplier, movementItem } from '../fixtures'
 import type { CostMode, Direction, MovementKind } from '../schemas/movement-form.schema'
-import type { MovementItem, MovementPackage, Unit } from '../types'
+import type { EntrySupplier, MovementItem, MovementPackage, Unit } from '../types'
 import MovementCostSection from './MovementCostSection.vue'
 
 interface Setup {
@@ -16,6 +16,7 @@ interface Setup {
   quantity?: string | null
   cost?: string | null
   mode?: CostMode
+  supplier?: EntrySupplier | null
 }
 
 function mountSection(setup: Setup) {
@@ -34,6 +35,7 @@ function mountSection(setup: Setup) {
         cost: cost.value,
         'onUpdate:cost': (value: string | null) => (cost.value = value),
         'onUpdate:costMode': (value: CostMode) => (mode.value = value),
+        supplier: setup.supplier ?? null,
       }),
   })
   return { wrapper, cost, mode, box: () => wrapper.get('[data-part="cost-box"]').text() }
@@ -91,7 +93,7 @@ describe('MovementCostSection', () => {
     const { wrapper, box } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '1080' })
 
     const modes = wrapper.getComponent({ name: 'BaseSegmentedControl' }).props('options').map((option: { label: string }) => option.label)
-    expect(modes).toEqual(['Preço por Caixa 12 kg', 'Valor total das embalagens'])
+    expect(modes).toEqual(['Preço por Caixa 12 kg', 'Valor total dos fardos'])
     expect(wrapper.text()).toContain('Equivale a R$ 90,00 / kg')
     expect(wrapper.text()).toContain('Última compra: R$ 1.078,80 / Caixa 12 kg')
     expect(box()).toContain('2 Caixa 12 kg × R$ 1.080,00')
@@ -102,7 +104,7 @@ describe('MovementCostSection', () => {
     // Transactions 09 · case 09b
     const { wrapper, box } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '2160', mode: 'total' })
 
-    expect(wrapper.text()).toContain('Valor total das embalagens')
+    expect(wrapper.text()).toContain('Valor total dos fardos')
     expect(box()).toContain('Preço por Caixa 12 kg · R$ 1.080,00')
     expect(wrapper.text()).toContain('Equivale a R$ 90,00 / kg')
   })
@@ -132,5 +134,41 @@ describe('MovementCostSection', () => {
     expect(outgoingBox).toContain('R$ 899,00')
     expect(outgoingBox).toContain('Baixa pelo custo médio')
     expect(outgoing.wrapper.get('[data-part="cost-tile"]').classes()).toContain('bg-danger-soft')
+  })
+})
+
+describe('MovementCostSection · price of the supplier (Transactions 23)', () => {
+  const notice = (setup: Setup) => mountSection(setup).wrapper.find('[data-part="supplier-price-notice"]')
+
+  it('39: a cost above the price of the supplier says the price goes up', () => {
+    const found = notice({ cost: '5.80', supplier: entrySupplier() })
+    expect(found.text()).toBe('O preço de Hortifrúti São José passa de R$ 5,20 / kg para R$ 5,80 / kg.')
+    expect(found.attributes('role')).toBe('status')
+  })
+
+  it('40: a supplier without a price gets the cost as its price', () => {
+    expect(notice({ cost: '5.80', supplier: entrySupplier({ price: null }) }).text()).toBe(
+      'Esta entrada define o preço de Hortifrúti São José: R$ 5,80 / kg.',
+    )
+  })
+
+  it('41: nothing for an equal or an empty cost', () => {
+    expect(notice({ cost: '5.20', supplier: entrySupplier() }).exists()).toBe(false)
+    expect(notice({ cost: null, supplier: entrySupplier() }).exists()).toBe(false)
+  })
+
+  it('42: by package the cost is brought to the display unit', () => {
+    // Caixa 12 kg at R$ 72,00 = R$ 6,00 / kg
+    expect(notice({ package: BOX, unit: null, quantity: '2', cost: '72.00', supplier: entrySupplier() }).text()).toContain('para R$ 6,00 / kg')
+  })
+
+  it('43: in the "Valor total" mode the price is the total over the quantity', () => {
+    // R$ 60,00 for 10 kg = R$ 6,00 / kg
+    expect(notice({ mode: 'total', quantity: '10', cost: '60.00', supplier: entrySupplier() }).text()).toContain('para R$ 6,00 / kg')
+  })
+
+  it('44: no notice without a supplier, nor outside the Entrada', () => {
+    expect(notice({ cost: '5.80' }).exists()).toBe(false)
+    expect(notice({ kind: 'stock_adjustment', direction: 'increase', cost: '5.80', supplier: entrySupplier() }).exists()).toBe(false)
   })
 })

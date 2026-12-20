@@ -12,7 +12,7 @@
 
 > **Revisão 2 (2026-10-13) — verificação final:** o código e a data no resumo do original passaram de `text-muted` para `text-body` (4,34:1 sobre `bg-surface-subtle`, abaixo do AA).
 
-> **Revisão 3 (2026-10-14) — Transactions 09:** o efeito no saldo usa o `stock_quantity` da API (quantidade na unidade do estoque), no lugar de converter `quantity` por `quantity_unit`, que numa linha por embalagem é um nome.
+> **Revisão 3 (2026-10-14) — Transactions 09:** o efeito no saldo usa o `stock_quantity` da API (quantidade na unidade do estoque), no lugar de converter `quantity` por `quantity_unit`, que numa linha por fardo é um nome.
 
 ---
 
@@ -87,7 +87,7 @@ Os valores do formulário usam `z.input<typeof reversalFormSchema>` (o `transfor
 ## 7. Dados
 
 - `useReverseMovement` (`useMutation`): chama `service.reverseMovement(id, payload)`; no sucesso invalida `['inventory']` (estoque e movimentações).
-- Efeito no saldo: `useMovementItem(movement.item.id)` traz o saldo atual na unidade de exibição. Novo saldo = saldo − quantidade do lançamento convertida para a unidade de exibição (`toUnit` e `addDecimal` da Transactions 06 §7.3; `quantity_unit` "L" corresponde a `l`). O lançamento estornável sempre tem unidade (não há embalagem nos tipos do motor).
+- Efeito no saldo: `useMovementItem(movement.item.id)` traz o saldo atual na unidade de exibição. Novo saldo = saldo − quantidade do lançamento convertida para a unidade de exibição (`toUnit` e `addDecimal` da Transactions 06 §7.3; `quantity_unit` "L" corresponde a `l`). O lançamento estornável sempre tem unidade (não há fardo nos tipos do motor).
 
 ## 8. Rota e navegação
 

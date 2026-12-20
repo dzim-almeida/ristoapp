@@ -65,7 +65,7 @@ async function changeStatus(group: GroupListEntry, isActive: boolean): Promise<v
       </BaseButton>
     </header>
 
-    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
     <BaseAlert v-if="status.error.value" tone="danger" live>{{ status.error.value }}</BaseAlert>
 
     <!-- On phones the search stays under the top bar while the cards scroll (frame 13): no overflow clip there -->

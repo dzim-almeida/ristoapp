@@ -6,8 +6,9 @@ import { z } from 'zod'
 import { compareDecimal } from '@/shared/utils/decimal'
 
 import { ITEM_LIMITS, UNIT_TO_BASE } from '../constants'
-import type { CreateItemPayload, ItemFormValues, Unit } from '../types'
+import type { CreateItemPayload, ItemFormValues, NewItemSupplier, Unit } from '../types'
 import { normalizeName } from '../utils'
+import { supplierPriceFormSchema } from './item-supplier-form.schema'
 
 type Issue = (message: string, path: (string | number)[]) => void
 
@@ -109,17 +110,17 @@ export function checkInitialStock(values: ItemFormValues, issue: Issue): void {
 
 /** Packages of the list: name, factor and unit of each row, no repeated names, up to 20. */
 export function checkPackages(values: ItemFormValues, issue: Issue): void {
-  if (values.packages.length > ITEM_LIMITS.packagesMax) issue('Cadastre no máximo 20 embalagens.', ['packages'])
+  if (values.packages.length > ITEM_LIMITS.packagesMax) issue('Cadastre no máximo 20 fardos.', ['packages'])
   const seen = new Set<string>()
   values.packages.forEach((row, index) => {
     const name = row.name.trim()
     const key = normalizeName(name)
-    if (!name) issue('Informe o nome da embalagem.', ['packages', index, 'name'])
+    if (!name) issue('Informe o nome do fardo.', ['packages', index, 'name'])
     else if (name.length > ITEM_LIMITS.packageNameMax) issue('O nome pode ter no máximo 60 caracteres.', ['packages', index, 'name'])
-    else if (seen.has(key)) issue('Já existe uma embalagem com este nome.', ['packages', index, 'name'])
+    else if (seen.has(key)) issue('Já existe um fardo com este nome.', ['packages', index, 'name'])
     seen.add(key)
     if (row.factorQuantity === null || !isPositive(row.factorQuantity)) {
-      issue('Informe quanto a embalagem contém.', ['packages', index, 'factorQuantity'])
+      issue('Informe quanto o fardo contém.', ['packages', index, 'factorQuantity'])
     } else if (above(row.factorQuantity, ITEM_LIMITS.factorMax)) {
       issue('O fator pode ser no máximo 99.999,999.', ['packages', index, 'factorQuantity'])
     }
@@ -176,6 +177,17 @@ export function toCreateItemPayload(values: ItemFormValues): CreateItemPayload {
       values.costMode === 'total' ? { total_value: values.initialCost } : { unit_price: values.initialCost }
   }
   return payload
+}
+
+/** The suppliers of the body; an empty list leaves the key out, so the body is the one of today (Inventory 59 §7). */
+export function toSuppliersPayload(rows: NewItemSupplier[]): CreateItemPayload['suppliers'] {
+  return rows.length ? rows.map((row) => ({ supplier_id: row.supplierId, price: row.price })) : undefined
+}
+
+/** The message of a price the API would refuse (zero or above the ceiling); null when it is fine. */
+export function supplierPriceMessage(price: string | null): string | null {
+  const result = supplierPriceFormSchema.safeParse({ price })
+  return result.success ? null : (result.error.issues[0]?.message ?? null)
 }
 
 // --- notice brought to the overview (Inventory 07 §9.8) --------------------------------------

@@ -161,7 +161,7 @@ function onSubmit(): void {
         <!-- The effect, before anything is typed (decision 12) -->
         <BaseAlert tone="neutral" :icon="ArrowLeftRight">
           O estoque inicial atual ({{ formatQuantity(item.stock, item.unit) }}) será estornado e substituído pelo que você
-          informar aqui. As embalagens atuais saem: as já usadas ficam inativas e as outras são excluídas. Tudo fica
+          informar aqui. Os fardos atuais saem: os já usados ficam inativos e os outros são excluídos. Tudo fica
           registrado no histórico.
         </BaseAlert>
 

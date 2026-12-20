@@ -17,6 +17,8 @@ export const movementsKeys = {
   itemSearch: (term: string, kind: 'raw' | 'any' = 'raw') => ['inventory', 'movements', 'item-search', term, kind] as const,
   lossItemSearch: (term: string) => ['inventory', 'declared-losses', 'item-search', term] as const,
   item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
+  /** The suppliers of an item for the Entrada (Transactions 23). */
+  itemSuppliers: (itemId: string) => ['inventory', 'movements', 'item-suppliers', itemId] as const,
   /** "Minhas movimentações" (Inventory 34). */
   mine: (page: number) => ['inventory', 'movements', 'mine', page] as const,
 }
@@ -93,10 +95,16 @@ export const ORIGIN_OPTIONS: SelectOption[] = [
   { value: 'stock_count', label: 'Contagem' },
   { value: 'production', label: 'Produção' },
   { value: 'sales', label: 'Vendas' },
+  { value: 'purchasing', label: 'Compras' },
 ]
 
 /** URL word of each origin (the URL stays in Portuguese). */
-export const ORIGIN_QUERY: Record<MovementOrigin, string> = { production: 'producao', sales: 'vendas', stock_count: 'contagem' }
+export const ORIGIN_QUERY: Record<MovementOrigin, string> = {
+  production: 'producao',
+  sales: 'vendas',
+  stock_count: 'contagem',
+  purchasing: 'compras',
+}
 
 /** The order page, written as text: features do not import each other (Transactions 12 §5). */
 export const ORDER_ROUTE_NAME = 'producao-ordem'
@@ -106,6 +114,8 @@ export const POSTING_ROUTE_NAME = 'vendas-lancamento'
 export const LOT_ROUTE_NAME = 'producao-lote'
 /** Lotes e Validade of Produções, written as text: "Ver lote" of Minhas movimentações (Inventory 34). */
 export const LOTS_ROUTE_NAME = 'producao-lotes'
+/** The purchase page, written as text: features do not import each other (Transactions 12 §5, Transactions 22). */
+export const PURCHASE_ROUTE_NAME = 'compras-compra'
 /** The result of a stock count, written as text (Transactions 20). */
 export const COUNT_RESULT_ROUTE_NAME = 'contagem-resultado'
 
@@ -118,6 +128,9 @@ export const SALE_NOT_REVERSIBLE =
 
 /** Lines of a stock count are undone only by reversing the count (Stock-Count 17). */
 export const COUNT_NOT_REVERSIBLE = 'Lançamentos da contagem só são desfeitos pelo estorno da contagem inteira.'
+
+/** Entradas of a purchase are reversed only through the purchase (Inventory 54 §4.2, `PURCHASE_MOVEMENT_NOT_REVERSIBLE`). */
+export const PURCHASE_NOT_REVERSIBLE = 'Entradas de compras só podem ser estornadas pela compra, em Compras.'
 
 /** Saída, Perda and Ajuste left the app (Inventory 29): the old shortcuts and the bridge say so (J03). */
 export const MANUAL_MOVEMENT_GONE = 'Este atalho não abre mais a gaveta. Use o botão "Nova movimentação".'
@@ -158,7 +171,7 @@ export const PURCHASE_DISABLED_HINT = 'Insumos produzidos não recebem entrada p
 export const PACKAGE_VALUE_PREFIX = 'package:'
 /** After the stock unit of the item, as the Figma ("Padrão do Sistema"). */
 export const DEFAULT_UNIT_MARK = ' • Padrão do estoque'
-export const NO_ACTIVE_PACKAGES_HINT = 'Sem embalagens ativas. Cadastre no detalhe do insumo.'
+export const NO_ACTIVE_PACKAGES_HINT = 'Sem fardos ativos. Cadastre no detalhe do insumo.'
 
 /** Units the item takes, by its base unit (decision 22): the same quantity only. */
 export const UNITS_BY_BASE: Record<'g' | 'ml' | 'un', { value: Unit; label: string }[]> = {
@@ -214,3 +227,14 @@ export const LOSS_FUTURE = 'A data da perda não pode estar no futuro.'
 export const LOSS_NOT_YOURS = 'Só quem declarou pode corrigir antes da contagem ser validada.'
 export const LOSS_CLOSED = 'A contagem já foi validada. Só o administrador pode corrigir.'
 
+
+// --- supplier of the Entrada (Transactions 23 §8.1) ----------------------------------------------
+export const NO_SUPPLIER_LABEL = 'Sem fornecedor'
+export const SUPPLIER_LOADING_LABEL = 'Carregando fornecedores…'
+export const SUPPLIERS_LOAD_ERROR = 'Não foi possível carregar os fornecedores. Você pode registrar sem fornecedor.'
+export const NO_LINKED_SUPPLIER = 'Nenhum fornecedor ativo vinculado a este insumo.'
+export const LINK_SUPPLIER_LABEL = 'Vincular no detalhe do insumo'
+export const SUPPLIER_INACTIVE_MESSAGE = 'Este fornecedor está inativo. Escolha outro ou registre sem fornecedor.'
+export const SUPPLIER_GONE_MESSAGE = 'Este fornecedor não existe mais. Escolha outro ou registre sem fornecedor.'
+/** The detail of the item, by route name: features do not import each other. */
+export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'

@@ -98,7 +98,7 @@ const reversalText = computed(() => {
       >
         {{ notice.text }}
       </BaseAlert>
-      <BaseAlert v-if="confirmedCode" tone="success" live data-part="confirmed">Lançamento {{ confirmedCode }} confirmado.</BaseAlert>
+      <BaseAlert v-if="confirmedCode" floating tone="success" live data-part="confirmed">Lançamento {{ confirmedCode }} confirmado.</BaseAlert>
       <BaseAlert v-if="reversalText" tone="neutral" data-part="reversed">{{ reversalText }}</BaseAlert>
       <!-- The frame K03: the sales only compare (Sales 21) -->
       <BaseAlert v-else tone="neutral" :icon="Info" data-part="no-write-off">

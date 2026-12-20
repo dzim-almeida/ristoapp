@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Barra de ações, rolagem do erro e aviso flutuante (UI 18 a 20)
+**Módulos afetados:** components (`shared/components`), consumidores: `purchasing`, `inventory`, `recipes`, `production`, `stock-count`, `team`, `movements`, `operational`, `sales`
+### Adicionado
+- `BaseActionBar`: o rodapé flutuante do módulo de compras como componente (`sticky bottom-4`), com os espaços `start`, `status` e `end`; `sticky=false` o deixa no fluxo; `label` o torna um grupo nomeado (UI 18).
+- `BaseAlert`: o aviso `danger` + `live` rola a página até ele quando aparece fora da vista ou muda o texto (`scroll`, UI 19).
+- `BaseAlert floating`: cartão de conclusão no rodapé, centralizado, que some sozinho (`duration`, 6 s) (UI 20).
+### Alterado
+- As cinco barras de Compras e as telas de Novo insumo, Detalhe do insumo, ficha técnica, Nova produção, Detalhe da ordem e Contagem usam a barra.
+- Os avisos de sucesso de página (e as oito cópias do cartão fixo à mão) usam `floating`.
+### Decisões
+- Verificação no navegador (375 e 1280 px) **não feita**: fica para a skill `verify`.
+
 ## 2026-12-07 — Câmera indisponível por papel (ADR-003)
 **Módulos afetados:** components (`shared/components/BaseQrScanner`), consumidores: `inventory` (app) e `stock-count` (contagem)
 ### Alterado

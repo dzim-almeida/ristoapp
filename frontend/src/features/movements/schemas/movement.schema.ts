@@ -26,8 +26,8 @@ export const movementTypeSchema = z.enum([
   'label_return',
 ])
 
-/** Who wrote the line through a contract: a production order, a sale posting or a stock count; null on manual lines. */
-export const movementOriginSchema = z.enum(['production', 'sales', 'stock_count'])
+/** Who wrote the line through a contract: a production order, a sale posting, a stock count or a purchase; null on manual lines. */
+export const movementOriginSchema = z.enum(['production', 'sales', 'stock_count', 'purchasing'])
 
 /** Raw or semi-prepared: splits the count consumption (Inventory 36). */
 export const itemKindSchema = z.enum(['raw', 'semi_prepared'])

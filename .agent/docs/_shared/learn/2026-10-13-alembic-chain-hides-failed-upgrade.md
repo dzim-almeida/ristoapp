@@ -6,7 +6,7 @@
 - **Tipo:** armadilha
 
 ## Contexto
-Validando a migração da Inventory 09 com `upgrade && downgrade -1 && upgrade` numa linha só, cada comando com `| tail -1`. O `upgrade` falhou (nome de `CHECK` duplicado pela convenção), mas o código de saída era o do `tail` (0), e o `downgrade -1` rodou a partir da revisão **anterior**: apagou insumos, embalagens e livro-razão do banco local do compose.
+Validando a migração da Inventory 09 com `upgrade && downgrade -1 && upgrade` numa linha só, cada comando com `| tail -1`. O `upgrade` falhou (nome de `CHECK` duplicado pela convenção), mas o código de saída era o do `tail` (0), e o `downgrade -1` rodou a partir da revisão **anterior**: apagou insumos, fardos e livro-razão do banco local do compose.
 
 ## Aprendizado
 - Num pipe, `$?` é o do último comando. `alembic ... | tail` nunca para uma cadeia `&&`.

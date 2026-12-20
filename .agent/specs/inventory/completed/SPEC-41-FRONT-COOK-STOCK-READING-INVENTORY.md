@@ -100,7 +100,7 @@ Lista com busca e filtro de categoria; colunas Nome, Unidade e Categoria. Sem ca
 
 ### 10.2. Detalhe do insumo para o cozinheiro
 
-Nome, unidade, categoria e tipo. Sem saldo, lotes, histórico, embalagens nem ações. Para o semi-preparado, o link "Ver lotes" leva à tela de Lotes e Validade (onde estão as porções, 122).
+Nome, unidade, categoria e tipo. Sem saldo, lotes, histórico, fardos nem ações. Para o semi-preparado, o link "Ver lotes" leva à tela de Lotes e Validade (onde estão as porções, 122).
 
 ### 10.3. Ler etiqueta no app
 

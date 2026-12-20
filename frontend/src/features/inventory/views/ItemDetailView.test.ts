@@ -11,6 +11,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
+import { itemSupplier } from '../components/item-suppliers.fixtures'
 import { inventoryService } from '../service'
 import type { GroupDetail, HistoryEntry, Item, ItemPackage } from '../types'
 import ItemDetailView from './ItemDetailView.vue'
@@ -175,6 +176,7 @@ beforeEach(() => {
   )
   vi.spyOn(inventoryService, 'findSimilarItems').mockResolvedValue([])
   vi.spyOn(inventoryService, 'listItemLots').mockResolvedValue([])
+  vi.spyOn(inventoryService, 'listItemSuppliers').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -443,8 +445,8 @@ describe('ItemDetailView', () => {
     const lines = wrapper!.findAll('[data-part="package-line"]')
     const [lata, caixa, saco] = lines
     expect(lata!.text()).toContain('Em uso')
-    expect(lata!.find('button[aria-label="Excluir embalagem Lata"]').exists()).toBe(false)
-    expect(caixa!.find('button[aria-label="Excluir embalagem Caixa"]').exists()).toBe(true)
+    expect(lata!.find('button[aria-label="Excluir fardo Lata"]').exists()).toBe(false)
+    expect(caixa!.find('button[aria-label="Excluir fardo Caixa"]').exists()).toBe(true)
     expect(caixa!.text()).toContain('Inativar')
     expect(saco!.text()).toContain('Inativa')
     expect(saco!.text()).toContain('Reativar')
@@ -457,7 +459,7 @@ describe('ItemDetailView', () => {
     const create = vi.spyOn(inventoryService, 'createPackage').mockResolvedValue(ITEM)
     await mountView('admin')
 
-    await button('Adicionar embalagem')!.trigger('click')
+    await button('Adicionar fardo')!.trigger('click')
     await flushPromises()
     const name = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')!
     name.value = 'Fardo'
@@ -478,7 +480,7 @@ describe('ItemDetailView', () => {
     expect(shown('minStock')).toBe('5')
     expect(shown('maxStock')).toBe('30')
 
-    await wrapper!.get('button[aria-label="Editar embalagem Lata"]').trigger('click')
+    await wrapper!.get('button[aria-label="Editar fardo Lata"]').trigger('click')
     await flushPromises()
     expect(shown('factorQuantity')).toBe('1,2')
   })
@@ -488,7 +490,7 @@ describe('ItemDetailView', () => {
     const update = vi.spyOn(inventoryService, 'updatePackage').mockResolvedValue(ITEM)
     await mountView('admin')
 
-    await wrapper!.get('button[aria-label="Editar embalagem Lata"]').trigger('click')
+    await wrapper!.get('button[aria-label="Editar fardo Lata"]').trigger('click')
     await flushPromises()
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('O novo fator vale para os próximos lançamentos.')
     await typeDecimal('factorQuantity', '1,25')
@@ -501,14 +503,14 @@ describe('ItemDetailView', () => {
   it('shows a repeated package name on the field and a used package on the dialog', async () => {
     // case 30
     vi.spyOn(inventoryService, 'createPackage').mockRejectedValue(
-      apiError(409, 'PACKAGE_ALREADY_EXISTS', 'Este insumo já tem uma embalagem com este nome.', 'name'),
+      apiError(409, 'PACKAGE_ALREADY_EXISTS', 'Este insumo já tem um fardo com este nome.', 'name'),
     )
     vi.spyOn(inventoryService, 'deletePackage').mockRejectedValue(
-      apiError(409, 'PACKAGE_IN_USE', 'Esta embalagem já foi usada em lançamentos. Inative-a.'),
+      apiError(409, 'PACKAGE_IN_USE', 'Este fardo já foi usado em lançamentos. Inative-o.'),
     )
     await mountView('admin')
 
-    await button('Adicionar embalagem')!.trigger('click')
+    await button('Adicionar fardo')!.trigger('click')
     await flushPromises()
     const name = document.querySelector<HTMLInputElement>('[role="dialog"] input[name="name"]')!
     name.value = 'Fardo'
@@ -516,30 +518,30 @@ describe('ItemDetailView', () => {
     await typeDecimal('factorQuantity', '6')
     bodyButton('Salvar').click()
     await flushPromises()
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Este insumo já tem uma embalagem com este nome.')
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Este insumo já tem um fardo com este nome.')
     bodyButton('Cancelar').click()
     await flushPromises()
 
     const loads = vi.mocked(inventoryService.getItem).mock.calls.length
-    await wrapper!.get('button[aria-label="Excluir embalagem Caixa"]').trigger('click')
+    await wrapper!.get('button[aria-label="Excluir fardo Caixa"]').trigger('click')
     await flushPromises()
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Excluir a embalagem Caixa?')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Excluir o fardo Caixa?')
     bodyButton('Excluir').click()
     await flushPromises()
 
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Esta embalagem já foi usada em lançamentos.')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este fardo já foi usado em lançamentos.')
     expect(vi.mocked(inventoryService.getItem).mock.calls.length).toBeGreaterThan(loads)
   })
 
-  it('disables "Adicionar embalagem" with 20 packages', async () => {
+  it('disables "Adicionar fardo" with 20 packages', async () => {
     // case 31
     const twenty = Array.from({ length: 20 }, (_, index) =>
-      pkg(`55555555-5555-4555-8555-${String(index).padStart(12, '0')}`, `Embalagem ${index}`),
+      pkg(`55555555-5555-4555-8555-${String(index).padStart(12, '0')}`, `Fardo ${index}`),
     )
     vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, packages: twenty })
     await mountView('admin')
 
-    expect(button('Adicionar embalagem')!.attributes()).toHaveProperty('disabled')
+    expect(button('Adicionar fardo')!.attributes()).toHaveProperty('disabled')
   })
 
   it('deactivates after confirming and reactivates directly', async () => {
@@ -719,9 +721,9 @@ describe('ItemDetailView of a semi-prepared item (Inventory 13)', () => {
     expect(button('Ações')).toBeUndefined()
     // Inventory 20 case 1: the lots block only on a semi-prepared item
     expect(wrapper!.find('[data-part="item-lots"]').exists()).toBe(true)
-    expect(button('Adicionar embalagem')).toBeUndefined()
+    expect(button('Adicionar fardo')).toBeUndefined()
     expect(text()).toContain(
-      'Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.',
+      'Insumos produzidos não têm fardos: a quantidade é controlada na unidade da ficha técnica.',
     )
   })
 
@@ -854,5 +856,62 @@ describe('ItemDetailView for the cook (Inventory 41 §10.2)', () => {
     expect(wrapper!.find('a[href*="/producao/lotes"]').exists()).toBe(true)
     expect(wrapper!.text()).toContain('Ver lotes')
     expect(wrapper!.text()).not.toContain('Saldo')
+  })
+})
+
+describe('ItemDetailView · suppliers (Inventory 56)', () => {
+  it('59: shows the card after the packages and before the history, for the admin', async () => {
+    vi.mocked(inventoryService.listItemSuppliers).mockResolvedValue([itemSupplier()])
+    await mountView('admin')
+    const text = wrapper!.text()
+    expect(text).toContain('Hortifrúti São José')
+    expect(text.indexOf('Fardos de compra')).toBeLessThan(text.indexOf('Fornecedores vinculados'))
+    expect(text.indexOf('Fornecedores vinculados')).toBeLessThan(text.indexOf('Histórico'))
+  })
+
+  it('60: the cook has no card and the suppliers route is never asked', async () => {
+    vi.spyOn(inventoryService, 'getCookItem').mockResolvedValue({
+      id: ITEM.id,
+      name: 'Milho em conserva',
+      unit: 'kg',
+      group: { id: GROUP.id, name: 'Geral', is_system: false },
+      category: null,
+      kind: 'raw',
+    } as never)
+    await mountView('cook')
+    expect(wrapper!.text()).not.toContain('Fornecedores vinculados')
+    expect(inventoryService.listItemSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('61: a semi-prepared item shows only the note and does not ask the API', async () => {
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, kind: 'semi_prepared' } as Item)
+    await mountView('admin')
+    expect(wrapper!.get('[data-part="no-suppliers"]').text()).toBe('Insumos produzidos não têm fornecedor.')
+    expect(wrapper!.text()).not.toContain('Fornecedores vinculados')
+    expect(inventoryService.listItemSuppliers).not.toHaveBeenCalled()
+  })
+
+  it('62: the notice of the card appears in the floating alert of the page', async () => {
+    vi.mocked(inventoryService.listItemSuppliers).mockResolvedValue([itemSupplier()])
+    vi.spyOn(inventoryService, 'setSupplierPrice').mockResolvedValue()
+    await mountView('admin')
+    wrapper!.get('[aria-label="Editar preço de Hortifrúti São José"]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await typeDecimal('price', '26,00')
+    ;[...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) => b.textContent?.trim() === 'Salvar')!.click()
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Preço atualizado.')
+  })
+
+  it('63: a deleted item turns the page into "Insumo não encontrado"', async () => {
+    vi.mocked(inventoryService.listItemSuppliers).mockResolvedValue([itemSupplier()])
+    vi.spyOn(inventoryService, 'unlinkSupplier').mockRejectedValue(apiError(404, 'ITEM_NOT_FOUND', 'Insumo não encontrado.'))
+    await mountView('admin')
+    vi.mocked(inventoryService.getItem).mockRejectedValue(apiError(404, 'ITEM_NOT_FOUND', 'Insumo não encontrado.'))
+    wrapper!.get('[aria-label="Desvincular Hortifrúti São José"]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    ;[...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button, [role="dialog"] button')].find((b) => b.textContent?.trim() === 'Desvincular')!.click()
+    await flushPromises()
+    expect(wrapper!.text()).toContain('Insumo não encontrado')
   })
 })

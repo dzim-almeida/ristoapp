@@ -23,8 +23,8 @@ A série cruza módulos: as specs de `auth`, `inventory` e `components` ficam na
 | 9 | Transactions 05 | [`SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md`](./completed/SPEC-05-FRONT-MOVEMENTS-PAGE-TRANSACTIONS.md) | Frontend | Concluída | Página `/movimentacoes` |
 | 10 | Transactions 06 | [`SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md`](./completed/SPEC-06-FRONT-MOVEMENT-DRAWER-TRANSACTIONS.md) | Frontend | Concluída | Modal "Nova Movimentação" |
 | 11 | Transactions 07 | [`SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md`](./completed/SPEC-07-FRONT-REVERSAL-TRANSACTIONS.md) | Frontend | Concluída | Diálogo de estorno |
-| 12 | Transactions 08 | [`SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md) | Backend | Concluída | Entrada por embalagem no `POST /movements` (decisão 41) |
-| 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Concluída | Bloco "Tipo de embalagem / unidade" e equivalência no modal |
+| 12 | Transactions 08 | [`SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-08-PACKAGE-ENTRY-TRANSACTIONS.md) | Backend | Concluída | Entrada por fardo no `POST /movements` (decisão 41) |
+| 13 | Transactions 09 | [`SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md`](./completed/SPEC-09-FRONT-PACKAGE-ENTRY-TRANSACTIONS.md) | Frontend | Concluída | Bloco "Fardo / unidade" e equivalência no modal |
 | 14 | Transactions 10 | [`SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md`](./completed/SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) | Frontend | Concluída | Remodelação da página e do modal no padrão do Figma |
 | — | Transactions 11 | [`SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md`](./completed/SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) | Backend | Concluída | Lançamentos da ordem de produção: tipo `production_output`, origem e referência, estorno recusado (série do [`production`](../production/README.md)) |
 | — | Transactions 12 | [`SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md`](./completed/SPEC-12-FRONT-PRODUCTION-LEDGER-TRANSACTIONS.md) | Frontend | Concluída | Movimentações com a produção: tipo novo, código da OP, origem, estorno indisponível, livre no modal (série do [`production`](../production/README.md)) |
@@ -60,6 +60,15 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 |------|---------|--------|----------|---------------|
 | Transactions 21 | [`SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md`](./completed/SPEC-21-FRONT-MANUAL-MOVEMENTS-BACK-TRANSACTIONS.md) | Frontend | Concluída (2026-12-07; navegador não verificado) | Movimentações de volta com Saída, Perda e Ajuste no "Nova movimentação" para admin e estoquista; saem a aba "Perdas declaradas" e "Minhas movimentações" (164, 159) |
 
+### Compras, Onda 2 (série do `purchasing`)
+
+Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A, aprovada pelo usuário em 2026-12-18). Ordem no [roteiro da Onda 2 de Compras](../purchasing/README.md#specs-de-frontend-da-onda-2-fase-4).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 22 | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](./completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Movimentações aceita a origem `purchasing`: filtro "Compras", link `CP-NNNN` para a compra e o texto de não estornável |
+| Transactions 23 | [`SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md`](./completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Fornecedor opcional na Entrada da "Nova movimentação" (só vinculados e ativos) e aviso discreto de que o custo atualiza o preço do fornecedor (V2 I-03 e I-04; sem frame no Figma) |
+
 ## 2. Dependências
 
 ```mermaid
@@ -74,8 +83,8 @@ flowchart LR
   T03 --> T05["Transactions 05<br/>página"]
   T02 & T05 & I10 --> T06["Transactions 06<br/>modal"]
   T04 & T05 --> T07["Transactions 07<br/>estorno na tela"]
-  T02 --> T08["Transactions 08<br/>entrada por embalagem"]
-  T08 & T06 --> T09["Transactions 09<br/>embalagem no modal"]
+  T02 --> T08["Transactions 08<br/>entrada por fardo"]
+  T08 & T06 --> T09["Transactions 09<br/>fardo no modal"]
 ```
 
 ## 3. Endpoints

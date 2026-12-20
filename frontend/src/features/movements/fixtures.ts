@@ -1,5 +1,5 @@
 // Movements as the API answers them, for tests and stories (Transactions 02 §4.2).
-import type { DeclaredLoss, LossesSummary, Movement, MovementItem, MovementPackage, MovementsSummary, MyMovement, Paginated } from './types'
+import type { DeclaredLoss, EntrySupplier, LossesSummary, Movement, MovementItem, MovementPackage, MovementsSummary, MyMovement, Paginated } from './types'
 
 export const ITEM_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 
@@ -91,6 +91,23 @@ export const COUNT_CONSUMPTION = movement({
   notes: null,
   origin: 'stock_count',
   reference: { id: '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a', code: 'CT-0041' },
+  is_reversible: false,
+})
+
+/** An Entrada written by the first delivery of purchase CP-0042 (Inventory 54, Purchasing 04): reversed only through the purchase. */
+export const PURCHASE_ENTRY = movement({
+  id: '8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f',
+  code: 'MV-8C9D0E1F',
+  movement_type: 'purchase',
+  quantity: '5.000',
+  stock_quantity: '5.000',
+  unit_cost: '32.9000',
+  total_value: '164.50',
+  balance_after: '11.000',
+  reason: null,
+  notes: null,
+  origin: 'purchasing',
+  reference: { id: '3e4f5a6b-7c8d-4e9f-8a0b-2c3d4e5f6a7b', code: 'CP-0042' },
   is_reversible: false,
 })
 
@@ -194,6 +211,18 @@ export function myMovement(overrides: Partial<MyMovement> = {}): MyMovement {
     loss_id: null,
     cause: null,
     can_edit: null,
+    ...overrides,
+  }
+}
+
+export const SUPPLIER_ID = '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b'
+
+/** A supplier of the item as the Entrada reads it (Transactions 23). */
+export function entrySupplier(overrides: Partial<EntrySupplier> = {}): EntrySupplier {
+  return {
+    price: '5.2000',
+    unit: 'kg',
+    supplier: { id: SUPPLIER_ID, name: 'Hortifrúti São José', is_active: true },
     ...overrides,
   }
 }

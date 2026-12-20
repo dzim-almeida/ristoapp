@@ -159,7 +159,7 @@ async function discard(justification: string, operator?: OperatorIdentity): Prom
       </div>
     </BaseAlert>
 
-    <BaseAlert v-if="discardedNotice" data-part="discarded-notice" tone="success" live>{{ discardedNotice }}</BaseAlert>
+    <BaseAlert v-if="discardedNotice" floating data-part="discarded-notice" tone="success" live>{{ discardedNotice }}</BaseAlert>
 
     <LotsSummaryCards :summary="summary.data.value ?? null" :loading="summary.isPending.value" :error="summary.isError.value" />
 

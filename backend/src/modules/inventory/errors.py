@@ -212,13 +212,13 @@ def item_inactive() -> AppError:
 
 def package_not_found() -> AppError:
     # Also for a package of another item or company
-    return NotFoundError(code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.")
+    return NotFoundError(code="PACKAGE_NOT_FOUND", message="Fardo não encontrado.")
 
 
 def package_inactive() -> AppError:
     return ConflictError(
         code="PACKAGE_INACTIVE",
-        message="Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.",
+        message="Este fardo está inativo. Escolha outro ou reative-o no cadastro do insumo.",
         field="package_id",
     )
 
@@ -292,7 +292,7 @@ def package_quantity_not_exact() -> AppError:
     # A fractional factor can leave a fraction of a gram: the balance must stay exact (decision 41)
     return _unprocessable(
         "PACKAGE_QUANTITY_NOT_EXACT",
-        "Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.",
+        "Com este fardo, a quantidade não fecha num valor exato do estoque. Lance pela unidade.",
         "quantity",
     )
 
@@ -300,21 +300,21 @@ def package_quantity_not_exact() -> AppError:
 def package_already_exists(field: str = "name") -> AppError:
     return ConflictError(
         code="PACKAGE_ALREADY_EXISTS",
-        message="Este insumo já tem uma embalagem com este nome.",
+        message="Este insumo já tem um fardo com este nome.",
         field=field,
     )
 
 
 def package_in_use() -> AppError:
     return ConflictError(
-        code="PACKAGE_IN_USE", message="Esta embalagem já foi usada em lançamentos. Inative-a."
+        code="PACKAGE_IN_USE", message="Este fardo já foi usado em lançamentos. Inative-o."
     )
 
 
 def package_limit_reached() -> AppError:
     return ConflictError(
         code="PACKAGE_LIMIT_REACHED",
-        message=f"Limite de {PACKAGES_PER_ITEM_MAX} embalagens por insumo atingido.",
+        message=f"Limite de {PACKAGES_PER_ITEM_MAX} fardos por insumo atingido.",
     )
 
 
@@ -582,3 +582,101 @@ def import_changed() -> AppError:
 
 def import_review_required() -> AppError:
     return ConflictError(code="IMPORT_REVIEW_REQUIRED", message="Alguma linha mudou ou já existe. Revise a prévia novamente.")
+
+
+# --- suppliers (Inventory 52) -----------------------------------------------------------------
+
+
+def supplier_not_found(field: str | None = None) -> AppError:
+    # Also for a supplier of another company: nothing about it is revealed. field: the row of a body (Inventory 58)
+    return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.", field=field)
+
+
+def supplier_already_exists(*, inactive: bool) -> AppError:
+    message = (
+        "Já existe um fornecedor inativo com este nome. Reative-o em vez de cadastrar outro."
+        if inactive
+        else "Já existe um fornecedor com este nome."
+    )
+    return ConflictError(code="SUPPLIER_ALREADY_EXISTS", message=message, field="name")
+
+
+def vendor_not_found(field: str) -> AppError:
+    # Also for a vendor of another supplier or company; field is the path of the row (vendors.1.id)
+    return NotFoundError(code="VENDOR_NOT_FOUND", message="Vendedor não encontrado.", field=field)
+
+
+def supplier_changed() -> AppError:
+    return ConflictError(
+        code="SUPPLIER_CHANGED",
+        message=(
+            "Este fornecedor foi alterado por outra pessoa depois que você abriu a tela. "
+            "Recarregue para ver as mudanças."
+        ),
+    )
+
+
+# --- supplier links and prices (Inventory 53) ------------------------------------------------
+
+
+def supplier_item_not_found(field: str | None = None) -> AppError:
+    return NotFoundError(
+        code="SUPPLIER_ITEM_NOT_FOUND", message="Este insumo não está vinculado ao fornecedor.", field=field
+    )
+
+
+def item_not_found_at(field: str) -> AppError:
+    # The item sent in a body: the same code as the item routes, tied to the field
+    return NotFoundError(code="ITEM_NOT_FOUND", message="Insumo não encontrado.", field=field)
+
+
+def item_inactive_at(field: str | None) -> AppError:
+    return ConflictError(
+        code="ITEM_INACTIVE", message="Este insumo está inativo. Reative-o antes de continuar.", field=field
+    )
+
+
+def supplier_item_already_linked(field: str) -> AppError:
+    return ConflictError(
+        code="SUPPLIER_ITEM_ALREADY_LINKED", message="Este insumo já está vinculado ao fornecedor.", field=field
+    )
+
+
+def supplier_inactive(field: str | None = None) -> AppError:
+    return ConflictError(
+        code="SUPPLIER_INACTIVE", message="Este fornecedor está inativo. Reative-o antes de continuar.", field=field
+    )
+
+
+def semi_prepared_supplier_not_allowed(field: str) -> AppError:
+    return ConflictError(
+        code="SEMI_PREPARED_SUPPLIER_NOT_ALLOWED", message="Insumos produzidos não têm fornecedor.", field=field
+    )
+
+
+def item_supplier_limit_reached(field: str | None = None) -> AppError:
+    return ConflictError(
+        code="ITEM_SUPPLIER_LIMIT_REACHED", message="Limite de 20 fornecedores por insumo atingido.", field=field
+    )
+
+
+# --- supplier on the Entrada (Inventory 54) --------------------------------------------------
+
+
+def supplier_not_found_for_entry() -> AppError:
+    return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.", field="supplier_id")
+
+
+def supplier_not_linked() -> AppError:
+    return _unprocessable(
+        "SUPPLIER_NOT_LINKED",
+        "Este fornecedor não está vinculado ao insumo. Vincule-o no detalhe do insumo ou no fornecedor.",
+        "supplier_id",
+    )
+
+
+def purchase_movement_not_reversible() -> AppError:
+    return ConflictError(
+        code="PURCHASE_MOVEMENT_NOT_REVERSIBLE",
+        message="Entradas de compras só podem ser estornadas pela compra, em Compras.",
+    )

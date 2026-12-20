@@ -130,7 +130,7 @@ async def test_foreign_or_unknown_package(client, as_admin, rice, make_item, mak
         assert (response.status_code, error(response)["code"], error(response)["field"]) == (
             422, "MEASUREMENT_INVALID", "measurements.1.package_id",
         )  # fmt: skip
-        assert error(response)["message"] == "Embalagem inválida."
+        assert error(response)["message"] == "Fardo inválido."
 
 
 async def test_inactive_package(client, as_admin, rice, make_package):
@@ -140,7 +140,7 @@ async def test_inactive_package(client, as_admin, rice, make_package):
 
     response = await save(client, as_admin, execution, item, package("1", old.id))
 
-    assert (response.status_code, error(response)["message"]) == (422, "Embalagem inativa.")
+    assert (response.status_code, error(response)["message"]) == (422, "Fardo inativo.")
 
 
 async def test_half_a_gram(client, as_admin, rice):

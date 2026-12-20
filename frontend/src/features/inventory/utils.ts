@@ -1,7 +1,15 @@
 import { formatDecimal, multiplyDecimal } from '@/shared/utils/decimal'
 
-import { COUNTED_AGO_DANGER_DAYS, COUNTED_AGO_WARNING_DAYS, UNIT_LABELS, UNIT_TO_BASE } from './constants'
-import type { BaseUnit, Unit } from './types'
+import {
+  COUNTED_AGO_DANGER_DAYS,
+  COUNTED_AGO_WARNING_DAYS,
+  PRICE_SOURCE_FALLBACK,
+  PRICE_SOURCE_LABELS,
+  SUPPLIERS_PER_ITEM_MAX,
+  UNIT_LABELS,
+  UNIT_TO_BASE,
+} from './constants'
+import type { BaseUnit, ItemSupplier, SupplierPriceSource, Unit } from './types'
 
 /** "45.500" + kg → "45,5 kg" (no trailing zeros). */
 export function formatQuantity(value: string, unit: Unit): string {
@@ -153,4 +161,24 @@ export function groupsLabel(ids: readonly string[], options: readonly { id: stri
   if (ids.length === 0) return 'Todos os grupos'
   if (ids.length === 1) return options.find((option) => option.id === ids[0])?.name ?? '1 grupo'
   return `${ids.length} grupos`
+}
+
+// --- suppliers of the item (Inventory 56 §8.3) ----------------------------------------------------
+
+/** "R$ 24,50 / kg"; "Sem preço" without one. */
+export function formatSupplierPrice(price: string | null, unit: Unit): string {
+  if (price === null) return 'Sem preço'
+  return `R$ ${formatDecimal(price, { minPlaces: 2, maxPlaces: 4 })} / ${UNIT_LABELS[unit]}`
+}
+
+/** Date and origin of the last price change; null without a price or a date. */
+export function priceUpdateText(row: Pick<ItemSupplier, 'price' | 'price_updated_at' | 'price_source'>): { date: string; source: string } | null {
+  if (row.price === null || !row.price_updated_at || !row.price_source) return null
+  const source = PRICE_SOURCE_LABELS[row.price_source as SupplierPriceSource] ?? PRICE_SOURCE_FALLBACK
+  return { date: formatDate(row.price_updated_at), source }
+}
+
+/** "1 de 20 fornecedores", "3 de 20 fornecedores". */
+export function supplierCountText(count: number): string {
+  return `${count} de ${SUPPLIERS_PER_ITEM_MAX} fornecedores`
 }

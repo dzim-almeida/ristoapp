@@ -191,7 +191,7 @@ class ItemsSummaryOut(BaseModel):
     active_categories: int
 ```
 
-`ItemListOut` é mais enxuto que o `ItemOut`: sem descrição, máximo e embalagens, que a lista não mostra (decisão 21).
+`ItemListOut` é mais enxuto que o `ItemOut`: sem descrição, máximo e fardos, que a lista não mostra (decisão 21).
 
 ---
 

@@ -67,7 +67,7 @@ async def test_package_limit(client, as_admin, created_item):
     response = await client.post(url, json={"name": "Excedente", "factor": {"quantity": "1", "unit": "kg"}}, headers=as_admin)
 
     assert (response.status_code, error(response)["code"]) == (409, "PACKAGE_LIMIT_REACHED")
-    assert error(response)["message"] == "Limite de 20 embalagens por insumo atingido."
+    assert error(response)["message"] == "Limite de 20 fardos por insumo atingido."
 
 
 async def test_update_factor_applies_to_future_entries_only(client, as_admin, created_item, db_session):
@@ -139,7 +139,7 @@ async def test_delete_used_package_is_refused(client, as_admin, created_item):
     )
 
     assert (response.status_code, error(response)["code"]) == (409, "PACKAGE_IN_USE")
-    assert error(response)["message"] == "Esta embalagem já foi usada em lançamentos. Inative-a."
+    assert error(response)["message"] == "Este fardo já foi usado em lançamentos. Inative-o."
 
 
 async def test_delete_used_package_race_falls_on_the_foreign_key(

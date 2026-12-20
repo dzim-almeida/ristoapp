@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import AddItemsDialog from '../components/AddItemsDialog.vue'
 import GroupFormFields from '../components/GroupFormFields.vue'
@@ -198,17 +198,18 @@ const selectedText = computed(() => `${items.value.length} ${items.value.length 
           <OrderedItemsList v-model="items" :invalid="submitted && items.length === 0" @add="addOpen = true" />
         </div>
 
-        <!-- At the end of the form (frame 5); fixed at the bottom with full-width buttons on phones (frame 13) -->
-        <div
-          data-part="form-actions"
-          class="fixed inset-x-0 bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-        >
-          <BaseButton variant="secondary" class="flex-1 sm:flex-none" @click="router.push(saving.backRoute())">Cancelar</BaseButton>
-          <span data-part="selected-count" class="order-first w-full text-sm text-text-muted sm:order-none sm:w-auto">{{ selectedText }}</span>
-          <BaseButton type="submit" class="flex-1 sm:flex-none" :loading="saving.saving.value" :disabled="blocked">
-            {{ editing ? 'Salvar alterações' : 'Salvar grupo' }}
-          </BaseButton>
-        </div>
+        <!-- At the end of the form (frame 5); the bar sticks to the window while the page is taller (UI 18) -->
+        <BaseActionBar data-part="form-actions" label="Ações do grupo">
+          <template #start>
+            <BaseButton variant="secondary" size="sm" @click="router.push(saving.backRoute())">Cancelar</BaseButton>
+          </template>
+          <template #status><span data-part="selected-count">{{ selectedText }}</span></template>
+          <template #end>
+            <BaseButton type="submit" size="sm" :loading="saving.saving.value" :disabled="blocked">
+              {{ editing ? 'Salvar alterações' : 'Salvar grupo' }}
+            </BaseButton>
+          </template>
+        </BaseActionBar>
       </form>
     </template>
 

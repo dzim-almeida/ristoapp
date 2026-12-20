@@ -127,7 +127,7 @@ async function readLabel(): Promise<void> {
 
     <ProductionTabs />
 
-    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
 
 
     <OrdersSummaryCards

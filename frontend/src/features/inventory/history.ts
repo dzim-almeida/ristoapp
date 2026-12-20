@@ -22,11 +22,11 @@ const ITEM_TITLES: Record<HistoryEntry['action'], string> = {
 }
 
 const PACKAGE_VERBS: Record<HistoryEntry['action'], string> = {
-  create: 'cadastrada',
-  update: 'alterada',
-  deactivate: 'inativada',
-  reactivate: 'reativada',
-  delete: 'excluída',
+  create: 'cadastrado',
+  update: 'alterado',
+  deactivate: 'inativado',
+  reactivate: 'reativado',
+  delete: 'excluído',
 }
 
 /** Field order of the detail lines; unknown fields come after them. */
@@ -119,7 +119,7 @@ function updateLines(changes: Changes | null, context: HistoryContext): string[]
 export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContext): HistoryText {
   const changes = entry.changes as Changes | null
   if (entry.entity_type === 'package') {
-    const title = `Embalagem ${entry.entity_name} ${PACKAGE_VERBS[entry.action]}`
+    const title = `Fardo ${entry.entity_name} ${PACKAGE_VERBS[entry.action]}`
     if (entry.action === 'create') {
       const factor = changes?.factor?.to
       return { title, details: factor === undefined ? [] : [`Contém ${quantity(factor, context.baseUnit)}`] }

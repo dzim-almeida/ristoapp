@@ -35,7 +35,7 @@ const lines = computed(() => {
     <BaseSectionHeader
       id="item-history-title"
       title="Histórico de alterações"
-      description="Quem mudou o quê no insumo e nas embalagens, do mais recente para o mais antigo."
+      description="Quem mudou o quê no insumo e nos fardos, do mais recente para o mais antigo."
       :icon="History"
     />
 
