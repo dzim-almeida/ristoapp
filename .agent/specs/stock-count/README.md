@@ -284,3 +284,4 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 | Ordem | Spec | Camada | Situação | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
 | 1 | [Stock-Count 39 — Nome da contagem, responsável por cartão e rotina arquivada (dados)](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) | Backend + migração | Aprovada (2026-12-20), aguarda implementação | 184, 188, 189, 201, 202 | Stock-Count 38 (concluída) |
+| 2 | [Stock-Count 40 — Cozinheiro no módulo, acesso por cartão e envio do cartão](./SPEC-40-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) | Backend | Aprovada (2026-12-20), aguarda implementação | 189, 190, 191, 192, 194, 200 | Stock-Count 39 |
