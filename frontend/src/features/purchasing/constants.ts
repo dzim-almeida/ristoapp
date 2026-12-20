@@ -89,6 +89,10 @@ export const purchasingKeys = {
   itemPackages: (itemId: string) => ['purchasing', 'item-packages', itemId] as const, // Purchasing 07
   supplier: (supplierId: string) => ['purchasing', 'supplier', supplierId] as const,
   supplierItems: (supplierId: string, page: number) => ['purchasing', 'supplier', supplierId, 'items', page] as const,
+  /** Every page of the links of a supplier: the prefix a save invalidates. */
+  supplierItemsOf: (supplierId: string) => ['purchasing', 'supplier', supplierId, 'items'] as const,
+  /** Every search of the "Vincular insumo" field of a supplier. */
+  itemOptionsOf: (supplierId: string) => ['purchasing', 'supplier', supplierId, 'item-options'] as const,
   itemOptions: (supplierId: string, search: string) =>
     ['purchasing', 'supplier', supplierId, 'item-options', search] as const,
 }

@@ -8,6 +8,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { chooseSituation } from '../select-situation.test-helper'
 import { supplierService } from '../service'
 import type { Supplier } from '../types'
 import SupplierEditView from './SupplierEditView.vue'
@@ -139,7 +140,7 @@ describe('SupplierEditView (Purchasing 03 §9.4)', () => {
     // case 32
     await mountView()
     const update = vi.spyOn(supplierService, 'updateSupplier').mockResolvedValue({ ...SUPPLIER, is_active: false })
-    await wrapper!.findAll('[role="radio"]').find((radio) => radio.text() === 'Inativo')!.trigger('click')
+    await chooseSituation('Inativo')
 
     await button('Salvar alterações')!.trigger('click')
     await flushPromises()

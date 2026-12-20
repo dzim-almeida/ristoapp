@@ -67,6 +67,12 @@ export function useSaveSupplier(supplierId: Ref<string>) {
       const supplier = await mutation.mutateAsync({ payload: buildUpdatePayload(baseline, values, expectedUpdatedAt, items) })
       queryClient.setQueryData(purchasingKeys.supplier(supplierId.value), supplier)
       await queryClient.invalidateQueries({ queryKey: purchasingKeys.all, refetchType: 'none' })
+      // The links on screen are a cached snapshot: refetch them before the form reseeds and clears the pending
+      // changes, or the table would fall back to the state before the save (links and unlinks vanish)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: purchasingKeys.supplierItemsOf(supplierId.value) }),
+        queryClient.invalidateQueries({ queryKey: purchasingKeys.itemOptionsOf(supplierId.value) }),
+      ])
       return { feedback: null, supplier }
     } catch (error) {
       return { feedback: toSaveFeedback(toApiError(error), index), supplier: null }

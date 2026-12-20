@@ -10,6 +10,7 @@ import { supplierService } from '../service'
 import type { Supplier, SupplierEditValues } from '../types'
 import { toEditValues } from '../utils'
 import { useSaveSupplier } from './useSaveSupplier'
+import { useSupplierItems } from './useSupplierItems'
 
 const ID = '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f'
 const SUPPLIER: Supplier = {
@@ -69,6 +70,37 @@ describe('useSaveSupplier (Purchasing 03 §8.6)', () => {
     expect(update).toHaveBeenCalledWith(ID, { expected_updated_at: SUPPLIER.updated_at, name: 'Alvorada Nova' })
     expect(setData).toHaveBeenCalledWith(purchasingKeys.supplier(ID), expect.objectContaining({ name: 'Alvorada Nova' }))
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: purchasingKeys.all }))
+  })
+
+  it('refetches the links on screen, so a saved link or unlink does not fall back to the old rows', async () => {
+    const page = (names: string[]) => ({
+      data: names.map((name) => ({ item: { id: name, name }, price: null })),
+      meta: { page: 1, page_size: 10, total_items: names.length, total_pages: 1 },
+    })
+    const list = vi
+      .spyOn(supplierService, 'listSupplierItems')
+      .mockResolvedValueOnce(page(['Arroz']) as never)
+      .mockResolvedValue(page(['Arroz', 'Feijão']) as never)
+    vi.spyOn(supplierService, 'updateSupplier').mockResolvedValue(SUPPLIER)
+    const queryClient = new QueryClient()
+    let api!: ReturnType<typeof useSaveSupplier>
+    let items!: ReturnType<typeof useSupplierItems>
+    mount(
+      defineComponent({
+        setup() {
+          api = useSaveSupplier(ref(ID))
+          items = useSupplierItems(ref(ID), ref(1))
+          return () => null
+        },
+      }),
+      { global: { plugins: [[VueQueryPlugin, { queryClient }]] } },
+    )
+    await vi.waitFor(() => expect(items.data.value?.data).toHaveLength(1))
+
+    await api.save(typed, baseline, SUPPLIER.updated_at)
+
+    expect(list).toHaveBeenCalledTimes(2)
+    expect(items.data.value?.data.map((row) => row.item.name)).toEqual(['Arroz', 'Feijão'])
   })
 
   it('flags SUPPLIER_CHANGED as stale with the message of the server', async () => {

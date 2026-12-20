@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-20 — Editar fornecedor: vínculos mantidos após salvar e Situação em select (frontend, trilha leve)
+**Módulos afetados:** purchasing (frontend). Revisão das Purchasing 03 e 04. Sem mudança de contrato nem de backend.
+### Corrigido
+- Ao salvar o Editar fornecedor com insumos vinculados ou desvinculados, a tabela "Insumos e preços" voltava ao estado anterior ao salvar: as alterações pendentes eram limpas, mas a página de vínculos em cache só era marcada como velha (`refetchType: 'none'`). O `useSaveSupplier` agora busca de novo as páginas de vínculos e a busca do "Vincular insumo" desse fornecedor (`supplierItemsOf` e `itemOptionsOf` em `purchasingKeys`) antes de devolver o resultado, então o formulário só reinicia com o dado novo na tela.
+### Alterado
+- A **Situação** do fornecedor deixou de ser o controle segmentado (Ativo | Inativo) e virou um select (`BaseSelect` dentro de `BaseField`), com o mesmo texto de apoio. A pergunta ao inativar e o aviso de "inativo não aceita novos vínculos" não mudam.
+
 ## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
 Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
 

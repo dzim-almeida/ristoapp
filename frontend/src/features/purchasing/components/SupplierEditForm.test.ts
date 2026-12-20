@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
+import { chooseSituation } from '../select-situation.test-helper'
 import { supplierService } from '../service'
 import type { SaveFeedback, Supplier } from '../types'
 import SupplierEditForm from './SupplierEditForm.vue'
@@ -56,13 +57,17 @@ const nameInput = () => wrapper!.get('input[name="name"]')
 const feedback = (overrides: Partial<SaveFeedback>): SaveFeedback => ({ alert: null, fields: {}, stale: false, notFound: false, focus: null, itemErrors: {}, ...overrides })
 
 describe('SupplierEditForm (Purchasing 03 §9.1)', () => {
-  it('shows the name, the description, the situation and the vendors of the supplier', () => {
+  it('shows the name, the description, the situation and the vendors of the supplier', async () => {
     // case 21
     mountForm()
+    await flushPromises()
 
     expect((nameInput().element as HTMLInputElement).value).toBe('Distribuidora Alvorada')
     expect((wrapper!.get('textarea[name="description"]').element as HTMLTextAreaElement).value).toBe('Entregas às terças')
     expect(wrapper!.text()).toContain('Situação')
+    // The situation is a select (not a segmented control) showing the saved one
+    expect(wrapper!.find('[role="radio"]').exists()).toBe(false)
+    expect(wrapper!.get('[role="combobox"]').text()).toBe('Ativo')
     expect((wrapper!.get('input[aria-label="Nome do vendedor 2"]').element as HTMLInputElement).value).toBe('Renata Faria')
     expect((wrapper!.get('input[aria-label="Telefone do vendedor 1"]').element as HTMLInputElement).value).toBe('(11) 98765-4321')
     expect(wrapper!.text()).toContain('Nenhuma alteração para salvar')
@@ -86,7 +91,7 @@ describe('SupplierEditForm (Purchasing 03 §9.1)', () => {
     mountForm()
     expect(wrapper!.text()).toContain('Fornecedor inativo não aparece em novos vínculos nem em novas entradas. O histórico continua.')
 
-    await wrapper!.findAll('[role="radio"]').find((radio) => radio.text() === 'Inativo')!.trigger('click')
+    await chooseSituation('Inativo')
 
     expect(wrapper!.text()).toContain('1 alteração pendente')
   })
@@ -135,7 +140,7 @@ describe('SupplierEditForm (Purchasing 03 §9.1)', () => {
     await flushPromises()
     Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Vincular')!.click()
     await flushPromises()
-    await wrapper!.findAll('[role="radio"]').find((radio) => radio.text() === 'Inativo')!.trigger('click')
+    await chooseSituation('Inativo')
 
     await wrapper!.findAll('button').find((b) => b.text() === 'Salvar alterações')!.trigger('click')
     await flushPromises()
@@ -156,7 +161,7 @@ describe('SupplierEditForm (Purchasing 03 §9.1)', () => {
     await flushPromises()
     Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Vincular')!.click()
     await flushPromises()
-    await wrapper!.findAll('[role="radio"]').find((radio) => radio.text() === 'Ativo')!.trigger('click')
+    await chooseSituation('Ativo')
 
     await wrapper!.findAll('button').find((b) => b.text() === 'Salvar alterações')!.trigger('click')
     await flushPromises()
