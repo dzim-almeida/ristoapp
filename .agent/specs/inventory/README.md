@@ -170,3 +170,11 @@ Do [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) (Revisã
 |------|--------|----------|---------|
 | [Inventory 50 — Opção "conta no CMV" no grupo de insumo](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) | Backend | Concluída (2026-12-13) | `counts_in_cmv` no grupo (padrão marcado), rota `PATCH /groups/{id}/cmv`, filtro e leituras públicas dos insumos CMV |
 | [Inventory 51 — Opção "conta no CMV" nas telas de grupos](./completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | Frontend | Concluída (2026-12-14) | Coluna e filtro CMV na lista; "Tirar do CMV" e "Incluir no CMV" no detalhe do grupo |
+
+## 9. Série da remodelagem da contagem
+
+Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisão 186). O índice da série está no [índice do `stock-count`](../stock-count/README.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 52 — Leituras públicas dos insumos contáveis por grupo de insumo](./SPEC-52-GROUP-COUNTABLE-READS-INVENTORY.md) | Backend | Aprovada (2026-12-20), aguarda implementação | `get_group_refs` e `list_countable_item_ids_of_groups` no `public.py`, para a parcial por grupo de insumo (Stock-Count 42) |
