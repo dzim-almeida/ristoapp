@@ -66,7 +66,7 @@ Sem decisão de arquitetura, as mudanças ficam espalhadas: uma regra de permiss
 
 ### 2.6. Corte na finalização, levado pelo livro (decisão 204)
 
-O corte acontece apenas quando o admin fecha a contagem (resposta do usuário, D1). É a finalização (193), e não o primeiro envio. Cada cartão é levado ao corte pelo livro: o saldo medido no envio, somado às movimentações do insumo com data do fato (130) entre o envio e o corte. Assim o cartão enviado cedo não precisa ser remedido e não há aviso de "medido depois do corte" antes da validação. A diferença que sobrar por movimento não lançado aparece como "não explicado" no relatório, como hoje. Isso revisa a decisão 144 (corte no primeiro envio, `measurements.py:341`). O método depende de confirmação do usuário (Q7).
+O corte acontece apenas quando o admin fecha a contagem (resposta do usuário, D1). É a finalização (193), e não o primeiro envio. Cada cartão é levado ao corte pelo livro: o saldo medido no envio, somado às movimentações do insumo com data do fato (130) entre o envio e o corte. Assim o cartão enviado cedo não precisa ser remedido e não há aviso de "medido depois do corte" antes da validação. Falta de movimento não lançado entre o envio e o corte não aparece nesta contagem; aparece na contagem seguinte, como falta ou sobra. Isso revisa a decisão 144 (corte no primeiro envio, `measurements.py:341`). Método confirmado pelo usuário em 2026-12-20 (Q7).
 
 ## 3. Por que essas decisões
 
@@ -132,13 +132,13 @@ Os caminhos foram conferidos em 2026-12-15 e os números de linha valem para ess
 | # | Questão | Situação |
 |---|---------|----------|
 | Q1 | Mecanismo de arquivo (`archived_at` ou `archived`) | Aguarda usuário (§2.1) |
-| Q2 | Corte na finalização, levado pelo livro (204) | Decisão do usuário: corte sem alertas (D1). O método de rolagem aguarda confirmação (Q7) |
+| Q2 | Corte na finalização, levado pelo livro (204) | Confirmada: corte na finalização, sem alertas (D1). Rolagem confirmada (Q7) |
 | Q3 | Responsável da execução (D3) | Resolvida: medição com o responsável do cartão; cancelar e enviar (finalizar) com o admin (§2.3, item 5) |
 | Q8 | Nome no fechamento (D8) | Resolvida: nome obrigatório em toda contagem nova, inclusive o fechamento (188) |
 | Q4 | Quem envia quando o responsável não está disponível (D2) | Resolvida: o admin pode assumir qualquer cartão (196) |
 | Q5 | Escopos da parcial (D4) e tela de grupos de contagem (D5) | Resolvidas: grupo e item único (186); telas e rotas de grupos saem nesta série (185) |
 | Q6 | Estorno (D7): a referência "decisão 209" não existe no acordo | Resolvida: a regra é a 129 (§2.E do acordo, 197). Nada muda |
-| Q7 | Método do corte por rolagem pelo livro (204): saldo do envio mais movimentos com data do fato até o corte | Aguarda confirmação do usuário. Mexe no cálculo do CMV (ADR-003 §2.1, item 3) |
+| Q7 | Método do corte por rolagem pelo livro (204): saldo do envio mais movimentos com data do fato até o corte | Confirmada em 2026-12-20, com a falta aparecendo na contagem seguinte. Mexe no cálculo do CMV (ADR-003 §2.1, item 3) |
 
 ## 9. Atualizações pendentes
 
