@@ -3,7 +3,7 @@ import { Save, Truck, Users } from '@lucide/vue'
 import { useForm } from '@tanstack/vue-form'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
-import { BaseAlert, BaseButton, BaseCard, BaseSectionHeader } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseCard, BaseSectionHeader } from '@/shared/components'
 
 import { SUPPLIER_FORM_FIELD_ORDER } from '../constants'
 import { supplierFormDefaults, supplierFormSchema } from '../schemas/supplier-form.schema'
@@ -147,11 +147,13 @@ const vendorServerErrors = computed<VendorRowErrors>(() => {
       Depois de cadastrar, você vincula os insumos que este fornecedor vende e informa o preço de cada um.
     </BaseAlert>
 
-    <BaseCard size="lg" as="section">
-      <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <BaseButton variant="secondary" size="sm" class="w-full sm:w-auto" :disabled="isPending" @click="emit('cancel')">Cancelar</BaseButton>
-        <BaseButton type="submit" size="sm" class="w-full sm:w-auto" :leading-icon="Save" :loading="isPending">Cadastrar fornecedor</BaseButton>
-      </div>
-    </BaseCard>
+    <BaseActionBar label="Ações do fornecedor">
+      <template #start>
+        <BaseButton variant="secondary" size="sm" :disabled="isPending" @click="emit('cancel')">Cancelar</BaseButton>
+      </template>
+      <template #end>
+        <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending">Cadastrar fornecedor</BaseButton>
+      </template>
+    </BaseActionBar>
   </form>
 </template>

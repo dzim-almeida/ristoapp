@@ -41,9 +41,7 @@ function backToLists(): void {
 
 <template>
   <section class="flex flex-col gap-6" aria-labelledby="purchase-list-title">
-    <div v-if="notice" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
-      <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
-    </div>
+    <BaseAlert v-if="notice" floating :tone="noticeTone" live>{{ notice }}</BaseAlert>
 
     <template v-if="list">
       <PurchaseListHeader :list="list" />

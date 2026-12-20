@@ -11,6 +11,12 @@
 ### Mantido
 - "Embalagem" no sentido físico continua: "Tipo de embalagem" e "Preço da embalagem" da ficha técnica, categoria "Descartáveis e Embalagens", motivo de perda "Embalagem danificada" e o exemplo do relatório de vendas.
 
+## 2026-12-19 — Barra de ações flutuante (Inventory 57)
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Novo insumo e Detalhe do insumo usam a `BaseActionBar` fora do cartão. Importar insumos e Trocar unidade base ficam como estavam.
+- Os avisos de sucesso flutuam no rodapé (UI 20).
+
 ## 2026-12-19 — Purchasing 14: o botão "Fornecedores" saiu da Visão Geral de Estoque (frontend)
 **Módulos afetados:** inventory (frontend), pedida pela [Purchasing 14](../../specs/purchasing/completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md).
 ### Alterado

@@ -284,3 +284,5 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `s
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Stock-Count 39 — Leitura pública do consumo por ciclo validado](./completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-18) | `get_item_consumption` no `public.py`: consumo e dias por insumo nos últimos ciclos validados (parcial, estornado e "nunca contado" definidos); o "consumo real" do relatório passa a vir do mesmo cálculo |
+| [Stock-Count 40 — Barra de ações nas telas de contagem](./completed/SPEC-40-FRONT-ACTION-BAR-STOCK-COUNT.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` nos formulários, na avulsa, na conferência e na progressão |
+| [Stock-Count 41 — Próximo grupo na medição e "Categorias" vira "Grupos"](./completed/SPEC-41-FRONT-MEASURE-NEXT-GROUP-STOCK-COUNT.md) | Frontend | Concluída (2026-12-19) | "Próximo grupo" (primário) e "Voltar ao progresso" no fim da medição; seção "Grupos" na progressão |

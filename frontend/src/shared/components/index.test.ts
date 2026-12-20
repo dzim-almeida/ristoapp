@@ -88,13 +88,14 @@ const allNames = Object.keys(components) as (keyof typeof components)[]
 const names = allNames.filter((name) => !(name in noRootElement) && !menuParts.includes(name))
 
 describe('shared/components', () => {
-  it('exports the 59 base components', () => {
+  it('exports the 60 base components', () => {
     // case 38 of UI-04 (36), case 33 of UI-05 (BaseTextarea, BaseDecimalInput, BaseSegmentedControl)
     // UI-08 (BaseQrScanner, BaseLotCodeInput), UI-09 (BaseQrCode, BaseLabel) UI 11 (PinInput, PinPad) and UI 12 (OperatorStrip, OperatorGrid) and Operational 10 (OperatorStep, moved from production)
     // UI 14 (StaleBalanceCaption, StaleBalanceMarker, StaleBalanceReminder, describeStaleBalance)
     // UI 15 (BaseFilterBar, BaseTableFooter), UI 17 (BaseProgress, BaseChipGroup)
     // Import (ImportFileUpload, moved from inventory so movements can use it too)
-    expect(allNames).toHaveLength(59)
+    // UI 18 (BaseActionBar)
+    expect(allNames).toHaveLength(60)
   })
 
   // A single root element is what lets screens pass positioning classes (UI-01 R7).

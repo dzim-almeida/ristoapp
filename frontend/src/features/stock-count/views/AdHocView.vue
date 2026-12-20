@@ -5,7 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseEmptyState } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState } from '@/shared/components'
 
 import CountSettingsFields from '../components/CountSettingsFields.vue'
 import SelectionScopeTabs from '../components/SelectionScopeTabs.vue'
@@ -15,7 +15,7 @@ import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useCreateExecution } from '../composables/useCreateExecution'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useResponsibles } from '../composables/useResponsibles'
-import { useTablet } from '../composables/useScreen'
+import { usePhone, useTablet } from '../composables/useScreen'
 import { useSelectionPreview } from '../composables/useSelectionPreview'
 import { OVERVIEW_ROUTE_NAME } from '../constants'
 import type { AdHocFormValues } from '../types'
@@ -25,6 +25,7 @@ const auth = useAuthStore()
 const isAdmin = computed(() => auth.hasRole('admin'))
 // Tablets read the summary before the selection (frame 20)
 const tablet = useTablet()
+const phone = usePhone()
 const self = computed(() => (auth.user ? { id: auth.user.id, name: auth.user.name } : null))
 
 const categories = useCategoryOptions()
@@ -169,36 +170,22 @@ const countText = computed(() => {
         />
       </div>
 
-      <!-- At the end of the form; on phones fixed at the bottom with the count (§9.9) -->
-      <div
-        data-part="form-actions"
-        class="fixed inset-x-0 bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:flex-nowrap sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-      >
-        <span data-part="mobile-count" class="w-full text-sm font-semibold text-text sm:hidden">{{ countText }}</span>
+      <!-- At the end of the form; the bar sticks to the window with the count (§9.9, UI 18) -->
+      <BaseActionBar data-part="form-actions" label="Ações da contagem">
         <!-- Phones keep the two actions only: "Voltar para Contagem" is at the top -->
-        <span class="hidden sm:inline-flex">
-          <BaseButton variant="secondary" @click="router.push({ name: OVERVIEW_ROUTE_NAME })">Cancelar</BaseButton>
-        </span>
-        <span class="hidden flex-1 sm:block" />
-        <BaseButton
-          variant="secondary"
-          class="flex-1 sm:flex-none"
-          :disabled="busy || noCmvGroups"
-          :loading="creating.saving.value && !startNow"
-          @click="submit(false)"
-        >
-          Salvar rascunho
-        </BaseButton>
-        <BaseButton
-          type="submit"
-          :leading-icon="Play"
-          class="flex-1 sm:flex-none"
-          :disabled="busy || blocked"
-          :loading="creating.saving.value && startNow"
-        >
-          Iniciar contagem
-        </BaseButton>
-      </div>
+        <template v-if="!phone" #start>
+          <BaseButton variant="secondary" size="sm" @click="router.push({ name: OVERVIEW_ROUTE_NAME })">Cancelar</BaseButton>
+        </template>
+        <template #status><span data-part="mobile-count" class="font-semibold text-text">{{ countText }}</span></template>
+        <template #end>
+          <BaseButton variant="secondary" size="sm" :disabled="busy || noCmvGroups" :loading="creating.saving.value && !startNow" @click="submit(false)">
+            Salvar rascunho
+          </BaseButton>
+          <BaseButton type="submit" size="sm" :leading-icon="Play" :disabled="busy || blocked" :loading="creating.saving.value && startNow">
+            Iniciar contagem
+          </BaseButton>
+        </template>
+      </BaseActionBar>
     </form>
   </section>
 </template>

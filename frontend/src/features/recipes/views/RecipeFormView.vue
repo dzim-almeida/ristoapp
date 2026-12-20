@@ -401,7 +401,7 @@ const savedMessage = computed(() =>
         @reactivate="onReactivate"
       />
 
-      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+      <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
       <form ref="formElement" novalidate aria-labelledby="recipe-form-title" class="flex flex-col gap-6" @submit.prevent="onSubmit">
         <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>

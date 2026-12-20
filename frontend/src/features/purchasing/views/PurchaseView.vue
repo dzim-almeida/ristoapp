@@ -70,9 +70,7 @@ async function reload(): Promise<void> {
 <template>
   <div>
     <!-- Floats over the bottom of the screen; it clears itself after a few seconds (useNotice) -->
-    <div v-if="notice" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
-      <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
-    </div>
+    <BaseAlert v-if="notice" floating :tone="noticeTone" live>{{ notice }}</BaseAlert>
 
     <BaseAlert v-if="leftOutText && showsDraft && !loading" tone="info" class="mx-auto mb-6 max-w-5xl">{{ leftOutText }}</BaseAlert>
 

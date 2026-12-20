@@ -32,7 +32,7 @@ async function onSave(values: MyPinFormValues): Promise<void> {
       </div>
     </header>
 
-    <BaseAlert v-if="success" tone="success" live>{{ success }}</BaseAlert>
+    <BaseAlert v-if="success" floating tone="success" live>{{ success }}</BaseAlert>
 
     <BaseCard>
       <MyPinForm :password-error="passwordError" :error="error" :pending="pending" :reset-key="resetKey" @save="onSave" />

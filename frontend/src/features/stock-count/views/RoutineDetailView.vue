@@ -216,7 +216,7 @@ const page = computed(() => history.data.value)
       </header>
 
       <!-- The informative notice (Stock-Count 26, L03) or the success one -->
-      <BaseAlert v-if="notice" data-part="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+      <BaseAlert v-if="notice" :floating="notice.tone === 'success'" data-part="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <BaseAlert v-if="status.error.value" tone="danger" live>{{ status.error.value }}</BaseAlert>
       <BaseAlert v-if="paused" data-part="paused-notice" tone="warning" :icon="Pause">

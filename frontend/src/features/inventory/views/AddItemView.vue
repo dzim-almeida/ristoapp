@@ -4,7 +4,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
 
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemPackagesSection from '../components/ItemPackagesSection.vue'
@@ -44,8 +44,8 @@ const form = useItemForm({
     }
     alert.value = result.feedback.alert
     serverErrors.value = result.feedback.fields
+    // Without a field to focus, the live danger alert at the top scrolls itself into view (UI 19)
     if (result.feedback.focus) await focusField(result.feedback.focus)
-    else window.scrollTo({ top: 0 })
   },
   onSubmitInvalid: () => void focusFirstError(),
 })
@@ -174,15 +174,20 @@ const successOpen = computed({
           <hr class="border-divider" />
           <ItemPackagesSection :form="form" :server-errors="serverErrors" :submitted="submitted" @edited="clearServerError" />
 
-          <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2) -->
-          <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-between">
-            <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-              <BaseButton variant="secondary" @click="navigate">Cancelar</BaseButton>
-            </RouterLink>
-            <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
-          </footer>
         </div>
       </BaseCard>
+
+      <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2). The bar sticks to the window (UI 18) -->
+      <BaseActionBar class="mt-6" label="Ações do insumo">
+        <template #start>
+          <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+            <BaseButton variant="secondary" size="sm" @click="navigate">Cancelar</BaseButton>
+          </RouterLink>
+        </template>
+        <template #end>
+          <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
+        </template>
+      </BaseActionBar>
     </form>
 
     <!-- Short labels, as the recipe one: the long "Sim, …" / "Não, …" pair did not fit one line of

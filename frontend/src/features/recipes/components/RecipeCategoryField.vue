@@ -92,7 +92,7 @@ async function useSuggested(): Promise<void> {
       />
     </BaseField>
     <BaseAlert v-if="removedNotice" tone="warning" live>{{ removedNotice }}</BaseAlert>
-    <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+    <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
     <RecipeCategoryFormDialog v-if="canManage" v-model:open="dialogOpen" :group="group" @saved="onSaved" />
   </div>
 </template>

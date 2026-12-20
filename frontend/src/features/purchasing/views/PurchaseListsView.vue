@@ -69,9 +69,7 @@ function create(): void {
       </div>
     </header>
 
-    <div v-if="notice" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
-      <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
-    </div>
+    <BaseAlert v-if="notice" floating :tone="noticeTone" live>{{ notice }}</BaseAlert>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 class="sr-only">Lista de listas de compra</h2>

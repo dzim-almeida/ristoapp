@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Save } from '@lucide/vue'
 
-import { BaseButton } from '@/shared/components'
+import { BaseActionBar, BaseButton } from '@/shared/components'
 
 const { saveLabel, saving = false } = defineProps<{
   /** "Salvar Prato", "Salvar Produção" */
@@ -13,10 +13,14 @@ const emit = defineEmits<{ cancel: [] }>()
 </script>
 
 <template>
-  <!-- Figma 398:940: "Cancelar" at the left, the save at the right -->
-  <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-between">
-    <BaseButton variant="secondary" :disabled="saving" @click="emit('cancel')">Cancelar</BaseButton>
-    <!-- loading blocks a second click while saving -->
-    <BaseButton type="submit" :leading-icon="Save" :loading="saving">{{ saveLabel }}</BaseButton>
-  </footer>
+  <!-- Figma 398:940: "Cancelar" at the left, the save at the right; the bar sticks to the window (UI 18) -->
+  <BaseActionBar label="Ações da ficha técnica">
+    <template #start>
+      <BaseButton variant="secondary" size="sm" :disabled="saving" @click="emit('cancel')">Cancelar</BaseButton>
+    </template>
+    <template #end>
+      <!-- loading blocks a second click while saving -->
+      <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="saving">{{ saveLabel }}</BaseButton>
+    </template>
+  </BaseActionBar>
 </template>

@@ -217,7 +217,7 @@ function correct(execution: ExecutionListEntry): void {
       />
     </div>
 
-    <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
     <BaseAlert v-if="cancellingExecution.error.value && !cancelExecutionOpen" tone="danger" live>{{ cancellingExecution.error.value }}</BaseAlert>
     <BaseAlert v-if="status.error.value || cancelling.error.value" tone="danger" live>{{ status.error.value ?? cancelling.error.value }}</BaseAlert>
 

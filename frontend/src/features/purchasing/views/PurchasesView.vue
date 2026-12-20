@@ -81,9 +81,7 @@ function create(): void {
       </div>
     </header>
 
-    <div v-if="notice" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
-      <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
-    </div>
+    <BaseAlert v-if="notice" floating :tone="noticeTone" live>{{ notice }}</BaseAlert>
 
     <div data-part="tabs" class="max-w-full overflow-x-auto">
       <BaseSegmentedControl
