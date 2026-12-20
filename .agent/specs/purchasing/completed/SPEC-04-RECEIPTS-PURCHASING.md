@@ -23,7 +23,7 @@
 
 ## 1. Objetivo
 
-Receber a compra **por entrega de fornecedor** (E-01): numa ação, o Pedido de um fornecedor (ou "Sem fornecedor") registra, para cada insumo pendente, a quantidade, a unidade ou embalagem e o **valor total pago**, ou marca "Não veio"; cada insumo recebido grava **uma Entrada** no estoque pelo contrato do `inventory`, com origem `purchasing` e o código da compra (decisões 5 e 15). Quantidade menor que a pedida conta como **Recebido**, com a diferença visível (Q-03); o que não veio fica pendente para uma próxima entrega. **Cancelar o recebimento** de um insumo recebido o estorna (só admin, com senha; E-04, decisão 16). **Corrigir o valor** é estorno mais Entrada nova, com motivo, só admin, e o vínculo entre os dois fica na tabela de recebimento (E-03, decisão 17). A compra **conclui** quando nenhum insumo está pendente (E-02) ou pelo **Concluir compra**, que cancela os pendentes com um motivo.
+Receber a compra **por entrega de fornecedor** (E-01): numa ação, o Pedido de um fornecedor (ou "Sem fornecedor") registra, para cada insumo pendente, a quantidade, a unidade ou fardo e o **valor total pago**, ou marca "Não veio"; cada insumo recebido grava **uma Entrada** no estoque pelo contrato do `inventory`, com origem `purchasing` e o código da compra (decisões 5 e 15). Quantidade menor que a pedida conta como **Recebido**, com a diferença visível (Q-03); o que não veio fica pendente para uma próxima entrega. **Cancelar o recebimento** de um insumo recebido o estorna (só admin, com senha; E-04, decisão 16). **Corrigir o valor** é estorno mais Entrada nova, com motivo, só admin, e o vínculo entre os dois fica na tabela de recebimento (E-03, decisão 17). A compra **conclui** quando nenhum insumo está pendente (E-02) ou pelo **Concluir compra**, que cancela os pendentes com um motivo.
 
 ## 2. Escopo
 
@@ -245,7 +245,7 @@ class MissedDeliveryOut(BaseModel):
 2. O Pedido: as linhas `pending` com `supplier_id` igual ao do corpo (`null` = sem fornecedor). `received` e `missed` têm de cobrir **exatamente** esse conjunto → senão `409 DELIVERY_ITEMS_MISMATCH` (inclui insumo de outro Pedido, já recebido ou desconhecido). `received` vazio → `422 DELIVERY_EMPTY`.
 3. Cria a entrega: `supplier_id` e `supplier_name` (cópia da linha), `received_at` efetivo (agora, se não veio), `received_by_name = ctx.name`.
 4. `inventory.public.lock_stock_items(session, ctx, item_ids)` dos insumos de `received`, **por `id`** (§6.4). Depois, dentro de `session.begin_nested()` e **na mesma ordem por `item_id`**, para cada insumo de `received`: `post_purchase_entry` com `PurchaseRequest` montado do corpo (`item_id` da linha; `supplier_id` da linha, ou `None` com `without_supplier=true`; custo `total_value`) e `StockReference(origin=PURCHASING, id=purchase.id, code=purchase.code)`. Recusa do `inventory` sobe com o `field` trocado (§4.5) e o savepoint desfaz tudo o que foi preparado, inclusive a entrega (`_shared/2026-10-29`).
-5. Grava um recebimento `active` por insumo, com a cópia da Entrada (`PostedPurchase`: `movement_id`, `code`, `quantity`, `total_value`, `unit_cost`, `supplier_id`), do corpo (como digitado, embalagem com nome e fator, `received_at` efetivo), `delivery_id` e `received_by_name = ctx.name`. Linha → `received`, `missed_delivery_id = null`.
+5. Grava um recebimento `active` por insumo, com a cópia da Entrada (`PostedPurchase`: `movement_id`, `code`, `quantity`, `total_value`, `unit_cost`, `supplier_id`), do corpo (como digitado, fardo com nome e fator, `received_at` efetivo), `delivery_id` e `received_by_name = ctx.name`. Linha → `received`, `missed_delivery_id = null`.
 6. Para cada insumo de `missed`: `missed_delivery_id = delivery.id` (continua `pending`; um "Não veio" anterior é substituído pelo desta entrega).
 7. Se nenhuma linha da compra está `pending`: compra → `completed`, `completed_at = now` (E-02).
 8. `updated_at = now` da compra → `commit`.
@@ -346,7 +346,7 @@ O detalhe (`GET /purchases/{purchase_id}`) lê os recebimentos e as entregas da 
 | 04 | Segunda entrega com o insumo que faltava | `received`, `missed_delivery=null`; compra `completed` se era o último; o Pedido com duas entregas em `deliveries`, `status="delivered"` |
 | 05 | Segunda entrega marcando o mesmo insumo "Não veio" de novo | `missed_delivery` é a segunda entrega |
 | 06 | Pedido "Sem fornecedor" (`supplier_id=null`) | Entradas sem fornecedor; nenhum preço muda; `delivery.supplier_id` nulo |
-| 07 | Receber por embalagem diferente da da compra (pedida em kg, recebida em caixa) | `201`; `quantity_display` pela embalagem |
+| 07 | Receber por fardo diferente da da compra (pedida em kg, recebida em caixa) | `201`; `quantity_display` pela fardo |
 | 08 | Receber 1,5 kg de 2 kg; 2,5 kg de 2 kg | `received`; `difference_display="0.500"`; `"-0.500"` |
 | 09 | `received_at` ontem às 23h em `-03:00`; sem `received_at` | Entradas com essa data do fato e `ReceiptOut.received_at` no mesmo instante; sem o campo, agora |
 | 10 | Último pendente da compra recebido; um de dois Pedidos entregue | Compra `completed`, `completed_at`; `status="placed"`, `receiving=true` |
@@ -358,7 +358,7 @@ O detalhe (`GET /purchases/{purchase_id}`) lê os recebimentos e as entregas da 
 | 16 | Segunda entrega do mesmo Pedido já entregue | `409 DELIVERY_ITEMS_MISMATCH`; uma Entrada só por insumo |
 | 17 | Fornecedor do Pedido inativado depois da compra | `409 SUPPLIER_INACTIVE`, `field=supplier_id`; nada gravado (nem a entrega). De novo com `without_supplier=true`: `201`, Entradas sem fornecedor, preço do fornecedor igual, linhas com o fornecedor original, `receipt.supplier=null`, `delivery.supplier_id=F` |
 | 18 | Fornecedor desvinculado de **um** insumo | `422 SUPPLIER_NOT_LINKED`, `field=received.{i}.purchase_item_id`; nada gravado de nenhum insumo; com `without_supplier=true`, `201` |
-| 19 | Insumo inativado depois da compra; `received_at` no futuro; unidade incompatível; embalagem inativa | `409 ITEM_INACTIVE` (`received.{i}.purchase_item_id`); `422 RECEIVED_AT_IN_FUTURE` (`received_at`); `422 UNIT_NOT_ALLOWED` (`received.{i}.unit`); `409 PACKAGE_INACTIVE` (`received.{i}.package_id`) |
+| 19 | Insumo inativado depois da compra; `received_at` no futuro; unidade incompatível; fardo inativa | `409 ITEM_INACTIVE` (`received.{i}.purchase_item_id`); `422 RECEIVED_AT_IN_FUTURE` (`received_at`); `422 UNIT_NOT_ALLOWED` (`received.{i}.unit`); `409 PACKAGE_INACTIVE` (`received.{i}.package_id`) |
 | 20 | Entrega de 3 insumos com erro no terceiro | Nada gravado: nem as duas primeiras Entradas, nem a entrega, nem os recebimentos, nem `missed_delivery_id` |
 | 21 | Cozinheiro; compra da empresa B | `403 FORBIDDEN_ROLE`; `404 PURCHASE_NOT_FOUND` |
 

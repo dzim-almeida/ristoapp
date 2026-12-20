@@ -2,6 +2,9 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
+Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
+
 ## 2026-12-18 — Stock-Count 39: leitura pública do consumo por ciclo validado (backend)
 **Módulos afetados:** stock-count (backend). Sem rota, migração ou campo novo.
 ### Adicionado

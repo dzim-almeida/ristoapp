@@ -103,7 +103,7 @@ describe('item detail schemas', () => {
     const result = schema.safeParse({ name: 'lata', factorQuantity: '1.2', factorUnit: 'kg' })
     expect(result.success).toBe(false)
     expect(result.error?.issues).toEqual([
-      expect.objectContaining({ message: 'Este insumo já tem uma embalagem com este nome.', path: ['name'] }),
+      expect.objectContaining({ message: 'Este insumo já tem um fardo com este nome.', path: ['name'] }),
     ])
     expect(schema.safeParse({ name: 'Saco', factorQuantity: '5', factorUnit: 'kg' }).success).toBe(true)
   })

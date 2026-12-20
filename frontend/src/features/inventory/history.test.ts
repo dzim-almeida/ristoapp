@@ -93,7 +93,7 @@ describe('describeHistoryEntry', () => {
     const changes = { factor: { from: '1200.0000', to: '1250.0000' } }
 
     expect(describeHistoryEntry(entry({ entity_type: 'package', entity_name: 'Lata', changes }), CONTEXT)).toEqual({
-      title: 'Embalagem Lata alterada',
+      title: 'Fardo Lata alterado',
       details: ['Fator: 1.200 g → 1.250 g'],
     })
   })
@@ -103,7 +103,7 @@ describe('describeHistoryEntry', () => {
     const changes = { name: { from: 'Caixa', to: null }, factor: { from: '14400.0000', to: null } }
     const deleted = entry({ entity_type: 'package', entity_name: 'Caixa', action: 'delete', changes })
 
-    expect(describeHistoryEntry(deleted, CONTEXT)).toEqual({ title: 'Embalagem Caixa excluída', details: [] })
+    expect(describeHistoryEntry(deleted, CONTEXT)).toEqual({ title: 'Fardo Caixa excluído', details: [] })
   })
 
   it('writes the resale flag change as Sim and Não', () => {

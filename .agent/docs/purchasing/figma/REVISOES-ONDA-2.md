@@ -39,7 +39,7 @@ O Figma ainda diz "Pedidos", "Novo pedido", "Receber pedido", "Cancelar pedido",
 |------|-------|-------|
 | Purchasing 01 | **Sim** | Renomeia tabelas e prefixo; **tabela nova `purchase_deliveries`**; `purchase_items.missed_delivery_id` ("Não veio"); `purchase_receipts.delivery_id`; migração com cinco tabelas; casos 17 a 22 |
 | Purchasing 02 | **Sim** | Renomeia rota (`/purchases`), schemas e erros; `orders[]` com o fornecedor e o vendedor principal (§6.7a, casos 63 a 66) |
-| Purchasing 03 | **Sim** | Sai quantidade sugerida, embalagem, preço de referência e total estimado; a regra do máximo vira só exclusão; casos reescritos (01 a 26) |
+| Purchasing 03 | **Sim** | Sai quantidade sugerida, fardo, preço de referência e total estimado; a regra do máximo vira só exclusão; casos reescritos (01 a 26) |
 | Purchasing 04 | **Sim (reescrita das rotas)** | `POST .../deliveries` (por Pedido, tudo ou nada, "Não veio" pendente), `POST .../close` (Concluir compra), `cancel-receipt` só do recebido, `correct` na mesma entrega; sai a rota por item; só `total_value`; casos 01 a 51 |
 | Inventory 55 | **Sim** | Leitura nova `get_supplier_summaries` (vendedor principal e telefone); `lock_stock_items` já é público |
 | Stock-Count 39 | Só texto | "Nova compra" no lugar de "Novo pedido" |

@@ -157,7 +157,7 @@ export const HISTORY_PAGE_SIZE = 10
 export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
-export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
+export const PACKAGE_GONE_NOTICE = 'Este fardo não existe mais.'
 
 // --- counts and label reading (Inventory 32) -------------------------------------------------------
 

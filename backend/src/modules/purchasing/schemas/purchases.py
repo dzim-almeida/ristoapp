@@ -102,10 +102,10 @@ class PurchaseItemRequest(BaseModel):
         title = type(self).__name__
         if self.unit is not None and self.package_id is not None:
             raise field_error(
-                title, ("package_id",), "Informe a unidade ou a embalagem, não as duas.", str(self.package_id)
+                title, ("package_id",), "Informe a unidade ou o fardo, não os dois.", str(self.package_id)
             )
         if self.unit is None and self.package_id is None:
-            raise field_error(title, ("unit",), "Informe a unidade ou a embalagem.", None)
+            raise field_error(title, ("unit",), "Informe a unidade ou o fardo.", None)
         if self.unit is not None:
             if self.unit in WHOLE_QUANTITY_UNITS and self.quantity != self.quantity.to_integral_value():
                 raise field_error(
@@ -113,7 +113,7 @@ class PurchaseItemRequest(BaseModel):
                 )
         elif self.quantity != self.quantity.to_integral_value():
             raise field_error(
-                title, ("quantity",), "Informe a quantidade de embalagens sem casas decimais.", str(self.quantity)
+                title, ("quantity",), "Informe a quantidade de fardos sem casas decimais.", str(self.quantity)
             )
         return self
 

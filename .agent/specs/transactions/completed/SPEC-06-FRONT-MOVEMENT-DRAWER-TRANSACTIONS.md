@@ -14,7 +14,7 @@
 
 > **Revisão 3 (2026-10-13) — verificação final:** textos `text-muted` sobre `bg-surface-subtle` (legenda "Baixa pelo custo médio", custo médio e última compra no quadro do insumo) passaram a `text-body`: o axe mediu 4,34:1, abaixo do AA (4,5:1).
 
-> **Revisão 4 (2026-10-14) — Transactions 09:** o seletor de unidade saiu da grade com a quantidade e virou "Tipo de embalagem / unidade" na Entrada (unidades e embalagens ativas; a unidade do estoque marcada "• Padrão do estoque" nos quatro tipos); preço, total e aviso de preço pela embalagem; quadro do total da Entrada em duas linhas; painel com 500 px (`width="xl"`).
+> **Revisão 4 (2026-10-14) — Transactions 09:** o seletor de unidade saiu da grade com a quantidade e virou "Fardo / unidade" na Entrada (unidades e fardos ativas; a unidade do estoque marcada "• Padrão do estoque" nos quatro tipos); preço, total e aviso de preço pela fardo; quadro do total da Entrada em duas linhas; painel com 500 px (`width="xl"`).
 
 > **Revisão 5 (2026-10-14) — Transactions 10:** cartões de tipo `compact` (Entrada `success`); quadro do saldo com selo branco; prévia em quadro verde ou vermelho ("Entrada calculada: +15 kg. Novo saldo: 60,5 kg"); atalhos; quadro de valor com o selo "R$" e a legenda; sem os títulos "Quantidade" e "Custo"; "Responsável" antes de "Observações"; aviso amarelo; blocos a 20 px.
 
@@ -36,7 +36,7 @@ Lançar Entrada, Saída, Perda e Ajuste por um painel lateral rápido, aberto pe
 - `addDecimal` em `shared/utils/decimal.ts` (§7.3).
 
 **Fora do escopo**
-- Abrir o modal pelo detalhe do insumo, atalhos numéricos (+1, +5...), embalagem, lote, PVPS (decisões 4, 22 e 34; acordo §7).
+- Abrir o modal pelo detalhe do insumo, atalhos numéricos (+1, +5...), fardo, lote, PVPS (decisões 4, 22 e 34; acordo §7).
 - Estorno: Transactions 07.
 
 ## 3. Inventário do Figma
@@ -47,7 +47,7 @@ Lançar Entrada, Saída, Perda e Ajuste por um painel lateral rápido, aberto pe
 | 4 cartões: Entrada "Recebimento / Compra", Saída "Consumo / Requisição", Perda "Validade / Descarte", Ajuste "Balanço de Auditoria" | Ajuste com **"Balanço de inventário"** | 34 |
 | Busca do insumo "Filé Mignon Grill (Peça Limpa) - PROD-0012" com ponto verde | `BaseCombobox` com "Nome · SKU", sem o ponto | 34; UI-06 D4 |
 | Quadro "Saldo em estoque: 45.50 kg" / "Custo médio: R$ 89,90 / kg" | Igual, mais "Última compra" | 23, 34 |
-| "Tipo de embalagem / unidade" e "Equivalência: 1 Unidade Base = 1,00 kg" | **"Unidade"** com as unidades da grandeza; sem quadro de equivalência | 22 |
+| "Fardo / unidade" e "Equivalência: 1 Unidade Base = 1,00 kg" | **"Unidade"** com as unidades da grandeza; sem quadro de equivalência | 22 |
 | "Quantidade da movimentação" com sufixo e "Unidade selecionada: KG" | Campo com sufixo; sem o rótulo repetido | — |
 | Prévia "Entrada calculada: +15.00 kg · Novo saldo: 60.50 kg" | "Entrada: +15 kg · Novo saldo: 60,5 kg" | 34 |
 | Atalhos +1.0, +5.0, +10.0, +25.0, Zerar / -1.0, -5.0, -10.0, Tudo, Zerar | Só **"Tudo"** nas baixas | 34 |

@@ -15,7 +15,7 @@ _Última atualização: 2026-12-19 (Stock-Count 39, leitura pública do consumo 
 | CMV por grupo (backend) | Contagem completa, fechamento de ciclo e CMV pelos grupos de insumo que contam no CMV (Inventory 50); `COUNT_NO_CMV_GROUPS` | 35 e 36 (série dos grupos CMV) |
 | Grupos e rotinas | Grupos, rotinas com quatro frequências, agenda calculada na leitura, rotina "Todos os insumos" | 02, 03, 25, 26 |
 | Execução | Avulsa, por categoria, grupo ou item; composição congelada; ocorrência de rotina; atribuir e cancelar | 04 |
-| Medição | Parcelas por unidade ou embalagem, envio com movimento marcado, contagem cega para o estoquista | 05, 10 |
+| Medição | Parcelas por unidade ou fardo, envio com movimento marcado, contagem cega para o estoquista | 05, 10 |
 | Conferência | Recontagem (inclusive em lote), validação com pendências, causas em lista fechada, trilha de eventos | 06, 11, 19 |
 | Baixa | "Validar e baixar" grava a baixa do bruto e, pela etiqueta, do semi-preparado; estorno com senha | 15, 16, 17, 20, 22 |
 | Relatório | Consumo e CMV da semana, CMV por período, perdas declaradas, potes e faturamento | 18, 21, 23, 24, 27, 28 |

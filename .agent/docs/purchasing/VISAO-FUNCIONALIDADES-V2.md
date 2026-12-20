@@ -28,7 +28,7 @@ Já decidido com o usuário: recorrência gera rascunho ao acessar Compras, sem 
 
 - **P-01** Pedido com nome, descrição (opcional), "Insumos importantes" e "Insumos do pedido".
 - **P-02** **Insumos importantes**: recomendações pela saída do estoque (§8), com inclusão fácil no pedido.
-- **P-03** **Insumos do pedido**: busca, adicionar, quantidade, unidade ou embalagem, fornecedor (com o preço dele como referência), subtotal, remover. Uso fácil em celular e computador.
+- **P-03** **Insumos do pedido**: busca, adicionar, quantidade, unidade ou fardo, fornecedor (com o preço dele como referência), subtotal, remover. Uso fácil em celular e computador.
 - **P-04** _(Revisto em 2026-12-18: rascunho sem prazo, descartado em vez de cancelado; ver o [acordo](./ACORDO.md), decisão 13.)_ Todo pedido nasce **rascunho**. Expira em 3 dias; cada edição soma mais 3. Expirado não edita nem cancela. Rascunho de recorrência expira também pela próxima ocorrência (R-04), o que vier primeiro.
 - **P-05** Confirmar rascunho vira pedido feito, com total estimado.
 - **P-06** Cancelar pedido, com motivo. Com item já recebido, só depois de estornar todas as entradas.
@@ -44,7 +44,7 @@ Já decidido com o usuário: recorrência gera rascunho ao acessar Compras, sem 
 
 ## 5. Recebimento
 
-- **E-01** Receber itens separadamente: quantidade, unidade ou embalagem e preço pago por insumo; cada aceite gera uma Entrada no estoque.
+- **E-01** Receber itens separadamente: quantidade, unidade ou fardo e preço pago por insumo; cada aceite gera uma Entrada no estoque.
 - **E-02** O pedido só conclui quando todos os insumos foram recebidos (ou tiveram o recebimento cancelado, ver E-04).
 - **E-03** Corrigir valor de insumo já recebido: estorno da entrada anterior mais entrada nova, com motivo, e a nova entrada fica referenciada no estorno. Só o admin.
 - **E-04** Cancelar o recebimento de um insumo, com motivo.
@@ -72,7 +72,7 @@ Regra do usuário: **não recomendar insumo só por estar baixo**. Tem que haver
 - **Cobertura** = saldo projetado ÷ consumo diário.
 - **Entra** quando há consumo **e** a cobertura é menor que os dias-alvo (7), ou o saldo projetado está abaixo do mínimo.
 - **Fica de fora:** insumo baixo sem consumo; insumo nunca contado (sem base); semi-preparado (não recebe compra); inativo.
-- **Quantidade sugerida** = consumo diário × dias-alvo − saldo projetado, limitada ao máximo e arredondada para a embalagem.
+- **Quantidade sugerida** = consumo diário × dias-alvo − saldo projetado, limitada ao máximo e arredondada para o fardo.
 - **Fornecedor sugerido:** o da última compra do insumo; sem histórico, o vinculado de menor preço.
 - **Ordem:** menor cobertura primeiro.
 - **Mostra por insumo:** saldo, saldo projetado, consumo diário, cobertura em dias, quantidade sugerida e fornecedor sugerido.

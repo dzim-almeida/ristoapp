@@ -8,7 +8,7 @@
 | Bloqueia     | Purchasing 07 (Sugestão de Compras entra nesta tela); Purchasing 08 (a mesma rota `:purchaseId` mostra a compra Feita) |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 13 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-05, T-01 a T-03, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`, [LINKS](../../../docs/purchasing/figma/LINKS.md)); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md); desenhos sem frame aprovados pelo usuário em 2026-12-18 |
 
-> **Revisão 1 (2026-12-18) — Revisão 2 da Purchasing 02 aprovada (coordenadora e usuário):** o `PurchaseItemOut` do rascunho traz `category`, `stock`, `last_purchase` e `packages` exatamente como o §7.1 desta spec (Purchasing 02 §5 e casos 67 a 75). Saem o aviso de "pendente" e o plano B das embalagens por `GET /inventory/items/{item_id}`: as linhas do rascunho já trazem `packages`. Essa leitura continua só para a linha incluída pela sugestão e ainda não salva ([Purchasing 07](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) §8.4).
+> **Revisão 1 (2026-12-18) — Revisão 2 da Purchasing 02 aprovada (coordenadora e usuário):** o `PurchaseItemOut` do rascunho traz `category`, `stock`, `last_purchase` e `packages` exatamente como o §7.1 desta spec (Purchasing 02 §5 e casos 67 a 75). Saem o aviso de "pendente" e o plano B dos fardos por `GET /inventory/items/{item_id}`: as linhas do rascunho já trazem `packages`. Essa leitura continua só para a linha incluída pela sugestão e ainda não salva ([Purchasing 07](./SPEC-07-FRONT-RECOMMENDATIONS-PURCHASING.md) §8.4).
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 02 (com a Revisão 2) estar implementada. Até lá, API simulada.
 
@@ -16,14 +16,14 @@
 
 ## 1. Objetivo
 
-Montar uma compra: **Nova compra** em `/compras/nova` e o **rascunho** em `/compras/:purchaseId` (P-01, P-03, P-04). A tela tem "Dados da compra" (nome e descrição) e "Insumos da compra": busca de insumo, uma linha por insumo com estoque, quantidade, fornecedor e estimativa, a linha aberta para editar quantidade, unidade ou embalagem e fornecedor (com o preço de referência e o subtotal), e o total estimado. A barra no fim tem **Descartar rascunho**, **Salvar rascunho** e **Fazer compra** (P-05, status Feita). O rascunho não tem prazo (decisão 13).
+Montar uma compra: **Nova compra** em `/compras/nova` e o **rascunho** em `/compras/:purchaseId` (P-01, P-03, P-04). A tela tem "Dados da compra" (nome e descrição) e "Insumos da compra": busca de insumo, uma linha por insumo com estoque, quantidade, fornecedor e estimativa, a linha aberta para editar quantidade, unidade ou fardo e fornecedor (com o preço de referência e o subtotal), e o total estimado. A barra no fim tem **Descartar rascunho**, **Salvar rascunho** e **Fazer compra** (P-05, status Feita). O rascunho não tem prazo (decisão 13).
 
 ## 2. Escopo
 
 **Dentro do escopo**
 - Rotas `compras-nova` (`/compras/nova`) e `compras-compra` (`/compras/:purchaseId`); a `PurchaseView` decide pela situação: rascunho → editor desta spec; as outras → a tela da Purchasing 08.
 - Nova compra local até o primeiro salvamento (`POST`); rascunho gravado com `PATCH` (lista completa e `expected_updated_at`).
-- Busca de insumo (`item-options`), inclusão com o fornecedor sugerido, linha resumida e aberta, troca de fornecedor (`GET /inventory/items/{item_id}/suppliers`), unidade ou embalagem, remover, total estimado e "N sem preço, fora do total".
+- Busca de insumo (`item-options`), inclusão com o fornecedor sugerido, linha resumida e aberta, troca de fornecedor (`GET /inventory/items/{item_id}/suppliers`), unidade ou fardo, remover, total estimado e "N sem preço, fora do total".
 - Fazer compra (`confirm`), Descartar rascunho (`DELETE`), sair sem salvar, conflito `PURCHASE_CHANGED`, erros por campo e por linha.
 - Ponto de encaixe do cartão "Sugestão de Compras" (Purchasing 07), entre os dois cartões.
 
@@ -51,7 +51,7 @@ Frame **Pedidos 01 · Novo pedido** (`2112:1725`), lido pelo Figma MCP em 2026-1
 | Cabeçalho da tabela | INSUMO · ESTOQUE · QUANTIDADE · FORNECEDOR · ESTIMATIVA · ações | Igual |
 | Grupo "No pedido" + chip | Faixa cinza antes das linhas | **Sai**: há um grupo só (sobra de design das alternativas com grupos) |
 | Linha | Nome; "SKU · categoria"; estoque; quantidade ("8 kg", "1 cx 6 L" e "= 6 L" embaixo); fornecedor ("Sem fornecedor" em cinza); estimativa ("—" e selo "Sem preço"); abrir (`ChevronDown`) e lixeira | Igual (§9.4) |
-| Linha aberta | Borda esquerda vermelha; faixa "ESTOQUE · USO POR DIA · PREVISÃO DE ACABAR · ÚLTIMA COMPRA" ("~2 dias · 20/12" em vermelho; "R$ 5,20/kg · 09/12"); campos "QUANTIDADE *" (com a unidade dentro), "UNIDADE OU EMBALAGEM *", "FORNECEDOR" ("Hortifrúti São José — R$ 5,20/kg"); "Vendedor principal: José Santos" + telefone; rodapé "PREÇO DE REFERÊNCIA R$ 5,20/kg · do fornecedor" e "SUBTOTAL R$ 46,80" | Igual, **sem o telefone** (P3) e com a borda pelo token `primary-soft-border` |
+| Linha aberta | Borda esquerda vermelha; faixa "ESTOQUE · USO POR DIA · PREVISÃO DE ACABAR · ÚLTIMA COMPRA" ("~2 dias · 20/12" em vermelho; "R$ 5,20/kg · 09/12"); campos "QUANTIDADE *" (com a unidade dentro), "UNIDADE OU FARDO *", "FORNECEDOR" ("Hortifrúti São José — R$ 5,20/kg"); "Vendedor principal: José Santos" + telefone; rodapé "PREÇO DE REFERÊNCIA R$ 5,20/kg · do fornecedor" e "SUBTOTAL R$ 46,80" | Igual, **sem o telefone** (P3) e com a borda pelo token `primary-soft-border` |
 | Rodapé da tabela | "6 insumos · (i) 1 sem preço, fora do total" e "Total estimado R$ 506,00" | Igual |
 | Barra de ações | "Descartar rascunho" (texto vermelho, lixeira) · "Alterações não salvas" · "Salvar rascunho" (secundário) · "Fazer pedido" (primário, `CircleCheck`) | Igual, com "Fazer compra" (decisão do usuário) e os estados do §9.7 |
 
@@ -163,8 +163,8 @@ Linha do corpo (`PurchaseItemRequest`): `{ item_id, quantity, unit | package_id,
 |--------|--------|---------|------|
 | `VALIDATION_ERROR` | 422 | `name`, `description`, `items`, `items.{i}.{campo}` | No campo ou na linha (§10) |
 | `ITEM_NOT_FOUND`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `ITEM_INACTIVE` | 404/409 | `items.{i}.item_id` | Linha aberta, mensagem sob o nome do insumo |
-| `UNIT_NOT_ALLOWED` | 422 | `items.{i}.unit` | Sob "Unidade ou embalagem" |
-| `PACKAGE_NOT_FOUND`, `PACKAGE_INACTIVE` | 404/409 | `items.{i}.package_id` | Sob "Unidade ou embalagem" |
+| `UNIT_NOT_ALLOWED` | 422 | `items.{i}.unit` | Sob "Unidade ou fardo" |
+| `PACKAGE_NOT_FOUND`, `PACKAGE_INACTIVE` | 404/409 | `items.{i}.package_id` | Sob "Unidade ou fardo" |
 | `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE` | 422/409 | `items.{i}.supplier_id` | Sob "Fornecedor" |
 | `PURCHASE_CHANGED` | 409 | — | Alerta com "Recarregar e descartar minhas alterações" |
 | `PURCHASE_EMPTY` | 409 | — | Alerta "Inclua ao menos um insumo antes de confirmar a compra." (mensagem da API) |
@@ -269,7 +269,7 @@ export const itemSupplierSchema = z.object({
 })
 ```
 
-Schema próprio da feature para ler a API do `inventory` (acordo §3; precedente da Onda 1). As embalagens de uma linha sem `packages` (só a incluída pela sugestão) são da Purchasing 07 §7.
+Schema próprio da feature para ler a API do `inventory` (acordo §3; precedente da Onda 1). Os fardos de uma linha sem `packages` (só a incluída pela sugestão) são da Purchasing 07 §7.
 
 ### 7.3. `schemas/purchase-draft-form.schema.ts` — formulário
 
@@ -310,7 +310,7 @@ Os erros por linha vão em `lines.{i}.quantity` e `lines.{i}.measure`. Valores t
 
 > **Revisão 1 (2026-12-19):** implementada. Desvios: (1) `DraftLine` ganhou `supplierName` para o resumo da linha sem esperar a lista de fornecedores; (2) `PurchaseLineRow` usa lista em grade (`li`) em vez de `BaseTable` com linha expandida, para abrir a linha sem quebrar a tabela; (3) o ramo de compra já feita do `PurchaseView` é provisório até a Purchasing 08; (4) o aviso de descarte é lido pela `PurchasesView` (`history.state.notice`). Não verificado: navegador e pilha real. Testes de integração com `fixtures` em `purchase.fixtures.ts`.
 
-> **Revisão 2 (2026-12-19):** `DraftLine.packages` aceita `null` (linha vinda da Sugestão de Compras, Purchasing 07): as embalagens são lidas ao abrir a linha (`useItemPackages`).
+> **Revisão 2 (2026-12-19):** `DraftLine.packages` aceita `null` (linha vinda da Sugestão de Compras, Purchasing 07): os fardos são lidas ao abrir a linha (`useItemPackages`).
 
 > **Revisão 3 (2026-12-19):** o ramo "compra já foi feita" do `PurchaseView` passou a montar `PurchaseReceive` (Purchasing 08); o texto provisório saiu.
 
@@ -439,7 +439,7 @@ Props: `line`, `open`, `errors` (da linha), `phone`. Emite `toggle`, `remove`, `
 
 **Aberta** (borda esquerda `primary-soft-border`):
 1. Faixa `bg-surface-subtle` com quatro células: ESTOQUE · USO POR DIA ("1,7 kg/dia") · PREVISÃO DE ACABAR (`forecastText`, `text-danger-text` quando urgente) · ÚLTIMA COMPRA (`lastPurchaseText`). Sem `stock` (Revisão 2 ausente), a faixa não aparece.
-2. Campos: **Quantidade** (`BaseDecimalInput`, `places` 3 — 0 em `g`, `ml`, `un` e embalagem —, `suffix` com a unidade ou o nome da embalagem, `required`); **Unidade ou embalagem** (`BaseSelect`: as unidades de `UNITS_BY_BASE[item.base_unit]` e as embalagens ativas "1 cx 6 L"; `required`); **Fornecedor** (`BaseSelect` com "Sem fornecedor" e os vínculos **ativos** de `useItemSuppliers(item.id)`, carregados ao abrir, rótulo `supplierOptionLabel`; inativos fora; carregando: o select mostra o fornecedor atual e fica desabilitado; erro: o atual e a dica "Não foi possível carregar os fornecedores." com "Tentar novamente"). Abaixo do fornecedor, `User` + "Vendedor principal: {nome}" quando há.
+2. Campos: **Quantidade** (`BaseDecimalInput`, `places` 3 — 0 em `g`, `ml`, `un` e fardo —, `suffix` com a unidade ou o nome do fardo, `required`); **Unidade ou fardo** (`BaseSelect`: as unidades de `UNITS_BY_BASE[item.base_unit]` e os fardos ativas "1 cx 6 L"; `required`); **Fornecedor** (`BaseSelect` com "Sem fornecedor" e os vínculos **ativos** de `useItemSuppliers(item.id)`, carregados ao abrir, rótulo `supplierOptionLabel`; inativos fora; carregando: o select mostra o fornecedor atual e fica desabilitado; erro: o atual e a dica "Não foi possível carregar os fornecedores." com "Tentar novamente"). Abaixo do fornecedor, `User` + "Vendedor principal: {nome}" quando há.
 3. Rodapé: "PREÇO DE REFERÊNCIA" (`referenceText` ou "Sem preço") e "SUBTOTAL" (`formatMoney` ou "—").
 
 Celular: a linha resumida vira cartão (nome, quantidade e fornecedor, estimativa, botões); aberta, os campos empilham em largura total.
@@ -500,7 +500,7 @@ Validação local antes de chamar a API (`purchaseDraftFormSchema`): nome, descr
 - [x] "Nova compra" abre `/compras/nova` sem gravar nada; o primeiro "Salvar rascunho" grava e troca a URL para `/compras/:id`.
 - [x] O rascunho reabre com nome, descrição, linhas, estimativas, total e "N sem preço, fora do total", como o frame 01.
 - [x] Buscar e incluir um insumo em até 2 toques; insumo já na compra aparece "Já na compra"; semi-preparado não aparece.
-- [x] A linha aberta mostra estoque, uso por dia, previsão e última compra (Revisão 2), e edita quantidade, unidade ou embalagem e fornecedor, com preço de referência e subtotal.
+- [x] A linha aberta mostra estoque, uso por dia, previsão e última compra (Revisão 2), e edita quantidade, unidade ou fardo e fornecedor, com preço de referência e subtotal.
 - [x] Salvar manda a lista completa com `expected_updated_at`; sem mudança, não chama a API.
 - [x] "Fazer compra" pergunta, salva o que estiver sujo e confirma; a mesma URL passa a mostrar a compra Feita.
 - [x] "Descartar rascunho" pergunta e apaga; volta à lista com o aviso.
@@ -519,7 +519,7 @@ Validação local antes de chamar a API (`purchaseDraftFormSchema`): nome, descr
 4. `quantityText`: "8 kg"; "1 cx 6 L" com "= 6 L"; "2 bandejas" com "= 60 un".
 5. `forecastText`: cobertura 2,0 → "~2 dias · {hoje+2}", urgente; 9,5 → não urgente; sem base → `null`.
 6. `supplierOptionLabel` e `referenceText` com e sem preço, de fornecedor e de última compra.
-7. `toItemsBody`: medida por unidade e por embalagem; "Sem fornecedor" → `supplier_id: null`; quantidade em texto.
+7. `toItemsBody`: medida por unidade e por fardo; "Sem fornecedor" → `supplier_id: null`; quantidade em texto.
 8. `toUpdateBody`: só o token quando nada mudou; `items` completo quando uma linha mudou; `description: null` quando apagada.
 9. `toLineErrors`: `items.2.supplier_id` → `lines.2.supplierId`; `items.0.package_id` → `lines.0.measure`.
 
@@ -572,7 +572,7 @@ Validação local antes de chamar a API (`purchaseDraftFormSchema`): nome, descr
 **`components/PurchaseLineRow.test.ts`**
 44. Resumida: nome, "SKU · categoria", estoque, quantidade, fornecedor e estimativa; sem preço, "—" e "Sem preço".
 45. Aberta: faixa de estoque com "Previsão de acabar" urgente em vermelho; sem `stock`, sem a faixa.
-46. Select de unidade: kg e g para insumo `g`, mais as embalagens ativas.
+46. Select de unidade: kg e g para insumo `g`, mais os fardos ativas.
 47. Select de fornecedor: "Sem fornecedor" e só os ativos, com o preço no rótulo; "Vendedor principal: {nome}".
 48. Erro de linha: borda de erro e a mensagem sob o campo certo.
 49. Remover emite `remove`; abrir/fechar com os rótulos acessíveis.

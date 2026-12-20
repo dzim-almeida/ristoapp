@@ -49,7 +49,7 @@ Na mesma tela de Nova lista, abaixo da tabela de recomendações, exibir os insu
 | Elemento | Comportamento esperado |
 | --- | --- |
 | Informações por item | Nome e categoria; saldo atual, mínimo, ideal, custo médio e último preço/compra; situação no estoque e observação. |
-| Comprar | Campo de quantidade positiva e unidade/embalagem válida, como nos controles do RistoApp. Nenhum responsável pelo recebimento neste momento. |
+| Comprar | Campo de quantidade positiva e unidade/fardo válida, como nos controles do RistoApp. Nenhum responsável pelo recebimento neste momento. |
 | Fornecedor — pesquisa | Em cada insumo, campo de pesquisa por nome para encontrar fornecedores cadastrados e vinculados ao item. A digitação mostra resultados; clicar em um resultado define o fornecedor. |
 | Vendedor — seleção | Campo de seleção com vendedores cadastrados do fornecedor escolhido. Ao trocar o fornecedor, limpar o vendedor anterior e atualizar as opções. |
 | Resumo | Ao final da seção, total de insumos e valor estimado completo, atualizado com quantidade, unidade e preço histórico. |

@@ -13,7 +13,7 @@
 > **Revisão 1 (2026-12-18) — Compra e Pedido; entrega por fornecedor (design da Onda 2, usuário):**
 > 1. **Vocabulário.** "Pedido" (`PD-NNNN`, tabelas `purchase_orders*`) vira **compra** (`CP-NNNN`, tabelas `purchases`, `purchase_items`, `purchase_receipts`, `purchase_counters`). **Pedido** passa a ser o grupo de um fornecedor dentro da compra, **derivado** das linhas (Purchasing 02 Revisão 1), sem tabela nem código próprio (decisão do usuário). Nada do `purchasing` da Onda 2 foi implementado, então a troca é só de spec.
 > 2. **Nova tabela `purchase_deliveries`.** O design recebe por **entrega de fornecedor** (várias linhas numa ação, com data, hora e quem recebeu), e uma compra pode ter várias entregas por fornecedor (o que "não veio" fica pendente para a próxima). Agrupar a exibição pela entrega pede um id. Cada recebimento aponta para a entrega (`delivery_id`) e cada linha pendente lembra em qual entrega "não veio" (`missed_delivery_id`).
-> 3. **Fica como está:** status da compra e do item, contador, constraints de unidade ou embalagem, de cópia e de preço de referência, e a unicidade de um recebimento ativo por item.
+> 3. **Fica como está:** status da compra e do item, contador, constraints de unidade ou fardo, de cópia e de preço de referência, e a unicidade de um recebimento ativo por item.
 
 ---
 
@@ -173,7 +173,7 @@ Constraints e índices:
 | `unit`, `base_unit` | `String(2)` | unidade de exibição e base do insumo, cópia |
 | `quantity` | `Numeric(12, 3)` | como digitada |
 | `input_unit` | `String(2)` | unidade digitada; ou |
-| `package_id`, `package_name`, `package_factor` | `UUID`, `String(60)`, `Numeric(20, 4)` | embalagem (cópia; `package_id` opaco, sem FK) |
+| `package_id`, `package_name`, `package_factor` | `UUID`, `String(60)`, `Numeric(20, 4)` | fardo (cópia; `package_id` opaco, sem FK) |
 | `quantity_base` | `Numeric(20, 4)` | na unidade-base |
 | `supplier_id` | `UUID` | opcional; FK composta `(company_id, supplier_id)` → `suppliers (company_id, id)` `RESTRICT` |
 | `supplier_name` | `String(120)` | cópia |
@@ -243,11 +243,11 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> i
 |---|---------|--------|
 | D1 | `CP-NNNN` por empresa, sem ano, 4 dígitos mínimos, contador por upsert | Decisão 10; precedente do contador da produção (número volta no rollback) |
 | D2 | Sem "Expirado" e sem prazo na Onda 2; rascunho descartado é apagado | Q3′ A (decisão 13 corrigida): o rascunho fica até "Feito" ou descarte; não tem Entrada nem histórico a guardar. "Expirado" volta só com a recorrência (Onda 3, R-04), com a migração dela |
-| D3 | Item guarda cópia do insumo, embalagem, fornecedor e preço de referência | Decisão 10 e T-02 (histórico imutável); a cópia congela ao confirmar (Purchasing 02 §6.4) |
+| D3 | Item guarda cópia do insumo, fardo, fornecedor e preço de referência | Decisão 10 e T-02 (histórico imutável); a cópia congela ao confirmar (Purchasing 02 §6.4) |
 | D4 | Recebimento em tabela própria, com a Entrada e o estorno dela | Decisão 17 (vínculo estorno ↔ Entrada nova sem mexer no livro); um item pode ter vários recebimentos ao longo das correções, só um ativo |
 | D5 | FKs compostas para `inventory_items` e `suppliers`; simples para `stock_movements` | Mesmo padrão das tabelas de fornecedor (Inventory 53 D1); o livro não tem `UNIQUE (company_id, id)` e a Entrada é criada na mesma transação pelo contrato |
 | D9 | Entrega em tabela própria; o Pedido do fornecedor não tem tabela | **Revisão 1.** A entrega é o único fato novo a guardar (quem, quando, de qual fornecedor, quais recebimentos); o Pedido é só o agrupamento das linhas por fornecedor, derivado na leitura (usuário) |
-| D6 | `package_id` sem FK, com nome e fator copiados | A embalagem pode ser editada depois; a compra mostra a de então (T-02) |
+| D6 | `package_id` sem FK, com nome e fator copiados | O fardo pode ser editada depois; a compra mostra a de então (T-02) |
 | D7 | Cancelar vale de Feito e Concluído (sem Entrada ativa); rascunho é descartado | Decisão 18; uma compra concluída registrado por engano é desfeito estornando e cancelando. Rascunho não deixa rastro (Q3′ A) |
 | D8 | Até 100 itens por compra | Mesmo teto do `page_size` e da gravação única de fornecedor; a transação de gravar o rascunho tem limite |
 
@@ -280,7 +280,7 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> i
 | 04 | `placed` sem `placed_at` ou sem `estimated_total` | `IntegrityError` |
 | 05 | `cancelled` sem `cancel_reason` | `IntegrityError` |
 | 06 | `status = 'expired'` | `IntegrityError` (`status_valid`); apagar uma compra apaga as linhas (cascata) |
-| 07 | Item com unidade **e** embalagem; sem nenhuma | `IntegrityError` |
+| 07 | Item com unidade **e** fardo; sem nenhuma | `IntegrityError` |
 | 08 | Item com `reference_price` e sem `reference_source` | `IntegrityError` |
 | 09 | Mesmo insumo duas vezes na compra | `IntegrityError` (`UNIQUE (purchase_id, item_id)`) |
 | 10 | Item `cancelled` sem motivo | `IntegrityError` |

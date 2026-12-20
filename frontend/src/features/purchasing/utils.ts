@@ -406,7 +406,7 @@ export function quantityText(line: DraftLine): { main: string; detail: string | 
   const shown = formatDecimal(quantity)
   const found = measureOf(line.measure)
   if ('unit' in found) return { main: `${shown} ${UNIT_LABELS[found.unit as (typeof UNIT_KEYS)[number]]}`, detail: null, blank: false }
-  const name = line.packages?.find((each) => each.id === found.package_id)?.name ?? 'embalagem'
+  const name = line.packages?.find((each) => each.id === found.package_id)?.name ?? 'fardo'
   const display = quantityDisplay(line.quantity, line.measure, line.item, line.packages)
   return { main: `${shown} ${name}`, detail: display === null ? null : `= ${formatDecimal(display)} ${UNIT_LABELS[line.item.unit]}`, blank: false }
 }
@@ -834,7 +834,7 @@ export function receiptQuantityText(receipt: { quantity: string; unit: Receipt['
 
 /** g, ml, un and packages take whole numbers. */
 export function deliveryLineShape(item: PurchaseItem): { whole: boolean; noun: string } {
-  if (item.package) return { whole: true, noun: 'embalagens' }
+  if (item.package) return { whole: true, noun: 'fardos' }
   const unit = item.unit ?? item.item.unit
   return { whole: unit === 'g' || unit === 'ml' || unit === 'un', noun: UNIT_LABELS[unit] }
 }

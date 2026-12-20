@@ -126,7 +126,7 @@ class InitialStockRequest(BaseModel):
     @model_validator(mode="after")
     def exactly_one_unit(self) -> Self:
         if (self.unit is None) == (self.package_index is None):
-            raise ValueError("Informe a unidade ou a embalagem do estoque inicial.")
+            raise ValueError("Informe a unidade ou o fardo do estoque inicial.")
         return self
 
 
@@ -165,11 +165,11 @@ class UnitDependentRequest(BaseModel):
             )
         names = [normalize_name(package.name) for package in self.packages]
         if len(names) != len(set(names)):
-            raise field_error(title, ("packages",), "Há embalagens com o mesmo nome.", None)
+            raise field_error(title, ("packages",), "Há fardos com o mesmo nome.", None)
         index = self.initial_stock.package_index
         if index is not None and index >= len(self.packages):
             raise field_error(
-                title, ("initial_stock", "package_index"), "Escolha uma embalagem da lista.", index
+                title, ("initial_stock", "package_index"), "Escolha um fardo da lista.", index
             )
         if self.initial_stock.quantity == 0 and self.initial_cost is not None:
             raise field_error(

@@ -37,7 +37,7 @@ Criar os primitivos que as telas do estoque precisam e que ainda não existem, d
 | Peça | Onde aparece |
 |------|--------------|
 | `BaseTextarea` | "Descrição (opcional)" no cadastro de insumo |
-| `BaseDecimalInput` | Custo inicial ("R$"), estoque inicial, mínimo e máximo ("KG"), fator da embalagem ("contém 1,2 kg") |
+| `BaseDecimalInput` | Custo inicial ("R$"), estoque inicial, mínimo e máximo ("KG"), fator do fardo ("contém 1,2 kg") |
 | `BaseSegmentedControl` | Alternador "Valor total" / "Preço por kg" do custo inicial (não desenhado, decisão 23) |
 | `BaseStatCard` clicável | Card "Abaixo do mínimo", que filtra a lista (decisão 21) |
 | `shared/utils/decimal.ts` | Formatação pt-BR de decimais e dinheiro a partir de string, e a conta exata da prévia "= 1.200 g no estoque" (decisão 24) |
@@ -62,7 +62,7 @@ Criar os primitivos que as telas do estoque precisam e que ainda não existem, d
 |----------|-------|-----------------|
 | Área de texto | `277-1352` | Mesma borda, fundo e raio do `BaseInput`; cerca de 80 px de altura; placeholder "Detalhes adicionais, marca preferencial ou especificações técnicas..." |
 | Campo com sufixo | `277-1352` | "0,00" à esquerda e "R$" ou "KG" em caixa-alta, cinza, à direita, dentro do campo |
-| Fator da embalagem | `277-1352` | Campo numérico curto ("1,2", alinhado à direita) ao lado de um select de unidade ("kg") |
+| Fator do fardo | `277-1352` | Campo numérico curto ("1,2", alinhado à direita) ao lado de um select de unidade ("kg") |
 | Cards | `259-2` | Os cards não são clicáveis no Figma; a variante é decisão do acordo (21) |
 
 **Medidas finas** (alturas, cor do sufixo, alinhamento) são lidas pelo Figma MCP na implementação (skill `design` §1.1), como na UI-04. Esta spec fixa o comportamento e o contrato.

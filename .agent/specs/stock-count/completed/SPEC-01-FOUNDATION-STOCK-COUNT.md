@@ -127,7 +127,7 @@ Enums (`StrEnum`, com `_values(enum)` como nos outros módulos): `Modality` (`BL
 
 **`StockCountRound`**: `UniqueConstraint("count_item_id", "number", name="uq_stock_count_rounds_item_number")`; `CHECK number_positive`, `kind_valid`, `status_valid`, `reference_not_negative` (`reference_balance >= 0 AND ledger_marker_start >= 0`); `CHECK recount_has_request`: `(kind = 'recount') = (request_reason IS NOT NULL AND requested_by IS NOT NULL AND requested_by_name IS NOT NULL)`; `CHECK submitted_consistent`: `(status = 'open') = (submitted_at IS NULL)`; índice único parcial `uq_stock_count_rounds_live_per_item` em `(count_item_id)` onde `status IN ('open', 'submitted')` (uma rodada viva por item); `reference_balance` `Numeric(20,4)`, `reference_average_cost` `Numeric(20,8)` (nulo), `ledger_marker_start` e `ledger_marker_end` `BigInteger`, `moved_during_count` `Boolean` com `server_default false`, `reference_taken_at` `timestamptz` com `server_default now()`.
 
-**`StockCountMeasurement`**: `UniqueConstraint("round_id", "position", name="uq_stock_count_measurements_round_position")`; `CHECK quantity_not_negative` (`input_quantity >= 0 AND base_quantity >= 0`), `factor_positive`, `unit_or_package` (`(input_unit IS NULL) <> (package_id IS NULL)`), `input_unit_valid` (`input_unit IS NULL OR input_unit IN ('kg', 'g', 'l', 'ml', 'un')`), `package_name_match` (`(package_id IS NULL) = (package_name IS NULL)`); `input_quantity` `Numeric(14,3)`, `applied_factor` `Numeric(14,4)`, `base_quantity` `Numeric(20,4)`; `FK package_id` → `inventory_item_packages.id` com `NO ACTION` (uma embalagem usada não é apagada, como no livro-razão).
+**`StockCountMeasurement`**: `UniqueConstraint("round_id", "position", name="uq_stock_count_measurements_round_position")`; `CHECK quantity_not_negative` (`input_quantity >= 0 AND base_quantity >= 0`), `factor_positive`, `unit_or_package` (`(input_unit IS NULL) <> (package_id IS NULL)`), `input_unit_valid` (`input_unit IS NULL OR input_unit IN ('kg', 'g', 'l', 'ml', 'un')`), `package_name_match` (`(package_id IS NULL) = (package_name IS NULL)`); `input_quantity` `Numeric(14,3)`, `applied_factor` `Numeric(14,4)`, `base_quantity` `Numeric(20,4)`; `FK package_id` → `inventory_item_packages.id` com `NO ACTION` (um fardo usada não é apagada, como no livro-razão).
 
 **`StockCountEvent`**: `CHECK event_type_valid`; índice `ix_stock_count_events_execution_created` em `(execution_id, created_at)`; `details` `JSONB`; `created_at` `timestamptz` com `server_default now()`. Só de inserção **pela aplicação** (D3).
 
@@ -204,7 +204,7 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` (lista de 
 | D3 | Eventos só de inserção pela aplicação, sem gatilho no banco | O repositório só tem `insert` e um teste de arquitetura de uso o confere; o gatilho do `inventory` protege dinheiro, aqui a trilha é informativa e o custo de manter outro gatilho não compensa. Reabrir se uma auditoria pedir |
 | D4 | `position` não é único em grupos e rotinas, é em execuções | Grupos e rotinas reordenam; a execução é congelada |
 | D5 | Cópias de nome, SKU e categoria nos itens, nome da rotina e do grupo na execução | O histórico não muda se o cadastro mudar (decisão 23); as `FK` são `RESTRICT` |
-| D6 | `package_id` com `NO ACTION` e `package_name` copiado | A embalagem usada não pode ser apagada e o nome histórico não se perde |
+| D6 | `package_id` com `NO ACTION` e `package_name` copiado | O fardo usada não pode ser apagada e o nome histórico não se perde |
 | D7 | Uma rodada viva por item por índice único parcial | O banco impede duas rodadas abertas ou enviadas do mesmo item |
 | D8 | Nomes de responsável e de quem agiu copiados nas linhas | O funcionário pode ser desativado; o módulo não lê a tabela `users` (fronteira de módulos) |
 | D9 | `weekdays` em dias ISO (1 a 7) | Python `date.isoweekday()` e `CHECK` simples |
@@ -243,7 +243,7 @@ Importa por nome as fixtures de `tests/modules/inventory/conftest.py` (lista de 
 | 11 | Item excluído sem motivo; item não excluído com motivo; o mesmo insumo duas vezes na execução; `version` 0; `cause` fora da lista | `IntegrityError` (`exclusion_consistent`, `uq_stock_count_items_execution_item`, `version_positive`, `cause_valid`) |
 | 12 | Duas rodadas vivas (`open` ou `submitted`) do mesmo item; uma `superseded` e uma `open`; rodada `recount` sem motivo; `open` com `submitted_at` | `IntegrityError` `uq_stock_count_rounds_live_per_item`, `recount_has_request`, `submitted_consistent`; a segunda combinação passa |
 | 13 | Medição com `input_unit` e `package_id` juntos, nenhum dos dois, quantidade negativa, fator 0, `package_id` sem `package_name`; quantidade 0 explícita | `IntegrityError` nas quatro primeiras; a de zero passa |
-| 14 | Apagar a execução remove itens, rodadas, medições, grupos congelados e eventos (cascata); apagar um insumo ou embalagem usados é recusado | Cascata ok; `IntegrityError` (`RESTRICT`/`NO ACTION`) |
+| 14 | Apagar a execução remove itens, rodadas, medições, grupos congelados e eventos (cascata); apagar um insumo ou fardo usados é recusado | Cascata ok; `IntegrityError` (`RESTRICT`/`NO ACTION`) |
 
 **`test_stock_count_foundation.py`**
 

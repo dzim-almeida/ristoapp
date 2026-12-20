@@ -54,7 +54,7 @@ export const purchaseDraftFormSchema = z
       if (decimals.length > 3) {
         ctx.addIssue({ code: 'custom', path: ['lines', index, 'quantity'], message: 'Use no máximo 3 casas decimais.' })
       } else if (decimals.length > 0 && (isPackage || (unit !== null && WHOLE_UNITS.has(unit)))) {
-        const noun = isPackage ? 'embalagens' : unit
+        const noun = isPackage ? 'fardos' : unit
         ctx.addIssue({ code: 'custom', path: ['lines', index, 'quantity'], message: `Use um número inteiro de ${noun}.` })
       }
     })

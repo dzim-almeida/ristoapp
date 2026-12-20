@@ -168,6 +168,6 @@ describe('PurchaseLineRow (Purchasing 06 §9.6)', () => {
     await mountRow({ open: true, line: line({ packages: null }) })
     const onError = (row.findAllComponents({ name: 'BaseSelect' })[0]!.props('options') as { value: string }[]).map((each) => each.value)
     expect(onError.some((value) => value.startsWith('package:'))).toBe(false)
-    expect(wrapper!.text()).toContain('Não foi possível carregar as embalagens.')
+    expect(wrapper!.text()).toContain('Não foi possível carregar os fardos.')
   })
 })

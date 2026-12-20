@@ -205,6 +205,6 @@ Ordem da skill `series` (`sessoes-paralelas.md` §9): integrar, suítes completa
 
 - Onda 3: recorrência (com "Expirado"), Visão Geral completa, Análise de preços e Fornecedores no menu Compras ([ACORDO](../../docs/purchasing/ACORDO.md) §5).
 - Fornecedor no detalhe do insumo e na Nova movimentação (I-01 a I-03): specs próprias depois do design.
-- Receber em outra unidade ou embalagem, observação da entrega, corrigir a data: fora da Onda 2 (specs 08 e 09, "Fora do escopo").
+- Receber em outra unidade ou fardo, observação da entrega, corrigir a data: fora da Onda 2 (specs 08 e 09, "Fora do escopo").
 
 Se o usuário pedir algo disso durante a série, é escopo novo: pare e pergunte (`AGENT.md` §7).

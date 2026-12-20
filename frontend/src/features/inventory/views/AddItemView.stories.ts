@@ -121,7 +121,7 @@ async function fillMilho(root: HTMLElement): Promise<void> {
   await choose(root, 'groupId', 'Mercearia')
   await choose(root, 'categoryId', 'Secos')
   await choose(root, 'unit', 'Quilograma (kg)')
-  const add = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Adicionar embalagem'))!
+  const add = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Adicionar fardo'))!
   add.click()
   await sleep(100)
   typeInto(root, 'packages[0].name', 'Lata')

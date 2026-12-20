@@ -112,7 +112,7 @@ describe('useCreateItem', () => {
     vi.spyOn(inventoryService, 'createItem').mockRejectedValue(
       apiError(422, 'VALIDATION_ERROR', 'Verifique os campos destacados.', null, [
         { field: 'max_stock', message: 'O estoque máximo deve ser maior que o mínimo.' },
-        { field: 'initial_stock.package_index', message: 'Escolha uma embalagem da lista.' },
+        { field: 'initial_stock.package_index', message: 'Escolha um fardo da lista.' },
       ]),
     )
     const { api } = await setup()
@@ -122,7 +122,7 @@ describe('useCreateItem', () => {
     expect(result).toEqual({
       feedback: {
         alert: null,
-        fields: { maxStock: 'O estoque máximo deve ser maior que o mínimo.', initialUnit: 'Escolha uma embalagem da lista.' },
+        fields: { maxStock: 'O estoque máximo deve ser maior que o mínimo.', initialUnit: 'Escolha um fardo da lista.' },
         focus: 'initialUnit',
       },
     })

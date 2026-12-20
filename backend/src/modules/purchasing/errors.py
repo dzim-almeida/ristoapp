@@ -96,14 +96,14 @@ def unit_not_allowed(index: int) -> AppError:
 def package_not_found(index: int) -> AppError:
     # Also for a package of another item or company
     return NotFoundError(
-        code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.", field=_line(index, "package_id")
+        code="PACKAGE_NOT_FOUND", message="Fardo não encontrado.", field=_line(index, "package_id")
     )
 
 
 def package_inactive(index: int) -> AppError:
     return ConflictError(
         code="PACKAGE_INACTIVE",
-        message="Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.",
+        message="Este fardo está inativo. Escolha outro ou reative-o no cadastro do insumo.",
         field=_line(index, "package_id"),
     )
 

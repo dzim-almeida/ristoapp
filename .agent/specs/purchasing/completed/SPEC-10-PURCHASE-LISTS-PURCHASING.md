@@ -14,11 +14,11 @@
 >
 > **Revisão 1 (2026-12-19) — a recorrência virou "Lista de compra" (design da Onda 3, usuário):** o usuário trocou o comportamento no design (decisão 1 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). A recorrência **não gera rascunho**: é uma **lista** salva com os insumos e um calendário **só indicativo**; "Fazer compra" abre a Nova compra já montada ([Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)). Esta spec foi reescrita (arquivo renomeado de `SPEC-10-RECURRENCES-PURCHASING.md`). O que mudou, em ordem:
 > 1. **Vocabulário:** recorrência → lista de compra (`purchase_lists`, `purchase_list_items`, `/purchase-lists`, `PURCHASE_LIST_*`); `paused` → `inactive`.
-> 2. **Só os insumos (a Q1 A cai):** a lista não guarda quantidade, unidade, embalagem nem fornecedor. A leitura devolve, por insumo, o fornecedor sugerido, a última compra (quantidade e data) e o preço de referência.
+> 2. **Só os insumos (a Q1 A cai):** a lista não guarda quantidade, unidade, fardo nem fornecedor. A leitura devolve, por insumo, o fornecedor sugerido, a última compra (quantidade e data) e o preço de referência.
 > 3. **Calendário indicativo:** sem `next_occurrence_on`, sem `last_occurrence_on`, sem geração. A leitura calcula `next_dates` (até duas datas) e `due_today` ("Para hoje").
 > 4. **Situação** Ativa/Inativa no `PATCH` (sai a rota `PATCH .../status`); sem "pausar" nem "reativar".
 > 5. **Migração enxuta:** sem `expired`, `occurrence_on` e `expired_at` na compra; a compra ganha só a **origem** (`source_list_id`, `source_list_name`). A [Purchasing 01](./SPEC-01-FOUNDATION-PURCHASING.md) **não muda** (o `CHECK` de status e o caso 06 ficam).
-> 6. **`problem` da linha:** `item_inactive` e `supplier_unavailable` (sai `package_unavailable`: a lista não guarda embalagem).
+> 6. **`problem` da linha:** `item_inactive` e `supplier_unavailable` (sai `package_unavailable`: a lista não guarda fardo).
 > 7. **Quantidade zerada:** resolvida **só na tela** (a Purchasing 06 já bloqueia salvar com a linha em branco ou 0); nada muda no `CHECK` da Purchasing 02 ([`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4, item 1).
 >
 > **Revisão 2 (2026-12-19) — última compra da lista e fornecedores na linha (spec de frontend [Purchasing 15](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md), pergunta Q-F1, resposta do usuário: B):** o frame aprovado "Listas de compra 01" mostra, na linha, a **última compra feita a partir da lista** (código, situação, data) e os **fornecedores**; o "Listas de compra 02" mostra a mesma última compra no resumo. A decisão leve 8 (`REVISOES-ONDA-3.md` §4) tinha tirado a "última compra da lista"; o usuário a trouxe de volta (só a **última**, sem histórico: a decisão 4 do design continua). Acrescenta, **sem mudar campo existente** nem a migração:
@@ -53,7 +53,7 @@ Cadastrar **listas de compra** (R-01): nome, descrição, **calendário indicati
 **Fora do escopo**
 - Gerar rascunho, expirar, agendador, notificação, lembrete, horário e responsável: **não existem** (decisão 1 do design; acordo §7).
 - Gravar a origem na compra e a rota da compra: [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md). Nesta spec as colunas existem, e nenhuma rota as grava.
-- Quantidade, unidade, embalagem e fornecedor por insumo na lista: fora (decisão 2 do design).
+- Quantidade, unidade, fardo e fornecedor por insumo na lista: fora (decisão 2 do design).
 - Histórico de compras por lista: fora (decisão 4 do design); a leitura mostra só a última compra **do insumo**.
 - Frequência "personalizada" do texto original (`anexos/RistoApp_Compras_Recorrentes.md` §3): fora (D2).
 
@@ -308,7 +308,7 @@ Constraints: `UNIQUE (company_id, id)` (`uq_purchase_lists_company_id`, alvo das
 | `position` | `Integer` | `UNIQUE (list_id, position)` |
 | `item_id` | `UUID` | FK composta → `inventory_items (company_id, id)` `RESTRICT`; `UNIQUE (list_id, item_id)` |
 
-Índice `ix_purchase_list_items_company_item (company_id, item_id)`. Sem quantidade, unidade, embalagem, fornecedor nem preço (decisão 2 do design).
+Índice `ix_purchase_list_items_company_item (company_id, item_id)`. Sem quantidade, unidade, fardo, fornecedor nem preço (decisão 2 do design).
 
 **`purchases`** — colunas novas (opcionais; as compras da Onda 2 ficam com `NULL`):
 
@@ -475,7 +475,7 @@ Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação 
 | 35 | Fornecedor da última compra desvinculado do insumo | O mesmo do caso 34 |
 | 36 | Detalhe depois de inativar o insumo de uma linha | `problem="item_inactive"`; `items_with_problem=1`; o `PATCH` da lista continua aceito |
 | 37 | Insumo nunca comprado, com um vínculo sem preço | `last_purchase=null`; `supplier_source="only_link"`; `reference_price=null` |
-| 38 | Insumo com embalagens ativas e uma inativa | `packages` só as ativas, por nome |
+| 38 | Insumo com fardos ativas e uma inativa | `packages` só as ativas, por nome |
 | 39 | Excluir uma lista sem compra feita a partir dela | `204`; detalhe `404`; insumos apagados |
 | 40 | Excluir uma lista com duas compras feitas a partir dela | `204`; as compras ficam com `source_list_id=null` e `source_list_name` |
 | 41 | Lista com filtro `status`, busca sem acento e paginação | Ordem por nome; `items_count`; `next_dates` e `due_today` |

@@ -422,7 +422,7 @@ const supportLine = computed(() => {
 
       <BaseCard v-if="isSemiPrepared" size="lg" as="div">
         <p data-part="no-packages" class="text-sm text-text-muted">
-          Insumos produzidos não têm embalagens: a quantidade é controlada na unidade da ficha técnica.
+          Insumos produzidos não têm fardos: a quantidade é controlada na unidade da ficha técnica.
         </p>
         <p data-part="no-suppliers" class="mt-2 text-sm text-text-muted">Insumos produzidos não têm fornecedor.</p>
       </BaseCard>

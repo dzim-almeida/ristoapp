@@ -12,7 +12,7 @@
 
 > **Revisão (2026-12-12) — Inventory 49:** o filtro de grupos não existe na visão "Produzidos" (as categorias dela são as do grupo de sistema Produção) e o insumo produzido mostra grupo e categoria travados. Ver [Inventory 49](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md).
 
-> **Revisão 1 (2026-10-23) — implementação:** (1) FC com mais de 2 casas recusado com "Use no máximo 2 casas decimais." e FC vazio com "Informe o fator de correção." (o caso 05 não trazia as mensagens). (2) `useRecipeByItem(itemId, kind)`: o tipo do insumo decide se a consulta roda. (3) O modal lê o `kind` do detalhe do insumo escolhido (`GET /items/{id}`, `movementItemSchema`), que já é carregado ao escolher; a busca não muda. (4) `ITEM_IN_USE`: a mensagem da API vira o corpo do diálogo de exclusão, e o botão passa a "Inativar" (tom neutro); com o insumo já inativo, a mensagem fica no aviso do diálogo. (5) Com "Insumo semi-preparado" escolhido e nenhum insumo, a tabela diz "Nenhum insumo semi-preparado" / "Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas.", sem o botão "Novo Insumo" (decisão 38). (6) O link "Ver ficha técnica" usa a rota `ficha-tecnica`, que nasce na Tech-spec 07. (7) `SEMI_PREPARED_MANAGED_BY_RECIPE` também recarrega o insumo nas ações de status e de embalagem. Fora da lista: `composables/useUpdateItem.ts`, `useItemLifecycle.ts` e `usePackageActions.ts` (erros novos), `composables/useRecipeByItem.test.ts`, `movements/constants.ts` (dica do cartão), `movements/composables/useCreateMovement.ts` (erro novo), fixtures e stories com `kind` e `correction_factor`.
+> **Revisão 1 (2026-10-23) — implementação:** (1) FC com mais de 2 casas recusado com "Use no máximo 2 casas decimais." e FC vazio com "Informe o fator de correção." (o caso 05 não trazia as mensagens). (2) `useRecipeByItem(itemId, kind)`: o tipo do insumo decide se a consulta roda. (3) O modal lê o `kind` do detalhe do insumo escolhido (`GET /items/{id}`, `movementItemSchema`), que já é carregado ao escolher; a busca não muda. (4) `ITEM_IN_USE`: a mensagem da API vira o corpo do diálogo de exclusão, e o botão passa a "Inativar" (tom neutro); com o insumo já inativo, a mensagem fica no aviso do diálogo. (5) Com "Insumo semi-preparado" escolhido e nenhum insumo, a tabela diz "Nenhum insumo semi-preparado" / "Os insumos semi-preparados são criados pelas sub-receitas das fichas técnicas.", sem o botão "Novo Insumo" (decisão 38). (6) O link "Ver ficha técnica" usa a rota `ficha-tecnica`, que nasce na Tech-spec 07. (7) `SEMI_PREPARED_MANAGED_BY_RECIPE` também recarrega o insumo nas ações de status e de fardo. Fora da lista: `composables/useUpdateItem.ts`, `useItemLifecycle.ts` e `usePackageActions.ts` (erros novos), `composables/useRecipeByItem.test.ts`, `movements/constants.ts` (dica do cartão), `movements/composables/useCreateMovement.ts` (erro novo), fixtures e stories com `kind` e `correction_factor`.
 
 > **Revisão 2 (2026-10-26) — teste manual do usuário:** (1) O seletor de tipo usa o `BaseSegmentedControl` com `tone="brand"`: a opção escolhida fica no fundo claro da marca com borda `primary`. (2) O selo "Semi-preparado" sai: a coluna da categoria mostra "Semi-preparado" como texto, com o ícone de etiqueta, igual às outras categorias; a coluna do nome fica sem selo. (3) A dica do FC padrão ("Bruto ÷ líquido. Usado ao incluir o insumo numa ficha técnica.") sai do lado do rótulo e vai para baixo do campo, que volta ao alinhamento dos outros campos da linha.
 
@@ -28,7 +28,7 @@ Levar para as telas do estoque o que as fichas técnicas mudaram no insumo:
 
 1. **Visão Geral:** seletor **Todos · Insumo bruto · Insumo semi-preparado**; os cards e a tabela seguem a seleção; o insumo semi-preparado tem um selo na linha.
 2. **Cadastro e edição do insumo:** campo **Fator de correção padrão** (FC, padrão 1,00).
-3. **Detalhe do insumo semi-preparado:** nome travado com o aviso e o link **"Ver ficha técnica"**; sem inativar, reativar, trocar a unidade base, excluir nem embalagens; o card de custo mostra também o **custo teórico da ficha**.
+3. **Detalhe do insumo semi-preparado:** nome travado com o aviso e o link **"Ver ficha técnica"**; sem inativar, reativar, trocar a unidade base, excluir nem fardos; o card de custo mostra também o **custo teórico da ficha**.
 4. **Modal de movimentação:** a Entrada fica indisponível para insumo semi-preparado.
 5. **Histórico:** texto da mudança do FC.
 
@@ -51,7 +51,7 @@ Não há frame no Figma para estas mudanças (acordo, P3): o layout reaproveita 
 | Detalhe (`/estoque/insumos/:itemId`) | Edição dos dados | Mesmo campo FC, editável |
 | Detalhe de insumo semi-preparado | Nome | Campo desabilitado, com a dica "Nome definido pela ficha técnica." e o link "Ver ficha técnica" |
 | | Menu "Ações" | Sem inativar, reativar, trocar unidade base e excluir; se não sobrar ação, o botão some |
-| | Embalagens | Seção substituída pelo texto "Insumos semi-preparados não têm embalagens: a quantidade é controlada na unidade da ficha técnica." |
+| | Fardos | Seção substituída pelo texto "Insumos semi-preparados não têm fardos: a quantidade é controlada na unidade da ficha técnica." |
 | | Card de custo | Linha "Custo teórico da ficha: R$ 13,64 / kg" abaixo do custo médio (decisão 10); some para o cozinheiro (valor `null`) |
 | Modal "Nova Movimentação" | Cartão "Entrada" | Desabilitado com a dica "Insumos semi-preparados não recebem entrada por compra." quando o insumo escolhido é insumo semi-preparado; se a Entrada estava marcada, a seleção volta para "Saída" |
 | Histórico do insumo | Mudança do FC | "Fator de correção alterado de 1,00 para 1,15" |
@@ -105,13 +105,13 @@ Sem rota nova. O link "Ver ficha técnica" vai para `{ name: 'ficha-tecnica', pa
 - `isSemiPrepared = item.kind === 'semi_prepared'`.
 - Nome desabilitado; o `PATCH` nunca envia `name` para o insumo semi-preparado. Os outros campos seguem editáveis (Inventory 12 §4).
 - `useRecipeByItem(itemId)` só roda para insumo semi-preparado. A linha do custo teórico e o link usam a resposta. `404` (ficha apagada não existe: decisão 6) é tratado como "sem ficha" e esconde a linha e o link.
-- Ações escondidas: inativar, reativar, trocar unidade base, excluir. Embalagens: o texto da §3 no lugar da seção.
+- Ações escondidas: inativar, reativar, trocar unidade base, excluir. Fardos: o texto da §3 no lugar da seção.
 
 ### 6.4. Erros novos
 
 | Código | Onde | Tela |
 |--------|------|------|
-| `SEMI_PREPARED_MANAGED_BY_RECIPE` | Edição, status, embalagem, troca de base | Mensagem da API no aviso da página (não deveria acontecer: a tela já esconde) e recarrega o insumo |
+| `SEMI_PREPARED_MANAGED_BY_RECIPE` | Edição, status, fardo, troca de base | Mensagem da API no aviso da página (não deveria acontecer: a tela já esconde) e recarrega o insumo |
 | `ITEM_IN_USE` | Excluir | Mensagem da API no diálogo de exclusão, com o botão "Inativar" oferecido (como o `CATEGORY_IN_USE`) |
 | `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` | Modal, Entrada | Mensagem no topo do modal (não deveria acontecer: o cartão fica desabilitado) |
 
@@ -156,7 +156,7 @@ Notas de revisão ao concluir: **Inventory 05** (seletor de tipo e selo), **Inve
 
 - [x] Visão Geral: o seletor muda cards e tabela, fica na URL e volta à página 1.
 - [x] Cadastro e edição gravam o FC; o histórico mostra a mudança.
-- [x] Detalhe de insumo semi-preparado: nome travado com o link, ações e embalagens fora, custo teórico no card (não para o cozinheiro).
+- [x] Detalhe de insumo semi-preparado: nome travado com o link, ações e fardos fora, custo teórico no card (não para o cozinheiro).
 - [x] Modal: Entrada indisponível para insumo semi-preparado.
 - [x] Casos da §12, `vue-tsc`, `lint` e a suíte do frontend verdes.
 - [ ] Verificação no navegador (skill `verify`) fica para a verificação final da série (roteiro §4, V2 e V4).
@@ -203,7 +203,7 @@ Cobertos na §6.4.
 |---|------|----------|
 | 16 | `InventoryView` com "Insumo semi-preparado" | Lista e cards pedidos com `kind=semi_prepared` |
 | 17 | `AddItemView` envia o FC digitado | Corpo com `correction_factor: "1.15"` |
-| 18 | `ItemDetailView` de insumo semi-preparado | Sem a seção de embalagens; texto da §3 |
+| 18 | `ItemDetailView` de insumo semi-preparado | Sem a seção de fardos; texto da §3 |
 | 19 | Exclusão com `ITEM_IN_USE` | Mensagem no diálogo e o botão "Inativar" |
 | 20 | `MovementDrawer`: Entrada marcada e escolha de um insumo semi-preparado | Seleção vai para "Saída" |
 | 21 | `describeHistoryEntry` com `correction_factor` 1.00 → 1.15 | "Fator de correção alterado de 1,00 para 1,15" |

@@ -20,7 +20,7 @@
 > 5. **Textos de tela:** o status "Feito" aparece como "Feita", "Concluída" e "Cancelada" (concordância com "compra"); os valores do enum continuam `draft`, `placed`, `completed` e `cancelled`.
 
 > **Revisão 2 (2026-12-18) — dados de estoque na linha do rascunho (design da Onda 2, usuário):** o frame da linha do rascunho mostra categoria, Estoque, Uso por dia, Previsão de acabar e Última compra, e o `PurchaseItemOut` não trazia nada disso (achado ao escrever a [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md)). O usuário aprovou (P2 A) incluir:
-> 1. **`PurchaseItemOut` ganha quatro campos, só no detalhe do RASCUNHO** (`null` nas compras Feita, Concluída e Cancelada, que mostram a cópia congelada, decisão 10): `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` (`unit_price`, `date`) e `packages` (embalagens ativas do insumo, para trocar unidade ou embalagem de uma linha reaberta). Nada disso é gravado: é lido no momento da leitura (D13).
+> 1. **`PurchaseItemOut` ganha quatro campos, só no detalhe do RASCUNHO** (`null` nas compras Feita, Concluída e Cancelada, que mostram a cópia congelada, decisão 10): `category`, `stock` (`balance`, `projected_balance`, `daily_consumption`, `coverage_days`), `last_purchase` (`unit_price`, `date`) e `packages` (fardos ativas do insumo, para trocar unidade ou fardo de uma linha reaberta). Nada disso é gravado: é lido no momento da leitura (D13).
 > 2. **Mesmas leituras em lote do §6.2** (`get_stock_items`, `get_item_packages`, `get_last_purchases`) **mais** `stock_count.public.get_item_consumption` ([Stock-Count 39](../../stock-count/completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)), com `item_ids`. Número fixo de consultas para 1 ou 100 linhas (§6.7b).
 > 3. **As fórmulas são as da [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md) §6.2**, extraídas para `services/stock_projection.py` (funções puras) e usadas pelas duas specs; a 03 passa a importar de lá (nota de revisão nela).
 > 4. **`stock` sem base de consumo** (insumo sem ciclo de contagem): `balance` vem, os outros três são `null`. Sem rota nova, sem erro novo, sem mudança nas requisições.
@@ -31,7 +31,7 @@
 
 ## 1. Objetivo
 
-A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" (P-01, P-03): insumo, quantidade em unidade ou embalagem e **fornecedor por item** (decisão 10), com o fornecedor **sugerido** e o **preço de referência** da decisão 11. O rascunho **não tem prazo**: fica salvo até virar compra ou ser **descartado** (decisão 13, corrigida pela Q3′ A). **Confirmar** vira compra **Feita** com total estimado e congela os itens (P-05, T-02). **Cancelar** uma compra Feita exige motivo (P-06, decisão 18). Uma lista básica permite achar rascunhos e compras (parte da decisão 20; a Visão Geral completa é da Onda 3).
+A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" (P-01, P-03): insumo, quantidade em unidade ou fardo e **fornecedor por item** (decisão 10), com o fornecedor **sugerido** e o **preço de referência** da decisão 11. O rascunho **não tem prazo**: fica salvo até virar compra ou ser **descartado** (decisão 13, corrigida pela Q3′ A). **Confirmar** vira compra **Feita** com total estimado e congela os itens (P-05, T-02). **Cancelar** uma compra Feita exige motivo (P-06, decisão 18). Uma lista básica permite achar rascunhos e compras (parte da decisão 20; a Visão Geral completa é da Onda 3).
 
 ## 2. Escopo
 
@@ -72,7 +72,7 @@ A compra nasce **rascunho** (P-04), com nome, descrição e "Insumos da compra" 
 | `backend/tests/modules/purchasing/test_purchases_concurrency.py` | criar | Casos 59 a 62 (`committed_company`) |
 
 Conferido no código (2026-12-18):
-- `inventory.public` já expõe `get_stock_items` (tipo, situação, unidades, saldo, nome, SKU, categoria), `get_item_packages` (embalagens com fator e situação), `search_item_ids` (busca por nome normalizado, qualquer tipo, limite 500), `is_compatible`, `to_base`, `to_display`, `factor_to_base` e `normalize_name`. A Inventory 55 acrescenta `get_item_supplier_links`, `get_last_purchases` e `max_stock`.
+- `inventory.public` já expõe `get_stock_items` (tipo, situação, unidades, saldo, nome, SKU, categoria), `get_item_packages` (fardos com fator e situação), `search_item_ids` (busca por nome normalizado, qualquer tipo, limite 500), `is_compatible`, `to_base`, `to_display`, `factor_to_base` e `normalize_name`. A Inventory 55 acrescenta `get_item_supplier_links`, `get_last_purchases` e `max_stock`.
 - Os textos e códigos de `ITEM_NOT_FOUND`, `ITEM_INACTIVE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `UNIT_NOT_ALLOWED`, `PACKAGE_NOT_FOUND`, `PACKAGE_INACTIVE` (`inventory/errors.py`) e `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE` (Inventory 54 §4.1) são repetidos no `errors.py` do `purchasing`: mesmo significado, mesmo código (`api-contract.md` §5.2), sem importar o `errors.py` do outro módulo.
 - `TimestampMixin.updated_at` tem `onupdate=func.now()` (hora da transação). O token do rascunho grava `updated_at = datetime.now(UTC)` explícito, inclusive quando só os itens mudam (a linha da compra não mudaria sozinha).
 - Aprendizados aplicados: `FOR UPDATE` depois de leitura devolve objeto velho (`populate_existing`, `_shared/2026-11-05`); trava de linha-mãe com `FOR NO KEY UPDATE` para não brigar com o `INSERT` das filhas (`_shared/2026-12-12`); comparar instantes, não strings (`_shared/2026-12-16`).
@@ -133,11 +133,11 @@ Param no **primeiro** erro, na ordem das linhas e, em cada linha, na ordem da ta
 | `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` | `409` | `items.{i}.item_id` | Insumo produzido |
 | `ITEM_INACTIVE` | `409` | `items.{i}.item_id` | Insumo inativo |
 | `UNIT_NOT_ALLOWED` | `422` | `items.{i}.unit` | Unidade incompatível com a base do insumo |
-| `PACKAGE_NOT_FOUND` | `404` | `items.{i}.package_id` | Embalagem de outro insumo ou inexistente |
-| `PACKAGE_INACTIVE` | `409` | `items.{i}.package_id` | Embalagem inativa |
+| `PACKAGE_NOT_FOUND` | `404` | `items.{i}.package_id` | Fardo de outro insumo ou inexistente |
+| `PACKAGE_INACTIVE` | `409` | `items.{i}.package_id` | Fardo inativo |
 | `SUPPLIER_NOT_LINKED` | `422` | `items.{i}.supplier_id` | Fornecedor não vinculado ao insumo (inclui o de outra empresa: nunca é vinculado) |
 | `SUPPLIER_INACTIVE` | `409` | `items.{i}.supplier_id` | Fornecedor vinculado, mas inativo |
-| `VALIDATION_ERROR` | `422` | caminho do campo | Formato (§5): nome, mais de 100 itens, insumo repetido, unidade e embalagem juntas, casas decimais |
+| `VALIDATION_ERROR` | `422` | caminho do campo | Formato (§5): nome, mais de 100 itens, insumo repetido, unidade e fardo juntas, casas decimais |
 
 Mensagens novas (texto de tela, aguardam o design):
 - `PURCHASE_NOT_FOUND`: "Compra não encontrada."
@@ -377,8 +377,8 @@ O status gravado (sem cálculo por prazo). `receiving = status == placed and any
 Para criar, editar e confirmar, numa passada, com **leituras em lote** (número fixo de consultas, para 1 ou 100 linhas): `get_stock_items`, `get_item_packages`, `get_item_supplier_links`, `get_last_purchases`.
 
 1. Confere cada linha pela ordem da tabela §4.8.
-2. `quantity_base`: unidade → `to_base(quantity, unit)`; embalagem → `quantity × factor` (4 casas).
-3. Copia `item_name`, `item_sku`, `unit`, `base_unit`; da embalagem, `package_name` e `package_factor`; do fornecedor, `supplier_name`.
+2. `quantity_base`: unidade → `to_base(quantity, unit)`; fardo → `quantity × factor` (4 casas).
+3. Copia `item_name`, `item_sku`, `unit`, `base_unit`; do fardo, `package_name` e `package_factor`; do fornecedor, `supplier_name`.
 4. Preço de referência pelo §6.3; `estimated_total = round(quantity_base × reference_price, 2, HALF_UP)`.
 
 Sem trava no `inventory`: o rascunho e a compra são intenção; a Entrada do recebimento confere tudo com trava (Inventory 54). A FK composta garante que insumo e fornecedor existem e são da empresa.
@@ -405,7 +405,7 @@ def reference_price(link: ItemSupplierLink | None, last: LastPurchase | None) ->
 
 - Criar: `build_lines` → `next_code_number` → compra `draft`, `created_by_name = ctx.name`, `normalized_name` → linhas com `position` = índice → `commit`.
 - Editar: lê a compra **com trava** (`FOR NO KEY UPDATE` + `populate_existing`) → `PURCHASE_NOT_DRAFT` → `PURCHASE_CHANGED` → aplica `name`/`description` → se `items` veio, `build_lines` e **troca as linhas** (apaga, `flush`, insere; o rascunho não tem recebimento) → se algo mudou: `updated_at = now` → `commit`.
-- "Algo mudou" compara os campos gravados (nome, descrição) e a lista final de linhas (insumo, quantidade, unidade ou embalagem, fornecedor, posição). Mudança só de preço de referência (o fornecedor mudou o preço) não conta como edição.
+- "Algo mudou" compara os campos gravados (nome, descrição) e a lista final de linhas (insumo, quantidade, unidade ou fardo, fornecedor, posição). Mudança só de preço de referência (o fornecedor mudou o preço) não conta como edição.
 
 ### 6.5. Confirmar (`purchases.confirm_purchase`)
 
@@ -423,7 +423,7 @@ Trava a compra → não é rascunho → `PURCHASE_NOT_DRAFT` → `repository.del
 
 - Detalhe: compra + linhas, **duas** consultas, mais a dos fornecedores do §6.7a (**três**; a Purchasing 04 soma a dos recebimentos). **Rascunho** (Revisão 2): soma as leituras do §6.7b, em número fixo para 1 ou 100 linhas (caso 71). Vale para toda resposta que devolve o rascunho (criar, editar e detalhe).
 - Lista: uma consulta paginada com agregados por subconsulta (contagem de linhas, fornecedores distintos, soma dos `estimated_total` para o rascunho), mais o `count`. Filtro de status pelo gravado, usando `ix_purchases_company_status_created`. Busca: `normalized_name ILIKE %normalize_name(search)%` **ou** `code_number = <dígitos>` quando a busca, sem o prefixo `CP-`, só tem dígitos.
-- `item-options`: `search_item_ids` → `get_stock_items` → brutos e ativos → por `name` → os 20 primeiros → embalagens, vínculos e última compra em lote → `pricing`. Número fixo de consultas.
+- `item-options`: `search_item_ids` → `get_stock_items` → brutos e ativos → por `name` → os 20 primeiros → fardos, vínculos e última compra em lote → `pricing`. Número fixo de consultas.
 
 ### 6.7b. Contexto das linhas do rascunho (`purchase_reads.build_draft_context`, Revisão 2)
 
@@ -500,11 +500,11 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 | 02 | Segunda compra da empresa; primeira da empresa B | `CP-0002`; `CP-0001` na B |
 | 03 | Nome com 1 caractere, 121, só espaços; descrição com 501 | `422 VALIDATION_ERROR` com o campo |
 | 04 | 101 itens; mesmo insumo duas vezes | `422`, `field=items` |
-| 05 | Linha com unidade e embalagem; sem nenhuma; 1,5 g; 1,5 embalagem | `422` com `items.{i}.{campo}` |
+| 05 | Linha com unidade e fardo; sem nenhuma; 1,5 g; 1,5 fardo | `422` com `items.{i}.{campo}` |
 | 06 | Linha com insumo da empresa B | `404 ITEM_NOT_FOUND`, `field=items.0.item_id` |
 | 07 | Insumo produzido; insumo inativo | `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`; `409 ITEM_INACTIVE` |
 | 08 | `ml` num insumo em `g` | `422 UNIT_NOT_ALLOWED`, `field=items.0.unit` |
-| 09 | Embalagem de outro insumo; embalagem inativa | `404 PACKAGE_NOT_FOUND`; `409 PACKAGE_INACTIVE` |
+| 09 | Fardo de outro insumo; fardo inativa | `404 PACKAGE_NOT_FOUND`; `409 PACKAGE_INACTIVE` |
 | 10 | Fornecedor não vinculado; fornecedor da empresa B | `422 SUPPLIER_NOT_LINKED`, `field=items.0.supplier_id` |
 | 11 | Fornecedor vinculado e inativo | `409 SUPPLIER_INACTIVE` |
 | 12 | Erro na terceira linha | `field=items.2....`; nada gravado (nem contador consumido) |
@@ -578,10 +578,10 @@ Derivados na leitura do detalhe, sem tabela. Rascunho: `orders = []` (a tela do 
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 67 | Rascunho com 1 linha: insumo com saldo 6 kg, consumo 14 kg em 14 dias, corte há 2 dias, embalagem ativa, última compra a R$ 30,00/kg | `stock = {balance "6.000", daily_consumption "1.000", projected_balance "4.000", coverage_days "4.0"}`, `category` do insumo, `packages` com a embalagem, `last_purchase.unit_price "30.0000"` e `date` |
+| 67 | Rascunho com 1 linha: insumo com saldo 6 kg, consumo 14 kg em 14 dias, corte há 2 dias, fardo ativa, última compra a R$ 30,00/kg | `stock = {balance "6.000", daily_consumption "1.000", projected_balance "4.000", coverage_days "4.0"}`, `category` do insumo, `packages` com o fardo, `last_purchase.unit_price "30.0000"` e `date` |
 | 68 | Rascunho com insumo sem ciclo de contagem | `stock.balance` vem; `projected_balance`, `daily_consumption` e `coverage_days` `null` |
 | 69 | Insumo com sobra líquida (`consumed <= 0`) | `daily_consumption` e `projected_balance` vêm; `coverage_days` `null` |
-| 70 | Insumo nunca comprado; embalagem inativa | `last_purchase` `null`; a embalagem inativa fora de `packages` |
+| 70 | Insumo nunca comprado; fardo inativa | `last_purchase` `null`; o fardo inativa fora de `packages` |
 | 71 | Detalhe do rascunho com 1 e 100 linhas | Mesmo número de consultas |
 | 72 | Compra Feita, Concluída e Cancelada | `category`, `stock`, `last_purchase` e `packages` `null` em toda linha |
 | 73 | Exibição em g e em `un` | Quantidades em 3 casas na unidade de exibição; `unit_price` por unidade de exibição |

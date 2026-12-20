@@ -148,7 +148,7 @@ Com `ref` = `line.reference_price` (por base), `r` = recebimento ativo, `f = fac
 | `received` com referência | Comparado: as fórmulas abaixo |
 
 Fórmulas (valores na base, sem arredondar no meio; arredondamento `ROUND_HALF_UP`):
-- `received_quantity_display = to_display(r.quantity_base, unit)`; `ordered_quantity_display = to_display(line.quantity_base, unit)` (a embalagem ou a unidade do recebimento pode diferir da compra: a comparação é sempre na unidade-base, Q-03).
+- `received_quantity_display = to_display(r.quantity_base, unit)`; `ordered_quantity_display = to_display(line.quantity_base, unit)` (o fardo ou a unidade do recebimento pode diferir da compra: a comparação é sempre na unidade-base, Q-03).
 - `reference_price = display_price(ref)`; `paid_unit_price = display_price(r.unit_cost)`.
 - `unit_difference = ((r.unit_cost - ref) × f)` em 4 casas.
 - `unit_difference_percent = ((r.unit_cost - ref) / ref × 100)` em 1 casa; `None` se `ref = 0`.
@@ -179,7 +179,7 @@ Exemplo (caso 02): referência R$ 32,90/kg, pedido 2 kg, recebido 2 kg por R$ 70
 | D3 | Pago = o recebimento **ativo** (o valor corrigido, se houve correção); estornado fica fora | Decisões 16 e 17, Q-07: a análise lê o valor vigente |
 | D4 | Impacto do preço sobre a quantidade **recebida**; o resumo mostra também o estimado da compra, o pago e a diferença total | **Q4 A (aprovada em 2026-12-19).** Comparar preço com a quantidade que chegou separa o efeito do preço do efeito da quantidade e do que não veio (Q-03, E-04) |
 | D5 | Linha sem referência aparece, mas fica fora da comparação | Sem preço esperado não há diferença; mostrar "Sem referência" é melhor que inventar R$ 0,00 (texto original §10: "não apresentar ausência de preço como R$ 0,00") |
-| D6 | Comparação na unidade-base, exibida na unidade de exibição do insumo | O recebimento pode vir em outra embalagem (Purchasing 04 D1); a unidade de exibição é a da compra (cópia) |
+| D6 | Comparação na unidade-base, exibida na unidade de exibição do insumo | O recebimento pode vir em outra fardo (Purchasing 04 D1); a unidade de exibição é a da compra (cópia) |
 | D7 | Percentual só informativo, sem faixa de gravidade | A-02 |
 | D8 | Totais também por Pedido | O Pedido (decisão 22) é como a tela da compra agrupa; a análise da tela segue o mesmo agrupamento sem outra consulta |
 | D9 | Só as cópias da compra, sem ler o `inventory` | T-02; três consultas fixas |

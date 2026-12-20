@@ -10,15 +10,15 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) muda o salvamento (marco, `restart`, recusa por movimento, parcelas vazias no semi-preparado) e o movimento durante a contagem, que se mede a partir do marco.
 
-> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): `groups` do `ItemOut` vira `[{id, name}]`. (2) **A tela de medição precisa das unidades e das embalagens do insumo** (achado 5.2): `ItemOut.item` ganha `base_unit` e `packages` (as embalagens **ativas**, lidas de `get_item_packages` na hora, não copiadas no congelamento); as unidades aceitas saem da unidade base (`g`: `kg` e `g`; `ml`: `l` e `ml`; `un`: `un`) e a tela as deriva. (3) **Evento `submitted`** gravado no envio (a trilha mostra "Contagem enviada · 15 itens, 1 excluído"; Stock-Count 01, revisão 1). O §4 a §6 valem com essas mudanças; os casos 47 a 50 são novos.
+> **Revisão 1 (2026-11-25) — sessão de Figma:** (1) **Sem código de grupo** (acordo, decisão 18 revisada): `groups` do `ItemOut` vira `[{id, name}]`. (2) **A tela de medição precisa das unidades e dos fardos do insumo** (achado 5.2): `ItemOut.item` ganha `base_unit` e `packages` (os fardos **ativas**, lidas de `get_item_packages` na hora, não copiadas no congelamento); as unidades aceitas saem da unidade base (`g`: `kg` e `g`; `ml`: `l` e `ml`; `un`: `un`) e a tela as deriva. (3) **Evento `submitted`** gravado no envio (a trilha mostra "Contagem enviada · 15 itens, 1 excluído"; Stock-Count 01, revisão 1). O §4 a §6 valem com essas mudanças; os casos 47 a 50 são novos.
 
-> **Revisão 2 (2026-11-25) — implementação:** (1) **Caso 09:** `0.0005` kg tem quatro casas e o schema do §5 (`decimal_places=3`) o recusa como `422 VALIDATION_ERROR`, como no caso 10; a quantidade que o estoque não representa é testada com `0.5` g → `422 MEASUREMENT_INVALID`. (2) **Exatidão na base:** `is_exact_in_base` não está no `public.py` do `inventory` (o §3 dizia que estava); para não ampliar o contrato de outro módulo além da Inventory 27, a regra (g e ml inteiros, até 3 casas em `un`) está repetida em `services/measurements.py`, com o mesmo efeito. (3) **Mensagens:** "A unidade {u} não combina com o insumo ({base})." (`L` para litro), "Embalagem inválida.", "Embalagem inativa.", "Use gramas ou mililitros inteiros." e, em `un`, "Use até 3 casas decimais."; `ITEMS_PENDING` traz os nomes em `details` com `field: items`. (4) `excluded.by` é o nome de quem excluiu. (5) **Envio:** fechar as rodadas, mudar a situação e gravar o evento `submitted` ficam num `begin_nested`; o caso 46 simula a falha no evento e confere tudo aberto. (6) **Lista:** a busca casa o nome congelado sem acento ou o SKU sem diferença de caixa; `moved=false` traz os itens sem movimento na rodada viva. (7) As rotas respondem `ItemOpenOut | ItemOut`; o servidor escolhe o aberto só em contagem `open` e `in_progress`. (8) **Fora da lista:** no `conftest.py`, `start_count`, `unit` e `package`. (9) **Travas:** o `PATCH` trava o item e a rodada viva (a mesma trava do envio), e a exclusão trava a execução, para medir, excluir e enviar não se cruzarem.
+> **Revisão 2 (2026-11-25) — implementação:** (1) **Caso 09:** `0.0005` kg tem quatro casas e o schema do §5 (`decimal_places=3`) o recusa como `422 VALIDATION_ERROR`, como no caso 10; a quantidade que o estoque não representa é testada com `0.5` g → `422 MEASUREMENT_INVALID`. (2) **Exatidão na base:** `is_exact_in_base` não está no `public.py` do `inventory` (o §3 dizia que estava); para não ampliar o contrato de outro módulo além da Inventory 27, a regra (g e ml inteiros, até 3 casas em `un`) está repetida em `services/measurements.py`, com o mesmo efeito. (3) **Mensagens:** "A unidade {u} não combina com o insumo ({base})." (`L` para litro), "Fardo inválido.", "Fardo inativo.", "Use gramas ou mililitros inteiros." e, em `un`, "Use até 3 casas decimais."; `ITEMS_PENDING` traz os nomes em `details` com `field: items`. (4) `excluded.by` é o nome de quem excluiu. (5) **Envio:** fechar as rodadas, mudar a situação e gravar o evento `submitted` ficam num `begin_nested`; o caso 46 simula a falha no evento e confere tudo aberto. (6) **Lista:** a busca casa o nome congelado sem acento ou o SKU sem diferença de caixa; `moved=false` traz os itens sem movimento na rodada viva. (7) As rotas respondem `ItemOpenOut | ItemOut`; o servidor escolhe o aberto só em contagem `open` e `in_progress`. (8) **Fora da lista:** no `conftest.py`, `start_count`, `unit` e `package`. (9) **Travas:** o `PATCH` trava o item e a rodada viva (a mesma trava do envio), e a exclusão trava a execução, para medir, excluir e enviar não se cruzarem.
 
 ---
 
 ## 1. Objetivo
 
-Deixar o responsável **medir**: registrar, por insumo, uma ou mais **parcelas** físicas (unidade ou embalagem), com zero explícito, controle de versão por item e salvamento seguro; deixar o admin **excluir** um item de forma excepcional; e **enviar** a contagem para validação, fechando as rodadas e conferindo se houve movimento (o "marcador do livro-razão", decisão 6).
+Deixar o responsável **medir**: registrar, por insumo, uma ou mais **parcelas** físicas (unidade ou fardo), com zero explícito, controle de versão por item e salvamento seguro; deixar o admin **excluir** um item de forma excepcional; e **enviar** a contagem para validação, fechando as rodadas e conferindo se houve movimento (o "marcador do livro-razão", decisão 6).
 
 ## 2. Escopo
 
@@ -45,7 +45,7 @@ Deixar o responsável **medir**: registrar, por insumo, uma ou mais **parcelas**
 
 Conferido no código (2026-11-24):
 - Conversão: `to_base(quantidade, fator)` arredonda a 4 casas, `is_exact_in_base` exige grama ou mililitro inteiro e até 3 casas em `un`, `is_compatible(unit, base)` e `factor_to_base(unit)` (`inventory/units.py:22-55`, todas em `inventory.public`). O livro-razão usa a mesma regra de exatidão (`inventory/schemas/movements.py:68`, `_whole_base_quantity`).
-- Embalagens: vêm de `get_item_packages` (Inventory 27) com `factor` na unidade base e `is_active`; embalagem inativa não aceita medição nova.
+- Fardos: vêm de `get_item_packages` (Inventory 27) com `factor` na unidade base e `is_active`; fardo inativa não aceita medição nova.
 - Quantidade decimal na entrada: `Annotated[Decimal, DecimalText, Field(...)]` (`core/validators/types.py:49-51`, exemplo `MovementQuantity` em `schemas/movements.py:51`); número JSON é recusado.
 - O marcador de comparação é o `entry_number` da última linha de cada insumo (Inventory 27); a diferença entre início e envio é só desigualdade de inteiros, sem relógio.
 - Travar a linha antes de ler e comparar a versão é o padrão do projeto (`lock_item`, `inventory/services/items.py:512`).
@@ -70,7 +70,7 @@ Prefixo `/api/v1/stock-count`, `no-store`, `member_dependency`. `{item_id}` é o
 | `ITEM_VERSION_CONFLICT` | `409` | A `version` enviada não é a atual | "Este item foi alterado por outra pessoa. Recarregue para ver o valor atual." |
 | `ITEM_EXCLUDED` | `409` | Medir um item excluído | "Este item foi excluído da contagem." |
 | `ITEM_NOT_EDITABLE` | `409` | O item já foi enviado e não está em recontagem | "Este item já foi enviado. Só os itens em recontagem podem ser alterados." |
-| `MEASUREMENT_INVALID` | `422` | Unidade incompatível, embalagem inválida ou inativa, quantidade não representável (`field: measurements.N.quantity` ou `.unit` ou `.package_id`) | Texto por caso, ver §6.1 |
+| `MEASUREMENT_INVALID` | `422` | Unidade incompatível, fardo inválida ou inativa, quantidade não representável (`field: measurements.N.quantity` ou `.unit` ou `.package_id`) | Texto por caso, ver §6.1 |
 | `ITEMS_PENDING` | `422` | Envio com item sem medição; `details` lista até 20 nomes | "Há itens sem medição. Conte todos ou peça ao administrador para excluir." |
 | `ALL_ITEMS_EXCLUDED` | `422` | Envio sem nenhum item contável | "Todos os itens foram excluídos. Cancele a contagem." |
 | `VALIDATION_ERROR` | `422` | Corpo fora do schema (lista vazia, mais de 20 parcelas, `unit` e `package_id` juntos ou nenhum) | (do `core`) |
@@ -107,7 +107,7 @@ Saídas (`*Out`):
 | Schema | Campos |
 |--------|--------|
 | `MeasurementOut` | `id`, `position`, `quantity` (como digitada, 3 casas), `unit` (ou `null`), `package` (`{id, name}` ou `null`), `applied_factor`, `created_by_name`, `created_at` |
-| `PackageOut` | `id`, `name`, `factor` (unidades base por embalagem, 4 casas) |
+| `PackageOut` | `id`, `name`, `factor` (unidades base por fardo, 4 casas) |
 | `ItemOut` | `id`, `position`, `item` (`{id, name, sku, category, kind, unit, base_unit, packages}`; os cinco primeiros são cópias do congelamento, `unit` e `base_unit` também; `packages` é `list[PackageOut]`, só as ativas, lidas na hora), `status`, `version`, `groups` (`[{id, name}]`, grupos congelados), `measurements`, `total` (soma das parcelas na unidade de exibição do insumo, 3 casas; `null` sem parcelas), `excluded` (`{reason, by, at}` ou `null`), `moved_during_count`, `other_executions` (`[{id, code, status}]`: outras contagens abertas com o mesmo insumo) |
 | `ItemOpenOut` | `ItemOut` + `expected` (saldo de referência na unidade de exibição, 3 casas) |
 
@@ -121,7 +121,7 @@ Saídas (`*Out`):
 2. Trava o item (`SELECT ... FOR UPDATE`): `ITEM_EXCLUDED`; se a `version` enviada difere da atual, `ITEM_VERSION_CONFLICT`. A rodada **viva** do item precisa estar `open`; se está `submitted`, `ITEM_NOT_EDITABLE`.
 3. Valida as parcelas (a primeira falha responde, com `field` na posição):
    - com `unit`: `is_compatible(unit, base_unit do item)`, senão "A unidade {u} não combina com o insumo ({base})."; fator = `factor_to_base(unit)`;
-   - com `package_id`: precisa estar entre as embalagens **do insumo** e **ativa** (`get_item_packages`), senão "Embalagem inválida." ou "Embalagem inativa."; fator = o `factor` da embalagem;
+   - com `package_id`: precisa estar entre os fardos **do insumo** e **ativa** (`get_item_packages`), senão "Fardo inválido." ou "Fardo inativo."; fator = o `factor` do fardo;
    - `base_quantity = to_base(quantity, fator)`; se `not is_exact_in_base(base_quantity, base_unit)`: "Use gramas ou mililitros inteiros" (ou "até 3 casas" em `un`). Sem arredondamento silencioso (decisão 28).
 4. Substitui as parcelas da rodada aberta: apaga as antigas, insere as novas com `position` 0..n-1, `applied_factor`, `base_quantity`, `package_name` (cópia) e `created_by`/`created_by_name` do autor; item `counted`, `version + 1`, `updated_at`; `commit`. O total das parcelas pode ser zero.
 5. Devolve o item. Um `409` não traz o valor atual no corpo: a tela relê `GET .../items/{item_id}` (decisão 26).
@@ -169,8 +169,8 @@ Situações `in_progress` e `awaiting_validation`; item não excluído (se já e
 
 ## 9. Critérios de aceite
 
-- [x] O responsável registra parcelas por unidade e por embalagem, inclusive zero; o total e o `applied_factor` batem com a conversão do estoque.
-- [x] Quantidade não representável, unidade incompatível e embalagem inválida ou inativa são recusadas, sem arredondar.
+- [x] O responsável registra parcelas por unidade e por fardo, inclusive zero; o total e o `applied_factor` batem com a conversão do estoque.
+- [x] Quantidade não representável, unidade incompatível e fardo inválida ou inativa são recusadas, sem arredondar.
 - [x] A versão impede perda silenciosa: duas escritas com a mesma versão, uma vence e a outra recebe `409`.
 - [x] O admin só mede depois de assumir; o estoquista que não é o responsável não mede.
 - [x] Exclusão exige admin e justificativa, aparece nos totais e grava o evento.
@@ -186,12 +186,12 @@ Situações `in_progress` e `awaiting_validation`; item não excluído (se já e
 |---|------|----------|
 | 01 | Responsável envia uma parcela em kg para insumo em g | `200`, `base_quantity` em g inteiros, `applied_factor` 1000, `total` na unidade de exibição, `status counted`, `version` 2 |
 | 02 | Duas parcelas (2 caixas de 5 kg + 500 g) | `total` = 10,5 kg; `position` 0 e 1 |
-| 03 | Parcela por embalagem do insumo | `package` com nome, `applied_factor` = fator da embalagem |
+| 03 | Parcela por fardo do insumo | `package` com nome, `applied_factor` = fator do fardo |
 | 04 | Zero explícito | `200`, item `counted`, `total` 0 |
 | 05 | `unit` e `package_id` juntos; nenhum dos dois | `422 VALIDATION_ERROR` |
 | 06 | Unidade de volume em insumo de peso | `422 MEASUREMENT_INVALID`, `field: measurements.0.unit` |
-| 07 | Embalagem de outro insumo; embalagem inexistente | `422 MEASUREMENT_INVALID` (`measurements.0.package_id`) |
-| 08 | Embalagem inativa | `422 MEASUREMENT_INVALID` |
+| 07 | Fardo de outro insumo; fardo inexistente | `422 MEASUREMENT_INVALID` (`measurements.0.package_id`) |
+| 08 | Fardo inativo | `422 MEASUREMENT_INVALID` |
 | 09 | `0.0005` kg (0,5 g) | `422 MEASUREMENT_INVALID` (quantidade não representável) |
 | 10 | Insumo em `un` com `1.25` | `200`; com `1.2345` → `422 VALIDATION_ERROR` (mais de 3 casas) |
 | 11 | Quantidade negativa; número JSON em vez de texto | `422 VALIDATION_ERROR` |
@@ -235,7 +235,7 @@ Situações `in_progress` e `awaiting_validation`; item não excluído (se já e
 | 44 | Entrada de 2 kg e saída de 2 kg entre o início e o envio (saldo igual) | `moved_during_count` verdadeiro (T21) |
 | 45 | Envio de `draft`, `completed`, `cancelled` | `409 EXECUTION_STATUS_INVALID` |
 | 46 | Falha ao fechar a última rodada (simulada em `begin_nested`) | Nenhuma rodada fechada, execução ainda `in_progress` |
-| 47 | `item.packages` de um insumo com duas embalagens ativas e uma inativa | Só as duas ativas, com `id`, `name` e `factor`; `item.base_unit` correto |
-| 48 | Embalagem criada depois do congelamento | Aparece em `item.packages` (leitura na hora); a unidade e o nome do insumo continuam os congelados |
+| 47 | `item.packages` de um insumo com duas fardos ativas e uma inativa | Só as duas ativas, com `id`, `name` e `factor`; `item.base_unit` correto |
+| 48 | Fardo criada depois do congelamento | Aparece em `item.packages` (leitura na hora); a unidade e o nome do insumo continuam os congelados |
 | 49 | `submit` com 15 itens e 1 excluído | Evento `submitted` com `items` 14 e `excluded` 1; repetir o envio não grava outro |
 | 50 | `ItemOut.groups` | Só `id` e `name`, sem `code` |

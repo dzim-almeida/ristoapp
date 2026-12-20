@@ -27,9 +27,9 @@ Password = Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MA
 def _check_unit_or_package(title: str, quantity: Decimal, unit: Unit | None, package_id: uuid.UUID | None, prefix: tuple[str | int, ...]) -> None:
     """The rules of the inventory Entrada (PurchaseRequest), repeated so the error carries this route's field."""
     if unit is not None and package_id is not None:
-        raise field_error(title, (*prefix, "package_id"), "Informe a unidade ou a embalagem, não as duas.", str(package_id))
+        raise field_error(title, (*prefix, "package_id"), "Informe a unidade ou o fardo, não os dois.", str(package_id))
     if unit is None and package_id is None:
-        raise field_error(title, (*prefix, "unit"), "Informe a unidade ou a embalagem.", None)
+        raise field_error(title, (*prefix, "unit"), "Informe a unidade ou o fardo.", None)
     if unit is not None:
         if unit in WHOLE_QUANTITY_UNITS and quantity != quantity.to_integral_value():
             raise field_error(
@@ -37,7 +37,7 @@ def _check_unit_or_package(title: str, quantity: Decimal, unit: Unit | None, pac
             )
     elif quantity != quantity.to_integral_value():
         raise field_error(
-            title, (*prefix, "quantity"), "Informe a quantidade de embalagens sem casas decimais.", str(quantity)
+            title, (*prefix, "quantity"), "Informe a quantidade de fardos sem casas decimais.", str(quantity)
         )
 
 

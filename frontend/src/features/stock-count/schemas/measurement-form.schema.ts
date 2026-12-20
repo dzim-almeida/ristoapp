@@ -13,7 +13,7 @@ export const measurementRowSchema = z
     unit: unitSchema.nullable(),
     packageId: z.uuid().nullable(),
   })
-  .refine((row) => (row.unit === null) !== (row.packageId === null), 'Escolha a unidade ou a embalagem.')
+  .refine((row) => (row.unit === null) !== (row.packageId === null), 'Escolha a unidade ou o fardo.')
 
 export const measurementRowsSchema = z
   .array(measurementRowSchema)

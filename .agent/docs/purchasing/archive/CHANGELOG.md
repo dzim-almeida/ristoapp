@@ -4,7 +4,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 
 ## 2026-12-19 — Purchasing 06: Nova compra e rascunho (frontend)
 
-- Telas `/compras/nova` e `/compras/:purchaseId` (`PurchaseView` → `PurchaseDraftEditor`): dados da compra, busca de insumos (mínimo 2 letras, "Já na compra"), linhas com quantidade por unidade ou embalagem, fornecedor e preço de referência, estimativa e total, barra com Descartar, Salvar rascunho e Fazer compra, confirmações e "Sair sem salvar?".
+- Telas `/compras/nova` e `/compras/:purchaseId` (`PurchaseView` → `PurchaseDraftEditor`): dados da compra, busca de insumos (mínimo 2 letras, "Já na compra"), linhas com quantidade por unidade ou fardo, fornecedor e preço de referência, estimativa e total, barra com Descartar, Salvar rascunho e Fazer compra, confirmações e "Sair sem salvar?".
 - `purchaseService` ganha `getPurchase`, `createPurchase`, `updatePurchase`, `confirmPurchase`, `discardPurchase`, `listPurchaseItemOptions` e `listItemSuppliers`; erros da API viram erros de campo por `code` (`PURCHASE_CHANGED` pede recarregar, `PURCHASE_NOT_DRAFT` recarrega).
 - Compra já feita mostra um ramo provisório ("Esta compra já foi feita.") até a Purchasing 08. O aviso de rascunho descartado aparece na lista (`history.state.notice`).
 - Não verificado: navegador e pilha real (só Vitest, vue-tsc e lint).
@@ -107,7 +107,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ## 2026-12-18 — Purchasing 02: cadastrar fornecedor (frontend)
 **Módulos afetados:** purchasing (frontend).
 ### Adicionado
-- Tela `/estoque/fornecedores/novo` ("Cadastrar fornecedor"): nome e descrição (contador `N/500`), vendedores no padrão das embalagens (nome, telefone com máscara, rádio "Principal", lixeira, botão tracejado, até 10) e o aviso "Insumos e preços". O primeiro vendedor nasce principal e a lixeira do principal fica desabilitada enquanto há outros.
+- Tela `/estoque/fornecedores/novo` ("Cadastrar fornecedor"): nome e descrição (contador `N/500`), vendedores no padrão dos fardos (nome, telefone com máscara, rádio "Principal", lixeira, botão tracejado, até 10) e o aviso "Insumos e preços". O primeiro vendedor nasce principal e a lixeira do principal fica desabilitada enquanto há outros.
 - Erros por `code`: `SUPPLIER_ALREADY_EXISTS` no campo Nome; `VALIDATION_ERROR` por campo e por linha (`vendors.1.phone`); alerta geral nos demais.
 - Saída com dados preenchidos pede "Descartar o cadastro?" (`useLeaveGuard`, também no fechamento da aba). Depois de salvar abre o Editar do novo fornecedor com `state.created` (a rota do Editar entra na Purchasing 03).
 - `createSupplier` no `service`, `supplier-form.schema.ts`, `useCreateSupplier`, `SupplierDataFields` e `SupplierVendorsEditor`, reaproveitados na edição.

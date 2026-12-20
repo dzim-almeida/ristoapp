@@ -211,7 +211,7 @@ describe('MovementDrawer', () => {
 
   it('keeps the inactive package message on the select after going back to the stock unit', async () => {
     // Transactions 09 · §10 (PACKAGE_INACTIVE), found in the review
-    const inactive = 'Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.'
+    const inactive = 'Este fardo está inativo. Escolha outro ou reative-o no cadastro do insumo.'
     vi.spyOn(movementsService, 'createMovement').mockRejectedValue(
       new ApiError(409, 'PACKAGE_INACTIVE', inactive, { package_id: inactive }),
     )

@@ -93,7 +93,7 @@ describe('MovementCostSection', () => {
     const { wrapper, box } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '1080' })
 
     const modes = wrapper.getComponent({ name: 'BaseSegmentedControl' }).props('options').map((option: { label: string }) => option.label)
-    expect(modes).toEqual(['Preço por Caixa 12 kg', 'Valor total das embalagens'])
+    expect(modes).toEqual(['Preço por Caixa 12 kg', 'Valor total dos fardos'])
     expect(wrapper.text()).toContain('Equivale a R$ 90,00 / kg')
     expect(wrapper.text()).toContain('Última compra: R$ 1.078,80 / Caixa 12 kg')
     expect(box()).toContain('2 Caixa 12 kg × R$ 1.080,00')
@@ -104,7 +104,7 @@ describe('MovementCostSection', () => {
     // Transactions 09 · case 09b
     const { wrapper, box } = mountSection({ unit: null, package: BOX, quantity: '2', cost: '2160', mode: 'total' })
 
-    expect(wrapper.text()).toContain('Valor total das embalagens')
+    expect(wrapper.text()).toContain('Valor total dos fardos')
     expect(box()).toContain('Preço por Caixa 12 kg · R$ 1.080,00')
     expect(wrapper.text()).toContain('Equivale a R$ 90,00 / kg')
   })

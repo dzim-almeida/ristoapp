@@ -28,7 +28,7 @@ Fechar o ciclo da compra na tela do recebimento: a **barra de ações no fim** c
 
 **Fora do escopo**
 - Corrigir a data da entrega (o corpo aceita `received_at`; o desenho não pede): a correção mantém a data do recebimento antigo (Purchasing 04 §5.1).
-- Corrigir trocando a unidade ou a embalagem: fica na do recebimento atual (como a entrega, Purchasing 08 D2).
+- Corrigir trocando a unidade ou o fardo: fica na do recebimento atual (como a entrega, Purchasing 08 D2).
 - Análise de preços e valor comprado da Visão Geral: Onda 3.
 - Reabrir compra concluída ou cancelada: não existe (acordo §7).
 
@@ -235,7 +235,7 @@ Cartão no fim do conteúdo (**não** fixo na base; o fixo é só o do rascunho)
 
 ### 9.5. `CorrectReceiptDialog.vue` (sem frame; desenho aprovado)
 
-`BaseDialog` `size="md"`, `BaseIconTile` `Pencil`, título "Corrigir recebimento de {insumo}". Faixa "RECEBIMENTO ATUAL": quantidade, valor e data. Campos: "Quantidade recebida" (`BaseDecimalInput`, sufixo com a unidade ou embalagem do recebimento atual, já preenchida), "Valor total pago" (`BaseDecimalInput` R$, já preenchido), "Motivo" e "Sua senha" (como §9.4). Depois de `SUPPLIER_NOT_LINKED` ou `SUPPLIER_INACTIVE`: `BaseAlert warning` com a mensagem da API e a caixa "Corrigir sem fornecedor: o estoque é corrigido e o preço do fornecedor não muda." Rodapé: "Voltar" e "Salvar correção" (primário, `loading`). Sem mudança nos dois números: "Salvar correção" desabilitado.
+`BaseDialog` `size="md"`, `BaseIconTile` `Pencil`, título "Corrigir recebimento de {insumo}". Faixa "RECEBIMENTO ATUAL": quantidade, valor e data. Campos: "Quantidade recebida" (`BaseDecimalInput`, sufixo com a unidade ou fardo do recebimento atual, já preenchida), "Valor total pago" (`BaseDecimalInput` R$, já preenchido), "Motivo" e "Sua senha" (como §9.4). Depois de `SUPPLIER_NOT_LINKED` ou `SUPPLIER_INACTIVE`: `BaseAlert warning` com a mensagem da API e a caixa "Corrigir sem fornecedor: o estoque é corrigido e o preço do fornecedor não muda." Rodapé: "Voltar" e "Salvar correção" (primário, `loading`). Sem mudança nos dois números: "Salvar correção" desabilitado.
 
 ### 9.6. Compra Concluída e Cancelada em leitura (proposta §3.9, aprovada)
 
@@ -277,7 +277,7 @@ Erros: §6.2. Nenhuma ação pede confirmação além do próprio diálogo.
 | D2 | "Cancelar compra" desabilitado com recebimento ativo, com dica visível | Decisão 18; `active_receipts` existe para isso (Purchasing 04 §5.2) |
 | D3 | "Cancelar compra" também na Concluída sem recebimento ativo | A API aceita (Purchasing 02 §4.6; 04 caso 36); a Concluída com tudo estornado precisa de saída |
 | D4 | Estornar e corrigir só para o admin, também na Concluída | Decisão 3; Purchasing 04 D4 e D7 |
-| D5 | Correção na unidade ou embalagem do recebimento atual e com a data dele | Desenho aprovado (como a entrega); a API herda a data (Purchasing 04 §5.1) |
+| D5 | Correção na unidade ou fardo do recebimento atual e com a data dele | Desenho aprovado (como a entrega); a API herda a data (Purchasing 04 §5.1) |
 | D6 | "Corrigir sem fornecedor" só depois da recusa; recebimento que já veio sem fornecedor corrige sem fornecedor | Mesmo critério da entrega (Purchasing 08 D6); a correção não muda o fornecedor da entrega |
 | D7 | Trilha numa linha de texto ("Corrigido em … · antes …") | Proposta §3.9 A; "no máximo um chip por linha" |
 | D8 | Linha cancelada continua visível na sua entrega | O que entrou e saiu do estoque precisa ficar à vista; o `received_count` da entrega já desconta |
@@ -318,7 +318,7 @@ Erros: §6.2. Nenhuma ação pede confirmação além do próprio diálogo.
 **`service.test.ts`**
 7. `closePurchase` e `cancelPurchase` mandam `{ reason }`.
 8. `cancelReceipt` manda motivo e senha sem aparar a senha.
-9. `correctReceipt` manda unidade ou embalagem do recebimento ativo, sem `received_at`, e lê o `201`.
+9. `correctReceipt` manda unidade ou fardo do recebimento ativo, sem `received_at`, e lê o `201`.
 
 **`schemas/purchase-actions.schema.test.ts`**
 10. Motivo com 9 caracteres depois de aparar → erro; com 10 passa; 501 → erro.
@@ -347,7 +347,7 @@ Erros: §6.2. Nenhuma ação pede confirmação além do próprio diálogo.
 **`components/ReceiptDialogs.test.ts`**
 28. Cancelar recebimento: título com o insumo, resumo do recebido, motivo e senha.
 29. Corrigir: faixa do recebimento atual, campos preenchidos, "Salvar correção" desabilitado sem mudança.
-30. Corrigir: o sufixo da quantidade é a unidade ou embalagem do recebimento.
+30. Corrigir: o sufixo da quantidade é a unidade ou fardo do recebimento.
 31. Alerta de fornecedor na correção mostra "Corrigir sem fornecedor".
 32. Erro geral mantém motivo e números e limpa a senha.
 33. Menu ⋯ só para o admin e só em linha com recebimento ativo.

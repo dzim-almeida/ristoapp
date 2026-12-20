@@ -171,7 +171,7 @@ export const PURCHASE_DISABLED_HINT = 'Insumos produzidos não recebem entrada p
 export const PACKAGE_VALUE_PREFIX = 'package:'
 /** After the stock unit of the item, as the Figma ("Padrão do Sistema"). */
 export const DEFAULT_UNIT_MARK = ' • Padrão do estoque'
-export const NO_ACTIVE_PACKAGES_HINT = 'Sem embalagens ativas. Cadastre no detalhe do insumo.'
+export const NO_ACTIVE_PACKAGES_HINT = 'Sem fardos ativos. Cadastre no detalhe do insumo.'
 
 /** Units the item takes, by its base unit (decision 22): the same quantity only. */
 export const UNITS_BY_BASE: Record<'g' | 'ml' | 'un', { value: Unit; label: string }[]> = {

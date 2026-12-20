@@ -8,9 +8,9 @@ A fase 1 entrega o cadastro e a listagem de insumos já apoiados em um livro-raz
 
 - Cadastro, edição, consulta, inativação e exclusão controlada de insumos.
 - Cadastro de categorias pelo próprio restaurante.
-- Quantidade e custo iniciais informados em kg, g, l, ml, un ou por embalagem, gravados como primeiro lançamento do livro-razão.
+- Quantidade e custo iniciais informados em kg, g, l, ml, un ou por fardo, gravados como primeiro lançamento do livro-razão.
 - Regra de valoração por insumo (média ponderada ou última compra).
-- Tabela de equivalência de embalagens (incluindo unidades quebradas, como lata de 1,2 kg).
+- Tabela de equivalência de fardos (incluindo unidades quebradas, como lata de 1,2 kg).
 - Tabela de movimentações (livro-razão) e log de auditoria separado.
 
 **Fora da fase 1:**
@@ -45,13 +45,13 @@ O formulário define a identidade do insumo, sua grandeza de consumo e o estoque
 | Nome do insumo | Sim | Texto | Único no restaurante, sem diferenciar maiúsculas e acentos ("Mussarela" = "mussarela") |
 | Categoria | Sim | Lista | Categorias ativas do restaurante, com atalho "+ Nova categoria" |
 | Unidade base | Sim | Lista: g, ml, un | Forma de consumo na cozinha; ver seção 4 |
-| Quantidade inicial | Sim | Decimal + unidade de entrada | ≥ 0; informada em kg, g, l, ml, un ou embalagem; convertida para a base |
+| Quantidade inicial | Sim | Decimal + unidade de entrada | ≥ 0; informada em kg, g, l, ml, un ou fardo; convertida para a base |
 | Custo inicial | Sim se quantidade > 0 | Moeda + forma | Valor total pago ou preço por unidade de entrada; ver seção 5 |
 | Regra de valoração | Sim | Lista: Média ponderada, Última compra | Escolhida por insumo; padrão sugerido: média ponderada |
 | Estoque mínimo | Sim | Decimal | ≥ 0 e menor que o máximo, na unidade base |
 | Estoque máximo | Sim | Decimal | Maior que o mínimo, na unidade base |
 | Descrição técnica | Não | Texto longo | Especificações, marca preferida, armazenamento |
-| Embalagens | Não | Lista | Pode ser preenchida no cadastro; ver seção 4 |
+| Fardos | Não | Lista | Pode ser preenchida no cadastro; ver seção 4 |
 
 **Busca de nome parecido.** Ao digitar o nome, o sistema mostra insumos existentes com grafia semelhante ("Mussarela" × "Muçarela"), comparando o nome normalizado (sem acentos e minúsculo) por similaridade. É só um aviso: o operador pode seguir com o cadastro, exceto se o nome normalizado for idêntico, caso em que o salvamento é bloqueado.
 
@@ -62,25 +62,25 @@ O formulário define a identidade do insumo, sua grandeza de consumo e o estoque
 
 **Listagem.** Exibe nome, categoria, saldo atual na unidade base, valor do estoque em R$, regra de valoração e status. Saldo e valor são calculados a partir do livro-razão. Filtros mínimos: nome, categoria e status (ativo por padrão).
 
-## 4. Unidades, conversões e embalagens
+## 4. Unidades, conversões e fardos
 
 A unidade base segue a forma de consumo; a unidade de entrada é livre dentro da mesma grandeza. Todo lançamento é convertido e gravado na unidade base.
 
 **Unidade base (uma por insumo):**
 
-| Grandeza | Unidade base | Unidades de entrada aceitas sem embalagem |
+| Grandeza | Unidade base | Unidades de entrada aceitas sem fardo |
 | --- | --- | --- |
 | Massa | g | kg (× 1.000), g (× 1) |
 | Volume | ml | l (× 1.000), ml (× 1) |
 | Contagem | un | un (× 1) |
 
-Conversões entre grandezas (kg para um insumo em ml, ou kg para um insumo em un) não são automáticas, porque dependem de densidade ou peso médio. Elas só existem por meio de uma embalagem com fator explícito.
+Conversões entre grandezas (kg para um insumo em ml, ou kg para um insumo em un) não são automáticas, porque dependem de densidade ou peso médio. Elas só existem por meio de um fardo com fator explícito.
 
-**Embalagens e unidades quebradas.** Cada insumo pode ter várias embalagens, cada uma com um fator em unidade base. Unidades quebradas são embalagens comuns com fator decimal: uma "Lata 1,2 kg" de milho tem fator 1.200 g. A embalagem pode ser criada já no cadastro do insumo, para lançar o saldo inicial como "10 latas".
+**Fardos e unidades quebradas.** Cada insumo pode ter várias fardos, cada uma com um fator em unidade base. Unidades quebradas são fardos comuns com fator decimal: uma "Lata 1,2 kg" de milho tem fator 1.200 g. O fardo pode ser criada já no cadastro do insumo, para lançar o saldo inicial como "10 latas".
 
 Exemplo: Mussarela (unidade base: g)
 
-| Embalagem | Fator (g) | Lançamento | Entrada no estoque |
+| Fardo | Fator (g) | Lançamento | Entrada no estoque |
 | --- | --- | --- | --- |
 | Caixa comercial | 20.000 | 3 caixas | 60.000 g |
 | Peça | 2.000 | 5 peças | 10.000 g |
@@ -90,14 +90,14 @@ Exemplo: Mussarela (unidade base: g)
 Regras:
 
 - O fator é sempre maior que zero e aceita decimais (lata de 2,7 kg = 2.700 g).
-- O nome da embalagem é único dentro do insumo.
-- As conversões fixas (kg, g, l, ml, un) são do sistema e não aparecem como embalagens editáveis.
-- Embalagem já usada em lançamentos não é excluída, apenas inativada.
+- O nome do fardo é único dentro do insumo.
+- As conversões fixas (kg, g, l, ml, un) são do sistema e não aparecem como fardos editáveis.
+- Fardo já usada em lançamentos não é excluída, apenas inativada.
 - Alterar o fator vale só para lançamentos futuros; cada lançamento guarda o fator aplicado na época.
 
 **Critérios para o operador.** Duas perguntas definem o cadastro de itens como a lata de milho:
 
-- *Base g ou un?* Se as receitas usam "200 g de milho", a base é g e a lata é embalagem. Se a lata é sempre aberta inteira (ex.: leite condensado no pudim), a base é un.
+- *Base g ou un?* Se as receitas usam "200 g de milho", a base é g e a lata é fardo. Se a lata é sempre aberta inteira (ex.: leite condensado no pudim), a base é un.
 - *Peso bruto ou drenado?* O fator deve usar o peso que a cozinha realmente consome. Usar o peso bruto de uma conserva infla o estoque virtual.
 
 ## 5. Valoração do estoque
@@ -139,7 +139,7 @@ O saldo de um insumo é sempre a soma dos seus lançamentos: créditos (+) menos
 
 **O que a fase 1 grava:**
 
-- No cadastro, um lançamento do tipo `SALDO_INICIAL` com quantidade, unidade ou embalagem informada, fator aplicado e valor total.
+- No cadastro, um lançamento do tipo `SALDO_INICIAL` com quantidade, unidade ou fardo informada, fator aplicado e valor total.
 - Na alteração da unidade base ou na exclusão de um insumo recém-criado, os lançamentos descritos na seção 7.
 - Quantidade inicial zero não gera lançamento.
 
@@ -159,7 +159,7 @@ O saldo de um insumo é sempre a soma dos seus lançamentos: créditos (+) menos
 **Motor transacional (próxima fase).** Mantido do documento original, apoiado nesta tabela:
 
 - Modal de movimentação rápida para entradas (+) e saídas/desperdícios (−), com seleção do lote de origem e motivo obrigatório, processado no servidor.
-- Saída manual por uso operacional, transferência de praça ou refação, informada em unidade base ou embalagem.
+- Saída manual por uso operacional, transferência de praça ou refação, informada em unidade base ou fardo.
 - Toda saída exige categoria: Saída para Produção / Uso, Perda / Desperdício ou Ajuste de Inventário.
 - Histórico com Data/Hora, Tipo, Quantidade, Preço Unitário, Valor Total, Usuário e Dispositivo; cards de totalização de Entradas e Saídas (R$ e quantidade); API filtrável por data, tipo e classificação.
 
@@ -182,7 +182,7 @@ Regras:
 
 - Insumo inativo some da listagem padrão (aparece com filtro de status) e não pode receber novos lançamentos.
 - A exclusão física é a única exceção à imutabilidade do livro-razão e só existe porque nenhum outro registro depende do saldo inicial. O snapshot na auditoria preserva o rastro do que foi apagado.
-- Como cada grandeza tem uma única base, trocar a unidade base sempre muda de grandeza (ex.: g para un). Os fatores das embalagens perdem o sentido e precisam ser reinformados na mesma operação.
+- Como cada grandeza tem uma única base, trocar a unidade base sempre muda de grandeza (ex.: g para un). Os fatores dos fardos perdem o sentido e precisam ser reinformados na mesma operação.
 
 ## 8. Histórico de alterações (auditoria)
 
@@ -193,10 +193,10 @@ Alterações cadastrais ficam em um log de auditoria separado do livro-razão. O
 | Toda mudança de quantidade ou custo do estoque | Nome, categoria, descrição, mínimo e máximo |
 | Saldo inicial, estornos e, no futuro, entradas, saídas e ajustes | Regra de valoração |
 |  | Status (inativar, reativar) e exclusão |
-|  | Unidade base, embalagens e fatores |
+|  | Unidade base, fardos e fatores |
 |  | Categorias (criar, renomear, inativar, excluir) |
 
-Cada registro guarda entidade (insumo, categoria, embalagem), id, ação, alterações no formato de/para, usuário, dispositivo e data/hora. O log é somente inserção, como o livro-razão.
+Cada registro guarda entidade (insumo, categoria, fardo), id, ação, alterações no formato de/para, usuário, dispositivo e data/hora. O log é somente inserção, como o livro-razão.
 
 Na fase 1, o histórico fica disponível em uma aba ou painel do próprio insumo, em ordem decrescente de data.
 
@@ -231,7 +231,7 @@ CREATE TABLE insumos (
   UNIQUE (restaurante_id, nome_normalizado)
 );
 
-CREATE TABLE embalagens (
+CREATE TABLE fardos (
   id         BIGSERIAL PRIMARY KEY,
   insumo_id  BIGINT NOT NULL REFERENCES insumos(id) ON DELETE CASCADE,
   nome       VARCHAR(60) NOT NULL,
@@ -246,8 +246,8 @@ CREATE TABLE movimentacoes_estoque (
   tipo                 VARCHAR(30) NOT NULL,     -- SALDO_INICIAL, ESTORNO, ENTRADA, ...
   estorno_de_id        BIGINT REFERENCES movimentacoes_estoque(id),
   quantidade_informada NUMERIC(14,4) NOT NULL,
-  unidade_informada    VARCHAR(10),              -- kg, g, l, ml, un (sem embalagem)
-  embalagem_id         BIGINT REFERENCES embalagens(id),
+  unidade_informada    VARCHAR(10),              -- kg, g, l, ml, un (sem fardo)
+  fardo_id         BIGINT REFERENCES fardos(id),
   fator_aplicado       NUMERIC(14,4) NOT NULL,   -- snapshot do fator da época
   quantidade_base      NUMERIC(14,4) NOT NULL CHECK (quantidade_base <> 0),  -- com sinal
   valor_total          NUMERIC(14,2),            -- informado pelo usuário
@@ -256,14 +256,14 @@ CREATE TABLE movimentacoes_estoque (
   usuario_id           BIGINT NOT NULL,
   dispositivo_id       VARCHAR(100),
   criado_em            TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK ((unidade_informada IS NULL) <> (embalagem_id IS NULL))
+  CHECK ((unidade_informada IS NULL) <> (fardo_id IS NULL))
 );
 CREATE INDEX ON movimentacoes_estoque (insumo_id, criado_em);
 
 CREATE TABLE auditoria (
   id             BIGSERIAL PRIMARY KEY,
   restaurante_id BIGINT NOT NULL,
-  entidade       VARCHAR(30) NOT NULL,   -- insumo, categoria, embalagem
+  entidade       VARCHAR(30) NOT NULL,   -- insumo, categoria, fardo
   entidade_id    BIGINT NOT NULL,
   acao           VARCHAR(20) NOT NULL,   -- criar, editar, inativar, reativar, excluir
   alteracoes     JSONB,                  -- {"campo": {"de": ..., "para": ...}} ou snapshot
@@ -289,4 +289,4 @@ Todas as perguntas do documento original estão respondidas. As duas primeiras j
 | --- | --- | --- | --- |
 | 1 | A média ponderada considera todo o histórico ou só um período (ex.: últimos 90 dias)? | Nenhum dos dois: vale o **custo médio móvel**. A cada entrada com custo, novo custo = (saldo × custo atual + valor da entrada) ÷ (saldo + quantidade da entrada), e cada lançamento guarda o custo médio após ele. Na tela, o rótulo é "Custo médio". Substitui também a "média dos últimos 3 meses" do Figma. É o **único critério de valoração**: "Última compra" deixou de ser regra e virou informação de todo insumo, sem efeito em nenhum valor | [ACORDO](./ACORDO.md) decisão 4; [ADR-001](./adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
 | 4 | Estoque mínimo e máximo servirão para alertas ou sugestão de compra? | Para **alertas de nível na listagem**. Faixas calculadas na leitura: Sem estoque (saldo ≤ 0), Crítico (≤ 50% do mínimo), Baixo (< mínimo), Ideal (entre mínimo e máximo) e Excesso (> máximo). A lista filtra por faixa e tem o card "Abaixo do mínimo". Sugestão de compra e notificação push ficam fora da fase 1 | [ACORDO](./ACORDO.md) decisões 11 e 21 |
-| 6 | Quem pode cadastrar, editar, inativar e excluir insumos e categorias? | **Ver** insumos, categorias, saldo, nível e histórico: todos. **Valores em R$**: admin e stockist (para o cook, a API devolve `null`). **Insumos e embalagens** (cadastrar, editar, inativar, reativar, excluir recém-criado, trocar a unidade base): admin e stockist. **Categorias** (cadastrar, editar, inativar, reativar, excluir, usar sugeridas): só admin | [ACORDO](./ACORDO.md) decisão 16 |
+| 6 | Quem pode cadastrar, editar, inativar e excluir insumos e categorias? | **Ver** insumos, categorias, saldo, nível e histórico: todos. **Valores em R$**: admin e stockist (para o cook, a API devolve `null`). **Insumos e fardos** (cadastrar, editar, inativar, reativar, excluir recém-criado, trocar a unidade base): admin e stockist. **Categorias** (cadastrar, editar, inativar, reativar, excluir, usar sugeridas): só admin | [ACORDO](./ACORDO.md) decisão 16 |

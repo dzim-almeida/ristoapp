@@ -1,4 +1,4 @@
-# Inventory 27 — Leituras para contagens: marcador do livro-razão, embalagens e insumos ativos
+# Inventory 27 — Leituras para contagens: marcador do livro-razão, fardos e insumos ativos
 
 | Campo        | Valor |
 |--------------|-------|
@@ -8,7 +8,7 @@
 | Bloqueia     | Stock-Count 02, Stock-Count 04, Stock-Count 05, Stock-Count 06 |
 | Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 5, 6, 16, 22 e 28 e fato F4; [roteiro de ordem](../../stock-count/README.md) |
 
-> **Revisão 1 (2026-11-25) — implementação:** (1) `get_stock_markers` **não** pesquisa os insumos antes (o §6.2 dizia "pesquisam primeiro os insumos da empresa"): a própria consulta de `get_latest_markers` parte de `inventory_items` filtrado pela empresa e pelos ids, então decide quem é ausente e lê os três valores numa instrução só, como pedem o D2 e o caso 06. `get_item_packages` mantém a pesquisa prévia (precisa do `[]` dos insumos sem embalagem). (2) Nos casos 01 e 03, a entrada e a saída são linhas `stock_adjustment` (positiva e negativa) inseridas pela fixture `add_movement`; o que o caso prova é o `entry_number` maior com o mesmo saldo. (3) Nenhum teste existente monta `StockItemInfo` à mão (conferido com `grep`), então nenhum precisou de `sku=None`.
+> **Revisão 1 (2026-11-25) — implementação:** (1) `get_stock_markers` **não** pesquisa os insumos antes (o §6.2 dizia "pesquisam primeiro os insumos da empresa"): a própria consulta de `get_latest_markers` parte de `inventory_items` filtrado pela empresa e pelos ids, então decide quem é ausente e lê os três valores numa instrução só, como pedem o D2 e o caso 06. `get_item_packages` mantém a pesquisa prévia (precisa do `[]` dos insumos sem fardo). (2) Nos casos 01 e 03, a entrada e a saída são linhas `stock_adjustment` (positiva e negativa) inseridas pela fixture `add_movement`; o que o caso prova é o `entry_number` maior com o mesmo saldo. (3) Nenhum teste existente monta `StockItemInfo` à mão (conferido com `grep`), então nenhum precisou de `sku=None`.
 
 ---
 
@@ -17,7 +17,7 @@
 O módulo `stock_count` só lê o estoque (decisão 1 do acordo) e precisa de quatro leituras que o `inventory/public.py` ainda não dá:
 
 1. o **marcador do livro-razão** de cada insumo (`entry_number` da última linha) junto do saldo e do custo médio **da mesma linha**, para detectar "movimento durante a contagem" (decisão 6, cenário T21: uma entrada seguida de uma saída deixa o mesmo saldo e um marcador diferente);
-2. as **embalagens** de cada insumo (nome, fator, situação), para converter a medição digitada (decisão 5);
+2. as **fardos** de cada insumo (nome, fator, situação), para converter a medição digitada (decisão 5);
 3. os ids dos **insumos ativos** da empresa, por categoria, na ordem em que a contagem os congela (decisão 22);
 4. o **SKU** no `StockItemInfo`, que o snapshot do item da contagem guarda.
 
@@ -46,7 +46,7 @@ Tudo só leitura: sem trava, sem `commit`, sem escrita no livro-razão.
 Conferido no código (2026-11-24):
 - O último lançamento de cada insumo sai de `_latest_of_each_item` (`repository.py:316-327`), um `LATERAL` que seleciona só `balance_after` e `average_cost_after`; `get_stock_snapshots` (`:328`) e a lista de insumos dependem desses nomes de coluna. A spec **não altera** esse lateral: cria uma consulta própria que também lê `entry_number` (D1).
 - `StockMovement.entry_number` é `BigInteger Identity(always=True)`, único, e o índice `ix_stock_movements_item_entry` está em `(item_id, entry_number)` (`model.py:214, 251`).
-- `InventoryItemPackage` tem `name`, `factor` `Numeric(14,4)` e `is_active` (`model.py:163-176`); as embalagens já vêm por `selectinload` em `get_items_by_ids(...)` (`repository.py:228`).
+- `InventoryItemPackage` tem `name`, `factor` `Numeric(14,4)` e `is_active` (`model.py:163-176`); os fardos já vêm por `selectinload` em `get_items_by_ids(...)` (`repository.py:228`).
 - `StockItemInfo` (`stock_items.py:18-38`) não traz `sku`; o model tem `sku: String(40) | None` e `category_id` (`model.py`, `InventoryItem`).
 - O contrato público é conferido por `tests/test_architecture.py:252-260` (`INVENTORY_PUBLIC_API`), que exige igualdade exata do `__all__`.
 - Os leitores atuais de `StockItemInfo` (`recipes`, `production`, `sales`) constroem o DTO só pela função `get_stock_items`; acrescentar um campo no fim não os quebra (mesmo caminho da Inventory 24, revisão 1).
@@ -60,7 +60,7 @@ Nenhuma rota. Só o `public.py` (§6.4), com a regra de sempre: funções expost
 | DTO | Campos |
 |-----|--------|
 | `StockMarker` | `item_id`, `entry_number: int` (0 sem lançamentos), `balance: Decimal` (base), `average_cost: Decimal \| None` (por unidade base, 8 casas) |
-| `ItemPackageInfo` | `id`, `item_id`, `name`, `factor: Decimal` (unidades base por embalagem, 4 casas), `is_active: bool` |
+| `ItemPackageInfo` | `id`, `item_id`, `name`, `factor: Decimal` (unidades base por fardo, 4 casas), `is_active: bool` |
 | `StockItemInfo` | ganha `sku: str \| None` (no fim do dataclass) |
 
 ## 6. Especificação técnica
@@ -78,7 +78,7 @@ async def get_latest_markers(
 
 `LATERAL` próprio (o do `get_stock_snapshots` fica intacto) que ordena por `entry_number DESC LIMIT 1` e seleciona `entry_number`, `balance_after`, `average_cost_after`, com `outerjoin(latest, true())` sobre `InventoryItem` filtrado por `company_id` e `id IN :ids`.
 
-`get_packages_of_items(session, *, company_id, item_ids) -> list[InventoryItemPackage]`: embalagens do conjunto, `company_id` filtrado, ordenadas por `(item_id, normalized_name)`.
+`get_packages_of_items(session, *, company_id, item_ids) -> list[InventoryItemPackage]`: fardos do conjunto, `company_id` filtrado, ordenadas por `(item_id, normalized_name)`.
 
 `list_active_item_ids(session, *, company_id, category_ids: list[UUID] | None, limit: int) -> list[UUID]`: `InventoryItem.is_active` na empresa, com `join` em `inventory_categories` quando há `category_ids` (`category_id IN :ids`), ordenado por `inventory_categories.normalized_name` (a categoria tem a coluna, `model.py:76-86`), depois `InventoryItem.normalized_name` e por fim `InventoryItem.id`; `LIMIT :limit`. O `join` com a categoria é sempre feito (a ordem depende dela), e a empresa é filtrada nos dois lados.
 
@@ -131,7 +131,7 @@ Reexportar `StockMarker`, `ItemPackageInfo`, `get_stock_markers`, `get_item_pack
 
 - [x] `get_stock_markers` devolve, numa consulta, `entry_number`, saldo e custo médio da última linha de cada insumo; insumo sem lançamentos dá `(0, 0, None)`.
 - [x] Uma entrada seguida de uma saída que devolve o saldo ao mesmo valor muda o `entry_number` (T21).
-- [x] `get_item_packages` traz ativas e inativas, por nome, `[]` para insumo sem embalagem, e deixa de fora ids de outra empresa.
+- [x] `get_item_packages` traz ativas e inativas, por nome, `[]` para insumo sem fardo, e deixa de fora ids de outra empresa.
 - [x] `list_active_item_ids` respeita ativos, categorias, ordem (categoria, nome) e `limit`.
 - [x] `StockItemInfo.sku` preenchido; `recipes`, `production` e `sales` seguem verdes.
 - [x] `test_architecture` verde; nenhum model exportado; `check_harness.py` limpo.
@@ -150,7 +150,7 @@ Reexportar `StockMarker`, `ItemPackageInfo`, `get_stock_markers`, `get_item_pack
 | 05 | Insumo inativo | Presente em `get_stock_markers` |
 | 06 | Dez insumos numa chamada | Uma única consulta SQL (contagem de comandos no evento `before_cursor_execute`) |
 | 07 | `get_item_packages` com uma ativa e uma inativa | As duas, por nome, com `factor` e `is_active` |
-| 08 | Insumo sem embalagem; id de outra empresa | `[]` para o primeiro; ausente o segundo |
+| 08 | Insumo sem fardo; id de outra empresa | `[]` para o primeiro; ausente o segundo |
 | 09 | `list_active_item_ids` sem filtro com um inativo | Só os ativos, por categoria e depois nome |
 | 10 | Filtro por categoria da empresa A e por categoria da B | Só os da A; a categoria da B não traz nada |
 | 11 | `limit=2` com cinco ativos | Dois ids, os primeiros da ordem |

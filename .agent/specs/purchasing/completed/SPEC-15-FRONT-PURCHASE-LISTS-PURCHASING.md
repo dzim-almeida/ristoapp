@@ -100,7 +100,7 @@ Com B, a linha mostra "CP-0041" e "{situação} · {dd/mm}" (situação pelo `PU
 
 | Ponto | Frame | Esta spec |
 |-------|-------|-----------|
-| Unidades "maço", "cx 4 kg" ("10 maços", "2 cx 4 kg · 16/12", "R$ 2,50/maço") | Exemplos | O sistema só tem `kg`, `g`, `L`, `ml`, `un`; a última compra vem na unidade de exibição (`quantity_display`), nunca em embalagem: "8 kg · 16/12" |
+| Unidades "maço", "cx 4 kg" ("10 maços", "2 cx 4 kg · 16/12", "R$ 2,50/maço") | Exemplos | O sistema só tem `kg`, `g`, `L`, `ml`, `un`; a última compra vem na unidade de exibição (`quantity_display`), nunca em fardo: "8 kg · 16/12" |
 | Breadcrumb com o nome da lista | Título dinâmico | "Lista de compra" (estático, Inventory 48 D5); o nome fica no `h1` |
 | "Próxima compra: hoje, 19/12" no detalhe | Forma curta | O texto aprovado completo, com a segunda data |
 | Topbar desenhado no frame (sino, usuário) | Casca do frame | O `AppHeader` existente |

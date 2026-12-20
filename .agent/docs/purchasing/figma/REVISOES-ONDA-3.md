@@ -15,7 +15,7 @@ Legenda: **[Usuário]** decisão do usuário. **[Design]** o que os frames aprov
 | Antes (specs aprovadas em 2026-12-19) | Agora |
 |----------------------------------------|-------|
 | Recorrência com calendário que **gera** rascunho (Purchasing 10 e 11) | **Lista de compra** com calendário **indicativo**: nada é gerado, nada expira |
-| Itens com quantidade, unidade ou embalagem e fornecedor (Q1 A) | Itens só com o **insumo** (a quantidade é informada na hora da compra) |
+| Itens com quantidade, unidade ou fardo e fornecedor (Q1 A) | Itens só com o **insumo** (a quantidade é informada na hora da compra) |
 | `status` `active` / `paused`; `next_occurrence_on` gravado | `status` `active` / `inactive`; as próximas datas são **calculadas na leitura** |
 | `POST /recurrences/generate`, status `expired`, `PURCHASE_EXPIRED` | **Saem** |
 | Compra gerada guarda `recurrence_id`, `recurrence_name`, `occurrence_on`, `expired_at` | A compra guarda só a **origem**: `source_list_id` e `source_list_name` |
@@ -53,9 +53,9 @@ A spec 10 mudou de nome (`SPEC-10-PURCHASE-LISTS-PURCHASING.md`) e a 11 também 
 
 | Desenho | Spec antes | Aplicado em |
 |---------|-----------|-------------|
-| Lista só com insumos; por insumo: fornecedor, última compra (quantidade e data) e preço de referência | Itens com quantidade, unidade ou embalagem e fornecedor (Q1 A) | Purchasing 10 §5 e §6.9 |
+| Lista só com insumos; por insumo: fornecedor, última compra (quantidade e data) e preço de referência | Itens com quantidade, unidade ou fardo e fornecedor (Q1 A) | Purchasing 10 §5 e §6.9 |
 | Fornecedor = o da **última compra**; sem histórico, o vinculado de menor preço (decisão 11) | Fornecedor escolhido na linha | Purchasing 10 §6.9 (D6) |
-| "Fornecedor inativo: entra sem fornecedor", "Insumo inativo: não entra na compra" | `problem` (`item_inactive`, `package_unavailable`, `supplier_unavailable`) | Purchasing 10 `PurchaseListLineProblem` (sem `package_unavailable`: a lista não guarda embalagem) |
+| "Fornecedor inativo: entra sem fornecedor", "Insumo inativo: não entra na compra" | `problem` (`item_inactive`, `package_unavailable`, `supplier_unavailable`) | Purchasing 10 `PurchaseListLineProblem` (sem `package_unavailable`: a lista não guarda fardo) |
 | Última compra com **quantidade** e data | `LastPurchase` sem quantidade | **Inventory 55 Revisão 3** (resposta do usuário) |
 | Calendário indicativo, selo "Para hoje", "Próxima compra: hoje, sáb 19/12 · depois seg 21/12" | `next_occurrence_on` gravado e usado na geração | Purchasing 10 §6.4 (`next_dates`, `due_today`) |
 | Situação Ativa/Inativa no lugar de pausar | `PATCH .../status` com `paused` | Purchasing 10 §4.5 |

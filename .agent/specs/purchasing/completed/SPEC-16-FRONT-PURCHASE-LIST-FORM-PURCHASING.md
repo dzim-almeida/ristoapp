@@ -34,7 +34,7 @@ Cadastrar e editar uma **lista de compra** (R-01): nome, descrição, situação
 
 **Fora do escopo**
 - Reordenar insumos: a ordem é a de inclusão (a API aceita a ordem, mas a tela não oferece arrastar, como a Purchasing 06).
-- Quantidade, unidade, embalagem ou fornecedor por insumo: a lista guarda só o insumo (decisão 2 do design).
+- Quantidade, unidade, fardo ou fornecedor por insumo: a lista guarda só o insumo (decisão 2 do design).
 - Horário, responsável, lembrete, fuso editável: fora (Purchasing 10 D2 e D4).
 - Ativar ou inativar direto do detalhe ou da lista, sem o formulário: fora (Purchasing 10 D11: a situação muda no Salvar).
 

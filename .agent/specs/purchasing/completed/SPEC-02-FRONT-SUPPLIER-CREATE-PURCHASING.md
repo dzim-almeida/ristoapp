@@ -26,7 +26,7 @@ A tela **Cadastrar fornecedor** em `/estoque/fornecedores/novo`: dados (nome e d
 
 **Dentro do escopo**
 - Rota `novo`, view, formulário com TanStack Form e zod, envio, erros por campo e na linha do vendedor.
-- Editor de vendedores no padrão das "Embalagens de compra" (`ItemPackagesList`): linhas com borda, Nome do vendedor, Telefone, escolha "Principal", lixeira, botão tracejado "Adicionar vendedor" e o contador "N de 10 vendedores".
+- Editor de vendedores no padrão das "Fardos de compra" (`ItemPackagesList`): linhas com borda, Nome do vendedor, Telefone, escolha "Principal", lixeira, botão tracejado "Adicionar vendedor" e o contador "N de 10 vendedores".
 - Aviso "Insumos e preços" e a saída com confirmação de descarte.
 - Depois de salvar, abre o Editar do fornecedor criado, com um aviso.
 

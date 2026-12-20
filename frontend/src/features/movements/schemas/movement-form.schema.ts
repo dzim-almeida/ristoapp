@@ -87,7 +87,7 @@ export const movementFormDefaults = (now: Date = new Date()): MovementFormValues
 
 const isWhole = (value: string) => /^\d+(\.0*)?$/.test(value)
 
-const CHOOSE_INPUT = 'Escolha a unidade ou a embalagem.'
+const CHOOSE_INPUT = 'Escolha a unidade ou o fardo.'
 const CHOOSE_UNIT = 'Escolha a unidade.'
 const REASON_RANGE = `O motivo deve ter de ${REASON_MIN} a ${REASON_MAX} caracteres.`
 
@@ -126,9 +126,9 @@ export function movementFormSchema(context: () => MovementContext | null, now: (
     if (quantity === null || compareDecimal(quantity, '0') <= 0) issue('quantity', 'Informe a quantidade.')
     else if (purchase && packageId) {
       // Whole packages, and a base quantity the API keeps exact (decision 41)
-      if (!isWhole(quantity)) issue('quantity', 'Informe a quantidade de embalagens sem casas decimais.')
+      if (!isWhole(quantity)) issue('quantity', 'Informe a quantidade de fardos sem casas decimais.')
       else if (item && chosen && !isExactInBase(multiplyDecimal(quantity, chosen.factor, 4), item.baseUnit)) {
-        issue('quantity', 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.')
+        issue('quantity', 'Com este fardo, a quantidade não fecha num valor exato do estoque. Lance pela unidade.')
       }
     } else if ((unit === 'g' || unit === 'ml') && !isWhole(quantity)) {
       issue('quantity', 'Em g e ml, informe a quantidade sem casas decimais.')

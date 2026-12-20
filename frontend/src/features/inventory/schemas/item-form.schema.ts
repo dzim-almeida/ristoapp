@@ -109,17 +109,17 @@ export function checkInitialStock(values: ItemFormValues, issue: Issue): void {
 
 /** Packages of the list: name, factor and unit of each row, no repeated names, up to 20. */
 export function checkPackages(values: ItemFormValues, issue: Issue): void {
-  if (values.packages.length > ITEM_LIMITS.packagesMax) issue('Cadastre no máximo 20 embalagens.', ['packages'])
+  if (values.packages.length > ITEM_LIMITS.packagesMax) issue('Cadastre no máximo 20 fardos.', ['packages'])
   const seen = new Set<string>()
   values.packages.forEach((row, index) => {
     const name = row.name.trim()
     const key = normalizeName(name)
-    if (!name) issue('Informe o nome da embalagem.', ['packages', index, 'name'])
+    if (!name) issue('Informe o nome do fardo.', ['packages', index, 'name'])
     else if (name.length > ITEM_LIMITS.packageNameMax) issue('O nome pode ter no máximo 60 caracteres.', ['packages', index, 'name'])
-    else if (seen.has(key)) issue('Já existe uma embalagem com este nome.', ['packages', index, 'name'])
+    else if (seen.has(key)) issue('Já existe um fardo com este nome.', ['packages', index, 'name'])
     seen.add(key)
     if (row.factorQuantity === null || !isPositive(row.factorQuantity)) {
-      issue('Informe quanto a embalagem contém.', ['packages', index, 'factorQuantity'])
+      issue('Informe quanto o fardo contém.', ['packages', index, 'factorQuantity'])
     } else if (above(row.factorQuantity, ITEM_LIMITS.factorMax)) {
       issue('O fator pode ser no máximo 99.999,999.', ['packages', index, 'factorQuantity'])
     }

@@ -65,7 +65,7 @@ Frame **Listas de compra 04 · Nova compra a partir da lista** (`2161:2818`), li
 | Fornecedor da linha | `items[].supplier` quando `problem` é `null` | Existe |
 | Referência "R$ 5,20/kg · do fornecedor" | `items[].reference_price`, `reference_source` | Existe |
 | "Última compra R$ 5,20/kg · 16/12" (linha aberta) | `items[].last_purchase.unit_price`, `date` | Existe |
-| Embalagens no "Unidade ou embalagem" | `items[].packages` | Existe |
+| Fardos no "Unidade ou fardo" | `items[].packages` | Existe |
 | **"Uso por dia" e "Previsão de acabar" na linha aberta** | — | **Não existe no detalhe da lista.** A linha da lista é como a da busca (Purchasing 06 `lineFromOption`: `stock` só com o saldo): mostra "—" até o primeiro salvamento, quando o `PurchaseItemOut` traz `stock` (Purchasing 02 Revisão 2). Sem pergunta: é o comportamento aprovado da linha da busca |
 | "CP-0047 · da lista {nome}" depois de salvar | `PurchaseOut.source_list.name` | Existe (Purchasing 11) |
 | Vendedor principal | `supplier.primary_vendor.name` (sem telefone, P3) | O editor lê do `GET /inventory/items/{id}/suppliers` ao abrir a linha (Purchasing 06), sem mudança |
@@ -270,7 +270,7 @@ Um rascunho com origem reaberto em `/compras/:purchaseId` (salvo antes) mostra o
 ## 14. Casos de teste
 
 **`utils.test.ts`**
-1. `lineFromListItem` sem `problem`: fornecedor, referência, embalagens, saldo, última compra e quantidade `''`.
+1. `lineFromListItem` sem `problem`: fornecedor, referência, fardos, saldo, última compra e quantidade `''`.
 2. `lineFromListItem` com `supplier_unavailable`: sem fornecedor; referência da última compra mantida.
 3. `draftFromList`: nome, descrição (`null` → `''`), linhas na ordem de `position`, insumo inativo fora e `leftOut` certo.
 4. `blankQuantityCount`: em branco e "0" contam; "1,5" não.
