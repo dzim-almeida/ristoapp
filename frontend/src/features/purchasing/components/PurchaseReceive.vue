@@ -2,15 +2,17 @@
 import { ArrowLeft } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, ref, toRef } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useQueryClient } from '@tanstack/vue-query'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { BaseAlert, BaseButton, BaseConfirmDialog } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseConfirmDialog, BaseSegmentedControl } from '@/shared/components'
 
 import { useDeliveryDraft } from '../composables/useDeliveryDraft'
 import { usePurchaseActions } from '../composables/usePurchaseActions'
 import { useReceiptActions } from '../composables/useReceiptActions'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
 import { useReceiveDelivery } from '../composables/useReceiveDelivery'
+import { ANALYSIS_VIEW_QUERY, PURCHASE_VIEW_LEGEND, PURCHASE_VIEW_OPTIONS, purchasingKeys } from '../constants'
 import { PURCHASES_LIST_ROUTE_NAME } from '../route'
 import type { Purchase, PurchaseItem, SupplierOrder } from '../types'
 import { canCancel, canClose, closedNotice, formatDate, formatDateTime, orderKey, orderLines, pendingLines, receiveProgress, sortOrders } from '../utils'
@@ -19,6 +21,7 @@ import CancelReceiptDialog from './CancelReceiptDialog.vue'
 import ClosePurchaseDialog from './ClosePurchaseDialog.vue'
 import ConfirmDeliveryDialog from './ConfirmDeliveryDialog.vue'
 import CorrectReceiptDialog from './CorrectReceiptDialog.vue'
+import PriceAnalysisPanel from './PriceAnalysisPanel.vue'
 import PurchaseActionsBar from './PurchaseActionsBar.vue'
 import PurchaseClosedNotice from './PurchaseClosedNotice.vue'
 import PurchaseStatusBadge from './PurchaseStatusBadge.vue'
@@ -30,6 +33,9 @@ const { purchase } = defineProps<{ purchase: Purchase }>()
 const emit = defineEmits<{ notice: [message: string, tone?: 'success' | 'danger'] }>()
 
 const phone = useMediaQuery('(max-width: 639px)')
+const route = useRoute()
+const router = useRouter()
+const queryClient = useQueryClient()
 const draft = useDeliveryDraft()
 const guard = useLeaveGuard(() => draft.isDirty.value)
 const receive = useReceiveDelivery(toRef(() => purchase.id), (message, tone) => emit('notice', message, tone))
@@ -52,6 +58,21 @@ const placedLine = computed(() => {
   return `${purchase.code}${when}${by}${closed}`
 })
 const notice = computed(() => closedNotice(purchase))
+
+// --- view switch of a completed purchase (Purchasing 19 §5, D1) ---------------------------------
+const switchable = computed(() => purchase.status === 'completed')
+const view = computed({
+  get: () => (switchable.value && route.query.vista === ANALYSIS_VIEW_QUERY ? 'analysis' : 'deliveries'),
+  set: (value: string) => {
+    const { vista: _previous, ...query } = route.query
+    void router.replace({ query: value === 'analysis' ? { ...query, vista: ANALYSIS_VIEW_QUERY } : query })
+  },
+})
+const showAnalysis = computed(() => view.value === 'analysis')
+/** The analysis answered 409: the purchase is not completed any more (e.g. cancelled in another tab). */
+function onNotCompleted(): void {
+  void queryClient.invalidateQueries({ queryKey: purchasingKeys.purchase(purchase.id) })
+}
 /** The admin adjusts receipts of a placed or completed purchase; never a cancelled one. */
 const adjustable = computed(() => purchase.status === 'placed' || purchase.status === 'completed')
 
@@ -173,8 +194,13 @@ async function reload(): Promise<void> {
       <p class="text-sm text-text-muted" data-part="subtitle">{{ placedLine }}</p>
     </header>
 
+    <BaseSegmentedControl v-if="switchable" v-model="view" :options="[...PURCHASE_VIEW_OPTIONS]" :legend="PURCHASE_VIEW_LEGEND" tone="brand" :block="phone" class="self-start" />
+
     <PurchaseClosedNotice v-if="notice" :text="notice.text" />
 
+    <PriceAnalysisPanel v-if="showAnalysis" :purchase-id="purchase.id" @not-completed="onNotCompleted" />
+
+    <template v-else>
     <BaseAlert v-if="receive.feedback.value?.modal && !modalOpen" tone="danger" live>{{ receive.feedback.value.modal }}</BaseAlert>
 
     <ReceiveSummaryCard
@@ -216,6 +242,7 @@ async function reload(): Promise<void> {
       @close="openClose"
       @cancel="openCancel"
     />
+    </template>
 
     <ClosePurchaseDialog
       v-model:open="closeOpen"

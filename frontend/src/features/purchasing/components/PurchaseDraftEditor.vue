@@ -9,8 +9,9 @@ import { BaseAlert, BaseButton, BaseConfirmDialog } from '@/shared/components'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
 import { usePurchaseDraftForm } from '../composables/usePurchaseDraftForm'
 import { useSavePurchaseDraft } from '../composables/useSavePurchaseDraft'
+import { FROM_LIST_CODE, FROM_LIST_UNSAVED } from '../constants'
 import { PURCHASES_LIST_ROUTE_NAME } from '../route'
-import type { DraftLine, ItemSupplier, Purchase, PurchaseItemOption } from '../types'
+import type { DraftLine, ItemSupplier, Purchase, PurchaseDraftValues, PurchaseItemOption } from '../types'
 import { formatDate, formatDateTime, lineFromOption } from '../utils'
 import PurchaseDataCard from './PurchaseDataCard.vue'
 import PurchaseDraftBar from './PurchaseDraftBar.vue'
@@ -18,7 +19,17 @@ import PurchaseItemsCard from './PurchaseItemsCard.vue'
 import RecommendationsCard from './RecommendationsCard.vue'
 import PurchaseStatusBadge from './PurchaseStatusBadge.vue'
 
-const { purchase = null } = defineProps<{ purchase?: Purchase | null }>()
+const {
+  purchase = null,
+  seed = null,
+  sourceList = null,
+} = defineProps<{
+  purchase?: Purchase | null
+  /** The values a purchase made from a list starts with (Purchasing 17); the form is dirty from the start. */
+  seed?: PurchaseDraftValues | null
+  /** The list of origin of a purchase not saved yet; once saved, the origin is the `source_list` of the purchase. */
+  sourceList?: { id: string | null; name: string } | null
+}>()
 
 const emit = defineEmits<{ notice: [message: string]; reload: [] }>()
 
@@ -29,21 +40,25 @@ defineSlots<{
 
 const phone = useMediaQuery('(max-width: 639px)')
 const purchaseRef = toRef(() => purchase)
-const form = usePurchaseDraftForm(purchaseRef)
+const form = usePurchaseDraftForm(purchaseRef, toRef(() => seed))
+/** Sent on the first POST only; becomes null when the list is deleted while the purchase is open (D6). */
+const sourceListId = ref<string | null>(sourceList?.id ?? null)
 const guard = useLeaveGuard(() => form.isDirty.value)
 const actions = useSavePurchaseDraft({
   purchase: purchaseRef,
   form,
   allowNextLeave: guard.allowNextLeave,
   announce: (message) => emit('notice', message),
+  sourceListId,
 })
 
 const feedback = computed(() => actions.feedback.value)
 const fields = computed(() => feedback.value?.fields ?? {})
 
 const subtitle = computed(() => {
-  if (!purchase) return 'Ainda não salva'
-  return `${purchase.code} · Criada por ${purchase.created_by_name} em ${formatDate(purchase.created_at)} · Salva às ${formatDateTime(purchase.updated_at).split(' às ')[1]}`
+  if (!purchase) return sourceList ? FROM_LIST_UNSAVED(sourceList.name) : 'Ainda não salva'
+  const origin = purchase.source_list ? FROM_LIST_CODE(purchase.code, purchase.source_list.name) : purchase.code
+  return `${origin} · Criada por ${purchase.created_by_name} em ${formatDate(purchase.created_at)} · Salva às ${formatDateTime(purchase.updated_at).split(' às ')[1]}`
 })
 
 // --- confirmations -------------------------------------------------------------------------------

@@ -262,7 +262,7 @@ async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: Creat
     normalized_name = normalize_name(payload.name)
     normalized_sku = normalize_sku(payload.sku)
     await check_item_uniqueness(session, ctx, normalized_name=normalized_name, normalized_sku=normalized_sku)
-    # Before any write: a missing or inactive supplier leaves nothing to undo (Inventory 57)
+    # Before any write: a missing or inactive supplier leaves nothing to undo (Inventory 58)
     locked_suppliers = await supplier_bridge.lock_new_item_suppliers(session, ctx, payload.suppliers) if payload.suppliers else {}
 
     display_factor = factor_to_base(payload.unit)

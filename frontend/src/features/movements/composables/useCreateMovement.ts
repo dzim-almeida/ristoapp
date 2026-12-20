@@ -52,7 +52,7 @@ export function toMovementFeedback(error: ApiError): MovementFeedback {
     case 'ITEM_NOT_FOUND':
       return { ...feedback, alert: 'Este insumo não existe mais.', dropItem: true }
     case 'PACKAGE_NOT_FOUND':
-      return { ...feedback, alert: 'Esta embalagem não existe mais. Escolha outra.', dropPackage: true, reloadItem: true }
+      return { ...feedback, alert: 'Este fardo não existe mais. Escolha outro.', dropPackage: true, reloadItem: true }
     case 'PACKAGE_INACTIVE':
       return { ...feedback, fields: { packageId: error.message }, dropPackage: true, reloadItem: true }
     case 'FORBIDDEN_ROLE':

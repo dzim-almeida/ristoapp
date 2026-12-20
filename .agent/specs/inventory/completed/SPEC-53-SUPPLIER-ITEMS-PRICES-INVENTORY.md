@@ -23,7 +23,7 @@
 
 ---
 
-> **Revisão 3 (2026-12-20) — cadastro do insumo ([Inventory 57](./SPEC-57-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md)):** `POST /items` também vincula fornecedores (com preço) na mesma transação do insumo, pelas mesmas regras de `stage_link`; as rotas por par e a gravação única não mudam.
+> **Revisão 3 (2026-12-20) — cadastro do insumo ([Inventory 58](./SPEC-58-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md)):** `POST /items` também vincula fornecedores (com preço) na mesma transação do insumo, pelas mesmas regras de `stage_link`; as rotas por par e a gravação única não mudam.
 
 ## 1. Objetivo
 
@@ -435,7 +435,7 @@ async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id
 | D7 | Troca de unidade base limpa o preço dos vínculos (histórico `base_unit_change`) | Preço por grama não vale por mililitro; a troca só existe em insumo recém-criado, sem compras |
 | D8 | Vínculo novo recusa insumo produzido, insumo inativo e fornecedor inativo; correção de preço aceita inativos | Produzido não é comprado (`SEMI_PREPARED_PURCHASE_NOT_ALLOWED`); inativo "não fica disponível para novas seleções" (documento original §6 e §9) |
 | D9 | Sem rota de leitura do histórico nesta spec | YAGNI: nenhuma tela da V2 lista o histórico; o vínculo devolve a última mudança. O design pode pedir a rota (revisão desta spec na fase 4) |
-| D10 | Até 20 fornecedores por insumo; lista do insumo sem paginação | `api-contract.md` §4.7 exige limite de negócio para lista sem paginação; 20 é o mesmo teto das embalagens |
+| D10 | Até 20 fornecedores por insumo; lista do insumo sem paginação | `api-contract.md` §4.7 exige limite de negócio para lista sem paginação; 20 é o mesmo teto dos fardos |
 | D11 | Ordem das travas insumo → fornecedor → vínculo em toda escrita de preço | Evita o impasse com a Entrada (§6.2.5) |
 | D12 | Bloco `items` da gravação única como diferença, até 100 operações, com as funções das rotas por par (Revisão 1) | Decisão do usuário no design (formulário único); a tabela do Editar é paginada; uma regra só para as duas portas |
 | D13 | Rota `item-options` com `is_linked` e `at_supplier_limit`, até 20 resultados (Revisão 1) | Q4 do design, recomendação A: a tela não sabe quais insumos já estão vinculados; o `GET /items` não pode usar fornecedor fora da fachada (52 §6.7) |

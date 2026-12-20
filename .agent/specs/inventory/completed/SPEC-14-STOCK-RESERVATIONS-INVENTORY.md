@@ -66,10 +66,10 @@ Dar ao estoque o conceito de **reserva**: uma quantidade de um insumo prometida 
 | `rules/backend-architecture.md` | alterar | §4: contrato do `inventory` com as reservas (§8) |
 
 Conferido no código:
-- `build_item_out` só é chamado por `get_item_out` (`services/items.py:346`); todas as escritas do insumo e das embalagens devolvem `get_item_out`, então ganham os campos novos sem outra mudança.
+- `build_item_out` só é chamado por `get_item_out` (`services/items.py:346`); todas as escritas do insumo e dos fardos devolvem `get_item_out`, então ganham os campos novos sem outra mudança.
 - `is_newly_created` (`services/items.py`) é usado por `get_item_out`, `change_base_unit` e `delete_item`.
 - `INSUFFICIENT_STOCK` (`errors.insufficient_stock`) continua para o saldo físico; o código novo só aparece quando o físico basta e o livre não.
-- Nenhum teste compara o conjunto exato de chaves do `ItemOut` (`grep "set(item) ==" tests/modules/inventory`: só categorias, embalagens e parecidos). Nenhum teste existente muda.
+- Nenhum teste compara o conjunto exato de chaves do `ItemOut` (`grep "set(item) ==" tests/modules/inventory`: só categorias, fardos e parecidos). Nenhum teste existente muda.
 - Nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
 
 ## 4. Contrato da API

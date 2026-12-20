@@ -34,6 +34,18 @@ export function groupStatus(group: Pick<GroupProgress, 'total' | 'counted' | 'ex
   return done >= group.total ? 'complete' : 'partial'
 }
 
+/** Every item of the group is counted or excluded; a group with no items has nothing left to count. */
+export function groupDone(group: Pick<GroupProgress, 'total' | 'counted' | 'excluded'>): boolean {
+  return group.counted + group.excluded >= group.total
+}
+
+/** The group that follows `groupId` in the order of the list (by position); null at the last one or when it is not in the list. */
+export function groupAfter(groups: GroupProgress[], groupId: string): GroupProgress | null {
+  const ordered = [...groups].sort((a, b) => a.position - b.position)
+  const index = ordered.findIndex((group) => group.id === groupId)
+  return index === -1 ? null : (ordered[index + 1] ?? null)
+}
+
 /** The badge of an item: excluded, pending, zero (total 0) or counted. */
 export function itemBadge(item: Pick<ExecutionItem, 'status' | 'total'>): ItemBadge {
   if (item.status === 'excluded') return 'excluded'

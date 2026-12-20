@@ -1,4 +1,4 @@
-"""Suppliers on the registration of an item under real concurrency (Inventory 57 §6.3, cases 15 and 16).
+"""Suppliers on the registration of an item under real concurrency (Inventory 58 §6.3, cases 15 and 16).
 
 Real sessions and commits; the first request keeps its critical read open for 0.3 s, so the second one
 always arrives while the first transaction is still open.
@@ -68,7 +68,7 @@ async def _race(first, second):
 
 
 async def test_two_registrations_with_the_same_suppliers_in_opposite_orders_do_not_deadlock(committed_company, monkeypatch):
-    """Inventory 57 · case 15."""
+    """Inventory 58 · case 15."""
     one, two = await _suppliers(committed_company, 2)
     slow_first_call(monkeypatch, supplier_repository, "get_supplier")
     headers = committed_company["admin"]
@@ -87,7 +87,7 @@ async def test_two_registrations_with_the_same_suppliers_in_opposite_orders_do_n
 
 
 async def test_a_registration_waits_for_the_inactivation_and_is_then_refused(committed_company, monkeypatch):
-    """Inventory 57 · case 16: the supplier of the registration is never linked after it was inactivated."""
+    """Inventory 58 · case 16: the supplier of the registration is never linked after it was inactivated."""
     [supplier] = await _suppliers(committed_company, 1)
     headers = committed_company["admin"]
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:

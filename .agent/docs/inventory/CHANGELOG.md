@@ -2,8 +2,8 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
-## 2026-12-20 — Inventory 58: fornecedores no cadastro do insumo (frontend)
-**Módulos afetados:** inventory (frontend). Usa a Inventory 57.
+## 2026-12-20 — Inventory 59: fornecedores no cadastro do insumo (frontend)
+**Módulos afetados:** inventory (frontend). Usa a Inventory 58.
 ### Adicionado
 - Seção "Fornecedores" no cadastro do insumo (`/estoque/novo`), depois das embalagens: busca de fornecedor ativo (só com 2 letras ou mais; os já escolhidos ficam desabilitados com "Já adicionado"), até 20 fornecedores com preço opcional por unidade de exibição e botão de remover.
 - `POST /items` leva `suppliers` só quando há fornecedor escolhido; o corpo sem fornecedor é o de hoje. Erros por linha (`SUPPLIER_INACTIVE`, `SUPPLIER_NOT_FOUND`, preço recusado) com o foco na linha; nada é criado em caso de erro.
@@ -12,7 +12,7 @@
 ### Verificado
 - Vitest inteiro, `vue-tsc -p tsconfig.app.json` e lint (ver o resumo). No navegador e contra a pilha real: não verificado.
 
-## 2026-12-20 — Inventory 57: fornecedores no cadastro do insumo (backend)
+## 2026-12-20 — Inventory 58: fornecedores no cadastro do insumo (backend)
 **Módulos afetados:** inventory (backend). Contrato do `POST /items` (campo opcional novo). Sem migração.
 ### Adicionado
 - `POST /inventory/items` aceita `suppliers` (`supplier_id` e `price` opcional por linha; até 20; sem repetido). O insumo, as embalagens, o saldo inicial e os vínculos com preço (com a primeira linha de histórico, origem `manual`) saem na mesma transação.
@@ -20,11 +20,37 @@
 - `errors.supplier_not_found` aceita `field`. A importação por planilha herda o campo vazio e não muda.
 ### Verificado
 - Suíte do backend inteira (`TEST_DB=local`, 3472 testes), inclusive os casos de concorrência (sem o `FOR SHARE` o caso 16 falha). Sem model nem migração: `alembic check` não rodado.
+## 2026-12-20 — Nomenclatura: "embalagem" do insumo passa a se chamar "fardo"
+**Módulos afetados:** inventory, transactions, purchasing, stock-count (textos exibidos ao usuário, mensagens da API, testes e docs). Sem rota, migração, campo da API nem identificador de código alterado (`package`, `package_id`, `PACKAGE_*` continuam em inglês).
+### Alterado
+- A embalagem de compra do insumo (que facilita a entrada e a contagem) agora é "fardo" em toda a interface: "Fardos de compra", "Adicionar fardo", "Novo fardo", "Nome do fardo", "Fardo / unidade" (Entrada), "Quantidade de fardos", "Valor total dos fardos", "Unidade ou fardo" (compras e contagem), avisos e histórico do insumo ("Fardo Lata alterado").
+- Mensagens da API ajustadas em gênero e número ("Fardo não encontrado.", "Este fardo está inativo…", "Informe a unidade ou o fardo, não os dois.", "Informe a quantidade de fardos sem casas decimais.").
+- Docs e specs (inclusive as concluídas) trazem o novo termo; o texto histórico foi só reescrito na terminologia, sem mudar decisão.
+### Mantido
+- "Embalagem" no sentido físico continua: "Tipo de embalagem" e "Preço da embalagem" da ficha técnica, categoria "Descartáveis e Embalagens", motivo de perda "Embalagem danificada" e o exemplo do relatório de vendas.
+
+## 2026-12-19 — Barra de ações flutuante (Inventory 57)
+**Módulos afetados:** inventory (frontend)
+### Alterado
+- Novo insumo e Detalhe do insumo usam a `BaseActionBar` fora do cartão. Importar insumos e Trocar unidade base ficam como estavam.
+- Os avisos de sucesso flutuam no rodapé (UI 20).
+
+## 2026-12-19 — Purchasing 14: o botão "Fornecedores" saiu da Visão Geral de Estoque (frontend)
+**Módulos afetados:** inventory (frontend), pedida pela [Purchasing 14](../../specs/purchasing/completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md).
+### Alterado
+- `InventoryView` perde o botão "Fornecedores" (Fornecedores passou para `/compras/fornecedores`, decisão 8 do design da Onda 3); `createInventoryRoutes` passa a receber só os redirecionamentos dos endereços antigos `/estoque/fornecedores…`.
+
+## 2026-12-19 — Inventory 55 Revisão 3: quantidade da última compra (backend)
+**Módulos afetados:** inventory (backend), pedida pela Purchasing 10. Sem rota, migração nem índice.
+### Adicionado
+- `LastPurchase.quantity_base`: a quantidade, na unidade-base, da mesma Entrada de `unit_cost` e `received_at` (a mais recente não estornada). O `supplier_id` continua o da última Entrada com fornecedor. Continuam duas consultas, qualquer que seja o número de insumos. Quem já lê `LastPurchase` ignora o campo novo.
+### Verificado
+- Casos 16 a 18 de `test_purchase_reads_public.py`; suítes do `inventory` e do `purchasing` verdes.
 
 ## 2026-12-19 — Inventory 56: fornecedores no detalhe do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Sem backend novo.
 ### Adicionado
-- Cartão "Fornecedores" no `ItemDetailView`, depois das embalagens e antes do histórico (admin e estoquista; o cozinheiro não o vê e a rota nunca é chamada no ramo dele): fornecedores vinculados com preço na unidade de exibição, data e origem da última mudança (a API não tem rota de histórico), "Vincular fornecedor", "Editar preço" e "Desvincular" com confirmação. Cada ação grava na hora pelas rotas por par e relê a lista; nada depende do "Salvar alterações" do formulário do insumo.
+- Cartão "Fornecedores" no `ItemDetailView`, depois dos fardos e antes do histórico (admin e estoquista; o cozinheiro não o vê e a rota nunca é chamada no ramo dele): fornecedores vinculados com preço na unidade de exibição, data e origem da última mudança (a API não tem rota de histórico), "Vincular fornecedor", "Editar preço" e "Desvincular" com confirmação. Cada ação grava na hora pelas rotas por par e relê a lista; nada depende do "Salvar alterações" do formulário do insumo.
 - Estados: carregando, vazio, erro com "Tentar novamente", insumo inativo e limite de 20 (botão desabilitado com a dica), fornecedor inativo (selo; editar preço e desvincular seguem), insumo produzido (só a nota "Insumos produzidos não têm fornecedor.").
 - Erros por `code` (vínculo já feito ou removido, fornecedor inativo ou inexistente, limite, insumo inativo, papel perdido, preço recusado).
 - `inventoryService`: `listItemSuppliers`, `searchSuppliers`, `linkSupplier`, `setSupplierPrice`, `unlinkSupplier`; schemas, chaves de cache e rótulos de origem **próprios da feature** (as features não se importam; a cópia da `purchasing` não foi tocada).

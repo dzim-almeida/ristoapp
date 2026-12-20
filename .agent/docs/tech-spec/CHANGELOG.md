@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Barra de ações flutuante (Tech-spec 22)
+**Módulos afetados:** tech-spec (frontend, `recipes`)
+### Alterado
+- O formulário da ficha usa a `BaseActionBar` (via `RecipeFormFooter`); Importar fichas fica como estava.
+
 ## 2026-12-13 — Abas sem contagem, do tamanho do texto, e sem tag de módulo (frontend)
 **Módulos afetados:** tech-spec (frontend, feature `recipes`)
 ### Alterado

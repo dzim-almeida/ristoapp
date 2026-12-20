@@ -8,11 +8,20 @@ import { usePurchaseItemOptions } from '../composables/usePurchaseItemOptions'
 import { PURCHASE_ITEM_OPTIONS_LIMIT, PURCHASE_ITEM_SEARCH_MIN_LENGTH, UNIT_LABELS } from '../constants'
 import type { PurchaseItemOption } from '../types'
 
-const { existingKeys = [], disabled = false, disabledHint = null } = defineProps<{
-  /** Items already in the purchase: they show "Já na compra". */
+const {
+  existingKeys = [],
+  disabled = false,
+  disabledHint = null,
+  placeholder = 'Buscar insumo por nome para adicionar à compra',
+  alreadyLabel = 'Já na compra',
+} = defineProps<{
+  /** Items already in the purchase (or the list): they show `alreadyLabel`. */
   existingKeys?: string[]
   disabled?: boolean
   disabledHint?: string | null
+  /** The texts of the purchase by default; the purchase list form gives its own (Purchasing 16 D8). */
+  placeholder?: string
+  alreadyLabel?: string
 }>()
 
 const emit = defineEmits<{ select: [option: PurchaseItemOption] }>()
@@ -32,7 +41,7 @@ const options = computed<ComboboxOption[]>(() =>
     return {
       value: option.item.id,
       label: option.item.name,
-      description: `${meta}${already ? ' · Já na compra' : ''}`,
+      description: `${meta}${already ? ` · ${alreadyLabel}` : ''}`,
       disabled: already,
     }
   }),
@@ -64,7 +73,7 @@ function choose(option: ComboboxOption | null): void {
         :disabled="disabled"
         :empty-text="emptyText"
         hint="Digite ao menos 2 letras."
-        placeholder="Buscar insumo por nome para adicionar à compra"
+        :placeholder="placeholder"
         search-only
         aria-label="Buscar insumo"
         @update:model-value="choose"

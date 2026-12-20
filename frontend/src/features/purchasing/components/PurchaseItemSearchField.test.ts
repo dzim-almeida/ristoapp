@@ -63,6 +63,21 @@ describe('PurchaseItemSearchField (Purchasing 06 §9.5)', () => {
     expect(optionNodes()[0]!.textContent).toContain('Já na compra')
   })
 
+  it('writes the texts it is given and, without them, those of the purchase (Purchasing 16 case 26)', async () => {
+    // case 26
+    vi.spyOn(purchaseService, 'listPurchaseItemOptions').mockResolvedValue([option()])
+    await mountField()
+    expect(wrapper!.get('input').attributes('placeholder')).toBe('Buscar insumo por nome para adicionar à compra')
+    wrapper!.unmount()
+
+    await mountField({ existingKeys: [TINS_REF.id], placeholder: 'Buscar insumo por nome para adicionar à lista', alreadyLabel: 'Já na lista' })
+    expect(wrapper!.get('input').attributes('placeholder')).toBe('Buscar insumo por nome para adicionar à lista')
+    await type('milho')
+
+    expect(optionNodes()[0]!.textContent).toContain('Já na lista')
+    expect(optionNodes()[0]!.textContent).not.toContain('Já na compra')
+  })
+
   it('explains that semi-prepared items do not enter purchases when nothing is found', async () => {
     // case 43
     vi.spyOn(purchaseService, 'listPurchaseItemOptions').mockResolvedValue([])

@@ -7,9 +7,9 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { line, purchase, recommendations } from '../purchase.fixtures'
+import { BOX, line, purchase, recommendations, TINS_REF } from '../purchase.fixtures'
 import { purchaseService } from '../service'
-import type { Purchase } from '../types'
+import type { Purchase, PurchaseDraftValues } from '../types'
 import PurchaseDraftEditor from './PurchaseDraftEditor.vue'
 
 let wrapper: VueWrapper | undefined
@@ -27,13 +27,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountEditor(saved: Purchase | null = null) {
+interface Origin {
+  seed?: PurchaseDraftValues | null
+  sourceList?: { id: string | null; name: string } | null
+}
+
+async function mountEditor(saved: Purchase | null = null, origin: Origin = {}) {
   if (!vi.isMockFunction(purchaseService.getRecommendations)) vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(0))
   events = { notice: [], reload: 0 }
   const stub = { render: () => null }
   const Editor = defineComponent({
     setup: () => () =>
-      h(PurchaseDraftEditor, { purchase: saved, onNotice: (m: string) => events.notice.push(m), onReload: () => (events.reload += 1) }),
+      h(PurchaseDraftEditor, { purchase: saved, ...origin, onNotice: (m: string) => events.notice.push(m), onReload: () => (events.reload += 1) }),
   })
   router = createRouter({
     history: createMemoryHistory(),
@@ -228,5 +233,54 @@ describe('PurchaseDraftEditor (Purchasing 06 §9.2)', () => {
     document.querySelector<HTMLButtonElement>('button[aria-label="Remover Insumo 1"]')!.click()
     await flushPromises()
     expect(document.querySelector('button[aria-label="Incluir Insumo 1 na compra"]')).toBeTruthy()
+  })
+
+  describe('made from a list (Purchasing 17 §9.2)', () => {
+    const LIST = { id: '11111111-1111-4111-8111-111111111111', name: 'Hortifrúti da semana' }
+    const seed = (): PurchaseDraftValues => ({
+      name: LIST.name,
+      description: '',
+      lines: [
+        line({ quantity: '' }),
+        line({ key: 'k2', item: { ...TINS_REF, id: 'k2', name: 'Lata', unit: 'un', base_unit: 'un' }, quantity: '', packages: [BOX], measure: 'unit:un' }),
+      ],
+    })
+
+    it('says where the purchase came from before saving', async () => {
+      // case 12
+      await mountEditor(null, { seed: seed(), sourceList: LIST })
+
+      expect(document.querySelector('header')!.textContent).toContain('Criada a partir da lista Hortifrúti da semana · ainda não salva')
+      expect(document.body.textContent).toContain('Alterações não salvas')
+      expect(nameInput().value).toBe('Hortifrúti da semana')
+    })
+
+    it('says "CP-0047 · da lista …" once saved', async () => {
+      // case 13
+      await mountEditor(purchase({ code: 'CP-0047', source_list: LIST }))
+
+      const text = document.querySelector('header')!.textContent
+      expect(text).toContain('CP-0047 · da lista Hortifrúti da semana · Criada por Marina Lopes')
+    })
+
+    it('counts the lines with a zero quantity in the footer and writes "0 kg" in the summary', async () => {
+      // case 14
+      await mountEditor(null, { seed: seed(), sourceList: LIST })
+
+      expect(document.body.textContent).toContain('2 insumos')
+      expect(document.body.textContent).toContain('2 com quantidade zerada')
+      expect(document.querySelector('[data-part="quantity"]')!.textContent).toContain('0 kg')
+    })
+
+    it('refuses to save while a quantity is blank: the message on the first line and no POST', async () => {
+      // case 15
+      const create = vi.spyOn(purchaseService, 'createPurchase')
+      await mountEditor(null, { seed: seed(), sourceList: LIST })
+
+      await click('Salvar rascunho')
+
+      expect(create).not.toHaveBeenCalled()
+      expect(document.querySelector(`[data-key="${line().key}"]`)!.textContent).toContain('Informe a quantidade.')
+    })
   })
 })

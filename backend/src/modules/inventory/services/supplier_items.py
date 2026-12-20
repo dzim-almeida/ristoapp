@@ -193,7 +193,7 @@ async def stage_link(
 async def lock_suppliers_of_new_item(
     session: AsyncSession, ctx: SecurityContext, suppliers: Sequence[NewItemSupplierRequest]
 ) -> dict[uuid.UUID, Supplier]:
-    """Inventory 57: before the item is written, locks the suppliers of its registration (shared, by id: the order
+    """Inventory 58: before the item is written, locks the suppliers of its registration (shared, by id: the order
     of the single save, Inventory 52 §6.2.7) and refuses the missing or inactive one at its row. The refusal comes
     before any write, so nothing of the item has to be undone."""
     locked: dict[uuid.UUID, Supplier] = {}
@@ -220,7 +220,7 @@ async def stage_links_of_new_item(
     suppliers: Sequence[NewItemSupplierRequest],
     locked: dict[uuid.UUID, Supplier],
 ) -> None:
-    """Inventory 57: links the locked suppliers to the new item, in the order of the list. The item is new:
+    """Inventory 58: links the locked suppliers to the new item, in the order of the list. The item is new:
     nobody else holds it, so item -> supplier -> link (§6.2.5) holds. No commit."""
     for index, row in enumerate(suppliers):
         await stage_link(

@@ -212,13 +212,13 @@ def item_inactive() -> AppError:
 
 def package_not_found() -> AppError:
     # Also for a package of another item or company
-    return NotFoundError(code="PACKAGE_NOT_FOUND", message="Embalagem não encontrada.")
+    return NotFoundError(code="PACKAGE_NOT_FOUND", message="Fardo não encontrado.")
 
 
 def package_inactive() -> AppError:
     return ConflictError(
         code="PACKAGE_INACTIVE",
-        message="Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.",
+        message="Este fardo está inativo. Escolha outro ou reative-o no cadastro do insumo.",
         field="package_id",
     )
 
@@ -292,7 +292,7 @@ def package_quantity_not_exact() -> AppError:
     # A fractional factor can leave a fraction of a gram: the balance must stay exact (decision 41)
     return _unprocessable(
         "PACKAGE_QUANTITY_NOT_EXACT",
-        "Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.",
+        "Com este fardo, a quantidade não fecha num valor exato do estoque. Lance pela unidade.",
         "quantity",
     )
 
@@ -300,21 +300,21 @@ def package_quantity_not_exact() -> AppError:
 def package_already_exists(field: str = "name") -> AppError:
     return ConflictError(
         code="PACKAGE_ALREADY_EXISTS",
-        message="Este insumo já tem uma embalagem com este nome.",
+        message="Este insumo já tem um fardo com este nome.",
         field=field,
     )
 
 
 def package_in_use() -> AppError:
     return ConflictError(
-        code="PACKAGE_IN_USE", message="Esta embalagem já foi usada em lançamentos. Inative-a."
+        code="PACKAGE_IN_USE", message="Este fardo já foi usado em lançamentos. Inative-o."
     )
 
 
 def package_limit_reached() -> AppError:
     return ConflictError(
         code="PACKAGE_LIMIT_REACHED",
-        message=f"Limite de {PACKAGES_PER_ITEM_MAX} embalagens por insumo atingido.",
+        message=f"Limite de {PACKAGES_PER_ITEM_MAX} fardos por insumo atingido.",
     )
 
 
@@ -588,7 +588,7 @@ def import_review_required() -> AppError:
 
 
 def supplier_not_found(field: str | None = None) -> AppError:
-    # Also for a supplier of another company: nothing about it is revealed. field: the row of a body (Inventory 57)
+    # Also for a supplier of another company: nothing about it is revealed. field: the row of a body (Inventory 58)
     return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.", field=field)
 
 

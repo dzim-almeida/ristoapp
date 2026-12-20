@@ -27,7 +27,7 @@ Papéis: Gerente = `admin`, Estoquista = `stockist`; cozinheiro sem acesso.
 
 - **A-01** Nova lista: busca direta no catálogo (nome ou código) que adiciona o insumo na seção "Insumos selecionados". (A §2)
 - **A-02** Tabela de recomendações (saldo abaixo do ideal ou do mínimo) com filtros de categoria, fornecedor e situação, e "Adicionar" individual. Os documentos proíbem "Adicionar todos"; o Figma mostra o botão. (A §2, §3)
-- **A-03** Insumos selecionados na mesma tela: quantidade, unidade ou embalagem, fornecedor (por pesquisa), vendedor (do fornecedor), observação, remover. (A §4)
+- **A-03** Insumos selecionados na mesma tela: quantidade, unidade ou fardo, fornecedor (por pesquisa), vendedor (do fornecedor), observação, remover. (A §4)
 - **A-04** Quantidade sugerida ao adicionar pela recomendação; manual ao adicionar pela busca. (A §5)
 - **A-05** Resumo com total de insumos e valor estimado (quantidade × preço de referência). (A §4, §5)
 - **A-06** Pop-up "Confirmar lista": revisão, exclusão por linha, paginação, total. (A §6)
@@ -90,7 +90,7 @@ Papéis: Gerente = `admin`, Estoquista = `stockist`; cozinheiro sem acesso.
 ## 7. O que já existe hoje
 
 - Placeholder `/compras` ("em desenvolvimento"). Sem backend de compras, sem fornecedor.
-- Entrada de estoque (`purchase`) em Movimentações: por unidade ou embalagem, custo médio móvel, `last_purchase_cost` e data do fato. Não guarda fornecedor.
+- Entrada de estoque (`purchase`) em Movimentações: por unidade ou fardo, custo médio móvel, `last_purchase_cost` e data do fato. Não guarda fornecedor.
 - Limites do insumo: só **mínimo e máximo**. Níveis: Sem estoque, Crítico, Baixo, Ideal, Excesso, Limites pendentes.
 - Semi-preparado não recebe entrada por compra.
 - Máscara e validação de telefone, só brasileiro.

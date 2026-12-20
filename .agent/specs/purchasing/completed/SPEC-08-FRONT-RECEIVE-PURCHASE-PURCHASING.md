@@ -27,7 +27,7 @@ A compra **Feita** em `/compras/:purchaseId`: o resumo do recebimento e um cart�
 
 **Fora do escopo**
 - Menu ⋯ da linha recebida (Corrigir valor, Cancelar recebimento), Concluir compra, Cancelar compra, a barra de ações no fim e a compra Concluída ou Cancelada em leitura: Purchasing 09. Nesta spec a linha recebida aparece sem o ⋯.
-- Receber em outra unidade ou embalagem: fora da Onda 2 (proposta §3.2, recomendação B).
+- Receber em outra unidade ou fardo: fora da Onda 2 (proposta §3.2, recomendação B).
 - Receber item a item fora de uma entrega: não existe (Purchasing 04 D11, D12).
 - Observação (`notes`) da entrega: o desenho não tem o campo; a tela não manda.
 - Origem "Compras" em Movimentações: Transactions 22.
@@ -353,7 +353,7 @@ Uma linha por pendente do Pedido:
 | Coluna | Conteúdo |
 |--------|----------|
 | Insumo | Nome e SKU |
-| Quantidade recebida | `BaseDecimalInput` (`places` 3; 0 em `g`, `ml`, `un` e embalagem), `suffix` com a unidade ou o nome da embalagem da linha, já com a quantidade pedida; abaixo, "Pedido: {quantidade}" em cinza quando diferente |
+| Quantidade recebida | `BaseDecimalInput` (`places` 3; 0 em `g`, `ml`, `un` e fardo), `suffix` com a unidade ou o nome do fardo da linha, já com a quantidade pedida; abaixo, "Pedido: {quantidade}" em cinza quando diferente |
 | Valor total pago | `BaseDecimalInput` (`places` 2, `fixed`, `suffix` "R$"), em branco |
 | Não veio | `BaseCheckbox` "Não veio" (rótulo acessível "Não veio: {insumo}"). Marcado: os dois campos ficam desabilitados e a linha esmaece, com "Fica pendente para outra entrega." |
 
@@ -402,7 +402,7 @@ Erros: §6.3.
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | A entrega manda todos os pendentes do Pedido, cada um em `received` ou `missed` | Purchasing 04 D11 (tudo ou nada); evita `DELIVERY_ITEMS_MISMATCH` por tela incompleta |
-| D2 | Quantidade na unidade ou embalagem da compra; sem troca de unidade | Desenho aprovado (proposta §3.2 B): o `PurchaseOut` não traz as embalagens ativas e o desenho só pede quantidade e valor |
+| D2 | Quantidade na unidade ou fardo da compra; sem troca de unidade | Desenho aprovado (proposta §3.2 B): o `PurchaseOut` não traz os fardos ativas e o desenho só pede quantidade e valor |
 | D3 | Só `total_value` | Purchasing 04 D13 e o desenho ("Valor total pago") |
 | D4 | Um registro por vez; os outros "Receber entrega" desabilitados | Desenho aprovado; uma entrega é uma ação de um fornecedor |
 | D5 | "Recebido por" é o usuário logado; a API grava o mesmo nome | Purchasing 04 §6.1 (`received_by_name = ctx.name`); o desenho tirou a escolha do responsável |
@@ -443,7 +443,7 @@ Erros: §6.3.
 3. `orderLines` e `deliveryLines` separam por entrega pelo `receipt.delivery_id`.
 4. `pendingNote` e `pendingBadge`: com `missed_delivery` → "não veio na entrega de 18/12" e "Pendente"; sem → SKU e "Aguardando".
 5. `deliveryTitle` e `deliveredText` (uma e duas entregas).
-6. `toDeliveryBody`: recebido por unidade e por embalagem, "Não veio" em `missed`, `supplier_id: null` no "Sem fornecedor", `received_at` com o fuso.
+6. `toDeliveryBody`: recebido por unidade e por fardo, "Não veio" em `missed`, `supplier_id: null` no "Sem fornecedor", `received_at` com o fuso.
 7. `deliveryTotal` soma só os que vieram.
 8. `toDeliveryErrors`: `received.1.total_value` cai na segunda linha **enviada** (não na segunda pendente); `received_at` vai para a data.
 9. `toInstant`: 31/02 e 24:00 inválidos; `nowParts` no formato da máscara.
@@ -488,7 +488,7 @@ Erros: §6.3.
 38. Linha recebida sem fornecedor mostra "Recebido sem fornecedor" no "Ver itens".
 
 **`components/DeliveryLinesEditor.test.ts`**
-39. Linhas com a quantidade pedida e o sufixo da unidade ou embalagem; valor em branco.
+39. Linhas com a quantidade pedida e o sufixo da unidade ou fardo; valor em branco.
 40. "Não veio" desabilita os campos e mostra "Fica pendente para outra entrega."
 41. "Total da entrega" soma os valores digitados dos que vieram.
 42. "Registrar entrega" com erro marca a linha e foca o primeiro campo; sem erro emite `register`.

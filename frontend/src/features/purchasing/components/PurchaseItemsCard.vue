@@ -7,7 +7,8 @@ import { formatMoney } from '@/shared/utils/decimal'
 
 import { PURCHASE_ITEMS_MAX } from '../schemas/purchase.schema'
 import type { DraftLine, ItemSupplier, PurchaseItemOption } from '../types'
-import { draftTotals } from '../utils'
+import { BLANK_QUANTITY_TEXT } from '../constants'
+import { blankQuantityCount, draftTotals } from '../utils'
 import PurchaseItemSearchField from './PurchaseItemSearchField.vue'
 import PurchaseLineRow from './PurchaseLineRow.vue'
 
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const totals = computed(() => draftTotals(lines))
+const blankCount = computed(() => blankQuantityCount(lines))
 const atLimit = computed(() => lines.length >= PURCHASE_ITEMS_MAX)
 const count = computed(() => `${lines.length} ${lines.length === 1 ? 'insumo' : 'insumos'}`)
 
@@ -84,6 +86,9 @@ function errorsOf(index: number): Record<string, string> {
       <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-subtle px-8 py-4">
         <p class="flex flex-wrap items-center gap-3 text-sm text-text-body">
           <span>{{ count }}</span>
+          <span v-if="blankCount > 0" class="inline-flex items-center gap-1.5 text-amber" data-part="blank-quantity">
+            <Info class="size-4" aria-hidden="true" />{{ BLANK_QUANTITY_TEXT(blankCount) }}
+          </span>
           <span v-if="totals.withoutPrice > 0" class="inline-flex items-center gap-1.5 text-amber">
             <Info class="size-4" aria-hidden="true" />{{ totals.withoutPrice }} sem preço, fora do total
           </span>

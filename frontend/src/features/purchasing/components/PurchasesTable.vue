@@ -8,7 +8,8 @@ import { formatMoney } from '@/shared/utils/decimal'
 
 import { PURCHASE_ROUTE_NAME } from '../route'
 import type { PurchaseListEntry, PurchaseTab } from '../types'
-import { formatDateTime, purchaseDateText, supplierNamesText } from '../utils'
+import { formatDateTime, purchaseDateText, sourceListText, supplierNamesText } from '../utils'
+import PurchaseRowMenu from './PurchaseRowMenu.vue'
 import PurchaseStatusBadge from './PurchaseStatusBadge.vue'
 
 const {
@@ -19,6 +20,7 @@ const {
   error = null,
   hasFilters = false,
   phone = false,
+  actionsDisabled = false,
 } = defineProps<{
   purchases: PurchaseListEntry[]
   tab?: PurchaseTab
@@ -31,12 +33,16 @@ const {
   hasFilters?: boolean
   /** Phone: rows as cards, without sideways scrolling. */
   phone?: boolean
+  /** A discard or a cancel is going on: the menus wait. */
+  actionsDisabled?: boolean
 }>()
 
 const emit = defineEmits<{
   clearFilters: []
   retry: []
   create: []
+  discard: [purchase: PurchaseListEntry]
+  cancel: [purchase: PurchaseListEntry]
 }>()
 
 const isDrafts = computed(() => tab === 'drafts')
@@ -47,6 +53,7 @@ const columns = computed<TableColumn[]>(() =>
         { key: 'items', label: 'Insumos', align: 'end' },
         { key: 'total', label: 'Total estimado', align: 'end' },
         { key: 'updated', label: 'Atualizado em' },
+        { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
       ]
     : [
         { key: 'name', label: 'Compra' },
@@ -55,6 +62,7 @@ const columns = computed<TableColumn[]>(() =>
         { key: 'total', label: 'Total estimado', align: 'end' },
         { key: 'date', label: 'Data' },
         { key: 'status', label: 'Situação' },
+        { key: 'actions', label: 'Ações', hideLabel: true, align: 'end' },
       ],
 )
 const link = (row: PurchaseListEntry) => ({ name: PURCHASE_ROUTE_NAME, params: { purchaseId: row.id } })
@@ -80,7 +88,7 @@ const link = (row: PurchaseListEntry) => ({ name: PURCHASE_ROUTE_NAME, params: {
           >
             {{ row.name }}
           </RouterLink>
-          <p class="mt-0.5 text-xs text-text-muted">{{ row.code }}</p>
+          <p class="mt-0.5 truncate text-xs text-text-muted" :title="sourceListText(row)">{{ sourceListText(row) }}</p>
         </div>
       </template>
       <template #cell-suppliers="{ row }">
@@ -103,6 +111,9 @@ const link = (row: PurchaseListEntry) => ({ name: PURCHASE_ROUTE_NAME, params: {
       <template #cell-status="{ row }">
         <PurchaseStatusBadge :purchase="row" />
       </template>
+      <template #cell-actions="{ row }">
+        <PurchaseRowMenu :purchase="row" :disabled="actionsDisabled" @discard="emit('discard', $event)" @cancel="emit('cancel', $event)" />
+      </template>
 
       <!-- Phone: one card per purchase (Purchasing 05 §9.2) -->
       <template #card="{ row }">
@@ -115,9 +126,12 @@ const link = (row: PurchaseListEntry) => ({ name: PURCHASE_ROUTE_NAME, params: {
             >
               {{ row.name }}
             </RouterLink>
-            <PurchaseStatusBadge v-if="!isDrafts" :purchase="row" />
+            <div class="flex shrink-0 items-center gap-1">
+              <PurchaseStatusBadge v-if="!isDrafts" :purchase="row" />
+              <PurchaseRowMenu :purchase="row" :disabled="actionsDisabled" @discard="emit('discard', $event)" @cancel="emit('cancel', $event)" />
+            </div>
           </div>
-          <p class="text-xs text-text-muted">{{ row.code }}</p>
+          <p class="truncate text-xs text-text-muted" :title="sourceListText(row)">{{ sourceListText(row) }}</p>
           <p v-if="!isDrafts" class="text-sm" :class="row.suppliers_count === 0 ? 'text-text-muted' : 'text-text'">
             {{ supplierNamesText(row.supplier_names, row.suppliers_count) }}
           </p>
@@ -139,7 +153,7 @@ const link = (row: PurchaseListEntry) => ({ name: PURCHASE_ROUTE_NAME, params: {
         <BaseEmptyState
           v-else-if="hasFilters"
           title="Nenhuma compra encontrada"
-          description="Ajuste a busca ou o filtro de situação."
+          description="Ajuste a busca, a situação, o período ou o fornecedor."
           as="h3"
         >
           <template #actions>

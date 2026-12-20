@@ -1,6 +1,7 @@
 // Base components of the design system (UI-01 to UI-09, UI 11 to 13, UI 17, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
+export { default as BaseActionBar } from './BaseActionBar/BaseActionBar.vue'
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
 export type { AlertTone } from './BaseAlert/BaseAlert.vue'
 export { default as BaseAvatar } from './BaseAvatar/BaseAvatar.vue'

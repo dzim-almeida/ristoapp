@@ -1,10 +1,10 @@
-# Inventory 58 — Fornecedores no cadastro do insumo (frontend)
+# Inventory 59 — Fornecedores no cadastro do insumo (frontend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-20) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 57](./SPEC-57-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) (`suppliers` no `POST /items`, atômico); [Inventory 56](./SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) (`useSupplierSearch`, `searchSuppliers`, formatadores e o padrão visual do cartão de fornecedores, na mesma feature); a tela `AddItemView` de hoje |
+| Dependências | [Inventory 58](./SPEC-58-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) (`suppliers` no `POST /items`, atômico); [Inventory 56](./SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) (`useSupplierSearch`, `searchSuppliers`, formatadores e o padrão visual do cartão de fornecedores, na mesma feature); a tela `AddItemView` de hoje |
 | Bloqueia     | — |
 | Referência   | [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-02; pedido do usuário em 2026-12-20; **sem frame no Figma** (desenho mínimo em §3, a aprovar com esta spec) |
 
@@ -12,7 +12,7 @@
 
 ## 1. Objetivo
 
-No cadastro do insumo (`/estoque/novo`), o admin e o estoquista podem **escolher os fornecedores** do insumo, com o preço opcional de cada um, antes de salvar. Ao salvar, o insumo e os vínculos são gravados juntos (Inventory 57): se um fornecedor for recusado, nada é criado e a tela mostra o erro na linha dele.
+No cadastro do insumo (`/estoque/novo`), o admin e o estoquista podem **escolher os fornecedores** do insumo, com o preço opcional de cada um, antes de salvar. Ao salvar, o insumo e os vínculos são gravados juntos (Inventory 58): se um fornecedor for recusado, nada é criado e a tela mostra o erro na linha dele.
 
 ## 2. Escopo
 
@@ -63,7 +63,7 @@ Seção no fim do formulário, antes do rodapé "Salvar Insumo", no padrão da s
 | `frontend/src/features/inventory/components/NewItemSuppliersSection.test.ts` | criar | Casos 20 a 32 |
 | `frontend/src/features/inventory/views/AddItemView.test.ts` | alterar | Casos 33 a 40 |
 
-Nenhum arquivo fora do `inventory`; `backend/` não muda (é a Inventory 57). `ItemFormValues` **não** muda (D2), então a edição do insumo e a troca de unidade base não são tocadas.
+Nenhum arquivo fora do `inventory`; `backend/` não muda (é a Inventory 58). `ItemFormValues` **não** muda (D2), então a edição do insumo e a troca de unidade base não são tocadas.
 
 **Testes existentes a conferir:** `useCreateItem.test.ts` (o `toFeedback` e o mapa de campos ganham chaves; os testes de hoje seguem iguais), `item-form.schema.test.ts` (`toCreateItemPayload(milho())` com `toEqual`: **não** muda, o corpo de hoje sai sem `suppliers`, pois quem junta a lista é `useCreateItem`), `AddItemView.test.ts` (a seção só consulta a API depois de 2 letras digitadas: nenhum spy novo é preciso) e `BaseUnitChangeView.test.ts` (usa `ITEM_FORM_FIELD_ORDER`, que ganha `'suppliers'` no fim: o filtro por chave segue igual).
 
@@ -172,7 +172,7 @@ Props: `rows: NewItemSupplier[]`, `unit: Unit | null`, `errors: ItemFieldErrors`
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Uma chamada só (`POST /items` com `suppliers`) | A abordagem atômica escolhida pelo usuário (2026-12-20), Inventory 57 |
+| D1 | Uma chamada só (`POST /items` com `suppliers`) | A abordagem atômica escolhida pelo usuário (2026-12-20), Inventory 58 |
 | D2 | A lista escolhida fica em estado local da tela, fora do TanStack Form e de `ItemFormValues` | `ItemFormValues` serve também à edição e à troca de unidade base; um array de objetos com busca não é campo de formulário e não se valida por `onChange` do schema |
 | D3 | Mudar a unidade limpa os preços (com aviso), mas mantém os fornecedores | O preço é por unidade de exibição: 24 por kg não é 24 por g; manter o número calado gravaria um preço errado |
 | D4 | Só fornecedor ativo na busca; erro de servidor por linha, sem apagar a escolha | Mesma regra da Inventory 56 (D9); a pessoa decide remover |
@@ -180,7 +180,7 @@ Props: `rows: NewItemSupplier[]`, `unit: Unit | null`, `errors: ItemFieldErrors`
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-`frontend/src/features/inventory/README.md`; `docs/inventory/CHANGELOG.md` e `SUMMARY.md`; `AGENT.md` §1 (`inventory` até Inventory 58); `docs/purchasing/SUMMARY.md` (menção). Nota de revisão na [Inventory 56](./SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md): "o cadastro também escolhe fornecedores (Inventory 58)".
+`frontend/src/features/inventory/README.md`; `docs/inventory/CHANGELOG.md` e `SUMMARY.md`; `AGENT.md` §1 (`inventory` até Inventory 59); `docs/purchasing/SUMMARY.md` (menção). Nota de revisão na [Inventory 56](./SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md): "o cadastro também escolhe fornecedores (Inventory 59)".
 
 ## 13. Critérios de aceite
 
@@ -191,7 +191,7 @@ Props: `rows: NewItemSupplier[]`, `unit: Unit | null`, `errors: ItemFieldErrors`
 - [ ] Erro de fornecedor mostra a mensagem na linha, leva o foco a ela e não cria o insumo.
 - [ ] Trocar a unidade limpa os preços e avisa; "Cadastrar outro" limpa a seção.
 - [ ] `vue-tsc -p tsconfig.app.json`, lint e `npm run test` inteiro sem falhas.
-- [ ] **Navegador (skill `verify`, 1280 e 390 px, com o backend da Inventory 57):** cadastrar com dois fornecedores (um com preço), com fornecedor inativado em outra aba entre a busca e o envio, e conferir o detalhe do insumo criado.
+- [ ] **Navegador (skill `verify`, 1280 e 390 px, com o backend da Inventory 58):** cadastrar com dois fornecedores (um com preço), com fornecedor inativado em outra aba entre a busca e o envio, e conferir o detalhe do insumo criado.
 
 ## 14. Casos de teste (Vitest; dados fictícios)
 

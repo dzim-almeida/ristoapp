@@ -12,7 +12,7 @@
 > **Revisão 2 (2026-12-18):** as fórmulas do §6.2 (consumo diário, saldo projetado e cobertura) vivem em `services/stock_projection.py` (funções puras), criado pela [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) Revisão 2, que as usa na linha do rascunho. `services/recommendations.py` importa de lá; as regras, os arredondamentos e os casos 01 a 14 não mudam.
 >
 > 1. **Vocabulário:** o que esta spec chamava de "pedido" é a **compra** (`CP-NNNN`; rota `/purchases`, Purchasing 02 Revisão 1). A lista alimenta a tela "Nova compra".
-> 2. **A sugestão não traz quantidade nem valor** (usuário: "não temos dados precisos para isso"). Saem `suggested_quantity`, `suggested_unit`, `suggested_package`, `reference_price`, `reference_source` e `estimated_total` da resposta, o arredondamento à embalagem e a leitura de embalagens. A linha entra na compra com a quantidade em branco e o fornecedor sugerido já preenchido.
+> 2. **A sugestão não traz quantidade nem valor** (usuário: "não temos dados precisos para isso"). Saem `suggested_quantity`, `suggested_unit`, `suggested_package`, `reference_price`, `reference_source` e `estimated_total` da resposta, o arredondamento à fardo e a leitura de fardos. A linha entra na compra com a quantidade em branco e o fornecedor sugerido já preenchido.
 > 3. **O que continua:** quais insumos entram (cobertura abaixo de 7 dias ou abaixo do mínimo), o consumo, o saldo projetado, a cobertura, o fornecedor sugerido, a ordem e o limite de 50. A tela mostra "Estoque" (`projected_balance`), "Uso médio" (`daily_consumption`), "Acaba em ~N dias" e a data prevista (`generated_at` + `coverage_days`; só texto de tela) e "Abaixo do mínimo" (`reasons`).
 > 4. **Regra do máximo:** deixa de ser teto de quantidade. Insumo com `max_stock` e saldo projetado **no máximo ou acima** fica de fora (D4, revisada).
 
@@ -183,7 +183,7 @@ Todos os cálculos de tempo em instantes UTC (`now`, `window_end`); nenhuma data
 | D2 | ~~Alvo = maior entre 7 dias e o mínimo~~ **(removida na Revisão 1)** | Sem quantidade sugerida não há alvo a calcular |
 | D3 | Sem consumo fica de fora mesmo abaixo do mínimo | Regra do usuário (V2 §8): "não recomendar insumo só por estar baixo" |
 | D4 | Entra, mas o saldo projetado já está no máximo → fica de fora | **(Revisão 1)** Sugerir um insumo que já está cheio é ruído; o máximo só exclui, não limita quantidade |
-| D5 | ~~Passo = menor embalagem ativa~~ **(removida na Revisão 1)** | A tela não mostra quantidade sugerida; a pessoa digita a quantidade (e a embalagem) na linha da compra |
+| D5 | ~~Passo = menor fardo ativa~~ **(removida na Revisão 1)** | A tela não mostra quantidade sugerida; a pessoa digita a quantidade (e o fardo) na linha da compra |
 | D6 | Limite de 50, com `total` | Lista sem paginação precisa de limite de negócio (`api-contract.md` §4.7); 50 cabe na seção "Insumos importantes" e cobre o urgente (menor cobertura primeiro) |
 | D7 | `NO_CONSUMPTION_BASE` vira estado da resposta, não erro HTTP | Uma leitura sem base não é falha; a tela mostra o aviso e segue com a busca manual (acordo §4 era esboço: "as specs fecham") |
 | D8 | Janela 14, dias-alvo 7, fixos em constantes | Decisão 19 e Q-02; sem tela de configuração (acordo §7) |

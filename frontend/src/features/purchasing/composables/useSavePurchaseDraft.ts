@@ -6,6 +6,7 @@ import { toApiError } from '@/shared/api/errors'
 
 import {
   DRAFT_SAVED_NOTICE,
+  LIST_GONE_ON_SAVE,
   PURCHASE_DISCARDED_NOTICE,
   PURCHASE_NOT_DRAFT_NOTICE,
   PURCHASE_PLACED_NOTICE,
@@ -32,6 +33,9 @@ export function toPurchaseFeedback(error: ReturnType<typeof toApiError>): Purcha
       return { ...feedback, notFound: true }
     case 'PURCHASE_NOT_DRAFT':
       return { ...feedback, alert: PURCHASE_NOT_DRAFT_NOTICE }
+    case 'PURCHASE_LIST_NOT_FOUND':
+      if ('source_list_id' in error.fields) return { ...feedback, alert: LIST_GONE_ON_SAVE }
+      break
     case 'VALIDATION_ERROR':
     case 'ITEM_NOT_FOUND':
     case 'SEMI_PREPARED_PURCHASE_NOT_ALLOWED':
@@ -71,6 +75,8 @@ export function useSavePurchaseDraft(options: {
   form: DraftForm
   allowNextLeave: () => void
   announce: (message: string) => void
+  /** The list the purchase came from (Purchasing 17): sent on the first POST only; it becomes `null` when the list is gone. */
+  sourceListId?: Ref<string | null>
 }) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -95,7 +101,7 @@ export function useSavePurchaseDraft(options: {
     }
     const saved = options.purchase.value ?? current
     if (saved === null) {
-      const created = await purchaseService.createPurchase(toCreateBody(values))
+      const created = await purchaseService.createPurchase(toCreateBody(values, options.sourceListId?.value ?? null))
       remember(created)
       form.reseed(created)
       options.allowNextLeave()
@@ -116,6 +122,8 @@ export function useSavePurchaseDraft(options: {
       await action()
     } catch (error) {
       feedback.value = toPurchaseFeedback(toApiError(error))
+      // The list of origin is gone: the next save keeps what was typed and goes without the origin (Purchasing 17 D6)
+      if (feedback.value.alert === LIST_GONE_ON_SAVE && options.sourceListId) options.sourceListId.value = null
       if (feedback.value.alert === PURCHASE_NOT_DRAFT_NOTICE && current) {
         void queryClient.invalidateQueries({ queryKey: purchasingKeys.purchase(current.id) })
       }

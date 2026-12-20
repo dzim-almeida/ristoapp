@@ -1,4 +1,4 @@
-"""Reads for the purchasing module (Inventory 55 §10, cases 01 to 15)."""
+"""Reads for the purchasing module (Inventory 55 §10, cases 01 to 18)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -180,6 +180,42 @@ async def test_entrada_of_a_purchase_counts(db_session, count_ctx, flour):
     last = (await get_last_purchases(db_session, count_ctx, [flour.id]))[flour.id]
 
     assert last.unit_cost == posted.unit_cost == Decimal("0.03500000")
+
+
+async def test_last_purchase_carries_the_quantity_in_base_units(db_session, count_ctx, flour, add_movement):
+    """Case 16 (Revision 3): the latest Entrada was 5 kg of an item in grams."""
+    await buy(add_movement, flour, "0.03000000", days=0, grams="5000")
+
+    last = (await get_last_purchases(db_session, count_ctx, [flour.id]))[flour.id]
+
+    assert last.quantity_base == Decimal("5000")
+
+
+async def test_quantity_comes_from_the_entrada_that_is_not_reversed(db_session, count_ctx, flour, add_movement):
+    """Case 17 (Revision 3): the latest Entrada was reversed; the earlier one had 2 kg."""
+    await buy(add_movement, flour, "0.03000000", days=0, grams="2000")
+    second = await buy(add_movement, flour, "0.03500000", days=1, grams="7000")
+    await add_movement(
+        flour, movement_type="reversal", reversal_of_id=second.id, quantity="-7000", reason="Errada",
+        total_value=Decimal("-245.00"), effective_at=T0 + timedelta(days=2),
+    )  # fmt: skip
+
+    last = (await get_last_purchases(db_session, count_ctx, [flour.id]))[flour.id]
+
+    assert (last.quantity_base, last.unit_cost, last.received_at) == (Decimal("2000"), Decimal("0.03000000"), T0)
+
+
+async def test_quantity_is_the_latest_entrada_even_without_supplier(
+    db_session, count_ctx, flour, make_supplier, add_movement
+):
+    """Case 18 (Revision 3): the latest Entrada (3 kg) has no supplier; the earlier one (1 kg) has F."""
+    supplier = await make_supplier(name="Alfa")
+    await buy(add_movement, flour, "0.03000000", days=0, supplier=supplier, grams="1000")
+    await buy(add_movement, flour, "0.03500000", days=1, grams="3000")
+
+    last = (await get_last_purchases(db_session, count_ctx, [flour.id]))[flour.id]
+
+    assert (last.quantity_base, last.supplier_id) == (Decimal("3000"), supplier.id)
 
 
 async def test_another_company_has_no_last_purchase_here(

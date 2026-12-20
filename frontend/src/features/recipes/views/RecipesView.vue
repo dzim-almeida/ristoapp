@@ -150,8 +150,8 @@ const deactivateOpen = computed({
       </div>
     </header>
 
-    <BaseAlert v-if="recipeImportNotice" tone="success" live>{{ recipeImportNotice }}</BaseAlert>
-    <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
+    <BaseAlert v-if="recipeImportNotice" floating tone="success" live>{{ recipeImportNotice }}</BaseAlert>
+    <BaseAlert v-if="actions.notice.value" :floating="actions.noticeTone.value === 'success'" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <RecipeGroupSwitch v-if="!device" v-model="tabGroup" />
 

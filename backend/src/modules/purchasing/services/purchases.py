@@ -66,6 +66,13 @@ async def _lock_draft(session: AsyncSession, ctx: SecurityContext, purchase_id, 
 
 
 async def create_purchase(session: AsyncSession, ctx: SecurityContext, payload: CreatePurchaseRequest) -> PurchaseOut:
+    source_list = None
+    if payload.source_list_id is not None:  # first, in the order of the deletion of the list (Purchasing 11 §6.1)
+        source_list = await repository.get_purchase_list_for_share(
+            session, company_id=ctx.company_id, list_id=payload.source_list_id
+        )
+        if source_list is None:
+            raise errors.purchase_list_not_found(field="source_list_id")
     built = await build_lines(session, ctx, payload.items)  # an error here leaves the counter untouched
     now = datetime.now(UTC)
     purchase = Purchase(
@@ -77,6 +84,8 @@ async def create_purchase(session: AsyncSession, ctx: SecurityContext, payload: 
         normalized_name=normalize_name(payload.name),
         description=payload.description,
         status=PurchaseStatus.DRAFT.value,
+        source_list_id=source_list.id if source_list is not None else None,
+        source_list_name=source_list.name if source_list is not None else None,
         created_at=now,
         updated_at=now,
     )

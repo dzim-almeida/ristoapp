@@ -111,15 +111,15 @@ describe('movement form schema', () => {
     const byPackage = (overrides: Partial<MovementFormValues>) =>
       values({ unit: null, packageId: BOX.id, cost: '1080', ...overrides })
     expect(errors(byPackage({ quantity: '1.5' }))).toEqual({
-      quantity: 'Informe a quantidade de embalagens sem casas decimais.',
+      quantity: 'Informe a quantidade de fardos sem casas decimais.',
     })
     expect(errors(byPackage({ packageId: JAR.id, quantity: '3' }))).toEqual({
-      quantity: 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.',
+      quantity: 'Com este fardo, a quantidade não fecha num valor exato do estoque. Lance pela unidade.',
     })
     expect(errors(byPackage({ packageId: OLD_BUNDLE.id, quantity: '1' }))).toEqual({
-      packageId: 'Escolha a unidade ou a embalagem.',
+      packageId: 'Escolha a unidade ou o fardo.',
     })
-    expect(errors(byPackage({ packageId: null, quantity: '1' }))).toEqual({ unit: 'Escolha a unidade ou a embalagem.' })
+    expect(errors(byPackage({ packageId: null, quantity: '1' }))).toEqual({ unit: 'Escolha a unidade ou o fardo.' })
     expect(errors(byPackage({ quantity: '2' }))).toEqual({})
   })
 

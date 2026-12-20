@@ -4,7 +4,7 @@ import { SUPPLIERS_PER_ITEM_MAX } from '../constants'
 import type { NewItemSupplier, SupplierOption } from '../types'
 
 /**
- * The suppliers chosen on the registration form (Inventory 58 §8.1). Local state of the screen, outside the
+ * The suppliers chosen on the registration form (Inventory 59 §8.1). Local state of the screen, outside the
  * TanStack Form: a list of objects found by a search is not a field, and `ItemFormValues` also serves the
  * edition and the base unit change (D2).
  */

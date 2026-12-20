@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 11 e 19; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-02, §8, §12; Figma **Pedidos 01 · Novo pedido** (`2112:1725`), cartão "Sugestão de Compras" (`2112:2234`) ([LINKS](../../../docs/purchasing/figma/LINKS.md), decisão 3 do usuário); [revisões da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md) §3; estados sem frame aprovados em 2026-12-18 |
 
+> **Revisão 1 (2026-12-19):** (pedido do usuário) o cartão passa da cor âmbar para a cor da marca em tom bem suave; as linhas têm colunas de largura fixa (Estoque, Uso médio, Previsão, Incluir) com o nome de cada coluna uma vez no cabeçalho, e no celular o nome fica sob o valor; as quantidades têm duas casas e a unidade `un` é sempre inteira (`6 un`, `3,70 kg/dia`).
+
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 03 (backend) estar implementada. Até lá, API simulada.
 
 ---
@@ -23,10 +25,10 @@ Mostrar no rascunho os **insumos que precisam ser comprados** (P-02, decisão 19
 - Leitura `GET /purchasing/purchases/recommendations`, schema, chave e consulta.
 - Os 4 primeiros e "Ver todas as N"; Incluir; a lista sem os insumos já na compra.
 - Estados: carregando, erro (sem travar o rascunho), sem base de consumo, nenhuma sugestão, todas já incluídas.
-- Linha incluída pela sugestão: estoque e uso já preenchidos; embalagens lidas ao abrir (§8.4).
+- Linha incluída pela sugestão: estoque e uso já preenchidos; fardos lidas ao abrir (§8.4).
 
 **Fora do escopo**
-- Quantidade, embalagem ou valor sugeridos: saíram (Purchasing 03 Revisão 1).
+- Quantidade, fardo ou valor sugeridos: saíram (Purchasing 03 Revisão 1).
 - Filtros, estratégias (Abastecer, Esvaziar, Ideal) e "Adicionar todos": fora do MVP (acordo §7; LINKS, divergências dos frames antigos).
 - Configurar janela e dias-alvo: acordo §7.
 - Mostrar a sugestão na compra Feita: o cartão só existe no rascunho.
@@ -64,18 +66,18 @@ frontend/src/features/purchasing/
 │   └── recommendation.schema.ts               # CRIAR — §7
 ├── composables/
 │   ├── useRecommendations.ts                  # CRIAR — a consulta
-│   └── useItemPackages.ts                     # CRIAR — embalagens de uma linha sem `packages` (§8.4)
+│   └── useItemPackages.ts                     # CRIAR — fardos de uma linha sem `packages` (§8.4)
 ├── components/
 │   ├── RecommendationsCard.vue                # CRIAR — o cartão (§9.1)
 │   ├── RecommendationsCard.test.ts            # CRIAR — casos 9 a 16
 │   ├── RecommendationRow.vue                  # CRIAR — uma sugestão (§9.2)
 │   ├── PurchaseDraftEditor.vue                # ALTERAR — preenche o slot `recommendations`
 │   ├── PurchaseDraftEditor.test.ts            # ALTERAR — casos 17 e 18
-│   ├── PurchaseLineRow.vue                    # ALTERAR — embalagens pelo `useItemPackages` quando a linha não as tem
+│   ├── PurchaseLineRow.vue                    # ALTERAR — fardos pelo `useItemPackages` quando a linha não as tem
 │   └── PurchaseLineRow.test.ts                # ALTERAR — caso 19
 ```
 
-Conferido (2026-12-18): o `RecommendationsOut` da Purchasing 03 Revisão 1 traz `generated_at`, `consumption_base`, `total` e `items[]` com `item`, `category`, `balance`, `projected_balance`, `daily_consumption`, `coverage_days`, `min_stock`, `max_stock`, `reasons`, `suggested_supplier`, `suggested_supplier_source` e `window`; **não** traz preço, última compra nem embalagens. `GET /inventory/items/{item_id}` devolve `ItemOut` com `packages[]` (`id`, `name`, `factor`, `factor_display`, `is_active`, `in_use`; `backend/src/modules/inventory/schemas/items.py:279`), para admin e estoquista.
+Conferido (2026-12-18): o `RecommendationsOut` da Purchasing 03 Revisão 1 traz `generated_at`, `consumption_base`, `total` e `items[]` com `item`, `category`, `balance`, `projected_balance`, `daily_consumption`, `coverage_days`, `min_stock`, `max_stock`, `reasons`, `suggested_supplier`, `suggested_supplier_source` e `window`; **não** traz preço, última compra nem fardos. `GET /inventory/items/{item_id}` devolve `ItemOut` com `packages[]` (`id`, `name`, `factor`, `factor_display`, `is_active`, `in_use`; `backend/src/modules/inventory/schemas/items.py:279`), para admin e estoquista.
 
 ---
 
@@ -179,7 +181,7 @@ lineFromRecommendation(rec): DraftLine
 
 ### 8.4. `useItemPackages(itemId, enabled)`
 
-`useQuery` com `purchasingKeys.itemPackages(itemId)` (chave nova: `['purchasing', 'item-packages', itemId]`), só quando a linha está aberta **e** `line.packages === null`. Enquanto carrega, o select de unidade mostra só as unidades; com erro, também, e a dica "Não foi possível carregar as embalagens." com "Tentar novamente". Depois de salvar, a linha passa a ter `packages` pela Revisão 2 da Purchasing 02.
+`useQuery` com `purchasingKeys.itemPackages(itemId)` (chave nova: `['purchasing', 'item-packages', itemId]`), só quando a linha está aberta **e** `line.packages === null`. Enquanto carrega, o select de unidade mostra só as unidades; com erro, também, e a dica "Não foi possível carregar os fardos." com "Tentar novamente". Depois de salvar, a linha passa a ter `packages` pela Revisão 2 da Purchasing 02.
 
 ### 8.5. `useRecommendations()`
 
@@ -228,7 +230,7 @@ Celular: o nome em cima; estoque, uso e o selo numa linha que quebra; "Incluir" 
 | Incluir | Linha nova na compra, sem chamar a API (vai no próximo salvar) |
 | Erro da leitura das sugestões | Estado de erro dentro do cartão (§9.1); o rascunho segue |
 | Cozinheiro | Não chega aqui (rota de Compras, Purchasing 05) |
-| Erro das embalagens | Só unidades no select, dica e "Tentar novamente" (§8.4) |
+| Erro dos fardos | Só unidades no select, dica e "Tentar novamente" (§8.4) |
 
 Nenhuma escrita nesta spec.
 
@@ -244,7 +246,7 @@ Nenhuma escrita nesta spec.
 | D4 | Tons `amber` para o cartão e os dois selos | O sistema não tem laranja à parte (UI-01); a spec vence o hex do frame |
 | D5 | Estados sem base, sem sugestão e todas incluídas mostram uma frase no cartão (o cartão não some) | Desenho aprovado (proposta §3.10): quem compra sabe que a sugestão existe e por que está vazia |
 | D6 | Erro da sugestão fica no cartão, sem travar o rascunho | A sugestão é ajuda; montar a compra não depende dela (T-03) |
-| D7 | Linha vinda da sugestão lê as embalagens ao abrir (`GET /inventory/items/{id}`) | A Purchasing 03 Revisão 1 tirou as embalagens da resposta; o preço vem dos fornecedores da linha (Purchasing 06 §8.3) |
+| D7 | Linha vinda da sugestão lê os fardos ao abrir (`GET /inventory/items/{id}`) | A Purchasing 03 Revisão 1 tirou os fardos da resposta; o preço vem dos fornecedores da linha (Purchasing 06 §8.3) |
 | D8 | `staleTime` de 5 minutos | A lista só muda com contagem e entrada; voltar à aba não precisa reler |
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
@@ -262,7 +264,7 @@ Nenhuma escrita nesta spec.
 - [x] "Incluir" põe o insumo na compra com o fornecedor sugerido e a quantidade em branco, e a sugestão some; remover a linha a traz de volta.
 - [x] "Ver todas as N" mostra todas e "Mostrar menos" volta às 4.
 - [x] Estados: carregando, erro com "Tentar novamente" sem travar o rascunho, sem base, nenhuma sugestão, todas incluídas.
-- [x] A linha incluída lê as embalagens ao abrir; com erro, oferece as unidades.
+- [x] A linha incluída lê os fardos ao abrir; com erro, oferece as unidades.
 - [x] Em 390 px as sugestões empilham, com "Incluir" em largura total.
 - [x] `npm run test`, `vue-tsc -p tsconfig.app.json` e `lint` passam; `check_harness` sem achados.
 - [x] Verificação no navegador contra o cartão do frame `2112:1725` em 1280, 768 e 390 px com a API simulada; pilha real **não verificada** até a Purchasing 03 (backend).
@@ -296,4 +298,4 @@ Nenhuma escrita nesta spec.
 18. Incluir uma sugestão acrescenta a linha aberta e a tira do cartão; remover a linha a devolve.
 
 **`components/PurchaseLineRow.test.ts` (acrescentar)**
-19. Linha sem `packages`: ao abrir, lê as embalagens e as acrescenta ao select; com erro, só as unidades e a dica.
+19. Linha sem `packages`: ao abrir, lê os fardos e as acrescenta ao select; com erro, só as unidades e a dica.

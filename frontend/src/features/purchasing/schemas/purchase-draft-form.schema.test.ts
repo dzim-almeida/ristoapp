@@ -35,7 +35,7 @@ describe('purchase draft form (Purchasing 06 §7.3)', () => {
   it('wants whole numbers in g, ml, un and packages, and lets 1.5 kg pass', () => {
     // case 18
     expect(issues({ ...base, lines: [line({ quantity: '1.5', measure: 'unit:g' })] })['lines.0.quantity']).toBe('Use um número inteiro de g.')
-    expect(issues({ ...base, lines: [line({ quantity: '1.5', measure: 'package:p' })] })['lines.0.quantity']).toBe('Use um número inteiro de embalagens.')
+    expect(issues({ ...base, lines: [line({ quantity: '1.5', measure: 'package:p' })] })['lines.0.quantity']).toBe('Use um número inteiro de fardos.')
     expect(issues({ ...base, lines: [line({ quantity: '1.500', measure: 'unit:kg' })] })).toEqual({})
   })
 

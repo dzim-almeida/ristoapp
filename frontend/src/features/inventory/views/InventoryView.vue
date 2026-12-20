@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { Layers, Plus, Truck, Upload } from '@lucide/vue'
+import { Layers, Plus, Upload } from '@lucide/vue'
 import { computed, nextTick, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseConfirmDialog, BaseTableFooter } from '@/shared/components'
-import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 
 import InventoryFilters from '../components/InventoryFilters.vue'
 import InventoryItemsTable from '../components/InventoryItemsTable.vue'
@@ -122,10 +121,6 @@ const confirmOpen = computed({
         <RouterLink v-slot="{ navigate }" :to="{ name: GROUPS_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Layers" class="w-full sm:w-auto" @click="navigate">Grupos</BaseButton>
         </RouterLink>
-        <!-- Suppliers live under Estoque until Wave 3 (Purchasing 01 revision 1); admin and stockist only -->
-        <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: SUPPLIERS_ROUTE_NAME }" custom>
-          <BaseButton variant="secondary" :leading-icon="Truck" class="w-full sm:w-auto" @click="navigate">Fornecedores</BaseButton>
-        </RouterLink>
         <RouterLink v-if="canEdit" v-slot="{ navigate }" :to="{ name: IMPORT_ITEMS_ROUTE_NAME }" custom>
           <BaseButton variant="secondary" :leading-icon="Upload" class="w-full sm:w-auto" @click="navigate">Importar insumos</BaseButton>
         </RouterLink>
@@ -135,7 +130,7 @@ const confirmOpen = computed({
       </div>
     </header>
 
-    <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
+    <BaseAlert v-if="actions.notice.value" :floating="actions.noticeTone.value === 'success'" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <BaseAlert v-if="pendingLimits" tone="warning" live data-part="pending-stock-limits">
       <div class="flex flex-wrap items-center gap-3">

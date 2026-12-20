@@ -158,7 +158,7 @@ export const HISTORY_PAGE_SIZE = 10
 export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
-export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
+export const PACKAGE_GONE_NOTICE = 'Este fardo não existe mais.'
 
 // --- counts and label reading (Inventory 32) -------------------------------------------------------
 
@@ -194,7 +194,7 @@ export const ITEM_SUPPLIER_NOTICES = {
 export const ITEM_SUPPLIERS_LOAD_ERROR = 'Não foi possível carregar os fornecedores.'
 export const ITEM_SUPPLIER_SAVE_ERROR = 'Não foi possível salvar. Tente novamente.'
 
-// --- suppliers on the registration (Inventory 58 §8.3) --------------------------------------------
+// --- suppliers on the registration (Inventory 59 §8.3) --------------------------------------------
 export const NEW_ITEM_SUPPLIERS_HINT =
   'Opcional. Escolha os fornecedores deste insumo e, se quiser, o preço de cada um. Dá para fazer isso depois, no detalhe do insumo.'
 export const NEW_ITEM_SUPPLIERS_EMPTY = 'Nenhum fornecedor escolhido.'

@@ -1,5 +1,23 @@
 // Fictitious data of the purchase screens, shared by their tests (Purchasing 06). Never imported by production code.
-import type { Delivery, DraftLine, ItemSupplier, Purchase, PurchaseItem, Receipt, SupplierOrder, PurchaseItemOption, Recommendation, Recommendations } from './types'
+import type {
+  Delivery,
+  DraftLine,
+  ItemSupplier,
+  Purchase,
+  PurchaseItem,
+  PurchaseListDetail,
+  PurchaseListItem,
+  PriceAnalysis,
+  PriceAnalysisLine,
+  PriceAnalysisOrder,
+  PriceAnalysisTotals,
+  PurchaseListRow,
+  Receipt,
+  SupplierOrder,
+  PurchaseItemOption,
+  Recommendation,
+  Recommendations,
+} from './types'
 
 export const FLOUR_REF = { id: '11111111-1111-4111-8111-111111111111', name: 'Farinha de trigo', sku: 'SEC-01', unit: 'kg', base_unit: 'g' } as const
 export const TINS_REF = { id: '22222222-2222-4222-8222-222222222222', name: 'Milho em lata', sku: null, unit: 'un', base_unit: 'un' } as const
@@ -61,6 +79,7 @@ export function purchase(fields: Partial<Purchase> = {}): Purchase {
     active_receipts: 0,
     items: [item()],
     orders: [],
+    source_list: null,
     ...fields,
   }
 }
@@ -95,6 +114,10 @@ export function option(fields: Partial<PurchaseItemOption> = {}): PurchaseItemOp
     reference_price: '3.5000',
     reference_source: 'supplier',
     last_purchase_price: '3.2000',
+    last_purchase: { quantity_display: '6.000', unit_price: '3.2000', date: '2026-12-12T13:00:00.000Z' },
+    projected_balance: null,
+    daily_consumption: null,
+    coverage_days: null,
     ...fields,
   }
 }
@@ -353,4 +376,238 @@ export function reversedFlour(): PurchaseItem {
   const old = placedPurchase().items[0]!
   const before = { ...old.receipt!, status: 'reversed' as const, reversed_at: '2026-12-19T12:00:00.000Z', reversed_by_name: 'Marina Lopes', reversal_reason: 'Entrega recusada na conferência' }
   return { ...old, status: 'cancelled', receipt: null, receipts: [before], cancel_reason: 'Entrega recusada na conferência', received_quantity_display: null, difference_display: null }
+}
+
+// Purchase lists (Purchasing 14 to 19): the responses of Purchasing 10 §5 with the Revision 2
+export const LIST_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+export const LIST_ORDER = {
+  id: '66666666-6666-4666-8666-666666666641',
+  code: 'CP-0041',
+  status: 'completed' as const,
+  receiving: false,
+  date: '2026-12-12T13:00:00.000Z',
+}
+
+export function purchaseListRow(fields: Partial<PurchaseListRow> = {}): PurchaseListRow {
+  return {
+    id: LIST_ID,
+    name: 'Hortifrúti da semana',
+    frequency: 'weekly',
+    weekdays: [1, 3, 6],
+    month_day: null,
+    status: 'active',
+    next_dates: ['2026-12-21', '2026-12-23'],
+    due_today: false,
+    items_count: 2,
+    last_purchase: LIST_ORDER,
+    supplier_names: ['Horta Verde', 'Alvorada'],
+    suppliers_count: 2,
+    updated_at: '2026-12-18T17:32:00.000Z',
+    ...fields,
+  }
+}
+
+export function purchaseListItem(fields: Partial<PurchaseListItem> = {}): PurchaseListItem {
+  return {
+    id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+    position: 0,
+    item: FLOUR_REF,
+    category: 'Secos',
+    balance: '6.000',
+    packages: [],
+    supplier: { id: SUPPLIER_REF.id, name: SUPPLIER_REF.name, is_active: true, primary_vendor: { name: 'Mariana Souza', phone: '11987654321' } },
+    supplier_source: 'last_purchase',
+    reference_price: '32.9000',
+    reference_source: 'last_purchase',
+    last_purchase: { quantity_display: '10.000', unit_price: '32.9000', date: '2026-12-12T13:00:00.000Z' },
+    problem: null,
+    projected_balance: null,
+    daily_consumption: null,
+    coverage_days: null,
+    ...fields,
+  }
+}
+
+export function purchaseListDetail(fields: Partial<PurchaseListDetail> = {}): PurchaseListDetail {
+  return {
+    id: LIST_ID,
+    name: 'Hortifrúti da semana',
+    description: null,
+    frequency: 'weekly',
+    weekdays: [1, 3, 6],
+    month_day: null,
+    starts_on: '2026-12-14',
+    timezone: 'America/Sao_Paulo',
+    status: 'active',
+    next_dates: ['2026-12-21', '2026-12-23'],
+    due_today: false,
+    items_count: 1,
+    items_with_problem: 0,
+    last_purchase: LIST_ORDER,
+    created_at: '2026-12-10T14:00:00.000Z',
+    created_by_name: 'Marina Lopes',
+    updated_at: '2026-12-18T17:32:00.000Z',
+    updated_by_name: 'Marina Lopes',
+    items: [purchaseListItem()],
+    ...fields,
+  }
+}
+
+// Price analysis (Purchasing 19): the numbers of the Figma frame "Compra 07"
+
+const uuid = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+export const ANALYSIS_PURCHASE_ID = uuid(900)
+export const ORDER_1_SUPPLIER = { id: uuid(901), name: 'Hortifrúti Boa Safra' }
+export const ORDER_2_SUPPLIER = { id: uuid(902), name: 'Laticínios Vale' }
+
+export const ANALYSIS_TOTALS: PriceAnalysisTotals = {
+  estimated_total: '236.00',
+  paid_total: '255.70',
+  difference: '19.70',
+  compared_estimated: '212.00',
+  compared_paid: '214.70',
+  price_impact: '2.70',
+  price_impact_percent: '1.3',
+  quantity_effect: '0.00',
+  without_reference_paid: '42.00',
+  not_received_estimated: '25.00',
+}
+
+export function analysisLine(fields: Partial<PriceAnalysisLine> = {}): PriceAnalysisLine {
+  return {
+    purchase_item_id: uuid(1000),
+    position: 0,
+    item: { id: uuid(2000), name: 'Tomate italiano', sku: 'H-008', unit: 'kg', base_unit: 'g' },
+    supplier: ORDER_1_SUPPLIER,
+    status: 'received',
+    cancel_reason: null,
+    ordered_quantity_display: '9.000',
+    received_quantity_display: '9.000',
+    received_at: '2026-12-14T10:00:00-03:00',
+    received_without_supplier: false,
+    corrected: false,
+    reference_price: '5.2000',
+    reference_source: 'supplier',
+    paid_unit_price: '5.6000',
+    unit_difference: '0.4000',
+    unit_difference_percent: '7.7',
+    estimated_total: '46.80',
+    estimated_for_received: '46.80',
+    paid_total: '50.40',
+    price_impact: '3.60',
+    ...fields,
+  }
+}
+
+export const TOMATO = analysisLine()
+export const POTATO = analysisLine({
+  purchase_item_id: uuid(1001),
+  position: 1,
+  item: { id: uuid(2001), name: 'Batata asterix', sku: 'H-011', unit: 'kg', base_unit: 'g' },
+  ordered_quantity_display: '10.000',
+  received_quantity_display: '10.000',
+  reference_price: null,
+  reference_source: null,
+  paid_unit_price: '4.2000',
+  unit_difference: null,
+  unit_difference_percent: null,
+  estimated_total: null,
+  estimated_for_received: null,
+  paid_total: '42.00',
+  price_impact: null,
+})
+export const CARROT = analysisLine({
+  purchase_item_id: uuid(1002),
+  position: 2,
+  item: { id: uuid(2002), name: 'Cenoura', sku: 'H-003', unit: 'kg', base_unit: 'g' },
+  ordered_quantity_display: '5.000',
+  received_quantity_display: '5.000',
+  reference_price: '3.0000',
+  paid_unit_price: '2.7000',
+  unit_difference: '-0.3000',
+  unit_difference_percent: '-10.0',
+  estimated_total: '15.00',
+  estimated_for_received: '15.00',
+  paid_total: '13.50',
+  price_impact: '-1.50',
+})
+export const ARUGULA = analysisLine({
+  purchase_item_id: uuid(1003),
+  position: 3,
+  item: { id: uuid(2003), name: 'Rúcula', sku: 'H-020', unit: 'kg', base_unit: 'g' },
+  status: 'cancelled',
+  cancel_reason: 'Fornecedor sem estoque na semana',
+  ordered_quantity_display: '10.000',
+  received_quantity_display: null,
+  received_at: null,
+  reference_price: '2.5000',
+  paid_unit_price: null,
+  unit_difference: null,
+  unit_difference_percent: null,
+  estimated_total: '25.00',
+  estimated_for_received: null,
+  paid_total: null,
+  price_impact: null,
+})
+export const CHEESE = analysisLine({
+  purchase_item_id: uuid(1004),
+  position: 4,
+  item: { id: uuid(2004), name: 'Queijo muçarela', sku: 'L-002', unit: 'kg', base_unit: 'g' },
+  supplier: ORDER_2_SUPPLIER,
+  ordered_quantity_display: '3.000',
+  received_quantity_display: '3.000',
+  reference_price: '12.0000',
+  paid_unit_price: '12.2000',
+  unit_difference: '0.2000',
+  unit_difference_percent: '1.7',
+  estimated_total: '36.00',
+  estimated_for_received: '36.00',
+  paid_total: '36.60',
+  price_impact: '0.60',
+})
+
+export const ANALYSIS_ORDER_1: PriceAnalysisOrder = {
+  supplier: ORDER_1_SUPPLIER,
+  estimated_total: '95.80',
+  paid_total: '114.90',
+  difference: '19.10',
+  compared_estimated: '61.80',
+  compared_paid: '63.90',
+  price_impact: '2.10',
+  price_impact_percent: '3.0',
+  quantity_effect: '0.00',
+  without_reference_paid: '42.00',
+  not_received_estimated: '25.00',
+}
+export const ANALYSIS_ORDER_2: PriceAnalysisOrder = {
+  supplier: ORDER_2_SUPPLIER,
+  estimated_total: '140.20',
+  paid_total: '140.80',
+  difference: '0.60',
+  compared_estimated: '36.00',
+  compared_paid: '36.60',
+  price_impact: '0.60',
+  price_impact_percent: '1.7',
+  quantity_effect: '0.00',
+  without_reference_paid: '0.00',
+  not_received_estimated: '0.00',
+}
+
+export function priceAnalysis(fields: Partial<PriceAnalysis> = {}): PriceAnalysis {
+  return {
+    purchase_id: ANALYSIS_PURCHASE_ID,
+    code: 'CP-0041',
+    name: 'Compra da semana',
+    placed_at: '2026-12-12T09:10:00-03:00',
+    completed_at: '2026-12-16T11:00:00-03:00',
+    totals: ANALYSIS_TOTALS,
+    items_count: 6,
+    compared_count: 5,
+    without_reference_count: 1,
+    cancelled_count: 1,
+    corrected_count: 0,
+    orders: [ANALYSIS_ORDER_1, ANALYSIS_ORDER_2],
+    items: [TOMATO, POTATO, CARROT, ARUGULA, CHEESE],
+    ...fields,
+  }
 }

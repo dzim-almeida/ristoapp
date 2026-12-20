@@ -122,8 +122,8 @@ describe('useCreateMovement', () => {
 
   it('points the package refusals to the panel (Transactions 09)', () => {
     // Transactions 09 · case 12
-    expect(toMovementFeedback(new ApiError(404, 'PACKAGE_NOT_FOUND', 'Embalagem não encontrada.'))).toEqual({
-      alert: 'Esta embalagem não existe mais. Escolha outra.',
+    expect(toMovementFeedback(new ApiError(404, 'PACKAGE_NOT_FOUND', 'Fardo não encontrado.'))).toEqual({
+      alert: 'Este fardo não existe mais. Escolha outro.',
       fields: {},
       dropItem: false,
       dropPackage: true,
@@ -132,7 +132,7 @@ describe('useCreateMovement', () => {
       dropSupplier: false,
       reloadSuppliers: false,
     })
-    const inactive = 'Esta embalagem está inativa. Escolha outra ou reative-a no cadastro do insumo.'
+    const inactive = 'Este fardo está inativo. Escolha outro ou reative-o no cadastro do insumo.'
     expect(toMovementFeedback(new ApiError(409, 'PACKAGE_INACTIVE', inactive, { package_id: inactive }))).toEqual({
       alert: null,
       fields: { packageId: inactive },
@@ -143,7 +143,7 @@ describe('useCreateMovement', () => {
       dropSupplier: false,
       reloadSuppliers: false,
     })
-    const notExact = 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.'
+    const notExact = 'Com este fardo, a quantidade não fecha num valor exato do estoque. Lance pela unidade.'
     expect(
       toMovementFeedback(new ApiError(422, 'PACKAGE_QUANTITY_NOT_EXACT', notExact, { quantity: notExact })).fields,
     ).toEqual({ quantity: notExact })

@@ -88,7 +88,7 @@ function typeCost(value: string | null): void {
   emit('update:cost', value)
 }
 
-const totalLabel = computed(() => (chosen ? 'Valor total das embalagens' : 'Valor total'))
+const totalLabel = computed(() => (chosen ? 'Valor total dos fardos' : 'Valor total'))
 
 // A total is not a unit price: switching clears the typed cost (as the item registration)
 const modes = computed<SegmentedOption[]>(() => [

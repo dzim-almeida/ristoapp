@@ -167,6 +167,27 @@ async def test_the_option_suggests_the_supplier_of_the_last_purchase(
     assert option["suggested_supplier"] == {"id": str(beta.id), "name": "Beta"}
     assert (option["suggested_supplier_source"], option["reference_price"], option["reference_source"]) == ("last_purchase", "40.0000", "supplier")
     assert option["last_purchase_price"] == "30.0000"
+    assert option["last_purchase"]["quantity_display"] == "1.000" and option["last_purchase"]["unit_price"] == "30.0000"
+    assert option["last_purchase"]["date"]
+
+
+async def test_the_option_carries_the_projection_of_the_consumption(client, as_admin, make_item, add_movement, count_world):
+    """An item picked in the search already shows its daily use and its forecast, as a saved line does."""
+    await _stocked_flour(make_item, add_movement, count_world)
+
+    [option] = (await client.get(f"{BASE}/item-options", params={"search": "far"}, headers=as_admin)).json()["data"]
+
+    assert (option["projected_balance"], option["daily_consumption"], option["coverage_days"]) == ("4.000", "1.000", "4.0")
+
+
+async def test_an_option_without_a_cycle_has_no_projection(client, as_admin, make_item, add_movement):
+    flour = await make_item(name="Farinha")
+    await add_movement(flour, quantity="6000")
+
+    [option] = (await client.get(f"{BASE}/item-options", params={"search": "far"}, headers=as_admin)).json()["data"]
+
+    assert (option["projected_balance"], option["daily_consumption"], option["coverage_days"]) == (None, None, None)
+    assert option["balance"] == "6.000" and option["last_purchase"] is None
 
 
 async def test_an_inactive_last_supplier_falls_to_the_lowest_price(

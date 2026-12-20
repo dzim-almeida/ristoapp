@@ -314,7 +314,7 @@ describe('AddItemView', () => {
   })
 })
 
-describe('AddItemView · suppliers (Inventory 58)', () => {
+describe('AddItemView · suppliers (Inventory 59)', () => {
   const A: SupplierOption = { id: '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b', name: 'Hortifrúti São José', is_active: true, primary_vendor: { name: 'Rafael Souza' } }
   const B: SupplierOption = { id: '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c', name: 'Laticínios Boa Vista', is_active: true, primary_vendor: null }
   const sectionVm = () => wrapper!.findComponent(NewItemSuppliersSection)

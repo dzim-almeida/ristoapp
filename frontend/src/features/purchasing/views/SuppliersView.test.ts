@@ -35,13 +35,13 @@ function page(items: SupplierListEntry[], meta: Partial<Paginated<SupplierListEn
 let wrapper: VueWrapper | undefined
 let router: Router
 
-async function mountView(path = '/estoque/fornecedores') {
+async function mountView(path = '/compras/fornecedores') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/estoque/fornecedores', name: 'estoque-fornecedores', component: { render: () => null } },
-      { path: '/estoque/fornecedores/novo', name: 'estoque-fornecedor-novo', component: { render: () => null } },
-      { path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: { render: () => null } },
+      { path: '/compras/fornecedores', name: 'compras-fornecedores', component: { render: () => null } },
+      { path: '/compras/fornecedores/novo', name: 'compras-fornecedor-novo', component: { render: () => null } },
+      { path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: { render: () => null } },
     ],
   })
   await router.push(path)
@@ -77,7 +77,7 @@ describe('SuppliersView (Purchasing 01 §9.5)', () => {
     expect(wrapper!.text()).toContain('Cadastre fornecedores e vendedores e mantenha o preço dos insumos que cada um vende.')
     await button('Cadastrar fornecedor')!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor-novo')
   })
 
   it('searches into the URL after the pause and "Limpar busca" removes the parameter', async () => {
@@ -100,7 +100,7 @@ describe('SuppliersView (Purchasing 01 §9.5)', () => {
   it('writes the chosen situation into the URL and goes back to page 1', async () => {
     // case 19
     const list = vi.spyOn(supplierService, 'listSuppliers').mockResolvedValue(page([supplier(1)], { page: 2, total_pages: 3, total_items: 50 }))
-    await mountView('/estoque/fornecedores?pagina=2')
+    await mountView('/compras/fornecedores?pagina=2')
 
     wrapper!.getComponent(SupplierFilters).vm.$emit('update:status', 'inactive')
     await flushPromises()
@@ -114,7 +114,7 @@ describe('SuppliersView (Purchasing 01 §9.5)', () => {
     // case 20
     vi.spyOn(supplierService, 'listSuppliers').mockResolvedValue(page([], { page: 5, total_items: 40, total_pages: 2 }))
 
-    await mountView('/estoque/fornecedores?pagina=5')
+    await mountView('/compras/fornecedores?pagina=5')
 
     expect(router.currentRoute.value.query).toEqual({ pagina: '2' })
   })
@@ -130,7 +130,7 @@ describe('SuppliersView (Purchasing 01 §9.5)', () => {
     ;(item as HTMLElement).click()
     await flushPromises()
 
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor')
     expect(router.currentRoute.value.params.supplierId).toBe(supplier(1).id)
   })
 

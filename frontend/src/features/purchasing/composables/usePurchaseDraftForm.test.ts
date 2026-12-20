@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 import { itemSupplier, line, purchase, SUPPLIER_REF, TINS_REF } from '../purchase.fixtures'
-import type { Purchase } from '../types'
+import type { Purchase, PurchaseDraftValues } from '../types'
 import { usePurchaseDraftForm } from './usePurchaseDraftForm'
 
 const empty = () => usePurchaseDraftForm(ref<Purchase | null>(null))
@@ -71,5 +71,47 @@ describe('usePurchaseDraftForm (Purchasing 06 §8.4)', () => {
     expect(() => form.reseed(purchase({ name: 'Nova' }))).not.toThrow()
     expect(() => form.snapshot()).not.toThrow()
     expect(form.baseline.value.lines[0]?.item.name).toBe('Farinha de trigo')
+  })
+})
+
+describe('usePurchaseDraftForm with a seed (Purchasing 17 §8.3)', () => {
+  const seedValues = (): PurchaseDraftValues => ({ name: 'Hortifrúti da semana', description: 'Toda segunda', lines: [line({ quantity: '' })] })
+
+  it('starts with the seed in the values, an empty baseline and a dirty form', () => {
+    // case 7
+    const form = usePurchaseDraftForm(ref<Purchase | null>(null), ref(seedValues()))
+
+    expect(form.values.name).toBe('Hortifrúti da semana')
+    expect(form.values.description).toBe('Toda segunda')
+    expect(form.lines.value.map((each) => each.key)).toEqual([line().key])
+    expect(form.baseline.value).toEqual({ name: '', description: '', lines: [] })
+    expect(form.isDirty.value).toBe(true)
+    expect(form.values.lines[0]).not.toBe(seedValues().lines[0])
+  })
+
+  it('takes a seed that arrives later once, and never overwrites what was already touched', async () => {
+    // case 8
+    const seed = ref<PurchaseDraftValues | null>(null)
+    const form = usePurchaseDraftForm(ref<Purchase | null>(null), seed)
+    expect(form.values.name).toBe('')
+    expect(form.isDirty.value).toBe(false)
+
+    seed.value = seedValues()
+    await nextTick()
+    expect(form.values.name).toBe('Hortifrúti da semana')
+    expect(form.isDirty.value).toBe(true)
+
+    form.values.name = 'Meu nome'
+    seed.value = { ...seedValues(), name: 'Outro' }
+    await nextTick()
+    expect(form.values.name).toBe('Meu nome')
+
+    const lateSeed = ref<PurchaseDraftValues | null>(null)
+    const touched = usePurchaseDraftForm(ref<Purchase | null>(null), lateSeed)
+    touched.values.name = 'Digitei antes'
+    lateSeed.value = seedValues()
+    await nextTick()
+    expect(touched.values.name).toBe('Digitei antes')
+    expect(touched.lines.value).toHaveLength(0)
   })
 })

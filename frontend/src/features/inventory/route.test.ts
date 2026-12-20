@@ -7,9 +7,8 @@ import { createMemoryHistory, type Router } from 'vue-router'
 import { installAuthGuard } from '@/features/auth/route'
 import { authService } from '@/features/auth/service'
 import type { AuthResponse, Role } from '@/features/auth/types'
-import { supplierRoutes } from '@/features/purchasing/route'
+import { SUPPLIER_EDIT_ROUTE_NAME, SUPPLIER_NEW_ROUTE_NAME, SUPPLIERS_ROUTE_NAME, supplierRedirectRoutes } from '@/features/purchasing/route'
 import { createAppRouter, NOT_FOUND_ROUTE_NAME, routes } from '@/router'
-import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
@@ -27,6 +26,9 @@ vi.mock('@/features/purchasing/views/SuppliersView.vue', () => ({ default: { ren
 vi.mock('@/features/purchasing/views/SupplierCreateView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SupplierEditView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/PurchasesView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/PurchaseListsView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/PurchaseListView.vue', () => ({ default: { render: () => null } }))
+vi.mock('@/features/purchasing/views/PurchaseListFormView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/auth/views/ForbiddenView.vue', () => ({ default: { render: () => null } }))
 
 function session(role: Role): AuthResponse {
@@ -203,33 +205,62 @@ describe('inventory route', () => {
   })
 })
 
-describe('supplier routes under Estoque (Purchasing 01 revision 1)', () => {
-  it('hangs "fornecedores" under estoque only when the extra children are handed over', () => {
-    // case 23
+describe('supplier routes under Compras (Purchasing 14)', () => {
+  const SUPPLIER_ID = '8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f'
+
+  it('hangs the three redirects under estoque only when they are handed over', () => {
+    // case 15
     const childPaths = (records: ReturnType<typeof createInventoryRoutes>) => (records[0]!.children ?? []).map((child) => child.path)
 
-    expect(childPaths(createInventoryRoutes(supplierRoutes))).toContain('fornecedores')
+    expect(childPaths(createInventoryRoutes(supplierRedirectRoutes))).toEqual(expect.arrayContaining(['fornecedores', 'fornecedores/novo', 'fornecedores/:supplierId']))
     expect(childPaths(inventoryRoutes)).not.toContain('fornecedores')
     expect(childPaths(inventoryRoutes)).toEqual(childPaths(createInventoryRoutes()))
+    expect(childPaths(createInventoryRoutes(supplierRedirectRoutes))).toEqual(expect.arrayContaining(childPaths(inventoryRoutes)))
   })
 
-  it.each(['admin', 'stockist'] as const)('opens the supplier list for a %s, inside Estoque', async (role) => {
-    // case 24
+  it('redirects the old list address to Compras and keeps the query', async () => {
+    // case 12
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+
+    await router.push('/estoque/fornecedores?busca=x&pagina=2')
+
+    expect(router.currentRoute.value.name).toBe(SUPPLIERS_ROUTE_NAME)
+    expect(router.currentRoute.value.path).toBe('/compras/fornecedores')
+    expect(router.currentRoute.value.query).toEqual({ busca: 'x', pagina: '2' })
+  })
+
+  it('redirects the old registration and edit addresses, keeping the supplier id', async () => {
+    // case 13
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+
+    await router.push('/estoque/fornecedores/novo')
+    expect(router.currentRoute.value.name).toBe(SUPPLIER_NEW_ROUTE_NAME)
+    expect(router.currentRoute.value.path).toBe('/compras/fornecedores/novo')
+
+    await router.push(`/estoque/fornecedores/${SUPPLIER_ID}`)
+    expect(router.currentRoute.value.name).toBe(SUPPLIER_EDIT_ROUTE_NAME)
+    expect(router.currentRoute.value.params.supplierId).toBe(SUPPLIER_ID)
+    expect(router.currentRoute.value.path).toBe(`/compras/fornecedores/${SUPPLIER_ID}`)
+  })
+
+  it.each(['admin', 'stockist'] as const)('opens the supplier list for a %s, inside Compras', async (role) => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session(role))
 
-    await router.push('/estoque/fornecedores')
+    await router.push('/compras/fornecedores')
     const { breadcrumb, activeName } = navigation(role)
 
     expect(router.currentRoute.value.name).toBe(SUPPLIERS_ROUTE_NAME)
-    // case 25
-    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Fornecedores'])
-    expect(activeName.value).toBe('estoque')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Fornecedores'])
+    expect(activeName.value).toBe('compras')
     expect(document.title).toBe('Fornecedores · RistoApp')
   })
 
-  it('keeps the cook out of the suppliers while Estoque stays open to them', async () => {
-    // case 24
+  it('keeps the cook out of the suppliers, at the new and at the old address, while Estoque stays open to them', async () => {
+    // case 14
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/compras/fornecedores')
+    expect(router.currentRoute.value.name).toBe('forbidden')
 
     await router.push('/estoque/fornecedores')
     expect(router.currentRoute.value.name).toBe('forbidden')
@@ -259,41 +290,40 @@ describe('supplier routes under Estoque (Purchasing 01 revision 1)', () => {
   })
 })
 
-describe('supplier registration route (Purchasing 02)', () => {
-  it('opens /estoque/fornecedores/novo for an admin with the breadcrumb of the revision 1, and not for the cook', async () => {
-    // Purchasing 02 · case 26
+describe('supplier registration route (Purchasing 02, moved to Compras by Purchasing 14)', () => {
+  it('opens /compras/fornecedores/novo for an admin with the breadcrumb under Compras, and not for the cook', async () => {
+    // case 14
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
-    await router.push('/estoque/fornecedores/novo')
+    await router.push('/compras/fornecedores/novo')
     const { breadcrumb } = navigation('admin')
 
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
-    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Fornecedores', 'Cadastrar fornecedor'])
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor-novo')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Fornecedores', 'Cadastrar fornecedor'])
     expect(document.title).toBe('Cadastrar fornecedor · RistoApp')
   })
 
   it('keeps the cook out of the registration page', async () => {
-    // Purchasing 02 · case 26
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
 
-    await router.push('/estoque/fornecedores/novo')
+    await router.push('/compras/fornecedores/novo')
 
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 })
 
-describe('supplier edit route (Purchasing 03)', () => {
-  const EDIT_PATH = '/estoque/fornecedores/8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f'
+describe('supplier edit route (Purchasing 03, moved to Compras by Purchasing 14)', () => {
+  const EDIT_PATH = '/compras/fornecedores/8b0e0f5e-6f0e-4d0a-9c7e-0a1b2c3d4e5f'
 
   it('opens the edit page with the static title "Fornecedor" in the breadcrumb, and "novo" still wins over the id', async () => {
     vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
 
     await router.push(EDIT_PATH)
     const { breadcrumb } = navigation('stockist')
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor')
-    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Fornecedores', 'Fornecedor'])
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Fornecedores', 'Fornecedor'])
 
-    await router.push('/estoque/fornecedores/novo')
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor-novo')
+    await router.push('/compras/fornecedores/novo')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor-novo')
   })
 
   it('keeps the cook out of the edit page', async () => {
@@ -301,6 +331,69 @@ describe('supplier edit route (Purchasing 03)', () => {
 
     await router.push(EDIT_PATH)
 
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+})
+
+describe('purchase list routes (Purchasing 15)', () => {
+  const LIST_PATH = '/compras/listas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+
+  it('opens /compras/listas and the list page, with the breadcrumbs under Compras, and "listas" does not fall into :purchaseId', async () => {
+    // case 34
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+
+    await router.push('/compras/listas')
+    let { breadcrumb } = navigation('stockist')
+    expect(router.currentRoute.value.name).toBe('compras-listas')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Listas de compra'])
+
+    await router.push(LIST_PATH)
+    ;({ breadcrumb } = navigation('stockist'))
+    expect(router.currentRoute.value.name).toBe('compras-listas-lista')
+    expect(router.currentRoute.value.params.listId).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Listas de compra', 'Lista de compra'])
+  })
+
+  it('keeps the cook out of both pages', async () => {
+    // case 34
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/compras/listas')
+    expect(router.currentRoute.value.name).toBe('forbidden')
+
+    await router.push(LIST_PATH)
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  })
+})
+
+describe('purchase list form routes (Purchasing 16)', () => {
+  const LIST_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+
+  it('opens /compras/listas/nova and /compras/listas/{id}/editar with the breadcrumbs under Compras, and "nova" is not taken for an id', async () => {
+    // case 40
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
+
+    await router.push('/compras/listas/nova')
+    let { breadcrumb } = navigation('stockist')
+    expect(router.currentRoute.value.name).toBe('compras-listas-nova')
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Listas de compra', 'Nova lista'])
+    expect(document.title).toBe('Nova lista · RistoApp')
+
+    await router.push(`/compras/listas/${LIST_ID}/editar`)
+    ;({ breadcrumb } = navigation('stockist'))
+    expect(router.currentRoute.value.name).toBe('compras-listas-editar')
+    expect(router.currentRoute.value.params.listId).toBe(LIST_ID)
+    expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Compras', 'Listas de compra', 'Lista de compra', 'Editar'])
+    expect(document.title).toBe('Editar · RistoApp')
+  })
+
+  it('keeps the cook out of both forms', async () => {
+    vi.spyOn(authService, 'refresh').mockResolvedValue(session('cook'))
+
+    await router.push('/compras/listas/nova')
+    expect(router.currentRoute.value.name).toBe('forbidden')
+
+    await router.push(`/compras/listas/${LIST_ID}/editar`)
     expect(router.currentRoute.value.name).toBe('forbidden')
   })
 })

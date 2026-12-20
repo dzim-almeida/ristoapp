@@ -8,7 +8,7 @@ import { BaseButton, BaseConfirmDialog } from '@/shared/components'
 import SupplierCreateForm from '../components/SupplierCreateForm.vue'
 import { useCreateSupplier } from '../composables/useCreateSupplier'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
-import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { SUPPLIERS_ROUTE_NAME } from '../route'
 
 const router = useRouter()
 const dirty = ref(false)

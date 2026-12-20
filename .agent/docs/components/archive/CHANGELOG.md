@@ -67,7 +67,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - `BaseSelect`: prop `action` e evento `action` (comando no fim da lista, que não vira valor); tipo `SelectAction` exportado no `index.ts`.
 - `BaseBadge`: tom `danger-solid` (vermelho sólido, texto branco), Revisão 5.
 - `BaseStatCard`: `h-full` (cards de uma linha com a mesma altura) e prop `suffix`, UI-05 Revisão 6.
-- `BaseDecimalInput`: abria vazio quando o formulário se preenchia durante a montagem (mínimo, máximo e fator da embalagem no detalhe do insumo), UI-05 Revisão 7.
+- `BaseDecimalInput`: abria vazio quando o formulário se preenchia durante a montagem (mínimo, máximo e fator do fardo no detalhe do insumo), UI-05 Revisão 7.
 ### Corrigido
 - `BaseOptionCard` sem ícone: o título sobe para a linha da marca do rádio, sem o espaço vazio acima dele (Revisão 4).
 ### Alterado

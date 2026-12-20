@@ -113,7 +113,7 @@ Prefixo `/api/v1/inventory`; admin e estoquista (a rota de Movimentações já �
 | `GET /items/{item_id}/suppliers` | — | `SuccessResponse[list[ItemSupplierOut]]` (até 20; ativos primeiro) | `ITEM_NOT_FOUND`, `FORBIDDEN_ROLE`, rede, 5xx: só mostram o estado "erro ao carregar" |
 | `POST /movements` (Entrada) | o corpo de hoje + `supplier_id` (UUID, opcional; ausente = sem fornecedor) | `201`, `MovementOut` (que agora traz `supplier`, ignorado pelo schema) | os de hoje + `SUPPLIER_NOT_FOUND` (`404`, `field: supplier_id`), `SUPPLIER_INACTIVE` (`409`, `field: supplier_id`), `SUPPLIER_NOT_LINKED` (`422`, `field: supplier_id`) |
 
-Ordem das recusas da API (Inventory 54 §4.1): as de hoje até a unidade e a embalagem; depois o fornecedor; depois o livro. Por isso um erro de fornecedor só aparece quando o resto do corpo é válido.
+Ordem das recusas da API (Inventory 54 §4.1): as de hoje até a unidade e o fardo; depois o fornecedor; depois o livro. Por isso um erro de fornecedor só aparece quando o resto do corpo é válido.
 
 ## 7. Schemas
 
@@ -188,7 +188,7 @@ export const SUPPLIER_GONE_MESSAGE = 'Este fornecedor não existe mais. Escolha 
 | `supplierOptionLabel(row)` | `"Hortifrúti São José — R$ 5,20 / kg"`; sem preço `"Hortifrúti São José — sem preço"` (`formatUnitCost(row.price, UNIT_LABELS[row.unit])`) |
 | `supplierPriceChange({ price, perDisplay }, supplier)` | Recebe o preço do fornecedor (`string \| null`) e o custo da Entrada **por unidade de exibição** (`string \| null`, 4 casas). `null` se `perDisplay` for `null` ou for igual ao preço atual (`compareDecimal` em 4 casas); `{ from: price, to: perDisplay }` se o fornecedor tem preço diferente; `{ from: null, to: perDisplay }` se não tem preço |
 
-O custo por unidade de exibição vem do `MovementCostSection`, que já calcula o preço por unidade ou embalagem digitada (`price`) e quantas unidades de exibição valem uma unidade ou embalagem digitada (`displayPerTyped`): `perDisplay = (Number(price) / Number(displayPerTyped)).toFixed(4)`, **a mesma conta** do "Equivale a …" que a seção já mostra (aviso só de leitura, D3 da Transactions 10; o valor gravado é o do backend). O aviso vale nos dois modos de custo (preço unitário e valor total): o `price` da seção já é "total ÷ quantidade" no modo total.
+O custo por unidade de exibição vem do `MovementCostSection`, que já calcula o preço por unidade ou fardo digitada (`price`) e quantas unidades de exibição valem uma unidade ou fardo digitada (`displayPerTyped`): `perDisplay = (Number(price) / Number(displayPerTyped)).toFixed(4)`, **a mesma conta** do "Equivale a …" que a seção já mostra (aviso só de leitura, D3 da Transactions 10; o valor gravado é o do backend). O aviso vale nos dois modos de custo (preço unitário e valor total): o `price` da seção já é "total ÷ quantidade" no modo total.
 
 ### 8.3. `useItemSuppliers(itemId, enabled)`
 
@@ -256,7 +256,7 @@ Prop nova opcional `supplier?: EntrySupplier | null` (padrão `null`). Só na En
 - [ ] A lista traz só os fornecedores **ativos e vinculados** ao insumo, com nome e preço por unidade de exibição, na ordem da API.
 - [ ] Sem fornecedor ativo vinculado: campo desabilitado, "Nenhum fornecedor ativo vinculado a este insumo." e o link "Vincular no detalhe do insumo".
 - [ ] Erro ao carregar: o texto e "Tentar novamente"; a Entrada continua registrável sem fornecedor.
-- [ ] Com fornecedor escolhido e custo diferente do preço dele, a linha "O preço de X passa de … para …" aparece sob o custo (nos modos preço unitário e valor total, por unidade e por embalagem); sem preço, "Esta entrada define o preço de X: …"; custo igual ao preço, vazio ou inválido: nada.
+- [ ] Com fornecedor escolhido e custo diferente do preço dele, a linha "O preço de X passa de … para …" aparece sob o custo (nos modos preço unitário e valor total, por unidade e por fardo); sem preço, "Esta entrada define o preço de X: …"; custo igual ao preço, vazio ou inválido: nada.
 - [ ] O corpo da Entrada leva `supplier_id` só quando há fornecedor; sem fornecedor o corpo é o de hoje, sem a chave.
 - [ ] Trocar de insumo ou de tipo volta o campo para "Sem fornecedor".
 - [ ] `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE` e `SUPPLIER_NOT_FOUND` mostram a mensagem sob o campo, limpam a escolha, releem a lista e **mantêm** o resto do formulário.
@@ -335,7 +335,7 @@ Prop nova opcional `supplier?: EntrySupplier | null` (padrão `null`). Só na En
 | 39 | Entrada por kg, fornecedor a R$ 5,20 / kg, custo 5,80 | "O preço de Hortifrúti São José passa de R$ 5,20 / kg para R$ 5,80 / kg." (`role="status"`) |
 | 40 | Fornecedor sem preço | "Esta entrada define o preço de Hortifrúti São José: R$ 5,80 / kg." |
 | 41 | Custo igual ao preço; custo vazio | Sem linha |
-| 42 | Por embalagem (Caixa 12 kg a R$ 72,00 → R$ 6,00 / kg) | A conta usa a embalagem: `para R$ 6,00 / kg` |
+| 42 | Por fardo (Caixa 12 kg a R$ 72,00 → R$ 6,00 / kg) | A conta usa o fardo: `para R$ 6,00 / kg` |
 | 43 | Modo "Valor total" (R$ 60,00 por 10 kg) | `para R$ 6,00 / kg` |
 | 44 | Sem fornecedor; Ajuste com aumento (com fornecedor, estado velho) | Nenhuma linha |
 

@@ -8,28 +8,31 @@ it is derived on read (Purchasing 02 Revision 1)."""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
+    SmallInteger,
     String,
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from src.modules.purchasing.constants import (
     ACTOR_NAME_MAX_LENGTH,
+    DEFAULT_TIMEZONE,
     ITEM_NAME_MAX_LENGTH,
     ITEM_SKU_MAX_LENGTH,
     MOVEMENT_CODE_MAX_LENGTH,
@@ -38,9 +41,11 @@ from src.modules.purchasing.constants import (
     PURCHASE_NAME_MAX_LENGTH,
     REASON_MAX_LENGTH,
     SUPPLIER_NAME_MAX_LENGTH,
+    TIMEZONE_MAX_LENGTH,
 )
 
 PURCHASE_UNIQUE_CODE_CONSTRAINT = "uq_purchases_company_code"
+PURCHASE_LIST_UNIQUE_NAME_CONSTRAINT = "uq_purchase_lists_company_name"
 RECEIPT_ACTIVE_INDEX = "uq_purchase_receipts_active_item"
 
 
@@ -64,6 +69,20 @@ class ReferenceSource(StrEnum):
 
     SUPPLIER = "supplier"
     LAST_PURCHASE = "last_purchase"
+
+
+class PurchaseListFrequency(StrEnum):
+    """Purchasing 10 D2: the calendar of the routines of the Contagem, without time nor responsible."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"  # weekdays: ISO 1 (Monday) to 7, at least one
+    BIWEEKLY = "biweekly"  # every 14 days from starts_on
+    MONTHLY = "monthly"  # month_day 1 to 31; the last day when the month is shorter
+
+
+class PurchaseListStatus(StrEnum):
+    ACTIVE = "active"
+    INACTIVE = "inactive"
 
 
 class ReceiptStatus(StrEnum):
@@ -110,6 +129,71 @@ class PurchaseCounter(Base):
     last_number: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
+class PurchaseList(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
+    """A shopping list (Purchasing 10): a name, an indicative calendar and the items the team always buys.
+    It generates nothing: "Fazer compra" opens the Nova compra from it (Purchasing 11). The next dates are
+    computed on read (D5), never stored. Weekdays are ISO (1 = Monday)."""
+
+    __tablename__ = "purchase_lists"
+    __table_args__ = (
+        UniqueConstraint("company_id", "normalized_name", name=PURCHASE_LIST_UNIQUE_NAME_CONSTRAINT),
+        # Target of the composite foreign keys of the items and of the purchases it originates
+        UniqueConstraint("company_id", "id", name="uq_purchase_lists_company_id"),
+        CheckConstraint("name <> ''", name="name_not_blank"),
+        CheckConstraint(f"frequency IN ({_values(PurchaseListFrequency)})", name="frequency_valid"),
+        CheckConstraint(f"status IN ({_values(PurchaseListStatus)})", name="status_valid"),
+        CheckConstraint(
+            "(frequency = 'weekly') = (weekdays IS NOT NULL) AND (weekdays IS NULL OR"
+            " (cardinality(weekdays) BETWEEN 1 AND 7 AND weekdays <@ ARRAY[1,2,3,4,5,6,7]::smallint[]))",
+            name="weekdays_match",
+        ),
+        CheckConstraint(
+            "(frequency = 'monthly') = (month_day IS NOT NULL) AND (month_day IS NULL OR month_day BETWEEN 1 AND 31)",
+            name="month_day_match",
+        ),
+        Index("ix_purchase_lists_company_status", "company_id", "status"),
+    )
+
+    name: Mapped[str] = mapped_column(String(PURCHASE_NAME_MAX_LENGTH), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(PURCHASE_NAME_MAX_LENGTH), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(PURCHASE_DESCRIPTION_MAX_LENGTH))
+    frequency: Mapped[str] = mapped_column(String(10), nullable=False)
+    weekdays: Mapped[list[int] | None] = mapped_column(ARRAY(SmallInteger))
+    month_day: Mapped[int | None] = mapped_column(SmallInteger)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    timezone: Mapped[str] = mapped_column(
+        String(TIMEZONE_MAX_LENGTH), nullable=False, server_default=text(f"'{DEFAULT_TIMEZONE}'")
+    )
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
+    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    updated_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+
+
+class PurchaseListItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """An item of a list, in order. Only the item: quantity, package and supplier come at purchase time
+    (Purchasing 10 D1)."""
+
+    __tablename__ = "purchase_list_items"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["company_id", "list_id"], ["purchase_lists.company_id", "purchase_lists.id"],
+            name="fk_purchase_list_items_list_purchase_lists", ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["company_id", "item_id"], ["inventory_items.company_id", "inventory_items.id"],
+            name="fk_purchase_list_items_item_inventory_items", ondelete="RESTRICT",
+        ),
+        UniqueConstraint("list_id", "position", name="uq_purchase_list_items_list_position"),
+        UniqueConstraint("list_id", "item_id", name="uq_purchase_list_items_list_item"),
+        CheckConstraint("position >= 0", name="position_not_negative"),
+        Index("ix_purchase_list_items_company_item", "company_id", "item_id"),
+    )  # fmt: skip
+
+    list_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    item_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+
+
 class Purchase(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
     """A purchase: CP-NNNN. A draft until "Feito"; deleted when discarded (the lines go with it)."""
 
@@ -121,9 +205,22 @@ class Purchase(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
         CheckConstraint(f"status IN ({_values(PurchaseStatus)})", name="status_valid"),
         CheckConstraint(_PURCHASE_STATUS_COLUMNS, name="status_columns"),
         CheckConstraint("name <> ''", name="name_not_blank"),
+        # The list that originated the purchase (Purchasing 10 §6.3); deleting the list clears the id first
+        # and the name copy stays (D8)
+        ForeignKeyConstraint(
+            ["company_id", "source_list_id"], ["purchase_lists.company_id", "purchase_lists.id"],
+            name="fk_purchases_source_list_purchase_lists", ondelete="RESTRICT",
+        ),
+        CheckConstraint("source_list_id IS NULL OR source_list_name IS NOT NULL", name="source_list_copy"),
         Index("ix_purchases_company_status_created", "company_id", "status", "created_at"),
         Index("ix_purchases_company_created", "company_id", "created_at"),
-    )
+        Index(
+            "ix_purchases_company_source_list", "company_id", "source_list_id",
+            postgresql_where=text("source_list_id IS NOT NULL"),
+        ),
+        # The period of the Visão Geral (Purchasing 12 §6.2)
+        Index("ix_purchases_company_placed", "company_id", "placed_at", postgresql_where=text("placed_at IS NOT NULL")),
+    )  # fmt: skip
 
     code_number: Mapped[int] = mapped_column(Integer, nullable=False)
     name: Mapped[str] = mapped_column(String(PURCHASE_NAME_MAX_LENGTH), nullable=False)
@@ -140,6 +237,8 @@ class Purchase(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Bas
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     cancelled_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
     cancel_reason: Mapped[str | None] = mapped_column(String(REASON_MAX_LENGTH))
+    source_list_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # opaque after the list is deleted
+    source_list_name: Mapped[str | None] = mapped_column(String(PURCHASE_NAME_MAX_LENGTH))  # copy at creation
 
 
 class PurchaseDelivery(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
@@ -194,6 +293,11 @@ class PurchaseItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
         UniqueConstraint("purchase_id", "position", name="uq_purchase_items_purchase_position"),
         UniqueConstraint("purchase_id", "item_id", name="uq_purchase_items_purchase_item"),
         Index("ix_purchase_items_company_item", "company_id", "item_id"),
+        # The supplier filter of the Visão Geral (Purchasing 12 §6.2)
+        Index(
+            "ix_purchase_items_company_supplier", "company_id", "supplier_id",
+            postgresql_where=text("supplier_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "(input_unit IS NULL) <> (package_id IS NULL)"
             " AND (package_id IS NULL) = (package_name IS NULL) AND (package_id IS NULL) = (package_factor IS NULL)",
@@ -270,6 +374,11 @@ class PurchaseReceipt(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMix
         Index(RECEIPT_ACTIVE_INDEX, "purchase_item_id", unique=True, postgresql_where=text("status = 'active'")),
         Index("ix_purchase_receipts_company_purchase", "company_id", "purchase_id"),
         Index("ix_purchase_receipts_company_delivery", "company_id", "delivery_id"),
+        # "Valor comprado no mês" of the Visão Geral (Purchasing 12 §6.3)
+        Index(
+            "ix_purchase_receipts_company_active_received", "company_id", "received_at",
+            postgresql_where=text("status = 'active'"),
+        ),
         CheckConstraint(f"status IN ({_values(ReceiptStatus)})", name="status_valid"),
         CheckConstraint(
             f"(status = 'reversed') = ({_filled(*_RECEIPT_REVERSAL)})"

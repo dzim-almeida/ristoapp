@@ -9,7 +9,7 @@ import { createMemoryHistory, RouterView, type Router, type RouteRecordRaw } fro
 import { installAuthGuard } from './features/auth/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME } from './features/production/route'
 import { authService } from './features/auth/service'
-import { purchaseService } from './features/purchasing/service'
+import { purchaseService, supplierService } from './features/purchasing/service'
 import type { AuthResponse } from './features/auth/types'
 import { CHUNK_RELOAD_KEY, createAppRouter, NOT_FOUND_ROUTE_NAME, routes, scrollBehavior } from './router'
 import { DEVICE_HOME_ROUTE_NAME, HOME_ROUTE_NAME } from './shared/layout/MainLayout/navigation'
@@ -352,11 +352,12 @@ describe('MainLayout with the real routes', () => {
     vi.unstubAllGlobals()
   })
 
-  async function open(path: string, accessRole: 'admin' | null = null): Promise<void> {
+  async function open(path: string, accessRole: 'admin' | 'stockist' | null = null): Promise<void> {
     // The purchase list loads its page when it opens and links to 'compras-nova', a route Purchasing 06 adds (Purchasing 05 D9)
     if (!router.hasRoute('compras-nova')) router.addRoute({ path: '/compras/nova', name: 'compras-nova', component: { render: () => null } })
     vi.spyOn(purchaseService, 'listPurchases').mockResolvedValue({ data: [], meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 } })
-    withSession()
+    if (accessRole === 'stockist') vi.spyOn(authService, 'refresh').mockResolvedValue({ ...SESSION, company: { ...SESSION.company, role: 'stockist' } })
+    else withSession()
     await router.push(path)
     mounted = mount(RouterView, {
       attachTo: document.body,
@@ -384,6 +385,17 @@ describe('MainLayout with the real routes', () => {
     expect(activeItems()).toEqual(['Compras'])
     expect(breadcrumb()).toEqual(['Início', 'Compras'])
     expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Compras') // Purchasing 05: no longer the placeholder
+  })
+
+  it('opens the suppliers inside Compras for the stockist, with Compras active (Purchasing 14 · case 17)', async () => {
+    vi.spyOn(supplierService, 'listSuppliers').mockResolvedValue({ data: [], meta: { page: 1, page_size: 20, total_items: 0, total_pages: 0 } })
+
+    await open('/compras/fornecedores', 'stockist')
+
+    expect(document.querySelector('main h1')?.textContent?.trim()).toBe('Fornecedores')
+    expect(activeItems()).toEqual(['Compras'])
+    expect(breadcrumb()).toEqual(['Início', 'Compras', 'Fornecedores'])
+    expect(document.title).toBe('Fornecedores · RistoApp')
   })
 
   it('has no active item on the not found page', async () => {

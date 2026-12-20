@@ -11,9 +11,9 @@
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Inventory 01 | [`SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md`](./completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) | Backend | Concluída | Estrutura do módulo, normalização de nomes, categorias (7 rotas), log de auditoria somente-inserção |
-| Inventory 02 | [`SPEC-02-ITEMS-LEDGER-INVENTORY.md`](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) | Backend | Concluída | Insumos, embalagens e livro-razão; cadastro com saldo inicial; custo médio móvel; nome parecido |
+| Inventory 02 | [`SPEC-02-ITEMS-LEDGER-INVENTORY.md`](./completed/SPEC-02-ITEMS-LEDGER-INVENTORY.md) | Backend | Concluída | Insumos, fardos e livro-razão; cadastro com saldo inicial; custo médio móvel; nome parecido |
 | Inventory 03 | [`SPEC-03-LIST-SUMMARY-INVENTORY.md`](./completed/SPEC-03-LIST-SUMMARY-INVENTORY.md) | Backend | Concluída | Lista de insumos (saldo, valor, faixas, filtros, ordenação) e resumo dos cards |
-| Inventory 04 | [`SPEC-04-ITEM-LIFECYCLE-INVENTORY.md`](./completed/SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) | Backend | Concluída | Edição, regra de valoração, status, troca de unidade base, exclusão, embalagens, histórico |
+| Inventory 04 | [`SPEC-04-ITEM-LIFECYCLE-INVENTORY.md`](./completed/SPEC-04-ITEM-LIFECYCLE-INVENTORY.md) | Backend | Concluída | Edição, regra de valoração, status, troca de unidade base, exclusão, fardos, histórico |
 | UI-05 | [`../components/SPEC-05-FORM-INPUTS-UI.md`](../components/completed/SPEC-05-FORM-INPUTS-UI.md) | Frontend | Concluída | Área de texto, campo decimal, alternador, card clicável, `decimal.ts` |
 | Inventory 05 | [`SPEC-05-FRONT-OVERVIEW-INVENTORY.md`](./completed/SPEC-05-FRONT-OVERVIEW-INVENTORY.md) | Frontend | Concluída | Tela `/estoque` |
 | Inventory 06 | [`SPEC-06-FRONT-CATEGORIES-INVENTORY.md`](./completed/SPEC-06-FRONT-CATEGORIES-INVENTORY.md) | Frontend | Concluída | Tela `/estoque/categorias` e diálogo de categoria |
@@ -66,7 +66,7 @@ Spec deste módulo na série de Contagens de estoque ([acordo](../../docs/stock-
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Concluída | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, embalagens por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
+| Inventory 27 | [`SPEC-27-STOCK-COUNT-READS-INVENTORY.md`](./completed/SPEC-27-STOCK-COUNT-READS-INVENTORY.md) | Backend | Concluída | Leituras para contagens no `public.py`: marcador do livro-razão com saldo e custo, fardos por insumo, ids dos insumos ativos e `sku` no `StockItemInfo` |
 
 ## 2. Dependências
 
@@ -196,5 +196,6 @@ Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 56 — Fornecedores no detalhe do insumo](./completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) | Frontend | Concluída (2026-12-19) | Cartão "Fornecedores" no `ItemDetailView`: lista com preço, data e origem da última mudança; vincular, editar preço e desvincular pelas rotas por par (V2 I-01, I-02 e I-05) |
-| [Inventory 57 — Fornecedores no cadastro do insumo (backend)](./completed/SPEC-57-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Backend | Concluída (2026-12-20) | `suppliers` no `POST /items`, atômico: insumo, embalagens, saldo e vínculos com preço em uma transação |
-| [Inventory 58 — Fornecedores no cadastro do insumo (frontend)](./completed/SPEC-58-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Frontend | Concluída (2026-12-20) | Seção "Fornecedores" no cadastro: busca de fornecedor ativo, preço opcional, até 20, erros por linha |
+| [Inventory 58 — Fornecedores no cadastro do insumo (backend)](./completed/SPEC-58-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Backend | Concluída (2026-12-20) | `suppliers` no `POST /items`, atômico: insumo, embalagens, saldo e vínculos com preço em uma transação |
+| [Inventory 59 — Fornecedores no cadastro do insumo (frontend)](./completed/SPEC-59-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Frontend | Concluída (2026-12-20) | Seção "Fornecedores" no cadastro: busca de fornecedor ativo, preço opcional, até 20, erros por linha |
+| [Inventory 57 — Barra de ações em Novo insumo e Detalhe do insumo](./completed/SPEC-57-FRONT-ACTION-BAR-INVENTORY.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante nas duas telas; Importar e Trocar unidade ficam de fora |

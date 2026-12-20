@@ -173,9 +173,7 @@ const unlinkExplanationOpen = computed({
 
     <!-- Floats over the bottom of the screen: the message does not push the filters and the table (audit ENH-003).
          It clears itself after a few seconds (useCategoryActions) -->
-    <div v-if="actions.notice.value" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
-      <BaseAlert class="pointer-events-auto shadow-popover" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
-    </div>
+    <BaseAlert v-if="actions.notice.value" floating :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 id="recipe-categories-title" tabindex="-1" class="sr-only">Categorias de {{ groupLabel }}</h2>

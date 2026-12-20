@@ -79,7 +79,7 @@ async function typeText(name: string, text: string) {
 }
 
 async function addPackage(name: string, factor: string) {
-  await wrapper!.findAll('button').find((button) => button.text().includes('Adicionar embalagem'))!.trigger('click')
+  await wrapper!.findAll('button').find((button) => button.text().includes('Adicionar fardo'))!.trigger('click')
   await flushPromises()
   const index = wrapper!.findAll('[data-part="package-row"]').length - 1
   await typeText(`packages[${index}].name`, name)
@@ -256,7 +256,7 @@ describe('ItemStockSection and packages', () => {
     await addPackage('Lata', '1,2')
     await choose('Unidade', 'package:0')
 
-    await wrapper!.get('button[aria-label="Remover embalagem Lata"]').trigger('click')
+    await wrapper!.get('button[aria-label="Remover fardo Lata"]').trigger('click')
     await flushPromises()
 
     expect(select('Unidade').props('modelValue')).toBe('unit:kg')
@@ -358,7 +358,7 @@ describe('ItemStockSection and packages', () => {
     // case 29
     await mountForm()
 
-    expect(wrapper!.get('[data-field="packages"]').text()).toContain('Escolha a unidade de medida para cadastrar embalagens.')
+    expect(wrapper!.get('[data-field="packages"]').text()).toContain('Escolha a unidade de medida para cadastrar fardos.')
     expect(select('Unidade').props('disabled')).toBe(true)
   })
 
@@ -367,11 +367,11 @@ describe('ItemStockSection and packages', () => {
     await mountForm()
     await choose('Escolha a unidade', 'kg')
 
-    await wrapper!.findAll('button').find((button) => button.text().includes('Adicionar embalagem'))!.trigger('click')
+    await wrapper!.findAll('button').find((button) => button.text().includes('Adicionar fardo'))!.trigger('click')
     await flushPromises()
 
     const row = wrapper!.get('[data-part="package-row"]')
-    expect(row.get('[data-field="packages[0].name"] label').text()).toBe('Nome da embalagem')
+    expect(row.get('[data-field="packages[0].name"] label').text()).toBe('Nome do fardo')
     expect(row.findAll('span[aria-hidden="true"]').some((span) => span.text() === '1')).toBe(false)
   })
 
@@ -379,7 +379,7 @@ describe('ItemStockSection and packages', () => {
     // case 30
     await mountForm()
     await choose('Escolha a unidade', 'kg')
-    const add = () => wrapper!.findAll('button').find((button) => button.text().includes('Adicionar embalagem'))!
+    const add = () => wrapper!.findAll('button').find((button) => button.text().includes('Adicionar fardo'))!
 
     await add().trigger('click')
     await flushPromises()
@@ -387,11 +387,11 @@ describe('ItemStockSection and packages', () => {
     await add().trigger('click')
     await flushPromises()
     // A row without a name is told apart by its number
-    expect(wrapper!.findAll('button[aria-label^="Remover embalagem"]').map((button) => button.attributes('aria-label'))).toEqual([
-      'Remover embalagem 1',
-      'Remover embalagem 2',
+    expect(wrapper!.findAll('button[aria-label^="Remover fardo"]').map((button) => button.attributes('aria-label'))).toEqual([
+      'Remover fardo 1',
+      'Remover fardo 2',
     ])
-    await wrapper!.findAll('button[aria-label^="Remover embalagem"]')[1]!.trigger('click')
+    await wrapper!.findAll('button[aria-label^="Remover fardo"]')[1]!.trigger('click')
     await flushPromises()
     expect(document.activeElement?.getAttribute('name')).toBe('packages[0].name')
 

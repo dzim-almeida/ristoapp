@@ -113,7 +113,7 @@ describe('useCreateItem', () => {
     vi.spyOn(inventoryService, 'createItem').mockRejectedValue(
       apiError(422, 'VALIDATION_ERROR', 'Verifique os campos destacados.', null, [
         { field: 'max_stock', message: 'O estoque máximo deve ser maior que o mínimo.' },
-        { field: 'initial_stock.package_index', message: 'Escolha uma embalagem da lista.' },
+        { field: 'initial_stock.package_index', message: 'Escolha um fardo da lista.' },
       ]),
     )
     const { api } = await setup()
@@ -123,7 +123,7 @@ describe('useCreateItem', () => {
     expect(result).toEqual({
       feedback: {
         alert: null,
-        fields: { maxStock: 'O estoque máximo deve ser maior que o mínimo.', initialUnit: 'Escolha uma embalagem da lista.' },
+        fields: { maxStock: 'O estoque máximo deve ser maior que o mínimo.', initialUnit: 'Escolha um fardo da lista.' },
         focus: 'initialUnit',
       },
     })
@@ -193,7 +193,7 @@ describe('useCreateItem', () => {
   })
 })
 
-describe('useCreateItem · suppliers (Inventory 58)', () => {
+describe('useCreateItem · suppliers (Inventory 59)', () => {
   const SUPPLIERS = [
     { supplierId: '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b', name: 'Hortifrúti São José', vendorName: 'Rafael Souza', price: '24.5000' },
     { supplierId: '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c', name: 'Laticínios Boa Vista', vendorName: null, price: null },

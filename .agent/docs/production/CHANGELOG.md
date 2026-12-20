@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-02: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Barra de ações flutuante (Production 25)
+**Módulos afetados:** production (frontend)
+### Alterado
+- Nova produção e Detalhe da ordem usam a `BaseActionBar`; os avisos de sucesso flutuam no rodapé (UI 20).
+
 ## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
 **Módulos afetados:** production (frontend)
 ### Alterado

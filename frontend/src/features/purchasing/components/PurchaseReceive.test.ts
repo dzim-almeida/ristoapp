@@ -9,7 +9,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { cancelledPurchase, closedPurchase, placedPurchase, reversedFlour } from '../purchase.fixtures'
+import { cancelledPurchase, closedPurchase, placedPurchase, priceAnalysis, reversedFlour } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import PurchaseReceive from './PurchaseReceive.vue'
 import SupplierOrderCard from './SupplierOrderCard.vue'
@@ -39,7 +39,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function mountScreen(purchase = placedPurchase(), role: 'admin' | 'stockist' = 'admin') {
+async function mountScreen(purchase = placedPurchase(), role: 'admin' | 'stockist' = 'admin', search = '') {
   if (role !== 'admin') signIn(role)
   notices = []
   const stub = { render: () => null }
@@ -49,10 +49,10 @@ async function mountScreen(purchase = placedPurchase(), role: 'admin' | 'stockis
     routes: [
       { path: '/compras', name: 'compras-lista', component: stub },
       { path: '/compras/:purchaseId', name: 'compras-compra', component: Screen },
-      { path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: stub },
+      { path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: stub },
     ],
   })
-  await router.push(`/compras/${purchase.id}`)
+  await router.push(`/compras/${purchase.id}${search}`)
   const Shell = defineComponent({ setup: () => () => h(BaseTooltipProvider, () => h(RouterView)) })
   wrapper = mount(Shell, {
     attachTo: document.body,
@@ -276,5 +276,79 @@ describe('PurchaseReceive (Purchasing 08 §9.1)', () => {
       expect(document.querySelector('[role="dialog"]')).toBeNull()
       expect(purchase.id).toBeTruthy()
     })
+  })
+})
+
+describe('PurchaseReceive, view switch of a completed purchase (Purchasing 19 §9.1)', () => {
+  const switcher = () => document.querySelector('[role="radiogroup"][aria-label="Visão da compra"]')
+  const radio = (label: string) => [...document.querySelectorAll('[role="radio"]')].find((node) => node.textContent?.trim() === label) as HTMLElement
+
+  it('shows "Entregas · Análise de preços" with "Entregas" chosen and the content of today', async () => {
+    // case 13
+    await mountScreen(closedPurchase())
+    expect(switcher()).not.toBeNull()
+    expect(radio('Entregas').getAttribute('aria-checked')).toBe('true')
+    expect(radio('Análise de preços').getAttribute('aria-checked')).toBe('false')
+    expect(document.querySelector('[data-part="price-analysis"]')).toBeNull()
+    expect(document.querySelector('[data-part="progress-text"]')).not.toBeNull()
+  })
+
+  it('keeps the switch as wide as its options, not stretched over the whole row', async () => {
+    await mountScreen(closedPurchase())
+
+    expect(switcher()!.className).toContain('self-start')
+  })
+
+  it('writes ?vista=analise with replace when "Análise de preços" is chosen, and takes it away on "Entregas"', async () => {
+    // case 14
+    const purchase = closedPurchase()
+    vi.spyOn(purchaseService, 'getPriceAnalysis').mockResolvedValue(priceAnalysis({ purchase_id: purchase.id }))
+    await mountScreen(purchase)
+    const replace = vi.spyOn(router, 'replace')
+    radio('Análise de preços').click()
+    await flushPromises()
+    expect(replace).toHaveBeenCalled()
+    expect(router.currentRoute.value.query.vista).toBe('analise')
+    expect(document.querySelector('[data-part="price-analysis"]')).not.toBeNull()
+    expect(document.querySelector('[data-part="progress-text"]')).toBeNull()
+    expect(document.querySelector('h1')!.textContent).toBe(purchase.name) // the header stays
+    radio('Entregas').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.vista).toBeUndefined()
+    expect(document.querySelector('[data-part="progress-text"]')).not.toBeNull()
+  })
+
+  it('has no switch on a placed or a cancelled purchase, even with ?vista=analise in the address', async () => {
+    // case 15
+    const read = vi.spyOn(purchaseService, 'getPriceAnalysis')
+    await mountScreen(placedPurchase(), 'admin', '?vista=analise')
+    expect(switcher()).toBeNull()
+    expect(document.querySelector('[data-part="price-analysis"]')).toBeNull()
+    wrapper?.unmount()
+    await mountScreen(cancelledPurchase(), 'admin', '?vista=analise')
+    expect(switcher()).toBeNull()
+    expect(document.querySelector('[data-part="price-analysis"]')).toBeNull()
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('opens the analysis straight away with ?vista=analise on a completed purchase', async () => {
+    // case 16
+    const purchase = closedPurchase()
+    const read = vi.spyOn(purchaseService, 'getPriceAnalysis').mockResolvedValue(priceAnalysis({ purchase_id: purchase.id }))
+    await mountScreen(purchase, 'admin', '?vista=analise')
+    expect(radio('Análise de preços').getAttribute('aria-checked')).toBe('true')
+    expect(read).toHaveBeenCalledWith(purchase.id)
+    expect(document.querySelector('[data-part="analysis-summary"]')).not.toBeNull()
+  })
+
+  it('keeps the closed notice on both views', async () => {
+    const purchase = closedPurchase()
+    vi.spyOn(purchaseService, 'getPriceAnalysis').mockResolvedValue(priceAnalysis({ purchase_id: purchase.id }))
+    await mountScreen(purchase, 'admin')
+    const onDeliveries = document.querySelector('[data-part="closed-notice"]')
+    expect(onDeliveries).not.toBeNull()
+    radio('Análise de preços').click()
+    await flushPromises()
+    expect(document.querySelector('[data-part="closed-notice"]')!.textContent).toBe(onDeliveries!.textContent)
   })
 })

@@ -8,7 +8,7 @@ import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { placedPurchase, purchase, recommendations } from '../purchase.fixtures'
+import { LIST_ID, placedPurchase, purchase, purchaseListDetail, purchaseListItem, recommendation, recommendations, TINS_REF } from '../purchase.fixtures'
 import { purchaseService } from '../service'
 import PurchaseView from './PurchaseView.vue'
 
@@ -27,12 +27,13 @@ afterEach(() => {
 })
 
 async function mountView(path: string) {
-  vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(0))
+  if (!vi.isMockFunction(purchaseService.getRecommendations)) vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(0))
   const stub = { render: () => null }
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/compras', name: 'compras-lista', component: stub },
+      { path: '/compras/listas', name: 'compras-listas', component: stub },
       { path: '/compras/nova', name: 'compras-nova', component: PurchaseView },
       { path: '/compras/:purchaseId', name: 'compras-compra', component: PurchaseView, props: true },
     ],
@@ -147,5 +148,113 @@ describe('PurchaseView (Purchasing 06 §9.1)', () => {
     expect(document.querySelector('[data-part="progress-text"]')!.textContent).toBe('3 de 5 insumos recebidos')
     expect(document.querySelector('[data-part="received-total"]')!.textContent).toContain('426,40')
     expect(warn.mock.calls.filter((call) => String(call[0]).includes('Unhandled error'))).toEqual([])
+  })
+})
+
+describe('PurchaseView made from a list (Purchasing 17 §9.1)', () => {
+  const second = () => purchaseListItem({ id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', position: 1, item: TINS_REF, category: 'Enlatados', packages: [] })
+
+  it('reads the list and shows its lines; without ?lista= the purchase starts blank', async () => {
+    // case 16
+    const get = vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(purchaseListDetail({ items: [purchaseListItem(), second()] }))
+    await mountView(`/compras/nova?lista=${LIST_ID}`)
+
+    expect(get).toHaveBeenCalledWith(LIST_ID)
+    expect(document.querySelector<HTMLInputElement>('input[name="purchase-name"]')!.value).toBe('Hortifrúti da semana')
+    expect(document.querySelectorAll('ul[aria-label="Insumos da compra"] > li')).toHaveLength(2)
+    expect(document.body.textContent).toContain('Criada a partir da lista Hortifrúti da semana · ainda não salva')
+    expect(document.body.textContent).toContain('Alterações não salvas')
+    expect(document.body.textContent).toContain('2 com quantidade zerada')
+    wrapper!.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+
+    get.mockClear()
+    await mountView('/compras/nova')
+    expect(get).not.toHaveBeenCalled()
+    expect(document.querySelector<HTMLInputElement>('input[name="purchase-name"]')!.value).toBe('')
+    expect(document.body.textContent).toContain('Nenhum insumo na compra')
+  })
+
+  it('ignores a ?lista= that is not a UUID', async () => {
+    // case 17
+    const get = vi.spyOn(purchaseService, 'getPurchaseList')
+    await mountView('/compras/nova?lista=abc')
+
+    expect(get).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Ainda não salva')
+    expect(document.body.textContent).toContain('Nenhum insumo na compra')
+  })
+
+  it('leaves the inactive items out and says how many', async () => {
+    // case 18
+    vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(
+      purchaseListDetail({ items: [purchaseListItem(), { ...second(), problem: 'item_inactive' }] }),
+    )
+    await mountView(`/compras/nova?lista=${LIST_ID}`)
+
+    expect(document.body.textContent).toContain('1 insumo inativo da lista ficou de fora da compra.')
+    expect(document.querySelectorAll('ul[aria-label="Insumos da compra"] > li')).toHaveLength(1)
+    expect(document.body.textContent).not.toContain('Milho em lata')
+  })
+
+  it('shows "Lista de compra não encontrada" with a blank purchase and the way back to the lists', async () => {
+    // case 19
+    vi.spyOn(purchaseService, 'getPurchaseList').mockRejectedValue(new ApiError(404, 'PURCHASE_LIST_NOT_FOUND', 'Lista de compra não encontrada.'))
+    await mountView(`/compras/nova?lista=${LIST_ID}`)
+
+    expect(document.body.textContent).toContain('Lista de compra não encontrada')
+    expect(button('Voltar para Listas de compra')).toBeTruthy()
+    expect(document.querySelector('input[name="purchase-name"]')).toBeNull()
+
+    button('Nova compra')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/compras/nova')
+    expect(document.querySelector<HTMLInputElement>('input[name="purchase-name"]')!.value).toBe('')
+  })
+
+  it('shows the error with "Tentar novamente" when the list cannot be read', async () => {
+    vi.spyOn(purchaseService, 'getPurchaseList').mockRejectedValue(new ApiError(500, 'INTERNAL_ERROR', 'Erro no servidor.'))
+    await mountView(`/compras/nova?lista=${LIST_ID}`)
+
+    expect(document.body.textContent).toContain('Erro no servidor.')
+    expect(button('Tentar novamente')).toBeTruthy()
+  })
+
+  it('after the first POST goes to /compras/{id} without ?lista= and the leave guard does not ask', async () => {
+    // case 20
+    vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(purchaseListDetail({ items: [purchaseListItem()] }))
+    const created = purchase({ source_list: { id: LIST_ID, name: 'Hortifrúti da semana' } })
+    const create = vi.spyOn(purchaseService, 'createPurchase').mockResolvedValue(created)
+    vi.spyOn(purchaseService, 'getPurchase').mockResolvedValue(created)
+    await mountView(`/compras/nova?lista=${LIST_ID}`)
+    const quantity = document.querySelector<HTMLInputElement>('input[name^="quantity-"]')
+    document.querySelector<HTMLButtonElement>('button[aria-label^="Abrir"]')?.click()
+    await flushPromises()
+    const input = document.querySelector<HTMLInputElement>('input[name^="quantity-"]') ?? quantity!
+    input.value = '2'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+
+    button('Salvar rascunho')!.click()
+    await flushPromises()
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ source_list_id: LIST_ID }))
+    expect(router.currentRoute.value.name).toBe('compras-compra')
+    expect(router.currentRoute.value.query.lista).toBeUndefined()
+    expect(document.body.textContent).toContain('CP-0043 · da lista Hortifrúti da semana')
+    expect(document.body.textContent).not.toContain('Sair sem salvar?')
+  })
+
+  it('does not offer in the suggestions an item that the list already put in the purchase', async () => {
+    // case 21
+    vi.spyOn(purchaseService, 'getPurchaseList').mockResolvedValue(
+      purchaseListDetail({ items: [purchaseListItem({ item: recommendation(1).item })] }),
+    )
+    vi.spyOn(purchaseService, 'getRecommendations').mockResolvedValue(recommendations(2))
+    await mountView(`/compras/nova?lista=${LIST_ID}`)
+
+    expect(document.querySelector('button[aria-label="Incluir Insumo 1 na compra"]')).toBeNull()
+    expect(document.querySelector('button[aria-label="Incluir Insumo 2 na compra"]')).toBeTruthy()
   })
 })

@@ -5,7 +5,7 @@ import { RouterLink, useRouter } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseBadge, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
-import { SUPPLIERS_ROUTE_NAME } from '@/shared/layout/MainLayout/navigation'
+import { SUPPLIERS_ROUTE_NAME } from '../route'
 
 import SupplierEditForm from '../components/SupplierEditForm.vue'
 import { useLeaveGuard } from '../composables/useLeaveGuard'
@@ -143,9 +143,7 @@ function backToList(): void {
     </header>
 
     <!-- Floats over the bottom of the screen; it clears itself after a few seconds (useNotice) -->
-    <div v-if="notice" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md">
-      <BaseAlert class="pointer-events-auto shadow-popover" :tone="noticeTone" live>{{ notice }}</BaseAlert>
-    </div>
+    <BaseAlert v-if="notice" floating :tone="noticeTone" live>{{ notice }}</BaseAlert>
 
     <BaseEmptyState
       v-if="notFound"

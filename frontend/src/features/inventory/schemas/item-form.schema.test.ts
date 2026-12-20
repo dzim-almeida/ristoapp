@@ -120,7 +120,7 @@ describe('item form schema', () => {
 
   it('refuses a repeated package name, ignoring case and accents', () => {
     // case 07
-    const message = 'Já existe uma embalagem com este nome.'
+    const message = 'Já existe um fardo com este nome.'
     const lata = { name: 'Lata', factorQuantity: '1.200', factorUnit: 'kg' } as const
     expect(errors(milho({ packages: [lata, { ...lata, name: 'LATA' }] }))['packages[1].name']).toBe(message)
     expect(errors(milho({ packages: [lata, { ...lata, name: 'Láta' }] }))['packages[1].name']).toBe(message)
@@ -138,8 +138,8 @@ describe('item form schema', () => {
         ],
       }),
     )
-    expect(result['packages[0].factorQuantity']).toBe('Informe quanto a embalagem contém.')
-    expect(result['packages[1].factorQuantity']).toBe('Informe quanto a embalagem contém.')
+    expect(result['packages[0].factorQuantity']).toBe('Informe quanto o fardo contém.')
+    expect(result['packages[1].factorQuantity']).toBe('Informe quanto o fardo contém.')
     expect(result['packages[2].factorUnit']).toBe('Escolha uma unidade compatível com a unidade de medida.')
   })
 
@@ -150,7 +150,7 @@ describe('item form schema', () => {
       factorQuantity: '1.000',
       factorUnit: 'kg' as const,
     }))
-    expect(errors(milho({ packages, initialUnit: { kind: 'unit', unit: 'kg' } })).packages).toBe('Cadastre no máximo 20 embalagens.')
+    expect(errors(milho({ packages, initialUnit: { kind: 'unit', unit: 'kg' } })).packages).toBe('Cadastre no máximo 20 fardos.')
   })
 
   it('builds the body of a simple item', () => {
@@ -185,7 +185,7 @@ describe('item utils', () => {
   })
 })
 
-describe('suppliers of the registration (Inventory 58)', () => {
+describe('suppliers of the registration (Inventory 59)', () => {
   const rows = [
     { supplierId: '6f1c0b52-1c2d-4e3f-8a4b-5c6d7e8f9a0b', name: 'Hortifrúti São José', vendorName: null, price: '24.5000' },
     { supplierId: '7a2d1c63-2d3e-4f40-9b5c-6d7e8f9a0b1c', name: 'Laticínios Boa Vista', vendorName: null, price: null },

@@ -15,7 +15,7 @@ export const deliveryLineSchema = z.object({
 /** Where the quantity of a line must be whole: g, ml, un and packages. */
 export interface DeliveryLineShape {
   whole: boolean
-  noun: string // 'g', 'ml', 'un' or 'embalagens'
+  noun: string // 'g', 'ml', 'un' or 'fardos'
 }
 
 export const NO_LINE_CAME_MESSAGE = 'Marque ao menos um insumo como recebido. Se nada chegou, não registre a entrega.'

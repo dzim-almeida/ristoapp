@@ -12,6 +12,8 @@
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 02 (backend) estar implementada. Até lá, testes com `axios-mock-adapter` e verificação no navegador com a API simulada (`page.route`).
 
+> **Revisão 1 (2026-12-19) — Visão Geral e menu ⋯ por linha (design da Onda 3, usuário):** o design aprovou a Visão Geral **sobre esta lista** (frame "Visão Geral 01 · Compras", [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md), decisão 6): quatro cartões (`BaseStatCard`) acima da tabela e abaixo das abas, filtros de período e fornecedor, botões "Listas de compra" e "Fornecedores" no cabeçalho e, **na linha, um menu ⋯** com "Abrir compra", "Receber entrega" e "Cancelar compra" (o frame mostra o de uma compra Feita). Isso **substitui** o "Sem menu ⋮ na linha" (D6, §3 e o §2) **na spec de frontend da Onda 3**, que desenha o menu por situação (Rascunho: Abrir, Descartar; Concluída: Abrir, Análise de preços; Cancelada: Abrir). **Esta spec, já concluída, não muda** (a implementação da Onda 2 fica como está até a spec da Onda 3). Contrato: nenhum campo novo na lista além de `source_list` ([Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md)).
+
 ---
 
 ## 1. Objetivo
@@ -226,6 +228,8 @@ export function toPurchaseParams(filters: PurchaseFilters): Record<string, strin
 ---
 
 > **Revisão 1 (2026-12-19) — implementação:** (1) `toPurchaseParams(filters, pageSize = PURCHASES_PAGE_SIZE)`. (2) O `router.test.ts` monta a lista real: ganhou `VueQueryPlugin`, o `listPurchases` simulado, uma rota `compras-nova` provisória (a rota é da Purchasing 06; D9) e o papel técnico `admin` no caso do item ativo, porque o item agora tem `roles`. (3) O gate do backend foi rodado: a Purchasing 02 está em `completed/` na mesma branch e o `PurchaseListOut` real bate com o schema. (4) **Não verificado:** a verificação visual no navegador (1280, 768 e 390 px, com a API simulada) e contra a pilha real não foi feita nesta rodada; a cobertura é a dos 3008 testes do Vitest, `vue-tsc` e lint.
+
+> **Revisão 2 (2026-12-19, Purchasing 18):** a Revisão 1 (design da Onda 3) foi cumprida pela [Purchasing 18](./SPEC-18-FRONT-OVERVIEW-PURCHASING.md): as abas saíram do `PurchaseFilters` para a tela e ficam acima dos quatro cartões do mês; a aba Compras ganhou os filtros de período e fornecedor na URL (`de`, `ate`, `fornecedor`); a linha mostra a origem ("CP-NNNN · da lista …") e ganhou a coluna e o menu ⋯ (`PurchaseRowMenu`), no lugar do "Sem menu ⋮" (D6); o cabeçalho ganhou "Listas de compra" e "Fornecedores".
 
 ## 8. Dados
 

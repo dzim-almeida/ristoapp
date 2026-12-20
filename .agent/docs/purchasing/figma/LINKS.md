@@ -1,8 +1,10 @@
-# Links dos frames no Figma — `purchasing` (Fornecedores)
+# Links dos frames no Figma — `purchasing` (Compras e Fornecedores)
 
 Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Frames lidos e escritos pelo Figma MCP (skill `design` §1.1). Sem SVG versionado.
 
-## Fornecedores (página "RistoApp - Board", seção "Fornecedores — Rodada 1 · Lista, Cadastrar e Editar", `2092:1190`)
+**Organização (2026-12-19, pedido do usuário):** todas as telas aprovadas de Compras estão na página "RistoApp - Board", seção-mãe **"Compras (purchasing) — telas aprovadas"** (`2163:2260`), em três grupos: "1 · Visão Geral e Listas de compra — Onda 3" (`2163:2261`), "2 · Compra e recebimento — Ondas 2 e 3" (`2131:1511`) e "3 · Fornecedores — Onda 1" (`2092:1190`). Os frames da Onda 2 foram renomeados de "Pedidos 0N" para "Compra 0N" (mesmos `node-id`; o conteúdo não mudou).
+
+## Fornecedores (página "RistoApp - Board", seção "3 · Fornecedores — Onda 1 · aprovado (2026-12-18)", `2092:1190`, antes "Fornecedores — Rodada 1 · Lista, Cadastrar e Editar")
 
 Sessão de design da série de Compras ([acordo](../ACORDO.md), skill `series` fase 3). Backend: [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [Inventory 53](../../../specs/inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md). Situação: **aprovado (2026-12-18)**. O usuário aprovou a Rodada 1 e encerrou o design sem a Rodada 2: os estados ficam para a implementação (lista abaixo). Ordem do fluxo, da esquerda para a direita: Lista → Cadastrar → Editar.
 
@@ -24,7 +26,7 @@ Componentes locais da casca do layout (não são `Base*`), na página "Fornecedo
 
 ## Ajustes da Rodada 1 (usuário, 2026-12-18)
 
-1. Vendedores no padrão das "Embalagens de compra" do insumo (`ItemPackagesList`): rótulo "Vendedores do fornecedor" com o contador "N de 10 vendedores"; cada vendedor é uma linha com borda e os campos Nome do vendedor e Telefone editáveis na própria linha, a escolha "Principal" (rádio) e a lixeira; botão tracejado "Adicionar vendedor" no fim. Vale no Cadastrar e no Editar.
+1. Vendedores no padrão das "Fardos de compra" do insumo (`ItemPackagesList`): rótulo "Vendedores do fornecedor" com o contador "N de 10 vendedores"; cada vendedor é uma linha com borda e os campos Nome do vendedor e Telefone editáveis na própria linha, a escolha "Principal" (rádio) e a lixeira; botão tracejado "Adicionar vendedor" no fim. Vale no Cadastrar e no Editar.
 2. Lista: o filtro de situação é o select padrão das tabelas ("Todas as situações", Ativos, Inativos), não um alternador.
 3. Insumos do Editar: sem o botão "Vincular insumo". A busca ("Buscar insumo por nome ou SKU para vincular") procura insumos da empresa; escolher um abre o diálogo de preço e o insumo entra na tabela (gravado no Salvar). A busca não filtra mais a tabela de vinculados.
 
@@ -38,7 +40,7 @@ Frames antigos (inspiração, não editados): Fornecedores `1544:6887`, Cadastra
 | Tabela "Compras por Fornecedor" (abaixo do ideal, compra avulsa) | Removida | Sistema não tem "ideal"; compra avulsa fora do MVP (V2 §11); pedido do usuário |
 | Cards Fornecedores ativos / Vendedores / Insumos vinculados | Removidos | Sem rota na Inventory 52; não ajudam a achar o fornecedor |
 | Busca "por nome ou SKU", filtro "Todas as categorias", "Todos os status" | Busca "por fornecedor ou vendedor" e select "Todas as situações" | F-05; D6 da Inventory 52; select padrão das tabelas |
-| Caixa "Nome do vendedor / WhatsApp" + "Salvar Vendedor" e lista abaixo | Linhas editáveis no padrão das embalagens, rádio "Principal", botão tracejado | Pedido do usuário (Rodada 1) |
+| Caixa "Nome do vendedor / WhatsApp" + "Salvar Vendedor" e lista abaixo | Linhas editáveis no padrão dos fardos, rádio "Principal", botão tracejado | Pedido do usuário (Rodada 1) |
 | Busca de insumo com resultado destacado e lista "vinculados" separada | Busca que abre o diálogo de preço e adiciona à tabela "Insumos e preços" | Pedido do usuário (Rodada 1) |
 | Coluna "Telefone / WhatsApp comercial", situação "Pendente" | Telefone dentro de "Vendedor principal"; situação só Ativo/Inativo | WhatsApp fora do MVP; a spec só tem `is_active` |
 | Descrição do fornecedor na linha da lista | Nº de vendedores sob o nome | `SupplierListOut` não traz descrição; traz `vendor_count` |
@@ -67,16 +69,16 @@ Decisão do usuário (2026-12-18): o design para nas três telas acima. Na fase 
 
 > **Nomes (usuário, 2026-12-18, depois da aprovação das telas):** o que os frames chamam de "Pedido" (`PD-NNNN`, "Novo pedido", "Receber pedido", "Cancelar pedido", "Concluir pedido", "Voltar para Pedidos") é a **Compra** (`CP-NNNN`, "Nova compra", "Receber compra", "Cancelar compra", "Concluir compra", "Voltar para Compras"); cada **cartão de fornecedor** é o **Pedido**. Os frames **não foram redesenhados**: servem só de **exemplo e base**, e o **padrão estrito do sistema prevalece** (spec > UI-01 > código existente > frame). Os botões "Concluir compra" e "Cancelar compra" vão **no fim da tela**, no padrão de botões do sistema. Ver [`REVISOES-ONDA-2.md`](./REVISOES-ONDA-2.md) §1.
 
-Página "RistoApp - Board", seção **"Pedidos e Recebimento — Onda 2 · aprovado (2026-12-18)"** (`2131:1511`), à direita da seção de Fornecedores. Sessão de design da Onda 2 ([specs](../../../specs/purchasing/README.md); backend da Onda 2: `SPEC-02-ORDERS-DRAFTS`, `SPEC-03-RECOMMENDATIONS` e `SPEC-04-RECEIPTS`; neste texto, "Purchasing 02 a 04" são essas, não as specs de frontend de Fornecedores com os mesmos números). Situação: **aprovado pelo usuário em 2026-12-18**. As telas foram testadas numa página própria ("Pedidos e Recebimento • Testes"), que foi removida depois de mover os frames. Reaproveita a casca `Shell / Sidebar` (`2082:1191`) e `Shell / Topbar` (`2082:1285`) e os padrões de Fornecedores; o modal segue o `BaseDialog`; ícones Lucide.
+Página "RistoApp - Board", seção **"2 · Compra e recebimento — Ondas 2 e 3 · aprovado"** (`2131:1511`; antes "Pedidos e Recebimento — Onda 2 · aprovado (2026-12-18)"), dentro da seção-mãe de Compras. Sessão de design da Onda 2 ([specs](../../../specs/purchasing/README.md); backend da Onda 2: `SPEC-02-ORDERS-DRAFTS`, `SPEC-03-RECOMMENDATIONS` e `SPEC-04-RECEIPTS`; neste texto, "Purchasing 02 a 04" são essas, não as specs de frontend de Fornecedores com os mesmos números). Situação: **aprovado pelo usuário em 2026-12-18**. As telas foram testadas numa página própria ("Pedidos e Recebimento • Testes"), que foi removida depois de mover os frames. Reaproveita a casca `Shell / Sidebar` (`2082:1191`) e `Shell / Topbar` (`2082:1285`) e os padrões de Fornecedores; o modal segue o `BaseDialog`; ícones Lucide.
 
 | Frame | `node-id` | Link |
 |-------|-----------|------|
-| Pedidos 01 · Novo pedido | `2112:1725` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2112-1725 |
-| Pedidos 02 · Receber pedido | `2132:1726` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2132-1726 |
-| Pedidos 03 · Confirmar entrega | `2132:1965` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2132-1965 |
-| Pedidos 04 · Confirmar entrega · muitos insumos | `2124:1725` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2124-1725 |
-| Pedidos 05 · Entrega confirmada · itens abertos | `2126:1740` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2126-1740 |
-| Pedidos 06 · Concluir pedido | `2134:1838` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2134-1838 |
+| Compra 01 · Nova compra (antes "Pedidos 01 · Novo pedido") | `2112:1725` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2112-1725 |
+| Compra 02 · Receber compra | `2132:1726` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2132-1726 |
+| Compra 03 · Confirmar entrega | `2132:1965` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2132-1965 |
+| Compra 04 · Confirmar entrega · muitos insumos | `2124:1725` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2124-1725 |
+| Compra 05 · Entrega confirmada · itens abertos | `2126:1740` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2126-1740 |
+| Compra 06 · Concluir compra | `2134:1838` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2134-1838 |
 
 Apagadas a pedido do usuário: as alternativas da Rodada 2 (Novo pedido A e B, Receber pedido A e C, pop-up "Receber entrega") e o "Receber vários".
 
@@ -140,3 +142,66 @@ Divergências em relação aos frames antigos: saem ideal, "crítico", estratég
 ### Textos propostos (aprovados com as telas em 2026-12-18)
 
 "Compras sugeridas" (ou "Sugestão de Compras", como está no arquivo), "Acaba em ~N dias", "previsão {dd/mm}", "Abaixo do mínimo", "mínimo N", "estoque", "uso médio", "N kg/dia", "Incluir", "Ver todas as N", "Previsão de acabar", "Uso por dia", "Sem fornecedor", "Sem preço", "N sem preço, fora do total", "Total estimado", "Descartar rascunho", "Salvar rascunho", "Fazer pedido", "Alterações não salvas"; "N de M insumos recebidos", "N entregas a receber", "Estimado no pedido", "Recebido até agora", "Receber entrega", "Registrando entrega", "Quantidade recebida", "Valor total pago", "Não veio", "Não veio nesta entrega", "Data", "Hora", "Total da entrega", "Registrar entrega", "Aguardando", "Entregue", "Entregue em {data} às {hora} · por {nome}", "N insumo(s)", "Ver itens", "Ocultar itens", "Corrigir valor", "Cancelar recebimento", "Insumos do pedido sem fornecedor definido", "Confirmar entrega", "Confira a entrega de {fornecedor} antes de lançar no estoque.", "Total do recebimento", "Data do recebimento", "Hora", "Recebido por {nome}", "Voltar".
+
+# Onda 3 — Listas de compra, Visão Geral e Análise de preços
+
+Página "RistoApp - Board", seção-mãe "Compras (purchasing) — telas aprovadas" (`2163:2260`). Sessão de design da Onda 3 (skill `series`, fase 3), depois das specs de backend [Purchasing 10](../../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) a [13](../../../specs/purchasing/completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md). Situação: **aprovado pelo usuário em 2026-12-19**, sem rodada de estados. As telas foram testadas numa página própria ("Compras Onda 3 • Testes (2026-12-19)"), removida depois de mover os frames para o Board.
+
+**Padrão visual:** os frames 01 a 05 seguem o sistema **implementado** (pedido do usuário, 2026-12-19), não os frames antigos: tokens de `frontend/src/shared/assets/style.css` (fundo `#f8f9fa`, `--rs-*`), `BaseCard` (16 px, `px-7 py-6`, `shadow-card`), `BaseSectionHeader` (ícone de 32 px, título de 14 px), `BaseBadge` (6 px, 11 px, com borda; tons `neutral`, `info`, `success`, `danger`, `amber`, `brand`), `BaseTable` (linha de 64 px, cabeçalho `surface-muted`), `BaseSegmentedControl` no tom `brand`, `BaseSelect highlighted`, `BaseChipGroup`, `BaseStatCard`, `BaseTableFooter` e o `AppHeader` de 64 px. Casca: a sidebar `Shell / Sidebar` (`2082:1191`) e um topbar novo, desenhado no frame (não é o `Shell / Topbar`). O frame "Listas de compra 04" é a cópia do "Compra 01 · Nova compra" aprovado (`2112:1725`), a pedido do usuário, e mantém o desenho daquela tela.
+
+### Grupo "1 · Visão Geral e Listas de compra — Onda 3" (`2163:2261`)
+
+| Frame | `node-id` | Link |
+|-------|-----------|------|
+| Visão Geral 01 · Compras | `2149:2261` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2149-2261 |
+| Listas de compra 01 · Listas | `2149:2372` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2149-2372 |
+| Listas de compra 02 · Detalhe da lista | `2149:2485` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2149-2485 |
+| Listas de compra 03 · Editar lista | `2149:2600` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2149-2600 |
+| Listas de compra 04 · Nova compra a partir da lista | `2161:2818` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2161-2818 |
+
+### Grupo "2 · Compra e recebimento" (`2131:1511`), acrescentado
+
+| Frame | `node-id` | Link |
+|-------|-----------|------|
+| Compra 07 · Análise de preços (compra Concluída) | `2149:2717` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2149-2717 |
+
+A primeira versão (seção "Compras — Onda 3 · Rodada 1", `2138:1725`) foi apagada a pedido do usuário em 2026-12-19.
+
+## Decisões do usuário (2026-12-19)
+
+1. **A recorrência não gera rascunho: vira "Lista de compra".** Uma lista salva com os insumos e um calendário só indicativo ("Próxima compra", selo "Para hoje" na lista). "Fazer compra" abre a **Nova compra** já montada; nada é gravado até salvar ou fazer a compra. Sem geração ao abrir Compras, sem "Expirado", sem aviso da geração.
+2. **A lista guarda só os insumos** (sem quantidade, sem fornecedor gravado). Na Nova compra a partir da lista, cada insumo entra com o **fornecedor da última compra** (sem histórico, o vinculado de menor preço: a regra da decisão 11) e a **quantidade zerada** ("0 kg"), a preencher. A tela da lista mostra, por insumo, o fornecedor, a última compra (quantidade e data) e o preço de referência.
+3. Nome **"Listas de compra"**; abrir uma lista mostra o **detalhe** (com "Editar lista" e "Fazer compra"); editar abre o formulário (Dados, Quando comprar, Insumos). Situação Ativa/Inativa no lugar de pausar.
+4. Sem histórico de compras por lista: o detalhe mostra só a **última compra**.
+5. **Lista de listas sem botões:** o nome abre a lista; sem "Fazer compra" nem ⋯ na linha.
+6. **Visão Geral:** a lista `/compras` existente ganha os 4 cartões (`BaseStatCard`; "Aguardando recebimento" e "Rascunhos abertos" com atalho), os filtros de período e fornecedor, os botões "Listas de compra" e "Fornecedores" no cabeçalho e o **menu ⋯ de ações por linha** ("Abrir compra", "Receber entrega", "Cancelar compra"; o frame mostra o menu de uma compra Feita). O usuário reordenou no arquivo os cartões e pôs as abas acima deles; o frame vale como está.
+7. **Análise de preços** como alternador "Entregas · Análise de preços" no topo da compra Concluída. O resumo tem Estimado, Pago e Diferença, uma **barra** estimado × pago (a parte paga a mais em vermelho) e um **texto explicativo** no lugar de "Efeito do preço": "Os preços subiram R$ 2,70 (+1,3%) nos 5 insumos comparados." e, abaixo, de onde vem o resto da diferença (insumo sem referência e o que não veio). Um cartão por Pedido, com o rodapé "Os preços subiram R$ 2,10 (+3,0%) neste Pedido".
+8. **Fornecedores no menu Compras** (aprovado antes): rotas `/compras/fornecedores…`, com redirecionamento das antigas; o botão sai da Visão Geral de Estoque.
+
+## Divergências em relação às specs aprovadas (para a fase 4, a coordenadora) — **aplicadas em 2026-12-19** (ver [`REVISOES-ONDA-3.md`](./REVISOES-ONDA-3.md); a tabela é o registro de origem)
+
+| Spec | Hoje | O desenho pede |
+|------|------|----------------|
+| [Purchasing 10](../../../specs/purchasing/completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Recorrência com calendário que gera, `status` ativo/pausado, `next_occurrence_on` usado na geração, itens com quantidade, unidade ou fardo e fornecedor (Q1 A) | "Lista de compra": nome, descrição, calendário **indicativo**, situação Ativa/Inativa e **só os insumos**. A leitura devolve, por insumo, o fornecedor sugerido (última compra; sem histórico, o de menor preço vinculado), a última compra (quantidade, unidade e data) e o preço de referência. `problem`: insumo inativo e fornecedor da última compra inativo ou desvinculado. Sem `estimated_total` (não há quantidade). Rever `RECURRENCE_*`, limites e a migração (sem `recurrence_id`/`occurrence_on`/`expired_at` na compra, se a origem virar só `source_list`) |
+| [Purchasing 11](../../../specs/purchasing/completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) | Geração em `POST /recurrences/generate`, status `expired`, `PURCHASE_EXPIRED` | **Sai.** No lugar: montar a Nova compra a partir da lista (só na tela, ou uma leitura "itens da lista para a compra"). A compra guarda a origem para "CP-0047 · da lista {nome}" e "Criada a partir da lista {nome}" |
+| [Purchasing 12](../../../specs/purchasing/completed/SPEC-12-OVERVIEW-PURCHASING.md) | `status=expired` na lista | Sai o filtro "Expirados"; o resto fica |
+| Purchasing 02 (rascunho, Onda 2) | `ck_purchase_items_quantity_positive`: linha com quantidade > 0 | **Pergunta:** a Nova compra a partir da lista vem com **quantidade 0**. (a) Só na tela: salvar e "Fazer compra" pedem para trocar o 0 antes de gravar; (b) o rascunho aceita 0 (migração no `CHECK`) e só "Fazer compra" exige > 0 |
+| [Purchasing 05](../../../specs/purchasing/completed/SPEC-05-FRONT-PURCHASES-LIST-PURCHASING.md) (frontend) | "Sem menu ⋮ na linha" | Menu ⋯ com Abrir, Receber entrega (Feita) e Cancelar compra; os outros itens por situação ficam para a spec de frontend |
+| [Purchasing 13](../../../specs/purchasing/completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Resposta com `price_impact` e `price_impact_percent` | Sem mudança de campo; a tela escreve "Os preços subiram/baixaram R$ X (Y%)". O texto do resto da diferença usa as linhas sem referência e as canceladas (já na resposta) |
+
+## Textos propostos (aprovados com as telas)
+
+"Listas de compra", "Guarde os insumos que você compra sempre e monte a compra a partir da lista.", "Nova lista", "Para hoje", "Próxima compra: hoje, sáb 19/12 · depois seg 21/12", "Última compra", "da última compra", "menor preço vinculado", "Sem compras ainda", "Fornecedor inativo: entra sem fornecedor", "Insumo inativo: não entra na compra", "A quantidade de cada insumo é informada na hora da compra.", "Quando comprar", "Começa em", "Excluir lista", "Salvar lista", "Criada a partir da lista {nome} · ainda não salva", "N com quantidade zerada", "CP-0047 · da lista {nome}", "dezembro de 2026", "entregas recebidas em dezembro", "Ver compras feitas", "Ver rascunhos", "Abrir compra", "Receber entrega", "Estimado na compra", "preço de referência no Feito", "soma das entregas recebidas", "pago − estimado", "Pago a mais", "Pago R$ X · N% do estimado", "Os preços subiram R$ X (+Y%) nos N insumos comparados.", "O resto da diferença (R$ X) não é preço: …", "Os preços subiram R$ X (+Y%) neste Pedido", "Valor corrigido", "Sem referência", "Não veio", "fora dos totais".
+
+## Sem frame (descrito apenas; a implementação monta com os padrões do sistema)
+
+- **Nova lista:** o Editar lista sem a linha "Atualizada por…" e com "Começa em" hoje.
+- **Diálogos:** excluir lista ("as compras feitas com ela continuam"), sair sem salvar, inativar lista.
+- **Estados:** carregando, vazio ("Nova lista"), busca sem resultado, erro com "Tentar novamente", sem permissão (cozinheiro), nome repetido, limite de listas, data no passado, alteração por outra pessoa, insumo repetido; cartões da Visão Geral com erro sem travar a lista, zeros no começo do mês, período inválido; Análise com redução de preço ("Os preços baixaram…", barra com o pago menor que o estimado), sem nada recebido, `PURCHASE_NOT_COMPLETED`.
+- **Menu ⋯ por situação:** Rascunho (Abrir, Descartar), Concluída (Abrir, Análise de preços), Cancelada (Abrir).
+- **Fornecedores no menu Compras:** só rota, menu e redirecionamento.
+- **Celular.**
+
+## Divergências em relação aos frames antigos
+
+Frames antigos (inspiração, não editados): Visão Geral `1544:2021` e `1811:3513`, Avulsas `1544:2548`, Recorrentes `1544:2832`, Nova Compra Recorrente `1580:1190`, Detalhes da Rotina `1544:4566` e `1806:1919`, Análise de Preços `1808:2104`. Saíram: abas Avulsas/Recorrentes, faixa "aguardando recebimento", tabela "Insumos que precisam de reposição" (ideal e crítico), "Todos os responsáveis", ordenação, "Histórico de cancelamentos", coluna "Valor registrado"; cartões de totais das listas, responsável, destinatário, lembrete, horário, canais, vendedor e observação por insumo, "Situação inicial", histórico de pedidos da lista; na Análise, o detalhe expandido (estoque, mínimo, ideal, custo médio, vendedor, observações), busca, ordenação, paginação e "impacto das quantidades".

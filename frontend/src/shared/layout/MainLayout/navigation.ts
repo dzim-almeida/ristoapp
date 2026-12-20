@@ -33,11 +33,5 @@ export const HOME_ROUTE_NAME = 'painel'
  */
 export const LOGOUT_ROUTE_NAME = 'logout'
 
-/**
- * List of suppliers (Purchasing 01, revision 1). The name lives here because the Estoque overview links
- * to it and the inventory feature does not import the purchasing one (frontend rule §3.3).
- */
-export const SUPPLIERS_ROUTE_NAME = 'estoque-fornecedores'
-
 /** Home of the shared device: "Início" in its breadcrumb leads to it (UI 13, NAV-02). */
 export const DEVICE_HOME_ROUTE_NAME = 'dispositivo'

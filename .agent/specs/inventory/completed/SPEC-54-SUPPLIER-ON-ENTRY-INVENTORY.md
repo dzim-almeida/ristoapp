@@ -90,7 +90,7 @@ Papéis de hoje (admin e estoquista). Corpo da Entrada (`movement_type: "purchas
 { "supplier_id": "6f1c…" }   // opcional; null ou ausente = sem fornecedor (como hoje)
 ```
 
-Ordem das recusas: as de hoje até a unidade e a embalagem; depois o fornecedor; depois o livro.
+Ordem das recusas: as de hoje até a unidade e o fardo; depois o fornecedor; depois o livro.
 
 | Código | Status | `field` | Quando |
 |--------|--------|---------|--------|
@@ -194,7 +194,7 @@ async def stage_movement(
 ```
 
 - `reference` só é aceito numa Entrada (`InventoryContractError` em outro tipo): é a origem `purchasing` que o `CHECK` exige.
-- O preço gravado é o `unit_cost` da linha (R$ por unidade-base, 8 casas), o mesmo que alimenta o custo médio. Entrada por embalagem grava o custo por base da embalagem (total ÷ quantidade na base).
+- O preço gravado é o `unit_cost` da linha (R$ por unidade-base, 8 casas), o mesmo que alimenta o custo médio. Entrada por fardo grava o custo por base do fardo (total ÷ quantidade na base).
 - "O último valor vence" pela ordem de gravação, não pela data do recebimento: uma Entrada com `received_at` no passado também passa a ser o preço atual (D3).
 
 ### 6.3. Estorno: `stage_reversal` e a recusa da origem `purchasing`
@@ -379,7 +379,7 @@ Dois itens corrigidos no mesmo pedido são dois estornos (decisão 17: estorno p
 | 06 | `supplier_id` numa Saída, Perda ou Ajuste | `422 VALIDATION_ERROR` (campo extra) |
 | 07 | Insumo inativo com fornecedor | `409 ITEM_INACTIVE` (a recusa de hoje vem antes) |
 | 08 | Entrada de 2 kg a R$ 70,00 total com fornecedor sem preço | Preço do vínculo `0.03500000` por g; `GET /items/{id}/suppliers` devolve `"35.0000"` / kg, `price_source=entry`; histórico com `movement_id` da linha |
-| 09 | Entrada por embalagem (caixa de 12 un a R$ 30,00) | Preço `2.50000000` por un |
+| 09 | Entrada por fardo (caixa de 12 un a R$ 30,00) | Preço `2.50000000` por un |
 | 10 | Segunda Entrada com o mesmo custo unitário | Sem histórico novo; `price_updated_at` igual |
 | 11 | Entrada recusada por `UNIT_NOT_ALLOWED` depois de validar o fornecedor | Preço e histórico iguais aos de antes (a transação inteira volta) |
 | 12 | `GET /movements` com Entradas com e sem fornecedor; fornecedor renomeado | `supplier` em cada linha, com o nome de hoje; número fixo de consultas por página |

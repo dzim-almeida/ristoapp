@@ -37,11 +37,11 @@ async function mountView(supplier: Supplier | Error = SUPPLIER) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/estoque/fornecedores', name: 'estoque-fornecedores', component: { render: () => null } },
-      { path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: SupplierEditView, props: true },
+      { path: '/compras/fornecedores', name: 'compras-fornecedores', component: { render: () => null } },
+      { path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: SupplierEditView, props: true },
     ],
   })
-  await router.push(`/estoque/fornecedores/${ID}`)
+  await router.push(`/compras/fornecedores/${ID}`)
   wrapper = mount(
     defineComponent({ setup: () => () => h(BaseTooltipProvider, () => h(RouterView)) }),
     {
@@ -103,7 +103,7 @@ describe('SupplierEditView (Purchasing 03 §9.4)', () => {
     expect(wrapper!.text()).toContain('Fornecedor não encontrado')
     await button('Voltar para Fornecedores')!.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedores')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedores')
   })
 
   it('shows the load error with "Tentar novamente"', async () => {
@@ -175,19 +175,19 @@ describe('SupplierEditView (Purchasing 03 §9.4)', () => {
     await mountView()
     await type('Outro nome')
 
-    await router.push('/estoque/fornecedores')
+    await router.push('/compras/fornecedores')
     await flushPromises()
     expect(document.body.textContent).toContain('Sair sem salvar?')
     dialogButton('Continuar editando')!.click()
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedor')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedor')
 
     vi.spyOn(supplierService, 'updateSupplier').mockResolvedValue({ ...SUPPLIER, name: 'Outro nome' })
     await button('Salvar alterações')!.trigger('click')
     await flushPromises()
-    await router.push('/estoque/fornecedores')
+    await router.push('/compras/fornecedores')
     await flushPromises()
-    expect(router.currentRoute.value.name).toBe('estoque-fornecedores')
+    expect(router.currentRoute.value.name).toBe('compras-fornecedores')
   })
 
   it('shows the notice of the registration once when it opens coming from the Cadastrar', async () => {

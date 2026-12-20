@@ -20,7 +20,7 @@ const ENTRY: SupplierListEntry = {
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: [{ path: '/estoque/fornecedores/:supplierId', name: 'estoque-fornecedor', component: { render: () => null } }],
+  routes: [{ path: '/compras/fornecedores/:supplierId', name: 'compras-fornecedor', component: { render: () => null } }],
 })
 
 let wrapper: VueWrapper | undefined
@@ -85,7 +85,7 @@ describe('SuppliersTable (Purchasing 01 §9.2)', () => {
     // case 13
     mountTable({})
 
-    expect(wrapper!.get('tbody a').attributes('href')).toBe(`/estoque/fornecedores/${ENTRY.id}`)
+    expect(wrapper!.get('tbody a').attributes('href')).toBe(`/compras/fornecedores/${ENTRY.id}`)
   })
 
   it('shows the skeleton while loading and the message with "Tentar novamente" on error', async () => {

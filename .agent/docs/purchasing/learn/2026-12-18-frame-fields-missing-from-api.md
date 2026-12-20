@@ -6,7 +6,7 @@
 - **Tipo:** armadilha
 
 ## Contexto
-Ao escrever as specs de frontend da Onda 2, o frame "Novo pedido" (aprovado) mostrava na linha do rascunho estoque, uso por dia, previsão de acabar, última compra, categoria e embalagens. As specs de backend já revisadas pelo design não traziam nenhum desses campos no `PurchaseItemOut`. Na mesma leitura, `movementOriginSchema` de Movimentações só aceitava três origens, e o backend já devolvia `purchasing`.
+Ao escrever as specs de frontend da Onda 2, o frame "Novo pedido" (aprovado) mostrava na linha do rascunho estoque, uso por dia, previsão de acabar, última compra, categoria e fardos. As specs de backend já revisadas pelo design não traziam nenhum desses campos no `PurchaseItemOut`. Na mesma leitura, `movementOriginSchema` de Movimentações só aceitava três origens, e o backend já devolvia `purchasing`.
 
 ## Aprendizado
 - A revisão das specs de backend depois do design (skill `series` §6) olha o que o frame **muda**; ela deixa passar o que o frame **mostra** em telas que reabrem dados gravados (rascunho reaberto, linha que não veio da busca).

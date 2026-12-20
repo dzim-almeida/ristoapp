@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from '@lucide/vue'
-import { computed, type Component } from 'vue'
+import { computed, onMounted, onScopeDispose, onUpdated, ref, useTemplateRef, type Component } from 'vue'
 
 import BaseIconTile from '../BaseIconTile/BaseIconTile.vue'
 
@@ -14,8 +14,14 @@ const props = withDefaults(
     icon?: Component
     /** Announces the content when it appears (form errors). */
     live?: boolean
+    /** A live danger alert scrolls into view when it appears or its text changes (UI 19); false turns it off. */
+    scroll?: boolean
+    /** A completion notice: a card at the bottom center of the window that clears itself after `duration` (UI 20). */
+    floating?: boolean
+    /** Milliseconds a floating alert stays on screen. */
+    duration?: number
   }>(),
-  { tone: 'neutral', live: false },
+  { tone: 'neutral', live: false, scroll: true, floating: false, duration: 6000 },
 )
 
 defineSlots<{
@@ -47,10 +53,75 @@ const tones: Record<AlertTone, string> = {
 const icon = computed(() => props.icon ?? defaultIcons[props.tone])
 // danger interrupts (alert); the others are polite (status)
 const role = computed(() => (props.live ? (props.tone === 'danger' ? 'alert' : 'status') : undefined))
+
+// --- scroll to the error (UI 19) ---------------------------------------------------------------------
+// The page does not move by itself when an error appears: with the form scrolled down the notice stayed out of sight.
+// The sticky header is 64 px high; the alert stops under it (`scroll-mt-20`). The focus is not moved
+const root = useTemplateRef<HTMLElement>('root')
+const HEADER_PX = 64
+let shownText: string | null = null
+
+function reveal(): void {
+  const el = root.value
+  if (!el || props.floating || !props.scroll || !props.live || props.tone !== 'danger') return
+  const text = el.textContent ?? ''
+  if (text === shownText) return
+  shownText = text
+  // A dialog is fixed over the page: the page behind must not move
+  if (el.closest('[role="dialog"], [role="alertdialog"]')) return
+  const { top, bottom } = el.getBoundingClientRect()
+  if (top >= HEADER_PX && bottom <= window.innerHeight) return
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  el.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+}
+
+// --- floating notice (UI 20) ---------------------------------------------------------------------------
+// The owner keeps its own state; the card hides itself and comes back when the text changes
+const visible = ref(true)
+let hideTimer: ReturnType<typeof setTimeout> | undefined
+let seenText: string | null = null
+
+function armTimer(): void {
+  clearTimeout(hideTimer)
+  if (!props.floating) return
+  visible.value = true
+  hideTimer = setTimeout(() => (visible.value = false), props.duration)
+}
+function followText(): void {
+  // Hidden with v-show, so the text still changes under it; the update caused by hiding keeps the same text
+  if (!root.value) return
+  const text = root.value.textContent ?? ''
+  if (text === seenText) return
+  const first = seenText === null
+  seenText = text
+  if (!first) armTimer()
+}
+onScopeDispose(() => clearTimeout(hideTimer))
+
+onMounted(() => {
+  armTimer()
+  followText()
+  reveal()
+})
+onUpdated(() => {
+  followText()
+  reveal()
+})
 </script>
 
 <template>
-  <div :role="role" :class="['flex items-start gap-3 border p-4 text-sm', $slots.actions && 'flex-wrap sm:flex-nowrap', tones[tone]]">
+  <div
+    v-show="visible"
+    ref="root"
+    :role="role"
+    :class="[
+      'flex items-start gap-3 border p-4 text-sm scroll-mt-20',
+      $slots.actions && 'flex-wrap sm:flex-nowrap',
+      // Above the action bar of the page (UI 18), which sticks at 16 px from the bottom
+      floating && 'fixed inset-x-4 bottom-24 z-50 mx-auto max-w-md shadow-popover',
+      tones[tone],
+    ]"
+  >
     <BaseIconTile v-if="icon && tone === 'neutral'" :icon="icon" tone="neutral" size="sm" />
     <component :is="icon" v-else-if="icon" class="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />
 

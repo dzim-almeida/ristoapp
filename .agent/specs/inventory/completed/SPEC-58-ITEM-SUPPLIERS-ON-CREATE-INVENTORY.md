@@ -1,18 +1,18 @@
-# Inventory 57 — Fornecedores no cadastro do insumo (backend)
+# Inventory 58 — Fornecedores no cadastro do insumo (backend)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-20) — revisão 1 |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (`stage_link`, `apply_price`, ordem das travas); [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) (a fachada `supplier_bridge`) |
-| Bloqueia     | [Inventory 58](./SPEC-58-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) (a seção "Fornecedores" do cadastro) |
+| Bloqueia     | [Inventory 59](./SPEC-59-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) (a seção "Fornecedores" do cadastro) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-02; pedido do usuário em 2026-12-20 ("falta a opção de escolher fornecedor na criação do insumo"), abordagem **atômica** escolhida por ele |
 
 > **Revisão 1 (2026-12-20) — implementação:** (1) **A recusa de fornecedor vem antes de qualquer escrita.** `stage_item` chama `supplier_bridge.lock_new_item_suppliers` logo depois da checagem de nome e SKU e **antes** de criar o insumo: trava os fornecedores (`FOR SHARE`, por id) e recusa o inexistente (`SUPPLIER_NOT_FOUND`) e o inativo (`SUPPLIER_INACTIVE`) na linha, devolvendo os fornecedores travados (`LockedSuppliers`); depois do saldo, `stage_new_item_links` só vincula (`stage_link`). Motivo: a sessão de teste é uma só e não desfaz um erro no meio da requisição, e recusar antes de gravar é mais barato e não deixa nada para desfazer (a produção também desfaz, porque `get_db` fecha a sessão sem `commit`). §6.2 e §6.3 valem com essas duas funções no lugar de `stage_links_of_new_item` sozinha. (2) Os testes ficam em `backend/tests/modules/inventory/`. (3) O caso 16 usa um atraso depois da leitura **com trava** da gravação única (`_slow_locked_read`), porque a primeira leitura do fornecedor naquela rota não trava; provado: sem o `FOR SHARE` o caso 16 falha. (4) Verificado: suíte do backend inteira (ver o resumo); `ruff` não foi usado como critério (o repositório já tem centenas de achados anteriores).
 
 ## 1. Objetivo
 
-`POST /api/v1/inventory/items` passa a aceitar a lista opcional `suppliers` (fornecedor e preço opcional de cada um) e grava o insumo, as embalagens, o saldo inicial **e os vínculos com os preços na mesma transação**: tudo ou nada. A tela do cadastro (Inventory 58) não precisa de uma segunda chamada, e um vínculo recusado não deixa um insumo criado pela metade.
+`POST /api/v1/inventory/items` passa a aceitar a lista opcional `suppliers` (fornecedor e preço opcional de cada um) e grava o insumo, as embalagens, o saldo inicial **e os vínculos com os preços na mesma transação**: tudo ou nada. A tela do cadastro (Inventory 59) não precisa de uma segunda chamada, e um vínculo recusado não deixa um insumo criado pela metade.
 
 ## 2. Escopo
 
@@ -26,7 +26,7 @@
 - Fornecedor na importação por planilha: segue sem fornecedor (`ImportItemRequest` herda o campo, mas a importação nunca o preenche).
 - Mudança do `ItemOut` (a resposta é a de hoje; os vínculos se leem em `GET /items/{id}/suppliers`).
 - Rotas por par e a gravação única do fornecedor: não mudam (Inventory 53).
-- Tela: [Inventory 58](./SPEC-58-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md).
+- Tela: [Inventory 59](./SPEC-59-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md).
 
 ## 3. Arquivos afetados
 
@@ -72,7 +72,7 @@ Ordem das recusas: as de hoje (unidades, estoque inicial, grupo e categoria, nom
 
 ```python
 class NewItemSupplierRequest(BaseModel):
-    """A supplier to link to the item being registered (Inventory 57)."""
+    """A supplier to link to the item being registered (Inventory 58)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -114,7 +114,7 @@ O log `inventory_item_created` ganha `"suppliers": len(payload.suppliers)` (só 
 async def stage_new_item_links(
     session: AsyncSession, ctx: SecurityContext, item: InventoryItem, suppliers: Sequence[NewItemSupplierRequest]
 ) -> None:
-    """Inventory 57: the suppliers of the item being registered, in its transaction; the caller commits."""
+    """Inventory 58: the suppliers of the item being registered, in its transaction; the caller commits."""
     from src.modules.inventory.services import supplier_items  # as clear_item_prices: avoids the import cycle
 
     await supplier_items.stage_links_of_new_item(session, ctx, item, suppliers)
@@ -159,7 +159,7 @@ async def stage_links_of_new_item(session, ctx, item, suppliers) -> None:
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) §4: nota de revisão "o cadastro do insumo também vincula (Inventory 57)".
+- [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) §4: nota de revisão "o cadastro do insumo também vincula (Inventory 58)".
 - `docs/inventory/CHANGELOG.md` e `SUMMARY.md`; `AGENT.md` §1 (`inventory` até 58, junto da spec de frontend).
 
 ## 9. Critérios de aceite

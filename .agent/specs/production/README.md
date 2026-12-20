@@ -34,6 +34,7 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | Production 18 | [`SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md`](./completed/SPEC-18-FRONT-RESPONSIBLE-FORMS-PRODUCTION.md) | Frontend | Concluída | "Responsável" no app e formulários de ação reutilizáveis |
 | Production 19 | [`SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md`](./completed/SPEC-19-FRONT-DEVICE-MODE-PRODUCTION.md) | Frontend | Concluída | Produção no aparelho: telas, identificação e diálogos de duas etapas |
 | Production 24 | [`SPEC-24-FRONT-LOTS-HIDE-DEPLETED-PRODUCTION.md`](./completed/SPEC-24-FRONT-LOTS-HIDE-DEPLETED-PRODUCTION.md) | Frontend | Concluída | Lotes esgotados fora da tabela de Lotes e Validade por padrão (ADR-002) |
+| Production 25 | [`SPEC-25-FRONT-ACTION-BAR-PRODUCTION.md`](./completed/SPEC-25-FRONT-ACTION-BAR-PRODUCTION.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante em Nova produção e no Detalhe da ordem |
 
 ## 2. Dependências
 

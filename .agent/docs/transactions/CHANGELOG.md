@@ -2,12 +2,15 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
+Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
+
 ## 2026-12-19 — Transactions 23: fornecedor opcional na Entrada (frontend)
 
 **Módulos afetados:** transactions (frontend). Sem backend novo (usa a Inventory 53 e 54).
 ### Adicionado
 - Campo "Fornecedor (opcional)" na Entrada da "Nova movimentação", entre a Quantidade e o Custo de aquisição: "Sem fornecedor" e os fornecedores **ativos e vinculados** ao insumo, com o preço por unidade de exibição. Não aparece nas outras três movimentações nem para insumo produzido.
-- Aviso discreto sob o custo quando o custo (convertido para a unidade de exibição, por unidade, embalagem ou valor total) muda o preço do fornecedor ("O preço de X passa de … para …") ou o define ("Esta entrada define o preço de X: …").
+- Aviso discreto sob o custo quando o custo (convertido para a unidade de exibição, por unidade, fardo ou valor total) muda o preço do fornecedor ("O preço de X passa de … para …") ou o define ("Esta entrada define o preço de X: …").
 - Estados: carregando, sem fornecedor ativo vinculado (com o link "Vincular no detalhe do insumo") e erro de carga com "Tentar novamente" (não bloqueia a Entrada).
 - `supplier_id` no corpo da Entrada só quando há fornecedor; erros `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE` e `SUPPLIER_NOT_FOUND` sob o campo, com a escolha limpa e a lista relida.
 - Leitura própria da feature `movements` (`entrySupplierSchema` com 3 campos, `movementsService.listItemSuppliers`, `useItemSuppliers`); a cópia da `purchasing` e a da `inventory` não são importadas.

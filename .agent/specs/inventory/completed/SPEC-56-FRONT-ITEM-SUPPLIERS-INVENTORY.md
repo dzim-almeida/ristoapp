@@ -4,22 +4,22 @@
 |--------------|-------|
 | Status       | Concluída (2026-12-19) — revisão 1 |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (rotas por par e `GET /items/{item_id}/suppliers`); [Purchasing 04](../../purchasing/completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (diálogo "Editar preço", rótulos de origem, `UnitPrice`); a tela `ItemDetailView` e o cartão das embalagens de hoje, como padrão visual |
+| Dependências | [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (rotas por par e `GET /items/{item_id}/suppliers`); [Purchasing 04](../../purchasing/completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) (diálogo "Editar preço", rótulos de origem, `UnitPrice`); a tela `ItemDetailView` e o cartão dos fardos de hoje, como padrão visual |
 | Bloqueia     | — (a [Transactions 23](../../transactions/completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) liga a esta tela por um link, mas não depende dela) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) I-01, I-02 e I-05; **sem frame no Figma**: desenho mínimo aprovado pelo usuário em 2026-12-19 (§3) |
 
 > **Revisão 1 (2026-12-19) — implementação:** (1) `ItemSuppliersCard` não recebe a prop `canEdit` (§9.1): o cartão só é montado no ramo de quem edita, então a prop seria sempre `true`. (2) Os diálogos de vincular e de preço recebem a função `submit` do cartão (uma só instância de `useItemSupplierActions`, para a trava "uma ação por vez" valer entre os três) e **não fecham sozinhos**: fecham quando o resultado é `outcome`; erro mantém aberto (§9.3 e §9.4). (3) `SupplierPriceDialog` abre já com o preço atual (o `watch` da abertura é `immediate`). (4) Arquivo de apoio novo: `components/item-suppliers.fixtures.ts` (dados fictícios dos testes e da story). (5) Casos 42 e 43 viraram um teste; o 46 cobre o fluxo inteiro de vincular (busca, escolha, envio, aviso e foco); o `BaseIconButton` desabilitado usa `aria-disabled`, e os testes olham isso. (6) O foco volta ao botão ou ao lápis depois de um atraso de 50 ms (o diálogo devolve o foco ao desmontar). (7) Verificado: Vitest inteiro (3265 testes), `vue-tsc -p tsconfig.app.json` e lint sem achados; **navegador e pilha real: não verificado** (o critério de aceite do navegador fica para a verificação final da série, skill `verify`).
 
-> **Revisão 2 (2026-12-20) — cadastro:** o cadastro do insumo também escolhe fornecedores, gravados junto do insumo ([Inventory 57](./SPEC-57-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) e [58](./SPEC-58-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md)). Esta tela não muda.
+> **Revisão 2 (2026-12-20) — cadastro:** o cadastro do insumo também escolhe fornecedores, gravados junto do insumo ([Inventory 58](./SPEC-58-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) e [58](./SPEC-59-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md)). Esta tela não muda.
 
 ## 1. Objetivo
 
-No detalhe do insumo (`/estoque/:itemId`), o admin e o estoquista passam a **ver os fornecedores vinculados** ao insumo com o preço de cada um (na unidade de exibição do insumo), a origem e a data da última mudança de preço (I-01, I-05), e a **vincular** um fornecedor, **editar o preço à mão** e **desvincular** (I-02), usando as rotas por par da Inventory 53. Cada ação grava na hora, sem depender do "Salvar alterações" do formulário do insumo (padrão das embalagens).
+No detalhe do insumo (`/estoque/:itemId`), o admin e o estoquista passam a **ver os fornecedores vinculados** ao insumo com o preço de cada um (na unidade de exibição do insumo), a origem e a data da última mudança de preço (I-01, I-05), e a **vincular** um fornecedor, **editar o preço à mão** e **desvincular** (I-02), usando as rotas por par da Inventory 53. Cada ação grava na hora, sem depender do "Salvar alterações" do formulário do insumo (padrão dos fardos).
 
 ## 2. Escopo
 
 **Dentro do escopo**
-- Cartão "Fornecedores" no `ItemDetailView`, depois do cartão das embalagens e antes do histórico (decisão do usuário, 2026-12-19).
+- Cartão "Fornecedores" no `ItemDetailView`, depois do cartão dos fardos e antes do histórico (decisão do usuário, 2026-12-19).
 - Diálogos "Vincular fornecedor" (busca de fornecedor ativo + preço opcional), "Editar preço" e a confirmação "Desvincular".
 - Leitura e escrita por par na feature `inventory` (service, schemas, composables, chaves de cache próprios; D1).
 - Estados: carregando, vazio, erro com "Tentar novamente", sem permissão, insumo inativo, limite de 20, fornecedor inativo, insumo produzido.
@@ -40,10 +40,10 @@ No detalhe do insumo (`/estoque/:itemId`), o admin e o estoquista passam a **ver
 | Bloco | Desenho | Origem do padrão |
 |-------|---------|------------------|
 | Cabeçalho | `BaseSectionHeader` com ícone `Store`, título "Fornecedores" e descrição "Preço por {unidade} de exibição do insumo. Entradas com fornecedor também atualizam o preço." (texto proposto, adaptado do Fornecedores 03) | `ItemPackagesList` |
-| Contador | "N de 20 fornecedores" (singular "1 de 20 fornecedores"), à direita da linha "Fornecedores vinculados" (texto proposto) | contador das embalagens |
-| Linha | Nome em negrito (`truncate`, `title`) com o selo "Inativo" quando `!supplier.is_active`; embaixo "Vendedor: {primary_vendor_name}" (omitido sem vendedor); à direita o preço `R$ 24,50 / kg` e, embaixo, "12/12/2026 · Entrada" (data e origem); depois o lápis "Editar preço de {nome}" e a lixeira "Desvincular {nome}". Fornecedor inativo: fundo `surface-muted` (como a embalagem inativa) | `PackageRow`; coluna "Última atualização" de `SupplierItemsTable` |
+| Contador | "N de 20 fornecedores" (singular "1 de 20 fornecedores"), à direita da linha "Fornecedores vinculados" (texto proposto) | contador dos fardos |
+| Linha | Nome em negrito (`truncate`, `title`) com o selo "Inativo" quando `!supplier.is_active`; embaixo "Vendedor: {primary_vendor_name}" (omitido sem vendedor); à direita o preço `R$ 24,50 / kg` e, embaixo, "12/12/2026 · Entrada" (data e origem); depois o lápis "Editar preço de {nome}" e a lixeira "Desvincular {nome}". Fornecedor inativo: fundo `surface-muted` (como o fardo inativa) | `PackageRow`; coluna "Última atualização" de `SupplierItemsTable` |
 | Sem preço | "Sem preço" em cinza e o botão de texto vermelho "Informar preço" (abre "Editar preço"); data "—" | `SupplierItemsTable` (Purchasing 04 §9.2) |
-| Fim do cartão | Botão tracejado "Vincular fornecedor" (mesmo botão tracejado das embalagens) | `ItemPackagesList` |
+| Fim do cartão | Botão tracejado "Vincular fornecedor" (mesmo botão tracejado dos fardos) | `ItemPackagesList` |
 | Celular | Cada linha empilha: nome e selo, vendedor, preço e data, ações; sem rolagem horizontal | `ItemPackagesList` (`flex-col md:flex-row`) |
 
 Divergências intencionais em relação ao padrão: nenhuma além da lista não ter paginação (no máximo 20 linhas, `api-contract.md` §4.7).
@@ -59,7 +59,7 @@ Divergências intencionais em relação ao padrão: nenhuma além da lista não 
 | Insumo inativo | Cartão lê normalmente; "Vincular fornecedor" desabilitado com a dica "Reative o insumo para vincular fornecedores." (editar preço e desvincular seguem) |
 | 20 fornecedores | Botão desabilitado com a dica "Limite de 20 fornecedores por insumo atingido." |
 | Fornecedor inativo | Selo "Inativo"; editar preço e desvincular seguem permitidos (Inventory 53 §6.2); não entra na busca de vincular |
-| Insumo produzido (`kind === 'semi_prepared'`) | No lugar do cartão, uma nota no cartão das embalagens: "Insumos produzidos não têm fornecedor." Nada é lido da API (a rota recusaria) |
+| Insumo produzido (`kind === 'semi_prepared'`) | No lugar do cartão, uma nota no cartão dos fardos: "Insumos produzidos não têm fornecedor." Nada é lido da API (a rota recusaria) |
 | Ação em andamento | Lápis, lixeira e botão tracejado desabilitados; nenhuma ação em paralelo (como `usePackageActions`) |
 
 ## 4. Estrutura de arquivos
@@ -81,7 +81,7 @@ Divergências intencionais em relação ao padrão: nenhuma além da lista não 
 | `frontend/src/features/inventory/components/ItemSupplierRow.vue` | criar | Uma linha (§9.2) |
 | `frontend/src/features/inventory/components/LinkSupplierDialog.vue` | criar | Busca de fornecedor e preço opcional (§9.3) |
 | `frontend/src/features/inventory/components/SupplierPriceDialog.vue` | criar | "Editar preço" do insumo (§9.4) |
-| `frontend/src/features/inventory/views/ItemDetailView.vue` | alterar | Monta o cartão depois do das embalagens; mostra a nota do insumo produzido; repassa os avisos (§9.5) |
+| `frontend/src/features/inventory/views/ItemDetailView.vue` | alterar | Monta o cartão depois do dos fardos; mostra a nota do insumo produzido; repassa os avisos (§9.5) |
 | `frontend/src/features/inventory/README.md` | alterar | Linhas de `components/`, `composables/`, `schemas/` e `service.ts` (AGENT §5) |
 | `frontend/src/features/inventory/service.test.ts` | alterar | Casos 5 a 12 |
 | `frontend/src/features/inventory/utils.test.ts` | alterar | Casos 13 a 16 |
@@ -285,18 +285,18 @@ Regras:
 1. Toda gravação é uma `useMutation`; `busy` vale enquanto envia (nenhuma ação em paralelo; o botão de confirmar também fica desabilitado).
 2. **Depois de qualquer gravação com sucesso e de qualquer erro de estado** (`SUPPLIER_ITEM_ALREADY_LINKED`, `SUPPLIER_ITEM_NOT_FOUND`, `SUPPLIER_NOT_FOUND`, `ITEM_SUPPLIER_LIMIT_REACHED`, `ITEM_INACTIVE`): `invalidateQueries({ queryKey: inventoryKeys.itemSuppliers(item.id) })` e aguarda a releitura (a lista mostra o que o servidor tem); no erro de insumo (`ITEM_INACTIVE`, `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`) relê também o insumo (`useItemCache().refresh`).
 3. `FORBIDDEN_ROLE` → `cache.lostTheRole()`; `true` devolve `{ outcome: null }`.
-4. A confirmação de desvincular: título `Desvincular {fornecedor}?`; corpo `O insumo deixa de aparecer nas Entradas e nas compras deste fornecedor. O histórico de preços fica guardado.`; botão `Desvincular`, `tone: 'danger'` (texto proposto, aprovado em 2026-12-19). O erro do envio aparece no `BaseAlert` do diálogo (`dialogError`), como as embalagens.
+4. A confirmação de desvincular: título `Desvincular {fornecedor}?`; corpo `O insumo deixa de aparecer nas Entradas e nas compras deste fornecedor. O histórico de preços fica guardado.`; botão `Desvincular`, `tone: 'danger'` (texto proposto, aprovado em 2026-12-19). O erro do envio aparece no `BaseAlert` do diálogo (`dialogError`), como os fardos.
 5. Preço: o texto vai como está (`"24.5000"`), `null` limpa; nunca `Number`.
 
 ## 9. Componentes
 
 ### 9.1. `ItemSuppliersCard.vue`
 
-`BaseCard size="lg" as="div"` com uma `<section aria-labelledby="item-suppliers-title">`. Props: `item: Item`, `canEdit: boolean` (sempre `true` no ramo onde é montado, mantida pelo padrão do `ItemPackagesList`). Evento: `notice: [message: string, tone: 'success' | 'danger']` (a página mostra o aviso flutuante). Monta `useItemSuppliers`, `useItemSupplierActions` e os três diálogos (§9.3, §9.4 e o `BaseConfirmDialog` da confirmação). Ordem: cabeçalho, linha "Fornecedores vinculados" + contador, estado (§3.1) ou lista de `ItemSupplierRow`, botão tracejado "Vincular fornecedor" (mesmas classes do "Adicionar embalagem"). Desabilita o botão quando: carregando, erro de carga, `busy`, insumo inativo (dica "Reative o insumo para vincular fornecedores.") ou 20 vínculos (dica "Limite de 20 fornecedores por insumo atingido."). A dica fica em texto `text-xs text-text-muted` sob o botão, ligada por `aria-describedby`.
+`BaseCard size="lg" as="div"` com uma `<section aria-labelledby="item-suppliers-title">`. Props: `item: Item`, `canEdit: boolean` (sempre `true` no ramo onde é montado, mantida pelo padrão do `ItemPackagesList`). Evento: `notice: [message: string, tone: 'success' | 'danger']` (a página mostra o aviso flutuante). Monta `useItemSuppliers`, `useItemSupplierActions` e os três diálogos (§9.3, §9.4 e o `BaseConfirmDialog` da confirmação). Ordem: cabeçalho, linha "Fornecedores vinculados" + contador, estado (§3.1) ou lista de `ItemSupplierRow`, botão tracejado "Vincular fornecedor" (mesmas classes do "Adicionar fardo"). Desabilita o botão quando: carregando, erro de carga, `busy`, insumo inativo (dica "Reative o insumo para vincular fornecedores.") ou 20 vínculos (dica "Limite de 20 fornecedores por insumo atingido."). A dica fica em texto `text-xs text-text-muted` sob o botão, ligada por `aria-describedby`.
 
 ### 9.2. `ItemSupplierRow.vue`
 
-Props: `row: ItemSupplier`, `disabled: boolean`. Eventos: `edit`, `remove`. `<li data-part="supplier-line">` com as classes da linha das embalagens (`rounded-xl border border-border bg-surface p-4 flex flex-col gap-3 md:flex-row md:items-center`, `bg-surface-muted` se inativo). O preço usa `tabular-nums`. "Informar preço" é um `<button type="button">` de texto vermelho (`text-primary hover:underline`, como em `SupplierItemsTable`) que emite `edit`. Rótulos acessíveis só para leitor de tela: `Editar preço de {nome}` e `Desvincular {nome}` (`BaseIconButton`, ícones `Pencil` e `Trash2`).
+Props: `row: ItemSupplier`, `disabled: boolean`. Eventos: `edit`, `remove`. `<li data-part="supplier-line">` com as classes da linha dos fardos (`rounded-xl border border-border bg-surface p-4 flex flex-col gap-3 md:flex-row md:items-center`, `bg-surface-muted` se inativo). O preço usa `tabular-nums`. "Informar preço" é um `<button type="button">` de texto vermelho (`text-primary hover:underline`, como em `SupplierItemsTable`) que emite `edit`. Rótulos acessíveis só para leitor de tela: `Editar preço de {nome}` e `Desvincular {nome}` (`BaseIconButton`, ícones `Pencil` e `Trash2`).
 
 ### 9.3. `LinkSupplierDialog.vue`
 
@@ -308,7 +308,7 @@ Cópia adaptada do diálogo da Purchasing 04 §9.4 (`SupplierPriceDialog`), sem 
 
 ### 9.5. `ItemDetailView.vue`
 
-- Importa e monta `ItemSuppliersCard` **depois** do `BaseCard` das embalagens e antes do `BaseCard` do histórico, com `v-if="!isSemiPrepared"`; `@notice="say"`.
+- Importa e monta `ItemSuppliersCard` **depois** do `BaseCard` dos fardos e antes do `BaseCard` do histórico, com `v-if="!isSemiPrepared"`; `@notice="say"`.
 - Insumo produzido: a nota "Insumos produzidos não têm fornecedor." entra como segundo parágrafo no cartão `data-part="no-packages"` de hoje (que passa a ter dois parágrafos, `data-part="no-suppliers"` no novo), sem cartão extra.
 - Nada mais muda na tela; o formulário do insumo e o "Salvar alterações" não participam (a gravação do cartão é independente, D3).
 - O ramo do cozinheiro (`cookMode`) não monta o cartão.
@@ -326,8 +326,8 @@ Tabela do §6.1. Acrescentos de comportamento:
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Service, schemas, chaves e rótulos de fornecedor **próprios da feature `inventory`**, copiados da `purchasing` (que já tem a leitura por insumo, Purchasing 06 D6) | `frontend-architecture.md` §3.3: features não importam uma da outra, e `shared/` não tem regra de negócio. Mover para `shared/` esconderia domínio num lugar transversal. A duplicação é pequena (um schema e cinco chamadas), fica registrada aqui e na Transactions 23, e a cópia da `purchasing` **não é tocada** |
-| D2 | O cartão fica depois das embalagens e antes do histórico | Aprovado pelo usuário (2026-12-19): mesmo padrão e perto do que se compra |
-| D3 | Cada ação grava na hora pelas rotas por par; o formulário do insumo e o "Salvar alterações" não participam | O pedido do usuário usa as rotas por par; é o padrão das embalagens; as duas gravações não dependem uma da outra |
+| D2 | O cartão fica depois dos fardos e antes do histórico | Aprovado pelo usuário (2026-12-19): mesmo padrão e perto do que se compra |
+| D3 | Cada ação grava na hora pelas rotas por par; o formulário do insumo e o "Salvar alterações" não participam | O pedido do usuário usa as rotas por par; é o padrão dos fardos; as duas gravações não dependem uma da outra |
 | D4 | Desvincular pede confirmação | Aprovado pelo usuário (2026-12-19): ação imediata e sem volta fácil (refazer perde o preço digitado) |
 | D5 | Depois de gravar, a tela **relê** `GET /items/{id}/suppliers` e não usa o corpo de `POST`/`PATCH` | O `SupplierItemOut` não traz o fornecedor nem o vendedor (a linha precisa dos dois); relê traz a ordem e o estado reais, e cobre a corrida com outra pessoa |
 | D6 | `price_source` lido como texto, com rótulo "Alterado" para origem desconhecida | Aprendizado `purchasing/learn/2026-12-18-frame-fields-missing-from-api.md`: um `z.enum` fechado numa feature que lê API compartilhada derruba a tela quando o backend ganha um valor novo |
@@ -347,7 +347,7 @@ Tabela do §6.1. Acrescentos de comportamento:
 
 ## 13. Critérios de aceite
 
-- [ ] O detalhe do insumo comprado mostra o cartão "Fornecedores" depois das embalagens e antes do histórico, para admin e estoquista; o cozinheiro **não** o vê e a rota de fornecedores do insumo nunca é chamada no ramo dele.
+- [ ] O detalhe do insumo comprado mostra o cartão "Fornecedores" depois dos fardos e antes do histórico, para admin e estoquista; o cozinheiro **não** o vê e a rota de fornecedores do insumo nunca é chamada no ramo dele.
 - [ ] A lista mostra cada fornecedor com o preço na unidade de exibição do insumo, a data e a origem da última mudança; ativos primeiro, na ordem da API.
 - [ ] "Vincular fornecedor": a busca mostra só fornecedores **ativos**, os já vinculados desabilitados com "Já vinculado"; o preço é opcional; depois de vincular a linha aparece e o aviso diz "Fornecedor vinculado.".
 - [ ] "Editar preço" grava na hora; preço vazio limpa; sem mudança, não chama a API; erro de validação aparece sob o campo.
@@ -457,7 +457,7 @@ Tabela do §6.1. Acrescentos de comportamento:
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 59 | Admin e estoquista, insumo comprado | O cartão aparece depois das embalagens e antes do histórico |
+| 59 | Admin e estoquista, insumo comprado | O cartão aparece depois dos fardos e antes do histórico |
 | 60 | Cozinheiro | Nenhum cartão; `listItemSuppliers` não é chamado |
 | 61 | Insumo produzido | Sem cartão; a nota "Insumos produzidos não têm fornecedor."; `listItemSuppliers` não é chamado |
 | 62 | Aviso do cartão | O aviso flutuante da página mostra "Preço atualizado." depois de editar |

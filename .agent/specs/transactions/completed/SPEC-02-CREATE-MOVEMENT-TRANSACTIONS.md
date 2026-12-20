@@ -44,7 +44,7 @@ Lançar Entrada, Saída, Perda e Ajuste por uma rota única, processada na hora:
 
 **Fora do escopo**
 - Histórico e cards: Transactions 03. Estorno: Transactions 04.
-- Embalagem no lançamento (decisão 22), lote (decisão 4), dispositivo (decisão 15), idempotência (decisão 28): acordo §7.
+- Fardo no lançamento (decisão 22), lote (decisão 4), dispositivo (decisão 15), idempotência (decisão 28): acordo §7.
 
 ## 3. Arquivos afetados
 
@@ -324,7 +324,7 @@ async def create_movement(
 ### 6.3. `build_movement_out` e `get_movement_out`
 
 - `code = "MV-" + str(movement.id).replace("-", "")[:8].upper()`.
-- `quantity = input_quantity` (já com sinal, 3 casas); `quantity_unit` = rótulo da unidade (`l` → `"L"`, os demais iguais) ou, sem `input_unit`, o nome da embalagem (linhas de saldo inicial da fase 1).
+- `quantity = input_quantity` (já com sinal, 3 casas); `quantity_unit` = rótulo da unidade (`l` → `"L"`, os demais iguais) ou, sem `input_unit`, o nome do fardo (linhas de saldo inicial da fase 1).
 - `unit_cost` = `round_half_up(abs(total_value) / abs(input_quantity), 0,0001)` — **por unidade digitada**, o mesmo número que o usuário viu ("15 kg × R$ 100,00"). `null` se `total_value` for `null`.
 - `balance_after` = `to_display(balance_after, item.unit)`, **exceto** em saldo inicial estornado e em estorno de saldo inicial: essas linhas vêm da troca de unidade base e podem estar numa unidade base antiga (aprendizado do `inventory` de 2026-10-08), então `balance_after = null`.
 - `reversal_of`: id e código da linha apontada por `reversal_of_id`. `reversed_by`: a linha cujo `reversal_of_id` aponta para esta (no máximo uma, índice único da Transactions 01).
@@ -368,7 +368,7 @@ def insufficient_stock(available: Decimal, unit: Unit) -> AppError:
 | D1 | Corpo discriminado por `movement_type` (união do Pydantic) | Um schema por tipo, com a regra de cada um, numa rota só (decisão 25) |
 | D2 | `cost` da Entrada reaproveita `InitialCostRequest` | Mesma regra e mesmas mensagens do custo inicial (decisão 20) |
 | D3 | `unit_cost` da resposta por **unidade digitada** | É o número que a tela mostrou ao lançar; independe de a unidade de exibição mudar depois (kg ↔ g) |
-| D4 | `quantity` da resposta como digitada | Sempre correta, mesmo para linhas antigas lançadas por embalagem ou noutra base |
+| D4 | `quantity` da resposta como digitada | Sempre correta, mesmo para linhas antigas lançadas por fardo ou noutra base |
 | D5 | `balance_after` nulo nas linhas da troca de unidade base | Podem estar noutra unidade base; o resto do livro está sempre na base atual (depois de qualquer lançamento do motor, a base não muda mais) |
 | D6 | `409 INSUFFICIENT_STOCK` com `field: "quantity"` | A tela mostra o erro no campo da quantidade |
 | D7 | Código `MV-` depende de ids aleatórios (`uuid4` do `UUIDPrimaryKeyMixin`) (revisão 1) | Com `uuid7` (já no Python 3.14), os 8 primeiros caracteres são o relógio e repetiriam para todos os lançamentos do mesmo minuto. Trocar o gerador de id de `stock_movements` exige rever a decisão 29 |

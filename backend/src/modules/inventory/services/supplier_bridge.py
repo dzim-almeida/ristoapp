@@ -140,7 +140,7 @@ LockedSuppliers = dict[uuid.UUID, Supplier]
 async def lock_new_item_suppliers(
     session: AsyncSession, ctx: SecurityContext, suppliers: Sequence[NewItemSupplierRequest]
 ) -> LockedSuppliers:
-    """Inventory 57: before the item is written, the suppliers of its registration are locked and checked."""
+    """Inventory 58: before the item is written, the suppliers of its registration are locked and checked."""
     from src.modules.inventory.services import supplier_items  # as clear_item_prices: avoids the import cycle
 
     return await supplier_items.lock_suppliers_of_new_item(session, ctx, suppliers)
@@ -153,7 +153,7 @@ async def stage_new_item_links(
     suppliers: Sequence[NewItemSupplierRequest],
     locked: LockedSuppliers,
 ) -> None:
-    """Inventory 57: the links of the item being registered, in its transaction. The caller commits."""
+    """Inventory 58: the links of the item being registered, in its transaction. The caller commits."""
     from src.modules.inventory.services import supplier_items
 
     await supplier_items.stage_links_of_new_item(session, ctx, item, suppliers, locked)

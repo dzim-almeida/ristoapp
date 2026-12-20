@@ -2,7 +2,7 @@
 helpers (strip, blank to None, field errors) are local; units and DecimalText come from the contracts."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Self
@@ -102,10 +102,10 @@ class PurchaseItemRequest(BaseModel):
         title = type(self).__name__
         if self.unit is not None and self.package_id is not None:
             raise field_error(
-                title, ("package_id",), "Informe a unidade ou a embalagem, não as duas.", str(self.package_id)
+                title, ("package_id",), "Informe a unidade ou o fardo, não os dois.", str(self.package_id)
             )
         if self.unit is None and self.package_id is None:
-            raise field_error(title, ("unit",), "Informe a unidade ou a embalagem.", None)
+            raise field_error(title, ("unit",), "Informe a unidade ou o fardo.", None)
         if self.unit is not None:
             if self.unit in WHOLE_QUANTITY_UNITS and self.quantity != self.quantity.to_integral_value():
                 raise field_error(
@@ -113,7 +113,7 @@ class PurchaseItemRequest(BaseModel):
                 )
         elif self.quantity != self.quantity.to_integral_value():
             raise field_error(
-                title, ("quantity",), "Informe a quantidade de embalagens sem casas decimais.", str(self.quantity)
+                title, ("quantity",), "Informe a quantidade de fardos sem casas decimais.", str(self.quantity)
             )
         return self
 
@@ -132,6 +132,7 @@ class CreatePurchaseRequest(BaseModel):
     name: PurchaseName
     description: Annotated[PurchaseDescription | None, BeforeValidator(blank_to_none)] = None
     items: list[PurchaseItemRequest] = Field(default_factory=list, max_length=PURCHASE_ITEMS_MAX)
+    source_list_id: uuid.UUID | None = None  # the list "Fazer compra" came from; set only here (Purchasing 11)
 
     @model_validator(mode="after")
     def items_once(self) -> Self:
@@ -175,6 +176,27 @@ class ListPurchasesQuery(PaginationParams):
 
     status: PurchaseDisplayStatus | None = None
     search: SearchText = None  # <= 120; blank -> None
+    date_from: date | None = None  # local day (America/Sao_Paulo), inclusive (Purchasing 12)
+    date_to: date | None = None  # local day, inclusive
+    supplier_id: uuid.UUID | None = None  # purchases with a line of this supplier
+
+    @model_validator(mode="after")
+    def period_in_order(self) -> Self:
+        if self.date_from is not None and self.date_to is not None and self.date_to < self.date_from:
+            raise field_error(
+                type(self).__name__, ("date_to",), "A data final não pode ser anterior à inicial.", str(self.date_to)
+            )
+        return self
+
+
+class PurchasesSummaryOut(BaseModel):
+    """The cards of the Visão Geral (Purchasing 12 §5.2)."""
+
+    month: date  # first day of the current month, local
+    placed_count: int  # placed or completed in the month; cancelled out
+    purchased_total: Decimal  # R$, 2 places: active receipts delivered in the month (Q3 A)
+    awaiting_receipt_count: int  # placed purchases, any month
+    draft_count: int  # drafts, any month
 
 
 class PurchaseItemOptionsQuery(BaseModel):
@@ -325,6 +347,13 @@ class PurchaseItemOut(BaseModel):
     missed_delivery: MissedDeliveryOut | None  # pending line that did not come in a delivery
 
 
+class PurchaseSourceListOut(BaseModel):
+    """The list a purchase came from (Purchasing 11)."""
+
+    id: uuid.UUID | None  # None once the list was deleted
+    name: str  # copy of the name when the purchase was created
+
+
 class PurchaseOut(BaseModel):
     id: uuid.UUID
     code: str  # "CP-0042"
@@ -347,6 +376,7 @@ class PurchaseOut(BaseModel):
     active_receipts: int  # the screen enables "Cancelar compra" only with zero
     items: list[PurchaseItemOut]  # by position
     orders: list[SupplierOrderOut]  # the Pedidos (Revision 1); [] on a draft
+    source_list: PurchaseSourceListOut | None  # None when the purchase did not come from a list
 
 
 class PurchaseListOut(BaseModel):
@@ -365,6 +395,15 @@ class PurchaseListOut(BaseModel):
     items_count: int
     supplier_names: list[str]  # distinct, by name, at most 3
     suppliers_count: int  # distinct suppliers of the lines
+    source_list: PurchaseSourceListOut | None
+
+
+class OptionLastPurchaseOut(BaseModel):
+    """The last Entrada of an item as the search shows it: the same three numbers of a list item."""
+
+    quantity_display: Decimal  # display unit, 3 places
+    unit_price: Decimal  # R$ per display unit, 4 places
+    date: datetime  # received_at of the latest Entrada not reversed
 
 
 class PurchaseItemOptionOut(BaseModel):
@@ -377,3 +416,8 @@ class PurchaseItemOptionOut(BaseModel):
     reference_price: Decimal | None  # of the suggested supplier (or the last purchase), per display unit
     reference_source: ReferenceSource | None
     last_purchase_price: Decimal | None  # per display unit: the fallback when the line has no supplier price
+    last_purchase: OptionLastPurchaseOut | None  # None for an item never bought: what the line shows as "Última compra"
+    # The projection of LineStockOut, so a line picked here shows its daily use and forecast before it is saved
+    projected_balance: Decimal | None  # 3 places; None without a consumption base
+    daily_consumption: Decimal | None  # display unit per day, 3 places; None without a consumption base
+    coverage_days: Decimal | None  # 1 place; None without a consumption base or with no consumption

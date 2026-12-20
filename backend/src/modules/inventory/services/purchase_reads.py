@@ -36,6 +36,7 @@ class LastPurchase:
     item_id: uuid.UUID
     unit_cost: Decimal  # R$ per base unit, 8 places, of the latest Entrada
     received_at: datetime  # its date of the fact
+    quantity_base: Decimal  # its quantity, in base units (positive on an Entrada; Revision 3)
     supplier_id: uuid.UUID | None  # supplier of the latest Entrada that had one (may be an older line)
 
 
@@ -80,7 +81,11 @@ async def get_last_purchases(
     rows = await repository.last_purchases(session, company_id=ctx.company_id, item_ids=item_ids)
     return {
         row.item_id: LastPurchase(
-            item_id=row.item_id, unit_cost=row.unit_cost, received_at=row.received_at, supplier_id=row.supplier_id
+            item_id=row.item_id,
+            unit_cost=row.unit_cost,
+            received_at=row.received_at,
+            quantity_base=row.quantity,
+            supplier_id=row.supplier_id,
         )
         for row in rows
     }

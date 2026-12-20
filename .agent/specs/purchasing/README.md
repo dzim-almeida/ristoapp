@@ -1,6 +1,6 @@
 # Specs de Compras — RistoApp
 
-Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 22 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; design da Onda 2 **aprovado** (2026-12-18) e as specs de backend revisadas pela volta do design (**Revisão 1**: a requisição é a **Compra**, `CP-NNNN`; **Pedido** é o grupo de um fornecedor dentro da compra; entrega por fornecedor; [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md)); specs de frontend da Onda 2 **escritas e aprovadas em 2026-12-18** (Purchasing 05 a 09 e Transactions 22, [roteiro da Onda 2](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md)); Revisão 2 da Purchasing 02 (backend) escrita e aprovada** ([Onda 2](#onda-2-compra-rascunho-insumos-importantes-e-recebimento)). O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído. **Onda 3: specs de backend escritas e aprovadas em 2026-12-19 (Purchasing 10 a 13; Q1 a Q4 A e decisões leves)**, com as perguntas Q1 a Q4 e a lista de telas e estados para o design (seção "Onda 3" abaixo).
+Módulo `purchasing` (menu "Compras"). **Acordo fechado em 2026-12-18**, 22 decisões numeradas em [`ACORDO.md`](../../docs/purchasing/ACORDO.md) (skill `series`, fase 1). Onda 1 (Fornecedores) **implementada em 2026-12-18**: backend Inventory 52 a 54 e frontend Purchasing 01 a 04 (design em [links](../../docs/purchasing/figma/LINKS.md) e [revisões](../../docs/purchasing/figma/REVISOES-DAS-SPECS.md)). **Onda 2: specs de backend escritas em 2026-12-18 (fase 2); Q1, Q2, Q4, Q5 e Q6 respondidas e aplicadas; **aprovadas em 2026-12-18**, com as respostas Q1 a Q6 e as decisões leves; design da Onda 2 **aprovado** (2026-12-18) e as specs de backend revisadas pela volta do design (**Revisão 1**: a requisição é a **Compra**, `CP-NNNN`; **Pedido** é o grupo de um fornecedor dentro da compra; entrega por fornecedor; [revisões](../../docs/purchasing/figma/REVISOES-ONDA-2.md)); specs de frontend da Onda 2 **escritas e aprovadas em 2026-12-18** (Purchasing 05 a 09 e Transactions 22, [roteiro da Onda 2](./ROTEIRO-IMPLEMENTACAO-ONDA-2.md)); Revisão 2 da Purchasing 02 (backend) escrita e aprovada** ([Onda 2](#onda-2-compra-rascunho-insumos-importantes-e-recebimento)). O [roteiro da Onda 1](./ROTEIRO-IMPLEMENTACAO.md) está concluído. **Onda 3: specs de backend escritas e aprovadas em 2026-12-19 (Purchasing 10 a 13; Q1 a Q4 A e decisões leves)**, com as perguntas Q1 a Q4 e a lista de telas e estados para o design (seção "Onda 3" abaixo). **Design da Onda 3 aprovado em 2026-12-19 e specs de backend revisadas (Revisão 1): a recorrência virou "Lista de compra" e não gera rascunho** ([revisões](../../docs/purchasing/figma/REVISOES-ONDA-3.md)); **specs de frontend da Onda 3 escritas em 2026-12-19 (Purchasing 14 a 19, backlog, aguardando aprovação uma a uma) e [roteiro da Onda 3](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) proposto**.
 
 ## Onde ler (nesta ordem)
 
@@ -170,9 +170,9 @@ Descartada: manter o prazo com outro valor (o problema apontado é a ideia de pr
 6. Fornecedor sem preço cai para a última compra; sugestão "único vínculo" quando nenhum tem preço (02 D6, D7).
 7. Lista básica sem `status` = Feito, Concluído e Cancelado; rascunhos pelo filtro, por `updated_at` desc (02 D8; Q-04).
 8. Cancelar compra vale de Feito e Concluído sem Entrada ativa; rascunho não se cancela, descarta-se (Q3′ A, `PURCHASE_IS_DRAFT`); sem token, sem senha (01 D7; 02 D10).
-9. Insumos importantes: alvo = maior entre 7 dias e o mínimo; sem consumo fica fora mesmo abaixo do mínimo; máximo que zera a compra tira o insumo; passo = menor embalagem ativa (sem embalagem, 1 unidade de exibição), arredondando para cima depois do teto; até 50 por menor cobertura (03 D2 a D6).
+9. Insumos importantes: alvo = maior entre 7 dias e o mínimo; sem consumo fica fora mesmo abaixo do mínimo; máximo que zera a compra tira o insumo; passo = menor fardo ativa (sem fardo, 1 unidade de exibição), arredondando para cima depois do teto; até 50 por menor cobertura (03 D2 a D6).
 10. `NO_CONSUMPTION_BASE` vira estado da resposta, não erro HTTP (03 D7).
-11. Recebimento aceita quantidade maior e unidade ou embalagem diferente da pedida; ações devolvem o `PurchaseOut` inteiro (04 D1, D9).
+11. Recebimento aceita quantidade maior e unidade ou fardo diferente da pedida; ações devolvem o `PurchaseOut` inteiro (04 D1, D9).
 12. Ordem de travas compra → insumos (em lote) → fornecedor → vínculo, com o motivo (04 §6.4, D10); diverge da sugestão "insumos → … → compra" do prompt da série.
 13. Sem migração nem índice novo no `stock_count` e no `inventory` (Stock-Count 39 §6.4; Inventory 55 D4).
 14. Busca de insumo da compra só por nome; seletor de fornecedor da linha pela rota da Inventory 53 (02 D9; Inventory 55 D5).
@@ -223,13 +223,13 @@ Só o que as specs da Onda 2 tornam possível. **Fora:** Visão Geral com cards 
 1. **Compras (lista básica)** — `GET /purchases` → `PurchaseListOut`: `code`, `name`, `status` (`draft`, `placed`, `completed`, `cancelled`), `receiving` ("Recebendo"), `created_at`, `created_by_name`, `updated_at`, `placed_at`, `completed_at`, `cancelled_at`, `estimated_total`, `items_count`, `supplier_names` (até 3) e `suppliers_count`. Filtro de status (padrão: Feito, Concluído e Cancelado; "Rascunhos" à parte, por "atualizado em"), busca por nome ou código, paginação. Estados: carregando, vazio, busca sem resultado, erro com "Tentar novamente" (T-03), sem permissão. Ação: "Nova compra".
 2. **Nova compra / rascunho** — `POST /purchases`, `GET`/`PATCH /purchases/{purchase_id}` → `PurchaseOut`: `code`, `name`, `description`, `status`, `updated_at` (token), `estimated_total`, `items_without_price` e `items[]` com `item` (`name`, `sku`, `unit`, `base_unit`), `quantity`, `unit` ou `package` (`name`, `factor`), `quantity_display`, `supplier`, `reference_price` (por unidade de exibição) e `reference_source` (`supplier` ou `last_purchase`), `estimated_total`. Seções:
    - **Insumos importantes** (`GET /purchases/recommendations` → `RecommendationsOut`; Revisão 1: **sem quantidade nem valor sugeridos**): `consumption_base` (`ready`/`none`), `total`, `items[]` com `item`, `category`, `balance`, `projected_balance` ("Estoque"), `daily_consumption` ("Uso médio"), `coverage_days` ("Acaba em ~N dias" e a data prevista, de `generated_at` + `coverage_days`), `min_stock`, `max_stock`, `reasons` (`coverage`, `below_min`: "Abaixo do mínimo"), `suggested_supplier` e `suggested_supplier_source` (pré-preenchem a linha), `window`. Estados: sem base ("ainda não há duas contagens validadas"), nenhum insumo importante, mais de 50 (`total`), insumo já na compra (a tela sabe pelas linhas; a sugestão incluída sai da lista), incluir na compra (um toque; a linha entra com a quantidade em branco).
-   - **Insumos da compra**: busca (`GET /purchases/item-options` → `item`, `category`, `balance`, `packages[]`, `suggested_supplier`, `suggested_supplier_source`, `reference_price`, `reference_source`, `last_purchase_price`), quantidade, unidade ou embalagem, fornecedor (lista de `GET /inventory/items/{item_id}/suppliers`, com preço e inativos fora), subtotal, remover. Estados: rascunho vazio, linha sem preço, busca sem resultado, insumo semi-preparado não aparece.
+   - **Insumos da compra**: busca (`GET /purchases/item-options` → `item`, `category`, `balance`, `packages[]`, `suggested_supplier`, `suggested_supplier_source`, `reference_price`, `reference_source`, `last_purchase_price`), quantidade, unidade ou fardo, fornecedor (lista de `GET /inventory/items/{item_id}/suppliers`, com preço e inativos fora), subtotal, remover. Estados: rascunho vazio, linha sem preço, busca sem resultado, insumo semi-preparado não aparece.
    - Ações: salvar (`PATCH`), "Feito" (`confirm`), descartar rascunho (`DELETE /purchases/{purchase_id}`, com confirmação; sem motivo). Erros: por linha (`field = items.{i}.item_id|unit|package_id|supplier_id`: `ITEM_INACTIVE`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `UNIT_NOT_ALLOWED`, `PACKAGE_INACTIVE`, `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE`), `PURCHASE_CHANGED` (recarregar), `PURCHASE_EMPTY`, `PURCHASE_NOT_DRAFT`.
 3. ~~Rascunho expirado~~ — sai da Onda 2 (Q3′ A). Em vez dele: **confirmação de descarte** do rascunho ("o rascunho será apagado").
 4. **Compra Feita / Recebendo** — `PurchaseOut` com `placed_at`, `placed_by_name`, `estimated_total` (congelado), `received_total`, `active_receipts`, **`orders[]`** (os **Pedidos**, um por fornecedor e o "Sem fornecedor": `supplier` com vendedor principal e telefone, `status` `awaiting`/`partial`/`delivered`/`cancelled`, `item_ids`, `pending_count`, totais e `deliveries[]`: data, hora, quem recebeu, nº de insumos e total) e, por linha, `status` (`pending`, `received`, `cancelled`), `receipt` (ativo), `receipts[]` (trilha), `received_quantity_display`, `difference_display` (Q-03), `missed_delivery` ("não veio na entrega de {data}"), `cancelled_*`. Ações: **Receber entrega** (por Pedido), Estornar recebimento e Corrigir (só admin), **Concluir compra** e **Cancelar compra** (a compra inteira; Cancelar desabilitada com `active_receipts > 0`; `PURCHASE_HAS_RECEIPTS`), estes dois no fim da tela.
 5. **Receber entrega e modal "Confirmar entrega"** (frames Pedidos 02 a 05) — por insumo pendente do Pedido: `quantity`, `unit` ou `package_id` (pode diferir da compra), `total_value` (valor total pago) ou "Não veio" (o insumo fica pendente); depois, no modal, `received_at` (data e hora, padrão agora) e quem recebe (o usuário logado). Corpo `ReceiveDeliveryRequest`. Erros: `DELIVERY_ITEMS_MISMATCH` (recarregar), `DELIVERY_EMPTY`, `PURCHASE_NOT_PLACED`, por insumo (`field = received.{i}.…`: `ITEM_INACTIVE`, `UNIT_NOT_ALLOWED`, `PACKAGE_*`, `SUPPLIER_NOT_LINKED`), `SUPPLIER_INACTIVE` e `SUPPLIER_NOT_LINKED` (Q4 B: duas saídas, ir a Fornecedores ou "Receber sem fornecedor", `without_supplier`), `RECEIVED_AT_IN_FUTURE`.
 6. **Pop-up Estornar recebimento** (só admin; **sem frame**) — insumo **recebido**: motivo (10 a 500) e senha. Erros: `INVALID_PASSWORD`, `INSUFFICIENT_STOCK`, `FORBIDDEN_ROLE`, `ITEM_NOT_RECEIVED`.
-7. **Pop-up Corrigir valor** (só admin; **sem frame**) — quantidade, unidade ou embalagem e valor total, motivo e senha, com o recebimento atual ao lado (`CorrectReceiptRequest`). Erros: `ITEM_NOT_RECEIVED`, `INVALID_PASSWORD`, `INSUFFICIENT_STOCK` e os da entrega.
+7. **Pop-up Corrigir valor** (só admin; **sem frame**) — quantidade, unidade ou fardo e valor total, motivo e senha, com o recebimento atual ao lado (`CorrectReceiptRequest`). Erros: `ITEM_NOT_RECEIVED`, `INVALID_PASSWORD`, `INSUFFICIENT_STOCK` e os da entrega.
 8. **Modais Concluir compra** (frame Pedidos 06: os pendentes, insumo e fornecedor, e **Motivo** obrigatório; `POST /purchases/{purchase_id}/close`) **e Cancelar compra** (**sem frame**: motivo de 10 a 500; `PURCHASE_HAS_RECEIPTS`, `PURCHASE_IS_DRAFT`, `PURCHASE_ALREADY_CANCELLED`).
 9. **Compra Concluída / Cancelada** (**sem frame**) — somente leitura, com os Pedidos, as entregas, a trilha de recebimentos (ativo, estornado, `replaces_receipt_id` da correção, `reversal_movement`) e o motivo do cancelamento; na Concluída, Estornar e Corrigir continuam para o admin.
 
@@ -242,36 +242,37 @@ Responsivo: celular e computador (P-03, "uso fácil"); a busca mais adicionar em
 - Nomes finais de menu e termos na tela: ficam para o design.
 - ~~Leituras de fornecedor e preço para o compra~~: Inventory 55. ~~Recebimento com fornecedor desvinculado ou inativado~~: Purchasing 04 D2 (Q4). ~~Índice em `stock_movements.supplier_id`~~: não precisa (Inventory 55 D4).
 
-## Onda 3: recorrência, Visão Geral e Análise de preços
+## Onda 3: listas de compra, Visão Geral e Análise de preços
 
-Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2026-12-19** pelo usuário ("aprovo todas as recomendações"): Q1 a Q4 **A** e as decisões leves. Roteiro **em espera** até o design (fase 3). Nenhuma muda o `inventory` nem o `stock_count`: só leituras públicas que já existem. Uma migração só, na Purchasing 10 (as tabelas da recorrência, as colunas da compra gerada e do "Expirado" e os índices da Visão Geral), como a Onda 2 fez na Purchasing 01. Numeração: segue a da série (a última spec, de frontend, é a 09).
+Specs de backend da Onda 3 (skill `series`, fase 2), **escritas e aprovadas em 2026-12-19** pelo usuário ("aprovo todas as recomendações"): Q1 a Q4 **A** e as decisões leves. **Design da Onda 3 aprovado em 2026-12-19** ([`LINKS.md`](../../docs/purchasing/figma/LINKS.md)) e **specs revisadas na volta do design** (**Revisão 1**, [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md)): a **recorrência virou "Lista de compra"**, que não gera rascunho, e o status "Expirado" saiu. Specs de frontend da Onda 3 **escritas em 2026-12-19, em backlog e não aprovadas** ([seção abaixo](#specs-de-frontend-da-onda-3-fase-4)); [roteiro](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) **proposto, aguardando aprovação**. Uma revisão toca o `inventory` (Inventory 55 Revisão 3: `LastPurchase.quantity_base`, resposta do usuário). Uma migração só, na Purchasing 10 (as tabelas da lista, a origem na compra e os índices da Visão Geral), como a Onda 2 fez na Purchasing 01. Numeração: segue a da série (a última spec, de frontend, é a 09).
 
 | Ordem | Spec | Camada | Situação | Cobre | Decisões |
 |-------|------|--------|----------|-------|----------|
-| 1 | [Purchasing 10 — Recorrências: cadastro, calendário, pausar e excluir (e a migração da Onda 3)](./SPEC-10-RECURRENCES-PURCHASING.md) | Backend + migração | Backlog | R-01, R-06 (parte); base de R-02 a R-05 | 3, 10, 13, 14 |
-| 2 | [Purchasing 11 — Rascunho gerado pela recorrência e o status "Expirado"](./SPEC-11-RECURRENCE-DRAFTS-PURCHASING.md) | Backend | Backlog | R-02 a R-06, §10, Q-01, Q-06 | 10, 12, 13, 14 |
-| 3 | [Purchasing 12 — Visão Geral: filtros por período e fornecedor e os cards](./SPEC-12-OVERVIEW-PURCHASING.md) | Backend | Backlog | V-01, V-02 (V-03 é só de tela) | 3, 12, 16, 20 |
-| 4 | [Purchasing 13 — Análise de preços da compra concluída](./SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Backend | Backlog | A-01 a A-03 | 9, 10, 11, 16, 17, 21, 22 |
+| 0 | [Inventory 55 — Revisão 3: quantidade da última compra](../inventory/completed/SPEC-55-PURCHASING-READS-INVENTORY.md) | Backend (`inventory`) | Concluída (2026-12-18); Revisão 3 escrita, a implementar antes da 10 | `LastPurchase.quantity_base` | 4, 7, 11 |
+| 1 | [Purchasing 10 — Listas de compra: cadastro, calendário indicativo, situação e exclusão (e a migração da Onda 3)](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md) | Backend + migração | Concluída (2026-12-19) | R-01, R-06 (parte) | 3, 10, 11, 14 |
+| 2 | [Purchasing 11 — Compra a partir da lista: a origem da compra](./completed/SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) | Backend | Concluída (2026-12-19) | R-03 (a lista abre a Nova compra) | 10, 13 |
+| 3 | [Purchasing 12 — Visão Geral: filtros por período e fornecedor e os cards](./completed/SPEC-12-OVERVIEW-PURCHASING.md) | Backend | Concluída (2026-12-19) | V-01, V-02 (V-03 é só de tela) | 3, 12, 16, 20 |
+| 4 | [Purchasing 13 — Análise de preços da compra concluída](./completed/SPEC-13-PRICE-ANALYSIS-PURCHASING.md) | Backend | Concluída (2026-12-19) | A-01 a A-03 | 9, 10, 11, 16, 17, 21, 22 |
 
-Divisão: a sugerida (A recorrência, B Visão Geral, C Análise), com a recorrência em duas specs, porque o cadastro (tabelas, calendário, CRUD) e a geração com o "Expirado" (concorrência, idempotência, mudança no ciclo de vida da compra) são entregas testáveis separadas, e a 11 toca o rascunho da Purchasing 02.
+Divisão: a sugerida (A recorrência, B Visão Geral, C Análise). Depois do design, a recorrência deixou de gerar rascunho: a **10** guarda a lista e a migração; a **11**, que gerava rascunho e expirava o anterior, ficou só com a **origem da compra**. As especificações antigas `SPEC-10-RECURRENCES-PURCHASING.md` e `SPEC-11-RECURRENCE-DRAFTS-PURCHASING.md` foram renomeadas.
 
 ### Dependências da Onda 3
 
 ```mermaid
 flowchart LR
-  P02["Purchasing 02<br/>compra e rascunho"] --> P10["Purchasing 10<br/>recorrências + migração"]
-  P10 --> P11["Purchasing 11<br/>rascunho gerado e Expirado"]
+  I55R3["Inventory 55 Rev. 3<br/>quantidade da última compra"] --> P10
+  P02["Purchasing 02<br/>compra e rascunho"] --> P10["Purchasing 10<br/>listas de compra + migração"]
+  P10 --> P11["Purchasing 11<br/>origem da compra"]
   P02 --> P11
   P10 --> P12["Purchasing 12<br/>Visão Geral"]
-  P11 --> P12
   P04["Purchasing 04<br/>recebimentos"] --> P12
   P02 --> P13["Purchasing 13<br/>Análise de preços"]
   P04 --> P13
-  P10 & P11 & P12 & P13 -.-> D["Design da Onda 3 (fase 3)"]
-  D -.-> F["Specs de frontend da Onda 3 (fase 4)"]
+  P10 & P11 & P12 & P13 -.-> D["Design da Onda 3 (aprovado)"]
+  D -.-> F["Specs de frontend da Onda 3<br/>Purchasing 14 a 19 (backlog)"]
 ```
 
-Ordem de implementação sugerida (o roteiro sai na fase 4): 10 → 11 → 12; a 13 não depende das outras e pode ir em paralelo.
+Ordem de implementação: Inventory 55 Revisão 3 → 10 → 11 → 12; a 13 não depende das outras e pode ir em paralelo. Frontend e gate: [roteiro da Onda 3](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
 
 ### Endpoints da Onda 3
 
@@ -279,23 +280,23 @@ Prefixo `/api/v1/purchasing`. Admin e estoquista; cozinheiro `403 FORBIDDEN_ROLE
 
 | Método e rota | Spec |
 |---------------|------|
-| `GET /recurrences` (lista: status, busca, paginação) | Purchasing 10 §4.1 |
-| `POST /recurrences` | Purchasing 10 §4.2 |
-| `POST /recurrences/generate` (gera os rascunhos vencidos e expira os anteriores; idempotente) | Purchasing 11 §4.1 |
-| `GET /recurrences/{recurrence_id}` | Purchasing 10 §4.3 |
-| `PATCH /recurrences/{recurrence_id}` (`expected_updated_at`, lista completa de itens) | Purchasing 10 §4.4 |
-| `PATCH /recurrences/{recurrence_id}/status` (pausar ou reativar) | Purchasing 10 §4.5 |
-| `DELETE /recurrences/{recurrence_id}` | Purchasing 10 §4.6 |
-| `GET /purchases` (+ `status=expired`, `date_from`, `date_to`, `supplier_id`) | Purchasing 11 §4.2, 12 §4.1 |
+| `GET /purchase-lists` (lista: situação, busca, paginação; última compra e fornecedores, Revisão 2) | Purchasing 10 §4.1 |
+| `POST /purchase-lists` | Purchasing 10 §4.2 |
+| `GET /purchase-lists/{list_id}` (insumos com fornecedor, última compra e preço de referência) | Purchasing 10 §4.3 |
+| `PATCH /purchase-lists/{list_id}` (`expected_updated_at`, lista completa de insumos, situação) | Purchasing 10 §4.4 |
+| `DELETE /purchase-lists/{list_id}` | Purchasing 10 §4.5 |
+| `POST /purchases` (+ `source_list_id`); `GET /purchases` e `GET /purchases/{purchase_id}` (+ `source_list`) | Purchasing 11 §4 |
+| `GET /purchases` (+ `date_from`, `date_to`, `supplier_id`) | Purchasing 12 §4.1 |
 | `GET /purchases/summary` (cards) | Purchasing 12 §4.2 |
 | `GET /purchases/{purchase_id}/price-analysis` | Purchasing 13 §4.1 |
-| `PATCH`, `confirm`, `DELETE`, `cancel` de `/purchases/{purchase_id}`: recusam o expirado | Purchasing 11 §4.2 |
 
-Códigos novos: `RECURRENCE_NOT_FOUND`, `RECURRENCE_NAME_TAKEN`, `RECURRENCE_CHANGED`, `RECURRENCE_LIMIT_REACHED`, `RECURRENCE_STARTS_IN_PAST` (Purchasing 10), `PURCHASE_EXPIRED` (o do acordo §4; Purchasing 11), `PURCHASE_NOT_COMPLETED` (Purchasing 13). As linhas da recorrência usam os códigos das linhas da compra (Purchasing 02 §4.8).
+Saíram, pela Revisão 1: `POST /recurrences/generate`, `PATCH .../status` (pausar), o status `expired` e `status=expired` na lista. Códigos novos: `PURCHASE_LIST_NOT_FOUND`, `PURCHASE_LIST_NAME_TAKEN`, `PURCHASE_LIST_CHANGED`, `PURCHASE_LIST_LIMIT_REACHED`, `PURCHASE_LIST_STARTS_IN_PAST` (Purchasing 10; a 11 reaproveita o primeiro com `field=source_list_id`), `PURCHASE_NOT_COMPLETED` (Purchasing 13). **Sem** `PURCHASE_EXPIRED`. Os insumos da lista usam `ITEM_NOT_FOUND`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` e `ITEM_INACTIVE` (Purchasing 02 §4.8) com `field=item_ids.{i}`.
 
 ### Perguntas da Onda 3
 
 **Respostas do usuário (2026-12-19): Q1 A, Q2 A, Q3 A, Q4 A** (registro das opções abaixo).
+
+> **Revisão 1 (2026-12-19):** depois do design, **Q1 A** (a recorrência guarda a quantidade) e **Q2 A** (rota `POST /recurrences/generate`) **caíram**: a lista guarda só os insumos e não gera rascunho (decisões 1 e 2 do [`LINKS.md`](../../docs/purchasing/figma/LINKS.md)). **Q3 A** e **Q4 A** valem. A pergunta que o design abriu (quantidade zerada na Nova compra a partir da lista) ficou **só na tela**, sem mudar o `CHECK` ([`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4); a da última compra sem quantidade foi respondida pelo usuário: estender o `inventory` (Inventory 55 Revisão 3).
 
 **Q1. A recorrência guarda a quantidade de cada insumo?** O texto original diz que "o cadastro da lista não fixa quantidades" (`anexos/RistoApp_Compras_Recorrentes.md` §3); a V2 diz "itens, no mesmo padrão da Nova compra" (R-01), e a linha do rascunho exige quantidade maior que zero (`ck_purchase_items_quantity_positive`).
 
@@ -341,6 +342,8 @@ Códigos novos: `RECURRENCE_NOT_FOUND`, `RECURRENCE_NAME_TAKEN`, `RECURRENCE_CHA
 
 ### Decisões leves da Onda 3 (aprovadas em bloco em 2026-12-19)
 
+> **Revisão 1 (2026-12-19):** as decisões **1, 3, 4, 5 e 7** valem para a lista de compra (calendário e fuso; sem recuperar; limites; `starts_on` não no passado). As **6** (excluir), **8** (geração), **9** (nome e descrição do rascunho gerado) e **10** (Expirado) mudaram ou saíram; a **11** (período pela data da compra) vale sem o `expired`; a **12** e a **13** valem. As novas estão em [`REVISOES-ONDA-3.md`](../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4.
+
 1. Calendário: diária, semanal (dias da semana), quinzenal e mensal (dia do mês, último dia quando o mês é mais curto), sem horário, como as rotinas da Contagem; "personalizada" fora (10 D2).
 2. Calendário copiado no `purchasing`, sem importar o `stock_count` (10 D3).
 3. Fuso `America/Sao_Paulo` gravado na recorrência, o dia vira à meia-noite local; o mesmo fuso nos filtros e no mês da Visão Geral (10 D4, 12 D6).
@@ -348,24 +351,74 @@ Códigos novos: `RECURRENCE_NOT_FOUND`, `RECURRENCE_NAME_TAKEN`, `RECURRENCE_CHA
 5. Até 50 recorrências por empresa, 100 linhas cada, nome único (10 D7).
 6. Excluir apaga a recorrência; as compras geradas ficam com as cópias; o rascunho aberto vira comum e não expira (10 D8).
 7. A recorrência valida as linhas como a Nova compra e mostra `problem` quando algo muda depois (10 D10).
-8. Na geração, linha com insumo inativo, embalagem indisponível ou unidade incompatível fica de fora; fornecedor desvinculado ou inativo sai da linha; tudo relatado na resposta; o rascunho nasce confirmável (11 D5).
+8. Na geração, linha com insumo inativo, fardo indisponível ou unidade incompatível fica de fora; fornecedor desvinculado ou inativo sai da linha; tudo relatado na resposta; o rascunho nasce confirmável (11 D5).
 9. Nome e descrição do rascunho gerado = os da recorrência; quem gera é quem abriu Compras; gerar não muda o `updated_at` da recorrência (11 D6, D7).
 10. Expirado é terminal: não edita, confirma, cancela nem se descarta (`PURCHASE_EXPIRED`); fora da lista padrão, por filtro (11 D4, D8).
 11. Período da lista pela data da compra (`placed_at`); rascunho e expirado pela criação (12 D3); fornecedor de outra empresa no filtro dá lista vazia (12 D7).
 12. Cards: compras do mês sem as canceladas; aguardando recebimento e rascunhos sem limite de mês (12 D5); `GET /purchases/summary` no lugar do `/overview/summary` do esboço (12 D2).
 13. Análise: só Concluída; referência congelada; pago vigente; linha sem referência aparece sem comparação; totais também por Pedido (13 D1 a D3, D5, D8).
 
+### Specs de frontend da Onda 3 (fase 4)
+
+Feature `frontend/src/features/purchasing/`, que lê a API `/api/v1/purchasing` (e `/inventory/suppliers` no filtro de fornecedor) com schema próprio. **Escritas em 2026-12-19 e aprovadas uma a uma pelo usuário no mesmo dia**, com os desenhos mínimos "proposta, a aprovar" que trazem; em backlog de implementação. Frames: [`figma/LINKS.md`](../../docs/purchasing/figma/LINKS.md), seção "Onda 3" (lidos pelo Figma MCP em estrutura e textos; a comparação visual ficou "não verificada" porque a imagem é bloqueada pelo proxy). Roteiro: [`ROTEIRO-IMPLEMENTACAO-ONDA-3.md`](./ROTEIRO-IMPLEMENTACAO-ONDA-3.md) (proposto).
+
+| Spec | Arquivo | Camada | Situação | Depende de |
+|------|---------|--------|----------|------------|
+| Purchasing 14 — Base da Onda 3 e Fornecedores no menu Compras | [`SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md`](./completed/SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 05 a 09 de frontend; Purchasing 10 e 11 (backend, só a parte das listas) |
+| Purchasing 15 — Listas de compra: lista e detalhe | [`SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md`](./completed/SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 14; Purchasing 10 com a Revisão 2 (backend) |
+| Purchasing 16 — Nova lista e Editar lista | [`SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md`](./completed/SPEC-16-FRONT-PURCHASE-LIST-FORM-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 15; Purchasing 10 (backend) |
+| Purchasing 17 — Nova compra a partir da lista | [`SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md`](./completed/SPEC-17-FRONT-PURCHASE-FROM-LIST-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 15, 06 e 07; Purchasing 10 e 11 (backend) |
+| Purchasing 18 — Visão Geral: cartões, filtros, atalhos e menu ⋯ | [`SPEC-18-FRONT-OVERVIEW-PURCHASING.md`](./completed/SPEC-18-FRONT-OVERVIEW-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 14, 15, 05 e 09; Purchasing 12 e 11 (backend) |
+| Purchasing 19 — Análise de preços | [`SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md`](./completed/SPEC-19-FRONT-PRICE-ANALYSIS-PURCHASING.md) | Frontend | Concluída (2026-12-19) | Purchasing 14, 08 e 09; Purchasing 13 com a Revisão 1 (backend) |
+
+```mermaid
+flowchart LR
+  P10B["Purchasing 10<br/>backend"] -.gate.-> F14["Purchasing 14<br/>base e Fornecedores"]
+  P11B["Purchasing 11<br/>backend"] -.gate.-> F14
+  F14 --> F15["Purchasing 15<br/>listas: lista e detalhe"]
+  P10B -.gate.-> F15
+  F15 --> F16["Purchasing 16<br/>Nova e Editar lista"]
+  F15 --> F17["Purchasing 17<br/>compra a partir da lista"]
+  P11B -.gate.-> F17
+  F14 --> F18["Purchasing 18<br/>Visão Geral"]
+  F15 --> F18
+  P12B["Purchasing 12<br/>backend"] -.gate.-> F18
+  F14 --> F19["Purchasing 19<br/>Análise de preços"]
+  P13B["Purchasing 13<br/>backend"] -.gate.-> F19
+```
+
+Gate backend → frontend: cada spec de frontend é **verificada contra a pilha real** só quando a de backend que ela consome estiver implementada (14 listas e 15 a 17: Purchasing 10, e a 11 para a origem; 18: Purchasing 12; 19: Purchasing 13 com a Revisão 1). A parte de Fornecedores da 14 não tem gate. Até lá, testes com `axios-mock-adapter`, navegador com a API simulada e "não verificado" para a pilha real.
+
+**Perguntas respondidas pelo usuário (2026-12-19):**
+- **Q-F1 → B** (Purchasing 15 §3.1): a linha da lista mostra a última compra feita com a lista e os fornecedores; o detalhe, a última compra. Campos na **[Purchasing 10 Revisão 2](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md)** (`last_purchase`, `supplier_names`, `suppliers_count`; casos 56 a 63).
+- **Q-F2 → A** (Purchasing 16 D3): a prévia "Próxima compra" do formulário é calculada na tela, com a regra do backend, só para exibir.
+- **Q-F3 → cartões sem legenda e sem atalhos** (Purchasing 18 §3.1, opção B): só rótulo, valor e ícone, como o frame.
+
+Aprovação (2026-12-19): as seis specs e os desenhos sem frame que trazem. Falta só a implementação (roteiro aprovado).
+
+| Rota | Nome | Tela | Spec |
+|------|------|------|------|
+| `/compras` | `compras` → `compras-lista` | Visão Geral: cartões, filtros (`?de`, `?ate`, `?fornecedor`), menu ⋯ | Purchasing 18 (sobre a 05) |
+| `/compras/fornecedores` · `/novo` · `/:supplierId` | `compras-fornecedores`, `compras-fornecedor-novo`, `compras-fornecedor` | Fornecedores (telas da Onda 1) | Purchasing 14 |
+| `/estoque/fornecedores…` | — | Redirecionam para `/compras/fornecedores…` (com a `query`) | Purchasing 14 |
+| `/compras/listas` | `compras-listas` | Listas de compra | Purchasing 15 |
+| `/compras/listas/nova` | `compras-listas-nova` | Nova lista | Purchasing 16 |
+| `/compras/listas/:listId` | `compras-listas-lista` | Detalhe da lista | Purchasing 15 |
+| `/compras/listas/:listId/editar` | `compras-listas-editar` | Editar lista | Purchasing 16 |
+| `/compras/nova?lista={id}` | `compras-nova` | Nova compra a partir da lista | Purchasing 17 |
+| `/compras/:purchaseId?vista=analise` | `compras-compra` | Análise de preços (compra Concluída) | Purchasing 19 |
+
 ### Telas e estados da Onda 3 (insumo do design, fase 3)
 
 Só o que as specs da Onda 3 tornam possível; as telas das Ondas 1 e 2 já existem. Valores em R$ para admin e estoquista; o cozinheiro não entra em Compras ("sem permissão"). Textos de erro do backend nas specs (§4), aguardando o design.
 
-1. **Recorrências (lista)** — `GET /recurrences` → `RecurrenceListOut`: `name`, `frequency` (`daily`, `weekly`, `biweekly`, `monthly`), `weekdays` (1 = seg … 7 = dom), `month_day`, `status` (`active`, `paused`), `next_occurrence_on` (data; `null` se pausada), `last_purchase` (`code`, `status`, `occurrence_on`), `items_count`, `supplier_names` (até 3), `suppliers_count`, `updated_at`. Filtro de situação, busca por nome, paginação. Estados: carregando, vazio (com "Nova recorrência"), busca sem resultado, erro com "Tentar novamente", sem permissão. Ações: nova, abrir, pausar ou reativar, excluir (confirmação: "as compras geradas continuam").
-2. **Nova recorrência / Editar recorrência** — `POST`, `GET`, `PATCH /recurrences/{recurrence_id}` → `RecurrenceOut`: `name`, `description`, calendário (`frequency`, `weekdays`, `month_day`, `starts_on`, padrão hoje), `status`, `next_occurrence_on`, `last_occurrence_on`, `last_purchase`, `estimated_total`, `items_without_price`, `items_with_problem`, `created_by_name`, `updated_by_name`, `updated_at` (token) e `items[]` no padrão da linha da Nova compra: `item` (`name`, `sku`, `unit`), `category`, `quantity`, `unit` ou `package`, `quantity_display`, `supplier` (com `is_active` e `primary_vendor`), `reference_price`, `reference_source`, `estimated_total` (preço **de hoje**) e `problem` (`item_inactive`: "fica de fora do próximo rascunho"; `package_unavailable`: idem; `supplier_unavailable`: "vai sem fornecedor"). Busca de insumo e seletor de fornecedor: os da Nova compra (`GET /purchases/item-options`, `GET /inventory/items/{item_id}/suppliers`). Estados: calendário incoerente (`field=weekdays|month_day`), `RECURRENCE_STARTS_IN_PAST`, `RECURRENCE_NAME_TAKEN`, `RECURRENCE_LIMIT_REACHED`, `RECURRENCE_CHANGED` (recarregar), erros por linha (`items.{i}.…`), sair sem salvar. "Próxima compra em {data}" a partir de `next_occurrence_on`.
-3. **Geração ao abrir Compras** — `POST /recurrences/generate` → `GenerationOut`: `generated[]` (`purchase.code`, `recurrence.name`, `occurrence_on`, `items_count`, `estimated_total`, `skipped_items`, `without_supplier_items`) e `expired[]` (`purchase.code`, `recurrence.name`). Estados: nada gerado (silêncio), rascunho gerado (aviso com link para o rascunho), rascunho com insumos de fora ou sem fornecedor (aviso com os nomes), rascunho anterior expirado (aviso), falha da geração (a tela segue; sem bloquear).
-4. **Rascunho gerado** — o rascunho da Onda 2 (`PurchaseOut`) com `recurrence` (`name`, `occurrence_on`; `id` `null` se a recorrência foi excluída): selo ou linha "Gerado pela recorrência {nome} · {data}". Aceita insumos a mais (R-03), salvar, "Fazer compra" e descartar como qualquer rascunho.
-5. **Rascunho expirado** — `status="expired"`, `expired_at`, `recurrence`; só leitura, linhas da cópia (sem estoque); sem ações de rascunho. Na lista: filtro "Expirados" (`status=expired`, por "atualizado em"). Erro de quem estava editando: `PURCHASE_EXPIRED` (recarregar e mostrar o expirado).
-6. **Visão Geral** — cards de `GET /purchases/summary` → `month`, `placed_count` (Compras do mês), `purchased_total` (Valor comprado no mês, R$), `awaiting_receipt_count` (Aguardando recebimento: atalho para a lista em "Feitas"), `draft_count` (Rascunhos abertos: atalho para a aba Rascunhos); a lista `GET /purchases` com os filtros novos (`date_from`, `date_to` em dias; `supplier_id` com a lista de `GET /inventory/suppliers`) além de status, busca e paginação; atalhos Nova compra, Recorrências e Fornecedores (V-03). Estados: cards carregando ou com erro sem travar a lista, zeros no começo do mês, período inválido (`field=date_to`), filtro sem resultado.
-7. **Análise de preços** (compra Concluída) — `GET /purchases/{purchase_id}/price-analysis` → `PriceAnalysisOut`: `totals` (`estimated_total`, `paid_total`, `difference`, `compared_estimated`, `compared_paid`, `price_impact`, `price_impact_percent`), contadores (`compared_count`, `without_reference_count`, `cancelled_count`, `corrected_count`), `orders[]` (por Pedido, os mesmos totais) e `items[]`: `item`, `supplier`, `status` (`received`, `cancelled` com `cancel_reason`), `ordered_quantity_display`, `received_quantity_display`, `received_at`, `reference_price`, `reference_source`, `paid_unit_price`, `unit_difference` (positivo: pagou mais), `unit_difference_percent` (só informativo), `estimated_for_received`, `paid_total`, `price_impact`, `corrected` ("valor corrigido"), `received_without_supplier`. Estados: insumo sem referência ("Sem referência", sem R$ 0,00), insumo cancelado (fora dos totais), redução de preço (diferença negativa), compra sem nada recebido, `PURCHASE_NOT_COMPLETED` (a entrada só aparece na Concluída). Onde abrir: da compra Concluída (Purchasing 09 de frontend).
+1. **Listas de compra (lista)** — `GET /purchase-lists` → `PurchaseListRowOut`: `name`, `frequency` (`daily`, `weekly`, `biweekly`, `monthly`), `weekdays` (1 = seg … 7 = dom), `month_day`, `status` (`active`, `inactive`), `next_dates` (até 2: "Próxima compra: hoje, sáb 19/12 · depois seg 21/12"), `due_today` (selo "Para hoje"), `items_count`, `updated_at`. Frame: "Listas de compra 01". O nome abre a lista (sem botões na linha). Filtro de situação, busca por nome, paginação. Estados: carregando, vazio (com "Nova lista"), busca sem resultado, erro com "Tentar novamente", sem permissão.
+2. **Detalhe da lista** — `GET /purchase-lists/{list_id}` → `PurchaseListDetailOut`: dados, calendário, `next_dates`, `due_today`, `items_with_problem` e `items[]`: `item`, `category`, `balance`, `packages`, `supplier` (com `is_active`; "da última compra" ou "menor preço vinculado"), `supplier_source`, `reference_price`, `last_purchase` (quantidade, preço e data; "Sem compras ainda" se `null`) e `problem` (`item_inactive`: "Insumo inativo: não entra na compra"; `supplier_unavailable`: "Fornecedor inativo: entra sem fornecedor"). Ações: "Editar lista" e "Fazer compra". Frame: "Listas de compra 02".
+3. **Nova lista / Editar lista** — `POST`, `PATCH /purchase-lists/{list_id}`: Dados (nome, descrição, situação Ativa/Inativa), Quando comprar (`frequency`, `weekdays`, `month_day`, `starts_on`, padrão hoje) e Insumos (`item_ids`, com a busca de insumo da Nova compra: `GET /purchases/item-options`). Frame: "Listas de compra 03" (a Nova lista é o mesmo formulário, sem frame). Erros: `PURCHASE_LIST_NAME_TAKEN`, `PURCHASE_LIST_CHANGED`, `PURCHASE_LIST_LIMIT_REACHED`, `PURCHASE_LIST_STARTS_IN_PAST`, erros do insumo (`item_ids.{i}`). Excluir (com confirmação: "as compras feitas com ela continuam") e inativar (diálogo): sem frame.
+4. **Nova compra a partir da lista** — sem rota: a tela monta as linhas com o detalhe da lista (insumo, fornecedor da última compra, **quantidade zerada**) e mostra "Criada a partir da lista {nome} · ainda não salva" e "N com quantidade zerada". Só no primeiro salvamento grava (`POST /purchases` com `source_list_id`). Frame: "Listas de compra 04" (cópia do "Compra 01" aprovado). Depois de salva: `source_list` na compra e na lista ("CP-0047 · da lista {nome}").
+5. ~~Geração ao abrir Compras, rascunho gerado e rascunho expirado~~ — **saíram** (Revisão 1).
+6. **Visão Geral** — cards de `GET /purchases/summary` → `month`, `placed_count` (Compras do mês), `purchased_total` (Valor comprado no mês, R$), `awaiting_receipt_count` (Aguardando recebimento: atalho para a lista em "Feitas"), `draft_count` (Rascunhos abertos: atalho para a aba Rascunhos); a lista `GET /purchases` com os filtros novos (`date_from`, `date_to` em dias; `supplier_id` com a lista de `GET /inventory/suppliers`) além de status, busca e paginação; botões "Listas de compra" e "Fornecedores" no cabeçalho (V-03), menu ⋯ por linha e `source_list` na linha. Frame: "Visão Geral 01". Estados: cards carregando ou com erro sem travar a lista, zeros no começo do mês, período inválido (`field=date_to`), filtro sem resultado.
+7. **Análise de preços** (compra Concluída) — `GET /purchases/{purchase_id}/price-analysis` → `PriceAnalysisOut`: `totals` (`estimated_total`, `paid_total`, `difference`, `compared_estimated`, `compared_paid`, `price_impact`, `price_impact_percent`), contadores (`compared_count`, `without_reference_count`, `cancelled_count`, `corrected_count`), `orders[]` (por Pedido, os mesmos totais) e `items[]`: `item`, `supplier`, `status` (`received`, `cancelled` com `cancel_reason`), `ordered_quantity_display`, `received_quantity_display`, `received_at`, `reference_price`, `reference_source`, `paid_unit_price`, `unit_difference` (positivo: pagou mais), `unit_difference_percent` (só informativo), `estimated_for_received`, `estimated_total` (congelado, Revisão 1), `paid_total`, `price_impact`, `corrected` ("valor corrigido"), `received_without_supplier`; nos totais, também `quantity_effect`, `without_reference_paid` e `not_received_estimated` (o resto da diferença, Revisão 1). Frame: "Compra 07" (alternador "Entregas · Análise de preços"). Estados: insumo sem referência ("Sem referência", sem R$ 0,00), insumo cancelado (fora dos totais), redução de preço (diferença negativa), compra sem nada recebido, `PURCHASE_NOT_COMPLETED` (a entrada só aparece na Concluída). Onde abrir: da compra Concluída (Purchasing 09 de frontend).
 
 ## Ondas seguintes
 

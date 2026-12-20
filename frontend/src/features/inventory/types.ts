@@ -191,11 +191,11 @@ export interface CreateItemPayload {
   initial_cost?: { total_value: string } | { unit_price: string }
   correction_factor: string
   is_resale: boolean
-  /** Linked in the same transaction as the item (Inventory 57); the key is left out without suppliers. */
+  /** Linked in the same transaction as the item (Inventory 58); the key is left out without suppliers. */
   suppliers?: { supplier_id: string; price: string | null }[]
 }
 
-/** A supplier chosen on the registration form; the price is per display unit of the item (Inventory 58). */
+/** A supplier chosen on the registration form; the price is per display unit of the item (Inventory 59). */
 export interface NewItemSupplier {
   supplierId: string
   name: string

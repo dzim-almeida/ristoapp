@@ -124,11 +124,8 @@ function chooseSupplier(value: string | null): void {
         <template v-else>—</template>
       </p>
       <div class="text-sm" data-part="quantity">
-        <template v-if="quantity.main">
-          <p class="font-medium text-text tabular-nums">{{ quantity.main }}</p>
-          <p v-if="quantity.detail" class="text-xs text-text-muted">{{ quantity.detail }}</p>
-        </template>
-        <p v-else class="font-medium text-amber">Informe</p>
+        <p class="font-medium tabular-nums" :class="quantity.blank ? 'text-text-muted' : 'text-text'">{{ quantity.main }}</p>
+        <p v-if="quantity.detail" class="text-xs text-text-muted">{{ quantity.detail }}</p>
       </div>
       <p class="truncate text-sm" :class="line.supplierId ? 'text-text' : 'text-text-muted'" data-part="supplier">
         {{ line.supplierName ?? 'Sem fornecedor' }}
@@ -184,11 +181,12 @@ function chooseSupplier(value: string | null): void {
             :places="places"
             :suffix="suffix"
             :name="`quantity-${line.key}`"
+            placeholder="0"
             @update:model-value="emit('update', { quantity: $event ?? '' })"
           />
         </BaseField>
         <div class="flex flex-col gap-1.5">
-          <BaseField label="Unidade ou embalagem" :error="errors.measure" required>
+          <BaseField label="Unidade ou fardo" :error="errors.measure" required>
             <BaseSelect
               :model-value="line.measure"
               :options="measureOptions"
@@ -196,7 +194,7 @@ function chooseSupplier(value: string | null): void {
             />
           </BaseField>
           <p v-if="packagesFailed" class="flex items-center gap-2 text-xs text-text-muted">
-            Não foi possível carregar as embalagens.
+            Não foi possível carregar os fardos.
             <BaseButton variant="ghost" size="sm" @click="packagesQuery.refetch()">Tentar novamente</BaseButton>
           </p>
         </div>

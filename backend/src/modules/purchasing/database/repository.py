@@ -4,9 +4,10 @@ them commits: the transaction belongs to the use case."""
 import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, delete, exists, func, or_, select
+from sqlalchemy import Select, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +16,8 @@ from src.modules.purchasing.database.model import (
     PurchaseCounter,
     PurchaseDelivery,
     PurchaseItem,
+    PurchaseList,
+    PurchaseListItem,
     PurchaseReceipt,
 )
 
@@ -101,10 +104,34 @@ def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _list_filter(stmt: Select, *, company_id: uuid.UUID, status: str | None, search_name: str | None, code: int | None):
+def _list_filter(
+    stmt: Select,
+    *,
+    company_id: uuid.UUID,
+    status: str | None,
+    search_name: str | None,
+    code: int | None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    supplier_id: uuid.UUID | None = None,
+):
     stmt = stmt.where(Purchase.company_id == company_id)
     # Without a status: everything but the drafts, which only the filter brings (Q-04)
     stmt = stmt.where(Purchase.status == status) if status else stmt.where(Purchase.status != "draft")
+    # The period is the date of the purchase ("Feito em"); a draft has none, so it goes by creation (Purchasing 12 D3)
+    moment = Purchase.created_at if status == "draft" else Purchase.placed_at
+    if start is not None:
+        stmt = stmt.where(moment >= start)
+    if end is not None:
+        stmt = stmt.where(moment < end)
+    if supplier_id is not None:
+        stmt = stmt.where(
+            exists().where(
+                PurchaseItem.company_id == Purchase.company_id,
+                PurchaseItem.purchase_id == Purchase.id,
+                PurchaseItem.supplier_id == supplier_id,
+            )
+        )
     if search_name:
         match = Purchase.normalized_name.ilike(f"%{_escape_like(search_name)}%", escape="\\")
         stmt = stmt.where(or_(match, Purchase.code_number == code) if code is not None else match)
@@ -120,13 +147,53 @@ async def list_purchases(
     code: int | None,
     offset: int,
     limit: int,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    supplier_id: uuid.UUID | None = None,
 ) -> tuple[list[Purchase], int]:
     """One page and the total. Drafts by `updated_at` (the forgotten ones go last), the rest by `created_at`."""
-    filters = {"company_id": company_id, "status": status, "search_name": search_name, "code": code}
+    filters = {
+        "company_id": company_id, "status": status, "search_name": search_name, "code": code,
+        "start": start, "end": end, "supplier_id": supplier_id,
+    }  # fmt: skip
     total = await session.scalar(_list_filter(select(func.count()).select_from(Purchase), **filters))
     order = (Purchase.updated_at.desc(), Purchase.id.desc()) if status == "draft" else (Purchase.created_at.desc(), Purchase.id.desc())
     stmt = _list_filter(select(Purchase), **filters).order_by(*order).offset(offset).limit(limit)
     return list((await session.scalars(stmt)).all()), total or 0
+
+
+@dataclass(frozen=True, slots=True)
+class SummaryCounts:
+    placed_count: int
+    awaiting_receipt_count: int
+    draft_count: int
+    purchased_total: Decimal
+
+
+async def summary_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, month_start: datetime, month_end: datetime
+) -> SummaryCounts:
+    """The four cards in one SELECT; the value is a scalar subquery over the active receipts (Purchasing 12 §6.4)."""
+    purchased = (
+        select(func.coalesce(func.sum(PurchaseReceipt.total_value), 0))
+        .where(
+            PurchaseReceipt.company_id == company_id,
+            PurchaseReceipt.status == "active",
+            PurchaseReceipt.received_at >= month_start,
+            PurchaseReceipt.received_at < month_end,
+        )
+        .scalar_subquery()
+    )
+    stmt = select(
+        func.count().filter(
+            Purchase.status.in_(("placed", "completed")), Purchase.placed_at >= month_start, Purchase.placed_at < month_end
+        ),
+        func.count().filter(Purchase.status == "placed"),
+        func.count().filter(Purchase.status == "draft"),
+        purchased,
+    ).where(Purchase.company_id == company_id, Purchase.status.in_(("draft", "placed", "completed")))
+    placed, awaiting, drafts, total = (await session.execute(stmt)).one()
+    return SummaryCounts(placed, awaiting, drafts, total)
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,3 +293,166 @@ async def add_receipt(session: AsyncSession, receipt: PurchaseReceipt) -> Purcha
     session.add(receipt)
     await session.flush()
     return receipt
+
+
+# --- purchase lists (Purchasing 10 §6.8) -----------------------------------------------------------
+
+
+async def get_purchase_list(
+    session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID, lock: bool = False, exclusive: bool = False
+) -> PurchaseList | None:
+    """The list of the company. lock=True: FOR NO KEY UPDATE, which serializes the writes on the list and
+    does not conflict with the FOR KEY SHARE of a purchase being created from it (Purchasing 11); exclusive=True:
+    FOR UPDATE, which does (the deletion waits for that purchase and then sees it). Both read the row again
+    (`populate_existing`, `_shared/2026-11-05`)."""
+    stmt = select(PurchaseList).where(PurchaseList.id == list_id, PurchaseList.company_id == company_id)
+    if lock or exclusive:
+        stmt = stmt.with_for_update(key_share=lock and not exclusive).execution_options(populate_existing=True)
+    return await session.scalar(stmt)
+
+
+async def get_purchase_list_for_share(
+    session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID
+) -> PurchaseList | None:
+    """The list of the company with FOR KEY SHARE: it conflicts with the FOR UPDATE of the deletion, not with
+    the edits (FOR NO KEY UPDATE), and keeps the list alive until the purchase that points to it is written.
+    Both start from the list, so there is no deadlock (`_shared/2026-12-12`)."""
+    stmt = (
+        select(PurchaseList)
+        .where(PurchaseList.id == list_id, PurchaseList.company_id == company_id)
+        .with_for_update(read=True, key_share=True)
+    )
+    return await session.scalar(stmt)
+
+
+async def get_purchase_list_items(
+    session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
+) -> list[PurchaseListItem]:
+    """The items of the given lists, by list and position: one query for any number of lists."""
+    if not list_ids:
+        return []
+    stmt = (
+        select(PurchaseListItem)
+        .where(PurchaseListItem.company_id == company_id, PurchaseListItem.list_id.in_(list(list_ids)))
+        .order_by(PurchaseListItem.list_id, PurchaseListItem.position)
+        .execution_options(populate_existing=True)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+async def count_purchase_lists(session: AsyncSession, *, company_id: uuid.UUID) -> int:
+    stmt = select(func.count()).select_from(PurchaseList).where(PurchaseList.company_id == company_id)
+    return await session.scalar(stmt) or 0
+
+
+async def add_purchase_list(session: AsyncSession, purchase_list: PurchaseList) -> PurchaseList:
+    """Flushed, so that its id (a server default) exists for the items to point to."""
+    session.add(purchase_list)
+    await session.flush()
+    return purchase_list
+
+
+async def add_purchase_list_items(session: AsyncSession, items: Sequence[PurchaseListItem]) -> None:
+    session.add_all(items)
+    await session.flush()
+
+
+async def replace_purchase_list_items(
+    session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID, items: Sequence[PurchaseListItem]
+) -> None:
+    """Swaps every item of the list. Delete, flush, insert: the unique keys on (list, position) and
+    (list, item) would collide inside one flush."""
+    await session.execute(
+        delete(PurchaseListItem).where(PurchaseListItem.company_id == company_id, PurchaseListItem.list_id == list_id)
+    )
+    session.add_all(items)
+    await session.flush()
+
+
+async def detach_list_purchases(session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID) -> None:
+    """Clears the origin of the purchases made from the list; the copy of the name stays (D8)."""
+    await session.execute(
+        update(Purchase)
+        .where(Purchase.company_id == company_id, Purchase.source_list_id == list_id)
+        .values(source_list_id=None)
+        .execution_options(synchronize_session=False)
+    )
+
+
+async def delete_purchase_list(session: AsyncSession, *, company_id: uuid.UUID, list_id: uuid.UUID) -> None:
+    """The items go with it, by the cascade of the foreign key."""
+    await session.execute(delete(PurchaseList).where(PurchaseList.company_id == company_id, PurchaseList.id == list_id))
+
+
+def _purchase_list_filter(stmt: Select, *, company_id: uuid.UUID, status: str | None, search_name: str | None):
+    stmt = stmt.where(PurchaseList.company_id == company_id)
+    if status:
+        stmt = stmt.where(PurchaseList.status == status)
+    if search_name:
+        stmt = stmt.where(PurchaseList.normalized_name.ilike(f"%{_escape_like(search_name)}%", escape="\\"))
+    return stmt
+
+
+async def list_purchase_lists(
+    session: AsyncSession, *, company_id: uuid.UUID, status: str | None, search_name: str | None, offset: int, limit: int
+) -> tuple[list[PurchaseList], int]:
+    """One page, by normalized name, and the total."""
+    filters = {"company_id": company_id, "status": status, "search_name": search_name}
+    total = await session.scalar(_purchase_list_filter(select(func.count()).select_from(PurchaseList), **filters))
+    stmt = (
+        _purchase_list_filter(select(PurchaseList), **filters)
+        .order_by(PurchaseList.normalized_name, PurchaseList.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return list((await session.scalars(stmt)).all()), total or 0
+
+
+async def list_item_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Number of items of each list, in one query."""
+    if not list_ids:
+        return {}
+    stmt = (
+        select(PurchaseListItem.list_id, func.count())
+        .where(PurchaseListItem.company_id == company_id, PurchaseListItem.list_id.in_(list(list_ids)))
+        .group_by(PurchaseListItem.list_id)
+    )
+    return {list_id: count for list_id, count in (await session.execute(stmt)).all()}
+
+
+@dataclass(frozen=True, slots=True)
+class LastOrderRow:
+    list_id: uuid.UUID
+    purchase_id: uuid.UUID
+    code_number: int
+    status: str
+    receiving: bool
+    placed_at: datetime | None
+
+
+async def last_orders(
+    session: AsyncSession, *, company_id: uuid.UUID, list_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, LastOrderRow]:
+    """The latest purchase made from each list (Purchasing 10 Revision 2): no draft, by `placed_at`. One
+    query for any number of lists, served by `ix_purchases_company_source_list`."""
+    if not list_ids:
+        return {}
+    received = exists().where(
+        PurchaseItem.company_id == Purchase.company_id,
+        PurchaseItem.purchase_id == Purchase.id,
+        PurchaseItem.status == "received",
+    )
+    stmt = (
+        select(
+            Purchase.source_list_id, Purchase.id, Purchase.code_number, Purchase.status,
+            (Purchase.status == "placed") & received, Purchase.placed_at,
+        )
+        .where(
+            Purchase.company_id == company_id, Purchase.source_list_id.in_(list(list_ids)), Purchase.status != "draft"
+        )
+        .distinct(Purchase.source_list_id)
+        .order_by(Purchase.source_list_id, Purchase.placed_at.desc().nulls_last(), Purchase.id.desc())
+    )  # fmt: skip
+    return {row[0]: LastOrderRow(*row) for row in (await session.execute(stmt)).all()}

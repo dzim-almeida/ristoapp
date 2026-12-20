@@ -4,7 +4,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
 
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemPackagesSection from '../components/ItemPackagesSection.vue'
@@ -24,7 +24,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const { submit, isPending } = useCreateItem()
 const newSuppliers = useNewItemSuppliers()
-/** The unit changed and the typed prices were cleared (Inventory 58 §3). */
+/** The unit changed and the typed prices were cleared (Inventory 59 §3). */
 const unitChanged = ref(false)
 const groupOptions = useGroupOptions()
 
@@ -41,7 +41,7 @@ const form = useItemForm({
     if (isPending.value || blocked.value) return
     alert.value = null
     serverErrors.value = {}
-    // A price the API would refuse is caught here: the focus goes to its row (Inventory 58 §9.2)
+    // A price the API would refuse is caught here: the focus goes to its row (Inventory 59 §9.2)
     const badPrice = newSuppliers.rows.value.findIndex((row) => supplierPriceMessage(row.price) !== null)
     if (badPrice >= 0) {
       await focusField(`suppliers[${badPrice}].price`)
@@ -55,8 +55,8 @@ const form = useItemForm({
     }
     alert.value = result.feedback.alert
     serverErrors.value = result.feedback.fields
+    // Without a field to focus, the live danger alert at the top scrolls itself into view (UI 19)
     if (result.feedback.focus) await focusField(result.feedback.focus)
-    else window.scrollTo({ top: 0 })
   },
   onSubmitInvalid: () => void focusFirstError(),
 })
@@ -201,15 +201,20 @@ const successOpen = computed({
             @edited="clearServerError"
           />
 
-          <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2) -->
-          <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-between">
-            <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-              <BaseButton variant="secondary" @click="navigate">Cancelar</BaseButton>
-            </RouterLink>
-            <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
-          </footer>
         </div>
       </BaseCard>
+
+      <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2). The bar sticks to the window (UI 18) -->
+      <BaseActionBar class="mt-6" label="Ações do insumo">
+        <template #start>
+          <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+            <BaseButton variant="secondary" size="sm" @click="navigate">Cancelar</BaseButton>
+          </RouterLink>
+        </template>
+        <template #end>
+          <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
+        </template>
+      </BaseActionBar>
     </form>
 
     <!-- Short labels, as the recipe one: the long "Sim, …" / "Não, …" pair did not fit one line of
