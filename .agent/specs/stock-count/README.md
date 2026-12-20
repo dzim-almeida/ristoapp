@@ -276,3 +276,11 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 | 4 | [Inventory 51 — Opção "conta no CMV" nas telas de grupos](../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md) | `inventory` | Frontend | Concluída (2026-12-14) | 179, L2 |
 | 5 | [Stock-Count 37 — Contagem completa ou parcial](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-12-14) | 180, L3 |
 | 6 | [Stock-Count 38 — Contagem completa dividida pelos grupos de insumo](./completed/SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md) | `stock-count` | Backend + migração | Concluída (2026-12-14) | 180 (revisa a D2 da 35) |
+
+## Série da remodelagem da contagem (ADR-004, em escrita)
+
+[Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisões 184 a 204) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Ordem na §5 do acordo, sem fase de design (decisão 203). As specs são escritas uma por vez e entram aqui ao serem entregues. Branch: `feat/stock-count-remodelagem`, um commit por spec.
+
+| Ordem | Spec | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|----------|----------|------------|
+| 1 | [Stock-Count 39 — Nome da contagem, responsável por cartão e rotina arquivada (dados)](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) | Backend + migração | Aprovada (2026-12-20), aguarda implementação | 184, 188, 189, 201, 202 | Stock-Count 38 (concluída) |
