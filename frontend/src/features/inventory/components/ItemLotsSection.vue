@@ -98,7 +98,7 @@ async function confirmDiscard(): Promise<void> {
         </template>
       </BaseSectionHeader>
 
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
 
       <div class="overflow-x-auto rounded-xl border border-border">
         <table class="w-full border-collapse text-sm">

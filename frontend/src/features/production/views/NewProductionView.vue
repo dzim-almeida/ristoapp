@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseCombobox, BaseField, BaseLink, OperatorStep, type ComboboxOption } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseCombobox, BaseField, BaseLink, OperatorStep, type ComboboxOption } from '@/shared/components'
 import { useOperators } from '@/shared/composables/useOperators'
 
 import OperatorCard from '../components/OperatorCard.vue'
@@ -210,10 +210,11 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
       <p>{{ feedback.alert }}</p>
     </BaseAlert>
 
-    <footer class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex items-center gap-4">
+    <!-- The bar sticks to the window while the page is taller (UI 18) -->
+    <BaseActionBar label="Ações do pedido de produção">
+      <template #start>
         <RouterLink v-slot="{ navigate }" :to="{ name: routeName(PRODUCTION_OVERVIEW_ROUTE_NAME) }" custom>
-          <BaseButton variant="secondary" @click="navigate">Cancelar</BaseButton>
+          <BaseButton variant="secondary" size="sm" @click="navigate">Cancelar</BaseButton>
         </RouterLink>
         <button
           v-if="selection.lines.value.length > 0"
@@ -224,13 +225,13 @@ const previewError = computed(() => (preview.error.value ? toApiError(preview.er
         >
           Limpar seleção
         </button>
-      </div>
-      <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <p class="text-sm font-semibold text-text">{{ count }}</p>
-        <BaseButton :leading-icon="Check" :loading="opening.isPending.value" :disabled="!canConfirm" @click="confirm">
+      </template>
+      <template #status><span class="font-semibold text-text">{{ count }}</span></template>
+      <template #end>
+        <BaseButton size="sm" :leading-icon="Check" :loading="opening.isPending.value" :disabled="!canConfirm" @click="confirm">
           Confirmar Pedido de Produção
         </BaseButton>
-      </div>
-    </footer>
+      </template>
+    </BaseActionBar>
   </section>
 </template>

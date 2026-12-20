@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-19 — Barra de ações e próximo grupo na medição (Stock-Count 40 e 41)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Medição: "Próximo grupo" (primário, abre quando o grupo está todo contado ou excluído) e "Voltar ao progresso" (secundário) no fim de cada grupo; no último grupo só o voltar.
+- Perguntar antes de trocar de grupo com medição não salva.
+### Alterado
+- Formulários de grupo e rotina, contagem avulsa, conferência e progressão usam a `BaseActionBar` (flutua também no desktop); a ação primária da progressão sai do cabeçalho.
+- A seção "Categorias" da progressão e os textos "nesta categoria" da medição passam a "Grupos" e "neste grupo".
+
 ## 2026-12-18 — Stock-Count 39: leitura pública do consumo por ciclo validado (backend)
 **Módulos afetados:** stock-count (backend). Sem rota, migração ou campo novo.
 ### Adicionado

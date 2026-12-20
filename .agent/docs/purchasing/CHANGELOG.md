@@ -1,5 +1,10 @@
 # Purchasing — Histórico de alterações
 
+## 2026-12-19 — Barra de ações compartilhada (UI 18)
+**Módulos afetados:** purchasing (frontend)
+### Alterado
+- As barras do rascunho, da lista, do fornecedor e do recebimento, e o Novo fornecedor, usam a `BaseActionBar`. O Recebimento e o Novo fornecedor passam a flutuar (revisão da Purchasing 09 D1).
+
 ## 2026-12-19 — Ajustes da Visão Geral e da Sugestão de Compras (frontend, trilha leve)
 **Módulos afetados:** purchasing (frontend e backend). Revisão das Purchasing 02, 07, 10, 16 e 18.
 ### Alterado

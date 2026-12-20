@@ -46,6 +46,9 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | UI 15 | [`SPEC-15-FILTER-BAR-UI.md`](./completed/SPEC-15-FILTER-BAR-UI.md) | Frontend | Concluída (2026-11-20) | `BaseFilterBar` (busca na largura total quando os filtros não cabem) e `BaseTableFooter` (contador só no rodapé da tabela) nas 13 barras |
 | UI 16 | [`SPEC-16-TABLE-EXPANDED-ROW-UI.md`](./completed/SPEC-16-TABLE-EXPANDED-ROW-UI.md) | Frontend | Concluída (2026-11-22) | `BaseTable` com `rowExpanded` e o espaço `expanded`: uma faixa na largura toda abaixo da linha (busca do pareamento) |
 | UI 17 | [`SPEC-17-COUNT-BASE-COMPONENTS-UI.md`](./completed/SPEC-17-COUNT-BASE-COMPONENTS-UI.md) | Frontend | Concluída | `BaseProgress`, `BaseChipGroup` (seleção múltipla) e a variante tracejada do `BaseButton`, que as telas de contagem pedem (série `stock-count`) |
+| UI 18 | [`SPEC-18-ACTION-BAR-UI.md`](./completed/SPEC-18-ACTION-BAR-UI.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar`: o rodapé flutuante de compras vira um componente só e é aplicado ao módulo de compras |
+| UI 19 | [`SPEC-19-ALERT-SCROLL-UI.md`](./completed/SPEC-19-ALERT-SCROLL-UI.md) | Frontend | Concluída (2026-12-19) | `BaseAlert` de erro (`danger` + `live`) rola a página até aparecer |
+| UI 20 | [`SPEC-20-ALERT-FLOATING-UI.md`](./completed/SPEC-20-ALERT-FLOATING-UI.md) | Frontend | Concluída (2026-12-19) | `BaseAlert floating`: o aviso de conclusão flutua no rodapé e some sozinho, no lugar do cartão no topo |
 
 ## 2. Dependências e ordem de implementação
 

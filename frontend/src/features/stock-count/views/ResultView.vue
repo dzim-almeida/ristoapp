@@ -220,8 +220,8 @@ function openMovements(item: ResultItem): void {
 
     <template v-else>
       <ResultHeader :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @correct="correctOpen = true" @reverse="reverseOpen = true" />
-      <BaseAlert v-if="reversedNotice" data-part="reversed-success" tone="success" live>{{ reversedNotice }}</BaseAlert>
-      <BaseAlert v-else-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="reversedNotice" floating data-part="reversed-success" tone="success" live>{{ reversedNotice }}</BaseAlert>
+      <BaseAlert v-else-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-for="lot in reprintLots" :key="lot" data-part="label-reprint" tone="warning">Imprima a nova etiqueta do lote {{ lot }}</BaseAlert>
       <ReversedNotice v-if="reversed" :reason="execution.reversal_reason" />
       <BaseAlert

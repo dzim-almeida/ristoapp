@@ -10,6 +10,8 @@
 
 > **Gate:** a verificação contra a pilha real fica **não verificada** até a Purchasing 04 (backend) estar implementada. Até lá, API simulada.
 
+> **Revisão (2026-12-19) — barra flutuante (UI-18):** a D1 ("barra no fim, não fixa") deixa de valer: `PurchaseActionsBar` usa a `BaseActionBar` e flutua como a barra do rascunho, a pedido do usuário (todas as telas com botões no fim da página).
+
 ---
 
 ## 1. Objetivo

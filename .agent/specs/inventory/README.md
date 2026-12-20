@@ -196,3 +196,4 @@ Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 56 — Fornecedores no detalhe do insumo](./completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md) | Frontend | Concluída (2026-12-19) | Cartão "Fornecedores" no `ItemDetailView`: lista com preço, data e origem da última mudança; vincular, editar preço e desvincular pelas rotas por par (V2 I-01, I-02 e I-05) |
+| [Inventory 57 — Barra de ações em Novo insumo e Detalhe do insumo](./completed/SPEC-57-FRONT-ACTION-BAR-INVENTORY.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante nas duas telas; Importar e Trocar unidade ficam de fora |

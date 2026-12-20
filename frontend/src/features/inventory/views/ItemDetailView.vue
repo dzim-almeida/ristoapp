@@ -6,6 +6,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import {
+  BaseActionBar,
   BaseAlert,
   BaseBadge,
   BaseButton,
@@ -363,7 +364,7 @@ const supportLine = computed(() => {
         <ItemActionsButton v-if="canEdit && !isSemiPrepared" :item="item" :disabled="lifecycle.busy.value" @request="onAction" />
       </header>
 
-      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
+      <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
       <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
       <!-- The raw item only goes down in a count (Inventory 32, I02) -->
@@ -409,15 +410,18 @@ const supportLine = computed(() => {
               </BaseAlert>
               <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
             </section>
-
-            <footer v-if="canEdit" class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-end">
-              <BaseButton variant="secondary" :disabled="!dirty || isPending" @click="discard">Descartar alterações</BaseButton>
-              <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="!dirty || exact !== null">
-                Salvar alterações
-              </BaseButton>
-            </footer>
           </div>
         </BaseCard>
+
+        <!-- The bar sticks to the window while the page is taller (UI 18) -->
+        <BaseActionBar v-if="canEdit" class="mt-6" label="Ações do insumo">
+          <template #end>
+            <BaseButton variant="secondary" size="sm" :disabled="!dirty || isPending" @click="discard">Descartar alterações</BaseButton>
+            <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending" :disabled="!dirty || exact !== null">
+              Salvar alterações
+            </BaseButton>
+          </template>
+        </BaseActionBar>
       </form>
 
       <BaseCard v-if="isSemiPrepared" size="lg" as="div">

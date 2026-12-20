@@ -1,7 +1,7 @@
 // Tests of utils/measurement.ts.
 import { describe, expect, it } from 'vitest'
 
-import { groupStatus, itemBadge, toDisplayTotal } from './measurement'
+import { groupAfter, groupDone, groupStatus, itemBadge, toDisplayTotal } from './measurement'
 
 describe('toDisplayTotal', () => {
   const BOX = { id: '0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d', name: 'Caixa', factor: '12.0000' }
@@ -63,5 +63,33 @@ describe('groupStatus and itemBadge', () => {
     expect(itemBadge({ status: 'excluded', total: null })).toBe('excluded')
     // F1 (2026-12-04): a semi-prepared item counted by its labels has no total of parts
     expect(itemBadge({ status: 'counted', total: null })).toBe('counted')
+  })
+})
+
+describe('groupDone and groupAfter (Stock-Count 41)', () => {
+  const group = (id: string, position: number) => ({ id, name: id, position, total: 3, counted: 0, excluded: 0 })
+
+  it('is done when every item is counted or excluded, and an empty group has nothing left', () => {
+    // case 01
+    expect(groupDone({ total: 6, counted: 5, excluded: 1 })).toBe(true)
+    expect(groupDone({ total: 6, counted: 4, excluded: 1 })).toBe(false)
+    expect(groupDone({ total: 0, counted: 0, excluded: 0 })).toBe(true)
+  })
+
+  it('returns the group after the current one, in the order of the position', () => {
+    // case 02
+    const groups = [group('c', 3), group('a', 1), group('b', 2)]
+
+    expect(groupAfter(groups, 'a')?.id).toBe('b')
+    expect(groupAfter(groups, 'b')?.id).toBe('c')
+  })
+
+  it('returns null at the last group and for a group that is not in the list', () => {
+    // case 03
+    const groups = [group('a', 1), group('b', 2)]
+
+    expect(groupAfter(groups, 'b')).toBeNull()
+    expect(groupAfter(groups, 'zzz')).toBeNull()
+    expect(groupAfter([], 'a')).toBeNull()
   })
 })

@@ -93,7 +93,7 @@ const editOpen = computed({
       </RouterLink>
     </header>
 
-    <BaseAlert v-if="actions.notice.value" tone="success" live>{{ actions.notice.value }}</BaseAlert>
+    <BaseAlert v-if="actions.notice.value" floating tone="success" live>{{ actions.notice.value }}</BaseAlert>
 
     <TeamSummaryCards
       :summary="summary.data.value ?? null"

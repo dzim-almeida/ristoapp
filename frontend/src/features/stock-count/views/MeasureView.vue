@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ArrowLeft, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, TriangleAlert } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
-import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import {
+  BaseActionBar,
   BaseAlert,
   BaseButton,
   BaseConfirmDialog,
@@ -29,10 +30,10 @@ import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { usePhone } from '../composables/useScreen'
-import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
+import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
-import { executionOriginText } from '../utils'
+import { executionOriginText, groupAfter, groupDone } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -105,7 +106,7 @@ const stripSummary = computed(() => {
   if (!current || !target) return ''
   const modality = current.modality === 'blind' ? 'Contagem cega' : 'Contagem aberta'
   const origin = `${current.code}, ${executionOriginText(current)}`
-  return [current.responsible.name, modality, origin, `${target.counted} de ${target.total} insumos nesta categoria`].join(' · ')
+  return [current.responsible.name, modality, origin, `${target.counted} de ${target.total} insumos neste grupo`].join(' · ')
 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -120,16 +121,32 @@ async function assume(): Promise<void> {
 const confirmLeave = ref(false)
 const pendingRoute = ref<RouteLocationRaw | null>(null)
 const leaving = ref(false)
-onBeforeRouteLeave((to) => {
+function guardLeave(to: { fullPath: string }): boolean {
   if (leaving.value || !tracker.blocking.value) return true
   pendingRoute.value = to.fullPath
   confirmLeave.value = true
   return false
-})
+}
+onBeforeRouteLeave(guardLeave)
+// "Próximo grupo" stays on this page with another group: the leave guard does not run, so this one asks too (Stock-Count 41).
+// A new tab or page of the same group (the query) does not ask, as before
+onBeforeRouteUpdate((to, from) => (to.params.groupId === from.params.groupId ? true : guardLeave(to)))
 function leave(): void {
   leaving.value = true
   confirmLeave.value = false
   if (pendingRoute.value) void router.push(pendingRoute.value)
+}
+
+// --- the foot of the group: the next group, once this one is done (Stock-Count 41) ----------------------
+/** The group after this one in the list; none in the last group nor in a count without groups. */
+const nextGroup = computed(() => (execution.value && groupId.value !== ALL_ITEMS_GROUP ? groupAfter(execution.value.groups, groupId.value) : null))
+const groupPending = computed(() => (group.value ? Math.max(group.value.total - group.value.counted - group.value.excluded, 0) : 0))
+const groupFinished = computed(() => (group.value ? groupDone(group.value) : false))
+/** A count that cannot be edited here (read only) has nothing to finish: the next group is just a link. */
+const canAdvance = computed(() => groupFinished.value || !editable.value)
+function goNext(): void {
+  const next = nextGroup.value
+  if (next) void router.push({ name: MEASURE_ROUTE_NAME, params: { executionId: executionId.value, groupId: next.id } })
 }
 // Closing the tab or reloading: the browser asks with its own text
 useEventListener(window, 'beforeunload', (event: BeforeUnloadEvent) => {
@@ -203,7 +220,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
         <p class="text-xs text-text-muted">As medições são salvas automaticamente.</p>
       </div>
 
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="assigning.error.value" tone="danger" live>{{ assigning.error.value }}</BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
 
@@ -219,10 +236,10 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </ExecutionHeaderCard>
 
       <p v-if="openCount" data-part="open-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o estoque atual aparece em cada insumo. Cada etiqueta lida entra no insumo dela, de qualquer categoria.
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem aberta: o estoque atual aparece em cada insumo. Cada etiqueta lida entra no insumo dela, de qualquer grupo.
       </p>
       <p v-else-if="blindCount" data-part="blind-notice" class="flex items-start gap-2 rounded-xl border border-info-border bg-info-soft px-4 py-3 text-sm text-info">
-        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer categoria.
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer grupo.
       </p>
       <CountLabelReadingDialog v-if="canReadLabels || readingOpen" v-model:open="readingOpen" :execution-id="executionId" />
 
@@ -309,10 +326,38 @@ const progressRoute = computed<RouteLocationRaw>(() =>
         </div>
       </section>
 
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <p data-part="item-total" class="text-sm text-text-muted">{{ plural(group.total, 'item nesta categoria', 'itens nesta categoria') }}</p>
-        <BaseButton :leading-icon="ArrowLeft" class="w-full sm:w-auto" @click="router.push(progressRoute)">Voltar ao progresso</BaseButton>
-      </div>
+      <!-- The foot of the group: "Próximo grupo" opens once every item of this one is counted; "Voltar ao progresso" is
+           the alternative. In the last group, with it done, the way back becomes the primary action (UI 18, Stock-Count 41) -->
+      <BaseActionBar data-part="measure-actions" label="Ações do grupo">
+        <template v-if="nextGroup || !canAdvance" #start>
+          <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="router.push(progressRoute)">Voltar ao progresso</BaseButton>
+        </template>
+        <template #status>
+          <span data-part="item-total" class="block">{{ plural(group.total, 'item neste grupo', 'itens neste grupo') }}</span>
+          <span v-if="!canAdvance" data-part="group-missing" class="block text-xs text-text-muted">
+            {{ plural(groupPending, 'item pendente', 'itens pendentes') }} para concluir este grupo.
+          </span>
+          <!-- The name of the next group for screen readers: the title of a button is not reliably read -->
+          <span v-if="nextGroup" id="next-group-name" class="sr-only">Próximo grupo: {{ nextGroup.name }}</span>
+        </template>
+        <template #end>
+          <BaseButton
+            v-if="nextGroup"
+            data-part="next-group"
+            size="sm"
+            :trailing-icon="ArrowRight"
+            :disabled="!canAdvance"
+            aria-describedby="next-group-name"
+            :title="nextGroup.name"
+            @click="goNext"
+          >
+            Próximo grupo
+          </BaseButton>
+          <BaseButton v-else-if="canAdvance" data-part="back-to-progress" size="sm" :leading-icon="ArrowLeft" @click="router.push(progressRoute)">
+            Voltar ao progresso
+          </BaseButton>
+        </template>
+      </BaseActionBar>
     </template>
 
     <BaseConfirmDialog
