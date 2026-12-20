@@ -6,6 +6,7 @@ Every write locks in the same order: item -> supplier -> link (§6.2.5)."""
 
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -25,7 +26,7 @@ from src.modules.inventory.database.supplier_model import (
     SupplierPriceSource,
 )
 from src.modules.inventory.normalization import normalize_name
-from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
+from src.modules.inventory.schemas.items import BaseUnit, ItemKind, NewItemSupplierRequest, Unit
 from src.modules.inventory.schemas.suppliers import (
     ItemSupplierOut,
     LinkSupplierItemRequest,
@@ -187,6 +188,44 @@ async def stage_link(
     if price is not None:
         apply_price(session, ctx, link, to_base_price(price, item), source=SupplierPriceSource.MANUAL)
     return link
+
+
+async def lock_suppliers_of_new_item(
+    session: AsyncSession, ctx: SecurityContext, suppliers: Sequence[NewItemSupplierRequest]
+) -> dict[uuid.UUID, Supplier]:
+    """Inventory 57: before the item is written, locks the suppliers of its registration (shared, by id: the order
+    of the single save, Inventory 52 §6.2.7) and refuses the missing or inactive one at its row. The refusal comes
+    before any write, so nothing of the item has to be undone."""
+    locked: dict[uuid.UUID, Supplier] = {}
+    found: dict[uuid.UUID, Supplier | None] = {}
+    for supplier_id in sorted({row.supplier_id for row in suppliers}, key=str):
+        found[supplier_id] = await supplier_repository.get_supplier(
+            session, company_id=ctx.company_id, supplier_id=supplier_id, share=True
+        )
+    for index, row in enumerate(suppliers):
+        field = f"suppliers.{index}.supplier_id"
+        supplier = found[row.supplier_id]
+        if supplier is None:
+            raise errors.supplier_not_found(field)
+        if not supplier.is_active:
+            raise errors.supplier_inactive(field)
+        locked[row.supplier_id] = supplier
+    return locked
+
+
+async def stage_links_of_new_item(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    item: InventoryItem,
+    suppliers: Sequence[NewItemSupplierRequest],
+    locked: dict[uuid.UUID, Supplier],
+) -> None:
+    """Inventory 57: links the locked suppliers to the new item, in the order of the list. The item is new:
+    nobody else holds it, so item -> supplier -> link (§6.2.5) holds. No commit."""
+    for index, row in enumerate(suppliers):
+        await stage_link(
+            session, ctx, locked[row.supplier_id], item, row.price, supplier_field=f"suppliers.{index}.supplier_id"
+        )
 
 
 async def _locked_link(

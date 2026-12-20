@@ -31,6 +31,7 @@ from src.modules.inventory.constants import (
     PACKAGES_PER_ITEM_MAX,
     SKU_MAX_LENGTH,
     SKU_PATTERN,
+    SUPPLIERS_PER_ITEM_MAX,
 )
 from src.modules.inventory.normalization import clean_name, normalize_name
 
@@ -178,6 +179,15 @@ class UnitDependentRequest(BaseModel):
         return self
 
 
+class NewItemSupplierRequest(BaseModel):
+    """A supplier to link to the item being registered (Inventory 57)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    supplier_id: uuid.UUID
+    price: UnitPrice | None = None  # R$ per display unit of the item; None = no price yet
+
+
 class CreateItemRequest(UnitDependentRequest):
     # No company_id, base_unit nor stock: they come from the token or are derived
     name: ItemName
@@ -190,6 +200,15 @@ class CreateItemRequest(UnitDependentRequest):
     # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
     # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
+    # Linked in the same transaction as the item (Inventory 57); an import never sends it
+    suppliers: Annotated[list[NewItemSupplierRequest], Field(max_length=SUPPLIERS_PER_ITEM_MAX)] = []
+
+    @model_validator(mode="after")
+    def suppliers_once(self) -> Self:
+        ids = [row.supplier_id for row in self.suppliers]
+        if len(ids) != len(set(ids)):
+            raise field_error(type(self).__name__, ("suppliers",), "Cada fornecedor pode aparecer uma vez só.", None)
+        return self
 
 
 class ImportItemRequest(CreateItemRequest):

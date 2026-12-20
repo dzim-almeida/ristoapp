@@ -4,7 +4,7 @@
 A test in tests/test_architecture.py keeps every other file of the module away from the supplier files."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,8 +12,9 @@ from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.database import supplier_repository
-from src.modules.inventory.database.model import StockMovement
-from src.modules.inventory.database.supplier_model import SupplierItem, SupplierPriceSource
+from src.modules.inventory.database.model import InventoryItem, StockMovement
+from src.modules.inventory.database.supplier_model import Supplier, SupplierItem, SupplierPriceSource
+from src.modules.inventory.schemas.items import NewItemSupplierRequest
 
 __all__ = [
     "check_entry_supplier",
@@ -21,6 +22,9 @@ __all__ = [
     "record_entry_price",
     "item_supplier_links",
     "revert_entry_price",
+    "lock_new_item_suppliers",
+    "stage_new_item_links",
+    "LockedSuppliers",
     "supplier_names",
     "supplier_summaries",
 ]
@@ -127,3 +131,29 @@ async def supplier_summaries(
     return await supplier_repository.summaries_of_suppliers(
         session, company_id=ctx.company_id, supplier_ids=supplier_ids
     )
+
+
+# What lock_new_item_suppliers hands to stage_new_item_links: opaque to the callers
+LockedSuppliers = dict[uuid.UUID, Supplier]
+
+
+async def lock_new_item_suppliers(
+    session: AsyncSession, ctx: SecurityContext, suppliers: Sequence[NewItemSupplierRequest]
+) -> LockedSuppliers:
+    """Inventory 57: before the item is written, the suppliers of its registration are locked and checked."""
+    from src.modules.inventory.services import supplier_items  # as clear_item_prices: avoids the import cycle
+
+    return await supplier_items.lock_suppliers_of_new_item(session, ctx, suppliers)
+
+
+async def stage_new_item_links(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    item: InventoryItem,
+    suppliers: Sequence[NewItemSupplierRequest],
+    locked: LockedSuppliers,
+) -> None:
+    """Inventory 57: the links of the item being registered, in its transaction. The caller commits."""
+    from src.modules.inventory.services import supplier_items
+
+    await supplier_items.stage_links_of_new_item(session, ctx, item, suppliers, locked)

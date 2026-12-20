@@ -587,9 +587,9 @@ def import_review_required() -> AppError:
 # --- suppliers (Inventory 52) -----------------------------------------------------------------
 
 
-def supplier_not_found() -> AppError:
-    # Also for a supplier of another company: nothing about it is revealed
-    return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.")
+def supplier_not_found(field: str | None = None) -> AppError:
+    # Also for a supplier of another company: nothing about it is revealed. field: the row of a body (Inventory 57)
+    return NotFoundError(code="SUPPLIER_NOT_FOUND", message="Fornecedor não encontrado.", field=field)
 
 
 def supplier_already_exists(*, inactive: bool) -> AppError:

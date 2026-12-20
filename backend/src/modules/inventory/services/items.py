@@ -244,6 +244,7 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
             "item_id": str(item.id),
             "actor_id": str(ctx.user_id),
             "packages": len(payload.packages),
+            "suppliers": len(payload.suppliers),
             "has_initial_balance": payload.initial_stock.quantity > 0,
         },
     )
@@ -261,6 +262,8 @@ async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: Creat
     normalized_name = normalize_name(payload.name)
     normalized_sku = normalize_sku(payload.sku)
     await check_item_uniqueness(session, ctx, normalized_name=normalized_name, normalized_sku=normalized_sku)
+    # Before any write: a missing or inactive supplier leaves nothing to undo (Inventory 57)
+    locked_suppliers = await supplier_bridge.lock_new_item_suppliers(session, ctx, payload.suppliers) if payload.suppliers else {}
 
     display_factor = factor_to_base(payload.unit)
     item = InventoryItem(
@@ -293,6 +296,8 @@ async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: Creat
     packages = await _add_packages(session, ctx, item, payload)
     if has_stock:
         await _add_requested_balance(session, ctx, item, payload, packages)
+    if payload.suppliers:
+        await supplier_bridge.stage_new_item_links(session, ctx, item, payload.suppliers, locked_suppliers)
 
     return item
 
