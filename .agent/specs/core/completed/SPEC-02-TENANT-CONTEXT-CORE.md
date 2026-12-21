@@ -9,10 +9,10 @@
 | Referência   | [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 4, 29, 38 e F11; série do `operational` ([roteiro](../../operational/ROTEIRO-IMPLEMENTACAO.md)) |
 
 > **Revisão 1 (2026-11-13):** implementação.
-> - O campo do `Settings` segue a convenção dos outros (`OPERATIONAL_PAIRING_SECRET`, `SecretStr`). `operational_pairing_secret` é a propriedade que devolve a chave em bytes. Em `development` e `test`, sem a variável, ela usa uma chave local fixa (a spec só proíbe a ausência fora desses ambientes).
-> - A checagem do segredo roda depois das checagens de produção que já existiam, para as mensagens de erro atuais não mudarem.
-> - Fora da lista: `tests/core/test_app.py` e `tests/scripts/test_seed.py` (corrigido depois, na suíte completa da série), cujo fixture `production_app` ganhou o segredo (sem ele o app de produção não sobe mais, como pede o critério 2); `DOCKER_SETUP.md`, com a nota do proxy.
-> - O critério do IP real é verificado com o `ProxyHeadersMiddleware` do Uvicorn com `trusted_hosts="*"` (o que `--forwarded-allow-ips='*'` liga) e com a presença das opções no `Dockerfile` e no compose.
+> - O campo do `Settings` segue a convenção dos outros (`OPERATIONAL_PAIRING_SECRET`, `SecretStr`); `operational_pairing_secret` é a propriedade que devolve a chave em bytes. Em `development` e `test`, sem a variável, usa uma chave local fixa.
+> - A checagem do segredo roda depois das checagens de produção existentes (mensagens de erro atuais não mudam).
+> - Fora da lista: `tests/core/test_app.py` e `tests/scripts/test_seed.py` (o fixture `production_app` ganhou o segredo, critério 2) e `DOCKER_SETUP.md` (nota do proxy).
+> - O critério do IP real é verificado com o `ProxyHeadersMiddleware` do Uvicorn com `trusted_hosts="*"` e com a presença das opções no `Dockerfile` e no compose.
 
 ## 1. Objetivo
 
