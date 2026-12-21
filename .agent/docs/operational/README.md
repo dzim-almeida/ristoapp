@@ -22,8 +22,8 @@ Os números são as decisões do [`ACORDO.md`](./ACORDO.md), que as specs citam.
 | [`ACORDO.md`](./ACORDO.md) | Decisões numeradas do planejamento: entidade e pareamento, permissões, PIN, bloqueio, autoria, telas |
 | [`SUMMARY.md`](./SUMMARY.md) | Estado atual: o que está pronto, arquivos principais, como integrar e pendências |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Histórico por spec concluída |
-| [`figma/`](./figma/LINKS.md) | Links dos frames e SVGs de PIN e seleção de usuário |
-| [`previews/`](./previews/README.md) | Telas em HTML estático usadas como referência de fluxo |
+| `figma/` | Links dos frames e SVGs de PIN e seleção de usuário |
+| `previews/` | Telas em HTML estático usadas como referência de fluxo |
 
 ## Onde está o código
 

@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-11-13 (status em 2026-11-18) · Status: **fechado** (revisão 1) e **implementado**. 21 specs na ordem do [roteiro](../../specs/operational/ROTEIRO-IMPLEMENTACAO.md). Backend implementado em 2026-11-13 (passos 1 a 11); frontend implementado (Operational 06 a 08 em 2026-11-13 e as specs dos outros módulos da série), série concluída em 2026-11-17. O que ficou pendente e o que foi verificado está no [`SUMMARY.md`](./SUMMARY.md)._
 
-Planeja o Modo Operacional: um Dispositivo Operacional cadastrado pelo admin permite que vários cozinheiros usem o mesmo aparelho na cozinha. A identificação individual acontece por PIN de 4 dígitos, só nas ações que alteram estoque de forma irreversível. As demais gravações no aparelho levam um cozinheiro declarado, sem PIN. As specs citam as decisões pelo número. As telas de referência estão em [`previews/`](./previews/README.md).
+Planeja o Modo Operacional: um Dispositivo Operacional cadastrado pelo admin permite que vários cozinheiros usem o mesmo aparelho na cozinha. A identificação individual acontece por PIN de 4 dígitos, só nas ações que alteram estoque de forma irreversível. As demais gravações no aparelho levam um cozinheiro declarado, sem PIN. As specs citam as decisões pelo número. As telas de referência estão em `previews/`.
 
 **Origem:** o documento "RistoApp — Modo Operacional Compartilhado" (versão final para validação, 2026-11-11) foi discutido por partes e reduzido ao escopo abaixo. A divergência em relação a ele está registrada na decisão 49.
 
@@ -275,4 +275,4 @@ As telas de produção e de fichas do aparelho ficam em `features/production` e 
 
 ## 8. Previews
 
-[`previews/`](./previews/README.md) reúne as telas de referência: produções no app e no dispositivo, pareamento e Meu PIN, descarte e perda de vencidos, e responsável e PIN, incluindo os estados de PIN incorreto, cozinheiro bloqueado e dispositivo bloqueado. Os previews são referência visual e de fluxo. A implementação segue a organização do sistema.
+`previews/` reúne as telas de referência: produções no app e no dispositivo, pareamento e Meu PIN, descarte e perda de vencidos, e responsável e PIN, incluindo os estados de PIN incorreto, cozinheiro bloqueado e dispositivo bloqueado. Os previews são referência visual e de fluxo. A implementação segue a organização do sistema.
