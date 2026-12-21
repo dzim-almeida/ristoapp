@@ -275,4 +275,4 @@ As telas de produção e de fichas do aparelho ficam em `features/production` e 
 
 ## 8. Previews
 
-`previews/` reúne as telas de referência: produções no app e no dispositivo, pareamento e Meu PIN, descarte e perda de vencidos, e responsável e PIN, incluindo os estados de PIN incorreto, cozinheiro bloqueado e dispositivo bloqueado. Os previews são referência visual e de fluxo. A implementação segue a organização do sistema.
+Os previews cobriam as telas de referência: produções no app e no dispositivo, pareamento e Meu PIN, descarte e perda de vencidos, e responsável e PIN, incluindo os estados de PIN incorreto, cozinheiro bloqueado e dispositivo bloqueado. Eram referência visual e de fluxo; a implementação segue a organização do sistema. Os arquivos (HTML e SVG) foram removidos do repositório em 2026-12-21; as decisões de tela estão neste acordo e nas specs.
