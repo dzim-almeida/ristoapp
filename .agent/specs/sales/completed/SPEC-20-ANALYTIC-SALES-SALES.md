@@ -8,30 +8,19 @@
 | Bloqueia     | Stock-Count 18, Sales 21 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81, 118, 133 e 135; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 59 a 62 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
 
-> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `c41f7a0d9e28` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
-
-> **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01, com as recomendações. Fora da lista: `conftest.py` do `sales` (insumo com saldo gravado de verdade, no lugar do que vinha do teste removido) e nomes curtos para os parâmetros de um teste de `test_sales_import_reading.py`, que estouravam a variável `PYTEST_CURRENT_TEST` no Windows. `downgrade -1` **não verificado** (falta a confirmação específica do usuário).
-
----
+> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `c41f7a0d9e28` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio; os `downgrade` que recusam com dados não foram exercitados com linhas.
+>
+> **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01, com as recomendações. Fora da lista: `conftest.py` do `sales` (insumo com saldo gravado de verdade, no lugar do que vinha do teste removido) e nomes curtos para os parâmetros de um teste de `test_sales_import_reading.py`, que estouravam a variável `PYTEST_CURRENT_TEST` no Windows. `downgrade -1` **não verificado** na época (verificado na revisão 2).
 
 ## 1. Objetivo
 
-1. Confirmar um lançamento **não baixa** mais o estoque (59). Ele grava o consumo esperado pela ficha do dia (60).
-2. Saem a cobertura por saldo, as divergências e a resolução. Cancelar pede só a justificativa.
-3. O `sales/public.py` passa a ler o consumo **esperado** por insumo numa janela (61, 62) e as vendas de um período, com o faturamento e o dia a dia quando houver (133, 135).
+(1) Confirmar um lançamento **não baixa** mais o estoque (59): grava o consumo esperado pela ficha do dia (60). (2) Saem a cobertura por saldo, as divergências e a resolução; cancelar pede só a justificativa. (3) O `sales/public.py` passa a ler o consumo **esperado** por insumo numa janela (61, 62) e as vendas de um período, com o faturamento e o dia a dia quando houver (133, 135).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Migração que tira do lançamento as colunas de baixa e divergência.
-- Conferência, confirmação, cancelamento, histórico e resultado sem estoque.
-- Contrato público novo do `sales`.
-- Saída do contrato de vendas do `inventory` (gravar, prever e estornar), que fica sem chamador (D4).
+**Dentro:** migração que tira do lançamento as colunas de baixa e divergência; conferência, confirmação, cancelamento, histórico e resultado sem estoque; contrato público novo do `sales`; saída do contrato de vendas do `inventory` (gravar, prever e estornar), que fica sem chamador (D4).
 
-**Fora do escopo**
-- Telas: Sales 21. Aviso de saldo desatualizado no estoque: Inventory 32. `GET /status`, ritmo, importação, pareamento, período e registro manual **não mudam**.
-- Tipo `sale_consumption`, origem `sales` e os `CHECK`s deles ficam no livro para o histórico (83).
-- Quem usa a leitura: Stock-Count 18 e 23.
+**Fora:** telas (Sales 21); aviso de saldo desatualizado no estoque (Inventory 32); `GET /status`, ritmo, importação, pareamento, período e registro manual **não mudam**; tipo `sale_consumption`, origem `sales` e seus `CHECK`s ficam no livro para o histórico (83); quem usa a leitura: Stock-Count 18 e 23.
 
 ## 3. Arquivos afetados
 
@@ -64,13 +53,7 @@
 
 **Testes, regras e mapa:** §8.
 
-Conferido no código (2026-12-01):
-- Só o `sales` chama `preview_sale_consumption`, `post_sale_consumption` e `reverse_sale_posting`; nenhum script de seed usa vendas.
-- `sale_posting_lines` tem `CHECK`s que amarram `requested`, `posted` e `shortfall`: não dá para gravar a linha sem baixa sem migração.
-- `_plan` arredonda `requested` por `round_to_base`, e a linha que arredonda para zero não é gravada (Sales 06 D5). As duas regras ficam.
-- `replay_average` com conjunto continua usado pela Inventory 28, e a recusa `SALE_MOVEMENT_NOT_REVERSIBLE` continua valendo para linhas antigas.
-- `test_sale_origin_checks.py` e `test_sale_origin_api.py` inserem linhas direto e não usam o contrato: ficam.
-- `consumption_value` do lançamento e `total_value` da linha alimentam o cartão "valor do consumo" do histórico.
+Fatos conferidos: só o `sales` chama `preview_sale_consumption`, `post_sale_consumption` e `reverse_sale_posting`; nenhum seed usa vendas. `sale_posting_lines` tem `CHECK`s que amarram `requested`, `posted` e `shortfall`: não dá para gravar a linha sem baixa sem migração. `_plan` arredonda `requested` por `round_to_base`, e a linha que arredonda para zero não é gravada (Sales 06 D5): as duas regras ficam. `replay_average` com conjunto continua usado pela Inventory 28, e a recusa `SALE_MOVEMENT_NOT_REVERSIBLE` continua valendo para linhas antigas. `test_sale_origin_checks.py` e `test_sale_origin_api.py` inserem linhas direto e ficam. `consumption_value` do lançamento e `total_value` da linha alimentam o cartão "valor do consumo" do histórico.
 
 ## 4. Contrato da API
 
@@ -105,54 +88,16 @@ Saem os códigos `SHORTFALL_NOT_FOUND`, `SHORTFALL_NOT_COVERED` e, deste módulo
 
 ### 5.2. Do contrato (`sales/public.py`)
 
-```python
-class SalesGap(StrEnum):
-    """Why sales cannot be compared in a window (write-off decisions 61 and 62)."""
+Dataclasses imutáveis (`frozen=True, slots=True`) e um enum:
 
-    EMPTY_WINDOW = "empty_window"          # no whole day between the two counts
-    CROSSING_POSTING = "crossing_posting"  # a posting starts or ends outside the window
-    MISSING_DAYS = "missing_days"          # some day has no posting
-
-
-@dataclass(frozen=True, slots=True)
-class SalesWindow:
-    start: date  # inclusive
-    end: date    # inclusive
-
-
-@dataclass(frozen=True, slots=True)
-class ExpectedConsumption:
-    item_id: uuid.UUID
-    quantity: Decimal | None          # base unit; None when there is any gap
-    gaps: tuple[SalesGap, ...]        # in the enum order; empty = comparable
-    missing_days: tuple[date, ...]    # days no whole posting covers
-    overlapping: bool                 # whole postings overlap: they add up, with a warning
-
-
-@dataclass(frozen=True, slots=True)
-class DayItem:
-    item_id: uuid.UUID
-    quantity: Decimal   # base unit
-    value: Decimal      # 2 places
-
-
-@dataclass(frozen=True, slots=True)
-class SalesDay:
-    day: date
-    covered: bool               # some whole posting covers it
-    single_day: bool            # one or more one-day postings and no longer posting covers it
-    items: tuple[DayItem, ...]  # expected of the day, by item id; empty unless single_day
-    revenue: Decimal | None     # of the day, 2 places; None unless single_day and with values
-
-
-@dataclass(frozen=True, slots=True)
-class SalesPeriod:
-    days: tuple[SalesDay, ...]       # every day of the window, in order
-    gaps: tuple[SalesGap, ...]
-    missing_days: tuple[date, ...]
-    overlapping: bool
-    revenue: Decimal | None          # whole window, 2 places; None with a gap or a posting without values
-```
+| Tipo | Campos |
+|------|--------|
+| `SalesGap` (`StrEnum`; por que as vendas não se comparam numa janela, decisões 61 e 62 da baixa) | `EMPTY_WINDOW = "empty_window"` (nenhum dia inteiro entre as duas contagens), `CROSSING_POSTING = "crossing_posting"` (lançamento começa ou termina fora da janela), `MISSING_DAYS = "missing_days"` (algum dia sem lançamento) |
+| `SalesWindow` | `start` (inclusive), `end` (inclusive) — `date` |
+| `ExpectedConsumption` | `item_id`, `quantity` (unidade base; `None` com qualquer lacuna), `gaps` (na ordem do enum; vazio = comparável), `missing_days` (dias que nenhum lançamento inteiro cobre), `overlapping` (lançamentos inteiros se sobrepõem: somam, com aviso) |
+| `DayItem` | `item_id`, `quantity` (base), `value` (2 casas) |
+| `SalesDay` | `day`, `covered` (algum lançamento inteiro o cobre), `single_day` (um ou mais lançamentos de um dia e nenhum mais longo o cobre), `items` (esperado do dia, por id; vazio fora de `single_day`), `revenue` (do dia, 2 casas; `None` fora de `single_day` ou sem valores) |
+| `SalesPeriod` | `days` (todos os dias da janela, em ordem), `gaps`, `missing_days`, `overlapping`, `revenue` (janela inteira, 2 casas; `None` com lacuna ou lançamento sem valores) |
 
 Funções: `get_expected_consumption` e `get_sales_period` (§6.8).
 
@@ -160,15 +105,11 @@ Funções: `get_expected_consumption` e `get_sales_period` (§6.8).
 
 ### 6.1. `database/model.py`
 
-- `SalePostingLine`: ficam `posting_id`, `item_id`, `item_name`, `requested` (`> 0`) e `total_value`; `CHECK total_value >= 0` (`total_value_not_negative`).
-- Saem `SaleShortfallResolution` e `ShortfallReason`.
-- `SalePosting` não muda.
+`SalePostingLine`: ficam `posting_id`, `item_id`, `item_name`, `requested` (`> 0`) e `total_value`; `CHECK total_value >= 0` (`total_value_not_negative`). Saem `SaleShortfallResolution` e `ShortfallReason`. `SalePosting` não muda.
 
 ### 6.2. Migração
 
-`upgrade`: apaga a tabela `sale_shortfall_resolutions`; em `sale_posting_lines`, remove os seis `CHECK`s de baixa (`posted_not_negative`, `balance_after_not_negative`, `shortfall_is_the_rest`, `resolved_within_shortfall`, `shortfall_with_reason`, `shortfall_reason_valid`) e as colunas `posted`, `shortfall`, `resolved_quantity`, `balance_after`, `shortfall_reason` e `cancelled_at`; cria `total_value_not_negative`.
-
-`downgrade`: recria as colunas com `posted = 0`, `shortfall = requested`, `shortfall_reason = 'NO_STOCK'`, `resolved_quantity = 0`, `balance_after = 0`, e `cancelled_at` a partir do `reversed_at` do lançamento; recria `CHECK`s e a tabela, **vazia**. As resoluções antigas não voltam, e o texto da migração diz isso. Só dados de demonstração.
+`upgrade`: apaga `sale_shortfall_resolutions`; em `sale_posting_lines`, remove os seis `CHECK`s de baixa (`posted_not_negative`, `balance_after_not_negative`, `shortfall_is_the_rest`, `resolved_within_shortfall`, `shortfall_with_reason`, `shortfall_reason_valid`) e as colunas `posted`, `shortfall`, `resolved_quantity`, `balance_after`, `shortfall_reason` e `cancelled_at`; cria `total_value_not_negative`. `downgrade`: recria as colunas com `posted = 0`, `shortfall = requested`, `shortfall_reason = 'NO_STOCK'`, `resolved_quantity = 0`, `balance_after = 0` e `cancelled_at` a partir do `reversed_at` do lançamento; recria `CHECK`s e a tabela, **vazia** (as resoluções antigas não voltam; o texto da migração diz isso). Só dados de demonstração.
 
 ### 6.3. `database/repository.py`
 
@@ -181,26 +122,7 @@ Funções: `get_expected_consumption` e `get_sales_period` (§6.8).
 
 ### 6.4. `services/planning.py`
 
-```python
-@dataclass(frozen=True, slots=True)
-class ExpectedItem:
-    item_id: uuid.UUID
-    quantity: Decimal  # base unit, summed per item, unrounded
-
-
-@dataclass(frozen=True, slots=True)
-class ExpectedLine:
-    item_id: uuid.UUID
-    requested: Decimal          # base unit, rounded once by round_to_base
-    unit_cost: Decimal | None   # average cost of the moment per base unit; None without any
-    total_value: Decimal        # 2 places; 0.00 without cost
-
-
-def expected_lines(requests: Sequence[ExpectedItem], infos: Mapping[uuid.UUID, StockItemInfo]) -> list[ExpectedLine]:
-    """One line per item that does not round to zero, by item id (Sales 06 D5)."""
-```
-
-`Plan.requests` passa a `list[ExpectedItem]`. A fórmula (decisão 11 do `sales`) não muda. A conferência e a confirmação usam a mesma função: o número mostrado é o gravado.
+`ExpectedItem(item_id, quantity)` (base, somada por insumo, sem arredondar) e `ExpectedLine(item_id, requested, unit_cost, total_value)` (`requested` em base, arredondado uma vez por `round_to_base`; `unit_cost` = custo médio do momento por unidade base, `None` sem custo; `total_value` com 2 casas, `0.00` sem custo). `expected_lines(requests, infos)`: uma linha por insumo que não arredonda a zero, por id (Sales 06 D5). `Plan.requests` passa a `list[ExpectedItem]`. A fórmula (decisão 11 do `sales`) não muda; conferência e confirmação usam a mesma função: o número mostrado é o gravado.
 
 ### 6.5. `services/review.py`
 
@@ -216,16 +138,7 @@ Cancelar: `404`, trava o lançamento (`get_posting(for_update=True)`), `409` se 
 
 ### 6.8. `services/expected.py`
 
-```python
-async def get_expected_consumption(
-    session: AsyncSession, ctx: TenantContext, windows: Mapping[uuid.UUID, SalesWindow]
-) -> dict[uuid.UUID, ExpectedConsumption]:
-    """What the recipes expected each item to leave with the sales of its own window (write-off
-    decisions 60 to 62). Every item asked gets an entry. Two queries, whatever the items."""
-
-async def get_sales_period(session: AsyncSession, ctx: TenantContext, window: SalesWindow) -> SalesPeriod:
-    """Coverage, revenue and, where postings are of a single day, each day (count decisions 133 and 135)."""
-```
+`get_expected_consumption(session, ctx, windows: Mapping[item_id, SalesWindow]) -> dict[item_id, ExpectedConsumption]`: o que as fichas esperavam que cada insumo saísse, com as vendas da janela dele (decisões 60 a 62 da baixa); todo insumo pedido ganha entrada; duas consultas, quaisquer que sejam os insumos. `get_sales_period(session, ctx, window) -> SalesPeriod`: cobertura, faturamento e, onde os lançamentos são de um dia, cada dia (decisões 133 e 135 da contagem).
 
 Regras, iguais nas duas:
 1. **Inteiro** = `start <= period_start` e `period_end <= end`. **Cruza** = toca a janela sem ser inteiro.
@@ -241,24 +154,23 @@ As janelas de `get_expected_consumption` podem diferir por insumo: uma consulta 
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | As colunas e a tabela de divergência caem **nesta** migração, não na Stock-Count 22 | Os `CHECK`s impedem gravar sem baixa; a 22 cuida de reserva e separação. Não há dado real |
-| D2 | `total_value` e `consumption_value` ficam, como **valor esperado** pelo custo médio da confirmação | É o peso do rateio por dia (133) e o cartão que o histórico já mostra. Não é CMV |
-| D3 | Insumo sem custo médio entra com `unit_cost` nulo e valor 0,00 | Como hoje; não bloqueia |
-| D4 | O contrato de vendas do `inventory` sai nesta spec | Fica sem chamador; deixá-lo carregaria regras de separação que a Inventory 31 remove |
-| D5 | Cancelar um lançamento de demonstração antigo não desfaz as linhas `sale_consumption` dele | O `sales` não escreve no livro (59); o seed novo (Stock-Count 22) não as tem |
-| D6 | Rota `/reversal` e status `reversed` mantêm o nome | Renomear quebraria mais contrato sem mudar comportamento |
-| D7 | Dia fechado sem lançamento é dia faltante | É a 61 ao pé da letra. Quem lança por semana não é afetado; quem lança todo dia fica "sem comparação" nas semanas com folga. Pergunta 1 da entrega |
-| D8 | Dia coberto também por um lançamento mais longo não é `single_day` | A parte dele naquele dia não é conhecida (133) |
-| D9 | Datas de período, sem fuso | O lançamento é por data (62); quem chama calcula a janela no fuso da decisão 9 |
+| # | Decisão |
+|---|---------|
+| D1 | As colunas e a tabela de divergência caem **nesta** migração, não na Stock-Count 22 (os `CHECK`s impedem gravar sem baixa; a 22 cuida de reserva e separação; sem dado real) |
+| D2 | `total_value` e `consumption_value` ficam, como **valor esperado** pelo custo médio da confirmação: peso do rateio por dia (133) e cartão do histórico; não é CMV |
+| D3 | Insumo sem custo médio entra com `unit_cost` nulo e valor 0,00 (como hoje; não bloqueia) |
+| D4 | O contrato de vendas do `inventory` sai nesta spec (fica sem chamador; deixá-lo carregaria regras de separação que a Inventory 31 remove) |
+| D5 | Cancelar um lançamento de demonstração antigo não desfaz as linhas `sale_consumption` dele (o `sales` não escreve no livro, 59; o seed novo da Stock-Count 22 não as tem) |
+| D6 | Rota `/reversal` e status `reversed` mantêm o nome (renomear quebraria mais contrato sem mudar comportamento) |
+| D7 | Dia fechado sem lançamento é dia faltante (a 61 ao pé da letra): quem lança por semana não é afetado; quem lança todo dia fica "sem comparação" nas semanas com folga. Pergunta 1 da entrega |
+| D8 | Dia coberto também por um lançamento mais longo não é `single_day` (a parte dele naquele dia não é conhecida, 133) |
+| D9 | Datas de período, sem fuso: o lançamento é por data (62); quem chama calcula a janela no fuso da decisão 9 |
 
 ## 8. Ajustes em outras specs, regras e testes
 
-- Notas de revisão: Sales 05, 06, 07, 08 e 09 (resposta sem estoque, divergências removidas, cancelamento sem senha); Inventory 23 e Transactions 18 (contrato removido).
-- `rules/backend-architecture.md` §4: saem as linhas "Consumo por venda" e "Estorno de venda"; entra `round_to_base`; contrato novo do `sales`, lido pelo `stock_count` quando a Stock-Count 18 existir.
-- `CODEMAP.md`: nota do `sales` sem baixa. A dependência `stock_count → sales` entra na Stock-Count 18.
-- **Testes que mudam:**
+Notas de revisão: Sales 05, 06, 07, 08 e 09 (resposta sem estoque, divergências removidas, cancelamento sem senha); Inventory 23 e Transactions 18 (contrato removido). `rules/backend-architecture.md` §4: saem as linhas "Consumo por venda" e "Estorno de venda"; entra `round_to_base`; contrato novo do `sales`, lido pelo `stock_count` quando a Stock-Count 18 existir. `CODEMAP.md`: nota do `sales` sem baixa; a dependência `stock_count → sales` entra na Stock-Count 18.
+
+**Testes que mudam:**
 
 | Arquivo | O que fazer |
 |---------|-------------|

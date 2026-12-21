@@ -8,28 +8,17 @@
 | Bloqueia     | — |
 | Referência   | [Sales 17](./SPEC-17-FRONT-PAIRING-BULK-SALES.md); [Sales 18](./SPEC-18-UNDO-LINKS-SALES.md); [UI 16](../../components/completed/SPEC-16-TABLE-EXPANDED-ROW-UI.md); [mockup v2](https://claude.ai/artifact/U8kdhTeoLaUTTi4xAJP4sE) (versão 5) com o relatório `curva_abc_de_vendas_17_11_2026.csv`, aprovado em 2026-11-22 com as recomendações |
 
-> **Revisão 1 (2026-11-22) — implementação e verificação no app:** (1) Vista no app local com o relatório `curva_abc_de_vendas_17_11_2026.csv` (169 produtos; 8 pratos e 3 itens de revenda de teste para haver sugestões): a 1440 px e a 1280 px, com a barra lateral aberta, a tabela cabe no cartão nas abas Pendentes e Pareados (1118/1118 e 958/958 px). (2) Na aba Pareados a etiqueta cortava o texto e a tabela passava 28 px do cartão: o rótulo agora quebra linha, e a ordem ficou "nome · código", como na sugestão ("Pizza Grande · REC-003"; antes "REC-003 · Pizza Grande"). (3) O diálogo do desfazer usa o singular com um produto ("Desfazer 1 vínculo?", "O produto volta a Pendentes...", "Até ser ligado de novo, fica fora da cobertura."), como o do ignorar. (4) O erro de uma linha aparece na terceira coluna: o "Escolher" fecha a faixa ao escolher, então o erro não ficaria visível nela. (5) Fora da lista: `SuggestionCell.test.ts` (teste novo do caso 03). (6) Testes escritos antes do código (casos 01 a 10 vistos falhar); os testes antigos da Sales 17 que descreviam o layout anterior foram ajustados ao novo (texto da sugestão, "Trocar" abrindo a faixa). Verificação completa: `npm run test` (229 arquivos, 1832 testes), `vue-tsc` e lint. Revisão `code-review`: sem achados bloqueantes.
-
----
+> **Revisão 1 (2026-11-22) — implementação e verificação no app:** (1) Vista no app local com `curva_abc_de_vendas_17_11_2026.csv` (169 produtos; 8 pratos e 3 itens de revenda de teste): a 1440 px e a 1280 px, com a barra lateral aberta, a tabela cabe no cartão nas abas Pendentes e Pareados (1118/1118 e 958/958 px). (2) Em Pareados a etiqueta cortava o texto e a tabela passava 28 px do cartão: o rótulo quebra linha e a ordem ficou "nome · código" ("Pizza Grande · REC-003"). (3) O diálogo do desfazer usa o singular com um produto ("Desfazer 1 vínculo?", "O produto volta a Pendentes...", "Até ser ligado de novo, fica fora da cobertura."). (4) O erro de uma linha aparece na terceira coluna (o "Escolher" fecha a faixa ao escolher). (5) Fora da lista: `SuggestionCell.test.ts` (caso 03). (6) Testes escritos antes do código (casos 01 a 10 vistos falhar); os testes antigos da Sales 17 sobre o layout anterior foram ajustados ao novo. Verificação completa: `npm run test` (229 arquivos, 1832 testes), `vue-tsc` e lint. `code-review`: sem achados bloqueantes.
 
 ## 1. Objetivo
 
-Resolver os seis pontos que o usuário levantou na tela da Sales 17, vista com o relatório real:
-
-1. botões sem padrão e sem destacar a ação mais relevante;
-2. sugestão sob o campo, sem explicar a finalidade;
-3. receita sem rótulo e minúscula sob a quantidade;
-4. Pareados e Ignorados sem seleção em grupo para desfazer;
-5. botões de Pareados e Ignorados diferentes dos pendentes;
-6. sem coluna de ações explícita.
+Resolver seis pontos levantados pelo usuário na tela da Sales 17, vista com o relatório real: (1) botões sem padrão e sem destacar a ação mais relevante; (2) sugestão sob o campo, sem explicar a finalidade; (3) receita sem rótulo e minúscula sob a quantidade; (4) Pareados e Ignorados sem seleção em grupo para desfazer; (5) botões de Pareados e Ignorados diferentes dos pendentes; (6) sem coluna de ações explícita.
 
 ## 2. Escopo
 
-**Dentro do escopo:** `PairingTable`, `SuggestionCell`, `usePairing`, `PairingView`, `service.ts`, testes e stories do pareamento.
+**Dentro:** `PairingTable`, `SuggestionCell`, `usePairing`, `PairingView`, `service.ts`, testes e stories do pareamento.
 
-**Fora do escopo**
-- "Aceitar sugestões" na barra de seleção dos pendentes (decisão 2 do mockup: não por enquanto).
-- Cartão de cobertura e rodapé da etapa.
+**Fora:** "Aceitar sugestões" na barra de seleção dos pendentes (decisão 2 do mockup: não por enquanto); cartão de cobertura e rodapé da etapa.
 
 ## 3. Inventário do mockup (versão 5)
 
@@ -67,18 +56,18 @@ Erro do lote: alerta acima da tabela "Nenhum vínculo foi desfeito. {mensagem}".
 
 ## 11. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Uma ação primária por linha, só "Aceitar" e só com sugestão | Ponto 1; mockup aprovado |
-| D2 | Três posições fixas de ação, a primeira vazia quando não há "Aceitar" | Pontos 1, 5 e 6: a coluna fica alinhada entre linhas e abas |
-| D3 | Motivo da sugestão pelo `reason` e pela confiança: `SAME_NAME` "Mesmo nome da ficha."; `SIMILAR_NAME` alta "Nome quase igual ao da ficha."; `SIMILAR_NAME` revisar "Nome parecido: confira antes de aceitar."; `PLACEHOLDER_PRICE` "Opção de R$ 0,01: costuma ser marcador do caixa."; `PLACEHOLDER_NAME` "Nome entre parênteses: costuma ser marcador do caixa." | Ponto 2; os códigos já vêm do servidor (Sales 03 §5) |
-| D4 | O "Escolher" abre uma linha por vez; abrir outra fecha a anterior; trocar de aba, buscar ou salvar fecha | Mantém a tabela curta |
-| D5 | Desfazer em lote sempre confirma; o de uma linha não | Decisão 3 do mockup; como o ignorar (Sales 17 D5) |
-| D6 | A seleção vale por aba e é limpa ao trocar de aba ou buscar | Como a Sales 17 D4, agora nas três abas |
+| # | Decisão |
+|---|---------|
+| D1 | Uma ação primária por linha, só "Aceitar" e só com sugestão (ponto 1; mockup aprovado) |
+| D2 | Três posições fixas de ação, a primeira vazia quando não há "Aceitar": a coluna fica alinhada entre linhas e abas (pontos 1, 5 e 6) |
+| D3 | Motivo da sugestão pelo `reason` e pela confiança: `SAME_NAME` "Mesmo nome da ficha."; `SIMILAR_NAME` alta "Nome quase igual ao da ficha."; `SIMILAR_NAME` revisar "Nome parecido: confira antes de aceitar."; `PLACEHOLDER_PRICE` "Opção de R$ 0,01: costuma ser marcador do caixa."; `PLACEHOLDER_NAME` "Nome entre parênteses: costuma ser marcador do caixa." (os códigos já vêm do servidor, Sales 03 §5) |
+| D4 | O "Escolher" abre uma linha por vez; abrir outra fecha a anterior; trocar de aba, buscar ou salvar fecha |
+| D5 | Desfazer em lote sempre confirma; o de uma linha não (decisão 3 do mockup; como o ignorar, Sales 17 D5) |
+| D6 | A seleção vale por aba e é limpa ao trocar de aba ou buscar (como a Sales 17 D4, agora nas três abas) |
 
 ## 12. Ajustes em outras specs
 
-- **Sales 17:** nota de revisão apontando para esta spec (colunas, ações, faixa do "Escolher", sugestão em coluna de novo).
+**Sales 17:** nota de revisão apontando para esta spec (colunas, ações, faixa do "Escolher", sugestão em coluna de novo).
 
 ## 13. Critérios de aceite
 
