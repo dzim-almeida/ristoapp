@@ -7,8 +7,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { PRODUCTION_NOT_REVERSIBLE } from '../constants'
-import { OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, movement } from '../fixtures'
+import { PRODUCTION_NOT_REVERSIBLE, PURCHASE_NOT_REVERSIBLE, PURCHASE_ROUTE_NAME } from '../constants'
+import { OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -157,6 +157,38 @@ describe('MovementDetailsDrawer', () => {
 
       expect(dialog.querySelector('[data-part="posting-code"]')!.textContent).toBe('VD-2026-001')
       expect(dialog.querySelector('[data-part="not-reversible"]')).toBeNull()
+    })
+  })
+
+  describe('an Entrada of a purchase (Transactions 22)', () => {
+    it('names the purchase, links it and says it is reversed only through the purchase', async () => {
+      // Transactions 22 · case 06
+      useAuthStore().setSession({
+        access_token: 't',
+        token_type: 'bearer',
+        user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+        company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+      })
+      const stub = { render: () => null }
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+          { path: '/', component: stub },
+          { path: '/compras/:purchaseId', name: PURCHASE_ROUTE_NAME, component: stub },
+        ],
+      })
+      await router.push('/')
+      wrapper = mount(
+        { render: () => h(BaseTooltipProvider, () => h(MovementDetailsDrawer, { open: true, movement: PURCHASE_ENTRY })) },
+        { attachTo: document.body, global: { plugins: [router] } },
+      )
+      await flushPromises()
+      const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+
+      expect(dialog.querySelector('[data-part="reference-label"]')!.textContent?.trim()).toBe('Compra')
+      expect(dialog.querySelector('[data-part="purchase-link"]')!.textContent?.trim()).toBe('CP-0042')
+      expect(dialog.querySelector('[data-part="not-reversible"]')!.textContent?.trim()).toBe(PURCHASE_NOT_REVERSIBLE)
+      expect([...dialog.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
     })
   })
 })

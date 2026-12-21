@@ -25,7 +25,7 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | F2 | Insumo: nome único por empresa (normalizado, sem acento), unidade base `g`/`ml`/`un` com unidade de exibição da mesma grandeza, mínimo e máximo obrigatórios (`max_stock > min_stock`) | `InventoryItem` |
 | F3 | Custo médio móvel é o único critério de custo (ADR-001 do `inventory`). Saldo e custo médio vêm da última linha do livro-razão, lidos em lote por `repository.get_stock_snapshots` | Inventory 09; Transactions 01 |
 | F4 | Toda linha do livro-razão entra por `ledger.append`, com o insumo travado. O saldo inicial já existe (`add_initial_balance`). O tipo `production_use` já é aceito | `services/ledger.py`, `services/items.py`, `MovementType` |
-| F5 | Conversão de unidades só dentro da grandeza (kg ↔ g, L ↔ ml); entre grandezas, só por embalagem | `units.py`; decisão 9 do `inventory` |
+| F5 | Conversão de unidades só dentro da grandeza (kg ↔ g, L ↔ ml); entre grandezas, só por fardo | `units.py`; decisão 9 do `inventory` |
 | F6 | Papéis `admin`, `stockist`, `cook`. O cozinheiro não vê valores em R$ (`can_view_costs`). Categorias de insumo: escrita só do admin | Decisão 16 do `inventory` |
 | F7 | Não há tabela de configurações por empresa, armazenamento de arquivos, fila ou worker, nem biblioteca de XLSX | `backend/pyproject.toml`; `src/core/` |
 | F8 | `create_item` faz `commit` dentro do caso de uso; funções de um `public.py` nunca fazem `commit` | `services/items.py`; `auth/public.py` |
@@ -73,9 +73,9 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 | 6 | **Sem rascunho e sem duplicação** (decisão do usuário). Status só **Ativa** ou **Inativa**; a ficha nasce Ativa, nunca é apagada e só é inativada. O tipo (Prato Final ou Sub-receita) não muda depois de criado. Depois de salvar uma inclusão, o pop-up oferece "Cadastrar outra" ou "Voltar ao painel". Menu da linha: "Ver/Editar" e "Inativar" ou "Reativar". |
 | 7 | **A sub-receita cria o insumo ao ser salva**, na mesma transação, pelo `public.py` do estoque (consequência da 6). O insumo nasce com o mesmo nome, `kind = semi_prepared`, a unidade de controle escolhida (kg → base g, L → base ml, un → base un), FC padrão 1,00 e na categoria de insumo "Semi-preparados" (decisão 36). |
 | 8 | **Estoque inicial, mínimo e máximo na criação da sub-receita**, num card extra "Estoque do insumo semi-preparado" que só aparece no primeiro cadastro (layout proposto na spec da tela, sem frame). Mínimo e máximo obrigatórios (`máximo > mínimo`, F2). Estoque inicial > 0 lança `initial_balance` valorado pelo custo teórico calculado na hora (decisão 21); o operador não digita custo. Depois disso, mínimo, máximo e saldo são geridos na tela de estoque. |
-| 9 | **Movimentações do insumo semi-preparado:** Entrada por compra recusada (`409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`); Saída, Perda, Ajuste e estorno seguem as regras atuais. Embalagens e troca de unidade base também são recusadas (`409 SEMI_PREPARED_MANAGED_BY_RECIPE`): o PDF diz que o insumo semi-preparado não tem embalagens, e a unidade de controle é escolhida na ficha. Para mudar de unidade, inativa-se a sub-receita e cadastra-se outra. |
+| 9 | **Movimentações do insumo semi-preparado:** Entrada por compra recusada (`409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`); Saída, Perda, Ajuste e estorno seguem as regras atuais. Fardos e troca de unidade base também são recusadas (`409 SEMI_PREPARED_MANAGED_BY_RECIPE`): o PDF diz que o insumo semi-preparado não tem fardos, e a unidade de controle é escolhida na ficha. Para mudar de unidade, inativa-se a sub-receita e cadastra-se outra. |
 | 10 | **Custo teórico × custo médio** (V10). A ficha que usa uma sub-receita sempre usa o **custo teórico** dela (calculado na leitura, decisão 2). O estoque continua no **custo médio** do livro-razão (valor do estoque, perdas, ajustes), pela regra única da ADR-001. O detalhe do insumo semi-preparado mostra os dois: "Custo médio" e "Custo teórico da ficha" (o teórico vem da API do `recipes`, lido pela tela). Na fase seguinte, cada ordem de produção dá entrada pelo teórico do dia e o médio passa a acompanhá-lo. **(revisado)** em 2026-10-29 pelo [acordo do `production`](../production/ACORDO.md), decisão 21: a OP dá entrada pelo **custo real** (insumos baixados pelo custo médio ÷ rendimento real) e grava o teórico só para comparação. Descartados: valorar o estoque pelo teórico (não fecha com o livro) e lançar reavaliações no livro. |
-| 11 | **Unidade da linha da composição:** só unidades da mesma grandeza do insumo (kg ↔ g, L ↔ ml, un), sem embalagem (decisão do usuário). A ficha guarda o valor digitado, a unidade e o valor convertido para a base, como o livro-razão. |
+| 11 | **Unidade da linha da composição:** só unidades da mesma grandeza do insumo (kg ↔ g, L ↔ ml, un), sem fardo (decisão do usuário). A ficha guarda o valor digitado, a unidade e o valor convertido para a base, como o livro-razão. |
 | 12 | **Bruta, líquida e FC.** Bruta e líquida são digitadas com até 3 casas, na unidade da linha, e são a fonte. O FC é derivado (bruta ÷ líquida), guardado com 4 casas e exibido com 2. Se o operador digita o FC (até 2 casas), a líquida é calculada (bruta ÷ FC, 3 casas, meio para cima) e gravada. Bruta > 0; líquida > 0 e ≤ bruta (FC ≥ 1; o contrário é recusado no campo). Ao escolher o insumo, o FC vem do FC padrão dele. O custo e a futura baixa usam sempre a bruta. |
 | 13 | **Nome único** entre as fichas da empresa (normalizado como no estoque: sem acento, sem diferenciar maiúsculas, espaços colapsados). O nome da sub-receita também é único entre os insumos (o estoque recusa). |
 | 14 | **Código `REC-NNN`** por empresa: um contador para Pratos e Sub-receitas, nunca reaproveitado, no mínimo 3 dígitos (`REC-001`, …, `REC-1000`). Gerado na criação, na mesma transação. |
@@ -137,7 +137,7 @@ Registra o planejamento do módulo de fichas técnicas: cadastro de Prato Final 
 ## 3. Consequências
 
 - **Telas novas:** Painel de Fichas Técnicas, Cadastro/Edição de Prato Final, Cadastro/Edição de Sub-receita, Categorias de Ficha. Menu ganha "Ficha Técnica".
-- **Telas do estoque que mudam:** Visão Geral (seletor de tipo, cards seguindo o tipo), cadastro e detalhe do insumo (FC padrão), detalhe do insumo semi-preparado (nome e status travados, sem embalagens nem troca de base, "Custo teórico da ficha", link "Ver ficha técnica"), modal de movimentação (Entrada indisponível para insumo semi-preparado).
+- **Telas do estoque que mudam:** Visão Geral (seletor de tipo, cards seguindo o tipo), cadastro e detalhe do insumo (FC padrão), detalhe do insumo semi-preparado (nome e status travados, sem fardos nem troca de base, "Custo teórico da ficha", link "Ver ficha técnica"), modal de movimentação (Entrada indisponível para insumo semi-preparado).
 - **Dados:** `inventory_items` ganha `kind` e `correction_factor`; tabelas novas do `recipes`: categorias, fichas, composição, passos do modo de preparo e contador de código. Nenhum custo gravado nas fichas (decisão 2).
 - **Livro-razão:** só o saldo inicial da sub-receita nasce de uma ficha (decisão 8). Nenhuma baixa por venda nesta fase.
 
@@ -171,7 +171,7 @@ O recurso "ficha" se chama `recipes` dentro do módulo `recipes`: o caminho comp
 
 | Código | Status | Quando |
 |--------|--------|--------|
-| `SEMI_PREPARED_MANAGED_BY_RECIPE` | 409 | Nome, status, embalagens ou unidade base de insumo semi-preparado pela API do estoque |
+| `SEMI_PREPARED_MANAGED_BY_RECIPE` | 409 | Nome, status, fardos ou unidade base de insumo semi-preparado pela API do estoque |
 | `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` | 409 | Entrada por compra de insumo semi-preparado |
 | `ITEM_IN_USE` | 409 | Excluir insumo usado numa ficha |
 | `CATEGORY_NOT_FOUND`, `CATEGORY_ALREADY_EXISTS`, `CATEGORY_LIMIT_REACHED`, `CATEGORY_IN_USE`, `CATEGORY_INACTIVE` | 404 · 409 · 409 · 409 · 422 | Categorias de ficha (mesmos códigos das categorias de insumo, em rotas próprias) |
@@ -206,7 +206,7 @@ Nenhum componente base novo: o "Tipo de receita" usa o `BaseOptionCardGroup` (de
 | ~~P1~~ | ~~Valores ao vivo na tela de cadastro.~~ Proposto na Tech-spec 03 D1: prévia no backend (`POST /recipes/costing`) | Tech-spec 03 (confirmado com o lote 2 em 2026-10-22) |
 | ~~P2~~ | ~~Estoque inicial com custo teórico zero.~~ Proposto na Tech-spec 03 D2: recusado (`THEORETICAL_COST_REQUIRED`); salvar sem estoque e lançar um Ajuste depois | Tech-spec 03 (confirmado com o lote 2 em 2026-10-22) |
 | ~~P3~~ | ~~Layouts sem frame.~~ Propostos no lote 3: card de estoque (Tech-spec 08 §9.2), Categorias de Ficha (Tech-spec 05 §3), seletor de tipo no estoque (Inventory 13 §3) | Revisão do lote 3 |
-| ~~P4~~ | ~~Decisões novas a confirmar na revisão do lote 1.~~ Fechado em 2026-10-21: troca de unidade base e embalagens recusadas no insumo semi-preparado (9) e resumo do estoque só com `kind` (Inventory 11 D4) aceitos; lista sem filtros substituída pelos filtros simples (26 e 27, corrigidas) | — |
+| ~~P4~~ | ~~Decisões novas a confirmar na revisão do lote 1.~~ Fechado em 2026-10-21: troca de unidade base e fardos recusadas no insumo semi-preparado (9) e resumo do estoque só com `kind` (Inventory 11 D4) aceitos; lista sem filtros substituída pelos filtros simples (26 e 27, corrigidas) | — |
 | ~~P6~~ | ~~Decisões 39 e 40.~~ Confirmadas em 2026-10-22 (40 com cartões) | — |
 | ~~P7~~ | ~~Textos de tela propostos sem frame.~~ Aprovados com o lote 3 em 2026-10-22 | — |
 | ~~P5~~ | ~~Saúde financeira como filtro exige calcular o custo de todas as fichas da empresa antes de paginar (decisão 2 calcula na leitura). Cabe no volume estimado.~~ Fechado na Tech-spec 04 D3: custo de todas só quando o filtro vem; o caso 27 mede | Tech-spec 04 |
@@ -219,5 +219,5 @@ Nenhum componente base novo: o "Tipo de receita" usa o `BaseOptionCardGroup` (de
 - Painel "Filtros Avançados", faixa de CMV%, calendário de período, filtros rápidos de engenharia de cardápio, ordenação configurável, exportação CSV/XLSX e atalhos de teclado (decisão 27). Os filtros simples (categoria, tipo, status, saúde) ficam.
 - Validade após produção (decisão 29). O tempo de preparo entra se a decisão 39 for confirmada.
 - Configuração por empresa das faixas de saúde e de margem, do markup padrão (inclusive por categoria) e da profundidade máxima (decisão 4).
-- Unidade por embalagem nas linhas da composição (decisão 11).
+- Unidade por fardo nas linhas da composição (decisão 11).
 - Auditoria das fichas (decisão 33).

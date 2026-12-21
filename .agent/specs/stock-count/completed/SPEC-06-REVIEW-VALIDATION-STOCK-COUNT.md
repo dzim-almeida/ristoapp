@@ -249,7 +249,7 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | 22 | Itens sem custo ficam fora das somas | `items_without_cost` conta; somas não os incluem |
 | 23 | Filtros `divergence=shortage`, `surplus`, `zero`, `moved`, `no_cost`; `search`; `group_id` | Cada um certo |
 | 24 | Quantidade na unidade de exibição do insumo (kg) | Três casas |
-| 25 | Item contado por embalagem | `physical` soma na base e converte |
+| 25 | Item contado por fardo | `physical` soma na base e converte |
 | 26 | Resultado usa a referência da rodada de recontagem | Compara com o saldo da nova referência |
 | 27 | `GET /items/{id}/lots` de semi-preparado com dois lotes | Lotes por validade, como `list_lots` |
 | 28 | `GET /items/{id}/lots` de insumo bruto | `[]` |

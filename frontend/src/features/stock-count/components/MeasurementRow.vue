@@ -59,7 +59,7 @@ function choose(value: string | null): void {
         <BaseSelect
           :model-value="choice"
           :options="options"
-          :label="`Unidade ou embalagem de ${itemName}`"
+          :label="`Unidade ou fardo de ${itemName}`"
           :disabled="disabled"
           class="min-w-0 flex-1 sm:w-48 sm:flex-none"
           @update:model-value="choose($event as string | null)"

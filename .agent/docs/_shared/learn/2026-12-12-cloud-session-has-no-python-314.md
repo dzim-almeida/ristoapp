@@ -13,3 +13,5 @@ Nesta sessão (2026-12-12) a imagem não tinha o 3.14 e o proxy recusou o downlo
 
 ## Como aplicar
 Registre a verificação ponta a ponta como "não verificado", com este motivo. No frontend, verifique no Chromium com a API simulada por `page.route` (login pelo `POST /auth/refresh` mockado, envelope `{success, data, meta}`), com `VITE_API_BASE_URL` apontando para um host que o mock intercepta.
+
+> **Atualização (2026-12-19):** numa sessão nova o `uv sync` baixou o Python 3.14 sem erro e a suíte rodou (`TEST_DB=local`, Postgres 16 do sistema). Tente o `uv sync` uma vez antes de registrar "não verificado".

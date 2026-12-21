@@ -2,6 +2,39 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
+Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
+
+## 2026-12-19 — Transactions 23: fornecedor opcional na Entrada (frontend)
+
+**Módulos afetados:** transactions (frontend). Sem backend novo (usa a Inventory 53 e 54).
+### Adicionado
+- Campo "Fornecedor (opcional)" na Entrada da "Nova movimentação", entre a Quantidade e o Custo de aquisição: "Sem fornecedor" e os fornecedores **ativos e vinculados** ao insumo, com o preço por unidade de exibição. Não aparece nas outras três movimentações nem para insumo produzido.
+- Aviso discreto sob o custo quando o custo (convertido para a unidade de exibição, por unidade, fardo ou valor total) muda o preço do fornecedor ("O preço de X passa de … para …") ou o define ("Esta entrada define o preço de X: …").
+- Estados: carregando, sem fornecedor ativo vinculado (com o link "Vincular no detalhe do insumo") e erro de carga com "Tentar novamente" (não bloqueia a Entrada).
+- `supplier_id` no corpo da Entrada só quando há fornecedor; erros `SUPPLIER_NOT_LINKED`, `SUPPLIER_INACTIVE` e `SUPPLIER_NOT_FOUND` sob o campo, com a escolha limpa e a lista relida.
+- Leitura própria da feature `movements` (`entrySupplierSchema` com 3 campos, `movementsService.listItemSuppliers`, `useItemSuppliers`); a cópia da `purchasing` e a da `inventory` não são importadas.
+### Verificado
+- Vitest inteiro, `vue-tsc -p tsconfig.app.json` e lint (ver o resumo). No navegador e contra a pilha real: não verificado.
+
+## 2026-12-19 — Transactions 22: origem "Compras" em Movimentações (frontend)
+
+**Módulos afetados:** transactions (frontend); purchasing
+
+### Adicionado
+- `movementOriginSchema` aceita `purchasing` (antes, a primeira Entrada de compra derrubava a lista por "resposta fora do contrato").
+- Filtro "Compras" (`?origem=compras` ↔ `origin=purchasing`); `CP-NNNN` como link para a compra (`compras-compra`, protegido por `router.hasRoute`); no detalhe, o rótulo "Compra" e o texto de não estornável.
+- Não verificado: navegador e pilha real.
+
+## 2026-12-18 — Inventory 54: fornecedor na Entrada e estorno de compras
+
+**Módulos afetados:** transactions (backend); inventory; purchasing
+
+### Adicionado
+- A Entrada (`POST /movements`) aceita `supplier_id` (fornecedor ativo e vinculado ao insumo) e atualiza o preço dele; `MovementOut.supplier`.
+- Origem `purchasing` no livro: o estorno pela rota recusa a linha (`409 PURCHASE_MOVEMENT_NOT_REVERSIBLE`); o estorno de Entrada manual que definiu o preço do fornecedor devolve o preço anterior.
+- `stage_reversal`, extraída de `reverse_movement`, e o card "Estornos" contando as de compras por linha.
+
 ## 2026-12-07 — Card de perda vira "Perdas/Desperdício" (Nova movimentação)
 
 **Módulos afetados:** transactions (frontend)
@@ -97,6 +130,14 @@
 - `useMovementPreset` e a função pura `parseMovementPreset`: leem os dois atalhos (`?novo=saida` da Transactions 14 e o novo), recusam em silêncio parâmetro ausente, inválido ou de cozinheiro e limpam a URL, mantendo busca e página.
 ### Alterado
 - O `watch` do atalho de saída saiu da `MovementsView` para o composable; o `preset` do `MovementDrawer` virou a união `MovementPreset`. `novo=saida` passa a exigir `insumo` em UUID.
+
+## 2026-12-15 — Importação de movimentações
+
+- A tela de Movimentações aceita Entrada, Saída e Perda em CSV e Excel, com associação de colunas, prévia e confirmação de linhas selecionadas.
+- Relatórios de compras do CMV aceitam títulos de semana e cabeçalhos de compra. Linhas zeradas são ignoradas e, sem unidade informada, a prévia mostra a unidade cadastrada.
+- As linhas seguem a ordem do arquivo e as regras de estoque do lançamento manual. A confirmação grava o lote em uma transação e bloqueia o reenvio da mesma linha do mesmo arquivo.
+- O aviso "N movimentações importadas." é lido uma vez e sai do histórico da navegação, então não volta ao recarregar a tela.
+- O envio de planilha vira o componente compartilhado `ImportFileUpload`, usado pela importação de insumos e de movimentações.
 
 ## 2026-11-20 — Barra de filtros e contador no rodapé (UI 15)
 **Módulos afetados:** transactions (frontend), components

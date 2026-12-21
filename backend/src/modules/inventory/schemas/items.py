@@ -31,6 +31,7 @@ from src.modules.inventory.constants import (
     PACKAGES_PER_ITEM_MAX,
     SKU_MAX_LENGTH,
     SKU_PATTERN,
+    SUPPLIERS_PER_ITEM_MAX,
 )
 from src.modules.inventory.normalization import clean_name, normalize_name
 
@@ -126,7 +127,7 @@ class InitialStockRequest(BaseModel):
     @model_validator(mode="after")
     def exactly_one_unit(self) -> Self:
         if (self.unit is None) == (self.package_index is None):
-            raise ValueError("Informe a unidade ou a embalagem do estoque inicial.")
+            raise ValueError("Informe a unidade ou o fardo do estoque inicial.")
         return self
 
 
@@ -165,17 +166,26 @@ class UnitDependentRequest(BaseModel):
             )
         names = [normalize_name(package.name) for package in self.packages]
         if len(names) != len(set(names)):
-            raise field_error(title, ("packages",), "Há embalagens com o mesmo nome.", None)
+            raise field_error(title, ("packages",), "Há fardos com o mesmo nome.", None)
         index = self.initial_stock.package_index
         if index is not None and index >= len(self.packages):
             raise field_error(
-                title, ("initial_stock", "package_index"), "Escolha uma embalagem da lista.", index
+                title, ("initial_stock", "package_index"), "Escolha um fardo da lista.", index
             )
         if self.initial_stock.quantity == 0 and self.initial_cost is not None:
             raise field_error(
                 title, ("initial_cost",), "Sem estoque inicial, não informe o custo.", None
             )
         return self
+
+
+class NewItemSupplierRequest(BaseModel):
+    """A supplier to link to the item being registered (Inventory 58)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    supplier_id: uuid.UUID
+    price: UnitPrice | None = None  # R$ per display unit of the item; None = no price yet
 
 
 class CreateItemRequest(UnitDependentRequest):
@@ -190,6 +200,15 @@ class CreateItemRequest(UnitDependentRequest):
     # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
     # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
     valuation_method: Literal["moving_average", "last_purchase"] | None = None
+    # Linked in the same transaction as the item (Inventory 58); an import never sends it
+    suppliers: Annotated[list[NewItemSupplierRequest], Field(max_length=SUPPLIERS_PER_ITEM_MAX)] = []
+
+    @model_validator(mode="after")
+    def suppliers_once(self) -> Self:
+        ids = [row.supplier_id for row in self.suppliers]
+        if len(ids) != len(set(ids)):
+            raise field_error(type(self).__name__, ("suppliers",), "Cada fornecedor pode aparecer uma vez só.", None)
+        return self
 
 
 class ImportItemRequest(CreateItemRequest):

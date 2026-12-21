@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { movement, movementItem, PRODUCTION_OUTPUT, SALE_CONSUMPTION } from '../fixtures'
+import { movement, movementItem, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION } from '../fixtures'
 import { movementItemSchema, movementSchema, movementsSummarySchema } from './movement.schema'
 
 describe('movementSchema', () => {
@@ -28,6 +28,14 @@ describe('movementSchema', () => {
 
     expect(parsed).toMatchObject({ movement_type: 'sale_consumption', origin: 'sales' })
     expect(parsed.reference?.code).toBe('VD-2026-001')
+  })
+
+  it('accepts an Entrada written by a purchase', () => {
+    // Transactions 22 · case 01
+    const parsed = movementSchema.parse(PURCHASE_ENTRY)
+
+    expect(parsed).toMatchObject({ movement_type: 'purchase', origin: 'purchasing', is_reversible: false })
+    expect(parsed.reference?.code).toBe('CP-0042')
   })
 
   it('refuses an unknown origin and an unknown type', () => {

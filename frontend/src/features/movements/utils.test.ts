@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { BOX, declaredLoss, movement, movementItem } from './fixtures'
+import { BOX, declaredLoss, entrySupplier, movement, movementItem } from './fixtures'
 import {
   typeBadge,
   applyShortcut,
@@ -19,6 +19,8 @@ import {
   lossSituation,
   monthText,
   shortDateTime,
+  supplierOptionLabel,
+  supplierPriceChange,
   movementsNoun,
   periodRange,
   priceDeviation,
@@ -173,3 +175,35 @@ describe('declared losses (Transactions 20)', () => {
 
 })
 
+
+describe('supplier of the Entrada (Transactions 23)', () => {
+  it('9, 10 and 11: the label of the option', () => {
+    expect(supplierOptionLabel(entrySupplier())).toBe('Hortifrúti São José — R$ 5,20 / kg')
+    expect(supplierOptionLabel(entrySupplier({ price: null }))).toBe('Hortifrúti São José — sem preço')
+    expect(supplierOptionLabel(entrySupplier({ price: '0.0123', unit: 'g' }))).toBe('Hortifrúti São José — R$ 0,0123 / g')
+  })
+
+  it('12 and 17: a different cost changes the price, up or down', () => {
+    expect(supplierPriceChange('5.8000', '5.2000')).toEqual({ from: '5.2000', to: '5.8000' })
+    expect(supplierPriceChange('4.9000', '5.2000')).toEqual({ from: '5.2000', to: '4.9000' })
+  })
+
+  it('13 and 14: the same price, in any spelling, changes nothing', () => {
+    expect(supplierPriceChange('5.2000', '5.2000')).toBeNull()
+    expect(supplierPriceChange('5.2', '5.2000')).toBeNull()
+  })
+
+  it('15 and 20: a supplier without a price gets one; no cost, nothing', () => {
+    expect(supplierPriceChange('5.8000', null)).toEqual({ from: null, to: '5.8000' })
+    expect(supplierPriceChange(null, '5.2000')).toBeNull()
+    expect(supplierPriceChange(null, null)).toBeNull()
+  })
+
+  it('18: a price per gram', () => {
+    expect(supplierPriceChange('0.0053', '0.0052')).toEqual({ from: '0.0052', to: '0.0053' })
+  })
+
+  it('19: a difference only after the 4th place changes nothing', () => {
+    expect(supplierPriceChange('5.20001', '5.2000')).toBeNull()
+  })
+})

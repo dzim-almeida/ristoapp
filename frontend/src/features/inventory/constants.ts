@@ -1,6 +1,6 @@
 import type { SelectOption } from '@/shared/components'
 
-import type { BaseUnit, GroupFilters, InventoryFilters, StockLevel, Unit } from './types'
+import type { BaseUnit, GroupFilters, InventoryFilters, StockLevel, SupplierPriceSource, Unit } from './types'
 
 export const INVENTORY_PAGE_SIZE = 20
 
@@ -38,6 +38,9 @@ export const inventoryKeys = {
   itemLots: (itemId: string) => ['inventory', 'items', itemId, 'lots'] as const,
   // Inventory 32: the count overview is read here under 'inventory', so a write of the stock reloads it
   countOverview: () => ['inventory', 'count-overview'] as const,
+  // Inventory 56: under 'inventory' (and under the item) so any write of the stock or of the item reloads them
+  itemSuppliers: (itemId: string) => ['inventory', 'item', itemId, 'suppliers'] as const,
+  supplierSearch: (term: string) => ['inventory', 'supplier-search', term] as const,
 }
 
 /** The lots page and the lot detail of Produções, written as text (Inventory 20 §5). */
@@ -139,6 +142,7 @@ export const ITEM_FORM_FIELD_ORDER = [
   'minStock',
   'maxStock',
   'packages',
+  'suppliers',
 ] as const
 
 /** Pause after the last key before the similar names are asked (Inventory 07 §8.3). */
@@ -154,7 +158,7 @@ export const HISTORY_PAGE_SIZE = 10
 export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
 export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
-export const PACKAGE_GONE_NOTICE = 'Esta embalagem não existe mais.'
+export const PACKAGE_GONE_NOTICE = 'Este fardo não existe mais.'
 
 // --- counts and label reading (Inventory 32) -------------------------------------------------------
 
@@ -164,3 +168,35 @@ export const COUNT_OVERVIEW_STALE_MS = 60_000
 /** "contado há X dias": amber past 7 days and red past 14 (count decision 55, provisional, P23). */
 export const COUNTED_AGO_WARNING_DAYS = 7
 export const COUNTED_AGO_DANGER_DAYS = 14
+
+// --- suppliers of the item (Inventory 56 §8.1) ----------------------------------------------------
+export const SUPPLIERS_PER_ITEM_MAX = 20 // mirror of the API (Inventory 53 §6.2)
+export const SUPPLIER_SEARCH_MIN_LENGTH = 2
+export const SUPPLIER_SEARCH_SIZE = 20
+export const SUPPLIER_SEARCH_DEBOUNCE_MS = 300
+
+export const PRICE_SOURCE_LABELS: Record<SupplierPriceSource, string> = {
+  manual: 'Manual',
+  entry: 'Entrada',
+  reversal: 'Estorno',
+  base_unit_change: 'Unidade alterada',
+}
+export const PRICE_SOURCE_FALLBACK = 'Alterado'
+
+export const ITEM_SUPPLIER_NOTICES = {
+  linked: 'Fornecedor vinculado.',
+  priceSaved: 'Preço atualizado.',
+  unlinked: 'Fornecedor desvinculado.',
+  supplierGone: 'Este fornecedor não existe mais.',
+  alreadyLinked: 'Este fornecedor já está vinculado ao insumo.',
+  notLinked: 'Este fornecedor não está mais vinculado ao insumo.',
+} as const
+export const ITEM_SUPPLIERS_LOAD_ERROR = 'Não foi possível carregar os fornecedores.'
+export const ITEM_SUPPLIER_SAVE_ERROR = 'Não foi possível salvar. Tente novamente.'
+
+// --- suppliers on the registration (Inventory 59 §8.3) --------------------------------------------
+export const NEW_ITEM_SUPPLIERS_HINT =
+  'Opcional. Escolha os fornecedores deste insumo e, se quiser, o preço de cada um. Dá para fazer isso depois, no detalhe do insumo.'
+export const NEW_ITEM_SUPPLIERS_EMPTY = 'Nenhum fornecedor escolhido.'
+export const NEW_ITEM_PRICE_NEEDS_UNIT = 'Escolha a unidade do insumo para informar o preço.'
+export const NEW_ITEM_UNIT_CHANGED = 'A unidade mudou: informe os preços de novo.'

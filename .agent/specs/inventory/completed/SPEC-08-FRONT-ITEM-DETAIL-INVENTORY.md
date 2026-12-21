@@ -1,4 +1,4 @@
-# Inventory 08 — Detalhe do insumo: edição, embalagens, ações e histórico
+# Inventory 08 — Detalhe do insumo: edição, fardos, ações e histórico
 
 | Campo        | Valor |
 |--------------|-------|
@@ -6,25 +6,25 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 04 (rotas do ciclo de vida e histórico), Inventory 07 (seções do formulário), Inventory 05 e 06, UI-05, UI-01 a UI-04, Spec 12 |
 | Bloqueia     | — (última da série; depois dela, a verificação final do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §4) |
-| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 8, 9, 12, 16, 19, 22, 23; sem frame no Figma para o detalhe (decisão 8). As seções reaproveitam o frame do cadastro (`277-1352`), inclusive "Em uso" / "Inativar" das embalagens |
+| Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 8, 9, 12, 16, 19, 22, 23; sem frame no Figma para o detalhe (decisão 8). As seções reaproveitam o frame do cadastro (`277-1352`), inclusive "Em uso" / "Inativar" dos fardos |
 
 > **Revisão (2026-12-12) — Inventory 49:** o detalhe e a edição trocam **grupo e categoria** (a categoria pode ser limpa com `null`), o histórico escreve "Grupo: A → B" e "Categoria: X → sem categoria", e o insumo produzido mostra os dois campos travados ("Definido pela ficha técnica."). Ver [Inventory 49](./SPEC-49-FRONT-ITEM-GROUP-FIELDS-INVENTORY.md).
 
-> **Revisão 1 (2026-10-08) — implementação:** (1) O histórico mostra cada quantidade na unidade base da época, pela data: uma entrada mais antiga que uma troca de base usa o `from` dela; as da mesma transação já estão na base nova (`historyBaseUnits`, `history.ts`). Achado na verificação ponta a ponta ("Contém 5.000 un" numa embalagem cadastrada em gramas). A regra só enxerga a página na tela: uma troca numa página anterior não chega às seguintes. (2) O card de nível usa o mesmo markup do `BaseStatCard` com `BaseIconTile`, e não o `BaseCard`, que tem outro raio, padding e sombra (D2 mantida: o `BaseStatCard` só mostra texto). (3) A seção fica "Estoque & Valoração", como o Figma e a Inventory 07. (4) `useItem.ts` também exporta `useItemCache` (`apply`, `refresh`, `forget`, `lostTheRole`), usado pelos composables de escrita; `usePackageActions.ts` exporta `usePackageSave` (diálogo) e `usePackageActions` (lista). (5) Avisos sem texto definido na spec: "Embalagem {nome} cadastrada/alterada/inativada/reativada/excluída." e "Regra de valoração trocada para {regra}.". (6) A página da troca tem o próprio select "Nova unidade de medida" (a unidade fica no `ItemDetailsSection`, não no `ItemStockSection`); o schema lê a base atual por uma função, porque o insumo chega depois de o formulário nascer. Insumo bloqueado ao carregar mostra os mesmos textos da API. (7) Os botões "Inativar"/"Reativar" das embalagens têm `aria-label` com o nome da embalagem. (8) O `BaseDropdownMenuLabel` da explicação (D7) aparece em caixa alta, como todo rótulo de menu.
+> **Revisão 1 (2026-10-08) — implementação:** (1) O histórico mostra cada quantidade na unidade base da época, pela data: uma entrada mais antiga que uma troca de base usa o `from` dela; as da mesma transação já estão na base nova (`historyBaseUnits`, `history.ts`). Achado na verificação ponta a ponta ("Contém 5.000 un" numa fardo cadastrada em gramas). A regra só enxerga a página na tela: uma troca numa página anterior não chega às seguintes. (2) O card de nível usa o mesmo markup do `BaseStatCard` com `BaseIconTile`, e não o `BaseCard`, que tem outro raio, padding e sombra (D2 mantida: o `BaseStatCard` só mostra texto). (3) A seção fica "Estoque & Valoração", como o Figma e a Inventory 07. (4) `useItem.ts` também exporta `useItemCache` (`apply`, `refresh`, `forget`, `lostTheRole`), usado pelos composables de escrita; `usePackageActions.ts` exporta `usePackageSave` (diálogo) e `usePackageActions` (lista). (5) Avisos sem texto definido na spec: "Fardo {nome} cadastrada/alterada/inativada/reativada/excluída." e "Regra de valoração trocada para {regra}.". (6) A página da troca tem o próprio select "Nova unidade de medida" (a unidade fica no `ItemDetailsSection`, não no `ItemStockSection`); o schema lê a base atual por uma função, porque o insumo chega depois de o formulário nascer. Insumo bloqueado ao carregar mostra os mesmos textos da API. (7) Os botões "Inativar"/"Reativar" dos fardos têm `aria-label` com o nome do fardo. (8) O `BaseDropdownMenuLabel` da explicação (D7) aparece em caixa alta, como todo rótulo de menu.
 
 > **Revisão 2 (2026-10-08) — `StockRangeFields`:** o aviso fixo dos níveis vira o `StockLevelScale`, com as faixas calculadas do mínimo e do máximo (Inventory 07 Revisão 5); no cadastro, os dois limites ficam bloqueados sem unidade de medida (Inventory 07 Revisão 4), o que não acontece no detalhe nem na troca de unidade base.
 
 > **Revisão 3 (2026-10-08) — cards e nível (decisão do usuário):** os cards do detalhe quebravam o padrão: alturas diferentes, "R$ 10,75 / kg" em duas linhas e o card de Nível feito à mão, com o selo pequeno e alinhamento próprio. Agora são três `BaseStatCard` (Saldo atual, custo da regra e Valor em estoque), em 3 colunas, com o custo como "R$ 10,75" e o sufixo "/ kg" (UI-05 Revisão 6); o cozinheiro vê só o Saldo, no mesmo terço da linha. O Nível sai dos cards e vira o selo ao lado do nome, no cabeçalho, antes de "Inativo": é um status, não um número. Casos 14 e 17 atualizados em `ItemDetailView.test.ts`; `formatCostAmount` em `utils.ts`.
 
-> **Revisão 4 (2026-10-08) — texto da conversão das embalagens (decisão do usuário):** a linha saía "contém 1,2 kg ·= 1.200 g no estoque": o Vue apaga a quebra de linha entre dois elementos do template, e o "=" colava no ponto. O ponto sai e o texto fica numa linha só do template: "contém 1,2 kg = 1.200 g no estoque". Caso 27 em `ItemDetailView.test.ts`.
+> **Revisão 4 (2026-10-08) — texto da conversão dos fardos (decisão do usuário):** a linha saía "contém 1,2 kg ·= 1.200 g no estoque": o Vue apaga a quebra de linha entre dois elementos do template, e o "=" colava no ponto. O ponto sai e o texto fica numa linha só do template: "contém 1,2 kg = 1.200 g no estoque". Caso 27 em `ItemDetailView.test.ts`.
 
-> **Revisão 5 (2026-10-08) — campos decimais vazios no detalhe (bug):** Estoque mínimo, Estoque máximo e a Quantidade do diálogo de editar embalagem abriam vazios, com o valor certo no formulário. A causa e a correção estão no `BaseDecimalInput` (UI-05 Revisão 7). Caso novo em `ItemDetailView.test.ts`.
+> **Revisão 5 (2026-10-08) — campos decimais vazios no detalhe (bug):** Estoque mínimo, Estoque máximo e a Quantidade do diálogo de editar fardo abriam vazios, com o valor certo no formulário. A causa e a correção estão no `BaseDecimalInput` (UI-05 Revisão 7). Caso novo em `ItemDetailView.test.ts`.
 
 > **Revisão 6 (2026-10-08) — "Voltar para Estoque" (decisão do usuário):** o botão de voltar do detalhe (cabeçalho e "Insumo não encontrado") e o da troca de unidade base passam de "Voltar para Visão Geral" para "Voltar para Estoque", como o cadastro e as Categorias. A story `Inventory/InventoryView` passa a registrar as rotas do inventory (Visão Geral, Categorias, cadastro e detalhe): sem elas, a lista renderizada de novo depois de trocar um filtro quebrava com "No match for estoque-insumo".
 
 > **Revisão 7 (2026-10-13) — ADR-001 (Inventory 10):** a troca de regra saiu do detalhe; a seção virou 'Limites de estoque' e a linha 'Última compra' entrou sob os cards (`data-part="last-purchase"`, só para quem vê custos).
 
-> **Revisão 8 (2026-10-23) — Inventory 13:** FC editável (vai no `PATCH` só se mudou; histórico "Fator de correção alterado de 1,00 para 1,15"). No insumo semi-preparado: nome desabilitado com "Nome definido pela ficha técnica." e o link "Ver ficha técnica", sem o botão "Ações", embalagens trocadas pelo texto, linha "Custo teórico da ficha" sob os cards. Exclusão recusada com `ITEM_IN_USE` mostra a mensagem da API no diálogo e troca o botão por "Inativar".
+> **Revisão 8 (2026-10-23) — Inventory 13:** FC editável (vai no `PATCH` só se mudou; histórico "Fator de correção alterado de 1,00 para 1,15"). No insumo semi-preparado: nome desabilitado com "Nome definido pela ficha técnica." e o link "Ver ficha técnica", sem o botão "Ações", fardos trocadas pelo texto, linha "Custo teórico da ficha" sob os cards. Exclusão recusada com `ITEM_IN_USE` mostra a mensagem da API no diálogo e troca o botão por "Inativar".
 
 > **Revisão 9 (2026-11-19):** campo `is_resale` (caixa "Item de revenda", oculta para semi-preparado, selo "Revenda" e filtro da lista), na [Inventory 25](./SPEC-25-FRONT-ITEM-RESALE-INVENTORY.md).
 
@@ -44,11 +44,11 @@ Criar a tela de **detalhe do insumo** em `/estoque/insumos/:itemId`, para todos 
    - unidade de medida dentro da mesma grandeza;
    - mínimo e máximo.
 3. **Regra de valoração**, trocada só pelo admin, com confirmação.
-4. **Embalagens:** cadastrar, editar o nome e o fator, inativar, reativar e excluir as sem uso.
+4. **Fardos:** cadastrar, editar o nome e o fator, inativar, reativar e excluir as sem uso.
 5. **Ações do insumo:**
    - inativar e reativar;
    - trocar a unidade base e excluir, só para insumo recém-criado (decisão 12).
-6. **Histórico de alterações**, do mais recente para o mais antigo, legível ("Embalagem Lata: fator 1.200 g → 1.250 g").
+6. **Histórico de alterações**, do mais recente para o mais antigo, legível ("Fardo Lata: fator 1.200 g → 1.250 g").
 
 E fecha os encaixes deixados antes:
 - o nome do insumo como link na Visão Geral;
@@ -59,7 +59,7 @@ E fecha os encaixes deixados antes:
 
 **Dentro do escopo**
 - Rotas `insumos/:itemId` e `insumos/:itemId/unidade-base` em `estoque`.
-- View de detalhe, página de troca de unidade base, diálogo de embalagem, formatação do histórico.
+- View de detalhe, página de troca de unidade base, diálogo de fardo, formatação do histórico.
 - Extração do bloco de mínimo e máximo do `ItemStockSection` (Inventory 07) para um componente próprio, usado pelas duas telas.
 
 **Fora do escopo**
@@ -85,7 +85,7 @@ Secos · SKU PRD-00124
 [ Dados do Insumo ]           ← ItemDetailsSection (Inventory 07)
 [ Estoque e Valoração ]       ← regra (cartões) + mínimo e máximo
                               [ Descartar alterações ] [ Salvar alterações ]
-[ Como este insumo é comprado? ]  ← lista de embalagens com ações + "Adicionar embalagem"
+[ Como este insumo é comprado? ]  ← lista de fardos com ações + "Adicionar fardo"
 [ Histórico de alterações ]   ← lista paginada
 ```
 
@@ -94,7 +94,7 @@ Secos · SKU PRD-00124
 | Resumo | Quatro `BaseStatCard` (dois para o cozinheiro); o nível como `StockLevelBadge` no lugar do número |
 | "Ações" | `BaseDropdownMenu` com `BaseButton` secundário de gatilho (só admin e estoquista) |
 | Seções | `BaseSectionHeader`, as seções da Inventory 07 e o novo `StockRangeFields` |
-| Embalagens | Lista no estilo do Figma (linhas com nome, "contém", prévia e selos), com `ItemPackageActions` por linha |
+| Fardos | Lista no estilo do Figma (linhas com nome, "contém", prévia e selos), com `ItemPackageActions` por linha |
 | Diálogos | `PackageFormDialog` (`BaseDialog`), `BaseConfirmDialog` para inativar, excluir e trocar a regra |
 | Histórico | `<ol>` de entradas com data, autor e descrição, e `BasePagination` |
 
@@ -113,7 +113,7 @@ frontend/src/features/inventory/
 │   ├── item.schema.ts                       # ALTERAR — is_newly_created no itemSchema; historyEntrySchema
 │   ├── item-edit.schema.ts                  # CRIAR — formulário de edição (§7.1)
 │   ├── base-unit-change.schema.ts           # CRIAR — formulário da troca (§7.2)
-│   └── package-form.schema.ts               # CRIAR — diálogo de embalagem (§7.3)
+│   └── package-form.schema.ts               # CRIAR — diálogo de fardo (§7.3)
 ├── composables/
 │   ├── useItem.ts                           # CRIAR — consulta do insumo (§8.2)
 │   ├── useItemHistory.ts                    # CRIAR
@@ -191,7 +191,7 @@ export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
 | `PATCH /inventory/items/{id}/status` | Inativar e reativar | Inventory 04 §4.4 |
 | `POST /inventory/items/{id}/base-unit-change` | Trocar unidade base | Inventory 04 §4.5 |
 | `DELETE /inventory/items/{id}` | Excluir | Inventory 04 §4.6 |
-| Rotas de embalagem | Diálogo e ações das embalagens | Inventory 04 §4.7 |
+| Rotas de fardo | Diálogo e ações dos fardos | Inventory 04 §4.7 |
 | `GET /inventory/items/{id}/history` | Histórico | Inventory 04 §4.8 |
 | `GET /inventory/items/similar?name=&exclude_item_id=` | Parecidos na edição do nome | Inventory 02 §4.4 |
 | `GET /inventory/categories/options` | Select de categoria | Inventory 01 §4.2 |
@@ -201,9 +201,9 @@ export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
 | `404 ITEM_NOT_FOUND` | Estado "Insumo não encontrado" com "Voltar para Visão Geral"; numa ação, o mesmo estado e as listas invalidadas |
 | `409 ITEM_ALREADY_EXISTS`, `SKU_ALREADY_EXISTS`, `CATEGORY_*`, `UNIT_NOT_ALLOWED`, `VALIDATION_ERROR` | Nos campos, como no cadastro (Inventory 07 §10.2) |
 | `409 ITEM_NOT_NEWLY_CREATED`, `ITEM_INACTIVE` | Mensagem da API no diálogo ou na página da troca, e o insumo é recarregado (o estado mudou enquanto a tela estava aberta) |
-| `409 PACKAGE_ALREADY_EXISTS` | No campo nome do diálogo de embalagem |
+| `409 PACKAGE_ALREADY_EXISTS` | No campo nome do diálogo de fardo |
 | `409 PACKAGE_LIMIT_REACHED`, `PACKAGE_IN_USE` | Mensagem da API no diálogo; o insumo é recarregado |
-| `404 PACKAGE_NOT_FOUND` | Aviso "Esta embalagem não existe mais." e o insumo é recarregado |
+| `404 PACKAGE_NOT_FOUND` | Aviso "Este fardo não existe mais." e o insumo é recarregado |
 | `403 FORBIDDEN_ROLE` | Revalida a sessão, como no cadastro |
 
 ---
@@ -235,9 +235,9 @@ Os campos do cadastro que dependem da unidade (Inventory 07 §7.3):
 
 As regras são as mesmas. `toBaseUnitChangePayload(values)` monta o corpo da Inventory 04 §4.5.
 
-### 7.3. Embalagem — `package-form.schema.ts`
+### 7.3. Fardo — `package-form.schema.ts`
 
-`{ name, factorQuantity, factorUnit }` com as regras de uma linha de embalagem do cadastro. Há uma regra a mais: o nome não pode repetir o de outra embalagem do mesmo insumo (ativas e inativas), sem diferenciar maiúsculas e acentos ("Este insumo já tem uma embalagem com este nome."). A API confere de novo (`409`).
+`{ name, factorQuantity, factorUnit }` com as regras de uma linha de fardo do cadastro. Há uma regra a mais: o nome não pode repetir o de outra fardo do mesmo insumo (ativas e inativas), sem diferenciar maiúsculas e acentos ("Este insumo já tem um fardo com este nome."). A API confere de novo (`409`).
 
 ---
 
@@ -271,7 +271,7 @@ export const HISTORY_PAGE_SIZE = 10
 | Situação | Efeito no cache |
 |----------|-----------------|
 | Escrita que devolve o insumo | `setQueryData(item(id), novo)`; depois, `invalidateQueries(['inventory'])` com `refetchType: 'none'` para as listas e o resumo, e `invalidateQueries(['inventory','item',id,'history'])` com recarga. A tela não pisca e o histórico mostra a alteração na hora |
-| Escrita sem corpo (`204`): excluir embalagem, inativar ou reativar | `invalidateQueries(item(id))` com recarga, mais as listas e o histórico, como acima |
+| Escrita sem corpo (`204`): excluir fardo, inativar ou reativar | `invalidateQueries(item(id))` com recarga, mais as listas e o histórico, como acima |
 | Excluir o insumo | `removeQueries(item(id))`, listas invalidadas, navegação para a Visão Geral |
 
 O histórico usa `page_size = 10` (D5) e `keepPreviousData`. A página fica em estado local, não na URL (D6).
@@ -341,9 +341,9 @@ Os dois ficam desabilitados sem mudança. O cozinheiro não tem rodapé.
 
 Quando o insumo já tem movimentações, "Trocar unidade base" e "Excluir insumo" não aparecem. No lugar deles, o menu mostra um `BaseDropdownMenuLabel` com o texto "Insumos com movimentações só podem ser inativados." (decisão 12), para o usuário saber por que as opções sumiram.
 
-### 9.5. Embalagens — `ItemPackagesList.vue`, `PackageFormDialog.vue` e `usePackageActions`
+### 9.5. Fardos — `ItemPackagesList.vue`, `PackageFormDialog.vue` e `usePackageActions`
 
-Mesma seção visual do cadastro ("Como este insumo é comprado?", a faixa de contexto e a ajuda do peso drenado), com as embalagens existentes em linhas de leitura:
+Mesma seção visual do cadastro ("Como este insumo é comprado?", a faixa de contexto e a ajuda do peso drenado), com os fardos existentes em linhas de leitura:
 
 | Linha | Conteúdo |
 |-------|----------|
@@ -352,14 +352,14 @@ Mesma seção visual do cadastro ("Como este insumo é comprado?", a faixa de co
 | Selo de uso | "Em uso" (`neutral`) quando `in_use` (Figma) |
 | Ações (admin e estoquista) | "Editar" (`BaseIconButton` `Pencil`); "Inativar" ou "Reativar" (`BaseButton` secundário `sm`, como o "Inativar" do Figma); "Excluir" (`BaseIconButton` `Trash2`) só sem uso, como a lixeira do Figma |
 
-- **"+ Adicionar embalagem":** botão tracejado do Figma, que abre o `PackageFormDialog` vazio. Fica desabilitado com 20 embalagens.
+- **"+ Adicionar fardo":** botão tracejado do Figma, que abre o `PackageFormDialog` vazio. Fica desabilitado com 20 fardos.
 - **`PackageFormDialog`:**
-  - título "Nova embalagem" ou "Editar embalagem";
+  - título "Novo fardo" ou "Editar fardo";
   - campos nome, "contém" (`BaseDecimalInput`) e unidade da grandeza, com a prévia;
-  - ao editar o fator de uma embalagem usada, uma ajuda explica: "O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo." (plano §4).
-- **Excluir:** confirmação "Excluir a embalagem {nome}?", corpo "Esta ação não pode ser desfeita.", botão "Excluir".
+  - ao editar o fator de um fardo usada, uma ajuda explica: "O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo." (plano §4).
+- **Excluir:** confirmação "Excluir o fardo {nome}?", corpo "Esta ação não pode ser desfeita.", botão "Excluir".
 - **Inativar e reativar:** diretos, porque não perdem nada e se desfazem com um clique.
-- **Sem embalagens:** "Nenhuma embalagem cadastrada." acima do botão de adicionar.
+- **Sem fardos:** "Nenhum fardo cadastrada." acima do botão de adicionar.
 - **Cozinheiro:** vê a lista sem ações nem botão de adicionar.
 
 ### 9.6. Histórico — `ItemHistoryList.vue` e `history.ts`
@@ -380,10 +380,10 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 | `item` + `create` | "Insumo cadastrado" | — |
 | `item` + `update` | "Insumo alterado" | Uma linha por campo do `changes` (tabela abaixo) |
 | `item` + `deactivate` / `reactivate` | "Insumo inativado" / "Insumo reativado" | — |
-| `package` + `create` | "Embalagem {entity_name} cadastrada" | "Contém {factor} {base}" |
-| `package` + `update` | "Embalagem {entity_name} alterada" | Linhas de `name` e `factor` |
-| `package` + `deactivate` / `reactivate` | "Embalagem {entity_name} inativada" / "reativada" | — |
-| `package` + `delete` | "Embalagem {entity_name} excluída" | — |
+| `package` + `create` | "Fardo {entity_name} cadastrada" | "Contém {factor} {base}" |
+| `package` + `update` | "Fardo {entity_name} alterada" | Linhas de `name` e `factor` |
+| `package` + `deactivate` / `reactivate` | "Fardo {entity_name} inativada" / "reativada" | — |
+| `package` + `delete` | "Fardo {entity_name} excluído" | — |
 
 | Campo em `changes` | Linha |
 |--------------------|-------|
@@ -409,7 +409,7 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
   - `h1` "Trocar unidade base";
   - subtítulo "{nome} · hoje em {Gramas (g)}".
 - **`BaseAlert` `neutral` explicando o efeito** (decisão 12):
-  > "O estoque inicial atual ({12 kg}) será estornado e substituído pelo que você informar aqui. As embalagens atuais saem: as já usadas ficam inativas e as outras são excluídas. Tudo fica registrado no histórico."
+  > "O estoque inicial atual ({12 kg}) será estornado e substituído pelo que você informar aqui. Os fardos atuais saem: os já usados ficam inativos e os outros são excluídos. Tudo fica registrado no histórico."
 - **Formulário:**
   - `ItemStockSection` (Inventory 07), com a unidade de medida restrita às outras grandezas;
   - `ItemPackagesSection`, começando vazia;
@@ -457,7 +457,7 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 
 ### 10.4. Excluir
 
-- **Confirmação:** tom `danger`, título "Excluir {nome}?", corpo "O insumo, as embalagens e o estoque inicial serão excluídos. Esta ação não pode ser desfeita.", botão "Excluir".
+- **Confirmação:** tom `danger`, título "Excluir {nome}?", corpo "O insumo, os fardos e o estoque inicial serão excluídos. Esta ação não pode ser desfeita.", botão "Excluir".
 - **Sucesso:** vai para a Visão Geral com `inventoryNotice` "{nome} foi excluído.".
 - **`409 ITEM_NOT_NEWLY_CREATED`:** mensagem da API no diálogo e insumo recarregado (o menu passa a mostrar a explicação do §9.4).
 
@@ -469,8 +469,8 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 |---|---------|--------|
 | D1 | Breadcrumb e aba "Insumo", e o nome do insumo no `h1` | O contrato de navegação usa `meta.title` estático; título dinâmico é mudança de UI-03, fora da série |
 | D2 | Card de nível montado com `BaseCard`, não `BaseStatCard` | O `BaseStatCard` só exibe texto; um selo dentro dele pediria outra prop no primitivo |
-| D3 | Troca de unidade base em página própria | O corpo da troca é quase um cadastro (unidade, mínimo, máximo, estoque, custo e embalagens); num diálogo ficaria apertado e perderia o reuso das seções |
-| D4 | Ações de embalagem imediatas, independentes do "Salvar alterações" | Cada uma é uma rota própria da API, que devolve o insumo; misturar com o formulário criaria um "salvar" que faz várias chamadas |
+| D3 | Troca de unidade base em página própria | O corpo da troca é quase um cadastro (unidade, mínimo, máximo, estoque, custo e fardos); num diálogo ficaria apertado e perderia o reuso das seções |
+| D4 | Ações de fardo imediatas, independentes do "Salvar alterações" | Cada uma é uma rota própria da API, que devolve o insumo; misturar com o formulário criaria um "salvar" que faz várias chamadas |
 | D5 | Histórico com 10 por página | É uma seção da página, não a tela inteira |
 | D6 | Página do histórico em estado local, não na URL | A URL é do insumo; o F5 volta ao começo do histórico, o que basta |
 | D7 | Opções indisponíveis do menu substituídas por uma linha explicativa | O usuário sabe por que não pode excluir ou trocar a base (decisão 12) |
@@ -501,10 +501,10 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 - [ ] `/estoque/insumos/:itemId` abre para os três papéis; o cozinheiro vê tudo só para leitura, sem custo, valor nem ações; id inválido ou insumo apagado mostra "Insumo não encontrado".
 - [ ] Salvar envia só o que mudou, converte mínimo e máximo na troca kg ↔ g e mostra erros nos campos.
 - [ ] A regra só é trocada pelo admin, com confirmação, e o resumo reflete o valor novo.
-- [ ] Embalagens: cadastrar, editar (com a ajuda do fator), inativar, reativar e excluir as sem uso, com os selos do Figma.
+- [ ] Fardos: cadastrar, editar (com a ajuda do fator), inativar, reativar e excluir as sem uso, com os selos do Figma.
 - [ ] "Trocar unidade base" e "Excluir" só aparecem para recém-criado; com movimentações, o menu explica por quê.
 - [ ] A troca de unidade base grava pela página própria e volta ao detalhe com o aviso; a exclusão volta à Visão Geral com o aviso.
-- [ ] O histórico lista insumo e embalagens com os textos do §9.6, inclusive de embalagem excluída, e pagina.
+- [ ] O histórico lista insumo e fardos com os textos do §9.6, inclusive de fardo excluída, e pagina.
 - [ ] O nome na Visão Geral, o "Ver detalhes" e o "Ver insumo" do cadastro levam ao detalhe.
 - [ ] Stories (admin, estoquista, cozinheiro, recém-criado e com movimentações, troca de unidade); axe sem violações com o menu e os diálogos abertos.
 - [ ] Verificação no navegador (skill `verify`) dos fluxos V2, V5, V6 e V7 do roteiro §4, que passam por esta tela.
@@ -520,7 +520,7 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 | 02 | `historyEntrySchema` com `changes: null` e com `changes` de/para | Aceita os dois |
 | 03 | `toUpdateItemPayload` sem mudança; só o nome; só o mínimo; unidade kg → g | `{}`; `{ name }`; `{ min_stock, max_stock }`; `{ unit, min_stock, max_stock }` |
 | 04 | `convertDisplayQuantity("5", "kg", "g")`, `("1500", "g", "kg")`, `("1234.567", "g", "kg")` | `"5000.000"`, `"1.500"`, `"1.235"` (decimal em ponto fixo com 3 casas; a tela formata) |
-| 05 | `package-form.schema` com nome de outra embalagem do insumo ("lata" com "Lata" inativa) | Erro de nome repetido |
+| 05 | `package-form.schema` com nome de outra fardo do insumo ("lata" com "Lata" inativa) | Erro de nome repetido |
 | 06 | `toBaseUnitChangePayload` do exemplo da Inventory 04 §4.5 | Corpo igual ao de lá |
 
 ### Histórico (`history.test.ts`)
@@ -531,8 +531,8 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 | 08 | `item` `update` com nome, SKU nulo → "PRD-1", descrição e regra | As quatro linhas da §9.6 |
 | 09 | `item` `update` com `base_unit` g → un e `min_stock` 5000 → 10 | "Unidade base: g → un" e "Estoque mínimo: 5.000 g → 10 un" |
 | 10 | `category_id` com os dois ids nas opções; com um id desconhecido | "Categoria: Secos → Mercearia"; "Categoria alterada" |
-| 11 | `package` `update` de fator | "Embalagem Lata alterada" e "Fator: 1.200 g → 1.250 g" |
-| 12 | `package` `delete` | "Embalagem Caixa excluída" |
+| 11 | `package` `update` de fator | "Fardo Lata alterado" e "Fator: 1.200 g → 1.250 g" |
+| 12 | `package` `delete` | "Fardo Caixa excluído" |
 | 13 | Campo desconhecido | "{campo} alterado" |
 
 ### Componentes e tela
@@ -542,7 +542,7 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 | 14 | Admin abre insumo ativo recém-criado | Cabeçalho, quatro cards, seções editáveis, menu com as quatro ações aplicáveis |
 | 15 | Insumo com movimentações | Menu sem trocar base e excluir, com a explicação |
 | 16 | Insumo inativo recém-criado | Selo "Inativo"; menu com "Reativar" e "Excluir", sem "Trocar unidade base" |
-| 17 | Cozinheiro | Dois cards; campos somente leitura; sem rodapé, sem ações, sem botões de embalagem; histórico visível |
+| 17 | Cozinheiro | Dois cards; campos somente leitura; sem rodapé, sem ações, sem botões de fardo; histórico visível |
 | 18 | Estoquista | Cartões da regra somente leitura com a ajuda |
 | 19 | `404`; `itemId` "abc" | "Insumo não encontrado" com o botão de voltar; sem chamada no segundo |
 | 20 | Editar nome e salvar | `PATCH` só com `name`; aviso; histórico recarregado |
@@ -552,11 +552,11 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 | 24 | Categoria atual inativa | Opção "{nome} (inativa)" escolhida |
 | 25 | Parecidos na edição | Só depois de mudar o nome; com `exclude_item_id` |
 | 26 | Admin troca a regra e confirma; cancela | `PATCH /valuation-method`, resumo atualizado; cancelar volta o cartão |
-| 27 | Embalagens: em uso, sem uso e inativa | Selos e ações da §9.5 (lixeira só na sem uso) |
-| 28 | Adicionar embalagem pelo diálogo | `POST`; cache atualizado; diálogo fechado |
-| 29 | Editar fator de embalagem usada | Ajuda do fator no diálogo; `PATCH` com o fator |
+| 27 | Fardos: em uso, sem uso e inativa | Selos e ações da §9.5 (lixeira só na sem uso) |
+| 28 | Adicionar fardo pelo diálogo | `POST`; cache atualizado; diálogo fechado |
+| 29 | Editar fator de fardo usada | Ajuda do fator no diálogo; `PATCH` com o fator |
 | 30 | `409 PACKAGE_ALREADY_EXISTS`; `409 PACKAGE_IN_USE` ao excluir | Erro no nome; mensagem no diálogo e insumo recarregado |
-| 31 | 20 embalagens | "Adicionar embalagem" desabilitado |
+| 31 | 20 fardos | "Adicionar fardo" desabilitado |
 | 32 | Inativar insumo e confirmar; reativar | `PATCH /status`; avisos; selo atualizado |
 | 33 | Excluir e confirmar | `DELETE`; navegação para a Visão Geral com o aviso |
 | 34 | `409 ITEM_NOT_NEWLY_CREATED` ao excluir | Mensagem no diálogo; insumo recarregado; menu com a explicação |
@@ -566,7 +566,7 @@ export function describeHistoryEntry(entry: HistoryEntry, context: HistoryContex
 
 | # | Cenário | Esperado |
 |---|---------|----------|
-| 36 | Abre para insumo recém-criado em `kg` | Alerta com "12 kg"; unidade só com L, ml e un; embalagens vazias |
+| 36 | Abre para insumo recém-criado em `kg` | Alerta com "12 kg"; unidade só com L, ml e un; fardos vazias |
 | 37 | Envio válido | `POST /base-unit-change`; volta ao detalhe com o aviso |
 | 38 | `409 ITEM_NOT_NEWLY_CREATED` | Alerta com a mensagem e "Voltar para o insumo" |
 | 39 | Insumo com movimentações ao carregar | Alerta sem o formulário |

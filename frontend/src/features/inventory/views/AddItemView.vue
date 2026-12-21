@@ -4,23 +4,28 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseCard, BaseConfirmDialog } from '@/shared/components'
 
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemPackagesSection from '../components/ItemPackagesSection.vue'
+import NewItemSuppliersSection from '../components/NewItemSuppliersSection.vue'
 import ItemStockSection from '../components/ItemStockSection.vue'
 import { useCreateItem } from '../composables/useCreateItem'
+import { useNewItemSuppliers } from '../composables/useNewItemSuppliers'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useSimilarItems } from '../composables/useSimilarItems'
 import { ITEM_FORM_FIELD_ORDER } from '../constants'
 import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
-import { itemFormDefaults, itemFormSchema, sameQuantity } from '../schemas/item-form.schema'
+import { itemFormDefaults, itemFormSchema, sameQuantity, supplierPriceMessage } from '../schemas/item-form.schema'
 import type { ItemFormValues } from '../types'
 
 const router = useRouter()
 const auth = useAuthStore()
 const { submit, isPending } = useCreateItem()
+const newSuppliers = useNewItemSuppliers()
+/** The unit changed and the typed prices were cleared (Inventory 59 §3). */
+const unitChanged = ref(false)
 const groupOptions = useGroupOptions()
 
 const formElement = useTemplateRef<HTMLFormElement>('formElement')
@@ -36,7 +41,13 @@ const form = useItemForm({
     if (isPending.value || blocked.value) return
     alert.value = null
     serverErrors.value = {}
-    const result = await submit(values)
+    // A price the API would refuse is caught here: the focus goes to its row (Inventory 59 §9.2)
+    const badPrice = newSuppliers.rows.value.findIndex((row) => supplierPriceMessage(row.price) !== null)
+    if (badPrice >= 0) {
+      await focusField(`suppliers[${badPrice}].price`)
+      return
+    }
+    const result = await submit(values, newSuppliers.rows.value)
     if (!result) return
     if ('item' in result) {
       savedName.value = result.item.name
@@ -44,8 +55,8 @@ const form = useItemForm({
     }
     alert.value = result.feedback.alert
     serverErrors.value = result.feedback.fields
+    // Without a field to focus, the live danger alert at the top scrolls itself into view (UI 19)
     if (result.feedback.focus) await focusField(result.feedback.focus)
-    else window.scrollTo({ top: 0 })
   },
   onSubmitInvalid: () => void focusFirstError(),
 })
@@ -66,6 +77,8 @@ const isAdmin = computed(() => auth.hasRole('admin'))
 // --- unit of measure (§9.2) ----------------------------------------------------------------
 watch(unit, (current, previous) => {
   if (!current) return
+  // The price is per display unit of the item: another unit means another price (D3)
+  if (previous && current !== previous && newSuppliers.clearPrices()) unitChanged.value = true
   if (previous && sameQuantity(current, previous)) return // kg ↔ g: only the suffixes change
   const choice = form.getFieldValue('initialUnit')
   if (choice?.kind !== 'package') form.setFieldValue('initialUnit', { kind: 'unit', unit: current })
@@ -111,6 +124,8 @@ async function registerAnother(): Promise<void> {
   savedName.value = null
   alert.value = null
   serverErrors.value = {}
+  newSuppliers.clear()
+  unitChanged.value = false
   form.reset(itemFormDefaults())
   window.scrollTo({ top: 0 })
   await focusField('name')
@@ -173,16 +188,33 @@ const successOpen = computed({
           <ItemStockSection :form="form" :server-errors="serverErrors" :submitted="submitted" @edited="clearServerError" />
           <hr class="border-divider" />
           <ItemPackagesSection :form="form" :server-errors="serverErrors" :submitted="submitted" @edited="clearServerError" />
+          <hr class="border-divider" />
+          <NewItemSuppliersSection
+            :rows="newSuppliers.rows.value"
+            :unit="unit"
+            :errors="serverErrors"
+            :at-limit="newSuppliers.atLimit.value"
+            :unit-changed="unitChanged"
+            @add="newSuppliers.add"
+            @remove="newSuppliers.remove"
+            @price="(id, value) => { newSuppliers.setPrice(id, value); unitChanged = false }"
+            @edited="clearServerError"
+          />
 
-          <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2) -->
-          <footer class="flex flex-col-reverse gap-3 border-t border-divider pt-6 sm:flex-row sm:justify-between">
-            <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
-              <BaseButton variant="secondary" @click="navigate">Cancelar</BaseButton>
-            </RouterLink>
-            <BaseButton type="submit" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
-          </footer>
         </div>
       </BaseCard>
+
+      <!-- Cancel loses only what was typed: no confirmation (Inventory 07 §2). The bar sticks to the window (UI 18) -->
+      <BaseActionBar class="mt-6" label="Ações do insumo">
+        <template #start>
+          <RouterLink v-slot="{ navigate }" :to="{ name: INVENTORY_OVERVIEW_ROUTE_NAME }" custom>
+            <BaseButton variant="secondary" size="sm" @click="navigate">Cancelar</BaseButton>
+          </RouterLink>
+        </template>
+        <template #end>
+          <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending" :disabled="blocked">Salvar Insumo</BaseButton>
+        </template>
+      </BaseActionBar>
     </form>
 
     <!-- Short labels, as the recipe one: the long "Sim, …" / "Não, …" pair did not fit one line of

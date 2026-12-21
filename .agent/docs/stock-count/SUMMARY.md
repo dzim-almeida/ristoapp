@@ -1,6 +1,6 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
+_Última atualização: 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
 **Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 34 do módulo concluídas, em `specs/stock-count/completed/`.
 
@@ -8,13 +8,14 @@ _Última atualização: 2026-12-14 (Stock-Count 37, cartões Completa e Parcial)
 
 | Área | Entrega | Specs |
 |------|---------|-------|
+| Leitura pública | `get_item_consumption` e `ItemConsumption` (consumo por ciclo validado, com e sem perdas) em `public.py`; o relatório passou a usar os mesmos auxiliares | 39 |
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
 | CMV por grupo (divisão) | A contagem completa é dividida em um cartão por grupo de insumo que conta no CMV (`inventory_group_id` no grupo congelado, migração `da9b1aaa41cd`) | 38 |
 | CMV por grupo (frontend) | Cartões Completa · Parcial na contagem avulsa e na rotina, aviso dos grupos que contam no CMV (com link para os grupos de insumo) e `COUNT_NO_CMV_GROUPS` | 37 |
 | CMV por grupo (backend) | Contagem completa, fechamento de ciclo e CMV pelos grupos de insumo que contam no CMV (Inventory 50); `COUNT_NO_CMV_GROUPS` | 35 e 36 (série dos grupos CMV) |
 | Grupos e rotinas | Grupos, rotinas com quatro frequências, agenda calculada na leitura, rotina "Todos os insumos" | 02, 03, 25, 26 |
 | Execução | Avulsa, por categoria, grupo ou item; composição congelada; ocorrência de rotina; atribuir e cancelar | 04 |
-| Medição | Parcelas por unidade ou embalagem, envio com movimento marcado, contagem cega para o estoquista | 05, 10 |
+| Medição | Parcelas por unidade ou fardo, envio com movimento marcado, contagem cega para o estoquista | 05, 10 |
 | Conferência | Recontagem (inclusive em lote), validação com pendências, causas em lista fechada, trilha de eventos | 06, 11, 19 |
 | Baixa | "Validar e baixar" grava a baixa do bruto e, pela etiqueta, do semi-preparado; estorno com senha | 15, 16, 17, 20, 22 |
 | Relatório | Consumo e CMV da semana, CMV por período, perdas declaradas, potes e faturamento | 18, 21, 23, 24, 27, 28 |

@@ -225,7 +225,7 @@ Sem auditoria na migração (como a 46, D4 de lá). Validação como a Inventory
     group: Mapped[InventoryGroup] = relationship(lazy="raise")
 ```
 
-`get_item` carrega `selectinload(InventoryItem.group)` junto com a categoria e as embalagens; `get_items_by_ids(with_category=True)` carrega os dois.
+`get_item` carrega `selectinload(InventoryItem.group)` junto com a categoria e os fardos; `get_items_by_ids(with_category=True)` carrega os dois.
 
 ### 6.3. Grupo e categoria do insumo — `services/items.py`
 

@@ -277,6 +277,16 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 | 5 | [Stock-Count 37 — Contagem completa ou parcial](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) | `stock-count` | Frontend | Concluída (2026-12-14) | 180, L3 |
 | 6 | [Stock-Count 38 — Contagem completa dividida pelos grupos de insumo](./completed/SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md) | `stock-count` | Backend + migração | Concluída (2026-12-14) | 180 (revisa a D2 da 35) |
 
+## Série de Compras, Onda 2 (em especificação)
+
+Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `stock_count` ganha o primeiro consumidor do `public.py`, o `purchasing`. O mapa da série, as dependências e as perguntas estão no [índice do `purchasing`](../purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 39 — Leitura pública do consumo por ciclo validado](./completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-18) | `get_item_consumption` no `public.py`: consumo e dias por insumo nos últimos ciclos validados (parcial, estornado e "nunca contado" definidos); o "consumo real" do relatório passa a vir do mesmo cálculo |
+| [Stock-Count 40 — Barra de ações nas telas de contagem](./completed/SPEC-40-FRONT-ACTION-BAR-STOCK-COUNT.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` nos formulários, na avulsa, na conferência e na progressão |
+| [Stock-Count 41 — Próximo grupo na medição e "Categorias" vira "Grupos"](./completed/SPEC-41-FRONT-MEASURE-NEXT-GROUP-STOCK-COUNT.md) | Frontend | Concluída (2026-12-19) | "Próximo grupo" (primário) e "Voltar ao progresso" no fim da medição; seção "Grupos" na progressão |
+
 ## Série da remodelagem da contagem (ADR-004, em escrita)
 
 [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisões 184 a 204) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Ordem na §5 do acordo, sem fase de design (decisão 203). As specs são escritas uma por vez e entram aqui ao serem entregues. Branch: `feat/stock-count-remodelagem`, um commit por spec.

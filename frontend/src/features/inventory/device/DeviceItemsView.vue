@@ -72,7 +72,7 @@ function saved(): void {
       <p class="text-sm text-text-muted">Os insumos da cozinha. Registre a perda pela linha do insumo.</p>
     </header>
 
-    <BaseAlert v-if="notice" data-part="items-notice" tone="success" live>{{ notice }}</BaseAlert>
+    <BaseAlert v-if="notice" floating data-part="items-notice" tone="success" live>{{ notice }}</BaseAlert>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <BaseField label="Buscar insumo">

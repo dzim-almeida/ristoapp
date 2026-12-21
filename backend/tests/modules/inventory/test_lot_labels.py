@@ -1,6 +1,7 @@
 """Labels and prints of a lot (Inventory 19 · cases 01 to 14; decisions 74, 77 and 80)."""
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
 import pytest
@@ -96,7 +97,10 @@ async def test_reprinting_keeps_the_lot_dates(db_session, client, as_admin, prin
 
     after = (await print_labels(lot, (await _portion(db_session, lot, 1)).id)).json()["data"]
 
-    assert (after["produced_at"], after["expires_at"]) == (before["produced_at"], before["expires_at"])
+    # Compare instants, not strings: once the print commits, the lot is reloaded from the
+    # database, and its offset follows the session time zone ("Z" vs "-03:00", same instant).
+    dates = ("produced_at", "expires_at")
+    assert [datetime.fromisoformat(after[key]) for key in dates] == [datetime.fromisoformat(before[key]) for key in dates]
 
 
 async def test_expired_lot_does_not_print(db_session, print_labels, molho, make_lot):

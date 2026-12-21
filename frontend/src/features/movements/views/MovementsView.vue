@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
+import { Plus, Upload } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
@@ -86,7 +87,14 @@ const auth = useAuthStore()
 // The route already keeps the cook out (decision 32); the buttons follow the same rule
 const canMove = computed(() => auth.hasRole('admin', 'stockist'))
 const newOpen = ref(false)
-const notice = ref<{ text: string; tone: 'success' | 'neutral' | 'danger' } | null>(null)
+const router = useRouter()
+// The import page leaves its confirmation in the history state of the redirect
+const importNotice = router.options.history.state.movementImportNotice
+const notice = ref<{ text: string; tone: 'success' | 'neutral' | 'danger' } | null>(
+  typeof importNotice === 'string' ? { text: importNotice, tone: 'success' } : null,
+)
+// A reload keeps the history state: the notice is cleared once it is read
+if (typeof importNotice === 'string') router.options.history.replace(router.currentRoute.value.fullPath, { movementImportNotice: undefined })
 
 // The old shortcuts ?novo=saida and ?novo=ajuste open nothing: the page says why (D4)
 const { refused } = useMovementPreset(canMove)
@@ -130,11 +138,14 @@ function onGone(text: string): void {
         <p class="mt-1 text-sm text-text-muted">{{ subtitle }}</p>
       </div>
       <div v-if="canMove" data-part="header-actions" class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <RouterLink v-slot="{ navigate }" :to="{ name: 'movimentacoes-importar' }" custom>
+          <BaseButton variant="secondary" :leading-icon="Upload" @click="navigate">Importar movimentações</BaseButton>
+        </RouterLink>
         <BaseButton :leading-icon="Plus" @click="newOpen = true">Nova movimentação</BaseButton>
       </div>
     </header>
 
-    <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+    <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"

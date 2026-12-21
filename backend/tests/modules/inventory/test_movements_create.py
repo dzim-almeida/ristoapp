@@ -255,10 +255,10 @@ async def test_purchase_takes_a_unit_or_a_package(box, move):
     neither = await move("purchase", "2", unit=None, cost={"unit_price": "1080.00"})
 
     assert [(detail["field"], detail["message"]) for detail in error(both)["details"]] == [
-        ("package_id", "Informe a unidade ou a embalagem, não as duas.")
+        ("package_id", "Informe a unidade ou o fardo, não os dois.")
     ]
     assert [(detail["field"], detail["message"]) for detail in error(neither)["details"]] == [
-        ("unit", "Informe a unidade ou a embalagem.")
+        ("unit", "Informe a unidade ou o fardo.")
     ]
 
 
@@ -271,7 +271,7 @@ async def test_packages_are_counted_whole(box, move):
     [detail] = error(half)["details"]
     assert (detail["field"], detail["message"]) == (
         "quantity",
-        "Informe a quantidade de embalagens sem casas decimais.",
+        "Informe a quantidade de fardos sem casas decimais.",
     )
     assert whole.status_code == 201
 

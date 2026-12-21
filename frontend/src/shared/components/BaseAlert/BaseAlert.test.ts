@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { ShieldCheck } from '@lucide/vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, nextTick, ref } from 'vue'
 
 import BaseAlert from './BaseAlert.vue'
 
@@ -90,5 +91,169 @@ describe('BaseAlert', () => {
     expect(wrapper.attributes('role')).toBe('status')
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['border-info-border', 'bg-info-soft']))
     expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
+  })
+
+  describe('scroll to the error (UI 19)', () => {
+    const scrollIntoView = vi.fn()
+
+    function place(top: number, bottom: number): void {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top, bottom } as DOMRect)
+      Element.prototype.scrollIntoView = scrollIntoView
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      scrollIntoView.mockClear()
+    })
+
+    it('scrolls a live danger alert that is out of sight under the header', () => {
+      // case 11
+      place(-300, -240)
+      mount(BaseAlert, { props: { tone: 'danger', live: true }, slots: { default: 'Erro ao salvar.' } })
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+    })
+
+    it('does not scroll when the alert is already in view', () => {
+      // case 12
+      place(120, 180)
+      mount(BaseAlert, { props: { tone: 'danger', live: true }, slots: { default: 'Erro ao salvar.' } })
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('scrolls an alert hidden behind the header', () => {
+      // case 13
+      place(20, 80)
+      mount(BaseAlert, { props: { tone: 'danger', live: true }, slots: { default: 'Erro ao salvar.' } })
+
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores alerts that are not live danger', () => {
+      // case 14
+      place(-300, -240)
+      mount(BaseAlert, { props: { tone: 'danger' }, slots: { default: 'Fixo' } })
+      mount(BaseAlert, { props: { tone: 'success', live: true }, slots: { default: 'Salvo' } })
+      mount(BaseAlert, { props: { tone: 'warning', live: true }, slots: { default: 'Atenção' } })
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('can be turned off with scroll=false', () => {
+      // case 15
+      place(-300, -240)
+      mount(BaseAlert, { props: { tone: 'danger', live: true, scroll: false }, slots: { default: 'Erro.' } })
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('scrolls again when the text changes, but not when it stays', async () => {
+      // case 16
+      place(-300, -240)
+      const message = ref('Primeiro erro.')
+      const other = ref(0)
+      const Host = defineComponent({
+        components: { BaseAlert },
+        setup: () => ({ message, other }),
+        template: '<BaseAlert tone="danger" live :data-n="other">{{ message }}</BaseAlert>',
+      })
+      mount(Host)
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+      other.value = 1
+      await nextTick()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+      message.value = 'Segundo erro.'
+      await nextTick()
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not move the page behind a dialog', () => {
+      // case 17
+      place(-300, -240)
+      const dialog = document.createElement('div')
+      dialog.setAttribute('role', 'dialog')
+      document.body.append(dialog)
+      mount(BaseAlert, { attachTo: dialog, props: { tone: 'danger', live: true }, slots: { default: 'Erro.' } })
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      dialog.remove()
+    })
+  })
+
+  describe('floating notice (UI 20)', () => {
+    const shown = (el: Element) => (el as HTMLElement).style.display !== 'none'
+
+    afterEach(() => vi.useRealTimers())
+
+    it('sits at the bottom center, above the action bar', () => {
+      // case 18
+      const wrapper = mount(BaseAlert, { props: { tone: 'success', live: true, floating: true }, slots: { default: 'Salvo.' } })
+
+      expect(wrapper.classes()).toEqual(expect.arrayContaining(['fixed', 'bottom-24', 'mx-auto', 'max-w-md', 'z-50']))
+      expect(wrapper.attributes('role')).toBe('status')
+    })
+
+    it('clears itself after the duration', async () => {
+      // case 19
+      vi.useFakeTimers()
+      const wrapper = mount(BaseAlert, { props: { tone: 'success', live: true, floating: true, duration: 3000 }, slots: { default: 'Salvo.' } })
+      expect(shown(wrapper.element)).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(2999)
+      expect(shown(wrapper.element)).toBe(true)
+      await vi.advanceTimersByTimeAsync(2)
+      expect(shown(wrapper.element)).toBe(false)
+      // the update caused by hiding does not bring it back
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(shown(wrapper.element)).toBe(false)
+    })
+
+    it('comes back with a new text and counts the time again', async () => {
+      // case 20
+      vi.useFakeTimers()
+      const message = ref('Primeiro.')
+      const Host = defineComponent({
+        components: { BaseAlert },
+        setup: () => ({ message }),
+        template: '<BaseAlert tone="success" live floating :duration="3000">{{ message }}</BaseAlert>',
+      })
+      const wrapper = mount(Host)
+      await vi.advanceTimersByTimeAsync(3500)
+      expect(shown(wrapper.element)).toBe(false)
+
+      message.value = 'Segundo.'
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown(wrapper.element)).toBe(true)
+      expect(wrapper.text()).toBe('Segundo.')
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(shown(wrapper.element)).toBe(true)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(shown(wrapper.element)).toBe(false)
+    })
+
+    it('is not a fixed alert: a non-floating alert never clears itself', async () => {
+      // case 21
+      vi.useFakeTimers()
+      const wrapper = mount(BaseAlert, { props: { tone: 'success', live: true }, slots: { default: 'Fixo.' } })
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(wrapper.text()).toBe('Fixo.')
+      expect(wrapper.classes()).not.toContain('fixed')
+    })
+
+    it('does not scroll a floating danger alert', () => {
+      // case 22
+      const scrollIntoView = vi.fn()
+      Element.prototype.scrollIntoView = scrollIntoView
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: -300, bottom: -240 } as DOMRect)
+      mount(BaseAlert, { props: { tone: 'danger', live: true, floating: true }, slots: { default: 'Erro.' } })
+
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      vi.restoreAllMocks()
+    })
   })
 })

@@ -16,6 +16,7 @@ import MovementDrawer from '../components/MovementDrawer.vue'
 import { MANUAL_MOVEMENT_GONE } from '../constants'
 import { COUNT_CONSUMPTION, OUTGOING, PRODUCTION_OUTPUT, SALE_CONSUMPTION, SUMMARY, movement, movementItem, page } from '../fixtures'
 import { movementsService } from '../service'
+import ImportMovementsView from './ImportMovementsView.vue'
 import MovementsView from './MovementsView.vue'
 
 let router: Router
@@ -25,7 +26,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => {}
 })
 
-async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin') {
+async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin', state?: { movementImportNotice: string }) {
   useAuthStore().setSession({
     access_token: 't',
     token_type: 'bearer',
@@ -36,10 +37,12 @@ async function mountMovementsView(path = '/movimentacoes', role: Role = 'admin')
     history: createMemoryHistory(),
     routes: [
       { path: '/movimentacoes', name: 'movimentacoes', component: { render: () => null } },
+      { path: '/movimentacoes/importar', name: 'movimentacoes-importar', component: { render: () => null } },
       { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
     ],
   })
   await router.push(path)
+  if (state) router.options.history.replace(path, state)
   wrapper = mount(
     { render: () => h(BaseTooltipProvider, () => h(MovementsView)) },
     {
@@ -217,6 +220,50 @@ describe('MovementsView', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
+  it('reviews a spreadsheet and confirms only the selected valid rows', async () => {
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    const post = vi.spyOn(http, 'post')
+      .mockResolvedValueOnce({ data: { data: {
+        headers: ['Tipo'], mapping: { type: 'Tipo' }, missing: [], file_hash: 'reviewed',
+        rows: [
+          { line: 2, status: 'valid', values: { type: 'Entrada', item: 'Farinha', quantity: '2', unit: 'kg' }, errors: [] },
+          { line: 3, status: 'invalid', values: { type: 'Ajuste', item: 'Farinha' }, errors: ['Tipo não permitido.'] },
+        ],
+      } } })
+      .mockResolvedValueOnce({ data: { data: { created: 1 } } })
+    await mountMovementsView()
+    await wrapper!.findAll('button').find((button) => button.text() === 'Importar movimentações')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('movimentacoes-importar')
+    wrapper!.unmount()
+    wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(ImportMovementsView)) }, {
+      attachTo: document.body,
+      global: { plugins: [router, VueQueryPlugin] },
+    })
+    const view = wrapper.element
+    const input = view.querySelector('input[type="file"]')!
+    Object.defineProperty(input, 'files', { value: [new File(['Tipo'], 'movimentos.csv')] })
+    input.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(view.textContent).toContain('Tipo não permitido.')
+    const button = (label: string) => [...view.querySelectorAll('button')].find((node) => node.textContent?.trim() === label)!
+    button('Selecionar válidas').click()
+    await flushPromises()
+    button('Cadastrar 1 movimentação').click()
+    await flushPromises()
+    expect(post.mock.calls[1]?.[0]).toBe('/inventory/movements/import/confirm')
+    expect((post.mock.calls[1]?.[1] as FormData).get('lines')).toBe('[2]')
+    expect(router.currentRoute.value.name).toBe('movimentacoes')
+    expect(router.options.history.state.movementImportNotice).toBe('1 movimentação importada.')
+  })
+
+  it('shows the import notice once and clears it from the history', async () => {
+    vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+    await mountMovementsView('/movimentacoes', 'admin', { movementImportNotice: '2 movimentações importadas.' })
+    expect(wrapper!.text()).toContain('2 movimentações importadas.')
+    expect(router.options.history.state.movementImportNotice).toBeUndefined()
+  })
+
   it('reverses from the row menu and says so', async () => {
     // Transactions 07 · case 13
     vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([OUTGOING]))
@@ -280,6 +327,18 @@ describe('MovementsView', () => {
 
       expect(list.mock.calls.at(-1)![0]).toMatchObject({ origin: 'sales' })
       expect(router.currentRoute.value.query).toMatchObject({ origem: 'vendas' })
+    })
+
+    it('filters by the purchase origin and writes it in the URL', async () => {
+      // Transactions 22 · case 02
+      const list = vi.spyOn(movementsService, 'listMovements').mockResolvedValue(page([]))
+      await mountMovementsView()
+
+      filterSelect('Filtrar por origem').vm.$emit('update:modelValue', 'purchasing')
+      await flushPromises()
+
+      expect(list.mock.calls.at(-1)![0]).toMatchObject({ origin: 'purchasing' })
+      expect(router.currentRoute.value.query).toMatchObject({ origem: 'compras' })
     })
 
     it('filters by a new type and writes it in the URL', async () => {

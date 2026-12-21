@@ -23,7 +23,7 @@
 Criar o módulo `inventory` no backend com as duas primeiras tabelas da fase 1:
 
 - **`inventory_categories`:** categorias de insumo de cada restaurante, com cadastro, renomeação, inativação, reativação, exclusão e as categorias sugeridas;
-- **`inventory_audit_logs`:** log de auditoria somente-inserção (decisão 2), protegido por trigger no banco (decisão 3), usado já pelas categorias e, nas próximas specs, pelos insumos e embalagens.
+- **`inventory_audit_logs`:** log de auditoria somente-inserção (decisão 2), protegido por trigger no banco (decisão 3), usado já pelas categorias e, nas próximas specs, pelos insumos e fardos.
 
 Ler categorias é permitido a todos os papéis; escrever, só ao admin (decisão 16).
 
@@ -400,7 +400,7 @@ class InventoryAuditLog(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
 - Enums em `VARCHAR` + `CHECK` com nome, nunca `ENUM` do Postgres (decisão 1). Os `CheckConstraint` viram `ck_inventory_audit_logs_entity_type_valid` e `ck_inventory_audit_logs_action_valid` pela `NAMING_CONVENTION`.
 - `InventoryAuditLog` não usa o `TimestampMixin`: um registro imutável não tem `updated_at`.
 - `created_by` (do `AuditMixin`) é quem fez a alteração; `actor_name` guarda o nome dele naquele momento.
-- `entity_id` **não** tem chave estrangeira: aponta para categoria, insumo ou embalagem, e o registro sobrevive à exclusão física da entidade.
+- `entity_id` **não** tem chave estrangeira: aponta para categoria, insumo ou fardo, e o registro sobrevive à exclusão física da entidade.
 - `company_id` e `created_by` com `ON DELETE RESTRICT` (mixins): empresa e usuário com histórico não são apagados (comentário do `base.py`).
 - O índice composto atende a leitura do histórico de uma entidade (Inventory 04).
 

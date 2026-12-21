@@ -6,10 +6,9 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import {
   BaseAlert, BaseBadge, BaseButton, BaseCheckbox, BaseField, BaseSelect, BaseTable, BaseTableFooter,
-  type TableColumn,
+  ImportFileUpload, type TableColumn,
 } from '@/shared/components'
 
-import ImportItemsUpload from '../components/ImportItemsUpload.vue'
 import { hasPendingLimits, useItemImport } from '../composables/useItemImport'
 import { GROUPS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
 
@@ -131,7 +130,7 @@ function columnError(field: string): string | undefined {
           Baixar modelo CSV
         </BaseButton>
       </div>
-      <ImportItemsUpload :file="file" :reading="reading" :disabled="busy" :error="uploadError" @choose="choose" />
+      <ImportFileUpload :file="file" :reading="reading" :disabled="busy" :error="uploadError" @choose="choose" />
     </section>
 
     <section v-if="preview" aria-labelledby="import-columns-title" class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">

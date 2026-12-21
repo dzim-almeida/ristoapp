@@ -6,7 +6,14 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 import { BaseButton, BaseDrawer } from '@/shared/components'
 
-import { COUNT_NOT_REVERSIBLE, LOT_ROUTE_NAME, PRODUCTION_NOT_REVERSIBLE, SALE_NOT_REVERSIBLE, UNIT_LABELS } from '../constants'
+import {
+  COUNT_NOT_REVERSIBLE,
+  LOT_ROUTE_NAME,
+  PRODUCTION_NOT_REVERSIBLE,
+  PURCHASE_NOT_REVERSIBLE,
+  SALE_NOT_REVERSIBLE,
+  UNIT_LABELS,
+} from '../constants'
 import type { Movement } from '../types'
 import {
   formatAbsoluteMoney,
@@ -42,8 +49,17 @@ const notReversibleNote = computed(() => {
   if (movement?.origin === 'production') return PRODUCTION_NOT_REVERSIBLE
   if (movement?.origin === 'sales') return SALE_NOT_REVERSIBLE
   if (movement?.origin === 'stock_count') return COUNT_NOT_REVERSIBLE
+  if (movement?.origin === 'purchasing') return PURCHASE_NOT_REVERSIBLE
   return null
 })
+
+const REFERENCE_LABELS = {
+  sales: 'Lançamento de vendas',
+  stock_count: 'Contagem',
+  purchasing: 'Compra',
+  production: 'Ordem de produção',
+} as const
+const referenceLabel = (origin: keyof typeof REFERENCE_LABELS): string => REFERENCE_LABELS[origin]
 
 const description = computed(() => (movement ? `${movement.code} · ${formatDateTime(movement.effective_at)}` : ''))
 const balanceAfter = computed(() =>
@@ -79,7 +95,7 @@ const balanceAfter = computed(() =>
       <dd class="text-text-body">{{ movement.actor_name }}</dd>
       <template v-if="movement.reference && movement.origin">
         <dt data-part="reference-label" class="text-text-muted">
-          {{ movement.origin === 'sales' ? 'Lançamento de vendas' : movement.origin === 'stock_count' ? 'Contagem' : 'Ordem de produção' }}
+          {{ referenceLabel(movement.origin) }}
         </dt>
         <dd>
           <MovementReference :reference="movement.reference" :origin="movement.origin" class="font-semibold" />

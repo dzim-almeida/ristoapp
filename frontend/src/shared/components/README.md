@@ -17,8 +17,10 @@ As telas importam daqui pelo barrel: `import { BaseButton } from '@/shared/compo
 | `BaseProgress` | Barra de progresso acessível (`role="progressbar"`, rótulo obrigatório); o texto da porcentagem é da tela (UI 17) |
 | `BaseDialog`, `BaseConfirmDialog`, `BaseDrawer`, `BaseDropdownMenu`, `BaseTooltip` | Sobreposições |
 | `BaseFilterBar` | Barra de busca e filtros (e uma ação no fim): uma linha quando cabe; senão a busca na largura total e os filtros embaixo (UI 15) |
+| `BaseActionBar` | Barra de ações no fim da página: cartão que gruda no fim da janela enquanto a página é mais alta (`sticky bottom-4`), com os espaços `start` (saída ou ação destrutiva), `status` (texto curto, `aria-live`) e `end` (ações de avanço); `sticky=false` a deixa no fluxo (UI 18) |
 | `BaseTableFooter` | Rodapé da tabela: "Exibindo 1 a 10 de 124 insumos", uma nota opcional e a paginação (UI 15) |
 | `BaseTable`, `BasePagination`, `BaseBadge`, `BaseStatCard`, `BaseCard`, `BaseAvatar`, `BaseIconTile`, `BaseSectionHeader`, `BaseEmptyState`, `BaseBreadcrumb`, `BaseAlert` | Exibição de dados e estruturas de página |
+| `ImportFileUpload` | Envio de planilha CSV ou Excel (arrastar ou escolher), usado pela importação de insumos e de movimentações; o limite de linhas vem de `maxRows` |
 | `BaseSkeleton`, `BaseSpinner` | Carregamento |
 | `BaseQrCode`, `BaseQrScanner`, `BaseLabel` | QR Code, leitura por câmera e etiqueta sanitária de 60 x 40 mm (genérica: a feature monta as linhas) |
 | `BrandLogo` | Marca |

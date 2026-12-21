@@ -12,7 +12,7 @@ import {
 import { authRoutes } from '@/features/auth/route'
 import type { Role } from '@/features/auth/types'
 import { dashboardRoutes } from '@/features/dashboard/route'
-import { inventoryDeviceRoutes, inventoryRoutes } from '@/features/inventory/route'
+import { createInventoryRoutes, inventoryDeviceRoutes } from '@/features/inventory/route'
 import { movementsRoutes } from '@/features/movements/route'
 import {
   operationalAccountRoutes,
@@ -20,7 +20,7 @@ import {
   operationalSettingsRoutes,
 } from '@/features/operational/route'
 import { DEVICE_PRODUCTION_HOME_ROUTE_NAME, productionDeviceRoutes, productionRoutes } from '@/features/production/route'
-import { purchasingRoutes } from '@/features/purchasing/route'
+import { purchasingRoutes, supplierRedirectRoutes } from '@/features/purchasing/route'
 import { recipesDeviceRoutes, recipesRoutes } from '@/features/recipes/route'
 import { salesRoutes } from '@/features/sales/route'
 import { createSettingsRoutes } from '@/features/settings/route'
@@ -59,7 +59,7 @@ const appShellRoute: RouteRecordRaw = {
   children: [
     { path: '', redirect: { name: HOME_ROUTE_NAME } },
     ...dashboardRoutes,
-    ...inventoryRoutes,
+    ...createInventoryRoutes(supplierRedirectRoutes),
     ...recipesRoutes,
     ...productionRoutes,
     ...movementsRoutes,

@@ -210,6 +210,18 @@ describe('InventoryView', () => {
     expect(router.currentRoute.value.fullPath).toBe('/estoque/grupos')
   })
 
+  it.each(['admin', 'stockist', 'cook'] as const)('does not show a "Fornecedores" button to %s (it moved to Compras)', async (role) => {
+    // Purchasing 14 · case 16
+    vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))
+
+    await mountView('/estoque', role)
+
+    const labels = wrapper!.findAll('[data-part="header-actions"] button').map((b) => b.text())
+    expect(labels).not.toContain('Fornecedores')
+    expect(labels).toContain('Grupos')
+    if (role !== 'cook') expect(labels).toEqual(expect.arrayContaining(['Importar insumos', 'Novo Insumo']))
+  })
+
   it('shows the notice of the registration once and removes it from the history', async () => {
     // Inventory 07 · case 44
     vi.spyOn(inventoryService, 'listItems').mockResolvedValue(page([item(1)]))

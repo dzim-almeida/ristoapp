@@ -145,7 +145,7 @@ O tamanho `default` e o tom `success` no `default` seguem o padrão de hoje: o t
 
 ## 7. Stories
 
-- `BaseSegmentedControl`: "Texto longo" ("Preço por Caixa de papelão com 24 unidades de 1 kg" / "Valor total das embalagens", numa largura de 320 px).
+- `BaseSegmentedControl`: "Texto longo" ("Preço por Caixa de papelão com 24 unidades de 1 kg" / "Valor total dos fardos", numa largura de 320 px).
 - `BaseDrawer`: a story do `panel` sem a dica aberta.
 - `BaseIconTile`: as três aparências nos cinco tons.
 - `BaseStatCard`: os quatro tons, com e sem `suffix`.
@@ -196,4 +196,4 @@ O tamanho `default` e o tom `success` no `default` seguem o padrão de hoje: o t
 1. **`BaseStatCard` no app inteiro: sim**, nas quatro telas (Visão Geral, detalhe do insumo, Movimentações e Equipe). O tom verde (`success`) entra só em Movimentações; as outras telas mantêm os tons de hoje.
 2. **Dica "Fechar":** aparece ao passar o mouse e no foco pelo Tab; nunca sozinha ao abrir o painel.
 3. **Campos:** continuam com 44 px e texto de 14 px.
-4. O corte com "…" (§6.1) é para o nome da embalagem no alternador de preço da Entrada (Transactions 09).
+4. O corte com "…" (§6.1) é para o nome do fardo no alternador de preço da Entrada (Transactions 09).

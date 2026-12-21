@@ -2,6 +2,27 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
+Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
+
+## 2026-12-19 — Barra de ações e próximo grupo na medição (Stock-Count 40 e 41)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- Medição: "Próximo grupo" (primário, abre quando o grupo está todo contado ou excluído) e "Voltar ao progresso" (secundário) no fim de cada grupo; no último grupo só o voltar.
+- Perguntar antes de trocar de grupo com medição não salva.
+### Alterado
+- Formulários de grupo e rotina, contagem avulsa, conferência e progressão usam a `BaseActionBar` (flutua também no desktop); a ação primária da progressão sai do cabeçalho.
+- A seção "Categorias" da progressão e os textos "nesta categoria" da medição passam a "Grupos" e "neste grupo".
+
+## 2026-12-18 — Stock-Count 39: leitura pública do consumo por ciclo validado (backend)
+**Módulos afetados:** stock-count (backend). Sem rota, migração ou campo novo.
+### Adicionado
+- `get_item_consumption` e `ItemConsumption` no `public.py`, o primeiro contrato do módulo: consumo (sem entradas nem perdas), dias e ciclos por insumo, na janela dos últimos ciclos validados que somam `min_window_days`. Ciclo por insumo; contagem estornada não é corte; insumo contado uma vez, ou com janela de menos de 1 dia, fica de fora. Duas consultas, qualquer que seja o número de insumos. Lido pelo `purchasing` (Insumos importantes).
+### Alterado
+- `services/report.py` passa a usar `consumed_quantity` e `consumed_value` de `services/consumption.py`; o relatório não muda.
+### Verificado
+- 17 testes novos (casos 01 a 16, com o 11 em dois) e a suíte do backend (ver o resumo da sessão).
+
 ## 2026-12-14 — Stock-Count 38: contagem completa dividida pelos grupos de insumo (backend)
 **Módulos afetados:** stock-count (backend + migração `da9b1aaa41cd`), inventory (leitura pública). Sem rota ou campo novo.
 ### Alterado

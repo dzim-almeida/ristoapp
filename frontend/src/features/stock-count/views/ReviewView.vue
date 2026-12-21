@@ -6,7 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
 
 import AssignDialog from '../components/AssignDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
@@ -308,7 +308,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         <ExecutionActions :execution="execution" is-admin :is-responsible="false" @assign="assignOpen = true" @cancel="cancelOpen = true" />
       </header>
 
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <ReviewHeaderCards :execution="execution" :pendings="pendings.data.value ?? null" :labels="labels" />
       <BaseAlert v-if="pendings.isError.value" data-part="pendings-error" tone="danger" live>
@@ -387,17 +387,16 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         @retry="events.refetch()"
       />
 
-      <!-- "Validar e baixar" closes the screen: a bar fixed at the foot (pending item 4) -->
-      <div
-        data-part="primary-action"
-        class="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
-      >
-        <p data-part="validate-hint" class="text-sm text-text-muted">{{ validateHint }}</p>
-        <BaseButton v-if="marked.length > 0" data-part="request-recount" :leading-icon="RefreshCw" class="w-full sm:w-auto" @click="openRecountBatch">
-          Pedir recontagem ({{ marked.length }})
-        </BaseButton>
-        <BaseButton v-else :leading-icon="CircleCheck" :disabled="validateBlocked" class="w-full sm:w-auto" @click="openValidate">Validar e baixar</BaseButton>
-      </div>
+      <!-- "Validar e baixar" closes the screen: the bar sticks to the foot of the window (pending item 4, UI 18) -->
+      <BaseActionBar data-part="primary-action" label="Ações da conferência">
+        <template #status><span data-part="validate-hint">{{ validateHint }}</span></template>
+        <template #end>
+          <BaseButton v-if="marked.length > 0" size="sm" data-part="request-recount" :leading-icon="RefreshCw" @click="openRecountBatch">
+            Pedir recontagem ({{ marked.length }})
+          </BaseButton>
+          <BaseButton v-else size="sm" :leading-icon="CircleCheck" :disabled="validateBlocked" @click="openValidate">Validar e baixar</BaseButton>
+        </template>
+      </BaseActionBar>
 
       <PendingsDrawer
         v-model:open="pendingsOpen"

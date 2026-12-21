@@ -77,7 +77,7 @@ Erros com texto: `RECEIVED_AT_IN_FUTURE` "A data do recebimento não pode estar 
 
 ### 5.2. Nova Entrada (J02)
 
-Título "Nova Entrada", subtítulo "Compra ou recebimento de insumo bruto.". Campos: Insumo (só bruto), Quantidade, Embalagem, Custo total (com "R$ X por kg"), "Recebida em" (data) e Hora (padrão: agora) e Motivo. Dica: "A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro." Aviso: "Saída, Perda e Ajuste saíram: o bruto só baixa na contagem. Para corrigir um saldo, faça uma contagem avulsa do insumo." Botões "Cancelar" e "Registrar entrada".
+Título "Nova Entrada", subtítulo "Compra ou recebimento de insumo bruto.". Campos: Insumo (só bruto), Quantidade, Fardo, Custo total (com "R$ X por kg"), "Recebida em" (data) e Hora (padrão: agora) e Motivo. Dica: "A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro." Aviso: "Saída, Perda e Ajuste saíram: o bruto só baixa na contagem. Para corrigir um saldo, faça uma contagem avulsa do insumo." Botões "Cancelar" e "Registrar entrada".
 
 Data no futuro: erro no campo antes de enviar. No sucesso, se `received_at` ≤ `last_counted_at` do insumo, o toast diz "Entrada registrada. Ela foi recebida antes do corte de DD/MM, que já foi validado: a diferença aparece na contagem seguinte."; senão, "Entrada registrada.".
 

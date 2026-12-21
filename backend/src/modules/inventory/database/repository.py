@@ -3,6 +3,7 @@ and none of them commits: the transaction belongs to the use case."""
 
 import re
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -497,6 +498,22 @@ async def get_items_by_ids(
     return list(await session.scalars(stmt))
 
 
+async def lock_items_by_ids(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> list[InventoryItem]:
+    """FOR UPDATE on several items in one query, ordered by id: two callers locking overlapping sets
+    in opposite orders never wait for each other (Inventory 53 §6.2.5). Unknown ids and other
+    companies' are left out."""
+    stmt = (
+        select(InventoryItem)
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
+        .order_by(InventoryItem.id)
+        .with_for_update(of=InventoryItem)
+        .execution_options(populate_existing=True)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def search_item_ids(
     session: AsyncSession, *, company_id: uuid.UUID, normalized_search: str, limit: int
 ) -> list[uuid.UUID]:
@@ -868,7 +885,11 @@ async def summary_totals(
     )
     # A line reversed by hand is its own reversal; the lines of a document share its reference
     reversal_key = case(
-        (reversal_lines.c.origin.is_(None), cast(reversal_lines.c.id, Text)),
+        # A purchasing line is reversed by item (purchasing decision 17), like a manual one (Inventory 54 D8)
+        (
+            or_(reversal_lines.c.origin.is_(None), reversal_lines.c.origin == StockOrigin.PURCHASING),
+            cast(reversal_lines.c.id, Text),
+        ),
         else_=reversal_lines.c.origin + ":" + cast(reversal_lines.c.reference_id, Text),
     )
     reversals = select(func.count(func.distinct(reversal_key))).select_from(reversal_lines)
@@ -2135,3 +2156,45 @@ async def get_label_uses(
         return {}
     stmt = select(StockLabelUse).where(StockLabelUse.company_id == company_id, StockLabelUse.id.in_(use_ids))
     return {use.id: use for use in await session.scalars(stmt)}
+
+
+@dataclass(frozen=True, slots=True)
+class LastPurchaseRow:
+    item_id: uuid.UUID
+    unit_cost: Decimal
+    received_at: datetime
+    quantity: Decimal  # base units, of the same Entrada (Inventory 55 Revision 3)
+    supplier_id: uuid.UUID | None  # the latest Entrada with a supplier, maybe an older line
+
+
+async def last_purchases(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
+) -> list[LastPurchaseRow]:
+    """The latest Entrada not reversed of each item, by ledger order (Inventory 55 §6.2), and the
+    supplier of the latest one that had a supplier. Two queries, whatever the number of items."""
+    if not item_ids:
+        return []
+    reversal = aliased(StockMovement)
+    base = (
+        select(
+            StockMovement.item_id,
+            StockMovement.unit_cost,
+            StockMovement.effective_at,
+            StockMovement.supplier_id,
+            StockMovement.quantity,
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id.in_(list(item_ids)),
+            StockMovement.movement_type == "purchase",
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .distinct(StockMovement.item_id)
+        .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
+    )
+    latest = (await session.execute(base)).tuples().all()
+    with_supplier = (await session.execute(base.where(StockMovement.supplier_id.is_not(None)))).tuples().all()
+    suppliers = {row[0]: row[3] for row in with_supplier}
+    return [
+        LastPurchaseRow(item_id, cost, at, quantity, suppliers.get(item_id)) for item_id, cost, at, _, quantity in latest
+    ]

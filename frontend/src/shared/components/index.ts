@@ -1,6 +1,7 @@
 // Base components of the design system (UI-01 to UI-09, UI 11 to 13, UI 17, NAV-01). Screens import from here:
 // import { BaseButton, BaseField, BaseInput } from '@/shared/components'
 
+export { default as BaseActionBar } from './BaseActionBar/BaseActionBar.vue'
 export { default as BaseAlert } from './BaseAlert/BaseAlert.vue'
 export type { AlertTone } from './BaseAlert/BaseAlert.vue'
 export { default as BaseAvatar } from './BaseAvatar/BaseAvatar.vue'
@@ -83,6 +84,7 @@ export { default as BaseTextarea } from './BaseTextarea/BaseTextarea.vue'
 export { default as BaseTooltip } from './BaseTooltip/BaseTooltip.vue'
 export type { TooltipSide } from './BaseTooltip/BaseTooltip.vue'
 export { default as BaseTooltipProvider } from './BaseTooltip/BaseTooltipProvider.vue'
+export { default as ImportFileUpload } from './ImportFileUpload/ImportFileUpload.vue'
 export { default as OperatorGrid } from './OperatorGrid/OperatorGrid.vue'
 export { default as OperatorStep } from './OperatorStep/OperatorStep.vue'
 export { default as OperatorStrip } from './OperatorStrip/OperatorStrip.vue'

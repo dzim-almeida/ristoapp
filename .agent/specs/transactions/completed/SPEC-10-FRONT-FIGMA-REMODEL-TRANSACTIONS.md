@@ -8,7 +8,7 @@
 | Bloqueia     | — |
 | Referência   | Documento de remodelação do usuário (2026-10-14); Figma `Movimentações (Light)` (`317-1186`) e `Entrada de Estoque` / `Saída de Estoque` (`317-585`, `317-2`) ([`LINKS.md`](../../../docs/transactions/figma/LINKS.md)); acordo, decisões 27, 33, 34 (revisada aqui) e 41 |
 
-> **Revisão 1 (2026-10-14) — implementação e validação contra o Figma:** (1) **Atalhos como etiquetas cinza de 24 px** (`h-6 rounded-lg bg-surface-subtle text-2xs`), não `BaseButton size="sm"`: a comparação com o Figma (`317:1112`) mostrou botões brancos de 36 px no lugar das etiquetas pequenas. 24 px é o alvo mínimo do AA. (2) **`BaseStatCard` com `gap-2`** entre o texto e o ícone (ajuste da UI-07): com `gap-4`, "ESTORNOS REALIZADOS" saía cortado; agora os rótulos têm as larguras do Figma (125, 102, 137 e 143 px). (3) O caso 01 compara números (`compareDecimal`): o atalho devolve a quantidade com as casas do campo ("7.000" em kg, "3" em embalagens). (4) A prévia é lida como uma frase: um ponto escondido (`sr-only`) separa "Entrada calculada: +15 kg" de "Novo saldo: 60,5 kg"; os testes das Transactions 06 e 09 passaram a esse texto. (5) O quadro de valor é um só para os três casos (`box` em `MovementCostSection`); no modo "Valor total" da Entrada, o valor à direita é o total digitado. (6) Validação no Storybook pelo Figma MCP: cards em x = 288, 532, 776 e 1.020, com 228 px, como o Figma; modal com o quadro do saldo (84 px; Figma 80), prévia (38; 40), valor (66; 64) e aviso (87; 84); nada passa da largura do painel; Saída com prévia e "R$" vermelhos. Axe sem violações em 5 stories da página e do modal. **Achado fora do escopo:** com o insumo escolhido, o `BaseCombobox` (UI-06) deixa `aria-activedescendant` apontando para uma sugestão que já saiu da tela (axe `aria-valid-attr-value`).
+> **Revisão 1 (2026-10-14) — implementação e validação contra o Figma:** (1) **Atalhos como etiquetas cinza de 24 px** (`h-6 rounded-lg bg-surface-subtle text-2xs`), não `BaseButton size="sm"`: a comparação com o Figma (`317:1112`) mostrou botões brancos de 36 px no lugar das etiquetas pequenas. 24 px é o alvo mínimo do AA. (2) **`BaseStatCard` com `gap-2`** entre o texto e o ícone (ajuste da UI-07): com `gap-4`, "ESTORNOS REALIZADOS" saía cortado; agora os rótulos têm as larguras do Figma (125, 102, 137 e 143 px). (3) O caso 01 compara números (`compareDecimal`): o atalho devolve a quantidade com as casas do campo ("7.000" em kg, "3" em fardos). (4) A prévia é lida como uma frase: um ponto escondido (`sr-only`) separa "Entrada calculada: +15 kg" de "Novo saldo: 60,5 kg"; os testes das Transactions 06 e 09 passaram a esse texto. (5) O quadro de valor é um só para os três casos (`box` em `MovementCostSection`); no modo "Valor total" da Entrada, o valor à direita é o total digitado. (6) Validação no Storybook pelo Figma MCP: cards em x = 288, 532, 776 e 1.020, com 228 px, como o Figma; modal com o quadro do saldo (84 px; Figma 80), prévia (38; 40), valor (66; 64) e aviso (87; 84); nada passa da largura do painel; Saída com prévia e "R$" vermelhos. Axe sem violações em 5 stories da página e do modal. **Achado fora do escopo:** com o insumo escolhido, o `BaseCombobox` (UI-06) deixa `aria-activedescendant` apontando para uma sugestão que já saiu da tela (axe `aria-valid-attr-value`).
 
 ---
 
@@ -52,7 +52,7 @@ Aplicar o documento de remodelação do usuário nas duas telas de Movimentaçõ
 | Cards "Como realizar um estorno?" e "Motivos de perda" | Saem os dois | Documento do usuário, item 3; o segundo já tinha saído (decisão 33) |
 | Cartões de tipo com ícone à esquerda e borda forte | `compact` da UI-07; Ajuste continua violeta | Documento do usuário: "a cor para a opção AJUSTE pode ser mantida" |
 | Quadro "Saldo em estoque atual: **45.50 kg**" (selo branco) e "Custo médio: **R$ 89,90 / kg**" | Igual, mais "Última compra" na mesma linha do custo médio | Decisão 23; o selo some no fundo cinza hoje |
-| "Quantidade da movimentação" com "Unidade selecionada: KG" à direita | Igual; com embalagem, "Unidade selecionada: Caixa 12 kg" | — |
+| "Quantidade da movimentação" com "Unidade selecionada: KG" à direita | Igual; com fardo, "Unidade selecionada: Caixa 12 kg" | — |
 | Quadro "✓ Entrada calculada: **+15.00 kg** · Novo saldo: **60.50 kg**" (verde) e "↙ Saída calculada: **-10.00 kg** · Novo saldo projetado: **35.50 kg**" (vermelho) | Igual, sem zeros à direita, "Novo saldo" nos dois | Decisão 34 revisada (sem zeros) |
 | Atalhos "+1.0 +5.0 +10.0 +25.0 Zerar" (Entrada) e "-1.0 -5.0 -10.0 Tudo Zerar" (Saída) | "+1 +5 +10 +25 Zerar" nas entradas; "-1 -5 -10 Tudo Zerar" nas baixas | Documento do usuário; sem zeros à direita |
 | Quadro "R$ · Valor Total da Entrada · 15,00 kg × R$ 89,90 · **R$ 1.348,50** · Custo atualizado" | Igual, com a conta sem zeros à direita | — |
@@ -142,8 +142,8 @@ Sem mudança.
 ### 9.4. `MovementQuantityField`
 
 **Rótulos:**
-- O rótulo do campo passa a ser "Quantidade da movimentação"; com embalagem, "Quantidade de embalagens".
-- À direita do rótulo, "Unidade selecionada:" com um selo (`bg-surface-subtle text-2xs font-semibold uppercase`) mostrando "KG", ou o nome da embalagem cortado com reticências.
+- O rótulo do campo passa a ser "Quantidade da movimentação"; com fardo, "Quantidade de fardos".
+- À direita do rótulo, "Unidade selecionada:" com um selo (`bg-surface-subtle text-2xs font-semibold uppercase`) mostrando "KG", ou o nome do fardo cortado com reticências.
 - Sai o título de seção "Quantidade" do `MovementDrawer`.
 
 **Quadro da prévia** (`data-part="preview"`, `aria-live="polite"`; Figma `317:1104` e `317:506`), `rounded-xl border px-3 py-2.5 text-xs`, com duas partes:
@@ -154,7 +154,7 @@ Sem mudança.
 | Saída, Perda e Ajuste para retirar | `bg-danger-soft border-danger-border/60 text-danger-text` | `ArrowDownLeft` | "Saída calculada: **-10 kg**" ("Perda calculada", "Ajuste calculado") | "Novo saldo: **35,5 kg**" |
 | Saldo insuficiente | Vermelho, como acima | `CircleAlert` | "Saldo insuficiente: disponível 45,5 kg" | — |
 
-- Com embalagem: "Entrada calculada: **+2 Caixa 12 kg (24 kg)**".
+- Com fardo: "Entrada calculada: **+2 Caixa 12 kg (24 kg)**".
 - Sem quantidade, o quadro não aparece.
 - O texto lido pelo leitor de tela é a frase inteira: "Entrada calculada: +15 kg. Novo saldo: 60,5 kg".
 
@@ -163,7 +163,7 @@ Sem mudança.
 - nas baixas: "-1", "-5", "-10", "Tudo" e "Zerar".
 
 Comportamento:
-- Cada número **soma** à quantidade digitada, na unidade ou embalagem escolhida (`applyShortcut`): com 2 caixas, "+1" dá 3 caixas.
+- Cada número **soma** à quantidade digitada, na unidade ou fardo escolhida (`applyShortcut`): com 2 caixas, "+1" dá 3 caixas.
 - "Zerar" limpa o campo.
 - "Tudo" é o de hoje.
 - Desabilitados sem insumo.
@@ -184,7 +184,7 @@ Comportamento:
 1. Tipo
 2. Insumo e quadro do saldo
 3. Direção (só no Ajuste)
-4. Tipo de embalagem / unidade
+4. Fardo / unidade
 5. Quantidade, prévia e atalhos
 6. Custo
 7. Motivo
@@ -230,10 +230,10 @@ Sem mudança.
 
 - [x] Página sem o cabeçalho do histórico e sem o card de ajuda; quatro cards numa linha a 1.280 px, com a Entrada em verde.
 - [x] Modal com a ordem, os quadros, os atalhos e o aviso da §9, conferido no Storybook contra o Figma pelo Figma MCP (skill `design` §3) nos frames de Entrada e Saída.
-- [x] Atalhos somam na unidade ou embalagem escolhida; "Zerar" limpa; "Tudo" continua igual.
+- [x] Atalhos somam na unidade ou fardo escolhida; "Zerar" limpa; "Tudo" continua igual.
 - [x] Axe sem violações nas stories da página e do modal.
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
-- [x] Conferido no navegador com a API (skill `verify`): uma Entrada por embalagem com atalho e uma Saída. **Feito em 2026-10-14** (fluxos 1 a 5 no `CHANGELOG.md` do módulo).
+- [x] Conferido no navegador com a API (skill `verify`): uma Entrada por fardo com atalho e uma Saída. **Feito em 2026-10-14** (fluxos 1 a 5 no `CHANGELOG.md` do módulo).
 
 ## 15. Casos de teste
 
