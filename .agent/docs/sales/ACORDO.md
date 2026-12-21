@@ -1,12 +1,12 @@
 # Acordo — `sales` (vendas e baixa de estoque)
 
-_Atualizado em 2026-11-19 · Status: **fechado**. Aprovados pelo usuário: ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 e os textos e estados de tela. Implementação autorizada sem os frames que faltavam._
+_Atualizado em 2026-11-19 · Status: **fechado**. Aprovados pelo usuário: ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §5.4 e os textos e estados de tela. Implementação autorizada sem os frames que faltavam._
 
 > **Revisão (2026-11-30), aprovada pelo usuário:** vendas passam a ser só análise e não gravam mais no livro-razão; saem a baixa, a cobertura por saldo, as divergências e a resolução (ver [ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) e [acordo da contagem](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118, que mantém as 59 a 62 do acordo da baixa, arquivado e removido da pasta de docs de `stock-count`, no histórico do git). O código segue este texto até a Sales 20.
 
 O admin lança as vendas por arquivo CSV/Excel do caixa ou por registro manual; o sistema baixa os insumos pelas fichas técnicas. As specs citam as decisões pelo número.
 
-**Origem:** `[V]` documento de visão · `[L1]`–`[L3]` lotes fechados pelo usuário em 2026-11-18 (L1: escopo, rascunho, ficha inativa, revenda, ritmo; L2: estado entre passos, `is_resale`, quem vê o aviso, reenvio, sugestão de ficha; L3: arredondamento, limite, período, menu, resolução de divergências) · `[L4]` resposta do usuário à revisão, 2026-11-18 · `[A]` proposta do agente, "(a confirmar)". Metas "a validar" do documento de visão não são decisões (§6.2).
+**Origem:** `[V]` documento de visão · `[L1]`–`[L3]` lotes fechados pelo usuário em 2026-11-18 (L1: escopo, rascunho, ficha inativa, revenda, ritmo; L2: estado entre passos, `is_resale`, quem vê o aviso, reenvio, sugestão de ficha; L3: arredondamento, limite, período, menu, resolução de divergências) · `[L4]` resposta do usuário à revisão, 2026-11-18 · `[A]` proposta do agente, "(a confirmar)". Metas "a validar" do documento de visão não são decisões (§5.2).
 
 ---
 
@@ -77,8 +77,8 @@ O admin lança as vendas por arquivo CSV/Excel do caixa ou por registro manual; 
 
 ### C. Importação e pareamento
 
-18. **Formatos** `[V][A]`: CSV (vírgula, ou `;` como em §6.4; decimal com ponto ou vírgula, sem separador de milhar; UTF-8 com ou sem BOM; Windows-1252 como alternativa, a confirmar) e `.xlsx` (primeira aba, cabeçalho na linha 1). PDF e `.xls` são recusados com `IMPORT_FILE_UNSUPPORTED`. `.xlsx` lido com `openpyxl` em modo só leitura `[L4]`, dependência confirmada pelo usuário em 2026-11-18.
-19. **Colunas** `[V][A]`: obrigatórias código, nome e quantidade; opcionais valor e total (sem total, cobertura só por unidades). Detecção pelo cabeçalho, sem acento e sem caixa. O admin confirma na primeira vez; a escolha fica salva por empresa. Sem código e quantidade, o arquivo é recusado com "gere o relatório agrupado por Produto/Serviço" (§6.3).
+18. **Formatos** `[V][A]`: CSV (vírgula, ou `;` como em §5.4; decimal com ponto ou vírgula, sem separador de milhar; UTF-8 com ou sem BOM; Windows-1252 como alternativa, a confirmar) e `.xlsx` (primeira aba, cabeçalho na linha 1). PDF e `.xls` são recusados com `IMPORT_FILE_UNSUPPORTED`. `.xlsx` lido com `openpyxl` em modo só leitura `[L4]`, dependência confirmada pelo usuário em 2026-11-18.
+19. **Colunas** `[V][A]`: obrigatórias código, nome e quantidade; opcionais valor e total (sem total, cobertura só por unidades). Detecção pelo cabeçalho, sem acento e sem caixa. O admin confirma na primeira vez; a escolha fica salva por empresa. Sem código e quantidade, o arquivo é recusado com "gere o relatório agrupado por Produto/Serviço" (§5.3).
 20. **Código do produto** `[A]` (a confirmar): texto. A chave é o código sem espaços e **sem zeros à esquerda** (A4); o original aparece na tela; código com letra é aceito. Código repetido após normalizar recusa o arquivo (`IMPORT_DUPLICATED_CODES`).
 21. **Limites** `[L3 item 2B]`: 5 MB e 5.000 linhas. O corpo é lido com teto antes de qualquer leitura; no `.xlsx`, também com teto de tamanho descompactado.
 22. **Período** `[V][L3 item 3B]`: informado na tela, só datas. Início ≤ fim; fim no máximo amanhã (folga de fuso, F10); no máximo 92 dias. Sugestão: dia seguinte ao fim do último lançamento confirmado e não estornado, até ontem (o backend devolve `posted_until`; o navegador calcula "ontem").
@@ -90,14 +90,14 @@ O admin lança as vendas por arquivo CSV/Excel do caixa ou por registro manual; 
 
 ### D. Insumo de revenda
 
-28. **Flag `is_resale`** `[L1 item 4B][L2 item 2B]`: coluna no insumo `raw` (com `CHECK` e migração no `inventory`; nunca no semi-preparado), padrão `false`, editável no cadastro e no detalhe (admin e estoquista), com filtro na lista. O pareamento oferece "Marcar como item de revenda e ligar" por função de escrita no `public.py` do `inventory`, com auditoria. Desmarcar é livre; vínculos existentes continuam. Só vale com base `un` (§6.4).
+28. **Flag `is_resale`** `[L1 item 4B][L2 item 2B]`: coluna no insumo `raw` (com `CHECK` e migração no `inventory`; nunca no semi-preparado), padrão `false`, editável no cadastro e no detalhe (admin e estoquista), com filtro na lista. O pareamento oferece "Marcar como item de revenda e ligar" por função de escrita no `public.py` do `inventory`, com auditoria. Desmarcar é livre; vínculos existentes continuam. Só vale com base `un` (§5.4).
 29. **Registro manual** `[V][L4, corrigido em 2026-11-18]`: o admin **pesquisa e adiciona**; a lista só mostra o adicionado, com a quantidade ao lado, e cada linha pode ser removida (a lista pré-preenchida foi descartada). Busca de campo único, até 20 resultados por grupo: pratos finais ativos, insumos `is_resale` ativos e, à parte, insumos brutos ativos ainda não marcados ("Marcar como revenda e adicionar", decisão 28). Item já adicionado mostra "Já adicionado". Enter adiciona e leva o cursor à quantidade. Segue para a mesma conferência e confirmação.
 
 ### E. Estado e instrumentação
 
 30. **Estado e ritmo** `[V][L1 item 5A]`: `GET /sales/status` devolve `posted_until`, `last_confirmed_at` e o ritmo da empresa (`daily`, `weekly`, `monthly`; padrão `weekly`; tabela `sales_settings`; ajuste na tela de Vendas). Atrasado = mais que o ritmo (1, 7 ou 30 dias) mais a tolerância (1, 2 ou 5 dias), constantes do código.
 31. **Quem vê** `[L2 item 3C]`: admin e estoquista leem o estado; cozinheiro recebe `403`. O aviso "vendas lançadas até 10/11, há 7 dias" aparece ao lado do saldo, na Visão Geral e no detalhe, para os dois papéis. O lembrete "Última venda lançada há 9 dias" aparece só para admin. O aparelho da cozinha não mostra aviso `[L1 item 5]`. Componente novo em `shared/components`.
-32. **Instrumentação** `[V]`: cada lançamento grava `uploaded_at` (hora do envio, do servidor), `confirmed_at`, cobertura por receita e unidades e divergências. Mede as hipóteses da §6.2; nenhuma meta vira critério de aceite.
+32. **Instrumentação** `[V]`: cada lançamento grava `uploaded_at` (hora do envio, do servidor), `confirmed_at`, cobertura por receita e unidades e divergências. Mede as hipóteses da §5.2; nenhuma meta vira critério de aceite.
 
 ### F. Telas e contrato
 
@@ -156,11 +156,11 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `SALE_MOVEMENT_NOT_REVERSIBLE` | 409 | Estorno de linha solta no livro |
 | `NOTHING_TO_POST` | 422 | Todos os produtos em "Ignorar" |
 
-Os códigos acrescentados em §6.4 completam esta lista.
+Os códigos acrescentados em §5.4 completam esta lista.
 
 ---
 
-## 5. Mapeamento das specs
+## 4. Mapeamento das specs
 
 Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem no [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO.md).
 
@@ -199,15 +199,15 @@ Sales 16 a 19 e UI 16 vieram da revisão do usuário ("Correções para Vendas" 
 
 ---
 
-## 6. Pendências
+## 5. Pendências
 
-### 6.1. Para o usuário decidir
+### 5.1. Para o usuário decidir
 
 1. ~~**Leitura do `.xlsx`**~~ **Fechado em 2026-11-18: `openpyxl`** (opção A, confirmada pelo usuário). Descartadas: `zipfile` com `xml.etree` (frágil com arquivos do Excel real e exige defesa própria contra zip bomb e XML malicioso) e `python-calamine` (lê `.xls`, que não é necessário, e é código nativo). **Instalada em 2026-11-19** (openpyxl 3.1.5), após teste descartável: 169 linhas iguais às do CSV; o expat 2.8.1 recusa expansão de entidades, então `defusedxml` não foi necessário.
 2. **Revisar os "(a confirmar)"**: decisões 5 (lista própria nos `CHECK`), 8 (10 caracteres; origem na linha de estorno), 18 (Windows-1252), 20 (código repetido recusa) e 36.
 3. **Telas** `[L4]`: decisão de 2026-11-18, o agente desenha no Figma (não em HTML), seguindo o padrão existente; o usuário valida antes de cada spec de frontend. Rodadas aprovadas: Histórico, Novo lançamento, Pareamento, Registro manual, Conferência, Resultado, estorno, Divergências, Resolver divergência, Visão Geral com aviso, UI-14 e Ritmo de lançamento (board do arquivo RistoApp, listados em `docs/sales/figma/LINKS.md`). As specs de frontend deixaram de estar bloqueadas pelo desenho.
 
-### 6.2. Hipóteses do documento de visão (a validar, não são decisões)
+### 5.2. Hipóteses do documento de visão (a validar, não são decisões)
 
 | Hipótese | Origem | Tratamento |
 |----------|--------|------------|
@@ -218,7 +218,7 @@ Sales 16 a 19 e UI 16 vieram da revisão do usuário ("Correções para Vendas" 
 | Diferença entre saldo e contagem diminui | "Estoque mais confiável" | Só na fase 2 (contagem física) |
 | "92% da receita", "há 7 dias", "há 9 dias" | Exemplos de texto de tela | Não são limites; o atraso vem da decisão 30 |
 
-### 6.3. Para as specs
+### 5.3. Para as specs
 
 - **Relatório agrupado por categoria:** só há a amostra por produto. Critério provisório: faltar código ou quantidade, ou código repetido (19, 20). Uma amostra do relatório agrupado, se o usuário tiver, permite um detector mais preciso.
 - **Excel (Sales 02):** teste descartável para `float` (ex.: `3180.3199999999997`), teto de tamanho descompactado e arquivo salvo pelo Excel real.
@@ -226,7 +226,7 @@ Sales 16 a 19 e UI 16 vieram da revisão do usuário ("Correções para Vendas" 
 - **Tolerâncias do atraso** (1, 2 e 5 dias) são constantes do código; ajustar é mudar uma linha.
 - **Atualizações após as ADRs:** `rules/api-contract.md` (upload multipart), `rules/backend-architecture.md` §4 (contratos de `inventory` e `sales`), `AGENT.md` §1, `CODEMAP.md` e `tests/test_architecture.py`.
 
-### 6.4. Revisões feitas ao escrever as specs (2026-11-18)
+### 5.4. Revisões feitas ao escrever as specs (2026-11-18)
 
 Nenhuma muda decisão numerada; todas detalham.
 
@@ -246,7 +246,7 @@ Nenhuma muda decisão numerada; todas detalham.
 
 ---
 
-## 7. Fora do escopo
+## 6. Fora do escopo
 
 - Integração automática com o caixa ou com delivery; relatório em PDF.
 - Combos (o rodízio fica em Ignorar); meia porção como fração da ficha inteira (cada "1/2 ..." precisa de ficha própria ou Ignorar).
