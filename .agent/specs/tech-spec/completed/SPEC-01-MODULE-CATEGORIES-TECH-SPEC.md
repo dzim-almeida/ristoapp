@@ -8,7 +8,11 @@
 | Bloqueia     | Tech-spec 02, Tech-spec 05 |
 | Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 1, 25, 31 e 33; PDF de contexto, "Conceitos" (Categoria de ficha) e D8; padrão de [Inventory 01](../../inventory/completed/SPEC-01-STRUCTURE-CATEGORIES-INVENTORY.md) |
 
-> **Revisões:** (1) `tests/modules/recipes/conftest.py` importa as fixtures do estoque (`make_item`, `add_balance`, `add_movement`) em vez de duplicá-las (§6.8). (2) Implementação: `__init__.py` vazios criados; casos 17 e 18 levam o `updated_at` ao passado antes da escrita (o `now()` do Postgres fica congelado na transação do `db_session`); migração `16af38b96385`, validada com `upgrade` → `downgrade -1` → `upgrade` e `alembic check` limpo. (3) Tech-spec 02: `RecipeCategoryOut.recipe_count` (fichas ativas e inativas, uma consulta por resposta) e `409 CATEGORY_IN_USE` na exclusão, também na corrida (FK `RESTRICT`).
+> **Revisão 1 (2026-10-21) — fixtures de teste (lote 2):** o `tests/modules/recipes/conftest.py` importa as fixtures do estoque em vez de duplicá-las, porque as specs seguintes precisam de insumos com saldo e custo (`make_item`, `add_balance`, `add_movement`). §6.8 reescrito.
+
+> **Revisão 2 (2026-10-22) — implementação:** (1) Os `__init__.py` vazios da §3 foram criados como pede a spec; os outros módulos de negócio não os têm (pacotes de namespace), e os dois formatos convivem sem efeito no import. (2) Casos 17 e 18: o `now()` do Postgres fica congelado na transação única do `db_session`, então o teste leva o `updated_at` para o passado antes da escrita e confere que ele avança (rename) ou não muda (status atual). (3) Migração `16af38b96385`, idêntica ao §6.7; validada no banco local com `upgrade` → `downgrade -1` → `upgrade` e `alembic check` limpo.
+
+> **Revisão 3 (2026-10-22) — Tech-spec 02:** `RecipeCategoryOut` ganhou `recipe_count` (fichas ativas e inativas, uma consulta por resposta) e a exclusão de categoria com fichas responde `409 CATEGORY_IN_USE`, também quando a ficha chega entre a contagem e o `DELETE` (FK `RESTRICT`), cumprindo o §8.
 
 ---
 

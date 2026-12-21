@@ -8,7 +8,9 @@
 | Bloqueia     | Stock-Count 18, Stock-Count 20 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 114, 129 e 130; acordo da baixa decisões 56 a 58 (mantidas pela 114); casos C24 e C25 |
 
-> **Revisões:** **R1 (2026-12-02, implementação):** o estorno trava os insumos (`lock_stock_items`) **antes** de procurar contagem posterior (uma validação concorrente de outra contagem, sem diferença, trava os mesmos insumos e, se vier depois, acha o estorno depois do marco e pede recontagem); migração `37914b890e16`. **R2 (2026-12-03, migração):** `downgrade -1` da `37914b890e16` verificado no Postgres local da sessão na nuvem, com autorização do usuário: desceu do `37914b890e16` (head) ao `6eefddedecbd`, uma migração por vez, subiu de novo e o `alembic check` ficou limpo. Banco vazio; os `downgrade` que recusam com dados não foram exercitados com linhas.
+> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `37914b890e16` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
+
+> **Revisão 1 (2026-12-02), na implementação:** (1) o estorno trava os insumos (`lock_stock_items`) **antes** de procurar contagem posterior: uma validação concorrente de outra contagem, sem diferença, não passa despercebida (ela trava os mesmos insumos e, se vier depois, acha o estorno depois do marco e pede recontagem); (2) migração `37914b890e16`.
 
 ## 1. Objetivo
 

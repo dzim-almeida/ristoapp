@@ -10,7 +10,9 @@
 
 > "Grupo" nesta spec é o **grupo de insumo do inventory** (`inventory_groups`). Os grupos de contagem (`stock_count_groups`, rotinas e contagem avulsa "por grupos") não mudam nesta série; saem na série seguinte (acordo, Revisão 1, R2).
 
-> **Revisões:** **R1 (2026-12-13, implementação):** o `test_all_items_routines_api.py` (25, caso 10) ganhou um grupo marcado e vazio: sem nenhum grupo marcado a recusa agora é `COUNT_NO_CMV_GROUPS`, e o teste queria `SELECTION_EMPTY`; fora esse, os testes de hoje seguem sem ajuste. **Numeração:** a série nasceu como Stock-Count 33, 34 e 35 e foi renumerada para 35, 36 e 37 em 2026-12-14, porque outra sessão já tinha concluído a 33 (estoque do ciclo) e a 34 (anéis do cartão). **R2 (2026-12-14, divisão por grupo, [Stock-Count 38](./SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md)):** a D2 (lista única) deixa de valer: por pedido do usuário a contagem completa passa a ser dividida pelos grupos de insumo, com a opção mínima (a execução aponta também para o grupo de insumo).
+> **Revisão 1 (2026-12-13) — implementação:** o `test_all_items_routines_api.py` (Stock-Count 25, caso 10) ganhou um grupo marcado e vazio: sem nenhum grupo marcado a recusa agora é `COUNT_NO_CMV_GROUPS`, e o teste queria `SELECTION_EMPTY`. Fora esse, os testes de hoje seguem sem ajuste. **Numeração:** a série nasceu como Stock-Count 33, 34 e 35 e foi renumerada para 35, 36 e 37 em 2026-12-14, porque outra sessão já tinha concluído a 33 (estoque do ciclo) e a 34 (anéis do cartão).
+
+> **Revisão 2 (2026-12-14) — divisão por grupo ([Stock-Count 38](./SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md)):** a D2 (lista única) deixa de valer: por pedido do usuário a contagem completa passa a ser dividida pelos grupos de insumo, com a opção mínima (a execução aponta também para o grupo de insumo).
 
 ---
 

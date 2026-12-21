@@ -1,5 +1,9 @@
 # Stock-Count 27 — Perdas declaradas vistas pela contagem
 
+> **Revisão final (2026-12-07):** removida pela decisão 164 ([Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8): rotas, service, schemas e testes da aba saíram.
+
+> **Revisão 2 (2026-12-06) — remoção planejada pela ADR-003:** a aba "Perdas declaradas" sai (decisão 164), e as rotas desta spec são removidas pela [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8 (backlog). O status continua "Concluída" porque o código implementado ainda é o desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-03) |
@@ -8,7 +12,9 @@
 | Bloqueia     | Transactions 20 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105 a 107, 116 e 138; Figma H01, H02, H05 e H06 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), rodada 3, seção H); decisão do usuário de 2026-12-03 (spec de backend sem histórico) |
 
-> **Revisões:** **R1 (2026-12-03, implementação):** (1) `reference` e `count` reusam `CodeRefOut(id, code)` de `schemas/common.py` (o `LossCountRefOut` do §5 é o mesmo par); (2) `search` reusa o `SearchText` do módulo (120 caracteres); (3) em `report.py`, além de `consumption_and_losses`, saem `_ledger_and_losses` (as duas leituras por janela), `_consumed` e `_lost`: `_items` usa as mesmas leituras e somas, sem consulta a mais, e calcula `real_value` junto; (4) o repositório ganha a dataclass `CountedRound`; (5) o caso 08 ganhou teste para `reference` (OP cancelada com perda, pelo `declare_losses`); os casos 03, 11, 12 e 15 foram reforçados para matar mutações; provas por mutação: 14, 13 mortas; sobrevive só `occurred_at > since` trocado por verdadeiro, equivalente fora do instante exato do corte (a leitura já filtra por `occurred_from` inclusivo). **R2 (2026-12-06, ADR-003):** a aba "Perdas declaradas" sai (decisão 164) e as rotas são removidas pela [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8; o status seguiu "Concluída" até lá. **Revisão final (2026-12-07):** removida pela decisão 164 (30 §6.8): rotas, service, schemas e testes da aba saíram.
+---
+
+> **Revisão 1 (2026-12-03) — implementação:** (1) `reference` e `count` reusam o `CodeRefOut(id, code)` de `schemas/common.py` no lugar de um `LossCountRefOut` novo: é o mesmo par. (2) `search` reusa o `SearchText` do módulo (120 caracteres). (3) Em `report.py`, além de `consumption_and_losses`, saem `_ledger_and_losses` (as duas leituras por janela), `_consumed` e `_lost`: `_items` usa as mesmas leituras e as mesmas somas, sem consulta a mais, e calcula `real_value` junto. (4) O repositório ganha a dataclass `CountedRound`. (5) O caso 08 ganhou um teste para `reference` (OP cancelada com perda, pelo `declare_losses` do contrato); os casos 03, 11, 12 e 15 foram reforçados para matar mutações (janela que começa na contagem anterior, no livro e nas perdas; desempate; janela do resumo com contagem anterior; `open_value` vazio em `"0.00"`). Provas por mutação: 14, 13 mortas; sobrevive só `occurred_at > since` trocado por verdadeiro, equivalente fora do instante exato do corte, porque a leitura já filtra por `occurred_from` inclusivo.
 
 ## 1. Objetivo
 

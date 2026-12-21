@@ -1,5 +1,11 @@
 # Stock-Count 23 — CMV por período
 
+> **Revisão final (2026-12-07):** substituída pela [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (ADR-003): janelas, rateio, estimativa, selo e CMV % saem; o CMV passa a ser por ciclo fechado.
+
+> **Revisão 2 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (backlog) troca as janelas, o rateio, a estimativa, o selo e o CMV % pelo CMV por ciclo fechado (decisões 142 a 148; ADR-003 §2.2 e §2.9). O status continua "Concluída" porque o código implementado ainda é o desta spec, até a Stock-Count 30 ser concluída.
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) Os testes da API criam as contagens pela rota e movem o corte e a completude no banco; o estorno do caso 09 é gravado direto, porque a rota recusaria estornar a contagem do meio (`COUNT_SUPERSEDED`). (2) O caso 12 confirma que a produção entra no estoque pelo bruto da ficha: com a OP sem semi, a parte conhecida do dia fica em R$ 0,00. (3) `total` e `inexact_value` saem sempre com duas casas.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |
@@ -7,8 +13,6 @@
 | Dependências | Stock-Count 18, Inventory 28 (data do fato), Production 20 (`get_completed_order_costs`), Sales 20 (`get_sales_period`) |
 | Bloqueia     | Stock-Count 21 (frontend do relatório e do CMV) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 9, 85, 117, 119 e 130 a 135; casos C27 a C31 |
-
-> **Revisões:** **R1 (2026-12-02, implementação):** os testes da API criam as contagens pela rota e movem o corte e a completude no banco; o estorno do caso 09 é gravado direto (a rota recusaria estornar a contagem do meio, `COUNT_SUPERSEDED`); o caso 12 confirma que a produção entra no estoque pelo bruto da ficha (OP sem semi: a parte conhecida do dia fica em R$ 0,00); `total` e `inexact_value` saem sempre com duas casas. **R2 (2026-12-06, ADR-003):** a [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) troca janelas, rateio, estimativa, selo e CMV % pelo CMV por ciclo fechado (decisões 142 a 148; ADR-003 §2.2 e §2.9); o status segue "Concluída" porque o código era o desta spec até a 30 ser concluída. **Revisão final (2026-12-07):** substituída pela 30: janelas, rateio, estimativa, selo e CMV % saem; o CMV passa a ser por ciclo fechado.
 
 ## 1. Objetivo
 

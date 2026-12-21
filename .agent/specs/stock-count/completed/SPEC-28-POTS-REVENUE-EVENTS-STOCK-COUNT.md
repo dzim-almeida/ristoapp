@@ -1,5 +1,9 @@
 # Stock-Count 28 — Potes pesados, faturamento da semana e decisões da validação na trilha
 
+> **Revisão final (2026-12-07):** o faturamento da semana fica desligado (decisão 147; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) D5).
+
+> **Revisão 3 (2026-12-06) — mudanças planejadas pela ADR-003:** o faturamento da semana fica desligado (decisão 147; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.7), e o pote pesado acima do saldo em mais de 5% passa a pendência própria, com nova etiqueta sugerida (decisão 153; [Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md)). Os eventos da validação na trilha continuam. O status continua "Concluída" porque o código implementado ainda é o desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-03) |
@@ -8,7 +12,11 @@
 | Bloqueia     | Stock-Count 19 ("Potes pesados"), Stock-Count 20 (trilha com sobra aceita e etiqueta devolvida), Stock-Count 21 ("% do faturamento" da semana) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 112, 115, 117, 120 e 135; do acordo da baixa, 49 e 62; Figma E02b, F07 e G01 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
-> **Revisões:** **R1 (2026-12-03):** escrita a pedido do usuário: os três dados que as Stock-Count 19, 20 e 21 deixavam de fora (D1 de cada uma) ficam numa spec de backend só. **R2 (2026-12-03, implementação):** os casos 07 (parte da etiqueta) e 09 ficaram em `test_write_off_api.py` (onde está a fixture `found`); a parte da sobra do caso 07 e o 08 em `test_validation_api.py`; um caso a mais: as duas contagens no mesmo dia deixam a janela de vendas vazia e `revenue` volta nulo, sem erro; migração `b3d81f0c6a27`; `upgrade head` e `alembic check` limpos; com a confirmação do usuário, `upgrade` → `downgrade -1` → `upgrade` no banco local, sem erro. **R3 (2026-12-06, ADR-003):** o faturamento da semana fica desligado (decisão 147; [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.7) e o pote pesado acima do saldo em mais de 5% passa a pendência própria, com nova etiqueta sugerida (decisão 153; [Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md)); os eventos da validação na trilha continuam. **Revisão final (2026-12-07):** o faturamento da semana fica desligado (decisão 147; 30 D5).
+> **Revisão 2 (2026-12-03) — implementação:** os casos 07 (parte da etiqueta) e 09 ficaram em `test_write_off_api.py`, onde já está a fixture da etiqueta usada achada (`found`); a parte da sobra do caso 07 e o 08 estão em `test_validation_api.py`. Um caso a mais: as duas contagens no mesmo dia deixam a janela de vendas vazia, e `revenue` volta nulo, sem erro. Migração `b3d81f0c6a27`; `upgrade head` e `alembic check` limpos no banco local. Com a confirmação do usuário, `upgrade` → `downgrade -1` → `upgrade` no banco local, sem erro.
+
+> **Revisão 1 (2026-12-03) — escrita a pedido do usuário:** na revisão do conjunto, o usuário pediu para o Figma sair completo nas telas da contagem. Os três dados que as Stock-Count 19, 20 e 21 deixavam de fora (D1 de cada uma) ficam numa spec de backend só.
+
+---
 
 ## 1. Objetivo
 

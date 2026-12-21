@@ -1,5 +1,17 @@
 # Stock-Count 18 — Relatório da contagem e CMV da semana
 
+> **Revisão final (2026-12-07):** o bloco `week` vira `cycle`, as perdas vêm do livro e as vendas ficam desligadas ([Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.7).
+
+> **Revisão 4 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) (backlog) troca o bloco `week` por `cycle` (o ciclo entre fechamentos), passa a ler as perdas pelas linhas `waste` do livro e desliga a comparação com vendas (decisões 146 e 147). O status continua "Concluída" porque o código implementado ainda é o desta spec, até a Stock-Count 30 ser concluída.
+
+> **Revisão 2 (2026-12-03) — extração:** a [Stock-Count 27](./SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md) extrai de `_items` o consumo real e a perda declarada por janela (`ItemWindow`, `consumption_and_losses`), para a aba "Perdas declaradas" usar a mesma regra. `_items` lê os mesmos totais por `_ledger_and_losses`, sem consulta a mais, e a resposta não muda.
+
+> **Revisão 4 (2026-12-18) — consumo extraído:** a [Stock-Count 39](./SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) move a soma do "consumo real" (`_consumed`, `_ENTRIES`) para `services/consumption.py` (`consumed_quantity`, `consumed_value`), compartilhada com a leitura pública do `purchasing`. O resultado do relatório não muda.
+
+> **Revisão 1 (2026-12-02) — implementação:** (1) A D6 entrou durante a implementação: rodada sem marco ou sem `ledger_marker_end` fica fora dos itens. (2) Fora da lista do §3: `tests/test_architecture.py` passa a aceitar `EntryWindow`, `LedgerTotal`, `get_item_ledger_totals` e `get_period_ledger_totals` no contrato do `inventory`. (3) Os testes 04 a 17 reaproveitam os helpers da Stock-Count 16 e 17 (`counted`, `reverse`, `validate`, `read_all`) e o fixture `kitchen` da Production. (4) Perda declarada não escreve no livro: ela só explica, como previsto.
+
+> **Revisão 3 (2026-12-03):** a Stock-Count 28 acrescenta `revenue` e `cmv_percent` ao `WeekCmvOut`.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-02) |
@@ -7,14 +19,6 @@
 | Dependências | Stock-Count 16, Stock-Count 17, Production 20, Sales 20, Tech-spec 17, Inventory 29 |
 | Bloqueia     | Stock-Count 23, Stock-Count 21 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 85, 115 a 119, 128 e a revisão R19 do design; acordo da baixa decisões 59 a 62, 72, 73 e 75 (mantidas pela 118); casos C1 a C9, C12, C14, C20 e C26 |
-
-> **Revisões:**
-> - **R1 (2026-12-02, implementação):** a D6 entrou na implementação (rodada sem marco ou sem `ledger_marker_end` fica fora dos itens); fora do §3, `tests/test_architecture.py` aceita `EntryWindow`, `LedgerTotal`, `get_item_ledger_totals` e `get_period_ledger_totals` no contrato do `inventory`; os testes 04 a 17 reaproveitam os helpers da 16 e 17 (`counted`, `reverse`, `validate`, `read_all`) e o fixture `kitchen` da Production; perda declarada não escreve no livro, só explica.
-> - **R2 (2026-12-03, [Stock-Count 27](./SPEC-27-DECLARED-LOSSES-VIEW-STOCK-COUNT.md)):** extrai de `_items` o consumo real e a perda declarada por janela (`ItemWindow`, `consumption_and_losses`) para a aba "Perdas declaradas"; `_items` lê os mesmos totais por `_ledger_and_losses`, sem consulta a mais; a resposta não muda.
-> - **R3 (2026-12-03):** a Stock-Count 28 acrescenta `revenue` e `cmv_percent` ao `WeekCmvOut`.
-> - **R4 (2026-12-06, planejada pela ADR-003):** a [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) troca o bloco `week` por `cycle` (ciclo entre fechamentos), lê as perdas pelas linhas `waste` do livro e desliga a comparação com vendas (decisões 146 e 147). O status segue "Concluída" porque o código era o desta spec até a 30 ser concluída.
-> - **R5 (2026-12-18, [Stock-Count 39](./SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md)):** move a soma do "consumo real" (`_consumed`, `_ENTRIES`) para `services/consumption.py` (`consumed_quantity`, `consumed_value`), compartilhada com a leitura pública do `purchasing`; o resultado não muda.
-> - **Revisão final (2026-12-07):** o bloco `week` vira `cycle`, as perdas vêm do livro e as vendas ficam desligadas (30 §6.7).
 
 ## 1. Objetivo
 

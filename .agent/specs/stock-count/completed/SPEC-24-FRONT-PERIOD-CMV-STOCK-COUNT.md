@@ -1,5 +1,7 @@
 # Stock-Count 24 — CMV por período (tela)
 
+> **Revisão 6 (2026-12-06) — substituição planejada pela ADR-003:** a [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em 2026-12-07) troca esta tela pela lista de ciclos fechados, sem selo, sem dia a dia e sem faturamento (decisões 146 e 147). O status continua "Concluída" porque a tela implementada ainda é a desta spec.
+
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-04) |
@@ -8,14 +10,18 @@
 | Bloqueia     | — |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 131 a 135; [Stock-Count 23](./SPEC-23-PERIOD-CMV-STOCK-COUNT.md) §4 e §5; Figma G03, G04, G05 e G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
-> **Revisões:**
-> - **R1 (2026-12-03, escrita em conjunto; recomendações a confirmar):** (1) a tela abre também por "CMV por período" no cabeçalho da Visão Geral, para o admin (D1); (2) abre na semana atual (D2); (3) gráfico em SVG na própria feature, sem biblioteca (D3); (4) período na URL (D4).
-> - **R2 (2026-12-04, implementação):** (1) **divergência com o §9.5 (confirmada na R3):** o G03 mostra "Rateado" nos dias de uma semana Exata e lista os selos "Rateado", "Parte conhecida" e "Estimado"; a tabela segue o Figma (`cmvDaySeal`); (2) o gráfico é HTML e CSS, não SVG, pelo mesmo motivo da D3 e porque a dica do `BaseTooltip` pede gatilho HTML; mantém `role="img"` e a tabela como alternativa; (3) o aviso "Rateado" usa tom neutro do `BaseAlert` (R5 troca para `info`); (4) "Ver CMV por período" do relatório abre em "Datas livres" com os dias operacionais da semana do relatório; (5) o texto do "CMV por dia" muda com modo e selo ("O total da semana é exato.", "da quinzena tem dias rateados nas pontas", "do mês é estimado depois da última contagem completa"); (6) "Datas livres" também recusa início depois do fim ("A data inicial vem antes da final."); `CMV_PERIOD_INVALID` da API mostra "Período inválido" com o texto dela e o erro no campo; (7) no celular, "CMV por período" entra no menu do cabeçalho da Visão Geral; (8) apoio: `OPERATIONAL_DAY_START_HOUR` e `CMV_PERIOD_MAX_DAYS` em `constants.ts` (`NEW_SALES_ROUTE_NAME` já existia), `CountReportView.test.ts`, `schemas/cmv.schema.test.ts`, `components/CmvParts24.test.ts`.
-> - **R3 (2026-12-04):** o usuário confirmou a divergência (1) da R2: a tabela segue o Figma (G03) nos selos dos dias.
-> - **R4 (2026-12-04, verificação ponta a ponta, F17 e F8):** período que termina depois de hoje é pedido até hoje (o backend recusa o futuro com `CMV_PERIOD_INVALID`), e o rótulo segue mostrando o período escolhido. O vazio diz "O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana." (também na cascata da semana).
-> - **R5 (2026-12-04, texto dos selos e tom do aviso):** (1) a escolha da R3 (selos pelo G03), repetida pelo usuário, entra no texto: o selo sai dos valores do dia, não do `status` (§9.5 reescrito). (2) O aviso "Rateado" usa o tom `info` novo do `BaseAlert`; "O CMV começa em…" segue neutro.
-> - **R6 (2026-12-06, ADR-003):** a [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em 2026-12-07) troca esta tela pela lista de ciclos fechados, sem selo, dia a dia e faturamento (decisões 146 e 147); o status segue "Concluída" porque a tela implementada ainda era esta.
-> - **R7 (2026-12-07, [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md), concluída em parte):** a substituição pela lista de ciclos fechados não entrou nessa entrega (bloco 3 da rodada 5 sem escolha entre as propostas A e B); a tela atual continua como estava (32 R3).
+> **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a tela abre também por um botão "CMV por período" no cabeçalho da Visão Geral, para o admin (D1); (2) a tela abre na semana atual (D2); (3) o gráfico é feito em SVG na própria feature, sem biblioteca (D3); (4) o período fica na URL (D4).
+
+
+> **Revisão 2 (2026-12-04) — implementação:** (1) **divergência com o §9.5, a confirmar com o usuário:** o G03 aprovado mostra "Rateado" nos dias de uma semana Exata, e o §3 lista os selos "Rateado", "Parte conhecida" e "Estimado"; a tabela segue o Figma: "Estimado" no dia estimado, "Parte conhecida" com parte conhecida e resto, "Rateado" só com resto, e sem selo quando o dia é todo conhecido (`cmvDaySeal`); (2) o gráfico é feito em HTML e CSS, não em SVG, pelo mesmo motivo da D3 (sem biblioteca) e porque a dica do `BaseTooltip` pede um gatilho HTML; continua com `role="img"` e a tabela como alternativa; (3) o aviso de "Rateado" usa o tom neutro do `BaseAlert` (não há tom informativo; pergunta em aberto do `shared`); (4) "Ver CMV por período" do relatório abre em "Datas livres" com os dias operacionais da semana do relatório; (5) o texto do "CMV por dia" muda com o modo e o selo ("O total da semana é exato.", "da quinzena tem dias rateados nas pontas", "do mês é estimado depois da última contagem completa"); (6) "Datas livres" também recusa o início depois do fim ("A data inicial vem antes da final."); `CMV_PERIOD_INVALID` da API mostra "Período inválido" com o texto dela e o erro no campo; (7) no celular, "CMV por período" entra no menu do cabeçalho da Visão Geral; (8) arquivos de apoio: `OPERATIONAL_DAY_START_HOUR` e `CMV_PERIOD_MAX_DAYS` em `constants.ts` (o `NEW_SALES_ROUTE_NAME` já existia), `CountReportView.test.ts`, `schemas/cmv.schema.test.ts` e `components/CmvParts24.test.ts`.
+
+> **Revisão 3 (2026-12-04):** o usuário confirmou a divergência (1) da Revisão 2: a tabela segue o Figma (G03) nos selos dos dias.
+
+> **Revisão 4 (2026-12-04) — verificação ponta a ponta, F17 e F8:** um período que termina depois de hoje é pedido até hoje (o backend recusa o futuro com `CMV_PERIOD_INVALID`), e o rótulo segue mostrando o período escolhido. O vazio diz "O CMV começa na primeira contagem completa. Outra, num dia seguinte, fecha a primeira semana." (também na cascata da semana).
+
+> **Revisão 5 (2026-12-04) — texto dos selos e tom do aviso:** (1) a escolha da Revisão 3 (selos pelo G03), repetida pelo usuário nesta data, entra no texto: o selo sai dos valores do dia, não do `status`, e o §9.5 foi reescrito assim. (2) O aviso "Rateado" usa o tom `info` novo do `BaseAlert` (Revisão 2, item 3). "O CMV começa em…" segue neutro: a spec não dá tom a ele.
+> **Revisão 7 (2026-12-07), [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (concluída em parte):** CMV por período substituído pela lista de ciclos fechados não entrou nesta entrega (bloco 3 da rodada 5 sem escolha entre as propostas A e B); a tela atual continua como estava (Stock-Count 32, Revisão 3).
+
 
 ---
 
