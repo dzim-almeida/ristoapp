@@ -2,7 +2,7 @@
 
 O módulo `team` cuida dos funcionários de um restaurante: o admin cadastra, edita, troca o cargo, desativa e gera senha provisória. Credenciais e sessão são do `auth`; o `team` consome só o `public.py` dele (`@/rules/backend-architecture.md`).
 
-> O plano original do time (RFC de 34 seções, com o modelo multiempresa) está em [`archive/PLANO-ORIGINAL.md`](./archive/PLANO-ORIGINAL.md). Abra-o só para o histórico de uma decisão: onde ele diverge do que está implementado, valem a [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) e as specs concluídas (`specs/team/completed/`, `specs/auth/completed/`).
+> O plano original do time (RFC de 34 seções, com o modelo multiempresa) estava em `archive/PLANO-ORIGINAL.md` (removido na limpeza de docs; ver histórico do git). Abra-o só para o histórico de uma decisão: onde ele diverge do que está implementado, valem a [ADR-001](./adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md) e as specs concluídas (`specs/team/completed/`, `specs/auth/completed/`).
 
 ## O que vale hoje
 
