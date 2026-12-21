@@ -20,4 +20,4 @@ Arquivo: **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`). Lidos pelo Figma MCP
 | Lotes e Validade (Light) | `533-2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=533-2&m=dev&t=jv463eqLvGDlH1cb-1 | `Lotes e Validade (Light).svg` |
 | Detalhes do Lote #OP-2026-084 (Light) | `535-2` | https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=535-2&m=dev&t=jv463eqLvGDlH1cb-1 | `Detalhes do Lote #OP-2026-084 (Light).svg` |
 
-As telas sem frame no Figma têm preview em [`previews/`](../previews/README.md).
+As telas sem frame no Figma tinham preview em `previews/`, pasta removida no cleanup de docs.

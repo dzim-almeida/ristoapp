@@ -6,7 +6,7 @@ Registra a análise completa feita pelo usuário sobre o que ainda não atingiu 
 
 **Numeração:** prefixo `R` (revisão), para não colidir com as decisões do acordo do módulo ([partes 1 e 2](ACORDO.md), decisões 1 a 38; [parte 3](ACORDO-LOTES.md), decisões 39 a 93).
 
-**Material lido:** [`ESTOQUE_onlinenotepad.io.pdf`](./anexos/ESTOQUE_onlinenotepad.io.pdf) (cópia do PDF enviado em 2026-11-10). O PDF tem sete blocos (Insumos; Fichas técnicas visão geral, modos e detalhes; Produções visão geral, lotes e separação; Detalhes da produção) e 20 pontos numerados.
+**Material lido:** `ESTOQUE_onlinenotepad.io.pdf` (cópia do PDF enviado em 2026-11-10). O PDF tem sete blocos (Insumos; Fichas técnicas visão geral, modos e detalhes; Produções visão geral, lotes e separação; Detalhes da produção) e 20 pontos numerados.
 
 **Imagens:** em 2026-11-10 o usuário enviou as 16 imagens do PDF, na ordem em que aparecem no documento. A leitura de cada uma está na §0. Com elas, P4, P5 e P6 deixam de ser provisórias, e R6, R8, R9, R10, R13, R16 e R17 ganharam evidência visual. O Figma continua sem autorização nesta sessão (`plugin:figma:figma`), então as telas foram conferidas só pelas imagens, não pelo frame.
 
