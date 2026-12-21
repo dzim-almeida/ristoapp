@@ -1,6 +1,6 @@
 # Componentes — Histórico de alterações
 
-> Entradas anteriores a 2026-11-06: `archive/CHANGELOG.md` (arquivo removido na limpeza de docs; disponível no histórico do git).
+> Entradas anteriores a 2026-11-06: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 ## 2026-12-19 — Barra de ações, rolagem do erro e aviso flutuante (UI 18 a 20)
 **Módulos afetados:** components (`shared/components`), consumidores: `purchasing`, `inventory`, `recipes`, `production`, `stock-count`, `team`, `movements`, `operational`, `sales`

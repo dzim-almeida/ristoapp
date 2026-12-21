@@ -10,7 +10,7 @@
 
 ---
 
-> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time (`docs/team/archive/PLANO-ORIGINAL.md`, removido na limpeza de docs, §7, §8, §18, §19, §28 e §29) e o efeito sobre cada decisão está no [acordo](../claude/MEMORY.md), §0.
+> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time ([`docs/team/archive/PLANO-ORIGINAL.md`](../archive/PLANO-ORIGINAL.md), §7, §8, §18, §19, §28 e §29) e o efeito sobre cada decisão está no [acordo](../claude/MEMORY.md), §0.
 
 ## 1. Contexto
 

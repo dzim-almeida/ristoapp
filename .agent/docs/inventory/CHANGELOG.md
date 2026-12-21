@@ -1,6 +1,6 @@
 # Inventory — Histórico de alterações
 
-> Entradas anteriores a 2026-12-12: `archive/CHANGELOG.md` (removido na padronização; ver o histórico do git no commit `4b87edc6`).
+> Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 ## 2026-12-20 — Inventory 59: fornecedores no cadastro do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Usa a Inventory 58.

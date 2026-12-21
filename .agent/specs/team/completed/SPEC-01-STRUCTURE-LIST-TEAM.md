@@ -8,83 +8,217 @@
 | Bloqueia     | Team 02, Team 03, Team 04 |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 1, 8, 20, 21; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
 
-> **Revisão 1 (2026-10-01) — implementação:** (1) **um só query model:** o FastAPI 0.141 não aceita dois `Annotated[..., Query()]` na mesma rota (os dois viram campos obrigatórios), então o `ListMembersQuery` herda do `PaginationParams` e é passado como `params` ao `auth.list_members` e ao `PaginatedResponse.build`; o `extra="forbid"` continua recusando parâmetros desconhecidos (caso 21). (2) O router usa `prefix="/api/v1/team"` e é registrado sem prefixo, como o do `auth`. (3) Sem `__init__.py` em `src/modules/team/` e em `tests/modules/team/`, como no `auth`. (4) `NO_STORE_PREFIXES` fica no nível do módulo em `main.py`.
+> **Revisão 1 (2026-10-01) — implementação:** (1) **um só query model:** o FastAPI 0.141 não aceita dois `Annotated[..., Query()]` na mesma rota (os dois viram campos obrigatórios), então o `ListMembersQuery` herda do `PaginationParams` e é passado como `params` ao `auth.list_members` e ao `PaginatedResponse.build`; o `extra="forbid"` continua recusando parâmetros desconhecidos (caso 21). (2) O router usa `prefix="/api/v1/team"` e é registrado sem prefixo, como o do `auth`. (3) Sem `__init__.py` em `src/modules/team/` e em `tests/modules/team/`, seguindo o padrão atual (os pacotes do `auth` também não têm). (4) `NO_STORE_PREFIXES` fica no nível do módulo em `main.py`.
+
+---
 
 ## 1. Objetivo
 
-Criar o módulo `team` no backend e as duas leituras da tela de equipe, só para admins e só da empresa do token: `GET /api/v1/team/members` (lista paginada com filtros e busca) e `GET /api/v1/team/members/summary` (contadores). Sem tabelas próprias: os dados vêm do `auth` pelo contrato da Spec 13.
+Criar o módulo `team` no backend e as duas leituras que alimentam a tela de equipe:
+
+- `GET /api/v1/team/members`: lista paginada dos membros da empresa, com filtros por cargo e status e busca por nome ou e-mail;
+- `GET /api/v1/team/members/summary`: os contadores do topo da tela (total e um por cargo).
+
+Tudo restrito a admins e à empresa do token. O módulo não tem tabelas próprias: os dados vêm do `auth` pelo contrato da Spec 13.
 
 ## 2. Escopo
 
-- **Dentro:** estrutura de `backend/src/modules/team/` e registro do router; `Cache-Control: no-store` também em `/api/v1/team/*` (decisão 8); listagem e resumo com status derivado `active`/`pending`/`inactive`.
-- **Fora:** cadastro e `check-email` (Team 02); cargo, status, edição, nova senha e exclusão (Team 03); tela (Team 04); `team/database/`, `team/public.py` (sem tabelas, ninguém importa o módulo) e `team/errors.py` (nasce na Team 02).
+**Dentro do escopo**
+- Estrutura do módulo `backend/src/modules/team/` e registro do router.
+- `Cache-Control: no-store` também em `/api/v1/team/*` (decisão 8).
+- Listagem e resumo, com o status derivado `active` / `pending` / `inactive`.
+
+**Fora do escopo**
+- Cadastro e `check-email` (Team 02).
+- Troca de cargo, status, edição, nova senha e exclusão (Team 03).
+- Tela (Team 04).
+- `team/database/` e `team/public.py`: o módulo não tem tabelas próprias (decisão 1) e nenhum outro módulo o importa.
+- `team/errors.py`: nenhuma leitura desta spec tem erro de negócio próprio. O arquivo nasce na Team 02.
+
+---
 
 ## 3. Arquivos afetados
 
 ```
-backend/src/main.py                         # ALTERAR — include_router(team); no-store em /api/v1/team (§6.3)
-backend/src/modules/team/{__init__,router,schema,service}.py   # CRIAR
-backend/tests/modules/team/{__init__,conftest,test_list_members}.py   # CRIAR (conftest: fábrica de membros e login admin/estoquista)
-specs/README.md                             # ALTERAR — módulo team na tabela de módulos
+backend/src/
+├── main.py                       # ALTERAR — include_router(team) e no-store em /api/v1/team (§6.4)
+└── modules/team/
+    ├── __init__.py               # CRIAR
+    ├── router.py                 # CRIAR — GET /members, GET /members/summary
+    ├── schema.py                 # CRIAR — filtros e respostas (§5)
+    └── service.py                # CRIAR — list_members, get_summary (§6)
+backend/tests/modules/team/
+├── __init__.py                   # CRIAR
+├── conftest.py                   # CRIAR — fábrica de membros e login de admin/estoquista
+└── test_list_members.py          # CRIAR
+specs/README.md                   # ALTERAR — módulo team na tabela de módulos
 ```
 
-Nenhum arquivo do `auth` muda. O `team` importa **só** `src.modules.auth.public` (regra de backend §4; `tests/test_architecture.py` cobre).
+Nenhum arquivo do `auth` muda. O `team` importa **só** `src.modules.auth.public` (regra de backend §4); o `tests/test_architecture.py` já cobre isso.
+
+---
 
 ## 4. Contrato da API
 
-Prefixo `/api/v1/team`. Todas as rotas exigem admin (`AdminContext`, Spec 08 §4): sem token `401 ACCESS_TOKEN_INVALID`; outro cargo `403 FORBIDDEN_ROLE`.
+Prefixo `/api/v1/team`. Todas as rotas exigem `Authorization: Bearer <access_token>` de um **admin** (`AdminContext`, Spec 08 §4). Sem token: `401 ACCESS_TOKEN_INVALID`. Outro cargo: `403 FORBIDDEN_ROLE`.
 
-### 4.1. `GET /members` → `PaginatedResponse[TeamMemberOut]`
+### 4.1. `GET /api/v1/team/members`
+
+**Query**
 
 | Parâmetro | Tipo | Padrão | Regra |
 |-----------|------|--------|-------|
 | `page` | `int` | `1` | CORE-01 §4.2 |
 | `page_size` | `int` | `20` | 1 a 100 |
-| `role` | `admin` \| `stockist` \| `cook` | — | Filtro de cargo |
-| `status` | `active` \| `pending` \| `inactive` | — | Filtro de status |
-| `search` | `str` | — | Nome ou e-mail, sem diferenciar maiúsculas; espaços nas pontas removidos; vazio = sem busca; até 100 caracteres |
+| `role` | `admin` \| `stockist` \| `cook` | — | Filtro "Todos os Cargos" |
+| `status` | `active` \| `pending` \| `inactive` | — | Filtro "Todos os Status" |
+| `search` | `str` | — | Nome ou e-mail, sem diferenciar maiúsculas. Espaços nas pontas são removidos; vazio vira "sem busca". Até 100 caracteres |
 
-Valor fora da lista, `search` > 100 ou parâmetro desconhecido: `422 VALIDATION_ERROR` (campo em `details`).
+Valor fora da lista ou `search` acima de 100 caracteres: `422 VALIDATION_ERROR`, com o campo em `details`.
 
-`TeamMemberOut` (`meta`: `page`, `page_size`, `total_items`, `total_pages`):
+**Response `200`** (`PaginatedResponse[TeamMemberOut]`)
 
-| Campo | Origem | Uso |
-|-------|--------|-----|
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "6b1f…",
+      "user_id": "3fa8…",
+      "name": "Beatriz Helena Lima",
+      "email": "beatriz.lima@ristoapp.com",
+      "phone": "11987654321",
+      "role": "admin",
+      "status": "active",
+      "joined_at": "2024-06-15T12:00:00Z"
+    }
+  ],
+  "meta": { "page": 1, "page_size": 20, "total_items": 6, "total_pages": 1 }
+}
+```
+
+| Campo | Origem | Uso na tela |
+|-------|--------|-------------|
 | `id` | `company_members.id` | Identifica o membro nas ações da Team 03 |
-| `user_id` | `users.id` | A tela compara com o logado ("Você" e cadeado) |
-| `name`, `email` | `users` | Coluna "Colaborador" |
-| `phone` | `users.phone` (só dígitos), pode ser `null` | Edição (Team 03/04) |
+| `user_id` | `users.id` | A tela compara com o usuário logado para o selo "Você" e o cadeado |
+| `name`, `email` | `users` | Coluna "Colaborador" e iniciais do avatar |
+| `phone` | `users.phone` (só dígitos) | Edição de dados (Team 03/04). Pode ser `null` |
 | `role` | `company_members.role` | Coluna "Cargo" |
-| `status` | Derivado (§6.2) | Coluna "Status" |
+| `status` | Derivado (§6.2) | Coluna "Status": "Ativo", "Aguardando primeiro acesso", "Inativo" |
 | `joined_at` | `company_members.joined_at` | Coluna "Data de entrada" |
 
-**Ordenação fixa** (decisão 21): vínculos ativos primeiro (pendentes contam como ativos), depois `joined_at` crescente, `id` como desempate. Sem parâmetro de ordenação. "Exibindo N membros" = `meta.total_items`.
+**Ordenação fixa:** vínculos ativos primeiro (pendentes contam como ativos), depois `joined_at` crescente e `id` como desempate (decisão 21). Sem parâmetro de ordenação no MVP.
 
-### 4.2. `GET /members/summary` → `SuccessResponse[TeamSummaryOut]`
+**"Exibindo N membros"** do Figma é o `meta.total_items`.
 
-`{ "total": 8, "admin": 2, "stockist": 3, "cook": 3 }`
+### 4.2. `GET /api/v1/team/members/summary`
 
-- Conta **só vínculos ativos**, pendentes incluídos (decisão 20); inativos ficam fora.
-- `total` = soma dos três cargos; cargo sem ninguém vem `0`, nunca ausente.
-- Não muda com os filtros da lista (empresa inteira).
+**Response `200`** (`SuccessResponse[TeamSummaryOut]`)
+
+```json
+{
+  "success": true,
+  "data": { "total": 8, "admin": 2, "stockist": 3, "cook": 3 }
+}
+```
+
+- Conta **só vínculos ativos**, incluindo pendentes (decisão 20). Inativos ficam fora.
+- `total` é a soma dos três cargos. Cargo sem ninguém vem `0`, nunca ausente.
+- Não muda com os filtros da lista: são os números da empresa inteira.
+
+---
 
 ## 5. Schemas — `team/schema.py`
 
-- `MemberStatus(StrEnum)`: `active`, `pending`, `inactive`. É da API do `team`; o service converte para o `MemberStatusFilter` do `auth` (Spec 13 §6.2, mesmos três valores), para não depender de nome interno do `auth`.
-- `ListMembersQuery` (`extra="forbid"`): `role: CompanyRole | None`, `status: MemberStatus | None`, `search: str | None` (`strip_whitespace`, `max_length=100`; validador converte `""` em `None`).
-- `TeamMemberOut`: `id`, `user_id` (UUID), `name`, `email`, `phone: str | None`, `role: CompanyRole`, `status: MemberStatus`, `joined_at: datetime`.
-- `TeamSummaryOut`: `total`, `admin`, `stockist`, `cook` (int).
-- `ListMembersQuery` e `PaginationParams` são dois *query models* (`Annotated[..., Query()]`), como na CORE-01 §5.1. *(Ver Revisão 1, item 1.)*
+```python
+class MemberStatus(StrEnum):
+    ACTIVE = "active"
+    PENDING = "pending"
+    INACTIVE = "inactive"
+
+
+class ListMembersQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: CompanyRole | None = None
+    status: MemberStatus | None = None
+    search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=100)] = None
+
+    @field_validator("search")
+    @classmethod
+    def blank_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class TeamMemberOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    name: str
+    email: str
+    phone: str | None
+    role: CompanyRole
+    status: MemberStatus
+    joined_at: datetime
+
+
+class TeamSummaryOut(BaseModel):
+    total: int
+    admin: int
+    stockist: int
+    cook: int
+```
+
+- O `MemberStatus` é da API do `team`. O filtro do `auth` (`MemberStatusFilter`, Spec 13 §6.2) tem os mesmos três valores, e o service converte um no outro, para a API do `team` não depender de um nome interno do `auth`.
+- `ListMembersQuery` e `PaginationParams` são dois *query models* (`Annotated[..., Query()]`), como na CORE-01 §5.1.
+
+---
 
 ## 6. Especificação técnica
 
 ### 6.1. `team/service.py`
 
-- `list_members(session, ctx, query, params)` chama `auth.list_members(session, company_id=ctx.company_id, filters=auth.MemberFilters(role, status=_to_auth_status(query.status), search), params)` e devolve `(itens convertidos por _to_out, total)`.
-- `get_summary(session, ctx)` chama `auth.count_active_members_by_role(session, company_id=ctx.company_id)`, preenche `0` para cargo ausente e soma o `total`.
-- `auth` = `from src.modules.auth import public as auth`. O `company_id` vem **só** do `SecurityContext` (Spec 08 §5.2, Regra 1); nenhum parâmetro da rota aceita empresa. Leituras não fazem `commit`.
+```python
+async def list_members(
+    session: AsyncSession, ctx: SecurityContext, query: ListMembersQuery, params: PaginationParams,
+) -> tuple[list[TeamMemberOut], int]:
+    items, total = await auth.list_members(
+        session,
+        company_id=ctx.company_id,
+        filters=auth.MemberFilters(
+            role=query.role,
+            status=_to_auth_status(query.status),
+            search=query.search,
+        ),
+        params=params,
+    )
+    return [_to_out(item) for item in items], total
+
+
+async def get_summary(session: AsyncSession, ctx: SecurityContext) -> TeamSummaryOut:
+    counts = await auth.count_active_members_by_role(session, company_id=ctx.company_id)
+    by_role = {role: counts.get(role, 0) for role in CompanyRole}
+    return TeamSummaryOut(
+        total=sum(by_role.values()),
+        admin=by_role[CompanyRole.ADMIN],
+        stockist=by_role[CompanyRole.STOCKIST],
+        cook=by_role[CompanyRole.COOK],
+    )
+```
+
+- `auth` aqui é `src.modules.auth.public` (`from src.modules.auth import public as auth`).
+- O `company_id` vem **só** do `SecurityContext` (Spec 08 §5.2, Regra 1). Nenhum parâmetro da rota aceita empresa.
+- Leituras não fazem `commit`.
 
 ### 6.2. Status derivado
+
+```python
+def _status(info: auth.MemberInfo) -> MemberStatus:
+    if not info.is_active:
+        return MemberStatus.INACTIVE
+    if info.must_change_password:
+        return MemberStatus.PENDING
+    return MemberStatus.ACTIVE
+```
 
 | `is_active` | `must_change_password` | `status` |
 |-------------|------------------------|----------|
@@ -92,26 +226,62 @@ Valor fora da lista, `search` > 100 ou parâmetro desconhecido: `422 VALIDATION_
 | `true` | `true` | `pending` |
 | `false` | qualquer | `inactive` |
 
-Desativado vale mais que pendente (pendente desativado = "Inativo"), como no filtro do `auth` (Spec 13 §6.2).
+O vínculo desativado vale mais que a pendência: para a tela, um pendente desativado é "Inativo". É a mesma regra do filtro do `auth` (Spec 13 §6.2).
 
-### 6.3. Router e `no-store`
+### 6.3. `team/router.py`
 
-- `router = APIRouter(prefix="/team", tags=["team"])`; `GET /members` (`PaginatedResponse[TeamMemberOut]`) e `GET /members/summary` (`SuccessResponse[TeamSummaryOut]`), ambas com `ctx: AdminContext` e `db = Depends(get_db)`; cada rota chama um método do service. Registrado no `main.py` com o prefixo `/api/v1`.
-- `/members/summary` é declarada **antes** de qualquer `/members/{member_id}` (Team 03).
-- `main.py`: `NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team")`; o middleware da Spec 08 §6 põe `Cache-Control: no-store` nos dois (a listagem traz e-mail e telefone; a Team 02 devolve a senha provisória).
+```python
+router = APIRouter(prefix="/team", tags=["team"])
+
+
+@router.get("/members", response_model=PaginatedResponse[TeamMemberOut])
+async def list_members(
+    ctx: AdminContext,
+    query: Annotated[ListMembersQuery, Query()],
+    params: Annotated[PaginationParams, Query()],
+    db: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[TeamMemberOut]:
+    items, total = await service.list_members(db, ctx, query, params)
+    return PaginatedResponse.build(items, total, params)
+
+
+@router.get("/members/summary", response_model=SuccessResponse[TeamSummaryOut])
+async def get_summary(ctx: AdminContext, db: AsyncSession = Depends(get_db)) -> SuccessResponse[TeamSummaryOut]:
+    return SuccessResponse(data=await service.get_summary(db, ctx))
+```
+
+- `/members/summary` é declarada **antes** de qualquer rota `/members/{member_id}` (Team 03), para o FastAPI não tentar ler `summary` como um id.
+- O router é registrado no `main.py` com o mesmo prefixo `/api/v1` dos outros módulos.
+
+### 6.4. `Cache-Control: no-store` — `main.py`
+
+O middleware da Spec 08 §6 passa a cobrir os dois prefixos:
+
+```python
+NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/team")
+
+if request.url.path.startswith(NO_STORE_PREFIXES):
+    response.headers["Cache-Control"] = "no-store"
+```
+
+A listagem traz e-mail e telefone, e a Team 02 devolve a senha provisória. Nada disso deve ficar em cache de navegador ou de proxy.
+
+---
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Status como enum de três valores, não `is_active` + `must_change_password` | A tela tem três selos e um filtro de três opções; o frontend não conhece a precedência |
-| D2 | Filtro `status` no lugar do `is_active` do plano original (`docs/team/archive/PLANO-ORIGINAL.md` §14) | `is_active` não filtra pendentes |
-| D3 | Resumo separado da lista | Contadores são da empresa inteira e não mudam com filtros |
-| D4 | `phone` na lista | A edição (Team 03) abre sem rota de detalhe; só admins da mesma empresa veem |
-| D5 | Sem `team/errors.py`, `team/database/`, `team/public.py` por enquanto | YAGNI (regra de backend §4.2) |
-| D6 | Ordenação fixa, sem parâmetro | Decisão 21 |
+| D1 | Status como enum de três valores (`active`/`pending`/`inactive`), e não `is_active` + `must_change_password` | A tela tem três selos e um filtro com três opções. O frontend não precisa conhecer a regra de precedência |
+| D2 | Filtro `status` no lugar do `is_active` do plano original (`docs/team/archive/PLANO-ORIGINAL.md` §14) | O `is_active` não consegue filtrar os pendentes |
+| D3 | Resumo separado da lista | Os contadores são da empresa inteira e não mudam com os filtros; a lista é paginada |
+| D4 | `phone` na lista | A edição de dados (Team 03) abre com os valores atuais sem uma rota de detalhe. Só admins da mesma empresa veem |
+| D5 | Sem `team/errors.py`, `team/database/` e `team/public.py` por enquanto | YAGNI (regra de backend §4.2). Cada um nasce quando houver uso |
+| D6 | Ordenação fixa, sem parâmetro | Decisão 21. Ordenar por coluna fica para quando a tela pedir |
 
-**Divergências do Figma** (valem para a Team 04): abas "Notificações" e "Sistema & Segurança" não existem (decisão 24); "Chef Executivo" na sidebar é exemplo (decisão 27); "Total de Colaboradores" = 8 com 6 linhas é dado de exemplo: aqui o total conta ativos e a lista mostra todos.
+**Divergências do Figma registradas** (valem para a Team 04): as abas "Notificações" e "Sistema & Segurança" não existem (decisão 24); "Chef Executivo" na sidebar é só exemplo (decisão 27); no Figma, "Total de Colaboradores" = 8 com 6 linhas na lista, o que é só dado de exemplo: aqui o total conta ativos e a lista mostra todos.
+
+---
 
 ## 8. Critérios de aceite
 

@@ -5,7 +5,7 @@ _Status: **acordo fechado** (2026-10-01), remodelado pela [ADR-001](../adr/ADR-0
 
 Este documento registra tudo o que foi decidido no planejamento da feature `team`. Serve para retomar o trabalho de onde parou, sem reler a conversa. A versão de 2026-09-30, com o modelo multiempresa, está em `archive/MEMORY-2026-09-30.md` (arquivo nunca versionado, veja a nota abaixo).
 
-> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time (`docs/team/archive/PLANO-ORIGINAL.md`, removido na limpeza de docs, §7, §8, §18, §19, §28 e §29); o efeito sobre cada decisão está na §0 abaixo.
+> **Nota (2026-10-01):** o arquivo `docs/team/claude/archive/MEMORY-2026-09-30.md` citado aqui nunca foi versionado e não existe no repositório nem nas pastas locais. O modelo multiempresa daquele planejamento continua descrito no plano original do time ([`docs/team/archive/PLANO-ORIGINAL.md`](../archive/PLANO-ORIGINAL.md), §7, §8, §18, §19, §28 e §29); o efeito sobre cada decisão está na §0 abaixo.
 
 ---
 
