@@ -1,20 +1,20 @@
 # Acordo — `sales` (vendas e baixa de estoque)
 
-_Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuário aprovou as ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 (inclusive estorno com insumo inativo e o texto do `ITEM_IN_USE`), os textos e estados de tela propostos nas specs e autorizou implementar sem os frames que faltam._
+_Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuário aprovou as ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 e os textos e estados de tela, e autorizou implementar sem os frames que faltam._
 
 > **Revisão (2026-11-30), aprovada pelo usuário:** as vendas passam a ser só análise e deixam de gravar no livro-razão; saem a baixa, a cobertura por saldo, as divergências e a resolução ([ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118, que mantém as 59 a 62 do [acordo da baixa](../stock-count/archive/ACORDO-BAIXA.md)). O código segue o texto abaixo até a Sales 20.
 
-Registra o planejamento do módulo `sales`: o administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa, por produto ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs vão citar as decisões pelo número.
+O administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs citam as decisões pelo número.
 
-**Origem das decisões.** `[V]` documento de visão; `[L1]`, `[L2]`, `[L3]` lote de discussão 1, 2 ou 3, fechado pelo usuário em 2026-11-18; `[L4]` resposta do usuário à revisão do acordo, em 2026-11-18; `[A]` proposta do agente a partir dos fatos da §1.2, ainda "(a confirmar)" na revisão deste arquivo.
+**Origem das decisões:** `[V]` documento de visão; `[L1]`, `[L2]`, `[L3]` lotes de discussão fechados pelo usuário em 2026-11-18; `[L4]` resposta do usuário à revisão do acordo, em 2026-11-18; `[A]` proposta do agente, ainda "(a confirmar)".
 
-**Hipóteses não são decisões.** O documento de visão traz metas marcadas "a validar" e exemplos de texto. Ficam na §6.2 e nenhuma spec as usa como critério de aceite.
+**Hipóteses não são decisões.** As metas "a validar" do documento de visão ficam na §6.2, e nenhuma spec as usa como critério de aceite.
 
-| Lote | Tema | Situação |
-|------|------|----------|
-| 1 | Escopo fora do `sales`, rascunho, ficha inativa, item de revenda, ritmo de lançamento | Fechado em 2026-11-18 |
-| 2 | Estado entre os passos, regra do `is_resale`, quem vê o aviso, reenvio de arquivo estornado, sugestão de ficha | Fechado em 2026-11-18 |
-| 3 | Arredondamento, limite do arquivo, regras do período, menu, onde resolver divergências | Fechado em 2026-11-18 |
+| Lote | Tema |
+|------|------|
+| 1 | Escopo fora do `sales`, rascunho, ficha inativa, item de revenda, ritmo de lançamento |
+| 2 | Estado entre os passos, regra do `is_resale`, quem vê o aviso, reenvio de arquivo estornado, sugestão de ficha |
+| 3 | Arredondamento, limite do arquivo, regras do período, menu, onde resolver divergências |
 
 ---
 
@@ -24,22 +24,22 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 
 | Material | Conteúdo |
 |----------|----------|
-| [Documento de visão](./anexos/DOCUMENTO-DE-VISAO.md) (cópia do Claude Docs de 2026-11-17) | Problema, visão, regras de negócio, escopo, fases, metas "a validar", premissas e riscos, pontos já resolvidos e pontos técnicos para este acordo |
-| `amostra-curva-abc-2026-11-17.csv` e `.xlsx` (arquivos removidos da pasta de docs; no histórico do git) | Relatório "Curva ABC de Vendas" do caixa, de 17/11/2026, por produto. Achados na §1.3 |
-| [`SUMMARY.md` do estoque](../inventory/SUMMARY.md), [das movimentações](../transactions/SUMMARY.md), [das fichas técnicas](../tech-spec/SUMMARY.md), [da produção](../production/SUMMARY.md) e [do operacional](../operational/SUMMARY.md) | O que já existe e os contratos públicos |
-| [Acordo da produção](../production/ACORDO.md) e [da parte 3](../production/ACORDO-LOTES.md) | Modelo de acordo, padrão de contrato entre módulos e decisões 5, 6, 13, 24 e 25 |
+| [Documento de visão](./anexos/DOCUMENTO-DE-VISAO.md) (cópia do Claude Docs de 2026-11-17) | Problema, visão, regras, escopo, fases, metas "a validar", premissas, riscos e pontos técnicos |
+| Amostra "Curva ABC de Vendas" do caixa, 17/11/2026 (CSV e XLSX; arquivos removidos da pasta de docs, no histórico do git) | Relatório por produto. Achados na §1.3 |
+| `SUMMARY.md` do [estoque](../inventory/SUMMARY.md), [das movimentações](../transactions/SUMMARY.md), [das fichas técnicas](../tech-spec/SUMMARY.md), [da produção](../production/SUMMARY.md) e [do operacional](../operational/SUMMARY.md) | O que já existe e os contratos públicos |
+| [Acordo da produção](../production/ACORDO.md) e [da parte 3](../production/ACORDO-LOTES.md) | Modelo de acordo, contrato entre módulos, decisões 5, 6, 13, 24 e 25 |
 | `rules/backend-architecture.md`, `rules/api-contract.md` | Camadas, `public.py`, isolamento por `company_id`, formato da API |
-| Código | `inventory/database/model.py`, `services/{ledger,movements,lots,production_ledger,reservations}.py`, `valuation.py`, `units.py`; `recipes/services/production_recipes.py`, `database/model.py`; `operational/routers/reading.py`; `production/database/repository.py`, `services/closing.py`; `main.py`; `backend/pyproject.toml` e `uv.lock`; `frontend/src/router.ts`, `shared/api/client.ts`, `features/movements/` |
+| Código | `inventory` (model, `services/{ledger,movements,lots,production_ledger,reservations}.py`, `valuation.py`, `units.py`); `recipes` (`production_recipes.py`, model); `operational/routers/reading.py`; `production` (repository, `services/closing.py`); `main.py`; `backend/pyproject.toml` e `uv.lock`; frontend (`router.ts`, `shared/api/client.ts`, `features/movements/`) |
 
 ### 1.2. Fatos do sistema que moldam as decisões
 
 | # | Fato | Fonte |
 |---|------|-------|
-| F1 | `MovementType` tem 7 valores e `StockOrigin` só `production`. Os `CHECK` do livro (`movement_type_valid`, `origin_valid`) saem desses enums. `StockOrigin` também gera o `origin_valid` de `stock_reservations` e de `stock_lots` | `inventory/database/model.py:171-218`, `276`, `363` |
+| F1 | `MovementType` tem 7 valores e `StockOrigin` só `production`. Os `CHECK` do livro (`movement_type_valid`, `origin_valid`) saem desses enums, que também geram o `origin_valid` de `stock_reservations` e `stock_lots` | `inventory/database/model.py:171-218`, `276`, `363` |
 | F2 | Toda linha do livro entra por `ledger.append`, com o insumo travado. `CHECK balance_after >= 0`: o livro nunca fica negativo | `services/ledger.py`; `model.py:201` |
-| F3 | `reverse_movement` recusa linha com `origin` preenchida e `is_reversible` fica falso. A mensagem é de OP (`PRODUCTION_MOVEMENT_NOT_REVERSIBLE`). O estorno é por linha, só admin, com senha | `services/movements.py:341`, `409`; `errors.py:203` |
-| F4 | `replay_average(lines, skip=)` refaz o custo médio sem **um** id. O índice único `uq_stock_movements_reversal_of_id` garante um estorno por linha | `valuation.py:50`; `model.py:203` |
-| F5 | A Saída (`AllocationOrder.OUTGOING`) toma "Sem lote" e depois os lotes válidos por vencimento, só o guardado, nunca o vencido. `_outgoing_parts` **levanta erro** se não cobre. A conta do que cabe (saldo − separado − vencido guardado) está dentro de `create_movement`. Só a Saída manual desconta reservas | `services/lots.py:121-168`; `services/movements.py:208-242` |
+| F3 | `reverse_movement` recusa linha com `origin` preenchida (`is_reversible` falso), com a mensagem de OP `PRODUCTION_MOVEMENT_NOT_REVERSIBLE`. O estorno é por linha, só admin, com senha | `services/movements.py:341`, `409`; `errors.py:203` |
+| F4 | `replay_average(lines, skip=)` refaz o custo médio sem **um** id. O índice `uq_stock_movements_reversal_of_id` garante um estorno por linha | `valuation.py:50`; `model.py:203` |
+| F5 | A Saída (`AllocationOrder.OUTGOING`) toma "Sem lote" e depois os lotes válidos por vencimento, só o guardado, nunca o vencido. `_outgoing_parts` **levanta erro** se não cobre. A conta do que cabe (saldo − separado − vencido guardado) está em `create_movement`. Só a Saída manual desconta reservas | `services/lots.py:121-168`; `services/movements.py:208-242` |
 | F6 | O estoque aceita g e ml **inteiros** e `un` com até 3 casas | `units.py:44` |
 | F7 | A produção grava uma linha de Saída por reserva, com `origin`, `reference_id` e `reference_code` do documento | `services/production_ledger.py:152-190` |
 | F8 | `get_production_recipes` devolve `gross_base` (bruta), de qualquer tipo e status; recusar é regra de quem chama. O prato final tem rendimento fixo de 1 un, mas fichas antigas podem ter outro | `recipes/services/production_recipes.py`; `recipes/constants.py:31` |
@@ -57,13 +57,13 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 
 | # | Achado | Efeito |
 |---|--------|--------|
-| A1 | CSV e Excel têm os mesmos dados: 169 linhas, **0 células diferentes** | Uma só regra de leitura vale para os dois |
-| A2 | O Excel é `.xlsx` (Office 2007+), uma aba, cabeçalho na linha 1, sem fórmulas. Códigos como texto | `.xls` não é necessário |
-| A3 | Cabeçalho: `codigo,nome,valor,quantidade,total,ordem,percentual,classe,acumuladoTotal,acumuladoPercentual`. CSV com vírgula, ponto decimal, CRLF, ASCII, sem BOM | Colunas detectáveis pelo cabeçalho (decisão 19) |
+| A1 | CSV e Excel têm os mesmos dados: 169 linhas, **0 células diferentes** | Uma só regra de leitura para os dois |
+| A2 | O Excel é `.xlsx` (Office 2007+), uma aba, cabeçalho na linha 1, sem fórmulas, códigos como texto | `.xls` não é necessário |
+| A3 | Cabeçalho `codigo,nome,valor,quantidade,total,ordem,percentual,classe,acumuladoTotal,acumuladoPercentual`. CSV com vírgula, ponto decimal, CRLF, ASCII, sem BOM | Colunas detectáveis pelo cabeçalho (decisão 19) |
 | A4 | Códigos: 25 com zero à esquerda (`001577`), 144 sem (`768`, `1107`), um com letra (`394O`) | Chave de vínculo normalizada (decisão 20) |
-| A5 | 17 linhas sem `valor`, 15 delas também sem `total`; 5 com valor R$ 0,01; 3 nomes entre parênteses; 17 linhas "1/2 ..." (10,4% da receita); quantidades quebradas (`6.5`, `0.5`, `10.5`) | Confirma as regras do documento de visão |
-| A6 | Sem código repetido nem nome repetido | Código repetido sinaliza relatório errado (decisão 20) |
-| A7 | O nome do arquivo e o da aba trazem uma data, mas o relatório pode ser de período | A data do arquivo não é usada; o período vem da tela (decisão 22) |
+| A5 | 17 linhas sem `valor` (15 delas também sem `total`); 5 com R$ 0,01; 3 nomes entre parênteses; 17 linhas "1/2 ..." (10,4% da receita); quantidades quebradas (`6.5`, `0.5`, `10.5`) | Confirma as regras do documento de visão |
+| A6 | Sem código nem nome repetido | Código repetido sinaliza relatório errado (decisão 20) |
+| A7 | Nome do arquivo e da aba trazem uma data, mas o relatório pode ser de período | A data do arquivo não é usada; o período vem da tela (decisão 22) |
 
 ---
 
@@ -72,15 +72,15 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 ### A. Arquitetura e escopo
 
 1. **Módulo `sales`** `[V]`: backend `backend/src/modules/sales/`, frontend `frontend/src/features/sales/`, docs e specs em `sales`. Menu "Vendas".
-2. **Só o admin opera** `[V]`: `AdminContext` em todas as rotas do módulo, exceto a leitura do estado das vendas (decisão 31). A rota tem `meta.roles: ['admin']`.
+2. **Só o admin opera** `[V]`: `AdminContext` em todas as rotas, exceto a leitura do estado (decisão 31). Rota com `meta.roles: ['admin']`.
 3. **O `sales` nunca grava no livro-razão** `[V]`: usa o contrato do `inventory/public.py`, como o `production`. O `inventory` nunca importa o `sales`. Dependências do `sales`: `auth`, `inventory`, `recipes`. O `operational` não é tocado `[L1 item 5]`.
-4. **Escopo fora do módulo autorizado** `[L1 item 1A]`: série completa, com cada mudança em spec do módulo dono (Transactions 16 a 18, Inventory 23 a 26, UI-14). As specs do aviso de saldo ficam no fim do roteiro, para poder adiar sem travar o núcleo.
-5. **Tipo e origem novos no livro** `[V]`: tipo `sale_consumption` (rótulo "Consumo por venda") e origem `sales`. A referência da linha é o lançamento, com código `VD-AAAA-NNN` (contador por empresa e ano, como a OP; único; nunca reaproveitado). Os `CHECK` do livro passam a aceitar `sales`; **reservas e lotes continuam só com `production`**, por lista própria no model, para o enum compartilhado não afrouxar as duas tabelas (a confirmar `[A]`).
-6. **Baixa parcial** `[V]`: a função do `inventory` baixa o que o guardado válido cobre e devolve o resto. O livro nunca fica negativo (F2). O resto vira divergência no `sales` (decisão 16).
+4. **Escopo fora do módulo autorizado** `[L1 item 1A]`: série completa, com cada mudança numa spec do módulo dono (Transactions 16 a 18, Inventory 23 a 26, UI-14). As specs do aviso de saldo ficam no fim do roteiro, para poder adiar sem travar o núcleo.
+5. **Tipo e origem novos no livro** `[V]`: tipo `sale_consumption` (rótulo "Consumo por venda") e origem `sales`. A referência é o lançamento, com código `VD-AAAA-NNN` (contador por empresa e ano, como a OP; único; nunca reaproveitado). Os `CHECK` do livro passam a aceitar `sales`; **reservas e lotes continuam só com `production`**, por lista própria no model, para o enum compartilhado não afrouxar as duas tabelas (a confirmar `[A]`).
+6. **Baixa parcial** `[V]`: a função do `inventory` baixa o que o guardado válido cobre e devolve o resto. O livro nunca fica negativo (F2). O resto vira divergência no `sales` (o texto original cita a decisão 16; a divergência é a 17, a confirmar).
 7. **Uma linha do livro por insumo por lançamento**, na confirmação `[V]`. A resolução de divergência soma linhas com a mesma referência. A tabela `sale_posting_lines` do `sales` guarda o detalhe por produto.
-8. **Estorno só do lançamento inteiro** `[V]`: função `reverse_sale_posting` no `inventory`, com uma linha `reversal` por linha original (inclusive as da resolução de divergência), nos mesmos lotes, e o custo médio refeito como se o conjunto não existisse (`replay_average` aceita um conjunto de ids). **Com a senha do admin** `[L4]` (muda o documento de visão, que dizia "sem senha"): pede a senha do próprio admin e a justificativa (mínimo de 10 caracteres, como o estorno de movimentação, a confirmar `[A]`) e mostra antes um resumo do que será desfeito. O `sales` confere a senha com `auth.public.verify_user_password`, antes de travar os insumos (o Argon2 é lento), e recusa com `422 INVALID_PASSWORD`, o mesmo código do estorno de movimentação. O estorno de vendas e o de movimentação passam a ter a mesma exigência. A linha de estorno leva a mesma origem e a mesma referência (a confirmar `[A]`). Linha solta: `409 SALE_MOVEMENT_NOT_REVERSIBLE`. [ADR-001](./adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md).
+8. **Estorno só do lançamento inteiro** `[V]`: função `reverse_sale_posting` no `inventory`, com uma linha `reversal` por linha original (inclusive as da resolução de divergência), nos mesmos lotes, e o custo médio refeito como se o conjunto não existisse (`replay_average` aceita um conjunto de ids). **Com a senha do admin** `[L4]` (muda o documento de visão, que dizia "sem senha"): pede a senha do próprio admin e a justificativa (mínimo de 10 caracteres, como no estorno de movimentação, a confirmar `[A]`), e mostra antes um resumo do que será desfeito. O `sales` confere a senha com `auth.public.verify_user_password`, antes de travar os insumos (o Argon2 é lento), e recusa com `422 INVALID_PASSWORD`, o mesmo código do estorno de movimentação. O estorno de vendas e o de movimentação passam a ter a mesma exigência. A linha de estorno leva a mesma origem e a mesma referência (a confirmar `[A]`). Linha solta: `409 SALE_MOVEMENT_NOT_REVERSIBLE`. [ADR-001](./adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md).
 9. **Sem rascunho, sem estado no servidor entre os passos** `[L1 item 2B]`. O arquivo **não é guardado**: só nome, tamanho e SHA-256. O envio devolve as linhas lidas, o hash, o nome e a hora do envio; a tela os repassa como vieram, sem selo assinado `[L2 item 1C]`. Recarregar a página significa reenviar o arquivo; os vínculos e o perfil de colunas continuam salvos. [ADR-002](./adr/ADR-002-IMPORTACAO-DE-ARQUIVO-NO-SERVIDOR.md).
-10. **Confirmação em rota única** `[L2 item 1C]`: `POST /sales/postings` recebe linhas, período e origem (`file` ou `manual`, com hash, nome e hora do envio quando for arquivo). O registro manual e a importação usam a mesma conferência e a mesma confirmação.
+10. **Confirmação em rota única** `[L2 item 1C]`: `POST /sales/postings` recebe linhas, período e origem (`file` ou `manual`; com hash, nome e hora do envio quando for arquivo). O registro manual e a importação usam a mesma conferência e a mesma confirmação.
 
 ### B. Regras de baixa
 
@@ -90,25 +90,25 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 14. **Custo e validade** `[V]`: custo médio do momento da confirmação; validade avaliada na data do lançamento. Medir pela data da venda fica para depois (a função de alocação já recebe `now`).
 15. **Conferência é previsão** `[V]`: a prévia usa a mesma conta da confirmação, sem gravar. A confirmação recalcula com os insumos travados (um por vez, em ordem de id, como a produção) e grava o que realmente saiu. Falta de saldo nunca impede o lançamento.
 16. **Arredondamento** `[L3 item 1A]`: soma por insumo no lançamento inteiro e arredonda **uma vez** (half up) para g ou ml inteiros, ou 3 casas em `un`. A prévia mostra o mesmo número que a baixa grava. Quantidade vendida: maior que zero, até 3 casas, aceita quebrada (6,5 pratos).
-17. **Divergência** `[V][L3 item 5A]`: guardada por insumo e por lançamento (`requested`, `posted`, `shortfall`, motivo `NO_STOCK` ou `ONLY_EXPIRED`). "Resolver divergência" é **por insumo**, numa lista de pendências: baixa do lançamento mais antigo para o mais novo, até onde o saldo cobrir, ao custo médio do dia da resolução. Pode ser parcial. Não há resolução automática.
+17. **Divergência** `[V][L3 item 5A]`: guardada por insumo e por lançamento (`requested`, `posted`, `shortfall`; motivo `NO_STOCK` ou `ONLY_EXPIRED`). "Resolver divergência" é **por insumo**, numa lista de pendências: baixa do lançamento mais antigo para o mais novo, até onde o saldo cobrir, ao custo médio do dia da resolução. Pode ser parcial. Não há resolução automática.
 
 ### C. Importação e pareamento
 
-18. **Formatos** `[V][A]`: CSV (separador vírgula; decimal com ponto ou vírgula, sem separador de milhar; UTF-8 com ou sem BOM, com Windows-1252 como alternativa, a confirmar) e `.xlsx` (primeira aba, cabeçalho na linha 1). PDF e `.xls` são recusados com orientação (`IMPORT_FILE_UNSUPPORTED`). **O `.xlsx` é lido com `openpyxl`, em modo só leitura** `[L4]`: dependência confirmada pelo usuário em 2026-11-18. A instalação acontece na Sales 02, depois do teste descartável no scratchpad.
-19. **Colunas** `[V][A]`: obrigatórias código, nome e quantidade; opcionais valor e total (sem total, a cobertura é só por unidades). Detecção pelo cabeçalho, sem acento e sem caixa (`codigo`, `nome`, `quantidade`, `valor`, `total`). Na primeira vez o admin confirma o que foi detectado, e a escolha fica salva por empresa. Arquivo sem colunas de código e quantidade é recusado com "gere o relatório agrupado por Produto/Serviço" (o detector do relatório por categoria depende de uma amostra: §6.2).
+18. **Formatos** `[V][A]`: CSV (separador vírgula, ou `;` como no §6.4; decimal com ponto ou vírgula, sem separador de milhar; UTF-8 com ou sem BOM, com Windows-1252 como alternativa, a confirmar) e `.xlsx` (primeira aba, cabeçalho na linha 1). PDF e `.xls` são recusados com `IMPORT_FILE_UNSUPPORTED`. **O `.xlsx` é lido com `openpyxl`, em modo só leitura** `[L4]`, dependência confirmada pelo usuário em 2026-11-18. A instalação é da Sales 02, depois do teste descartável no scratchpad.
+19. **Colunas** `[V][A]`: obrigatórias código, nome e quantidade; opcionais valor e total (sem total, a cobertura é só por unidades). Detecção pelo cabeçalho, sem acento e sem caixa (`codigo`, `nome`, `quantidade`, `valor`, `total`). Na primeira vez o admin confirma o que foi detectado, e a escolha fica salva por empresa. Arquivo sem colunas de código e quantidade é recusado com "gere o relatório agrupado por Produto/Serviço" (o detector do relatório por categoria depende de uma amostra: §6.3).
 20. **Código do produto** `[A]` (a confirmar): texto. A chave do vínculo é o código sem espaços e **sem zeros à esquerda** (A4); o original aparece na tela. Código com letra é aceito. Código repetido no arquivo, depois de normalizar, recusa o arquivo (`IMPORT_DUPLICATED_CODES`): o relatório não está agrupado por produto.
 21. **Limites** `[L3 item 2B]`: 5 MB e 5.000 linhas. O corpo é lido com teto antes de qualquer leitura; no `.xlsx`, também com teto de tamanho descompactado.
-22. **Período** `[V][L3 item 3B]`: informado na tela, só com datas. Início ≤ fim, fim no máximo amanhã (folga de fuso, F10) e no máximo 92 dias. A sugestão é o dia seguinte ao fim do último lançamento confirmado e não estornado, até ontem; o backend devolve a data (`posted_until`) e o navegador calcula o "ontem".
+22. **Período** `[V][L3 item 3B]`: informado na tela, só com datas. Início ≤ fim; fim no máximo amanhã (folga de fuso, F10); no máximo 92 dias. A sugestão é o dia seguinte ao fim do último lançamento confirmado e não estornado, até ontem; o backend devolve `posted_until` e o navegador calcula o "ontem".
 23. **Mesmo arquivo** `[V][L2 item 4C]`: pelo SHA-256. Bloqueia se existe lançamento **confirmado e não estornado** com o mesmo hash (`409 FILE_ALREADY_POSTED`). Se foi estornado, libera com o aviso "Este arquivo já foi lançado em 15/11 e estornado em 16/11".
 24. **Sobreposição de período** `[V]`: só avisa, mostrando os lançamentos que já cobrem o período. Não bloqueia nem substitui.
-25. **Vínculos** `[V]`: por empresa, com chave no código do caixa (decisão 20). Destinos: **ficha** (prato final ativo), **insumo de revenda** (decisão 28) ou **Ignorar**. Salvos na hora, mesmo sem confirmar o lançamento. Produto sem vínculo impede a confirmação. Os mais vendidos aparecem primeiro. A cobertura é mostrada por receita e por unidades. Linhas sem valor e sem total ficam agrupadas no topo, com o aviso "sem valor de venda, pode ser brinde ou item de combo". A sugestão de "Ignorar" vale só para marcadores (valor R$ 0,01 e nome entre parênteses).
-26. **Sugestão de ficha pelo nome** `[L2 item 5A]`: calculada no `sales` sobre os nomes lidos de `recipes.public.list_recipes`, sem tocar `recipes`. Nome idêntico (normalizado) e similaridade ≥ 0,8 entram no "aceitar todas as sugestões"; de 0,4 a 0,8 aparece como sugestão marcada "revisar", a confirmar uma a uma. A equivalência com o `pg_trgm` do estoque não é exata (a conferir na spec).
-27. **Casos já decididos no documento** `[V]`: "Pizza grande" e "Pizza grande 2 sabores" (contadores) ficam como Ignorar; o combo do rodízio fica como Ignorar e cada prato listado sem preço liga à própria ficha; "1/2 ..." exige ficha própria ou Ignorar; bebida e revenda ligam direto a um insumo (1 vendido = 1 baixado).
+25. **Vínculos** `[V]`: por empresa, com chave no código do caixa (decisão 20). Destinos: **ficha** (prato final ativo), **insumo de revenda** (decisão 28) ou **Ignorar**. Salvos na hora, mesmo sem confirmar o lançamento. Produto sem vínculo impede a confirmação. Os mais vendidos aparecem primeiro. A cobertura é mostrada por receita e por unidades. Linhas sem valor e sem total ficam no topo, com o aviso "sem valor de venda, pode ser brinde ou item de combo". A sugestão de "Ignorar" vale só para marcadores (valor R$ 0,01 e nome entre parênteses).
+26. **Sugestão de ficha pelo nome** `[L2 item 5A]`: calculada no `sales` sobre os nomes lidos de `recipes.public.list_recipes`, sem tocar `recipes`. Nome idêntico (normalizado) e similaridade ≥ 0,8 entram em "aceitar todas as sugestões"; de 0,4 a 0,8 aparece como sugestão marcada "revisar", a confirmar uma a uma. A equivalência com o `pg_trgm` do estoque não é exata (a conferir na spec).
+27. **Casos já decididos no documento** `[V]`: "Pizza grande" e "Pizza grande 2 sabores" (contadores) ficam como Ignorar; o combo do rodízio fica como Ignorar, e cada prato listado sem preço liga à própria ficha; "1/2 ..." exige ficha própria ou Ignorar; bebida e revenda ligam direto a um insumo (1 vendido = 1 baixado).
 
 ### D. Insumo de revenda
 
-28. **Flag `is_resale`** `[L1 item 4B][L2 item 2B]`: coluna no insumo `raw` (nunca no semi-preparado, por `CHECK`), padrão `false`, editável no cadastro e no detalhe do estoque (admin e estoquista), com filtro na lista. O pareamento oferece "Marcar como item de revenda e ligar" para um insumo ainda não marcado, por função de escrita no `public.py` do `inventory`, com auditoria. Desmarcar é livre; os vínculos existentes continuam, porque a flag só filtra o que é oferecido.
-29. **Registro manual** `[V]` **(corrigido em 2026-11-18, `[L4]`)**: o admin **pesquisa e adiciona** os itens vendidos; a lista só mostra o que foi adicionado, com a quantidade ao lado, e cada linha pode ser removida (a versão anterior, uma lista pré-preenchida com todos os pratos e itens de revenda, foi descartada). A busca é um campo só, com até 20 resultados por grupo: pratos finais ativos, insumos `is_resale` ativos e, num grupo à parte, insumos brutos ativos ainda não marcados, que entram com "Marcar como revenda e adicionar" (a função da decisão 28). Item já adicionado aparece como "Já adicionado". Enter adiciona e leva o cursor para a quantidade. Segue para a mesma conferência e confirmação.
+28. **Flag `is_resale`** `[L1 item 4B][L2 item 2B]`: coluna no insumo `raw` (nunca no semi-preparado, por `CHECK`), padrão `false`, editável no cadastro e no detalhe do estoque (admin e estoquista), com filtro na lista. O pareamento oferece "Marcar como item de revenda e ligar" para um insumo ainda não marcado, por função de escrita no `public.py` do `inventory`, com auditoria. Desmarcar é livre; os vínculos existentes continuam, porque a flag só filtra o que é oferecido. Só vale com base `un` (§6.4).
+29. **Registro manual** `[V]` **(corrigido em 2026-11-18, `[L4]`)**: o admin **pesquisa e adiciona** os itens vendidos. A lista só mostra o que foi adicionado, com a quantidade ao lado, e cada linha pode ser removida (a versão anterior, com lista pré-preenchida de pratos e itens de revenda, foi descartada). A busca é um campo só, com até 20 resultados por grupo: pratos finais ativos, insumos `is_resale` ativos e, num grupo à parte, insumos brutos ativos ainda não marcados, que entram com "Marcar como revenda e adicionar" (decisão 28). Item já adicionado aparece como "Já adicionado". Enter adiciona e leva o cursor para a quantidade. Segue para a mesma conferência e confirmação.
 
 ### E. Estado das vendas e instrumentação
 
@@ -136,7 +136,7 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 | 2, 33 | `router.ts` e menu: uma rota-mãe nova, `roles: ['admin']` |
 | 9, 21 | Primeira rota multipart do projeto. Entra na `api-contract` (ADR-002) |
 | 18 | Dependência nova no backend para ler `.xlsx` (§6.1) |
-| 3 | `operational` não muda, e o mapa de dependências ganha só `sales → auth, inventory, recipes` |
+| 3 | `operational` não muda; o mapa de dependências ganha só `sales → auth, inventory, recipes` |
 | 16 | A diferença de gramas na prévia e na baixa é a mesma que o documento já aceita como "custo aproximado" |
 
 ## 4. Endpoints e códigos de erro
@@ -151,7 +151,7 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `POST /links/resolve` | Corpo com as linhas. Devolve vínculos existentes, sugestões, cobertura e a ordem do pareamento |
 | `POST /links` e `DELETE /links/{link_id}` | Cria ou troca o vínculo de um produto; remove |
 | `POST /links/accept-suggestions` | Aplica as sugestões de alta confiança |
-| `POST /links/ignore` e `POST /links/undo` | Ignora vários produtos ou desfaz vários vínculos, tudo ou nada, devolvendo o pareamento (acrescentadas depois da série: Sales 16 e 18, 2026-11-20 e 2026-11-22) |
+| `POST /links/ignore` e `POST /links/undo` | Ignora vários produtos ou desfaz vários vínculos, tudo ou nada, devolvendo o pareamento (acrescentados depois da série: Sales 16 e 18, 2026-11-20 e 2026-11-22) |
 | `GET /options/products?search=` | Busca do registro manual e do pareamento: pratos finais ativos, insumos de revenda e, em grupo à parte, insumos brutos ainda não marcados (até 20 por grupo). Lê `recipes.public.list_recipes` e `inventory.public.list_items` |
 | `POST /postings/preview` | Conferência, sem gravar |
 | `POST /postings` | Confirma e baixa (`201`) |
@@ -189,9 +189,11 @@ Todas com `AdminContext`, exceto `GET /status`.
 | `SALE_MOVEMENT_NOT_REVERSIBLE` | 409 | Estorno de uma linha solta no livro |
 | `NOTHING_TO_POST` | 422 | Todos os produtos em "Ignorar" |
 
+Códigos novos registrados na §6.4 (`IMPORT_EMPTY`, `LINK_NOT_FOUND`, `ITEM_NOT_FOUND`, `ITEM_NOT_MARKABLE`, `DUPLICATED_LINE`, `SHORTFALL_NOT_FOUND`, `SHORTFALL_NOT_COVERED`) completam esta tabela.
+
 ## 5. Mapeamento das specs
 
-Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de implementação: [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO.md).
+Numeração provisória, a fixar ao escrever cada spec. Detalhes e ordem de implementação no [roteiro](../../specs/sales/ROTEIRO-IMPLEMENTACAO.md).
 
 | Ordem | Spec | Camada | Conteúdo | Decisões |
 |-------|------|--------|----------|----------|
@@ -233,19 +235,9 @@ Specs acrescentadas depois da série, a partir da revisão do usuário ("Correç
 
 ### 6.1. Para o usuário decidir
 
-1. ~~**Dependência para ler `.xlsx`**~~ **Fechado em 2026-11-18: opção A, `openpyxl`** (confirmação explícita do usuário, `AGENT.md` §6.2). Nada foi instalado ainda: a instalação é da Sales 02, depois do teste descartável. Opções avaliadas:
-
-   | | Solução | Efeito |
-   |---|---|---|
-   | **A** ✅ | `openpyxl`, em modo só leitura | Padrão do ecossistema, lê o que o Excel real grava (texto compartilhado, datas, estilos). Dependência nova no backend |
-   | B | Sem dependência: `zipfile` e `xml.etree` da biblioteca padrão | Funcionou nas amostras em cerca de 30 linhas. Frágil com arquivos salvos pelo Excel e exige defesa própria contra zip bomb e XML malicioso |
-   | C | `python-calamine` | Lê `.xlsx` e `.xls`, mas o `.xls` não é necessário, e a dependência é de código nativo |
-
-   Escolhida: **A**, com um teste descartável no scratchpad na spec Sales 02, antes de instalar.
-
-   **Instalada em 2026-11-19** (Sales 02): `openpyxl` 3.1.5, depois do teste descartável (169 linhas iguais às do CSV; o expat 2.8.1 recusa a expansão de entidades e não resolve entidade externa, então `defusedxml` não foi necessário).
+1. ~~**Dependência para ler `.xlsx`**~~ **Fechado em 2026-11-18: opção A, `openpyxl`** (confirmação explícita do usuário, `AGENT.md` §6.2). Alternativas avaliadas: B, `zipfile` e `xml.etree` da biblioteca padrão (funcionou nas amostras, mas é frágil com arquivos salvos pelo Excel e exige defesa própria contra zip bomb e XML malicioso); C, `python-calamine` (lê `.xls`, que não é necessário, e a dependência é de código nativo). **Instalada em 2026-11-19** (Sales 02): `openpyxl` 3.1.5, após o teste descartável (169 linhas iguais às do CSV; o expat 2.8.1 recusa a expansão de entidades e não resolve entidade externa, então `defusedxml` não foi necessário).
 2. **Revisar os itens "(a confirmar)"**: decisões 5 (lista própria nos `CHECK` de reservas e lotes), 8 (10 caracteres; origem na linha de estorno), 18 (alternativa Windows-1252), 20 (código repetido recusa) e 36.
-3. **Telas sem design** `[L4]`. Não há frames do Figma para as telas de Vendas (conferência, pareamento, resultado, histórico, divergências). Decisão do usuário em 2026-11-18: **o agente desenha as telas no Figma, não em HTML**, seguindo **estritamente** o padrão das telas existentes do sistema (lidas pelo Figma MCP ou pelo sandbox do Docker). O usuário valida o desenho antes de cada spec de frontend. Bloqueia as specs Sales 10 a 15 e Inventory 26 até o desenho existir e ser aprovado; os frames entram em `docs/sales/figma/LINKS.md`. **Andamento (2026-11-18):** as três rodadas de telas foram aprovadas (Histórico, Novo lançamento, Pareamento, Registro manual, Conferência, Resultado, diálogo de estorno, Divergências, Resolver divergência, Visão Geral do estoque com o aviso, folha do componente UI-14 e Ritmo de lançamento) e estão no board principal do arquivo RistoApp, listadas em `docs/sales/figma/LINKS.md`. As specs de frontend deixam de estar bloqueadas pelo desenho.
+3. **Telas sem design** `[L4]`: decisão do usuário em 2026-11-18, o agente desenha as telas no Figma, não em HTML, seguindo estritamente o padrão das telas existentes; o usuário valida o desenho antes de cada spec de frontend. **Andamento (2026-11-18):** as três rodadas foram aprovadas (Histórico, Novo lançamento, Pareamento, Registro manual, Conferência, Resultado, diálogo de estorno, Divergências, Resolver divergência, Visão Geral do estoque com o aviso, folha do componente UI-14 e Ritmo de lançamento), no board principal do arquivo RistoApp, listadas em `docs/sales/figma/LINKS.md`. As specs de frontend deixaram de estar bloqueadas pelo desenho.
 
 ### 6.2. Hipóteses do documento de visão (a validar, não são decisões)
 
@@ -268,7 +260,7 @@ Specs acrescentadas depois da série, a partir da revisão do usuário ("Correç
 
 ### 6.4. Revisões feitas ao escrever as specs (2026-11-18)
 
-Registradas aqui para o usuário rever; nenhuma muda uma decisão numerada, todas a detalham.
+Registradas aqui para o usuário rever. Nenhuma muda uma decisão numerada; todas a detalham.
 
 | Tema | O que ficou decidido | Spec |
 |------|----------------------|------|
