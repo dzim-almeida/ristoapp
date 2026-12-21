@@ -8,15 +8,7 @@
 | Bloqueia     | Stock-Count 16, Stock-Count 26 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 115 e 136 |
 
-> **Revisão 2 (2026-12-13) — grupos que contam no CMV ([Stock-Count 35](./SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md)):** a rotina "Todos os insumos" compõe pelos insumos dos grupos que contam no CMV; a prévia mostra 0 sem grupo marcado e o início da ocorrência recusa com `COUNT_NO_CMV_GROUPS`.
-
-> **Revisão 3 (2026-12-14) — divisão por grupo ([Stock-Count 38](./SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md)):** a contagem da rotina "Todos os insumos" também é dividida pelos grupos de insumo que contam no CMV (um cartão por grupo), e deixa de ser uma lista única sem grupos.
-
----
-
-> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `c8e4713b5a90` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
-
-> **Revisão 1 (2026-12-01) — implementação:** `replace_routine_groups` passa a aceitar lista vazia. Provas por mutação: 9, todas mortas. `downgrade -1` não verificado. P25 (o cliente passa de 1.000 insumos?) continua com o cliente.
+> **Revisões:** **R1 (2026-12-01, implementação):** `replace_routine_groups` aceita lista vazia; provas por mutação: 9, todas mortas; P25 (o cliente passa de 1.000 insumos?) continua com o cliente. **R2 (2026-12-03, migração):** `downgrade -1` da `c8e4713b5a90` verificado no Postgres local da sessão na nuvem, com autorização do usuário: desceu do `37914b890e16` (head) ao `6eefddedecbd`, uma migração por vez, subiu de novo e o `alembic check` ficou limpo; banco vazio, sem exercitar os `downgrade` que recusam com dados. **R2 (2026-12-13, [Stock-Count 35](./SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md)):** a rotina "Todos os insumos" compõe pelos insumos dos grupos que contam no CMV; a prévia mostra 0 sem grupo marcado e o início da ocorrência recusa com `COUNT_NO_CMV_GROUPS`. **R3 (2026-12-14, [Stock-Count 38](./SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md)):** a contagem da rotina "Todos os insumos" também é dividida pelos grupos de insumo que contam no CMV (um cartão por grupo), e deixa de ser lista única sem grupos.
 
 ## 1. Objetivo
 
@@ -24,13 +16,9 @@ Uma rotina pode contar todos os insumos, sem grupos, com a composição calculad
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `all_items` na rotina, no lugar dos grupos.
-- Composição "todos": ativos, e inativos com saldo. Vale também para a contagem avulsa de escopo "todos".
-- Recusa própria acima de 1.000 itens.
+**Dentro:** `all_items` na rotina, no lugar dos grupos; composição "todos" (ativos, e inativos com saldo; vale também para a avulsa de escopo "todos"); recusa própria acima de 1.000 itens.
 
-**Fora do escopo**
-- Subir o limite (P25, com o cliente). Dizer se a contagem foi completa: Stock-Count 16. Tela: Stock-Count 26.
+**Fora:** subir o limite (P25, com o cliente); dizer se a contagem foi completa (16); tela (26).
 
 ## 3. Arquivos afetados
 
@@ -45,7 +33,7 @@ Uma rotina pode contar todos os insumos, sem grupos, com a composição calculad
 | `backend/tests/modules/stock_count/test_all_items_routines_api.py` | criar | §10 |
 | `backend/tests/modules/stock_count/conftest.py`, `backend/tests/test_architecture.py` | alterar | Apoio |
 
-Conferido no código (2026-12-01): `group_ids` exige de 1 a 20; a avulsa "todos" usa `list_active_item_ids`, só ativos; `compose_routine` recusa rotina sem grupo ativo; `check_size` responde `SELECTION_TOO_LARGE`.
+Estado de partida (2026-12-01): `group_ids` exige de 1 a 20; a avulsa "todos" usa `list_active_item_ids` (só ativos); `compose_routine` recusa rotina sem grupo ativo; `check_size` responde `SELECTION_TOO_LARGE`.
 
 ## 4. Contrato da API
 
@@ -65,10 +53,10 @@ Compatível: quem não manda `all_items` continua igual. A ocorrência e a conta
 
 ## 6. Especificação técnica
 
-- **`list_countable_item_ids(session, ctx, *, limit)`:** ativos, ou inativos cuja última linha do livro tem saldo maior que zero, por categoria e nome. Só da empresa.
-- **Composição:** `compose` (escopo `all`) e `compose_routine` (rotina de todos) usam a mesma função, que mantém os inativos. Calculada dentro do início, depois das travas de hoje.
+- **`list_countable_item_ids(session, ctx, *, limit)`:** ativos, ou inativos cuja última linha do livro tem saldo > 0, por categoria e nome; só da empresa.
+- **Composição:** `compose` (escopo `all`) e `compose_routine` (rotina de todos) usam a mesma função, que mantém os inativos; calculada dentro do início, depois das travas de hoje.
 - **Trocar:** os grupos são apagados na mesma transação.
-- **Busca:** texto que acha um insumo acha também as rotinas de todos. O filtro por grupo não as acha.
+- **Busca:** texto que acha um insumo acha também as rotinas de todos; o filtro por grupo não as acha.
 
 ## 7. Decisões desta spec
 
@@ -80,7 +68,7 @@ Compatível: quem não manda `all_items` continua igual. A ocorrência e a conta
 
 ## 8. Ajustes em outras specs
 
-- Stock-Count 03 e 04 (concluídas): notas de revisão.
+Stock-Count 03 e 04 (concluídas): notas de revisão.
 
 ## 9. Critérios de aceite
 

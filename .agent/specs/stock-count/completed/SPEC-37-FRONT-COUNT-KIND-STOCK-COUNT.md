@@ -8,14 +8,14 @@
 | Bloqueia     | — |
 | Referência   | [Acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) decisões 180 e 181 e leve L3, Revisão 1; [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (contagem avulsa), [Stock-Count 26](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"). **Sem frame:** o usuário dispensou a fase de design e pediu, em 2026-12-13, os cartões de opção da criação de ficha técnica |
 
-> **Revisão 1 (2026-12-14) — implementação:** (a) `CompleteCountNotice` ganhou duas props além das do §8.2, `tooLargeText` e `waitingText`: o texto do limite de 1.000 é de cada tela (a avulsa e a rotina mantêm os seus) e a rotina ainda mostra "Preencha a frequência..." sem prévia; (b) `SelectionScopeTabs` ganhou as props `previewLoading` e `noCmvGroups` (a `AdHocView` lê o erro da prévia e as repassa); (c) na `AdHocView`, `COUNT_NO_CMV_GROUPS` desliga **os dois** botões, como o §8.3 pede, e a prévia some (o erro vira `noCmvGroups`); (d) a Completa vazia na avulsa mostra o texto novo de `ALL_ITEMS_EMPTY_MESSAGE` também no resumo; (e) o estado "sem grupo marcado" da rotina é inferido de `unique_item_count === 0` (a prévia da rotina não recusa), e não distingue um grupo marcado sem insumos; (f) em telefones as três abas da Parcial dividem uma linha (`grid-cols-3`); (g) o texto de ajuda da aba Grupos passou a "Selecione um ou mais grupos de contagem ativos." (§8.3). Testes de hoje ajustados só nos textos e nos pontos onde o controle "Todos os insumos" virou os cartões. **Numeração:** a série (era 33, 34 e 35) foi renumerada para 35, 36 e 37 em 2026-12-14.
+> **Revisão 1 (2026-12-14) — implementação:** (a) `CompleteCountNotice` ganhou as props `tooLargeText` e `waitingText` além das do §8.2 (o texto do limite de 1.000 é de cada tela; a rotina ainda mostra "Preencha a frequência..." sem prévia); (b) `SelectionScopeTabs` ganhou `previewLoading` e `noCmvGroups` (a `AdHocView` lê o erro da prévia e as repassa); (c) na `AdHocView`, `COUNT_NO_CMV_GROUPS` desliga **os dois** botões e a prévia some; (d) a Completa vazia na avulsa mostra o texto novo de `ALL_ITEMS_EMPTY_MESSAGE` também no resumo; (e) o estado "sem grupo marcado" da rotina é inferido de `unique_item_count === 0` (a prévia da rotina não recusa), sem distinguir grupo marcado sem insumos; (f) em telefones as três abas da Parcial dividem uma linha (`grid-cols-3`); (g) ajuda da aba Grupos: "Selecione um ou mais grupos de contagem ativos." (§8.3). Testes ajustados só nos textos e onde o controle "Todos os insumos" virou os cartões. **Numeração:** a série (era 33, 34 e 35) foi renumerada para 35, 36 e 37 em 2026-12-14.
 
 ---
 
 ## 1. Objetivo
 
 Na criação de uma contagem avulsa e no formulário de rotina, o usuário escolhe primeiro **Completa** ou **Parcial** em dois cartões de opção, iguais aos do tipo da ficha técnica (`BaseOptionCardGroup`, `emphasis="strong"`).
-- **Completa:** o sistema avisa que só entram os insumos dos grupos com "Conta no CMV" marcado.
+- **Completa:** avisa que só entram os insumos dos grupos com "Conta no CMV" marcado.
 - **Parcial:** pede para escolher os insumos (avulsa: por insumos, categorias ou grupos de contagem; rotina: por grupos de contagem, como hoje).
 
 Sem grupo marcado, a completa é recusada com a mensagem da API (`COUNT_NO_CMV_GROUPS`).
@@ -24,15 +24,15 @@ Sem grupo marcado, a completa é recusada com a mensagem da API (`COUNT_NO_CMV_G
 
 **Dentro do escopo**
 - Componente `CountKindCards` (Completa · Parcial).
-- `SelectionScopeTabs`: os cartões no lugar da aba "Todos os insumos"; abas da Parcial "Insumos", "Categorias" e "Grupos".
-- `RoutineScopeSection`: os cartões no lugar do controle "Todos os insumos" · "Grupos".
-- Aviso da completa, com total, link para os grupos de insumo e o estado sem grupo marcado.
+- `SelectionScopeTabs`: cartões no lugar da aba "Todos os insumos"; abas da Parcial "Insumos", "Categorias" e "Grupos".
+- `RoutineScopeSection`: cartões no lugar do controle "Todos os insumos" · "Grupos".
+- Aviso da completa, com total, link para os grupos de insumo e estado sem grupo marcado.
 - Rótulo "Completa" no lugar de "Todos os insumos" na tabela de rotinas, no cabeçalho da rotina e no da execução.
 - `COUNT_NO_CMV_GROUPS` na criação avulsa, na prévia e no início da ocorrência.
 
 **Fora do escopo**
 - Telas dos grupos de insumo: [Inventory 51](../../inventory/completed/SPEC-51-FRONT-GROUP-CMV-FLAG-INVENTORY.md).
-- Rotina parcial por insumos ou categorias (a API da rotina só aceita grupos de contagem): fica para a série que remove os grupos de contagem.
+- Rotina parcial por insumos ou categorias (a API da rotina só aceita grupos de contagem): série que remove os grupos de contagem.
 - Relatório, avisos de contagem parcial e de ciclo incompleto: os textos de hoje continuam certos (Stock-Count 36 §4).
 - Medição por grupo do inventory: série seguinte.
 
@@ -53,12 +53,7 @@ Sem grupo marcado, a completa é recusada com a mensagem da API (`COUNT_NO_CMV_G
 | `frontend/src/features/stock-count/README.md` | alterar | Os dois componentes novos |
 | Testes e stories de `SelectionScopeTabs`, `SelectionSummary`, `AdHocView`, `RoutineFormView`, `RoutinesTable`, `RoutineHeaderCard`, `ExecutionHeaderCard`, `useCreateExecution` e `routines` | alterar | Textos e casos novos (§11) |
 
-Conferido no código (2026-12-13):
-- `SelectionScopeTabs` tem um `BaseSegmentedControl` com `all`, `categories`, `groups` e `items` ("Todos os insumos", "Categorias", "Grupos", "Itens") e o texto de ajuda por escopo; `AdHocView` guarda o `scope` no formulário (`ad-hoc-form.schema.ts`), sem mudança de schema.
-- `RoutineScopeSection` liga o controle a `allItems` (`true` = "Todos os insumos"); o formulário e a API da rotina não mudam.
-- `ModalityCards.vue` já usa `BaseOptionCardGroup` com `tone="brand"` e `emphasis="strong"`, como `RecipeDataSection.vue`. Tons de `BaseOptionCard`: `brand`, `neutral`, `violet`, `amber`, `success`.
-- A prévia de `scope="all"` passa a responder `422 COUNT_NO_CMV_GROUPS` sem grupo marcado (Stock-Count 35): hoje `AdHocView` só lê `preview.data`; o erro precisa ser lido.
-- Nenhuma feature importa outra: o link para os grupos de insumo usa o caminho `/estoque/grupos` (rota `estoque-grupos` do inventory), sem importar `features/inventory`.
+Estado de partida (2026-12-13): `SelectionScopeTabs` tem um `BaseSegmentedControl` com `all`, `categories`, `groups` e `items`; `AdHocView` guarda o `scope` no formulário (`ad-hoc-form.schema.ts`), sem mudança de schema. `RoutineScopeSection` liga o controle a `allItems`; formulário e API da rotina não mudam. `ModalityCards.vue` já usa `BaseOptionCardGroup` com `tone="brand"` e `emphasis="strong"`; tons de `BaseOptionCard`: `brand`, `neutral`, `violet`, `amber`, `success`. A prévia de `scope="all"` responde `422 COUNT_NO_CMV_GROUPS` sem grupo marcado (Stock-Count 35): a `AdHocView` precisa ler o erro. Nenhuma feature importa outra: o link usa o caminho `/estoque/grupos` (rota `estoque-grupos`), sem importar `features/inventory`.
 
 ## 4. Inventário (sem Figma)
 
@@ -84,20 +79,15 @@ Sem mudança: `scope` continua `all | categories | groups | items`; `allItems` c
 
 ## 7. Dados
 
-Sem chamada nova. A prévia de hoje (`useSelectionPreview`) passa a expor o erro para a tela.
+Sem chamada nova. `useSelectionPreview` passa a expor o erro para a tela.
 
 ## 8. Componentes e telas
 
 ### 8.1. `CountKindCards`
 
-```vue
-<BaseOptionCardGroup :model-value="kind" :columns="2" legend="Tipo de contagem" @update:model-value="...">
-  <BaseOptionCard value="complete" tone="success" emphasis="strong" :icon="ListChecks"
-    title="Completa" description="Todos os insumos dos grupos que contam no CMV. Fecha o ciclo do CMV." />
-  <BaseOptionCard value="partial" tone="brand" emphasis="strong" :icon="ListFilter"
-    title="Parcial" description="Você escolhe os insumos. Atualiza o estoque, mas não fecha o ciclo." />
-</BaseOptionCardGroup>
-```
+`BaseOptionCardGroup` (`:columns="2"`, `legend="Tipo de contagem"`) com dois `BaseOptionCard` em `emphasis="strong"`:
+- `complete`: `tone="success"`, ícone `ListChecks`, título "Completa", descrição "Todos os insumos dos grupos que contam no CMV. Fecha o ciclo do CMV."
+- `partial`: `tone="brand"`, ícone `ListFilter`, título "Parcial", descrição "Você escolhe os insumos. Atualiza o estoque, mas não fecha o ciclo."
 
 `v-model` `'complete' | 'partial'`; `disabled` como o `ModalityCards`. No celular, uma coluna.
 
@@ -112,17 +102,17 @@ Props: `count: number | null`, `tooLarge: boolean`, `noCmvGroups: boolean`, `loa
 
 ### 8.3. Avulsa (`SelectionScopeTabs`, `AdHocView`, `SelectionSummary`)
 
-- Topo de "O que contar": `CountKindCards`. Subtítulo da seção: "Escolha a contagem completa ou os insumos de uma contagem parcial."
+- Topo de "O que contar": `CountKindCards`. Subtítulo: "Escolha a contagem completa ou os insumos de uma contagem parcial."
 - Completa (`scope="all"`): `CompleteCountNotice` com o total da prévia. Sem abas.
-- Parcial: `BaseSegmentedControl` com **"Insumos"** (`items`), **"Categorias"** (`categories`) e **"Grupos"** (`groups`), nessa ordem, e o conteúdo de hoje de cada aba. Ao trocar Completa → Parcial, o escopo vai para `items`; ao voltar para Parcial, mantém a última aba escolhida nesta tela.
-- Ajudas da Parcial (como hoje, `HELP`): "Busque e escolha os insumos ativos que entram na contagem." · "Selecione uma ou mais categorias. Entram os insumos ativos de cada uma." · "Selecione um ou mais grupos de contagem ativos."
-- `AdHocView`: erro da prévia com código `COUNT_NO_CMV_GROUPS` → `noCmvGroups` e `blocked = true` ("Iniciar contagem" e "Salvar rascunho" desligados, como no limite). O erro da criação com o mesmo código mostra a mensagem da §5 como erro da seleção.
+- Parcial: `BaseSegmentedControl` com **"Insumos"** (`items`), **"Categorias"** (`categories`) e **"Grupos"** (`groups`), nessa ordem, com o conteúdo de hoje de cada aba. Completa → Parcial: o escopo vai para `items`; ao voltar para Parcial, mantém a última aba escolhida nesta tela.
+- Ajudas (`HELP`): "Busque e escolha os insumos ativos que entram na contagem." · "Selecione uma ou mais categorias. Entram os insumos ativos de cada uma." · "Selecione um ou mais grupos de contagem ativos."
+- `AdHocView`: erro da prévia `COUNT_NO_CMV_GROUPS` → `noCmvGroups` e `blocked = true` ("Iniciar contagem" e "Salvar rascunho" desligados, como no limite). O erro da criação com o mesmo código mostra a mensagem da §5 como erro da seleção.
 - `SelectionSummary` da completa: "{N} insumos do CMV".
 
 ### 8.4. Rotina (`RoutineScopeSection`)
 
 - `CountKindCards` no lugar do `BaseSegmentedControl`; `complete` = `allItems`. Subtítulo: "A contagem completa, ou só os grupos de contagem escolhidos."
-- Completa: `CompleteCountNotice` com `unique_item_count`; `noCmvGroups` quando a prévia chega com 0 (a prévia da rotina não recusa, Stock-Count 35 D4). O aviso de hoje "É a contagem completa..." vira a frase "A composição é calculada ao iniciar cada contagem: um insumo novo de grupo do CMV entra sozinho." O aviso "Os grupos saem desta rotina" continua.
+- Completa: `CompleteCountNotice` com `unique_item_count`; `noCmvGroups` quando a prévia chega com 0 (a prévia da rotina não recusa, Stock-Count 35 D4). O aviso "É a contagem completa..." vira "A composição é calculada ao iniciar cada contagem: um insumo novo de grupo do CMV entra sozinho." O aviso "Os grupos saem desta rotina" continua.
 - Parcial: `RoutineGroupsSection` como hoje.
 - A rotina completa salva mesmo sem grupo marcado; o início é recusado (L3).
 
@@ -148,11 +138,11 @@ Props: `count: number | null`, `tooLarge: boolean`, `noCmvGroups: boolean`, `loa
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Sem frame: cartões da ficha técnica e textos desta spec | O usuário dispensou o design e pediu os cartões (2026-12-13) |
-| D2 | Completa em `success` (verde) e Parcial em `brand` | "Cor bonitinha" pedida; o verde marca a que fecha o ciclo. Os dois em `emphasis="strong"`, como a ficha |
-| D3 | A Parcial da avulsa mantém Insumos, Categorias e Grupos, com Insumos primeiro | Recomendação aceita pelo usuário ("pode fazer as duas specs"): não perde formas de hoje; "Insumos" é o que ele pediu |
-| D4 | A rotina usa os mesmos cartões; a Parcial da rotina continua por grupos de contagem | Recomendação aceita; a API da rotina só aceita grupos até a série seguinte |
-| D5 | "Itens" passa a "Insumos" na aba | O vocabulário das outras telas |
-| D6 | Link para os grupos de insumo pelo caminho, sem importar a feature `inventory` | Regra de dependência entre features |
+| D2 | Completa em `success` (verde) e Parcial em `brand` | O verde marca a que fecha o ciclo; os dois em `emphasis="strong"`, como a ficha |
+| D3 | A Parcial da avulsa mantém Insumos, Categorias e Grupos, com Insumos primeiro | Recomendação aceita pelo usuário: não perde formas de hoje |
+| D4 | A rotina usa os mesmos cartões; a Parcial da rotina continua por grupos de contagem | A API da rotina só aceita grupos até a série seguinte |
+| D5 | "Itens" passa a "Insumos" na aba | Vocabulário das outras telas |
+| D6 | Link para os grupos pelo caminho, sem importar a feature `inventory` | Regra de dependência entre features |
 
 ## 10. Critérios de aceite
 

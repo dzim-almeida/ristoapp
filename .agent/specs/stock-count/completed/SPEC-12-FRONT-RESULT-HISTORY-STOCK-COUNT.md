@@ -12,71 +12,50 @@
 
 ## 1. Objetivo
 
-O **resultado** de uma contagem (`/contagem/execucoes/:executionId/resultado`), em dois formatos:
-
-1. **Admin, contagem concluída:** o resultado imutável, com a trilha de eventos, o botão de três pontos que leva ao **"Ajustar estoque"** de cada item divergente, a **Contagem corretiva** e o aviso de contagem já corrigida;
-2. **Estoquista, depois do envio (e depois de validada):** o mesmo resultado em **somente leitura**, **sem valores em R$ nem custo** (decisão 13 esclarecida), com o "Ajustar estoque" que a decisão 14 lhe garante.
+O **resultado** de uma contagem (`/contagem/execucoes/:executionId/resultado`), em dois formatos: **admin, contagem concluída** (resultado imutável, trilha de eventos, botão de três pontos para o **"Ajustar estoque"** de cada item divergente, **Contagem corretiva** e aviso de já corrigida) e **estoquista, depois do envio e da validação** (mesmo resultado em **somente leitura**, **sem R$ nem custo**, decisão 13, com o "Ajustar estoque" da decisão 14).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- A rota e a view; a ligação com o atalho de Movimentações; a trilha de eventos; o diálogo da contagem corretiva; os estados; o service dos eventos e da correção; os testes.
+**Dentro:** a rota e a view; a ligação com o atalho de Movimentações; a trilha de eventos; o diálogo da contagem corretiva; estados; service dos eventos e da correção; testes.
 
-**Fora do escopo**
-- Conferir e validar (Stock-Count 11); o atalho de URL em Movimentações (Transactions 19); exportação (acordo §7.2); a conciliação automática (acordo §7.1).
+**Fora:** conferir e validar (11); o atalho de URL em Movimentações (Transactions 19); exportação (acordo §7.2); conciliação automática (acordo §7.1).
 
 ## 3. Inventário do Figma
 
 | Elemento | Texto exato |
 |----------|-------------|
-| **Cabeçalho, admin (`1117:2`)** | Breadcrumb "Início › Contagem › Resultado"; "Voltar para Contagem"; título "{rotina} · CT-0031" e o selo "Concluída"; o botão "Contagem corretiva"; "Validada por Carlos André em 24/11 às 10:02. Esta contagem não muda mais."; ficha com o estágio "VALIDADA" ("Hoje, 10:02" e "por Carlos André") |
+| **Cabeçalho, admin (`1117:2`)** | Breadcrumb "Início › Contagem › Resultado"; "Voltar para Contagem"; título "{rotina} · CT-0031" e selo "Concluída"; botão "Contagem corretiva"; "Validada por Carlos André em 24/11 às 10:02. Esta contagem não muda mais."; ficha com estágio "VALIDADA" ("Hoje, 10:02" e "por Carlos André") |
 | **Corrigida (`1117:546`)** | "Esta contagem foi corrigida por CT-0032. O resultado original continua aqui, sem alteração." · "Ver CT-0032" |
-| **Vendas atrasadas** | O mesmo aviso da conferência (Stock-Count 11) |
-| **Resumo e tabela, admin** | Os quatro cartões, os filtros e a tabela da conferência, **sem o seletor de causa** (a causa vira texto, "Quebra" ou "Não identificada") e com a última coluna **sem cabeçalho**: um botão de três pontos nas linhas com diferença, que leva direto a Movimentações; nota "Os três pontos levam direto a Movimentações, já preenchido. A contagem nunca altera o saldo sozinha." |
+| **Vendas atrasadas** | O mesmo aviso da conferência (11) |
+| **Resumo e tabela, admin** | Os quatro cartões, filtros e tabela da conferência, **sem o seletor de causa** (a causa vira texto, "Quebra" ou "Não identificada") e com a última coluna **sem cabeçalho**: botão de três pontos nas linhas com diferença, que leva a Movimentações; nota "Os três pontos levam direto a Movimentações, já preenchido. A contagem nunca altera o saldo sozinha." |
 | **Dica (`1121:22`)** | "Ajustar estoque" · "Um clique abre Movimentações com o insumo, a direção, a quantidade e o motivo "Contagem CT-0031" preenchidos." |
-| **Histórico da contagem** | "Histórico da contagem" · "Trilha de tudo o que aconteceu, do mais novo ao mais antigo."; cada evento com a hora, o título e o detalhe: "10:02 · Contagem validada" ("2 itens movimentados aceitos."); "09:40 · Recontagem pedida" ("Vodka Importada 1 L: "Diferença de 4 garrafas parece erro de contagem." Rodada 2."); "09:15 · Contagem enviada · Marcos Silva" ("15 itens, 1 excluído."); "08:05 · Item excluído" ("Água com Gás 500 ml: "Garrafa quebrada, item descontinuado.""); "07:32 · Contagem iniciada · Marcos Silva" ("Rotina semanal, modalidade cega.") |
-| **Estoquista (`1118:2`)** | Selo "Aguardando validação"; "Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado."; ficha com "Resultado só depois do envio" e "Enviada"; aviso "Valores em R$ e custos aparecem só para o administrador."; cartões "ACURACIDADE" `86%` ("12 de 14 itens sem divergência"), "COM DIVERGÊNCIA" `3` ("2 faltas e 1 sobra"), "CONTADOS" `14` ("de 15 itens"), "EXCLUÍDOS" `1` ("pelo administrador"); tabela com INSUMO · ESPERADO · FÍSICO · DIFERENÇA · ALERTAS (sem valor nem causa); rodapé "Exibindo 1 a 7 de 15 itens" · "Somente leitura. Dúvidas sobre algum item? Fale com o administrador."; bloco de excluídos como o do admin |
-| **Estados (`1118:464`)** | Os da Stock-Count 11: carregando, "Resultado ainda não disponível", sem divergência, filtro sem resultado, erro e 404 |
-| **Papéis e adaptação (`1118:654`)** | Resultado concluído (admin): imutável; "Contagem corretiva" no cabeçalho; histórico abaixo da tabela. Estoquista: mesma tela, só leitura; **"Ajustar estoque" aparece também para ele** (decisão 14), sem valores nem custo. Tablet: o histórico abaixo da tabela em largura total; a tabela do estoquista sem "Esperado". Celular: histórico recolhido por padrão, a coluna de ação vira um botão no cartão do item, cartões por item sem barra de ações |
+| **Histórico da contagem** | "Histórico da contagem" · "Trilha de tudo o que aconteceu, do mais novo ao mais antigo."; evento com hora, título e detalhe: "10:02 · Contagem validada" ("2 itens movimentados aceitos."); "09:40 · Recontagem pedida" ("Vodka Importada 1 L: "Diferença de 4 garrafas parece erro de contagem." Rodada 2."); "09:15 · Contagem enviada · Marcos Silva" ("15 itens, 1 excluído."); "08:05 · Item excluído" ("Água com Gás 500 ml: "Garrafa quebrada, item descontinuado.""); "07:32 · Contagem iniciada · Marcos Silva" ("Rotina semanal, modalidade cega.") |
+| **Estoquista (`1118:2`)** | Selo "Aguardando validação"; "Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado."; ficha com "Resultado só depois do envio" e "Enviada"; aviso "Valores em R$ e custos aparecem só para o administrador."; cartões "ACURACIDADE" `86%` ("12 de 14 itens sem divergência"), "COM DIVERGÊNCIA" `3` ("2 faltas e 1 sobra"), "CONTADOS" `14` ("de 15 itens"), "EXCLUÍDOS" `1` ("pelo administrador"); tabela INSUMO · ESPERADO · FÍSICO · DIFERENÇA · ALERTAS (sem valor nem causa); rodapé "Exibindo 1 a 7 de 15 itens" · "Somente leitura. Dúvidas sobre algum item? Fale com o administrador."; bloco de excluídos como o do admin |
+| **Estados (`1118:464`)** | Os da 11: carregando, "Resultado ainda não disponível", sem divergência, filtro sem resultado, erro e 404 |
+| **Papéis e adaptação (`1118:654`)** | Concluído (admin): imutável; "Contagem corretiva" no cabeçalho; histórico abaixo da tabela. Estoquista: mesma tela, só leitura; **"Ajustar estoque" aparece também para ele** (decisão 14), sem valores nem custo. Tablet: histórico abaixo da tabela em largura total; tabela do estoquista sem "Esperado". Celular: histórico recolhido por padrão, a ação vira botão no cartão do item, sem barra de ações |
 
-**Sobras e divergências do desenho (registradas):**
-(a) a **contagem corretiva** não tem frame (o `REVISOES-DAS-SPECS.md` §7 a lista como a desenhar): o botão existe no cabeçalho, mas o fluxo é o diálogo proposto no §9.5, aprovado pelo usuário em 2026-11-25 como desenho mínimo; versão de tablet e celular das telas de resultado: só descrita;
-(b) o frame 24 do estoquista mostra "de 15 itens" (somando o excluído) e "Exibindo 1 a 7 de 15"; a API lista só os contados: "de 14 itens" (Stock-Count 11 D8);
-(c) o desenho do estoquista **não mostra** o "Ajustar estoque", mas a anotação 26 diz que ele o vê (decisão 14): a tela o mostra (§9.3);
-(d) o estoquista vê o resultado também depois da validação (o frame só desenha o `awaiting_validation`): mesma tela, com o aviso trocado por "Validada por {nome} em {data}. Esta contagem não muda mais.";
-(e) o breadcrumb com o código é estático (Stock-Count 07 D2).
+**Divergências do desenho (registradas):** (a) a **contagem corretiva** não tem frame (`REVISOES-DAS-SPECS.md` §7 a lista como a desenhar): o botão existe, o fluxo é o diálogo do §9.5, aprovado em 2026-11-25 como desenho mínimo; tablet e celular só descritos; (b) o frame 24 mostra "de 15 itens" e "Exibindo 1 a 7 de 15"; a API lista só os contados: "de 14 itens" (11 D8); (c) o desenho do estoquista **não mostra** "Ajustar estoque", mas a anotação 26 diz que ele o vê (decisão 14): a tela o mostra (§9.3); (d) o estoquista vê o resultado também depois da validação (o frame só desenha `awaiting_validation`): mesma tela, com o aviso trocado por "Validada por {nome} em {data}. Esta contagem não muda mais."; (e) o breadcrumb com o código é estático (07 D2).
 
 ## 4. Estrutura de arquivos
 
+Tudo em `frontend/src/features/stock-count/`, salvo indicação.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `frontend/src/features/stock-count/route.ts` | alterar | A filha `resultado` (§5) |
-| `frontend/src/features/stock-count/service.ts` | alterar | Eventos e correção (§8) |
-| `frontend/src/features/stock-count/schemas/event.schema.ts` | criar | `EventOut` (se ainda não existe da 11) |
-| `frontend/src/features/stock-count/schemas/correction-form.schema.ts` | criar | Formulário da contagem corretiva |
-| `frontend/src/features/stock-count/composables/useExecutionEvents.ts` | criar | A trilha |
-| `frontend/src/features/stock-count/composables/useCreateCorrection.ts` | criar | A contagem corretiva |
-| `frontend/src/features/stock-count/components/ResultHeader.vue` | criar | Título, aviso de validada e de corrigida, botões |
-| `frontend/src/features/stock-count/components/CorrectedNotice.vue` | criar | "Esta contagem foi corrigida por CT-0032..." |
-| `frontend/src/features/stock-count/components/AdjustStockButton.vue` | criar | Três pontos e a dica |
-| `frontend/src/features/stock-count/components/EventTimeline.vue` | criar | O histórico |
-| `frontend/src/features/stock-count/components/CorrectionDialog.vue` | criar | A contagem corretiva |
-| `frontend/src/features/stock-count/components/ReadOnlySummaryCards.vue` | criar | Os quatro cartões do estoquista |
-| `frontend/src/features/stock-count/views/ResultView.vue` | criar | O resultado |
-| `frontend/src/features/stock-count/views/ResultView.stories.ts` | criar | Stories (caso 34) |
-| `frontend/src/features/stock-count/utils.ts` | alterar | `adjustmentLink`, textos dos eventos (§9.3, §9.4) |
-| `frontend/src/features/stock-count/constants.ts`, `types.ts`, `fixtures.ts`, `README.md` | alterar | Parâmetros do atalho, rótulos de evento, exemplos |
-| `.agent/docs/stock-count/figma/LINKS.md` | alterar | Ao concluir a série: o frame 16 (`1112:2`) e as notas das specs |
+| `route.ts` | alterar | A filha `resultado` (§5) |
+| `service.ts` | alterar | Eventos e correção (§8) |
+| `schemas/event.schema.ts`, `correction-form.schema.ts` | criar | `EventOut` (se ainda não existe da 11); formulário da corretiva |
+| `composables/useExecutionEvents.ts`, `useCreateCorrection.ts` | criar | A trilha; a contagem corretiva |
+| `components/ResultHeader.vue`, `CorrectedNotice.vue` | criar | Título, aviso de validada e de corrigida, botões; "Esta contagem foi corrigida por CT-0032..." |
+| `components/AdjustStockButton.vue`, `EventTimeline.vue` | criar | Três pontos e dica; histórico |
+| `components/CorrectionDialog.vue`, `ReadOnlySummaryCards.vue` | criar | A corretiva; cartões do estoquista |
+| `views/ResultView.vue`, `ResultView.stories.ts` | criar | O resultado; stories (caso 34) |
+| `utils.ts` | alterar | `adjustmentLink`, textos dos eventos (§9.3, §9.4) |
+| `constants.ts`, `types.ts`, `fixtures.ts`, `README.md` | alterar | Parâmetros do atalho, rótulos de evento, exemplos |
+| `.agent/docs/stock-count/figma/LINKS.md` | alterar | Ao concluir a série: frame 16 (`1112:2`) e notas das specs |
 | (testes) | criar | Casos 01 a 36, ao lado de cada arquivo |
 
-Conferido no código (2026-11-25):
-- O atalho "Ajustar estoque" é a URL `movimentacoes?novo=ajuste&insumo=&sentido=aumento|reducao&quantidade=&motivo=` da **Transactions 19**; esta feature escreve os nomes em constantes próprias (a regra 3 do frontend não deixa importar de `features/movements`), conferidos por um teste (§14, caso 10).
-- A rota `movimentacoes` existe e é aberta a admin e estoquista (`features/movements/route.ts:7-10`); o cozinheiro nem chega aqui.
-- Os componentes de resultado (`ResultSummaryCards`, `ResultTable`, `ResultFilters`, `SignedValue`, `ItemLotsRow`, `ExcludedItemsBlock`, `SalesStatusNotice`) vêm da Stock-Count 11; para o estoquista os campos de valor **não existem** na resposta (Stock-Count 06, Revisão 1) e os componentes se adaptam (sem coluna de valor, sem causa, sem os cartões em R$).
-- `GET /executions/{id}/events` devolve `EventOut` com `event_type` (`started`, `submitted`, `assigned`, `item_excluded`, `recount_requested`, `validated`, `cancelled`, `day_cancelled`), `item`, `actor_name`, `reason` e `details` (Stock-Count 06 §5, Revisão 1).
-- `POST /executions/{id}/corrections` aceita `item_ids`, `responsible_id`, `modality`, `instructions` e `start` e devolve a execução avulsa vinculada (Stock-Count 06 §4 e §6.5).
-- O estoquista só vê o resultado depois do envio; antes, `RESULT_NOT_AVAILABLE` (Stock-Count 06 D1).
-- `BaseDialog`, `BaseDropdownMenu`, `BaseIconButton`, `BaseTooltip`, `BaseCheckbox`, `BaseSelect`, `BaseSegmentedControl` e `BaseAlert` existem.
+Reaproveitado: o atalho "Ajustar estoque" é a URL `movimentacoes?novo=ajuste&insumo=&sentido=aumento|reducao&quantidade=&motivo=` (**Transactions 19**); a feature escreve os nomes em constantes próprias (regra 3 do frontend), conferidas por teste (caso 10). A rota `movimentacoes` existe e é de admin e estoquista. Componentes de resultado da 11 (`ResultSummaryCards`, `ResultTable`, `ResultFilters`, `SignedValue`, `ItemLotsRow`, `ExcludedItemsBlock`, `SalesStatusNotice`); para o estoquista os campos de valor **não existem** (06 R1) e eles se adaptam. `GET /executions/{id}/events` devolve `EventOut` (`event_type`: `started`, `submitted`, `assigned`, `item_excluded`, `recount_requested`, `validated`, `cancelled`, `day_cancelled`; `item`, `actor_name`, `reason`, `details`). `POST /executions/{id}/corrections` aceita `item_ids`, `responsible_id`, `modality`, `instructions`, `start` e devolve a avulsa vinculada (06 §4 e §6.5). O estoquista só vê o resultado depois do envio (06 D1). `BaseDialog`, `BaseDropdownMenu`, `BaseIconButton`, `BaseTooltip`, `BaseCheckbox`, `BaseSelect`, `BaseSegmentedControl`, `BaseAlert`.
 
 ## 5. Rota e navegação
 
@@ -84,69 +63,61 @@ Conferido no código (2026-11-25):
 |---------|------|--------------|--------|
 | `execucoes/:executionId/resultado` | `contagem-resultado` | "Resultado" | admin e estoquista |
 
-A view decide pela situação e pelo papel: `awaiting_validation` e admin → redireciona à conferência; `completed` ou `awaiting_validation` (estoquista) → o resultado; `in_progress`, `draft` e `cancelled` sem envio → o estado "Resultado ainda não disponível" (`RESULT_NOT_AVAILABLE`) com "Voltar ao progresso". "Ajustar estoque" leva a `movimentacoes` (§9.3); "Ver CT-0032" e a contagem corretiva criada levam a `contagem-execucao`.
+Pela situação e papel: `awaiting_validation` e admin → conferência; `completed` ou `awaiting_validation` (estoquista) → o resultado; `in_progress`, `draft` e `cancelled` sem envio → "Resultado ainda não disponível" (`RESULT_NOT_AVAILABLE`) com "Voltar ao progresso". "Ajustar estoque" → `movimentacoes` (§9.3); "Ver CT-0032" e a corretiva criada → `contagem-execucao`.
 
 ## 6. Contrato consumido
 
-`GET /stock-count/executions/{id}`, `/result`, `/result/summary`, `GET /executions/{id}/items?status=excluded`, `GET /executions/{id}/items/{item_id}/lots`, `GET /executions/{id}/events`, `POST /executions/{id}/corrections`, `GET /stock-count/responsibles` (só admin); `GET /sales/status`.
+`GET /stock-count/executions/{id}`, `/result`, `/result/summary`, `/items?status=excluded`, `/items/{item_id}/lots`, `/events`, `POST /executions/{id}/corrections`, `GET /stock-count/responsibles` (só admin); `GET /sales/status`.
 
 | Código | Onde | Mensagem na tela |
 |--------|------|------------------|
 | `RESULT_NOT_AVAILABLE` (409) | abrir | "Resultado ainda não disponível" · "O resultado só aparece depois que a contagem é enviada" · "Voltar ao progresso" |
-| `CORRECTION_NOT_ALLOWED` (409) | corretiva | "Só uma contagem concluída pode ser corrigida." (e a tela recarrega) |
+| `CORRECTION_NOT_ALLOWED` (409) | corretiva | "Só uma contagem concluída pode ser corrigida." (recarrega) |
 | `ALREADY_CORRECTED` (409) | corretiva | "Esta contagem já foi corrigida por {código}." (o botão some e o aviso aparece) |
 | `SELECTION_INVALID`, `SELECTION_EMPTY` (422) | corretiva | "Algum item da seleção não existe ou está inativo." e "Nenhum insumo ativo na seleção." |
 | `RESPONSIBLE_INVALID` (422) | corretiva | "Escolha um administrador ou estoquista ativo." |
 | `EXECUTION_NOT_FOUND` (404) | abrir | "Contagem não encontrada" |
-| Rede ou 5xx | abrir; corretiva | O estado de erro do frame 25; "Não foi possível criar a contagem corretiva. Tente novamente." no diálogo |
+| Rede ou 5xx | abrir; corretiva | Estado de erro do frame 25; "Não foi possível criar a contagem corretiva. Tente novamente." no diálogo |
 
 ## 7. Schemas e tipos
 
-`ResultItemOut`, `ResultItemReadOut`, `ResultSummaryOut`, `ResultSummaryReadOut` (da Stock-Count 11), `EventOut` e `ExecutionOut` com `corrected_by` e `corrects`. Formulário da corretiva (`correction-form.schema.ts`): `itemIds` (1 ou mais, entre os itens contados), `responsibleId`, `modality` (`blind` · `open`), `instructions` (até 1000), `start` (booleano). Tipos: `ResultMode` (`admin` · `read-only`), `TimelineEntry` (`time`, `title`, `detail`).
+`ResultItemOut`, `ResultItemReadOut`, `ResultSummaryOut`, `ResultSummaryReadOut` (11), `EventOut` e `ExecutionOut` com `corrected_by` e `corrects`. Formulário da corretiva: `itemIds` (1+, entre os contados), `responsibleId`, `modality` (`blind`·`open`), `instructions` (até 1000), `start`. Tipos: `ResultMode` (`admin`·`read-only`), `TimelineEntry` (`time`, `title`, `detail`).
 
 ## 8. Dados
 
-`service.ts` ganha `listExecutionEvents(id, query)` (`page_size=50`, do mais novo ao mais antigo) e `createCorrection(id, body)`. As chaves e os filtros do resultado são os da Stock-Count 11 (`?busca=&grupo=&divergencia=&pagina=`; `sem-custo` só para o admin). Chaves `stockCountKeys.events(id)` e `.execution(id)`; criar a corretiva invalida `['stock-count']`.
+`service.ts`: `listExecutionEvents(id, query)` (`page_size=50`, do mais novo ao mais antigo) e `createCorrection(id, body)`. Chaves e filtros do resultado como na 11 (`?busca=&grupo=&divergencia=&pagina=`; `sem-custo` só admin). Chaves `stockCountKeys.events(id)` e `.execution(id)`; criar a corretiva invalida `['stock-count']`.
 
 ## 9. Componentes
 
-1. **`ResultView.vue`:** monta `ResultHeader`, `CorrectedNotice` (se `corrected_by`), `SalesStatusNotice` (só admin, Stock-Count 11 §9.3), o resumo, os filtros, `ResultTable`, `ExcludedItemsBlock` e `EventTimeline`. O modo (`admin` ou `read-only`) vem do papel: o admin vê valores e causa; o estoquista, não (D1).
-2. **`ResultHeader.vue`:** selo, título, "Validada por {nome} em {data} às {hora}. Esta contagem não muda mais." (concluída) ou "Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado." (enviada, estoquista; se ele **não** é o responsável, "Esta contagem foi enviada. O administrador...") e a ficha (`ExecutionHeaderCard`). **"Contagem corretiva"** (só admin, só em `completed` e sem `corrected_by`) abre o `CorrectionDialog`. O estoquista vê o aviso "Valores em R$ e custos aparecem só para o administrador.".
-3. **`AdjustStockButton.vue`** (uma por linha com diferença diferente de zero; botão de três pontos **sem cabeçalho de coluna**, `aria-label` "Ajustar estoque de {insumo}"; dica `BaseTooltip` "Ajustar estoque" com a frase do frame `1121:22`): `RouterLink` para `movimentacoes` com a query de `adjustmentLink(item, execution)`:
-   - `novo=ajuste`, `insumo={item.id}` (o id do **insumo**, não o do item da contagem);
-   - `sentido=aumento` se a diferença é positiva (sobra) e `reducao` se é negativa (falta);
-   - `quantidade` = o valor absoluto da diferença na unidade de exibição, em ponto fixo e sem zeros à direita ("7", "0.25"); diferença de módulo menor que 0,001 não gera link;
-   - `motivo=Contagem {código}` ("Contagem CT-0031", dentro dos 3 a 200 caracteres do painel).
-   Só aparece em contagem `completed` (decisão 14) e para quem já pode ajustar (admin e estoquista, o que é todo mundo que chega aqui); vale também para semi-preparado (o painel trata o lote). **Nada é enviado por este clique:** o painel de Movimentações abre preenchido e a pessoa confirma lá. O `RouterLink` só existe se `movimentacoes` está registrada (D3).
-4. **`EventTimeline.vue`:** do mais novo ao mais antigo; cada linha: hora (`HH:mm` do dia, com a data se não for hoje), título, autor e detalhe, pelo mapa `eventText`: `started` → "Contagem iniciada" + "{rotina|Contagem avulsa}, modalidade {cega|aberta}."; `submitted` → "Contagem enviada" + "{items} itens, {excluded} excluído(s)."; `assigned` → "Responsável alterado" + "{de} → {para}."; `item_excluded` → "Item excluído" + "{insumo}: "{motivo}"."; `recount_requested` → "Recontagem pedida" + "{insumo}: "{motivo}". Rodada {n}."; `validated` → "Contagem validada" + "{N} itens movimentados aceitos."; `cancelled` → "Contagem cancelada" + "{motivo}"; `day_cancelled` → "Dia cancelado" + "{motivo}". Evento de tipo desconhecido mostra "Evento registrado" (D5). No celular fica **recolhido** por padrão, com "Mostrar histórico".
-5. **`CorrectionDialog.vue`** (sem frame, aprovado pelo usuário em 2026-11-25 como desenho mínimo): `BaseDialog` md; "Abrir uma contagem corretiva?" · "Uma nova contagem avulsa, ligada a CT-0031, com os itens abaixo. O resultado original não muda." · a lista dos itens contados com caixa (todos marcados; "Marcar com divergência" seleciona só os que têm diferença); "Responsável" (padrão: o admin) e "Modalidade" (`BaseSegmentedControl`, padrão "Cega"); "Instruções para quem conta" (opcional); "Voltar" · "Criar contagem corretiva". Cria com `start: false` e leva ao progresso do rascunho (a Stock-Count 10 mostra "Iniciar contagem").
-6. **`ReadOnlySummaryCards.vue`** (estoquista): "ACURACIDADE", "COM DIVERGÊNCIA" ("{N} falta(s) e {M} sobra(s)", de `shortage_count` e `surplus_count`), "CONTADOS" ("de {total} itens") e "EXCLUÍDOS" ("pelo administrador"). O admin usa os cartões em R$ da Stock-Count 11.
-7. **Responsivo:** o histórico abaixo da tabela em largura total; no celular recolhido; a tabela do estoquista sem "Esperado" no tablet; cada item vira um cartão com a ação (três pontos) dentro do cartão.
+1. **`ResultView.vue`:** `ResultHeader`, `CorrectedNotice` (se `corrected_by`), `SalesStatusNotice` (só admin, 11 §9.3), resumo, filtros, `ResultTable`, `ExcludedItemsBlock`, `EventTimeline`. Modo (`admin`/`read-only`) pelo papel: o admin vê valores e causa; o estoquista, não (D1).
+2. **`ResultHeader.vue`:** selo, título, "Validada por {nome} em {data} às {hora}. Esta contagem não muda mais." (concluída) ou "Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado." (enviada, estoquista; se **não** é o responsável, "Esta contagem foi enviada. O administrador...") e `ExecutionHeaderCard`. **"Contagem corretiva"** (só admin, só `completed` e sem `corrected_by`) abre `CorrectionDialog`. Estoquista vê "Valores em R$ e custos aparecem só para o administrador.".
+3. **`AdjustStockButton.vue`** (por linha com diferença ≠ 0; três pontos **sem cabeçalho**, `aria-label` "Ajustar estoque de {insumo}"; `BaseTooltip` "Ajustar estoque" com a frase do frame `1121:22`): `RouterLink` para `movimentacoes` com a query de `adjustmentLink(item, execution)`: `novo=ajuste`; `insumo={item.id}` (id do **insumo**, não do item da contagem); `sentido=aumento` se a diferença é positiva (sobra), `reducao` se negativa (falta); `quantidade` = valor absoluto da diferença na unidade de exibição, ponto fixo sem zeros à direita ("7", "0.25"); módulo < 0,001 não gera link; `motivo=Contagem {código}` (dentro dos 3 a 200 caracteres do painel). Só em `completed` (decisão 14) e para quem já pode ajustar (admin e estoquista); vale também para semi-preparado. **Nada é enviado pelo clique:** o painel de Movimentações abre preenchido e a pessoa confirma lá. O `RouterLink` só existe se `movimentacoes` está registrada (D3).
+4. **`EventTimeline.vue`:** do mais novo ao mais antigo; cada linha: hora (`HH:mm`, com data se não for hoje), título, autor e detalhe, pelo mapa `eventText`: `started` → "Contagem iniciada" + "{rotina|Contagem avulsa}, modalidade {cega|aberta}."; `submitted` → "Contagem enviada" + "{items} itens, {excluded} excluído(s)."; `assigned` → "Responsável alterado" + "{de} → {para}."; `item_excluded` → "Item excluído" + "{insumo}: "{motivo}"."; `recount_requested` → "Recontagem pedida" + "{insumo}: "{motivo}". Rodada {n}."; `validated` → "Contagem validada" + "{N} itens movimentados aceitos."; `cancelled` → "Contagem cancelada" + "{motivo}"; `day_cancelled` → "Dia cancelado" + "{motivo}". Tipo desconhecido: "Evento registrado" (D5). No celular **recolhido**, com "Mostrar histórico".
+5. **`CorrectionDialog.vue`** (sem frame, aprovado em 2026-11-25): `BaseDialog` md; "Abrir uma contagem corretiva?" · "Uma nova contagem avulsa, ligada a CT-0031, com os itens abaixo. O resultado original não muda." · lista dos contados com caixa (todos marcados; "Marcar com divergência" seleciona só os com diferença); "Responsável" (padrão o admin) e "Modalidade" (`BaseSegmentedControl`, padrão "Cega"); "Instruções para quem conta" (opcional); "Voltar" · "Criar contagem corretiva". Cria com `start: false` e leva ao progresso do rascunho (10: "Iniciar contagem").
+6. **`ReadOnlySummaryCards.vue`** (estoquista): "ACURACIDADE", "COM DIVERGÊNCIA" ("{N} falta(s) e {M} sobra(s)", de `shortage_count` e `surplus_count`), "CONTADOS" ("de {total} itens"), "EXCLUÍDOS" ("pelo administrador"). O admin usa os cartões em R$ da 11.
+7. **Responsivo:** histórico abaixo da tabela em largura total (recolhido no celular); tabela do estoquista sem "Esperado" no tablet; cada item vira cartão com a ação (três pontos) dentro.
 
 ## 10. Ações e erros
 
-Criar a corretiva mostra "Contagem corretiva criada." e leva ao progresso. `404` e `RESULT_NOT_AVAILABLE` mostram os estados do frame 25. Falha de rede ao abrir: o estado de erro com "Tentar novamente"; ao criar a corretiva: o aviso no diálogo, que continua aberto e preenchido.
+Criar a corretiva: "Contagem corretiva criada." e vai ao progresso. `404` e `RESULT_NOT_AVAILABLE`: estados do frame 25. Falha de rede ao abrir: estado de erro com "Tentar novamente"; ao criar a corretiva: aviso no diálogo, que fica aberto e preenchido.
 
 ## 11. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | O modo (admin ou só leitura) é pelo papel, não por uma bandeira na URL | A API já devolve o formato certo por papel (Stock-Count 06 D9); a tela não pode mostrar o que não veio |
-| D2 | "Ajustar estoque" é um link de URL preenchida; a contagem não escreve | Decisão 1 e 3 do acordo; Transactions 19 |
-| D3 | O link só existe se a rota de Movimentações está registrada | `RouterLink` com nome inexistente lança erro (padrão do projeto) |
-| D4 | O estoquista vê o "Ajustar estoque" | Decisão 14 e a anotação do frame 26 (o frame 24 não o desenha) |
-| D5 | Evento de tipo desconhecido mostra "Evento registrado" | O backend pode acrescentar tipos; a tela não quebra |
-| D6 | A contagem corretiva nasce como rascunho | O admin revisa os itens, o responsável e a modalidade antes de contar; iniciar é um passo claro no progresso |
-| D7 | O estoquista vê o resultado depois de validada, com o aviso trocado | O frame desenha só o `awaiting_validation`; esconder o resultado depois de validar seria o oposto do que a decisão 8 quer |
-| D8 | O resultado do estoquista não tem causa nem valor | Causa é decisão do admin na validação (Stock-Count 06) e valores são só do admin (decisão 13) |
+| D1 | O modo (admin ou só leitura) é pelo papel, não por bandeira na URL | A API já devolve o formato certo por papel (06 D9) |
+| D2 | "Ajustar estoque" é link de URL preenchida; a contagem não escreve | Decisões 1 e 3 do acordo; Transactions 19 |
+| D3 | O link só existe se a rota de Movimentações está registrada | `RouterLink` com nome inexistente lança erro |
+| D4 | O estoquista vê o "Ajustar estoque" | Decisão 14 e anotação do frame 26 (o 24 não o desenha) |
+| D5 | Evento de tipo desconhecido mostra "Evento registrado" | O backend pode acrescentar tipos |
+| D6 | A corretiva nasce como rascunho | O admin revisa itens, responsável e modalidade antes; iniciar é um passo claro |
+| D7 | O estoquista vê o resultado depois de validada, com o aviso trocado | O frame só desenha `awaiting_validation`; esconder depois contradiz a decisão 8 |
+| D8 | O resultado do estoquista não tem causa nem valor | Causa é do admin na validação (06); valores só do admin (decisão 13) |
 
 ## 12. Ajustes em outras specs e regras
 
-- **Stock-Count 11:** exporta os componentes de resultado e o `SalesStatusNotice`; a 12 não os redefine.
-- **Stock-Count 10:** o banner de "Enviada" leva o estoquista a "Ver resultado" (esta rota) e o admin a "Conferir contagem".
-- **Transactions 19:** os nomes de parâmetro dela são o contrato; o caso 10 abaixo os confere do lado desta feature.
-- `docs/stock-count/figma/LINKS.md` e `REVISOES-DAS-SPECS.md`: marcar executadas as revisões 1.1, 2.x, 5.x e 6.x ao concluir a série.
-- `AGENT.md` §1 (linha do `stock-count` passa a "Implementado"), `CODEMAP.md`, `SUMMARY.md` e `CHANGELOG.md` do módulo: ao concluir a série. **Testes existentes:** nenhum quebra.
+- **Stock-Count 11:** exporta os componentes de resultado e o `SalesStatusNotice`; a 12 não os redefine. **10:** o banner "Enviada" leva o estoquista a "Ver resultado" e o admin a "Conferir contagem". **Transactions 19:** os nomes de parâmetro dela são o contrato; o caso 10 os confere desta feature.
+- `docs/stock-count/figma/LINKS.md` e `REVISOES-DAS-SPECS.md`: marcar executadas as revisões 1.1, 2.x, 5.x e 6.x ao concluir a série. `AGENT.md` §1, `CODEMAP.md`, `SUMMARY.md` e `CHANGELOG.md` do módulo: ao concluir a série. Nenhum teste existente quebra.
 
 ## 13. Critérios de aceite
 

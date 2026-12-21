@@ -12,91 +12,69 @@
 
 ## 1. Objetivo
 
-As três telas dos **grupos de insumos** (lista ordenada e reutilizável, que não é categoria nem local físico):
-
-1. **Lista** `/contagem/grupos`: busca, filtros de categoria e situação, tabela com insumos, rotinas vinculadas e data da alteração, menu de ações por linha;
-2. **Criar** `/contagem/grupos/novo` e **Editar** `/contagem/grupos/:groupId`: nome, descrição, a lista **ordenada** de insumos (arrastar ou setas), diálogo de seleção em lote, bloqueio de insumo inativo e erros de campo.
+As três telas dos **grupos de insumos**: **Lista** `/contagem/grupos` (busca, filtros de categoria e situação, tabela com insumos, rotinas vinculadas e data da alteração, menu por linha); **Criar** `/contagem/grupos/novo` e **Editar** `/contagem/grupos/:groupId` (nome, descrição, lista **ordenada** de insumos por arrastar ou setas, diálogo de seleção em lote, bloqueio de insumo inativo e erros de campo).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- As três rotas, as views, os componentes, o service de grupos e de busca de insumos, os composables, os schemas de formulário, os testes e a atualização do README.
-- O retorno opcional `?retorno=` da tela de criar (usado pela Stock-Count 09 para "Criar novo grupo" sem perder o formulário da rotina, §5).
+**Dentro:** as três rotas, views, componentes, service de grupos e de busca de insumos, composables, schemas de formulário, testes e README; o retorno opcional `?retorno=` da criação (usado pela 09 para "Criar novo grupo" sem perder o formulário da rotina, §5).
 
-**Fora do escopo**
-- O seletor de grupos da rotina (Stock-Count 09); exclusão de grupo (não existe: inativa-se, Stock-Count 02); a trilha de auditoria do grupo (só "Última alteração por X"); versão de tablet e celular desenhada (só descrita no frame 13: esta spec a implementa pelas regras da §3).
+**Fora:** o seletor de grupos da rotina (09); exclusão de grupo (só se inativa, 02); trilha de auditoria do grupo (só "Última alteração por X"); tablet e celular só descritos no frame 13 (implementados pelas regras do §3).
 
 ## 3. Inventário do Figma
 
 | Tela | Texto exato |
 |------|-------------|
-| **Lista (`1080:2`)** | Breadcrumb "Início › Contagem › Grupos de Insumos"; "Voltar para Contagem"; título "Grupos de Insumos"; botão primário "Novo grupo"; subtítulo "Agrupe insumos por local ou tipo e defina a ordem em que serão contados."; busca "Buscar por nome, descrição ou insumo..."; selects "Todas as categorias" e "Todas as situações"; colunas GRUPO · INSUMOS · ROTINAS VINCULADAS · ALTERADO EM · SITUAÇÃO · (menu); linha: nome e a descrição abaixo ("Farinhas, grãos, açúcares e especiarias"), número de insumos ("18"), nomes das rotinas ("Estoque Semanal Geral") ou "Sem rotina", data ("12/11/2026"), selo "Ativo" ou "Inativo" (linha apagada); rodapé "Exibindo 1 a 6 de 6 grupos" |
-| **Menu da linha (`1092:12`)** | Itens "Editar grupo" e "Inativar grupo" (ou "Reativar grupo"); a dica "Grupos usados em contagens só podem ser inativados." |
-| **Criar (`1086:2`)** | Breadcrumb "Início › Contagem › Grupos de Insumos › Criar grupo"; "Voltar para Grupos de Insumos"; título "Criar Grupo de Insumos"; subtítulo igual ao da lista; seção "Dados do grupo" · "Nome e descrição para identificar o grupo."; campo "Nome do grupo" (obrigatório, exemplo "Bebidas do Salão"); "Descrição" (opcional) com o contador "67/1000"; o aviso "Este grupo ainda não está em nenhuma rotina. O vínculo é definido no cadastro de cada rotina."; seção "Insumos do grupo" com o botão "Adicionar insumos" e o texto "Escolha os insumos e defina a ordem em que serão apresentados na contagem."; busca "Buscar na lista ordenada..."; "Remover todos"; cada linha: ordinal ("1º", "2º"), nome ("Cerveja IPA Artesanal 500 ml"), "Bebidas · Garrafa", setas e remover; rodapé da lista "3 insumos no grupo"; barra inferior "Cancelar" · "3 insumos selecionados" · "Salvar grupo" |
-| **Criar, lista vazia (`1088:564`)** | "Nenhum insumo no grupo" · "Adicione ao menos um insumo para poder salvar o grupo." · botão "Adicionar insumos"; a barra mostra "0 insumos selecionados" |
-| **Adicionar insumos (`1086:451`)** | Diálogo "Adicionar insumos" · "Selecione os insumos ativos que entram em {nome do grupo}."; busca "Buscar por nome, categoria ou código..."; filtros "Categoria" e "Tipo" e "Limpar filtros"; caixa "Selecionar os 12 resultados" e o contador "3 selecionados"; linha: caixa, nome, selo "Bruto", "Revenda" ou "Semi-preparado", "Bebidas · Garrafa"; o já presente fica desabilitado com "Já está no grupo"; rodapé "Os insumos entram no fim da lista; você ajusta a ordem depois." · "Cancelar" · "Adicionar 3 insumos" |
-| **Editar (`1088:2`)** | Título "Editar Grupo de Insumos"; "Última alteração por Marcos Silva em 12/11/2026."; o aviso "Rotinas vinculadas: Bebidas e Bar · Auditoria Matinal do Bar · O vínculo é definido no cadastro de cada rotina."; um insumo inativo aparece com o texto vermelho "Insumo inativo: remova para salvar"; botão final "Salvar alterações" |
-| **Estados (`1099:140` e `1100:2`)** | Carregando: esqueleto da tabela, busca e filtros desabilitados. Vazio: "Nenhum grupo cadastrado" · "Agrupe insumos por local ou tipo para organizar a ordem da contagem." · "Novo grupo" (o estoquista vê só o texto). Filtrado: "Nenhum grupo encontrado" · "Nenhum resultado para os filtros aplicados. Ajuste a busca ou limpe os filtros." · "Limpar filtros". Erro: "Não foi possível carregar os grupos" · "Verifique sua conexão e tente novamente. Se o problema continuar, avise o administrador." · "Tentar novamente". Formulário: "Já existe um grupo com este nome. Escolha outro nome." (no campo, em vermelho com o contorno); "Nenhum insumo no grupo" · "Adicione ao menos um insumo para salvar o grupo."; falha de rede: "Erro ao salvar" · "Não foi possível salvar. Verifique sua conexão e tente novamente." · "Tentar novamente" (o formulário continua preenchido); carregando na edição: esqueleto do formulário, botões desabilitados |
-| **Papéis e adaptação (`1101:2`)** | Admin: tudo. Estoquista: lista em leitura (sem "Novo grupo" e sem o menu); as rotas de criar e editar o levam à Visão Geral. Tablet: a lista esconde "Rotinas vinculadas" e "Alterado em"; o diálogo ocupa 80% da largura. Celular: as linhas viram cartões (nome, descrição, número de insumos e selo), a busca fica fixa no topo; campos em coluna única; "Salvar" e "Cancelar" fixos no rodapé em largura total; o diálogo vira tela cheia; a ordem muda **só pelas setas**, sem arrastar |
+| **Lista (`1080:2`)** | Breadcrumb "Início › Contagem › Grupos de Insumos"; "Voltar para Contagem"; título "Grupos de Insumos"; botão primário "Novo grupo"; subtítulo "Agrupe insumos por local ou tipo e defina a ordem em que serão contados."; busca "Buscar por nome, descrição ou insumo..."; selects "Todas as categorias" e "Todas as situações"; colunas GRUPO · INSUMOS · ROTINAS VINCULADAS · ALTERADO EM · SITUAÇÃO · (menu); linha: nome e descrição abaixo, número de insumos, nomes das rotinas ou "Sem rotina", data ("12/11/2026"), selo "Ativo" ou "Inativo" (linha apagada); rodapé "Exibindo 1 a 6 de 6 grupos" |
+| **Menu da linha (`1092:12`)** | "Editar grupo" e "Inativar grupo" (ou "Reativar grupo"); dica "Grupos usados em contagens só podem ser inativados." |
+| **Criar (`1086:2`)** | Breadcrumb "Início › Contagem › Grupos de Insumos › Criar grupo"; "Voltar para Grupos de Insumos"; título "Criar Grupo de Insumos"; subtítulo igual ao da lista; seção "Dados do grupo" · "Nome e descrição para identificar o grupo."; "Nome do grupo" (obrigatório); "Descrição" (opcional) com contador "67/1000"; aviso "Este grupo ainda não está em nenhuma rotina. O vínculo é definido no cadastro de cada rotina."; seção "Insumos do grupo" com "Adicionar insumos" e "Escolha os insumos e defina a ordem em que serão apresentados na contagem."; busca "Buscar na lista ordenada..."; "Remover todos"; cada linha: ordinal ("1º"), nome, "Bebidas · Garrafa", setas e remover; rodapé "3 insumos no grupo"; barra "Cancelar" · "3 insumos selecionados" · "Salvar grupo" |
+| **Criar, lista vazia (`1088:564`)** | "Nenhum insumo no grupo" · "Adicione ao menos um insumo para poder salvar o grupo." · "Adicionar insumos"; a barra mostra "0 insumos selecionados" |
+| **Adicionar insumos (`1086:451`)** | Diálogo "Adicionar insumos" · "Selecione os insumos ativos que entram em {nome do grupo}."; busca "Buscar por nome, categoria ou código..."; filtros "Categoria" e "Tipo" e "Limpar filtros"; caixa "Selecionar os 12 resultados" e contador "3 selecionados"; linha: caixa, nome, selo "Bruto", "Revenda" ou "Semi-preparado", "Bebidas · Garrafa"; o já presente desabilitado com "Já está no grupo"; rodapé "Os insumos entram no fim da lista; você ajusta a ordem depois." · "Cancelar" · "Adicionar 3 insumos" |
+| **Editar (`1088:2`)** | Título "Editar Grupo de Insumos"; "Última alteração por Marcos Silva em 12/11/2026."; aviso "Rotinas vinculadas: Bebidas e Bar · Auditoria Matinal do Bar · O vínculo é definido no cadastro de cada rotina."; insumo inativo com texto vermelho "Insumo inativo: remova para salvar"; botão "Salvar alterações" |
+| **Estados (`1099:140`, `1100:2`)** | Carregando: esqueleto da tabela, busca e filtros desabilitados. Vazio: "Nenhum grupo cadastrado" · "Agrupe insumos por local ou tipo para organizar a ordem da contagem." · "Novo grupo" (estoquista vê só o texto). Filtrado: "Nenhum grupo encontrado" · "Nenhum resultado para os filtros aplicados. Ajuste a busca ou limpe os filtros." · "Limpar filtros". Erro: "Não foi possível carregar os grupos" · "Verifique sua conexão e tente novamente. Se o problema continuar, avise o administrador." · "Tentar novamente". Formulário: "Já existe um grupo com este nome. Escolha outro nome." (no campo, vermelho); "Nenhum insumo no grupo" · "Adicione ao menos um insumo para salvar o grupo."; falha de rede: "Erro ao salvar" · "Não foi possível salvar. Verifique sua conexão e tente novamente." · "Tentar novamente" (formulário preenchido); carregando na edição: esqueleto, botões desabilitados |
+| **Papéis e adaptação (`1101:2`)** | Admin: tudo. Estoquista: lista em leitura (sem "Novo grupo" e sem o menu); criar e editar o levam à Visão Geral. Tablet: a lista esconde "Rotinas vinculadas" e "Alterado em"; o diálogo ocupa 80% da largura. Celular: linhas viram cartões (nome, descrição, número de insumos e selo), busca fixa no topo; campos em coluna única; "Salvar" e "Cancelar" fixos no rodapé em largura total; diálogo em tela cheia; ordem **só pelas setas** |
 
-**Sobras e divergências do desenho (registradas):**
-(a) a linha secundária do insumo no desenho é "Bebidas · Garrafa" (categoria e fardo); o insumo não tem uma "fardo padrão" como dado, então a tela mostra **"categoria · unidade"** ("Bebidas · un"), a aprovar;
-(b) o menu da linha só mostra "Inativar grupo" no frame; "Editar grupo" e "Reativar grupo" vêm da anotação do frame 13 ("Editar, Inativar ou Reativar");
-(c) o breadcrumb do desenho traz o nome do grupo ("... › Bebidas Refrigeradas"); o título é estático (Stock-Count 07, D2): "Início › Contagem › Grupos de Insumos › Editar Grupo", com o nome no título da página;
-(d) "Selecionar os 12 resultados" vale para os resultados carregados (até 100); acima disso o diálogo avisa "Mostrando os 100 primeiros. Refine a busca." (§9.4).
+**Divergências do desenho (registradas):** (a) a linha secundária do insumo é "Bebidas · Garrafa"; o insumo não guarda fardo padrão: a tela mostra **"categoria · unidade"** ("Bebidas · un"), a aprovar; (b) o frame só mostra "Inativar grupo"; "Editar grupo" e "Reativar grupo" vêm da anotação do frame 13; (c) o breadcrumb do desenho traz o nome do grupo; o título é estático (07, D2): "Início › Contagem › Grupos de Insumos › Editar Grupo", com o nome no título da página; (d) "Selecionar os 12 resultados" vale para os resultados carregados (até 100); acima disso o diálogo avisa "Mostrando os 100 primeiros. Refine a busca." (§9.4).
 
 ## 4. Estrutura de arquivos
 
+Tudo em `frontend/src/features/stock-count/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `frontend/src/features/stock-count/route.ts` | alterar | Três filhas com `requireAdmin` nas de criar e editar (§5) |
-| `frontend/src/features/stock-count/service.ts` | alterar | Grupos e busca de insumos (§8) |
-| `frontend/src/features/stock-count/schemas/group.schema.ts` | criar | Zod das respostas de grupo |
-| `frontend/src/features/stock-count/schemas/group-form.schema.ts` | criar | Zod do formulário (§7) |
-| `frontend/src/features/stock-count/schemas/item-option.schema.ts` | criar | Zod do insumo da busca (de `GET /inventory/items`) |
-| `frontend/src/features/stock-count/composables/useGroups.ts` | criar | Lista |
-| `frontend/src/features/stock-count/composables/useGroup.ts` | criar | Um grupo |
-| `frontend/src/features/stock-count/composables/useGroupsFilters.ts` | criar | Filtros ↔ URL |
-| `frontend/src/features/stock-count/composables/useGroupForm.ts` | criar | Formulário de criar e editar |
-| `frontend/src/features/stock-count/composables/useSaveGroup.ts` | criar | Criar e editar, com a tradução dos erros |
-| `frontend/src/features/stock-count/composables/useSetGroupStatus.ts` | criar | Inativar e reativar |
-| `frontend/src/features/stock-count/composables/useItemPicker.ts` | criar | Busca de insumos do diálogo |
-| `frontend/src/features/stock-count/composables/useCategoryOptions.ts` | criar | Opções de categoria |
-| `frontend/src/features/stock-count/components/GroupsTable.vue` | criar | Tabela e estados da lista |
-| `frontend/src/features/stock-count/components/GroupsFilters.vue` | criar | Busca e selects |
-| `frontend/src/features/stock-count/components/GroupActionsMenu.vue` | criar | Menu de três pontos |
-| `frontend/src/features/stock-count/components/GroupFormFields.vue` | criar | Nome, descrição e aviso das rotinas |
-| `frontend/src/features/stock-count/components/OrderedItemsList.vue` | criar | A lista ordenada (arrastar, setas, remover, busca) |
-| `frontend/src/features/stock-count/components/AddItemsDialog.vue` | criar | O diálogo de seleção em lote |
-| `frontend/src/features/stock-count/views/GroupsView.vue` | criar | A lista |
-| `frontend/src/features/stock-count/views/GroupFormView.vue` | criar | Criar e editar |
-| `frontend/src/features/stock-count/views/GroupsView.stories.ts`, `GroupFormView.stories.ts` | criar | Stories (caso 28) |
-| `frontend/src/features/stock-count/constants.ts` e `types.ts` | alterar | Opções de tipo, limites, chaves de cache e tipos |
-| `frontend/src/features/stock-count/fixtures.ts` | alterar | Grupos e insumos de exemplo, nomes fictícios |
-| `frontend/src/features/stock-count/README.md` | alterar | Linhas novas (`AGENT.md` §5) |
+| `route.ts` | alterar | Três filhas, `requireAdmin` em criar e editar (§5) |
+| `service.ts` | alterar | Grupos e busca de insumos (§8) |
+| `schemas/group.schema.ts`, `group-form.schema.ts`, `item-option.schema.ts` | criar | Zod das respostas de grupo, do formulário (§7) e do insumo da busca (`GET /inventory/items`) |
+| `composables/useGroups.ts`, `useGroup.ts` | criar | Lista e um grupo |
+| `composables/useGroupsFilters.ts` | criar | Filtros ↔ URL |
+| `composables/useGroupForm.ts`, `useSaveGroup.ts` | criar | Formulário; criar e editar com tradução dos erros |
+| `composables/useSetGroupStatus.ts` | criar | Inativar e reativar |
+| `composables/useItemPicker.ts`, `useCategoryOptions.ts` | criar | Busca de insumos do diálogo; categorias |
+| `components/GroupsTable.vue`, `GroupsFilters.vue`, `GroupActionsMenu.vue` | criar | Tabela e estados; busca e selects; menu de três pontos |
+| `components/GroupFormFields.vue` | criar | Nome, descrição e aviso das rotinas |
+| `components/OrderedItemsList.vue`, `AddItemsDialog.vue` | criar | Lista ordenada (arrastar, setas, remover, busca); diálogo em lote |
+| `views/GroupsView.vue`, `GroupFormView.vue` | criar | Lista; criar e editar |
+| `views/GroupsView.stories.ts`, `GroupFormView.stories.ts` | criar | Stories (caso 28) |
+| `constants.ts`, `types.ts`, `fixtures.ts` | alterar | Tipo, limites, chaves de cache, tipos; grupos e insumos de exemplo |
+| `README.md` | alterar | Linhas novas (`AGENT.md` §5) |
 | (testes) | criar | Casos 01 a 30, ao lado de cada arquivo |
 
-Conferido no código (2026-11-25):
-- A busca de insumos usa `GET /inventory/items` com `search`, `category_id`, `status` (`active` por padrão), `kind` (`raw` · `semi_prepared`) e `is_resale`, e devolve `id`, `name`, `sku`, `category` (`{id, name}`), `unit`, `kind`, `is_resale`, `is_active`, entre outros (`inventory/schemas/items.py:335-371`). Aberta a admin, estoquista e cozinheiro. O Movimentações já a consome com **schema próprio**, sem importar do `inventory` (`features/movements/service.ts:71`, `schemas/movement.schema.ts:89`); aqui é a mesma forma. As categorias vêm de `GET /inventory/categories/options` (`movements/service.ts:65`).
-- Não há biblioteca de arrastar e soltar em `package.json` (`grep -n "drag\|sortable\|dnd"`: vazio); adicionar uma é dependência e exige confirmação do usuário (`AGENT.md` §6.2). A spec usa os eventos nativos `dragstart`/`dragover`/`drop` mais os botões de seta, que também são o único caminho no celular e no teclado.
-- Componentes existentes: `BaseTable`, `BaseFilterBar`, `BaseTableFooter`, `BaseDropdownMenu`, `BaseDialog` (tela cheia no celular), `BaseCheckbox`, `BaseTextarea` (`counter` com `maxlength`), `BaseField`, `BaseInput`, `BaseSelect`, `BaseBadge`, `BaseEmptyState`, `BaseSkeleton`, `BaseAlert`, `BaseTooltip` (`shared/components/`).
-- Formulários seguem TanStack Vue Form + zod, `validators: { onChange, onSubmit }`, mensagem só com `meta.isBlurred` ou depois da tentativa de envio (`rules/frontend-architecture.md` §4).
+Reaproveitado: `GET /inventory/items` (`search`, `category_id`, `status` padrão `active`, `kind`, `is_resale`; devolve `id`, `name`, `sku`, `category`, `unit`, `kind`, `is_resale`, `is_active`; aberta a admin, estoquista e cozinheiro) consumida com **schema próprio**, sem importar do `inventory` (como `features/movements`); categorias de `GET /inventory/categories/options`. Não há biblioteca de arrastar e soltar (adicionar exigiria confirmação, `AGENT.md` §6.2): eventos nativos `dragstart`/`dragover`/`drop` mais setas, que são o único caminho no celular e no teclado. Componentes: `BaseTable`, `BaseFilterBar`, `BaseTableFooter`, `BaseDropdownMenu`, `BaseDialog` (tela cheia no celular), `BaseCheckbox`, `BaseTextarea` (`counter`), `BaseField`, `BaseInput`, `BaseSelect`, `BaseBadge`, `BaseEmptyState`, `BaseSkeleton`, `BaseAlert`, `BaseTooltip`. Formulários: TanStack Vue Form + zod, `validators: { onChange, onSubmit }`, mensagem só com `meta.isBlurred` ou após a tentativa de envio (`rules/frontend-architecture.md` §4).
 
 ## 5. Rota e navegação
 
-Filhas de `contagem` (Stock-Count 07 §5):
+Filhas de `contagem` (07 §5):
 
 | Caminho | Nome | `meta.title` | Acesso |
 |---------|------|--------------|--------|
-| `grupos` | `contagem-grupos` | "Grupos de Insumos" | admin e estoquista (a lista) |
+| `grupos` | `contagem-grupos` | "Grupos de Insumos" | admin e estoquista (lista) |
 | `grupos/novo` | `contagem-grupo-novo` | "Criar Grupo" | só admin (`requireAdmin`) |
 | `grupos/:groupId` | `contagem-grupo-editar` | "Editar Grupo" | só admin (`requireAdmin`) |
 
-`/contagem/grupos/novo?retorno=contagem-rotina-nova` leva de volta à rotina em construção depois de salvar (§11 D4; o único valor aceito é o nome de uma rota da lista branca `RETURN_ROUTES`, hoje `contagem-rotina-nova` e `contagem-rotina-editar`); sem `retorno`, "Cancelar" e "Salvar" voltam à lista. "Voltar para Contagem" leva à Visão Geral; "Voltar para Grupos de Insumos", à lista.
+`/contagem/grupos/novo?retorno=contagem-rotina-nova` volta à rotina em construção depois de salvar (D4; só vale o nome de rota da lista branca `RETURN_ROUTES`: `contagem-rotina-nova` e `contagem-rotina-editar`); sem `retorno`, "Cancelar" e "Salvar" voltam à lista. "Voltar para Contagem" → Visão Geral; "Voltar para Grupos de Insumos" → lista.
 
 ## 6. Contrato consumido
 
-`GET /stock-count/groups`, `GET /stock-count/groups/{group_id}`, `POST /stock-count/groups`, `PATCH /stock-count/groups/{group_id}`, `PATCH /stock-count/groups/{group_id}/status`; `GET /inventory/items` e `GET /inventory/categories/options`.
+`GET /stock-count/groups`, `GET .../groups/{group_id}`, `POST .../groups`, `PATCH .../groups/{group_id}`, `PATCH .../groups/{group_id}/status`; `GET /inventory/items` e `/inventory/categories/options`.
 
 | Código | Onde | Mensagem na tela |
 |--------|------|------------------|
@@ -105,51 +83,49 @@ Filhas de `contagem` (Stock-Count 07 §5):
 | `GROUP_ITEM_NOT_FOUND`, `GROUP_ITEM_DUPLICATED` (422) | salvar | Alerta vermelho no topo: "Algum insumo mudou ou saiu do estoque. Revise a lista." e a lista é recarregada do servidor |
 | `GROUP_LIMIT_REACHED` (422) | salvar | Alerta vermelho: "Você chegou ao limite de 200 grupos. Inative ou reaproveite um existente." |
 | `GROUP_NOT_FOUND` (404) | abrir e salvar | "Grupo não encontrado" (página, com "Voltar para Grupos de Insumos") |
-| Rede / 5xx ao salvar | salvar | O bloco "Erro ao salvar" do frame 11; o formulário continua preenchido |
-| `FORBIDDEN_ROLE` (403) | qualquer | A rota já barra (`requireAdmin`); se chegar, a tela de "sem permissão" do app |
+| Rede / 5xx | salvar | Bloco "Erro ao salvar" do frame 11; formulário preenchido |
+| `FORBIDDEN_ROLE` (403) | qualquer | A rota já barra; se chegar, a tela de "sem permissão" |
 
 ## 7. Schemas e tipos
 
-Respostas: `GroupListOut` (`id`, `name`, `description`, `is_active`, `item_count`, `routines` `[{id, name}]`, `routine_count`, `last_changed_by_name`, `created_at`, `updated_at`), `GroupOut` (+ `active_item_count`, `items` com `item_id`, `position`, `name`, `sku`, `category`, `kind`, `unit`, `is_active`), `GroupOptionOut` (Stock-Count 02 §5, Revisão 1).
+Respostas: `GroupListOut` (`id`, `name`, `description`, `is_active`, `item_count`, `routines` `[{id, name}]`, `routine_count`, `last_changed_by_name`, `created_at`, `updated_at`), `GroupOut` (+ `active_item_count`, `items` com `item_id`, `position`, `name`, `sku`, `category`, `kind`, `unit`, `is_active`), `GroupOptionOut` (02 §5, R1).
 
-Formulário (`group-form.schema.ts`): `name` (aparado, 2 a 120, obrigatório), `description` (opcional, até 1000, vazio vira `null` no envio), `items` (lista de `{ id, name, category, unit, isActive }`, de 1 a 500, sem repetidos). Regra de tela: a lista **não** pode ter insumo inativo (o botão "Salvar" fica desabilitado e cada insumo inativo mostra "Insumo inativo: remova para salvar"), igual à regra do servidor (decisão 36). Envio: `item_ids` na ordem da lista; na edição, só os campos que mudaram (`PATCH`).
+Formulário (`group-form.schema.ts`): `name` (aparado, 2 a 120, obrigatório), `description` (opcional, até 1000, vazio vira `null`), `items` (`{ id, name, category, unit, isActive }`, 1 a 500, sem repetidos). A lista **não** pode ter insumo inativo ("Salvar" desabilitado e cada inativo mostra "Insumo inativo: remova para salvar"), igual ao servidor (decisão 36). Envio: `item_ids` na ordem da lista; na edição, só os campos que mudaram (`PATCH`).
 
 ## 8. Dados
 
-`service.ts` ganha `listGroups(query)`, `getGroup(id)`, `createGroup(body)`, `updateGroup(id, body)`, `setGroupStatus(id, isActive)`, `searchItems(query)` e `listCategoryOptions()`. A lista: `search`, `category_id`, `status`, `page`, `page_size` (20). Filtros na URL, em português: `?busca=&categoria=<uuid>&situacao=ativo|inativo&pagina=` (padrão: todas as situações; o select "Todas as situações" tem "Ativos" e "Inativos"). Chaves `stockCountKeys.groups(query)` e `.group(id)`; salvar ou mudar a situação invalida `['stock-count']` (a Visão Geral e o seletor de rotinas leem os mesmos grupos). A busca do diálogo: `search`, `category_id`, `kind`, `is_resale`, `status=active`, `page_size=100`, depois de 300 ms de pausa e a partir de 2 letras (ou ao escolher um filtro).
+`service.ts`: `listGroups(query)`, `getGroup(id)`, `createGroup(body)`, `updateGroup(id, body)`, `setGroupStatus(id, isActive)`, `searchItems(query)`, `listCategoryOptions()`. Lista: `search`, `category_id`, `status`, `page`, `page_size` (20). URL em português: `?busca=&categoria=<uuid>&situacao=ativo|inativo&pagina=` (padrão: todas as situações; o select "Todas as situações" tem "Ativos" e "Inativos"). Chaves `stockCountKeys.groups(query)` e `.group(id)`; salvar ou mudar a situação invalida `['stock-count']`. Busca do diálogo: `search`, `category_id`, `kind`, `is_resale`, `status=active`, `page_size=100`, após 300 ms de pausa e a partir de 2 letras (ou ao escolher um filtro).
 
 ## 9. Componentes
 
-1. **`GroupsView.vue`:** cabeçalho com "Novo grupo" (só admin), filtros, tabela e rodapé; a linha inteira abre a edição para o admin (o estoquista não abre nada: a linha não é clicável).
-2. **`GroupsTable.vue`:** colunas do §3; nomes das rotinas ligadas separados por vírgula, até 3 e "+N" (com `routine_count`); `Sem rotina` quando 0; data no formato `dd/mm/aaaa` do `updated_at`; linha de grupo inativo apagada (`rowMuted`); o estoquista não vê "Rotinas vinculadas" nem "Alterado em" e não tem a coluna do menu (D5). Rodapé "Exibindo X a Y de N grupos".
-3. **`GroupActionsMenu.vue`** (`BaseDropdownMenu`, ícone de três pontos, "Ações do grupo"): "Editar grupo" e "Inativar grupo" ou "Reativar grupo"; a dica do frame fica sob "Inativar grupo" (`BaseTooltip`). Inativar não pede confirmação (é reversível); o grupo inativo continua na lista.
-4. **`AddItemsDialog.vue`:** `BaseDialog` md (tela cheia no celular). Os insumos já na lista aparecem desabilitados com "Já está no grupo"; "Selecionar os N resultados" marca os resultados carregados que ainda não estão no grupo; "Adicionar N insumos" fica desabilitado com 0 escolhidos e acrescenta **no fim**, na ordem de escolha. Mais de 100 resultados: o aviso "Mostrando os 100 primeiros. Refine a busca.". Sem resultado: "Nenhum insumo ativo encontrado." Tipo: "Bruto" (`kind=raw`, `is_resale=false`), "Revenda" (`is_resale=true`), "Semi-preparado" (`kind=semi_prepared`).
-5. **`OrderedItemsList.vue`:** lista com ordinal, nome, "categoria · unidade", setas para cima e para baixo (`aria-label` "Mover {nome} para cima"), remover (`aria-label` "Remover {nome}"), alça de arrastar (só com ponteiro fino; a ordem muda no `drop` e a lista anuncia a nova posição em uma região `aria-live`); "Remover todos" pede confirmação (`BaseConfirmDialog`: "Remover todos os insumos do grupo?"); a busca "Buscar na lista ordenada..." só filtra o que se vê, sem mudar a ordem nem as posições (os ordinais são os da lista inteira). Insumo inativo: texto vermelho e a linha em destaque.
-6. **`GroupFormView.vue`:** `useGroupForm` (TanStack Form + schema), a faixa de ação fixa no rodapé ("Cancelar" · "N insumos selecionados" · "Salvar grupo" ou "Salvar alterações", com `loading`); na edição mostra "Última alteração por {last_changed_by_name} em {data}." e o aviso das rotinas vinculadas (os nomes, ou "Este grupo ainda não está em nenhuma rotina. O vínculo é definido no cadastro de cada rotina." quando não há); sair com alterações não salvas pede confirmação ("Descartar as alterações?" · "Continuar editando" · "Descartar").
+1. **`GroupsView.vue`:** cabeçalho com "Novo grupo" (só admin), filtros, tabela e rodapé; a linha abre a edição para o admin (para o estoquista não é clicável).
+2. **`GroupsTable.vue`:** colunas do §3; rotinas ligadas por vírgula, até 3 e "+N" (com `routine_count`); "Sem rotina" com 0; data `dd/mm/aaaa` do `updated_at`; grupo inativo apagado (`rowMuted`); o estoquista não vê "Rotinas vinculadas" nem "Alterado em" e não tem a coluna do menu (D5). Rodapé "Exibindo X a Y de N grupos".
+3. **`GroupActionsMenu.vue`** (`BaseDropdownMenu`, "Ações do grupo"): "Editar grupo" e "Inativar grupo" ou "Reativar grupo"; dica sob "Inativar grupo" (`BaseTooltip`). Inativar não pede confirmação; o grupo inativo continua na lista.
+4. **`AddItemsDialog.vue`:** `BaseDialog` md (tela cheia no celular). Insumos já na lista desabilitados com "Já está no grupo"; "Selecionar os N resultados" marca os carregados que ainda não estão no grupo; "Adicionar N insumos" desabilitado com 0 e acrescenta **no fim**, na ordem de escolha. Mais de 100 resultados: "Mostrando os 100 primeiros. Refine a busca."; sem resultado: "Nenhum insumo ativo encontrado." Tipo: "Bruto" (`kind=raw`, `is_resale=false`), "Revenda" (`is_resale=true`), "Semi-preparado" (`kind=semi_prepared`).
+5. **`OrderedItemsList.vue`:** ordinal, nome, "categoria · unidade", setas (`aria-label` "Mover {nome} para cima"), remover (`aria-label` "Remover {nome}"), alça de arrastar (só ponteiro fino; a nova posição é anunciada numa região `aria-live`); "Remover todos" pede confirmação (`BaseConfirmDialog`: "Remover todos os insumos do grupo?"); a busca "Buscar na lista ordenada..." só filtra o que se vê, sem mudar ordem nem posições (ordinais da lista inteira). Insumo inativo: texto vermelho e linha em destaque.
+6. **`GroupFormView.vue`:** `useGroupForm`, faixa fixa no rodapé ("Cancelar" · "N insumos selecionados" · "Salvar grupo" ou "Salvar alterações", com `loading`); na edição, "Última alteração por {last_changed_by_name} em {data}." e o aviso das rotinas (nomes, ou o texto de grupo sem rotina); sair com alterações pede confirmação ("Descartar as alterações?" · "Continuar editando" · "Descartar").
 
 ## 10. Ações e erros
 
-Salvar com sucesso: criar → vai à lista (ou ao `retorno`) com o aviso "Grupo criado." na página; editar → vai à lista com "Grupo atualizado."; inativar e reativar mostram "Grupo inativado." e "Grupo reativado.". O servidor dizendo que um insumo está inativo (`GROUP_ITEM_INACTIVE`) marca aquele insumo na lista. Erro de rede ao salvar: o bloco do frame 11 com "Tentar novamente". `404` ao abrir a edição: a página "Grupo não encontrado".
+Sucesso: criar → lista (ou `retorno`) com "Grupo criado."; editar → lista com "Grupo atualizado."; inativar e reativar mostram "Grupo inativado." e "Grupo reativado.". `GROUP_ITEM_INACTIVE` marca aquele insumo. Erro de rede ao salvar: bloco do frame 11 com "Tentar novamente". `404` na edição: página "Grupo não encontrado".
 
 ## 11. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Lista única ordenada com diálogo de seleção em lote | Decisão do usuário em 2026-11-25 (as telas de duas colunas foram apagadas do Figma) |
-| D2 | Ordem por arrastar nativo e por setas, sem biblioteca | Sem dependência nova (precisa de confirmação do usuário); as setas já são o caminho de teclado e de celular |
-| D3 | A tela bloqueia o salvar com insumo inativo, igual ao servidor | Decisão 36 do acordo; servidor e tela aplicam a mesma regra |
-| D4 | "Criar novo grupo" da rotina volta por `?retorno=` com lista branca de nomes de rota | O formulário da rotina fica guardado em memória pela Stock-Count 09; um destino livre seria redirecionamento aberto |
-| D5 | O estoquista vê a lista sem as colunas "Rotinas vinculadas" e "Alterado em" | Frame 13 (tablet/estoquista): informação de gestão, não de quem conta |
-| D6 | Inativar sem confirmação, "Remover todos" com confirmação | Inativar se desfaz em um clique; remover a lista inteira desfaz o trabalho de ordenar |
-| D7 | A segunda linha do insumo é "categoria · unidade" | O insumo não guarda um fardo padrão; "Garrafa" do frame é exemplo |
-| D8 | O filtro de categoria considera só insumos ativos da categoria | É o que o servidor faz (Stock-Count 02 D8) |
+| D1 | Lista única ordenada com diálogo de seleção em lote | Decisão do usuário em 2026-11-25 (telas de duas colunas apagadas do Figma) |
+| D2 | Ordem por arrastar nativo e por setas, sem biblioteca | Sem dependência nova; setas são o caminho de teclado e de celular |
+| D3 | A tela bloqueia salvar com insumo inativo, igual ao servidor | Decisão 36 do acordo |
+| D4 | "Criar novo grupo" da rotina volta por `?retorno=` com lista branca de rotas | O formulário da rotina fica em memória (09); destino livre seria redirecionamento aberto |
+| D5 | O estoquista vê a lista sem "Rotinas vinculadas" e "Alterado em" | Frame 13: informação de gestão |
+| D6 | Inativar sem confirmação, "Remover todos" com confirmação | Inativar se desfaz em um clique; remover tudo desfaz o trabalho de ordenar |
+| D7 | Segunda linha do insumo é "categoria · unidade" | O insumo não guarda fardo padrão |
+| D8 | O filtro de categoria considera só insumos ativos | É o que o servidor faz (02 D8) |
 
 ## 12. Ajustes em outras specs e regras
 
-- **Stock-Count 07:** o botão "Gerenciar grupos" passa a apontar para `contagem-grupos` (a rota passa a existir).
-- **Stock-Count 09:** o seletor de grupos e "Criar novo grupo" usam `GroupOptionOut` e o `?retorno=`.
-- `AGENT.md` §1, `CODEMAP.md` e README de código: ao concluir a série.
-- **Testes existentes:** nenhum quebra.
+- **Stock-Count 07:** "Gerenciar grupos" passa a apontar para `contagem-grupos`. **Stock-Count 09:** o seletor de grupos e "Criar novo grupo" usam `GroupOptionOut` e o `?retorno=`.
+- `AGENT.md` §1, `CODEMAP.md` e README de código: ao concluir a série. Nenhum teste existente quebra.
 
 ## 13. Critérios de aceite
 

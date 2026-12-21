@@ -1,9 +1,5 @@
 # Stock-Count 27 — Perdas declaradas vistas pela contagem
 
-> **Revisão final (2026-12-07):** removida pela decisão 164 ([Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8): rotas, service, schemas e testes da aba saíram.
-
-> **Revisão 2 (2026-12-06) — remoção planejada pela ADR-003:** a aba "Perdas declaradas" sai (decisão 164), e as rotas desta spec são removidas pela [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8 (backlog). O status continua "Concluída" porque o código implementado ainda é o desta spec.
-
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-12-03) |
@@ -12,9 +8,7 @@
 | Bloqueia     | Transactions 20 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105 a 107, 116 e 138; Figma H01, H02, H05 e H06 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), rodada 3, seção H); decisão do usuário de 2026-12-03 (spec de backend sem histórico) |
 
----
-
-> **Revisão 1 (2026-12-03) — implementação:** (1) `reference` e `count` reusam o `CodeRefOut(id, code)` de `schemas/common.py` no lugar de um `LossCountRefOut` novo: é o mesmo par. (2) `search` reusa o `SearchText` do módulo (120 caracteres). (3) Em `report.py`, além de `consumption_and_losses`, saem `_ledger_and_losses` (as duas leituras por janela), `_consumed` e `_lost`: `_items` usa as mesmas leituras e as mesmas somas, sem consulta a mais, e calcula `real_value` junto. (4) O repositório ganha a dataclass `CountedRound`. (5) O caso 08 ganhou um teste para `reference` (OP cancelada com perda, pelo `declare_losses` do contrato); os casos 03, 11, 12 e 15 foram reforçados para matar mutações (janela que começa na contagem anterior, no livro e nas perdas; desempate; janela do resumo com contagem anterior; `open_value` vazio em `"0.00"`). Provas por mutação: 14, 13 mortas; sobrevive só `occurred_at > since` trocado por verdadeiro, equivalente fora do instante exato do corte, porque a leitura já filtra por `occurred_from` inclusivo.
+> **Revisões:** **R1 (2026-12-03, implementação):** (1) `reference` e `count` reusam `CodeRefOut(id, code)` de `schemas/common.py` (o `LossCountRefOut` do §5 é o mesmo par); (2) `search` reusa o `SearchText` do módulo (120 caracteres); (3) em `report.py`, além de `consumption_and_losses`, saem `_ledger_and_losses` (as duas leituras por janela), `_consumed` e `_lost`: `_items` usa as mesmas leituras e somas, sem consulta a mais, e calcula `real_value` junto; (4) o repositório ganha a dataclass `CountedRound`; (5) o caso 08 ganhou teste para `reference` (OP cancelada com perda, pelo `declare_losses`); os casos 03, 11, 12 e 15 foram reforçados para matar mutações; provas por mutação: 14, 13 mortas; sobrevive só `occurred_at > since` trocado por verdadeiro, equivalente fora do instante exato do corte (a leitura já filtra por `occurred_from` inclusivo). **R2 (2026-12-06, ADR-003):** a aba "Perdas declaradas" sai (decisão 164) e as rotas são removidas pela [Stock-Count 30](./SPEC-30-CYCLE-CMV-REPORT-STOCK-COUNT.md) §6.8; o status seguiu "Concluída" até lá. **Revisão final (2026-12-07):** removida pela decisão 164 (30 §6.8): rotas, service, schemas e testes da aba saíram.
 
 ## 1. Objetivo
 
@@ -22,14 +16,9 @@ Servir a aba "Perdas declaradas" de Movimentações: a lista com a **situação*
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /stock-count/declared-losses`: lista paginada com as canceladas, filtros e situação.
-- `GET /stock-count/declared-losses/summary`: cartões e a lista de pessoas do filtro.
-- Extrair do relatório (Stock-Count 18) o cálculo de consumo real e perda declarada por insumo e janela, para a lista e o resumo usarem a mesma regra.
+**Dentro:** `GET /stock-count/declared-losses` (lista paginada com as canceladas, filtros e situação); `GET /stock-count/declared-losses/summary` (cartões e lista de pessoas do filtro); extrair do relatório (18) o cálculo de consumo real e perda declarada por insumo e janela, para lista e resumo usarem a mesma regra.
 
-**Fora do escopo**
-- Declarar, corrigir e cancelar: seguem nas rotas da Inventory 29 (`/inventory/declared-losses`).
-- Histórico de correções da gaveta H05 e nome do aparelho: pendentes (Inventory 35 §2).
+**Fora:** declarar, corrigir e cancelar (seguem nas rotas da Inventory 29, `/inventory/declared-losses`); histórico de correções da gaveta H05 e nome do aparelho (pendentes, Inventory 35 §2).
 
 ## 3. Arquivos afetados
 
@@ -44,7 +33,7 @@ Servir a aba "Perdas declaradas" de Movimentações: a lista com a **situação*
 | `backend/src/modules/stock_count/README.md` | alterar | Linhas de `routers/`, `schemas/` e `services/` |
 | `backend/tests/modules/stock_count/test_declared_losses_view_api.py` | criar | §10 |
 
-Conferido no código (2026-12-03): o relatório calcula `real` (linhas do livro fora de `_ENTRIES`, na faixa `(ledger_marker_end anterior, ledger_marker_end]`) e `lost` (`get_declared_losses` entre o marco anterior e o atual) em `_items`; `previous_rounds` acha a rodada viva da contagem anterior concluída e não estornada; `last_complete_cut` só olha as completas; o código da execução é `format_code(code_number)`; o router das execuções usa `member_dependency` (cozinheiro `403 FORBIDDEN_ROLE`) e `AdminContext` onde só o admin entra.
+Estado de partida (2026-12-03): o relatório calcula `real` (linhas do livro fora de `_ENTRIES`, na faixa `(ledger_marker_end anterior, ledger_marker_end]`) e `lost` (`get_declared_losses` entre o marco anterior e o atual) em `_items`; `previous_rounds` acha a rodada viva da contagem anterior concluída e não estornada; `last_complete_cut` só olha as completas; o código da execução é `format_code(code_number)`; o router das execuções usa `member_dependency` (cozinheiro `403 FORBIDDEN_ROLE`) e `AdminContext` onde só o admin entra.
 
 ## 4. Contrato da API
 
@@ -53,95 +42,24 @@ Conferido no código (2026-12-03): o relatório calcula `real` (linhas do livro 
 | `GET /api/v1/stock-count/declared-losses?search&item_id&actor_id&cause&occurred_from&occurred_to&page&page_size` | admin, estoquista | `200`, paginada; `DeclaredLossViewAdminOut` para o admin, `DeclaredLossViewOut` para o estoquista. Canceladas incluídas. Mais nova primeiro |
 | `GET /api/v1/stock-count/declared-losses/summary` | admin, estoquista | `200`; `LossesSummaryAdminOut` para o admin, `LossesSummaryOut` para o estoquista |
 
-Erros: `422 VALIDATION_ERROR` (período invertido, busca acima de 120 caracteres, causa fora da lista), `403 FORBIDDEN_ROLE` (cozinheiro). Sem cache (`Cache-Control: no-store`, como o resto do módulo).
+Erros: `422 VALIDATION_ERROR` (período invertido, busca acima de 120 caracteres, causa fora da lista), `403 FORBIDDEN_ROLE` (cozinheiro). `Cache-Control: no-store`.
 
 ## 5. Schemas
 
-```python
-class LossSituation(StrEnum):
-    OPEN = "open"            # the window of the item is still open
-    COUNTED = "counted"      # a validated count explained it
-    EXCEEDS = "exceeds"      # counted, and the losses of that item in that window are larger than what left (decision 107)
-    CANCELLED = "cancelled"
-
-
-class LossCountRefOut(BaseModel):
-    id: uuid.UUID
-    code: str  # "CT-0041"
-
-
-class LossItemViewOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    unit: Unit
-    category_name: str
-
-
-class DeclaredLossViewOut(BaseModel):
-    id: uuid.UUID
-    item: LossItemViewOut
-    quantity: Decimal  # as typed, 3 places
-    unit: Unit
-    cause: LossCause
-    occurred_at: datetime
-    notes: str | None
-    actor_id: uuid.UUID
-    actor_name: str
-    from_device: bool
-    reference: LossCountRefOut | None  # the order cancelled with a loss
-    created_at: datetime
-    can_edit: bool
-    situation: LossSituation
-    count: LossCountRefOut | None  # the count that explained it; None when open or cancelled
-    cancelled_at: datetime | None
-    cancelled_by_name: str | None
-
-
-class DeclaredLossViewAdminOut(DeclaredLossViewOut):
-    estimated_value: Decimal | None
-
-
-class LossActorOut(BaseModel):
-    id: uuid.UUID
-    name: str
-
-
-class LossesSummaryOut(BaseModel):
-    since: datetime | None       # cut of the last validated count, not reversed; None = never counted
-    open_count: int              # losses not cancelled after `since`
-    open_items: int              # distinct items among them
-    top_cause: LossCause | None  # most frequent cause in the current month, local time
-    month: str                   # "2026-11": the month of top_cause
-    exceeding_count: int         # items of the last validated count whose losses are larger than what left
-    last_count: LossCountRefOut | None
-    actors: list[LossActorOut]   # the people filter
-
-
-class LossesSummaryAdminOut(LossesSummaryOut):
-    open_value: Decimal          # sum of estimated_value of the open ones, 2 places; a loss without cost counts zero
-
-
-class ListDeclaredLossesQuery(PaginationParams):
-    model_config = ConfigDict(extra="forbid")
-    search: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
-    item_id: uuid.UUID | None = None
-    actor_id: uuid.UUID | None = None
-    cause: LossCause | None = None
-    occurred_from: AwareDatetime | None = None   # inclusive
-    occurred_to: AwareDatetime | None = None     # exclusive; must be after occurred_from
-```
-
-`reference` reusa `LossCountRefOut` (id e código), o mesmo par do `MovementReferenceOut`.
+- `LossSituation` (`StrEnum`): `open` (a janela do insumo ainda está aberta), `counted` (uma contagem validada a explicou), `exceeds` (contada, e as perdas daquele insumo nessa janela são maiores que o que saiu, decisão 107), `cancelled`.
+- `LossCountRefOut`: `id`, `code` ("CT-0041") — na implementação, `CodeRefOut` (R1).
+- `LossItemViewOut`: `id`, `name`, `unit`, `category_name`.
+- `DeclaredLossViewOut`: `id`, `item` (`LossItemViewOut`), `quantity` (como digitada, 3 casas), `unit`, `cause` (`LossCause`), `occurred_at`, `notes`, `actor_id`, `actor_name`, `from_device`, `reference` (`LossCountRefOut` ou `None`: a OP cancelada com perda), `created_at`, `can_edit`, `situation`, `count` (a contagem que a explicou; `None` se aberta ou cancelada), `cancelled_at`, `cancelled_by_name`. `DeclaredLossViewAdminOut` acrescenta `estimated_value` (`Decimal | None`).
+- `LossActorOut`: `id`, `name`.
+- `LossesSummaryOut`: `since` (corte da última contagem validada, não estornada; `None` = nunca contada), `open_count` (perdas não canceladas depois de `since`), `open_items` (insumos distintos), `top_cause` (mais frequente no mês corrente, hora local; `None`), `month` ("2026-11"), `exceeding_count` (insumos da última contagem validada cujas perdas são maiores que o que saiu), `last_count` (`LossCountRefOut` ou `None`), `actors` (`list[LossActorOut]`, o filtro de pessoas). `LossesSummaryAdminOut` acrescenta `open_value` (soma de `estimated_value` das abertas, 2 casas; perda sem custo conta zero).
+- `ListDeclaredLossesQuery(PaginationParams)` (`extra="forbid"`): `search` (strip, máx. 120), `item_id`, `actor_id`, `cause`, `occurred_from` (`AwareDatetime`, inclusivo), `occurred_to` (exclusivo; depois de `occurred_from`).
 
 ## 6. Especificação técnica
 
 ### 6.1. Lista
 
 1. `list_declared_loss_rows(filters=..., include_cancelled=True, offset, limit)` da Inventory 35.
-2. Situação de cada linha:
-   - `cancelled_at` → `cancelled`, `count = None`.
-   - Senão, a **contagem que a explicou**: entre as rodadas vivas com marco (`marked_at` e `ledger_marker_end` preenchidos) de execuções `completed`, não estornadas, com o insumo `counted`, a de menor `marked_at` com `marked_at >= occurred_at`. Sem ela → `open`.
-   - Com ela → `counted`, ou `exceeds` quando, nessa janela, `lost > real` (§6.3). A janela começa na rodada anterior do mesmo insumo na mesma lista (ou desde sempre).
+2. Situação de cada linha: `cancelled_at` → `cancelled`, `count = None`. Senão, a **contagem que a explicou**: entre as rodadas vivas com marco (`marked_at` e `ledger_marker_end` preenchidos) de execuções `completed`, não estornadas, com o insumo `counted`, a de menor `marked_at` com `marked_at >= occurred_at`; sem ela → `open`. Com ela → `counted`, ou `exceeds` quando, nessa janela, `lost > real` (§6.3). A janela começa na rodada anterior do mesmo insumo na mesma lista (ou desde sempre).
 3. Uma chamada de `consumption_and_losses` por execução distinta da página.
 4. `estimated_value` só no schema do admin.
 
@@ -149,29 +67,13 @@ class ListDeclaredLossesQuery(PaginationParams):
 
 - `since`: o corte (`cut_at`, ou `submitted_at` nas antigas) da última execução `completed` não estornada, de qualquer completude (`last_completed_execution`).
 - `open_count`, `open_items` e `open_value`: `list_declared_loss_rows` sem paginação, com `occurred_from = since` (exclusivo: filtre `occurred_at > since` no serviço) e sem canceladas.
-- `top_cause` e `month`: mês corrente em `DEFAULT_TIMEZONE`, perdas não canceladas; a causa mais frequente; empate pela ordem de `LossCause`. Sem perdas no mês, `None`.
-- `exceeding_count` e `last_count`: a mesma execução de `since`. Para os insumos contados nela com marco, `consumption_and_losses`; conta os que têm `lost > 0` e `lost > real`. Sem execução, `0` e `None`.
+- `top_cause` e `month`: mês corrente em `DEFAULT_TIMEZONE`, perdas não canceladas; causa mais frequente; empate pela ordem de `LossCause`; sem perdas no mês, `None`.
+- `exceeding_count` e `last_count`: a mesma execução de `since`; para os insumos contados nela com marco, `consumption_and_losses`; conta os com `lost > 0` e `lost > real`. Sem execução, `0` e `None`.
 - `actors`: `list_declared_loss_actors`.
 
 ### 6.3. `consumption_and_losses` (em `report.py`)
 
-```python
-@dataclass(frozen=True, slots=True)
-class ItemWindow:
-    start: datetime | None       # marked_at of the previous round; None = since ever
-    end: datetime                # marked_at of this round
-    ledger_after: int            # ledger_marker_end of the previous round, 0 without one
-    ledger_until: int            # ledger_marker_end of this round
-
-
-async def consumption_and_losses(
-    session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow]
-) -> dict[uuid.UUID, tuple[Decimal, Decimal]]:
-    """(real, lost) by item, in the base unit: what the ledger took out of the item in the window,
-    entries left out (_ENTRIES), and what was declared lost in it (count decisions 106 and 116)."""
-```
-
-`_items` passa a usá-la para `real` e `lost`, sem mudar o que devolve. `real_value` continua calculado em `_items` a partir dos mesmos totais.
+`ItemWindow` (dataclass imutável): `start` (`marked_at` da rodada anterior; `None` = desde sempre), `end` (`marked_at` desta), `ledger_after` (`ledger_marker_end` da anterior, 0 sem ela), `ledger_until` (`ledger_marker_end` desta). `consumption_and_losses(session, ctx, windows: Mapping[uuid.UUID, ItemWindow]) -> dict[uuid.UUID, tuple[Decimal, Decimal]]`: `(real, lost)` por insumo, na unidade base: o que o livro tirou do insumo na janela, sem entradas (`_ENTRIES`), e o que foi declarado perdido nela (decisões 106 e 116). `_items` passa a usá-la para `real` e `lost`, sem mudar o que devolve; `real_value` segue calculado em `_items` a partir dos mesmos totais.
 
 ### 6.4. Repositório
 
@@ -191,7 +93,7 @@ async def consumption_and_losses(
 
 ## 8. Ajustes em outras specs
 
-- Stock-Count 18 (concluída): nota de revisão sobre a extração de `consumption_and_losses`.
+Stock-Count 18 (concluída): nota de revisão sobre a extração de `consumption_and_losses`.
 
 ## 9. Critérios de aceite
 
