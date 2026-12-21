@@ -4,36 +4,23 @@
 |--------------|-------|
 | Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list` nas linhas da lista, só leitura) |
-| Bloqueia     | Spec de frontend da Visão Geral (fase 4) |
-| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03, T-03, §12 ("lista e cards: paginação e contagem no servidor, em uma consulta agregada"), Q-04, Q-07. **Design aprovado (2026-12-19):** frame "Visão Geral 01 · Compras" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
+| Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (`GET /purchases`); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos); [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (índices desta spec, na migração da Onda 3); [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) (`source_list`, só leitura) |
+| Bloqueia     | Frontend da Visão Geral |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 12, 16 e 20; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) V-01 a V-03, T-03, §12, Q-04, Q-07; design aprovado (2026-12-19): "Visão Geral 01 · Compras" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md) e [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
-> **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q3 A** (o que é "valor comprado no mês") (soma do valor pago dos recebimentos ativos pela data da entrega). Ver o índice, [perguntas da Onda 3](../README.md#perguntas-da-onda-3).
-
-> **Revisão 1 (2026-12-19) — Visão Geral desenhada, sem "Expirado" (design da Onda 3, usuário):** o design aprovou a Visão Geral como a **lista `/compras` existente** com os 4 cartões (`BaseStatCard`), os filtros de período e fornecedor e os botões "Listas de compra" e "Fornecedores" no cabeçalho (decisão 6 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)). **Nenhum campo da API muda.** O que muda nesta spec:
-> 1. **Sai o status `expired`** (a recorrência não gera mais rascunho, [Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) Revisão 1): `status=expired` deixa de existir no filtro (`422`), o período por criação vale só para `draft`, e o card "Rascunhos abertos" não precisa excluir o expirado.
-> 2. **Nome do atalho:** "Recorrências" vira "Listas de compra" (V-03; só texto de tela).
-> 3. **Menu ⋯ por linha** (Abrir compra, Receber entrega, Cancelar compra), os atalhos dos cartões ("Ver compras feitas", "Ver rascunhos") e os textos ("dezembro de 2026", "entregas recebidas em dezembro") são **de tela**: a spec de frontend da Onda 3 os desenha. A linha da lista ganha `source_list` da Purchasing 11, só para escrever "CP-0047 · da lista {nome}".
-> 4. O desenho não pede nenhum campo novo nos cartões: `purchased_total` continua a soma do valor pago dos recebimentos ativos pela data da entrega (Q3 A).
-
----
+> **Aprovada pelo usuário em 2026-12-19** (recomendações A de Q1 a Q4 e decisões leves da Onda 3). **Q3 A:** "valor comprado no mês" = soma do valor pago dos recebimentos ativos pela data da entrega ([perguntas da Onda 3](../README.md#perguntas-da-onda-3)).
+>
+> **Revisão 1 (2026-12-19) — Visão Geral desenhada, sem "Expirado":** a Visão Geral é a **lista `/compras` existente** com 4 cartões, filtros de período e fornecedor e os botões "Listas de compra" e "Fornecedores" (decisão 6 do `LINKS.md`). **Nenhum campo da API muda.** (1) **Sai o status `expired`** ([Purchasing 11](./SPEC-11-PURCHASE-FROM-LIST-PURCHASING.md) Rev. 1): `status=expired` não existe no filtro (`422`), o período por criação vale só para `draft`, e "Rascunhos abertos" não exclui expirado. (2) "Recorrências" vira "Listas de compra" (V-03; texto de tela). (3) Menu ⋯ por linha, atalhos dos cartões e textos ("dezembro de 2026") são **de tela**; a linha da lista ganha `source_list` só para "CP-0047 · da lista {nome}". (4) `purchased_total` continua a soma do valor pago dos recebimentos ativos pela data da entrega (Q3 A).
 
 ## 1. Objetivo
 
-Completar a **Visão Geral** de Compras (decisão 20): a lista das compras feitas ganha os filtros de **período** e **fornecedor** (V-01; status, busca e paginação já existem desde a Purchasing 02), e uma rota nova devolve os **cards** do mês (V-02): compras do mês, valor comprado no mês, aguardando recebimento e rascunhos abertos. Os atalhos (V-03: Nova compra, Listas de compra, Fornecedores) são só de tela. A lista atual **é estendida**, não duplicada: `GET /purchases` continua a única lista de compras.
+Completar a **Visão Geral** de Compras (decisão 20): `GET /purchases` ganha os filtros de **período** e **fornecedor** (V-01; status, busca e paginação já existem) e uma rota nova devolve os **cards** do mês (V-02): compras do mês, valor comprado no mês, aguardando recebimento e rascunhos abertos. Os atalhos (V-03) são só de tela. A lista atual **é estendida**, não duplicada.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /purchases` com `date_from`, `date_to` e `supplier_id`.
-- `GET /purchases/summary` (cards).
-- Fuso dos filtros e do mês (`America/Sao_Paulo`, como a lista de compra, Purchasing 10 D4).
+**Dentro:** `GET /purchases` com `date_from`, `date_to`, `supplier_id`; `GET /purchases/summary`; fuso dos filtros e do mês (`America/Sao_Paulo`, Purchasing 10 D4).
 
-**Fora do escopo**
-- Atalhos (V-03) e a disposição da tela: spec de frontend.
-- "Fornecedores no menu Compras" (acordo §3, consequências): rota e menu do frontend, sem backend; pendência registrada no [índice](../README.md#perguntas-da-onda-3) para o design.
-- Escolher outro mês nos cards, gráficos e séries por mês: fora (V-02 pede o mês corrente).
-- Filtro por lista de compra ou por quem criou: fora (V-01 não pede).
+**Fora:** atalhos (V-03) e disposição da tela; "Fornecedores no menu Compras" (rota e menu do frontend; pendência no [índice](../README.md#perguntas-da-onda-3)); outro mês nos cards, gráficos e séries; filtro por lista de compra ou por quem criou.
 
 ## 3. Arquivos afetados
 
@@ -48,126 +35,65 @@ Completar a **Visão Geral** de Compras (decisão 20): a lista das compras feita
 | `backend/tests/modules/purchasing/test_purchases_overview.py` | criar | Casos 01 a 26 e 30 |
 | `backend/tests/modules/purchasing/test_periods.py` | criar | Casos 27 a 29 |
 
-Conferido no código (2026-12-19):
-- `repository.list_purchases` e `_list_filter` (`database/repository.py`): filtro de status (sem status: tudo menos rascunho), busca por nome normalizado ou código, ordem `created_at` desc (rascunho por `updated_at`), página e `count` com o mesmo filtro. Os filtros novos entram no mesmo `_list_filter`, para a página e o total.
-- `line_aggregates` agrega as linhas da página numa consulta (Purchasing 02 §6.7): sem mudança.
-- `received_total` da compra = soma dos recebimentos `active` (Purchasing 04 §5.2): a mesma regra do card de valor (Q-07, decisão 16).
-- Índices da Onda 3 (Purchasing 10 §6.3): `ix_purchases_company_placed`, `ix_purchase_items_company_supplier`, `ix_purchase_receipts_company_active_received`.
-- O frontend já envia `status`, `search`, `page` e `page_size` (Purchasing 05 de frontend); os campos novos são opcionais: nada quebra.
+Base existente: `repository.list_purchases` e `_list_filter` (status, busca, ordem, página e `count` com o mesmo filtro; os filtros novos entram no mesmo `_list_filter`); `line_aggregates` sem mudança; `received_total` = soma dos recebimentos `active` (mesma regra do card de valor, Q-07, decisão 16); índices `ix_purchases_company_placed`, `ix_purchase_items_company_supplier`, `ix_purchase_receipts_company_active_received` (Purchasing 10 §6.3). Os campos novos são opcionais: o frontend atual não quebra.
 
 ## 4. Contrato da API
 
-Prefixo `/api/v1/purchasing`. `PurchasingContext` (admin e estoquista; cozinheiro `403 FORBIDDEN_ROLE`). Valores em R$ visíveis a quem entra (decisão 3).
+Prefixo `/api/v1/purchasing`; `PurchasingContext` (cozinheiro `403 FORBIDDEN_ROLE`); valores em R$ visíveis a quem entra (decisão 3).
 
 ### 4.1. `GET /purchases` — filtros novos
 
-| Parâmetro | Tipo | Regra |
-|-----------|------|-------|
-| `date_from` | `date` (`YYYY-MM-DD`) | Opcional. Dia local (São Paulo), inclusive |
-| `date_to` | `date` | Opcional. Dia local, inclusive; não antes de `date_from` |
-| `supplier_id` | `uuid` | Opcional. Compras com ao menos uma linha desse fornecedor (o Pedido dele). Fornecedor de outra empresa ou inexistente: lista vazia (é filtro, não recurso) |
-
-- **De que data é o período:** da **data da compra** (`placed_at`, "Feita em") nas compras Feitas, Concluídas e Canceladas, e da **criação** (`created_at`) com `status=draft` (rascunho não tem `placed_at`).
+- `date_from` (`date`, opcional): dia local (São Paulo), inclusive. `date_to` (`date`, opcional): dia local, inclusive; antes de `date_from` → `422 VALIDATION_ERROR`, `field=date_to`. `supplier_id` (`uuid`, opcional): compras com ao menos uma linha desse fornecedor; fornecedor de outra empresa ou inexistente → lista vazia (é filtro, não recurso).
+- **Data do período:** `placed_at` ("Feita em") nas Feitas, Concluídas e Canceladas; `created_at` com `status=draft`.
 - Combinam entre si e com `status` e `search` (E lógico). Ordem e paginação como hoje.
-- `date_to` antes de `date_from` → `422 VALIDATION_ERROR`, `field=date_to`.
 
-### 4.2. `GET /purchases/summary` — cards da Visão Geral
+### 4.2. `GET /purchases/summary` — cards
 
-Sem parâmetros. `200 SuccessResponse[PurchasesSummaryOut]`. Declarada antes de `/{purchase_id}` (`api-contract.md` §1.4).
+Sem parâmetros; `200 SuccessResponse[PurchasesSummaryOut]`; declarada antes de `/{purchase_id}`.
 
-| Card (texto de tela, aguarda o design) | Campo | Regra |
-|----------------------------------------|-------|-------|
-| Compras do mês | `placed_count` | Compras com `placed_at` no mês corrente (São Paulo) e status Feito ou Concluído (cancelada fora) |
-| Valor comprado no mês | `purchased_total` | **Q3 A:** soma do `total_value` dos recebimentos **ativos** com `received_at` (data da entrega) no mês corrente, de qualquer compra; estornado e substituído fora (Q-07); a correção conta o valor novo |
+| Card (texto de tela) | Campo | Regra |
+|----------------------|-------|-------|
+| Compras do mês | `placed_count` | `placed_at` no mês corrente (São Paulo), status Feito ou Concluído (cancelada fora) |
+| Valor comprado no mês | `purchased_total` | **Q3 A:** soma do `total_value` dos recebimentos **ativos** com `received_at` no mês corrente, de qualquer compra; estornado e substituído fora (Q-07); a correção conta o valor novo |
 | Aguardando recebimento | `awaiting_receipt_count` | Compras Feitas (com ou sem "Recebendo"), de qualquer mês |
-| Rascunhos abertos | `draft_count` | Compras em rascunho, de qualquer mês |
+| Rascunhos abertos | `draft_count` | Rascunhos, de qualquer mês |
 
-Mais `month` (o primeiro dia do mês corrente, local) para a tela escrever "dezembro de 2026".
+Mais `month` (primeiro dia do mês corrente, local).
 
 ## 5. Schemas
 
-### 5.1. `ListPurchasesQuery` (Purchasing 02 §5)
-
-```python
-class ListPurchasesQuery(PaginationParams):
-    model_config = ConfigDict(extra="forbid")
-
-    status: PurchaseDisplayStatus | None = None
-    search: SearchText | None = None
-    date_from: date | None = None  # local day (America/Sao_Paulo), inclusive
-    date_to: date | None = None  # local day, inclusive
-    supplier_id: uuid.UUID | None = None
-    # model validator: date_to < date_from -> PydanticCustomError on date_to (422 VALIDATION_ERROR, field date_to)
-```
-
-### 5.2. `PurchasesSummaryOut`
-
-```python
-class PurchasesSummaryOut(BaseModel):
-    month: date  # first day of the current month, local
-    placed_count: int
-    purchased_total: Decimal  # R$, 2 places
-    awaiting_receipt_count: int
-    draft_count: int
-```
+- `ListPurchasesQuery` (Purchasing 02 §5) ganha `date_from: date | None`, `date_to: date | None`, `supplier_id: uuid | None`; model validator: `date_to < date_from` → erro em `date_to`.
+- `PurchasesSummaryOut`: `month: date`, `placed_count: int`, `purchased_total: Decimal` (R$, 2 casas), `awaiting_receipt_count: int`, `draft_count: int`.
 
 ## 6. Especificação técnica
 
-### 6.1. Dias e mês locais (`services/periods.py`, funções puras)
+### 6.1. Dias e mês locais (`services/periods.py`, puras)
 
-```python
-def day_range(date_from: date | None, date_to: date | None, timezone: str) -> tuple[datetime | None, datetime | None]:
-    """[date_from 00:00 local, date_to + 1 day 00:00 local) as UTC instants; None stays open."""
-
-
-def month_range(now: datetime, timezone: str) -> tuple[date, datetime, datetime]:
-    """The first day of the local month of `now` and [its 00:00 local, next month's 00:00 local) in UTC."""
-```
-
-`timezone = DEFAULT_TIMEZONE` (Purchasing 10 §6.1). O banco compara instantes (`timestamptz`): o fuso da sessão do banco não muda o resultado (caso 30; `_shared/2026-12-16`).
+`day_range(date_from, date_to, timezone)` → `[date_from 00:00 local, date_to + 1 dia 00:00 local)` em instantes UTC (`None` fica aberto); `month_range(now, timezone)` → primeiro dia do mês local de `now` e `[00:00 local do mês, 00:00 do mês seguinte)` em UTC. `timezone = DEFAULT_TIMEZONE`. O banco compara instantes (`timestamptz`): o fuso da sessão não muda o resultado (caso 30; `_shared/2026-12-16`).
 
 ### 6.2. Filtros da lista (`repository._list_filter`)
 
-- Período: `Purchase.placed_at >= start AND Purchase.placed_at < end` (`ix_purchases_company_placed`); com `status=draft`, `Purchase.created_at` no lugar.
-- Fornecedor: `EXISTS (SELECT 1 FROM purchase_items WHERE company_id = :company AND purchase_id = purchases.id AND supplier_id = :supplier)` (`ix_purchase_items_company_supplier`). Sem consulta ao `inventory`: o fornecedor de outra empresa nunca está nas linhas desta (FK composta).
-- O mesmo filtro na página e no `count` (um só `_list_filter`). Número de consultas igual ao de hoje: página, `count` e `line_aggregates` (caso 23).
+Período: `placed_at >= start AND placed_at < end` (`ix_purchases_company_placed`); com `status=draft`, `created_at`. Fornecedor: `EXISTS (SELECT 1 FROM purchase_items WHERE company_id = :company AND purchase_id = purchases.id AND supplier_id = :supplier)` (`ix_purchase_items_company_supplier`); sem consulta ao `inventory` (a FK composta impede fornecedor de outra empresa nas linhas). Mesmo filtro na página e no `count`; número de consultas igual ao de hoje: página, `count`, `line_aggregates` (caso 23).
 
-### 6.3. Cards (`purchase_reads.get_summary`)
+### 6.3. Cards e 6.4. Consulta agregada
 
-`now` lido uma vez → `month_range(now, DEFAULT_TIMEZONE)` → `repository.summary_counts(company_id, month_start, month_end)` → `PurchasesSummaryOut` com `purchased_total` em 2 casas (`ROUND_HALF_UP`).
-
-### 6.4. Uma consulta agregada (`repository.summary_counts`)
-
-```sql
-SELECT
-  count(*) FILTER (WHERE status IN ('placed', 'completed') AND placed_at >= :start AND placed_at < :end),
-  count(*) FILTER (WHERE status = 'placed'),
-  count(*) FILTER (WHERE status = 'draft'),
-  (SELECT coalesce(sum(total_value), 0) FROM purchase_receipts
-    WHERE company_id = :company AND status = 'active' AND received_at >= :start AND received_at < :end)
-FROM purchases
-WHERE company_id = :company AND status IN ('draft', 'placed', 'completed')
-```
-
-Um `SELECT` (a soma é subconsulta escalar), montado com SQLAlchemy (`func.count().filter(...)`, `scalar_subquery()`), parametrizado. Usa `ix_purchases_company_status_created` e `ix_purchase_receipts_company_active_received`.
+`get_summary`: `now` lido uma vez → `month_range` → `repository.summary_counts(company_id, month_start, month_end)` → `PurchasesSummaryOut` (`purchased_total` em 2 casas `ROUND_HALF_UP`). **Um `SELECT`** em `purchases` (`company_id`, `status IN ('draft','placed','completed')`) com: `count(*) FILTER (status IN ('placed','completed') AND placed_at no mês)`; `count(*) FILTER (status = 'placed')`; `count(*) FILTER (status = 'draft')`; e subconsulta escalar `coalesce(sum(total_value), 0)` de `purchase_receipts` (`company_id`, `status = 'active'`, `received_at` no mês). SQLAlchemy (`func.count().filter(...)`, `scalar_subquery()`), parametrizado; usa `ix_purchases_company_status_created` e `ix_purchase_receipts_company_active_received`.
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Estende `GET /purchases` em vez de criar uma lista da Visão Geral | Uma lista só de compras (Purchasing 02 §4.2); a tela de `/compras` (Purchasing 05) ganha os filtros sem trocar de rota |
-| D2 | Cards em `GET /purchases/summary`, uma consulta | V2 §12; precedente `/members/summary` (`api-contract.md` §1.4). O esboço do acordo (`/overview/summary`) era esboço (acordo §4: "as specs fecham") |
-| D3 | Período pela data da compra (`placed_at`); rascunho pela criação | "Compras feitas" (V-01) se datam pelo "Feito"; rascunho não tem essa data |
-| D4 | Valor comprado = recebimentos ativos pela data da entrega | **Q3 A (aprovada em 2026-12-19).** É o que entrou no estoque e foi pago no mês; estorno e correção já se refletem (Q-07, decisão 16) |
-| D5 | Compras do mês sem as canceladas; aguardando recebimento e rascunhos sem limite de mês | "Do mês" está só nos dois primeiros cards (V-02); o que está pendente vale enquanto estiver pendente |
-| D6 | Fuso `America/Sao_Paulo` nos filtros e no mês | O mesmo da lista de compra (Purchasing 10 D4) e da Contagem |
-| D7 | Fornecedor de outra empresa no filtro: lista vazia, sem `404` | É filtro de lista, não leitura de recurso; nada vaza (a FK composta impede a linha) |
+| # | Decisão |
+|---|---------|
+| D1 | Estende `GET /purchases` em vez de criar uma lista da Visão Geral (a tela `/compras` ganha filtros sem trocar de rota) |
+| D2 | Cards em `GET /purchases/summary`, uma consulta (V2 §12; precedente `/members/summary`; o `/overview/summary` do acordo era esboço) |
+| D3 | Período pela data da compra (`placed_at`); rascunho pela criação |
+| D4 | Valor comprado = recebimentos ativos pela data da entrega (Q3 A, 2026-12-19; estorno e correção já se refletem) |
+| D5 | Compras do mês sem as canceladas; aguardando recebimento e rascunhos sem limite de mês |
+| D6 | Fuso `America/Sao_Paulo` nos filtros e no mês (Purchasing 10 D4) |
+| D7 | Fornecedor de outra empresa no filtro: lista vazia, sem `404` (é filtro; nada vaza) |
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md): nota de revisão — `ListPurchasesQuery` com período e fornecedor; rota `summary`.
-- `docs/purchasing/ACORDO.md` §4: `/overview/summary` virou `GET /purchases/summary` (nota, ao concluir).
-- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
+[Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (nota: período, fornecedor, rota `summary`); `docs/purchasing/ACORDO.md` §4 (`/overview/summary` virou `GET /purchases/summary`); `SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
 
 ## 9. Critérios de aceite
 
