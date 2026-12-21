@@ -293,3 +293,7 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 | 8 | [Stock-Count 46 — Progresso e medição por cartão: responsável, envio do cartão, finalização pelo admin e reatribuição](./SPEC-46-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) | Frontend | Aprovada (2026-12-21), aguarda implementação | 189, 191 a 194, 196, 197, 201, 204 | Stock-Count 45, 40, 41 |
 | 9 | [Stock-Count 47 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores](./SPEC-47-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | Frontend | Aprovada (2026-12-21), aguarda implementação | 190, 192, 194, 200 | Stock-Count 46, 40, 41 |
 | 10 | [Stock-Count 48 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./SPEC-48-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Aprovada (2026-12-21), aguarda implementação | 195, 197, 201, 202, 204 | Stock-Count 46, 41, 44 |
+
+## Remodelagem da contagem (em implementação)
+
+Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 39 a 43, Inventory 52 e de frontend 44 a 48, todas aprovadas. Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
