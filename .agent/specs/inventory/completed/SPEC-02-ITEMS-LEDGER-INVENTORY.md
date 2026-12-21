@@ -8,15 +8,15 @@
 | Bloqueia     | Inventory 03, Inventory 04, Inventory 06, Inventory 07 |
 | Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 1, 3, 4, 5, 9, 10, 11, 12, 14, 15, 16, 18, 20, 23; plano do time ([`README.md`](../../../docs/inventory/README.md)) §3 a §6 e §9 |
 
-> **Revisão 1 (2026-10-07) — auditoria e `is_newly_created` (Inventory 04 §8, aprovada pelo usuário):** (1) o `create_item` (§6.7.1, passo 8) passa `item_id` e `entity_name` ao `audit.record` (revisão 2 da Inventory 01): no registro do insumo, `item_id` = id do insumo e `entity_name` = nome do insumo; em cada fardo, `item_id` = id do insumo e `entity_name` = nome do fardo. O caso 30 confere os dois campos. (2) Os casos 28 e 49 passam a esperar o campo `is_newly_created` no `ItemOut`, acrescentado pela Inventory 04 (implementada depois desta; até lá, os casos seguem sem o campo).
+> **Revisão 1 (2026-10-07) — auditoria e `is_newly_created` (Inventory 04 §8, aprovada pelo usuário):** (1) o `create_item` (§6.7.1, passo 8) passa `item_id` e `entity_name` ao `audit.record` (revisão 2 da Inventory 01): no registro do insumo, o id e o nome do insumo; em cada fardo, o id do insumo e o nome do fardo (caso 30). (2) Os casos 28 e 49 passam a esperar `is_newly_created` no `ItemOut` (Inventory 04, implementada depois; até lá, sem o campo).
 
-> **Revisão 2 (2026-10-07) — implementação:** (1) **Caso 55:** o insumo inativo passa a ser "Muzzarela". Pelos limites calibrados do §6.7.4, "Muçarela" × "Mussarela Búfala" dá `similarity` 0,32 e `word_similarity` 0,46 e não avisa; os limites ficam como estão (aprovado pelo usuário). (2) **Caso 28:** os fardos vêm em ordem de nome normalizado (§4.3 e caso 54), então "Caixa" antes de "Lata"; o JSON de exemplo do §4.3 só ilustra os campos. (3) As regras entre campos do `CreateItemRequest` saem com o `field` do campo (`max_stock`, `packages`, `initial_stock.package_index`, `initial_cost`) por um `ValidationError` lançado no `model_validator`. (4) Os `422` de negócio (`CATEGORY_INACTIVE`, `UNIT_NOT_ALLOWED`, `INITIAL_COST_REQUIRED`) usam `AppError` com status 422, como o `password_reused` do `auth`, sem classe nova no `core`. (5) `InventoryItem` ganha os relacionamentos `category` e `packages` (`lazy="raise"`), usados pelo `selectinload` do `get_item`; nada muda no banco.
+> **Revisão 2 (2026-10-07) — implementação:** (1) **Caso 55:** o insumo inativo passa a ser "Muzzarela": pelos limites do §6.7.4, "Muçarela" × "Mussarela Búfala" dá `similarity` 0,32 e `word_similarity` 0,46 e não avisa; os limites ficam (aprovado). (2) **Caso 28:** os fardos vêm em ordem de nome normalizado (§4.3 e caso 54), "Caixa" antes de "Lata"; o JSON do §4.3 só ilustra. (3) As regras entre campos do `CreateItemRequest` saem com o `field` do campo (`max_stock`, `packages`, `initial_stock.package_index`, `initial_cost`) por `ValidationError` no `model_validator`. (4) Os `422` de negócio (`CATEGORY_INACTIVE`, `UNIT_NOT_ALLOWED`, `INITIAL_COST_REQUIRED`) usam `AppError` 422, como o `password_reused` do `auth`, sem classe nova no `core`. (5) `InventoryItem` ganha os relacionamentos `category` e `packages` (`lazy="raise"`), usados pelo `selectinload` do `get_item`; nada muda no banco.
 
 > **Revisão 3 (2026-10-13) — ADR-001 (Inventory 09):** `valuation_method` saiu do cadastro e do `ItemOut`; `current_cost` virou `average_cost`; entrou `last_purchase_cost`. O cadastro ainda aceita e ignora `valuation_method` até a Inventory 10 estar em produção.
 
-> **Revisão 4 (2026-10-13) — Transactions 01:** linhas do livro-razão ganham `reason`, `notes`, `actor_name` e `balance_after` (migração `04a352bde6ae`); toda gravação passa por `ledger.append`; o saldo é lido da última linha (`balance_after`), não mais por `SUM`.
+> **Revisão 4 (2026-10-13) — Transactions 01:** linhas do livro-razão ganham `reason`, `notes`, `actor_name` e `balance_after` (migração `04a352bde6ae`); toda gravação passa por `ledger.append`; o saldo é lido da última linha (`balance_after`), não por `SUM`.
 
-> **Revisão 5 (2026-10-22) — Fichas técnicas (Inventory 11):** `ItemOut` ganhou `kind` (`raw` · `semi_prepared`) e `correction_factor` (2 casas, de 1,00 a 99,99, visíveis para todos os papéis); `POST /items` aceita `correction_factor` (padrão `1.00`) e recusa `kind` com `422`; a auditoria de criação registra os dois campos (migração `b22cac0d0741`).
+> **Revisão 5 (2026-10-22) — Fichas técnicas (Inventory 11):** `ItemOut` ganhou `kind` (`raw` · `semi_prepared`) e `correction_factor` (2 casas, 1,00 a 99,99, visíveis a todos os papéis); `POST /items` aceita `correction_factor` (padrão `1.00`) e recusa `kind` com `422`; a auditoria de criação registra os dois (migração `b22cac0d0741`).
 
 > **Revisão 6 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
 
@@ -24,78 +24,49 @@
 
 ## 1. Objetivo
 
-Criar as três tabelas que sustentam o estoque da fase 1 e o cadastro de insumo:
+Criar as três tabelas do estoque da fase 1 e o cadastro de insumo:
 
 - **`inventory_items`:** o insumo, com unidade base e de exibição, SKU, faixa de estoque e regra de valoração;
-- **`inventory_item_packages`:** os fardos do insumo, com fator na unidade base;
-- **`stock_movements`:** o livro-razão. O saldo de um insumo é sempre a soma dos lançamentos dele, nunca um campo editável. Cada lançamento guarda o custo médio após ele (decisão 4).
+- **`inventory_item_packages`:** os fardos, com fator na unidade base;
+- **`stock_movements`:** o livro-razão. O saldo é sempre a soma dos lançamentos, nunca um campo editável; cada lançamento guarda o custo médio após ele (decisão 4).
 
-Rotas desta spec:
-- `POST /items`: cadastra o insumo, os fardos e o saldo inicial numa transação só;
-- `GET /items/{item_id}`: detalhe;
-- `GET /items/similar`: aviso de nome parecido.
-
-O cozinheiro vê tudo sem valores em R$ (decisão 16).
+Rotas: `POST /items` (insumo, fardos e saldo inicial numa transação), `GET /items/{item_id}` (detalhe) e `GET /items/similar` (aviso de nome parecido). O cozinheiro vê tudo sem valores em R$ (decisão 16).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Models, migração (com `pg_trgm`) e triggers do livro-razão (decisão 3).
-- Conversão de unidades e fardos (decisão 9), arredondamentos (decisão 10), custo médio móvel e última compra (decisão 4), faixa de nível (decisão 11).
-- Tipo `DecimalText` no `core` e a regra de decimais da `api-contract` (decisão 18).
-- Categorias: `item_count` e bloqueio da exclusão com insumos (`CATEGORY_IN_USE`), como previsto na Inventory 01 §8.
-- `router.py` e `schema.py` viram pastas `routers/` e `schemas/` (Inventory 01 D9).
+**Dentro:** models, migração (com `pg_trgm`) e triggers do livro-razão (decisão 3); conversão de unidades e fardos (decisão 9), arredondamentos (10), custo médio móvel e última compra (4), faixa de nível (11); `DecimalText` no `core` e a regra de decimais da `api-contract` (18); `item_count` e bloqueio da exclusão de categoria com insumos (`CATEGORY_IN_USE`, previsto na Inventory 01 §8); `router.py` e `schema.py` viram pastas `routers/` e `schemas/` (Inventory 01 D9).
 
-**Fora do escopo**
-- `GET /items` (lista) e `GET /items/summary`: Inventory 03.
-- Edição, troca de regra, status, troca de unidade base, exclusão, rotas de fardo e histórico: Inventory 04.
-- Lançamentos além do saldo inicial (`purchase`, saídas, ajustes): motor transacional. Os tipos já existem no `CHECK` para não exigir migração.
-- Telas: Inventory 05 a 08.
+**Fora:** `GET /items` e `/items/summary` (Inventory 03); edição, troca de regra, status, troca de unidade base, exclusão, rotas de fardo e histórico (Inventory 04); lançamentos além do saldo inicial (motor transacional; os tipos já existem no `CHECK`); telas (Inventory 05 a 08).
 
 ---
 
 ## 3. Arquivos afetados
 
-```
-backend/
-├── alembic/versions/<rev>_inventory_create_items_packages_and_stock_movements.py  # CRIAR (§6.4)
-├── src/
-│   ├── main.py                                    # ALTERAR — dois routers do inventory (§6.11)
-│   ├── core/validators/
-│   │   ├── decimal.py                             # CRIAR — parse_decimal_text (§6.1)
-│   │   ├── types.py                               # ALTERAR — DecimalText
-│   │   └── __init__.py                            # ALTERAR — exporta DecimalText
-│   └── modules/inventory/
-│       ├── constants.py                           # ALTERAR — limites, casas, similaridade (§6.2)
-│       ├── units.py                               # CRIAR — unidades e conversão (§6.3)
-│       ├── valuation.py                           # CRIAR — arredondamento, custo, faixa (§6.6)
-│       ├── dependencies.py                        # CRIAR — InventoryWriterContext (§6.10)
-│       ├── errors.py                              # ALTERAR — códigos novos (§4.5)
-│       ├── schema.py → schemas/categories.py      # MOVER (git mv) e ALTERAR — item_count
-│       ├── schemas/items.py                       # CRIAR (§5)
-│       ├── router.py → routers/categories.py      # MOVER (git mv), sem mudança de rota
-│       ├── routers/items.py                       # CRIAR (§6.9)
-│       ├── services/categories.py                 # ALTERAR — item_count e CATEGORY_IN_USE (§6.8)
-│       ├── services/items.py                      # CRIAR (§6.7)
-│       └── database/
-│           ├── model.py                           # ALTERAR — três models (§6.5)
-│           └── repository.py                      # ALTERAR — funções novas (§6.5)
-└── tests/
-    ├── core/validators/test_decimal.py            # CRIAR
-    └── modules/inventory/
-        ├── conftest.py                            # ALTERAR — fábricas de insumo e lançamento
-        ├── test_units.py                          # CRIAR
-        ├── test_valuation.py                      # CRIAR
-        ├── test_item_models.py                    # CRIAR — constraints e triggers
-        ├── test_items_create.py                   # CRIAR — POST /items
-        ├── test_items_read.py                     # CRIAR — GET /items/{id} e /items/similar
-        └── test_categories.py                     # ALTERAR — item_count e CATEGORY_IN_USE (§9.7)
-.agent/rules/api-contract.md                       # ALTERAR — decimais (§6.12)
-```
+| Arquivo (`backend/`) | Ação | O quê |
+|----------------------|------|-------|
+| `alembic/versions/<rev>_inventory_create_items_packages_and_stock_movements.py` | criar | §6.4 |
+| `src/main.py` | alterar | Dois routers do inventory (§6.11) |
+| `src/core/validators/decimal.py` | criar | `parse_decimal_text` (§6.1) |
+| `src/core/validators/types.py`, `__init__.py` | alterar | `DecimalText` e export |
+| `src/modules/inventory/constants.py` | alterar | Limites, casas, similaridade (§6.2) |
+| `.../units.py` | criar | Unidades e conversão (§6.3) |
+| `.../valuation.py` | criar | Arredondamento, custo, faixa (§6.6) |
+| `.../dependencies.py` | criar | `InventoryWriterContext` (§6.10) |
+| `.../errors.py` | alterar | Códigos novos (§4.5) |
+| `.../schema.py → schemas/categories.py` | mover (`git mv`) e alterar | `item_count` |
+| `.../schemas/items.py` | criar | §5 |
+| `.../router.py → routers/categories.py` | mover (`git mv`) | Sem mudança de rota |
+| `.../routers/items.py` | criar | §6.9 |
+| `.../services/categories.py` | alterar | `item_count` e `CATEGORY_IN_USE` (§6.8) |
+| `.../services/items.py` | criar | §6.7 |
+| `.../database/model.py`, `repository.py` | alterar | Três models e funções novas (§6.5) |
+| `tests/core/validators/test_decimal.py` | criar | — |
+| `tests/modules/inventory/conftest.py` | alterar | Fábricas de insumo e lançamento |
+| `tests/modules/inventory/test_units.py`, `test_valuation.py`, `test_item_models.py` (constraints e triggers), `test_items_create.py`, `test_items_read.py` | criar | §10 |
+| `tests/modules/inventory/test_categories.py` | alterar | `item_count` e `CATEGORY_IN_USE` (§10.7) |
+| `.agent/rules/api-contract.md` | alterar | Decimais (§6.12) |
 
-- O `alembic/env.py` não muda: os models novos ficam no mesmo `database/model.py` já registrado.
-- Testes que importam `src.modules.inventory.schema` ou `.router` passam a importar dos caminhos novos. Na Inventory 01 só os testes de rota tocam esses arquivos, e pelo `client`, então a expectativa é nenhuma mudança de import. Conferir com `grep` ao mover.
-- **Teste existente que muda:** caso 18 de `test_categories.py` (Inventory 01). A lista de campos ganha `item_count`.
+O `alembic/env.py` não muda (os models ficam no `database/model.py` já registrado). Testes que importam `schema` ou `router` do inventory passam a importar dos caminhos novos; na Inventory 01 só os testes de rota os tocam, pelo `client`, então a expectativa é nenhuma mudança (conferir com `grep` ao mover). **Teste existente que muda:** caso 18 de `test_categories.py` (a lista de campos ganha `item_count`).
 
 ---
 
@@ -107,113 +78,46 @@ Prefixo `/api/v1/inventory`, `Authorization: Bearer` obrigatório, `Cache-Contro
 
 | Conceito | Valores e formato |
 |----------|-------------------|
-| Unidade de medida (`unit`) | `kg`, `g`, `l`, `ml`, `un`. Escolhida no cadastro; vira a unidade de **exibição** do insumo. A tela mostra "L" para `l` |
-| Unidade base (`base_unit`) | `g` (de `kg`/`g`), `ml` (de `l`/`ml`), `un`. Derivada, nunca enviada |
-| Regra de valoração (`valuation_method`) | `moving_average` ("Custo médio", padrão) ou `last_purchase` ("Última compra") |
-| Faixa (`stock_level`) | `out_of_stock`, `critical`, `low`, `ideal`, `excess` (decisão 11) |
-| Decimais | **String** em ponto fixo nos dois sentidos (`"12.500"`), sem expoente e sem separador de milhar. Número JSON é recusado (§6.1) |
+| `unit` | `kg`, `g`, `l`, `ml`, `un`. Escolhida no cadastro; vira a unidade de **exibição** (a tela mostra "L" para `l`) |
+| `base_unit` | `g` (de `kg`/`g`), `ml` (de `l`/`ml`), `un`. Derivada, nunca enviada |
+| `valuation_method` | `moving_average` ("Custo médio", padrão) ou `last_purchase` ("Última compra") |
+| `stock_level` | `out_of_stock`, `critical`, `low`, `ideal`, `excess` (decisão 11) |
+| Decimais | **String** em ponto fixo nos dois sentidos (`"12.500"`), sem expoente nem milhar; número JSON é recusado (§6.1) |
 
-Casas decimais nas respostas, sempre fixas:
-
-| Valor | Casas | Exemplo |
-|-------|-------|---------|
-| Quantidades na unidade de exibição (`stock`, `min_stock`, `max_stock`, `factor_display`) | 3 | `"12.000"` |
-| Fator do fardo na unidade base (`factor`) | 4 | `"1200.0000"` |
-| Dinheiro (`stock_value`) | 2 | `"129.00"` |
-| Custo por unidade de exibição (`current_cost`) | 4 | `"10.7500"` |
+Casas fixas nas respostas: quantidades na unidade de exibição (`stock`, `min_stock`, `max_stock`, `factor_display`) 3 (`"12.000"`); fator do fardo na base (`factor`) 4 (`"1200.0000"`); dinheiro (`stock_value`) 2 (`"129.00"`); custo por unidade de exibição (`current_cost`) 4 (`"10.7500"`).
 
 ### 4.2. `POST /items` — admin e estoquista
 
-```json
-{
-  "name": "Milho em conserva",
-  "sku": "PRD-00124",
-  "category_id": "7c0e…",
-  "description": "Peso drenado. Marca preferida: Exemplo.",
-  "unit": "kg",
-  "valuation_method": "moving_average",
-  "min_stock": "5",
-  "max_stock": "30",
-  "packages": [
-    { "name": "Lata", "factor": { "quantity": "1.2", "unit": "kg" } },
-    { "name": "Caixa", "factor": { "quantity": "14.4", "unit": "kg" } }
-  ],
-  "initial_stock": { "quantity": "10", "package_index": 0 },
-  "initial_cost": { "total_value": "129.00" }
-}
-```
+Exemplo: `name` "Milho em conserva", `sku` "PRD-00124", `category_id`, `description`, `unit` `kg`, `valuation_method` `moving_average`, `min_stock` `"5"`, `max_stock` `"30"`, `packages` `[{ name: "Lata", factor: { quantity: "1.2", unit: "kg" } }, { name: "Caixa", factor: { quantity: "14.4", unit: "kg" } }]`, `initial_stock` `{ quantity: "10", package_index: 0 }`, `initial_cost` `{ total_value: "129.00" }`.
 
 | Campo | Obrigatório | Regra |
 |-------|-------------|-------|
-| `name` | Sim | `clean_name` (Inventory 01 §6.2); de 2 a 120 caracteres |
-| `sku` | Não | Espaços nas pontas saem; vazio vira `null`. Até 40 caracteres de `A–Z a–z 0–9 . _ / -` e espaço |
+| `name` | Sim | `clean_name` (Inventory 01 §6.2); 2 a 120 caracteres |
+| `sku` | Não | Espaços nas pontas saem; vazio vira `null`; até 40 caracteres de `A–Z a–z 0–9 . _ / -` e espaço |
 | `category_id` | Sim | Categoria da empresa, ativa |
-| `description` | Não | Espaços nas pontas saem; vazio vira `null`; até 1000 caracteres |
+| `description` | Não | Aparada; vazio vira `null`; até 1000 caracteres |
 | `unit` | Sim | Um dos cinco (§4.1) |
-| `valuation_method` | Sim | `moving_average` ou `last_purchase`. O estoquista também escolhe (decisão 23) |
-| `min_stock`, `max_stock` | Sim | Decimais na unidade `unit`, até 3 casas, de 0 a 999999.999; `max_stock > min_stock` |
-| `packages` | Não (padrão `[]`) | Até 20. `name` com `clean_name`, de 1 a 60 caracteres, único na lista sem diferenciar maiúsculas e acentos. `factor.quantity` > 0, até 3 casas, até 99999.999; `factor.unit` da mesma grandeza da unidade base (`un` só com `un`) |
+| `valuation_method` | Sim | `moving_average` ou `last_purchase`; o estoquista também escolhe (decisão 23) |
+| `min_stock`, `max_stock` | Sim | Decimais em `unit`, até 3 casas, de 0 a 999999.999; `max_stock > min_stock` |
+| `packages` | Não (`[]`) | Até 20. `name` com `clean_name`, 1 a 60 caracteres, único na lista sem diferenciar maiúsculas e acentos. `factor.quantity` > 0, até 3 casas, até 99999.999; `factor.unit` da mesma grandeza da base (`un` só com `un`) |
 | `initial_stock` | Sim | `quantity` de 0 a 999999.999, até 3 casas, e **exatamente um** entre `unit` (da mesma grandeza) e `package_index` (posição em `packages`) |
-| `initial_cost` | Sim se `initial_stock.quantity > 0`; proibido se `= 0` | **Exatamente um** entre `total_value` (> 0, até 2 casas, até 99999999.99) e `unit_price` (> 0, até 4 casas, até 99999.9999, preço por unidade de `initial_stock`: por kg, por lata) |
+| `initial_cost` | Sim se `initial_stock.quantity > 0`; proibido se `= 0` | **Exatamente um** entre `total_value` (> 0, 2 casas, até 99999999.99) e `unit_price` (> 0, 4 casas, até 99999.9999, por unidade de `initial_stock`: por kg, por lata) |
 
-Resposta `201`: `SuccessResponse[ItemOut]` (§4.3), com o saldo já lançado.
-
-Exemplo do corpo acima:
-- 10 latas × 1.200 g = 12.000 g, valor R$ 129,00;
-- custo de R$ 0,01075000 por grama, ou seja, `"current_cost": "10.7500"` por kg;
-- `"stock": "12.000"` (kg) e `"stock_value": "129.00"`;
-- `stock_level` `ideal` (12 kg entre 5 e 30 kg).
+`201` `SuccessResponse[ItemOut]` (§4.3) com o saldo já lançado. No exemplo: 10 latas × 1.200 g = 12.000 g, R$ 129,00; custo de R$ 0,01075000 por grama (`"current_cost": "10.7500"` por kg); `"stock": "12.000"`, `"stock_value": "129.00"`, `stock_level` `ideal` (12 kg entre 5 e 30).
 
 ### 4.3. `GET /items/{item_id}` — todos os papéis
 
-Resposta `200`: `SuccessResponse[ItemOut]`:
+`200` `SuccessResponse[ItemOut]`: `id`, `name`, `sku`, `description`, `category` (`{ id, name, is_active }`), `unit`, `base_unit`, `valuation_method`, `min_stock`, `max_stock`, `stock`, `stock_level`, `current_cost`, `stock_value`, `is_active`, `packages` (`{ id, name, factor, factor_display, is_active, in_use }`), `created_at`, `updated_at`. Ex.: lata `factor "1200.0000"`, `factor_display "1.200"`, `in_use true`.
 
-```json
-{
-  "id": "…",
-  "name": "Milho em conserva",
-  "sku": "PRD-00124",
-  "description": "Peso drenado. Marca preferida: Exemplo.",
-  "category": { "id": "7c0e…", "name": "Secos", "is_active": true },
-  "unit": "kg",
-  "base_unit": "g",
-  "valuation_method": "moving_average",
-  "min_stock": "5.000",
-  "max_stock": "30.000",
-  "stock": "12.000",
-  "stock_level": "ideal",
-  "current_cost": "10.7500",
-  "stock_value": "129.00",
-  "is_active": true,
-  "packages": [
-    { "id": "…", "name": "Lata", "factor": "1200.0000", "factor_display": "1.200", "is_active": true, "in_use": true },
-    { "id": "…", "name": "Caixa", "factor": "14400.0000", "factor_display": "14.400", "is_active": true, "in_use": false }
-  ],
-  "created_at": "…",
-  "updated_at": "…"
-}
-```
-
-- `current_cost` e `stock_value` são `null` para o **cozinheiro** (decisão 16). Para os outros papéis:
-  - `current_cost` é `null` só quando não há custo conhecido (insumo sem lançamento);
-  - `stock_value` é `"0.00"` com saldo zero.
-- `packages` vem em ordem de nome normalizado, ativas e inativas. `in_use` diz se algum lançamento usa o fardo, o que serve à tela de detalhe (Inventory 08).
-- Insumo inexistente ou de outra empresa: `404 ITEM_NOT_FOUND`. Insumo inativo é lido normalmente.
+- `current_cost` e `stock_value` são `null` para o **cozinheiro** (decisão 16). Para os outros: `current_cost` é `null` só sem custo conhecido (insumo sem lançamento); `stock_value` é `"0.00"` com saldo zero.
+- `packages` em ordem de nome normalizado, ativos e inativos; `in_use` diz se algum lançamento usa o fardo (tela de detalhe, Inventory 08).
+- Inexistente ou de outra empresa: `404 ITEM_NOT_FOUND`; insumo inativo é lido normalmente.
 
 ### 4.4. `GET /items/similar` — todos os papéis
 
-| Parâmetro | Tipo | Regra |
-|-----------|------|-------|
-| `name` | `str` | Obrigatório, de 1 a 120 caracteres depois de `clean_name` |
-| `exclude_item_id` | `uuid` | Opcional; tira o próprio insumo da resposta (edição, Inventory 08) |
+`name` (obrigatório, 1 a 120 caracteres depois de `clean_name`) e `exclude_item_id` (opcional; tira o próprio insumo, edição da Inventory 08). `200` `SuccessResponse[list[SimilarItemOut]]` (`id`, `name`, `is_active`, `is_exact`), **até 5**, sem paginação (limite fixo, `api-contract` §4.7).
 
-Resposta `200`: `SuccessResponse[list[SimilarItemOut]]`, **até 5**, sem paginação (limite fixo, `api-contract` §4.7):
-
-```json
-{ "success": true, "data": [ { "id": "…", "name": "Mussarela", "is_active": true, "is_exact": false } ] }
-```
-
-- `is_exact`: o nome normalizado é idêntico. O cadastro com esse nome é bloqueado (`409 ITEM_ALREADY_EXISTS`).
+- `is_exact`: nome normalizado idêntico; o cadastro com esse nome é bloqueado (`409 ITEM_ALREADY_EXISTS`).
 - Entram ativos e **inativos** (decisão 14): a tela sugere reativar.
 - Critério e ordem no §6.7.4. Nome normalizado com menos de 3 caracteres devolve `[]`.
 
@@ -224,173 +128,50 @@ Resposta `200`: `SuccessResponse[list[SimilarItemOut]]`, **até 5**, sem pagina�
 | `ITEM_NOT_FOUND` | `404` | "Insumo não encontrado." | — | `GET /items/{item_id}` |
 | `ITEM_ALREADY_EXISTS` | `409` | Ativo: "Já existe um insumo com este nome." · Inativo: "Já existe um insumo inativo com este nome. Reative-o em vez de cadastrar outro." | `name` | `POST /items` |
 | `SKU_ALREADY_EXISTS` | `409` | "Este SKU já está em uso em outro insumo." | `sku` | `POST /items` |
-| `CATEGORY_NOT_FOUND` | `404` | "Categoria não encontrada." (já existe) | `category_id` | `POST /items` com categoria inexistente ou de outra empresa |
+| `CATEGORY_NOT_FOUND` | `404` | "Categoria não encontrada." (já existe) | `category_id` | `POST /items`, categoria inexistente ou de outra empresa |
 | `CATEGORY_INACTIVE` | `422` | "Esta categoria está inativa. Escolha outra ou reative-a." | `category_id` | `POST /items` |
 | `UNIT_NOT_ALLOWED` | `422` | "Esta unidade não combina com a unidade de medida do insumo." | `initial_stock.unit` ou `packages.{i}.factor.unit` | `POST /items` |
 | `INITIAL_COST_REQUIRED` | `422` | "Informe o custo do estoque inicial." | `initial_cost` | `POST /items` |
 | `CATEGORY_IN_USE` | `409` | "Esta categoria tem insumos vinculados e não pode ser excluída. Inative-a." | — | `DELETE /categories/{category_id}` |
 
-Validações de formato (tipos, casas, limites, mínimo ≥ máximo, fardo repetida no corpo, `initial_cost` com estoque zero, `package_index` fora da lista) são `422 VALIDATION_ERROR` do schema, com o campo em `details`.
+Validações de formato (tipos, casas, limites, mínimo ≥ máximo, fardo repetido no corpo, `initial_cost` com estoque zero, `package_index` fora da lista) são `422 VALIDATION_ERROR` do schema, com o campo em `details`.
 
 ### 4.6. Mudanças nas rotas de categoria (Inventory 01)
 
-- `CategoryOut` ganha `item_count`: número de insumos da categoria, ativos e inativos. Vale para todas as rotas que devolvem `CategoryOut`, inclusive `created` das sugeridas, onde é sempre `0`.
-- `DELETE /categories/{category_id}` com insumos: `409 CATEGORY_IN_USE`, nada apagado e nenhuma auditoria.
+`CategoryOut` ganha `item_count` (insumos da categoria, ativos e inativos), em toda rota que o devolve, inclusive `created` das sugeridas (sempre `0`). `DELETE /categories/{category_id}` com insumos: `409 CATEGORY_IN_USE`, nada apagado, sem auditoria.
 
 ---
 
 ## 5. Schemas — `inventory/schemas/items.py`
 
-```python
-Quantity = Annotated[Decimal, DecimalText, Field(ge=0, le=Decimal("999999.999"), decimal_places=3)]
-PositiveFactor = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999.999"), decimal_places=3)]
-Money = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999999.99"), decimal_places=2)]
-UnitPrice = Annotated[Decimal, DecimalText, Field(gt=0, le=Decimal("99999.9999"), decimal_places=4)]
-ItemName = Annotated[str, BeforeValidator(clean_name), StringConstraints(min_length=2, max_length=120)]
-PackageName = Annotated[str, BeforeValidator(clean_name), StringConstraints(min_length=1, max_length=60)]
+Tipos anotados (`Annotated[Decimal, DecimalText, Field(...)]`):
 
+| Tipo | Regra |
+|------|-------|
+| `Quantity` | 0 a 999999.999, 3 casas |
+| `PositiveFactor` | > 0, até 99999.999, 3 casas |
+| `Money` | > 0, até 99999999.99, 2 casas |
+| `UnitPrice` | > 0, até 99999.9999, 4 casas |
+| `ItemName`, `PackageName` | `clean_name` + 2 a 120 / 1 a 60 caracteres |
 
-class Unit(StrEnum):
-    KG = "kg"
-    G = "g"
-    L = "l"
-    ML = "ml"
-    UN = "un"
+Enums (`StrEnum`): `Unit` (`kg`, `g`, `l`, `ml`, `un`), `BaseUnit` (`g`, `ml`, `un`), `ValuationMethod`, `StockLevel`. Todas as entradas com `extra="forbid"`.
 
+| Schema | Campos e validações |
+|--------|---------------------|
+| `UnitQuantity` | `quantity: PositiveFactor`, `unit: Unit` |
+| `PackageRequest` | `name: PackageName`, `factor: UnitQuantity` |
+| `InitialStockRequest` | `quantity: Quantity`, `unit: Unit \| None`, `package_index: int ≥ 0 \| None`; exatamente um de `unit`/`package_index` ("Informe a unidade ou o fardo do estoque inicial.") |
+| `InitialCostRequest` | `total_value: Money \| None`, `unit_price: UnitPrice \| None`; exatamente um ("Informe o valor total ou o preço por unidade.") |
+| `CreateItemRequest` | `name`, `sku` (`blank_to_none`, até 40, `SKU_PATTERN`), `category_id`, `description` (`blank_to_none`, até 1000), `unit`, `valuation_method`, `min_stock`, `max_stock`, `packages` (até 20, `[]`), `initial_stock`, `initial_cost` (opcional). Validadores: `max_stock > min_stock` (`max_stock`); nomes de fardo únicos por `normalize_name` (`packages`); `package_index < len(packages)` (`initial_stock.package_index`); sem `initial_cost` com `initial_stock.quantity == 0` (`initial_cost`) |
+| `CategoryRefOut` | `id`, `name`, `is_active` |
+| `PackageOut` | `id`, `name`, `factor` (base, 4 casas), `factor_display` (exibição, 3), `is_active`, `in_use` |
+| `ItemOut` | Campos do §4.3 |
+| `SimilarItemsQuery` | `name` (`clean_name`, 1 a `ITEM_NAME_MAX_LENGTH`), `exclude_item_id` |
+| `SimilarItemOut` | `id`, `name`, `is_active`, `is_exact` |
 
-class BaseUnit(StrEnum):
-    G = "g"
-    ML = "ml"
-    UN = "un"
-
-
-class ValuationMethod(StrEnum):
-    MOVING_AVERAGE = "moving_average"
-    LAST_PURCHASE = "last_purchase"
-
-
-class StockLevel(StrEnum):
-    OUT_OF_STOCK = "out_of_stock"
-    CRITICAL = "critical"
-    LOW = "low"
-    IDEAL = "ideal"
-    EXCESS = "excess"
-
-
-class UnitQuantity(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    quantity: PositiveFactor
-    unit: Unit
-
-
-class PackageRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: PackageName
-    factor: UnitQuantity
-
-
-class InitialStockRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    quantity: Quantity
-    unit: Unit | None = None
-    package_index: Annotated[int, Field(ge=0)] | None = None
-
-    @model_validator(mode="after")
-    def exactly_one_unit(self) -> Self:
-        if (self.unit is None) == (self.package_index is None):
-            raise ValueError("Informe a unidade ou o fardo do estoque inicial.")
-        return self
-
-
-class InitialCostRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    total_value: Money | None = None
-    unit_price: UnitPrice | None = None
-
-    @model_validator(mode="after")
-    def exactly_one_value(self) -> Self:
-        if (self.total_value is None) == (self.unit_price is None):
-            raise ValueError("Informe o valor total ou o preço por unidade.")
-        return self
-
-
-class CreateItemRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: ItemName
-    sku: Annotated[str | None, BeforeValidator(blank_to_none), StringConstraints(max_length=40, pattern=SKU_PATTERN)] = None
-    category_id: uuid.UUID
-    description: Annotated[str | None, BeforeValidator(blank_to_none), StringConstraints(max_length=1000)] = None
-    unit: Unit
-    valuation_method: ValuationMethod
-    min_stock: Quantity
-    max_stock: Quantity
-    packages: Annotated[list[PackageRequest], Field(max_length=20)] = []
-    initial_stock: InitialStockRequest
-    initial_cost: InitialCostRequest | None = None
-
-    # model validators: max_stock > min_stock (field max_stock); package names unique by
-    # normalize_name (field packages); package_index < len(packages) (field initial_stock.package_index);
-    # initial_cost absent when initial_stock.quantity == 0 (field initial_cost)
-
-
-class CategoryRefOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    is_active: bool
-
-
-class PackageOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    factor: Decimal          # base unit, 4 places
-    factor_display: Decimal  # item display unit, 3 places
-    is_active: bool
-    in_use: bool
-
-
-class ItemOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    sku: str | None
-    description: str | None
-    category: CategoryRefOut
-    unit: Unit
-    base_unit: BaseUnit
-    valuation_method: ValuationMethod
-    min_stock: Decimal
-    max_stock: Decimal
-    stock: Decimal
-    stock_level: StockLevel
-    current_cost: Decimal | None
-    stock_value: Decimal | None
-    is_active: bool
-    packages: list[PackageOut]
-    created_at: datetime
-    updated_at: datetime
-
-
-class SimilarItemsQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: Annotated[str, BeforeValidator(clean_name), StringConstraints(min_length=1, max_length=ITEM_NAME_MAX_LENGTH)]
-    exclude_item_id: uuid.UUID | None = None
-
-
-class SimilarItemOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    is_active: bool
-    is_exact: bool
-```
-
-- `DecimalText` (§6.1) roda antes da validação de `Decimal`, então `Field(decimal_places=...)` e os limites valem normalmente: `"1.2345"` com 3 casas é `422` (conferido).
+- `DecimalText` (§6.1) roda antes da validação de `Decimal`, então `decimal_places` e os limites valem: `"1.2345"` com 3 casas é `422` (conferido).
 - Mensagens dos `model_validator` aparecem na tela (`details`), por isso em PT-BR, como os validadores do `core`.
-- O `ItemOut` é montado pelo service com os decimais já em casas fixas (`valuation.py`). O Pydantic serializa `Decimal` como string e mantém as casas (`Decimal("1.20")` → `"1.20"`, conferido).
+- O `ItemOut` é montado pelo service com os decimais já em casas fixas (`valuation.py`); o Pydantic serializa `Decimal` como string e mantém as casas (`Decimal("1.20")` → `"1.20"`, conferido).
 - `CategoryOut` (`schemas/categories.py`) ganha `item_count: int`.
 
 ---
@@ -399,295 +180,68 @@ class SimilarItemOut(BaseModel):
 
 ### 6.1. `core/validators/decimal.py` e `DecimalText`
 
-**Conferido** com script descartável (Pydantic 2.13.5, 2026-10-07):
-- número JSON grande passa por `float` e perde precisão (`12345678901234567.123` → `12345678901234568`), mesmo com `strict=True`;
-- `"1e3"` é aceito como `Decimal('1E+3')`;
-- `"1,5"` dá `decimal_parsing`;
-- `"NaN"` e `"Infinity"` dão `finite_number`.
+**Conferido** com script descartável (Pydantic 2.13.5, 2026-10-07): número JSON grande passa por `float` e perde precisão (`12345678901234567.123` → `12345678901234568`), mesmo com `strict=True`; `"1e3"` é aceito como `Decimal('1E+3')`; `"1,5"` dá `decimal_parsing`; `"NaN"` e `"Infinity"` dão `finite_number`.
 
-```python
-_FIXED_POINT = re.compile(r"-?\d+(\.\d+)?")
-
-
-def parse_decimal_text(value: object) -> Decimal:
-    """Decimal from a fixed-point JSON string; JSON numbers are refused (float precision)."""
-    if not isinstance(value, str):
-        raise ValueError("Envie o número como texto, por exemplo \"12.5\".")
-    text = value.strip()
-    if not _FIXED_POINT.fullmatch(text):
-        raise ValueError("Use apenas dígitos e ponto decimal, por exemplo \"12.5\".")
-    return Decimal(text)
-```
-
-```python
-# core/validators/types.py
-DecimalText = BeforeValidator(parse_decimal_text)
-```
-
-Uso: `Annotated[Decimal, DecimalText, Field(...)]`. É genérico, e por isso fica no `core` (não importa nada de `modules/`).
+`parse_decimal_text(value)` aceita só `str`, aparada, que case `-?\d+(\.\d+)?` (`fullmatch`); senão `ValueError` ("Envie o número como texto, por exemplo \"12.5\"." / "Use apenas dígitos e ponto decimal, por exemplo \"12.5\"."). `DecimalText = BeforeValidator(parse_decimal_text)` em `core/validators/types.py`. Genérico, por isso no `core` (não importa de `modules/`).
 
 ### 6.2. `inventory/constants.py` (acréscimos)
 
-```python
-ITEM_NAME_MAX_LENGTH = 120
-SKU_MAX_LENGTH = 40
-SKU_PATTERN = r"^[A-Za-z0-9 ._/-]+$"
-DESCRIPTION_MAX_LENGTH = 1000
-PACKAGE_NAME_MAX_LENGTH = 60
-PACKAGES_PER_ITEM_MAX = 20
-
-QUANTITY_PLACES = Decimal("0.001")      # typed and displayed quantities
-BASE_PLACES = Decimal("0.0001")         # stored base quantities and factors
-MONEY_PLACES = Decimal("0.01")
-UNIT_COST_PLACES = Decimal("0.00000001")  # cost per base unit (plan §5)
-DISPLAY_COST_PLACES = Decimal("0.0001")   # cost per display unit in responses
-
-CRITICAL_RATIO = Decimal("0.5")         # decision 11
-
-SIMILARITY_MIN = 0.4                    # §6.7.4, calibrated on 2026-10-07
-WORD_SIMILARITY_MIN = 0.8
-SIMILAR_ITEMS_LIMIT = 5
-SIMILAR_MIN_NORMALIZED_LENGTH = 3
-```
+`ITEM_NAME_MAX_LENGTH = 120`, `SKU_MAX_LENGTH = 40`, `SKU_PATTERN = r"^[A-Za-z0-9 ._/-]+$"`, `DESCRIPTION_MAX_LENGTH = 1000`, `PACKAGE_NAME_MAX_LENGTH = 60`, `PACKAGES_PER_ITEM_MAX = 20`; casas: `QUANTITY_PLACES = 0.001` (digitadas e exibidas), `BASE_PLACES = 0.0001` (base e fatores), `MONEY_PLACES = 0.01`, `UNIT_COST_PLACES = 0.00000001` (custo por unidade base, plano §5), `DISPLAY_COST_PLACES = 0.0001`; `CRITICAL_RATIO = 0.5` (decisão 11); `SIMILARITY_MIN = 0.4`, `WORD_SIMILARITY_MIN = 0.8` (§6.7.4, calibrados em 2026-10-07), `SIMILAR_ITEMS_LIMIT = 5`, `SIMILAR_MIN_NORMALIZED_LENGTH = 3`.
 
 ### 6.3. `inventory/units.py`
 
-```python
-# unit -> (base unit, factor to the base)
-UNIT_TO_BASE: dict[Unit, tuple[BaseUnit, Decimal]] = {
-    Unit.KG: (BaseUnit.G, Decimal(1000)),
-    Unit.G: (BaseUnit.G, Decimal(1)),
-    Unit.L: (BaseUnit.ML, Decimal(1000)),
-    Unit.ML: (BaseUnit.ML, Decimal(1)),
-    Unit.UN: (BaseUnit.UN, Decimal(1)),
-}
+`UNIT_TO_BASE`: `kg → (g, 1000)`, `g → (g, 1)`, `l → (ml, 1000)`, `ml → (ml, 1)`, `un → (un, 1)`. Funções: `base_unit_of(unit)`, `is_compatible(unit, base)`, `factor_to_base(unit)`, `to_base(quantity, factor)` (`quantity × factor`, meio para cima em 4 casas, decisão 10) e `to_display(base_quantity, unit)` (base ÷ fator da unidade, 3 casas).
 
-
-def base_unit_of(unit: Unit) -> BaseUnit: ...
-def is_compatible(unit: Unit, base: BaseUnit) -> bool: ...
-def factor_to_base(unit: Unit) -> Decimal: ...
-def to_base(quantity: Decimal, factor: Decimal) -> Decimal:
-    """quantity × factor, rounded half up to 4 places (decision 10)."""
-def to_display(base_quantity: Decimal, unit: Unit) -> Decimal:
-    """base ÷ unit factor, rounded half up to 3 places."""
-```
-
-Conversão entre grandezas não existe (plano §4): `kg` num insumo de base `un` é `UNIT_NOT_ALLOWED`. Isso inclui o fator do fardo: "Caixa contém 12 un" é válida para base `un`; "Saco contém 5 kg" não é.
+Conversão entre grandezas não existe (plano §4): `kg` num insumo de base `un` é `UNIT_NOT_ALLOWED`, inclusive o fator do fardo ("Caixa contém 12 un" vale para base `un`; "Saco contém 5 kg", não).
 
 ### 6.4. Migração — `<rev>_inventory_create_items_packages_and_stock_movements.py`
 
-Autogenerate (`-m "inventory: create items, packages and stock movements"`) revisado pela skill `migration`, mais as partes à mão:
+Autogenerate (`-m "inventory: create items, packages and stock movements"`) revisado pela skill `migration`, mais à mão no `upgrade`: `CREATE EXTENSION IF NOT EXISTS pg_trgm`; depois das tabelas, a função `stock_movements_guard_delete()` e três triggers: `stock_movements_no_update` (`BEFORE UPDATE`, por linha) e `stock_movements_no_truncate` (`BEFORE TRUNCATE`, por comando), ambos com `inventory_block_mutation()` (da Inventory 01), e `stock_movements_delete_only_by_item_cascade` (`BEFORE DELETE`, por linha) com a nova função. A função lança `'DELETE on stock_movements is not allowed: append-only table'` se o insumo de `OLD.item_id` ainda existe: só o cascade da exclusão do insumo (recém-criado, plano §7) chega com o insumo já apagado.
 
-```python
-def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
-    # ... create_table inventory_items, inventory_item_packages, stock_movements (autogenerate) ...
-    op.execute(LEDGER_DELETE_GUARD_FUNCTION)
-    op.execute(
-        "CREATE TRIGGER stock_movements_no_update BEFORE UPDATE ON stock_movements "
-        "FOR EACH ROW EXECUTE FUNCTION inventory_block_mutation()"
-    )
-    op.execute(
-        "CREATE TRIGGER stock_movements_no_truncate BEFORE TRUNCATE ON stock_movements "
-        "FOR EACH STATEMENT EXECUTE FUNCTION inventory_block_mutation()"
-    )
-    op.execute(
-        "CREATE TRIGGER stock_movements_delete_only_by_item_cascade BEFORE DELETE ON stock_movements "
-        "FOR EACH ROW EXECUTE FUNCTION stock_movements_guard_delete()"
-    )
-
-
-LEDGER_DELETE_GUARD_FUNCTION = """
-CREATE FUNCTION stock_movements_guard_delete() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-  -- Only the cascade from deleting the item reaches here with the item already gone
-  -- (newly created item, plan §7). Any other DELETE is refused.
-  IF EXISTS (SELECT 1 FROM inventory_items WHERE id = OLD.item_id) THEN
-    RAISE EXCEPTION 'DELETE on stock_movements is not allowed: append-only table';
-  END IF;
-  RETURN OLD;
-END
-$$;
-"""
-```
-
-- `inventory_block_mutation()` é a função da Inventory 01.
-- O `downgrade()` desfaz tudo na ordem inversa: os triggers, a função, as tabelas e, por fim, `DROP EXTENSION IF EXISTS pg_trgm`. A extensão nasce nesta migração e só ela a usa.
-- **Comportamento conferido** com teste descartável no Postgres 16 local (2026-10-07), numa transação revertida:
-  - o `DELETE` em cascata do insumo passa pelo trigger e apaga também um estorno junto com o lançamento original (FK para a própria tabela);
-  - a FK `package_id` sem `ON DELETE` (`NO ACTION`) não atrapalha o cascade e barra a exclusão direta de fardo usada;
-  - dois lançamentos da mesma transação têm o **mesmo** `created_at` (`now()` é o início da transação), por isso a ordem vem de `entry_number` (§6.5).
-- `CREATE EXTENSION` no Neon: a extensão está na lista suportada. A suíte completa sem `TEST_DB` roda as migrações numa branch do Neon e confirma (critério de aceite).
+- O `downgrade()` desfaz na ordem inversa: triggers, função, tabelas e `DROP EXTENSION IF EXISTS pg_trgm` (nasce aqui e só esta migração a usa).
+- **Conferido** com teste descartável no Postgres 16 local (2026-10-07), numa transação revertida: o `DELETE` em cascata do insumo passa pelo trigger e apaga também um estorno junto com o lançamento original (FK para a própria tabela); a FK `package_id` sem `ON DELETE` (`NO ACTION`) não atrapalha o cascade e barra a exclusão direta de fardo usado; dois lançamentos da mesma transação têm o **mesmo** `created_at` (`now()` é o início da transação), por isso a ordem vem de `entry_number` (§6.5).
+- `CREATE EXTENSION` no Neon: está na lista suportada; a suíte completa sem `TEST_DB` roda as migrações numa branch do Neon e confirma (critério de aceite).
 
 ### 6.5. `inventory/database/model.py` e `repository.py`
 
-```python
-class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    __tablename__ = "inventory_items"
-    __table_args__ = (
-        UniqueConstraint("company_id", "normalized_name", name="uq_inventory_items_company_normalized_name"),
-        UniqueConstraint("company_id", "normalized_sku", name="uq_inventory_items_company_normalized_sku"),
-        CheckConstraint("base_unit IN ('g', 'ml', 'un')", name="base_unit_valid"),
-        CheckConstraint(
-            "(base_unit = 'g' AND unit IN ('kg', 'g')) OR (base_unit = 'ml' AND unit IN ('l', 'ml'))"
-            " OR (base_unit = 'un' AND unit = 'un')",
-            name="unit_matches_base",
-        ),
-        CheckConstraint("valuation_method IN ('moving_average', 'last_purchase')", name="valuation_method_valid"),
-        CheckConstraint("min_stock >= 0", name="min_stock_not_negative"),
-        CheckConstraint("max_stock > min_stock", name="max_stock_above_min"),
-        CheckConstraint("name <> ''", name="name_not_blank"),
-    )
+**`InventoryItem`** (`inventory_items`; mixins UUID, timestamp, tenant e audit): constraints `uq_inventory_items_company_normalized_name`, `uq_inventory_items_company_normalized_sku`, `CHECK` `base_unit_valid` (`g`, `ml`, `un`), `unit_matches_base` (g: kg/g; ml: l/ml; un: un), `valuation_method_valid`, `min_stock_not_negative`, `max_stock_above_min`, `name_not_blank`. Colunas: `category_id` (FK `inventory_categories`, `RESTRICT`, indexada), `name`, `normalized_name` (120), `sku`, `normalized_sku` (`casefold`, 40), `description` (`Text`), `base_unit`, `unit` (exibição, decisão 9; `String(2)`), `valuation_method` (20), `min_stock` e `max_stock` (`Numeric(14,4)`, na base), `is_active` (`server_default true`).
 
-    category_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_categories.id", ondelete="RESTRICT"), nullable=False, index=True
-    )
-    name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
-    normalized_name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)
-    sku: Mapped[str | None] = mapped_column(String(SKU_MAX_LENGTH))
-    normalized_sku: Mapped[str | None] = mapped_column(String(SKU_MAX_LENGTH))  # casefold
-    description: Mapped[str | None] = mapped_column(Text)
-    base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
-    unit: Mapped[str] = mapped_column(String(2), nullable=False)  # display unit (decision 9)
-    valuation_method: Mapped[str] = mapped_column(String(20), nullable=False)
-    min_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
-    max_stock: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+**`InventoryItemPackage`** (`inventory_item_packages`): `uq_inventory_item_packages_item_normalized_name` `(item_id, normalized_name)`, `CHECK factor > 0`; `item_id` (FK `CASCADE`, indexada), `name`, `normalized_name` (60), `factor` (`Numeric(14,4)`, base por fardo), `is_active`.
 
+**`MovementType`:** `initial_balance`, `reversal`, `purchase`, `production_use`, `waste`, `stock_adjustment`.
 
-class InventoryItemPackage(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    __tablename__ = "inventory_item_packages"
-    __table_args__ = (
-        UniqueConstraint("item_id", "normalized_name", name="uq_inventory_item_packages_item_normalized_name"),
-        CheckConstraint("factor > 0", name="factor_positive"),
-    )
+**`StockMovement`** (`stock_movements`, linha do livro-razão, só inserção: UPDATE, TRUNCATE e DELETE direto são recusados por trigger): `CHECK`s `movement_type_valid`, `quantity <> 0`, `applied_factor > 0`, `unit_or_package` (`(input_unit IS NULL) <> (package_id IS NULL)`), `input_unit_valid`; índice `ix_stock_movements_item_entry (item_id, entry_number)`. Colunas: `entry_number` (`BIGINT GENERATED ALWAYS AS IDENTITY`, único), `item_id` (FK `CASCADE`), `movement_type` (30), `reversal_of_id` (FK própria), `input_quantity` (`Numeric(14,3)`, como digitado, com sinal), `input_unit`, `package_id` (FK, `NO ACTION`), `applied_factor` (`Numeric(14,4)`, snapshot, plano §4), `quantity` (`Numeric(20,4)`, base, com sinal), `total_value` (`Numeric(14,2)`, com o sinal de `quantity`), `unit_cost` (`Numeric(20,8)`, `total_value / quantity`), `average_cost_after` (`Numeric(20,8)`, decisão 4), `lot_id` (UUID, motor transacional), `device_id` (100; decisão 15, vazio na fase 1), `created_at`.
 
-    item_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    name: Mapped[str] = mapped_column(String(PACKAGE_NAME_MAX_LENGTH), nullable=False)
-    normalized_name: Mapped[str] = mapped_column(String(PACKAGE_NAME_MAX_LENGTH), nullable=False)
-    factor: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # base unit per package
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-
-
-class MovementType(StrEnum):
-    INITIAL_BALANCE = "initial_balance"
-    REVERSAL = "reversal"
-    PURCHASE = "purchase"
-    PRODUCTION_USE = "production_use"
-    WASTE = "waste"
-    STOCK_ADJUSTMENT = "stock_adjustment"
-
-
-class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
-    """Ledger line. Append-only: UPDATE, TRUNCATE and direct DELETE are refused by triggers."""
-
-    __tablename__ = "stock_movements"
-    __table_args__ = (
-        CheckConstraint(f"movement_type IN ({_values(MovementType)})", name="movement_type_valid"),
-        CheckConstraint("quantity <> 0", name="quantity_not_zero"),
-        CheckConstraint("applied_factor > 0", name="applied_factor_positive"),
-        CheckConstraint("(input_unit IS NULL) <> (package_id IS NULL)", name="unit_or_package"),
-        CheckConstraint("input_unit IS NULL OR input_unit IN ('kg', 'g', 'l', 'ml', 'un')", name="input_unit_valid"),
-        Index("ix_stock_movements_item_entry", "item_id", "entry_number"),
-    )
-
-    entry_number: Mapped[int] = mapped_column(BigInteger, Identity(always=True), nullable=False, unique=True)
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
-    movement_type: Mapped[str] = mapped_column(String(30), nullable=False)
-    reversal_of_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_movements.id"))
-    input_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)  # as typed, signed
-    input_unit: Mapped[str | None] = mapped_column(String(2))
-    package_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_item_packages.id"))  # NO ACTION
-    applied_factor: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)  # snapshot (plan §4)
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, signed
-    total_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))  # signed like quantity
-    unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # total_value / quantity
-    average_cost_after: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # decision 4
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # transactional engine
-    device_id: Mapped[str | None] = mapped_column(String(100))  # decision 15: empty in phase 1
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-```
-
-**Precisões.** O plano (§9) usa `NUMERIC(14,4)` como exemplo. Aqui as colunas acompanham os limites de entrada do §4.2, para nenhuma conta estourar:
-- até 999999,999 unidades de entrada × fator de fardo de até 99.999,999 kg = 10¹⁴ g, daí `quantity` com `NUMERIC(20,4)`;
-- custo por unidade base com 8 casas e folga de 12 dígitos inteiros (`NUMERIC(20,8)`).
-
-**`entry_number`.** Coluna `BIGINT GENERATED ALWAYS AS IDENTITY` que dá a ordem do livro-razão. O `created_at` não serve para isso, porque empata dentro da mesma transação (§6.4).
+**Precisões.** O plano (§9) usa `NUMERIC(14,4)` como exemplo; aqui as colunas acompanham os limites de entrada do §4.2: até 999999,999 unidades × fator de fardo de até 99.999,999 kg = 10¹⁴ g, daí `quantity` `NUMERIC(20,4)`; custo por unidade base com 8 casas e 12 dígitos inteiros (`NUMERIC(20,8)`). **`entry_number`** ordena o livro-razão: `created_at` empata dentro da mesma transação (§6.4).
 
 Repository (todas filtram por `company_id`; nenhuma faz `commit`):
 
 | Função | O que faz |
 |--------|-----------|
 | `get_category` (Inventory 01) | Ganha `for_share=False`, que aplica `FOR SHARE` (§6.7.1) |
-| `get_item(session, *, company_id, item_id, for_update=False)` | Por id e empresa, `selectinload` dos fardos e da categoria |
-| `find_item_by_normalized_name(...)`, `find_item_by_normalized_sku(...)` | Mensagem do `409` |
+| `get_item(..., for_update=False)` | Por id e empresa, com `selectinload` de fardos e categoria |
+| `find_item_by_normalized_name`, `find_item_by_normalized_sku` | Mensagem do `409` |
 | `add_item`, `add_package`, `add_movement` | `add` + `flush` |
-| `get_stock_snapshots(session, *, company_id, item_ids) -> dict[uuid.UUID, StockSnapshot]` | Por insumo: `balance` (`SUM(quantity)`), `average_cost` (`average_cost_after` do maior `entry_number`) e `last_purchase_cost` (`unit_cost` do maior `entry_number` entre `initial_balance`/`purchase` **sem estorno** apontando para ele). Em lote, para a Inventory 03 reaproveitar |
-| `packages_in_use(session, *, company_id, package_ids) -> set[uuid.UUID]` | Fardos citadas em algum lançamento |
-| `find_similar_items(session, *, company_id, normalized_name, exclude_item_id, limit)` | §6.7.4 |
-| `count_items_by_category(session, *, company_id, category_ids) -> dict[uuid.UUID, int]` | Para o `item_count` |
+| `get_stock_snapshots(..., item_ids) -> dict[uuid, StockSnapshot]` | Por insumo: `balance` (`SUM(quantity)`), `average_cost` (`average_cost_after` do maior `entry_number`) e `last_purchase_cost` (`unit_cost` do maior `entry_number` entre `initial_balance`/`purchase` **sem estorno** apontando para ele). Em lote, para a Inventory 03 |
+| `packages_in_use(..., package_ids) -> set` | Fardos citados em algum lançamento |
+| `find_similar_items(..., normalized_name, exclude_item_id, limit)` | §6.7.4 |
+| `count_items_by_category(..., category_ids) -> dict` | Para o `item_count` |
 
-`StockSnapshot` é um `dataclass(frozen=True)` de `balance: Decimal`, `average_cost: Decimal | None` e `last_purchase_cost: Decimal | None`, todos na unidade base.
+`StockSnapshot`: `dataclass(frozen=True)` com `balance`, `average_cost` e `last_purchase_cost` (`Decimal`, base; os dois últimos `None` se desconhecidos).
 
 ### 6.6. `inventory/valuation.py`
 
 Funções puras, sem banco:
 
-```python
-def round_half_up(value: Decimal, places: Decimal) -> Decimal:
-    return value.quantize(places, rounding=ROUND_HALF_UP)
+- `round_half_up(value, places)`.
+- `entry_total(cost, input_quantity)`: `total_value` como digitado, ou `unit_price × quantidade digitada`, em 2 casas (decisão 10).
+- `unit_cost(total_value, base_quantity)`: `total ÷ quantidade`, 8 casas.
+- `moving_average_after(balance, average, quantity, total_value)` (decisão 4): sem saldo (`balance <= 0`) ou sem custo, a entrada define o custo (`unit_cost`); senão `(balance × average + total_value) ÷ (balance + quantity)`, 8 casas.
+- `current_cost(method, snapshot)`: `average_cost` no custo médio, `last_purchase_cost` na última compra.
+- `stock_value(balance, cost)`: `0.00` com `balance <= 0` ou sem custo; senão `balance × cost`, 2 casas.
+- `stock_level(balance, minimum, maximum)` (decisão 11, nesta ordem): `balance <= 0` → `out_of_stock`; `<= minimum × CRITICAL_RATIO` → `critical`; `< minimum` → `low`; `> maximum` → `excess`; senão `ideal`.
 
-
-def entry_total(cost: InitialCostRequest, input_quantity: Decimal) -> Decimal:
-    """total_value as typed, or unit_price × typed quantity, to 2 places (decision 10)."""
-
-
-def unit_cost(total_value: Decimal, base_quantity: Decimal) -> Decimal:
-    return round_half_up(total_value / base_quantity, UNIT_COST_PLACES)
-
-
-def moving_average_after(
-    balance: Decimal, average: Decimal | None, quantity: Decimal, total_value: Decimal
-) -> Decimal:
-    """Average cost after an entry with cost (decision 4). With no stock left, the entry sets it."""
-    if balance <= 0 or average is None:
-        return unit_cost(total_value, quantity)
-    return round_half_up((balance * average + total_value) / (balance + quantity), UNIT_COST_PLACES)
-
-
-def current_cost(method: ValuationMethod, snapshot: StockSnapshot) -> Decimal | None:
-    return snapshot.average_cost if method is ValuationMethod.MOVING_AVERAGE else snapshot.last_purchase_cost
-
-
-def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:
-    if balance <= 0 or cost is None:
-        return Decimal("0.00")
-    return round_half_up(balance * cost, MONEY_PLACES)
-
-
-def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal) -> StockLevel:
-    """Decision 11, evaluated in this order."""
-    if balance <= 0:
-        return StockLevel.OUT_OF_STOCK
-    if balance <= minimum * CRITICAL_RATIO:
-        return StockLevel.CRITICAL
-    if balance < minimum:
-        return StockLevel.LOW
-    if balance > maximum:
-        return StockLevel.EXCESS
-    return StockLevel.IDEAL
-```
-
-- No exemplo do plano (§5), o custo médio móvel dá o resultado já documentado no acordo (decisão 4), coberto pelo caso 08:
-  - saldo inicial de 20.000 g por R$ 900,00 (R$ 0,04500000/g);
-  - saída de 9.000 g, deixando 11.000 g;
-  - entrada de 4.000 g por R$ 200,00;
-  - resultado: (11.000 × 0,045 + 200) ÷ 15.000 = R$ 0,04633333/g, e o estoque vale R$ 695,00.
-- Na fase 1 só existe o saldo inicial, então `average_cost_after = unit_cost`. A função geral já fica pronta e testada para o motor transacional.
-- O arredondamento do custo em 8 casas pode deixar diferenças de centavo no valor do estoque (R$ 687,49995 vira R$ 687,50). É aceito e documentado.
+O exemplo do plano (§5), coberto pelo caso 08: saldo inicial de 20.000 g por R$ 900,00 (R$ 0,04500000/g); saída de 9.000 g (sobram 11.000 g); entrada de 4.000 g por R$ 200,00 → (11.000 × 0,045 + 200) ÷ 15.000 = R$ 0,04633333/g, estoque de R$ 695,00. Na fase 1 só existe o saldo inicial, então `average_cost_after = unit_cost`; a função geral já fica pronta e testada para o motor transacional. O arredondamento do custo em 8 casas pode deixar diferenças de centavo no valor do estoque (R$ 687,49995 vira R$ 687,50): aceito e documentado.
 
 ### 6.7. `inventory/services/items.py`
 
@@ -695,130 +249,54 @@ def stock_level(balance: Decimal, minimum: Decimal, maximum: Decimal) -> StockLe
 
 Uma transação; `commit` só no fim.
 
-1. **Unidades.** `base = base_unit_of(payload.unit)`. Cada `packages[i].factor.unit` e o `initial_stock.unit` (se houver) precisam ser compatíveis com `base`, senão `UNIT_NOT_ALLOWED` com o `field` do item.
-2. **Custo.** `initial_stock.quantity > 0` sem `initial_cost` dá `INITIAL_COST_REQUIRED`. O caso contrário (custo com estoque zero) já foi barrado pelo schema.
-3. **Categoria.** `get_category(company_id=ctx.company_id, category_id=...)` com `FOR SHARE`, para a categoria não sumir até o `commit`.
-   - Ausente: `CATEGORY_NOT_FOUND` (`field: "category_id"`).
-   - Inativa: `CATEGORY_INACTIVE`.
-4. **Duplicidade.** `find_item_by_normalized_name` encontra um igual: `ITEM_ALREADY_EXISTS` (mensagem de ativo ou inativo). `sku` informado e `find_item_by_normalized_sku` encontra um igual: `SKU_ALREADY_EXISTS`.
-5. **Insumo.** Grava o insumo com mínimo e máximo convertidos para a base (`to_base(min_stock, factor_to_base(unit))`), dentro de um `begin_nested()`. Corrida em `uq_..._normalized_name` vira `ITEM_ALREADY_EXISTS`; em `uq_..._normalized_sku`, `SKU_ALREADY_EXISTS`; na FK da categoria (apagada entre a checagem e o insert), `CATEGORY_NOT_FOUND`.
-6. **Fardos.** Grava cada fardo com `factor = to_base(factor.quantity, factor_to_base(factor.unit))`.
-7. **Saldo inicial.** Só se `initial_stock.quantity > 0`:
-   - `applied_factor` é o fator do fardo indicada ou `factor_to_base(initial_stock.unit)`;
-   - `quantity = to_base(initial_stock.quantity, applied_factor)`;
-   - `total_value = entry_total(...)`;
-   - `unit_cost = unit_cost(total_value, quantity)`;
-   - `average_cost_after = moving_average_after(Decimal(0), None, quantity, total_value)`;
-   - `movement_type = initial_balance`; grava `input_quantity`, `input_unit` ou `package_id`.
-
-   Não há trava de linha: o insumo acabou de nascer nesta transação e ninguém mais o enxerga (decisão 20 vale a partir da Inventory 04).
-8. **Auditoria.**
-   - `create` do insumo, com o snapshot de `name`, `sku`, `category_id`, `description`, `base_unit`, `unit`, `valuation_method`, `min_stock`, `max_stock` (base) e `is_active`;
-   - um `create` por fardo, com `item_id`, `name`, `factor` e `is_active`;
-   - decimais e UUIDs como string;
-   - o saldo inicial vai para o livro-razão, **não** para a auditoria (plano §8).
-9. **Fim.** `commit`, log `inventory_item_created company_id=… item_id=… user_id=… packages=N has_initial_balance=…` e devolve `get_item_out(...)`.
+1. **Unidades.** `base = base_unit_of(unit)`. Cada `packages[i].factor.unit` e o `initial_stock.unit` precisam ser compatíveis com `base`, senão `UNIT_NOT_ALLOWED` com o `field` do item.
+2. **Custo.** `initial_stock.quantity > 0` sem `initial_cost` → `INITIAL_COST_REQUIRED` (o contrário já foi barrado pelo schema).
+3. **Categoria.** `get_category(..., for_share=True)` (`FOR SHARE`, para não sumir até o `commit`): ausente → `CATEGORY_NOT_FOUND` (`field: "category_id"`); inativa → `CATEGORY_INACTIVE`.
+4. **Duplicidade.** Nome normalizado igual → `ITEM_ALREADY_EXISTS` (mensagem de ativo ou inativo); `sku` informado igual → `SKU_ALREADY_EXISTS`.
+5. **Insumo.** Grava com mínimo e máximo na base (`to_base(min_stock, factor_to_base(unit))`) num `begin_nested()`. Corrida em `uq_..._normalized_name` vira `ITEM_ALREADY_EXISTS`; em `uq_..._normalized_sku`, `SKU_ALREADY_EXISTS`; na FK da categoria (apagada entre a checagem e o insert), `CATEGORY_NOT_FOUND`.
+6. **Fardos.** Cada um com `factor = to_base(factor.quantity, factor_to_base(factor.unit))`.
+7. **Saldo inicial,** só com `initial_stock.quantity > 0`: `applied_factor` = fator do fardo indicado ou `factor_to_base(initial_stock.unit)`; `quantity = to_base(initial_stock.quantity, applied_factor)`; `total_value = entry_total(...)`; `unit_cost = unit_cost(total_value, quantity)`; `average_cost_after = moving_average_after(0, None, quantity, total_value)`; `movement_type = initial_balance`, com `input_quantity` e `input_unit` ou `package_id`. Sem trava de linha: o insumo acabou de nascer nesta transação (a decisão 20 vale a partir da Inventory 04).
+8. **Auditoria:** `create` do insumo, com snapshot de `name`, `sku`, `category_id`, `description`, `base_unit`, `unit`, `valuation_method`, `min_stock`, `max_stock` (base) e `is_active`; um `create` por fardo, com `item_id`, `name`, `factor` e `is_active`; decimais e UUIDs como string. O saldo inicial vai para o livro-razão, **não** para a auditoria (plano §8).
+9. **Fim.** `commit`, log `inventory_item_created company_id=… item_id=… user_id=… packages=N has_initial_balance=…` e devolve `get_item_out(...)` (§6.7.3).
 
 #### 6.7.2. `get_item_out(session, ctx, item_id) -> ItemOut`
 
-1. Lê o insumo com `get_item`; ausente dá `ITEM_NOT_FOUND`.
-2. Busca `get_stock_snapshots([item_id])` e `packages_in_use(...)`.
-3. Monta o `ItemOut`:
-   - quantidades com `to_display`;
-   - `factor` com 4 casas e `factor_display` com `to_display(factor, unit)`;
-   - `stock_level` calculado na base;
-   - `current_cost` por unidade de exibição: custo base × `factor_to_base(unit)`, com 4 casas;
-   - `stock_value` pela §6.6.
-4. Se `ctx.role` for cozinheiro, `current_cost` e `stock_value` saem `None`. A regra fica em `_can_view_costs(ctx)`, reaproveitada pela Inventory 03.
+Lê com `get_item` (ausente → `ITEM_NOT_FOUND`), busca `get_stock_snapshots([item_id])` e `packages_in_use(...)` e monta: quantidades com `to_display`; `factor` com 4 casas e `factor_display = to_display(factor, unit)`; `stock_level` calculado na base; `current_cost` por unidade de exibição (custo base × `factor_to_base(unit)`, 4 casas); `stock_value` pela §6.6. Para cozinheiro, `current_cost` e `stock_value` saem `None`; a regra fica em `_can_view_costs(ctx)`, reaproveitada pela Inventory 03.
 
 #### 6.7.3. Resposta do cadastro
 
-O `create_item` monta a resposta pelo mesmo `get_item_out`, depois do `commit`. Assim o `POST` e o `GET` nunca divergem.
+O `create_item` monta a resposta pelo mesmo `get_item_out`, depois do `commit`: o `POST` e o `GET` nunca divergem.
 
 #### 6.7.4. `find_similar(session, ctx, query) -> list[SimilarItemOut]`
 
-`q = normalize_name(query.name)`. Com menos de 3 caracteres, devolve `[]`. Senão, uma consulta em `inventory_items` da empresa (sem o `exclude_item_id`) filtra por:
+`q = normalize_name(query.name)`; com menos de 3 caracteres, `[]`. Senão, consulta em `inventory_items` da empresa (sem `exclude_item_id`) com `normalized_name = :q OR similarity(normalized_name, :q) >= 0.4 OR word_similarity(:q, normalized_name) >= 0.8 OR word_similarity(normalized_name, :q) >= 0.8`. **Ordem:** idêntico primeiro, depois o maior dos três índices, depois `normalized_name`; limite 5. **Sem índice GIN:** o filtro por `company_id` reduz a busca a algumas centenas de linhas; índice trigram quando o volume pedir.
 
-```
-normalized_name = :q
-OR similarity(normalized_name, :q) >= 0.4
-OR word_similarity(:q, normalized_name) >= 0.8
-OR word_similarity(normalized_name, :q) >= 0.8
-```
-
-- **Ordem:** idêntico primeiro, depois o maior dos três índices de forma decrescente, depois `normalized_name`. Limite de 5.
-- **Sem índice GIN.** O filtro por `company_id` reduz a busca a algumas centenas de linhas por empresa. Índice trigram fica para quando o volume pedir.
-
-**Limites calibrados** com teste descartável no Postgres 16 local (2026-10-07):
-
-| Consulta × cadastrado | `similarity` | `word_similarity` | Avisa? |
-|-----------------------|--------------|-------------------|--------|
-| mussarela × mucarela | 0,462 | 0,462 | Sim |
-| muzzarela × mussarela | 0,429 | 0,429 | Sim |
-| mussarela × queijo mussarela | 0,588 | 1,000 | Sim |
-| milho × milho em conserva | 0,333 | 1,000 | Sim (palavra) |
-| azeite × azeitona | 0,455 | 0,714 | Sim |
-| cebola × cebolinha | 0,417 | 0,714 | Sim |
-| carne moida × carne seca | 0,353 | 0,500 | Não |
-| file mignon × file de frango | 0,238 | 0,417 | Não |
-| tomate × batata | 0,000 | 0,000 | Não |
-
-Avisar em "azeite × azeitona" é aceitável: o aviso não bloqueia (plano §3).
+**Limites calibrados** com teste descartável no Postgres 16 local (2026-10-07) (`similarity` / `word_similarity` → avisa?): mussarela × mucarela 0,462 / 0,462 sim; muzzarela × mussarela 0,429 / 0,429 sim; mussarela × queijo mussarela 0,588 / 1,000 sim; milho × milho em conserva 0,333 / 1,000 sim (palavra); azeite × azeitona 0,455 / 0,714 sim; cebola × cebolinha 0,417 / 0,714 sim; carne moida × carne seca 0,353 / 0,500 não; file mignon × file de frango 0,238 / 0,417 não; tomate × batata 0 / 0 não. Avisar em "azeite × azeitona" é aceitável: o aviso não bloqueia (plano §3).
 
 ### 6.8. `services/categories.py` (alterações)
 
-- **`item_count`.** Toda resposta com `CategoryOut` preenche o campo com `count_items_by_category`, numa consulta por página, nunca uma por linha.
-- **`delete_category`:**
-  1. trava a categoria;
-  2. com `count_items_by_category > 0`, lança `CATEGORY_IN_USE`, sem auditoria;
-  3. senão, segue como na Inventory 01.
-
-  Se um insumo for criado entre a contagem e o `DELETE`, a FK `RESTRICT` levanta `IntegrityError` com `fk_inventory_items_category_id_inventory_categories`, que também vira `CATEGORY_IN_USE`. Em tese isso não acontece: o cadastro trava a categoria com `FOR SHARE` (§6.7.1), e a exclusão espera.
+- **`item_count`:** toda resposta com `CategoryOut` o preenche com `count_items_by_category`, numa consulta por página, nunca uma por linha.
+- **`delete_category`:** trava a categoria; com `count_items_by_category > 0`, lança `CATEGORY_IN_USE` sem auditoria; senão segue como na Inventory 01. Se um insumo for criado entre a contagem e o `DELETE`, a FK `RESTRICT` levanta `IntegrityError` com `fk_inventory_items_category_id_inventory_categories`, que também vira `CATEGORY_IN_USE` (em tese não acontece: o cadastro trava a categoria com `FOR SHARE`, §6.7.1, e a exclusão espera).
 
 ### 6.9. Routers
 
-- **`routers/categories.py`:** o `router.py` da Inventory 01, movido com `git mv`. Mantém `prefix="/api/v1/inventory"` e as mesmas rotas.
-- **`routers/items.py`:**
-
-```python
-router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
-
-
-@router.get("/items/similar", response_model=SuccessResponse[list[SimilarItemOut]])
-async def find_similar_items(ctx: CurrentContext, query: Annotated[SimilarItemsQuery, Query()], db: ...) -> ...: ...
-
-
-@router.post("/items", status_code=status.HTTP_201_CREATED, response_model=SuccessResponse[ItemOut])
-async def create_item(payload: CreateItemRequest, ctx: InventoryWriterContext, db: ...) -> ...: ...
-
-
-@router.get("/items/{item_id}", response_model=SuccessResponse[ItemOut])
-async def get_item(item_id: uuid.UUID, ctx: CurrentContext, db: ...) -> ...: ...
-```
-
-`/items/similar` é declarada antes de `/items/{item_id}` (`api-contract` §1.4). A Inventory 03 acrescenta `/items` e `/items/summary`, também antes.
+- **`routers/categories.py`:** o `router.py` da Inventory 01 movido com `git mv`, mesmo `prefix="/api/v1/inventory"` e rotas.
+- **`routers/items.py`:** `APIRouter(prefix="/api/v1/inventory", tags=["inventory"])` com `GET /items/similar` (`CurrentContext`, `SimilarItemsQuery`), `POST /items` (`201`, `InventoryWriterContext`, `CreateItemRequest`) e `GET /items/{item_id}` (`CurrentContext`), todas com `SuccessResponse[...]`. `/items/similar` antes de `/items/{item_id}` (`api-contract` §1.4); a Inventory 03 acrescenta `/items` e `/items/summary`, também antes.
 
 ### 6.10. `inventory/dependencies.py`
 
-```python
-InventoryWriterContext = Annotated[
-    SecurityContext, Depends(require_roles(CompanyRole.ADMIN, CompanyRole.STOCKIST))
-]
-```
-
-Fica no `inventory`, como pede o `auth` (aliases de combinação de papéis ficam no módulo que os usa).
+`InventoryWriterContext = Annotated[SecurityContext, Depends(require_roles(CompanyRole.ADMIN, CompanyRole.STOCKIST))]`; fica no `inventory`, como pede o `auth` (aliases de combinação de papéis ficam no módulo que os usa).
 
 ### 6.11. `main.py`
 
-Os dois routers são registrados (`inventory_categories_router`, `inventory_items_router`), no lugar do único da Inventory 01. Nada muda no `NO_STORE_PREFIXES`.
+Registra `inventory_categories_router` e `inventory_items_router` no lugar do único da Inventory 01. `NO_STORE_PREFIXES` não muda.
 
 ### 6.12. Regra `api-contract.md`
 
-- **§3 (Corpo de sucesso)** ganha o item:
-  > **Decimais** (quantidade, dinheiro, custo): string em ponto fixo nos dois sentidos (`"1234.500"`), sem expoente nem separador de milhar. A entrada recusa número JSON, porque o Pydantic converte números grandes por `float` e perde precisão (conferido em 2026-10-07). Use `Annotated[Decimal, DecimalText, Field(...)]` (`core/validators`). A saída tem casas fixas por tipo de valor, definidas na spec. O frontend valida com `z.string()` e não faz conta com `Number`.
-- **§4, item 7** (escrito pela Inventory 01) passa a cobrir também resultado com limite fixo pequeno: "... em rota própria (`/{recursos}/options`), **ou resultado com limite fixo declarado na spec** (ex.: até 5 nomes parecidos em `/items/similar`, Inventory 02)."
-- **§9:** sai a linha "Números decimais". A seção fica sem pendências (registrar "Nenhuma no momento").
-- **Exceção do trigger:** nenhuma mudança na regra; vale a revisão 1 da Inventory 01 (`ProgrammingError`).
+- **§3 (Corpo de sucesso)** ganha: "**Decimais** (quantidade, dinheiro, custo): string em ponto fixo nos dois sentidos (`"1234.500"`), sem expoente nem separador de milhar. A entrada recusa número JSON, porque o Pydantic converte números grandes por `float` e perde precisão (conferido em 2026-10-07). Use `Annotated[Decimal, DecimalText, Field(...)]` (`core/validators`). A saída tem casas fixas por tipo de valor, definidas na spec. O frontend valida com `z.string()` e não faz conta com `Number`."
+- **§4, item 7** (Inventory 01) passa a cobrir também resultado com limite fixo pequeno: "... em rota própria (`/{recursos}/options`), **ou resultado com limite fixo declarado na spec** (ex.: até 5 nomes parecidos em `/items/similar`, Inventory 02)."
+- **§9:** sai a linha "Números decimais"; a seção fica sem pendências ("Nenhuma no momento").
+- **Exceção do trigger:** nenhuma mudança; vale a revisão 1 da Inventory 01 (`ProgrammingError`).
 
 ---
 
@@ -829,7 +307,7 @@ Os dois routers são registrados (`inventory_categories_router`, `inventory_item
 | D1 | Valores dos enums em minúsculas (`initial_balance`, `moving_average`, `kg`); os nomes do acordo (decisão 1) viram os nomes dos membros Python | Padrão do projeto (`"admin"`, `"active"`); o acordo fixou os conceitos, não a grafia |
 | D2 | `DecimalText` recusa número JSON e expoente | Precisão (conferido) e um só formato entre frontend e backend |
 | D3 | Precisões maiores que as do plano (`quantity` 20,4; custos 20,8) com limites de entrada | Nenhuma combinação válida de entrada estoura uma coluna |
-| D4 | Saldo inicial por fardo referenciada pela posição (`package_index`) na lista do mesmo corpo | O fardo ainda não tem id; a posição é inequívoca |
+| D4 | Saldo inicial por fardo referenciado pela posição (`package_index`) na lista do mesmo corpo | O fardo ainda não tem id; a posição é inequívoca |
 | D5 | Custo inicial maior que zero | Plano §5 ("o estoque nasce valorado"); zero esconderia esquecimento |
 | D6 | `initial_cost` com estoque zero é recusado (`422`), não ignorado | Evita a ilusão de que um custo foi gravado |
 | D7 | Respostas em unidade de exibição e casas fixas; nenhuma conta no frontend (decisão 24) | O frontend só formata |
@@ -843,12 +321,11 @@ Os dois routers são registrados (`inventory_categories_router`, `inventory_item
 
 ## 8. Ajustes em outras specs
 
-- **Inventory 01:** caso 18 passa a incluir `item_count`; o §4.7 deixa de apontar o bloqueio como futuro. Nota de revisão na Inventory 01 ao concluir esta spec: "Revisão N — `item_count` e `CATEGORY_IN_USE` entregues pela Inventory 02".
+- **Inventory 01:** caso 18 passa a incluir `item_count`; o §4.7 deixa de apontar o bloqueio como futuro. Nota na Inventory 01 ao concluir esta spec: "Revisão N — `item_count` e `CATEGORY_IN_USE` entregues pela Inventory 02".
 - **Inventory 03:** reaproveita `get_stock_snapshots`, `_can_view_costs`, `to_display`, `current_cost`, `stock_value` e `stock_level`, sem duplicar a regra.
 - **Inventory 04:** o "recém-criado" (decisão 12) é calculado sobre `movement_type IN ('initial_balance', 'reversal')`; o estorno grava `quantity` e `total_value` negativos e `average_cost_after` nulo quando o saldo volta a zero.
 
 ---
-
 ## 9. Critérios de aceite
 
 - [x] A migração cria a extensão, as três tabelas, a função e os três triggers do livro-razão; `upgrade` → `downgrade -1` → `upgrade` e `alembic check` passam no banco local.
