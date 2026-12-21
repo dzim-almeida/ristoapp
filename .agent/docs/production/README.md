@@ -1,6 +1,6 @@
 # Produção (`production`) — ordens de produção da cozinha
 
-Documento do módulo: resume o plano do time (documento de visão, 2026-10-29) com as decisões do [acordo](./ACORDO.md). O documento de visão é a fonte das regras de negócio e o Figma, do layout (acordo, decisão 8); quando o acordo diverge dos dois, vale o acordo. Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
+Documento do módulo: resume o plano do time (documento de visão, 2026-10-29) com as decisões do [acordo](./ACORDO.md). O documento de visão era a fonte das regras de negócio e o Figma, do layout (acordo, decisão 8). O documento de visão e os outros anexos (`anexos/`) foram removidos do repositório em 2026-12-21: as regras que eles traziam valem como registradas no [acordo](./ACORDO.md), no [acordo da parte 3](./ACORDO-LOTES.md) e neste documento, e quando o acordo diverge do Figma, vale o acordo. Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
 
 O código fica no módulo `production` (backend `src/modules/production/`, frontend `features/production/`, rota `/producao`). Os impactos no estoque e nas fichas são specs do `inventory`, do `transactions` e do `tech-spec` (acordo, decisão 1).
 

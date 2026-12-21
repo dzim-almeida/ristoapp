@@ -19,7 +19,7 @@ Este roteiro diz **em que ordem** implementar as specs da série, **qual módulo
 | Arquivo | Por quê |
 |---------|---------|
 | [`@/docs/production/ACORDO-LOTES.md`](../../docs/production/ACORDO-LOTES.md) | Decisões 39 a 88, endpoints (§4) e mapeamento (§5) |
-| `@/docs/production/previews/README.md` | Telas sem frame validadas (V1 a V8); referência de layout, traduzida para os componentes do sistema |
+| [`@/docs/production/ACORDO-LOTES.md`, Anexo B](../../docs/production/ACORDO-LOTES.md#anexo-b-previews-das-telas-sem-frame-2026-11-04) | Telas sem frame validadas (V1 a V8); referência de layout, traduzida para os componentes do sistema. Os SVGs dos previews foram removidos em 2026-12-21 |
 | [`@/docs/production/figma/LINKS.md`](../../docs/production/figma/LINKS.md) | Frames `533-2`, `535-2`, `536-2` e `537-2`, com os ajustes da decisão 85 |
 | [`@/docs/production/ACORDO.md`](../../docs/production/ACORDO.md) | Decisões 1 a 38 (reserva, OP, livro-razão); decisão 5 revisada pela 62 |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md) e [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) | `ledger.append`, `lock_item`, reservas, contrato do `public.py` |

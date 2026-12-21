@@ -1,6 +1,6 @@
 # Production — Histórico de alterações
 
-> Entradas anteriores a 2026-12-02: `archive/CHANGELOG.md`.
+> Entradas anteriores a 2026-12-02: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
 ## 2026-12-19 — Barra de ações flutuante (Production 25)
 **Módulos afetados:** production (frontend)
