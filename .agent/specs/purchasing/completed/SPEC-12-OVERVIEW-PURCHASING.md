@@ -62,8 +62,8 @@ Mais `month` (primeiro dia do mês corrente, local).
 
 ## 5. Schemas
 
-- `ListPurchasesQuery` (Purchasing 02 §5) ganha `date_from: date | None`, `date_to: date | None`, `supplier_id: uuid | None`; model validator: `date_to < date_from` → erro em `date_to`.
-- `PurchasesSummaryOut`: `month: date`, `placed_count: int`, `purchased_total: Decimal` (R$, 2 casas), `awaiting_receipt_count: int`, `draft_count: int`.
+- **5.1** `ListPurchasesQuery` (Purchasing 02 §5) ganha `date_from: date | None`, `date_to: date | None`, `supplier_id: uuid | None`; model validator: `date_to < date_from` → erro em `date_to`.
+- **5.2** `PurchasesSummaryOut`: `month: date`, `placed_count: int`, `purchased_total: Decimal` (R$, 2 casas), `awaiting_receipt_count: int`, `draft_count: int`.
 
 ## 6. Especificação técnica
 
@@ -77,7 +77,7 @@ Período: `placed_at >= start AND placed_at < end` (`ix_purchases_company_placed
 
 ### 6.3. Cards e 6.4. Consulta agregada
 
-`get_summary`: `now` lido uma vez → `month_range` → `repository.summary_counts(company_id, month_start, month_end)` → `PurchasesSummaryOut` (`purchased_total` em 2 casas `ROUND_HALF_UP`). **Um `SELECT`** em `purchases` (`company_id`, `status IN ('draft','placed','completed')`) com: `count(*) FILTER (status IN ('placed','completed') AND placed_at no mês)`; `count(*) FILTER (status = 'placed')`; `count(*) FILTER (status = 'draft')`; e subconsulta escalar `coalesce(sum(total_value), 0)` de `purchase_receipts` (`company_id`, `status = 'active'`, `received_at` no mês). SQLAlchemy (`func.count().filter(...)`, `scalar_subquery()`), parametrizado; usa `ix_purchases_company_status_created` e `ix_purchase_receipts_company_active_received`.
+**6.4 Consulta agregada** (`repository.summary_counts`) e **6.3 Cards** (`get_summary`): `now` lido uma vez → `month_range` → `repository.summary_counts(company_id, month_start, month_end)` → `PurchasesSummaryOut` (`purchased_total` em 2 casas `ROUND_HALF_UP`). **Um `SELECT`** em `purchases` (`company_id`, `status IN ('draft','placed','completed')`) com: `count(*) FILTER (status IN ('placed','completed') AND placed_at no mês)`; `count(*) FILTER (status = 'placed')`; `count(*) FILTER (status = 'draft')`; e subconsulta escalar `coalesce(sum(total_value), 0)` de `purchase_receipts` (`company_id`, `status = 'active'`, `received_at` no mês). SQLAlchemy (`func.count().filter(...)`, `scalar_subquery()`), parametrizado; usa `ix_purchases_company_status_created` e `ix_purchase_receipts_company_active_received`.
 
 ## 7. Decisões desta spec
 

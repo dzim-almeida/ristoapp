@@ -135,8 +135,8 @@ Trava e recusas como no editar → `PURCHASE_EMPTY` → `build_lines` com as lin
 
 ### 6.6. Cancelar e 6.6a. Descartar
 
-- Cancelar: trava → `cancelled` → `PURCHASE_ALREADY_CANCELLED`; rascunho → `PURCHASE_IS_DRAFT`; recebimento `active` → `PURCHASE_HAS_RECEIPTS` → grava `cancelled_*` (`reason` sem espaços nas pontas) e `updated_at` → `commit`. Linhas ficam como estão. Sem token.
-- Descartar (`discard_purchase`): trava → não rascunho → `PURCHASE_NOT_DRAFT` → `repository.delete_purchase` (cascata) → `commit`. Log `purchase_discarded` (`purchase_id`, `code`).
+- **6.6 Cancelar:** trava → `cancelled` → `PURCHASE_ALREADY_CANCELLED`; rascunho → `PURCHASE_IS_DRAFT`; recebimento `active` → `PURCHASE_HAS_RECEIPTS` → grava `cancelled_*` (`reason` sem espaços nas pontas) e `updated_at` → `commit`. Linhas ficam como estão. Sem token.
+- **6.6a Descartar** (`discard_purchase`): trava → não rascunho → `PURCHASE_NOT_DRAFT` → `repository.delete_purchase` (cascata) → `commit`. Log `purchase_discarded` (`purchase_id`, `code`).
 
 ### 6.7. Leituras (`purchase_reads`)
 
@@ -154,7 +154,7 @@ Só no rascunho, em lote com os `item_id`: (1) `get_stock_items` → `category`,
 
 ### 6.8. Repository e 6.9. Logs
 
-Repository: `get_purchase(..., lock=False)`, `get_purchase_items`, `replace_purchase_items`, `delete_purchase`, `has_active_receipts`, `list_purchases`; todos com `company_id` no `where`; sem `commit`. Logs `purchase_created`, `..._updated`, `..._placed`, `..._discarded`, `..._cancelled`: `purchase_id`, `code`, número de linhas; nunca valores em R$, nome da compra ou motivo.
+**6.8 Repository:** `get_purchase(..., lock=False)`, `get_purchase_items`, `replace_purchase_items`, `delete_purchase`, `has_active_receipts`, `list_purchases`; todos com `company_id` no `where`; sem `commit`. **6.9 Logs** `purchase_created`, `..._updated`, `..._placed`, `..._discarded`, `..._cancelled`: `purchase_id`, `code`, número de linhas; nunca valores em R$, nome da compra ou motivo.
 
 ## 7. Decisões desta spec
 

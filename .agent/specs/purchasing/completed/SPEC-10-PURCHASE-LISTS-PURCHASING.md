@@ -141,9 +141,9 @@ Trava a lista com **`FOR UPDATE`** (conflita com o `FOR KEY SHARE` da criação 
 
 ### 6.8. Repository, 6.9. Migração, 6.10. Logs
 
-- Repository: `get_purchase_list(..., lock=False)`, `get_purchase_list_items`, `count_purchase_lists`, `add_purchase_list`, `add_purchase_list_items`, `replace_purchase_list_items` (apaga, `flush`, insere), `delete_purchase_list`, `detach_list_purchases`, `list_purchase_lists` (página + `count`), `list_item_counts`; todos com `company_id` no `where`; sem `commit`.
-- Migração (`purchasing: add purchase lists`): `upgrade()` cria as duas tabelas; em `purchases` adiciona as colunas, `CHECK`, FK composta e índices; cria os índices de `purchase_items` e `purchase_receipts`; compras da Onda 2 ficam com colunas nulas; **nenhum `CHECK` existente muda**. `downgrade()` inverte na ordem inversa e **apaga todas as listas** e a origem das compras (as compras ficam); pedir confirmação antes (`AGENT.md` §6.2). Encadeada em `345c6ac08893`; gerada por `autogenerate` e revista à mão (`CHECK`s e índices parciais); validada no Postgres local, `downgrade` provado por diff de schema (`_shared/2026-12-04`).
-- Logs: `purchase_list_created`, `..._updated`, `..._deleted` (`list_id`, nº de insumos); nunca nome, valores ou descrição.
+- **6.8 Repository:** `get_purchase_list(..., lock=False)`, `get_purchase_list_items`, `count_purchase_lists`, `add_purchase_list`, `add_purchase_list_items`, `replace_purchase_list_items` (apaga, `flush`, insere), `delete_purchase_list`, `detach_list_purchases`, `list_purchase_lists` (página + `count`), `list_item_counts`; todos com `company_id` no `where`; sem `commit`.
+- **6.9 Migração** (`purchasing: add purchase lists`): `upgrade()` cria as duas tabelas; em `purchases` adiciona as colunas, `CHECK`, FK composta e índices; cria os índices de `purchase_items` e `purchase_receipts`; compras da Onda 2 ficam com colunas nulas; **nenhum `CHECK` existente muda**. `downgrade()` inverte na ordem inversa e **apaga todas as listas** e a origem das compras (as compras ficam); pedir confirmação antes (`AGENT.md` §6.2). Encadeada em `345c6ac08893`; gerada por `autogenerate` e revista à mão (`CHECK`s e índices parciais); validada no Postgres local, `downgrade` provado por diff de schema (`_shared/2026-12-04`).
+- **6.10 Logs:** `purchase_list_created`, `..._updated`, `..._deleted` (`list_id`, nº de insumos); nunca nome, valores ou descrição.
 
 ## 7. Decisões desta spec
 

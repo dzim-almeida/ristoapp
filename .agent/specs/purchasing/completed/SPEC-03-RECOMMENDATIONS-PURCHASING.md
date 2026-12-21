@@ -75,9 +75,9 @@ Com `now` lido uma vez, `c = ItemConsumption`, `s = StockItemInfo`: consumo diá
 
 ### 6.3. Base de consumo, 6.4. Ordem e limite, 6.5. Fusos
 
-- `consumption_base = "none"` quando nenhum insumo **bruto e ativo** tem ciclo; `"ready"` caso contrário, mesmo com `items` vazio.
-- Ordem: `coverage_days` sem arredondar (crescente), nome normalizado, `item.id`. `total` antes do corte; `items` com os 50 primeiros.
-- Cálculos de tempo em instantes UTC; fuso da empresa e da sessão do banco não mudam o resultado (caso 25).
+- **6.3 Base de consumo:** `consumption_base = "none"` quando nenhum insumo **bruto e ativo** tem ciclo; `"ready"` caso contrário, mesmo com `items` vazio.
+- **6.4 Ordem e limite:** `coverage_days` sem arredondar (crescente), nome normalizado, `item.id`. `total` antes do corte; `items` com os 50 primeiros.
+- **6.5 Fusos:** cálculos de tempo em instantes UTC; fuso da empresa e da sessão do banco não mudam o resultado (caso 25).
 
 ## 7. Decisões desta spec
 

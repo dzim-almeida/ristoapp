@@ -37,7 +37,7 @@ Base existente: `purchase_items.reference_price` (R$/base, 8 casas), `reference_
 
 ## 4. Contrato da API
 
-`GET /purchases/{purchase_id}/price-analysis`: `PurchasingContext` (cozinheiro `403 FORBIDDEN_ROLE`); `200 SuccessResponse[PriceAnalysisOut]`. Erros: `PURCHASE_NOT_FOUND` `404` (inexistente ou de outra empresa); `PURCHASE_NOT_COMPLETED` `409` (novo: rascunho, Feita ou Cancelada, inclusive cancelada depois de concluída). Mensagem: "A análise de preços fica disponível quando a compra é concluída."
+**4.1** `GET /purchases/{purchase_id}/price-analysis`: `PurchasingContext` (cozinheiro `403 FORBIDDEN_ROLE`); `200 SuccessResponse[PriceAnalysisOut]`. Erros: `PURCHASE_NOT_FOUND` `404` (inexistente ou de outra empresa); `PURCHASE_NOT_COMPLETED` `409` (novo: rascunho, Feita ou Cancelada, inclusive cancelada depois de concluída). Mensagem: "A análise de preços fica disponível quando a compra é concluída."
 
 ## 5. Schemas (`schemas/price_analysis.py`)
 

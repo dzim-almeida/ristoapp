@@ -134,7 +134,7 @@ Trava → `PURCHASE_NOT_PLACED` (só `placed`) → toda linha `pending` de qualq
 
 ### 6.5. Leituras e 6.6. Logs
 
-O detalhe lê recebimentos e entregas em duas consultas `(company_id, purchase_id)`, **cinco** no total (compra, linhas, fornecedores §6.7a da Purchasing 02, recebimentos, entregas). `unit_price = unit_cost × factor_to_base(unit)`, 4 casas. Entregas entram em `orders[].deliveries` pelo `supplier_id` da entrega; `missed_delivery` da linha pelo `missed_delivery_id`. Logs: `purchase_delivery_created` (`delivery_id`, `received_count`, `missed_count`), `purchase_receipt_cancelled`, `purchase_receipt_corrected`, `purchase_closed` (`cancelled_items`), `purchase_receipt_password_rejected`, com `purchase_id`, `purchase_item_id`, `receipt_id`, `movement_id`; nunca valores, motivo ou senha.
+**6.5 Leituras:** o detalhe lê recebimentos e entregas em duas consultas `(company_id, purchase_id)`, **cinco** no total (compra, linhas, fornecedores §6.7a da Purchasing 02, recebimentos, entregas). `unit_price = unit_cost × factor_to_base(unit)`, 4 casas. Entregas entram em `orders[].deliveries` pelo `supplier_id` da entrega; `missed_delivery` da linha pelo `missed_delivery_id`. **6.6 Logs:** `purchase_delivery_created` (`delivery_id`, `received_count`, `missed_count`), `purchase_receipt_cancelled`, `purchase_receipt_corrected`, `purchase_closed` (`cancelled_items`), `purchase_receipt_password_rejected`, com `purchase_id`, `purchase_item_id`, `receipt_id`, `movement_id`; nunca valores, motivo ou senha.
 
 ## 7. Decisões desta spec
 

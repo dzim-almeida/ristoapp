@@ -43,9 +43,13 @@ Criar o módulo `purchasing` no backend: estrutura do monolito modular, papéis,
 | `.agent/CODEMAP.md` | alterar | Linha do `purchasing`; "Depende de: `auth`, `inventory`, `stock-count`" |
 | `.agent/AGENT.md` | alterar | §1, linha do `purchasing`: "Em implementação (Onda 2)" |
 
-## 4. Contrato da API e 5. Schemas
+## 4. Contrato da API
 
-Nenhuma rota nem schema. Prefixo reservado: `/api/v1/purchasing`.
+Nenhuma rota. Prefixo reservado: `/api/v1/purchasing`.
+
+## 5. Schemas
+
+Nenhum.
 
 ## 6. Especificação técnica
 

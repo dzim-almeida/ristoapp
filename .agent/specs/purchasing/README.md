@@ -14,19 +14,19 @@ Gate backend → frontend (todas as ondas): uma spec de frontend só é **verifi
 
 Decisão 7 (opção C): fornecedor, vendedores, vínculo insumo × fornecedor e preço moram no `inventory` (arquivos próprios, para extração futura); o backend do `purchasing` só começa na Onda 2. Aprovada em 2026-12-18 (Q1 a Q4 A e decisões leves).
 
-| Spec | Arquivo | Camada | Situação | Cobre | Depende de |
-|------|---------|--------|----------|-------|------------|
-| Inventory 52 — Fornecedores e vendedores | [`SPEC-52`](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Concluída (2026-12-18) | F-01, F-02, F-05 | — |
-| Inventory 53 — Vínculo, preço e histórico | [`SPEC-53`](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Concluída (2026-12-18) | F-03, F-04, I-01, I-02, I-05 | Inventory 52 |
-| Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato | [`SPEC-54`](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Concluída (2026-12-18) | I-03, I-04; base de E-01 e E-03 | Inventory 52, 53 |
-| Purchasing 01 — Base de Fornecedores e Lista | [`SPEC-01-FRONT-SUPPLIERS-LIST`](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-05 | Inventory 52 |
-| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE`](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | Purchasing 01 |
-| Purchasing 03 — Editar fornecedor (Salvar único) | [`SPEC-03-FRONT-SUPPLIER-EDIT`](./completed/SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | Purchasing 02, Inventory 52 (rev. 1) |
-| Purchasing 04 — Insumos e preços no Editar | [`SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES`](./completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-03, F-04, I-05 | Purchasing 03, Inventory 53 (rev. 1) |
+| Spec | Arquivo | Camada | Situação | Cobre | Decisões | Depende de |
+|------|---------|--------|----------|-------|----------|------------|
+| Inventory 52 — Fornecedores e vendedores | [`SPEC-52`](../inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) | Backend | Concluída (2026-12-18) | F-01, F-02, F-05 | 3, 7, 8 | — |
+| Inventory 53 — Vínculo, preço e histórico | [`SPEC-53`](../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) | Backend | Concluída (2026-12-18) | F-03, F-04, I-01, I-02, I-05 | 3, 7, 9 | Inventory 52 |
+| Inventory 54 — Fornecedor na Entrada, origem `purchasing` e contrato | [`SPEC-54`](../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) | Backend | Concluída (2026-12-18) | I-03, I-04; base de E-01 e E-03 | 3, 5, 7, 9, 15, 17 | Inventory 52, 53 |
+| Purchasing 01 — Base de Fornecedores e Lista | [`SPEC-01-FRONT-SUPPLIERS-LIST`](./completed/SPEC-01-FRONT-SUPPLIERS-LIST-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-05 | 2, 3, 7, 8 | Inventory 52 |
+| Purchasing 02 — Cadastrar fornecedor | [`SPEC-02-FRONT-SUPPLIER-CREATE`](./completed/SPEC-02-FRONT-SUPPLIER-CREATE-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | 3, 8 | Purchasing 01, Inventory 52 |
+| Purchasing 03 — Editar fornecedor (Salvar único) | [`SPEC-03-FRONT-SUPPLIER-EDIT`](./completed/SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-01, F-02 | 3, 7, 8 | Purchasing 02, Inventory 52 (rev. 1) |
+| Purchasing 04 — Insumos e preços no Editar | [`SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES`](./completed/SPEC-04-FRONT-SUPPLIER-ITEMS-PRICES-PURCHASING.md) | Frontend | Concluída (2026-12-18) | F-03, F-04, I-05 | 7, 9 | Purchasing 03, Inventory 53 (rev. 1) |
 
 Série de frontend: uma branch, um commit por spec, um PR no fim; feature `frontend/src/features/purchasing/` com schema próprio sobre `/inventory/suppliers`. Rotas passaram de `/estoque/fornecedores…` para `/compras/fornecedores…` na Purchasing 14 (as antigas redirecionam). Fora da série (sem frame): fornecedor no detalhe do insumo ([Inventory 56](../inventory/completed/SPEC-56-FRONT-ITEM-SUPPLIERS-INVENTORY.md)) e na Nova movimentação ([Transactions 23](../transactions/completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md)).
 
-**Endpoints** (`/api/v1/inventory`; admin e estoquista, cozinheiro `403`): `GET|POST /suppliers`, `GET|PATCH /suppliers/{supplier_id}` (Inventory 52 §4; `PATCH` único com vendedores e `items`, Revisão 1); `GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, `GET /items/{item_id}/suppliers` (Inventory 53 §4); `POST /movements` com `supplier_id` e `POST /movements/{movement_id}/reversal` (recusa a origem `purchasing`) (Inventory 54 §4); contrato público `post_purchase_entry` e `reverse_purchase_entry` (Inventory 54 §6.5).
+**Endpoints** (`/api/v1/inventory`; admin e estoquista, cozinheiro `403`): `GET|POST /suppliers`, `GET|PATCH /suppliers/{supplier_id}` (Inventory 52 §4; `PATCH` único com vendedores e `items`, Revisão 1); `GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, `GET /items/{item_id}/suppliers` e, por par insumo × fornecedor (o detalhe do insumo grava por elas), `POST /suppliers/{supplier_id}/items` e `PATCH|DELETE /suppliers/{supplier_id}/items/{item_id}` (Inventory 53 §4); `POST /movements` com `supplier_id` e `POST /movements/{movement_id}/reversal` (recusa a origem `purchasing`) (Inventory 54 §4); contrato público `post_purchase_entry` e `reverse_purchase_entry` (Inventory 54 §6.5).
 
 ## Onda 2: compra, rascunho, insumos importantes e recebimento
 
