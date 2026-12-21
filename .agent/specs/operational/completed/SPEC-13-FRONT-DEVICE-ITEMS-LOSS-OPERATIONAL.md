@@ -8,11 +8,11 @@
 | Bloqueia     | — |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 127 (revista), 151, 159 a 161 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6; frames A01 a A14, B03 a B11 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Operational 10 (concluída) |
 
-> **Revisão 1 (2026-12-07):** implementada sem os frames do Figma, por autorização do usuário (2026-12-07): os textos das §10, §11 e §12 são os propostos aqui. Decisão (a) do usuário: **não remover** `frontend/src/shared/composables/useDeclaredLoss.ts`. Ele segue no código, e saem da §2, da §3, da §5 e do critério §15 a remoção da ponte. A spec dizia que `ProductionView.vue` e `production-device.test.ts` o usavam; a busca de 2026-12-07 não achou nenhum import dele em `features/production`. Depois desta spec, só o próprio teste o importa. Registrado sem mudar a decisão.
+> **Revisão 1 (2026-12-07):** implementada sem os frames do Figma, por autorização do usuário (2026-12-07): os textos das §10, §11 e §12 são os propostos aqui. Decisão (a) do usuário: **não remover** `frontend/src/shared/composables/useDeclaredLoss.ts`; saem da §2, da §3, da §5 e do critério §15 a remoção da ponte (a spec dizia que `ProductionView.vue` e `production-device.test.ts` o usavam, mas a busca de 2026-12-07 não achou import dele em `features/production`; só o próprio teste o importa).
 >
-> Divergências de implementação, todas registradas: `App.vue` e `router.ts` mudaram (retiram o host e a rota de Movimentações do aparelho, que não estavam na §3); `movements/utils.ts`, `constants.ts` e `types.ts` perderam o que só o aparelho usava (`MyMovement` e o fixture `myMovement` ficaram, porque o teste do schema os usa); apoio criado: `device/constants.ts`, `device/DeviceItemsView.vue`, `device/DeviceLossDialog.vue`, `schemas/device-loss.schema.ts`, `schemas/item-cook.schema.ts`. A leitura de pote inteiro virou baixa total direta, sem `LabelWholeLotPanel`. `LabelWholeLotPanel`, `LabelReturnPanel` e `LabelLeftoverPanel` ficaram sem uso (só o aparelho os usava) e **não foram removidos**, por estarem fora da §3. `DeviceLabelResult.vue` não mudou: o ramo de sobra fica inativo, porque o lote não manda mais sobra. O caminho "Ler a etiqueta certa" (A13) segue no código sem gatilho. "Ver lotes" leva à lista de lotes com `busca` pelo nome do insumo. Textos novos, propostos: "Escreva pelo menos 10 caracteres para justificar a perda." e "Você ainda não criou seu PIN. Crie em Minha conta, no app." (§11).
+> Divergências de implementação: `App.vue` e `router.ts` mudaram (retiram o host e a rota de Movimentações do aparelho, que não estavam na §3); `movements/utils.ts`, `constants.ts` e `types.ts` perderam o que só o aparelho usava (`MyMovement` e o fixture `myMovement` ficaram, porque o teste do schema os usa); apoio criado: `device/constants.ts`, `device/DeviceItemsView.vue`, `device/DeviceLossDialog.vue`, `schemas/device-loss.schema.ts`, `schemas/item-cook.schema.ts`. A leitura de pote inteiro virou baixa total direta, sem `LabelWholeLotPanel`; `LabelWholeLotPanel`, `LabelReturnPanel` e `LabelLeftoverPanel` ficaram sem uso (só o aparelho os usava) e **não foram removidos**, por estarem fora da §3. `DeviceLabelResult.vue` não mudou: o ramo de sobra fica inativo, porque o lote não manda mais sobra; o caminho "Ler a etiqueta certa" (A13) segue no código sem gatilho. "Ver lotes" leva à lista de lotes com `busca` pelo nome do insumo. Textos novos, propostos: "Escreva pelo menos 10 caracteres para justificar a perda." e "Você ainda não criou seu PIN. Crie em Minha conta, no app." (§11).
 >
-> **Revisão 2 (2026-12-07):** por decisão do usuário, saem: (1) os painéis `LabelWholeLotPanel.vue`, `LabelReturnPanel.vue` e `LabelLeftoverPanel.vue` de `features/inventory/components/`, sem importação de código de produção (só o README da inventory os citava); (2) `frontend/src/shared/composables/useDeclaredLoss.ts` e o seu teste. Com isso a decisão (a) da Revisão 1 fica superada: a ponte não existe mais (a Production 23 já tinha tirado o import da `ProductionView`, e só o próprio teste a importava). As menções saem dos READMEs de `shared/composables` e de `features/movements`; (3) o caminho "Ler a etiqueta certa" (A13) sai do aparelho: o botão e o evento `correct` de `DeviceLabelResult.vue`, o `@correct` de `DeviceLabelReadingDialog.vue`, `startCorrection` e o estado `correction` de `useDeviceLabelReading.ts`, o `correctsUseId` da lista em `label-batch.ts` e o comentário de `corrects_use_id` em `types.ts`. Sai o bloco inteiro do A13 da tela de resultado, não só o botão, senão ficaria um texto pedindo uma ação que não existe: sem a correção, o resultado de uma leitura de OP concluída fecha sozinho, como as demais. **Não sai:** o campo `corrects_use_id` do contrato (`LabelUsePayload` e `LabelOperation` em `types.ts`) e do backend, que segue como está; o frontend deixa de enviá-lo. Tirá-lo do contrato é decisão a parte, do usuário.
+> **Revisão 2 (2026-12-07):** por decisão do usuário, saem: (1) os painéis `LabelWholeLotPanel.vue`, `LabelReturnPanel.vue` e `LabelLeftoverPanel.vue` de `features/inventory/components/`, sem importação de código de produção (só o README da inventory os citava); (2) `frontend/src/shared/composables/useDeclaredLoss.ts` e o seu teste, o que supera a decisão (a) da Revisão 1: a ponte não existe mais (a Production 23 já tinha tirado o import da `ProductionView`, e só o próprio teste a importava), e as menções saem dos READMEs de `shared/composables` e de `features/movements`; (3) o caminho "Ler a etiqueta certa" (A13) sai do aparelho: o botão e o evento `correct` de `DeviceLabelResult.vue`, o `@correct` de `DeviceLabelReadingDialog.vue`, `startCorrection` e o estado `correction` de `useDeviceLabelReading.ts`, o `correctsUseId` da lista em `label-batch.ts` e o comentário de `corrects_use_id` em `types.ts`. Sai o bloco inteiro do A13 da tela de resultado (senão ficaria um texto pedindo uma ação que não existe): sem a correção, o resultado de uma leitura de OP concluída fecha sozinho, como as demais. **Não sai:** o campo `corrects_use_id` do contrato (`LabelUsePayload` e `LabelOperation` em `types.ts`) e do backend, que segue como está; o frontend deixa de enviá-lo. Tirá-lo do contrato é decisão a parte, do usuário.
 
 ## 1. Objetivo
 
@@ -22,16 +22,9 @@
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Rota do aparelho `insumos` na feature `inventory` e a tela `DeviceItemsView`.
-- Diálogo de perda do aparelho na feature `inventory`, sem corrigir nem cancelar (só o admin estorna, 160).
-- Leitura do aparelho só com leituras.
-- Saem: a Movimentações do aparelho, o diálogo de perda da feature `movements` e o que só eles usavam.
+**Dentro:** rota do aparelho `insumos` na feature `inventory` e a tela `DeviceItemsView`; diálogo de perda do aparelho na feature `inventory`, sem corrigir nem cancelar (só o admin estorna, 160); leitura do aparelho só com leituras; saem a Movimentações do aparelho, o diálogo de perda da feature `movements` e o que só eles usavam.
 
-**Fora do escopo**
-- Lotes e Validade e OP no aparelho: Production 23.
-- Código digitado: Inventory 42 (no aparelho, nunca).
-- PIN: "Meu PIN" do cozinheiro, sem mudança (161).
+**Fora:** Lotes e Validade e OP no aparelho (Production 23); código digitado (Inventory 42; no aparelho, nunca); "Meu PIN" do cozinheiro, sem mudança (161).
 
 ## 3. Arquivos afetados
 
@@ -55,19 +48,7 @@
 
 ## 5. Estrutura de arquivos
 
-```
-frontend/src/features/
-├── inventory/route.ts                          alterar: rota "insumos" do aparelho
-├── inventory/device/DeviceItemsView.vue        criar
-├── inventory/device/DeviceLossDialog.vue       criar
-├── inventory/device/service.ts                 alterar
-├── inventory/device/DeviceLabelReadingDialog.vue, DeviceReadList.vue, DeviceLabelResult.vue,
-│   useDeviceLabelReading.ts, label-batch.ts    alterar: só leituras
-├── movements/device/                           remover (pasta inteira)
-├── movements/route.ts                          alterar
-└── movements/components/MyMovementsTable.vue, MyMovementBadge.vue, MyMovementActionsMenu.vue,
-    DeclaredLossFields.vue; composables/useLossItemSearch.ts, useDeclaredLosses.ts   remover
-```
+Ver a tabela do §3.
 
 ## 6. Rota e navegação
 
