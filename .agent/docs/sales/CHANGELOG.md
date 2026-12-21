@@ -1,5 +1,10 @@
 # Sales — Histórico de alterações
 
+## 2026-12-21 — Amostra do caixa montada nos testes (testes do backend)
+**Módulos afetados:** sales (testes do backend; nenhum código de produção)
+### Alterado
+- O CSV e o `.xlsx` da amostra "Curva ABC de Vendas" saíram de `anexos/`. Os testes montam os dois em memória por `backend/tests/modules/sales/sales_sample.py`, com as mesmas linhas e valores (Sales 02, Revisão 2). O [acordo](./ACORDO.md) §1.1 registra a remoção.
+
 ## 2026-12-13 — Sem tag de módulo no cabeçalho (frontend)
 **Módulos afetados:** sales (frontend)
 ### Alterado
