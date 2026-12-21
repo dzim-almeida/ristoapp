@@ -25,7 +25,7 @@ Registra o planejamento do módulo `sales`: o administrador lança as vendas do 
 | Material | Conteúdo |
 |----------|----------|
 | [Documento de visão](./anexos/DOCUMENTO-DE-VISAO.md) (cópia do Claude Docs de 2026-11-17) | Problema, visão, regras de negócio, escopo, fases, metas "a validar", premissas e riscos, pontos já resolvidos e pontos técnicos para este acordo |
-| [`amostra-curva-abc-2026-11-17.csv`](./anexos/amostra-curva-abc-2026-11-17.csv) e [`.xlsx`](./anexos/amostra-curva-abc-2026-11-17.xlsx) | Relatório "Curva ABC de Vendas" do caixa, de 17/11/2026, por produto. Achados na §1.3 |
+| `amostra-curva-abc-2026-11-17.csv` e `.xlsx` (arquivos removidos da pasta de docs; no histórico do git) | Relatório "Curva ABC de Vendas" do caixa, de 17/11/2026, por produto. Achados na §1.3 |
 | [`SUMMARY.md` do estoque](../inventory/SUMMARY.md), [das movimentações](../transactions/SUMMARY.md), [das fichas técnicas](../tech-spec/SUMMARY.md), [da produção](../production/SUMMARY.md) e [do operacional](../operational/SUMMARY.md) | O que já existe e os contratos públicos |
 | [Acordo da produção](../production/ACORDO.md) e [da parte 3](../production/ACORDO-LOTES.md) | Modelo de acordo, padrão de contrato entre módulos e decisões 5, 6, 13, 24 e 25 |
 | `rules/backend-architecture.md`, `rules/api-contract.md` | Camadas, `public.py`, isolamento por `company_id`, formato da API |

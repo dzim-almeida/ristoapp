@@ -27,7 +27,7 @@ As tabelas seguem o código final do estoque (`frontend/src/shared/components/Ba
 
 - O aviso de saldo no **detalhe do insumo** não tem frame próprio: a tela do detalhe não existe no Figma. A folha do componente (UI-14) mostra a legenda sob o cartão de saldo, que é como ele entra lá.
 
-- Todos os textos de tela são exemplos fictícios, a aprovar. Nomes de produto vêm da amostra do caixa em [`../anexos/`](../anexos/); responsáveis e fichas (`REC-014`...) são inventados.
+- Todos os textos de tela são exemplos fictícios, a aprovar. Nomes de produto vêm da amostra do caixa (Curva ABC de 17/11/2026, arquivo removido da pasta de docs); responsáveis e fichas (`REC-014`...) são inventados.
 - O arquivo do Figma não tem variáveis nem componentes (o `get_variable_defs` devolve `{}`): as cores e medidas foram lidas dos frames existentes e conferidas contra os tokens do código.
 
 - **SVGs versionados:** não foram gerados. Cada frame exportado em SVG (com os textos em curvas) tem de 0,9 a 1,7 MB, cerca de 15 MB no total, o que não cabe numa exportação pela sessão do agente. O Figma MCP está disponível, então o plano B da skill `design` (§1.4) só entra se ele ficar indisponível. Se o time quiser os arquivos no repositório, exporte pelo Figma (selecione os frames, Export, SVG) para esta pasta.
