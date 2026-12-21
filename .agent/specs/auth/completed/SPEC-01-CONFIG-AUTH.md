@@ -8,407 +8,120 @@
 | Bloqueia     | Specs 02 a 08                              |
 | Referência   | RFC de Autenticação e Multi-Tenancy (N:N)  |
 
-### Ambiente considerado
+**Ambiente:** Python 3.14+, `uv`, FastAPI (`fastapi[standard]`), SQLAlchemy 2.0 async + Alembic, psycopg3 (`psycopg[binary,pool]`), PostgreSQL 16 (Docker local / Neon em produção), pytest. Execução local: Docker Compose ou `fastapi dev ./src/main.py`.
 
-| Item            | Versão / Ferramenta                              |
-|-----------------|--------------------------------------------------|
-| Python          | 3.14+                                            |
-| Gerenciador     | `uv` (`pyproject.toml`)                          |
-| Framework       | FastAPI (`fastapi[standard]`)                    |
-| ORM / Migrações | SQLAlchemy 2.0 (async) + Alembic                 |
-| Driver          | psycopg3 (`psycopg[binary,pool]`)                |
-| Banco           | PostgreSQL 16 (Docker local / Neon em produção)  |
-| Testes          | pytest                                           |
-| Execução local  | Docker Compose ou `fastapi dev ./src/main.py`    |
-
-> **Revisão 5 (2026-09-24) — banco de testes (decisão do usuário):** a suíte roda em dois modos, escolhidos pela variável `TEST_DB`: `neon` (padrão, uma branch efêmera `schema-only` por sessão, via `.env.test`) e `local` (banco `ristoapp_test` no Postgres do Docker Compose, criado pelo conftest se não existir). O `tests/conftest.py` passa a: (1) fixar as variáveis de ambiente de teste antes de importar `src`, para o `backend/.env` nunca influenciar os testes; (2) carregar o `.env.test` só no modo `neon`; (3) oferecer a `AsyncSession` de teste e sobrescrever o `get_db` do app. No modo `neon`, o schema `public` da branch efêmera (e só dela) é recriado antes do `alembic upgrade head` (Spec 02), porque a branch `schema-only` herda as tabelas da pai sem a linha do `alembic_version`. Fluxo combinado: `TEST_DB=local` nos ciclos de TDD e suíte completa no modo `neon` ao concluir cada spec. O `tests/test_db_manager.py` entra na lista (ajuste para o modo `neon`), e o `tests/modules/auth/test_user.py` (model antigo, engine síncrona) foi removido com aprovação do usuário. O alias global `settings` do `config.py` antigo **não** foi mantido (§6.1): seus dois únicos usos (`session.py` e `alembic/env.py`) foram migrados para `get_settings()` nesta spec, e o alias instanciaria o `Settings` na importação.
->
-> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar. O critério de aceite do `fastapi dev` fora do Docker vira N/A em host Windows sem WSL. Os testes de app passam a usar `httpx.AsyncClient` em vez do `TestClient` (alinhado à regra de backend e à skill `tdd`), e o `tests/conftest.py` entra na lista para ajustar o `anyio_backend` no Windows. O `docker-compose.yml` não tem mais `container_name`, e as portas do host são configuráveis.
->
-> **Revisão 3:** adicionada `REFRESH_TOKEN_REMEMBER_DAYS`, usada pela opção "Lembrar de mim neste dispositivo" da tela de login.
->
-> **Mudanças da revisão 2 em relação à revisão 1:** driver trocado de `asyncpg` para `psycopg3`, Python 3.9 → 3.14, caminhos ajustados para `src/core/...`, nomes de variáveis alinhados ao `.env` existente (`ENVIRONMENT`, `SECRET_KEY`) e `DATABASE_URL_MIGRATIONS` incorporada aqui (antes estava na Spec 02).
-
----
+> **Revisões (resumo):**
+> - **R2:** driver `asyncpg` → `psycopg3`; Python 3.14; `DATABASE_URL_MIGRATIONS` incorporada aqui.
+> - **R3:** `REFRESH_TOKEN_REMEMBER_DAYS` ("Lembrar de mim neste dispositivo").
+> - **R4:** mensagens de erro e docstrings em inglês; `alembic/env.py` e `docker-compose.yml` entram na lista; engine com `connect_timeout` (o `/health` falha rápido sem banco); critério do `fastapi dev` fora do Docker vira N/A em Windows sem WSL; testes de app com `httpx.AsyncClient` (não `TestClient`); `docker-compose.yml` sem `container_name` e com portas do host configuráveis.
+> - **R5 (banco de testes):** a suíte roda em dois modos pela variável `TEST_DB`: `neon` (padrão; branch efêmera `schema-only` por sessão, via `.env.test`) e `local` (banco `ristoapp_test` no Postgres do Compose, criado pelo conftest se não existir). O `tests/conftest.py`: (1) fixa as variáveis de teste antes de importar `src` (o `backend/.env` nunca influencia); (2) carrega o `.env.test` só no modo `neon`; (3) oferece a `AsyncSession` de teste e sobrescreve o `get_db`. No modo `neon`, o schema `public` da branch efêmera (e só dela) é recriado antes do `alembic upgrade head` (Spec 02). Fluxo: `TEST_DB=local` nos ciclos de TDD; suíte completa em `neon` ao concluir cada spec. `tests/test_db_manager.py` ajustado ao modo `neon`; `tests/modules/auth/test_user.py` (model antigo) removido com aprovação do usuário. O alias global `settings` do `config.py` antigo **não** foi mantido: seus dois usos (`session.py`, `alembic/env.py`) migraram para `get_settings()`.
 
 ## 1. Objetivo
 
-Deixar a base de configuração do backend pronta para o módulo de autenticação: leitura e validação das variáveis de ambiente, conexão assíncrona com o PostgreSQL, parâmetros centralizados do cookie do refresh token e middleware CORS para a comunicação Vercel ↔ Render.
-
-Ao final desta spec, a aplicação sobe, conecta no banco e aceita requisições com credenciais vindas do frontend, mas ainda não tem nenhuma rota de autenticação.
+Base de configuração do backend para o módulo `auth`: leitura e validação das variáveis de ambiente, conexão assíncrona com o PostgreSQL, parâmetros centralizados do cookie do refresh token e CORS Vercel ↔ Render. Ao final a aplicação sobe, conecta no banco e aceita requisições com credenciais, ainda sem rota de autenticação.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Atualizar `src/core/config.py` com as novas variáveis e validações.
-- Atualizar `src/core/database/session.py` com a engine assíncrona e a dependência `get_db`.
-- Atualizar `backend/.env.example`.
-- Registrar o middleware CORS em `src/main.py`.
-- Endpoint `GET /health`.
-- Ajustar `alembic/env.py` para ler `get_settings().migrations_database_url`.
-- Adicionar ao serviço `backend` do `docker-compose.yml` os valores de desenvolvimento das variáveis obrigatórias (§5).
+**Dentro:** `src/core/config.py` (variáveis e validações); `src/core/database/session.py` (engine async e `get_db`); `backend/.env.example`; CORS em `src/main.py`; `GET /health`; `alembic/env.py` lendo `get_settings().migrations_database_url`; variáveis de desenvolvimento no serviço `backend` do `docker-compose.yml`.
 
-**Fora do escopo**
-- `src/core/database/base.py` e os models (Spec 02).
-- `src/core/logging.py` (não muda).
-- Hash de senha, JWT e escrita do cookie (Spec 03).
-- Qualquer endpoint `/auth/*` (Specs 04 a 07).
-- Módulo `inventory`.
-
----
+**Fora:** `base.py` e models (Spec 02); `logging.py`; hash, JWT e escrita do cookie (Spec 03); rotas `/auth/*` (Specs 04–07); módulo `inventory`.
 
 ## 3. Arquivos afetados
 
-```
-docker-compose.yml                 # ALTERAR — variáveis obrigatórias do backend (dev)
-backend/
-├── alembic/
-│   └── env.py                     # ALTERAR — usar migrations_database_url
-├── src/
-│   ├── __init__.py                # sem mudança (já criado pela CORE-01; não apagar)
-│   ├── main.py                    # ALTERAR — CORS, docs em produção, router /health
-│   ├── core/
-│   │   ├── config.py              # ALTERAR — Settings completo
-│   │   ├── logging.py             # sem mudança
-│   │   ├── health.py              # CRIAR — GET /health
-│   │   └── database/
-│   │       ├── base.py            # sem mudança nesta spec (Spec 02)
-│   │       └── session.py         # ALTERAR — engine async e get_db
-│   └── modules/
-│       └── auth/                  # sem mudança nesta spec
-├── tests/
-│   ├── conftest.py                # ALTERAR — anyio_backend com SelectorEventLoop no Windows; modos neon/local (Revisão 5)
-│   ├── test_db_manager.py         # ALTERAR — usado só no modo neon (Revisão 5)
-│   └── core/
-│       ├── test_config.py         # CRIAR
-│       └── test_app.py            # CRIAR
-└── .env.example                   # ALTERAR
-```
+| Arquivo | Ação |
+|---------|------|
+| `docker-compose.yml` | alterar (variáveis obrigatórias do backend, dev) |
+| `backend/alembic/env.py` | alterar (usar `migrations_database_url`) |
+| `backend/src/main.py` | alterar (CORS, docs desligadas em produção, router `/health`) |
+| `backend/src/core/config.py` | alterar (`Settings` completo) |
+| `backend/src/core/health.py` | criar (`GET /health`) |
+| `backend/src/core/database/session.py` | alterar (engine async e `get_db`) |
+| `backend/tests/conftest.py` | alterar (`anyio_backend` com `SelectorEventLoop` no Windows; modos `neon`/`local`, R5) |
+| `backend/tests/test_db_manager.py` | alterar (só no modo `neon`, R5) |
+| `backend/tests/core/test_config.py`, `test_app.py` | criar |
+| `backend/.env.example` | alterar |
 
-**Padrão de import:** absoluto a partir de `src` (`from src.core.config import get_settings`). É o que o `pythonpath = ["."]` do pytest já espera, com `backend/` como raiz.
+Sem mudança: `src/__init__.py` (criado pela CORE-01; não apagar), `logging.py`, `base.py`, `modules/auth/`. Imports absolutos a partir de `src` (`pythonpath = ["."]`, raiz `backend/`).
 
 ## 4. Dependências
 
-Nenhuma dependência nova. Tudo o que esta spec usa já está no `pyproject.toml`: `fastapi[standard]`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary,pool]`.
-
-Como o projeto roda em Python 3.14, os tipos usam a sintaxe moderna: `str | None`, `list[str]`. Não é preciso importar `Optional` nem `List`.
-
----
+Nenhuma dependência nova (`fastapi[standard]`, `pydantic-settings`, `sqlalchemy`, `psycopg[binary,pool]` já estão no `pyproject.toml`). Tipos com sintaxe moderna (`str | None`).
 
 ## 5. Variáveis de ambiente
 
-Os nomes `ENVIRONMENT`, `DATABASE_URL` e `SECRET_KEY` já existem no projeto e foram mantidos.
+| Variável | Obrig. | Padrão | Descrição |
+|----------|--------|--------|-----------|
+| `ENVIRONMENT` | Não | `development` | `development`, `test` ou `production` |
+| `DATABASE_URL` | Sim | — | `postgresql+psycopg://...` |
+| `DATABASE_URL_MIGRATIONS` | Não | `DATABASE_URL` | URL **sem pooler** do Neon, só para o Alembic |
+| `SECRET_KEY` | Sim | — | Assinatura do access token |
+| `JWT_ALGORITHM` | Não | `HS256` | |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Não | `15` | 15–30 |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | Não | `7` | 7–30; sessão **sem** "lembrar de mim" |
+| `REFRESH_TOKEN_REMEMBER_DAYS` | Não | `30` | 7–30; sessão **com** "lembrar de mim" |
+| `CORS_ORIGINS` | Sim | — | Origens separadas por vírgula |
+| `REFRESH_COOKIE_NAME` | Não | `refresh_token` | |
+| `REFRESH_COOKIE_PATH` | Não | `/api/v1/auth` | |
+| `REFRESH_COOKIE_SECURE` | Não | `true` | Atributo `Secure` |
+| `REFRESH_COOKIE_SAMESITE` | Não | `none` | `lax`, `strict` ou `none` |
+| `REFRESH_COOKIE_DOMAIN` | Não | vazio | Vazio = só o host do backend |
 
-| Variável                        | Obrigatória | Padrão          | Descrição |
-|---------------------------------|-------------|-----------------|-----------|
-| `ENVIRONMENT`                   | Não         | `development`   | `development`, `test` ou `production` |
-| `DATABASE_URL`                  | Sim         | —               | Formato `postgresql+psycopg://...` |
-| `DATABASE_URL_MIGRATIONS`       | Não         | `DATABASE_URL`  | URL **sem pooler** do Neon, usada só pelo Alembic |
-| `SECRET_KEY`                    | Sim         | —               | Chave de assinatura do access token |
-| `JWT_ALGORITHM`                 | Não         | `HS256`         | Algoritmo do JWT |
-| `ACCESS_TOKEN_EXPIRE_MINUTES`   | Não         | `15`            | Entre 15 e 30 (regra da RFC) |
-| `REFRESH_TOKEN_EXPIRE_DAYS`     | Não         | `7`             | Entre 7 e 30. Sessão **sem** "lembrar de mim" |
-| `REFRESH_TOKEN_REMEMBER_DAYS`   | Não         | `30`            | Entre 7 e 30. Sessão **com** "lembrar de mim" |
-| `CORS_ORIGINS`                  | Sim         | —               | Origens permitidas, separadas por vírgula |
-| `REFRESH_COOKIE_NAME`           | Não         | `refresh_token` | Nome do cookie |
-| `REFRESH_COOKIE_PATH`           | Não         | `/api/v1/auth`  | Path do cookie |
-| `REFRESH_COOKIE_SECURE`         | Não         | `true`          | Atributo `Secure` |
-| `REFRESH_COOKIE_SAMESITE`       | Não         | `none`          | `lax`, `strict` ou `none` |
-| `REFRESH_COOKIE_DOMAIN`         | Não         | vazio           | Vazio = só o host do backend |
-
-### `backend/.env.example`
-
-```ini
-ENVIRONMENT=development
-
-# Local (Docker Compose): trocar "localhost" pelo nome do serviço do banco no compose.
-DATABASE_URL=postgresql+psycopg://ristoapp:ristoapp_dev_password@localhost:5432/ristoapp
-DATABASE_URL_MIGRATIONS=
-
-SECRET_KEY=troque-por-uma-chave-aleatoria-de-no-minimo-32-caracteres
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=15
-REFRESH_TOKEN_EXPIRE_DAYS=7
-REFRESH_TOKEN_REMEMBER_DAYS=30
-
-CORS_ORIGINS=http://localhost:5173
-
-REFRESH_COOKIE_NAME=refresh_token
-REFRESH_COOKIE_PATH=/api/v1/auth
-REFRESH_COOKIE_SECURE=false
-REFRESH_COOKIE_SAMESITE=lax
-REFRESH_COOKIE_DOMAIN=
-```
-
-> Para gerar a chave: `uv run python -c "import secrets; print(secrets.token_urlsafe(64))"`
-
-**Atenção ao Docker Compose:** dentro do container do backend, `localhost` aponta para o próprio container, não para o Postgres. Se o compose não sobrescrever a `DATABASE_URL`, o host precisa ser o nome do serviço do banco (ex.: `db`).
-
-### `docker-compose.yml` (serviço `backend`)
-
-Sem as variáveis obrigatórias o container não sobe. Valores só de desenvolvimento, sobrescrevíveis pelo ambiente:
-
-```yaml
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://ristoapp:ristoapp_dev_password@db:5432/ristoapp}
-      SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-change-me-0123456789}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-5173}}
-      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
-      REFRESH_COOKIE_SAMESITE: ${REFRESH_COOKIE_SAMESITE:-lax}
-```
-
-### `alembic/env.py`
-
-Trocar `from src.core.config import settings` / `settings.DATABASE_URL_DEVELOP` por `get_settings().migrations_database_url`. O restante do arquivo fica para a Spec 02.
-
----
+- `backend/.env.example` traz todas as variáveis com valores de dev (`REFRESH_COOKIE_SECURE=false`, `REFRESH_COOKIE_SAMESITE=lax`, `CORS_ORIGINS=http://localhost:5173`, `SECRET_KEY` de exemplo ≥ 32 caracteres, `DATABASE_URL_MIGRATIONS` e `REFRESH_COOKIE_DOMAIN` vazios). Chave: `uv run python -c "import secrets; print(secrets.token_urlsafe(64))"`.
+- Dentro do container, `localhost` é o próprio container: o compose sobrescreve a `DATABASE_URL` com o host `db` (`${DATABASE_URL:-postgresql+psycopg://ristoapp:ristoapp_dev_password@db:5432/ristoapp}`).
+- Serviço `backend` do compose, valores de dev sobrescrevíveis: `DATABASE_URL` (acima), `SECRET_KEY` (`${SECRET_KEY:-dev-only-secret-key-change-me-0123456789}`), `CORS_ORIGINS` (`${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-5173}}`), `REFRESH_COOKIE_SECURE` (`false`), `REFRESH_COOKIE_SAMESITE` (`lax`).
+- `alembic/env.py`: trocar `settings.DATABASE_URL_DEVELOP` por `get_settings().migrations_database_url`; o resto fica para a Spec 02.
 
 ## 6. Especificação técnica
 
 ### 6.1. `src/core/config.py`
 
-```python
-from functools import lru_cache
-from typing import Literal
+`Settings(BaseSettings)` com `env_file=".env"`, `extra="ignore"`; `ENVIRONMENT: Literal[...]`; `ACCESS_TOKEN_EXPIRE_MINUTES` com `ge=15, le=30`; `REFRESH_TOKEN_EXPIRE_DAYS` e `REFRESH_TOKEN_REMEMBER_DAYS` com `ge=7, le=30`; demais campos conforme §4. `get_settings()` com `@lru_cache`.
 
-from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+Propriedades:
+- `is_production` (`ENVIRONMENT == "production"`);
+- `migrations_database_url` (`DATABASE_URL_MIGRATIONS or DATABASE_URL`);
+- `cors_origins_list` (split por vírgula, `strip`, sem vazios);
+- `refresh_cookie_params`: `key`, `path`, `secure`, `httponly=True` (fixo, nunca configurável), `samesite`, `domain` (`REFRESH_COOKIE_DOMAIN or None`); usado pela Spec 03.
 
+`model_validator(mode="after")` (mensagens em inglês) faz `REFRESH_COOKIE_SAMESITE.lower()` e rejeita (`ValueError`):
+- `DATABASE_URL` sem o prefixo `postgresql+psycopg://`;
+- `SAMESITE` fora de `lax|strict|none`;
+- `SAMESITE=none` com `SECURE=false`;
+- `REFRESH_TOKEN_REMEMBER_DAYS` < `REFRESH_TOKEN_EXPIRE_DAYS`;
+- `*` em `CORS_ORIGINS`;
+- em produção: `SECRET_KEY` com menos de 32 caracteres ou `REFRESH_COOKIE_SECURE=false`.
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    ENVIRONMENT: Literal["development", "test", "production"] = "development"
-
-    DATABASE_URL: str
-    DATABASE_URL_MIGRATIONS: str | None = None
-
-    SECRET_KEY: str
-    JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=15, le=30)
-    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, ge=7, le=30)
-    REFRESH_TOKEN_REMEMBER_DAYS: int = Field(default=30, ge=7, le=30)
-
-    CORS_ORIGINS: str
-
-    REFRESH_COOKIE_NAME: str = "refresh_token"
-    REFRESH_COOKIE_PATH: str = "/api/v1/auth"
-    REFRESH_COOKIE_SECURE: bool = True
-    REFRESH_COOKIE_SAMESITE: str = "none"
-    REFRESH_COOKIE_DOMAIN: str | None = None
-
-    @property
-    def is_production(self) -> bool:
-        return self.ENVIRONMENT == "production"
-
-    @property
-    def migrations_database_url(self) -> str:
-        return self.DATABASE_URL_MIGRATIONS or self.DATABASE_URL
-
-    @property
-    def cors_origins_list(self) -> list[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
-
-    @property
-    def refresh_cookie_params(self) -> dict:
-        """Cookie parameters used by Spec 03 to set and delete the refresh cookie."""
-        return {
-            "key": self.REFRESH_COOKIE_NAME,
-            "path": self.REFRESH_COOKIE_PATH,
-            "secure": self.REFRESH_COOKIE_SECURE,
-            "httponly": True,  # fixed, never configurable
-            "samesite": self.REFRESH_COOKIE_SAMESITE,
-            "domain": self.REFRESH_COOKIE_DOMAIN or None,
-        }
-
-    @model_validator(mode="after")
-    def validate_security(self) -> "Settings":
-        self.REFRESH_COOKIE_SAMESITE = self.REFRESH_COOKIE_SAMESITE.lower()
-
-        if not self.DATABASE_URL.startswith("postgresql+psycopg://"):
-            raise ValueError("DATABASE_URL must use the psycopg driver (postgresql+psycopg://).")
-
-        if self.REFRESH_COOKIE_SAMESITE not in ("lax", "strict", "none"):
-            raise ValueError("REFRESH_COOKIE_SAMESITE must be lax, strict or none.")
-
-        if self.REFRESH_COOKIE_SAMESITE == "none" and not self.REFRESH_COOKIE_SECURE:
-            raise ValueError("SameSite=None requires REFRESH_COOKIE_SECURE=true.")
-
-        if self.REFRESH_TOKEN_REMEMBER_DAYS < self.REFRESH_TOKEN_EXPIRE_DAYS:
-            raise ValueError("REFRESH_TOKEN_REMEMBER_DAYS must not be lower than REFRESH_TOKEN_EXPIRE_DAYS.")
-
-        if "*" in self.cors_origins_list:
-            raise ValueError("CORS_ORIGINS must not contain '*' when credentials are allowed.")
-
-        if self.is_production:
-            if len(self.SECRET_KEY) < 32:
-                raise ValueError("SECRET_KEY must be at least 32 characters long in production.")
-            if not self.REFRESH_COOKIE_SECURE:
-                raise ValueError("REFRESH_COOKIE_SECURE must be true in production.")
-
-        return self
-
-
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()
-```
-
-**Regras:**
-- Mensagens de erro em inglês: são para quem configura o ambiente, não para o usuário final.
-- A aplicação **não sobe** se alguma validação falhar. É melhor quebrar no deploy do que rodar com configuração insegura.
-- `httponly` é fixo em `True` no código. Não existe variável para desligar.
-- Nenhum outro módulo lê `os.environ` diretamente. Tudo passa por `get_settings()`.
-- Se o `config.py` atual expõe uma instância global (ex.: `settings = Settings()`), manter o nome como alias de `get_settings()` para não quebrar os imports existentes.
+Regras: a aplicação **não sobe** se uma validação falhar; nenhum outro arquivo lê `os.environ` (tudo via `get_settings()`); se o `config.py` antigo expunha instância global, manter alias de `get_settings()` (a R5, acima, registra que o alias não foi mantido).
 
 ### 6.2. `src/core/database/session.py`
 
-```python
-from collections.abc import AsyncGenerator
+`create_async_engine(settings.DATABASE_URL, pool_pre_ping=True, pool_recycle=300, connect_args={"prepare_threshold": None, "connect_timeout": 5})`; `AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)`; `get_db()` async generator que cede a sessão.
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-from src.core.config import get_settings
-
-settings = get_settings()
-
-engine = create_async_engine(
-    settings.DATABASE_URL,
-    pool_pre_ping=True,
-    pool_recycle=300,
-    connect_args={"prepare_threshold": None, "connect_timeout": 5},
-)
-
-AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
-
-
-async def get_db() -> AsyncGenerator[AsyncSession]:
-    async with AsyncSessionLocal() as session:
-        yield session
-```
-
-**Sobre o psycopg3:**
-- O mesmo prefixo `postgresql+psycopg://` serve para modo síncrono e assíncrono. O SQLAlchemy usa a versão async do psycopg automaticamente quando a engine é criada com `create_async_engine`.
-- A URL que o Neon fornece (`?sslmode=require&channel_binding=require`) funciona **sem alteração** com psycopg3. Só é preciso trocar o prefixo `postgresql://` por `postgresql+psycopg://`.
-- `prepare_threshold: None` desliga os *prepared statements* automáticos do psycopg3. Eles podem falhar com o pooler do Neon (PgBouncer em modo transação), porque a conexão física muda entre uma transação e outra.
-- `connect_timeout: 5` (segundos) faz a conexão falhar rápido quando o banco está fora do ar. Sem ele, o `/health` e o teste 13 ficam travados esperando.
-- `pool_pre_ping` e `pool_recycle=300` evitam erro de conexão morta quando o Neon suspende o banco por inatividade (o padrão do Neon é suspender após 5 minutos).
-- O extra `[pool]` do psycopg instala o `psycopg_pool`, mas o SQLAlchemy usa o pool próprio dele. Não há conflito.
-
-**Windows fora do Docker:** o psycopg3 assíncrono não funciona com o `ProactorEventLoop`, que é o padrão do asyncio no Windows. Se aparecer o erro *"Psycopg cannot use the 'ProactorEventLoop'"* rodando `fastapi dev` direto no Windows, rodar pelo Docker Compose ou pelo WSL.
-
-**Se o `session.py` atual for síncrono** (`create_engine` / `Session`), esta spec o converte para async, como a RFC define. Qualquer código que já use a sessão síncrona (ex.: módulo `inventory`) precisa ser ajustado junto.
+- O prefixo `postgresql+psycopg://` serve para sync e async. A URL do Neon (`?sslmode=require&channel_binding=require`) funciona sem alteração, só trocando `postgresql://` por `postgresql+psycopg://`.
+- `prepare_threshold: None` desliga *prepared statements* automáticos (falham no PgBouncer em modo transação do Neon). `connect_timeout: 5` faz o `/health` e o teste 13 falharem rápido sem banco. `pool_pre_ping` e `pool_recycle=300` evitam conexão morta quando o Neon suspende (5 min). O pool do SQLAlchemy convive com o extra `[pool]`.
+- Windows fora do Docker: psycopg3 async não roda no `ProactorEventLoop` ("Psycopg cannot use the 'ProactorEventLoop'"); usar Docker Compose ou WSL.
+- Se o `session.py` atual for síncrono, é convertido para async; código que o use (ex.: `inventory`) é ajustado junto.
 
 ### 6.3. `src/core/health.py`
 
-```python
-from fastapi import APIRouter, Depends
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from src.core.database.session import get_db
-
-router = APIRouter(tags=["health"])
-
-
-@router.get("/health")
-async def health(db: AsyncSession = Depends(get_db)):
-    await db.execute(text("SELECT 1"))
-    return {"status": "ok"}
-```
-
-Usado como *Health Check Path* no Render e como `healthcheck` do serviço no `docker-compose.yml`.
+`APIRouter(tags=["health"])`; `GET /health` executa `SELECT 1` com `get_db` e devolve `{"status": "ok"}`. Usado como *Health Check Path* no Render e `healthcheck` do compose.
 
 ### 6.4. `src/main.py`
 
-Trecho a adicionar/ajustar (manter o que já existe de routers e logging):
-
-```python
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
-from src.core.config import get_settings
-from src.core.health import router as health_router
-
-settings = get_settings()
-
-app = FastAPI(
-    title="RistoApp API",
-    docs_url=None if settings.is_production else "/docs",
-    redoc_url=None if settings.is_production else "/redoc",
-    openapi_url=None if settings.is_production else "/openapi.json",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
-
-app.include_router(health_router)
-```
-
-- Com `allow_credentials=True`, as origens precisam ser explícitas. Nada de `*`.
-- A documentação interativa (`/docs`) continua disponível em desenvolvimento, como o README do projeto descreve, e fica desligada em produção.
-
----
+`FastAPI(title="RistoApp API")` com `docs_url`, `redoc_url` e `openapi_url` = `None` em produção (`/docs`, `/redoc`, `/openapi.json` em dev); `CORSMiddleware` com `allow_origins=cors_origins_list`, `allow_credentials=True`, `allow_methods=["GET","POST","PUT","PATCH","DELETE","OPTIONS"]`, `allow_headers=["Authorization","Content-Type"]`; `include_router(health_router)`. Com credenciais, as origens são explícitas (nada de `*`). Manter routers e logging existentes.
 
 ## 7. Configuração por ambiente
 
-### Local (Docker Compose ou manual)
-
-Frontend em `localhost:5173` e backend em `localhost:8000` são o **mesmo site** para o navegador (porta não conta para SameSite). Funciona com:
-
-```ini
-REFRESH_COOKIE_SECURE=false
-REFRESH_COOKIE_SAMESITE=lax
-CORS_ORIGINS=http://localhost:5173
-```
-
-No frontend, o `VITE_API_BASE_URL=http://localhost:8000` já existente continua válido.
-
-> Acessar o frontend por `127.0.0.1:5173` e a API por `localhost:8000` (ou o contrário) quebra o cookie, porque viram sites diferentes. Usar sempre `localhost` nos dois.
-
-### Produção
-
-**Decisão pendente antes do deploy.**
-
-**Opção A — Domínios padrão (`*.vercel.app` ↔ `*.onrender.com`)**
-
-```ini
-REFRESH_COOKIE_SECURE=true
-REFRESH_COOKIE_SAMESITE=none
-CORS_ORIGINS=https://ristoapp.vercel.app
-```
-
-Funciona, mas o cookie do refresh token vira **cookie de terceiros**. O Safari bloqueia por padrão, e o Chrome bloqueia em aba anônima ou por configuração do usuário. Nesses casos, o F5 desloga o usuário.
-
-**Opção B — Domínio próprio (recomendada)**
-
-Frontend em `app.ristoapp.com.br`, backend em `api.ristoapp.com.br`:
-
-```ini
-REFRESH_COOKIE_SECURE=true
-REFRESH_COOKIE_SAMESITE=lax
-CORS_ORIGINS=https://app.ristoapp.com.br
-```
-
-O cookie passa a ser primário e não é bloqueado.
-
-**Opção C — Proxy na Vercel**
-
-Um *rewrite* no `vercel.json` encaminha `/api/*` para o Render. O navegador só vê o domínio da Vercel e o cookie também é primário. Custa um salto a mais de rede por requisição.
-
-As specs seguintes funcionam com qualquer opção. Só muda o `.env`.
-
----
+- **Local:** frontend `localhost:5173` e backend `localhost:8000` são o mesmo site (porta não conta para SameSite): `REFRESH_COOKIE_SECURE=false`, `REFRESH_COOKIE_SAMESITE=lax`, `CORS_ORIGINS=http://localhost:5173`; `VITE_API_BASE_URL=http://localhost:8000`. Usar `localhost` nos dois (misturar com `127.0.0.1` quebra o cookie).
+- **Produção — decisão pendente antes do deploy** (as specs seguintes funcionam com qualquer opção; só muda o `.env`):
+  - **A) `*.vercel.app` ↔ `*.onrender.com`:** `SECURE=true`, `SAMESITE=none`, `CORS_ORIGINS=https://ristoapp.vercel.app`. Cookie de terceiros: Safari bloqueia por padrão, Chrome em aba anônima; o F5 desloga.
+  - **B) Domínio próprio (recomendada):** `app.ristoapp.com.br` ↔ `api.ristoapp.com.br`: `SECURE=true`, `SAMESITE=lax`, `CORS_ORIGINS=https://app.ristoapp.com.br`. Cookie primário.
+  - **C) Proxy na Vercel:** *rewrite* no `vercel.json` encaminha `/api/*` ao Render; cookie primário, um salto extra de rede.
 
 ## 8. Critérios de aceite
 
 - [x] `docker compose up --build` sobe o backend e `GET http://localhost:8000/health` retorna `200 {"status": "ok"}`.
-- [x] `fastapi dev ./src/main.py` (fora do Docker, em Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL, este critério **não se aplica**: o critério anterior (Docker) cobre a subida da aplicação. Registre "N/A (Windows sem WSL)" no resumo da conclusão. **N/A (Windows sem WSL)** na conclusão de 2026-09-24.
+- [x] `fastapi dev ./src/main.py` (fora do Docker, Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL o critério **não se aplica** (o critério do Docker cobre); registrado "N/A (Windows sem WSL)" na conclusão de 2026-09-24.
 - [x] A aplicação **não sobe** e mostra mensagem clara quando:
   - [x] `DATABASE_URL`, `SECRET_KEY` ou `CORS_ORIGINS` está ausente;
   - [x] `DATABASE_URL` não usa o prefixo `postgresql+psycopg://`;
@@ -427,7 +140,7 @@ As specs seguintes funcionam com qualquer opção. Só muda o `.env`.
 
 ## 9. Casos de teste
 
-Arquivos: `tests/core/test_config.py` e `tests/core/test_app.py`. Executar com `uv run pytest`.
+Arquivos `tests/core/test_config.py` e `tests/core/test_app.py`; `uv run pytest`.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|
@@ -449,10 +162,10 @@ Arquivos: `tests/core/test_config.py` e `tests/core/test_app.py`. Executar com `
 | 16 | `GET /docs` com `ENVIRONMENT=production` | `404` |
 | 17 | `REFRESH_TOKEN_REMEMBER_DAYS=7` e `REFRESH_TOKEN_EXPIRE_DAYS=14` | `ValidationError` |
 
-**Notas para os testes:**
-- Nos testes de `Settings`, instanciar com `Settings(_env_file=None, ...)` para ignorar o `.env` local, e chamar `get_settings.cache_clear()` entre os testes por causa do `lru_cache`.
-- O teste 13 precisa de um PostgreSQL acessível (`docker compose up -d db`). Sem banco, ele deve **falhar** (graças ao `connect_timeout`), nunca travar. Se falhar por falta de banco, a spec não pode ser concluída (skill `doc` §6).
-- O teste 16 precisa recriar o app depois de mudar o ambiente, porque `docs_url` é definido na criação do `FastAPI`. Uma saída simples é mover a criação do app para uma função `create_app()` no `main.py` e manter `app = create_app()` no final do arquivo.
-- Os testes 13 a 16 usam `httpx.AsyncClient` + `ASGITransport(app=...)` com `@pytest.mark.anyio`, como pedem `rules/backend-architecture.md` §6 e a skill `tdd`. **Não usar o `TestClient`**: ele roda o app num event loop próprio, numa thread separada, e as fixtures de sessão async das próximas specs (rollback por teste) não podem ser compartilhadas entre loops.
-- **Windows:** o psycopg async não roda no `ProactorEventLoop`, o padrão do asyncio no Windows. A fixture `anyio_backend` de `tests/conftest.py` deve devolver `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` quando `sys.platform == "win32"`, e `"asyncio"` nos outros sistemas.
-- O `ASGITransport` não dispara o lifespan do app. Hoje não há lifespan. Se algum for criado, envolva o cliente em `app.router.lifespan_context(app)`.
+**Notas:**
+- Em `Settings`, instanciar com `Settings(_env_file=None, ...)` e chamar `get_settings.cache_clear()` entre testes (`lru_cache`).
+- Teste 13 precisa de PostgreSQL (`docker compose up -d db`); sem banco deve **falhar** (`connect_timeout`), nunca travar; falhar por falta de banco impede concluir a spec (skill `doc` §6).
+- Teste 16 recria o app após mudar o ambiente (`docs_url` é definido na criação): mover a criação para `create_app()` no `main.py` e manter `app = create_app()` no fim.
+- Testes 13–16 usam `httpx.AsyncClient` + `ASGITransport(app=...)` com `@pytest.mark.anyio` (`rules/backend-architecture.md` §6, skill `tdd`). **Não usar `TestClient`** (loop próprio em outra thread; quebra as fixtures async de sessão das próximas specs).
+- Windows: a fixture `anyio_backend` de `tests/conftest.py` devolve `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` quando `sys.platform == "win32"`, e `"asyncio"` nos outros.
+- `ASGITransport` não dispara o lifespan do app (hoje não há). Se algum for criado, envolver o cliente em `app.router.lifespan_context(app)`.

@@ -1,25 +1,8 @@
 # Specs de Autenticação — RistoApp
 
-Índice das specs que implementam a autenticação e o isolamento multi-tenant do RistoApp, a partir da RFC "Arquitetura de Autenticação e Multi-Tenancy (N:N)".
+Índice das specs de autenticação e isolamento multi-tenant, a partir da RFC "Arquitetura de Autenticação e Multi-Tenancy (N:N)". Encontre a tarefa, o arquivo ou o conceito nas tabelas e abra **só a spec e a seção indicadas**. Os componentes visuais (`shared/components/`) têm série própria, fora deste índice.
 
-**Como usar este índice:** encontre a tarefa, o arquivo ou o conceito nas tabelas abaixo e abra **só a spec e a seção indicadas**. Cada spec é autocontida dentro do seu tema; as dependências entre elas estão na seção 2.
-
-> Os componentes visuais do frontend (`shared/components/`) são documentados em uma série própria, fora deste índice.
-
----
-
-## Sumário
-
-1. [Mapa das specs](#1-mapa-das-specs)
-2. [Dependências e ordem de implementação](#2-dependências-e-ordem-de-implementação)
-3. [Roteamento por tarefa](#3-roteamento-por-tarefa)
-4. [Roteamento por arquivo do repositório](#4-roteamento-por-arquivo-do-repositório)
-5. [Endpoints da API](#5-endpoints-da-api)
-6. [Códigos de erro](#6-códigos-de-erro)
-7. [Variáveis de ambiente e constantes](#7-variáveis-de-ambiente-e-constantes)
-8. [Decisões transversais](#8-decisões-transversais)
-9. [Pendências](#9-pendências)
-10. [Convenções destas specs](#10-convenções-destas-specs)
+Sumário: [1 Mapa](#1-mapa-das-specs) · [2 Dependências](#2-dependências-e-ordem-de-implementação) · [3 Por tarefa](#3-roteamento-por-tarefa) · [4 Por arquivo](#4-roteamento-por-arquivo-do-repositório) · [5 Endpoints](#5-endpoints-da-api) · [6 Erros](#6-códigos-de-erro) · [7 Variáveis](#7-variáveis-de-ambiente-e-constantes) · [8 Decisões](#8-decisões-transversais) · [9 Pendências](#9-pendências) · [10 Convenções](#10-convenções-destas-specs)
 
 ---
 
@@ -160,64 +143,40 @@ flowchart LR
 
 | Arquivo | Specs |
 |---------|-------|
-| `src/core/config.py` | 01 §6.1 |
-| `src/core/database/session.py` | 01 §6.2 |
+| `src/core/config.py` · `database/session.py` · `core/health.py` | 01 §6.1 · 01 §6.2 · 01 §6.3 |
 | `src/core/database/base.py` | 02 §5.1 · 08 §5.1 |
-| `src/core/health.py` | 01 §6.3 |
-| `src/core/errors.py` | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) (substitui 04 §5) |
-| `src/core/schemas.py` | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) |
+| `src/core/errors.py` · `src/core/schemas.py` | [CORE-01](../core/completed/SPEC-01-API-RESPONSES-CORE.md) (substitui 04 §5) |
 | `src/core/validators/` | 03 §8 |
 | `src/main.py` | 01 §6.4 · 04 §6.6 · 08 §6 |
-| `src/modules/auth/database/model.py` | 02 §5.2 |
-| `src/modules/auth/database/repository.py` | 04 §6.3 · 05 §6.2–6.3 · 06 §6.2, §6.4, §6.5 · 07 §5.2 |
-| `src/modules/auth/security/password.py` | 03 §5 |
-| `src/modules/auth/security/tokens.py` | 03 §6 |
-| `src/modules/auth/security/cookies.py` | 03 §7 |
-| `src/modules/auth/schema.py` | 04 §6.2 · 05 §5 |
-| `src/modules/auth/service.py` | 04 §6.4 · 05 §6.1 · 06 §6.1 · 07 §5.1 |
-| `src/modules/auth/router.py` | 04 §6.5 · 05 §6.4 · 06 §6.8 · 07 §5.3 |
-| `src/modules/auth/dependencies.py` | 06 §6.7 · 08 §4 |
-| `src/modules/auth/errors.py` | 04 §5.1 · 05 §6.5 · 06 §6.9 · 08 §4.3 |
-| `src/modules/auth/constants.py` | 04 §6.1 · 06 §6.3 |
-| `alembic/env.py` | 02 §6.2 |
-| `scripts/seed.py` | 03 §10 |
+| `modules/auth/database/model.py` | 02 §5.2 |
+| `modules/auth/database/repository.py` | 04 §6.3 · 05 §6.2–6.3 · 06 §6.2, §6.4, §6.5 · 07 §5.2 |
+| `modules/auth/security/password.py` · `tokens.py` · `cookies.py` | 03 §5 · 03 §6 · 03 §7 |
+| `modules/auth/schema.py` | 04 §6.2 · 05 §5 |
+| `modules/auth/service.py` | 04 §6.4 · 05 §6.1 · 06 §6.1 · 07 §5.1 |
+| `modules/auth/router.py` | 04 §6.5 · 05 §6.4 · 06 §6.8 · 07 §5.3 |
+| `modules/auth/dependencies.py` | 06 §6.7 · 08 §4 |
+| `modules/auth/errors.py` | 04 §5.1 · 05 §6.5 · 06 §6.9 · 08 §4.3 |
+| `modules/auth/constants.py` | 04 §6.1 · 06 §6.3 |
+| `alembic/env.py` · `scripts/seed.py` | 02 §6.2 · 03 §10 |
 
 ### Frontend (`frontend/src/`)
 
 | Arquivo | Specs |
 |---------|-------|
-| `main.ts` | 09 §8 · 12 §9.1 |
-| `router.ts` | 12 §4 · 12 §5.1 |
-| `App.vue` | 12 §8.1 |
+| `main.ts` · `router.ts` · `App.vue` | 09 §8 · 12 §9.1 · 12 §4, §5.1 · 12 §8.1 |
 | `env.d.ts` | 09 §5 · 10 §9 · 11 §9 |
-| `shared/api/client.ts` | 09 §6.3 |
-| `shared/api/session.ts` | 09 §6.1 |
-| `shared/api/errors.ts` | 09 §6.2 |
-| `shared/api/query-client.ts` | 09 §6.4 |
+| `shared/api/client.ts` · `session.ts` · `errors.ts` · `query-client.ts` | 09 §6.3 · 09 §6.1 · 09 §6.2 · 09 §6.4 |
 | `shared/utils/cnpj.ts`, `phone.ts` | 11 §4 |
-| `shared/layout/AuthSplitLayout.vue` | 10 §8 |
-| `shared/layout/PublicLayout.vue` | 11 §11 |
-| `features/auth/types.ts` | 09 §7.2 |
-| `features/auth/service.ts` | 09 §7.3 |
-| `features/auth/store.ts` | 09 §7.4 · 12 §6 |
+| `shared/layout/AuthSplitLayout.vue` · `PublicLayout.vue` | 10 §8 · 11 §11 |
+| `features/auth/types.ts` · `service.ts` · `store.ts` | 09 §7.2 · 09 §7.3 · 09 §7.4 · 12 §6 |
 | `features/auth/route.ts` | 12 §5 · 12 §7 |
-| `features/auth/constants.ts` | 10 §9 · 11 §9 |
-| `features/auth/utils.ts` | 11 §7.1 |
-| `features/auth/schemas/session.schema.ts` | 09 §7.1 |
-| `features/auth/schemas/login.schema.ts` | 10 §4.1 · 12 §9.2 |
-| `features/auth/schemas/redirect.schema.ts` | 10 §4.2 |
-| `features/auth/schemas/register.schema.ts` | 11 §5 |
-| `features/auth/composables/useLogin.ts` | 10 §5 |
-| `features/auth/composables/useRegister.ts` | 11 §6 |
-| `features/auth/components/LoginForm.vue` | 10 §6 |
-| `features/auth/components/AuthBrandPanel.vue` | 10 §7 |
-| `features/auth/components/RegisterForm.vue` | 11 §8 |
-| `features/auth/components/PasswordStrengthMeter.vue` | 11 §7 |
-| `features/auth/components/SessionSplash.vue` | 12 §8.2 |
-| `features/auth/components/SessionOfflineNotice.vue` | 12 §8.3 |
-| `features/auth/views/LoginView.vue` | 10 §10 |
-| `features/auth/views/RegisterView.vue` | 11 §12 |
-| `features/auth/views/ForbiddenView.vue` | 12 §8.4 |
+| `features/auth/constants.ts` · `utils.ts` | 10 §9 · 11 §9 · 11 §7.1 |
+| `features/auth/schemas/session.schema.ts` · `login.schema.ts` · `redirect.schema.ts` · `register.schema.ts` | 09 §7.1 · 10 §4.1 · 12 §9.2 · 10 §4.2 · 11 §5 |
+| `features/auth/composables/useLogin.ts` · `useRegister.ts` | 10 §5 · 11 §6 |
+| `features/auth/components/LoginForm.vue` · `AuthBrandPanel.vue` | 10 §6 · 10 §7 |
+| `features/auth/components/RegisterForm.vue` · `PasswordStrengthMeter.vue` | 11 §8 · 11 §7 |
+| `features/auth/components/SessionSplash.vue` · `SessionOfflineNotice.vue` | 12 §8.2 · 12 §8.3 |
+| `features/auth/views/LoginView.vue` · `RegisterView.vue` · `ForbiddenView.vue` | 10 §10 · 11 §12 · 12 §8.4 |
 | `features/auth/views/SessionPreviewView.vue` | 12 §8.5 — **provisória** |
 
 ---
@@ -375,8 +334,8 @@ Regras que valem para o sistema inteiro, não só para a autenticação.
 
 ## 10. Convenções destas specs
 
-- **Estrutura comum:** cada spec tem objetivo, escopo (dentro e fora), arquivos afetados, especificação técnica, critérios de aceite e casos de teste. Para implementar, siga as seções na ordem; para revisar, comece pelos critérios de aceite.
-- **Revisões:** o campo `Status` indica a revisão atual, e uma nota no topo resume o que mudou (ex.: 01 revisão 3, 02 revisão 4, 09 revisão 2).
-- **Ajustes cruzados:** quando uma spec altera outra, a alteração é aplicada nas duas. A 12 §9 lista as mudanças que ela fez nas Specs 09, 10 e 11.
-- **Referências:** "05 §6.1" significa Spec 05, seção 6.1.
-- **A RFC continua sendo a origem.** Onde uma spec diverge dela, a divergência é explicada na própria spec (ex.: refresh devolvendo `AuthResponse` completo em 06 §2; papéis tipados em 08 §4).
+- **Estrutura comum:** objetivo, escopo (dentro e fora), arquivos afetados, especificação técnica, critérios de aceite e casos de teste. Para implementar, siga as seções na ordem; para revisar, comece pelos critérios de aceite.
+- **Revisões:** o campo `Status` indica a revisão atual e uma nota no topo resume o que mudou.
+- **Ajustes cruzados:** quando uma spec altera outra, a alteração é aplicada nas duas (a 12 §9 lista os ajustes que fez nas Specs 09, 10 e 11).
+- **Referências:** "05 §6.1" = Spec 05, seção 6.1.
+- **A RFC continua sendo a origem.** Divergências dela são explicadas na própria spec (ex.: refresh devolvendo `AuthResponse` completo em 06 §2; papéis tipados em 08 §4).

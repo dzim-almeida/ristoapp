@@ -8,322 +8,116 @@
 | Bloqueia     | Specs 07, 09, 12                                          |
 | Referência   | RFC — Seções 3.2 (RTR), 4 (`POST /auth/refresh`), 7 (F5 e concorrência) |
 
-> **Revisão 1 (2026-09-24) — envelope de respostas ([Spec CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** o `POST /refresh` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`) saem no envelope `{"success": false, "error": {...}}`. A chamada direta a `app_error_handler(request, exc)` da seção 6.8 continua válida (mesmo nome e assinatura em `src/core/errors.py`). Nos testes, ler `body["data"]` e `body["error"]["code"]`.
-
-> **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** para cumprir a regra de backend §2, o service **não** recebe `Request` nem `Response`. O router lê o cookie (`read_refresh_cookie`) e passa o valor cru ao service; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`), e o router grava o cookie (`set_refresh_cookie`) ou o apaga (`clear_refresh_cookie`). O contrato HTTP não muda. Os trechos de código desta spec que passam `request`/`response` ao service valem como referência de comportamento, não de assinatura.
-
-
-> **Revisão 3 (2026-09-24) — implementação:** consequências da Revisão 2: o service recebe o token cru e o `client_ip` (o router lê `X-Forwarded-For` ou o IP da conexão) e devolve `IssuedSession`; o router captura o `AppError`, monta a resposta de erro com `app_error_handler` e apaga o cookie em `SESSION_INVALID`. Os `Cache-Control` manuais da §6.8 não foram escritos: o middleware antecipado na Spec 04 já cobre `/api/v1/auth/*`. O caso 16 usa sessões reais (com commit) no banco de testes, porque a conexão única com rollback não permite exercitar o `FOR UPDATE` entre duas requisições; os registros criados são removidos ao final.
-
-> **Revisão 4 (2026-10-01) — acesso encerrado não é corrida nem roubo ([Team 03](../../team/completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md), decisão do usuário):** quando o token apresentado já está revogado, o refresh confere antes o contexto da sessão (`get_session_context`). Se o usuário, o vínculo ou a empresa não estão mais ativos, responde `401 SESSION_INVALID` direto, sem `REFRESH_RACE` e sem o tratamento de reuso. Motivo: a desativação de um membro (Team 03) revoga as sessões dele de propósito.
----
-
-> **Revisão 5 (2026-10-01) — nova senha provisória encerra a sessão ([Team 05](../../team/completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md), verificação ponta a ponta; decisão do usuário):** depois de `POST /team/members/{id}/temporary-password`, o refresh do funcionário respondia `409 REFRESH_RACE` por 30 s e, depois, `401` com o alarme `refresh_token_reuse_detected`, falso: o vínculo continuava ativo, e a Revisão 4 não se aplicava. O `get_session_context` passa a exigir `users.must_change_password = false`: quem espera trocar a senha provisória não tem sessão (o login só dá a etapa de troca, Spec 14). Efeito nos dois caminhos do refresh: token revogado → `401 SESSION_INVALID` sem alarme; token ainda válido → revogado e `401`. Testes em `test_refresh.py`.
+> **Revisão 1 (2026-09-24) — envelope ([CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md)):** `POST /refresh` usa `response_model=SuccessResponse[AuthResponse]` e devolve `SuccessResponse(data=...)`. Os erros (`SESSION_INVALID`, `REFRESH_RACE`, `ORIGIN_NOT_ALLOWED`) saem em `{"success": false, "error": {...}}`. A chamada direta a `app_error_handler(request, exc)` da §6.8 continua válida (mesmo nome e assinatura em `src/core/errors.py`). Nos testes, ler `body["data"]` e `body["error"]["code"]`.
+>
+> **Revisão 2 (2026-09-24) — cookies no router (decisão do usuário):** o service **não** recebe `Request` nem `Response` (regra de backend §2). O router lê o cookie (`read_refresh_cookie`) e passa o valor cru; o service devolve um `IssuedSession` (`auth: AuthResponse`, `refresh_token`, `refresh_expires_at`, `persistent`) e o router grava (`set_refresh_cookie`) ou apaga (`clear_refresh_cookie`) o cookie. O contrato HTTP não muda; trechos que passam `request`/`response` ao service valem como comportamento, não assinatura.
+>
+> **Revisão 3 (2026-09-24) — implementação:** consequência da R2: o service recebe o token cru e o `client_ip` (o router lê `X-Forwarded-For` ou o IP da conexão) e devolve `IssuedSession`; o router captura o `AppError`, monta a resposta de erro com `app_error_handler` e apaga o cookie em `SESSION_INVALID`. Os `Cache-Control` manuais da §6.8 não foram escritos: o middleware antecipado na Spec 04 cobre `/api/v1/auth/*`. O caso 16 usa sessões reais (com commit) no banco de testes (a conexão única com rollback não exercita o `FOR UPDATE` entre duas requisições); os registros criados são removidos ao final.
+>
+> **Revisão 4 (2026-10-01) — acesso encerrado não é corrida nem roubo ([Team 03](../../team/completed/SPEC-03-MEMBER-LIFECYCLE-TEAM.md), decisão do usuário):** com o token apresentado já revogado, o refresh confere antes o contexto da sessão (`get_session_context`). Se usuário, vínculo ou empresa não estão mais ativos, responde `401 SESSION_INVALID` direto, sem `REFRESH_RACE` e sem o tratamento de reuso (a desativação de um membro, Team 03, revoga as sessões dele de propósito).
+>
+> **Revisão 5 (2026-10-01) — nova senha provisória encerra a sessão ([Team 05](../../team/completed/SPEC-05-FRONT-ADD-MEMBER-TEAM.md), verificação ponta a ponta; decisão do usuário):** depois de `POST /team/members/{id}/temporary-password`, o refresh do funcionário respondia `409 REFRESH_RACE` por 30 s e depois `401` com o alarme `refresh_token_reuse_detected`, falso (o vínculo continuava ativo; a R4 não se aplicava). O `get_session_context` passa a exigir `users.must_change_password = false`: quem espera trocar a senha provisória não tem sessão (o login só dá a etapa de troca, Spec 14). Nos dois caminhos do refresh: token revogado → `401 SESSION_INVALID` sem alarme; token ainda válido → revogado e `401`. Testes em `test_refresh.py`.
 
 ## 1. Objetivo
 
-Criar o endpoint `POST /api/v1/auth/refresh`, usado em duas situações:
-
-1. **Access token expirado:** o interceptor do frontend recebe `401` e pede um token novo.
-2. **Recarregar a página (F5):** o access token some da memória e o frontend restaura a sessão a partir do cookie.
-
-A cada uso, o refresh token atual é revogado e um novo é emitido (*Refresh Token Rotation*). Se um token já revogado for reapresentado, todas as sessões do usuário são encerradas.
+`POST /api/v1/auth/refresh`, usado quando (1) o access token expira (o interceptor do frontend recebe `401` e pede outro) e (2) a página é recarregada (F5: o token some da memória e o frontend restaura a sessão pelo cookie). A cada uso o refresh token atual é revogado e um novo é emitido (*Refresh Token Rotation*). Token já revogado reapresentado encerra todas as sessões do usuário.
 
 ## 2. Decisão: `/auth/refresh` devolve o `AuthResponse` completo
 
-A RFC previa que o refresh devolvesse só o `access_token`. Esta spec muda o contrato: o refresh devolve o **mesmo `AuthResponse`** do login e do cadastro, com `user` e `company`.
-
-**Motivo:** depois de um F5, o frontend perde tudo o que estava na memória, não só o token. Sem `user` e `company`, ele não teria como mostrar o nome do usuário, o nome do restaurante nem aplicar as permissões do `role`. A alternativa seria um endpoint `GET /auth/me`, o que custaria uma requisição a mais em todo F5.
-
-**Efeito colateral positivo:** o `role` é relido do banco a cada refresh. Se o admin mudar o papel de um funcionário, a mudança vale no próximo refresh (no máximo 15 a 30 minutos), sem exigir novo login.
+A RFC previa só o `access_token`; aqui o refresh devolve o **mesmo `AuthResponse`** do login e do cadastro (`user` e `company`). Motivo: após F5 o frontend perde tudo da memória e sem `user`/`company` não mostraria nome, restaurante nem aplicaria permissões do `role`; a alternativa (`GET /auth/me`) custaria uma requisição a mais em todo F5. Efeito positivo: o `role` é relido do banco a cada refresh (mudança de papel vale no próximo refresh, 15–30 min, sem novo login).
 
 ## 3. Escopo
 
-**Dentro do escopo**
-- Rotação do refresh token.
-- Detecção de reuso com revogação de todas as sessões do usuário.
-- Tolerância a refresh simultâneo em várias abas.
-- Revalidação de usuário, vínculo e empresa a cada refresh.
-- Verificação de `Origin` nas rotas que usam o cookie.
-- Remoção do cookie nas respostas de sessão inválida.
+**Dentro:** rotação do refresh token; detecção de reuso com revogação de todas as sessões do usuário; tolerância a refresh simultâneo em várias abas; revalidação de usuário, vínculo e empresa a cada refresh; verificação de `Origin` nas rotas que usam o cookie; remoção do cookie nas respostas de sessão inválida.
 
-**Fora do escopo**
-- Logout (Spec 07).
-- Interceptor e fila de refresh no frontend (Spec 09).
-- Inicialização da aplicação no F5 (Spec 12).
-- Tela de "sessões ativas" para o usuário encerrar dispositivos (futuro).
-
----
+**Fora:** logout (Spec 07); interceptor e fila de refresh no frontend (Spec 09); inicialização no F5 (Spec 12); tela de "sessões ativas" (futuro).
 
 ## 4. Arquivos afetados
 
-```
-backend/src/modules/auth/
-├── constants.py                 # ALTERAR — REFRESH_REUSE_GRACE_SECONDS
-├── errors.py                    # ALTERAR — session_invalid, refresh_race, origin_not_allowed
-├── dependencies.py              # CRIAR — verify_origin
-├── router.py                    # ALTERAR — POST /refresh
-├── service.py                   # ALTERAR — refresh()
-└── database/
-    └── repository.py            # ALTERAR — consultas com lock e revogação em massa
-```
-
----
+`backend/src/modules/auth/`: `constants.py` (`REFRESH_REUSE_GRACE_SECONDS`), `errors.py` (`session_invalid`, `refresh_race`, `origin_not_allowed`), `dependencies.py` (criar: `verify_origin`), `router.py` (`POST /refresh`), `service.py` (`refresh()`), `database/repository.py` (consultas com lock e revogação em massa).
 
 ## 5. Contrato da API
 
 ### `POST /api/v1/auth/refresh`
 
-**Request:** sem corpo. O refresh token vai no cookie `HttpOnly`, enviado automaticamente pelo navegador.
-
-**Response `200 OK`:** `AuthResponse` (mesmo formato do login), mais `Set-Cookie` com o **novo** refresh token.
-
-**Erros**
+**Request:** sem corpo; o refresh token vai no cookie `HttpOnly`. **Response `200`:** `AuthResponse` (formato do login) + `Set-Cookie` com o **novo** refresh token.
 
 | Status | `code` | Quando | Cookie |
 |--------|--------|--------|--------|
 | `401` | `SESSION_INVALID` | Sem cookie, token desconhecido, expirado, reutilizado, ou usuário/vínculo/empresa desativados | **Removido** |
 | `409` | `REFRESH_RACE` | Token rotacionado há poucos segundos por outra aba | **Mantido** |
-| `403` | `ORIGIN_NOT_ALLOWED` | Header `Origin` presente e fora de `CORS_ORIGINS` | Mantido |
+| `403` | `ORIGIN_NOT_ALLOWED` | `Origin` presente e fora de `CORS_ORIGINS` | Mantido |
 
-Todas as respostas (sucesso e erro) levam `Cache-Control: no-store`, para que nenhum proxy ou cache do navegador guarde tokens.
-
-**O frontend trata assim:**
-- `200` → atualiza token, usuário e empresa na store.
-- `401 SESSION_INVALID` → limpa a store e vai para `/login`.
-- `409 REFRESH_RACE` → espera um instante e tenta o refresh **uma vez** de novo (detalhes na Spec 09).
-
----
+Todas as respostas (sucesso e erro) levam `Cache-Control: no-store`. **Frontend:** `200` → atualiza token, usuário e empresa; `401 SESSION_INVALID` → limpa a store e vai para `/login`; `409 REFRESH_RACE` → espera um instante e tenta **uma vez** de novo (Spec 09).
 
 ## 6. Especificação técnica
 
 ### 6.1. Fluxo do `service.refresh()`
 
-```python
-async def refresh(
-    session: AsyncSession,
-    request: Request,
-    response: Response,
-    device_info: str | None,
-) -> AuthResponse:
-    raw = read_refresh_cookie(request)
-    if not raw:
-        raise session_invalid()
-
-    # 1. Busca com lock de linha: requisições simultâneas com o mesmo token
-    #    esperam a primeira terminar, em vez de rotacionarem em paralelo.
-    token = await repository.get_refresh_token_for_update(session, hash_refresh_token(raw))
-    if token is None:
-        raise session_invalid()
-
-    now = datetime.now(UTC)
-
-    # 2. Token já revogado.
-    if token.revoked_at is not None:
-        if now - token.revoked_at <= timedelta(seconds=REFRESH_REUSE_GRACE_SECONDS):
-            raise refresh_race()
-        await _handle_reuse(session, request, token)
-        raise session_invalid()
-
-    # 3. Token expirado.
-    if token.expires_at <= now:
-        raise session_invalid()
-
-    # 4. Revalida usuário, vínculo e empresa da sessão.
-    context = await repository.get_session_context(session, token.user_id, token.company_id)
-    if context is None:
-        token.revoked_at = now
-        await session.commit()
-        raise session_invalid()
-    user, member, company = context
-
-    # 5. Rotação: revoga o atual e emite um novo, herdando is_persistent.
-    token.revoked_at = now
-    result = await start_session(
-        session, response,
-        user=user, company=company, role=CompanyRole(member.role),
-        persistent=token.is_persistent, device_info=device_info,
-    )
-    await session.commit()
-    return result
-```
+Entrada: `session`, cookie cru (`read_refresh_cookie`), `device_info` (ver R2/R3 para a assinatura final). Passos:
+1. Sem cookie → `session_invalid()`.
+2. `get_refresh_token_for_update(session, hash_refresh_token(raw))` (lock de linha, §6.2); `None` → `session_invalid()`.
+3. **Token revogado:** revogado há ≤ `REFRESH_REUSE_GRACE_SECONDS` → `refresh_race()`; senão `_handle_reuse` + `session_invalid()` (R4: antes disso confere `get_session_context`; contexto inativo → `401` direto, sem race nem reuso).
+4. **Expirado** (`expires_at <= now`) → `session_invalid()`.
+5. `get_session_context(session, token.user_id, token.company_id)`; `None` → `token.revoked_at = now`, `commit`, `session_invalid()`.
+6. **Rotação:** `token.revoked_at = now`; `start_session(..., role=CompanyRole(member.role), persistent=token.is_persistent, device_info=...)` (herda `is_persistent`); `commit`; devolve o `AuthResponse`.
 
 ### 6.2. Lock de linha
 
-```python
-async def get_refresh_token_for_update(
-    session: AsyncSession, token_hash: str
-) -> RefreshToken | None:
-    stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()
-    return await session.scalar(stmt)
-```
-
-Sem o `FOR UPDATE`, duas requisições com o mesmo token poderiam ler "não revogado" ao mesmo tempo e **as duas** emitiriam um token novo. O usuário ficaria com duas sessões válidas saindo de uma só, o que anula a rotação. Com o lock, a segunda requisição espera o commit da primeira e então enxerga o token já revogado.
+`select(RefreshToken).where(token_hash == ...).with_for_update()`. Sem o `FOR UPDATE`, duas requisições com o mesmo token leriam "não revogado" juntas e **ambas** emitiriam token novo (duas sessões de uma só: a rotação seria anulada). Com o lock, a segunda espera o commit da primeira e vê o token revogado.
 
 ### 6.3. Várias abas abertas (`REFRESH_RACE`)
 
-A fila de refresh do frontend (RFC, seção 7.2) resolve o problema **dentro de uma aba**. Mas o cookie é compartilhado entre todas as abas do navegador. Com duas abas abertas, os access tokens das duas expiram juntos, e as duas pedem refresh quase no mesmo instante, com o mesmo cookie.
+A fila de refresh do frontend (RFC §7.2) resolve **dentro de uma aba**; o cookie é compartilhado entre abas, e com duas abertas os access tokens expiram juntos e ambas pedem refresh com o mesmo cookie. Sem tratamento, a segunda seria confundida com reuso e **todas as sessões do usuário cairiam** (frequente na cozinha, com o painel em mais de uma aba).
 
-Sem tratamento, a segunda aba seria confundida com um ataque de reuso, e **todas as sessões do usuário seriam derrubadas**. Na cozinha, com o painel aberto em mais de uma aba ou janela, isso aconteceria com frequência.
-
-**Solução:** uma janela de tolerância.
-
-```python
-# constants.py
-REFRESH_REUSE_GRACE_SECONDS = 30
-```
+**Janela de tolerância:** `REFRESH_REUSE_GRACE_SECONDS = 30` (`constants.py`).
 
 | Token revogado há... | Interpretação | Resposta |
 |----------------------|---------------|----------|
-| Até 30 segundos | Outra aba acabou de rotacionar | `409 REFRESH_RACE`, cookie **mantido** |
-| Mais de 30 segundos | Reuso suspeito (possível roubo) | Revoga tudo, `401 SESSION_INVALID`, cookie removido |
+| Até 30 s | Outra aba acabou de rotacionar | `409 REFRESH_RACE`, cookie **mantido** |
+| Mais de 30 s | Reuso suspeito (possível roubo) | Revoga tudo, `401 SESSION_INVALID`, cookie removido |
 
-**Por que isso funciona:** quando a aba A rotaciona, a resposta dela grava o cookie novo no navegador. A aba B recebe `409`, espera um instante e tenta de novo. Na segunda tentativa, o navegador já envia o cookie novo gravado pela aba A, e o refresh funciona.
-
-**Por que o cookie não é removido no `409`:** nesse momento, o cookie no navegador provavelmente já é o novo, gravado pela aba A. Removê-lo derrubaria a sessão que acabou de ser renovada.
-
-**Por que a janela não abre brecha:** dentro dos 30 segundos, o token revogado não gera token novo, só o `409`. Um atacante com um token roubado não ganha nada nesse intervalo, e depois dele o reuso é detectado normalmente.
+- A aba A grava o cookie novo; a aba B recebe `409`, espera e tenta de novo já com o cookie novo.
+- O cookie **não** é removido no `409`: ele provavelmente já é o novo (da aba A); removê-lo derrubaria a sessão recém-renovada.
+- A janela não abre brecha: dentro de 30 s o token revogado só gera `409`, nunca token novo; depois, o reuso é detectado.
 
 ### 6.4. Reuso detectado
 
-```python
-async def _handle_reuse(session: AsyncSession, request: Request, token: RefreshToken) -> None:
-    await repository.revoke_all_user_tokens(session, token.user_id)
-    await session.commit()
-    logger.warning(
-        "refresh_token_reuse_detected",
-        extra={
-            "user_id": str(token.user_id),
-            "token_id": str(token.id),
-            "device_info": token.device_info,
-            "client_ip": request.headers.get("x-forwarded-for", request.client.host if request.client else None),
-        },
-    )
-```
-
-```python
-async def revoke_all_user_tokens(session: AsyncSession, user_id: uuid.UUID) -> None:
-    await session.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=func.now(), updated_at=func.now())
-    )
-```
-
-- **Encerra todas as sessões do usuário, em todos os dispositivos e empresas.** É a leitura da RFC para "invalidar toda a árvore de tokens". Não há rastreamento de "família" de tokens por sessão, então a medida atinge o usuário inteiro. É mais drástica, mas mais simples e mais segura.
-- **O `commit` acontece antes de lançar o erro.** Sem ele, a revogação seria desfeita junto com a transação quando a exceção subisse.
-- **`updated_at` é atualizado explicitamente.** O `onupdate` do `TimestampMixin` só age quando o ORM atualiza um objeto carregado, não em um `UPDATE` em massa como este (Spec 02, decisão D7).
-- **O log registra o evento, nunca o token.** É o único sinal de que um token pode ter sido roubado, e deve ser fácil de achar nos logs do Render.
+`_handle_reuse`: `revoke_all_user_tokens(session, user_id)` + `commit` **antes** de lançar o erro (senão a exceção desfaz a revogação) + `logger.warning("refresh_token_reuse_detected", extra={user_id, token_id, device_info, client_ip})` (`client_ip` = `X-Forwarded-For` ou IP da conexão). `revoke_all_user_tokens`: `UPDATE refresh_tokens SET revoked_at = now(), updated_at = now() WHERE user_id = :id AND revoked_at IS NULL`.
+- Encerra **todas** as sessões do usuário (todos os dispositivos e empresas): leitura da RFC para "invalidar toda a árvore"; sem rastreio de "família" por sessão, mais drástico, porém simples e seguro.
+- `updated_at` é explícito: o `onupdate` do `TimestampMixin` não age em `UPDATE` em massa (Spec 02, D7).
+- O log registra o evento, **nunca o token**; é o único sinal de roubo e deve ser fácil de achar nos logs do Render.
 
 ### 6.5. Revalidação da sessão
 
-```python
-async def get_session_context(
-    session: AsyncSession, user_id: uuid.UUID, company_id: uuid.UUID
-) -> tuple[User, CompanyMember, Company] | None:
-    stmt = (
-        select(User, CompanyMember, Company)
-        .join(CompanyMember, CompanyMember.user_id == User.id)
-        .join(Company, Company.id == CompanyMember.company_id)
-        .where(
-            User.id == user_id,
-            Company.id == company_id,
-            User.is_active.is_(True),
-            CompanyMember.is_active.is_(True),
-            Company.is_active.is_(True),
-        )
-    )
-    row = (await session.execute(stmt)).first()
-    return (row[0], row[1], row[2]) if row else None
-```
-
-A sessão continua na **mesma empresa** gravada no token (`refresh_tokens.company_id`), e não na "primeira empresa" do login. Assim, quando existir a troca de empresa, o refresh não joga o usuário de volta para a empresa inicial.
+`get_session_context(session, user_id, company_id) -> tuple[User, CompanyMember, Company] | None`: join `User` → `CompanyMember` → `Company`, onde `User.id == user_id`, `Company.id == company_id`, `User.is_active`, `CompanyMember.is_active` e `Company.is_active` verdadeiros (e, desde a R5, `users.must_change_password = false`). A sessão continua na **mesma empresa** do token (`refresh_tokens.company_id`), não na "primeira" do login (a futura troca de empresa não volta ao início).
 
 | Mudança feita pelo admin | Efeito no próximo refresh |
 |--------------------------|---------------------------|
-| Troca o `role` do funcionário | Novo `role` no token e na resposta |
-| Desativa o vínculo do funcionário | `401`, funcionário vai para o login e vê `NO_ACTIVE_COMPANY` |
+| Troca o `role` | Novo `role` no token e na resposta |
+| Desativa o vínculo | `401`; o funcionário vai ao login e vê `NO_ACTIVE_COMPANY` |
 | Desativa a empresa | `401` para todos os usuários da empresa |
-| Desativa a conta do usuário | `401`, e o login mostra `ACCOUNT_DISABLED` |
+| Desativa a conta | `401`; o login mostra `ACCOUNT_DISABLED` |
 
-O refresh responde sempre `401 SESSION_INVALID` nesses casos, sem detalhar o motivo. O frontend manda para o login, e é lá que a mensagem específica aparece.
+O refresh responde sempre `401 SESSION_INVALID` nesses casos, sem detalhar o motivo (a mensagem específica aparece no login).
 
 ### 6.6. Duração da sessão
 
-O token novo recebe um prazo **completo** a partir do refresh (sessão deslizante):
-
-| `is_persistent` | Novo `expires_at` | Efeito |
-|-----------------|-------------------|--------|
-| `true` | Agora + 30 dias | Quem usa o sistema ao menos uma vez a cada 30 dias não precisa fazer login de novo |
-| `false` | Agora + 7 dias | Cookie continua de sessão |
-
-**Alternativa não adotada:** manter o `expires_at` original do login, forçando novo login a cada 7 ou 30 dias mesmo para quem usa todo dia. É mais restritivo, mas atrapalharia a rotina de cozinha. Se a política mudar, basta passar o `expires_at` do token atual para o `start_session` em vez de recalcular.
+O token novo recebe prazo **completo** a partir do refresh (sessão deslizante): `is_persistent = true` → agora + 30 dias (quem usa ao menos 1×/30 dias não refaz login); `false` → agora + 7 dias (cookie continua de sessão). **Alternativa não adotada:** manter o `expires_at` original (novo login a cada 7/30 dias mesmo para quem usa todo dia) atrapalharia a cozinha; se a política mudar, passar o `expires_at` do token atual ao `start_session`.
 
 ### 6.7. Verificação de `Origin` — `src/modules/auth/dependencies.py`
 
-As rotas que dependem só do cookie (`/refresh` e `/logout`) ficam expostas a requisições disparadas por outros sites (CSRF), principalmente com `SameSite=None` (Spec 01, opção A). O CORS impede que o outro site **leia** a resposta, mas não impede que a requisição chegue ao servidor e rotacione o token.
-
-```python
-async def verify_origin(request: Request) -> None:
-    origin = request.headers.get("origin")
-    if origin is not None and origin not in get_settings().cors_origins_list:
-        raise origin_not_allowed()
-```
-
-- Navegadores atuais sempre enviam `Origin` em `POST`. Se ele existe e não é uma origem permitida, a requisição é recusada.
-- Requisições **sem** `Origin` são aceitas. Vêm de ferramentas como `curl`, testes automatizados e o Swagger local, que não carregam cookies de outro site.
-- Aplicado em `/refresh` (esta spec) e `/logout` (Spec 07). Login e cadastro não precisam: eles não usam o cookie para autenticar.
+`/refresh` e `/logout` dependem só do cookie e ficam expostos a requisições de outros sites (CSRF), sobretudo com `SameSite=None` (Spec 01, opção A); o CORS impede **ler** a resposta, não a requisição chegar e rotacionar o token. `verify_origin(request)`: se o header `origin` existe e não está em `get_settings().cors_origins_list` → `origin_not_allowed()`.
+- Navegadores atuais sempre enviam `Origin` em `POST`; sem `Origin` (curl, testes, Swagger local, que não carregam cookie de outro site) é aceito.
+- Aplicado em `/refresh` e `/logout` (Spec 07); login e cadastro não precisam (não autenticam pelo cookie).
 
 ### 6.8. Router
 
-A remoção do cookie precisa ir **na resposta de erro**. O handler de `AppError` (Spec 04) cria uma resposta nova, então o cookie apagado no `response` injetado se perderia. Por isso o `/refresh` monta a resposta de erro ele mesmo:
-
-```python
-@router.post("/refresh", response_model=AuthResponse, dependencies=[Depends(verify_origin)])
-async def refresh(
-    request: Request,
-    response: Response,
-    session: AsyncSession = Depends(get_db),
-):
-    response.headers["Cache-Control"] = "no-store"
-    try:
-        return await service.refresh(session, request, response, get_device_info(request))
-    except AppError as exc:
-        error_response = await app_error_handler(request, exc)
-        error_response.headers["Cache-Control"] = "no-store"
-        if exc.code == "SESSION_INVALID":
-            clear_refresh_cookie(error_response)
-        return error_response
-```
+`POST /refresh` com `response_model=AuthResponse` e `dependencies=[Depends(verify_origin)]`; define `Cache-Control: no-store`; em `AppError`, **monta a resposta de erro ele mesmo** com `app_error_handler(request, exc)` (o handler cria resposta nova; o cookie apagado no `response` injetado se perderia), define `Cache-Control: no-store` e, se `exc.code == "SESSION_INVALID"`, `clear_refresh_cookie(error_response)`.
 
 ### 6.9. Erros — `src/modules/auth/errors.py`
 
-```python
-def session_invalid() -> AppError:
-    return AppError(
-        status.HTTP_401_UNAUTHORIZED,
-        "SESSION_INVALID",
-        "Sua sessão expirou. Faça login novamente.",
-    )
-
-
-def refresh_race() -> AppError:
-    return AppError(
-        status.HTTP_409_CONFLICT,
-        "REFRESH_RACE",
-        "A sessão foi renovada em outra aba. Tente novamente.",
-    )
-
-
-def origin_not_allowed() -> AppError:
-    return AppError(
-        status.HTTP_403_FORBIDDEN,
-        "ORIGIN_NOT_ALLOWED",
-        "Origem da requisição não permitida.",
-    )
-```
-
----
+`session_invalid()` → `401 SESSION_INVALID` "Sua sessão expirou. Faça login novamente."; `refresh_race()` → `409 REFRESH_RACE` "A sessão foi renovada em outra aba. Tente novamente."; `origin_not_allowed()` → `403 ORIGIN_NOT_ALLOWED` "Origem da requisição não permitida.".
 
 ## 7. Critérios de aceite
 
@@ -343,7 +137,7 @@ def origin_not_allowed() -> AppError:
 
 ## 8. Casos de teste
 
-Arquivo: `tests/modules/auth/test_refresh.py`. Mesmo setup das Specs 04 e 05. Para simular o tempo, gravar `revoked_at` e `expires_at` diretamente no banco com valores no passado.
+Arquivo `tests/modules/auth/test_refresh.py`; mesmo setup das Specs 04 e 05. Para simular o tempo, gravar `revoked_at` e `expires_at` direto no banco com valores no passado.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|
