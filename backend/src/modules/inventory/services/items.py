@@ -37,6 +37,7 @@ from src.modules.inventory.database.model import (
     StockMovement,
 )
 from src.modules.inventory.normalization import normalize_name
+from src.modules.inventory.services import supplier_bridge
 from src.modules.inventory.schemas.items import (
     BaseUnit,
     BaseUnitChangeRequest,
@@ -243,6 +244,7 @@ async def create_item(session: AsyncSession, ctx: SecurityContext, payload: Crea
             "item_id": str(item.id),
             "actor_id": str(ctx.user_id),
             "packages": len(payload.packages),
+            "suppliers": len(payload.suppliers),
             "has_initial_balance": payload.initial_stock.quantity > 0,
         },
     )
@@ -260,6 +262,8 @@ async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: Creat
     normalized_name = normalize_name(payload.name)
     normalized_sku = normalize_sku(payload.sku)
     await check_item_uniqueness(session, ctx, normalized_name=normalized_name, normalized_sku=normalized_sku)
+    # Before any write: a missing or inactive supplier leaves nothing to undo (Inventory 58)
+    locked_suppliers = await supplier_bridge.lock_new_item_suppliers(session, ctx, payload.suppliers) if payload.suppliers else {}
 
     display_factor = factor_to_base(payload.unit)
     item = InventoryItem(
@@ -292,6 +296,8 @@ async def stage_item(session: AsyncSession, ctx: SecurityContext, payload: Creat
     packages = await _add_packages(session, ctx, item, payload)
     if has_stock:
         await _add_requested_balance(session, ctx, item, payload, packages)
+    if payload.suppliers:
+        await supplier_bridge.stage_new_item_links(session, ctx, item, payload.suppliers, locked_suppliers)
 
     return item
 
@@ -558,6 +564,25 @@ async def lock_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.U
     return item
 
 
+async def lock_items(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    item_ids: list[uuid.UUID],
+    fields: dict[uuid.UUID, str] | None = None,
+) -> dict[uuid.UUID, InventoryItem]:
+    """Several items locked in one query ordered by id (Inventory 53 §6.2.5): two callers with
+    overlapping sets never wait for each other. A missing id is a 404 carrying the field of the first
+    row that uses it (`fields`)."""
+    rows = await repository.lock_items_by_ids(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
+    found = {item.id: item for item in rows}
+    for item_id in item_ids:
+        if item_id not in found:
+            if fields and item_id in fields:
+                raise errors.item_not_found_at(fields[item_id])
+            raise errors.item_not_found()
+    return found
+
+
 def refuse_semi_prepared(item: InventoryItem) -> None:
     """Status, base unit and packages of a sub-recipe item follow the recipe (Inventory 12 §6.5)."""
     if item.kind == ItemKind.SEMI_PREPARED:
@@ -726,6 +751,9 @@ async def change_base_unit(
     packages = await _add_packages(session, ctx, item, payload)
     if has_stock:
         await _add_requested_balance(session, ctx, item, payload, packages)
+
+    # A price per gram means nothing per milliliter (Inventory 53 D7); the item is locked
+    await supplier_bridge.clear_item_prices(session, ctx, item.id)
 
     await session.commit()
     _log("inventory_item_base_unit_changed", ctx, item.id, from_base=old_base, to_base=new_base.value)

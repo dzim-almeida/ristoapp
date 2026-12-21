@@ -111,7 +111,7 @@ export function usePackageActions() {
   const confirmation = computed<Confirmation | null>(() =>
     pendingDelete.value
       ? {
-          title: `Excluir a embalagem ${pendingDelete.value.package.name}?`,
+          title: `Excluir o fardo ${pendingDelete.value.package.name}?`,
           body: 'Esta ação não pode ser desfeita.',
           confirmLabel: 'Excluir',
           tone: 'danger',
@@ -125,7 +125,7 @@ export function usePackageActions() {
     try {
       const saved = await mutation.mutateAsync(() => inventoryService.setPackageStatus(item.id, current.id, isActive))
       cache.apply(saved as Item)
-      return { notice: `Embalagem ${current.name} ${isActive ? 'reativada' : 'inativada'}.`, tone: 'success' }
+      return { notice: `Fardo ${current.name} ${isActive ? 'reativado' : 'inativado'}.`, tone: 'success' }
     } catch (error) {
       const result = await handle(item, toApiError(error))
       return 'error' in result ? { notice: result.error, tone: 'danger' } : result.outcome
@@ -148,7 +148,7 @@ export function usePackageActions() {
       await mutation.mutateAsync(() => inventoryService.deletePackage(target.item.id, target.package.id))
       pendingDelete.value = null
       await cache.refresh(target.item.id)
-      return { notice: `Embalagem ${target.package.name} excluída.`, tone: 'success' }
+      return { notice: `Fardo ${target.package.name} excluído.`, tone: 'success' }
     } catch (error) {
       const result = await handle(target.item, toApiError(error))
       if ('error' in result) {

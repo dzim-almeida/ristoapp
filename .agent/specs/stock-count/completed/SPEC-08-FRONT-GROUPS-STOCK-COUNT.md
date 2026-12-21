@@ -40,7 +40,7 @@ As três telas dos **grupos de insumos** (lista ordenada e reutilizável, que n�
 | **Papéis e adaptação (`1101:2`)** | Admin: tudo. Estoquista: lista em leitura (sem "Novo grupo" e sem o menu); as rotas de criar e editar o levam à Visão Geral. Tablet: a lista esconde "Rotinas vinculadas" e "Alterado em"; o diálogo ocupa 80% da largura. Celular: as linhas viram cartões (nome, descrição, número de insumos e selo), a busca fica fixa no topo; campos em coluna única; "Salvar" e "Cancelar" fixos no rodapé em largura total; o diálogo vira tela cheia; a ordem muda **só pelas setas**, sem arrastar |
 
 **Sobras e divergências do desenho (registradas):**
-(a) a linha secundária do insumo no desenho é "Bebidas · Garrafa" (categoria e embalagem); o insumo não tem uma "embalagem padrão" como dado, então a tela mostra **"categoria · unidade"** ("Bebidas · un"), a aprovar;
+(a) a linha secundária do insumo no desenho é "Bebidas · Garrafa" (categoria e fardo); o insumo não tem uma "fardo padrão" como dado, então a tela mostra **"categoria · unidade"** ("Bebidas · un"), a aprovar;
 (b) o menu da linha só mostra "Inativar grupo" no frame; "Editar grupo" e "Reativar grupo" vêm da anotação do frame 13 ("Editar, Inativar ou Reativar");
 (c) o breadcrumb do desenho traz o nome do grupo ("... › Bebidas Refrigeradas"); o título é estático (Stock-Count 07, D2): "Início › Contagem › Grupos de Insumos › Editar Grupo", com o nome no título da página;
 (d) "Selecionar os 12 resultados" vale para os resultados carregados (até 100); acima disso o diálogo avisa "Mostrando os 100 primeiros. Refine a busca." (§9.4).
@@ -141,7 +141,7 @@ Salvar com sucesso: criar → vai à lista (ou ao `retorno`) com o aviso "Grupo 
 | D4 | "Criar novo grupo" da rotina volta por `?retorno=` com lista branca de nomes de rota | O formulário da rotina fica guardado em memória pela Stock-Count 09; um destino livre seria redirecionamento aberto |
 | D5 | O estoquista vê a lista sem as colunas "Rotinas vinculadas" e "Alterado em" | Frame 13 (tablet/estoquista): informação de gestão, não de quem conta |
 | D6 | Inativar sem confirmação, "Remover todos" com confirmação | Inativar se desfaz em um clique; remover a lista inteira desfaz o trabalho de ordenar |
-| D7 | A segunda linha do insumo é "categoria · unidade" | O insumo não guarda uma embalagem padrão; "Garrafa" do frame é exemplo |
+| D7 | A segunda linha do insumo é "categoria · unidade" | O insumo não guarda um fardo padrão; "Garrafa" do frame é exemplo |
 | D8 | O filtro de categoria considera só insumos ativos da categoria | É o que o servidor faz (Stock-Count 02 D8) |
 
 ## 12. Ajustes em outras specs e regras

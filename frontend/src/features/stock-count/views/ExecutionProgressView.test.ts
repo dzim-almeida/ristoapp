@@ -83,8 +83,23 @@ describe('ExecutionProgressView', () => {
     expect(wrapper!.get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
     expect(wrapper!.text()).toContain('2 insumos desta contagem também estão em CT-0030')
     expect(wrapper!.findAll('[data-part="group-card"]')).toHaveLength(3)
+    // The section is "Grupos", with groups or not (Stock-Count 41)
+    expect(wrapper!.get('#groups-title').text()).toBe('Grupos')
+    expect(wrapper!.text()).not.toContain('Categorias')
     expect(button('Enviar contagem')!.attributes()).not.toHaveProperty('disabled')
     expect(wrapper!.find('[data-part="status-banner"]').exists()).toBe(false)
+  })
+
+  it('keeps the primary action in the bar at the foot of the page, with what is left to send (UI 18)', async () => {
+    // case 47
+    await mountView(executionInProgress({ responsible: SELF }))
+
+    const bar = wrapper!.get('[data-part="primary-action"]')
+    expect(bar.classes()).toEqual(expect.arrayContaining(['sticky', 'bottom-4']))
+    expect(bar.get('[data-part="submit-missing"]').text()).toBe('Faltam 8 insumos para enviar a contagem.')
+    expect(bar.findAll('button').map((node) => node.text())).toEqual(['Enviar contagem'])
+    // not in the header any more
+    expect(wrapper!.get('header').find('[data-part="primary-action"]').exists()).toBe(false)
   })
 
   it('submits without pending items', async () => {

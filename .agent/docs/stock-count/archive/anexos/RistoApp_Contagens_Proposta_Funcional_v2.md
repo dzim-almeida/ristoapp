@@ -31,7 +31,7 @@ O problema central é a diferença entre o que o sistema registra e o que existe
 ### 1.1 Objetivos
 
 - Permitir inventários periódicos e extraordinários sem planilhas paralelas.
-- Facilitar a conferência de insumos em diferentes unidades, embalagens e formas de armazenamento.
+- Facilitar a conferência de insumos em diferentes unidades, fardos e formas de armazenamento.
 - Preservar a autoria, a composição histórica, o progresso e as evidências de cada operação.
 - Identificar divergências físicas e estimar seu valor sem presumir desperdício ou fraude.
 - Corrigir saldos de maneira rastreável, sem romper lotes, reservas, separações ou o tratamento das vendas.
@@ -73,7 +73,7 @@ Os PDFs originais encerram o fluxo com o registro histórico sem movimentar Esto
 
 | Módulo | Responsabilidade existente documentada | Aplicação em Contagens |
 |---|---|---|
-| Inventory | Catálogo, categorias, SKU, embalagens, unidades, custos, saldos, lotes, porções, reservas e separações. | Reutilizar dados e regras; Inventory continua dono do saldo e das alocações. |
+| Inventory | Catálogo, categorias, SKU, fardos, unidades, custos, saldos, lotes, porções, reservas e separações. | Reutilizar dados e regras; Inventory continua dono do saldo e das alocações. |
 | Transactions | Livro-razão imutável, ajustes, custos e estornos. Motor residente no Inventory. | Gerar `stock_adjustment` com origem e referência da execução; não criar outro livro. |
 | Production | OPs, reservas e consumo/produção de semi-preparados. | Conferir existência física e identificar OPs comprometidas; nunca cancelar OP automaticamente. |
 | Recipes | Fichas técnicas e sub-receitas associadas a insumos semi-preparados. | Contar os insumos físicos existentes, não fichas ou ingredientes virtuais da composição. |
@@ -169,7 +169,7 @@ A contagem cega é recomendada como padrão. A modalidade aberta pode ser escolh
 
 ### RF-06 — Medições físicas
 
-Aceitar múltiplas parcelas de mercadoria distintas, quantidades não negativas, unidades compatíveis, embalagens cadastradas e, quando aplicável, lote, porção e saldo sem lote. Usar conversões e precisão do Inventory; guardar quantidade digitada, unidade, fator aplicado, equivalente na base e autor/data. Não inferir conversão entre grandezas sem equivalência explícita. Quantidades em g/ml respeitam a precisão vigente do motor; valores não representáveis devem ser recusados ou tratados por regra expressa no acordo, sem arredondamento silencioso.
+Aceitar múltiplas parcelas de mercadoria distintas, quantidades não negativas, unidades compatíveis, fardos cadastradas e, quando aplicável, lote, porção e saldo sem lote. Usar conversões e precisão do Inventory; guardar quantidade digitada, unidade, fator aplicado, equivalente na base e autor/data. Não inferir conversão entre grandezas sem equivalência explícita. Quantidades em g/ml respeitam a precisão vigente do motor; valores não representáveis devem ser recusados ou tratados por regra expressa no acordo, sem arredondamento silencioso.
 
 | Exemplo: mussarela | Equivalente |
 |---|---:|
@@ -419,8 +419,8 @@ Cardinalidades representam o modelo lógico, não FKs obrigatórias entre módul
 | Inativar | Impedir novas inclusões; sinalizar execução aberta e exigir resolução antes da aprovação. |
 | Excluir | Proteger registros históricos, observando restrição existente a insumos recém-criados. Decidir entre impedir exclusão quando referenciado ou preservar referência histórica por snapshot seguro; não excluir em cascata resultados de Contagens. |
 | Trocar unidade base | A regra atual é restrita a recém-criados; acrescentar proteção para contagens abertas/históricas incompatíveis. Não reinterpretar quantidade antiga na nova grandeza. |
-| Alterar fator de embalagem | Preservar fator histórico; verificar compatibilidade da rodada aberta e solicitar revisão quando necessário. |
-| Inativar/excluir embalagem | Não perder evidência histórica; respeitar proteção de uso e snapshot do fator. |
+| Alterar fator de fardo | Preservar fator histórico; verificar compatibilidade da rodada aberta e solicitar revisão quando necessário. |
+| Inativar/excluir fardo | Não perder evidência histórica; respeitar proteção de uso e snapshot do fator. |
 | Criar novo insumo ou semi-preparado | Não exigir grupo; seleção geral futura inclui itens elegíveis. |
 
 ## 8. Cargos e permissões
@@ -523,7 +523,7 @@ flowchart TD
 | Avulsa | Seleção direta por itens/categorias/grupos/geral, responsável, modalidade e revisão. |
 | Detalhes | Configuração, ocorrência prevista/ativa, responsável, histórico. |
 | Progresso | Itens únicos, grupos, estados, pendências, conflitos, recontagens, sincronização e envio. |
-| Medição | Quantidades múltiplas, unidades/embalagens, componentes de lote, zero explícito, feedback de gravação. |
+| Medição | Quantidades múltiplas, unidades/fardos, componentes de lote, zero explícito, feedback de gravação. |
 | Conferência | Esperado/físico, faltas/sobras, custos, causas, conflitos, exclusões, pendências de vendas, solicitar recontagem e aprovar. |
 | Resultado | Histórico imutável, cobertura, valores, documentos de origem e ações autorizadas de correção. |
 
@@ -541,7 +541,7 @@ A V1 é dividida em dois lotes internos. O núcleo operacional pode ser desenvol
 | Contagens avulsas | Sim | | |
 | Responsável, autoria e permissões | Sim | | |
 | Contagem cega/aberta | Sim | | |
-| Unidades, embalagens e medições múltiplas | Sim | | |
+| Unidades, fardos e medições múltiplas | Sim | | |
 | Contagem física discriminada por lote/porção | Sim | | |
 | Salvamento automático e conflitos de edição | Sim | | |
 | Progresso, histórico, cancelamento e exclusão justificada | Sim | | |
@@ -611,7 +611,7 @@ Os cenários abaixo são requisitos de verificação futura, não testes já exe
 | T11 | Vencido ou lote desconhecido | Preservar indisponibilidade/validade; não inventar lote; tratar pendência. |
 | T12 | Estorno com consumo posterior | Bloquear se inviável; preservar histórico e orientar contagem corretiva. |
 | T13 | Editar rotina/grupo com execução aberta | Composição e instruções já congeladas não mudam. |
-| T14 | Alterar fator de embalagem após medição | Histórico conserva fator original; rodada aberta revalidada. |
+| T14 | Alterar fator de fardo após medição | Histórico conserva fator original; rodada aberta revalidada. |
 | T15 | Aprovação confirmada e resposta perdida | Reenvio não duplica ajustes; cliente recupera estado real. |
 | T16 | Estoquista tenta aprovar via API | Recusa de autorização sem efeitos. |
 | T17 | Responsável desativado | Preservar autoria; exigir substituição autorizada. |

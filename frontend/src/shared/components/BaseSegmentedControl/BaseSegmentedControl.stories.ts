@@ -57,7 +57,7 @@ export const LongLabel = story(
   {
     options: [
       { value: 'unit', label: 'Preço por Caixa de papelão com 24 unidades de 1 kg' },
-      { value: 'total', label: 'Valor total das embalagens' },
+      { value: 'total', label: 'Valor total dos fardos' },
     ],
     modelValue: 'unit',
     legend: 'Forma do custo',

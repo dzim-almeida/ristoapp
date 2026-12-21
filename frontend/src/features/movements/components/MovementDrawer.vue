@@ -24,6 +24,7 @@ import {
 import { DRAWER_DESCRIPTION, DRAWER_NOTICE, NOTES_MAX, REASON_MAX, RECEIVED_HINT, ROLE_LABELS } from '../constants'
 import { useCreateMovement, type MovementFeedback } from '../composables/useCreateMovement'
 import { useItemSearch } from '../composables/useItemSearch'
+import { useItemSuppliers } from '../composables/useItemSuppliers'
 import { useMovementForm } from '../composables/useMovementForm'
 import { useMovementItem } from '../composables/useMovementItem'
 import {
@@ -42,6 +43,7 @@ import type { Movement, Unit } from '../types'
 import MovementCostSection from './MovementCostSection.vue'
 import MovementItemSummary from './MovementItemSummary.vue'
 import MovementQuantityField from './MovementQuantityField.vue'
+import MovementSupplierField from './MovementSupplierField.vue'
 
 // "Nova movimentação" (Transactions 21): Entrada, Saída, Perda and Ajuste, one drawer (D1)
 const open = defineModel<boolean>('open', { required: true })
@@ -91,6 +93,9 @@ const form = useMovementForm({
     // The package is gone or inactive: back to the stock unit (Transactions 09 §10), before the
     // server errors are kept, since a changed field drops its own server error
     if (feedback.dropPackage) backToStockUnit()
+    // The supplier is gone, inactive or unlinked: "Sem fornecedor" before the errors are kept, for the same reason
+    if (feedback.dropSupplier) set('supplierId', null)
+    if (feedback.reloadSuppliers) void suppliers.query.refetch()
     alert.value = feedback.alert
     alertLinksLots.value = feedback.semiLots
     serverErrors.value = feedback.fields
@@ -139,12 +144,18 @@ function chooseItem(option: ComboboxOption | null): void {
   set('unit', null)
   set('packageId', null)
   set('quantity', null)
+  set('supplierId', null)
 }
 
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
 const purchase = computed(() => isPurchaseKind(values.value))
 const increase = computed(() => isIncreaseAdjustment(values.value))
 const withCost = computed(() => hasCost(values.value))
+
+// --- supplier of the Entrada (Transactions 23): only the active ones linked to the item -----------
+const suppliers = useItemSuppliers(itemId, computed(() => purchase.value && !isSemiPrepared.value))
+const showSupplier = computed(() => purchase.value && itemId.value !== null && !isSemiPrepared.value)
+const chosenSupplier = computed(() => suppliers.active.value.find((row) => row.supplier.id === values.value.supplierId) ?? null)
 
 // The four kinds as cards, in the order of the screen (Transactions 21 §10.1; Figma "Nova Movimentação")
 const KIND_CARDS: { value: MovementKind; title: string; description: string; tone: IconTileTone; icon: Component }[] = [
@@ -180,6 +191,7 @@ function chooseKind(next: string): void {
   set('costMode', 'unit_price')
   set('cost', null)
   set('quantity', null)
+  set('supplierId', null)
   if (item.value && (kind !== 'purchase' || values.value.unit === null)) set('unit', item.value.unit)
 }
 
@@ -312,6 +324,20 @@ const responsible = computed(() => ({
         />
       </section>
 
+      <section v-if="showSupplier" class="flex flex-col gap-3">
+        <MovementSupplierField
+          :item-id="itemId as string"
+          :suppliers="suppliers.active.value"
+          :loading="suppliers.query.isPending.value"
+          :failed="suppliers.query.isError.value"
+          :model-value="values.supplierId"
+          :disabled="blocked || isPending"
+          :error="message('supplierId')"
+          @update:model-value="(value) => set('supplierId', value)"
+          @retry="suppliers.query.refetch()"
+        />
+      </section>
+
       <section v-if="withCost" class="flex flex-col gap-3">
         <MovementCostSection
           :kind="values.kind"
@@ -324,6 +350,7 @@ const responsible = computed(() => ({
           :cost="values.cost"
           :disabled="blocked"
           :error="message('cost')"
+          :supplier="chosenSupplier"
           @update:cost="(value) => set('cost', value)"
           @update:cost-mode="(mode) => set('costMode', mode)"
         />

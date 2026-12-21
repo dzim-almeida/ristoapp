@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BOX, ITEM_ID, OLD_BUNDLE } from '../fixtures'
+import { BOX, ITEM_ID, OLD_BUNDLE, SUPPLIER_ID } from '../fixtures'
 import {
   localDateTime,
   movementFormDefaults,
@@ -111,15 +111,15 @@ describe('movement form schema', () => {
     const byPackage = (overrides: Partial<MovementFormValues>) =>
       values({ unit: null, packageId: BOX.id, cost: '1080', ...overrides })
     expect(errors(byPackage({ quantity: '1.5' }))).toEqual({
-      quantity: 'Informe a quantidade de embalagens sem casas decimais.',
+      quantity: 'Informe a quantidade de fardos sem casas decimais.',
     })
     expect(errors(byPackage({ packageId: JAR.id, quantity: '3' }))).toEqual({
-      quantity: 'Com esta embalagem, a quantidade não fecha num valor exato do estoque. Lance pela unidade.',
+      quantity: 'Com este fardo, a quantidade não fecha num valor exato do estoque. Lance pela unidade.',
     })
     expect(errors(byPackage({ packageId: OLD_BUNDLE.id, quantity: '1' }))).toEqual({
-      packageId: 'Escolha a unidade ou a embalagem.',
+      packageId: 'Escolha a unidade ou o fardo.',
     })
-    expect(errors(byPackage({ packageId: null, quantity: '1' }))).toEqual({ unit: 'Escolha a unidade ou a embalagem.' })
+    expect(errors(byPackage({ packageId: null, quantity: '1' }))).toEqual({ unit: 'Escolha a unidade ou o fardo.' })
     expect(errors(byPackage({ quantity: '2' }))).toEqual({})
   })
 
@@ -131,5 +131,32 @@ describe('movement form schema', () => {
     expect(byPackage).not.toHaveProperty('unit')
     expect(byUnit).toMatchObject({ unit: 'kg' })
     expect(byUnit).not.toHaveProperty('package_id')
+  })
+})
+
+describe('movement form · supplier of the Entrada (Transactions 23)', () => {
+  const NOW = new Date(2026, 11, 3, 14, 20)
+
+  it('4: the defaults start without a supplier', () => {
+    expect(movementFormDefaults(NOW).supplierId).toBeNull()
+  })
+
+  it('5: an Entrada with a supplier sends supplier_id', () => {
+    expect(toCreateMovementPayload(values({ supplierId: SUPPLIER_ID }))).toMatchObject({ movement_type: 'purchase', supplier_id: SUPPLIER_ID })
+  })
+
+  it('6: an Entrada without a supplier sends the body of today, without the key', () => {
+    expect(toCreateMovementPayload(values())).not.toHaveProperty('supplier_id')
+  })
+
+  it('7: Saída, Perda and Ajuste never send supplier_id', () => {
+    for (const kind of ['production_use', 'waste', 'stock_adjustment'] as const) {
+      const payload = toCreateMovementPayload(values({ kind, supplierId: SUPPLIER_ID, reason: 'Conferência do estoque' }))
+      expect(payload).not.toHaveProperty('supplier_id')
+    }
+  })
+
+  it('8: the schema has no rule about the supplier (the API checks the link)', () => {
+    expect(errors(values({ supplierId: SUPPLIER_ID }))).toEqual({})
   })
 })

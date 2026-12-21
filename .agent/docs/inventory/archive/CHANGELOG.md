@@ -2,6 +2,103 @@
 
 Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/tools/rotate_changelogs.py`, da mais nova para a mais antiga.
 
+## 2026-12-12 — Inventory 46: grupos de insumos (backend)
+**Módulos afetados:** inventory (backend)
+### Adicionado
+- Tabelas `inventory_groups` (nome único sem acento e sem maiúsculas, `is_system` com um por empresa) e `inventory_group_categories` (vínculo N:N grupo ↔ categoria, `CASCADE` dos dois lados); `inventory_items.group_id`, ainda nulo; tipo `group` na auditoria.
+- Migração `097ca7dd5579` com os dados: um grupo por categoria de insumo comprado; o grupo de sistema **Produção** para os produzidos, que passam à categoria de estoque com o nome da categoria da sub-receita (criada se faltar); um vínculo por par em uso; "Semi-preparados" vazia excluída; "Produção" de insumo comprado vira o grupo "Produção (comprados)". O `downgrade` recusa quando há auditoria de grupo.
+- Rotas `GET /groups`, `GET /groups/options`, `GET /groups/{id}` (todos os papéis) e `POST`/`PATCH`/`DELETE /groups`, `POST /groups/{id}/categories` (criar e vincular, ou vincular existente, inclusive inativa) e `DELETE /groups/{id}/categories/{category_id}` (só admin). Limites de 10 grupos (trava por empresa) e 15 categorias por grupo (`FOR UPDATE` no grupo); "Produção" reservado; grupo de sistema travado; auditoria de cada escrita.
+### Alterado
+- `services/categories.py`: `insert_category` extraído de `create_category` (sem mudança de comportamento das rotas de categoria).
+### Decisões
+- Caso 53 testado com a troca de categoria de um insumo já no grupo (Revisão 2 da spec): o `INSERT` esperaria a trava do grupo.
+
+## 2026-12-10 — Revisão de nomenclatura: "Comprados" e "Produzidos" ([ADR-002](../adr/ADR-002-NOMENCLATURA-DE-INSUMOS-E-FICHAS.md)) e Inventory 44
+**Módulos afetados:** inventory (frontend e backend), production, sales, movements
+### Alterado
+- O seletor e o filtro de tipo passam de "Insumo bruto" / "Insumo semi-preparado" para **"Comprados"** / **"Produzidos"**; selos e textos "Semi-preparado" viram "Produzido" (estoque, vendas, movimentações, lotes). Identificadores e URLs (`?tipo=bruto`, `?tipo=semi-preparado`) não mudam.
+- Tabela de lotes do insumo: coluna "Lote / Fabricação" vira "Lote".
+### Adicionado
+- Inventory 45 (backend): mensagens de erro com o vocabulário novo ("insumos comprados", "produzidos", "produção"); códigos e contrato não mudam. Vale também para `sales`, `tech-spec` (`recipes`) e `production`.
+- Inventory 44 (backend): `GET /inventory/lots?exclude_depleted=true` deixa os lotes de saldo zero fora da página e do total. O padrão da API não muda.
+
+## 2026-12-10 — Merge da `develop` (importação de insumos) na série da contagem
+**Módulos afetados:** inventory (backend, frontend e docs), sales (frontend)
+### Corrigido
+- `is_below_minimum` aceita limite pendente (`None`): com um insumo importado sem mínimo, o resumo do Estoque respondia 500. Insumo com limites pendentes nunca conta como abaixo do mínimo (F12 e Inventory 43).
+### Alterado
+- Revisão de merge do Alembic `a5ec30c7b330`, sem operações: junta a head da importação (`e41b9ac7026d`) e a da série da contagem (`c8c1681ad041`).
+- A spec dos limites pendentes passa a ser a Inventory 43 (o 27 já era das leituras para contagens).
+- Visão Geral: o aviso de limites pendentes fica acima da faixa da última contagem. O lembrete de saldo de vendas continua fora (Inventory 32), e o cozinheiro não vê o aviso (não busca o resumo).
+- Vendas: a prévia e o resultado seguem sem mínimo, nível nem falta (Sales 20 e 21). Os ajustes da `develop` para mínimo pendente nesses campos saem junto com eles, e `BelowMinimumTable.vue` continua removido.
+
+## 2026-12-11 — Confirmação de nova categoria na importação de insumos
+
+- A prévia exibe os nomes de categorias com inicial maiúscula e reconhece grafias equivalentes em qualquer caixa.
+- A ação Criar categoria abre uma confirmação com o nome formatado e atualiza a prévia após o cadastro.
+
+## 2026-12-10 — Conferência antes de confirmar a importação
+
+- A confirmação pede uma nova prévia se o cadastro de categorias mudar o vínculo de um insumo depois da conferência.
+
+## 2026-12-11 — Fator de Correção na importação de insumos
+
+- O modelo, a associação de colunas e a prévia incluem o Fator de Correção. Quando ausente, o cadastro usa 1,00.
+
+## 2026-12-10 — Precisão numérica na importação Excel
+
+- Remove resíduos de ponto flutuante das células numéricas, mantendo a validação de casas decimais e o texto informado na planilha.
+
+## 2026-12-09 — Categorias na importação de insumos
+
+- A prévia reconhece categorias ativas com grafia equivalente, sugere criar ou reativar as demais e pode ser atualizada após o ajuste.
+- A prévia mostra o campo e o motivo da validação em português, incluindo nome longo e limites de estoque inválidos.
+- Insumos em unidades (un) exigem números inteiros no mínimo, máximo e saldo inicial da planilha.
+
+## 2026-12-03 — Conferência de importação de insumos
+
+- Removido o passo a passo. A prévia usa o rodapé padrão e exibe 20 linhas por página.
+- A seleção em lote prioriza insumos com limites pendentes. O cadastro confirmado volta automaticamente para a Visão Geral do Estoque.
+
+## 2026-12-02 — Limites de estoque pendentes na importação (Inventory 43)
+**Módulos afetados:** inventory, sales e recipes
+### Alterado
+- Mínimo e máximo ausentes deixam de bloquear a importação. A prévia mostra as pendências e o Estoque oferece um aviso com acesso à lista filtrada.
+- A lista, os indicadores, Vendas e Fichas Técnicas passam a reconhecer o estado de limites pendentes.
+
+## 2026-12-02 — Padronização da importação de insumos
+**Módulo afetado:** inventory (frontend)
+### Alterado
+- Envio de CSV e Excel por seletor ou arraste, com leitura automática, cartão do arquivo e opção de troca no padrão de Vendas.
+- Seletores do sistema para associar colunas e prévia paginada com situação por linha, valores de estoque e contador da seleção.
+
+## 2026-12-01 — Importação de insumos CSV e Excel
+**Módulos afetados:** inventory, core (leitor tabular), sales (adaptador do leitor)
+### Adicionado
+- Modelo CSV e rotas de prévia e confirmação para Admin e Estoquista; associação manual de colunas, indicação de linhas inválidas/repetidas e seleção das válidas.
+- Confirmação relê e valida arquivo e colunas e grava os insumos selecionados em uma transação; cadastro existente gera auditoria e saldo inicial com custo.
+- Nova página em Estoque e instruções em `frontend/src/features/inventory/IMPORTACAO.md`.
+### Alterado
+- Leitura de CSV/XLSX extraída de vendas para `core/tabular.py`, mantendo o adaptador do módulo de vendas.
+
+## 2026-12-07 — Inventory 42, Revisão 4: a guarda do código digitado também no aparelho
+
+**Módulos afetados:** operational (backend), inventory (docs)
+
+### Alterado
+- `GET /operational/inventory/lots/by-code` responde sempre 403 `FORBIDDEN_ROLE` (código digitado é só do admin e o aparelho nunca é admin). `GET /operational/inventory/labels` com `code` responde 403; com `lot_id` e porção (QR) segue 200.
+
+## 2026-12-07 — Inventory 42, Revisão 3: o código digitado é só do admin, no servidor e no aparelho
+
+**Módulos afetados:** inventory (backend e frontend)
+
+### Alterado
+- `GET /inventory/labels/by-code` com `code` e `GET /inventory/lots/by-code`: só o admin (decisão 168). Estoquista e cozinheiro recebem 403 `FORBIDDEN_ROLE`, sem dado. O admin recebe o mesmo de antes. A leitura por `lot_id` e porção segue aberta a todos.
+- Aparelho: o `DeviceLabelReadingDialog` lê só pela câmera (sai a aba "Digitar código").
+
+### Removido
+- `lookup` e `findLot` do `useDeviceLabelReading`, a prop `mode` do `DeviceReadList` e as props `device` e `included` do `LabelCodeLookup` (só o aparelho as usava).
+
 ## 2026-12-07 — Operational 13: Insumos no aparelho, perda pela linha e leitura só de baixa
 
 **Módulos afetados:** inventory (frontend), transactions (frontend: rota e tela de Movimentações do aparelho saíram)
@@ -228,7 +325,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ## 2026-11-25 — Inventory 27 Leituras para contagens
 **Módulos afetados:** inventory (backend), stock-count
 ### Adicionado
-- `public.py`: `get_stock_markers` (marcador do livro-razão, `entry_number` da última linha, com o saldo e o custo médio da mesma linha, numa consulta; `(0, 0, None)` sem lançamentos; inativos incluídos), `get_item_packages` (embalagens ativas e inativas por nome) e `list_active_item_ids` (ativos, por categoria e nome, com `limit` e filtro de categorias), com os DTOs `StockMarker` e `ItemPackageInfo`. Só leitura, sem trava e sem `commit`. Implementação em `services/count_reads.py`.
+- `public.py`: `get_stock_markers` (marcador do livro-razão, `entry_number` da última linha, com o saldo e o custo médio da mesma linha, numa consulta; `(0, 0, None)` sem lançamentos; inativos incluídos), `get_item_packages` (fardos ativas e inativas por nome) e `list_active_item_ids` (ativos, por categoria e nome, com `limit` e filtro de categorias), com os DTOs `StockMarker` e `ItemPackageInfo`. Só leitura, sem trava e sem `commit`. Implementação em `services/count_reads.py`.
 ### Alterado
 - `StockItemInfo` ganha `sku` (no fim do dataclass).
 
@@ -421,7 +518,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Campo "Fator de correção padrão (FC)" no cadastro e na edição (padrão 1,00; de 1,00 a 99,99; 2 casas), enviado como `correction_factor`; histórico "Fator de correção alterado de 1,00 para 1,15".
 - `useRecipeByItem` e `inventoryService.getRecipeByItem` (`GET /recipes/recipes/by-item/{id}`; `404` lido como "sem ficha"): linha "Custo teórico da ficha" sob os cards do detalhe (não para o cozinheiro) e o link "Ver ficha técnica".
 ### Alterado
-- Detalhe do insumo semi-preparado: nome desabilitado ("Nome definido pela ficha técnica."), sem o botão "Ações", embalagens trocadas pelo texto da spec; o `PATCH` nunca leva `name`. Menu da linha só com "Ver detalhes".
+- Detalhe do insumo semi-preparado: nome desabilitado ("Nome definido pela ficha técnica."), sem o botão "Ações", fardos trocadas pelo texto da spec; o `PATCH` nunca leva `name`. Menu da linha só com "Ver detalhes".
 - Exclusão recusada com `ITEM_IN_USE`: a mensagem da API no diálogo e o botão "Inativar". `SEMI_PREPARED_MANAGED_BY_RECIPE` mostra a mensagem e recarrega o insumo.
 - Modal "Nova Movimentação": com insumo semi-preparado, o cartão "Entrada" fica desabilitado com a dica e uma Entrada marcada passa para "Saída"; `SEMI_PREPARED_PURCHASE_NOT_ALLOWED` vai para o aviso do topo.
 - Schemas do item (lista, detalhe e o do modal) exigem `kind` e `correction_factor`; `inventoryKeys.summary(kind)` e `inventoryKeys.recipeByItem(itemId)`.
@@ -491,7 +588,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ### Verificado
 - Migração no banco do compose: `upgrade` → `downgrade -1` → `upgrade` com dois insumos (um em cada regra): depois do `downgrade`, os dois em `moving_average` e o `CHECK` de volta; depois do `upgrade`, coluna e `CHECK` ausentes; `alembic check` sem diferença.
 ### Incidente
-- Na primeira tentativa, o `upgrade` falhou (nome do `CHECK` com o prefixo duplicado pela convenção; corrigido com `op.f`) e a cadeia de comandos seguiu para o `downgrade -1` a partir da `405ad29d39af`: **os insumos, embalagens e lançamentos do banco local do compose foram apagados** (9 insumos e 8 lançamentos de teste; categorias, usuários e auditoria ficaram). O esquema foi refeito com `upgrade`. Aprendizado em [`_shared/learn`](../../_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md).
+- Na primeira tentativa, o `upgrade` falhou (nome do `CHECK` com o prefixo duplicado pela convenção; corrigido com `op.f`) e a cadeia de comandos seguiu para o `downgrade -1` a partir da `405ad29d39af`: **os insumos, fardos e lançamentos do banco local do compose foram apagados** (9 insumos e 8 lançamentos de teste; categorias, usuários e auditoria ficaram). O esquema foi refeito com `upgrade`. Aprendizado em [`_shared/learn`](../../_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md).
 
 ## 2026-10-08 — Inventory 05 Revisão 3 e Inventory 06 Revisão 3 (cards, filtros e inativos)
 **Módulos afetados:** inventory, team (filtros), components (`BaseStatCard`, `BaseSelect`, `BaseInput`)
@@ -505,13 +602,13 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Rodada final das correções do dia (Inventory 05 a 08, Team 04, UI-01/04/05): `vue-tsc` e `eslint` sem erros; Vitest com 898 testes, todos verdes depois de ajustar o texto "Voltar para Estoque" no teste do cadastro. O `route.test.ts` passou de 10 s uma vez com a suíte inteira (compila as páginas sob demanda) e passa sozinho.
 - Sem verificação no navegador nesta rodada: o painel do navegador do agente ficou oculto.
 
-## 2026-10-08 — Inventory 08 Revisões 3 a 6 (cards, nível, embalagens, campos decimais e botão de voltar)
+## 2026-10-08 — Inventory 08 Revisões 3 a 6 (cards, nível, fardos, campos decimais e botão de voltar)
 **Módulos afetados:** inventory, components (`BaseStatCard`)
 ### Alterado
 - Detalhe do insumo: três cards do mesmo componente e da mesma altura (Saldo, custo da regra com "/ kg" como sufixo, Valor em estoque); o selo de Nível vai para o cabeçalho, ao lado do nome.
 ### Corrigido
-- Linha da embalagem no detalhe: "contém 1,2 kg = 1.200 g no estoque", sem o "·" e com um espaço entre cada palavra (Revisão 4).
-- Estoque mínimo, Estoque máximo e a Quantidade de editar embalagem abriam vazios no detalhe (Revisão 5; causa no `BaseDecimalInput`).
+- Linha do fardo no detalhe: "contém 1,2 kg = 1.200 g no estoque", sem o "·" e com um espaço entre cada palavra (Revisão 4).
+- Estoque mínimo, Estoque máximo e a Quantidade de editar fardo abriam vazios no detalhe (Revisão 5; causa no `BaseDecimalInput`).
 - "Voltar para Estoque" em todas as telas do inventory (detalhe e troca de unidade base usavam "Voltar para Visão Geral"); a story da Visão Geral quebrava ao voltar de um filtro por falta da rota do detalhe (Revisão 6).
 
 ## 2026-10-08 — Inventory 06 Revisão 2 ("Voltar para Estoque" nas Categorias)
@@ -519,7 +616,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ### Adicionado
 - Categorias de Insumo: botão "Voltar para Estoque" quando a tela foi aberta a partir do módulo Estoque (`history.state.back`); volta para a mesma página, com os filtros. Sem botão quando aberta pelo endereço ou de outro módulo.
 
-## 2026-10-08 — Inventory 07 Revisões 3 a 6 (seções "Dados do Insumo", "Estoque & Valoração" e embalagens)
+## 2026-10-08 — Inventory 07 Revisões 3 a 6 (seções "Dados do Insumo", "Estoque & Valoração" e fardos)
 **Módulos afetados:** inventory (cadastro e detalhe), components (`BaseSelect`)
 ### Alterado
 - Rótulo "SKU / código interno (opcional)".
@@ -527,7 +624,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Cartões do Método de valoração (cadastro e detalhe) sem o espaço vazio acima do título (UI-04 Revisão 4).
 - Seção "Estoque & Valoração" (Revisão 4): valoração no topo como antes; Estoque inicial, Unidade (estreita) e Custo inicial com a forma do custo ao lado, tudo numa linha a partir de 1024 px; mínimo e máximo embaixo, como antes. A dica do custo some enquanto o Estoque inicial mostra erro, para não repetir a mesma mensagem lado a lado. Sem unidade de medida, Estoque inicial, Custo inicial, a forma do custo, Estoque mínimo e Estoque máximo ficam bloqueados, com a dica "Escolha a unidade de medida para informar o estoque e o custo."
 - Níveis de estoque (Revisão 5): o alerta fixo vira o `StockLevelScale`, com os 5 selos e as faixas calculadas do mínimo e do máximo; vale para cadastro, detalhe e troca de unidade base. O selo "Sem estoque" fica vermelho sólido em todas as telas (lista, filtros, detalhe e régua).
-- Embalagens do cadastro sem numeração: sem o número à esquerda e com o rótulo "Nome da embalagem"; os campos ocupam a linha em proporção (3:2:2, prévia 2) em vez de larguras fixas; a ajuda do peso drenado sai da seção (Revisão 6).
+- Fardos do cadastro sem numeração: sem o número à esquerda e com o rótulo "Nome do fardo"; os campos ocupam a linha em proporção (3:2:2, prévia 2) em vez de larguras fixas; a ajuda do peso drenado sai da seção (Revisão 6).
 ### Verificado
 - `item-form.test.ts` (23) e `BaseSelect.test.ts` (9).
 - No Storybook (cadastro): a lista mostra "Nova categoria" depois de um separador, em `rgb(212, 5, 5)`; Enter nela abre o diálogo "Nova Categoria" com o foco no nome.
@@ -539,7 +636,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - V2: "Milho em conserva", Lata 1,2 kg, 10 latas, R$ 129,00 → 12 kg, R$ 129,00, custo médio R$ 10,75/kg na lista; 12.000 g no livro-razão.
 - V3: nome parecido avisa com "Ver insumo"; o idêntico (em minúsculas) bloqueia o salvar.
 - V4: "Abaixo do mínimo" mostra Sem estoque, Crítico e Baixo nessa ordem; clicar de novo desfaz.
-- V5: exclusão de recém-criado some da lista e fica no log; troca de base g → un com embalagem, estoque e custo novos, refletida no detalhe e no histórico.
+- V5: exclusão de recém-criado some da lista e fica no log; troca de base g → un com fardo, estoque e custo novos, refletida no detalhe e no histórico.
 - V6: estoquista sem "Categorias", sem "+ Nova categoria", com regra somente leitura no detalhe; cadastra escolhendo "Última compra".
 - V7: cozinheiro sem R$, sem card de valor, sem "Novo Insumo" e sem ações; detalhe somente leitura; cadastro e troca de base dão "Acesso negado".
 - V8: admin da empresa B vê lista vazia e "Insumo não encontrado" (404) pela URL de um insumo da A.
@@ -548,15 +645,15 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ## 2026-10-08 — Inventory 08 Detalhe do insumo
 **Módulos afetados:** inventory (frontend)
 ### Adicionado
-- `ItemDetailView` e `BaseUnitChangeView` (rotas `estoque-insumo` e `estoque-insumo-unidade-base`); componentes `ItemSummaryCards`, `ItemActionsButton`, `ItemPackagesList`, `PackageFormDialog`, `ItemHistoryList`, `StockRangeFields`; composables `useItem` (com `useItemCache`), `useItemHistory`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`; schemas de edição, troca de base e embalagem; `history.ts`; nove funções no `service.ts`; stories `Inventory/ItemDetailView` e `Inventory/BaseUnitChangeView`.
+- `ItemDetailView` e `BaseUnitChangeView` (rotas `estoque-insumo` e `estoque-insumo-unidade-base`); componentes `ItemSummaryCards`, `ItemActionsButton`, `ItemPackagesList`, `PackageFormDialog`, `ItemHistoryList`, `StockRangeFields`; composables `useItem` (com `useItemCache`), `useItemHistory`, `useUpdateItem`, `useItemLifecycle`, `usePackageActions`, `useBaseUnitChange`; schemas de edição, troca de base e fardo; `history.ts`; nove funções no `service.ts`; stories `Inventory/ItemDetailView` e `Inventory/BaseUnitChangeView`.
 - 44 testes novos (os 43 casos e o achado do histórico).
 ### Alterado
 - Visão Geral: nome como link, "Ver detalhes" no menu e coluna de ações para todos; `setItemStatus` devolve o insumo (Revisão 2 da Inventory 05).
 - Cadastro: `StockRangeFields`, `readonly`/`currentCategory`/`unitHint` nas seções, "Ver insumo" nos parecidos (Revisão 2 da Inventory 07).
 ### Corrigido
-- Histórico mostrava a quantidade de uma embalagem antiga na base nova ("Contém 5.000 un"); agora usa a base da época.
+- Histórico mostrava a quantidade de um fardo antiga na base nova ("Contém 5.000 un"); agora usa a base da época.
 ### Verificado
-- Axe sem violações nas 7 stories, com o menu, a confirmação de exclusão e o diálogo de embalagem abertos.
+- Axe sem violações nas 7 stories, com o menu, a confirmação de exclusão e o diálogo de fardo abertos.
 - Ponta a ponta: fluxos V2, V5, V6 e V7 do roteiro (ver a entrada acima).
 
 ## 2026-10-08 — Inventory 07 Tela de cadastro de insumo
@@ -569,7 +666,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Axe sem violações nos quatro estados da story (no estado com o diálogo, só o diálogo: o resto fica atrás do modal).
 - Ponta a ponta com a API local como estoquista: nome idêntico bloqueia o salvar, "Lata" de 1,2 kg mostra "= 1.200 g", 10 latas por R$ 129,00 viram 12 kg a R$ 10,75/kg, diálogo e aviso na lista.
 ### Decisões
-- `useItemForm.ts` como arquivo novo, select do estoque inicial com valores codificados, `showValuation` para a Inventory 08 e rótulo "Remover embalagem {número}" (Revisão 1 da spec).
+- `useItemForm.ts` como arquivo novo, select do estoque inicial com valores codificados, `showValuation` para a Inventory 08 e rótulo "Remover fardo {número}" (Revisão 1 da spec).
 
 ## 2026-10-08 — Inventory 06 Tela de categorias
 **Módulos afetados:** inventory (frontend)
@@ -594,10 +691,10 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ### Decisões
 - Cards por *container query* e ajustes de largura da tabela; aviso com tom de erro na reativação (Revisão 1 da spec).
 
-## 2026-10-08 — Inventory 04 Ciclo de vida do insumo, embalagens e histórico
+## 2026-10-08 — Inventory 04 Ciclo de vida do insumo, fardos e histórico
 **Módulos afetados:** inventory
 ### Adicionado
-- Rotas de edição, regra de valoração (admin), status, troca de unidade base, exclusão e histórico do insumo; `routers/packages.py` com as quatro rotas de embalagem.
+- Rotas de edição, regra de valoração (admin), status, troca de unidade base, exclusão e histórico do insumo; `routers/packages.py` com as quatro rotas de fardo.
 - `services/packages.py`, `services/history.py`, `schemas/packages.py`, `schemas/history.py`; `is_newly_created` no `ItemOut`.
 - 82 testes (casos 01 a 62): `test_items_update.py`, `test_items_base_unit.py`, `test_items_delete.py`, `test_packages.py`, `test_items_history.py`, `test_items_concurrency.py`; fixtures `created_item`, `committed_company` e `purge_company`.
 ### Corrigido
@@ -615,7 +712,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ### Decisões
 - Valor do resumo com ativos e inativos com saldo; contagens só com ativos (D4 da spec, escolha do usuário no planejamento).
 
-## 2026-10-07 — Inventory 02 Insumos, embalagens e livro-razão
+## 2026-10-07 — Inventory 02 Insumos, fardos e livro-razão
 **Módulos afetados:** inventory, core (`DecimalText`, `main.py`), regras (`api-contract`)
 ### Adicionado
 - Migração `405ad29d39af`: extensão `pg_trgm`, `inventory_items`, `inventory_item_packages`, `stock_movements`, função `stock_movements_guard_delete()` e três triggers do livro-razão.
@@ -628,7 +725,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - `api-contract.md`: decimais como string na §3, lista com limite fixo na §4.7, §9 sem pendências.
 ### Decisões
 - Caso 55 com "Muzzarela" em vez de "Mussarela Búfala": os limites calibrados ficam (Revisão 2, aprovada pelo usuário).
-- Embalagens por nome na resposta (Caixa antes de Lata no caso 28); erros entre campos com o `field` certo; 422 de negócio via `AppError` (Revisão 2).
+- Fardos por nome na resposta (Caixa antes de Lata no caso 28); erros entre campos com o `field` certo; 422 de negócio via `AppError` (Revisão 2).
 
 ## 2026-10-07 — Inventory 01 Estrutura do módulo, categorias e log de auditoria
 **Módulos afetados:** inventory, core (`main.py`: router e `no-store`), regras (`api-contract`)

@@ -53,12 +53,11 @@ from src.modules.stock_count.schemas.report import (
     SemiReportOut,
 )
 from src.modules.stock_count.services import cmv
+from src.modules.stock_count.services.consumption import consumed_quantity, consumed_value
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 from src.modules.stock_count.services.executions import get_or_404
 
 _ZERO = Decimal(0)
-# What enters the stock: never a consumption (count decision 85)
-_ENTRIES = {MovementType.PURCHASE, MovementType.INITIAL_BALANCE, MovementType.PRODUCTION_OUTPUT}
 _NO_PREVIOUS_COUNT = "no_previous_count"
 
 
@@ -91,12 +90,6 @@ class ItemWindow:
     end: datetime  # marked_at of this round
     ledger_after: int  # ledger_marker_end of the previous round, 0 without one
     ledger_until: int  # ledger_marker_end of this round
-
-
-def _consumed(lines: Iterable[LedgerTotal]) -> tuple[Decimal, Decimal]:
-    """(quantity, value) the ledger took out of an item, entries left out (count decision 85)."""
-    consumed = [total for total in lines if total.movement_type not in _ENTRIES]
-    return -sum((total.quantity for total in consumed), _ZERO), -sum((total.value for total in consumed), _ZERO)
 
 
 def _lost(lines: Iterable[LedgerTotal]) -> Decimal:
@@ -159,7 +152,7 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
     for item, round_ in pairs:
         unit, cost = Unit(item.unit), round_.marker_average_cost
         lines = totals.get(item.item_id, [])
-        real, real_value = _consumed(lines)
+        real, real_value = consumed_quantity(lines), consumed_value(lines)
         estimated = estimates.get(item.item_id, _ZERO)
         lost = _lost(lines)
         sales = expected.get(item.item_id)

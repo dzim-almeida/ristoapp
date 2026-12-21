@@ -85,21 +85,22 @@ class PurchaseRequest(BaseModel):
     cost: InitialCostRequest  # unit_price per typed unit or per package (decisions 20 and 41)
     reason: OptionalReason = None
     received_at: AwareDatetime | None = None  # when it arrived; default now (count decision 104)
+    supplier_id: uuid.UUID | None = None  # active and linked to the item (I-03); updates its price (I-04)
 
     @model_validator(mode="after")
     def unit_or_package(self) -> Self:
         title = type(self).__name__
         if self.unit is not None and self.package_id is not None:
             raise field_error(
-                title, ("package_id",), "Informe a unidade ou a embalagem, não as duas.", str(self.package_id)
+                title, ("package_id",), "Informe a unidade ou o fardo, não os dois.", str(self.package_id)
             )
         if self.unit is None and self.package_id is None:
-            raise field_error(title, ("unit",), "Informe a unidade ou a embalagem.", None)
+            raise field_error(title, ("unit",), "Informe a unidade ou o fardo.", None)
         if self.unit is not None:
             _whole_base_quantity(title, self.quantity, self.unit)
         elif self.quantity != self.quantity.to_integral_value():
             raise field_error(
-                title, ("quantity",), "Informe a quantidade de embalagens sem casas decimais.", str(self.quantity)
+                title, ("quantity",), "Informe a quantidade de fardos sem casas decimais.", str(self.quantity)
             )
         return self
 
@@ -156,6 +157,11 @@ CreateMovementRequest = Annotated[
 ]
 
 
+class MovementSupplierOut(BaseModel):
+    id: uuid.UUID
+    name: str  # name of today (the supplier may be renamed; the ledger keeps the id)
+
+
 class MovementItemOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -200,7 +206,8 @@ class MovementOut(BaseModel):
     notes: str | None
     reversal_of: MovementRefOut | None  # this line reverses that one
     reversed_by: MovementRefOut | None  # that line reverses this one
-    origin: StockOrigin | None  # "production" or "sales"; null for manual lines
+    origin: StockOrigin | None  # "production", "sales", "stock_count" or "purchasing"; null for manual lines
+    supplier: MovementSupplierOut | None  # the supplier of an Entrada; null otherwise
     reference: MovementReferenceOut | None
     is_reversible: bool  # reversible type, not reversed yet (decision 11) and without origin (production decision 25)
     lots: list[MovementLotOut]  # semi-prepared: the lots touched, "Sem lote" first; empty for a raw item

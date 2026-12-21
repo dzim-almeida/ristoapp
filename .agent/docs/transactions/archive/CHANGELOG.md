@@ -67,10 +67,10 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Estorno de lançamento de OP → `409 PRODUCTION_MOVEMENT_NOT_REVERSIBLE` (depois da senha); `is_reversible = false` nessas linhas.
 - Entrada de produção fora dos cards e fora da "última compra".
 
-## 2026-10-14 — Verificação no navegador da embalagem e da remodelação (Transactions 08 a 10, UI-07)
+## 2026-10-14 — Verificação no navegador do fardo e da remodelação (Transactions 08 a 10, UI-07)
 **Módulos afetados:** movements, inventory (backend), components
 ### Verificado
-- Ambiente: opção B da skill `verify` (stack no compose; frontend recriado com o código atual), commit `b95d9b4`. Conta de admin da empresa A da verificação anterior; senha não registrada; embalagem "Caixa 12 kg" (12 kg) criada pela API no Filé mignon; dados mantidos no banco local.
+- Ambiente: opção B da skill `verify` (stack no compose; frontend recriado com o código atual), commit `b95d9b4`. Conta de admin da empresa A da verificação anterior; senha não registrada; fardo "Caixa 12 kg" (12 kg) criada pela API no Filé mignon; dados mantidos no banco local.
 
 | # | Fluxo | Resultado |
 |---|-------|-----------|
@@ -80,7 +80,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 | 4 | Estorno dessa Entrada | ✅ diálogo "passa de 74 kg para 50 kg" (pelo `stock_quantity`); estorno registrado; linha "-2 Caixa 12 kg"; original "Estornado"; cards líquidos (entradas R$ 0,00, 1 estorno) |
 | 5 | Saída de 1 kg pelo atalho "-1" | ✅ só unidades no seletor; atalhos "-1 -5 -10 Tudo Zerar"; prévia vermelha "Saída calculada: -1 kg · Novo saldo: 49 kg"; "Baixa pelo custo médio"; aviso "Saída de 1 kg de Filé mignon registrada." |
 
-- Estado final do Filé pela API: 49 kg, custo médio R$ 92,4042, última compra R$ 100,00 (a da caixa saiu com o estorno), embalagem com `in_use`.
+- Estado final do Filé pela API: 49 kg, custo médio R$ 92,4042, última compra R$ 100,00 (a da caixa saiu com o estorno), fardo com `in_use`.
 - Console e rede: os 404 da primeira tentativa com o Vite no host (aprendizado em `_shared/learn`) e o 401 esperado do refresh na tela de login; backend sem 4xx ou 5xx inesperado.
 
 ## 2026-10-14 — Transactions 10: remodelação das telas no padrão do Figma
@@ -97,27 +97,27 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ### Achado
 - `BaseCombobox` (UI-06): `aria-activedescendant` aponta para uma sugestão que saiu da tela depois de escolher o insumo (axe `aria-valid-attr-value`). Fora do escopo; anotado no `SUMMARY.md`.
 
-## 2026-10-14 — Transactions 09: embalagem na Entrada do modal
+## 2026-10-14 — Transactions 09: fardo na Entrada do modal
 **Módulos afetados:** movements, components (`BaseDrawer`)
 ### Adicionado
-- Seletor "Tipo de embalagem / unidade" na Entrada: unidades da grandeza (a do estoque marcada "• Padrão do estoque") e embalagens ativas ("Caixa 12 kg (12 kg)"); dica "Sem embalagens ativas. Cadastre no detalhe do insumo.".
-- Quadro "Equivalência: 1 Caixa 12 kg = 12 kg no estoque"; "Quantidade de embalagens" (só inteira, quantidade exata no estoque).
-- Preço por embalagem ou "Valor total das embalagens", com "Equivale a R$ 90,00 / kg", última compra e aviso de preço por embalagem.
+- Seletor "Fardo / unidade" na Entrada: unidades da grandeza (a do estoque marcada "• Padrão do estoque") e fardos ativas ("Caixa 12 kg (12 kg)"); dica "Sem fardos ativos. Cadastre no detalhe do insumo.".
+- Quadro "Equivalência: 1 Caixa 12 kg = 12 kg no estoque"; "Quantidade de fardos" (só inteira, quantidade exata no estoque).
+- Preço por fardo ou "Valor total dos fardos", com "Equivale a R$ 90,00 / kg", última compra e aviso de preço por fardo.
 - Erros `PACKAGE_NOT_FOUND`, `PACKAGE_INACTIVE` e `PACKAGE_QUANTITY_NOT_EXACT` no lugar certo do painel.
 ### Alterado
 - O seletor de unidade saiu da grade com a quantidade (linha própria, como o Figma); quadro do total da Entrada em duas linhas (`317:1142`); modal com 500 px.
 - Diálogo de estorno: efeito no saldo pelo `stock_quantity` da API.
 ### Corrigido
-- Mensagem de embalagem inativa que sumia ao desmarcar a embalagem (achado da revisão).
+- Mensagem de fardo inativa que sumia ao desmarcar o fardo (achado da revisão).
 ### Verificado
 - Suíte do frontend (1.013), `vue-tsc` e lint verdes. Modal conferido no Storybook contra o frame `Entrada de Estoque` pelo Figma MCP (equivalência, total e largura do alternador). Fluxo com a API no navegador: na verificação final da etapa.
 
-## 2026-10-14 — Transactions 08: Entrada por embalagem
+## 2026-10-14 — Transactions 08: Entrada por fardo
 **Módulos afetados:** inventory (backend)
 ### Adicionado
-- `POST /movements`: a Entrada aceita `package_id` (embalagem ativa do insumo) no lugar de `unit`; quantidade de embalagens só inteira; preço por embalagem (decisão 41).
-- Erros `409 PACKAGE_INACTIVE` (campo `package_id`) e `422 PACKAGE_QUANTITY_NOT_EXACT` (campo `quantity`, fator que daria fração de grama); `404 PACKAGE_NOT_FOUND` também para embalagem de outro insumo ou empresa.
-- `MovementOut.stock_quantity`: quantidade com sinal na unidade de exibição do insumo (nula nas linhas da troca de unidade base), para o diálogo de estorno calcular o efeito de uma linha por embalagem.
+- `POST /movements`: a Entrada aceita `package_id` (fardo ativa do insumo) no lugar de `unit`; quantidade de fardos só inteira; preço por fardo (decisão 41).
+- Erros `409 PACKAGE_INACTIVE` (campo `package_id`) e `422 PACKAGE_QUANTITY_NOT_EXACT` (campo `quantity`, fator que daria fração de grama); `404 PACKAGE_NOT_FOUND` também para fardo de outro insumo ou empresa.
+- `MovementOut.stock_quantity`: quantidade com sinal na unidade de exibição do insumo (nula nas linhas da troca de unidade base), para o diálogo de estorno calcular o efeito de uma linha por fardo.
 - `units.is_exact_in_base`.
 ### Alterado
 - `unit` saiu da base comum dos pedidos: Saída, Perda e Ajuste seguem só por unidade e recusam `package_id`.

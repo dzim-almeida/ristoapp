@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import CancelOrderDialog from '../components/CancelOrderDialog.vue'
 import CompleteOrderDialog from '../components/CompleteOrderDialog.vue'
@@ -174,7 +174,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
     <template v-else-if="order">
       <OrderHeader :order="order" />
 
-      <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+      <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
       <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <OrderYieldCard :order="order" />
@@ -197,18 +197,23 @@ const movementsLink = computed<RouteLocationRaw | null>(() => {
 
       <!-- Only on a pending order, as the Figma (480:868): the red outline of "Cancelar" overrides the
            secondary variant -->
-      <footer v-if="pending && canWrite" class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <BaseButton
-          variant="secondary"
-          :leading-icon="X"
-          class="border-danger-border! text-danger-text! hover:bg-danger-soft!"
-          @click="openCancel"
-        >
-          Cancelar produção
-        </BaseButton>
+      <BaseActionBar v-if="pending && canWrite" label="Ações da ordem de produção">
+        <template #start>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            :leading-icon="X"
+            class="border-danger-border! text-danger-text! hover:bg-danger-soft!"
+            @click="openCancel"
+          >
+            Cancelar produção
+          </BaseButton>
+        </template>
         <!-- Never blocked by stock: the order reserves and checks nothing (count decision 88) -->
-        <BaseButton :leading-icon="Check" @click="openComplete">Concluir produção</BaseButton>
-      </footer>
+        <template #end>
+          <BaseButton size="sm" :leading-icon="Check" @click="openComplete">Concluir produção</BaseButton>
+        </template>
+      </BaseActionBar>
 
       <CompleteOrderDialog
         v-model:open="completeOpen"

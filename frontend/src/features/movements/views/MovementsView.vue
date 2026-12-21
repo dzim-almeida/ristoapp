@@ -145,7 +145,7 @@ function onGone(text: string): void {
       </div>
     </header>
 
-    <BaseAlert v-if="notice" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
+    <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.text }}</BaseAlert>
 
     <MovementsSummaryCards
       :summary="summary.data.value ?? null"

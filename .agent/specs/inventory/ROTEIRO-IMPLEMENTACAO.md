@@ -71,7 +71,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 
 - **Revisão 1 no topo:** `item_id` e `entity_name` na auditoria do cadastro.
 - **Pastas novas:** `schema.py` → `schemas/` e `router.py` → `routers/` com `git mv`, antes de qualquer outra mudança, para o histórico do Git seguir os arquivos.
-- **Migração:** `CREATE EXTENSION pg_trgm` à mão, triggers do livro-razão à mão, `entry_number` como `Identity`. Conferir no banco local que o cascade apaga lançamentos e embalagens (caso 23).
+- **Migração:** `CREATE EXTENSION pg_trgm` à mão, triggers do livro-razão à mão, `entry_number` como `Identity`. Conferir no banco local que o cascade apaga lançamentos e fardos (caso 23).
 - **Decimais:** o `DecimalText` entra no `core` com teste próprio. A regra `api-contract` muda nesta spec (§6.12).
 - Ao concluir, aplicar a nota de revisão na Inventory 01 (`item_count` e `CATEGORY_IN_USE`, §8 da spec).
 - **Pronto quando:** os 65 casos passam (incluindo o 18 revisado de categorias), `alembic check` limpo e a suíte completa **sem `TEST_DB`** verde (é ela que prova o `pg_trgm` no Neon).
@@ -109,7 +109,7 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 ### 3.8. Inventory 07 — cadastro (frontend)
 
 - Aplicar a revisão 2 da UI-05 se ainda não estiver implementada (`compareDecimal`).
-- Lista de embalagens com `mode: 'array'` do TanStack Form (conferido em 1.33.5: `pushFieldValue`, `removeFieldValue`, `reset`).
+- Lista de fardos com `mode: 'array'` do TanStack Form (conferido em 1.33.5: `pushFieldValue`, `removeFieldValue`, `reset`).
 - O exemplo do Milho é o teste de ponta a ponta da tela: prévias "= 1.200 g" e "= 12.000 g" e o mesmo resultado da API.
 - **Pronto quando:** os 45 casos passam e a verificação no navegador com admin e estoquista está feita.
 
@@ -128,7 +128,7 @@ Com a stack local no ar, depois do passo 9. Contas de teste: admin, estoquista e
 | # | Fluxo | Resultado esperado |
 |---|-------|--------------------|
 | V1 | Admin abre Categorias numa empresa sem categorias e usa "Usar categorias sugeridas" | As 6 sugeridas aparecem; usar de novo não duplica |
-| V2 | Admin cadastra "Milho em conserva" (base g, exibição kg), embalagem "Lata" com 1,2 kg, estoque inicial 10 latas, valor total R$ 129,00 | Saldo 12 kg, valor R$ 129,00, custo médio R$ 10,75/kg na lista |
+| V2 | Admin cadastra "Milho em conserva" (base g, exibição kg), fardo "Lata" com 1,2 kg, estoque inicial 10 latas, valor total R$ 129,00 | Saldo 12 kg, valor R$ 129,00, custo médio R$ 10,75/kg na lista |
 | V3 | Começar a digitar "Muçarela" com "Mussarela" cadastrada | Aviso de nome parecido; "mussarela" idêntico bloqueia |
 | V4 | Lista com insumos em cada faixa; clicar em "Abaixo do mínimo" | Só Sem estoque, Crítico e Baixo, do mais crítico para o menos; clicar de novo desfaz |
 | V5 | Excluir um insumo recém-criado; trocar a unidade base de outro | Exclusão some da lista; troca reflete a nova unidade; os dois aparecem no histórico (o excluído, no log) |

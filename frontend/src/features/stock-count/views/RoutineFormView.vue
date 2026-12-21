@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseConfirmDialog, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import AddGroupsDialog from '../components/AddGroupsDialog.vue'
 import RoutineFormFields from '../components/RoutineFormFields.vue'
@@ -306,16 +306,17 @@ const loading = computed(() => editing.value && (detail.isPending.value || (opti
           />
         </div>
 
-        <!-- At the end of the form; fixed at the bottom with full-width buttons on phones -->
-        <div
-          data-part="form-actions"
-          class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-        >
-          <BaseButton variant="secondary" class="flex-1 sm:flex-none" @click="router.push(backRoute)">Cancelar</BaseButton>
-          <BaseButton type="submit" class="flex-1 sm:flex-none" :loading="saving.saving.value">
-            {{ editing ? 'Salvar alterações' : 'Salvar rotina' }}
-          </BaseButton>
-        </div>
+        <!-- At the end of the form; the bar sticks to the window while the page is taller (UI 18) -->
+        <BaseActionBar data-part="form-actions" label="Ações da rotina">
+          <template #start>
+            <BaseButton variant="secondary" size="sm" @click="router.push(backRoute)">Cancelar</BaseButton>
+          </template>
+          <template #end>
+            <BaseButton type="submit" size="sm" :loading="saving.saving.value">
+              {{ editing ? 'Salvar alterações' : 'Salvar rotina' }}
+            </BaseButton>
+          </template>
+        </BaseActionBar>
       </form>
     </template>
 

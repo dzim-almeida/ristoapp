@@ -254,7 +254,7 @@ const movementsLink = computed<RouteLocationRaw | null>(() =>
         <p data-part="qr-no-write" class="text-xs text-text-muted">Abrir este link não tira nada do estoque.</p>
       </section>
 
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="reverseError && !reverseOpen" data-part="reverse-error" tone="danger" live>{{ reverseError }}</BaseAlert>
       <BaseAlert v-if="printing.error.value" data-part="print-error" tone="danger" live>{{ printing.error.value }}</BaseAlert>
 

@@ -115,7 +115,7 @@ const explanationOpen = computed({
       <BaseButton :leading-icon="Plus" class="w-full sm:w-auto" @click="openCreate">Novo modo</BaseButton>
     </header>
 
-    <BaseAlert v-if="actions.notice.value" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
+    <BaseAlert v-if="actions.notice.value" :floating="actions.noticeTone.value === 'success'" :tone="actions.noticeTone.value" live>{{ actions.notice.value }}</BaseAlert>
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
       <h2 id="conservation-modes-title" tabindex="-1" class="sr-only">Modos</h2>

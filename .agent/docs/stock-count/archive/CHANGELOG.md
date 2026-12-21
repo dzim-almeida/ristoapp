@@ -509,7 +509,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado
 - `/contagem/execucoes/:executionId` (admin e estoquista): ficha da contagem, aviso de outra contagem aberta, progresso com contadores e itens repetidos, cartões dos grupos (ou "Insumos da contagem" na avulsa sem grupos), "Enviar contagem" só para o responsável (desabilitado com a dica para o admin), "Iniciar contagem" no rascunho, diálogo "Há itens sem medição" sem chamar a API, menu com "Assumir ou atribuir" e "Cancelar contagem", avisos de enviada, cancelada e não responsável.
-- `/contagem/execucoes/:executionId/grupos/:groupId` (e `.../grupos/todos`): abas e busca na URL, parcelas por unidade ou embalagem, total na hora calculado como o backend, "Saldo esperado" só na contagem aberta, salvamento automático 600 ms depois da última tecla, em fila por item com a versão da resposta, "Salvando…", "Salvo às…", "Erro ao salvar" com "Tentar novamente", conflito de versão com "Entendi" e o aviso ao sair com medição não salva.
+- `/contagem/execucoes/:executionId/grupos/:groupId` (e `.../grupos/todos`): abas e busca na URL, parcelas por unidade ou fardo, total na hora calculado como o backend, "Saldo esperado" só na contagem aberta, salvamento automático 600 ms depois da última tecla, em fila por item com a versão da resposta, "Salvando…", "Salvo às…", "Erro ao salvar" com "Tentar novamente", conflito de versão com "Entendi" e o aviso ao sair com medição não salva.
 ### Decisões
 - Revisão 1 da spec: a ficha sem o papel do responsável (o contrato não manda), o bloqueio do salvamento pendente na saída da medição, textos sem frame decididos, padrões do sistema no celular.
 
@@ -557,8 +557,8 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 ## 2026-11-25 — Stock-Count 05 Medição
 **Módulos afetados:** stock-count (backend)
 ### Adicionado
-- `GET /executions/{id}/items` (filtros de grupo congelado, situação, busca por nome ou SKU e movimento) e `GET .../items/{item_id}`: cópias congeladas do insumo, embalagens ativas lidas na hora, grupos, parcelas, total na unidade de exibição, exclusão, movimento e outras contagens abertas. Na contagem cega não existe o campo `expected`; na aberta, só durante a medição.
-- `PATCH .../items/{item_id}`: o responsável efetivo substitui as parcelas (unidade ou embalagem, zero válido, fator guardado, quantidade na base sem arredondar), com controle de versão (`409 ITEM_VERSION_CONFLICT`).
+- `GET /executions/{id}/items` (filtros de grupo congelado, situação, busca por nome ou SKU e movimento) e `GET .../items/{item_id}`: cópias congeladas do insumo, fardos ativas lidas na hora, grupos, parcelas, total na unidade de exibição, exclusão, movimento e outras contagens abertas. Na contagem cega não existe o campo `expected`; na aberta, só durante a medição.
+- `PATCH .../items/{item_id}`: o responsável efetivo substitui as parcelas (unidade ou fardo, zero válido, fator guardado, quantidade na base sem arredondar), com controle de versão (`409 ITEM_VERSION_CONFLICT`).
 - `POST .../items/{item_id}/exclude` (admin, com motivo e evento `item_excluded`) e `POST /executions/{id}/submit` (bloqueia pendentes e contagem sem item contável; fecha as rodadas com o marcador do livro-razão e marca o movimento, sem bloquear; evento `submitted`).
 ### Decisões
 - Revisão 2 da spec: a regra de exatidão na base é repetida no módulo (não está no contrato do `inventory`); o caso 09 testa 0,5 g.

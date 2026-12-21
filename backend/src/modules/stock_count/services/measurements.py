@@ -219,9 +219,9 @@ async def _parts(
         else:
             package = packages.get(part.package_id)
             if package is None:
-                raise errors.measurement_invalid("Embalagem inválida.", f"{field}.package_id")
+                raise errors.measurement_invalid("Fardo inválido.", f"{field}.package_id")
             if not package.is_active:
-                raise errors.measurement_invalid("Embalagem inativa.", f"{field}.package_id")
+                raise errors.measurement_invalid("Fardo inativo.", f"{field}.package_id")
             factor = package.factor
         base_quantity = to_base(part.quantity, factor)
         require_exact(base_quantity, base, f"{field}.quantity")

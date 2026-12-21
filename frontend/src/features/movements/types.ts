@@ -21,8 +21,11 @@ import type {
   movementTypeSchema,
   unitSchema,
 } from './schemas/movement.schema'
+import type { entrySupplierSchema } from './schemas/item-supplier.schema'
 import type { myMovementKindSchema, myMovementSchema } from './schemas/my-movement.schema'
 
+/** A supplier of the item, for the Entrada (Transactions 23). */
+export type EntrySupplier = z.infer<typeof entrySupplierSchema>
 export type MovementType = z.infer<typeof movementTypeSchema>
 /** Raw or semi-prepared (Inventory 36). */
 export type ItemKind = z.infer<typeof itemKindSchema>
@@ -111,6 +114,8 @@ export type CreateMovementPayload =
       item_id: string
       quantity: string
       cost: { unit_price: string } | { total_value: string }
+      /** Active and linked to the item; the price of the supplier follows the cost (Inventory 54). */
+      supplier_id?: string
       reason?: string
       notes?: string
       /** When it arrived, with a time zone; not in the future (count decision 130). */

@@ -13,7 +13,7 @@
 > **Revisão 2 (2026-10-22) — nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). Arquivo renomeado de `SPEC-12-PUBLIC-CONTRACT-SUB-PRODUCT-INVENTORY.md`; funções do contrato `create_semi_prepared`, `rename_semi_prepared`, `set_semi_prepared_status`, `SemiPreparedRequest`, `SemiPreparedNameTakenError`, arquivo `services/semi_prepared.py`; códigos `SEMI_PREPARED_MANAGED_BY_RECIPE` e `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`.
 
 
-> **Revisão 3 (2026-10-22) — implementação:** (1) As duas consultas novas ficam no `database/repository.py` (`get_items_by_ids` e `search_item_ids`), como manda `rules/backend-architecture.md` §2; os serviços da §6.2 só as chamam. (2) `services/categories.py` passa a expor `audit_category` e `category_snapshot` (antes `_audit` e `_snapshot`), que o `semi_prepared.py` reaproveita para auditar a categoria "Semi-preparados". (3) A trava de status, unidade base e embalagens é o helper `refuse_semi_prepared` (`services/items.py`), usado também pelo `packages.py`. (4) Caso 17: o Postgres não deixa uma tabela temporária ter FK para uma tabela comum ("constraints on temporary tables may reference only temporary tables"); o teste cria uma tabela comum (`CREATE TABLE recipe_line_stub ...`), que some com o rollback da transação do teste. (5) Os testes comparam a auditoria sem ordem: o `created_at` empata dentro da transação do teste ([aprendizado](../../../docs/inventory/learn/2026-10-08-history-base-unit-by-time.md)).
+> **Revisão 3 (2026-10-22) — implementação:** (1) As duas consultas novas ficam no `database/repository.py` (`get_items_by_ids` e `search_item_ids`), como manda `rules/backend-architecture.md` §2; os serviços da §6.2 só as chamam. (2) `services/categories.py` passa a expor `audit_category` e `category_snapshot` (antes `_audit` e `_snapshot`), que o `semi_prepared.py` reaproveita para auditar a categoria "Semi-preparados". (3) A trava de status, unidade base e fardos é o helper `refuse_semi_prepared` (`services/items.py`), usado também pelo `packages.py`. (4) Caso 17: o Postgres não deixa uma tabela temporária ter FK para uma tabela comum ("constraints on temporary tables may reference only temporary tables"); o teste cria uma tabela comum (`CREATE TABLE recipe_line_stub ...`), que some com o rollback da transação do teste. (5) Os testes comparam a auditoria sem ordem: o `created_at` empata dentro da transação do teste ([aprendizado](../../../docs/inventory/learn/2026-10-08-history-base-unit-by-time.md)).
 
 > **Revisão 4 (2026-11-19) — Insumo de revenda (Inventory 24):** `is_resale` no cadastro, na edição e na lista (com filtro); semi-preparado nunca (`CHECK resale_only_raw` e `422 RESALE_NOT_ALLOWED`).
 ---
@@ -23,7 +23,7 @@
 Abrir o estoque para o módulo `recipes` sem que o estoque passe a depender dele:
 
 1. criar o `inventory/public.py`, com o que as fichas precisam ler (saldo, custo médio, unidade, FC e tipo dos insumos) e escrever (criar, renomear, inativar e reativar o insumo de uma sub-receita);
-2. fazer a API do estoque recusar o que só a ficha pode mudar num insumo semi-preparado (nome, status, embalagens, unidade base e Entrada por compra);
+2. fazer a API do estoque recusar o que só a ficha pode mudar num insumo semi-preparado (nome, status, fardos, unidade base e Entrada por compra);
 3. recusar com `409 ITEM_IN_USE` a exclusão de um insumo que uma ficha referencia.
 
 ## 2. Escopo
@@ -230,7 +230,7 @@ Sempre depois do `lock_item` (decisão 20 do `inventory`) e antes de qualquer es
 | `update_item` | `item.kind == "semi_prepared"` e `"name" in changes` → `semi_prepared_managed_by_recipe("name")`. A checagem vem depois do `diff`, para um `PATCH` que manda o mesmo nome passar |
 | `set_item_status` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`, mesmo quando o status pedido é o atual |
 | `change_base_unit` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`, antes da checagem de "recém-criado" |
-| `packages.create_package` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`. As outras rotas de embalagem não precisam de trava: um insumo semi-preparado nunca tem embalagem |
+| `packages.create_package` | `item.kind == "semi_prepared"` → `semi_prepared_managed_by_recipe()`. As outras rotas de fardo não precisam de trava: um insumo semi-preparado nunca tem fardo |
 | `movements.create_movement` | `isinstance(payload, PurchaseRequest)` e `item.kind == "semi_prepared"` → `semi_prepared_purchase_not_allowed()`, logo depois da checagem de insumo inativo |
 
 ### 6.6. `delete_item` e `ITEM_IN_USE`
@@ -252,7 +252,7 @@ await session.commit()
 ```
 
 - `_is_foreign_key_violation(exc)`: `getattr(exc.orig, "sqlstate", None) == "23503"`. O estoque não conhece o nome das FKs do `recipes` (decisão 5); qualquer FK com `RESTRICT` que aponte para o insumo produz o mesmo erro.
-- As FKs do próprio estoque (embalagens e livro-razão) são `CASCADE` e não disparam o erro.
+- As FKs do próprio estoque (fardos e livro-razão) são `CASCADE` e não disparam o erro.
 
 ## 7. Decisões desta spec
 
@@ -268,7 +268,7 @@ await session.commit()
 ## 8. Ajustes em outras specs
 
 Notas de revisão a acrescentar ao concluir:
-- **Inventory 04:** "Revisão N (data) — Fichas técnicas: nome, status, troca de unidade base e embalagens de insumo semi-preparado recusados com `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; exclusão de insumo referenciado por uma ficha recusada com `409 ITEM_IN_USE`; a auditoria da exclusão e o `DELETE` passam a ficar no mesmo savepoint (Inventory 12)."
+- **Inventory 04:** "Revisão N (data) — Fichas técnicas: nome, status, troca de unidade base e fardos de insumo semi-preparado recusados com `409 SEMI_PREPARED_MANAGED_BY_RECIPE`; exclusão de insumo referenciado por uma ficha recusada com `409 ITEM_IN_USE`; a auditoria da exclusão e o `DELETE` passam a ficar no mesmo savepoint (Inventory 12)."
 - **Transactions 02:** "Revisão N — Entrada por compra de insumo semi-preparado recusada com `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED` (Inventory 12)."
 - `rules/backend-architecture.md` §4: acrescentar o contrato atual do `inventory` (lista do §6.1), como já existe para o `auth`.
 - `docs/inventory/SUMMARY.md` "Como usar": "Outros módulos usam o estoque só pelo `inventory/public.py`".
@@ -311,7 +311,7 @@ Os insumos semi-preparados dos testes de API são inseridos pelo `make_item(kind
 | 14 | `POST .../packages` de insumo semi-preparado | `409 SEMI_PREPARED_MANAGED_BY_RECIPE` |
 | 15 | `POST /movements` de insumo semi-preparado com saldo: Entrada; Saída; Perda; Ajuste positivo | `409 SEMI_PREPARED_PURCHASE_NOT_ALLOWED`; `201` nos outros três |
 | 16 | As mesmas chamadas dos casos 11 a 14 num insumo bruto | Comportamento atual (sem `409` novo) |
-| 17 | Tabela temporária `CREATE TEMP TABLE recipe_line_stub (item_id uuid REFERENCES inventory_items(id) ON DELETE RESTRICT)` com uma linha apontando para um insumo recém-criado; `DELETE /items/{item_id}` | `409 ITEM_IN_USE`; o insumo, as embalagens e o livro continuam; nenhuma auditoria `delete` |
+| 17 | Tabela temporária `CREATE TEMP TABLE recipe_line_stub (item_id uuid REFERENCES inventory_items(id) ON DELETE RESTRICT)` com uma linha apontando para um insumo recém-criado; `DELETE /items/{item_id}` | `409 ITEM_IN_USE`; o insumo, os fardos e o livro continuam; nenhuma auditoria `delete` |
 
 **`tests/test_architecture.py`**
 

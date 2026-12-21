@@ -90,7 +90,7 @@ describe('MovementQuantityField', () => {
     // Transactions 09 · case 06
     const { wrapper, optionLabels } = mountField({})
 
-    expect(wrapper.text()).toContain('Tipo de embalagem / unidade')
+    expect(wrapper.text()).toContain('Fardo / unidade')
     expect(optionLabels()).toEqual(['Quilograma (kg) • Padrão do estoque', 'Grama (g)', 'Caixa 12 kg (12 kg)'])
   })
 
@@ -102,7 +102,7 @@ describe('MovementQuantityField', () => {
     await wrapper.vm.$nextTick()
     expect([packageId.value, unit.value, quantity.value]).toEqual([BOX.id, null, null])
     expect(wrapper.get('[data-part="equivalence"]').text()).toBe('Equivalência: 1 Caixa 12 kg = 12 kg no estoque')
-    expect(wrapper.text()).toContain('Quantidade de embalagens')
+    expect(wrapper.text()).toContain('Quantidade de fardos')
     expect(wrapper.getComponent(BaseDecimalInput).props('places')).toBe(0)
     expect(wrapper.getComponent(BaseDecimalInput).props('suffix')).toBeUndefined()
 
@@ -115,11 +115,11 @@ describe('MovementQuantityField', () => {
     // Transactions 09 · case 08
     const outgoing = mountField({ kind: 'production_use', outgoing: true, label: 'Saída' })
     expect(outgoing.wrapper.text()).toContain('Unidade')
-    expect(outgoing.wrapper.text()).not.toContain('Tipo de embalagem / unidade')
+    expect(outgoing.wrapper.text()).not.toContain('Fardo / unidade')
     expect(outgoing.optionLabels()).toEqual(['Quilograma (kg) • Padrão do estoque', 'Grama (g)'])
 
     const bare = mountField({ item: movementItem({ packages: [] }) })
-    expect(bare.wrapper.text()).toContain('Sem embalagens ativas. Cadastre no detalhe do insumo.')
+    expect(bare.wrapper.text()).toContain('Sem fardos ativos. Cadastre no detalhe do insumo.')
   })
 
   it('shows the preview in a box of the Figma, green for entries and red for outgoing ones', async () => {

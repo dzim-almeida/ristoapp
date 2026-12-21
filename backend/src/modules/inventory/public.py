@@ -6,8 +6,8 @@ Other modules import from here and nowhere else in `inventory`. Rules for this f
 - functions exposed here never commit: the caller's use case owns the transaction;
 - the inventory never imports another business module (tech-spec decision 5).
 
-Used by the recipes module (Inventory 12 and 16), the production module (Inventory 14) and the
-sales module (Inventory 24).
+Used by the recipes module (Inventory 12 and 16), the production module (Inventory 14), the
+sales module (Inventory 24) and the purchasing module (Inventory 54 and 55).
 """
 
 from src.modules.inventory.database.model import MovementType, StockOrigin
@@ -103,6 +103,25 @@ from src.modules.inventory.services.production_output import (
     post_production_output,
 )
 from src.modules.inventory.services.contract import StockReference, StockShortage
+
+# Purchases, for the purchasing module (Inventory 54, purchasing decision 5): the Entrada of a received
+# order item and its reversal. Nothing commits.
+from src.modules.inventory.schemas.movements import PurchaseRequest
+# Reads for the purchasing module (Inventory 55): suppliers of each item, the last purchase and the supplier summary
+from src.modules.inventory.services.purchase_reads import (
+    ItemSupplierLink,
+    LastPurchase,
+    SupplierSummary,
+    get_item_supplier_links,
+    get_last_purchases,
+    get_supplier_summaries,
+)
+from src.modules.inventory.services.purchase_ledger import (
+    PostedPurchase,
+    ReversedPurchase,
+    post_purchase_entry,
+    reverse_purchase_entry,
+)
 from src.modules.inventory.services.semi_prepared import (
     InventoryContractError,
     SemiPreparedNameTakenError,
@@ -351,4 +370,17 @@ __all__ = [
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    # Purchases, for the purchasing module (Inventory 54)
+    "PurchaseRequest",
+    "PostedPurchase",
+    "ReversedPurchase",
+    "post_purchase_entry",
+    "reverse_purchase_entry",
+    # Reads for the purchasing module (Inventory 55)
+    "ItemSupplierLink",
+    "LastPurchase",
+    "SupplierSummary",
+    "get_item_supplier_links",
+    "get_last_purchases",
+    "get_supplier_summaries",
 ]

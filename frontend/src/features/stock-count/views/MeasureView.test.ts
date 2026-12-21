@@ -174,7 +174,7 @@ describe('MeasureView', () => {
 
     // Stock-Count 19: the blind notice says it is not shown
     const notice = wrapper!.get('[data-part="blind-notice"]').text()
-    expect(notice).toBe('Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer categoria.')
+    expect(notice).toBe('Contagem cega: o estoque atual não aparece. Cada etiqueta lida entra no insumo dela, de qualquer grupo.')
     expect(wrapper!.text().replace(notice, '').toLowerCase()).not.toContain('estoque atual')
     expect(wrapper!.find('[data-part="open-notice"]').exists()).toBe(false)
   })
@@ -233,7 +233,7 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     const strip = wrapper!.get('[data-part="execution-strip"]')
     expect(strip.text()).toContain('Contagem')
     expect(strip.text()).toContain('Contagem cega')
-    expect(strip.text()).toContain('insumos nesta categoria')
+    expect(strip.text()).toContain('insumos neste grupo')
     expect(wrapper!.find('[data-part="execution-card"] [data-part="modality"]').exists()).toBe(false)
     expect(toggle().attributes('aria-expanded')).toBe('false')
     expect(toggle().text()).toBe('Mostrar detalhes')
@@ -306,5 +306,101 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     // The folded strip of the Figma on a desktop too (pending item 9)
     expect(wrapper!.find('[data-part="execution-strip"]').exists()).toBe(true)
     expect(wrapper!.find('[data-part="toggle-details"]').exists()).toBe(true)
+  })
+})
+
+describe('MeasureView · the foot of the group (Stock-Count 41)', () => {
+  const withGroups = (counts: Array<{ counted: number; excluded?: number }>, positions = [1, 2, 3]) =>
+    executionInProgress({
+      responsible: SELF,
+      groups: MINE.groups.map((group, index) => ({ ...group, position: positions[index]!, total: 6, counted: counts[index]!.counted, excluded: counts[index]!.excluded ?? 0 })),
+    })
+  const next = () => wrapper!.get('[data-part="next-group"]')
+  const back = () => wrapper!.findAll('button').filter((button) => button.text() === 'Voltar ao progresso')
+
+  it('keeps "Próximo grupo" closed while the group has pending items, and says how many are left', async () => {
+    // case 40
+    await mountView(withGroups([{ counted: 6 }, { counted: 2 }, { counted: 0 }]))
+
+    expect(next().text()).toBe('Próximo grupo')
+    expect(next().attributes('disabled')).toBeDefined()
+    expect(wrapper!.get('[data-part="group-missing"]').text()).toBe('4 itens pendentes para concluir este grupo.')
+    expect(back()).toHaveLength(1)
+  })
+
+  it('opens "Próximo grupo" when every item is counted or excluded, and goes to the group that follows', async () => {
+    // case 41
+    const execution = withGroups([{ counted: 6 }, { counted: 5, excluded: 1 }, { counted: 0 }])
+    await mountView(execution)
+
+    expect(next().attributes('disabled')).toBeUndefined()
+    expect(wrapper!.find('[data-part="group-missing"]').exists()).toBe(false)
+    expect(next().attributes('title')).toBe(execution.groups[2]!.name)
+    // the name is also the description of the button, for screen readers
+    expect(document.getElementById(next().attributes('aria-describedby')!)!.textContent).toBe(`Próximo grupo: ${execution.groups[2]!.name}`)
+
+    await next().trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(MEASURE_ROUTE_NAME)
+    expect(router.currentRoute.value.params).toEqual({ executionId: execution.id, groupId: execution.groups[2]!.id })
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('takes the order of the position, not the order of the list', async () => {
+    // case 42
+    const execution = withGroups([{ counted: 6 }, { counted: 6 }, { counted: 0 }], [3, 1, 2])
+    await mountView(execution)
+
+    // GROUP is the second of the list, at position 1: the next one is the third of the list (position 2)
+    await next().trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.params.groupId).toBe(execution.groups[2]!.id)
+  })
+
+  it('goes back to the progress with the secondary button', async () => {
+    // case 43
+    const execution = withGroups([{ counted: 6 }, { counted: 6 }, { counted: 0 }])
+    await mountView(execution)
+
+    await back()[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
+  })
+
+  it('in the last group the way back is the only action, primary once the group is done', async () => {
+    // case 44
+    await mountView(withGroups([{ counted: 6 }, { counted: 2 }, { counted: 0 }], [1, 3, 2]))
+    expect(wrapper!.find('[data-part="next-group"]').exists()).toBe(false)
+    expect(wrapper!.find('[data-part="back-to-progress"]').exists()).toBe(false)
+    expect(back()).toHaveLength(1)
+    wrapper!.unmount()
+
+    await mountView(withGroups([{ counted: 6 }, { counted: 6 }, { counted: 0 }], [1, 3, 2]))
+    expect(wrapper!.find('[data-part="next-group"]').exists()).toBe(false)
+    expect(back()).toHaveLength(1)
+    expect(wrapper!.get('[data-part="back-to-progress"]').text()).toBe('Voltar ao progresso')
+  })
+
+  it('does not close the next group on a count that cannot be edited here', async () => {
+    // case 45
+    await mountView(executionInProgress(), [executionItem(), PENDING_ITEM], 'admin')
+
+    expect(next().attributes('disabled')).toBeUndefined()
+    expect(wrapper!.find('[data-part="group-missing"]').exists()).toBe(false)
+  })
+
+  it('asks before leaving for the next group with a measurement not saved', async () => {
+    // case 46
+    const execution = withGroups([{ counted: 6 }, { counted: 6 }, { counted: 0 }])
+    await mountView(execution)
+
+    inputs()[2]!.vm.$emit('update:modelValue', null)
+    inputs()[1]!.vm.$emit('update:modelValue', '7')
+    await flushPromises()
+    await next().trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.params.groupId).toBe(execution.groups[1]!.id)
+    expect(document.body.textContent).toContain('Há medições que ainda não foram salvas')
   })
 })

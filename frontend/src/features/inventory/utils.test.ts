@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { convertDisplayQuantity, countedAgo, formatQuantity, formatUnitCost } from './utils'
+import {
+  convertDisplayQuantity,
+  countedAgo,
+  formatQuantity,
+  formatSupplierPrice,
+  formatUnitCost,
+  priceUpdateText,
+  supplierCountText,
+} from './utils'
 
 describe('inventory utils', () => {
   it('formats quantities in the display unit', () => {
@@ -49,5 +57,32 @@ describe('inventory utils', () => {
     // Inventory 32 case 8
     const now = new Date(2026, 11, 20, 0, 5)
     expect(countedAgo(new Date(2026, 11, 19, 23, 50).toISOString(), now).text).toBe('contado ontem')
+  })
+})
+
+describe('supplier helpers (Inventory 56)', () => {
+  it('13: formats the supplier price in the display unit', () => {
+    expect(formatSupplierPrice('24.5', 'kg')).toBe('R$ 24,50 / kg')
+    expect(formatSupplierPrice('5.2000', 'l')).toBe('R$ 5,20 / L')
+    expect(formatSupplierPrice('0.1234', 'un')).toBe('R$ 0,1234 / un')
+    expect(formatSupplierPrice(null, 'kg')).toBe('Sem preço')
+  })
+
+  it('14: names the origin of the last change', () => {
+    const base = { price: '1.0000', price_updated_at: '2026-12-12T15:00:00Z' }
+    expect(priceUpdateText({ ...base, price_source: 'entry' })).toEqual({ date: '12/12/2026', source: 'Entrada' })
+    expect(priceUpdateText({ ...base, price_source: 'manual' })?.source).toBe('Manual')
+    expect(priceUpdateText({ ...base, price_source: 'reversal' })?.source).toBe('Estorno')
+    expect(priceUpdateText({ ...base, price_source: 'base_unit_change' })?.source).toBe('Unidade alterada')
+  })
+
+  it('15: no text without a price, and "Alterado" for an unknown origin', () => {
+    expect(priceUpdateText({ price: null, price_updated_at: null, price_source: null })).toBeNull()
+    expect(priceUpdateText({ price: '1.0000', price_updated_at: '2026-12-12T15:00:00Z', price_source: 'import' })?.source).toBe('Alterado')
+  })
+
+  it('16: counts the suppliers against the limit', () => {
+    expect(supplierCountText(1)).toBe('1 de 20 fornecedores')
+    expect(supplierCountText(3)).toBe('3 de 20 fornecedores')
   })
 })

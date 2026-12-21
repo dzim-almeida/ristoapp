@@ -147,7 +147,7 @@ function takeAll(): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <BaseField :label="isEntry ? 'Tipo de embalagem / unidade' : 'Unidade'" :hint="noPackagesHint" :error="inputError">
+    <BaseField :label="isEntry ? 'Fardo / unidade' : 'Unidade'" :hint="noPackagesHint" :error="inputError">
       <BaseSelect :model-value="selectValue" :options="options" :disabled="disabled || !item" @update:model-value="choose" />
     </BaseField>
     <div
@@ -163,7 +163,7 @@ function takeAll(): void {
         no estoque
       </p>
     </div>
-    <BaseField :label="chosen ? 'Quantidade de embalagens' : 'Quantidade da movimentação'" :error="error" required>
+    <BaseField :label="chosen ? 'Quantidade de fardos' : 'Quantidade da movimentação'" :error="error" required>
       <template v-if="selectedLabel" #action>
         <span class="flex min-w-0 items-center gap-1.5 text-2xs text-text-muted">
           Unidade selecionada:

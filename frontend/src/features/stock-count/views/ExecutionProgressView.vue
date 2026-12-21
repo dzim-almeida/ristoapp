@@ -6,7 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
-import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
+import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton } from '@/shared/components'
 
 import AssignDialog from '../components/AssignDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
@@ -75,7 +75,7 @@ const canSeeResult = computed(
 const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
 
 // --- groups: one card per frozen group, or one for every item (D9) --------------------------------
-/** The next category still open, measured in the order of the list: "Continuar em {categoria}" (E02n). */
+/** The next group still open, measured in the order of the list: "Continuar em {grupo}" (E02n). */
 const nextGroup = computed(() => (execution.value?.status === 'in_progress' ? execution.value.groups.find((group) => groupStatus(group) !== 'complete') ?? null : null))
 const groups = computed(() => {
   const current = execution.value
@@ -210,42 +210,11 @@ async function cancel(reason: string): Promise<void> {
         <div class="flex items-center gap-3">
           <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
           <ExecutionActions :execution="execution" :is-admin="isAdmin" :is-responsible="isResponsible" @assign="assignOpen = true" @cancel="cancelOpen = true" />
-          <!-- The primary action: in the header from 640 px, fixed at the bottom on phones -->
-          <div
-            v-if="showPrimary || canReview || canSeeResult"
-            data-part="primary-action"
-            class="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-1 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:items-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
-          >
-            <template v-if="showPrimary">
-              <BaseButton
-                v-if="execution.status === 'draft'"
-                :leading-icon="Play"
-                :disabled="primaryDisabled"
-                :loading="starting.pending.value"
-                class="w-full sm:w-auto"
-                @click="start"
-              >
-                Iniciar contagem
-              </BaseButton>
-              <p v-if="primaryDisabled && execution.status === 'draft'" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para iniciar.</p>
-            </template>
-            <BaseButton
-              v-else-if="canReview"
-              :leading-icon="ClipboardCheck"
-              class="w-full sm:w-auto"
-              @click="router.push({ name: REVIEW_ROUTE_NAME, params: { executionId } })"
-            >
-              Conferir contagem
-            </BaseButton>
-            <BaseButton v-else variant="secondary" :leading-icon="ClipboardCheck" class="w-full sm:w-auto" @click="router.push({ name: RESULT_ROUTE_NAME, params: { executionId } })">
-              Ver resultado
-            </BaseButton>
-          </div>
         </div>
       </header>
 
       <ProgressSummary v-if="phone" bar :progress="execution.progress" :groups="execution.groups" />
-      <BaseAlert v-if="notice" tone="success" live>{{ notice }}</BaseAlert>
+      <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
       <BaseAlert v-if="alert" tone="danger" live>{{ alert }}</BaseAlert>
       <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
 
@@ -262,9 +231,9 @@ async function cancel(reason: string): Promise<void> {
 
       <section aria-labelledby="groups-title" class="flex flex-col gap-4">
         <div>
-          <h2 id="groups-title" class="text-lg font-semibold text-text">{{ execution.groups.length > 0 ? 'Categorias' : 'Grupos' }}</h2>
+          <h2 id="groups-title" class="text-lg font-semibold text-text">Grupos</h2>
           <p class="mt-0.5 text-sm text-text-muted">
-            {{ execution.groups.length > 0 ? 'Abra uma categoria para medir os insumos. A leitura de etiquetas (no topo) vale para a contagem inteira.' : 'Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.' }}
+            Abra um grupo para medir os insumos. "Ler etiquetas" vale para a contagem inteira.
           </p>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -279,21 +248,6 @@ async function cancel(reason: string): Promise<void> {
         </div>
       </section>
 
-      <!-- The submission sits at the foot of the categories (E02n): the pending count says what is left -->
-      <footer
-        v-if="showPrimary && execution.status !== 'draft'"
-        data-part="submit-footer"
-        class="flex flex-wrap items-center justify-between gap-3"
-      >
-        <p data-part="submit-missing" class="text-sm text-text-muted">
-          {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para enviar a contagem.` : 'Todos os insumos estão contados.' }}
-        </p>
-        <div class="flex flex-col items-end gap-1">
-          <BaseButton :leading-icon="Check" :disabled="primaryDisabled" :loading="submitting.pending.value" class="w-full sm:w-auto" @click="submit">Enviar contagem</BaseButton>
-          <p v-if="primaryDisabled" data-part="primary-hint" class="text-xs text-text-muted">Assuma a contagem para enviar.</p>
-        </div>
-      </footer>
-
       <EventTimeline
         :events="events.data.value?.data ?? []"
         :origin="executionOriginText(execution)"
@@ -302,6 +256,33 @@ async function cancel(reason: string): Promise<void> {
         :error="events.isError.value"
         @retry="events.refetch()"
       />
+
+      <!-- The primary action of the count at the foot of the page: start, send, review or see the result (UI 18).
+           The pending count says what is left to send (E02n) -->
+      <BaseActionBar v-if="showPrimary || canReview || canSeeResult" data-part="primary-action" label="Ações da contagem">
+        <template v-if="(showPrimary && execution.status !== 'draft') || primaryDisabled" #status>
+          <span v-if="execution.status !== 'draft'" data-part="submit-missing" class="block">
+            {{ execution.progress.pending > 0 ? `Faltam ${execution.progress.pending} ${execution.progress.pending === 1 ? 'insumo' : 'insumos'} para enviar a contagem.` : 'Todos os insumos estão contados.' }}
+          </span>
+          <span v-if="primaryDisabled" data-part="primary-hint" class="block text-xs text-text-muted">
+            {{ execution.status === 'draft' ? 'Assuma a contagem para iniciar.' : 'Assuma a contagem para enviar.' }}
+          </span>
+        </template>
+        <template #end>
+          <template v-if="showPrimary">
+            <BaseButton v-if="execution.status === 'draft'" size="sm" :leading-icon="Play" :disabled="primaryDisabled" :loading="starting.pending.value" @click="start">
+              Iniciar contagem
+            </BaseButton>
+            <BaseButton v-else size="sm" :leading-icon="Check" :disabled="primaryDisabled" :loading="submitting.pending.value" @click="submit">Enviar contagem</BaseButton>
+          </template>
+          <BaseButton v-else-if="canReview" size="sm" :leading-icon="ClipboardCheck" @click="router.push({ name: REVIEW_ROUTE_NAME, params: { executionId } })">
+            Conferir contagem
+          </BaseButton>
+          <BaseButton v-else variant="secondary" size="sm" :leading-icon="ClipboardCheck" @click="router.push({ name: RESULT_ROUTE_NAME, params: { executionId } })">
+            Ver resultado
+          </BaseButton>
+        </template>
+      </BaseActionBar>
 
       <SubmitPendingDialog
         v-model:open="submitting.pendingDialog.value"

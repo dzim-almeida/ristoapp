@@ -5,8 +5,8 @@ Every function filters by company_id and none of them commits."""
 
 import uuid
 from collections.abc import Collection
-from datetime import datetime
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import and_, func, or_, select
@@ -278,3 +278,80 @@ async def last_completed_execution(session: AsyncSession, *, company_id: uuid.UU
         .limit(1)
     )
     return await session.scalar(stmt)
+
+
+@dataclass(frozen=True, slots=True)
+class ConsumptionWindow:
+    item_id: uuid.UUID
+    start_marked_at: datetime
+    start_ledger_marker: int
+    end_marked_at: datetime
+    end_ledger_marker: int
+    end_execution_id: uuid.UUID
+    end_code_number: int
+    rounds: int  # counts in the window, start and end included
+
+
+async def consumption_windows(
+    session: AsyncSession, *, company_id: uuid.UUID, min_window_days: int, item_ids: Collection[uuid.UUID] | None
+) -> list[ConsumptionWindow]:
+    """One query (Stock-Count 39 §6.3): the rounds that count (§6.1, 1), numbered per item by
+    marked_at. The end is the latest; the start is the latest at or before end - min_window_days,
+    or the oldest when none is that old. Items with a single round are left out."""
+    if item_ids is not None and not item_ids:
+        return []
+    base = (
+        select(
+            StockCountItem.item_id.label("item_id"),
+            StockCountExecution.id.label("execution_id"),
+            StockCountExecution.code_number.label("code_number"),
+            StockCountRound.marked_at.label("marked_at"),
+            StockCountRound.ledger_marker_end.label("marker"),
+        )
+        .join(StockCountRound, StockCountRound.count_item_id == StockCountItem.id)
+        .join(StockCountExecution, StockCountExecution.id == StockCountItem.execution_id)
+        .where(
+            StockCountItem.company_id == company_id,
+            StockCountItem.status == "counted",
+            StockCountExecution.status == "completed",
+            StockCountExecution.reversed_at.is_(None),
+            StockCountRound.status.in_(LIVE_ROUND_STATUSES),
+            StockCountRound.marked_at.is_not(None),
+            StockCountRound.ledger_marker_end.is_not(None),
+        )
+    )
+    if item_ids is not None:
+        base = base.where(StockCountItem.item_id.in_(list(item_ids)))
+    sub = base.subquery("counts")
+    ranked = select(
+        sub,
+        func.row_number().over(partition_by=sub.c.item_id, order_by=sub.c.marked_at.desc()).label("rn"),
+        func.count().over(partition_by=sub.c.item_id).label("n"),
+    ).cte("ranked")
+    ends = select(ranked).where(ranked.c.rn == 1, ranked.c.n >= 2).cte("ends")
+    # The latest round at or before the end less min_window_days (never the end itself)
+    old_enough = (
+        select(ranked.c.item_id, ranked.c.marked_at, ranked.c.marker, ranked.c.rn)
+        .join(ends, ends.c.item_id == ranked.c.item_id)
+        .where(ranked.c.rn > 1, ranked.c.marked_at <= ends.c.marked_at - timedelta(days=min_window_days))
+        .distinct(ranked.c.item_id)
+        .order_by(ranked.c.item_id, ranked.c.marked_at.desc())
+        .cte("old_enough")
+    )
+    oldest = select(ranked.c.item_id, ranked.c.marked_at, ranked.c.marker, ranked.c.rn).where(ranked.c.rn == ranked.c.n).cte("oldest")
+    stmt = (
+        select(
+            ends.c.item_id,
+            func.coalesce(old_enough.c.marked_at, oldest.c.marked_at),
+            func.coalesce(old_enough.c.marker, oldest.c.marker),
+            ends.c.marked_at,
+            ends.c.marker,
+            ends.c.execution_id,
+            ends.c.code_number,
+            func.coalesce(old_enough.c.rn, oldest.c.rn),
+        )
+        .join(oldest, oldest.c.item_id == ends.c.item_id)
+        .outerjoin(old_enough, old_enough.c.item_id == ends.c.item_id)
+        .order_by(ends.c.item_id)
+    )
+    return [ConsumptionWindow(*row) for row in (await session.execute(stmt)).all()]

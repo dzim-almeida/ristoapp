@@ -22,6 +22,8 @@
 
 > **Revisão 4 (2026-11-19) — Vendas (Transactions 18):** `replay_average` aceita um id ou um conjunto de ids; o estorno do lançamento de vendas inteiro é do contrato do `sales` (`reverse_sale_posting`), e a linha solta de venda continua recusada (Transactions 16).
 
+> **Revisão 8 (2026-12-18) — Compras (Inventory 54):** linha de origem `purchasing` responde `409 PURCHASE_MOVEMENT_NOT_REVERSIBLE` na rota; o estorno de uma Entrada que definiu o preço do fornecedor devolve o preço anterior; `reverse_movement` passou a chamar `stage_reversal`.
+
 ---
 
 ## 1. Objetivo
