@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Inventory 18, UI 08, UI 09, Production 08 |
 | Bloqueia     | Production 10 |
-| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 80, 82, V1, V2; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 12; previews do grupo 1 em [`previews/`](../../../docs/production/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 80, 82, V1, V2; [roteiro](../ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 12; previews do grupo 1 em `previews/` |
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Devolução pela regra do backend (Inventory 18 D2):** antes de qualquer consumo, caixas das porções que voltam intactas (pode ser parte delas); depois de consumo (saldo do separado menor que a soma das porções separadas, ou lote inteiro), cada porção separada é declarada como Intacta, Usada em parte (com a quantidade) ou Usada, e a soma precisa fechar o separado. As porções vêm de `GET /lots/{lot_id}` (a lista traz só o rótulo da entrada).

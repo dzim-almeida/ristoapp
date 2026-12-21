@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 04 e Production 10 (concluídas), UI 10 (cabeçalho) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R10 e R11 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Produções · visão geral" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R10 e R11 · PDF seção "Produções · visão geral" |
 
 > **Imagens recebidas (acordo §0):** img 5 mostra os botões atuais da Visão Geral (container cinza com aba branca); img 6, o "modelo de estoque" (filtro "Todos · Insumo bruto · Insumo semi-preparado", com borda e item ativo em vermelho claro); img 7, a tag "Falta separar" quebrando a linha. A comparação lado a lado no navegador continua sendo o primeiro passo.
 
