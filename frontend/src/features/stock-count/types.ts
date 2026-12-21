@@ -19,11 +19,13 @@ import type {
   baseUnitSchema,
   countLabelReadSchema,
   countLabelSchema,
+  cookItemSchema,
   executionItemSchema,
   measurementSchema,
   packageSchema,
   unitSchema,
 } from './schemas/item.schema'
+import type { cookCardSchema, cookExecutionListSchema, cookExecutionSchema } from './schemas/cook.schema'
 import type { pendingSchema, pendingsPreviewSchema, pendingsSchema, unreadLabelSchema, warningSchema } from './schemas/pendings.schema'
 
 export type Modality = z.infer<typeof modalitySchema>
@@ -85,12 +87,17 @@ export type Unit = z.infer<typeof unitSchema>
 export type BaseUnit = z.infer<typeof baseUnitSchema>
 /** ItemOut or ItemOpenOut: `expected` only in the open count. */
 export type ExecutionItem = z.infer<typeof executionItemSchema>
+/** The item as the cook reads it: no expected balance and no other open counts (Stock-Count 57). */
+export type CookItem = z.infer<typeof cookItemSchema>
 export type CountLabel = z.infer<typeof countLabelSchema>
 export type CountLabelRead = z.infer<typeof countLabelReadSchema>
 export type Measurement = z.infer<typeof measurementSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
 /** A card of the count: the frozen item group with its responsible and submission (Stock-Count 56). */
 export type Card = Execution['groups'][number]
+export type CookCard = z.infer<typeof cookCardSchema>
+export type CookExecutionListEntry = z.infer<typeof cookExecutionListSchema>
+export type CookExecution = z.infer<typeof cookExecutionSchema>
 /** The same shape as `Card`: the name the progress code used before the cards. */
 export type GroupProgress = Card
 export type ExecutionProgress = Execution['progress']

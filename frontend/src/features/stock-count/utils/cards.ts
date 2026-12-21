@@ -1,11 +1,11 @@
 // The cards of a count (Stock-Count 56 §6.1): state, who may do what, and the texts of the card.
-import type { Card, CardState, Execution } from '@/features/stock-count/types'
+import type { Card, CardState, CookCard, Execution } from '@/features/stock-count/types'
 import { formatDate, localDay, localToday } from './days'
 import { instantTime } from './executions'
 import { groupStatus } from './measurement'
 
 /** Pending, partial or counted by the progress; submitted wins (decision 194). */
-export function cardState(card: Card): CardState {
+export function cardState(card: Pick<Card, 'total' | 'counted' | 'excluded' | 'submitted_at'>): CardState {
   if (card.submitted_at !== null) return 'submitted'
   const status = groupStatus(card)
   return status === 'complete' ? 'counted' : status
@@ -50,3 +50,13 @@ export const pendingCards = (cards: Card[]): Card[] => [...cards].sort((a, b) =>
 
 /** The first word of a name: "Enviar no lugar de Ana". */
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name
+
+/**
+ * "Enviado por você às 14:32" (decision 192): the cook reads his own submission; when the admin sent it in his place
+ * (decision 196) the name comes as it is. Same day rule as `cardSubmittedText`.
+ */
+export function cookCardSubmittedText(card: Pick<CookCard, 'submitted_at' | 'submitted_by_name'>, selfName: string | undefined, now: Date): string | null {
+  const text = cardSubmittedText(card, now)
+  if (text === null || card.submitted_by_name === null || card.submitted_by_name !== selfName) return text
+  return text.replace(`Enviado por ${card.submitted_by_name}`, 'Enviado por você')
+}

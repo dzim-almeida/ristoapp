@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 56](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`utils/cards`, `useSubmitCard`, `SubmitCardDialog`, `SubmitPendingDialog` do cartão, faixas e erros do cartão); [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (rotas abertas ao cozinheiro, `CookExecutionListOut`, `CookExecutionOut`, `CookItemOut`, 404 e 403); [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (o cozinheiro como responsável de cartão) |
+| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`utils/cards`, `useSubmitCard`, `SubmitCardDialog`, `SubmitPendingDialog` do cartão, faixas e erros do cartão); [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (rotas abertas ao cozinheiro, `CookExecutionListOut`, `CookExecutionOut`, `CookItemOut`, 404 e 403); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (o cozinheiro como responsável de cartão) |
 | Bloqueia     | — |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **190**, **192**, **194**, **200**, Pr2 e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.4; resposta Q1 A do usuário na lista de specs (2026-12-21): mesmo item "Contagem" do menu, com a lista do cozinheiro e guardas próprios. **Sem frame:** design dispensado (decisão 203) |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **190**, **192**, **194**, **200**, Pr2 e decisão 8 (mensagens de limitação); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.4; resposta Q1 A do usuário na lista de specs (2026-12-21): mesmo item "Contagem" do menu, com a lista do cozinheiro e guardas próprios. **Sem frame:** design dispensado (decisão 203) |
+
+
+> **Revisão 2 (2026-12-21) — notas da implementação:**
+> - Os cartões do cozinheiro não têm `responsible` (o `cookCardSchema` da spec): `cardState` passou a aceitar só `total`, `counted`, `excluded` e `submitted_at`, e `SubmitCardDialog` aceita `responsible` opcional no cartão.
+> - A leitura de etiquetas e a medição também invalidam a chave do detalhe do cozinheiro (`stockCountKeys.cookExecution`), no `CountLabelReadingDialog` e no `replaceItem` de `useExecutionItems` (arquivos de apoio do próprio módulo, fora da tabela §3).
+> - "Ler etiquetas" olha os itens do cartão (`GET items?group_id=…`, uma página de 100), não a lista inteira da contagem, que o cozinheiro não lê.
+> - O `CookCardView` guarda a saída com medição não salva (o mesmo aviso da medição dos outros papéis) e só oferece as abas "Todos" e "Pendentes".
+> - As stories `CookCountsView.stories.ts` e `CookCardView.stories.ts` foram criadas como a tabela pede.
 
 ---
 
@@ -255,7 +263,7 @@ Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta pass
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (o cozinheiro entra no módulo; revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (o cozinheiro entra no módulo; revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|
@@ -266,13 +274,13 @@ Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta pass
 
 ## 11. Critérios de aceite
 
-- [ ] O cozinheiro vê "Contagem" no menu; `/contagem` o leva a "Minhas contagens"; qualquer outra tela da contagem também (casos 01 a 07).
-- [ ] A lista mostra só as contagens dele, com os cartões dele, sem valores nem responsáveis; vazia, o texto da §8.1 (casos 11 a 14).
-- [ ] O cartão abre a medição cega, sem "Estoque atual" nem outras contagens; mede, lê etiquetas pela câmera e envia (casos 15 a 21).
-- [ ] Depois do envio, só leitura com "Enviado por você às HH:MM"; enviado pelo admin, o nome dele (casos 22, 23).
-- [ ] 404 e 403 viram os estados da §8.5 (casos 24 a 26).
-- [ ] Admin e estoquista não abrem `/contagem/minhas` (caso 05).
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- [x] O cozinheiro vê "Contagem" no menu; `/contagem` o leva a "Minhas contagens"; qualquer outra tela da contagem também (casos 01 a 07).
+- [x] A lista mostra só as contagens dele, com os cartões dele, sem valores nem responsáveis; vazia, o texto da §8.1 (casos 11 a 14).
+- [x] O cartão abre a medição cega, sem "Estoque atual" nem outras contagens; mede, lê etiquetas pela câmera e envia (casos 15 a 21).
+- [x] Depois do envio, só leitura com "Enviado por você às HH:MM"; enviado pelo admin, o nome dele (casos 22, 23).
+- [x] 404 e 403 viram os estados da §8.5 (casos 24 a 26).
+- [x] Admin e estoquista não abrem `/contagem/minhas` (caso 05).
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
 - [ ] Verificação no navegador (skill `verify`) ao fim da série, no tamanho de celular: um cozinheiro com um cartão mede, envia e vê "Enviado por você"; tenta abrir `/contagem` e `/contagem/execucoes/{id}` e cai na lista dele; depois da validação, a contagem some.
 
 ## 12. Casos de teste

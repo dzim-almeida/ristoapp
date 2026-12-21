@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-21 — Stock-Count 57: o cozinheiro na contagem, com "Minhas contagens" e o cartão sem valores (frontend)
+**Módulos afetados:** stock-count (frontend)
+### Adicionado
+- O cozinheiro entra no módulo sem PIN: "Contagem" aparece no menu dele e leva a "Minhas contagens" (`/contagem/minhas`), a lista das contagens em andamento ou aguardando validação em que ele tem cartão, só com os cartões dele (`CookCountsView`, `CookCountCard`); sem responsáveis, sem valores e sem "Nova contagem".
+- O cartão do cozinheiro (`/contagem/minhas/:executionId/cartoes/:cardId`, `CookCardView`): medição sempre cega (o `CookItemOut` não tem saldo nem outras contagens), instruções, abas "Todos" e "Pendentes", "Ler etiquetas" só pela câmera e "Enviar cartão" no rodapé (com pendentes, o diálogo de pendentes do cartão). Depois do envio, só leitura com "Enviado por você às HH:MM" (ou o nome do admin que enviou no lugar dele).
+- Schemas e serviço próprios (`schemas/cook.schema.ts`, `service/cook.ts`), `useCookExecutions`, `useCookExecution`, `useSubmitCookCard` e `cookCardSubmittedText`; `SubmitCardDialog` ganhou `self` (o aviso do cozinheiro).
+### Alterado
+- A mãe `contagem` aceita `cook` e redireciona por papel; os guardas `requireMember` (cozinheiro vai a "Minhas contagens"), `requireAdmin` (idem) e `requireCook` (admin e estoquista vão à Visão Geral). 404 e `CARD_NOT_YOURS` viram "Esta contagem não está mais com você" e "Este cartão não está com você".
+- Isso revisa a decisão 13 do acordo original (o cozinheiro fora do módulo), como a ADR-004 §2.4 registra.
+
 ## 2026-12-21 — Stock-Count 56: progresso e medição por cartão, envio do cartão e finalização pelo admin (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado

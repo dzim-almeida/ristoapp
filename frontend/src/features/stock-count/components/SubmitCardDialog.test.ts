@@ -15,7 +15,7 @@ afterEach(() => {
   confirmed = 0
 })
 
-async function open(props: { foreign?: boolean } = {}) {
+async function open(props: { foreign?: boolean; self?: boolean } = {}) {
   wrapper = mount(
     {
       render: () =>
@@ -46,5 +46,11 @@ describe('SubmitCardDialog', () => {
     // Stock-Count 56 · §8.6
     await open({ foreign: true })
     expect(dialog()).toContain('Este cartão é de Carla Lima. Você vai enviá-lo no lugar dele.')
+  })
+
+  it('tells the cook to warn the admin to correct (Stock-Count 57 · case 27)', async () => {
+    await open({ self: true })
+    expect(dialog()).toContain('Se precisar corrigir, avise o administrador: ele pede a recontagem.')
+    expect(dialog()).not.toContain('Para corrigir, o administrador pede a recontagem dos itens.')
   })
 })

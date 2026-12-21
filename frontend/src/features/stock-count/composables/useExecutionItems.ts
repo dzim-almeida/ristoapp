@@ -60,6 +60,8 @@ export function useExecutionItems(executionId: Ref<string>, groupId: Ref<string>
       page ? { ...page, data: page.data.map((current) => (current.id === item.id ? item : current)) } : page,
     )
     void client.invalidateQueries({ queryKey: stockCountKeys.execution(executionId.value), exact: true })
+    // The cook reads his own detail (Stock-Count 57)
+    void client.invalidateQueries({ queryKey: stockCountKeys.cookExecution(executionId.value), exact: true })
     // The names of the "Há itens sem medição" dialog: read again the next time it opens
     void client.invalidateQueries({ queryKey: stockCountKeys.pendingItems(executionId.value) })
   }

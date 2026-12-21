@@ -8,7 +8,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import { ApiError } from '@/shared/api/errors'
 
-import { executionItem, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
+import { cookItem, executionItem, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import type { ExecutionItem } from '../types'
 import MeasureItemCard from './MeasureItemCard.vue'
@@ -32,6 +32,14 @@ afterEach(() => {
 })
 
 describe('MeasureItemCard', () => {
+  it('shows no expected balance nor other counts for an item of the cook', () => {
+    // Stock-Count 57 · case 18
+    const wrapper = mountCard(cookItem())
+    expect(wrapper.find('[data-part="expected"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Estoque atual')
+    expect(wrapper.text()).toContain('Cerveja Long Neck 355 ml')
+  })
+
   it('shows the expected balance in the open count only', () => {
     // Stock-Count 10 · case 17
     expect(mountCard(executionItem()).find('[data-part="expected"]').exists()).toBe(false)

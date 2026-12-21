@@ -17,6 +17,9 @@ import {
   executionInProgress,
   executionItem,
   COUNT_LABEL_READ,
+  cookCard,
+  cookExecution,
+  cookExecutionEntry,
   CMV_CYCLES,
   CYCLE_DETAIL,
   REPORT,
@@ -199,6 +202,23 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
       `/stock-count/executions/${id}/submit`,
     ])
     expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ responsible_id: MARCOS.id })
+  })
+
+  it('reads the counts of the cook, one count and sends his card (Stock-Count 57)', async () => {
+    const entry = cookExecutionEntry()
+    const card = cookCard()
+    mock.onGet('/stock-count/executions').reply(200, { success: true, ...page([entry]) })
+    mock.onGet(`/stock-count/executions/${entry.id}`).reply(200, { success: true, data: cookExecution() })
+    mock.onPost(`/stock-count/executions/${entry.id}/cards/${card.id}/submit`).reply(200, { success: true, data: cookExecution() })
+
+    const list = await stockCountService.listCookExecutions()
+    const detail = await stockCountService.getCookExecution(entry.id)
+    const sent = await stockCountService.submitCookCard(entry.id, card.id)
+
+    expect(list.data[0]!.cards).toHaveLength(1)
+    expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 50 })
+    expect(detail.instructions).toBe('Contar primeiro a geladeira do salão.')
+    expect(sent.cards[0]!.id).toBe(card.id)
   })
 
   it('reads the result and writes the review actions', async () => {

@@ -10,6 +10,8 @@
 
 > **Revisão (2026-12-21):** telas removidas na [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) — as abas da Visão Geral e o cartão "Programadas hoje" (a Visão Geral é só a lista de contagens, com três cartões).
 
+> **Revisão (2026-12-21):** o cozinheiro passa a entrar no módulo: a mãe `contagem` aceita `cook`, `/contagem` o leva a "Minhas contagens" e as demais telas o devolvem a ela; isso revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra ([Stock-Count 57](./SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md)).
+
 ---
 
 ## 1. Objetivo

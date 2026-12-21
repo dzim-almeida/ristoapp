@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../types'
-import { canAssignCard, canSubmitCard, cardMissing, cardResponsibleText, cardState, cardSubmittedText, firstName, isCardResponsible, pendingCards } from './cards'
+import { canAssignCard, canSubmitCard, cardMissing, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, firstName, isCardResponsible, pendingCards } from './cards'
 
 const ANA = { id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d', name: 'Ana Souza' }
 const SELF = '99999999-9999-4999-8999-999999999999'
@@ -64,6 +64,14 @@ describe('card texts', () => {
     expect(cardSubmittedText(card({ submitted_at: '2026-12-19T17:32:00Z', submitted_by_name: 'Ana Souza' }), NOW)).toBe('Enviado por Ana Souza em 19/12 às 14:32')
     expect(cardSubmittedText(card({ submitted_at: '2026-12-21T17:32:00Z', submitted_by_name: null }), NOW)).toBe('Enviado às 14:32')
     expect(cardSubmittedText(card(), NOW)).toBeNull()
+  })
+
+  it('says "Enviado por você" to the cook who sent it, and the name when the admin did (Stock-Count 57 · cases 22 and 23)', () => {
+    const mine = { submitted_at: '2026-12-21T17:32:00Z', submitted_by_name: 'Rafael Souza' }
+    expect(cookCardSubmittedText(mine, 'Rafael Souza', NOW)).toBe('Enviado por você às 14:32')
+    expect(cookCardSubmittedText({ ...mine, submitted_at: '2026-12-19T17:32:00Z' }, 'Rafael Souza', NOW)).toBe('Enviado por você em 19/12 às 14:32')
+    expect(cookCardSubmittedText({ ...mine, submitted_by_name: 'Carla Lima' }, 'Rafael Souza', NOW)).toBe('Enviado por Carla Lima às 14:32')
+    expect(cookCardSubmittedText({ submitted_at: null, submitted_by_name: null }, 'Rafael Souza', NOW)).toBeNull()
   })
 
   it('names the responsible, or says an old card has none', () => {

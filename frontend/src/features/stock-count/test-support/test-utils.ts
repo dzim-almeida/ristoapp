@@ -6,9 +6,11 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 
 import {
+  COOK_CARD_ROUTE_NAME,
   NEW_COUNT_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
+  MY_COUNTS_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   RESULT_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
@@ -32,6 +34,8 @@ export const LATER_ROUTES: RouteRecordRaw[] = [
   { path: '/contagem/execucoes/:executionId/grupos/:groupId', name: MEASURE_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/conferencia', name: REVIEW_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/resultado', name: RESULT_ROUTE_NAME, component: empty },
+  { path: '/contagem/minhas', name: MY_COUNTS_ROUTE_NAME, component: empty },
+  { path: '/contagem/minhas/:executionId/cartoes/:cardId', name: COOK_CARD_ROUTE_NAME, component: empty },
 ]
 
 /** A router with the overview and, when asked, the screens of the later specs. */

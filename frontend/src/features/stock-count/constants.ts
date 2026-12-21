@@ -38,6 +38,9 @@ export const REPORT_ROUTE_NAME = 'contagem-relatorio'
 export const CMV_ROUTE_NAME = 'contagem-cmv'
 /** The detail of a cycle, item by item (Stock-Count 32 §10.6). */
 export const CYCLE_ROUTE_NAME = 'contagem-ciclo'
+/** The cook's own screens (Stock-Count 57): his counts and one of his cards. */
+export const MY_COUNTS_ROUTE_NAME = 'contagem-minhas'
+export const COOK_CARD_ROUTE_NAME = 'contagem-minha-cartao'
 /** The operational day turns at 4 a.m. (count decision 131), as the backend. */
 export const OPERATIONAL_DAY_START_HOUR = 4
 /** The longest period of the CMV, in days (Stock-Count 23). */
@@ -67,6 +70,8 @@ export const NO_CMV_GROUPS_MESSAGE =
 /** Measurement (Stock-Count 10): parts per item, items per page, pause before the autosave. */
 export const MEASUREMENTS_MAX = 20
 export const ITEMS_PAGE_SIZE = 50
+/** One page of the cook's counts, with no pagination on the screen (Stock-Count 57 D3). */
+export const COOK_LIST_PAGE_SIZE = 50
 export const AUTOSAVE_DEBOUNCE_MS = 600
 /** The `:groupId` of an execution without groups: every item, no group filter (D9). */
 export const ALL_ITEMS_GROUP = 'todos'
@@ -87,6 +92,8 @@ export const stockCountKeys = {
   itemGroupOptions: ['stock-count', 'item-groups', 'options'] as const,
   responsibles: ['stock-count', 'responsibles'] as const,
   itemSearch: (query: ItemSearch) => ['stock-count', 'items', 'search', query] as const,
+  cookExecutions: ['stock-count', 'cook', 'executions'] as const,
+  cookExecution: (id: string) => ['stock-count', 'cook', 'executions', id] as const,
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
   allItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'all-items'] as const,
