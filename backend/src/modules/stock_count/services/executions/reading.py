@@ -59,6 +59,8 @@ async def _list_fields(
         result[execution.id] = {
             "id": execution.id,
             "code": format_code(execution.code_number),
+            "name": execution.name,
+            "display_name": execution.display_name,
             "scope": execution.scope,
             "kind": execution.kind,
             "origin": _origin(execution),
@@ -135,7 +137,12 @@ async def execution_out(session: AsyncSession, ctx: SecurityContext, execution: 
         reversal_reason=execution.reversal_reason,
         last_saved_at=await repository.last_saved_at(session, company_id=ctx.company_id, execution_id=execution.id),
         groups=[
-            GroupProgressOut(id=group.id, name=group.group_name, position=group.position, total=total, counted=counted, excluded=excluded)
+            GroupProgressOut(
+                id=group.id, name=group.group_name, position=group.position, total=total, counted=counted,
+                excluded=excluded,
+                responsible=RefOut(id=group.responsible_id, name=group.responsible_name) if group.responsible_id else None,
+                submitted_at=group.submitted_at, submitted_by_name=group.submitted_by_name,
+            )
             for group, total, counted, excluded in groups
         ],
         overlaps=[

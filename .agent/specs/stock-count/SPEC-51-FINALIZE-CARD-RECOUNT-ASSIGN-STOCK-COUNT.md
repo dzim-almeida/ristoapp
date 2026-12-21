@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (acesso e envio por cartão), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (acesso e envio por cartão), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) |
 | Bloqueia     | Stock-Count 52 (abertura com responsável em cada cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (D3: cancelar e finalizar com o admin), **193**, **195**, **196**, **204**; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2, 4 e 5) e §2.6, Q7; decisões 119 e 144 do [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Sem frame |
 
@@ -263,7 +263,7 @@ Volta ao comportamento anterior à Stock-Count 49: troca só o responsável da e
 **Notas de revisão a aplicar ao concluir:**
 - [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md): decisão 144 (corte no primeiro envio → na primeira finalização) e 119 (o aviso sai; o corte continua fixo), citando a 204.
 - [ACORDO](../../docs/stock-count/ACORDO.md), decisão 25 (o estoquista cancelava a própria contagem): só o admin cancela.
-- [Stock-Count 4](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (cancelar), [Stock-Count 5](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (envio), [Stock-Count 6](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (recontagem e D2) e [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) (corte): revisões com a regra nova.
+- [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (cancelar), [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (envio), [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (recontagem e D2) e [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) (corte): revisões com a regra nova.
 - Stock-Count 49: revisão da D4 (a propagação aos cartões sai na 51).
 - [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.3: a linha "corte… rolagem a confirmar" passa a "rolagem pela diferença a partir do marco, já feita pelo livro".
 

@@ -255,7 +255,7 @@ Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta pass
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 7](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (o cozinheiro entra no módulo; revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (o cozinheiro entra no módulo; revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|

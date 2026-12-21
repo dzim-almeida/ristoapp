@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (rotas removidas, Visão Geral sem rotina, `/responsibles` com cozinheiros), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` e `display_name` na execução) |
+| Dependências | [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (rotas removidas, Visão Geral sem rotina, `/responsibles` com cozinheiros), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` e `display_name` na execução) |
 | Bloqueia     | Stock-Count 55 ("Nova Contagem"), 56, 57 e 58 |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **188** (exibição), **201**, **202**, Pr3, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.2 e §2.5; desenho do usuário de 2026-12-20 na Stock-Count 53 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"). **Sem frame:** design dispensado (decisão 203) |
 
@@ -305,7 +305,7 @@ Nenhuma ação nova e nenhum código de erro novo. As mensagens de limitação d
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir** (um parágrafo cada, "telas removidas na Stock-Count 54"): [Stock-Count 7](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (abas e cartão "Programadas hoje"), [08](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) (grupos), [09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (rotinas; a avulsa continua até a 55), [26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos") e [37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (a parte da rotina).
+**Notas de revisão a aplicar ao concluir** (um parágrafo cada, "telas removidas na Stock-Count 54"): [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (abas e cartão "Programadas hoje"), [08](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) (grupos), [09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (rotinas; a avulsa continua até a 55), [26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos") e [37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (a parte da rotina).
 
 **Testes removidos** (com os arquivos da §3.1): os `.test.ts` dos componentes, composables, schemas, views e utilitários removidos, e `store.test.ts`.
 

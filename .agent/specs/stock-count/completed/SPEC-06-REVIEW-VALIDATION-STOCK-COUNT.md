@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 11, Stock-Count 12 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 1, 3, 6, 7, 8, 13, 14, 29, 30, 31 e 33; proposta v2 RF-09 a RF-12 |
 
+> **Revisão (2026-12-21) — remodelagem da contagem:** a [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) exige `name` no corpo de `POST /executions/{id}/corrections`.
+
 > **Revisão 5 (2026-12-02) — série da contagem e da etiqueta:** a [Stock-Count 16](./SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) faz a validação **gravar no livro-razão**, tudo ou nada. O corpo de `POST .../validate` passa a ser `purchases_attested`, `causes`, `accepted_surpluses` e `found_labels`; sai `accepted_moved_item_ids` e o erro `MOVED_ITEMS_NOT_ACKNOWLEDGED` (o movimento durante a contagem agora é pendência de recontagem ou aviso). As causas perdem `unlogged_entry` e `count_error` (decisão 53 da baixa). O resumo ganha `labels_missing` e `items_without_difference`, e o resultado ganha `written_quantity`, `written_value` e `surplus_status`. A frase "a validação nunca escreve no livro-razão" deixa de valer.
 
 > **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) muda o resultado e a acurácia, comparados com o marco e, no semi-preparado, com as etiquetas.

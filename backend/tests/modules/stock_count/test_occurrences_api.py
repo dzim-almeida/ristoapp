@@ -383,9 +383,9 @@ async def test_overlaps_with_open_executions(client, as_admin, admin_a, make_ite
     """Case 54."""
     rice, beans, corn = [await make_item(name=name) for name in ("Arroz", "Feijão", "Milho")]
     ids = lambda *items: [str(item.id) for item in items]  # noqa: E731
-    mine = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": ids(rice, beans, corn), "start": True}, headers=as_admin)).json()["data"]
-    other = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": ids(rice, beans)}, headers=as_admin)).json()["data"]
-    done = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": ids(corn)}, headers=as_admin)).json()["data"]
+    mine = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": ids(rice, beans, corn), "start": True}, headers=as_admin)).json()["data"]
+    other = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": ids(rice, beans)}, headers=as_admin)).json()["data"]
+    done = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": ids(corn)}, headers=as_admin)).json()["data"]
     stored = await db_session.get(StockCountExecution, uuid.UUID(done["id"]))
     for column, value in (completed(admin_a) | {"started_at": datetime.now(UTC)}).items():
         setattr(stored, column, value)
@@ -399,7 +399,7 @@ async def test_overlaps_with_open_executions(client, as_admin, admin_a, make_ite
 async def test_last_saved_at(client, as_admin, admin_a, make_item, db_session):
     """Case 55."""
     item = await make_item(name="Arroz")
-    data = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(item.id)], "start": True}, headers=as_admin)).json()["data"]
+    data = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(item.id)], "start": True}, headers=as_admin)).json()["data"]
     before = (await client.get(f"{EXECUTIONS_URL}/{data['id']}", headers=as_admin)).json()["data"]["last_saved_at"]
     round_ = await db_session.scalar(select(StockCountRound).join(StockCountItem).where(StockCountItem.execution_id == uuid.UUID(data["id"])))
     measurement = StockCountMeasurement(
@@ -419,7 +419,7 @@ async def test_last_saved_at(client, as_admin, admin_a, make_item, db_session):
 async def test_started_event(client, as_admin, stocked, make_item, db_session):
     """Case 56; Stock-Count 14 case 1: the responsible when the count starts."""
     item = await make_item(name="Milho")
-    draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(item.id)]}, headers=as_admin)).json()["data"]
+    draft = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(item.id)]}, headers=as_admin)).json()["data"]
     await client.post(f"{EXECUTIONS_URL}/{draft['id']}/start", headers=as_admin)
     await client.post(f"{EXECUTIONS_URL}/{draft['id']}/start", headers=as_admin)
     occurrence = (await start(client, as_admin, stocked["routine"])).json()["data"]

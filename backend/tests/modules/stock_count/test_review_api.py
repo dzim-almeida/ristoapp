@@ -198,7 +198,7 @@ async def test_group_filter(client, as_admin, pantry, make_group):
     second = await make_group("Secos", items=[pantry["rice"]])
     data = (
         await client.post(
-            EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(first.id), str(second.id)], "start": True}, headers=as_admin
+            EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "groups", "group_ids": [str(first.id), str(second.id)], "start": True}, headers=as_admin
         )
     ).json()["data"]
     items = (await client.get(f"{EXECUTIONS_URL}/{data['id']}/items", headers=as_admin)).json()["data"]
@@ -372,7 +372,7 @@ async def test_only_the_validation_writes_the_ledger(client, as_admin, admin_a, 
     unwritten = await db_session.scalar(lines)
     body = {"purchases_attested": True, "causes": [{"item_id": items[0]["id"], "cause": "waste"}]}
     validated = await client.post(f"{url}/validate", json=body, headers=as_admin)
-    correction = await client.post(f"{url}/corrections", json={}, headers=as_admin)
+    correction = await client.post(f"{url}/corrections", json={"name": "Corretiva"}, headers=as_admin)
     await client.get(f"{url}/events", headers=as_admin)
 
     assert (validated.status_code, correction.status_code) == (200, 201)

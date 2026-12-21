@@ -221,7 +221,7 @@ Gerada com a skill `migration` e revisada à mão. `upgrade`: `DROP CONSTRAINT c
 
 `grep -rn "occurrences\|\"categories\"\|\"groups\"" backend/tests/modules/stock_count/` de novo antes de implementar.
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 4](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (escopos), [Stock-Count 3](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) (ocorrências), [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"); acordo da contagem e da etiqueta, decisões 115 e 136 (no que tratam de grupos de contagem e rotina, 186).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (escopos), [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) (ocorrências), [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"); acordo da contagem e da etiqueta, decisões 115 e 136 (no que tratam de grupos de contagem e rotina, 186).
 
 ## 9. Critérios de aceite
 

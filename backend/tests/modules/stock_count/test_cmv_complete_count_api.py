@@ -38,7 +38,7 @@ async def frozen_names(db_session, execution: dict) -> list[str]:
 
 
 async def complete_count(client, headers, **extra):
-    return await client.post(EXECUTIONS_URL, json={"scope": "all", "start": True, **extra}, headers=headers)
+    return await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "start": True, **extra}, headers=headers)
 
 
 async def preview_all(client, headers):
@@ -150,7 +150,7 @@ async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
 
     preview = await preview_all(client, as_admin)
     created = await complete_count(client, as_admin)
-    draft = await client.post(EXECUTIONS_URL, json={"scope": "all"}, headers=as_admin)
+    draft = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_admin)
 
     for response in (preview, created, draft):
         assert response.status_code == 422

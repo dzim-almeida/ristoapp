@@ -41,6 +41,7 @@ from src.modules.stock_count.database.repository.executions import (
     add_execution,
     add_frozen,
     add_rounds,
+    cards_of_execution,
     correction_links,
     executions_progress,
     get_execution,

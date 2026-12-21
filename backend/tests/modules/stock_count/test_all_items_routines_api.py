@@ -176,7 +176,7 @@ async def test_search_and_group_filter(client, as_admin, admin_a, emptied, make_
 
 async def test_an_ad_hoc_count_of_all(client, as_admin, emptied, db_session):
     """Case 08 (D1)."""
-    response = await client.post(f"{STOCK_COUNT_URL}/executions", json={"scope": "all", "start": True}, headers=as_admin)
+    response = await client.post(f"{STOCK_COUNT_URL}/executions", json={"name": "Contagem de teste", "scope": "all", "start": True}, headers=as_admin)
 
     assert await names(db_session, response.json()["data"]) == ["Arroz", "Feijão", "Parado com saldo"]
 

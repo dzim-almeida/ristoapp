@@ -4,7 +4,7 @@
 
 ## Propósito
 
-O módulo planeja e registra as contagens físicas dos restaurantes e mostra a divergência contra o saldo registrado. Ele lê o estoque pelo `public.py` do `inventory` e, desde a Stock-Count 16, **só a validação e o estorno escrevem no livro-razão** (`post_stock_count` e `reverse_stock_count`, tudo ou nada): a diferença de cada insumo contado, com a data do corte, e o desfazer dela. Lê também as OPs pelo `public.py` do `production` (avisos e consumo estimado). Admin e estoquista entram; o cozinheiro fica de fora (decisão 13).
+O módulo planeja e registra as contagens físicas dos restaurantes e mostra a divergência contra o saldo registrado. Ele lê o estoque pelo `public.py` do `inventory` e, desde a Stock-Count 16, **só a validação e o estorno escrevem no livro-razão** (`post_stock_count` e `reverse_stock_count`, tudo ou nada): a diferença de cada insumo contado, com a data do corte, e o desfazer dela. Lê também as OPs pelo `public.py` do `production` (avisos e consumo estimado). Cada contagem tem nome e cada cartão (grupo congelado) tem responsável e envio (remodelagem, Stock-Count 49). Admin e estoquista entram; o cozinheiro fica de fora (decisão 13) até a Stock-Count 50.
 
 ## Arquivos
 

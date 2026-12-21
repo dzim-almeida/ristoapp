@@ -11,6 +11,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 
 from src.core.schemas import PaginationParams
 from src.modules.stock_count.constants import (
+    COUNT_NAME_MAX_LENGTH,
     EXECUTION_ITEMS_MAX,
     REASON_MAX_LENGTH,
     REASON_MIN_LENGTH,
@@ -28,6 +29,9 @@ Instructions = Annotated[
     Annotated[str, StringConstraints(strip_whitespace=True, max_length=TEXT_MAX_LENGTH)] | None,
     AfterValidator(_blank_to_none),
 ]
+CountName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=COUNT_NAME_MAX_LENGTH)
+]  # decision 188: free text, not unique, no default
 Reason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)
 ]
@@ -52,6 +56,7 @@ class SelectionBody(BaseModel):
 
 
 class CreateExecutionRequest(SelectionBody):
+    name: CountName
     responsible_id: uuid.UUID | None = None  # admin only; default: the caller
     modality: Modality | None = None  # admin only; default: blind
     instructions: Instructions = None
@@ -107,7 +112,7 @@ class ListExecutionsQuery(PaginationParams):
     date_from: date | None = None  # expected date of the routine, or the local day of creation
     date_to: date | None = None
     origin: ExecutionOrigin | None = None
-    search: SearchText = None  # code, routine name, group name or item name
+    search: SearchText = None  # code, name, routine name, group name or item name
     sort: ExecutionSort = ExecutionSort.CREATED_DESC
 
 
@@ -121,6 +126,8 @@ class ProgressOut(BaseModel):
 class ExecutionListOut(BaseModel):
     id: uuid.UUID
     code: str
+    name: str | None  # null for counts created before Stock-Count 49 and for routine occurrences
+    display_name: str  # the name, else the code (ADR-004 §2.5)
     scope: str
     kind: ExecutionKind
     origin: ExecutionOrigin
@@ -155,6 +162,9 @@ class GroupProgressOut(BaseModel):
     total: int
     counted: int
     excluded: int
+    responsible: RefOut | None  # null on cards frozen before Stock-Count 49 (decision 201)
+    submitted_at: datetime | None  # written by the card submission (Stock-Count 50)
+    submitted_by_name: str | None
 
 
 class OverlapOut(BaseModel):

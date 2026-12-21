@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
 from src.modules.stock_count import errors
+from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import EventType, ExecutionStatus, StockCountExecution
 from src.modules.stock_count.schemas.executions import AssignRequest, CancelRequest, ExecutionOut
 from src.modules.stock_count.services import access
@@ -35,6 +36,10 @@ async def reassign(
         return
     previous = execution.responsible_name
     execution.responsible_id, execution.responsible_name = responsible_id, name
+    # Provisional until Stock-Count 51 moves the reassignment to the card: the cards follow who measures
+    for card in await repository.cards_of_execution(session, company_id=ctx.company_id, execution_id=execution.id):
+        if card.submitted_at is None:  # a submitted card keeps who sent it
+            card.responsible_id, card.responsible_name = responsible_id, name
     await record_event(
         session, ctx, execution_id=execution.id, event_type=EventType.ASSIGNED, details={"from": previous, "to": name}
     )

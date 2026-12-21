@@ -271,7 +271,7 @@ async def test_another_stockist(client, as_admin, rice, db_session, company_a):
 async def test_closed_or_not_started_executions(make_item, client, as_admin, admin_a, rice, db_session):
     """Case 19."""
     await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
-    draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(rice.id)]}, headers=as_admin)).json()["data"]
+    draft = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(rice.id)]}, headers=as_admin)).json()["data"]
     [draft_item] = (await client.get(f"{EXECUTIONS_URL}/{draft['id']}/items", headers=as_admin)).json()["data"]
     assert (await save(client, as_admin, draft, draft_item, unit("1", "kg"))).status_code == 409
 
@@ -365,7 +365,7 @@ async def test_filters(client, as_admin, make_item, make_group, db_session):
     dry = await make_group("Secos", items=[beans])
     data = (
         await client.post(
-            EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(sweet.id), str(dry.id)], "start": True}, headers=as_admin
+            EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "groups", "group_ids": [str(sweet.id), str(dry.id)], "start": True}, headers=as_admin
         )
     ).json()["data"]
     url = f"{EXECUTIONS_URL}/{data['id']}/items"

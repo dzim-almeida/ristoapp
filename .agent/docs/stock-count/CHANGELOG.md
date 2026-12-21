@@ -2,6 +2,19 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-21 — Stock-Count 49: nome da contagem, responsável por cartão e rotina arquivada (dados)
+**Módulos afetados:** stock-count (backend + migração `7b8f707fa0d9`)
+### Adicionado
+- `name` (1 a 80 caracteres, sem unicidade) obrigatório em `POST /stock-count/executions`, `/corrections` e `/late-counts`; erro de nome é `VALIDATION_ERROR` com `field = "name"`.
+- `name` e `display_name` (o nome, senão `CT-NNNN`) na lista e no detalhe da execução; a busca da lista também procura no nome.
+- Cada cartão (grupo congelado) tem `responsible`, `submitted_at` e `submitted_by_name`. O cartão nasce com o responsável da execução; a migração preenche os cartões das contagens abertas.
+- `archived_at` na rotina (só a coluna; o uso é da Stock-Count 53).
+### Alterado
+- Reatribuir a execução (rota `assign` e recontagem com outro responsável) leva junto os cartões ainda não enviados, até a Stock-Count 51.
+- O frontend atual não envia `name`: a criação de contagem pela tela fica indisponível até a Stock-Count 55 (série numa branch só, PR único no fim).
+### Corrigido
+- —
+
 ## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
 Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
 

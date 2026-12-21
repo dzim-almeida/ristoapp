@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração de dados |
-| Dependências | [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
+| Dependências | [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
 | Bloqueia     | Specs de frontend da série |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **201**, item 1 da §1.1, Pr4, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 e §2.2; desenho confirmado pelo usuário em 2026-12-20 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"; "Sim, escrever a spec 53 com esse desenho"). Sem frame |
 
@@ -83,11 +83,11 @@ Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodel`, com as S
 
 | Rota | Origem |
 |------|--------|
-| `GET /stock-count/routines`, `GET /stock-count/routines/{id}` | Stock-Count 3 |
-| `POST /stock-count/routines`, `PATCH /stock-count/routines/{id}`, `PATCH /stock-count/routines/{id}/status` | Stock-Count 3 |
-| `POST /stock-count/routines/preview` | Stock-Count 3 |
-| `GET /stock-count/schedule` | Stock-Count 3 |
-| `GET`, `POST /stock-count/groups`; `GET /stock-count/groups/options`; `GET`, `PATCH /stock-count/groups/{id}`; `PATCH /stock-count/groups/{id}/status` | Stock-Count 2 |
+| `GET /stock-count/routines`, `GET /stock-count/routines/{id}` | Stock-Count 03 |
+| `POST /stock-count/routines`, `PATCH /stock-count/routines/{id}`, `PATCH /stock-count/routines/{id}/status` | Stock-Count 03 |
+| `POST /stock-count/routines/preview` | Stock-Count 03 |
+| `GET /stock-count/schedule` | Stock-Count 03 |
+| `GET`, `POST /stock-count/groups`; `GET /stock-count/groups/options`; `GET`, `PATCH /stock-count/groups/{id}`; `PATCH /stock-count/groups/{id}/status` | Stock-Count 02 |
 
 ### 4.2. `GET /stock-count/overview`
 
@@ -207,7 +207,7 @@ Ordem da implementação, para a suíte não ficar quebrada no meio:
 - Os que chamam uma rota removida para montar o cenário passam a usar as fixtures.
 - `grep -rn "/routines\|/groups\|/schedule\|scheduled_today\|overdue" backend/tests/modules/stock_count/` antes de implementar.
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 2](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) e [Stock-Count 3](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) ("rotas removidas na Stock-Count 53"); [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md); [ACORDO](../../docs/stock-count/ACORDO.md), decisões 9 a 11, 15, 16, 19, 20 e 32 (no que tratam de rotina, agenda e grupos de contagem); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 (arquivo pela migração, sem rota) e o acordo da remodelagem §4 ("nova rota de arquivo" não existe). No fim da série: `SUMMARY.md` e `COMO-FUNCIONA.md` do `stock-count` sem rotinas e grupos de contagem.
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 02](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) e [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) ("rotas removidas na Stock-Count 53"); [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md); [ACORDO](../../docs/stock-count/ACORDO.md), decisões 9 a 11, 15, 16, 19, 20 e 32 (no que tratam de rotina, agenda e grupos de contagem); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 (arquivo pela migração, sem rota) e o acordo da remodelagem §4 ("nova rota de arquivo" não existe). No fim da série: `SUMMARY.md` e `COMO-FUNCIONA.md` do `stock-count` sem rotinas e grupos de contagem.
 
 ## 9. Critérios de aceite
 

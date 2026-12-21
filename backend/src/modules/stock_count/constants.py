@@ -5,6 +5,7 @@ CODE_PREFIX = "CT-"  # decision 18 (revised): only the execution has a code
 CODE_MIN_DIGITS = 4  # CT-0001; wider numbers grow
 ACTOR_NAME_MAX_LENGTH = 150  # as the ledger
 NAME_MAX_LENGTH = 120  # groups and routines, as the inventory items
+COUNT_NAME_MAX_LENGTH = 80  # the name of a count (remodeling decision 188); routines and groups keep 120
 TEXT_MAX_LENGTH = 1000  # description and instructions
 REASON_MIN_LENGTH = 10  # cancel, exclusion and recount reasons, as the ledger reversal
 REASON_MAX_LENGTH = 500  # same ceiling as the ledger reason (inventory MOVEMENT_REASON_MAX_LENGTH)

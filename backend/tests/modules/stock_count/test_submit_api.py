@@ -251,7 +251,7 @@ async def test_the_same_balance_after_an_entry_and_an_exit(client, as_admin, pan
 
 async def test_submit_in_the_wrong_status(client, as_admin, admin_a, pantry, db_session):
     """Case 45."""
-    draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(pantry[0].id)]}, headers=as_admin)).json()["data"]
+    draft = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(pantry[0].id)]}, headers=as_admin)).json()["data"]
     assert (await submit(client, as_admin, draft)).status_code == 409
     for columns in (completed(admin_a), cancelled(admin_a)):
         execution, _ = await start_count(client, as_admin, pantry[:1])
@@ -335,7 +335,7 @@ async def test_groups_of_the_item(client, as_admin, pantry, make_group):
     """Case 50."""
     group = await make_group("Secos", items=pantry[:1])
     data = (
-        await client.post(EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(group.id)], "start": True}, headers=as_admin)
+        await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "groups", "group_ids": [str(group.id)], "start": True}, headers=as_admin)
     ).json()["data"]
 
     [item] = (await client.get(f"{EXECUTIONS_URL}/{data['id']}/items", headers=as_admin)).json()["data"]

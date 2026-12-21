@@ -79,7 +79,7 @@ async def events_of(db_session, execution_id) -> list[StockCountEvent]:
 async def test_all_eligible_items(client, as_admin, shelf, db_session):
     """Case 01."""
     preview = (await client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=as_admin)).json()["data"]
-    data = await create(client, as_admin, {"scope": "all"})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "all"})
 
     assert (data["status"], data["scope"], data["code"]) == ("draft", "all", "CT-0001")
     assert await item_names(db_session, data["id"]) == ["Água", "Suco", "Arroz", "Feijão", "Milho"]
@@ -89,7 +89,7 @@ async def test_all_eligible_items(client, as_admin, shelf, db_session):
 
 async def test_by_categories(client, as_admin, shelf, db_session):
     """Case 02."""
-    data = await create(client, as_admin, {"scope": "categories", "category_ids": [str(shelf["drinks"].id)]})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "categories", "category_ids": [str(shelf["drinks"].id)]})
 
     assert await item_names(db_session, data["id"]) == ["Água", "Suco"]
 
@@ -99,7 +99,7 @@ async def test_by_groups_with_a_shared_item(client, as_admin, shelf, make_group,
     cold = await make_group("Frios", items=[shelf["suco"], shelf["arroz"]])
     dry = await make_group("Despensa", items=[shelf["arroz"], shelf["feijao"], shelf["velho"]])
 
-    data = await create(client, as_admin, {"scope": "groups", "group_ids": [str(cold.id), str(dry.id)]})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(cold.id), str(dry.id)]})
 
     assert await item_names(db_session, data["id"]) == ["Suco", "Arroz", "Feijão"]
     assert [(g["name"], g["position"], g["total"]) for g in data["groups"]] == [("Frios", 0, 2), ("Despensa", 1, 2)]
@@ -115,14 +115,14 @@ async def test_by_items_in_the_given_order(client, as_admin, shelf, db_session):
     """Case 04."""
     ids = [str(shelf[name].id) for name in ("milho", "agua", "milho", "arroz")]
 
-    data = await create(client, as_admin, {"scope": "items", "item_ids": ids})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "items", "item_ids": ids})
 
     assert await item_names(db_session, data["id"]) == ["Milho", "Água", "Arroz"]
 
 
 async def test_empty_and_too_large(client, as_admin, shelf, db_session, company_a, admin_a, category_a, group_a):
     """Case 05."""
-    empty = await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(shelf["velho"].id)]}, headers=as_admin)
+    empty = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(shelf["velho"].id)]}, headers=as_admin)
     await db_session.execute(
         insert(InventoryItem),
         [
@@ -134,7 +134,7 @@ async def test_empty_and_too_large(client, as_admin, shelf, db_session, company_
             for n in range(1000)
         ],
     )
-    large = await client.post(EXECUTIONS_URL, json={"scope": "all"}, headers=as_admin)
+    large = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_admin)
 
     assert (empty.status_code, error(empty)["code"]) == (422, "SELECTION_EMPTY")
     assert (large.status_code, error(large)["code"]) == (422, "SELECTION_TOO_LARGE")
@@ -148,10 +148,10 @@ async def test_unknown_or_foreign_selection(client, as_admin, shelf, make_group,
     inactive_group = await make_group("Inativo", items=[shelf["arroz"]], is_active=False)
 
     bodies = [
-        {"scope": "categories", "category_ids": [str(their_category.id)]},
-        {"scope": "items", "item_ids": [str(their_item.id)]},
-        {"scope": "groups", "group_ids": [str(their_group.id)]},
-        {"scope": "groups", "group_ids": [str(inactive_group.id)]},
+        {"name": "Contagem de teste", "scope": "categories", "category_ids": [str(their_category.id)]},
+        {"name": "Contagem de teste", "scope": "items", "item_ids": [str(their_item.id)]},
+        {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(their_group.id)]},
+        {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(inactive_group.id)]},
     ]
     for body in bodies:
         response = await client.post(EXECUTIONS_URL, json=body, headers=as_admin)
@@ -162,7 +162,7 @@ async def test_the_selection_must_match_the_scope(client, as_admin, make_group):
     """Case 07."""
     group = await make_group()
 
-    response = await client.post(EXECUTIONS_URL, json={"scope": "all", "group_ids": [str(group.id)]}, headers=as_admin)
+    response = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "group_ids": [str(group.id)]}, headers=as_admin)
 
     assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
 
@@ -174,13 +174,13 @@ async def test_preview_writes_nothing(client, as_admin, shelf, db_session):
     preview = (await client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=as_admin)).json()["data"]
 
     assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == before
-    created = await create(client, as_admin, {"scope": "all"})
+    created = await create(client, as_admin, {"name": "Contagem de teste", "scope": "all"})
     assert preview["item_count"] == created["progress"]["total"]
 
 
 async def test_a_stockist_creates_for_himself(client, as_stockist, stockist_a, shelf):
     """Case 09."""
-    data = await create(client, as_stockist, {"scope": "all"})
+    data = await create(client, as_stockist, {"name": "Contagem de teste", "scope": "all"})
 
     assert data["responsible"] == {"id": str(stockist_a[0].id), "name": "Estoquista A"}
     assert data["modality"] == "blind"
@@ -188,8 +188,8 @@ async def test_a_stockist_creates_for_himself(client, as_stockist, stockist_a, s
 
 async def test_a_stockist_cannot_choose(client, as_stockist, admin_a, shelf):
     """Case 10."""
-    opened = await client.post(EXECUTIONS_URL, json={"scope": "all", "modality": "open"}, headers=as_stockist)
-    other = await client.post(EXECUTIONS_URL, json={"scope": "all", "responsible_id": str(admin_a[0].id)}, headers=as_stockist)
+    opened = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "modality": "open"}, headers=as_stockist)
+    other = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "responsible_id": str(admin_a[0].id)}, headers=as_stockist)
 
     assert (opened.status_code, error(opened)["code"]) == (403, "EXECUTION_ACTION_FORBIDDEN")
     assert (other.status_code, error(other)["code"]) == (403, "EXECUTION_ACTION_FORBIDDEN")
@@ -199,9 +199,9 @@ async def test_the_admin_assigns(client, as_admin, stockist_a, cook_a, shelf, db
     """Case 11."""
     inactive, _ = await create_member(db_session, company_a, name="Inativo", role="stockist", is_active=False)
 
-    ok = await client.post(EXECUTIONS_URL, json={"scope": "all", "responsible_id": str(stockist_a[0].id)}, headers=as_admin)
-    cook = await client.post(EXECUTIONS_URL, json={"scope": "all", "responsible_id": str(cook_a[0].id)}, headers=as_admin)
-    gone = await client.post(EXECUTIONS_URL, json={"scope": "all", "responsible_id": str(inactive.id)}, headers=as_admin)
+    ok = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "responsible_id": str(stockist_a[0].id)}, headers=as_admin)
+    cook = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "responsible_id": str(cook_a[0].id)}, headers=as_admin)
+    gone = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "responsible_id": str(inactive.id)}, headers=as_admin)
 
     assert ok.status_code == 201
     for response in (cook, gone):
@@ -214,7 +214,7 @@ async def test_create_and_start(client, as_admin, shelf, with_cost, db_session):
     """Case 12."""
     line = await with_cost(shelf["arroz"], 5000, "0.010")
 
-    data = await create(client, as_admin, {"scope": "items", "item_ids": [str(shelf["arroz"].id)], "start": True})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "items", "item_ids": [str(shelf["arroz"].id)], "start": True})
 
     [round_] = await rounds_of(db_session, data["id"])
     assert data["status"] == "in_progress" and data["started_at"]
@@ -228,7 +228,7 @@ async def test_who_starts_a_draft(make_item, client, as_admin, as_stockist, stoc
     single = await make_item(name="Outro insumo")  # not a closing: one is open at a time (Stock-Count 29)
     other, _ = await create_member(db_session, company_a, name="Outro estoquista", role="stockist")
     as_other = bearer(other, company_a, "stockist")
-    body = {"scope": "items", "item_ids": [str(single.id)], "responsible_id": str(stockist_a[0].id)}
+    body = {"name": "Contagem de teste", "scope": "items", "item_ids": [str(single.id)], "responsible_id": str(stockist_a[0].id)}
     drafts = [await create(client, as_admin, body) for _ in range(3)]
 
     by_responsible = await client.post(f"{EXECUTIONS_URL}/{drafts[0]['id']}/start", headers=as_stockist)
@@ -241,7 +241,7 @@ async def test_who_starts_a_draft(make_item, client, as_admin, as_stockist, stoc
 
 async def test_start_is_idempotent(client, as_admin, shelf, db_session):
     """Case 14."""
-    draft = await create(client, as_admin, {"scope": "all"})
+    draft = await create(client, as_admin, {"name": "Contagem de teste", "scope": "all"})
     url = f"{EXECUTIONS_URL}/{draft['id']}/start"
 
     first = await client.post(url, headers=as_admin)
@@ -265,7 +265,7 @@ async def test_start_of_closed_executions(client, as_admin, admin_a, make_execut
 async def test_the_reference_is_read_at_start(client, as_admin, shelf, with_cost, add_movement, db_session):
     """Cases 16 and 17."""
     await with_cost(shelf["arroz"], 5000, "0.010")
-    draft = await create(client, as_admin, {"scope": "items", "item_ids": [str(shelf["arroz"].id)]})
+    draft = await create(client, as_admin, {"name": "Contagem de teste", "scope": "items", "item_ids": [str(shelf["arroz"].id)]})
     moved = await add_movement(shelf["arroz"], movement_type="stock_adjustment", reason="Quebra", quantity="-1000", input_unit="g")
 
     await client.post(f"{EXECUTIONS_URL}/{draft['id']}/start", headers=as_admin)
@@ -277,7 +277,7 @@ async def test_the_reference_is_read_at_start(client, as_admin, shelf, with_cost
 
 async def test_assign(client, as_admin, stockist_a, shelf, db_session):
     """Case 18."""
-    draft = await create(client, as_admin, {"scope": "all"})
+    draft = await create(client, as_admin, {"name": "Contagem de teste", "scope": "all"})
 
     response = await client.post(
         f"{EXECUTIONS_URL}/{draft['id']}/assign", json={"responsible_id": str(stockist_a[0].id)}, headers=as_admin
@@ -292,7 +292,7 @@ async def test_assign(client, as_admin, stockist_a, shelf, db_session):
 
 async def test_assign_to_the_same(client, as_admin, admin_a, shelf, db_session):
     """Case 19."""
-    draft = await create(client, as_admin, {"scope": "all"})
+    draft = await create(client, as_admin, {"name": "Contagem de teste", "scope": "all"})
 
     response = await client.post(
         f"{EXECUTIONS_URL}/{draft['id']}/assign", json={"responsible_id": str(admin_a[0].id)}, headers=as_admin
@@ -374,7 +374,7 @@ async def test_cancel_is_idempotent(client, as_admin, make_execution, db_session
 
 async def test_a_cancelled_execution_keeps_its_rows(client, as_admin, admin_a, shelf, db_session):
     """Case 26."""
-    data = await create(client, as_admin, {"scope": "items", "item_ids": [str(shelf["arroz"].id)], "start": True})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "items", "item_ids": [str(shelf["arroz"].id)], "start": True})
     [round_] = await rounds_of(db_session, data["id"])
     db_session.add(
         StockCountMeasurement(
@@ -393,9 +393,9 @@ async def test_a_cancelled_execution_keeps_its_rows(client, as_admin, admin_a, s
 
 async def test_list_filters(client, as_admin, stockist_a, shelf, db_session):
     """Case 27."""
-    mine = await create(client, as_admin, {"scope": "items", "item_ids": [str(shelf["arroz"].id)], "start": True})
+    mine = await create(client, as_admin, {"name": "Contagem de teste", "scope": "items", "item_ids": [str(shelf["arroz"].id)], "start": True})
     theirs = await create(
-        client, as_admin, {"scope": "items", "item_ids": [str(shelf["suco"].id)], "responsible_id": str(stockist_a[0].id)}
+        client, as_admin, {"name": "Contagem de teste", "scope": "items", "item_ids": [str(shelf["suco"].id)], "responsible_id": str(stockist_a[0].id)}
     )
 
     async def codes(**params) -> list[str]:
@@ -433,7 +433,7 @@ async def test_no_stock_values_nor_codes_of_routines_and_groups(client, as_admin
     """Case 29."""
     await with_cost(shelf["arroz"], 5000, "0.010")
     group = await make_group("Secos", items=[shelf["arroz"]])
-    data = await create(client, as_admin, {"scope": "groups", "group_ids": [str(group.id)], "start": True})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(group.id)], "start": True})
     listed = (await client.get(EXECUTIONS_URL, headers=as_admin)).json()
     detail = (await client.get(f"{EXECUTIONS_URL}/{data['id']}", headers=as_admin)).json()
 
@@ -452,7 +452,7 @@ async def test_the_cook_is_kept_out(client, as_cook, make_execution, make_routin
         client.get(EXECUTIONS_URL, headers=as_cook),
         client.get(f"{EXECUTIONS_URL}/{execution.id}", headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=as_cook),
-        client.post(EXECUTIONS_URL, json={"scope": "all"}, headers=as_cook),
+        client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/{execution.id}/start", headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/{execution.id}/cancel", json={"reason": "Motivo qualquer"}, headers=as_cook),
         client.post(f"{STOCK_COUNT_URL}/routines/{routine.id}/occurrences", json={"scheduled_for": today().isoformat()}, headers=as_cook),

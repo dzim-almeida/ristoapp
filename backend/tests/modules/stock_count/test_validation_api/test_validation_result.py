@@ -24,7 +24,7 @@ async def test_a_correction(client, as_admin, submitted, db_session):
     """Case 59."""
     await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
 
-    response = await client.post(f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections", json={}, headers=as_admin)
+    response = await client.post(f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections", json={"name": "Corretiva"}, headers=as_admin)
 
     data = response.json()["data"]
     assert (response.status_code, data["status"], data["scope"], data["origin"]) == (201, "draft", "items", "correction")
@@ -40,8 +40,8 @@ async def test_a_partial_correction(client, as_admin, submitted, pantry):
     url = f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections"
     other, other_items = await start_count(client, as_admin, [pantry["meat"]])
 
-    foreign = await client.post(url, json={"item_ids": [other_items[0]["id"]]}, headers=as_admin)
-    subset = await client.post(url, json={"item_ids": [submitted["items"][1]["id"]]}, headers=as_admin)
+    foreign = await client.post(url, json={"name": "Corretiva", "item_ids": [other_items[0]["id"]]}, headers=as_admin)
+    subset = await client.post(url, json={"name": "Corretiva", "item_ids": [submitted["items"][1]["id"]]}, headers=as_admin)
 
     assert subset.json()["data"]["progress"]["total"] == 1
     assert (foreign.status_code, error(foreign)["code"]) == (422, "SELECTION_INVALID")
@@ -51,11 +51,11 @@ async def test_one_active_correction(client, as_admin, submitted):
     """Case 61."""
     await validate(client, as_admin, submitted["execution"], **accept_cheese(submitted))
     url = f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections"
-    first = (await client.post(url, json={}, headers=as_admin)).json()["data"]
+    first = (await client.post(url, json={"name": "Corretiva"}, headers=as_admin)).json()["data"]
 
-    second = await client.post(url, json={}, headers=as_admin)
+    second = await client.post(url, json={"name": "Corretiva"}, headers=as_admin)
     await client.post(f"{EXECUTIONS_URL}/{first['id']}/cancel", json={"reason": "Aberta por engano"}, headers=as_admin)
-    third = await client.post(url, json={}, headers=as_admin)
+    third = await client.post(url, json={"name": "Corretiva"}, headers=as_admin)
 
     assert (second.status_code, error(second)["code"]) == (409, "ALREADY_CORRECTED")
     assert error(second)["message"] == f"Esta contagem já foi corrigida por {first['code']}."
@@ -64,7 +64,7 @@ async def test_one_active_correction(client, as_admin, submitted):
 
 async def test_correcting_a_count_awaiting_validation(client, as_admin, submitted):
     """Case 62."""
-    response = await client.post(f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections", json={}, headers=as_admin)
+    response = await client.post(f"{EXECUTIONS_URL}/{submitted['execution']['id']}/corrections", json={"name": "Corretiva"}, headers=as_admin)
 
     assert (response.status_code, error(response)["code"]) == (409, "CORRECTION_NOT_ALLOWED")
 

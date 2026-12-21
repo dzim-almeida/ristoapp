@@ -38,7 +38,7 @@ async def get(client, headers, execution) -> dict:
 
 
 async def start_closing(client, headers) -> tuple[dict, list[dict]]:
-    response = await client.post(EXECUTIONS_URL, json={"scope": "all", "start": True}, headers=headers)
+    response = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "start": True}, headers=headers)
     assert response.status_code == 201, response.text
     execution = response.json()["data"]
     listed = await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", params={"page_size": 100}, headers=headers)
@@ -72,7 +72,7 @@ async def closed(client, headers, *, exclude=(), short=None) -> tuple[dict, list
 
 
 def late_counts(client, headers, closing, **body):
-    return client.post(f"{EXECUTIONS_URL}/{closing['id']}/late-counts", json=body, headers=headers)
+    return client.post(f"{EXECUTIONS_URL}/{closing['id']}/late-counts", json={"name": "Contagem tardia", **body}, headers=headers)
 
 
 async def late_validated(client, headers, closing, kilos: str, name: str = "Queijo") -> dict:
@@ -106,9 +106,9 @@ async def test_a_count_of_every_item_is_a_closing(client, as_admin, stock):
 async def test_a_partial_or_corrective_count_is_regular(client, as_admin, make_group, make_item, stock, category_a):
     """Case 02."""
     group = await make_group(items=[stock["Arroz"]])
-    by_group = await client.post(EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(group.id)], "start": True}, headers=as_admin)
+    by_group = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "groups", "group_ids": [str(group.id)], "start": True}, headers=as_admin)
     by_category = await client.post(
-        EXECUTIONS_URL, json={"scope": "categories", "category_ids": [str(category_a.id)]}, headers=as_admin
+        EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "categories", "category_ids": [str(category_a.id)]}, headers=as_admin
     )  # a draft: the kind is set on start, so it is not a closing yet
     by_items, _ = await start_count(client, as_admin, [stock["Feijão"]])
     assert all(answer.status_code == 201 for answer in (by_group, by_category))
@@ -117,7 +117,7 @@ async def test_a_partial_or_corrective_count_is_regular(client, as_admin, make_g
     # Correct part of a completed closing: the correction is regular
     closing, rows = await closed(client, as_admin)
     correction = await client.post(
-        f"{EXECUTIONS_URL}/{closing['id']}/corrections", json={"item_ids": [rows[0]["id"]], "start": True}, headers=as_admin
+        f"{EXECUTIONS_URL}/{closing['id']}/corrections", json={"name": "Corretiva", "item_ids": [rows[0]["id"]], "start": True}, headers=as_admin
     )
 
     assert by_group.json()["data"]["kind"] == "regular"
@@ -144,11 +144,11 @@ async def test_a_second_closing_while_one_is_open(client, as_admin, stock):
     """Case 04."""
     first, _ = await start_closing(client, as_admin)
 
-    second = await client.post(EXECUTIONS_URL, json={"scope": "all", "start": True}, headers=as_admin)
+    second = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "start": True}, headers=as_admin)
 
     assert (second.status_code, error(second)["code"]) == (409, "CLOSING_ALREADY_OPEN")
     assert first["code"] in error(second)["message"]
-    draft = await client.post(EXECUTIONS_URL, json={"scope": "all"}, headers=as_admin)
+    draft = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_admin)
     assert draft.status_code == 201  # a draft is not a closing yet
     started = await client.post(f"{EXECUTIONS_URL}/{draft.json()['data']['id']}/start", headers=as_admin)
     assert (started.status_code, error(started)["code"]) == (409, "CLOSING_ALREADY_OPEN")
@@ -160,7 +160,7 @@ async def test_two_closings_started_at_the_same_time(committed_stock_count_compa
     await committed_item(company, "Arroz")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         answers = await asyncio.wait_for(
-            asyncio.gather(*(client.post(EXECUTIONS_URL, json={"scope": "all", "start": True}, headers=company["admin"]) for _ in range(2))),
+            asyncio.gather(*(client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "start": True}, headers=company["admin"]) for _ in range(2))),
             timeout=30,
         )
 
@@ -414,7 +414,7 @@ async def test_groups_that_together_cover_every_item_make_a_closing(client, as_a
     body = {"scope": "groups", "group_ids": [str(first.id), str(second.id)]}
 
     preview = await client.post(f"{EXECUTIONS_URL}/preview", json=body, headers=as_admin)
-    started = await client.post(EXECUTIONS_URL, json=body | {"start": True}, headers=as_admin)
+    started = await client.post(EXECUTIONS_URL, json=body | {"name": "Contagem de teste", "start": True}, headers=as_admin)
 
     assert preview.json()["data"]["closing"] is True
     assert started.json()["data"]["kind"] == "closing"
@@ -429,7 +429,7 @@ async def test_groups_that_leave_out_an_inactive_item_with_balance(client, as_ad
     body = {"scope": "groups", "group_ids": [str(first.id), str(second.id)]}
 
     preview = await client.post(f"{EXECUTIONS_URL}/preview", json=body, headers=as_admin)
-    started = await client.post(EXECUTIONS_URL, json=body | {"start": True}, headers=as_admin)
+    started = await client.post(EXECUTIONS_URL, json=body | {"name": "Contagem de teste", "start": True}, headers=as_admin)
     everything = await client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=as_admin)
 
     assert preview.json()["data"]["closing"] is False
@@ -442,7 +442,7 @@ async def test_groups_that_leave_out_an_inactive_item_with_balance(client, as_ad
 
 async def test_an_item_created_after_the_draft(client, as_admin, make_item, stock):
     """Case 25: the kind is set on start, against what is countable then."""
-    draft = (await client.post(EXECUTIONS_URL, json={"scope": "all"}, headers=as_admin)).json()["data"]
+    draft = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_admin)).json()["data"]
     await make_item(name="Recém-criado")
 
     started = await client.post(f"{EXECUTIONS_URL}/{draft['id']}/start", headers=as_admin)

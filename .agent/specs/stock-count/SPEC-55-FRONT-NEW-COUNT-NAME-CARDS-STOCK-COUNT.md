@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (Visão Geral, `useResponsibles` com `withCooks`, rótulos dos papéis); [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` na criação, na corretiva e na tardia); [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopos `all`, `item_groups` e `items`, `cards`, prévia com o responsável); [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (`/responsibles` com cozinheiros) |
+| Dependências | [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (Visão Geral, `useResponsibles` com `withCooks`, rótulos dos papéis); [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` na criação, na corretiva e na tardia); [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopos `all`, `item_groups` e `items`, `cards`, prévia com o responsável); [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (`/responsibles` com cozinheiros) |
 | Bloqueia     | Stock-Count 56 (progresso por cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **188**, **189**, **198**, **199**, **202** (mensagens de limitação, decisão 8), D4 e D8; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.5; [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (cartões Completa · Parcial e aviso da completa, que continuam). **Sem frame:** design dispensado (decisão 203) |
 
@@ -353,7 +353,7 @@ defineProps<{
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 9](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (a avulsa virou "Nova Contagem"), [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (abas da Parcial), [Stock-Count 12](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) (nome na corretiva) e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (nome na tardia).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (a avulsa virou "Nova Contagem"), [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (abas da Parcial), [Stock-Count 12](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) (nome na corretiva) e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (nome na tardia).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|

@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Stock-Count 38](./completed/SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md) (concluída: o cartão pode vir de um grupo de insumo) |
+| Dependências | [Stock-Count 38](./SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md) (concluída: o cartão pode vir de um grupo de insumo) |
 | Bloqueia     | Stock-Count 50 (cozinheiro e envio por cartão), 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura por grupo de insumo), 53 (arquivo de rotinas) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **188**, **189**, **201** e **202**, Pr3 e Pr4, §4 e §5 (ordem 1); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.3 (itens 1 e 5), §2.5 e §5.3. Sem frame (design dispensado, decisão 203) |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **188**, **189**, **201** e **202**, Pr3 e Pr4, §4 e §5 (ordem 1); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.3 (itens 1 e 5), §2.5 e §5.3. Sem frame (design dispensado, decisão 203) |
 
 ---
 
@@ -301,23 +301,23 @@ Contagens concluídas e canceladas ficam com o cartão sem responsável (201). N
 Nenhum teste fora de `tests/modules/stock_count/` abre contagem pela API. Testes que comparam o dicionário inteiro de `ExecutionOut` ou de um item de `groups` (se houver) ganham os campos novos.
 
 **Notas de revisão a aplicar ao concluir:**
-- [ACORDO](../../docs/stock-count/ACORDO.md), decisão 12: nota "por cartão a partir da Stock-Count 51; nesta spec o cartão acompanha a execução" (ADR-004 §9).
-- [Stock-Count 4](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md): revisão com o `name` no corpo de criação e na saída.
-- [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) e [Stock-Count 6](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (ou a spec dona de `corrections`): revisão com o `name` em `late-counts` e `corrections`.
-- [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.2: "três migrações" vira "uma migração de dados na Stock-Count 49" (se P1 for aprovada); §2.1 e §8 Q1: mecanismo aprovado (`archived_at`); status da ADR.
+- [ACORDO](../../../docs/stock-count/ACORDO.md), decisão 12: nota "por cartão a partir da Stock-Count 51; nesta spec o cartão acompanha a execução" (ADR-004 §9).
+- [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md): revisão com o `name` no corpo de criação e na saída.
+- [Stock-Count 29](./SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) e [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (ou a spec dona de `corrections`): revisão com o `name` em `late-counts` e `corrections`.
+- [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.2: "três migrações" vira "uma migração de dados na Stock-Count 49" (se P1 for aprovada); §2.1 e §8 Q1: mecanismo aprovado (`archived_at`); status da ADR.
 
 ## 9. Critérios de aceite
 
-- [ ] `POST /executions`, `/corrections` e `/late-counts` sem `name`, com `name` só de espaços ou com 81 caracteres respondem `422 VALIDATION_ERROR` com um item em `details` de `field = "name"`, e nada é gravado.
-- [ ] O nome é gravado aparado; 80 caracteres passam; dois nomes iguais na mesma empresa passam.
-- [ ] Lista e detalhe trazem `name` e `display_name`; contagem antiga e de ocorrência trazem `name: null` e `display_name: "CT-NNNN"`.
-- [ ] `search` acha a contagem pelo nome, sem achar a de outra empresa.
-- [ ] Todo cartão criado depois desta spec tem `responsible` igual ao responsável da execução; `submitted_at` e `submitted_by_name` nulos.
-- [ ] Reatribuir a execução (rota `assign` ou recontagem com outro responsável) troca o responsável de todos os cartões não enviados, com um só evento `assigned`.
-- [ ] Os CHECKs recusam par incompleto de responsável, envio incompleto, envio sem responsável e nome em branco.
-- [ ] `uv run alembic upgrade head` e `uv run alembic check` sem diferença; a migração preenche só os cartões das contagens abertas e não preenche nome.
-- [ ] Quem mede, inicia, envia, cancela e valida continua igual (nenhum teste de acesso existente muda de resultado).
-- [ ] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] `POST /executions`, `/corrections` e `/late-counts` sem `name`, com `name` só de espaços ou com 81 caracteres respondem `422 VALIDATION_ERROR` com um item em `details` de `field = "name"`, e nada é gravado.
+- [x] O nome é gravado aparado; 80 caracteres passam; dois nomes iguais na mesma empresa passam.
+- [x] Lista e detalhe trazem `name` e `display_name`; contagem antiga e de ocorrência trazem `name: null` e `display_name: "CT-NNNN"`.
+- [x] `search` acha a contagem pelo nome, sem achar a de outra empresa.
+- [x] Todo cartão criado depois desta spec tem `responsible` igual ao responsável da execução; `submitted_at` e `submitted_by_name` nulos.
+- [x] Reatribuir a execução (rota `assign` ou recontagem com outro responsável) troca o responsável de todos os cartões não enviados, com um só evento `assigned`.
+- [x] Os CHECKs recusam par incompleto de responsável, envio incompleto, envio sem responsável e nome em branco.
+- [x] `uv run alembic upgrade head` e `uv run alembic check` sem diferença; a migração preenche só os cartões das contagens abertas e não preenche nome.
+- [x] Quem mede, inicia, envia, cancela e valida continua igual (nenhum teste de acesso existente muda de resultado).
+- [x] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
 
 ## 10. Casos de teste
 

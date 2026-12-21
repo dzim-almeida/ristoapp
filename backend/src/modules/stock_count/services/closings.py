@@ -134,6 +134,7 @@ async def create_late_count(
     if open_late is not None:
         raise errors.late_count_already_open(format_code(open_late.code_number))
     request = CreateExecutionRequest(
+        name=body.name,
         scope="items",
         item_ids=[item.item_id for item in missing],
         responsible_id=body.responsible_id,

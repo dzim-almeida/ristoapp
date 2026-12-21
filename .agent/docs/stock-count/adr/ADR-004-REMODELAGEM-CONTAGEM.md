@@ -131,7 +131,7 @@ Os caminhos foram conferidos em 2026-12-15 e os números de linha valem para ess
 
 | # | Questão | Situação |
 |---|---------|----------|
-| Q1 | Mecanismo de arquivo (`archived_at` ou `archived`) | Aguarda usuário (§2.1) |
+| Q1 | Mecanismo de arquivo (`archived_at` ou `archived`) | Aprovado: `archived_at` (Stock-Count 49; uso na Stock-Count 53) |
 | Q2 | Corte na finalização, levado pelo livro (204) | Confirmada: corte na finalização, sem alertas (D1). Rolagem confirmada (Q7) |
 | Q3 | Responsável da execução (D3) | Resolvida: medição com o responsável do cartão; cancelar e enviar (finalizar) com o admin (§2.3, item 5) |
 | Q8 | Nome no fechamento (D8) | Resolvida: nome obrigatório em toda contagem nova, inclusive o fechamento (188) |

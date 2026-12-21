@@ -134,6 +134,7 @@ async def list_executions(
             plain(StockCountExecutionGroup.group_name).ilike(pattern, escape="\\"),
         )
         matches = [
+            plain(execution.name).ilike(pattern, escape="\\"),
             plain(execution.routine_name).ilike(pattern, escape="\\"),
             execution.id.in_(by_group),
         ]
@@ -249,6 +250,18 @@ async def groups_progress(
         .order_by(StockCountExecutionGroup.position)
     )
     return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def cards_of_execution(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+) -> list[StockCountExecutionGroup]:
+    """The cards (frozen groups) of an execution, in the frozen order."""
+    stmt = (
+        select(StockCountExecutionGroup)
+        .where(StockCountExecutionGroup.company_id == company_id, StockCountExecutionGroup.execution_id == execution_id)
+        .order_by(StockCountExecutionGroup.position)
+    )
+    return list((await session.scalars(stmt)).all())
 
 
 async def last_saved_at(session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID) -> datetime | None:

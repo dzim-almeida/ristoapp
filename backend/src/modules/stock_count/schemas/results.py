@@ -22,7 +22,7 @@ from src.modules.stock_count.constants import (
 )
 from src.modules.stock_count.database.model import CauseInput, Modality
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut, SearchText
-from src.modules.stock_count.schemas.executions import Instructions
+from src.modules.stock_count.schemas.executions import CountName, Instructions
 from src.modules.stock_count.schemas.items import MeasurementOut
 
 
@@ -295,6 +295,7 @@ class ReversalRequest(BaseModel):
 class CorrectionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    name: CountName
     # Count items of the original; default: every one not excluded
     item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None
     responsible_id: uuid.UUID | None = None
@@ -308,6 +309,7 @@ class LateCountRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    name: CountName
     # Count items of the closing that miss a measurement; default: every one of them
     item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None
     responsible_id: uuid.UUID | None = None

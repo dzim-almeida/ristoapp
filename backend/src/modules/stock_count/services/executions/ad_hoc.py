@@ -54,7 +54,7 @@ async def create_ad_hoc(
     composition = await compose(session, ctx, body)
     check_size(composition)
     execution = StockCountExecution(
-        id=uuid.uuid4(), company_id=ctx.company_id, created_by=ctx.user_id, scope=body.scope,
+        id=uuid.uuid4(), company_id=ctx.company_id, created_by=ctx.user_id, name=body.name, scope=body.scope,
         timezone=DEFAULT_TIMEZONE, modality=(body.modality or Modality.BLIND).value, instructions=body.instructions,
         status=ExecutionStatus.DRAFT.value, responsible_id=responsible_id, responsible_name=name,
         created_by_name=ctx.name, corrects_execution_id=corrects.id if corrects else None,

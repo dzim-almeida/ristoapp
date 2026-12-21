@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (colunas do cartão e nome) |
+| Dependências | [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (colunas do cartão e nome) |
 | Bloqueia     | Stock-Count 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura com responsável em cada cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (regra por cartão), **190**, **191**, **192**, **194**, **200**, Pr2; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2 e 3) e §2.4; aprendizado [campo omitido por papel](../../docs/stock-count/learn/2026-11-25-role-schemas-by-union.md). Sem frame |
 
@@ -337,7 +337,7 @@ Os demais testes com `as_cook` miram rotas que continuam fechadas (revisão, rel
 
 **Notas de revisão a aplicar ao concluir:**
 - [ACORDO](../../docs/stock-count/ACORDO.md), decisões 12 e 13: medição por cartão; cozinheiro entra só pelo próprio cartão (ADR-004 §9).
-- [Stock-Count 1](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md) (o `MEMBER_ROLES`) e [Stock-Count 5](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (`require_responsible` na medição): revisão com a regra por cartão.
+- [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md) (o `MEMBER_ROLES`) e [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (`require_responsible` na medição): revisão com a regra por cartão.
 
 ## 9. Critérios de aceite
 

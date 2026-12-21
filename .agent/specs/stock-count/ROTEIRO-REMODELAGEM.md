@@ -19,7 +19,7 @@ Ordem de implementação do backend: **49 → 50 → 51 → Inventory 60 → 52 
 
 | Passo | Spec | Módulo | Camada | Depende de | Sessão |
 |-------|------|--------|--------|------------|--------|
-| 1 | [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) | `stock-count` | Backend + migração | Stock-Count 38 (concluída) | Backend |
+| 1 | [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) | `stock-count` | Backend + migração | Stock-Count 38 (concluída) | Backend |
 | 2 | [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) | `stock-count` | Backend | 49 | Backend |
 | 3 | [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) | `stock-count` | Backend | 50, 49 | Backend |
 | 4 | [Inventory 60](../inventory/SPEC-60-GROUP-COUNTABLE-READS-INVENTORY.md) | `inventory` | Backend | Inventory 50 (concluída) | Backend |

@@ -256,7 +256,7 @@ def make_execution(db_session, company_a, admin_a):
 async def start_count(client, headers, items, **body) -> tuple[dict, list[dict]]:
     """An ad hoc execution of the items, started through the API; returns it and its items in
     order (Stock-Count 05)."""
-    payload = {"scope": "items", "item_ids": [str(item.id) for item in items], "start": True, **body}
+    payload = {"name": "Contagem de teste", "scope": "items", "item_ids": [str(item.id) for item in items], "start": True, **body}
     response = await client.post(f"{STOCK_COUNT_URL}/executions", json=payload, headers=headers)
     assert response.status_code == 201, response.text
     execution = response.json()["data"]
