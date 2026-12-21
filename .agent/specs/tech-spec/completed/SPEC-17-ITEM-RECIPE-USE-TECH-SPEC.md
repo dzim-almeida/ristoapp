@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Tech-spec 09 concluída) |
 | Bloqueia     | Stock-Count 18 |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 72 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) §7 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; acordo da baixa (arquivado, removido do repositório) decisões 72 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) §7 |
 
 ---
 
