@@ -8,7 +8,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 37 (data do estorno), Inventory 39 (`waste` estornável) |
 | Bloqueia     | Transactions 21 |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 102 (revista), 149, 152 e 164 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.7 (25) e §5.3; planejamento do CMV §8 (D2), §8.1, §15.2, §15.4 e §15.7; contrato anterior: commit `7d4a6d0^` (`routers/movements.py`, `schemas/movements.py`, `services/movements.py`); resposta do usuário de 2026-12-06: Q7A (aplicada), Q9A (aplicada) |
 
 ## 1. Objetivo
 
