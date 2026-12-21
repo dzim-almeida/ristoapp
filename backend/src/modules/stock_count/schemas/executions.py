@@ -167,6 +167,35 @@ class GroupProgressOut(BaseModel):
     submitted_by_name: str | None
 
 
+class CardOut(BaseModel):
+    """A card as the cook sees it (decisions 190 and 192): progress counts only, no value."""
+
+    id: uuid.UUID
+    name: str
+    position: int
+    total: int
+    counted: int
+    excluded: int
+    submitted_at: datetime | None
+    submitted_by_name: str | None
+
+
+class CookExecutionListOut(BaseModel):
+    """A count in the cook's list: no responsible of the count, no routine, no accuracy, no other card."""
+
+    id: uuid.UUID
+    code: str
+    name: str | None
+    display_name: str
+    status: str
+    started_at: datetime | None
+    cards: list[CardOut]  # only the caller's cards, in the frozen order
+
+
+class CookExecutionOut(CookExecutionListOut):
+    instructions: str | None
+
+
 class OverlapOut(BaseModel):
     execution: CodeRefOut
     item_count: int

@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (acesso e envio por cartão), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (acesso e envio por cartão), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) |
 | Bloqueia     | Stock-Count 52 (abertura com responsável em cada cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (D3: cancelar e finalizar com o admin), **193**, **195**, **196**, **204**; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2, 4 e 5) e §2.6, Q7; decisões 119 e 144 do [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Sem frame |
 

@@ -9,10 +9,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
 from src.modules.auth.public import AdminContext
-from src.modules.stock_count.dependencies import StockCountMemberContext, member_dependency
+from src.modules.stock_count.dependencies import (
+    StockCountCardContext,
+    StockCountMemberContext,
+    card_dependency,
+)
 from src.modules.stock_count.schemas.executions import (
     AssignRequest,
     CancelRequest,
+    CookExecutionListOut,
+    CookExecutionOut,
     CreateExecutionRequest,
     ExecutionListOut,
     ExecutionOut,
@@ -40,15 +46,15 @@ from src.modules.stock_count.schemas.results import (
 from src.modules.stock_count.schemas.report import CountReportOut
 from src.modules.stock_count.services import closings, executions, report, reversal, review, validation
 
-router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[member_dependency])
+router = APIRouter(prefix="/api/v1/stock-count", tags=["stock-count"], dependencies=[card_dependency])
 
 
-@router.get("/executions", response_model=PaginatedResponse[ExecutionListOut])
+@router.get("/executions", response_model=PaginatedResponse[ExecutionListOut | CookExecutionListOut])
 async def list_executions(
-    ctx: StockCountMemberContext,
+    ctx: StockCountCardContext,
     query: Annotated[ListExecutionsQuery, Query()],
     session: AsyncSession = Depends(get_db),
-) -> PaginatedResponse[ExecutionListOut]:
+) -> PaginatedResponse[ExecutionListOut | CookExecutionListOut]:
     items, total = await executions.list_executions(session, ctx, query)
     return PaginatedResponse.build(items, total, query)
 
@@ -68,10 +74,10 @@ async def create_execution(
     return SuccessResponse(data=await executions.create_ad_hoc(session, ctx, body))
 
 
-@router.get("/executions/{execution_id}", response_model=SuccessResponse[ExecutionOut])
+@router.get("/executions/{execution_id}", response_model=SuccessResponse[ExecutionOut | CookExecutionOut])
 async def get_execution(
-    execution_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[ExecutionOut]:
+    execution_id: uuid.UUID, ctx: StockCountCardContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut | CookExecutionOut]:
     return SuccessResponse(data=await executions.get_execution(session, ctx, execution_id))
 
 

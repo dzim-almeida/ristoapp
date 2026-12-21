@@ -10,8 +10,12 @@ from src.modules.stock_count import errors
 from src.modules.stock_count.constants import format_code
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import ExecutionKind, ExecutionStatus, StockCountExecution
+from src.modules.stock_count.database.repository.common import COOK_VISIBLE_STATUSES
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.schemas.executions import (
+    CardOut,
+    CookExecutionListOut,
+    CookExecutionOut,
     ExecutionListOut,
     ExecutionOrigin,
     ExecutionOut,
@@ -20,6 +24,7 @@ from src.modules.stock_count.schemas.executions import (
     OverlapOut,
     ProgressOut,
 )
+from src.modules.stock_count.services import access
 from src.modules.stock_count.services.divergence import accuracy
 from src.modules.stock_count.services.executions.common import RESULT_STATUSES, _CODE_SEARCH
 
@@ -93,9 +98,24 @@ async def _list_fields(
     return result
 
 
+def _card_out(card, total: int, counted: int, excluded: int) -> CardOut:
+    return CardOut(
+        id=card.id, name=card.group_name, position=card.position, total=total, counted=counted, excluded=excluded,
+        submitted_at=card.submitted_at, submitted_by_name=card.submitted_by_name,
+    )  # fmt: skip
+
+
+def _cook_list_fields(execution: StockCountExecution, cards: list[CardOut]) -> dict:
+    return {
+        "id": execution.id, "code": format_code(execution.code_number), "name": execution.name,
+        "display_name": execution.display_name, "status": execution.status, "started_at": execution.started_at,
+        "cards": cards,
+    }  # fmt: skip
+
+
 async def list_executions(
     session: AsyncSession, ctx: SecurityContext, query: ListExecutionsQuery
-) -> tuple[list[ExecutionListOut], int]:
+) -> tuple[list[ExecutionListOut | CookExecutionListOut], int]:
     code_match = _CODE_SEARCH.match(query.search) if query.search else None
     item_ids = await search_item_ids(session, ctx, query.search) if query.search else set()
     executions, total = await repository.list_executions(
@@ -115,7 +135,18 @@ async def list_executions(
         sort=query.sort.value,
         offset=query.offset,
         limit=query.page_size,
+        cook_user_id=ctx.user_id if access.is_cook(ctx) else None,
     )
+    if access.is_cook(ctx):
+        by_execution = await repository.cards_of_user_in(
+            session, company_id=ctx.company_id, execution_ids=[execution.id for execution in executions], user_id=ctx.user_id
+        )
+        return [
+            CookExecutionListOut(
+                **_cook_list_fields(execution, [_card_out(*row) for row in by_execution.get(execution.id, [])])
+            )
+            for execution in executions
+        ], total
     fields = await _list_fields(session, ctx, executions)
     return [ExecutionListOut(**fields[execution.id]) for execution in executions], total
 
@@ -160,8 +191,40 @@ async def get_or_404(
     )
     if execution is None:
         raise errors.execution_not_found()
+    if access.is_cook(ctx):
+        await _require_visible_to_cook(session, ctx, execution)
     return execution
 
 
-async def get_execution(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
-    return await execution_out(session, ctx, await get_or_404(session, ctx, execution_id))
+async def _require_visible_to_cook(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> None:
+    """The cook reaches a count only while it is worked on and only with a card of his: anything else is
+    "not found", so the count does not even show that it exists (Stock-Count 50 D1 and D2)."""
+    cards = await repository.cards_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    if execution.status not in COOK_VISIBLE_STATUSES or not any(card.responsible_id == ctx.user_id for card in cards):
+        raise errors.execution_not_found()
+
+
+async def cook_execution_out(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> CookExecutionOut:
+    """The cook's view of a count: only his cards, only their progress (decisions 190 and 192)."""
+    await session.refresh(execution)
+    rows = await repository.groups_progress(
+        session, company_id=ctx.company_id, execution_id=execution.id, responsible_id=ctx.user_id
+    )
+    return CookExecutionOut(
+        **_cook_list_fields(execution, [_card_out(*row) for row in rows]), instructions=execution.instructions
+    )
+
+
+async def execution_out_for(
+    session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution
+) -> ExecutionOut | CookExecutionOut:
+    """The schema of the caller's role (the cook never gets `ExecutionOut`)."""
+    if access.is_cook(ctx):
+        return await cook_execution_out(session, ctx, execution)
+    return await execution_out(session, ctx, execution)
+
+
+async def get_execution(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID
+) -> ExecutionOut | CookExecutionOut:
+    return await execution_out_for(session, ctx, await get_or_404(session, ctx, execution_id))

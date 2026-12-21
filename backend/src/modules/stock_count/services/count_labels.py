@@ -24,7 +24,7 @@ from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import ItemStatus, StockCountItem, StockCountLabel
 from src.modules.stock_count.schemas.items import CountLabelOut, CountLabelReadOut, CountLabelRequest, ItemRefOut
-from src.modules.stock_count.services import markers, measurements
+from src.modules.stock_count.services import access, markers, measurements
 from src.modules.stock_count.services.executions import get_or_404
 
 
@@ -54,6 +54,7 @@ async def list_labels(
     never says what is missing (decision 8)."""
     execution = await get_or_404(session, ctx, execution_id)
     item = await measurements.item_or_404(session, ctx, execution, item_id)
+    access.require_can_read_card(await measurements.home_card_of(session, ctx, execution, item), ctx)
     round_ = (await repository.live_rounds(session, company_id=ctx.company_id, count_item_ids=[item.id])).get(item.id)
     if round_ is None:
         return []
@@ -67,7 +68,7 @@ async def read_label(
 ) -> CountLabelReadOut:
     """One reading for the whole count (decision 110, revision 6): the label goes to its own item,
     which becomes counted. Again: the reading (and the weight) is replaced."""
-    if body.code is not None and ctx.role == CompanyRole.STOCKIST:
+    if body.code is not None and ctx.role != CompanyRole.ADMIN:  # the stockist and the cook read by QR only
         raise errors.typed_code_not_for_stockist()
     execution = await get_or_404(session, ctx, execution_id)
     found = await resolve_label(session, ctx, lot_id=body.lot_id, portion_number=body.portion_number, code=body.code)

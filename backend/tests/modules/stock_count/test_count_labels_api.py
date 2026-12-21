@@ -300,7 +300,7 @@ async def test_who_reads_and_when(make_item, client, as_admin, as_stockist, as_c
     excluded = await read(client, as_admin, excluded_execution, excluded_item, portioned)
 
     assert [(r.status_code, error(r)["code"]) for r in (other, undo)] == [(403, "NOT_RESPONSIBLE")] * 2
-    assert [r.status_code for r in cook] == [403, 403, 403]
+    assert [(r.status_code, error(r)["code"]) for r in cook] == [(404, "EXECUTION_NOT_FOUND")] * 3  # no card of his (Stock-Count 50)
     assert (late.status_code, error(late)["code"]) == (409, "EXECUTION_STATUS_INVALID")
     assert (excluded.status_code, error(excluded)["code"]) == (409, "ITEM_EXCLUDED")
 

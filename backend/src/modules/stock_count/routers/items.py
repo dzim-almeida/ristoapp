@@ -10,11 +10,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, SuccessResponse
 from src.modules.auth.public import AdminContext
-from src.modules.stock_count.dependencies import StockCountMemberContext, member_dependency
-from src.modules.stock_count.schemas.executions import ExecutionOut
+from src.modules.stock_count.dependencies import (
+    StockCountCardContext,
+    StockCountMemberContext,
+    card_dependency,
+)
+from src.modules.stock_count.schemas.executions import CookExecutionOut, ExecutionOut
 from src.modules.stock_count.schemas.items import (
     CountLabelOut,
     CountLabelReadOut,
+    CookItemOut,
     CountLabelRequest,
     ExcludeItemRequest,
     ItemOpenOut,
@@ -24,18 +29,20 @@ from src.modules.stock_count.schemas.items import (
 )
 from src.modules.inventory.public import LotListOut
 from src.modules.stock_count.schemas.results import BatchRecountRequest, RecountRequest, RoundOut
-from src.modules.stock_count.services import count_labels, measurements, recount, review
+from src.modules.stock_count.services import cards, count_labels, measurements, recount, review
 
-router = APIRouter(prefix="/api/v1/stock-count/executions", tags=["stock-count"], dependencies=[member_dependency])
+router = APIRouter(prefix="/api/v1/stock-count/executions", tags=["stock-count"], dependencies=[card_dependency])
 
-# The server picks the schema: ItemOpenOut only in an open count being measured (decision 8)
-AnyItemOut = ItemOpenOut | ItemOut
+# The server picks the schema: ItemOpenOut only in an open count being measured (decision 8), CookItemOut
+# always for the cook (decision 190). The router takes the cook; each route that is not his keeps its own
+# context, which refuses him with FORBIDDEN_ROLE.
+AnyItemOut = ItemOpenOut | ItemOut | CookItemOut
 
 
 @router.get("/{execution_id}/items", response_model=PaginatedResponse[AnyItemOut])
 async def list_items(
     execution_id: uuid.UUID,
-    ctx: StockCountMemberContext,
+    ctx: StockCountCardContext,
     query: Annotated[ListItemsQuery, Query()],
     session: AsyncSession = Depends(get_db),
 ) -> PaginatedResponse[AnyItemOut]:
@@ -50,9 +57,17 @@ async def submit_execution(
     return SuccessResponse(data=await measurements.submit(session, ctx, execution_id))
 
 
+@router.post("/{execution_id}/cards/{card_id}/submit", response_model=SuccessResponse[ExecutionOut | CookExecutionOut])
+async def submit_card(
+    execution_id: uuid.UUID, card_id: uuid.UUID, ctx: StockCountCardContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ExecutionOut | CookExecutionOut]:
+    """Send one card (decision 194): its responsible, or an admin in his place (196)."""
+    return SuccessResponse(data=await cards.submit_card(session, ctx, execution_id, card_id))
+
+
 @router.get("/{execution_id}/items/{item_id}", response_model=SuccessResponse[AnyItemOut])
 async def get_item(
-    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: StockCountCardContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[AnyItemOut]:
     return SuccessResponse(data=await measurements.get_item(session, ctx, execution_id, item_id))
 
@@ -62,7 +77,7 @@ async def save_measurements(
     execution_id: uuid.UUID,
     item_id: uuid.UUID,
     body: SaveMeasurementsRequest,
-    ctx: StockCountMemberContext,
+    ctx: StockCountCardContext,
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[AnyItemOut]:
     return SuccessResponse(data=await measurements.save_measurements(session, ctx, execution_id, item_id, body))
@@ -84,7 +99,7 @@ async def exclude_item(
 
 @router.get("/{execution_id}/items/{item_id}/labels", response_model=SuccessResponse[list[CountLabelOut]])
 async def list_item_labels(
-    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID, item_id: uuid.UUID, ctx: StockCountCardContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[list[CountLabelOut]]:
     return SuccessResponse(data=await count_labels.list_labels(session, ctx, execution_id, item_id))
 
@@ -97,7 +112,7 @@ async def list_item_labels(
 async def read_label(
     execution_id: uuid.UUID,
     body: CountLabelRequest,
-    ctx: StockCountMemberContext,
+    ctx: StockCountCardContext,
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[CountLabelReadOut]:
     """One reading for the whole count: the label finds its item (Stock-Count 15, revision 1)."""
@@ -109,7 +124,7 @@ async def undo_item_label(
     execution_id: uuid.UUID,
     item_id: uuid.UUID,
     portion_id: uuid.UUID,
-    ctx: StockCountMemberContext,
+    ctx: StockCountCardContext,
     session: AsyncSession = Depends(get_db),
 ) -> None:
     await count_labels.undo_label(session, ctx, execution_id, item_id, portion_id)

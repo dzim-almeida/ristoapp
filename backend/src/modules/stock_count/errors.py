@@ -136,6 +136,17 @@ def execution_status_invalid(status_value: str) -> AppError:
     )
 
 
+def card_not_found() -> AppError:
+    return NotFoundError(code="CARD_NOT_FOUND", message="Cartão não encontrado nesta contagem.")
+
+
+def card_not_yours() -> AppError:
+    return ForbiddenError(
+        code="CARD_NOT_YOURS",
+        message="Este cartão é de outra pessoa. Peça ao administrador para atribuí-lo a você.",
+    )
+
+
 def not_responsible() -> AppError:
     return ForbiddenError(
         code="NOT_RESPONSIBLE",

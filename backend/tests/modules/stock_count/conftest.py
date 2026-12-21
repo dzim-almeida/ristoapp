@@ -4,6 +4,7 @@ Companies, roles, headers and items come from the inventory tests (imported by n
 registers them in this folder too).
 """
 
+import uuid
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
@@ -249,6 +250,27 @@ def make_execution(db_session, company_a, admin_a):
         db_session.add(execution)
         await db_session.flush()
         return execution
+
+    return factory
+
+
+@pytest.fixture
+def card_of(db_session):
+    """Write the responsible of a card (frozen group) straight into the database (Stock-Count 50 §10): the
+    card is found by its name; the responsible is a (user, member) pair. Returns the card id."""
+
+    async def factory(execution: dict, name: str, user) -> str:
+        card = await db_session.scalar(
+            select(StockCountExecutionGroup).where(
+                StockCountExecutionGroup.execution_id == uuid.UUID(str(execution["id"])),
+                StockCountExecutionGroup.group_name == name,
+            )
+        )
+        assert card is not None, name
+        card.responsible_id = user[0].id
+        card.responsible_name = user[0].name
+        await db_session.flush()
+        return str(card.id)
 
     return factory
 

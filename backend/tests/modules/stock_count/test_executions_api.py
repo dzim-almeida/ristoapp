@@ -449,8 +449,6 @@ async def test_the_cook_is_kept_out(client, as_cook, make_execution, make_routin
     execution = await make_execution()
     routine = await make_routine()
     calls = [
-        client.get(EXECUTIONS_URL, headers=as_cook),
-        client.get(f"{EXECUTIONS_URL}/{execution.id}", headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=as_cook),
         client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/{execution.id}/start", headers=as_cook),
@@ -460,3 +458,9 @@ async def test_the_cook_is_kept_out(client, as_cook, make_execution, make_routin
     for call in calls:
         response = await call
         assert (response.status_code, error(response)["code"]) == (403, "FORBIDDEN_ROLE")
+
+    # The cook reads only the counts in which he has a card (Stock-Count 50): this one has none of his
+    listed = await client.get(EXECUTIONS_URL, headers=as_cook)
+    detail = await client.get(f"{EXECUTIONS_URL}/{execution.id}", headers=as_cook)
+    assert (listed.status_code, listed.json()["data"]) == (200, [])
+    assert (detail.status_code, error(detail)["code"]) == (404, "EXECUTION_NOT_FOUND")

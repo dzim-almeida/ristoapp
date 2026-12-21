@@ -2,6 +2,18 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-21 — Stock-Count 50: cozinheiro no módulo, acesso por cartão e envio do cartão (backend)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- O cozinheiro entra nas rotas de contagem: lista só as contagens em andamento ou aguardando validação em que tem cartão e vê só os próprios cartões (`CookExecutionListOut`, `CookExecutionOut` e `CookItemOut`: sem esperado, saldo, outras contagens, responsável da contagem nem cartão alheio).
+- `POST /stock-count/executions/{execution_id}/cards/{card_id}/submit`: fecha as rodadas dos itens do cartão, grava o envio no cartão e um evento `submitted` com `card`; a contagem continua em andamento. Reenvio é idempotente; admin envia qualquer cartão.
+- Erros `CARD_NOT_FOUND` (404) e `CARD_NOT_YOURS` (403).
+### Alterado
+- Medir, ler e desfazer etiqueta exige ser o responsável do **cartão do item** (admin e estoquista incluídos); item sem cartão segue o responsável da execução. O cozinheiro nunca digita código de etiqueta.
+- Contagem sem cartão do cozinheiro, ou fora de em andamento e aguardando validação, responde `404 EXECUTION_NOT_FOUND` a ele (antes: `403 FORBIDDEN_ROLE`).
+### Corrigido
+- —
+
 ## 2026-12-21 — Stock-Count 49: nome da contagem, responsável por cartão e rotina arquivada (dados)
 **Módulos afetados:** stock-count (backend + migração `7b8f707fa0d9`)
 ### Adicionado

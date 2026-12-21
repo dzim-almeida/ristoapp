@@ -37,8 +37,10 @@ async def list_items(
     moved: bool | None,
     offset: int,
     limit: int,
+    count_item_ids: Collection[uuid.UUID] | None = None,
 ) -> tuple[list[StockCountItem], int]:
-    """A page of the items of an execution, by the frozen position."""
+    """A page of the items of an execution, by the frozen position. `count_item_ids` narrows the page to
+    those items (the cook's own cards, Stock-Count 50)."""
     stmt: Select = select(StockCountItem).where(
         StockCountItem.company_id == company_id, StockCountItem.execution_id == execution_id
     )
@@ -50,6 +52,8 @@ async def list_items(
                 .where(StockCountExecutionGroup.execution_id == execution_id, StockCountExecutionGroup.id == group_id)
             )
         )
+    if count_item_ids is not None:
+        stmt = stmt.where(StockCountItem.id.in_(list(count_item_ids)))
     if status is not None:
         stmt = stmt.where(StockCountItem.status == status)
     if normalized_search is not None:
@@ -71,6 +75,47 @@ async def list_items(
     total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
     page = stmt.order_by(StockCountItem.position).offset(offset).limit(limit)
     return list(await session.scalars(page)), total or 0
+
+
+def _home_card_query(company_id: uuid.UUID, execution_id: uuid.UUID):
+    """(count item, card) pairs with the first card of each item (the lowest position, Stock-Count 50 §6.1)."""
+    return (
+        select(StockCountExecutionGroupItem.count_item_id, StockCountExecutionGroup)
+        .join(StockCountExecutionGroup, StockCountExecutionGroup.id == StockCountExecutionGroupItem.execution_group_id)
+        .where(StockCountExecutionGroup.company_id == company_id, StockCountExecutionGroup.execution_id == execution_id)
+        .distinct(StockCountExecutionGroupItem.count_item_id)
+        .order_by(StockCountExecutionGroupItem.count_item_id, StockCountExecutionGroup.position)
+    )
+
+
+async def home_cards(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, count_item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, StockCountExecutionGroup]:
+    """The card of each item, in one query; an item of no card is absent."""
+    stmt = _home_card_query(company_id, execution_id).where(StockCountExecutionGroupItem.count_item_id.in_(list(count_item_ids)))
+    return {count_item_id: card for count_item_id, card in (await session.execute(stmt)).all()}
+
+
+async def items_of_home_cards_of(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, user_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """The count items whose card is a card of the user."""
+    homes = _home_card_query(company_id, execution_id).subquery()
+    stmt = select(homes.c.count_item_id).where(homes.c.responsible_id == user_id)
+    return list(await session.scalars(stmt))
+
+
+async def items_of_home_card(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, card_id: uuid.UUID
+) -> list[StockCountItem]:
+    """The count items whose home card is the card, in the frozen position."""
+    homes = _home_card_query(company_id, execution_id).subquery()
+    stmt = (
+        select(StockCountItem)
+        .where(StockCountItem.company_id == company_id, StockCountItem.id.in_(select(homes.c.count_item_id).where(homes.c.id == card_id)))
+        .order_by(StockCountItem.position)
+    )
+    return list(await session.scalars(stmt))
 
 
 async def get_item(

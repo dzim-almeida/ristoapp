@@ -18,7 +18,7 @@ from src.modules.stock_count.database.model import (
     StockCountMeasurement,
     StockCountRound,
 )
-from src.modules.stock_count.database.repository.common import OVERLAP_STATUSES, contains, plain
+from src.modules.stock_count.database.repository.common import COOK_VISIBLE_STATUSES, OVERLAP_STATUSES, contains, plain
 
 
 async def add_execution(session: AsyncSession, execution: StockCountExecution) -> None:
@@ -104,9 +104,19 @@ async def list_executions(
     sort: str,
     offset: int,
     limit: int,
+    cook_user_id: uuid.UUID | None = None,
 ) -> tuple[list[StockCountExecution], int]:
     execution = StockCountExecution
     stmt: Select = select(execution).where(execution.company_id == company_id)
+    if cook_user_id is not None:  # the cook sees the counts being worked on in which he has a card (decision 190)
+        stmt = stmt.where(
+            execution.status.in_(COOK_VISIBLE_STATUSES),
+            execution.id.in_(
+                select(StockCountExecutionGroup.execution_id).where(
+                    StockCountExecutionGroup.company_id == company_id, StockCountExecutionGroup.responsible_id == cook_user_id
+                )
+            ),
+        )
     if status is not None:
         stmt = stmt.where(execution.status == status)
     if scope is not None:
@@ -230,9 +240,10 @@ async def correction_links(
 
 
 async def groups_progress(
-    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, responsible_id: uuid.UUID | None = None
 ) -> list[tuple[StockCountExecutionGroup, int, int, int]]:
-    """Each frozen group with (total, counted, excluded) of its items, in the frozen order."""
+    """Each frozen group with (total, counted, excluded) of its items, in the frozen order. With
+    `responsible_id`, only the cards of that user (the cook's view, Stock-Count 50)."""
     stmt = (
         select(
             StockCountExecutionGroup,
@@ -249,7 +260,52 @@ async def groups_progress(
         .group_by(StockCountExecutionGroup.id)
         .order_by(StockCountExecutionGroup.position)
     )
+    if responsible_id is not None:
+        stmt = stmt.where(StockCountExecutionGroup.responsible_id == responsible_id)
     return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def cards_of_user_in(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_ids: Collection[uuid.UUID], user_id: uuid.UUID
+) -> dict[uuid.UUID, list[tuple[StockCountExecutionGroup, int, int, int]]]:
+    """The user's cards with (total, counted, excluded) for many executions, in one query."""
+    stmt = (
+        select(
+            StockCountExecutionGroup,
+            func.count(StockCountItem.id),
+            func.count(StockCountItem.id).filter(StockCountItem.status == "counted"),
+            func.count(StockCountItem.id).filter(StockCountItem.status == "excluded"),
+        )
+        .outerjoin(
+            StockCountExecutionGroupItem,
+            StockCountExecutionGroupItem.execution_group_id == StockCountExecutionGroup.id,
+        )
+        .outerjoin(StockCountItem, StockCountItem.id == StockCountExecutionGroupItem.count_item_id)
+        .where(
+            StockCountExecutionGroup.company_id == company_id,
+            StockCountExecutionGroup.execution_id.in_(list(execution_ids)),
+            StockCountExecutionGroup.responsible_id == user_id,
+        )
+        .group_by(StockCountExecutionGroup.id)
+        .order_by(StockCountExecutionGroup.position)
+    )
+    result: dict[uuid.UUID, list[tuple[StockCountExecutionGroup, int, int, int]]] = {}
+    for card, total, counted, excluded in (await session.execute(stmt)).all():
+        result.setdefault(card.execution_id, []).append((card, total, counted, excluded))
+    return result
+
+
+async def get_card(
+    session: AsyncSession, *, company_id: uuid.UUID, execution_id: uuid.UUID, card_id: uuid.UUID, for_update: bool = False
+) -> StockCountExecutionGroup | None:
+    stmt = select(StockCountExecutionGroup).where(
+        StockCountExecutionGroup.company_id == company_id,
+        StockCountExecutionGroup.execution_id == execution_id,
+        StockCountExecutionGroup.id == card_id,
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
 async def cards_of_execution(

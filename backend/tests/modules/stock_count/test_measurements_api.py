@@ -411,15 +411,19 @@ async def test_the_cook(client, as_admin, as_cook, rice):
     """Case 29."""
     execution, [item] = await start_count(client, as_admin, [rice])
 
-    answers = [
-        await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", headers=as_cook),
-        await client.get(item_url(execution, item), headers=as_cook),
-        await save(client, as_cook, execution, item, unit("1", "kg")),
+    closed = [
         await client.post(f"{item_url(execution, item)}/exclude", json={"version": 1, "reason": "Motivo qualquer"}, headers=as_cook),
         await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_cook),
     ]
+    # A count by items has no card, so the cook does not reach it (Stock-Count 50 D2)
+    hidden = [
+        await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", headers=as_cook),
+        await client.get(item_url(execution, item), headers=as_cook),
+        await save(client, as_cook, execution, item, unit("1", "kg")),
+    ]
 
-    assert {(answer.status_code, error(answer)["code"]) for answer in answers} == {(403, "FORBIDDEN_ROLE")}
+    assert {(answer.status_code, error(answer)["code"]) for answer in closed} == {(403, "FORBIDDEN_ROLE")}
+    assert {(answer.status_code, error(answer)["code"]) for answer in hidden} == {(404, "EXECUTION_NOT_FOUND")}
 
 
 async def test_isolation(client, as_admin, as_admin_b, rice):

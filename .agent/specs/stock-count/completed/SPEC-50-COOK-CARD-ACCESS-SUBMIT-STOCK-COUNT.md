@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (colunas do cartão e nome) |
+| Dependências | [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (colunas do cartão e nome) |
 | Bloqueia     | Stock-Count 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura com responsável em cada cartão) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (regra por cartão), **190**, **191**, **192**, **194**, **200**, Pr2; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2 e 3) e §2.4; aprendizado [campo omitido por papel](../../docs/stock-count/learn/2026-11-25-role-schemas-by-union.md). Sem frame |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (regra por cartão), **190**, **191**, **192**, **194**, **200**, Pr2; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2 e 3) e §2.4; aprendizado [campo omitido por papel](../../../docs/stock-count/learn/2026-11-25-role-schemas-by-union.md). Sem frame |
 
 ---
 
@@ -336,21 +336,21 @@ A execução **não** muda de status, e `submitted_at` e `cut_at` da execução 
 Os demais testes com `as_cook` miram rotas que continuam fechadas (revisão, relatório, CMV, grupos, rotinas) ou leituras de etiqueta no aparelho, e não mudam. Os testes de medição abrem contagem por itens (`start_count`), sem cartão, e seguem a regra da execução. Testes que contam as chaves de `ItemOut` não mudam: `ItemOut` mantém todos os campos.
 
 **Notas de revisão a aplicar ao concluir:**
-- [ACORDO](../../docs/stock-count/ACORDO.md), decisões 12 e 13: medição por cartão; cozinheiro entra só pelo próprio cartão (ADR-004 §9).
-- [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md) (o `MEMBER_ROLES`) e [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (`require_responsible` na medição): revisão com a regra por cartão.
+- [ACORDO](../../../docs/stock-count/ACORDO.md), decisões 12 e 13: medição por cartão; cozinheiro entra só pelo próprio cartão (ADR-004 §9).
+- [Stock-Count 01](./SPEC-01-FOUNDATION-STOCK-COUNT.md) (o `MEMBER_ROLES`) e [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) (`require_responsible` na medição): revisão com a regra por cartão.
 
 ## 9. Critérios de aceite
 
-- [ ] O cozinheiro lista só as contagens em andamento ou aguardando validação em que tem cartão, e cada uma traz só os cartões dele.
-- [ ] Nenhuma resposta ao cozinheiro tem as chaves `expected`, `other_executions`, `responsible`, `accuracy`, `routine` nem cartão de outra pessoa (verificado pela coleta de todas as chaves do JSON, `keys_of`).
-- [ ] O cozinheiro mede e envia o próprio cartão; cartão ou item alheio responde `403 CARD_NOT_YOURS`; contagem sem cartão dele, `404`.
-- [ ] O estoquista e o admin medem só os itens dos cartões de que são responsáveis (`CARD_NOT_YOURS` nos outros); os itens sem cartão seguem o responsável da execução.
-- [ ] O estoquista lê todos os cartões e todos os itens, como hoje.
-- [ ] O envio do cartão fecha só as rodadas dos itens do cartão, grava `submitted_at`, `submitted_by` e `submitted_by_name`, grava um evento `submitted` com `card`, e não muda status nem corte da execução.
-- [ ] O envio com item pendente responde `422 ITEMS_PENDING`; o reenvio não grava nada; o admin envia cartão alheio; o estoquista não.
-- [ ] Rotas fora da §4.1 continuam respondendo `403 FORBIDDEN_ROLE` ao cozinheiro.
-- [ ] Isolamento: cartão, item e contagem de outra empresa respondem `404`.
-- [ ] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] O cozinheiro lista só as contagens em andamento ou aguardando validação em que tem cartão, e cada uma traz só os cartões dele.
+- [x] Nenhuma resposta ao cozinheiro tem as chaves `expected`, `other_executions`, `responsible`, `accuracy`, `routine` nem cartão de outra pessoa (verificado pela coleta de todas as chaves do JSON, `keys_of`).
+- [x] O cozinheiro mede e envia o próprio cartão; cartão ou item alheio responde `403 CARD_NOT_YOURS`; contagem sem cartão dele, `404`.
+- [x] O estoquista e o admin medem só os itens dos cartões de que são responsáveis (`CARD_NOT_YOURS` nos outros); os itens sem cartão seguem o responsável da execução.
+- [x] O estoquista lê todos os cartões e todos os itens, como hoje.
+- [x] O envio do cartão fecha só as rodadas dos itens do cartão, grava `submitted_at`, `submitted_by` e `submitted_by_name`, grava um evento `submitted` com `card`, e não muda status nem corte da execução.
+- [x] O envio com item pendente responde `422 ITEMS_PENDING`; o reenvio não grava nada; o admin envia cartão alheio; o estoquista não.
+- [x] Rotas fora da §4.1 continuam respondendo `403 FORBIDDEN_ROLE` ao cozinheiro.
+- [x] Isolamento: cartão, item e contagem de outra empresa respondem `404`.
+- [x] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
 
 ## 10. Casos de teste
 
