@@ -123,34 +123,34 @@ Prévia e confirmação usam o **mesmo** `build_plan`; muda só `post_sale_consu
 
 ## 10. Casos de teste
 
-Cenário da Sales 05 §10 (fichas "Pizza Grande", "1/2 Pizza Grande", item "Coca Lata"; Farinha 6000 g, Queijo 10000 g, Molho 5000 ml).
+Cenário da Sales 05 §10 (fichas "Pizza Grande", "1/2 Pizza Grande", item "Coca Lata"; saldos de Farinha 6000 g, Queijo 10000 g, Molho 5000 ml).
 
 **`test_sales_confirm_api.py`**
 
 | # | Caso | Esperado |
 |---|------|----------|
 | 01 | Confirma 10 "Pizza Grande" (arquivo), saldos que cobrem | `201`; `code` "VD-<ano>-001"; `status` confirmed; Farinha −3000 g, Queijo −2000 g, Molho −800 ml no livro; cada linha com `movement_type` `sale_consumption`, `origin` `sales`, `reference_id` = id do lançamento, `reference_code` = o código, motivo "Vendas de 10/11/2026 a 16/11/2026"; `consumption_value` = Σ; `shortfalls_pending` 0 |
-| 02 | Os `SalePostingProduct` e as linhas | Um produto por linha do arquivo com código, chave e cópias da ficha; uma `SalePostingLine` por insumo com `requested = posted`, `shortfall` 0 e `resolved_quantity` 0 |
+| 02 | Os `SalePostingProduct` e as linhas | Um produto por linha do arquivo com código, chave e as cópias da ficha; uma `SalePostingLine` por insumo com `requested = posted`, `shortfall` 0 e `resolved_quantity` 0 |
 | 03 | Arquivo: `file_name`, `file_size`, `file_hash` e `uploaded_at` do corpo gravados; `confirmed_at` do servidor; `created_by_name` = nome do admin | Sim |
-| 04 | Falta: 24 "Pizza Grande" com Farinha 6000 g | Livro: Farinha −6000 g; linha: `requested` 7200, `posted` 6000, `shortfall` 1200, NO_STOCK; `shortfalls_pending` 1; saldo da Farinha 0; `201` |
+| 04 | Falta: 24 "Pizza Grande" com Farinha 6000 g | Livro: Farinha −6000 g; linha do lançamento: `requested` 7200, `posted` 6000, `shortfall` 1200, motivo NO_STOCK; `shortfalls_pending` 1; saldo da Farinha 0; `201` |
 | 05 | Insumo sem nenhuma linha no livro (pedido 300) | Sem linha no livro; `SalePostingLine` com `posted` 0 e `shortfall` 300 |
 | 06 | Molho com lote vencido (3500 ml pedidos, 3000 válidos, 2000 vencidos) | Baixa 3000 do guardado válido; `shortfall` 500 ONLY_EXPIRED; o lote vencido intacto |
 | 07 | Registro manual (ficha + Coca 30 un) | `201`; `source` manual; `file` `null`; produtos com `code` `null`; Coca −30 un |
 | 08 | Segunda confirmação (arquivo diferente) | `code` "VD-<ano>-002"; empresa B começa em 001 |
-| 09 | O código muda de ano | Com `confirmed_at` em 2027 (`monkeypatch` da função de agora), `VD-2027-001` |
+| 09 | O código muda de ano | Com o relógio de `confirmed_at` em 2027 (`monkeypatch` da função de agora), `VD-2027-001` |
 | 10 | Mesmo arquivo de novo | `409 FILE_ALREADY_POSTED`; nada gravado; contador intacto |
 | 11 | Mesmo arquivo depois de o lançamento ficar `reversed` (fixture) | `201` |
 | 12 | Período sobreposto a outro lançamento | `201` (só aviso na prévia) |
 | 13 | `PRODUCT_NOT_LINKED`; tudo ignorado; período inválido; ficha manual inativa | Erros do §4; **nenhum** lançamento, linha do livro nem avanço do contador |
-| 14 | Falha forçada em `post_sale_consumption` (`monkeypatch`) | `500`; sem lançamento, linhas, produtos, linhas do livro; contador intacto |
+| 14 | Falha forçada em `post_sale_consumption` (`monkeypatch` lança erro) | `500`; sem lançamento, linhas, produtos, linhas do livro; contador intacto |
 | 15 | Falha forçada depois da baixa (ao criar as linhas do lançamento) | Tudo desfeito, inclusive as linhas do livro |
-| 16 | Prévia e confirmação com o mesmo corpo e estado | `requested`, `posted`, `shortfall`, `total_value` e `reason` da prévia (Sales 05) são os gravados |
+| 16 | Prévia e confirmação com o mesmo corpo e o mesmo estado | Os `requested`, `posted`, `shortfall`, `total_value` e `reason` da prévia (Sales 05) são os gravados |
 | 17 | `build_plan` da prévia e o da confirmação para o mesmo corpo | `Plan` igual |
 | 18 | Entrada de estoque entre a prévia e a confirmação | A confirmação baixa o que o saldo atual cobre (recalcula) |
 | 19 | Ficha vinculada inativa | `201`; baixou normalmente |
 | 20 | Soma 100,3999 g em um insumo (duas fichas) | Baixa 100 g, uma linha do livro |
 | 21 | `GET /movements` depois do caso 01; `GET /movements/summary` | Linhas "Consumo por venda" com `reference.code` e `is_reversible` falso; o card "Saídas" soma o consumo |
-| 22 | Estoquista e cozinheiro; sem token; empresa B usando ficha da A no manual | `403 FORBIDDEN_ROLE`; `401`; `LINK_TARGET_INVALID` |
+| 22 | Estoquista e cozinheiro; sem token; empresa B tentando usar ficha da A no manual | `403 FORBIDDEN_ROLE`; `401`; `LINK_TARGET_INVALID` |
 
 **`test_sales_confirm_checks.py`**
 

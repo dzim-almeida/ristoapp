@@ -127,7 +127,7 @@ Desativado vale mais que pendente (pendente desativado = "Inativo"), como no fil
 
 ## 9. Casos de teste
 
-Arquivo: `tests/modules/team/test_list_members.py`. Membros criados pelo `create_member_user` da Spec 13 (pendentes) e ajustados no banco quando o caso pede ativo ou inativo. Duas empresas em todos os casos de isolamento.
+Arquivo: `tests/modules/team/test_list_members.py`. Membros criados pelo `create_member_user` da Spec 13 (pendentes) e ajustados direto no banco quando o caso pede ativo ou inativo. Duas empresas em todos os casos de isolamento.
 
 | # | Cenário | Resultado esperado |
 |---|---------|--------------------|
@@ -158,4 +158,4 @@ Arquivo: `tests/modules/team/test_list_members.py`. Membros criados pelo `create
 | 25 | Headers de `GET /members` (`200`) e de um `403` | `Cache-Control: no-store` |
 | 26 | `POST /api/v1/auth/login` com corpo inválido | Continua com `Cache-Control: no-store` |
 
-> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

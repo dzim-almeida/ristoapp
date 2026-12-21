@@ -192,7 +192,13 @@ O corte em 1024 px mantém duas colunas em tablets na horizontal e só o formul�
 
 ## 11. Testes
 
-`vitest` e `@vue/test-utils` (Spec 09); serviço substituído por mock e router de teste com as rotas `login`, `register` e `home`. Testes ponta a ponta (Playwright) fora desta spec; recomendados com as Specs 10 a 12 prontas, cobrindo "login → F5 → continua logado → logout". **Storybook:** stories do `LoginForm` nos estados da §6.3 (vazio, erros de campo, enviando, cada alerta) e do `AuthBrandPanel` com e sem estatísticas.
+Com `vitest` e `@vue/test-utils` (Spec 09). O serviço é substituído por um mock, e o router por um router de teste com as rotas `login`, `register` e `home`.
+
+Testes ponta a ponta no navegador real (Playwright) não fazem parte desta spec. Ficam recomendados para quando as Specs 10 a 12 estiverem prontas, cobrindo o fluxo "login → F5 → continua logado → logout".
+
+**Storybook:** stories do `LoginForm` nos estados da seção 6.3 (vazio, com erros de campo, enviando, com cada alerta), e do `AuthBrandPanel` com e sem estatísticas.
+
+---
 
 ## 12. Critérios de aceite
 

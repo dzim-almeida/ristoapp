@@ -8,6 +8,8 @@
 | Bloqueia     | Purchasing 16 (reaproveita a tabela de insumos e os textos do calendário); Purchasing 17 ("Fazer compra" sai do detalhe) |
 | Referência   | Decisões 1 a 5 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §1, §3, §4 (decisões leves 5, 6, 8); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01, R-06; frames **Listas de compra 01 · Listas** (`2149:2372`) e **02 · Detalhe da lista** (`2149:2485`) |
 
+> **Revisão 1 (2026-12-21):** no critério de aceite da verificação no navegador, a referência "roteiro §6" passou a "roteiro §5", a seção de verificação final do [roteiro da Onda 3](../ROTEIRO-IMPLEMENTACAO-ONDA-3.md). Mudança autorizada pelo usuário; o resto do critério não mudou.
+
 > **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), com os desenhos mínimos "proposta, a aprovar"; o que o usuário pedir diferente na verificação visual entra como Revisão.
 >
 > **Gate:** não verificada contra a pilha real até a Purchasing 10 (com a Revisão 2 e a Inventory 55 Rev. 3) estar implementada; até lá, `axios-mock-adapter` e API simulada.
@@ -97,7 +99,7 @@ A **Revisão 2 da [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md)** prec
 - [x] "Editar lista" e "Fazer compra" levam às rotas certas (`?lista={id}`); "Fazer compra" desabilitado só quando todos os insumos estão inativos.
 - [x] Estados do §9.8; em 390 px, cartões sem rolagem horizontal.
 - [x] `npm run test`, `npx vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` passam; `check_harness.py` sem achados.
-- [ ] Navegador (skill `verify`, 1280 e 390 px) com a API simulada; pilha real **não verificada** até a Purchasing 10 (backend). **Adiado (2026-12-19):** a tela real quebra até a Purchasing 16 criar as rotas `compras-listas-nova` e `compras-listas-editar` (a branch só se integra no fim da série); a verificação no navegador, já com a pilha real do backend, entra na verificação final da série (roteiro §6).
+- [ ] Navegador (skill `verify`, 1280 e 390 px) com a API simulada; pilha real **não verificada** até a Purchasing 10 (backend). **Adiado (2026-12-19):** a tela real quebra até a Purchasing 16 criar as rotas `compras-listas-nova` e `compras-listas-editar` (a branch só se integra no fim da série); a verificação no navegador, já com a pilha real do backend, entra na verificação final da série (roteiro §5).
 
 ## 14. Casos de teste
 

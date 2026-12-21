@@ -347,7 +347,7 @@ Notas de revisão acrescentadas (aplicadas, Revisão 1 item 11): **NAV-01** (`se
 
 ## 14. Casos de teste
 
-`vitest` e `@vue/test-utils`, `teamService` e `authService` com mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` na busca.
+Com `vitest` e `@vue/test-utils`, `teamService` e `authService` substituídos por mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` na busca.
 
 ### Schemas e utilitários
 

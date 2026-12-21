@@ -188,7 +188,7 @@ Mensagens na §4. O nome provisório "token de etapa inválido" do acordo (§4.3
 
 ## 10. Casos de teste
 
-Mesmo setup das specs anteriores; usuários pendentes criados com o `create_member_user` da Spec 13.
+Mesmo setup das specs anteriores. Usuários pendentes criados com o `create_member_user` da Spec 13.
 
 ### `tests/modules/auth/test_challenge_token.py`
 

@@ -125,7 +125,7 @@ Nenhum teste existente quebra (`test_architecture.py` inclui `sales` por `MODULE
 ## 9. Critérios de aceite
 
 - [x] Sete tabelas criadas com os `CHECK` e índices do §6.1; `alembic check` limpo; `upgrade`/`downgrade -1`/`upgrade` validados no banco local.
-- [x] `format_code(2026, 1)` = "VD-2026-001"; o contador é por empresa e ano e só avança se a transação confirma (transação revertida devolve o número, como na OP).
+- [x] `format_code(2026, 1)` = "VD-2026-001"; o contador é por empresa e ano e só avança se a transação confirma (uma transação revertida devolve o número, como na OP).
 - [x] O router existe com prefixo `/api/v1/sales`, dependência de admin e `Cache-Control: no-store`.
 - [x] `test_architecture` verde com o módulo novo; README de código valida (`check_harness.py`).
 - [x] Casos da §10 e suíte completa do backend (`TEST_DB=local uv run pytest`) verdes.

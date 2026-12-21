@@ -178,3 +178,5 @@ Resolver e estornar não se repetem por duplo clique (botão em carregamento). E
 | 21 | `views/PostingDetailView.test.ts` | `POSTING_ALREADY_REVERSED` | Fecha, mensagem e recarrega |
 | 22 | `views/PostingDetailView.test.ts` | "Resolver divergências (3)" | Navega a `SHORTFALLS_ROUTE_NAME` |
 | 23 | `views/ShortfallsView.stories.ts` | "Com divergências", "Vazio", diálogos de resolver e de estornar | `axe` sem violações |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

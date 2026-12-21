@@ -137,7 +137,7 @@ O token novo recebe prazo **completo** a partir do refresh (sessão deslizante):
 
 ## 8. Casos de teste
 
-Arquivo `tests/modules/auth/test_refresh.py`; mesmo setup das Specs 04 e 05. Para simular o tempo, gravar `revoked_at` e `expires_at` direto no banco com valores no passado.
+Arquivo: `tests/modules/auth/test_refresh.py`. Mesmo setup das Specs 04 e 05. Para simular o tempo, gravar `revoked_at` e `expires_at` diretamente no banco com valores no passado.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|

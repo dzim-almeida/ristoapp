@@ -86,7 +86,7 @@ Lê o cookie (`read_refresh_cookie`); sem cookie, retorna; senão `revoke_refres
 
 ## 8. Casos de teste
 
-Arquivo `tests/modules/auth/test_logout.py`; mesmo setup das specs anteriores.
+Arquivo: `tests/modules/auth/test_logout.py`. Mesmo setup das specs anteriores.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|

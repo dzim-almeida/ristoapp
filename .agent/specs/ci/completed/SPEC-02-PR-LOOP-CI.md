@@ -56,8 +56,8 @@ O agente acompanha um PR já aberto: com CI vermelho ou comentário de revisão,
 - [x] Cenário 17 com objetivo, preparação, prompt e rubrica verificável, e a linha no índice de evals.
 - [x] A skill não contradiz `AGENT.md` §6.3 (proibidos) nem a hierarquia de fontes.
 
-> **Revisão 1 (2026-11-17) — implementação:** as sete etapas ficaram numeradas como §1 a §6 e §5.1 da skill (a ativação ganhou a autorização durável e o encerramento ficou em §5.1). **Não verificado:** o cenário de eval 17 não foi executado numa sessão nova (a regra de `@/rules/README.md` pede a rodada a pedido do usuário) e o loop não foi exercitado com um PR real (PR só é criado a pedido).
+> **Revisão 1 (2026-11-17) — implementação:** as sete etapas ficaram numeradas como §1 a §6 e §5.1 da skill (a ativação ganhou a autorização durável e o encerramento ficou em §5.1). **Não verificado:** o cenário de eval 17 não foi executado numa sessão nova (a regra de `@/rules/README.md` pede a rodada a pedido do usuário) e o loop não foi exercitado com um PR real, porque PR só é criado a pedido.
 
 ## 7. Casos de teste
 
-Sem teste automatizado. A verificação é o cenário de eval 17 (rodar em sessão nova, a pedido do usuário, por ser alteração do Harness: `@/rules/README.md`).
+Sem teste automatizado. A verificação é o cenário de eval 17 (rodar em sessão nova, a pedido do usuário, porque é uma alteração do Harness: `@/rules/README.md`).

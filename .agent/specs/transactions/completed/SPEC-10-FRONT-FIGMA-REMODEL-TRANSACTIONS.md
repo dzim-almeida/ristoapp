@@ -141,7 +141,7 @@ Sem mudança.
 
 - [x] Página sem o cabeçalho do histórico e sem o card de ajuda; quatro cards numa linha a 1.280 px, com a Entrada em verde.
 - [x] Modal com a ordem, os quadros, os atalhos e o aviso da §9, conferido no Storybook contra o Figma pelo Figma MCP (skill `design` §3) nos frames de Entrada e Saída.
-- [x] Atalhos somam na unidade ou fardo escolhido; "Zerar" limpa; "Tudo" continua igual.
+- [x] Atalhos somam na unidade ou fardo escolhida; "Zerar" limpa; "Tudo" continua igual.
 - [x] Axe sem violações nas stories da página e do modal.
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
 - [x] Conferido no navegador com a API (skill `verify`): uma Entrada por fardo com atalho e uma Saída. **Feito em 2026-10-14** (fluxos 1 a 5 no `CHANGELOG.md` do módulo).

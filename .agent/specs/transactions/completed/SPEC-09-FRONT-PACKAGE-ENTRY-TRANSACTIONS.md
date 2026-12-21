@@ -154,8 +154,8 @@ O efeito no saldo usa `movement.stock_quantity` (com sinal, na unidade de exibi�
 ## 13. Critérios de aceite
 
 - [x] Entrada por fardo enviada com `package_id`, sem `unit`, e aviso "Entrada de 2 Caixa 12 kg de Filé mignon registrada.".
-- [x] Seletor, equivalência, prévia, total, equivalente por kg, última compra e aviso de preço pelo fardo (casos da §14).
-- [x] Fardos inativos não aparecem; sem fardo ativo, a dica aparece.
+- [x] Seletor, equivalência, prévia, total, equivalente por kg, última compra e aviso de preço pela fardo (casos da §14).
+- [x] Fardos inativas não aparecem; sem fardo ativa, a dica aparece.
 - [x] Erros novos da API no lugar certo (§10).
 - [x] Efeito do estorno correto numa linha por fardo e numa por unidade.
 - [x] `vue-tsc --noEmit`, `npm run lint` e a suíte do frontend verdes.
@@ -163,18 +163,18 @@ O efeito no saldo usa `movement.stock_quantity` (com sinal, na unidade de exibi�
 
 ## 14. Casos de teste
 
-Insumo base: `movementItem()` (Filé mignon, base g, exibição kg, 45,5 kg, custo médio e última compra R$ 89,90/kg) com os fardos "Caixa 12 kg" (fator `12000.0000`, ativo) e "Fardo antigo" (fator `5000.0000`, inativo).
+Insumo base: `movementItem()` (Filé mignon, base g, exibição kg, 45,5 kg, custo médio e última compra R$ 89,90/kg) com os fardos "Caixa 12 kg" (fator `12000.0000`, ativa) e "Fardo antigo" (fator `5000.0000`, inativa).
 
 | # | Arquivo | Caso | Esperado |
 |---|---------|------|----------|
 | 01 | `utils.test.ts` | `inputToDisplay("2", caixa, filé)`; `("500", { unit: 'g' }, filé)` | `"24.000"`; `"0.500"` |
 | 02 | `utils.test.ts` | `displayPerInput(caixa, filé)`; `({ unit: 'g' }, filé)` | `"12"`; `"0.001"` (comparar com `compareDecimal`) |
 | 03 | `utils.test.ts` | `isExactInBase("999.9999", 'g')`, `("1000.0000", 'g')`, `("5.0010", 'un')`, `("2.5005", 'un')` | `false`, `true`, `true`, `false` |
-| 04 | `schemas/movement-form.schema.test.ts` | Entrada com fardo e quantidade "1.5"; com "Pote" de fator `333.3333` e 3 potes; com fardo inativo; sem unidade nem fardo | As quatro mensagens da §6.2, nos campos da tabela |
+| 04 | `schemas/movement-form.schema.test.ts` | Entrada com fardo e quantidade "1.5"; com "Pote" de fator `333.3333` e 3 potes; com fardo inativa; sem unidade nem fardo | As quatro mensagens da §6.2, nos campos da tabela |
 | 05 | `schemas/movement-form.schema.test.ts` | `toCreateMovementPayload` da Entrada com fardo; da Saída | `package_id` sem `unit`; `unit` sem `package_id` |
 | 06 | `components/MovementQuantityField.test.ts` | Entrada com o filé | Rótulo "Fardo / unidade"; opções "Quilograma (kg) • Padrão do estoque", "Grama (g)", "Caixa 12 kg (12 kg)"; "Fardo antigo" ausente |
 | 07 | `components/MovementQuantityField.test.ts` | Escolher "Caixa 12 kg" e digitar 2 | Emite `packageId` e `unit` `null`; quadro "Equivalência: 1 Caixa 12 kg = 12 kg no estoque"; rótulo "Quantidade de fardos"; prévia "Entrada: +2 Caixa 12 kg (24 kg) · Novo saldo: 69,5 kg" |
-| 08 | `components/MovementQuantityField.test.ts` | Saída com o filé; insumo sem fardo ativo na Entrada | Rótulo "Unidade" e só unidades; dica "Sem fardos ativos. Cadastre no detalhe do insumo." |
+| 08 | `components/MovementQuantityField.test.ts` | Saída com o filé; insumo sem fardo ativa na Entrada | Rótulo "Unidade" e só unidades; dica "Sem fardos ativos. Cadastre no detalhe do insumo." |
 | 09 | `components/MovementCostSection.test.ts` | Entrada de 2 caixas a R$ 1.080,00 | Alternador "Preço por Caixa 12 kg"; "Equivale a R$ 90,00 / kg"; "Última compra: R$ 1.078,80 / Caixa 12 kg"; quadro "2 Caixa 12 kg × R$ 1.080,00" e "R$ 2.160,00" |
 | 09b | `components/MovementCostSection.test.ts` | Mesma Entrada no modo "Valor total dos fardos" com R$ 2.160,00 | Rótulo "Valor total dos fardos"; quadro "Preço por Caixa 12 kg · R$ 1.080,00"; "Equivale a R$ 90,00 / kg" |
 | 10 | `components/MovementCostSection.test.ts` | Entrada de 2 caixas a R$ 2.000,00 | "Preço 85% acima da última compra (R$ 1.078,80 / Caixa 12 kg). Confira antes de confirmar." |
@@ -182,3 +182,4 @@ Insumo base: `movementItem()` (Filé mignon, base g, exibição kg, 45,5 kg, cus
 | 12 | `composables/useCreateMovement.test.ts` | `PACKAGE_NOT_FOUND`; `PACKAGE_INACTIVE`; `PACKAGE_QUANTITY_NOT_EXACT` | Alerta e `dropPackage` + `reloadItem`; erro em `packageId` e `dropPackage` + `reloadItem`; erro em `quantity` |
 | 13 | `components/ReversalDialog.test.ts` | Estorno de Entrada de 2 caixas (`stock_quantity` `24.000`) com saldo 69,5 kg; estorno de Saída de 500 g (`-0.500`) com saldo 45 kg | "passa de 69,5 kg para 45,5 kg"; "passa de 45 kg para 45,5 kg" |
 | 14 | `views/MovementsView.test.ts` | Entrada por fardo com sucesso | Aviso "Entrada de 2 Caixa 12 kg de Filé mignon registrada." |
+

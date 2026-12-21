@@ -128,7 +128,7 @@ As regras da §5 dependem de o código filtrar corretamente; um esquecimento vaz
 
 ## 10. Casos de teste
 
-Arquivo `tests/modules/auth/test_dependencies.py`. As rotas protegidas são criadas **só no teste** (um `APIRouter` no app de teste), sem expor rotas de exemplo em produção.
+Arquivo: `tests/modules/auth/test_dependencies.py`. As rotas protegidas são criadas **só no teste** (um `APIRouter` registrado no app de teste), para não expor rotas de exemplo em produção.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|

@@ -157,7 +157,7 @@ Referências a `/login?email=...` passam a valer como `router.push({ name: 'logi
 
 ## 11. Casos de teste
 
-`vitest`; router de teste com `createMemoryHistory`; store com o `authService` substituído por mock.
+Com `vitest`, um router de teste criado com `createMemoryHistory` e a store com o `authService` substituído por mock.
 
 ### Store — `bootstrap()`
 

@@ -279,3 +279,5 @@ Um arquivo `*.test.ts` por componente (Vitest + @vue/test-utils + jsdom).
 | 36 | `BaseIconTile` | Tons novos | Classes do tom |
 | 37 | `BaseSkeleton` | Renderizar | `aria-hidden="true"`, classe `motion-reduce:animate-none` |
 | 38 | Todos | `index.test.ts` | Elemento raiz único, menos as exceções registradas |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](SPEC-15-FILTER-BAR-UI.md).

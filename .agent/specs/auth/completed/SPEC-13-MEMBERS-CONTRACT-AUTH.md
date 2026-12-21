@@ -192,7 +192,7 @@ O README diz que `POST /auth/refresh` devolve só `access_token` e `token_type`;
 
 ## 10. Casos de teste
 
-Mesmo setup das specs anteriores (fixtures `db_session` e, para concorrência, sessões reais com interleaving forçado, skill `tdd` §5.1).
+Mesmo setup das specs anteriores (fixtures `db_session` e, para concorrência, sessões reais com interleaving forçado, conforme skill `tdd` §5.1).
 
 ### `tests/modules/auth/test_models.py` (acréscimos)
 

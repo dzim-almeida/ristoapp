@@ -147,8 +147,8 @@ Tons e ícones: os do frame J03. Os `tipo` antigos da URL (`saida`, `perda`, `aj
 |---|------|----------|
 | 01 | Gaveta da Entrada | Sem seletor de tipo e sem lote; "Recebida em" padrão agora |
 | 02 | Recebimento no futuro | Erro no campo, sem chamada |
-| 03 | Recebimento antes do `last_counted_at` | Aviso com o corte |
-| 04 | `?novo=saida`, `?novo=ajuste`, ponte de ajuste | Aviso da recusa, painel fechado |
+| 03 | Recebimento antes do `last_counted_at` | Toast com o corte |
+| 04 | `?novo=saida`, `?novo=ajuste`, ponte de ajuste | Toast da recusa, painel fechado |
 | 05 | Selos de cada linha do §6.2 (bruto e semi) | Rótulo e tom certos |
 | 06 | Filtro "Saída sem leitura" | Chama a API com `count_consumption` e `item_kind=semi_prepared` |
 | 07 | Aba pela URL e troca de aba | `?aba=perdas` mantém os filtros de cada aba |
@@ -156,9 +156,11 @@ Tons e ícones: os do frame J03. Os `tipo` antigos da URL (`saida`, `perda`, `aj
 | 09 | Situações | Rótulo, código e tom de cada uma; cancelada sem Corrigir |
 | 10 | Menu por `can_edit` e papel | Como §5.3 |
 | 11 | Estados vazio, sem resultado e erro | Textos do H06; "Limpar filtros" e "Tentar novamente" |
-| 12 | Declarar: validação e envio | Corpo com `quantity` em texto, unidade, causa e `occurred_at`; aviso |
+| 12 | Declarar: validação e envio | Corpo com `quantity` em texto, unidade, causa e `occurred_at`; toast |
 | 13 | Corrigir perda contada (admin) | Aviso da contagem validada; `PATCH` |
 | 14 | Recusas `NOT_YOURS`, `CLOSED`, `IN_FUTURE` | Textos do §4 |
-| 15 | Cancelar | Confirmação; `DELETE`; aviso; consultas invalidadas |
+| 15 | Cancelar | Confirmação; `DELETE`; toast; consultas invalidadas |
 | 16 | Ponte `useDeclaredLoss` | O host abre declarar e corrigir |
 | 17 | Gaveta H05 | Campos; sem valor para o estoquista |
+
+> **Revisão 6 (2026-12-07) — Transactions 21 (decisões 159 e 164):** a gaveta de Entrada virou "Nova movimentação", com os quatro tipos (Transactions 21); a aba "Perdas declaradas" e o diálogo de perda da web saíram. O que sobrou para o aparelho segue nos arquivos do `DeviceDeclaredLossHost`.

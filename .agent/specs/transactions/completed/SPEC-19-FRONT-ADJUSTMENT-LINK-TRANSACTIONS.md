@@ -125,3 +125,17 @@ Troca o `watch` e o `preset` locais por `const { preset, open: newOpen } = useMo
 | 17 | `MovementsView.test.ts` | Montar com parâmetro inválido | O painel não abre e a URL fica sem os parâmetros do atalho |
 | 18 | `MovementsView.test.ts` | Cozinheiro com o atalho | O painel não abre |
 | 19 | `MovementDrawer.stories.ts` | Story `AjustePreenchido` | `axe` sem violações |
+
+> **Revisão 1 (2026-11-25), na implementação:**
+> - **Assinatura:** `parseMovementPreset(query, canMove)` recebe também o `canMove` (o §6.1 lista "canMove falso → null" entre as regras da função pura); o composable passa o valor do `Ref`.
+> - **Saída da Transactions 14:** `novo=saida` agora exige `insumo` em formato UUID, como o §6.1 descreve (antes aceitava qualquer texto); a página do lote sempre manda UUID.
+> - **`sentido`** é lido de um `Map`: um nome herdado de objeto (`?sentido=constructor`, `toString`) não vira sentido (achado da revisão; caso 03 confere).
+> - **Quantidade:** o `BaseDecimalInput` devolve 3 casas, então o painel mostra "7" e envia `quantity: '7.000'` (caso 14), como no lançamento manual.
+> - **Fora da lista:** `components/movement-lot.test.ts`, onde estavam os testes da Transactions 14 sobre o preset de saída (o §8 cita `MovementsView.test.ts` e `MovementDrawer.test.ts`): o auxiliar `openDrawer` passou a montar `{ kind: 'exit', ... }`; o caso 13 dela continua igual e verde.
+> - **Verificação:** `npx vitest run src/features/movements` 146 testes antes e 190 depois; story `AjustePreenchido` no Storybook com `axe` sem violações e o painel em Ajuste, "Retirar", Filé mignon, 7 kg, "Contagem CT-0031" e nenhuma chamada de envio.
+
+> **Revisão 2 (2026-11-26), correções do usuário ([Stock-Count 14](../../stock-count/completed/SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), item 3):** o resultado da contagem não usa mais este atalho: abre o mesmo `MovementDrawer` na própria tela pelo `StockAdjustmentHost` (novo em `components/`), que recebe o pedido pela ponte `shared/composables/useStockAdjustment.ts` e monta o preset `{ kind: 'adjustment', ... }` deste atalho. O atalho por URL `?novo=ajuste&...` continua, sem mudança, para quem chega a Movimentações por link.
+
+> **Revisão 4 (2026-12-04), [Stock-Count 20](../../stock-count/completed/SPEC-20-FRONT-RESULT-REVERSAL-STOCK-COUNT.md):** o atalho saiu do resultado da contagem; o `StockAdjustmentHost` e a ponte `shared/composables/useStockAdjustment.ts` foram apagados. O atalho por URL `?novo=ajuste` segue como a Transactions 20 deixou.
+
+> **Revisão 6 (2026-12-07), Transactions 21 D3:** os atalhos `?novo=saida` e `?novo=ajuste` continuam recusados (a Saída e o Ajuste agora se lançam pela gaveta "Nova movimentação", mas o atalho por URL não reabre). O atalho do resultado da contagem já tinha saído na Revisão 4.

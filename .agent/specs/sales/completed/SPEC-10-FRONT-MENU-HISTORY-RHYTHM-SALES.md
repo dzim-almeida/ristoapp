@@ -144,7 +144,7 @@ Trocar filtros volta à página 1; erro da lista mostra o estado vazio de erro c
 | 03 | `utils.test.ts` | `formatPeriod`, `formatDateTime`, `formatPercent("92.0")`, `originLabel`, `shortfallLabel` | "03/11 a 09/11/2026"; "10/11/2026 · 09:12"; "92%"; "Excel · 169 produtos"; "3 com divergência" / "sem divergência" |
 | 04 | `route.test.ts` | Meta da rota | `roles ['admin']`, `nav.order` 35, `title` "Vendas" |
 | 05 | `service.test.ts` | `listPostings` com filtros | Parâmetros `status`, `source`, `search`, `confirmed_from`, `page`, `page_size=20` |
-| 06 | `components/PostingsTable.test.ts` | Linhas das fixtures | Código, período, origem, cobertura, insumos, selo e responsável; ESTORNADO âmbar |
+| 06 | `components/PostingsTable.test.ts` | Linhas das fixtures | Código, período, origem, cobertura, insumos, selo e responsável; ESTORNADO com tom âmbar |
 | 07 | `components/PostingsTable.test.ts` | Vazio, vazio filtrado e erro | Os três textos e botões do §9.5 |
 | 08 | `components/PostingsSummaryCards.test.ts` | Dados e falha | Quatro cartões; "—" no cartão que falhou |
 | 09 | `components/PostingReminder.test.ts` | `overdue`; sem lançamento; em dia | Alerta com "há 9 dias" e a data; alerta "Nenhuma venda lançada ainda"; nenhum alerta |
@@ -152,3 +152,5 @@ Trocar filtros volta à página 1; erro da lista mostra o estado vazio de erro c
 | 11 | `views/SalesView.test.ts` | Montagem; trocar situação; limpar filtros | Chamadas com os parâmetros; URL atualizada; página 1 |
 | 12 | `views/SalesView.test.ts` | Linha e cartão de divergências **sem** as rotas filhas registradas | Renderizam sem link e sem erro |
 | 13 | `views/SalesView.stories.ts` | Stories "Padrão", "Vazio", "Atrasado" | `axe` sem violações |
+
+> **Revisão (2026-11-20) — UI 15:** a barra de busca e filtros passa a ser o `BaseFilterBar` (uma linha quando cabe; senão a busca na largura total e os filtros embaixo) e o contador "Exibindo N ..." sai da barra, a pedido do usuário: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).

@@ -153,14 +153,14 @@ Funções puras: `read_rows(data, extension) -> (formato, linhas)`; a primeira l
 
 ## 10. Casos de teste
 
-Fixtures: `CSV_SAMPLE` e `XLSX_SAMPLE` de `.agent/docs/sales/anexos/`; arquivos pequenos em memória (CSV por `str.encode`, `.xlsx` por `openpyxl.Workbook`).
+Fixtures: `CSV_SAMPLE` e `XLSX_SAMPLE` lidos de `.agent/docs/sales/anexos/` (caminho a partir da raiz do repositório); arquivos pequenos montados em memória (CSV por `str.encode`, `.xlsx` por `openpyxl.Workbook`).
 
 **`test_sales_import_reading.py`** (funções puras)
 
 | # | Caso | Esperado |
 |---|------|----------|
 | 01 | `readers.read_rows` do CSV da amostra | 170 linhas (cabeçalho + 169), formato `csv` |
-| 02 | Mesmo para o `.xlsx` da amostra | 170 linhas; as 169 de dados **iguais** às do CSV (como `Decimal` e texto: 0 células diferentes) |
+| 02 | Mesmo para o `.xlsx` da amostra | 170 linhas; as 169 de dados são **iguais** às do CSV (comparadas como `Decimal` e texto: 0 células diferentes) |
 | 03 | CSV em `cp1252` com "Açaí" e CSV UTF-8 com BOM | Os dois leem o nome certo; o BOM não vai para o cabeçalho |
 | 04 | Separador `;` com decimal vírgula ("12,5") | Colunas separadas e quantidade 12.500 |
 | 05 | Detecção dos cabeçalhos da amostra | `codigo`, `nome`, `quantidade`, `valor`, `total`; `ordem`, `percentual`, `classe`, `acumulado*` ignorados |
@@ -169,11 +169,11 @@ Fixtures: `CSV_SAMPLE` e `XLSX_SAMPLE` de `.agent/docs/sales/anexos/`; arquivos 
 | 08 | Números: "6.5", "6,5", 6.5 (float), 3180.3199999999997 (float), "1.234,50", "abc", "" | 6.500; 6.500; 6.500; 3180.320 (3 casas) e 3180.32 (2 casas); inválido; inválido; ausente |
 | 09 | Linha com quantidade 0, -1 e "x" | `skipped` `INVALID_QUANTITY` |
 | 10 | `revenue` com só `unit_price` 10,00 e quantidade 2,5; com `total` 30,00 e preço 10,00; sem nenhum | 25.00; 30.00; `None` |
-| 11 | A amostra: linhas sem `unit_price`, com preço 0.01 e nomes entre parênteses | 17; 5; 3 |
+| 11 | A amostra: contagem de linhas sem `unit_price`, com preço 0.01 e nomes entre parênteses | 17; 5; 3 (os dados que o §3 registra) |
 | 12 | Soma de quantidades da amostra | `total_units` 499.000 |
-| 13 | Códigos repetidos depois de normalizar ("001" e "1"); "ABC" e "abc" | `import_duplicated_codes` |
+| 13 | Códigos repetidos depois de normalizar ("001" e "1") | `import_duplicated_codes`; um "ABC" e "abc" também |
 | 14 | Mais de 5.000 linhas de dados (CSV e `.xlsx`) | `import_too_many_rows`; o `.xlsx` pára de ler ao passar do limite |
-| 15 | `.xlsx` cuja soma de `file_size` passa de 50 MB (zip com bloco de zeros) | `import_file_too_large` sem abrir no `openpyxl` |
+| 15 | `.xlsx` cuja soma de `file_size` passa de 50 MB (zip montado com `zipfile` e um bloco de zeros) | `import_file_too_large` sem abrir no `openpyxl` |
 | 16 | Conteúdo: PDF (`%PDF-1.4`), `.xls` (`\xd0\xcf\x11\xe0...`), zip que não é `.xlsx`, `.xlsx` truncado | `import_file_unsupported` nos quatro |
 | 17 | Só cabeçalho; arquivo vazio | `import_empty` |
 
@@ -181,19 +181,19 @@ Fixtures: `CSV_SAMPLE` e `XLSX_SAMPLE` de `.agent/docs/sales/anexos/`; arquivos 
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 18 | `POST /imports` com o CSV da amostra (admin) | `200`; `file.sha256` igual ao de `hashlib`; `format` "csv"; 169 linhas; `columns.source` "detected"; `uploaded_at` recente; `Cache-Control: no-store` |
-| 19 | O mesmo com o `.xlsx` | `200`; `rows` iguais às do caso 18 (menos `file`); `format` "xlsx" |
+| 18 | `POST /imports` com o CSV da amostra (admin) | `200`; `file.sha256` igual ao de `hashlib`; `file.format` "csv"; 169 linhas; `columns.source` "detected"; `uploaded_at` recente; `Cache-Control: no-store` |
+| 19 | O mesmo com o `.xlsx` | `200`; `rows` iguais às do caso 18 (todos os campos, menos `file`); `format` "xlsx" |
 | 20 | Segunda importação do mesmo arquivo (sem lançamento) | `columns.source` "profile"; perfil gravado uma única vez |
-| 21 | Formulário `quantity_column=percentual` | `source` "form"; quantidade vem de `percentual`; o perfil é atualizado |
+| 21 | Campos do formulário `quantity_column=percentual` | `columns.source` "form" e a quantidade vem da coluna `percentual`; o perfil é atualizado |
 | 22 | `code_column=nao_existe` | `422 IMPORT_COLUMNS_NOT_FOUND`, `field` "code_column"; o perfil não muda |
-| 23 | Cabeçalho `a,b,c` | `422 IMPORT_COLUMNS_NOT_FOUND` com os cabeçalhos em `details` |
+| 23 | Arquivo sem colunas de código e quantidade (cabeçalho `a,b,c`) | `422 IMPORT_COLUMNS_NOT_FOUND` com os cabeçalhos em `details` |
 | 24 | Corpo de 5 MB + 1 byte (e o mesmo em `Transfer-Encoding: chunked`) | `422 IMPORT_FILE_TOO_LARGE` |
 | 25 | 5.001 linhas | `422 IMPORT_TOO_MANY_ROWS` |
 | 26 | PDF; `.xls`; extensão `.txt`; corpo JSON em vez de multipart; multipart sem `file` | `422 IMPORT_FILE_UNSUPPORTED` nos cinco |
 | 27 | CSV com código repetido | `422 IMPORT_DUPLICATED_CODES`, `details` com o código |
-| 28 | Hash já com `SalePosting` `confirmed` (`make_posting` com `file_hash`) | `409 FILE_ALREADY_POSTED` com `VD-...` na mensagem |
-| 29 | Mesmo hash com o lançamento `reversed` | `200` com `reversed_postings` (código, `confirmed_at`, `reversed_at`) |
+| 28 | Arquivo cujo hash já tem um `SalePosting` `confirmed` (`make_posting` com `file_hash`) | `409 FILE_ALREADY_POSTED` com o código `VD-...` na mensagem |
+| 29 | Mesmo hash com o lançamento `reversed` | `200` com `reversed_postings` com o código, `confirmed_at` e `reversed_at` |
 | 30 | Estoquista e cozinheiro | `403 FORBIDDEN_ROLE`; sem token: `401` |
-| 31 | Lançamento com o mesmo hash na **empresa B** | Não bloqueia a A (`200`) |
-| 32 | Perfil da empresa A | A B não o vê: importação dela volta `source` "detected" |
+| 31 | Lançamento com o mesmo hash na **empresa B** | Não bloqueia a empresa A (`200`) |
+| 32 | Perfil da empresa A | A empresa B não o vê: a importação dela volta `source` "detected" |
 | 33 | Arquivo recusado (caso 27) depois de um perfil novo | O perfil continua o anterior |

@@ -219,7 +219,7 @@ Abaixo de 640 px o texto "Já gerencia um restaurante?" some e fica só "Fazer l
 
 ### `shared/utils/cnpj.ts` e `phone.ts`
 
-Mesmos casos da Spec 03 (§12, casos 23 a 36), para frontend e backend concordarem.
+Os mesmos casos da Spec 03 (seção 12, casos 23 a 36), para garantir que frontend e backend concordam.
 
 | #  | Entrada | Resultado esperado |
 |----|---------|--------------------|

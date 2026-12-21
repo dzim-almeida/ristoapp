@@ -153,7 +153,22 @@ Sem estado e sem navegação; todas as chamadas com `{ skipAuthRefresh: true }`;
 
 ## 9. Testes
 
-Adicionar `npm install -D vitest @vue/test-utils jsdom axios-mock-adapter` (`vitest`: executor integrado ao Vite; `@vue/test-utils`: montar componentes das Specs 10 e 11; `jsdom`: navegador simulado; `axios-mock-adapter`: simular a API no Axios) e o script `"test": "vitest"` no `package.json`.
+O `package.json` atual não tem ferramenta de testes. Esta spec propõe adicionar:
+
+```bash
+npm install -D vitest @vue/test-utils jsdom axios-mock-adapter
+```
+
+| Pacote | Uso |
+|--------|-----|
+| `vitest` | Executor de testes, integrado ao Vite |
+| `@vue/test-utils` | Montar componentes nas Specs 10 e 11 |
+| `jsdom` | Ambiente de navegador simulado |
+| `axios-mock-adapter` | Simular respostas da API no cliente Axios |
+
+E o script `"test": "vitest"` no `package.json`.
+
+---
 
 ## 10. Critérios de aceite
 
@@ -197,9 +212,9 @@ Adicionar `npm install -D vitest @vue/test-utils jsdom axios-mock-adapter` (`vit
 
 | #  | Entrada | Resultado esperado |
 |----|---------|--------------------|
-| 12 | `409` com `detail.code = EMAIL_ALREADY_REGISTERED`, `field = email` (R3: `error.code`) | `ApiError` com `code` e `fields.email` |
+| 12 | `409` com `detail.code = EMAIL_ALREADY_REGISTERED`, `field = email` | `ApiError` com `code` e `fields.email` |
 | 13 | `422` com `loc: ["body", "cnpj"]`, `msg: "Value error, CNPJ inválido."` | `fields.cnpj = "CNPJ inválido."` |
-| 14 | `409` com `detail.code` numérico (fora do contrato; R3: `error.code`) | `code = UNKNOWN`, sem exceção |
+| 14 | `409` com `detail.code` numérico (fora do contrato) | `code = UNKNOWN`, sem exceção |
 | 15 | Erro sem resposta (rede) | `code = NETWORK_ERROR` |
 | 16 | `500` com corpo HTML | `code = UNKNOWN` |
 | 17 | `ZodError` | `code = INVALID_RESPONSE`, `status = 0` |

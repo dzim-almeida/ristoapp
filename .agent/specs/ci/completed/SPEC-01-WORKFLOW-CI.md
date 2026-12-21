@@ -60,14 +60,14 @@ Sem API. O workflow garante:
 
 ## 7. Critérios de aceite
 
-- [x] `.github/workflows/ci.yml` é YAML válido (lido com o PyYAML do backend: gatilhos, três jobs, `needs` e `if` do `ci-ok`). **O `actionlint` não rodou:** baixar a ferramenta (`uvx`) foi negado pelo ambiente e não foi contornado. Não verificado.
+- [x] `.github/workflows/ci.yml` é YAML válido (lido com o PyYAML do ambiente do backend: gatilhos, três jobs, `needs` e `if` do `ci-ok`). **O `actionlint` não rodou:** baixar a ferramenta (`uvx`) foi negado pelo ambiente, e não foi contornado. Fica como não verificado.
 - [x] Os comandos de cada job, rodados no host na mesma ordem, terminam com código 0: `uv sync --frozen` e `TEST_DB=local uv run pytest -q` com Postgres 16 local (1651 passaram); `npm install`, `npm run lint`, `npx vitest run` (182 arquivos, 1562 testes) e `npm run build` com as URLs de exemplo.
 - [x] O workflow não usa segredos nem a URL do Neon, e o token é somente leitura (`permissions: contents: read`).
-- [x] O `ci-ok` falha quando um dos jobs falha: o laço rejeita qualquer resultado diferente de `success` (`failure`, `cancelled` e `skipped`), lido de `needs.*.result` por variável de ambiente, sem interpolação direta no script.
+- [x] O `ci-ok` falha quando um dos jobs falha: o laço rejeita qualquer resultado diferente de `success` (`failure`, `cancelled` e `skipped`), lido a partir de `needs.*.result` por variável de ambiente, sem interpolação direta no script.
 - [x] `AGENT.md` e `specs/README.md` mencionam o módulo `ci`.
-- [ ] **Não verificado (depende do GitHub):** a primeira execução real num PR. Pendência no `SUMMARY.md`.
+- [ ] **Não verificado (depende do GitHub):** a primeira execução real num PR. Fica como pendência no `SUMMARY.md`.
 
-> **Revisão 1 (2026-11-17) — implementação:** (1) o `vite build` exige `VITE_TERMS_URL` e `VITE_PRIVACY_URL`; o workflow passou a fornecer URLs de exemplo (decisão 6). (2) Removido o input `python-version-file` do `setup-uv`: o `uv` já lê o `backend/.python-version`. (3) Fora da lista de arquivos, docs do próprio módulo: `.agent/docs/ci/`, `.agent/docs/_shared/learn/` (aprendizado do lock ignorado) e `.agent/specs/ci/README.md`.
+> **Revisão 1 (2026-11-17) — implementação:** (1) o `vite build` exige `VITE_TERMS_URL` e `VITE_PRIVACY_URL` (Spec 11 §9); o build local sem elas falhou e o workflow passou a fornecer URLs de exemplo (decisão 6). (2) Removido o input `python-version-file` do `setup-uv`: não há garantia de que ele exista, e o `uv` já lê o `backend/.python-version`. (3) Fora da lista: `.agent/docs/ci/` (SUMMARY, CHANGELOG, learn), `.agent/docs/_shared/learn/` (aprendizado do lock ignorado) e `.agent/specs/ci/README.md`, docs do próprio módulo.
 
 ## 8. Casos de teste
 

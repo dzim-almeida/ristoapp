@@ -121,7 +121,7 @@ O `401` do login é "credenciais erradas", não "token expirado": o interceptor 
 
 ## 8. Casos de teste
 
-Arquivo `tests/modules/auth/test_login.py`; mesmo setup da Spec 04 (`httpx.AsyncClient` + `ASGITransport` + `anyio`).
+Arquivo: `tests/modules/auth/test_login.py`. Mesmo setup da Spec 04 (`httpx.AsyncClient` + `ASGITransport` + `anyio`).
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|

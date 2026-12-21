@@ -121,7 +121,7 @@ Regras: a aplicação **não sobe** se uma validação falhar; nenhum outro arqu
 ## 8. Critérios de aceite
 
 - [x] `docker compose up --build` sobe o backend e `GET http://localhost:8000/health` retorna `200 {"status": "ok"}`.
-- [x] `fastapi dev ./src/main.py` (fora do Docker, Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL o critério **não se aplica** (o critério do Docker cobre); registrado "N/A (Windows sem WSL)" na conclusão de 2026-09-24.
+- [x] `fastapi dev ./src/main.py` (fora do Docker, em Linux/macOS/WSL) também sobe e responde ao `/health`. Em host Windows sem WSL, este critério **não se aplica**: o critério anterior (Docker) cobre a subida da aplicação. Registre "N/A (Windows sem WSL)" no resumo da conclusão. **N/A (Windows sem WSL)** na conclusão de 2026-09-24.
 - [x] A aplicação **não sobe** e mostra mensagem clara quando:
   - [x] `DATABASE_URL`, `SECRET_KEY` ou `CORS_ORIGINS` está ausente;
   - [x] `DATABASE_URL` não usa o prefixo `postgresql+psycopg://`;
@@ -140,7 +140,7 @@ Regras: a aplicação **não sobe** se uma validação falhar; nenhum outro arqu
 
 ## 9. Casos de teste
 
-Arquivos `tests/core/test_config.py` e `tests/core/test_app.py`; `uv run pytest`.
+Arquivos: `tests/core/test_config.py` e `tests/core/test_app.py`. Executar com `uv run pytest`.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|
@@ -162,10 +162,10 @@ Arquivos `tests/core/test_config.py` e `tests/core/test_app.py`; `uv run pytest`
 | 16 | `GET /docs` com `ENVIRONMENT=production` | `404` |
 | 17 | `REFRESH_TOKEN_REMEMBER_DAYS=7` e `REFRESH_TOKEN_EXPIRE_DAYS=14` | `ValidationError` |
 
-**Notas:**
-- Em `Settings`, instanciar com `Settings(_env_file=None, ...)` e chamar `get_settings.cache_clear()` entre testes (`lru_cache`).
-- Teste 13 precisa de PostgreSQL (`docker compose up -d db`); sem banco deve **falhar** (`connect_timeout`), nunca travar; falhar por falta de banco impede concluir a spec (skill `doc` §6).
-- Teste 16 recria o app após mudar o ambiente (`docs_url` é definido na criação): mover a criação para `create_app()` no `main.py` e manter `app = create_app()` no fim.
-- Testes 13–16 usam `httpx.AsyncClient` + `ASGITransport(app=...)` com `@pytest.mark.anyio` (`rules/backend-architecture.md` §6, skill `tdd`). **Não usar `TestClient`** (loop próprio em outra thread; quebra as fixtures async de sessão das próximas specs).
-- Windows: a fixture `anyio_backend` de `tests/conftest.py` devolve `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` quando `sys.platform == "win32"`, e `"asyncio"` nos outros.
-- `ASGITransport` não dispara o lifespan do app (hoje não há). Se algum for criado, envolver o cliente em `app.router.lifespan_context(app)`.
+**Notas para os testes:**
+- Nos testes de `Settings`, instanciar com `Settings(_env_file=None, ...)` para ignorar o `.env` local, e chamar `get_settings.cache_clear()` entre os testes por causa do `lru_cache`.
+- O teste 13 precisa de um PostgreSQL acessível (`docker compose up -d db`). Sem banco, ele deve **falhar** (graças ao `connect_timeout`), nunca travar. Se falhar por falta de banco, a spec não pode ser concluída (skill `doc` §6).
+- O teste 16 precisa recriar o app depois de mudar o ambiente, porque `docs_url` é definido na criação do `FastAPI`. Uma saída simples é mover a criação do app para uma função `create_app()` no `main.py` e manter `app = create_app()` no final do arquivo.
+- Os testes 13 a 16 usam `httpx.AsyncClient` + `ASGITransport(app=...)` com `@pytest.mark.anyio`, como pedem `rules/backend-architecture.md` §6 e a skill `tdd`. **Não usar o `TestClient`**: ele roda o app num event loop próprio, numa thread separada, e as fixtures de sessão async das próximas specs (rollback por teste) não podem ser compartilhadas entre loops.
+- **Windows:** o psycopg async não roda no `ProactorEventLoop`, o padrão do asyncio no Windows. A fixture `anyio_backend` de `tests/conftest.py` deve devolver `("asyncio", {"loop_factory": asyncio.SelectorEventLoop})` quando `sys.platform == "win32"`, e `"asyncio"` nos outros sistemas.
+- O `ASGITransport` não dispara o lifespan do app. Hoje não há lifespan. Se algum for criado, envolva o cliente em `app.router.lifespan_context(app)`.

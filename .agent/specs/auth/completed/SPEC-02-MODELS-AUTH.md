@@ -190,7 +190,9 @@ Só para leitura; a fonte da verdade é a migração. Todas as tabelas têm `id 
 
 ## 9. Casos de teste
 
-Arquivo `tests/modules/auth/test_models.py`; `uv run pytest`. Contra um **PostgreSQL 16 real** (banco separado de testes); SQLite não serve (sem `gen_random_uuid()`, regex em `CHECK`, `TIMESTAMPTZ`).
+Arquivo: `tests/modules/auth/test_models.py`. Executar com `uv run pytest`.
+
+Rodar contra um **PostgreSQL 16 real** (o do Docker Compose, em um banco separado para testes). SQLite não serve, porque não suporta `gen_random_uuid()`, regex em `CHECK` nem `TIMESTAMPTZ` da mesma forma.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|
@@ -220,7 +222,7 @@ Arquivo `tests/modules/auth/test_models.py`; `uv run pytest`. Contra um **Postgr
 | 19 | Usuário com `terms_accepted_at` e sem `terms_version` | `IntegrityError` (`ck_users_terms_consistency`) |
 | 20 | Refresh token sem informar `is_persistent` | `is_persistent = False` |
 
-**Notas:**
-- **Async sem dependência nova:** o plugin `anyio` já vem com o FastAPI; marcar `@pytest.mark.anyio` e criar no `tests/conftest.py` a fixture `anyio_backend` que retorna `"asyncio"`.
-- **Isolamento:** cada teste roda numa transação desfeita (`rollback`) no final.
-- **Schema de testes:** criado por `alembic upgrade head` uma vez por sessão, não por `Base.metadata.create_all()` (os testes também validam a migração).
+**Notas para os testes:**
+- **Testes assíncronos sem dependência nova:** o plugin do `anyio` já vem instalado junto com o FastAPI. Basta marcar os testes com `@pytest.mark.anyio` e criar no `tests/conftest.py` uma fixture `anyio_backend` que retorna `"asyncio"`.
+- **Isolamento:** cada teste roda dentro de uma transação que é desfeita (`rollback`) no final, para não deixar dados entre um teste e outro.
+- **Schema do banco de testes:** criar via `alembic upgrade head` uma vez por sessão de testes, e não com `Base.metadata.create_all()`. Assim, os testes também validam a migração.

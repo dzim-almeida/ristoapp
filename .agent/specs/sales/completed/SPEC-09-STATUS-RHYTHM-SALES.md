@@ -133,5 +133,5 @@ Cozinheiro: `403 FORBIDDEN_ROLE` nas três. Ritmo fora de `daily|weekly|monthly`
 | 18 | `PATCH` com `"yearly"`, vazio, campo extra | `422 VALIDATION_ERROR` |
 | 19 | O ritmo da empresa A não muda o da B | Sim |
 | 20 | `Cache-Control: no-store` nas três | Sim |
-| 21 | Token do aparelho da cozinha (`operational`) nas três rotas | Recusado (`401` ou `403`); `src.modules.operational` não importa `src.modules.sales` (`test_architecture`) |
+| 21 | Token do aparelho da cozinha (`operational`) nas três rotas | Recusado (`401` ou `403`); e `src.modules.operational` não importa `src.modules.sales` (`test_architecture`) |
 | 22 | `alembic check` e `CHECK rhythm_valid` | Inserir `rhythm = 'yearly'` direto: `IntegrityError` |

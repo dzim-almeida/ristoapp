@@ -131,7 +131,7 @@ Insumo base: "Filé mignon" (base g, exibição kg) com 45.500 g a R$ 0,0899/g (
 | 29 | 1.5 caixa | `422 VALIDATION_ERROR`, `field` `quantity`, "Informe a quantidade de fardos sem casas decimais."; `2.000` é aceito |
 | 30 | Fardo de outro insumo da empresa A; de um insumo da empresa B; UUID inexistente | `404 PACKAGE_NOT_FOUND` nos três; nenhuma linha gravada |
 | 31 | Fardo inativo | `409 PACKAGE_INACTIVE`, `field` `package_id`; nenhuma linha gravada |
-| 32 | Insumo inativo com fardo ativo | `409 ITEM_INACTIVE` (vem antes do fardo) |
+| 32 | Insumo inativo com fardo ativa | `409 ITEM_INACTIVE` (vem antes do fardo) |
 | 33 | "Pote" com fator `333.3333` (g): 3 potes; insumo de base `un` com "Fardo" de fator `2.5005`: 1 e 2 fardos | `422 PACKAGE_QUANTITY_NOT_EXACT`, `field` `quantity`, nos potes e em 1 fardo; 2 fardos (5,001 un) `201` |
 | 34 | `package_id` numa Saída, numa Perda e num Ajuste | `422 VALIDATION_ERROR` nos três |
 | 35 | Entrada de 2 caixas; o fator muda para `10000` (`PATCH` do fardo); nova Entrada de 1 caixa | A primeira linha mantém `applied_factor` `12000.0000`; a segunda grava `10000.0000`; saldo final `79.500` |

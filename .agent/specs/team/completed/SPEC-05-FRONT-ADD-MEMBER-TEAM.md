@@ -236,7 +236,7 @@ Notas de revisão acrescentadas: **Team 04** (Revisão 2: rota pai `equipe` sem 
 
 ## 14. Casos de teste
 
-`vitest` e `@vue/test-utils`, `teamService` com mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` no `check-email`.
+Com `vitest` e `@vue/test-utils`, `teamService` substituído por mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` no `check-email`.
 
 ### Schemas
 

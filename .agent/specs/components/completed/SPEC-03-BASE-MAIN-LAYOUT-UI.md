@@ -357,7 +357,7 @@ Gerados a partir de `RistoAppIcon.svg`, em `frontend/public/` (endereço fixo no
 
 ## 13. Casos de teste
 
-Com `vitest` e `@vue/test-utils` (Spec 09), usando os complementos do jsdom da UI-02 (§11; removidos na UI-02 Rev. 3). O `matchMedia` é simulado por teste, para alternar entre desktop e tablet.
+Com `vitest` e `@vue/test-utils` (Spec 09), usando os complementos do jsdom da UI-02 (§11). O `matchMedia` é simulado por teste, para alternar entre desktop e tablet.
 
 | #  | Peça | Cenário | Resultado esperado |
 |----|------|---------|--------------------|

@@ -159,9 +159,9 @@ Fichas finais ativas da empresa A (`make_recipe`): "Pizza Grande", "Parmegiana d
 | 08 | Cobertura com total 0 | `percent` `None` |
 | 09 | Chave de "001577" e "1577" na mesma lista | `IMPORT_DUPLICATED_CODES` |
 | 10 | Sugestão de Ignorar: `unit_price` 0.01; nome "(RISOTTO)"; preço 0.02 e nome comum | `PLACEHOLDER_PRICE`; `PLACEHOLDER_NAME`; nenhuma |
-| 11 | A amostra do caixa (de `anexos/`) sem nenhum vínculo | 5 sugestões `PLACEHOLDER_PRICE` e 3 `PLACEHOLDER_NAME` (nenhuma linha nos dois grupos); 15 com `no_value` no topo |
+| 11 | A amostra do caixa (lida de `anexos/`) sem nenhum vínculo | 5 sugestões `PLACEHOLDER_PRICE` e 3 `PLACEHOLDER_NAME` (nenhuma linha está nos dois grupos); 15 com `no_value` no topo |
 | 12 | `high`/`review` nos limiares: similaridade 0.800 e 0.799; 0.400 e 0.399 | `high`; `review`; `review`; sem sugestão |
-| 13 | "1/2 PIZZA GRANDE" contra "Pizza Grande" | Similaridade 0.765 (sem regra especial para "1/2"): `review`, não `high`; "PIZZA GRANDE 2 SABORES" × "Pizza Grande" dá 0.565 (também `review`) |
+| 13 | "1/2 PIZZA GRANDE" contra "Pizza Grande" | Similaridade 0.765 (sem regra especial para "1/2"): sugestão `review`, não `high`; "PIZZA GRANDE 2 SABORES" × "Pizza Grande" dá 0.565 (também `review`) |
 | 14 | Produto com `unit_price` e `revenue` nulos | `no_value` true; com só `revenue`: false |
 
 **`test_sales_pairing_api.py`** (cliente HTTP)
@@ -173,14 +173,14 @@ Fichas finais ativas da empresa A (`make_recipe`): "Pizza Grande", "Parmegiana d
 | 17 | Ficha inativa; sub-receita; ficha da empresa B; id inexistente | `422 LINK_TARGET_INVALID`, `field` `recipe_id` |
 | 18 | Insumo de revenda ativo | `200` com `item` |
 | 19 | Insumo bruto não marcado, sem `mark_as_resale` | `422 LINK_TARGET_INVALID` "Este insumo não é um item de revenda." |
-| 20 | O mesmo com `mark_as_resale: true` | `200`; o insumo passa a `is_resale` true e há uma entrada de auditoria; mesma transação (se o `upsert` falha, a marcação não persiste: falha forçada) |
+| 20 | O mesmo com `mark_as_resale: true` | `200`; o insumo passa a `is_resale` true e há uma entrada de auditoria; tudo na mesma transação (se o `upsert` falha, a marcação não persiste: teste com falha forçada) |
 | 21 | `mark_as_resale` com semi-preparado; com insumo inativo | `422 LINK_TARGET_INVALID`, sem marcação |
 | 22 | `target_kind: ignore` | `200`, sem ficha e sem insumo; com `recipe_id` junto: `422 VALIDATION_ERROR` |
 | 23 | `DELETE /links/{id}` | `204`; segundo `DELETE`: `404 LINK_NOT_FOUND`; vínculo da empresa B: `404` |
 | 24 | `POST /links/resolve` com 4 linhas: uma vinculada a uma ficha, uma ignorada, uma de nome igual a uma ficha, uma sem relação | `status` `linked`, `ignored`, `suggested` (alta, `SAME_NAME`), `pending`; `counts` 1, 1, 1, 1; cobertura só da primeira |
 | 25 | Ficha vinculada depois inativada | `status` `linked` com `warning` `RECIPE_INACTIVE` |
 | 26 | Insumo vinculado depois desmarcado da revenda; e inativado | `warning` `ITEM_NOT_RESALE`; `ITEM_INACTIVE` |
-| 27 | Resolve com a amostra do caixa e sem vínculos | `200`; 169 produtos; as 15 sem valor primeiro; 8 sugestões de "Ignorar" |
+| 27 | Resolve com a amostra do caixa e sem vínculos | `200`; 169 produtos; ordem: as 15 sem valor primeiro; 8 sugestões de "Ignorar" |
 | 28 | `POST /links/accept-suggestions` com o caso 24 | `applied` 1 (a de nome igual); a ignorada já existia; `result` com `linked` 2; a sugestão `review` não é aplicada |
 | 29 | `accept-suggestions` com uma sugestão de ficha que ficou inativa entre o resolve e a aceitação | Tudo ou nada: `422 LINK_TARGET_INVALID` e nenhum vínculo novo |
 | 30 | Linha sem vínculo e sem sugestão | `suggestion` nulo e `status` `pending` |

@@ -130,14 +130,14 @@ O arquivo estornado pode ser enviado de novo (o índice único parcial da Sales 
 
 ## 10. Casos de teste
 
-Fixtures: lançamentos por `POST /postings` (Sales 06) no cenário da Sales 05; `confirmed_at` ajustado por `update` direto quando o teste precisa.
+Fixtures: lançamentos feitos por `POST /postings` (Sales 06) no cenário da Sales 05; datas de `confirmed_at` ajustadas por `update` direto quando o teste precisa.
 
 **`test_sales_history_api.py`**
 
 | # | Caso | Esperado |
 |---|------|----------|
-| 01 | `GET /postings` com 3 lançamentos (CSV, xlsx, manual) | Mais recente primeiro; `file_format` "csv", "xlsx" e `null`; `products_count`; `items_count`; `created_by_name` |
-| 02 | Lançamento com 92% da receita e 88% das unidades | `revenue_percent` 92.0 e `units_percent` 88.0; no manual 100.0 e receita `null` |
+| 01 | `GET /postings` com 3 lançamentos (arquivo CSV, arquivo xlsx, manual) | Mais recente primeiro; `file_format` "csv", "xlsx" e `null`; `products_count`; `items_count`; `created_by_name` |
+| 02 | Cobertura: lançamento com 92% da receita e 88% das unidades | `revenue_percent` 92.0 e `units_percent` 88.0; no manual 100.0 e receita `null` |
 | 03 | `items_with_shortfall` | 3 num lançamento com 3 divergências; 0 depois de resolvidas (Sales 07) e para estornado |
 | 04 | Filtro `status=reversed` e `confirmed` | Só os da situação |
 | 05 | Filtro `source=manual` | Só os manuais |
@@ -152,7 +152,7 @@ Fixtures: lançamentos por `POST /postings` (Sales 06) no cenário da Sales 05; 
 | 14 | Detalhe de lançamento estornado | `status` "reversed", `reversal` com data, nome e justificativa |
 | 15 | Detalhe de outra empresa; inexistente | `404 POSTING_NOT_FOUND` |
 | 16 | Estoquista e cozinheiro; sem token | `403 FORBIDDEN_ROLE`; `401` nas três leituras |
-| 17 | Sem N+1: consultas de `GET /postings` iguais com 5 e com 25 lançamentos | Sim (contador de consultas) |
+| 17 | Sem N+1: o número de consultas de `GET /postings` é o mesmo com 5 e com 25 lançamentos | Sim (contador de consultas) |
 | 18 | `Cache-Control: no-store` nas rotas | Sim |
 
 **`test_sales_reversal_api.py`**
@@ -163,7 +163,7 @@ Fixtures: lançamentos por `POST /postings` (Sales 06) no cenário da Sales 05; 
 | 20 | Senha errada; senha vazia; senha com mais de `PASSWORD_MAX_LENGTH` | `422 INVALID_PASSWORD` (`field` `password`) nos três; nada alterado; **nunca `401`** |
 | 21 | Justificativa com 9 e com 401 caracteres; só espaços | `422 VALIDATION_ERROR` |
 | 22 | Estorno repetido | `409 POSTING_ALREADY_REVERSED` |
-| 23 | Lançamento com resolução de divergência (Sales 07) | Linhas da confirmação **e** da resolução estornadas; saldo volta ao de antes de tudo |
+| 23 | Lançamento com resolução de divergência (Sales 07) | As linhas da confirmação **e** as da resolução são estornadas; saldo volta ao de antes de tudo |
 | 24 | Divergências pendentes do lançamento | `cancelled_at` preenchido; somem de `GET /shortfalls`; `items_with_shortfall` 0 |
 | 25 | Lançamento sem nenhuma linha no livro (todo insumo sem cobertura) | `200`; o `inventory` não é chamado (espião); estornado; divergências canceladas |
 | 26 | Estoque entra depois da venda; o estorno | Custo médio refeito pelo replay (Transactions 18, caso 02) |
@@ -171,7 +171,7 @@ Fixtures: lançamentos por `POST /postings` (Sales 06) no cenário da Sales 05; 
 | 28 | O mesmo arquivo depois do estorno | `POST /imports` devolve o aviso em `reversed_postings`; `POST /postings` com o mesmo arquivo: `201` |
 | 29 | Movimentações depois do estorno | Linhas originais com `reversed_by`; as de estorno "Estorno" com `reference.code`; card "Saídas" líquido; `reversals_count` não conta |
 | 30 | Estoquista e cozinheiro; sem token | `403 FORBIDDEN_ROLE`; `401` (de sessão, não de senha) |
-| 31 | Lançamento da empresa B | `404 POSTING_NOT_FOUND`; a senha **não** é conferida antes do `404` |
+| 31 | Lançamento da empresa B | `404 POSTING_NOT_FOUND` e a senha **não** é conferida antes do `404` |
 | 32 | A senha de outro admin da mesma empresa | `422 INVALID_PASSWORD` (a senha é a do próprio admin da sessão) |
 | 33 | Corrida: dois estornos simultâneos (`committed_company`) | Um `200`, um `409`; exatamente uma linha de estorno por linha original |
 | 34 | Estorno simultâneo à resolução de divergência do mesmo lançamento (muitas rodadas) | Nunca há deadlock; ou a resolução termina antes e o estorno a desfaz, ou o estorno termina antes e a resolução responde `404 SHORTFALL_NOT_FOUND`; nunca sobra baixa sem estorno |

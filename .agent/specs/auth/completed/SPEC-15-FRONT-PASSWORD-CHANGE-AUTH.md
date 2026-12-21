@@ -209,7 +209,7 @@ Notas de revisão (já registradas nas specs): **Spec 09** (`authService.login` 
 
 ## 12. Casos de teste
 
-`vitest` e `@vue/test-utils`; `authService` com mock; router de teste com `createMemoryHistory`; `vi.useFakeTimers()` nos casos de prazo.
+Com `vitest` e `@vue/test-utils`, o `authService` substituído por mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` nos casos de prazo.
 
 ### Schemas
 

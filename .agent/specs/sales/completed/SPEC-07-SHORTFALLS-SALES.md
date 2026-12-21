@@ -137,9 +137,9 @@ Cenário: VD-001 (10/11–16/11) com Farinha faltando 1200 g (NO_STOCK) e Queijo
 | 12 | Os dois lançamentos com motivos diferentes (NO_STOCK e ONLY_EXPIRED) | `reason` `MIXED` |
 | 13 | Lançamento `reversed` (fixture) ou linha com `cancelled_at` | Não aparece e não é resolvido |
 | 14 | Paginação: 25 insumos com pendência, `page_size=10` | 3 páginas; ordem pelo lançamento mais antigo, depois nome; `total_items` 25 |
-| 15 | O custo do dia: a média muda entre a confirmação e a resolução | A resolução usa a média da hora da resolução |
+| 15 | O custo do dia: a média muda entre a confirmação e a resolução | A resolução usa a média da hora da resolução, não a da confirmação |
 | 16 | Resolução com quantidade fracionária (`un`, 0,5) | Baixa 0.500 un |
-| 17 | `GET /movements` depois do caso 04 | Linhas "Consumo por venda" com os códigos dos lançamentos; `is_reversible` falso |
+| 17 | `GET /movements` depois do caso 04 | As linhas "Consumo por venda" com os códigos dos lançamentos; `is_reversible` falso |
 | 18 | Estoquista e cozinheiro nas duas rotas; sem token | `403 FORBIDDEN_ROLE`; `401` |
 | 19 | Empresa B não vê nem resolve as pendências da A | Lista vazia; `404` |
 | 20 | `POST /resolve` com corpo sem `item_id` ou id inválido | `VALIDATION_ERROR` |

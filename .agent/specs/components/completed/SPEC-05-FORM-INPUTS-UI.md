@@ -158,8 +158,6 @@ Nenhum. As telas do estoque (Inventory 05 a 08) passam a citar estes componentes
 
 ## 10. Casos de teste
 
-Os casos 23 a 25 (e o critério do card interativo) saíram na Rev. 8; ficam listados porque a spec concluída os registra.
-
 ### 10.1. `BaseTextarea.test.ts`
 
 | # | Cenário | Esperado |

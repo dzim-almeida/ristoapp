@@ -148,7 +148,7 @@ As Specs 05 a 08 acrescentam seus códigos neste arquivo.
 
 ## 9. Casos de teste
 
-Arquivo `tests/modules/auth/test_register.py`; `httpx.AsyncClient` com `ASGITransport` e `@pytest.mark.anyio`, contra o Postgres de testes.
+Arquivo: `tests/modules/auth/test_register.py`. Usar `httpx.AsyncClient` com `ASGITransport` (o `httpx` já vem no `fastapi[standard]`) e `@pytest.mark.anyio`, contra o Postgres de testes.
 
 | #  | Cenário | Resultado esperado |
 |----|---------|--------------------|

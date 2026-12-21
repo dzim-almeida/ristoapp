@@ -153,7 +153,7 @@ Erros de período (usados também pelas Sales 05 e 06):
 | 07 | 92 dias exatos (2026-08-19 a 2026-11-18) | Válido |
 | 08 | 93 dias (2026-08-18 a 2026-11-18) | `PERIOD_TOO_LONG` |
 | 09 | Início depois do fim **e** mais de 92 dias | A primeira regra: `PERIOD_INVALID` |
-| 10 | `find_overlaps` com confirmados de 01–07/11, 08–14/11 e 15–21/11 (`make_posting`) para 10–16/11 | Os de 15–21 e 08–14 (cruzam), nessa ordem (mais recente primeiro); o de 01–07 não |
+| 10 | `find_overlaps` com lançamentos confirmados de 01–07/11, 08–14/11 e 15–21/11 (`make_posting`) para 10–16/11 | Os de 15–21 e 08–14 (cruzam), nessa ordem (mais recente primeiro); o de 01–07 não |
 | 11 | Período 22–25/11 | Lista vazia; período 14–14/11 traz o de 08–14 e o de 15–21 não |
 | 12 | Lançamento estornado e lançamento da empresa B no mesmo período | Não aparecem |
 
@@ -163,13 +163,13 @@ Erros de período (usados também pelas Sales 05 e 06):
 |---|------|----------|
 | 13 | `GET /options/products` sem `search`, com 25 fichas finais ativas, 25 insumos de revenda e 25 não marcados | 20 em cada grupo, por nome |
 | 14 | `?search=pizza` | Fichas cujo nome contém "pizza"; os insumos de revenda e não marcados que casam; cada opção com `category` (nome da categoria) |
-| 15 | `?search=tomate` com "Pizza Margherita" que **leva** tomate e "Molho de Tomate" | Só "Molho de Tomate" (a busca por ingrediente é descartada) |
+| 15 | `?search=tomate` com uma ficha "Pizza Margherita" que **leva** tomate e outra "Molho de Tomate" | Só "Molho de Tomate" (a busca por ingrediente é descartada) |
 | 16 | Busca com acento e caixa ("PARMEGIANA", "Filé") | Casa "Parmegiana de Frango" e "File Mignon" |
 | 17 | Ficha inativa, sub-receita, insumo inativo, semi-preparado, insumo em g ou ml | Nunca aparecem |
 | 18 | Insumo marcado como revenda aparece só em `resale_items`; o outro só em `unmarked_items` | Sim |
 | 19 | `?search=a` (1 caractere) | Tratada como vazia: 20 primeiros de cada grupo |
 | 20 | Dados da empresa B | Não aparecem para a A |
-| 21 | `POST /options/items/{id}/resale` num bruto ativo | `200`, `is_resale` true; auditoria `update`; passa a aparecer em `resale_items` |
+| 21 | `POST /options/items/{id}/resale` num bruto ativo | `200`, `is_resale` true; auditoria `update`; o insumo passa a aparecer em `resale_items` |
 | 22 | Segunda chamada | `200`, sem auditoria nova |
 | 23 | Semi-preparado; insumo inativo; insumo em g ou ml | `422 ITEM_NOT_MARKABLE` |
 | 24 | Insumo inexistente; da empresa B | `404 ITEM_NOT_FOUND` |

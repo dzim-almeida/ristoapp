@@ -113,7 +113,7 @@ Sales 03 e 04: `LINK_TARGET_INVALID` e a regra de base `un` já revisadas. `rule
 
 ## 10. Casos de teste
 
-Cenário (empresa A): "Pizza Grande" (prato final, rendimento 1 un): Farinha 300 g, Queijo 200 g, Molho Base (semi-preparado) 80 ml; "1/2 Pizza Grande": 150 g, 100 g, 40 ml; "Pizza antiga" com `yield_base` 2 e Farinha 600 g; revenda "Coca Lata" (`un`). Saldos: Farinha 6000 g a 0,010; Queijo 10000 g a 0,030; Molho 5000 ml (2000 ml vencidos, lote OP-079, e 3000 ml válidos); Coca 40 un a 4,00. Mínimo 5000 g / 30000 g nos itens em g.
+Cenário (empresa A): ficha "Pizza Grande" (prato final, rendimento 1 un): Farinha 300 g, Queijo 200 g, Molho Base (semi-preparado) 80 ml; ficha "1/2 Pizza Grande": 150 g, 100 g, 40 ml; ficha "Pizza antiga" com `yield_base` 2 e Farinha 600 g; item de revenda "Coca Lata" (`un`). Saldos: Farinha 6000 g a 0,010; Queijo 10000 g a 0,030; Molho 5000 ml, 2000 ml vencidos (lote OP-079) e 3000 ml válidos; Coca 40 un a 4,00. Mínimo 5000 g / 30000 g nos itens em g.
 
 **`test_sales_review_plan.py`** (`build_plan`, sem HTTP)
 
@@ -124,10 +124,10 @@ Cenário (empresa A): "Pizza Grande" (prato final, rendimento 1 un): Farinha 300
 | 03 | 24 "Pizza Grande" + 10 "1/2 Pizza Grande" (somados por insumo) | Farinha 8700; Queijo 5800; Molho 2320 |
 | 04 | "Pizza antiga" (`yield_base` 2) × 3 | Farinha 900 (3 × 600 ÷ 2) |
 | 05 | 30 "Coca Lata" | Coca 30 |
-| 06 | Soma não exata: gross 33,3333 × 3 + outra ficha 0,4 do mesmo insumo | Plano guarda `100.3999`; o arredondamento é do `inventory` (a prévia mostra 100) |
+| 06 | Quantidades cuja soma não é exata: gross 33,3333 × 3 + outra ficha 0,4 do mesmo insumo | Plano guarda `100.3999`; o arredondamento é do `inventory` (a prévia mostra 100) |
 | 07 | Produto em "Ignorar" | Não entra nos `requests`; entra em `ignored_products` |
 | 08 | Só produtos em "Ignorar" | `NOTHING_TO_POST` |
-| 09 | Produto sem vínculo (arquivo) | `PRODUCT_NOT_LINKED` com o código; 25 sem vínculo: `details` com 20 |
+| 09 | Produto sem vínculo (arquivo) | `PRODUCT_NOT_LINKED` com o código; 25 produtos sem vínculo: `details` com 20 |
 | 10 | Cobertura: 4 produtos (receitas 100, 50, 30, 20; unidades 10, 5, 3, 2), o de 50 em "Ignorar" e o de 20 sem valor | Receita `covered` 130 de 180 (72.2%); unidades `covered` 15 de 20 (75.0%) |
 | 11 | Registro manual | Cobertura 100% em unidades; receita `percent` `None`; `code`/`key` nulos |
 | 12 | Manual com ficha inativa; com sub-receita; com insumo em `g`; com insumo não de revenda; com a mesma ficha duas vezes | `LINK_TARGET_INVALID` (`lines.N.recipe_id` / `lines.N.item_id`) nos quatro primeiros; `DUPLICATED_LINE` no último |
@@ -140,8 +140,8 @@ Cenário (empresa A): "Pizza Grande" (prato final, rendimento 1 un): Farinha 300
 |---|------|----------|
 | 15 | Prévia de 24 "Pizza Grande" por arquivo, com os saldos do cenário | `200`; Farinha `requested` 7.2 kg (display), `posted` 6, `shortfall` 1.2, `reason` NO_STOCK; Queijo cobre; `consumption_value` = Σ dos `total_value` |
 | 16 | Mesmo pedido: nada gravado | Contagens de `stock_movements`, `sale_postings`, `sale_posting_lines`, `sale_product_links`, `sale_column_profiles` e contador iguais antes e depois |
-| 17 | Molho: 1920 ml pedidos com lote vencido de 2000 | `posted` 1920 do guardado válido; `lots` com o lote válido; pedido de 3500 ml dá `shortfall` 500 e `reason` ONLY_EXPIRED |
-| 18 | Ordem: um com falta, um abaixo do mínimo sem falta, um sem problema | Falta, abaixo do mínimo, resto |
+| 17 | Molho: 1920 ml pedidos com lote vencido de 2000 | `posted` 1920 do guardado válido; `lots` com o lote válido; um pedido de 3500 ml dá `shortfall` 500 e `reason` ONLY_EXPIRED |
+| 18 | Ordem dos itens: um com falta, um abaixo do mínimo sem falta, um sem problema | Falta, abaixo do mínimo, resto |
 | 19 | `summary`: contagens | `items_with_shortfall` e `items_below_minimum` batem com as flags |
 | 20 | Período inválido; 93 dias; fim depois de amanhã | Erros da Sales 04 |
 | 21 | Arquivo cujo hash já foi lançado | `409 FILE_ALREADY_POSTED` |
@@ -153,10 +153,10 @@ Cenário (empresa A): "Pizza Grande" (prato final, rendimento 1 un): Farinha 300
 | 27 | Ficha inativa vinculada | `200` com `warnings` `RECIPE_INACTIVE` e a baixa calculada |
 | 28 | Insumo sem nenhuma linha no livro | `posted` 0, `shortfall` = pedido, `unit_cost` `None`, `total_value` 0.00 |
 | 29 | Estoquista e cozinheiro | `403 FORBIDDEN_ROLE`; sem token `401` |
-| 30 | Empresa B usa ficha, insumo ou vínculo da A (manual: ids da A) | `LINK_TARGET_INVALID`; arquivo com código vinculado só na A → `PRODUCT_NOT_LINKED` |
+| 30 | Empresa B tenta usar ficha, insumo ou vínculo da A (manual: ids da A) | `LINK_TARGET_INVALID`; o arquivo com código vinculado só na A → `PRODUCT_NOT_LINKED` |
 | 31 | Corpo com 5.001 linhas; manual com 201 linhas; `size` 0; hash curto | `VALIDATION_ERROR` |
 | 32 | Resposta | `Cache-Control: no-store` |
 | 33 | Insumo abaixo do mínimo antes e depois (já estava) | `below_minimum_after` true |
 | 34 | Quantidade fracionária ("6,5 pratos") no arquivo e no manual | Aceita; Farinha 1950 g |
-| 35 | Duas prévias seguidas do mesmo corpo | Respostas iguais (sem campo de hora) |
-| 36 | Amostra do caixa com os 169 produtos vinculados por fixtures | `200`; o número de consultas é o mesmo com 10 e com 169 produtos (conta com um `event` do SQLAlchemy) |
+| 35 | Duas prévias seguidas do mesmo corpo | Respostas iguais (a resposta não tem campo de hora) |
+| 36 | Amostra do caixa com todos os 169 produtos vinculados por teste (fixtures) | `200`; o número de consultas ao banco é o mesmo com 10 e com 169 produtos (nada é consultado por produto; o teste conta as consultas com um `event` do SQLAlchemy) |
