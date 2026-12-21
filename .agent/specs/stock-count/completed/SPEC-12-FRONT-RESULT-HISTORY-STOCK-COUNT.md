@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md), [Transactions 19](../../transactions/completed/SPEC-19-FRONT-ADJUSTMENT-LINK-TRANSACTIONS.md) |
 | Bloqueia     | — (última spec da série; depois vêm o roteiro e a verificação final) |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em `figma/LINKS.md` (arquivo removido); skill `design` |
 
 ---
 

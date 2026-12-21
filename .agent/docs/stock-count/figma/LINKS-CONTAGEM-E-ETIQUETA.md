@@ -37,7 +37,7 @@ Decididas nas rodadas 1 e 2 e confirmadas pelo usuário (Revisão 6 do acordo, 2
 
 ## 3. Decisões de tela das rodadas 3 e 4
 
-Para as specs de frontend (fase 4). Também entram como entradas do `REVISOES-DAS-SPECS.md` nessa fase.
+Para as specs de frontend (fase 4). Também entram como entradas do `REVISOES-DAS-SPECS.md` (arquivo removido em 2026-12-21) nessa fase.
 
 - **G · Relatório e CMV.** O bloco "CMV da semana" do Relatório segue a G01f: cascata de cima para baixo, com os valores em coluna.
 - **I · Estoque.**

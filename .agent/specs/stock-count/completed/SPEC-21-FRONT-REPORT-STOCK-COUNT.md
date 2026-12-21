@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 28 (dados que faltavam do Figma), Stock-Count 18 (backend: `GET /executions/{id}/report`), Stock-Count 20 ("Ver relatório" no resultado) |
 | Bloqueia     | Stock-Count 24 ("Ver CMV por período" leva à tela dela) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 116 a 119 e 128; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 59 a 62, 72, 73 e 75; [Stock-Count 18](./SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md) §4 e §5; Figma G01, G01f, G02 e G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "G · Relatório e CMV") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 116 a 119 e 128; acordo da baixa decisões 59 a 62, 72, 73 e 75; [Stock-Count 18](./SPEC-18-REPORT-WEEK-CMV-STOCK-COUNT.md) §4 e §5; Figma G01, G01f, G02 e G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "G · Relatório e CMV") |
 
 > **Revisões:**
 > - **R1 (2026-12-03, escrita em conjunto; recomendações a confirmar):** (1) o que o G01 mostra e a API não traz fica de fora ou vira contagem: "{%} do faturamento" do CMV da semana sai; "Perda declarada" e "Sem leitura" mostram o que dá para somar (D1); (2) "Devoluções por pessoa" mostra só as não encontradas (`returns_not_found`), com o título "Devoluções não encontradas" (D2); (3) a contagem estornada mostra o estado do G06 com o texto da API (D3).

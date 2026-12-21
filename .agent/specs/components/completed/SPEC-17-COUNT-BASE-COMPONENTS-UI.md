@@ -6,7 +6,7 @@
 | Camada       | Frontend (`shared/components`) |
 | Dependências | UI-02 (`BaseButton`), UI-05 (`BaseSegmentedControl`, referência de seleção) |
 | Bloqueia     | Stock-Count 09 e Stock-Count 10 (e a UI do detalhe da rotina, Stock-Count 09) |
-| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 19 e 32; Figma, em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md): "6 · Rotina — Criar" (`1090:2`, chips dos dias e botão "Adicionar grupo"), "8 · Rotina — Detalhes" (`1096:2`) e "15 · Contagem — Progresso" (`1106:2`, barra de progresso); skill `design`; [`REVISOES-DAS-SPECS.md`](../../../docs/stock-count/archive/figma/REVISOES-DAS-SPECS.md) §4 |
+| Referência   | [Acordo do `stock-count`](../../../docs/stock-count/ACORDO.md) decisões 19 e 32; Figma, em `figma/LINKS.md` (arquivo removido): "6 · Rotina — Criar" (`1090:2`, chips dos dias e botão "Adicionar grupo"), "8 · Rotina — Detalhes" (`1096:2`) e "15 · Contagem — Progresso" (`1106:2`, barra de progresso); skill `design`; `REVISOES-DAS-SPECS.md` (arquivo removido) §4 |
 
 **Revisão 1 (2026-11-25, implementação):**
 

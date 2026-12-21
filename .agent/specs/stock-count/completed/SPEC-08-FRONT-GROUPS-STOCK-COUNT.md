@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) (backend, Revisão 1), [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) |
 | Bloqueia     | [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (o seletor de grupos e "Criar novo grupo") |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 36; Figma "3 · Grupos de Insumos — Lista" (`1080:2`), "5-1 · Menu Ações" (`1092:12`), "4 · Grupo — Criar" (`1086:2`), "4-1 · Adicionar insumos" (`1086:451`), "4-2 · Criar · Lista vazia" (`1088:564`), "5 · Grupo — Editar" (`1088:2`), "10 · Estados — Grupos" (`1099:140`), "11 · Estados — Formulários" (`1100:2`, parte do grupo), "13 · Anotações" (`1101:2`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 16, 36; Figma "3 · Grupos de Insumos — Lista" (`1080:2`), "5-1 · Menu Ações" (`1092:12`), "4 · Grupo — Criar" (`1086:2`), "4-1 · Adicionar insumos" (`1086:451`), "4-2 · Criar · Lista vazia" (`1088:564`), "5 · Grupo — Editar" (`1088:2`), "10 · Estados — Grupos" (`1099:140`), "11 · Estados — Formulários" (`1100:2`, parte do grupo), "13 · Anotações" (`1101:2`), em `figma/LINKS.md` (arquivo removido); skill `design` |
 
 ---
 

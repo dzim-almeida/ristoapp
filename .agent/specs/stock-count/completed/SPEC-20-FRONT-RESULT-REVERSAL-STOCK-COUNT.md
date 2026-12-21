@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Stock-Count 28 (dados que faltavam do Figma), Stock-Count 16 (validação grava a baixa), Stock-Count 17 (estorno), Stock-Count 19 (cabeçalho, alertas e rodapé da tabela da conferência) |
 | Bloqueia     | Stock-Count 21 ("Ver relatório" leva ao relatório) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 114 e 129; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 56 a 58; [Stock-Count 17](./SPEC-17-REVERSE-STOCK-COUNT.md) §4 e §5; Figma F07 a F13 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); revista pela Revisão 8 do acordo (D7 e D8, 2026-12-06; R6) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 114 e 129; acordo da baixa decisões 56 a 58; [Stock-Count 17](./SPEC-17-REVERSE-STOCK-COUNT.md) §4 e §5; Figma F07 a F13 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); revista pela Revisão 8 do acordo (D7 e D8, 2026-12-06; R6) |
 
 > **Revisões:**
 > - **R1 (2026-12-03, escrita em conjunto; recomendações a confirmar):** (1) o atalho "Ajustar estoque" (Transactions 19) sai do resultado, porque a validação já baixa (D1); (2) a trilha mostra só os eventos que a API grava (D2; revogada pela R2); (3) as recusas do estorno (F09) agrupam os `details` por código, com "Ver lote"/"Ver {código}" quando o texto traz o código (D3).

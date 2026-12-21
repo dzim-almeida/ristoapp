@@ -62,7 +62,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 
 ### Compras, Onda 2 (série do `purchasing`)
 
-Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A, aprovada pelo usuário em 2026-12-18). Ordem no [roteiro da Onda 2 de Compras](../purchasing/README.md#specs-de-frontend-da-onda-2-fase-4).
+Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A, aprovada pelo usuário em 2026-12-18). Ordem no [roteiro da Onda 2 de Compras](../purchasing/ROTEIRO-IMPLEMENTACAO-ONDA-2.md).
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|

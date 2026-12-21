@@ -1,6 +1,6 @@
 # Stock-Count — Histórico de alterações
 
-> Entradas anteriores a 2026-12-10: `archive/CHANGELOG.md`.
+> As entradas anteriores a 2026-12-10 ficavam em `archive/CHANGELOG.md`; a pasta `archive/` do módulo foi removida do repositório em 2026-12-21.
 
 ## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
 Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).

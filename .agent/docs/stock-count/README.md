@@ -43,7 +43,7 @@ As decisões têm numeração própria e são citadas pelas specs. Os números s
 | Arquivo | Para quê |
 |---------|----------|
 | [SUMMARY](./SUMMARY.md) | Estado atual: o que está pronto, onde está o código e o que ficou pendente |
-| [CHANGELOG](./CHANGELOG.md) | Histórico de alterações, mais recente primeiro (anteriores: archive/CHANGELOG.md) |
+| [CHANGELOG](./CHANGELOG.md) | Histórico de alterações, mais recente primeiro |
 | [COMO-FUNCIONA](./COMO-FUNCIONA.md) | Documento único de funcionamento, com as regras, a rotina e o CMV por ciclo |
 | [ACORDO](./ACORDO.md) e [ACORDO-CONTAGEM-E-ETIQUETA](./ACORDO-CONTAGEM-E-ETIQUETA.md) | Decisões do módulo |
 | [adr/](./adr/) | ADR-002 e ADR-003 |

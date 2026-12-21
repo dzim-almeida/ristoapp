@@ -46,7 +46,7 @@ flowchart LR
 ## Referências
 
 - [Acordo](../../docs/stock-count/ACORDO.md): decisões, endpoints, erros e a lista de telas para o Figma (§3.1).
-- [Proposta funcional v2](../../docs/stock-count/archive/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
+- Proposta funcional v2 (removida do repositório em 2026-12-21 com `docs/stock-count/archive/`): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
 - [Roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md): ordem dos 15 passos, o que conferir em cada um e a verificação final ponta a ponta (V1 a V16).
 
 ## Série da baixa por contagem (concluída)
@@ -103,7 +103,7 @@ O usuário pediu em 2026-12-13 o redesenho do cartão "CMV do ciclo" do relatór
 
 ## Série dos ciclos de fechamento (ADR-003, concluída)
 
-[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06 e implementada pelas specs 29 a 32, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: [planejamento do CMV](../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §3 a §16. **15 specs escritas em 2026-12-06 e concluídas em 2026-12-06 e 2026-12-07** (ver a tabela). Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06 e implementada pelas specs 29 a 32, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: planejamento do CMV §3 a §16. **15 specs escritas em 2026-12-06 e concluídas em 2026-12-06 e 2026-12-07** (ver a tabela). Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
 
 ### Ordem de execução
 
@@ -276,7 +276,7 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 
 ## Série de Compras, Onda 2 (em especificação)
 
-Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `stock_count` ganha o primeiro consumidor do `public.py`, o `purchasing`. O mapa da série, as dependências e as perguntas estão no [índice do `purchasing`](../purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
+Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `stock_count` ganha o primeiro consumidor do `public.py`, o `purchasing`. O mapa da série, as dependências e as perguntas estão no [índice do `purchasing`](../purchasing/README.md#onda-2-compra-rascunho-insumos-importantes-e-recebimento).
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|

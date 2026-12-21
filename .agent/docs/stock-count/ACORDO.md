@@ -6,7 +6,7 @@ _Última atualização: 2026-11-26 (revisão das decisões 3, 14 e 32 pela Stock
 
 Registra o planejamento do módulo de contagens: planejar, executar e validar o inventário físico dos restaurantes e mostrar a divergência contra o saldo registrado. As specs vão citar as decisões pelo número. Decisão numerada nunca muda de número: a removida fica riscada com o motivo, e **(corrigido)** marca o que o usuário mudou em relação à recomendação.
 
-**Origem das decisões.** `[V]` proposta funcional v2; `[L1]` a `[L4]` lote de discussão fechado pelo usuário; `[A]` proposta do agente aceita por ser decisão leve (listada ao fim, antes de fechar o acordo); `[Figma]` decidida ao aprovar o desenho (sessão de Figma de 2026-11-24 e 2026-11-25, ver `figma/LINKS.md`).
+**Origem das decisões.** `[V]` proposta funcional v2; `[L1]` a `[L4]` lote de discussão fechado pelo usuário; `[A]` proposta do agente aceita por ser decisão leve (listada ao fim, antes de fechar o acordo); `[Figma]` decidida ao aprovar o desenho (sessão de Figma de 2026-11-24 e 2026-11-25, ver `figma/LINKS.md`, arquivo removido em 2026-12-21).
 
 | Lote | Tema | Situação |
 |------|------|----------|
@@ -166,7 +166,7 @@ Prefixo `/api/v1/stock-count`, `Cache-Control: no-store`, envelope e erros do `r
 | Itens | `PUT /executions/{id}/items/{item_id}/measurements` (conjunto de parcelas e `version`), `POST .../exclude`, `POST .../recount` | Responsável efetivo (medir); admin (excluir, recontar) |
 | Resultado | `GET /executions/{id}/result` (formato cego ou aberto, escolhido no servidor) | Conforme as decisões 8 e 13 |
 
-**Revisão (2026-11-25, depois do design aprovado):** as specs 01 a 06 receberam a Revisão 1 (sem código de rotina e de grupo, resultado do estoquista sem valores, causa em lista fechada, eventos `started` e `submitted`, `GET /responsibles`, `POST /routines/preview`, modalidade travada, lista de grupos e de execuções com os campos das telas). A lista de pendências do design está em `figma/REVISOES-DAS-SPECS.md`.
+**Revisão (2026-11-25, depois do design aprovado):** as specs 01 a 06 receberam a Revisão 1 (sem código de rotina e de grupo, resultado do estoquista sem valores, causa em lista fechada, eventos `started` e `submitted`, `GET /responsibles`, `POST /routines/preview`, modalidade travada, lista de grupos e de execuções com os campos das telas). A lista de pendências do design estava em `figma/REVISOES-DAS-SPECS.md` (arquivo removido em 2026-12-21).
 
 **Revisão (2026-11-24, ao escrever as specs de backend):** as rotas e os códigos acima são o ponto de partida; as specs [02](../../specs/stock-count/completed/SPEC-02-GROUPS-STOCK-COUNT.md) a [06](../../specs/stock-count/completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) fixam a versão final. Mudanças: `PUT .../measurements` virou `PATCH /executions/{id}/items/{item_id}` (a regra `api-contract.md` §2 só admite `PUT` no PIN); entram `POST /executions/preview`, `GET /executions/{id}/result` e `/result/summary`, `GET .../items/{item_id}/lots` e `/rounds`, `GET /executions/{id}/events`; `CANCEL_REASON_REQUIRED` sai (o schema responde `VALIDATION_ERROR`); entram `ITEM_*`, `RESULT_NOT_AVAILABLE`, `RECOUNT_*`, `MOVED_ITEMS_NOT_ACKNOWLEDGED`, `SELECTION_*`, `OCCURRENCE_*` e `RESPONSIBLE_INVALID`.
 

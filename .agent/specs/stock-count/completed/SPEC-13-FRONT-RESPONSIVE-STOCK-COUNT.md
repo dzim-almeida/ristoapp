@@ -6,9 +6,9 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) a [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md), [UI-04](../../components/completed/SPEC-04-BASE-DIALOG-DATA-UI.md) (`BaseTable`), [UI-06](../../components/completed/SPEC-06-DATE-RANGE-COMBOBOX-UI.md) (`BaseDrawer` painel), [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md) (`BaseFilterBar`) |
 | Bloqueia     | — (fecha a pendência V16 da verificação final) |
-| Referência   | [Relatório da verificação](../../../docs/stock-count/archive/VERIFICACAO-V1-V16.md), seção "Responsivo pendente (V16)"; Figma "13 · Anotações — Papéis e adaptação (Rodada 1)" (`1101:2`), "20 · Anotações (Rodada 2)" (`1109:2`) e "26 · Anotações (Rodada 3)" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skills `design` e `verify` |
+| Referência   | Relatório da verificação, seção "Responsivo pendente (V16)"; Figma "13 · Anotações — Papéis e adaptação (Rodada 1)" (`1101:2`), "20 · Anotações (Rodada 2)" (`1109:2`) e "26 · Anotações (Rodada 3)" (`1118:654`), em `figma/LINKS.md` (arquivo removido); skills `design` e `verify` |
 
-> **Resultado (2026-11-26):** critérios 1 a 15 atendidos; verificação no navegador no [relatório](../../../docs/stock-count/archive/VERIFICACAO-V1-V16.md), "Responsivo fechado em 2026-11-26". Ficaram como padrão do sistema (⚠️) os diálogos sem tela cheia no celular e os indicadores um por linha (§2).
+> **Resultado (2026-11-26):** critérios 1 a 15 atendidos; verificação no navegador no relatório, "Responsivo fechado em 2026-11-26". Ficaram como padrão do sistema (⚠️) os diálogos sem tela cheia no celular e os indicadores um por linha (§2).
 
 ---
 

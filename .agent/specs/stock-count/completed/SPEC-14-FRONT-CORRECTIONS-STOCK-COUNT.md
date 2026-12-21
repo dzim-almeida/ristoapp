@@ -8,7 +8,7 @@
 | Bloqueia     | — |
 | Referência   | Lista de correções do usuário de 2026-11-26 (itens 1 a 8; do item 8 só a barra de filtros da Medição, com a referência [Figma B2](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb?node-id=1280-1190) (seção "Correção — Medição (3 opções)" `1274:1190`, frame `1280:1190`, anotação `1280:2212`)); [acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 5, 13, 14, 17, 29, 33 e 35 |
 
-> **Resultado (2026-11-26):** critérios 1 a 9 atendidos (o 9, item 8, acrescentado depois, a pedido do usuário); verificação no navegador no [relatório](../../../docs/stock-count/archive/VERIFICACAO-V1-V16.md), "Correções de 2026-11-26". Fora do escopo: a seta do teclado não troca o cartão de opção no navegador, nem no da ficha técnica (componente compartilhado, decisão 9).
+> **Resultado (2026-11-26):** critérios 1 a 9 atendidos (o 9, item 8, acrescentado depois, a pedido do usuário); verificação no navegador no relatório, "Correções de 2026-11-26". Fora do escopo: a seta do teclado não troca o cartão de opção no navegador, nem no da ficha técnica (componente compartilhado, decisão 9).
 
 ---
 
