@@ -1,6 +1,6 @@
 # Specs do Modo Operacional (`operational`) — RistoApp
 
-Índice das specs do Dispositivo Operacional e do Modo Operacional. O acordo, com as decisões numeradas (revisão 1, 2026-11-13), está em [`../../docs/operational/ACORDO.md`](../../docs/operational/ACORDO.md). Os previews de tela estão em [`../../docs/operational/previews/`](../../docs/operational/previews/README.md).
+Índice das specs do Dispositivo Operacional e do Modo Operacional. O acordo, com as decisões numeradas (revisão 1, 2026-11-13), está em [`../../docs/operational/ACORDO.md`](../../docs/operational/ACORDO.md). Os previews de tela foram removidos do repositório.
 
 ## Premissas transversais (valem para todas as specs)
 

@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 02, UI 11 |
 | Bloqueia     | — |
-| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 18 a 22, 24, 37; [previews](../../../docs/operational/previews/README.md) (`svg/21` a `svg/23`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 18 a 22, 24, 37; previews (`svg/21` a `svg/23`, removidos do repositório) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Rota `PUT /api/v1/operational/me/pin`. A mensagem de bloqueio removido vem do campo `unlocked` da resposta (spec 02). Conta com senha provisória é orientada a trocar a senha antes. `PinPad` e `PinInput` são reaproveitados pela Production 19.
 >

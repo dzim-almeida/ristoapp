@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-02, Auth 17 |
 | Bloqueia     | Operational 02, 03, 06 |
-| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; [previews](../../../docs/operational/previews/README.md) (`svg/15` a `svg/20`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; previews (`svg/15` a `svg/20`, removidos do repositório) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Prefixo `/api/v1/operational`. O token vai em cookie HttpOnly, não no corpo nem em cabeçalho (decisão 38). O código de pareamento tem hash HMAC, com limite de erros por IP e global; sai o limite de 5 tentativas por código, que não tinha como ser implementado (decisão 4). Entram o status `pending`, o `last_seen_at` e o "novo código" no lugar de `/regenerate` (decisões 3 e 54). Erros com status do acordo §4.
 >

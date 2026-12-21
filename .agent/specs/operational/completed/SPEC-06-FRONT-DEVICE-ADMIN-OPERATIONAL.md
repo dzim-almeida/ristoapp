@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 01, 02 |
 | Bloqueia     | — |
-| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 2 a 7, 26, 37, 54; [previews](../../../docs/operational/previews/README.md) (`svg/19`, `svg/20`, `svg/28`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 2 a 7, 26, 37, 54; previews (`svg/19`, `svg/20`, `svg/28`, removidos do repositório) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. **Rotas:** prefixo `/api/v1/operational`. **Cadastro:** já devolve o primeiro código. **Novo código:** sai "Regenerar token" e entra "Gerar novo código", que também reativa um dispositivo revogado (decisão 54). **Status e colunas:** entram "Aguardando pareamento" (`pending`) e "Último uso" (`last_seen_at`). **Alertas:** em `GET /devices/alerts`, com os dois tipos de bloqueio (decisão 26).
 >

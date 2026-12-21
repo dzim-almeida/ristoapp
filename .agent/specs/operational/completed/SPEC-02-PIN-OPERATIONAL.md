@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Operational 01, Auth 17 |
 | Bloqueia     | Operational 03, 06, 07 |
-| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 14, 16 a 27, 31; [previews](../../../docs/operational/previews/README.md) (`svg/12` a `svg/14`, `svg/19`, `svg/21` a `svg/23`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 14, 16 a 27, 31; previews (`svg/12` a `svg/14`, `svg/19`, `svg/21` a `svg/23`, removidos do repositório) |
 
 > **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo: sai a rota `verify-pin` (conferia o PIN sem contar no bloqueio); a verificação usa sessão própria com commit, para o erro não ser desfeito pelo rollback da ação (decisão 14); o bloqueio do cozinheiro passa a ser progressivo, de 5, 15 e 60 minutos (decisão 24); os alertas trazem os dois tipos de bloqueio dos últimos 7 dias (decisão 26); status de erro do acordo §4, com `locked_until` e `remaining_attempts`; `GET /operators` passa para a spec 03, junto com a ordem LIFO.
 >

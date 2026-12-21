@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Operational 01, Operational 03, NAV-02 |
 | Bloqueia     | Production 19, Tech-spec 16 |
-| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 4 a 6, 34, 38, 41; [previews](../../../docs/operational/previews/README.md) (`svg/15` a `svg/18`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 4 a 6, 34, 38, 41; previews (`svg/15` a `svg/18`, removidos do repositório) |
 
 > **Revisão 1 (2026-11-13):** a antiga spec 08 ("Modo do dispositivo no navegador") foi dividida. O P4 foi fechado: o token vai em cookie HttpOnly, sem armazenamento no navegador (decisão 38).
 >
