@@ -325,11 +325,10 @@ describe('ExecutionsTable after Stock-Count 21', () => {
     expect(events.cancel![0]![0]).toMatchObject({ id: EXECUTIONS[1]!.id })
   })
 
-  it('never offers "Atribuir" to the stockist, who only cancels the own count', async () => {
+  it('offers neither "Atribuir" nor "Cancelar" to the stockist, not even on the own count (Stock-Count 56 · case 28)', async () => {
     const own = { ...EXECUTIONS[0]!, responsible: { ...EXECUTIONS[0]!.responsible, id: '99999999-9999-4999-8999-999999999999' } }
     await mountTable({ executions: [own, ...EXECUTIONS.slice(1)] }, 'stockist')
-    expect((await menuOf(0)).texts).toEqual(['Cancelar contagem'])
-    // Someone else's open count: nothing to offer
+    expect(rows()[0]!.find('[data-part="row-menu"]').exists()).toBe(false)
     expect(rows()[1]!.find('[data-part="row-menu"]').exists()).toBe(false)
   })
 })

@@ -114,14 +114,17 @@ export const PENDING_ITEM = executionItem({
 
 /** CT-0031 in progress, blind, 6 of 15 with 1 excluded, three groups and an overlap. */
 export function executionInProgress(overrides: Partial<Execution> = {}): Execution {
+  // The cards follow the responsible of the count unless the test says otherwise (Stock-Count 56)
+  const owner = overrides.responsible ?? execution().responsible
+  const unsent = { responsible: owner, submitted_at: null, submitted_by_name: null }
   return executionDetail({
     progress: { total: 15, counted: 6, pending: 8, excluded: 1 },
     instructions: 'Contar primeiro a geladeira do salão.',
     last_saved_at: '2026-11-24T10:48:00Z',
     groups: [
-      { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', position: 1, total: 6, counted: 4, excluded: 1 },
-      { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', position: 2, total: 6, counted: 2, excluded: 0 },
-      { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0 },
+      { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', position: 1, total: 6, counted: 4, excluded: 1, ...unsent },
+      { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', position: 2, total: 6, counted: 2, excluded: 0, ...unsent },
+      { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0, ...unsent },
     ],
     overlaps: [{ execution: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0030' }, item_count: 2 }],
     ...overrides,

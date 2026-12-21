@@ -68,6 +68,28 @@ describe('eventText', () => {
     expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Contagem enviada', 'Recontagem pedida', 'Contagem enviada (corte)'])
   })
 
+  it('writes the card events and the finalization (Stock-Count 56 · cases 33 and 34)', () => {
+    expect(eventText(event('submitted', { details: { card: 'Laticínios', items: 8 } }), '')).toEqual({ title: 'Cartão enviado', detail: 'Laticínios: 8 itens.' })
+    expect(eventText(event('submitted', { details: { items: 40, excluded: 2, cards: 3 } }), '')).toEqual({
+      title: 'Contagem finalizada',
+      detail: '40 itens, 2 excluídos, 3 cartões.',
+    })
+    expect(eventText(event('assigned', { details: { card: 'Laticínios', from: 'Ana Souza', to: 'Davi Santos' } }), '')).toEqual({
+      title: 'Cartão atribuído',
+      detail: 'Laticínios: de Ana Souza para Davi Santos.',
+    })
+  })
+
+  it('takes the finalization as the cut, not the card submissions (Stock-Count 56 · case 35)', () => {
+    const card = (id: string) => event('submitted', { id, details: { card: 'Laticínios', items: 8 } })
+    const entries = timelineEntries(
+      [event('validated'), card('c2'), event('submitted', { id: 'f', details: { items: 16, excluded: 0, cards: 2 } }), card('c1')],
+      '',
+      NOW,
+    )
+    expect(entries.map((entry) => entry.title)).toEqual(['Contagem validada', 'Cartão enviado', 'Contagem finalizada (corte)', 'Cartão enviado'])
+  })
+
   it('writes "Evento registrado" for a type it does not know', () => {
     // Stock-Count 12 · case 06
     expect(eventText(event('exported'), '').title).toBe('Evento registrado')

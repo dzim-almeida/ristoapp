@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseButton, BaseDialog, BaseField, BaseOptionCard, BaseOptionCardGroup, BaseSelect, type SelectOption } from '@/shared/components'
 
-import { EXECUTION_STATUS_BADGES, RESPONSIBLE_ROLE_LABELS } from '../constants'
+import { RESPONSIBLE_ROLE_LABELS } from '../constants'
 import type { Execution, Responsible } from '../types'
 
 const { execution, responsibles, selfId, pending = false, error = null } = defineProps<{
@@ -29,9 +29,8 @@ const options = computed<SelectOption[]>(() =>
     .map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })),
 )
 const target = computed(() => (mode.value === 'assume' ? selfId : mode.value === 'assign' ? chosen.value : null))
-const subtitle = computed(
-  () => `${execution.code} · ${EXECUTION_STATUS_BADGES[execution.status].label} · Hoje o responsável é ${execution.responsible.name}.`,
-)
+// The responsible of the count starts it; the cards do not move (Stock-Count 51 §6.5, 56 D8)
+const subtitle = 'O responsável da contagem a inicia. Os cartões não mudam: atribua cada cartão no próprio cartão.'
 
 function confirm(): void {
   if (target.value) emit('confirm', target.value)
@@ -45,10 +44,10 @@ watch(open, (isOpen) => {
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="`Quem conta a ${execution.code}?`" :description="subtitle" :dismissible="!pending">
+  <BaseDialog v-model:open="open" :title="`Atribuir a contagem ${execution.code}`" :description="subtitle" :dismissible="!pending">
     <div class="flex flex-col gap-4">
-      <BaseOptionCardGroup v-model="mode" legend="Quem conta" :columns="1">
-        <BaseOptionCard value="assume" title="Assumir a contagem" description="Você passa a ser o responsável e pode medir." :icon="UserRoundCheck" />
+      <BaseOptionCardGroup v-model="mode" legend="Quem inicia a contagem" :columns="1">
+        <BaseOptionCard value="assume" title="Assumir a contagem" description="Você passa a ser o responsável e a inicia." :icon="UserRoundCheck" />
         <BaseOptionCard value="assign" title="Atribuir a outra pessoa" description="Escolha um administrador ou estoquista ativo." :icon="UsersRound" />
       </BaseOptionCardGroup>
       <BaseField v-if="mode === 'assign'" label="Novo responsável" :error="error ?? undefined" required>

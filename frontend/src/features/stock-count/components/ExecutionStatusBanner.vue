@@ -5,12 +5,16 @@ import { computed } from 'vue'
 import { BaseAlert, BaseButton } from '@/shared/components'
 
 import type { Execution } from '../types'
-import { formatDate, instantTime } from '../utils'
+import { formatDate, instantTime, isCardResponsible } from '../utils'
 
-const { execution, isResponsible, isAdmin } = defineProps<{
+const { execution, isResponsible, isAdmin, userId, measure = false } = defineProps<{
   execution: Execution
+  /** The user is the responsible of the count (who starts it). */
   isResponsible: boolean
   isAdmin: boolean
+  userId?: string
+  /** The measurement screen: the open count says nothing here, the card has its own notices (Stock-Count 56 §8.8). */
+  measure?: boolean
 }>()
 
 const emit = defineEmits<{ assume: [] }>()
@@ -21,7 +25,7 @@ const banner = computed(() => {
       return {
         tone: 'neutral' as const,
         icon: Hourglass,
-        text: 'Contagem enviada. Aguardando validação do administrador. As medições não podem mais ser alteradas.',
+        text: 'Contagem finalizada. Aguardando a conferência e a validação do administrador. As medições não podem mais ser alteradas.',
       }
     case 'completed':
       // F15: a reversed count is still completed, but its write-off was undone
@@ -44,7 +48,16 @@ const banner = computed(() => {
       }
     }
     default:
-      if (isResponsible) return null
+      // With cards, whoever measures is the responsible of each card, not of the count (Stock-Count 56 §8.4)
+      if (execution.groups.length > 0 && execution.status === 'in_progress') {
+        if (measure || isAdmin || execution.groups.some((card) => isCardResponsible(card, userId))) return null
+        return {
+          tone: 'warning' as const,
+          icon: UserRound,
+          text: 'Nenhum cartão desta contagem está com você. Você acompanha o progresso; só o responsável de cada cartão mede.',
+        }
+      }
+      if (isResponsible || (measure && execution.groups.length > 0)) return null
       return {
         tone: 'warning' as const,
         icon: UserRound,

@@ -2,11 +2,21 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 55](./completed/SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) (contagens nascem com cartões e responsáveis); [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (medição pelo responsável do cartão, envio do cartão, `CARD_NOT_YOURS`, `CARD_NOT_FOUND`); [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (finalização do admin, corte na finalização, reatribuição do cartão, cancelar só admin); [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (campos do cartão) |
+| Dependências | [Stock-Count 55](./SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) (contagens nascem com cartões e responsáveis); [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (medição pelo responsável do cartão, envio do cartão, `CARD_NOT_YOURS`, `CARD_NOT_FOUND`); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (finalização do admin, corte na finalização, reatribuição do cartão, cancelar só admin); [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (campos do cartão) |
 | Bloqueia     | Stock-Count 57 (cozinheiro), 58 (conferência e recontagem por cartão) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189**, **191**, **192**, **193**, **194**, **196**, **197**, **201**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6; resposta Q2 A do usuário na lista de specs (2026-12-21): "Enviar cartão" no fim da medição do cartão e no cartão do progresso. **Sem frame:** design dispensado (decisão 203) |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189**, **191**, **192**, **193**, **194**, **196**, **197**, **201**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6; resposta Q2 A do usuário na lista de specs (2026-12-21): "Enviar cartão" no fim da medição do cartão e no cartão do progresso. **Sem frame:** design dispensado (decisão 203) |
+
+
+> **Revisão 2 (2026-12-21) — notas da implementação:**
+> - `cutText` (`utils/review.ts`) passou a dizer "ao finalizar, hoje (dd/mm/yyyy)" (antes "ao enviar…"), pela decisão 204; o `FinalizeDialog` e a conferência leem o mesmo texto.
+> - A faixa "Nenhum cartão desta contagem está com você…" aparece só para o estoquista sem nenhum cartão na contagem em andamento; admin e quem tem cartão não veem faixa de responsável da contagem. A tela de medição passa `measure` à faixa e usa a faixa própria do cartão (§8.8).
+> - O `AssignDialog` ficou com o texto "O responsável da contagem a inicia. Os cartões não mudam: atribua cada cartão no próprio cartão." e a opção "Você passa a ser o responsável e a inicia."
+> - O cartão do `executionInProgress` (fixture) segue o responsável da contagem (decisão D2 da Stock-Count 52); os testes que precisam de cartões de outras pessoas sobrescrevem `responsible`.
+> - "Iniciar contagem" não mudou: o admin que não é o responsável vê o botão desligado com "Assuma a contagem para iniciar." (a API já deixa o admin iniciar; ajuste fica para depois, fora desta spec).
+> - No cartão do progresso, "Enviar cartão" com insumos faltando abre o `SubmitPendingDialog` com os nomes de `listExecutionItems(status: 'pending')` do cartão, sem chamar a API; se o servidor ainda recusar com `ITEMS_PENDING`, o mesmo diálogo abre.
+> - Na medição, com o cartão do usuário completo no último grupo, "Enviar cartão" é o botão principal e "Voltar ao progresso" fica ao lado.
 
 ---
 
@@ -241,7 +251,7 @@ Com cartões, uma linha a mais embaixo do total: **"{n} de {m} cartões enviados
 
 ### 8.4. `ExecutionStatusBanner`
 
-| Status | Hoje | Agora |
+| Status | Concluída (2026-12-21) |
 |--------|------|-------|
 | `in_progress`, com cartões, usuário sem cartão não enviado | Faixa "Você não é o responsável por esta contagem..." | Estoquista: **"Nenhum cartão desta contagem está com você. Você acompanha o progresso; só o responsável de cada cartão mede."** Admin: sem faixa (as ações estão nos cartões) |
 | `in_progress`, com cartões, usuário com cartão | — | Sem faixa |
@@ -340,7 +350,7 @@ O "corte" da trilha (o último `submitted` da lista, Stock-Count 20 §9.4) passa
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 10](./completed/SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) (quem mede, envio), [Stock-Count 19](./completed/SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) (o `SubmitDialog` vira `FinalizeDialog`; o texto do corte muda pela 204) e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) §10.8 (cartão E02n com responsável e ações).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 10](./SPEC-10-FRONT-PROGRESS-MEASUREMENT-STOCK-COUNT.md) (quem mede, envio), [Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) (o `SubmitDialog` vira `FinalizeDialog`; o texto do corte muda pela 204) e [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) §10.8 (cartão E02n com responsável e ações).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|
@@ -359,14 +369,14 @@ O "corte" da trilha (o último `submitted` da lista, Stock-Count 20 §9.4) passa
 
 ## 11. Critérios de aceite
 
-- [ ] Cada cartão mostra o responsável (ou "Sem responsável gravado"), o selo do estado e "Enviado por {nome} às HH:MM" quando enviado (casos 20 a 23, 37 a 41).
-- [ ] Só o responsável do cartão edita a medição; cartão enviado e cartão alheio ficam em só leitura, com a faixa certa (casos 13 a 17).
-- [ ] "Enviar cartão" no fim da medição e no cartão do progresso; o admin envia qualquer cartão; pendentes abrem o diálogo (casos 04 a 06, 18, 19, 24).
-- [ ] "Finalizar contagem" só para o admin, desligado com cartão pendente e com os nomes; o diálogo explica o corte pela 204 (casos 07 a 09, 25, 29, 30).
-- [ ] O admin atribui e assume o cartão; o cartão enviado não oferece atribuir (casos 10, 11, 21, 42 a 44).
-- [ ] Cancelar só para o admin (caso 28).
-- [ ] Trilha com os textos de cartão e de finalização (casos 33 a 35).
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- [x] Cada cartão mostra o responsável (ou "Sem responsável gravado"), o selo do estado e "Enviado por {nome} às HH:MM" quando enviado (casos 20 a 23, 37 a 41).
+- [x] Só o responsável do cartão edita a medição; cartão enviado e cartão alheio ficam em só leitura, com a faixa certa (casos 13 a 17).
+- [x] "Enviar cartão" no fim da medição e no cartão do progresso; o admin envia qualquer cartão; pendentes abrem o diálogo (casos 04 a 06, 18, 19, 24).
+- [x] "Finalizar contagem" só para o admin, desligado com cartão pendente e com os nomes; o diálogo explica o corte pela 204 (casos 07 a 09, 25, 29, 30).
+- [x] O admin atribui e assume o cartão; o cartão enviado não oferece atribuir (casos 10, 11, 21, 42 a 44).
+- [x] Cancelar só para o admin (caso 28).
+- [x] Trilha com os textos de cartão e de finalização (casos 33 a 35).
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
 - [ ] Verificação no navegador (skill `verify`) ao fim da série: dois cartões, um de cada estoquista; enviar os dois; finalizar como admin; tentar finalizar com um pendente.
 
 ## 12. Casos de teste

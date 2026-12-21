@@ -89,12 +89,17 @@ export type CountLabel = z.infer<typeof countLabelSchema>
 export type CountLabelRead = z.infer<typeof countLabelReadSchema>
 export type Measurement = z.infer<typeof measurementSchema>
 export type ItemPackage = z.infer<typeof packageSchema>
-export type GroupProgress = Execution['groups'][number]
+/** A card of the count: the frozen item group with its responsible and submission (Stock-Count 56). */
+export type Card = Execution['groups'][number]
+/** The same shape as `Card`: the name the progress code used before the cards. */
+export type GroupProgress = Card
 export type ExecutionProgress = Execution['progress']
 /** The autosave of one item (§9.5). */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict'
 export type ItemBadge = 'counted' | 'pending' | 'zero' | 'excluded'
 export type GroupStatus = 'pending' | 'partial' | 'complete'
+/** The state of a card: pending, partial or counted by the progress; submitted wins (decision 194). */
+export type CardState = 'pending' | 'partial' | 'counted' | 'submitted'
 export type ItemsTab = 'all' | 'pending' | 'counted'
 
 /** The items of the measurement screen, kept in the URL (§8). */

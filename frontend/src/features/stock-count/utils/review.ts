@@ -84,10 +84,10 @@ export function labelsText({ labels, pots }: LabelTotals): string {
   return `${read} · ${pots} ${pots === 1 ? 'pote' : 'potes'}`
 }
 
-/** The cut of the submission (E03): the first one is now; a new submission keeps the one written. */
+/** The cut of the finalization (E03; decision 204): the first one is now; a new one keeps the one written. */
 export function cutText(cutAt: string | null, now: Date): string {
-  // F11: the first submission writes the cut when it arrives, not when the dialog opened
-  if (cutAt === null) return `ao enviar, hoje (${formatDate(now.toISOString())})`
+  // F11: the first finalization writes the cut when it arrives, not when the dialog opened
+  if (cutAt === null) return `ao finalizar, hoje (${formatDate(now.toISOString())})`
   return `${formatDate(cutAt)} às ${instantTime(cutAt)}`
 }
 

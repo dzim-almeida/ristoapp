@@ -49,6 +49,8 @@
 > **Revisão 9 (2026-12-07), confirmação do usuário sobre as pendências da Revisão 8:** (1) **Rótulo (item 7):** na Rodada 2 · E, "Saldo esperado: X" vira "Estoque atual: X" (10 textos trocados no Figma em 2026-12-07). As frases "o saldo esperado…" da mesma rodada não mudaram e seguem como pendência de redação. (2) **Devolver ou justificar (item 2):** a justificativa tem **mínimo de 10 caracteres** (máximo de 500, como no descarte). Caso de teste que depende disso: caso 14 (`FoundLabelDialog`: devolver e justificar), já com 10 a 500. (3) **Entrada na sobra com custo (item 3):** **não exige justificativa** (decisão 175). Caso de teste que depende disso: caso 13 (`ResolveSurplusDialog`, "aceitar exige justificativa"): a regra deixa de valer para a entrada na sobra com custo, que é lançada sem justificativa; o caso é ajustado na implementação. Nenhum código mudou nesta revisão.
 
 
+> **Revisão (2026-12-21):** "Ler etiquetas da contagem" vale para quem tem cartão não enviado com insumo semi-preparado (`item.groups`); numa contagem sem cartões segue a regra do responsável da contagem; `CARD_NOT_YOURS` vira linha recusada ([Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) §8.1). O diálogo de envio com o corte virou o de finalização, com o corte "ao finalizar".
+
 ---
 
 > **Revisão 10 (2026-12-07) — Inventory 42:** "Digitar código" só para o admin no app e na contagem (decisão 165; a guarda no servidor para o estoquista é a 168, opção A). Este texto mostra a aba para todos até a Inventory 42, que aplica a regra no app e na contagem. Vale sobre as linhas 60 e 217 (E07b), que mostram a aba para todos.

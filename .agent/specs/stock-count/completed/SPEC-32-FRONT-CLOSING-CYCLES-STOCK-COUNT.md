@@ -10,6 +10,8 @@
 
 > **Revisão (2026-12-21):** a contagem tardia pede o nome da contagem no `LateCountDialog`; "Criar contagem tardia" só liga com o nome válido, e `toLateCountBody` manda `name` ([Stock-Count 55](./SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) §8.8).
 
+> **Revisão (2026-12-21):** o §10.8 (cartão de grupo no progresso) vira o **cartão da contagem**: `article` com o responsável, "Seu cartão", os selos FALTAM n / CONTADO / ENVIADO, "Enviado por {nome} às HH:MM" e as ações "Enviar cartão" e "Atribuir" fora do botão que abre a medição ([Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) §8.2).
+
 > **Revisão 1 (2026-12-06) — Revisão 8 do acordo (D1 a D8) e grupo 3 da rodada 5 do design, antes da implementação.** Os frames da rodada 5 (seção `1823:7192`, blocos 1, 2 e 5) são propostas que aguardam aprovação; os textos abaixo vêm das respostas do usuário registradas em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) §4, "Rodada 5".
 > 1. **Textos (D1, D2):** "etiqueta não lida" vira **"etiqueta não encontrada"**; "sobra" vira **"diferença"** na resolução das pendências. Correções do E04 e do E11 (E04n, E11n): saem "saída sem leitura" e "devolver ou justificar" onde contradizem a 154, a D4 e a Q5A.
 > 2. **Diferença (D3):** só a diferença positiva vira pendência, resolvida no card (F14n-A2): "Entrada na sobra" (custo médio, decisão 87) ou "Manter o estoque atual" (sem motivo). A diferença negativa não vira pendência (o F14n-A3 é obsoleto).

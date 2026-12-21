@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`cardSchema`, `utils/cards`, finalização); [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (recontagem reatribui o cartão, corte na finalização, sai `recounted_after_cut`); [Stock-Count 54](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (`useResponsibles` com `withCooks`, `RESPONSIBLE_ROLE_LABELS`) |
+| Dependências | [Stock-Count 56](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`cardSchema`, `utils/cards`, finalização); [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (recontagem reatribui o cartão, corte na finalização, sai `recounted_after_cut`); [Stock-Count 54](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (`useResponsibles` com `withCooks`, `RESPONSIBLE_ROLE_LABELS`) |
 | Bloqueia     | — (última spec de frontend da série) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **195**, **197**, **201**, **202**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6. **Sem frame:** design dispensado (decisão 203) |
 

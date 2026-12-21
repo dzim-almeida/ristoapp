@@ -163,7 +163,7 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     await stockCountService.listExecutionItems(id, { groupId: null, status: null, search: '', page: 1, pageSize: 6 })
     const saved = await stockCountService.saveMeasurements(id, item.id, { version: 3, measurements: [{ quantity: '2', unit: 'un' }] })
     await stockCountService.startExecution(id)
-    await stockCountService.submitExecution(id)
+    await stockCountService.finalizeExecution(id)
     await stockCountService.assignExecution(id, MARCOS.id)
     await stockCountService.cancelExecution(id, 'Contagem aberta por engano.')
 
@@ -179,6 +179,26 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     ])
     expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ responsible_id: MARCOS.id })
     expect(JSON.parse(mock.history.post[3]!.data)).toEqual({ reason: 'Contagem aberta por engano.' })
+  })
+
+  it('submits and assigns a card, and finalizes the count (Stock-Count 56 · case 36)', async () => {
+    const id = executionDetail().id
+    const card = executionInProgress().groups[0]!
+    mock.onPost(`/stock-count/executions/${id}/cards/${card.id}/submit`).reply(200, { success: true, data: executionInProgress() })
+    mock.onPost(`/stock-count/executions/${id}/cards/${card.id}/assign`).reply(200, { success: true, data: executionInProgress() })
+    mock.onPost(`/stock-count/executions/${id}/submit`).reply(200, { success: true, data: executionInProgress() })
+
+    const submitted = await stockCountService.submitCard(id, card.id)
+    await stockCountService.assignCard(id, card.id, MARCOS.id)
+    await stockCountService.finalizeExecution(id)
+
+    expect(submitted.groups[0]!.submitted_at).toBeNull()
+    expect(mock.history.post.map((request) => request.url)).toEqual([
+      `/stock-count/executions/${id}/cards/${card.id}/submit`,
+      `/stock-count/executions/${id}/cards/${card.id}/assign`,
+      `/stock-count/executions/${id}/submit`,
+    ])
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ responsible_id: MARCOS.id })
   })
 
   it('reads the result and writes the review actions', async () => {

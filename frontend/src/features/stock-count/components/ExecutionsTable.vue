@@ -66,17 +66,14 @@ function destination(execution: ExecutionListEntry) {
 
 // The menu of a completed count is the admin's (F13)
 const isAdmin = computed(() => auth.hasRole("admin"));
-// While not concluded (§9.2): the admin assigns and cancels; the stockist cancels only the own count
+// While not concluded (§9.2): the admin assigns and cancels; the stockist does neither (Stock-Count 56 D7)
 const isOpen = (execution: ExecutionListEntry) =>
   ["draft", "in_progress", "awaiting_validation"].includes(execution.status);
 const canAssign = (execution: ExecutionListEntry) =>
   isAdmin.value && isOpen(execution);
 const canCancel = (execution: ExecutionListEntry) =>
-  isOpen(execution) &&
-  (isAdmin.value || execution.responsible.id === auth.user?.id);
-const showActions = computed(
-  () => isAdmin.value || executions.some((execution) => canCancel(execution)),
-);
+  isOpen(execution) && isAdmin.value;
+const showActions = computed(() => isAdmin.value);
 // Each row turns into a card on phones (frame 13)
 const phone = usePhone();
 // On a tablet, or a phone held sideways (640 to 1023 px), the kind goes under the origin: with its own

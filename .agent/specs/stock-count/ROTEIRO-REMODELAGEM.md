@@ -27,7 +27,7 @@ Ordem de implementação do backend: **49 → 50 → 51 → Inventory 60 → 52 
 | 6 | [Stock-Count 53](./completed/SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) | `stock-count` | Backend + migração de dados | 52, 49 | Backend |
 | 7 | [Stock-Count 54](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) | `stock-count` | Frontend | 53, 49 | Frontend |
 | 8 | [Stock-Count 55](./completed/SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) | `stock-count` | Frontend | 54, 52, 53, 49 | Frontend |
-| 9 | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) | `stock-count` | Frontend | 55, 50, 51, 49 | Frontend |
+| 9 | [Stock-Count 56](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) | `stock-count` | Frontend | 55, 50, 51, 49 | Frontend |
 | 10 | [Stock-Count 57](./SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | `stock-count` | Frontend | 56, 50, 51 | Frontend |
 | 11 | [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | 56, 51, 54 | Frontend |
 

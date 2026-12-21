@@ -62,7 +62,7 @@ describe('labels in the count (Stock-Count 19)', () => {
 
   it('says the cut: now on the first submission, the one written on a new one', () => {
     // Stock-Count 19 · case 11
-    expect(cutText(null, NOW)).toBe('ao enviar, hoje (24/11/2026)')
+    expect(cutText(null, NOW)).toBe('ao finalizar, hoje (24/11/2026)')
     expect(cutText('2026-11-23T17:10:00Z', NOW)).toBe('23/11/2026 às 14:10')
   })
 })

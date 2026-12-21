@@ -305,7 +305,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           <p data-part="subtitle" class="mt-1 max-w-2xl text-sm text-text-muted">{{ subtitle }}</p>
         </div>
         <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
-        <ExecutionActions :execution="execution" is-admin :is-responsible="false" @assign="assignOpen = true" @cancel="cancelOpen = true" />
+        <ExecutionActions :execution="execution" is-admin @assign="assignOpen = true" @cancel="cancelOpen = true" />
       </header>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
