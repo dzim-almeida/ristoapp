@@ -3,7 +3,7 @@ import { http } from '@/shared/api/client'
 import { successEnvelope } from '@/shared/api/envelope'
 import { executionSchema } from '@/features/stock-count/schemas/execution-detail.schema'
 import { selectionPreviewSchema } from '@/features/stock-count/schemas/preview.schema'
-import type { SelectionBody } from '@/features/stock-count/schemas/ad-hoc-form.schema'
+import type { SelectionBody } from '@/features/stock-count/schemas/new-count-form.schema'
 import type { Execution, SelectionPreview } from '@/features/stock-count/types'
 import { type CreateExecutionBody } from './requests'
 

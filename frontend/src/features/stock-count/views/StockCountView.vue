@@ -20,7 +20,7 @@ import { useOverviewFilters } from '../composables/useOverviewFilters'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useReverseExecution } from '../composables/useReverseExecution'
 import { usePhone } from '../composables/useScreen'
-import { AD_HOC_ROUTE_NAME, CMV_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME } from '../constants'
+import { NEW_COUNT_ROUTE_NAME, CMV_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME } from '../constants'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { ExecutionListEntry, ExecutionsQuery } from '../types'
@@ -63,7 +63,7 @@ function retry(): void {
 }
 
 // Each button only once its screen exists (D4); the new count is the only way to open one (decision 187)
-const showAdHoc = computed(() => router.hasRoute(AD_HOC_ROUTE_NAME))
+const showNewCount = computed(() => router.hasRoute(NEW_COUNT_ROUTE_NAME))
 // The period CMV is money: admin only (Stock-Count 24 D1)
 const showCmv = computed(() => isAdmin.value && router.hasRoute(CMV_ROUTE_NAME))
 // On phones the header buttons turn into a "+" with a menu (frame 13)
@@ -132,18 +132,18 @@ function correct(execution: ExecutionListEntry): void {
         <h1 id="stock-count-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Contagem</h1>
         <p class="mt-1 text-sm text-text-muted">Acompanhe as contagens e valide os resultados.</p>
       </div>
-      <BaseDropdownMenu v-if="phone && (showAdHoc || showCmv)" align="end" width="md">
+      <BaseDropdownMenu v-if="phone && (showNewCount || showCmv)" align="end" width="md">
         <template #trigger>
           <BaseButton :leading-icon="Plus" data-part="header-menu" aria-label="Ações da contagem" />
         </template>
         <BaseDropdownMenuItem v-if="showCmv" :icon="ChartColumn" :to="{ name: CMV_ROUTE_NAME }">CMV por período</BaseDropdownMenuItem>
-        <BaseDropdownMenuItem v-if="showAdHoc" :icon="Plus" :to="{ name: AD_HOC_ROUTE_NAME }">Nova contagem</BaseDropdownMenuItem>
+        <BaseDropdownMenuItem v-if="showNewCount" :icon="Plus" :to="{ name: NEW_COUNT_ROUTE_NAME }">Nova contagem</BaseDropdownMenuItem>
       </BaseDropdownMenu>
-      <div v-else-if="showAdHoc || showCmv" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
+      <div v-else-if="showNewCount || showCmv" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
         <BaseButton v-if="showCmv" data-part="period-cmv" variant="secondary" :leading-icon="ChartColumn" class="w-full sm:w-auto" @click="router.push({ name: CMV_ROUTE_NAME })">
           CMV por período
         </BaseButton>
-        <BaseButton v-if="showAdHoc" :leading-icon="Plus" class="w-full sm:w-auto" @click="router.push({ name: AD_HOC_ROUTE_NAME })">
+        <BaseButton v-if="showNewCount" :leading-icon="Plus" class="w-full sm:w-auto" @click="router.push({ name: NEW_COUNT_ROUTE_NAME })">
           Nova contagem
         </BaseButton>
       </div>

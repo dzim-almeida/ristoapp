@@ -6,7 +6,7 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 
 import {
-  AD_HOC_ROUTE_NAME,
+  NEW_COUNT_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
@@ -27,7 +27,7 @@ const empty = { render: () => null }
 
 /** The routes of the screens beside the overview, as stubs. */
 export const LATER_ROUTES: RouteRecordRaw[] = [
-  { path: '/contagem/avulsa', name: AD_HOC_ROUTE_NAME, component: empty },
+  { path: '/contagem/nova', name: NEW_COUNT_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId', name: EXECUTION_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/grupos/:groupId', name: MEASURE_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/conferencia', name: REVIEW_ROUTE_NAME, component: empty },

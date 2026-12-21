@@ -362,6 +362,13 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
   const CLOSING = { ...COMPLETED, kind: 'closing' as const, closing_missing_items: 2 }
   const LATE = executionInProgress({ id: '7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a', kind: 'late', code: 'CT-0037', closing: { id: COMPLETED.id, code: COMPLETED.code } })
   const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+  // The late count needs a name (Stock-Count 55 §8.8)
+  const typeName = async (text: string) => {
+    const input = dialog().querySelector<HTMLInputElement>('input[placeholder^="Ex.: Câmara"]')!
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+  }
 
   it('says "Faltam 2 insumos sem medição" and creates the late count from "Contar os que faltaram" (case 08)', async () => {
     vi.spyOn(stockCountService, 'createLateCount').mockResolvedValue(LATE)
@@ -369,9 +376,10 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
     expect(wrapper!.get('[data-part="closing-status"]').text()).toContain('Faltam 2 insumos sem medição')
     button('Contar os que faltaram')!.trigger('click')
     await flushPromises()
+    await typeName('Tardia — sexta')
     dialogButton('Criar contagem tardia').click()
     await flushPromises()
-    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
+    expect(stockCountService.createLateCount).toHaveBeenCalledWith(COMPLETED.id, { name: 'Tardia — sexta', responsible_id: '99999999-9999-4999-8999-999999999999', modality: 'blind', start: false })
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
   })
 
@@ -396,6 +404,7 @@ describe('ResultView · the closing and its late count (Stock-Count 32 §10.4)',
     await mountView(CLOSING)
     button('Contar os que faltaram')!.trigger('click')
     await flushPromises()
+    await typeName('Tardia')
     dialogButton('Criar contagem tardia').click()
     await flushPromises()
     expect(dialog().textContent).toContain('Sal grosso')

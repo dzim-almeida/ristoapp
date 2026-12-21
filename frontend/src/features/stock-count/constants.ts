@@ -1,6 +1,6 @@
 import type { BadgeTone, SelectOption } from '@/shared/components'
 
-import type { SelectionBody } from './schemas/ad-hoc-form.schema'
+import type { SelectionBody } from './schemas/new-count-form.schema'
 import type { RingTone } from './utils/cmv'
 import type {
   AccuracyBand,
@@ -27,7 +27,7 @@ import type {
 /** The module (menu, breadcrumb); it opens the overview. */
 export const STOCK_COUNT_ROUTE_NAME = 'contagem'
 export const OVERVIEW_ROUTE_NAME = 'contagem-visao-geral'
-export const AD_HOC_ROUTE_NAME = 'contagem-avulsa'
+export const NEW_COUNT_ROUTE_NAME = 'contagem-nova'
 export const EXECUTION_ROUTE_NAME = 'contagem-execucao'
 export const MEASURE_ROUTE_NAME = 'contagem-medicao'
 export const REVIEW_ROUTE_NAME = 'contagem-conferencia'
@@ -48,6 +48,8 @@ export const LOTS_ROUTE_NAME = 'producao-lotes'
 // --- lists --------------------------------------------------------------------------------------
 
 export const PAGE_SIZE = 20
+/** The name of a count: 1 to 80 characters (decision 188). */
+export const COUNT_NAME_MAX = 80
 /** The add items dialog reads one page of up to 100 items (§9.4). */
 export const ITEM_SEARCH_SIZE = 100
 export const ITEM_SEARCH_MIN = 2
@@ -82,10 +84,9 @@ export const stockCountKeys = {
   all: ['stock-count'] as const,
   overview: ['stock-count', 'overview'] as const,
   executions: (query: ExecutionsQuery) => ['stock-count', 'executions', 'list', query] as const,
-  groupOptions: ['stock-count', 'groups', 'options'] as const,
+  itemGroupOptions: ['stock-count', 'item-groups', 'options'] as const,
   responsibles: ['stock-count', 'responsibles'] as const,
   itemSearch: (query: ItemSearch) => ['stock-count', 'items', 'search', query] as const,
-  categoryOptions: ['stock-count', 'categories', 'options'] as const,
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
   allItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'all-items'] as const,
@@ -156,7 +157,7 @@ export const ITEM_TYPE_OPTIONS: SelectOption[] = [
 /** The role of a member beside his name in the selectors of responsible (Stock-Count 54, Revisão 1). */
 export const RESPONSIBLE_ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }
 
-// --- ad hoc counts (Stock-Count 09) ---
+// --- the new count (Stock-Count 09 and 55) ---
 
 export const MODALITY_LABELS: Record<Modality, string> = { blind: 'Cega', open: 'Aberta' }
 

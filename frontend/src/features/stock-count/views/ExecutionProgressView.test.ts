@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, executionItem, GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../test-support/fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionItem, ITEM_GROUP_OPTIONS, NOW, page, PENDING_ITEM, RESPONSIBLES, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -278,7 +278,7 @@ describe('ExecutionProgressView on a phone (Stock-Count 13)', () => {
     // Stock-Count 19 · case 17
     vi.mocked(stockCountService.listAllExecutionItems).mockResolvedValue([
       executionItem(),
-      { ...SEMI_ITEM, labels_read: 3, pots_weighed: 1, groups: [{ id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }] },
+      { ...SEMI_ITEM, labels_read: 3, pots_weighed: 1, groups: [{ id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }] },
     ])
     await mountView(MINE)
 

@@ -5,11 +5,11 @@ import type { NavigationGuard, RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/features/auth/store'
 
 import {
-  AD_HOC_ROUTE_NAME,
   CMV_ROUTE_NAME,
   CYCLE_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
+  NEW_COUNT_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   REPORT_ROUTE_NAME,
   RESULT_ROUTE_NAME,
@@ -37,7 +37,7 @@ export const stockCountRoutes: RouteRecordRaw[] = [
     children: [
       { path: '', name: OVERVIEW_ROUTE_NAME, component: () => import('./views/StockCountView.vue') },
       // Static titles: the breadcrumb reads only meta.title (Stock-Count 07 D2)
-      { path: 'avulsa', name: AD_HOC_ROUTE_NAME, component: () => import('./views/AdHocView.vue'), meta: { title: 'Contagem Avulsa' } },
+      { path: 'nova', name: NEW_COUNT_ROUTE_NAME, component: () => import('./views/NewCountView.vue'), meta: { title: 'Nova Contagem' } },
       // Progress and measurement (Stock-Count 10): admin and stockist; who measures is the API's rule
       {
         path: 'execucoes/:executionId',

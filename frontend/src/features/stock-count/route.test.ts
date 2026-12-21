@@ -7,9 +7,9 @@ import { useAuthStore } from '@/features/auth/store'
 import type { Role } from '@/features/auth/types'
 
 import {
-  AD_HOC_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
+  NEW_COUNT_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   RESULT_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
@@ -58,8 +58,8 @@ describe('stock-count route', () => {
     expect(requireAdmin(to, from, () => {})).toEqual({ name: OVERVIEW_ROUTE_NAME })
   })
 
-  it('has no routine or group screens, and opens the ad hoc count to both roles', () => {
-    // Stock-Count 54 · case 17
+  it('has no routine or group screens, and opens the new count to both roles', () => {
+    // Stock-Count 54 · case 17, Stock-Count 55 · case 35
     const children = stockCountRoutes[0]!.children!
     const names = children.map((child) => child.name)
     const route = (name: string) => children.find((child) => child.name === name)!
@@ -67,8 +67,9 @@ describe('stock-count route', () => {
     for (const removed of ['contagem-grupos', 'contagem-grupo-novo', 'contagem-grupo-editar', 'contagem-rotina-nova', 'contagem-rotina', 'contagem-rotina-editar']) {
       expect(names).not.toContain(removed)
     }
-    expect(route(AD_HOC_ROUTE_NAME)).toMatchObject({ path: 'avulsa', meta: { title: 'Contagem Avulsa' } })
-    expect(route(AD_HOC_ROUTE_NAME).beforeEnter).toBeUndefined()
+    expect(route(NEW_COUNT_ROUTE_NAME)).toMatchObject({ path: 'nova', meta: { title: 'Nova Contagem' } })
+    expect(names).not.toContain('contagem-avulsa')
+    expect(route(NEW_COUNT_ROUTE_NAME).beforeEnter).toBeUndefined()
   })
 
   it('opens the progress and the measurement to both roles', () => {

@@ -1,6 +1,6 @@
 // Bodies and query parameters of the /stock-count requests: only the filters in use are sent.
 import { ITEM_SEARCH_SIZE, PAGE_SIZE } from '@/features/stock-count/constants'
-import type { SelectionBody } from '@/features/stock-count/schemas/ad-hoc-form.schema'
+import type { SelectionBody } from '@/features/stock-count/schemas/new-count-form.schema'
 import type {
   ExecutionsQuery,
   ItemSearch,
@@ -16,9 +16,12 @@ export type CountLabelBody = ({ code: string } | { lot_id: string; portion_numbe
 
 /** POST /executions: the selection and who counts; null fields are the caller's defaults. */
 export interface CreateExecutionBody extends SelectionBody {
+  name: string
   responsible_id: string | null
   modality: 'blind' | 'open' | null
   instructions: string | null
+  /** The cards whose responsible is not the count's (decision 199); left out when there is none. */
+  cards?: { item_group_id: string; responsible_id: string }[]
   start: boolean
 }
 

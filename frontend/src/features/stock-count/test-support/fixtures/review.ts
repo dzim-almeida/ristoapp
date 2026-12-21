@@ -10,7 +10,7 @@ import type {
   ResultSummary,
   Round,
 } from '@/features/stock-count/types'
-import { GROUP_OPTIONS } from './overview'
+import { ITEM_GROUP_OPTIONS } from './overview'
 import { executionItem } from './executions'
 
 export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
@@ -18,7 +18,7 @@ export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
     id: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
     position: 1,
     item: { id: 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'Cerveja Long Neck 355 ml', sku: 'BEB-001', category: 'Bebidas', kind: 'raw', unit: 'un' },
-    groups: [{ id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
+    groups: [{ id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
     expected: '48.000',
     physical: '41.000',
     difference: '-7.000',
@@ -203,7 +203,7 @@ export const SEMI_ITEM = executionItem({
   },
   status: 'counted',
   version: 2,
-  groups: [{ id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }],
+  groups: [{ id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos' }],
   measurements: [],
   total: null,
   labels_read: 2,

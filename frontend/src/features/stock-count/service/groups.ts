@@ -1,9 +1,9 @@
-// Item and category options for the selection of a count (Stock-Count 08).
+// Item and item group options for the selection of a count (Stock-Count 08 and 55).
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
-import { categoryOptionSchema, itemOptionSchema } from '@/features/stock-count/schemas/item-option.schema'
+import { itemGroupOptionSchema, itemOptionSchema } from '@/features/stock-count/schemas/item-option.schema'
 import type {
-  CategoryOption,
+  ItemGroupOption,
   ItemOption,
   ItemSearch,
   Paginated,
@@ -11,7 +11,7 @@ import type {
 import { toItemSearchParams } from './requests'
 
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
-const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
+const itemGroupOptionsEnvelope = successEnvelope(itemGroupOptionSchema.array())
 
 export const groupsService = {
   /** Active items for the add items dialog: one page of up to 100 (§9.4). */
@@ -21,8 +21,9 @@ export const groupsService = {
     return { data: parsed.data, meta: parsed.meta }
   },
 
-  async listCategoryOptions(): Promise<CategoryOption[]> {
-    const { data } = await http.get<unknown>('/inventory/categories/options')
-    return categoryOptionsEnvelope.parse(data).data
+  /** The item groups of the company, by name (GET /inventory/groups/options; remodeling decision 186). */
+  async listItemGroupOptions(): Promise<ItemGroupOption[]> {
+    const { data } = await http.get<unknown>('/inventory/groups/options')
+    return itemGroupOptionsEnvelope.parse(data).data
   },
 }

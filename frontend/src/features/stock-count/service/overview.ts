@@ -1,13 +1,12 @@
-// Visão Geral: indicators, the executions list, group options and responsibles (Stock-Count 07).
+// Visão Geral: indicators, the executions list and responsibles (Stock-Count 07).
 import { http } from '@/shared/api/client'
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 import { PAGE_SIZE } from '@/features/stock-count/constants'
 import { executionListSchema } from '@/features/stock-count/schemas/execution.schema'
-import { groupOptionSchema, overviewSchema, responsibleSchema } from '@/features/stock-count/schemas/overview.schema'
+import { overviewSchema, responsibleSchema } from '@/features/stock-count/schemas/overview.schema'
 import type {
   ExecutionListEntry,
   ExecutionsQuery,
-  GroupOption,
   Overview,
   Paginated,
   Responsible,
@@ -16,7 +15,6 @@ import { toExecutionParams } from './requests'
 
 const overviewEnvelope = successEnvelope(overviewSchema)
 const executionsEnvelope = paginatedEnvelope(executionListSchema)
-const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
 const responsiblesEnvelope = successEnvelope(responsibleSchema.array())
 
 export const overviewService = {
@@ -29,11 +27,6 @@ export const overviewService = {
     const { data } = await http.get<unknown>('/stock-count/executions', { params: toExecutionParams(query, pageSize) })
     const parsed = executionsEnvelope.parse(data)
     return { data: parsed.data, meta: parsed.meta }
-  },
-
-  async listGroupOptions(): Promise<GroupOption[]> {
-    const { data } = await http.get<unknown>('/stock-count/groups/options')
-    return groupOptionsEnvelope.parse(data).data
   },
 
   /** Admin only (Stock-Count 03 D9): the stockist would get 403. */

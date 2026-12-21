@@ -7,11 +7,11 @@ import type {
   modalitySchema,
 } from './schemas/common.schema'
 import type { executionListSchema } from './schemas/execution.schema'
-import type { categoryOptionSchema, itemOptionSchema } from './schemas/item-option.schema'
-import type { groupOptionSchema, overviewSchema, responsibleSchema } from './schemas/overview.schema'
+import type { itemGroupOptionSchema, itemOptionSchema } from './schemas/item-option.schema'
+import type { overviewSchema, responsibleSchema } from './schemas/overview.schema'
 import type { executionSchema } from './schemas/execution-detail.schema'
 import type { selectionPreviewSchema } from './schemas/preview.schema'
-import type { adHocFormSchema } from './schemas/ad-hoc-form.schema'
+import type { newCountFormSchema } from './schemas/new-count-form.schema'
 import type { causeCodeSchema, itemLotSchema, resultItemSchema, resultSummarySchema } from './schemas/result.schema'
 import type { roundSchema } from './schemas/round.schema'
 import type { eventSchema } from './schemas/event.schema'
@@ -32,14 +32,13 @@ export type ExecutionOrigin = z.infer<typeof executionOriginSchema>
 export type ExecutionScope = z.infer<typeof executionScopeSchema>
 
 export type Overview = z.infer<typeof overviewSchema>
-export type GroupOption = z.infer<typeof groupOptionSchema>
 export type Responsible = z.infer<typeof responsibleSchema>
 export type ExecutionListEntry = z.infer<typeof executionListSchema>
 export type Execution = z.infer<typeof executionSchema>
 export type SelectionPreview = z.infer<typeof selectionPreviewSchema>
-export type AdHocFormValues = z.input<typeof adHocFormSchema>
+export type NewCountFormValues = z.input<typeof newCountFormSchema>
 export type ItemOption = z.infer<typeof itemOptionSchema>
-export type CategoryOption = z.infer<typeof categoryOptionSchema>
+export type ItemGroupOption = z.infer<typeof itemGroupOptionSchema>
 /** "Tipo" of the add items dialog (§9.4). */
 export type ItemTypeFilter = 'raw' | 'resale' | 'semi_prepared'
 

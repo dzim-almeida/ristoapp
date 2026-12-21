@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 
-import { EXECUTIONS, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, page } from '../test-support/fixtures'
+import { EXECUTIONS, OVERVIEW, RESPONSIBLES, page } from '../test-support/fixtures'
 import { executionListSchema } from './execution.schema'
-import { groupOptionSchema, overviewSchema, responsibleSchema } from './overview.schema'
+import { overviewSchema, responsibleSchema } from './overview.schema'
 
 const envelope = <T>(data: T) => ({ success: true, data })
 
@@ -13,7 +13,6 @@ describe('stock-count schemas', () => {
     // Stock-Count 07 · case 03
     expect(successEnvelope(overviewSchema).parse(envelope(OVERVIEW)).data).toEqual(OVERVIEW)
     expect(paginatedEnvelope(executionListSchema).parse({ success: true, ...page(EXECUTIONS) }).data).toHaveLength(6)
-    expect(successEnvelope(groupOptionSchema.array()).parse(envelope(GROUP_OPTIONS)).data).toHaveLength(2)
     expect(successEnvelope(responsibleSchema.array()).parse(envelope(RESPONSIBLES)).data).toHaveLength(4)
   })
 

@@ -52,7 +52,9 @@ const options = computed<SelectOption[]>(() =>
             @update:model-value="responsibleId = $event as string | null"
           />
         </BaseField>
-        <p class="text-xs text-text-muted">Só o admin escolhe. O estoquista cria a contagem para si.</p>
+        <p data-part="responsible-help" class="text-xs text-text-muted">
+          {{ locked ? 'O estoquista cria a contagem para si.' : 'Inicia a contagem e fica com os cartões sem outra escolha. O cozinheiro só pode ser responsável de cartão.' }}
+        </p>
       </div>
       <!-- The whole width: two option cards side by side (Stock-Count 14 §6.7) -->
       <div class="flex flex-col gap-1.5 md:col-span-2" data-field="modality">

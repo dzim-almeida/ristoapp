@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 54](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (Visão Geral, `useResponsibles` com `withCooks`, rótulos dos papéis); [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` na criação, na corretiva e na tardia); [Stock-Count 52](./completed/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopos `all`, `item_groups` e `items`, `cards`, prévia com o responsável); [Stock-Count 53](./completed/SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (`/responsibles` com cozinheiros) |
+| Dependências | [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (Visão Geral, `useResponsibles` com `withCooks`, rótulos dos papéis); [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` na criação, na corretiva e na tardia); [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopos `all`, `item_groups` e `items`, `cards`, prévia com o responsável); [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (`/responsibles` com cozinheiros) |
 | Bloqueia     | Stock-Count 56 (progresso por cartão) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **188**, **189**, **198**, **199**, **202** (mensagens de limitação, decisão 8), D4 e D8; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.5; [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (cartões Completa · Parcial e aviso da completa, que continuam). **Sem frame:** design dispensado (decisão 203) |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **188**, **189**, **198**, **199**, **202** (mensagens de limitação, decisão 8), D4 e D8; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.5; [Stock-Count 37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (cartões Completa · Parcial e aviso da completa, que continuam). **Sem frame:** design dispensado (decisão 203) |
+
+> **Revisão 2 (2026-12-21) — notas da implementação:** (a) `SelectionSummary` ganhou a prop `chosenGroups` (id e nome dos grupos escolhidos): sem ela a nota "Sem insumo para contar, fica de fora" não saberia quais grupos o usuário marcou. (b) `executionScopeSchema` ganhou `item_groups` e o `ExecutionHeaderCard` o rótulo "Grupos de insumo" para esse escopo. (c) O fixture `GROUP_OPTIONS` virou `ITEM_GROUP_OPTIONS` (três grupos de insumo, o terceiro "Carnes e Aves"), e o `CATEGORIES` fica só para os itens do fixture de busca. (d) Caso 20: a busca do teste é "car" ("Carnes e Aves"), porque o fixture não tem "Laticínios". (e) `CountSettingsFields` marca o texto de ajuda com `data-part="responsible-help"`; `CardResponsiblesSection` usa o valor `null` da opção "Mesmo da contagem" do `BaseSelect`. (f) As stories de `NewCountView` foram reescritas (`Grupos`, `Completa`, `GrandeDemais`, `Insumos`, `Estoquista`, `Tablet`, `Celular`). (g) Verificação no navegador: não feita nesta spec, fica para o fim da série.
 
 ---
 
@@ -353,7 +355,7 @@ defineProps<{
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (a avulsa virou "Nova Contagem"), [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (abas da Parcial), [Stock-Count 12](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) (nome na corretiva) e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (nome na tardia).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (a avulsa virou "Nova Contagem"), [Stock-Count 37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (abas da Parcial), [Stock-Count 12](./SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) (nome na corretiva) e [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (nome na tardia).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|
@@ -371,13 +373,13 @@ defineProps<{
 
 ## 11. Critérios de aceite
 
-- [ ] `/contagem/nova` abre a "Nova Contagem" para admin e estoquista; `/contagem/avulsa` não existe (caso 35).
-- [ ] Nome obrigatório de 1 a 80 na "Nova Contagem", na corretiva e na tardia, e enviado no corpo (casos 01, 02, 15, 16, 26, 30 a 33).
-- [ ] Parcial por grupos de insumo e por insumos; sem categorias nem grupos de contagem (casos 03 a 05, 20 a 22).
-- [ ] Cartões da prévia com o responsável; o admin escolhe; o corpo manda só os cartões diferentes; o estoquista vê "Você" (casos 06 a 11, 17 a 19, 27).
-- [ ] As mensagens da §8.7 (casos 12 a 14, 28, 29).
-- [ ] Nenhum arquivo importa `useGroupOptions`, `useCategoryOptions`, `GroupOption` ou `AD_HOC_ROUTE_NAME`.
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- [x] `/contagem/nova` abre a "Nova Contagem" para admin e estoquista; `/contagem/avulsa` não existe (caso 35).
+- [x] Nome obrigatório de 1 a 80 na "Nova Contagem", na corretiva e na tardia, e enviado no corpo (casos 01, 02, 15, 16, 26, 30 a 33).
+- [x] Parcial por grupos de insumo e por insumos; sem categorias nem grupos de contagem (casos 03 a 05, 20 a 22).
+- [x] Cartões da prévia com o responsável; o admin escolhe; o corpo manda só os cartões diferentes; o estoquista vê "Você" (casos 06 a 11, 17 a 19, 27).
+- [x] As mensagens da §8.7 (casos 12 a 14, 28, 29).
+- [x] Nenhum arquivo importa `useGroupOptions`, `useCategoryOptions`, `GroupOption` ou `AD_HOC_ROUTE_NAME`.
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
 - [ ] Verificação no navegador (skill `verify`) ao fim da série: criar completa e parcial por grupo, com um cartão para um cozinheiro.
 
 ## 12. Casos de teste

@@ -2,7 +2,7 @@
 // the executions of its list and a page (Stock-Count 07 and 54).
 import type {
   ExecutionListEntry,
-  GroupOption,
+  ItemGroupOption,
   Overview,
   Paginated,
   Responsible,
@@ -23,9 +23,11 @@ export const OVERVIEW: Overview = {
   last_complete_count_at: '2026-11-29T22:48:00Z',
 }
 
-export const GROUP_OPTIONS: GroupOption[] = [
-  { id: '4e5f6071-8293-4d0e-9f2a-3b4c5d6e7f80', name: 'Insumos Secos e Grãos', description: 'Farinhas e grãos', item_count: 18 },
-  { id: '5f607182-93a4-4e1f-8a3b-4c5d6e7f8091', name: 'Bebidas do Salão', description: null, item_count: 15 },
+/** The item groups of the company (GET /inventory/groups/options): the cards of the counts (Stock-Count 55). */
+export const ITEM_GROUP_OPTIONS: ItemGroupOption[] = [
+  { id: '4e5f6071-8293-4d0e-9f2a-3b4c5d6e7f80', name: 'Insumos Secos e Grãos', is_system: false },
+  { id: '5f607182-93a4-4e1f-8a3b-4c5d6e7f8091', name: 'Bebidas do Salão', is_system: false },
+  { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Carnes e Aves', is_system: false },
 ]
 
 export const RESPONSIBLES: Responsible[] = [

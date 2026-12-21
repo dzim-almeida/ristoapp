@@ -5,7 +5,7 @@ import type {
   ExecutionItem,
   SelectionPreview,
 } from '@/features/stock-count/types'
-import { GROUP_OPTIONS, execution } from './overview'
+import { CARLA, ITEM_GROUP_OPTIONS, execution } from './overview'
 
 export function executionDetail(overrides: Partial<Execution> = {}): Execution {
   return {
@@ -29,11 +29,12 @@ export const SELECTION_PREVIEW: SelectionPreview = {
   item_count: 38,
   skipped_inactive: 2,
   groups: [
-    { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', item_count: 18 },
-    { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', item_count: 15 },
-    { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Carnes e Aves', item_count: 8 },
+    { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', item_count: 18, responsible: CARLA },
+    { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', item_count: 15, responsible: CARLA },
+    { id: ITEM_GROUP_OPTIONS[2]!.id, name: 'Carnes e Aves', item_count: 8, responsible: CARLA },
   ],
   too_large: false,
+  closing: false,
 }
 
 // --- progress and measurement (Stock-Count 10) -----------------------------------------------------
@@ -57,7 +58,7 @@ export function executionItem(overrides: Partial<ExecutionItem> = {}): Execution
     },
     status: 'counted',
     version: 3,
-    groups: [{ id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
+    groups: [{ id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão' }],
     measurements: [
       {
         id: '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60',
@@ -118,8 +119,8 @@ export function executionInProgress(overrides: Partial<Execution> = {}): Executi
     instructions: 'Contar primeiro a geladeira do salão.',
     last_saved_at: '2026-11-24T10:48:00Z',
     groups: [
-      { id: GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', position: 1, total: 6, counted: 4, excluded: 1 },
-      { id: GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', position: 2, total: 6, counted: 2, excluded: 0 },
+      { id: ITEM_GROUP_OPTIONS[0]!.id, name: 'Insumos Secos e Grãos', position: 1, total: 6, counted: 4, excluded: 1 },
+      { id: ITEM_GROUP_OPTIONS[1]!.id, name: 'Bebidas do Salão', position: 2, total: 6, counted: 2, excluded: 0 },
       { id: '3c4d5e6f-7081-4293-a4b5-c6d7e8f9a0b1', name: 'Descartáveis', position: 3, total: 4, counted: 0, excluded: 0 },
     ],
     overlaps: [{ execution: { id: '6b7c8d9e-0f1a-4b2c-8d3e-4f5a6b7c8d9e', code: 'CT-0030' }, item_count: 2 }],

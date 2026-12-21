@@ -12,14 +12,6 @@ export const overviewSchema = z.object({
   last_complete_count_at: instantSchema.nullable(),
 })
 
-/** GroupOptionOut (Stock-Count 02): the "Todos os grupos" filter. */
-export const groupOptionSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  description: z.string().nullable(),
-  item_count: z.number().int(),
-})
-
 /** ResponsibleOut (Stock-Count 53 §5): the cook is a card responsible only (remodeling decision 189). */
 export const responsibleSchema = z.object({
   id: z.uuid(),

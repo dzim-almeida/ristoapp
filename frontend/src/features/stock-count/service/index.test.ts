@@ -7,7 +7,7 @@ import { configureSession } from '@/shared/api/session'
 import {
   CATEGORIES,
   EXECUTIONS,
-  GROUP_OPTIONS,
+  ITEM_GROUP_OPTIONS,
   ITEM_OPTIONS,
   MARCOS,
   OVERVIEW,
@@ -69,13 +69,11 @@ describe('stockCountService', () => {
     expect(result.data).toHaveLength(6)
   })
 
-  it('reads the overview and the options of the filters', async () => {
+  it('reads the overview and the responsibles', async () => {
     mock.onGet('/stock-count/overview').reply(200, { success: true, data: OVERVIEW })
-    mock.onGet('/stock-count/groups/options').reply(200, { success: true, data: GROUP_OPTIONS })
     mock.onGet('/stock-count/responsibles').reply(200, { success: true, data: RESPONSIBLES })
 
     expect(await stockCountService.getOverview()).toEqual(OVERVIEW)
-    expect(await stockCountService.listGroupOptions()).toEqual(GROUP_OPTIONS)
     expect(await stockCountService.listResponsibles()).toEqual(RESPONSIBLES)
   })
 
@@ -117,10 +115,11 @@ describe('stockCountService, the options of the selection (Stock-Count 08)', () 
     })
   })
 
-  it('reads the category options', async () => {
-    mock.onGet('/inventory/categories/options').reply(200, { success: true, data: CATEGORIES })
+  it('reads the item group options', async () => {
+    // Stock-Count 55 · case 34
+    mock.onGet('/inventory/groups/options').reply(200, { success: true, data: ITEM_GROUP_OPTIONS })
 
-    expect(await stockCountService.listCategoryOptions()).toEqual(CATEGORIES)
+    expect(await stockCountService.listItemGroupOptions()).toEqual(ITEM_GROUP_OPTIONS)
   })
 })
 
@@ -136,17 +135,17 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     mock.restore()
   })
 
-  it('previews and creates an ad hoc count', async () => {
+  it('previews and creates a named count', async () => {
     // Stock-Count 09 · case 04
     mock.onPost('/stock-count/executions/preview').reply(200, { success: true, data: SELECTION_PREVIEW })
     mock.onPost('/stock-count/executions').reply(201, { success: true, data: executionDetail({ status: 'draft' }) })
 
-    const preview = await stockCountService.previewSelection({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id] })
-    await stockCountService.createExecution({ scope: 'all', responsible_id: null, modality: 'open', instructions: null, start: true })
+    const preview = await stockCountService.previewSelection({ scope: 'item_groups', item_group_ids: [ITEM_GROUP_OPTIONS[0]!.id] })
+    await stockCountService.createExecution({ scope: 'all', name: 'Câmara fria', responsible_id: null, modality: 'open', instructions: null, start: true })
 
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id] })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ scope: 'item_groups', item_group_ids: [ITEM_GROUP_OPTIONS[0]!.id] })
     // The caller is the default responsible: null is not sent
-    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ scope: 'all', modality: 'open', instructions: null, start: true })
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ scope: 'all', name: 'Câmara fria', modality: 'open', instructions: null, start: true })
     expect(preview.item_count).toBe(38)
   })
 
@@ -160,7 +159,7 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
       mock.onPost(`/stock-count/executions/${id}/${action}`).reply(200, { success: true, data: executionInProgress() })
     }
 
-    await stockCountService.listExecutionItems(id, { groupId: GROUP_OPTIONS[0]!.id, status: 'pending', search: ' cerv ', page: 2, pageSize: 50 })
+    await stockCountService.listExecutionItems(id, { groupId: ITEM_GROUP_OPTIONS[0]!.id, status: 'pending', search: ' cerv ', page: 2, pageSize: 50 })
     await stockCountService.listExecutionItems(id, { groupId: null, status: null, search: '', page: 1, pageSize: 6 })
     const saved = await stockCountService.saveMeasurements(id, item.id, { version: 3, measurements: [{ quantity: '2', unit: 'un' }] })
     await stockCountService.startExecution(id)
@@ -168,7 +167,7 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     await stockCountService.assignExecution(id, MARCOS.id)
     await stockCountService.cancelExecution(id, 'Contagem aberta por engano.')
 
-    expect(mock.history.get[0]!.params).toEqual({ group_id: GROUP_OPTIONS[0]!.id, status: 'pending', search: 'cerv', page: 2, page_size: 50 })
+    expect(mock.history.get[0]!.params).toEqual({ group_id: ITEM_GROUP_OPTIONS[0]!.id, status: 'pending', search: 'cerv', page: 2, page_size: 50 })
     expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 6 })
     expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ version: 3, measurements: [{ quantity: '2', unit: 'un' }] })
     expect(saved.version).toBe(4)
@@ -191,7 +190,7 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     mock.onPost(`/stock-count/executions/${id}/items/${itemId}/recount`).reply(200, { success: true, data: executionItem() })
     mock.onPost(`/stock-count/executions/${id}/validate`).reply(200, { success: true, data: executionInProgress({ status: 'completed' }) })
 
-    await stockCountService.getResult(id, { search: ' vodka ', groupId: GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2 })
+    await stockCountService.getResult(id, { search: ' vodka ', groupId: ITEM_GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2 })
     await stockCountService.getResult(id, { search: '', groupId: null, divergence: 'all', page: 1 })
     await stockCountService.excludeItem(id, itemId, { version: 3, reason: 'Garrafa quebrada.' })
     await stockCountService.requestRecount(id, itemId, { version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
@@ -207,7 +206,7 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     }
     await stockCountService.validateExecution(id, body)
 
-    expect(mock.history.get[0]!.params).toEqual({ search: 'vodka', group_id: GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2, page_size: 20 })
+    expect(mock.history.get[0]!.params).toEqual({ search: 'vodka', group_id: ITEM_GROUP_OPTIONS[1]!.id, divergence: 'shortage', page: 2, page_size: 20 })
     expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
     expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ version: 3, reason: 'Garrafa quebrada.' })
     expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ version: 3, reason: 'Diferença grande demais.', responsible_id: MARCOS.id })
@@ -237,20 +236,20 @@ describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
     mock.onPost(`/stock-count/executions/${id}/corrections`).reply(201, { success: true, data: executionInProgress({ origin: 'correction', status: 'draft' }) })
 
     await stockCountService.listExecutionEvents(id)
-    await stockCountService.createCorrection(id, { item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
+    await stockCountService.createCorrection(id, { name: 'Correção', item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
 
     expect(mock.history.get[0]!.params).toEqual({ page: 1, page_size: 50 })
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ name: 'Correção', item_ids: [RESULT_ITEMS[0]!.id], modality: 'blind', instructions: null, start: false })
   })
 
   it('creates a late count of a closing with its responsible, modality and start (Stock-Count 32 §9)', async () => {
     const closing = executionDetail({ kind: 'closing' }).id
     mock.onPost(`/stock-count/executions/${closing}/late-counts`).reply(201, { success: true, data: executionDetail({ kind: 'late' }) })
 
-    const created = await stockCountService.createLateCount(closing, { modality: 'blind', start: false })
+    const created = await stockCountService.createLateCount(closing, { name: 'Tardia', modality: 'blind', start: false })
 
     expect(created.kind).toBe('late')
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ modality: 'blind', start: false })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ name: 'Tardia', modality: 'blind', start: false })
   })
 
   it('reads and removes the labels of the count, reads the pendings and restarts a measurement', async () => {

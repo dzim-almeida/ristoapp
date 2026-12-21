@@ -108,7 +108,7 @@ const correctOpen = ref(initialAction === 'correct')
 const allItems = useResultItems(executionId, 'all', correctOpen)
 const responsibles = useResponsibles(isAdmin)
 const correcting = useCreateCorrection()
-async function correct(values: { itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string }): Promise<void> {
+async function correct(values: { name: string; itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string }): Promise<void> {
   if (await correcting.create(executionId.value, values)) correctOpen.value = false
 }
 

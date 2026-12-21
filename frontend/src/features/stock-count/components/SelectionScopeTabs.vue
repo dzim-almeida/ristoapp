@@ -2,21 +2,20 @@
 import { Layers, Search, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
-import { BaseBadge, BaseCheckbox, BaseIconButton, BaseIconTile, BaseInput, BaseSegmentedControl, BaseSkeleton } from '@/shared/components'
+import { BaseCheckbox, BaseIconButton, BaseIconTile, BaseInput, BaseSegmentedControl, BaseSkeleton } from '@/shared/components'
 
 import CompleteCountNotice from './CompleteCountNotice.vue'
 import CountKindCards, { type CountKind } from './CountKindCards.vue'
 import { useItemPicker } from '../composables/useItemPicker'
 import { usePhone, useTablet } from '../composables/useScreen'
-import type { AdHocFormOutput } from '../schemas/ad-hoc-form.schema'
-import type { CategoryOption, GroupOption, ItemOption, SelectionPreview } from '../types'
+import type { NewCountFormOutput } from '../schemas/new-count-form.schema'
+import type { ItemGroupOption, ItemOption, SelectionPreview } from '../types'
 
-type Scope = AdHocFormOutput['scope']
+type Scope = NewCountFormOutput['scope']
 
-const { scope, categories, groups, preview, loading = false, previewLoading = false, noCmvGroups = false } = defineProps<{
+const { scope, itemGroups, preview, loading = false, previewLoading = false, noCmvGroups = false } = defineProps<{
   scope: Scope
-  categories: CategoryOption[]
-  groups: GroupOption[]
+  itemGroups: ItemGroupOption[]
   preview: SelectionPreview | null
   loading?: boolean
   /** The preview of the complete count is being calculated. */
@@ -27,27 +26,24 @@ const { scope, categories, groups, preview, loading = false, previewLoading = fa
   error?: string
 }>()
 
-const categoryIds = defineModel<string[]>('categoryIds', { required: true })
-const groupIds = defineModel<string[]>('groupIds', { required: true })
+const itemGroupIds = defineModel<string[]>('itemGroupIds', { required: true })
 /** The chosen items, with their names for the list; the form keeps their ids. */
 const items = defineModel<{ id: string; name: string }[]>('items', { required: true })
 const emit = defineEmits<{ 'update:scope': [scope: Scope] }>()
 
-// "Completa" is the scope `all`; "Parcial" holds the other three (Stock-Count 37 §8.3)
+// "Completa" is the scope `all`; "Parcial" holds the other two (Stock-Count 55 §8.3)
 const PARTIAL_SCOPES = [
+  { value: 'item_groups', label: 'Grupos de insumo' },
   { value: 'items', label: 'Insumos' },
-  { value: 'categories', label: 'Categorias' },
-  { value: 'groups', label: 'Grupos' },
 ]
 const HELP: Record<Exclude<Scope, 'all'>, string> = {
-  items: 'Busque e escolha os insumos ativos que entram na contagem.',
-  categories: 'Selecione uma ou mais categorias. Entram os insumos ativos de cada uma.',
-  groups: 'Selecione um ou mais grupos de contagem ativos.',
+  item_groups: 'Entram todos os insumos de cada grupo escolhido, contem ou não no CMV.',
+  items: 'Busque e escolha os insumos que entram na contagem.',
 }
 
 const kind = computed<CountKind>(() => (scope === 'all' ? 'complete' : 'partial'))
 // Back to "Parcial" it keeps the tab of the last time on this screen
-const lastPartial = ref<Exclude<Scope, 'all'>>('items')
+const lastPartial = ref<Exclude<Scope, 'all'>>('item_groups')
 watch(
   () => scope,
   (current) => {
@@ -59,19 +55,19 @@ function chooseKind(next: CountKind): void {
   if (next !== kind.value) emit('update:scope', next === 'complete' ? 'all' : lastPartial.value)
 }
 
-// On phones the three tabs of "Parcial" share one row, all visible (Stock-Count 13: the scrolling row hid some)
+// On phones the tabs of "Parcial" share one row, all visible (Stock-Count 13: the scrolling row hid some)
 const phone = usePhone()
 const tablet = useTablet()
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`
 const toggle = (list: string[], id: string, value: boolean) => (value ? [...list, id] : list.filter((entry) => entry !== id))
 
-// Groups: every active group comes at once; the search runs here
+// Item groups: the whole list comes at once (11 at most); the search runs here
 const groupSearch = ref('')
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const shownGroups = computed(() => {
   const term = normalize(groupSearch.value.trim())
-  return term ? groups.filter((group) => normalize(group.name).includes(term)) : groups
+  return term ? itemGroups.filter((group) => normalize(group.name).includes(term)) : itemGroups
 })
 
 // Items: the search of GET /inventory/items, as the add items dialog of the groups
@@ -82,11 +78,6 @@ function toggleItem(item: ItemOption, value: boolean): void {
   items.value = value ? [...items.value, { id: item.id, name: item.name }] : items.value.filter((entry) => entry.id !== item.id)
 }
 
-const total = computed(() => {
-  if (!preview) return null
-  if (scope === 'categories') return `${plural(preview.item_count, 'insumo', 'insumos')} em ${plural(categoryIds.value.length, 'categoria', 'categorias')}`
-  return null
-})
 </script>
 
 <template>
@@ -111,7 +102,7 @@ const total = computed(() => {
 
     <template v-else>
       <!-- Desktop: full width. Tablet: natural width, scrolling if it must (frame 20); max-w-none lifts the
-           cap of the control, which would cut the labels. Phone: three equal columns, labels wrapping
+           cap of the control, which would cut the labels. Phone: equal columns, labels wrapping
            (grid! overrides the flex of the control), all visible -->
       <div data-part="scope-tabs" :class="phone ? '' : '-mx-1 overflow-x-auto px-1 pb-1'">
         <BaseSegmentedControl
@@ -121,7 +112,7 @@ const total = computed(() => {
           tone="brand"
           :block="!tablet"
           :wrap="phone"
-          :class="phone ? 'grid! grid-cols-3' : tablet ? 'w-max max-w-none!' : ''"
+          :class="phone ? 'grid! grid-cols-2' : tablet ? 'w-max max-w-none!' : ''"
           @update:model-value="emit('update:scope', $event as Scope)"
         />
       </div>
@@ -133,17 +124,7 @@ const total = computed(() => {
       <BaseSkeleton v-for="n in 3" :key="n" width="w-2/3" height="h-5" />
     </div>
 
-    <template v-else-if="scope === 'categories'">
-      <ul class="flex flex-col gap-1" data-part="categories">
-        <li v-for="category in categories" :key="category.id" class="py-1">
-          <BaseCheckbox :model-value="categoryIds.includes(category.id)" @update:model-value="categoryIds = toggle(categoryIds, category.id, $event)">
-            {{ category.name }}
-          </BaseCheckbox>
-        </li>
-      </ul>
-    </template>
-
-    <template v-else-if="scope === 'groups'">
+    <template v-else-if="scope === 'item_groups'">
       <BaseInput
         v-model="groupSearch"
         type="search"
@@ -153,19 +134,16 @@ const total = computed(() => {
         clearable
         clear-label="Limpar busca"
       />
-      <ul v-if="shownGroups.length > 0" class="flex max-h-80 flex-col divide-y divide-divider overflow-y-auto rounded-xl border border-border">
-        <li v-for="group in shownGroups" :key="group.id" data-part="group-choice" class="flex items-center gap-3 px-3 py-2.5">
-          <BaseCheckbox
-            :model-value="groupIds.includes(group.id)"
-            class="min-w-0 flex-1"
-            @update:model-value="groupIds = toggle(groupIds, group.id, $event)"
-          >
+      <ul v-if="shownGroups.length > 0" class="flex max-h-80 flex-col divide-y divide-divider overflow-y-auto rounded-xl border border-border" data-part="item-groups">
+        <li v-for="group in shownGroups" :key="group.id" data-part="group-choice" class="px-3 py-2.5">
+          <BaseCheckbox :model-value="itemGroupIds.includes(group.id)" @update:model-value="itemGroupIds = toggle(itemGroupIds, group.id, $event)">
             <span class="font-medium text-text">{{ group.name }}</span>
           </BaseCheckbox>
-          <BaseBadge tone="neutral" shape="pill" size="sm">{{ plural(group.item_count, 'insumo', 'insumos') }}</BaseBadge>
         </li>
       </ul>
-      <p v-else class="py-4 text-center text-sm text-text-muted">Nenhum grupo ativo encontrado.</p>
+      <p v-else data-part="groups-empty" class="py-4 text-center text-sm text-text-muted">
+        {{ itemGroups.length === 0 ? 'Nenhum grupo de insumo cadastrado.' : 'Nenhum grupo encontrado.' }}
+      </p>
     </template>
 
     <template v-else-if="scope === 'items'">
@@ -199,6 +177,5 @@ const total = computed(() => {
     <p v-if="scope === 'items' && items.length > 0" data-part="scope-total" class="rounded-xl bg-surface-muted px-4 py-3 text-sm font-semibold text-text">
       {{ plural(items.length, 'insumo selecionado', 'insumos selecionados') }}
     </p>
-    <p v-else-if="total" data-part="scope-total" class="rounded-xl bg-surface-muted px-4 py-3 text-sm font-semibold text-text">{{ total }}</p>
   </section>
 </template>

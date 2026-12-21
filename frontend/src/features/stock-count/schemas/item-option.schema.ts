@@ -1,4 +1,4 @@
-// The item search of the add items dialog reads GET /inventory/items with a schema of its own, as
+// The item search and the item groups of the new count read GET /inventory/items with a schema of its own, as
 // the movements feature does (no import from the inventory feature, rule 3).
 import { z } from 'zod'
 
@@ -14,5 +14,5 @@ export const itemOptionSchema = z.object({
   is_active: z.boolean(),
 })
 
-/** GET /inventory/categories/options. */
-export const categoryOptionSchema = z.object({ id: z.uuid(), name: z.string() })
+/** GroupOptionOut of the inventory (Inventory 48): the item groups for the partial count (decision 186). */
+export const itemGroupOptionSchema = z.object({ id: z.uuid(), name: z.string(), is_system: z.boolean() })

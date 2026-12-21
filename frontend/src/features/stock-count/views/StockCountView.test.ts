@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW)
   vi.spyOn(stockCountService, 'getOverview').mockResolvedValue(OVERVIEW)
   vi.spyOn(stockCountService, 'listExecutions').mockImplementation(async () => page(EXECUTIONS, { total_items: 24, total_pages: 2 }))
-  vi.spyOn(stockCountService, 'listGroupOptions').mockResolvedValue([])
+  vi.spyOn(stockCountService, 'listItemGroupOptions').mockResolvedValue([])
   vi.spyOn(stockCountService, 'listResponsibles').mockResolvedValue(RESPONSIBLES)
 })
 
@@ -85,9 +85,14 @@ describe('StockCountView', () => {
     expect(wrapper!.get('[data-part="range"]').text()).toBe('Exibindo 1 a 6 de 24 contagens')
     expect(wrapper!.find('[data-part="responsible-filter"]').exists()).toBe(true)
     expect(stockCountService.listResponsibles).toHaveBeenCalled()
-    // The overview does not read the options of the groups any more
-    expect(stockCountService.listGroupOptions).not.toHaveBeenCalled()
+    // The overview does not read the item groups: only the new count screen does
+    expect(stockCountService.listItemGroupOptions).not.toHaveBeenCalled()
     expect('listRoutines' in stockCountService).toBe(false)
+
+    // Stock-Count 55: "Nova contagem" opens /contagem/nova
+    await wrapper!.findAll('[data-part="header-actions"] button').find((button) => button.text() === 'Nova contagem')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/contagem/nova')
   })
 
   it('shows the stockist only "Nova contagem", without the responsible filter nor the row menu', async () => {

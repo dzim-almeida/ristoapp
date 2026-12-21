@@ -34,6 +34,7 @@ const SCOPE_TEXTS: Record<Execution['scope'], string> = {
   categories: 'Por categorias',
   items: 'Insumos escolhidos',
   groups: 'Grupos escolhidos',
+  item_groups: 'Grupos de insumo',
   routine: '',
 }
 
