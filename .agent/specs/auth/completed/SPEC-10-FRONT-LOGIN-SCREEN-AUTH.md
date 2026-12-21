@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 05 (API de login), Spec 09 (sessão), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
-| Referência   | `.agent/docs/auth/figma/Login Administrativo (Light).svg` |
+| Referência   | Frame "Login Administrativo (Light)" do Figma. O SVG que ficava em `.agent/docs/auth/figma/` foi removido do repositório; ver [`figma/README.md`](../../../docs/auth/figma/README.md) |
 
 > **Revisão 4 (2026-10-01) — troca de senha ([Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md)):** `useLogin` leva à rota `change-password` quando `next_step = "change_password"`; `toFeedback` trata `TEMPORARY_PASSWORD_EXPIRED`; `readLoginPrefill` passa a devolver `{ email, notice }` (o `notice` é exibido como alerta e lido uma vez); `/nova-senha` entra no `FALLBACK_PATHS`.
 >

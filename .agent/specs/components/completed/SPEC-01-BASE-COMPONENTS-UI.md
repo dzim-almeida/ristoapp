@@ -229,7 +229,7 @@ Props: `variant` (`default`|`on-dark`|`mark`, padrão `default`); `size` (`sm`|`
 
 - `<img alt="RistoApp">` com `width` e `height` declarados (sem salto de layout). Como link para a página inicial, quem usa envolve-o num `BaseLink`.
 - `mark`: quadrada (24, 32 ou 40 px; grade de 32 px, `md` é o mais nítido). A colher é vazada (mostra a cor do fundo): sobre fundo escuro, não usar até existir a versão `on-dark` (Rev. 6).
-- Arquivos: `.agent/docs/auth/figma/logo/RistoAppLogo.svg` e `RistoAppIcon.svg` são **originais de referência**, não importados pelo código (o Vite não serve fora da raiz e a pasta pode não existir na imagem Docker). A aplicação usa `shared/assets/brand/logo.svg` (fundo claro), `logo-on-dark.svg` (painel do login) e `logo-mark.svg` (sidebar recolhida).
+- Arquivos: os originais de referência do logotipo e do símbolo (`RistoAppLogo.svg` e `RistoAppIcon.svg`) não eram importados pelo código (o Vite não serve fora da raiz e a pasta pode não existir na imagem Docker). Eles ficavam em `.agent/docs/auth/figma/logo/` e foram removidos do repositório; ver [`figma/README.md` do `auth`](../../../docs/auth/figma/README.md). A aplicação usa `shared/assets/brand/logo.svg` (fundo claro), `logo-on-dark.svg` (painel do login) e `logo-mark.svg` (sidebar recolhida).
 - Problemas do original, todos resolvidos pelas Rev. 3 e 6: L1 fundo branco embutido; L2 ícone PNG de 768 × 768 px (253 KB); L3 sem versão para fundo escuro ("App" em `#000000`); L4 ids aleatórios e filtros desnecessários. Pedido ao design: SVG 100% vetorial, sem fundo e sem imagens, em duas versões; substitui as cópias sem mudar código.
 
 ## 11. Storybook

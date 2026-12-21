@@ -8,7 +8,7 @@
 | Bloqueia     | Specs auth 04 a 09 (formato de sucesso e de erro), módulo `inventory` |
 | Referência   | Decisão do usuário (2026-09-24): envelope em toda a API, com `success` |
 
-> **Revisão 1 (2026-09-24):** o import `src.core...` quebrava o `fastapi dev ./src/main.py`. Por decisão do usuário, a unificação dos imports em `src.` foi antecipada para esta spec: criado `src/__init__.py`, `main.py` usa `from src.core...` e os loggers de `core/logging.py` foram renomeados para `src.core`, `src.modules.auth` e `src.modules.inventory`.
+> **Revisão 1 (2026-09-24):** o import `src.core...` quebrava o `fastapi dev ./src/main.py` (`No module named 'src'`). Por decisão do usuário, a unificação dos imports em `src.` foi antecipada para esta spec: criado `src/__init__.py` (o CLI do FastAPI passa a importar `src.main:app` com `backend/` no path, sem mudar o comando), `main.py` passou a usar `from src.core...` e os loggers de `core/logging.py` foram renomeados para `src.core`, `src.modules.auth` e `src.modules.inventory`. A seção 8 foi atualizada.
 
 ## 1. Objetivo
 
@@ -59,7 +59,21 @@ Um contrato único para todas as respostas da API, em `src/core/`: sucesso com r
 
 ### 4.4. Erro de validação — 422 normalizado
 
-`{"success": false, "error": {"code": "VALIDATION_ERROR", "message": "Verifique os campos destacados.", "field": null, "details": [{"field": "cnpj", "message": "CNPJ inválido."}]}}`
+```json
+// 422 Unprocessable Content
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Verifique os campos destacados.",
+    "field": null,
+    "details": [
+      { "field": "cnpj",  "message": "CNPJ inválido." },
+      { "field": "phone", "message": "Telefone inválido." }
+    ]
+  }
+}
+```
 
 - `details[].field` = `loc` sem o primeiro elemento (`body`, `query`, `path`, `header`, `cookie`), unido por `.` (ex.: `company.cnpj`). Se sobrar vazio (corpo inteiro inválido), `field` é `null`.
 - O prefixo `"Value error, "` das mensagens dos validadores do Pydantic é removido.
@@ -141,8 +155,8 @@ Generics no estilo PEP 695 (`class SuccessResponse[T](BaseModel)`).
 
 ## 8. Riscos e pendências
 
-- **Import duplicado de `AppError` (resolvido na Revisão 1):** `core.errors.AppError` e `src.core.errors.AppError` seriam classes diferentes (o erro viraria 500). **Nunca** importar `core...` sem o prefixo `src.`.
-- **Loggers:** seguem o `__name__` (`src.core.errors`...). Logger novo em `core/logging.py` usa o prefixo `src.`.
+- **Import duplicado de `AppError` (resolvido na Revisão 1):** se o handler fosse registrado com `core.errors.AppError` e um módulo lançasse `src.core.errors.AppError`, seriam classes diferentes e o erro viraria 500. Com `src/__init__.py` e todos os imports em `src.`, existe uma classe só. **Nunca** importar `core...` sem o prefixo `src.`.
+- **Nomes dos loggers:** seguem o `__name__` (`src.core.errors`, `src.modules.auth.service`...). Logger novo em `core/logging.py` usa o prefixo `src.`.
 
 ## 9. Casos de teste
 

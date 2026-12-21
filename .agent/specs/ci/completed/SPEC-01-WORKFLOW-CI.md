@@ -48,15 +48,15 @@ Sem API. O workflow garante:
 6. **`ci-ok`:** `needs: [backend, frontend]`, `if: always()`, falha se qualquer resultado for diferente de `success`.
 7. **Timeouts:** 20 minutos por job.
 
-## 6. Decisões
+## 6. Decisões desta spec
 
-1. **Um workflow, três jobs:** repositório pequeno, lados em paralelo; arquivos separados só duplicariam o gatilho.
-2. **`ci-ok` como check único:** a proteção de branch aponta para um nome estável.
-3. **`npm install`, não `npm ci`:** o `frontend/package-lock.json` está no `.gitignore` (`frontend/.gitignore`), então `npm ci` falha e o `setup-node` não cacheia. O CI instala as versões mais novas dentro dos intervalos do `package.json` e pode ficar vermelho por dependência que mudou, sem mudança no código. **Pendência para o usuário decidir:** versionar o lock e trocar por `npm ci` (não feito aqui: mexe em dependências).
-4. **Actions fixadas por tag major** (`@v4`, `@v6`), não por SHA: aceitável com `contents: read` e sem segredos. Fixar por SHA fica como melhoria.
-5. **Sem segredos e sem Neon:** o CI nunca toca o banco de desenvolvimento nem o de produção (`AGENT.md` §6.3).
-6. **URLs de exemplo no build** (`https://example.com/...`): o `vite build` falha sem `VITE_TERMS_URL` e `VITE_PRIVACY_URL` (Spec 11 §9); o artefato do CI é descartado, e os valores reais ficam na Vercel.
-7. **O `build` cobre a checagem de tipos** (`vue-tsc -b`); sem passo separado de `vue-tsc --noEmit`.
+1. **Um workflow, três jobs.** O repositório é pequeno e os dois lados rodam em paralelo; separar em arquivos só duplicaria o gatilho.
+2. **`ci-ok` como check único.** A proteção de branch aponta para um nome estável; trocar ou acrescentar jobs não a quebra.
+3. **`npm install`, não `npm ci`.** O `frontend/package-lock.json` está no `.gitignore` (`frontend/.gitignore`), então `npm ci` falha ("can only install with an existing package-lock.json") e o `setup-node` não consegue cachear. Consequência: o CI instala as versões mais novas dentro dos intervalos do `package.json`, e pode ficar vermelho por uma dependência que mudou, sem mudança no código. **Pendência para o usuário decidir:** versionar o lock (tirar do `.gitignore`) e trocar por `npm ci`. Não foi feito aqui porque mexe em dependências.
+4. **Actions fixadas por tag major** (`@v4`, `@v6`), não por SHA: aceitável com `contents: read` e sem segredos. Endurecer por SHA fica como melhoria.
+5. **Sem segredos e sem Neon.** O CI nunca toca o banco de desenvolvimento nem o de produção (`AGENT.md` §6.3).
+6. **URLs de exemplo no build.** O `vite build` falha sem `VITE_TERMS_URL` e `VITE_PRIVACY_URL` (checagem proposital da Spec 11 §9; descoberta ao rodar o build localmente, antes do primeiro PR). O artefato do CI é descartado, então os valores são `https://example.com/...`; os reais ficam no ambiente da Vercel.
+7. **O `build` cobre a checagem de tipos** (`vue-tsc -b`), conforme o aprendizado de 2026-11-17; não há passo separado de `vue-tsc --noEmit`.
 
 ## 7. Critérios de aceite
 

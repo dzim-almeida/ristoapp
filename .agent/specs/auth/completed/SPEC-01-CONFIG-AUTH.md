@@ -10,11 +10,13 @@
 
 **Ambiente:** Python 3.14+, `uv`, FastAPI (`fastapi[standard]`), SQLAlchemy 2.0 async + Alembic, psycopg3 (`psycopg[binary,pool]`), PostgreSQL 16 (Docker local / Neon em produção), pytest. Execução local: Docker Compose ou `fastapi dev ./src/main.py`.
 
-> **Revisões (resumo):**
-> - **R2:** driver `asyncpg` → `psycopg3`; Python 3.14; `DATABASE_URL_MIGRATIONS` incorporada aqui.
-> - **R3:** `REFRESH_TOKEN_REMEMBER_DAYS` ("Lembrar de mim neste dispositivo").
-> - **R4:** mensagens de erro e docstrings em inglês; `alembic/env.py` e `docker-compose.yml` entram na lista; engine com `connect_timeout` (o `/health` falha rápido sem banco); critério do `fastapi dev` fora do Docker vira N/A em Windows sem WSL; testes de app com `httpx.AsyncClient` (não `TestClient`); `docker-compose.yml` sem `container_name` e com portas do host configuráveis.
-> - **R5 (banco de testes):** a suíte roda em dois modos pela variável `TEST_DB`: `neon` (padrão; branch efêmera `schema-only` por sessão, via `.env.test`) e `local` (banco `ristoapp_test` no Postgres do Compose, criado pelo conftest se não existir). O `tests/conftest.py`: (1) fixa as variáveis de teste antes de importar `src` (o `backend/.env` nunca influencia); (2) carrega o `.env.test` só no modo `neon`; (3) oferece a `AsyncSession` de teste e sobrescreve o `get_db`. No modo `neon`, o schema `public` da branch efêmera (e só dela) é recriado antes do `alembic upgrade head` (Spec 02). Fluxo: `TEST_DB=local` nos ciclos de TDD; suíte completa em `neon` ao concluir cada spec. `tests/test_db_manager.py` ajustado ao modo `neon`; `tests/modules/auth/test_user.py` (model antigo) removido com aprovação do usuário. O alias global `settings` do `config.py` antigo **não** foi mantido: seus dois usos (`session.py`, `alembic/env.py`) migraram para `get_settings()`.
+> **Revisão 5 (2026-09-24) — banco de testes (decisão do usuário):** a suíte roda em dois modos, escolhidos pela variável `TEST_DB`: `neon` (padrão, uma branch efêmera `schema-only` por sessão, via `.env.test`) e `local` (banco `ristoapp_test` no Postgres do Docker Compose, criado pelo conftest se não existir). O `tests/conftest.py` passa a: (1) fixar as variáveis de ambiente de teste antes de importar `src`, para o `backend/.env` nunca influenciar os testes; (2) carregar o `.env.test` só no modo `neon`; (3) oferecer a `AsyncSession` de teste e sobrescrever o `get_db` do app. No modo `neon`, o schema `public` da branch efêmera (e só dela) é recriado antes do `alembic upgrade head` (Spec 02), porque a branch `schema-only` herda as tabelas da pai sem a linha do `alembic_version`. Fluxo combinado: `TEST_DB=local` nos ciclos de TDD e suíte completa no modo `neon` ao concluir cada spec. O `tests/test_db_manager.py` entra na lista (ajuste para o modo `neon`), e o `tests/modules/auth/test_user.py` (model antigo, engine síncrona) foi removido com aprovação do usuário. O alias global `settings` do `config.py` antigo **não** foi mantido (§6.1): seus dois únicos usos (`session.py` e `alembic/env.py`) foram migrados para `get_settings()` nesta spec, e o alias instanciaria o `Settings` na importação.
+>
+> **Revisão 4 (2026-09-24):** ajustes a partir do eval 05. Mensagens de erro e docstrings dos exemplos passaram para inglês (só texto exibido ao usuário final fica em PT-BR, `AGENT.md` §7). Entraram na lista de arquivos dois arquivos que quebram sem esta spec: `alembic/env.py` (lia `DATABASE_URL_DEVELOP`) e `docker-compose.yml` (o backend não sobe sem `SECRET_KEY` e `CORS_ORIGINS`). O `src/__init__.py`, que o `fastapi dev` exige para os imports `from src...`, já foi criado pela [CORE-01](../../core/completed/SPEC-01-API-RESPONSES-CORE.md). A engine ganhou `connect_timeout`, para que o `/health` falhe rápido sem banco em vez de travar. O critério de aceite do `fastapi dev` fora do Docker vira N/A em host Windows sem WSL. Os testes de app passam a usar `httpx.AsyncClient` em vez do `TestClient` (alinhado à regra de backend e à skill `tdd`), e o `tests/conftest.py` entra na lista para ajustar o `anyio_backend` no Windows. O `docker-compose.yml` não tem mais `container_name`, e as portas do host são configuráveis.
+>
+> **Revisão 3:** adicionada `REFRESH_TOKEN_REMEMBER_DAYS`, usada pela opção "Lembrar de mim neste dispositivo" da tela de login.
+>
+> **Mudanças da revisão 2 em relação à revisão 1:** driver trocado de `asyncpg` para `psycopg3`, Python 3.9 → 3.14, caminhos ajustados para `src/core/...`, nomes de variáveis alinhados ao `.env` existente (`ENVIRONMENT`, `SECRET_KEY`) e `DATABASE_URL_MIGRATIONS` incorporada aqui (antes estava na Spec 02).
 
 ## 1. Objetivo
 
@@ -36,8 +38,8 @@ Base de configuração do backend para o módulo `auth`: leitura e validação d
 | `backend/src/core/config.py` | alterar (`Settings` completo) |
 | `backend/src/core/health.py` | criar (`GET /health`) |
 | `backend/src/core/database/session.py` | alterar (engine async e `get_db`) |
-| `backend/tests/conftest.py` | alterar (`anyio_backend` com `SelectorEventLoop` no Windows; modos `neon`/`local`, R5) |
-| `backend/tests/test_db_manager.py` | alterar (só no modo `neon`, R5) |
+| `backend/tests/conftest.py` | alterar (`anyio_backend` com `SelectorEventLoop` no Windows; modos `neon`/`local`, Revisão 5) |
+| `backend/tests/test_db_manager.py` | alterar (só no modo `neon`, Revisão 5) |
 | `backend/tests/core/test_config.py`, `test_app.py` | criar |
 | `backend/.env.example` | alterar |
 
@@ -91,7 +93,7 @@ Propriedades:
 - `*` em `CORS_ORIGINS`;
 - em produção: `SECRET_KEY` com menos de 32 caracteres ou `REFRESH_COOKIE_SECURE=false`.
 
-Regras: a aplicação **não sobe** se uma validação falhar; nenhum outro arquivo lê `os.environ` (tudo via `get_settings()`); se o `config.py` antigo expunha instância global, manter alias de `get_settings()` (a R5, acima, registra que o alias não foi mantido).
+Regras: a aplicação **não sobe** se uma validação falhar; nenhum outro arquivo lê `os.environ` (tudo via `get_settings()`); se o `config.py` antigo expunha instância global, manter alias de `get_settings()` (a Revisão 5, acima, registra que o alias não foi mantido).
 
 ### 6.2. `src/core/database/session.py`
 

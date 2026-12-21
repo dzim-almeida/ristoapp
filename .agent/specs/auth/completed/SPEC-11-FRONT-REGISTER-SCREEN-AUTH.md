@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript)                             |
 | Dependências | Spec 04 (API de cadastro), Spec 09 (sessão), Spec 10 (padrões de formulário), UI-01 (componentes) |
 | Bloqueia     | Spec 12 (rotas e guardas)                                 |
-| Referência   | `.agent/docs/auth/figma/Cadastro de Restaurante (Light).svg` |
+| Referência   | Frame "Cadastro de Restaurante (Light)" do Figma. O SVG que ficava em `.agent/docs/auth/figma/` foi removido do repositório; ver [`figma/README.md`](../../../docs/auth/figma/README.md) |
 
 > **Revisão 6 (2026-10-02) — exemplos sem dados pessoais (pedido do usuário, branch `feat/auth`):** os placeholders do nome e do e-mail usavam o nome do usuário; passam a `Ex: Helena Martins` e `helena@seurestaurante.com` (dona fictícia do restaurante de exemplo do cadastro de membro, Team 05 R3, `@seurestaurante.com`). O e-mail usa só o primeiro nome porque divide a linha com o telefone (`nome.sobrenome` não caberia: 298 px de texto em 239 px livres a 1280 px). Dados de teste e stories que repetiam nome e e-mail foram trocados. As R4 e R5 vieram do `feat/team` (Auth 15 e Team 04).
 >

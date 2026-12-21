@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript + Tailwind 4) |
 | Dependências | Spec UI-01 (componentes primitivos e tokens), Spec UI-02 (menu suspenso e `reka-ui`), Spec 12 (sessão do usuário autenticado), rota de logout existente |
 | Bloqueia     | Spec NAV-01 (rotas dos módulos) e todas as telas internas do sistema |
-| Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Layout (Light)", "Aside - LeftSidebar (Light)", "Header - TopBar (Light)" e "GlobalFooter (Light)", todos em 1280 × 1024; símbolo em `.agent/docs/auth/figma/logo/RistoAppIcon.svg` |
+| Referência   | Frames do Figma em [`LINKS.md`](../../../docs/components/figma/LINKS.md) (com `node-id`) — "Layout (Light)", "Aside - LeftSidebar (Light)", "Header - TopBar (Light)" e "GlobalFooter (Light)", todos em 1280 × 1024; símbolo `RistoAppIcon.svg` (o SVG, antes em `.agent/docs/auth/figma/logo/`, foi removido do repositório; ver [`figma/README.md` do `auth`](../../../docs/auth/figma/README.md)) |
 
 **Revisões:**
 
@@ -308,7 +308,7 @@ Adaptador entre a sessão (Spec 12) e o layout (nenhuma peça lê a sessão dire
 
 ### 10.14. Favicon e ícones do navegador (Rev. 1)
 
-Gerados a partir de `RistoAppIcon.svg`, em `frontend/public/` (endereço fixo no `index.html`, fora do empacotador).
+Gerados a partir de `RistoAppIcon.svg` (o original de referência foi removido de `.agent/docs/auth/figma/logo/`; ver [`figma/README.md` do `auth`](../../../docs/auth/figma/README.md)), em `frontend/public/` (endereço fixo no `index.html`, fora do empacotador).
 
 | Arquivo | Conteúdo | Para quê |
 |---------|----------|----------|

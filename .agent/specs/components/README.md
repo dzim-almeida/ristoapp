@@ -90,7 +90,7 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 
 ## 5. Referências de design
 
-Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../docs/components/figma/) (links com `node-id` em `LINKS.md`). Telas públicas (login, cadastro) e o logotipo em [`../../docs/auth/figma/`](../../docs/auth/figma/).
+Frames do Figma com `node-id` em [`../../docs/components/figma/LINKS.md`](../../docs/components/figma/LINKS.md). Telas públicas (login, cadastro) e o logotipo em [`../../docs/auth/figma/`](../../docs/auth/figma/).
 
 ## 6. Ajustes da revisão
 

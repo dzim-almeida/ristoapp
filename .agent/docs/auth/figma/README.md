@@ -11,7 +11,7 @@ Telas e arquivos removidos:
 | Logotipo RistoApp | 126 × 36 (viewBox) | `logo/RistoAppLogo.svg` | — |
 | Símbolo RistoApp (ícone) | 32 × 32 | `logo/RistoAppIcon.svg` | — |
 
-Specs concluídas que citam esses caminhos (e ainda apontam para os arquivos removidos):
+Specs concluídas que citavam esses arquivos (hoje dizem que o SVG foi removido e apontam para este README):
 
 - Login: `.agent/specs/auth/completed/SPEC-10-FRONT-LOGIN-SCREEN-AUTH.md`
 - Cadastro: `.agent/specs/auth/completed/SPEC-11-FRONT-REGISTER-SCREEN-AUTH.md`
