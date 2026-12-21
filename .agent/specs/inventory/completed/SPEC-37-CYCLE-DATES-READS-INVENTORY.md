@@ -30,17 +30,19 @@ Duas peças do livro que o CMV por ciclos precisa:
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/services/ledger.py` | alterar | `reversal_effective_at` (§6.1) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | `reverse_movement` usa a regra (hoje passa `effective_at=original.effective_at`, linha 347) |
-| `backend/src/modules/inventory/services/count_reads.py` | alterar | `CycleLedgerTotal`, `get_cycle_ledger_totals`, `DatedReversal`, `get_dated_reversals` (§6.2, §6.3) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `cycle_ledger_totals` e `dated_reversals`, uma consulta cada |
-| `backend/src/modules/inventory/public.py` | alterar | Exporta os dois tipos e as duas leituras |
-| `backend/tests/modules/inventory/test_reversal_dates.py` | criar | §10, casos 01 a 06 |
-| `backend/tests/modules/inventory/test_cycle_ledger_totals.py` | criar | §10, casos 07 a 12 e 16 |
-| `backend/tests/modules/inventory/test_dated_reversals.py` | criar | §10, casos 13 a 15 |
-| `backend/tests/test_architecture.py` | alterar | Contrato do `inventory` com as leituras novas |
+| `src/modules/inventory/services/ledger.py` | alterar | `reversal_effective_at` (§6.1) |
+| `src/modules/inventory/services/movements.py` | alterar | `reverse_movement` usa a regra (hoje passa `effective_at=original.effective_at`, linha 347) |
+| `src/modules/inventory/services/count_reads.py` | alterar | `CycleLedgerTotal`, `get_cycle_ledger_totals`, `DatedReversal`, `get_dated_reversals` (§6.2, §6.3) |
+| `src/modules/inventory/database/repository.py` | alterar | `cycle_ledger_totals` e `dated_reversals`, uma consulta cada |
+| `src/modules/inventory/public.py` | alterar | Exporta os dois tipos e as duas leituras |
+| `tests/modules/inventory/test_reversal_dates.py` | criar | §10, casos 01 a 06 |
+| `tests/modules/inventory/test_cycle_ledger_totals.py` | criar | §10, casos 07 a 12 e 16 |
+| `tests/modules/inventory/test_dated_reversals.py` | criar | §10, casos 13 a 15 |
+| `tests/test_architecture.py` | alterar | Contrato do `inventory` com as leituras novas |
 
 **Testes existentes conferidos:** `test_effective_at.py::test_a_reversal_takes_the_date_of_its_line` e `test_purchase_received_at.py::test_the_reversal_of_a_dated_purchase` não têm contagem validada, então seguem passando sem mudança.
 
@@ -52,78 +54,32 @@ Nenhuma rota nova. `POST /inventory/movements/{movement_id}/reversal` mantém co
 
 Tipos do contrato público (dataclasses congeladas, como os do `count_reads.py`):
 
-```python
-@dataclass(frozen=True, slots=True)
-class CycleLedgerTotal:
-    """The lines of one item and type inside one segment between closings, summed in R$ (signed).
-    A reversal carries the type of its original. Purchases and initial balances are here."""
-
-    segment: int  # lines with the date of the fact in (breaks[segment - 1], breaks[segment]]
-    item_id: uuid.UUID
-    movement_type: MovementType
-    value: Decimal
-
-
-@dataclass(frozen=True, slots=True)
-class DatedReversal:
-    """A reversal dated after its original line (count decision 148)."""
-
-    reversal_id: uuid.UUID
-    item_id: uuid.UUID
-    movement_type: MovementType  # the type of the original
-    original_effective_at: datetime
-    effective_at: datetime  # when the reversal was written
-    value: Decimal  # R$ of the reversal, signed
-    reason: str | None
-    actor_name: str
-```
+| Tipo | Campos |
+|------|--------|
+| `CycleLedgerTotal` (as linhas de um insumo e tipo dentro de um trecho entre fechamentos, somadas em R$ com sinal; o estorno leva o tipo da original; compras e saldo inicial estão aqui) | `segment` (linhas com a data do fato em `(breaks[segment - 1], breaks[segment]]`); `item_id`; `movement_type`; `value` |
+| `DatedReversal` (estorno datado depois da linha original, decisão 148) | `reversal_id`; `item_id`; `movement_type` (o da original); `original_effective_at`; `effective_at` (quando o estorno foi gravado); `value` (R$ do estorno, com sinal); `reason`; `actor_name` |
 
 ## 6. Especificação técnica
 
 ### 6.1. Data do estorno (148)
 
-```python
-def reversal_effective_at(item: InventoryItem, original: StockMovement, now: datetime) -> datetime:
-    """Count decision 148: a reversal takes the date of its line, unless a validated count measured
-    the item after that line; then it is dated now and falls in the open cycle."""
-    if item.last_counted_at is not None and original.effective_at < item.last_counted_at:
-        return now
-    return original.effective_at
-```
+`reversal_effective_at(item: InventoryItem, original: StockMovement, now: datetime) -> datetime`: um estorno leva a data da sua linha, a menos que uma contagem validada tenha medido o insumo depois dessa linha; aí ele é datado agora e cai no ciclo aberto. Devolve `now` se `item.last_counted_at is not None and original.effective_at < item.last_counted_at` (comparação estrita), senão `original.effective_at`.
 
 `reverse_movement` chama o helper com o item já travado (`lock_item`) e passa o resultado a `ledger.append`. O saldo e o custo médio continuam seguindo a ordem de gravação (decisão 130): só a data do fato muda.
 
 ### 6.2. Totais por ciclo
 
-```python
-async def get_cycle_ledger_totals(
-    session: AsyncSession,
-    ctx: TenantContext,
-    *,
-    breaks: Sequence[datetime],
-    item_ids: Collection[uuid.UUID] | None = None,
-    entries_until: Mapping[uuid.UUID, int] | None = None,
-) -> list[CycleLedgerTotal]:
-    """Every line of the company up to the last break, by segment, item and type. A line at a break
-    belongs to the segment the break closes. entries_until: for each item given, only the lines with
-    entry_number up to it (the ledger as a validation saw it, Q2A); other items as they are. One query."""
-```
+`get_cycle_ledger_totals(session, ctx: TenantContext, *, breaks: Sequence[datetime], item_ids: Collection[UUID] | None = None, entries_until: Mapping[UUID, int] | None = None) -> list[CycleLedgerTotal]`: toda linha da empresa até o último corte, por trecho, insumo e tipo. Uma linha exatamente num corte pertence ao trecho que o corte fecha. Uma consulta.
 
 - `breaks`: os cortes dos fechamentos, em ordem crescente, com fuso. Vazio, fora de ordem ou sem fuso: `InventoryContractError`.
 - O trecho 0 vai do início do livro até `breaks[0]`: é o saldo valorado no primeiro fechamento. O saldo no fechamento `k` é a soma dos trechos `0..k`.
 - Linhas depois do último `break` ficam de fora. Estorno com o tipo da original e o próprio sinal, como `ledger_totals`. Compras, saldo inicial e os estornos deles vêm com o tipo deles: o `stock_count` separa as entradas.
 - Sem `item_ids`: todos os insumos da empresa.
-- `entries_until` (resposta Q2A, 2026-12-06): o `stock_count` passa, por insumo, o `ledger_marker_end` da rodada que o mediu no fechamento (o `entry_number` da última linha do insumo na validação). Assim ele calcula o total do insumo no ciclo como a validação viu e compara com o de agora (Stock-Count 30 §6.3).
+- `entries_until` (resposta Q2A, 2026-12-06): para cada insumo dado, só as linhas com `entry_number` até o valor (o livro como a validação o viu); os demais insumos ficam como estão. O `stock_count` passa, por insumo, o `ledger_marker_end` da rodada que o mediu no fechamento (o `entry_number` da última linha do insumo na validação). Assim ele calcula o total do insumo no ciclo como a validação viu e compara com o de agora (Stock-Count 30 §6.3).
 
 ### 6.3. Estornos datados depois da original
 
-```python
-async def get_dated_reversals(
-    session: AsyncSession, ctx: TenantContext, *, original_after: datetime, original_until: datetime
-) -> list[DatedReversal]:
-    """Reversals whose original has its date of the fact in (original_after, original_until] and
-    that were dated later than it (count decision 148). One query, by original date."""
-```
+`get_dated_reversals(session, ctx: TenantContext, *, original_after: datetime, original_until: datetime) -> list[DatedReversal]`: estornos cuja original tem a data do fato em `(original_after, original_until]` e que foram datados depois dela (decisão 148). Uma consulta, pela data da original.
 
 ### 6.4. Só três caminhos escolhem a data do fato (149)
 
