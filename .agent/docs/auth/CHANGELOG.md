@@ -1,6 +1,6 @@
 # Auth — Histórico de alterações
 
-> Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-09-25: `archive/CHANGELOG.md`.
 
 ## 2026-12-03 — Guard: papéis de cada rota do caminho (Inventory 34)
 **Módulos afetados:** auth (frontend), inventory e movements (rotas)
