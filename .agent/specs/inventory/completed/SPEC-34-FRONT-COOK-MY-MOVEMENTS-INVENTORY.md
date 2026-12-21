@@ -29,16 +29,14 @@ O cozinheiro deixa de ver quantidade em estoque no app (122): o Estoque sai do m
 ## 2. Escopo
 
 **Dentro do escopo**
-
 - Rotas do Estoque (`estoque` e filhas) só para admin e estoquista.
 - Rota e tela `/minhas-movimentacoes` (cozinheiro), com o item "Minhas movimentações" no menu.
 - Ações da tela: "Ler etiqueta" e "Declarar perda" no cabeçalho; menu da linha por tipo (D10).
 
 **Fora do escopo**
-
 - Fichas sem nível de estoque para o cozinheiro: **Tech-spec 19**. Lotes e Validade só com porções: **Production 21**.
 - O aparelho (Movimentações das últimas 12 h de todos os cozinheiros, B09): **Operational 10**.
-- "devolvida por João Ferreira às 13:58" na linha da leitura (B11): a API não manda a devolução ligada à leitura; a devolução aparece como linha própria (D4).
+- "devolvida por João Ferreira às 13:58" na linha da leitura (B11): a API não manda a devolução ligada à leitura; ela aparece como linha própria (D4).
 - Compras continua no menu do cozinheiro, como hoje (N, §3 dos links).
 
 ## 3. Inventário do Figma
@@ -54,17 +52,7 @@ O cozinheiro deixa de ver quantidade em estoque no app (122): o Estoque sai do m
 
 ## 4. Estrutura de arquivos
 
-```
-frontend/src/features/movements/
-  views/MyMovementsView.vue (+ test, stories)
-  components/MyMovementsTable.vue
-  components/MyMovementActionsMenu.vue
-  components/MyMovementBadge.vue
-  composables/useMyMovements.ts
-  schemas/my-movement.schema.ts (+ test)
-```
-
-A tela fica na feature `movements`, junto da Movimentações, porque usa os diálogos da perda (`DeclaredLossDialog`, `CancelLossDialog`) da mesma feature, sem ponte.
+Em `frontend/src/features/movements/` (a tela fica junto da Movimentações porque usa os diálogos da perda, `DeclaredLossDialog` e `CancelLossDialog`, da mesma feature, sem ponte): `views/MyMovementsView.vue` (+ test, stories), `components/MyMovementsTable.vue`, `components/MyMovementActionsMenu.vue`, `components/MyMovementBadge.vue`, `composables/useMyMovements.ts` e `schemas/my-movement.schema.ts` (+ test).
 
 ## 5. Rota e navegação
 
@@ -113,26 +101,8 @@ A tela fica na feature `movements`, junto da Movimentações, porque usa os diá
 ## 8. Schemas
 
 `schemas/my-movement.schema.ts` (Inventory 33 §5):
-
-```ts
-export const myMovementKindSchema = z.enum(['label_use', 'label_return', 'label_leftover', 'production', 'declared_loss', 'discard'])
-
-export const myMovementSchema = z.object({
-  id: z.uuid(),
-  kind: myMovementKindSchema,
-  occurred_at: z.iso.datetime({ offset: true }),
-  actor_name: z.string().min(1),
-  item: z.object({ id: z.uuid(), name: z.string().min(1), unit: unitSchema }),
-  quantity: decimalTextSchema, // display unit, positive
-  lot_code: z.string().nullable(),
-  label: z.string().nullable(), // "Porção 3 de 10"
-  reference_code: z.string().nullable(),
-  use_id: z.uuid().nullable(),
-  loss_id: z.uuid().nullable(),
-  cause: lossCauseSchema.nullable(),
-  can_edit: z.boolean().nullable(),
-})
-```
+- `myMovementKindSchema`: `z.enum` de `label_use`, `label_return`, `label_leftover`, `production`, `declared_loss`, `discard`.
+- `myMovementSchema`: `id` (uuid), `kind`, `occurred_at` (`z.iso.datetime({ offset: true })`), `actor_name` (não vazio), `item` (`{ id, name, unit: unitSchema }`), `quantity` (`decimalTextSchema`, unidade de exibição, positiva), `lot_code` (nulo), `label` (nulo; "Porção 3 de 10"), `reference_code` (nulo), `use_id` (uuid, nulo), `loss_id` (uuid, nulo), `cause` (`lossCauseSchema`, nulo), `can_edit` (booleano, nulo).
 
 `unitSchema`, `decimalTextSchema` e `lossCauseSchema` já existem na feature.
 

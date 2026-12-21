@@ -30,9 +30,9 @@ A prévia e a baixa usam **uma só função de cálculo**: o número da conferê
 
 **Fora do escopo**
 - Estorno do lançamento inteiro e `replay_average` com conjunto: Transactions 18.
-- Regras do `sales` (fórmula da ficha, soma por insumo, divergência guardada, resolução): `sales` Sales 05 a 07. Este contrato recebe a quantidade já somada por insumo, em unidade base.
+- Regras do `sales` (fórmula da ficha, soma por insumo, divergência guardada, resolução): Sales 05 a 07. Este contrato recebe a quantidade já somada por insumo, em unidade base.
 - `create_movement` **não muda**: a conta do que cabe é reescrita aqui e comparada com a da Saída manual por teste (roteiro §3.3).
-- Valor de custo pela data da venda e validade pela data da venda (acordo §7).
+- Valor de custo e validade pela data da venda (acordo §7).
 
 ## 3. Arquivos afetados
 
@@ -48,13 +48,13 @@ A prévia e a baixa usam **uma só função de cálculo**: o número da conferê
 | `backend/tests/modules/inventory/test_units.py` | alterar | Caso 22 (`round_to_base`) |
 
 Conferido no código (2026-11-18):
-- **A Saída manual** (`services/movements.py:208-242`) recusa acima do saldo (`insufficient_stock`), acima do guardado (`separated_stock_locked`), acima do válido (`expired_stock_only`) e acima do livre (`insufficient_free_stock`, que desconta reservas). A venda herda os três primeiros e **ignora reservas** (decisão 13): cada valor sai das mesmas leituras (`repository.lot_figures_by_item`, `separated_figures`) e a conta fica em `sales_ledger.py`, sem tocar `create_movement`.
-- **A alocação** (`lots._outgoing_parts`, `lots.py:121-168`) para `AllocationOrder.OUTGOING` sem separado toma "Sem lote" e depois os lotes válidos por vencimento (PVPS), só da parte guardada, nunca o vencido, e **levanta** `InventoryContractError` se não cobre. Por isso a venda limita a quantidade ao que cabe **antes** de alocar. `lots_with_balance(for_update=True)` trava as linhas dos lotes.
-- **Cobertura = válido guardado.** Conta: `stored = saldo − separado`; `válido guardado = stored − (vencido − vencido separado)`. É igual à soma das fontes de `_outgoing_parts` (conferido na dedução: `saldo − Σ saldo dos lotes vencidos − separado sem lote − Σ separado dos lotes válidos`). O caso 08 confere por teste.
-- **`ledger.append`** (`services/ledger.py`) preenche empresa, autor e saldo; o `CHECK balance_after >= 0` é a última defesa.
-- **`production_ledger.py`** é o modelo: nenhuma função faz `commit`; trava os insumos um por vez em ordem de id (`_lock_items`, linhas 55-65); linha lida "como digitada" na unidade de exibição (`_input_of`); insumo inativo também é baixado (decisão 20 da produção).
+- **Saída manual** (`services/movements.py:208-242`): recusa acima do saldo (`insufficient_stock`), do guardado (`separated_stock_locked`), do válido (`expired_stock_only`) e do livre (`insufficient_free_stock`, que desconta reservas). A venda herda os três primeiros e **ignora reservas** (decisão 13): cada valor sai das mesmas leituras (`repository.lot_figures_by_item`, `separated_figures`) e a conta fica em `sales_ledger.py`, sem tocar `create_movement`.
+- **Alocação** (`lots._outgoing_parts`, `lots.py:121-168`) para `AllocationOrder.OUTGOING` sem separado toma "Sem lote" e depois os lotes válidos por vencimento (PVPS), só da parte guardada, nunca o vencido, e **levanta** `InventoryContractError` se não cobre. Por isso a venda limita a quantidade ao que cabe **antes** de alocar. `lots_with_balance(for_update=True)` trava as linhas dos lotes.
+- **Cobertura = válido guardado:** `stored = saldo − separado`; `válido guardado = stored − (vencido − vencido separado)`, igual à soma das fontes de `_outgoing_parts` (o caso 08 confere por teste).
+- `ledger.append` (`services/ledger.py`) preenche empresa, autor e saldo; o `CHECK balance_after >= 0` é a última defesa.
+- `production_ledger.py` é o modelo: nenhuma função faz `commit`; trava os insumos um por vez em ordem de id (`_lock_items`, linhas 55-65); linha lida "como digitada" na unidade de exibição (`_input_of`); insumo inativo também é baixado (decisão 20 da produção).
 - **Arredondamento (F6):** `is_exact_in_base` (`units.py:44`) exige g e ml inteiros e `un` com até 3 casas (`QUANTITY_PLACES`, `constants.py`).
-- **CHECK `quantity <> 0`** (`model.py:196`): insumo com cobertura zero **não gera linha**.
+- `CHECK quantity <> 0` (`model.py:196`): insumo com cobertura zero **não gera linha**.
 - `valuation.stock_level` e `BELOW_MINIMUM_LEVELS` (`valuation.py:73,94`) dão o "abaixo do mínimo".
 - Nome de arquivo de teste: `test_sale_ledger_*` não existe em `backend/tests/`; único.
 
@@ -64,69 +64,25 @@ Nenhuma rota HTTP: só o contrato Python do `public.py` (como a Transactions 11)
 
 ## 5. Schemas (DTOs do contrato)
 
-```python
-class SaleShortfallReason(StrEnum):
-    NO_STOCK = "NO_STOCK"  # the guarded valid stock ran out
-    ONLY_EXPIRED = "ONLY_EXPIRED"  # what is missing would be covered by an expired lot alone
-
-
-@dataclass(frozen=True, slots=True)
-class SaleConsumptionRequest:
-    """What a sale posting needs of one item. The caller sums per item before calling."""
-
-    item_id: uuid.UUID
-    quantity: Decimal  # base unit, > 0, before rounding (the inventory rounds once, decision 16)
-
-
-@dataclass(frozen=True, slots=True)
-class SaleConsumptionLine:
-    """The outcome for one item, the same in the preview and in the posting."""
-
-    item_id: uuid.UUID
-    requested: Decimal  # base unit, rounded half up to a whole g/ml or 3 places in un; may be 0
-    posted: Decimal  # base unit; 0 when nothing could be taken (no ledger line then)
-    shortfall: Decimal  # requested - posted
-    reason: SaleShortfallReason | None  # None when shortfall == 0
-    total_value: Decimal  # 2 places, positive, posted x average of the moment; 0.00 when posted is 0
-    unit_cost: Decimal | None  # average of the moment per base unit, 8 places; None without balance
-    balance_after: Decimal  # base unit
-    level_after: StockLevel
-    below_minimum_after: bool  # level_after in OUT_OF_STOCK, CRITICAL or LOW
-    allocations: list[LotAllocationInfo] = field(default_factory=list)  # semi-prepared only
-
-
-@dataclass(frozen=True, slots=True)
-class SaleConsumption:
-    lines: list[SaleConsumptionLine]  # one per request, ordered by item id
-    total_value: Decimal  # sum of the lines, 2 places
-```
+| DTO (`dataclass` congelada, salvo o enum) | Campos |
+|-----|--------|
+| `SaleShortfallReason` (`StrEnum`) | `NO_STOCK` (o guardado válido acabou); `ONLY_EXPIRED` (o que falta seria coberto só por lote vencido) |
+| `SaleConsumptionRequest` (o que a venda precisa de um insumo; quem chama soma por insumo antes) | `item_id`; `quantity` (unidade base, > 0, antes do arredondamento: o estoque arredonda uma vez, decisão 16) |
+| `SaleConsumptionLine` (o resultado de um insumo, igual na prévia e na baixa) | `item_id`; `requested` (base, arredondado half up para g/ml inteiro ou 3 casas em `un`; pode ser 0); `posted` (base; 0 quando nada saiu, sem linha no livro); `shortfall` (`requested − posted`); `reason: SaleShortfallReason \| None` (nulo quando `shortfall == 0`); `total_value` (2 casas, positivo, `posted` × média do momento; `0.00` sem `posted`); `unit_cost: Decimal \| None` (média do momento por unidade base, 8 casas; nulo sem saldo); `balance_after` (base); `level_after: StockLevel`; `below_minimum_after` (`level_after` em `OUT_OF_STOCK`, `CRITICAL` ou `LOW`); `allocations: list[LotAllocationInfo]` (só semi-preparado; padrão vazio) |
+| `SaleConsumption` | `lines` (uma por pedido, ordenadas por id do insumo); `total_value` (soma das linhas, 2 casas) |
 
 ## 6. Especificação técnica
 
 ### 6.1. `units.py`
 
-```python
-def round_to_base(quantity: Decimal, base: BaseUnit) -> Decimal:
-    """Half up to what the stock accepts: a whole g or ml, or up to 3 places in un (decision 16, F6)."""
-    places = QUANTITY_PLACES if base is BaseUnit.UN else Decimal(1)
-    return quantity.quantize(places, rounding=ROUND_HALF_UP)
-```
-
-Não entra no `public.py`: é detalhe do contrato.
+`round_to_base(quantity: Decimal, base: BaseUnit) -> Decimal`: arredonda half up (`ROUND_HALF_UP`) para o que o estoque aceita: g ou ml inteiro, ou até 3 casas em `un` (`QUANTITY_PLACES`; decisão 16, F6). Não entra no `public.py`: é detalhe do contrato.
 
 ### 6.2. `services/sales_ledger.py` — a conta compartilhada
 
-```python
-async def _plan(session, ctx, requests, items, *, now, lock) -> list[_Planned]: ...
-```
-
-Para cada pedido, em ordem de id:
+`_plan(session, ctx, requests, items, *, now, lock) -> list[_Planned]`. Para cada pedido, em ordem de id:
 1. `requested = round_to_base(request.quantity, base_unit)`.
 2. `latest = repository.latest_line(...)`; `balance` e `average` da última linha (0 e `None` sem linha).
-3. **Cobertura** `available`:
-   - insumo `raw`: `balance`;
-   - semi-preparado: `valid_stored = (balance − separado) − (vencido − vencido separado)`, com `lot_figures_by_item` e `separated_figures` (a conta do `create_movement`, sem a parte das reservas).
-   - `available = max(valid_stored, 0)`.
+3. **Cobertura** `available`: insumo `raw`: `balance`; semi-preparado: `valid_stored = (balance − separado) − (vencido − vencido separado)`, com `lot_figures_by_item` e `separated_figures` (a conta do `create_movement`, sem a parte das reservas). `available = max(valid_stored, 0)`.
 4. `posted = min(requested, available)`; `shortfall = requested − posted`.
 5. `reason`: `None` sem falta; `ONLY_EXPIRED` se `shortfall > 0` e `expired_stored > 0` e `shortfall <= expired_stored` (`expired_stored = vencido − vencido separado`; um insumo `raw` tem 0); senão `NO_STOCK`. O separado nunca conta como disponível: falta por separado é `NO_STOCK`.
 6. Semi-preparado com `posted > 0`: `allocations` por `lots.plan_outgoing_parts` (§6.4); `raw`: vazio.
@@ -165,18 +121,8 @@ Lista vazia; `item_id` repetido; `quantity <= 0`; `reference.origin` diferente d
 
 ### 6.4. `services/lots.py`
 
-- `_outgoing_parts` ganha o parâmetro `lock: bool = True` repassado a `lots_with_balance(for_update=lock)`. Os chamadores de hoje não mudam.
-- Função nova:
-
-```python
-async def plan_outgoing_parts(
-    session, ctx, item, *, need: Decimal, balance_before: Decimal, now: datetime, lock: bool
-) -> list[LotAllocationInfo]:
-    """The lots a Saída of `need` would take, in the order of the Saída, without writing."""
-    parts = await _outgoing_parts(session, ctx, item, need=need, balance_before=balance_before,
-                                  order=AllocationOrder.OUTGOING, now=now, use_separated=False, lock=lock)
-    return [_info(lot, quantity) for lot, quantity, _ in parts]
-```
+- `_outgoing_parts` ganha o parâmetro `lock: bool = True`, repassado a `lots_with_balance(for_update=lock)`. Os chamadores de hoje não mudam.
+- Função nova `plan_outgoing_parts(session, ctx, item, *, need, balance_before, now, lock) -> list[LotAllocationInfo]`: os lotes que uma Saída de `need` tomaria, na ordem da Saída, sem gravar. Chama `_outgoing_parts` com `order=AllocationOrder.OUTGOING`, `use_separated=False` e devolve `_info(lot, quantity)` de cada parte.
 
 ### 6.5. `public.py`
 
