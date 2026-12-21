@@ -4,376 +4,99 @@
 |--------------|-------|
 | Status       | Concluída (2026-12-18) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra de ações, ponto de encaixe); [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Revisão 1 (`GET /suppliers/{id}/items`, `GET /suppliers/{id}/item-options`, bloco `items` do `PATCH`) |
+| Dependências | [Purchasing 03](./SPEC-03-FRONT-SUPPLIER-EDIT-PURCHASING.md) (formulário único, `buildUpdatePayload`, barra, ponto de encaixe); [Inventory 53](../../inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) Rev. 1 (`GET /suppliers/{id}/items`, `GET .../item-options`, bloco `items` do `PATCH`) |
 | Bloqueia     | — (fecha a série de frontend de Fornecedores) |
-| Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04 e I-05; [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3 e §6; Figma Fornecedores 03 · Editar (`2085:1535`), cartão "Insumos e preços" ([links](../../../docs/purchasing/figma/LINKS.md), Rodada 1 ajuste 3) |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-05; [revisões do design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3 e §6; Figma Fornecedores 03 · Editar (`2085:1535`), cartão "Insumos e preços" ([links](../../../docs/purchasing/figma/LINKS.md), Rodada 1 ajuste 3) |
 
-
-> **Revisão 1 (2026-12-18) — implementação:** (1) `useSupplierEditForm` passa a ser dono das alterações pendentes (`usePendingItemChanges`) e entrega ao `onSubmit` um `EditSubmission {values, baseline, items, index}`; (2) `useSaveSupplier.save` recebe o bloco `items` e o índice das operações, e `toSaveFeedback` devolve `itemErrors` por insumo; (3) vincular com Situação "Inativo" é barrado no `SupplierEditForm` ("Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos."); (4) a busca mostra "Digite ao menos 2 letras." com menos de 2 caracteres; (5) verificação no navegador com a API simulada (`page.route`); a pilha real fica "não verificada" (sem Docker no ambiente da sessão).
-
-> **Fidelidade — Insumos e preços** (Figma `2085:1535`, 1280 / 768 / 390 px): cartão com ícone, título, subtítulo e selo "12 insumos"; busca com lupa; tabela com Insumo (nome, SKU · categoria), Preço à direita ("R$ 24,50 / L"), Última atualização (data e origem), lápis e lixeira; "Sem preço" + "Informar preço" em vermelho; rodapé com "Exibindo 1 a 4 de 12 insumos" e paginação. Fluxo pendente verificado: selo "Novo" no vínculo, "Alterado" no preço corrigido, linha de desvínculo com "Desfazer", barra "3 alterações pendentes", e o `PATCH` enviou `expected_updated_at` e `items` só com `link`, `set_price` e `unlink`. Em 390 px a tabela vira cartões, sem rolagem horizontal. Diferença do frame: o rodapé usa "Exibindo N a M de T" (padrão das outras tabelas), não "Mostrando N–M".
-
----
+> **Revisão 1 (2026-12-18) — implementação:** (1) `useSupplierEditForm` é dono das alterações pendentes (`usePendingItemChanges`) e entrega ao `onSubmit` um `EditSubmission {values, baseline, items, index}`; (2) `useSaveSupplier.save` recebe o bloco `items` e o índice das operações; `toSaveFeedback` devolve `itemErrors` por insumo; (3) vincular com Situação "Inativo" é barrado no `SupplierEditForm` ("Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos."); (4) a busca mostra "Digite ao menos 2 letras." com menos de 2 caracteres; (5) verificação no navegador com API simulada (`page.route`): pilha real "não verificada" (sem Docker na sessão). **Fidelidade** (frame `2085:1535`, 1280/768/390 px): cartão com ícone, título, subtítulo e selo "12 insumos", busca com lupa, tabela (Insumo, Preço "R$ 24,50 / L", Última atualização, lápis e lixeira), "Sem preço" + "Informar preço" em vermelho, rodapé e paginação batem; fluxo pendente verificado (selo "Novo", "Alterado", linha de desvínculo com "Desfazer", "3 alterações pendentes", `PATCH` só com `link`, `set_price`, `unlink`); em 390 px a tabela vira cartões sem rolagem horizontal; rodapé "Exibindo N a M de T" (padrão), não "Mostrando N–M".
 
 ## 1. Objetivo
 
-O cartão **Insumos e preços** do Editar fornecedor: a tabela dos insumos que o fornecedor vende, cada um com o **preço** (R$ por unidade de exibição do insumo), a **busca** que vincula insumos novos, o diálogo **Editar preço**, o **desvincular** e a paginação. Tudo é alteração **pendente** até o "Salvar alterações" único da Purchasing 03, que envia o bloco `items` (`link`, `set_price`, `unlink`) como **diferença**, porque a tabela é paginada e a tela não tem todos os vínculos.
+Cartão **Insumos e preços** do Editar fornecedor: tabela dos insumos que o fornecedor vende com **preço** (R$ por unidade de exibição), **busca** que vincula insumos novos, diálogo **Editar preço**, **desvincular** e paginação. Tudo é alteração **pendente** até o "Salvar alterações" único da Purchasing 03, que envia o bloco `items` (`link`, `set_price`, `unlink`) como **diferença** (a tabela é paginada, a tela não tem todos os vínculos).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela paginada de vínculos (`GET /suppliers/{id}/items`) com insumo (nome, SKU, categoria), preço, última atualização (data e origem) e ações.
-- Busca "Buscar insumo por nome ou SKU para vincular" (`GET /suppliers/{id}/item-options`), com "Já vinculado" e o limite de 20 fornecedores por insumo.
-- Diálogo "Editar preço" ao vincular e ao corrigir; "Limpar preço"; "Informar preço" nos insumos sem preço.
-- Alterações pendentes de vínculo, preço e desvínculo, mostradas na tabela, contadas na barra e enviadas no Salvar; erros do Salvar por linha.
-- Estados sem frame: sem insumos, carregando, erro, fornecedor inativo, limites, alterações em outras páginas.
+**Dentro:** tabela paginada (`GET /suppliers/{id}/items`): insumo (nome, SKU, categoria), preço, última atualização (data e origem), ações; busca "Buscar insumo por nome ou SKU para vincular" (`GET /suppliers/{id}/item-options`) com "Já vinculado" e limite de 20 fornecedores por insumo; diálogo "Editar preço" (vincular e corrigir), "Limpar preço", "Informar preço"; pendentes de vínculo, preço e desvínculo mostrados na tabela, contados na barra e enviados no Salvar; erros do Salvar por linha; estados sem frame (sem insumos, carregando, erro, fornecedor inativo, limites, alterações em outras páginas).
 
-**Fora do escopo**
-- Histórico de preço em tela (Inventory 53 D9).
-- Fornecedor no detalhe do insumo (`GET /items/{item_id}/suppliers` e as rotas de escrita por par): spec própria, sem frame.
-- Fornecedor na Nova movimentação (Inventory 54).
-- Ordenar a tabela: ordem fixa por nome do insumo (Inventory 53 §4).
-- Mudança no backend.
+**Fora:** histórico de preço em tela (Inventory 53 D9); fornecedor no detalhe do insumo (spec própria, sem frame); fornecedor na Nova movimentação (Inventory 54); ordenar a tabela (ordem fixa por nome, Inventory 53 §4); backend.
 
----
+## 3. Figma (resumo)
 
-## 3. Inventário do Figma
+Frame `2085:1535`, cartão "Insumos e preços" (lido em 2026-12-18): cabeçalho com `Package`, "Insumos e preços", "Preço na unidade de exibição do insumo. Entradas com este fornecedor também atualizam o preço." e selo "12 insumos" (total efetivo, §9.1); busca `BaseCombobox` `search-only` sem botão "Vincular insumo" (escolher abre o diálogo de preço, Rodada 1 ajuste 3); tabela INSUMO · PREÇO (à direita) · ÚLTIMA ATUALIZAÇÃO · ações; linha com nome em negrito e "SKU LT-014 · Laticínios", "R$ 24,50 / L", "12/12/2026" com a origem embaixo (Entrada, Manual, Estorno, + "Unidade alterada" = `base_unit_change`), lápis e lixeira; "Sem preço" cinza e "Informar preço" vermelho (botão de texto que abre o diálogo), data "—". **Diferenças:** rodapé `BaseTableFooter` ("Exibindo 1 a 6 de 12 insumos") e 10 por página (D4); diálogo "Editar preço", resultados da busca e "Já vinculado" não desenhados (§9.3, §9.4); exemplos só em testes.
 
-Frame **Fornecedores 03 · Editar fornecedor** (`2085:1535`), cartão "Insumos e preços", lido pelo Figma MCP em 2026-12-18.
+## 4. Arquivos afetados
 
-| Bloco | Frame | Esta spec |
-|-------|-------|-----------|
-| Cabeçalho do cartão | Ícone de caixa, "Insumos e preços", "Preço na unidade de exibição do insumo. Entradas com este fornecedor também atualizam o preço." e o selo "12 insumos" à direita | Igual (`Package`; selo com o total efetivo, §9.1) |
-| Busca | Campo "Buscar insumo por nome ou SKU para vincular", sem botão "Vincular insumo" | Igual: `BaseCombobox` em modo `search-only`; escolher um resultado abre o diálogo de preço (Rodada 1, ajuste 3) |
-| Cabeçalho da tabela | INSUMO · PREÇO (à direita) · ÚLTIMA ATUALIZAÇÃO · (ações) | Igual |
-| Linha | Nome em negrito e "SKU LT-014 · Laticínios"; preço "R$ 24,50 / L"; "12/12/2026" e, embaixo, "Entrada"; lápis e lixeira | Igual |
-| Origens | Entrada, Manual, Estorno | + "Unidade alterada" (`base_unit_change`) |
-| Sem preço | "Sem preço" em cinza e "Informar preço" em vermelho; data "—" | Igual; "Informar preço" é um botão de texto que abre o diálogo |
-| Rodapé | "Mostrando 1–6 de 12 insumos" e paginação | **Diverge:** `BaseTableFooter` ("Exibindo 1 a 6 de 12 insumos"), o padrão das listas. `page_size` 10 (D4) |
+`frontend/src/features/purchasing/`: **alterar** `constants.ts` (§8.1), `types.ts` (`SupplierItem`, `ItemOption`, `PendingItemChanges`), `utils.ts` + `utils.test.ts` (§8.3), `service.ts` + `service.test.ts` (`listSupplierItems`, `listItemOptions`), `composables/useSupplierEditForm.ts` (dono do diff; sujo, descartar e reseed o incluem), `composables/useSaveSupplier.ts` (erros `items.*`), `components/SupplierEditForm.vue` (encaixa o cartão); **criar** `schemas/supplier-item.schema.ts`, `schemas/supplier-price.schema.ts` + `.test.ts`, `composables/useSupplierItems.ts`, `useItemOptions.ts`, `usePendingItemChanges.ts` + `.test.ts`, `components/SupplierItemsSection.vue` + `.test.ts`, `SupplierItemsTable.vue` + `.test.ts`, `ItemSearchField.vue` + `.test.ts`, `SupplierPriceDialog.vue` + `.test.ts`.
 
-**Sobras e diferenças do desenho** (a spec e a UI-01 vencem):
-
-| Ponto | Frame | Esta spec |
-|-------|-------|-----------|
-| Texto do rodapé e 6 linhas por página | "Mostrando 1–6 de 12" | O de `BaseTableFooter`; 10 por página |
-| O diálogo "Editar preço" | Não desenhado (só descrito no [LINKS](../../../docs/purchasing/figma/LINKS.md)) | §9.4 |
-| Resultados da busca, "Já vinculado" | Não desenhados | §9.3 |
-| Dados de exemplo | Fictícios | Só nos testes |
-
-**Sem frame (desenho mínimo, a aprovar):** §9.3 a §9.6.
-
----
-
-## 4. Estrutura de arquivos
-
-```
-frontend/src/features/purchasing/
-├── constants.ts                               # ALTERAR — tamanho da página, limites, rótulos de origem (§8.1)
-├── types.ts                                   # ALTERAR — SupplierItem, ItemOption, PendingItemChanges (§7.3)
-├── utils.ts                                   # ALTERAR — formatUnitPrice, regras do pendente, bloco items (§8.3)
-├── utils.test.ts                              # ALTERAR
-├── service.ts                                 # ALTERAR — listSupplierItems, listItemOptions (§8.2)
-├── service.test.ts                            # ALTERAR
-├── schemas/
-│   ├── supplier-item.schema.ts                # CRIAR — respostas (§7.1)
-│   ├── supplier-price.schema.ts               # CRIAR — formulário do preço (§7.2)
-│   └── supplier-price.schema.test.ts          # CRIAR
-├── composables/
-│   ├── useSupplierItems.ts                    # CRIAR — página de vínculos (§8.4)
-│   ├── useItemOptions.ts                      # CRIAR — busca com atraso (§8.4)
-│   ├── usePendingItemChanges.ts               # CRIAR — o diff local (§8.5)
-│   ├── usePendingItemChanges.test.ts          # CRIAR
-│   ├── useSupplierEditForm.ts                 # ALTERAR — dono do diff; sujo, descartar e reseed o incluem (§8.6)
-│   └── useSaveSupplier.ts                     # ALTERAR — erros `items.*` por insumo (§8.7)
-├── components/
-│   ├── SupplierItemsSection.vue               # CRIAR — o cartão (§9.1)
-│   ├── SupplierItemsSection.test.ts           # CRIAR
-│   ├── SupplierItemsTable.vue                 # CRIAR — tabela e cartões (§9.2)
-│   ├── SupplierItemsTable.test.ts             # CRIAR
-│   ├── ItemSearchField.vue                    # CRIAR — a busca (§9.3)
-│   ├── ItemSearchField.test.ts                # CRIAR
-│   ├── SupplierPriceDialog.vue                # CRIAR — "Editar preço" (§9.4)
-│   ├── SupplierPriceDialog.test.ts            # CRIAR
-│   └── SupplierEditForm.vue                   # ALTERAR — encaixa o cartão (Purchasing 03 §9.1, item 4)
-```
-
-Conferido no código (2026-12-18): `BaseCombobox` em `search-only` lista sem termo e aceita opção `disabled` (aprendizado `_shared/2026-12-12-combobox-needs-search-only-to-list-without-term.md`); `BaseDecimalInput` entrega texto de ponto fixo ou `null` e aceita `places` e `suffix`; `formatDecimal`, `compareDecimal` e `formatMoney` estão em `@/shared/utils/decimal`; `UNIT_LABELS` do `inventory` é `{ kg, g, l: 'L', ml, un }` (copiado para a feature; uma feature não importa outra).
-
----
+Base: `BaseCombobox` em `search-only` lista sem termo e aceita opção `disabled` (`_shared/2026-12-12-combobox-needs-search-only-to-list-without-term.md`); `BaseDecimalInput` entrega texto de ponto fixo ou `null` (`places`, `suffix`); `formatDecimal`, `compareDecimal`, `formatMoney` em `@/shared/utils/decimal`; `UNIT_LABELS` copiado do `inventory`.
 
 ## 5. Rota e navegação
 
-Sem rota nova. A paginação da tabela é **estado local** da seção (a URL do Editar não tem query): recarregar a página volta à página 1.
-
----
+Sem rota nova. Paginação da tabela é **estado local** (recarregar volta à página 1).
 
 ## 6. Contrato consumido
 
-| Chamada | Query ou corpo | Resposta | Erros tratados |
-|---------|----------------|----------|----------------|
-| `GET /inventory/suppliers/{supplier_id}/items` | `page`, `page_size` | `PaginatedResponse[SupplierItemOut]` (ordem fixa: nome do insumo) | `SUPPLIER_NOT_FOUND`, `FORBIDDEN_ROLE`, rede, 5xx |
-| `GET /inventory/suppliers/{supplier_id}/item-options` | `search` (obrigatório, 1 a 120 caracteres) | `SuccessResponse[list[SupplierItemOptionOut]]`, até 20 | idem |
-| `PATCH /inventory/suppliers/{supplier_id}` | bloco `items` (Purchasing 03 §6) | `SupplierOut` | `ITEM_NOT_FOUND`, `ITEM_INACTIVE`, `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`, `SUPPLIER_ITEM_ALREADY_LINKED`, `ITEM_SUPPLIER_LIMIT_REACHED`, `SUPPLIER_ITEM_NOT_FOUND`, `SUPPLIER_INACTIVE`, `VALIDATION_ERROR` |
-
-- `item-options` é uma lista limitada (`api-contract.md` §4.7): a tela mostra o que vier e, se vierem 20, a dica "Refine a busca para ver outros insumos."
-- Preço: texto de ponto fixo com 4 casas (`"24.5000"`) ou `null`; nunca `Number` (`api-contract.md` §3).
-- O bloco `items` tem `link` (`{ item_id, price? }`), `set_price` (`{ item_id, price }`, `null` limpa) e `unlink` (lista de ids); cada insumo aparece **uma vez** e no máximo **100** operações por gravação (Inventory 53 §4.1).
-- Erro de uma operação traz `field = items.{bloco}.{i}.item_id` (o `unlink` pode vir como `items.unlink.{i}`; a tela lê só `bloco` e `i`); `SUPPLIER_INACTIVE` vem com `field=is_active` quando a própria gravação inativa o fornecedor.
-
----
+- `GET /inventory/suppliers/{supplier_id}/items` (`page`, `page_size`) → `PaginatedResponse[SupplierItemOut]` (ordem: nome do insumo); erros `SUPPLIER_NOT_FOUND`, `FORBIDDEN_ROLE`, rede, 5xx.
+- `GET /inventory/suppliers/{supplier_id}/item-options` (`search` obrigatório, 1 a 120) → `SuccessResponse[list[SupplierItemOptionOut]]`, até 20 (lista limitada, `api-contract.md` §4.7: com 20, a dica "Refine a busca para ver outros insumos.").
+- `PATCH /inventory/suppliers/{supplier_id}` com o bloco `items` (Purchasing 03 §6) → `SupplierOut`; erros `ITEM_NOT_FOUND`, `ITEM_INACTIVE`, `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`, `SUPPLIER_ITEM_ALREADY_LINKED`, `ITEM_SUPPLIER_LIMIT_REACHED`, `SUPPLIER_ITEM_NOT_FOUND`, `SUPPLIER_INACTIVE`, `VALIDATION_ERROR`.
+- Preço: texto de ponto fixo, 4 casas (`"24.5000"`) ou `null`; nunca `Number`. Bloco `items`: `link` (`{ item_id, price? }`), `set_price` (`{ item_id, price }`, `null` limpa), `unlink` (ids); cada insumo **uma vez**, no máximo **100** operações (Inventory 53 §4.1). Erro de operação: `field = items.{bloco}.{i}.item_id` (`unlink` pode vir `items.unlink.{i}`; a tela lê `bloco` e `i`); `SUPPLIER_INACTIVE` com `field=is_active` quando a própria gravação inativa o fornecedor.
 
 ## 7. Schemas
 
-### 7.1. `schemas/supplier-item.schema.ts` (espelha a Inventory 53 §5)
-
-```ts
-export const supplierPriceSourceSchema = z.enum(['manual', 'entry', 'reversal', 'base_unit_change'])
-
-export const supplierItemRefSchema = z.object({
-  id: z.uuid(),
-  name: z.string().min(1),
-  sku: z.string().nullable(),
-  category_name: z.string(),
-  unit: unitSchema, // display unit: the unit of `price`
-  base_unit: baseUnitSchema,
-  is_active: z.boolean(),
-})
-
-export const supplierItemSchema = z.object({
-  item: supplierItemRefSchema,
-  price: z.string().nullable(), // R$ per display unit, 4 places
-  price_updated_at: z.iso.datetime({ offset: true }).nullable(),
-  price_source: supplierPriceSourceSchema.nullable(),
-  linked_at: z.iso.datetime({ offset: true }),
-})
-
-export const itemOptionSchema = z.object({
-  item: supplierItemRefSchema,
-  is_linked: z.boolean(),
-  at_supplier_limit: z.boolean(),
-})
-```
-
-`unitSchema` e `baseUnitSchema` são os valores `kg | g | l | ml | un` e `g | ml | un` (espelho do `inventory`, definidos em `schemas/supplier-item.schema.ts`).
-
-### 7.2. `schemas/supplier-price.schema.ts` — formulário do preço
-
-```ts
-export const PRICE_MAX = '99999.9999' // mirror of UnitPrice (Inventory 53 §3)
-export const priceFormSchema = z.object({
-  price: z
-    .string()
-    .nullable()
-    .refine((value) => value === null || compareDecimal(value, '0') > 0, 'Informe um preço maior que zero.')
-    .refine((value) => value === null || compareDecimal(value, PRICE_MAX) <= 0, 'O preço pode ir até R$ 99.999,9999.'),
-})
-```
-
-Vazio (`null`) é válido: o vínculo existe sem preço, e "Limpar preço" é `null` (D2).
-
-### 7.3. `types.ts`
-
-```ts
-type SupplierItem = z.infer<typeof supplierItemSchema>
-type ItemOption = z.infer<typeof itemOptionSchema>
-type SupplierItemRef = z.infer<typeof supplierItemRefSchema>
-
-interface PendingLink { item: SupplierItemRef; price: string | null }
-interface PendingPrice { itemId: string; price: string | null; page: number } // an item already linked; page = where its row is
-interface PendingUnlink { itemId: string; page: number }
-interface PendingItemChanges { link: PendingLink[]; setPrice: PendingPrice[]; unlink: PendingUnlink[] }
-```
-
-`SupplierItemsBlock` (o tipo do corpo) é o da Purchasing 03.
-
----
+- **`supplier-item.schema.ts`** (espelha Inventory 53 §5): `supplierPriceSourceSchema` = `manual | entry | reversal | base_unit_change`; `supplierItemRefSchema` = `id`, `name`, `sku | null`, `category_name`, `unit` (unidade de exibição = a de `price`), `base_unit`, `is_active`; `supplierItemSchema` = `item`, `price | null` (R$/unidade de exibição, 4 casas), `price_updated_at | null`, `price_source | null`, `linked_at`; `itemOptionSchema` = `item`, `is_linked`, `at_supplier_limit`. `unitSchema` (`kg|g|l|ml|un`) e `baseUnitSchema` (`g|ml|un`) definidos aqui.
+- **`supplier-price.schema.ts`:** `PRICE_MAX = '99999.9999'` (espelho de `UnitPrice`); `priceFormSchema.price`: string | null, `> 0` ("Informe um preço maior que zero.") e `<= PRICE_MAX` ("O preço pode ir até R$ 99.999,9999."); vazio (`null`) é válido: vínculo sem preço, e "Limpar preço" é `null` (D2).
+- **`types.ts`:** `SupplierItem`, `ItemOption`, `SupplierItemRef` (`z.infer`); `PendingLink {item, price}`, `PendingPrice {itemId, price, page}` (insumo já vinculado; `page` = onde está a linha), `PendingUnlink {itemId, page}`, `PendingItemChanges {link, setPrice, unlink}`; `SupplierItemsBlock` é o da 03.
 
 ## 8. Dados
 
-### 8.1. `constants.ts` (acréscimos)
-
-```ts
-export const SUPPLIER_ITEMS_PAGE_SIZE = 10
-export const SUPPLIER_SAVE_ITEM_CHANGES_MAX = 100 // mirror of the API: operations per save
-export const SUPPLIERS_PER_ITEM_MAX = 20 // mirror of the API
-export const ITEM_SEARCH_MIN_LENGTH = 2
-export const ITEM_OPTIONS_LIMIT = 20 // mirror of the API
-export const PRICE_SOURCE_LABELS = {
-  manual: 'Manual',
-  entry: 'Entrada',
-  reversal: 'Estorno',
-  base_unit_change: 'Unidade alterada',
-} as const
-export const UNIT_LABELS = { kg: 'kg', g: 'g', l: 'L', ml: 'ml', un: 'un' } as const
-```
-
-### 8.2. `service.ts`
-
-```ts
-async listSupplierItems(supplierId: string, page: number): Promise<Paginated<SupplierItem>>
-// GET /inventory/suppliers/{id}/items?page&page_size=SUPPLIER_ITEMS_PAGE_SIZE, paginatedEnvelope(supplierItemSchema)
-async listItemOptions(supplierId: string, search: string): Promise<ItemOption[]>
-// GET /inventory/suppliers/{id}/item-options?search=, successEnvelope(itemOptionSchema.array())
-```
-
-`updateSupplier` (Purchasing 03) já carrega o bloco `items`.
-
-### 8.3. `utils.ts` (acréscimos, funções puras)
-
-- `formatUnitPrice(price: string, unit: Unit): string` → `R$ 24,50 / L`: `R$ ${formatDecimal(price, { minPlaces: 2, maxPlaces: 4 })} / ${UNIT_LABELS[unit]}` (2 casas no mínimo e até 4 quando o preço as usa).
-- `itemMeta(item: SupplierItemRef): string` → `SKU LT-014 · Laticínios`, ou só a categoria sem SKU.
-- `priceUpdateText(row): { date: string; source: string } | null`: `formatDate(price_updated_at)` e o rótulo da origem; `null` sem preço.
-- `itemsNoun(total)`: "insumo" / "insumos".
-- `pendingOperations(changes): number` = `link.length + setPrice.length + unlink.length`.
-- `toItemsBlock(changes): { block: SupplierItemsBlock | undefined; index: { link: string[]; set_price: string[]; unlink: string[] } }`: monta o bloco só com o que há (`undefined` sem operação) e devolve, para cada lista, os ids **na ordem enviada**, para traduzir o `{i}` de `items.{bloco}.{i}` de volta ao insumo (§8.7). `link` sem preço omite `price` (o backend entende `None`).
-- `toItemErrors(fields, index): Record<string, string>`: lê `items.(link|set_price|unlink).{i}`, e devolve `itemId → mensagem`.
-- `effectiveItemCount(supplier.item_count, changes)` = `item_count + link.length − unlink.length`.
-
-### 8.4. Composables de consulta
-
-- `useSupplierItems(supplierId, page)`: `useQuery` com `purchasingKeys.supplierItems(id, page)`, `placeholderData: keepPreviousData`, `refetchOnWindowFocus: false` (mesma razão da Purchasing 03 D3).
-- `useItemOptions(supplierId, searchText)`: `refDebounced(searchText, SEARCH_DEBOUNCE_MS)`; só consulta com ao menos `ITEM_SEARCH_MIN_LENGTH` caracteres (`enabled`); chave `purchasingKeys.itemOptions(id, termo)`; `staleTime` 0; `placeholderData: keepPreviousData`.
-
-### 8.5. `usePendingItemChanges()`
-
-Estado do diff local, **fora** do TanStack Query (é estado de formulário). Expõe `changes` (ref de `PendingItemChanges`), `operations` (computed) e as ações, todas respeitando o teto de 100 operações (`canAddOperation`):
-
-| Ação | Regra |
-|------|-------|
-| `linkItem(item, price)` | Acrescenta em `link` (ordem de inclusão). Recusa se o insumo já está em `link`. Conta como operação nova |
-| `setPrice(row, price, page)` | Insumo **já vinculado**: se `price` for igual ao do servidor (`compareDecimal`, ou os dois `null`), remove a operação existente (voltou ao que era); senão grava em `setPrice` com a `page` da linha. Insumo **em `link`**: troca o `price` do `PendingLink`; não cria operação |
-| `removeLink(itemId)` | Tira da lista `link` (o insumo some da tabela; nada a desfazer) |
-| `unlink(row, page)` | Acrescenta em `unlink` com a `page`; apaga o `setPrice` do mesmo insumo |
-| `undoUnlink(itemId)` | Tira de `unlink` |
-| `clear()` | Zera tudo (descartar, recarregar, depois do Salvar) |
-
-Cada `itemId` está em **uma** das três listas, no máximo. Uma operação nova só entra se `operations < 100`; mudar o preço de um insumo que já tem operação sempre pode (não aumenta o total).
-
-### 8.6. `useSupplierEditForm` (alterado)
-
-Passa a criar o `usePendingItemChanges()` e a:
-- incluir `operations` em `changeCount` e em `isDirty` (`countChanges(baseline, current, operations)`);
-- limpar o diff em `discard()` e `reseed()`;
-- passar `toItemsBlock(changes).block` para `buildUpdatePayload` e guardar o `index` do envio para traduzir os erros (§8.7).
-
-Antes de enviar, uma checagem local: com `is_active === false` e `link.length > 0`, **não envia** e marca `fields.is_active` = "Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos." (o backend recusaria com `SUPPLIER_INACTIVE`, D6).
-
-### 8.7. `useSaveSupplier` (alterado)
-
-Os erros com `field` começando em `items.` viram `SaveFeedback.itemErrors: Record<itemId, string>` (`toItemErrors`), com a mensagem do servidor (que já diz o motivo: "Este insumo já está vinculado ao fornecedor.", "Limite de 20 fornecedores por insumo atingido.", "Insumos produzidos não têm fornecedor.", "Este insumo não está vinculado ao fornecedor."). `ITEM_INACTIVE` e `ITEM_NOT_FOUND` trazem a mensagem do servidor na linha. Em todos, as outras operações pendentes **continuam** no diff (nada foi gravado, tudo ou nada): o usuário corrige a linha (ou a remove) e salva de novo. O `focus` aponta para o primeiro insumo com erro.
-
----
+- **`constants.ts`:** `SUPPLIER_ITEMS_PAGE_SIZE = 10`, `SUPPLIER_SAVE_ITEM_CHANGES_MAX = 100`, `SUPPLIERS_PER_ITEM_MAX = 20`, `ITEM_SEARCH_MIN_LENGTH = 2`, `ITEM_OPTIONS_LIMIT = 20` (espelhos da API), `PRICE_SOURCE_LABELS` (Manual, Entrada, Estorno, Unidade alterada), `UNIT_LABELS = { kg, g, l: 'L', ml, un }`.
+- **`service.ts`:** `listSupplierItems(supplierId, page)` (`GET .../items?page&page_size=10`, `paginatedEnvelope`) e `listItemOptions(supplierId, search)` (`successEnvelope(itemOptionSchema.array())`). `updateSupplier` (03) já carrega `items`.
+- **`utils.ts` (puras):** `formatUnitPrice(price, unit)` → `R$ 24,50 / L` (2 a 4 casas); `itemMeta(item)` → `SKU LT-014 · Laticínios` (só categoria sem SKU); `priceUpdateText(row)` (`{date, source}` ou `null` sem preço); `itemsNoun(total)`; `pendingOperations(changes)` = `link + setPrice + unlink`; `toItemsBlock(changes)` → `{ block | undefined, index: { link, set_price, unlink } }` (ids na ordem enviada, para traduzir `{i}`; `link` sem preço omite `price`); `toItemErrors(fields, index)` (`items.(link|set_price|unlink).{i}` → `itemId → mensagem`); `effectiveItemCount(item_count, changes)` = `item_count + link − unlink`.
+- **Consultas:** `useSupplierItems(supplierId, page)` (`purchasingKeys.supplierItems`, `keepPreviousData`, `refetchOnWindowFocus: false`, D9); `useItemOptions(supplierId, searchText)` (`refDebounced` por `SEARCH_DEBOUNCE_MS`; `enabled` com ≥ 2 caracteres; `purchasingKeys.itemOptions`; `staleTime` 0; `keepPreviousData`).
+- **`usePendingItemChanges()`** (estado do diff, **fora** do TanStack Query; `changes`, `operations`, teto de 100 via `canAddOperation`): `linkItem(item, price)` (recusa se já em `link`; operação nova); `setPrice(row, price, page)` (já vinculado: preço igual ao do servidor, ou ambos `null`, remove a operação; senão grava em `setPrice` com a `page`; em `link`: troca o `price` do `PendingLink`, sem operação nova); `removeLink(itemId)`; `unlink(row, page)` (apaga o `setPrice` do mesmo insumo); `undoUnlink(itemId)`; `clear()`. Cada `itemId` em **uma** lista no máximo; operação nova só com `operations < 100`; mudar preço de insumo que já tem operação sempre pode.
+- **`useSupplierEditForm` (alterado):** cria `usePendingItemChanges()`; inclui `operations` em `changeCount` e `isDirty`; limpa o diff em `discard()` e `reseed()`; passa `toItemsBlock(changes).block` ao `buildUpdatePayload` e guarda o `index`. Antes de enviar: com `is_active === false` e `link.length > 0`, **não envia** e marca `fields.is_active` = "Fornecedor inativo não aceita novos vínculos. Reative-o ou remova os insumos novos." (D6).
+- **`useSaveSupplier` (alterado):** erros com `field` `items.*` viram `SaveFeedback.itemErrors: Record<itemId, string>` com a mensagem do servidor ("Este insumo já está vinculado ao fornecedor.", "Limite de 20 fornecedores por insumo atingido.", "Insumos produzidos não têm fornecedor.", "Este insumo não está vinculado ao fornecedor."); `ITEM_INACTIVE` e `ITEM_NOT_FOUND` idem. As outras operações pendentes **continuam** no diff (tudo ou nada); `focus` no primeiro insumo com erro.
 
 ## 9. Componentes
 
-### 9.1. `SupplierItemsSection.vue`
-
-`<section aria-labelledby="supplier-items-title">` dentro de um cartão, depois do cartão de vendedores. Props: `supplierId`, `itemCount` (do fornecedor), `supplierActive` (o valor **atual** da Situação no formulário), `changes` (`v-model:changes`), `errors: Record<itemId, string>`. Estrutura:
-
-1. `BaseSectionHeader` `Package`, título "Insumos e preços", descrição "Preço na unidade de exibição do insumo. Entradas com este fornecedor também atualizam o preço.", e à direita um `BaseBadge` "N insumos" / "1 insumo" (`effectiveItemCount`; `aria-live="polite"`).
-2. `ItemSearchField`.
-3. `SupplierItemsTable` + `BaseTableFooter` (`page-size` 10, `count` e `total` do **servidor**, `noun` `itemsNoun`; só com dados).
-4. `SupplierPriceDialog`, aberto pela seção (a tabela e a busca só pedem).
-
-Orquestra: guarda `page` local; abre o diálogo com `{ mode: 'link', item }` (vinda da busca) ou `{ mode: 'edit', row }` (lápis ou "Informar preço"); ao confirmar, chama `linkItem` ou `setPrice`. **Depois de vincular**, volta à página 1 (onde as linhas novas aparecem, §9.2) e anuncia ao leitor de tela "{nome} será vinculado ao salvar." Quando uma página some (a última linha da última página foi desvinculada e salvou) volta à última existente.
-
-Com erros em linhas de outra página, a seção leva à página da primeira (`PendingPrice.page` e `PendingUnlink.page`; as linhas novas estão sempre na 1) e foca a linha.
-
-### 9.2. `SupplierItemsTable.vue`
-
-`BaseTable` dentro do cartão (borda e raio da tabela somem), `caption` "Insumos e preços do fornecedor". Linhas, na ordem: **as linhas novas do diff** (`changes.link`, só na página 1, antes das do servidor) e as linhas da página.
-
-| Coluna | Conteúdo |
-|--------|----------|
-| Insumo | Nome em negrito (`truncate`, `title`) com o selo "Inativo" se `!item.is_active`; embaixo `itemMeta`. Linha nova: selo "Novo". Linha com erro: a mensagem em vermelho sob o nome (`role="alert"`) |
-| Preço (à direita) | `formatUnitPrice(price, item.unit)`; sem preço: "Sem preço" em cinza e o botão de texto vermelho "Informar preço" embaixo. Preço pendente: o novo valor com o selo "Alterado" |
-| Última atualização | `formatDate(price_updated_at)` e embaixo a origem (`PRICE_SOURCE_LABELS`); "—" sem preço. Linha com preço pendente ou nova: "Ao salvar" |
-| Ações (rótulo só para leitores de tela) | Lápis "Editar preço de {nome}" e lixeira "Desvincular {nome}" |
-
-- **Desvincular** é imediato e **desfazível**, sem confirmação (D3): a linha fica esmaecida com "Será desvinculado ao salvar. O histórico de preço continua." e os ícones dão lugar ao botão "Desfazer". Numa linha **nova**, a lixeira remove a linha do diff.
-- Linhas desvinculadas e linhas novas continuam aparecendo; o rodapé e a paginação são os do servidor.
-- Os botões que criariam operação nova ficam desabilitados com 100 operações pendentes (§9.5).
-- **Celular** (`useMediaQuery('(max-width: 639px)')`): cartões com nome, meta, preço, atualização e os mesmos botões; sem rolagem horizontal.
-
-### 9.3. `ItemSearchField.vue`
-
-`BaseCombobox` (`search-only`) com `placeholder` "Buscar insumo por nome ou SKU para vincular", `aria-label` "Buscar insumo para vincular", `hint` "Digite ao menos 2 letras.", `emptyText` "Nenhum insumo encontrado." e `loading`. Cada resultado: rótulo = nome; descrição = `itemMeta`; **desabilitado** com a descrição acrescida de "· Já vinculado" quando `is_linked` **ou** o insumo está em `changes.link`, e de "· Limite de 20 fornecedores" quando `at_supplier_limit` e não vinculado. Com 20 resultados, um texto pequeno sob o campo diz "Refine a busca para ver outros insumos." Escolher um resultado emite `select(option)`; o campo se limpa.
-
-Estados do campo:
-
-| Situação | O campo |
-|----------|---------|
-| `supplierActive === false` | Desabilitado, com a dica "Reative o fornecedor para vincular novos insumos." (quem muda a Situação para Ativo no mesmo formulário libera o campo, D6) |
-| 100 operações pendentes | Desabilitado, com a dica "Limite de 100 alterações de insumos por salvamento. Salve para continuar." |
-| Erro na busca | Lista vazia com o texto "Não foi possível buscar os insumos." |
-
-### 9.4. `SupplierPriceDialog.vue`
-
-`BaseDialog` `size="sm"`, título **"Editar preço"**. Props: `mode` (`'link' | 'edit'`), `item` (`SupplierItemRef`), `price` (valor atual ou `null`), `open`. Emite `confirm(price)`.
-
-- Descrição: o nome do insumo e `itemMeta`.
-- `BaseField` "Preço por {unidade}" (`UNIT_LABELS[item.unit]`) com `BaseDecimalInput` (`places` 4, `suffix` "R$", `alignEnd`), `aria-describedby` para a dica "Opcional. É o preço na unidade de exibição do insumo ({unidade}). Só é gravado ao salvar o fornecedor."
-- Validação do `priceFormSchema` ao confirmar; erro sob o campo.
-- Botão de texto **"Limpar preço"**, visível quando o campo tem valor (esvazia o campo).
-- Rodapé: "Cancelar" (secundário) e o primário: **"Vincular"** (`mode: 'link'`) ou **"Aplicar"** (`mode: 'edit'`). No modo `link`, cancelar **não** vincula.
-- O foco inicial vai ao campo de preço; Enter confirma.
-
-### 9.5. Limites e estados sem frame (desenho mínimo)
-
-| Estado | Mostra |
-|--------|--------|
-| Sem insumos vinculados e sem pendências | No lugar das linhas: "Nenhum insumo vinculado." e "Use a busca acima para vincular o primeiro insumo." |
-| Carregando | Linhas esqueleto; busca já utilizável |
-| Erro ao carregar a tabela | `BaseAlert danger` com a mensagem do servidor e "Tentar novamente"; o resto do formulário segue editável |
-| Fornecedor inativo | Busca desabilitada (§9.3); lápis e lixeira seguem (corrigir preço e desvincular são permitidos, Inventory 53 §6.2) |
-| Insumo inativo na tabela | Selo "Inativo" no nome; lápis e lixeira seguem |
-| Insumo com 20 fornecedores | "Limite de 20 fornecedores" no resultado, desabilitado |
-| 100 alterações pendentes | Busca, "Informar preço" e lixeiras desabilitados, com a dica do §9.3; o lápis das linhas que já têm operação segue |
-| Alterações em outra página | Contadas na barra de ações da Purchasing 03; a linha reaparece (esmaecida ou com "Alterado") quando o usuário volta à página dela |
-| Falha ao salvar uma linha | Mensagem do servidor sob o nome do insumo; a seção leva o usuário à primeira linha com erro |
-
----
+- **`SupplierItemsSection.vue`:** `<section aria-labelledby="supplier-items-title">` em cartão depois do de vendedores; props `supplierId`, `itemCount`, `supplierActive` (Situação **atual** do formulário), `changes` (`v-model:changes`), `errors`. (1) `BaseSectionHeader` `Package`, título, descrição do §3 e `BaseBadge` "N insumos"/"1 insumo" (`effectiveItemCount`, `aria-live="polite"`); (2) `ItemSearchField`; (3) `SupplierItemsTable` + `BaseTableFooter` (`page-size` 10, `count`/`total` do **servidor**, `noun` `itemsNoun`; só com dados); (4) `SupplierPriceDialog` aberto pela seção. Orquestra: `page` local; abre `{ mode: 'link', item }` (busca) ou `{ mode: 'edit', row }` (lápis, "Informar preço"); ao confirmar chama `linkItem` ou `setPrice`. **Depois de vincular**, volta à página 1 e anuncia "{nome} será vinculado ao salvar."; página que some volta à última existente; com erros em outra página leva à da primeira (`PendingPrice.page`/`PendingUnlink.page`; novas na 1) e foca a linha.
+- **`SupplierItemsTable.vue`:** `BaseTable` no cartão, `caption` "Insumos e preços do fornecedor"; linhas: **novas do diff** (`changes.link`, só página 1, antes das do servidor) e as da página. Insumo: nome em negrito (`truncate`, `title`) com selo "Inativo" se `!is_active`, `itemMeta` embaixo, selo "Novo" na linha nova, erro em vermelho sob o nome (`role="alert"`). Preço (à direita): `formatUnitPrice`; sem preço "Sem preço" cinza + botão vermelho "Informar preço"; pendente: valor novo com selo "Alterado". Última atualização: `formatDate` + origem; "—" sem preço; "Ao salvar" com preço pendente ou linha nova. Ações (rótulo só para leitores de tela): lápis "Editar preço de {nome}", lixeira "Desvincular {nome}". **Desvincular** é imediato e **desfazível**, sem confirmação (D3): linha esmaecida com "Será desvinculado ao salvar. O histórico de preço continua." e botão "Desfazer"; em linha **nova**, a lixeira remove do diff. Botões que criariam operação nova ficam desabilitados com 100 pendentes. Celular (`useMediaQuery('(max-width: 639px)')`): cartões com nome, meta, preço, atualização e os mesmos botões, sem rolagem horizontal.
+- **`ItemSearchField.vue`:** `BaseCombobox` (`search-only`), placeholder "Buscar insumo por nome ou SKU para vincular", `aria-label` "Buscar insumo para vincular", `hint` "Digite ao menos 2 letras.", `emptyText` "Nenhum insumo encontrado.", `loading`. Resultado: rótulo = nome, descrição = `itemMeta`; **desabilitado** com "· Já vinculado" se `is_linked` ou em `changes.link`, e "· Limite de 20 fornecedores" se `at_supplier_limit` e não vinculado; com 20 resultados, "Refine a busca para ver outros insumos."; escolher emite `select(option)` e limpa o campo. Estados: `supplierActive === false` → desabilitado, "Reative o fornecedor para vincular novos insumos." (mudar a Situação para Ativo no mesmo formulário libera, D6); 100 operações → desabilitado, "Limite de 100 alterações de insumos por salvamento. Salve para continuar."; erro na busca → "Não foi possível buscar os insumos."
+- **`SupplierPriceDialog.vue`:** `BaseDialog size="sm"`, título **"Editar preço"**; props `mode` (`'link'|'edit'`), `item`, `price`, `open`; emite `confirm(price)`. Descrição: nome e `itemMeta`. `BaseField` "Preço por {unidade}" com `BaseDecimalInput` (`places` 4, `suffix` "R$", `alignEnd`) e dica "Opcional. É o preço na unidade de exibição do insumo ({unidade}). Só é gravado ao salvar o fornecedor." Valida com `priceFormSchema` ao confirmar. Botão de texto **"Limpar preço"** (com valor no campo). Rodapé: "Cancelar" e o primário **"Vincular"** (`link`; cancelar **não** vincula) ou **"Aplicar"** (`edit`). Foco inicial no preço; Enter confirma.
+- **Estados sem frame:** sem insumos e sem pendências → "Nenhum insumo vinculado." e "Use a busca acima para vincular o primeiro insumo."; carregando → linhas esqueleto (busca utilizável); erro da tabela → `BaseAlert danger` com mensagem do servidor e "Tentar novamente" (resto do formulário editável); fornecedor inativo → busca desabilitada, lápis e lixeira seguem (Inventory 53 §6.2); insumo inativo → selo "Inativo", lápis e lixeira seguem; 20 fornecedores → desabilitado no resultado; 100 pendentes → busca, "Informar preço" e lixeiras desabilitados (lápis de linha com operação segue); alterações em outra página contadas na barra da 03 e a linha reaparece ao voltar à página; falha ao salvar uma linha → mensagem sob o nome e a seção leva à primeira com erro.
 
 ## 10. Ações e erros
 
 | Situação | `code` | Tela |
 |----------|--------|------|
-| Vincular insumo já vinculado (corrida) | `SUPPLIER_ITEM_ALREADY_LINKED` | Mensagem do servidor na linha nova; o usuário a remove |
-| Insumo inativado, produzido ou removido depois da busca | `ITEM_INACTIVE`, `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`, `ITEM_NOT_FOUND` | Mensagem do servidor na linha |
+| Vincular insumo já vinculado (corrida) | `SUPPLIER_ITEM_ALREADY_LINKED` | Mensagem do servidor na linha nova; usuário a remove |
+| Insumo inativado, produzido ou removido após a busca | `ITEM_INACTIVE`, `SEMI_PREPARED_SUPPLIER_NOT_ALLOWED`, `ITEM_NOT_FOUND` | Mensagem do servidor na linha |
 | Insumo chegou a 20 fornecedores | `ITEM_SUPPLIER_LIMIT_REACHED` | Mensagem do servidor na linha |
-| Vínculo removido por outra pessoa (preço ou desvínculo pendente) | `SUPPLIER_ITEM_NOT_FOUND` | Mensagem do servidor na linha; "Desfazer" ou "Descartar alterações" |
-| Vincular com a Situação "Inativo" | `SUPPLIER_INACTIVE` (`field=is_active`) | Sob a Situação (Purchasing 03); checado antes de enviar (§8.6) |
-| Preço inválido (cliente recusa antes) | `VALIDATION_ERROR` com `items.link.{i}.price` | Se vier: mensagem na linha |
-| Muitas operações, insumo repetido (não deve acontecer pela tela) | `VALIDATION_ERROR` com `field=items` | Alerta geral |
-| Demais (rede, 5xx, `FORBIDDEN_ROLE`) | — | Alerta geral da Purchasing 03; o diff continua intacto |
+| Vínculo removido por outra pessoa (preço ou desvínculo pendente) | `SUPPLIER_ITEM_NOT_FOUND` | Mensagem na linha; "Desfazer" ou "Descartar alterações" |
+| Vincular com Situação "Inativo" | `SUPPLIER_INACTIVE` (`field=is_active`) | Sob a Situação (03); checado antes de enviar (§8) |
+| Preço inválido (cliente recusa antes) | `VALIDATION_ERROR` com `items.link.{i}.price` | Mensagem na linha, se vier |
+| Muitas operações, insumo repetido (não pela tela) | `VALIDATION_ERROR` com `field=items` | Alerta geral |
+| Rede, 5xx, `FORBIDDEN_ROLE` | — | Alerta geral da 03; diff intacto |
 
-Nada é gravado antes do Salvar; descartar, recarregar (`SUPPLIER_CHANGED`) e sair sem salvar limpam o diff (a Purchasing 03 já confirma esses passos).
-
----
+Nada é gravado antes do Salvar; descartar, recarregar (`SUPPLIER_CHANGED`) e sair sem salvar limpam o diff (a 03 já confirma).
 
 ## 11. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | O diff de vínculos é estado local (`usePendingItemChanges`), enviado como diferença | A tabela é paginada: a tela não tem a lista completa para mandar (Inventory 53 §4.1, Revisão 1) |
-| D2 | Preço opcional: vincular sem preço e "Limpar preço" são permitidos | F-03/F-04 e a Inventory 53 (`price` opcional; `null` limpa) |
-| D3 | Desvincular é desfazível e sem confirmação | Só vale no Salvar, que já tem confirmações; o histórico do par fica, e a linha diz isso |
-| D4 | 10 insumos por página (o frame mostra 6 de 12 como exemplo) | O Editar passa a ter uma tabela útil sem paginar demais; a API aceita até 100 |
-| D5 | Depois de vincular, volta à página 1 e as linhas novas aparecem ali, antes das do servidor | O usuário vê o insumo "entrar na tabela" (Rodada 1, ajuste 3) mesmo vindo de outra página; sem inventar posição na ordem por nome |
-| D6 | Vincular exige a Situação "Ativo" **no formulário**, não no gravado | O backend avalia pela situação final da gravação (Inventory 53 §4.1): reativar e vincular juntos é aceito |
-| D7 | Cada pendente guarda a página da sua linha | Para levar o usuário à linha com erro sem consultar de novo |
-| D8 | Vínculo e preço seguem "o último valor vence": a tela não avisa de Entrada ocorrida durante a edição | Inventory 52 §2.4 e decisão 9: o `updated_at` do fornecedor não muda com a Entrada |
-| D9 | `refetchOnWindowFocus: false` na tabela e na carga | Mesma razão da Purchasing 03 D3: a tela parte de uma fotografia |
+| # | Decisão |
+|---|---------|
+| D1 | O diff de vínculos é estado local (`usePendingItemChanges`), enviado como diferença (tabela paginada; Inventory 53 §4.1 Rev. 1) |
+| D2 | Preço opcional: vincular sem preço e "Limpar preço" são permitidos (F-03/F-04; `null` limpa) |
+| D3 | Desvincular é desfazível e sem confirmação (só vale no Salvar; o histórico do par fica) |
+| D4 | 10 insumos por página (o frame mostra 6 de 12 como exemplo; a API aceita até 100) |
+| D5 | Depois de vincular, volta à página 1 e as linhas novas aparecem antes das do servidor (Rodada 1 ajuste 3) |
+| D6 | Vincular exige Situação "Ativo" **no formulário**, não no gravado (o backend avalia a situação final: reativar e vincular juntos é aceito) |
+| D7 | Cada pendente guarda a página da sua linha (levar o usuário à linha com erro sem nova consulta) |
+| D8 | Vínculo e preço seguem "o último valor vence": a tela não avisa de Entrada durante a edição (Inventory 52 §2.4, decisão 9) |
+| D9 | `refetchOnWindowFocus: false` na tabela e na carga (Purchasing 03 D3) |
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- Purchasing 03 §9.1 e §8.5: o ponto de encaixe passa a conter a seção (nota de revisão na 03 se o texto divergir ao implementar).
-- `docs/purchasing/CHANGELOG.md` e `SUMMARY.md` (fim da série: Fornecedores 100% no frontend; pendente: fornecedor no detalhe do insumo e na Nova movimentação).
-- `frontend/src/features/purchasing/README.md`.
-- `specs/purchasing/README.md`: situação das quatro specs.
-- Skill `verify`: fluxo "vincular, corrigir preço, desvincular, salvar" no roteiro da série.
-
----
+Purchasing 03 §9.1 e §8.5 (nota de revisão se o texto divergir); `docs/purchasing/CHANGELOG.md` e `SUMMARY.md` (fim da série: Fornecedores 100% no frontend; pendente: fornecedor no detalhe do insumo e na Nova movimentação); `features/purchasing/README.md`; `specs/purchasing/README.md`; skill `verify` (fluxo "vincular, corrigir preço, desvincular, salvar").
 
 ## 13. Critérios de aceite
 
