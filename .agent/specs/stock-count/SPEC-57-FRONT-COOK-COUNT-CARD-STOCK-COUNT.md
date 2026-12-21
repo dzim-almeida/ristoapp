@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`utils/cards`, `useSubmitCard`, `SubmitCardDialog`, `SubmitPendingDialog` do cartão, faixas e erros do cartão); [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (rotas abertas ao cozinheiro, `CookExecutionListOut`, `CookExecutionOut`, `CookItemOut`, 404 e 403); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (o cozinheiro como responsável de cartão) |
+| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`utils/cards`, `useSubmitCard`, `SubmitCardDialog`, `SubmitPendingDialog` do cartão, faixas e erros do cartão); [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (rotas abertas ao cozinheiro, `CookExecutionListOut`, `CookExecutionOut`, `CookItemOut`, 404 e 403); [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (o cozinheiro como responsável de cartão) |
 | Bloqueia     | — |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **190**, **192**, **194**, **200**, Pr2 e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.4; resposta Q1 A do usuário na lista de specs (2026-12-21): mesmo item "Contagem" do menu, com a lista do cozinheiro e guardas próprios. **Sem frame:** design dispensado (decisão 203) |
 

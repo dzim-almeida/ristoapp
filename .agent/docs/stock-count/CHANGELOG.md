@@ -2,6 +2,21 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-21 — Stock-Count 51: finalização pelo admin, corte na finalização, recontagem e reatribuição por cartão (backend)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- `POST /stock-count/executions/{id}/cards/{card_id}/assign` (só admin): reatribui um cartão não enviado a admin, estoquista ou cozinheiro (inclusive o admin assumindo); evento `assigned` com `card`. Erros `CARD_ALREADY_SUBMITTED` e `CARD_RESPONSIBLE_INVALID`.
+- Erro `COUNT_NOT_ALL_CARDS_SENT` (409) na finalização, com o nome de cada cartão pendente.
+### Alterado
+- `POST /stock-count/executions/{id}/submit` passa a ser a finalização: só o admin, com todos os cartões enviados; o corte (`cut_at`) é gravado na primeira finalização (antes, no primeiro envio). O evento `submitted` da finalização traz `cards` nos detalhes.
+- A recontagem reabre o cartão do item e, com `responsible_id`, reatribui só esse cartão (o responsável da execução muda apenas para item sem cartão; o cozinheiro pode receber o cartão).
+- `assign` da execução volta a trocar só o responsável da execução (os cartões deixam de segui-lo).
+- Cancelar a contagem é só do admin (o estoquista responsável deixa de cancelar).
+### Removido
+- O aviso `recounted_after_cut` (decisão 119): com o corte na finalização, o livro já leva a medição da recontagem ao corte.
+### Corrigido
+- —
+
 ## 2026-12-21 — Stock-Count 50: cozinheiro no módulo, acesso por cartão e envio do cartão (backend)
 **Módulos afetados:** stock-count (backend)
 ### Adicionado

@@ -21,7 +21,7 @@ from src.modules.stock_count.services.executions.reading import (
     get_or_404,
     list_executions,
 )
-from src.modules.stock_count.services.executions.writing import freeze, open_first_rounds, responsible_name
+from src.modules.stock_count.services.executions.writing import card_responsible_name, freeze, open_first_rounds, responsible_name
 from src.modules.stock_count.services.executions.ad_hoc import create_ad_hoc, preview, start
 from src.modules.stock_count.services.executions.occurrences import cancel_occurrence, start_occurrence
 from src.modules.stock_count.services.executions.life_cycle import assign, cancel, reassign

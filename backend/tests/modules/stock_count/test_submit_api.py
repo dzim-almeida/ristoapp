@@ -216,10 +216,13 @@ async def test_who_submits(client, as_admin, as_stockist, stockist_a, pantry, db
     for item in items:
         await save(client, as_stockist, execution, item, unit("1", "kg"))
 
-    refused = await submit(client, bearer(other, company_a, "stockist"), execution)
+    refused = [
+        await submit(client, bearer(other, company_a, "stockist"), execution),
+        await submit(client, as_stockist, execution),  # even the responsible: only the admin finalizes (Stock-Count 51)
+    ]
     by_admin = await submit(client, as_admin, execution)
 
-    assert (refused.status_code, error(refused)["code"]) == (403, "NOT_RESPONSIBLE")
+    assert [(r.status_code, error(r)["code"]) for r in refused] == [(403, "FORBIDDEN_ROLE")] * 2
     assert by_admin.status_code == 200
 
 
@@ -328,7 +331,7 @@ async def test_the_submitted_event(client, as_admin, make_item, db_session):
     await submit(client, as_admin, execution)
 
     [event] = await events(db_session, execution, "submitted")
-    assert event.details == {"items": 14, "excluded": 1}
+    assert event.details == {"items": 14, "excluded": 1, "cards": 0}
 
 
 async def test_groups_of_the_item(client, as_admin, pantry, make_group):

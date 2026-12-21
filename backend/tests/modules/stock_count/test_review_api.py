@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from src.modules.inventory.database.model import StockMovement
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, package, start_count, unit
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, package, start_count, submit_count, unit
 
 pytestmark = pytest.mark.anyio
 
@@ -204,7 +204,7 @@ async def test_group_filter(client, as_admin, pantry, make_group):
     items = (await client.get(f"{EXECUTIONS_URL}/{data['id']}/items", headers=as_admin)).json()["data"]
     for row in items:
         await save(client, as_admin, data, row, unit("1", "kg"))
-    await client.post(f"{EXECUTIONS_URL}/{data['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, data)
 
     rows = (await result(client, as_admin, data, group_id=data["groups"][1]["id"]))["data"]
 

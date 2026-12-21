@@ -331,10 +331,10 @@ async def test_cancel(client, as_admin, as_stockist, stockist_a, make_execution,
 
     first = await client.post(f"{EXECUTIONS_URL}/{by_admin.id}/cancel", json={"reason": "Contagem duplicada"}, headers=as_admin)
     second = await client.post(
-        f"{EXECUTIONS_URL}/{by_responsible.id}/cancel", json={"reason": "Abri sem querer hoje"}, headers=as_stockist
+        f"{EXECUTIONS_URL}/{by_responsible.id}/cancel", json={"reason": "Abri sem querer hoje"}, headers=as_admin
     )
 
-    for response, actor in ((first, "Admin A"), (second, "Estoquista A")):
+    for response, actor in ((first, "Admin A"), (second, "Admin A")):
         data = response.json()["data"]
         assert (data["status"], data["cancelled_by_name"]) == ("cancelled", actor)
         assert data["cancel_reason"] and data["cancelled_at"]
@@ -342,13 +342,17 @@ async def test_cancel(client, as_admin, as_stockist, stockist_a, make_execution,
     assert (event.event_type, event.reason) == ("cancelled", "Contagem duplicada")
 
 
-async def test_a_stockist_cancels_only_his_own(client, as_stockist, make_execution):
-    """Case 23."""
-    execution = await make_execution()
+async def test_a_stockist_does_not_cancel(client, as_stockist, make_execution, stockist_a):
+    """Case 23 (Stock-Count 51: only the admin cancels, even the count the stockist is responsible for)."""
+    mine = await make_execution(responsible_id=stockist_a[0].id, responsible_name="Estoquista A")
+    other = await make_execution()
 
-    response = await client.post(f"{EXECUTIONS_URL}/{execution.id}/cancel", json={"reason": "Não é minha"}, headers=as_stockist)
+    responses = [
+        await client.post(f"{EXECUTIONS_URL}/{execution.id}/cancel", json={"reason": "Não é minha"}, headers=as_stockist)
+        for execution in (mine, other)
+    ]
 
-    assert (response.status_code, error(response)["code"]) == (403, "EXECUTION_ACTION_FORBIDDEN")
+    assert [(r.status_code, error(r)["code"]) for r in responses] == [(403, "FORBIDDEN_ROLE")] * 2
 
 
 async def test_short_reason(client, as_admin, make_execution):

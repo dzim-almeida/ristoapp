@@ -171,8 +171,8 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         ForeignKey("stock_count_executions.id", ondelete="RESTRICT")
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last submission
-    # The cut: the first submission, never moved by a recount (count decision 119). Read through cut()
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last finalization
+    # The cut: the first finalization, never moved by a recount (decisions 119 and 204). Read through cut()
     cut_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completeness: Mapped[str | None] = mapped_column(String(10))  # written by the validation
     missing_items: Mapped[int | None] = mapped_column(Integer)

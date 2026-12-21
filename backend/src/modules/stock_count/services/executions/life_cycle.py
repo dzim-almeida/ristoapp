@@ -36,10 +36,6 @@ async def reassign(
         return
     previous = execution.responsible_name
     execution.responsible_id, execution.responsible_name = responsible_id, name
-    # Provisional until Stock-Count 51 moves the reassignment to the card: the cards follow who measures
-    for card in await repository.cards_of_execution(session, company_id=ctx.company_id, execution_id=execution.id):
-        if card.submitted_at is None:  # a submitted card keeps who sent it
-            card.responsible_id, card.responsible_name = responsible_id, name
     await record_event(
         session, ctx, execution_id=execution.id, event_type=EventType.ASSIGNED, details={"from": previous, "to": name}
     )
@@ -53,7 +49,6 @@ async def cancel(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
         return await execution_out(session, ctx, execution)
     if execution.status not in WORKING_STATUSES:
         raise errors.execution_status_invalid(execution.status)
-    access.require_can_cancel(execution, ctx)
     execution.status = ExecutionStatus.CANCELLED.value
     execution.cancelled_at, execution.cancelled_by, execution.cancelled_by_name = _now(), ctx.user_id, ctx.name
     execution.cancel_reason = body.reason

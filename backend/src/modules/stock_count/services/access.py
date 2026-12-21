@@ -25,12 +25,6 @@ def require_responsible(execution: StockCountExecution, ctx: SecurityContext) ->
         raise errors.not_responsible()
 
 
-def require_can_cancel(execution: StockCountExecution, ctx: SecurityContext) -> None:
-    """The admin cancels any execution; the stockist only the ones he is responsible for (decision 25)."""
-    if not (is_admin(ctx) or is_responsible(execution, ctx)):
-        raise errors.execution_action_forbidden()
-
-
 def is_cook(ctx: SecurityContext) -> bool:
     return ctx.role == CompanyRole.COOK
 

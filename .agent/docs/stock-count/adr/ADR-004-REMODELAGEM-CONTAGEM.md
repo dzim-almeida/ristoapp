@@ -112,7 +112,7 @@ O corte acontece apenas quando o admin fecha a contagem (resposta do usuário, D
 | Cozinheiro fora do módulo | `dependencies.py:7` | 190 | Guarda por rota para cartões, e checagem no serviço |
 | Recontagem reatribui a execução | `services/recount.py:99` a `:100` | 195 | Reatribuição por cartão |
 | Envio da execução passa para aguardando validação | `services/executions/` (envio) | 193 | Passa a ser a finalização do admin |
-| Corte gravado no primeiro envio da execução | `services/measurements.py:341` | 204 | Corte na finalização, com cada cartão levado ao corte pelo livro (rolagem a confirmar) |
+| Corte gravado no primeiro envio da execução | `services/measurements.py:341` | 204 | Corte na finalização, com cada cartão levado ao corte pelo livro (rolagem pela diferença a partir do marco, já feita pelo livro; Stock-Count 51) |
 
 Os caminhos foram conferidos em 2026-12-15 e os números de linha valem para esse commit (`develop`). A spec de backend confere de novo antes de editar.
 

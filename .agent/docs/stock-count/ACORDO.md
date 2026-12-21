@@ -102,7 +102,7 @@ Registra o planejamento do módulo de contagens: planejar, executar e validar o 
 | 22 | Contagem avulsa | Seleciona todos os elegíveis, categorias, grupos ou itens. Elegível é insumo ativo (bruto, revenda ou semi-preparado). Exige ao menos um item e mostra o resumo deduplicado antes de abrir | [A] |
 | 23 | Catálogo mudou durante a execução | Inativar o insumo ou mudar a unidade sinaliza o item; o admin conta ou exclui com justificativa. A parcela guarda o fator aplicado, então mudar o fator de fardo não reescreve medições. Renomear não afeta o snapshot | [A] |
 | 24 | Exclusão excepcional | Só admin, com justificativa. Preserva o registro e aparece nos totais ("8/9, 1 excluído"). Execução com todos os itens excluídos não valida; só cancela | [A] |
-| 25 | Cancelamento | Motivo obrigatório. Admin cancela qualquer uma; estoquista a própria. Preserva medições e eventos | [A] |
+| 25 | Cancelamento | Motivo obrigatório. Admin cancela qualquer uma; estoquista a própria. Preserva medições e eventos | [A] _(Revisão 2026-12-21: só o admin cancela, inclusive a contagem de que o estoquista é responsável; Stock-Count 51)_ |
 | 26 | Duas abas do mesmo usuário | Campo de versão no item. Escrita desatualizada recebe `409 ITEM_VERSION_CONFLICT` e a tela recarrega o valor atual com aviso, sem tela de resolução (complementa a decisão 12) | [A] |
 | 27 | Salvamento automático | Com atraso após digitar. Estados "Salvando", "Salvo" e "Erro ao salvar". Envio bloqueado com escrita pendente. Sem modo offline | [A] |
 | 28 | Precisão e custo | Usa conversões e casas do Inventory (`to_base`, 4 casas). Quantidade não representável é recusada, sem arredondar em silêncio. Custo ausente aparece como "sem custo", nunca como zero | [A] |

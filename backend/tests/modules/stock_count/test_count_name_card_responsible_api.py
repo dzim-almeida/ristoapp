@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.stock_count.database.model import StockCountEvent, StockCountExecution
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, unit
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, submit_count, unit
 from tests.modules.stock_count.test_cmv_complete_count_api import (
     complete_count,
     pantry,  # noqa: F401
@@ -170,8 +170,8 @@ async def test_every_card_of_a_complete_count_starts_with_the_responsible_of_the
         assert (card["submitted_at"], card["submitted_by_name"]) == (None, None)
 
 
-async def test_assigning_the_execution_moves_the_cards_with_one_event(client, as_admin, drinks, stockist_a, db_session):
-    """Case 13: reassigning the same responsible changes nothing and writes no event."""
+async def test_assigning_the_execution_leaves_the_cards_alone_with_one_event(client, as_admin, drinks, stockist_a, db_session):
+    """Case 13 (revised by Stock-Count 51: the cards no longer follow the execution); the same responsible writes no event."""
     created = (await complete_count(client, as_admin, name="Fechamento")).json()["data"]
     url = f"{EXECUTIONS_URL}/{created['id']}/assign"
 
@@ -180,14 +180,14 @@ async def test_assigning_the_execution_moves_the_cards_with_one_event(client, as
 
     assert same.status_code == 200
     cards = (await detail_of(client, as_admin, created))["groups"]
-    assert {card["responsible"]["name"] for card in cards} == {"Estoquista A"}
+    assert {card["responsible"]["name"] for card in cards} == {"Admin A"}
     assert moved.status_code == 200
     events = [event for event in await events_of(db_session, created["id"]) if event.event_type == "assigned"]
     assert len(events) == 1
 
 
-async def test_a_recount_with_another_responsible_moves_the_cards(client, as_admin, drinks, stockist_a, db_session):
-    """Case 14."""
+async def test_a_recount_with_another_responsible_moves_only_the_card_of_the_item(client, as_admin, drinks, stockist_a, db_session):
+    """Case 14 (revised by Stock-Count 51: the recount reassigns the card of the item, not the execution)."""
     created = (await complete_count(client, as_admin, name="Fechamento")).json()["data"]
     listed = await client.get(f"{EXECUTIONS_URL}/{created['id']}/items", params={"page_size": 100}, headers=as_admin)
     for row in listed.json()["data"]:
@@ -197,7 +197,7 @@ async def test_a_recount_with_another_responsible_moves_the_cards(client, as_adm
             headers=as_admin,
         )
         assert saved.status_code == 200, saved.text
-    submitted = await client.post(f"{EXECUTIONS_URL}/{created['id']}/submit", headers=as_admin)
+    submitted = await submit_count(client, as_admin, created)
     assert submitted.status_code == 200, submitted.text
     row = (await client.get(f"{EXECUTIONS_URL}/{created['id']}/items", params={"page_size": 100}, headers=as_admin)).json()["data"][0]
 
@@ -209,5 +209,5 @@ async def test_a_recount_with_another_responsible_moves_the_cards(client, as_adm
 
     assert asked.status_code == 200, asked.text
     cards = (await detail_of(client, as_admin, created))["groups"]
-    assert {card["responsible"]["name"] for card in cards} == {"Estoquista A"}
-    assert (await db_session.scalar(select(StockCountExecution).where(StockCountExecution.id == uuid.UUID(created["id"])))).responsible_name == "Estoquista A"
+    assert sorted(card["responsible"]["name"] for card in cards) == ["Admin A", "Estoquista A"]  # only the card of the item
+    assert (await db_session.scalar(select(StockCountExecution).where(StockCountExecution.id == uuid.UUID(created["id"])))).responsible_name == "Admin A"

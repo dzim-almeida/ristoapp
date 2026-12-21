@@ -22,6 +22,8 @@
 
 > **Revisão 6 (2026-12-13) — grupos que contam no CMV ([Stock-Count 35](./SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md)):** `scope="all"` traz só os insumos contáveis dos grupos do inventory que contam no CMV; sem nenhum grupo marcado, `422 COUNT_NO_CMV_GROUPS`.
 
+> **Revisão (2026-12-21) — Stock-Count 51:** só o admin cancela (a regra do estoquista responsável sai); `reassign` da execução troca só o responsável da execução, sem levar os cartões. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).
+
 ---
 
 ## 1. Objetivo

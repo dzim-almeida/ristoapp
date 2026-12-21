@@ -306,3 +306,5 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | 72 | Texto de `RESULT_FILTER_NOT_ALLOWED` e de `MOVED_ITEMS_NOT_ACKNOWLEDGED` | Os textos do §4 |
 
 > **Revisão 3 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), itens 1 e 2):** o evento `started` guarda também `details.responsible` (nome de quem conta quando a contagem inicia; eventos antigos não têm a chave). `GET .../items/{item_id}/lots` deixa de devolver os lotes esgotados (`depleted`, saldo zero): lê por situação (`valid`, `expiring`, `expired`) pelo `ListLotsQuery` do Inventory e devolve na ordem PVPS. Testes: `test_occurrences_api.py::test_started_event`, `test_validation_api.py::test_the_trail` e `test_review_api.py::test_lots_without_the_depleted`.
+
+> **Revisão (2026-12-21) — Stock-Count 51:** a recontagem reabre o cartão do item e, com `responsible_id`, reatribui só esse cartão (o responsável da execução muda apenas para item sem cartão, D2); o aviso `recounted_after_cut` sai. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).

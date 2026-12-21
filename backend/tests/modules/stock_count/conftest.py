@@ -289,6 +289,24 @@ async def start_count(client, headers, items, **body) -> tuple[dict, list[dict]]
     return execution, listed.json()["data"]
 
 
+async def send_cards(client, headers, execution: dict) -> None:
+    """Send every card still open, as the admin does in the cards' place (Stock-Count 50): the finalization of
+    the count needs all of them (Stock-Count 51). Counts without cards have nothing to send."""
+    detail = await client.get(f"{STOCK_COUNT_URL}/executions/{execution['id']}", headers=headers)
+    for card in detail.json()["data"].get("groups", []):
+        if card["submitted_at"] is None:
+            sent = await client.post(
+                f"{STOCK_COUNT_URL}/executions/{execution['id']}/cards/{card['id']}/submit", headers=headers
+            )
+            assert sent.status_code == 200, sent.text
+
+
+async def submit_count(client, headers, execution: dict):
+    """The finalization of the admin after sending the cards that are left; returns the response."""
+    await send_cards(client, headers, execution)
+    return await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
+
+
 def unit(quantity: str, unit_code: str) -> dict:
     return {"quantity": quantity, "unit": unit_code}
 
@@ -312,6 +330,6 @@ async def counted(client, headers, plan, **body) -> tuple[dict, list[dict]]:
     execution, items = await start_count(client, headers, [item for item, _ in plan], **body)
     for row, (_, parts) in zip(items, plan, strict=True):
         await save_parts(client, headers, execution, row, *parts)
-    submitted = await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
+    submitted = await submit_count(client, headers, execution)
     assert submitted.status_code == 200, submitted.text
     return execution, items

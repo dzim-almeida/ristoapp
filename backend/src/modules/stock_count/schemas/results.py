@@ -31,7 +31,7 @@ class RecountRequest(BaseModel):
 
     version: int = Field(ge=1)
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)]
-    responsible_id: uuid.UUID | None = None  # default: the execution's responsible
+    responsible_id: uuid.UUID | None = None  # reassigns the card of each item; default: keeps it
 
 
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)]
@@ -51,7 +51,7 @@ class BatchRecountRequest(BaseModel):
 
     items: Annotated[list[RecountItemRequest], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)]
     reason: Reason
-    responsible_id: uuid.UUID | None = None  # default: the execution's responsible
+    responsible_id: uuid.UUID | None = None  # reassigns the card of each item; default: keeps it
 
     @model_validator(mode="after")
     def _unique_items(self) -> Self:
@@ -217,7 +217,6 @@ class WarningOut(BaseModel):
     kind: Literal[
         "order_open_at_cut",
         "order_completed_while_measuring",
-        "recounted_after_cut",
         "consumption_below_estimate",
         "purchase_after_marker",
     ]

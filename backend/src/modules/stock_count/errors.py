@@ -311,9 +311,36 @@ def recount_not_allowed() -> AppError:
     return ConflictError(code="RECOUNT_NOT_ALLOWED", message="Este item não pode ser recontado agora.")
 
 
-def recount_responsible_invalid() -> AppError:
+def recount_responsible_invalid(
+    message: str = "Escolha um responsável ativo (administrador ou estoquista).",
+) -> AppError:
+    return _unprocessable("RECOUNT_RESPONSIBLE_INVALID", message, "responsible_id")
+
+
+def recount_card_responsible_invalid() -> AppError:
+    return recount_responsible_invalid("Escolha um responsável ativo (administrador, estoquista ou cozinheiro).")
+
+
+def not_all_cards_submitted(names: list[str]) -> AppError:
+    return ConflictError(
+        code="COUNT_NOT_ALL_CARDS_SENT",
+        message="Ainda há cartões não enviados. Finalize depois que todos forem enviados.",
+        details=[ErrorDetail(field="cards", message=name) for name in names],
+    )
+
+
+def card_already_submitted() -> AppError:
+    return ConflictError(
+        code="CARD_ALREADY_SUBMITTED",
+        message="Este cartão já foi enviado. Para corrigir, peça a recontagem dos itens.",
+    )
+
+
+def card_responsible_invalid() -> AppError:
     return _unprocessable(
-        "RECOUNT_RESPONSIBLE_INVALID", "Escolha um responsável ativo (administrador ou estoquista).", "responsible_id"
+        "CARD_RESPONSIBLE_INVALID",
+        "Escolha um responsável ativo (administrador, estoquista ou cozinheiro).",
+        "responsible_id",
     )
 
 

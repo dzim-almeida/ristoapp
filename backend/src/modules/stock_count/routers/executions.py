@@ -97,7 +97,7 @@ async def assign_execution(
 
 @router.post("/executions/{execution_id}/cancel", response_model=SuccessResponse[ExecutionOut])
 async def cancel_execution(
-    execution_id: uuid.UUID, body: CancelRequest, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID, body: CancelRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await executions.cancel(session, ctx, execution_id, body))
 

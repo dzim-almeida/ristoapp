@@ -26,6 +26,7 @@ from src.modules.stock_count.database.model import (
 )
 from src.modules.stock_count.schemas.items import ItemOut
 from src.modules.stock_count.schemas.results import BatchRecountRequest, RecountRequest
+from src.modules.stock_count.services import cards as cards_service
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import get_or_404, reassign
 from src.modules.stock_count.services.measurements import item_outs
@@ -44,6 +45,7 @@ async def _start_round(
     live: StockCountRound,
     *,
     reason: str,
+    responsible: str,
 ) -> None:
     """The live round leaves, a new one opens with a new reference, the item goes back to pending."""
     marker = (await get_stock_markers(session, ctx, [item.item_id])).get(item.item_id)
@@ -63,8 +65,35 @@ async def _start_round(
     item.version += 1
     await record_event(
         session, ctx, execution_id=execution.id, event_type=EventType.RECOUNT_REQUESTED, count_item_id=item.id,
-        reason=reason, details={"round": live.number + 1, "responsible": execution.responsible_name},
+        reason=reason, details={"round": live.number + 1, "responsible": responsible},
     )  # fmt: skip
+
+
+async def _reassign_and_reopen(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    execution: StockCountExecution,
+    items: list[StockCountItem],
+    responsible_id: uuid.UUID | None,
+) -> dict[uuid.UUID, str]:
+    """The recount works by card (decision 195): the card of each item is reopened and, with another responsible,
+    reassigned. An item without a card keeps the execution rule. Returns who measures each item."""
+    homes = await cards_service.home_cards(session, ctx, execution.id, [item.id for item in items])
+    carded = {card.id: card for card in homes.values() if card is not None}
+    uncarded = any(homes.get(item.id) is None for item in items)
+    if responsible_id is not None:
+        if carded:
+            await cards_service.reassign_cards(
+                session, ctx, execution, list(carded.values()), responsible_id,
+                invalid=errors.recount_card_responsible_invalid,
+            )  # fmt: skip
+        if uncarded:
+            await reassign(session, ctx, execution, responsible_id, invalid=errors.recount_responsible_invalid)
+    cards_service.reopen_cards(list(carded.values()))
+    return {
+        item.id: (homes[item.id].responsible_name if homes.get(item.id) is not None else None) or execution.responsible_name
+        for item in items
+    }
 
 
 async def request_recount_batch(
@@ -95,11 +124,9 @@ async def request_recount_batch(
             raise errors.recount_not_allowed()
         if version != item.version:
             raise errors.item_version_conflict()
-    if body.responsible_id is not None:
-        # Another responsible reassigns the whole execution (D2), once for the batch
-        await reassign(session, ctx, execution, body.responsible_id, invalid=errors.recount_responsible_invalid)
+    who = await _reassign_and_reopen(session, ctx, execution, [item for item, _ in items], body.responsible_id)
     for item, _ in items:
-        await _start_round(session, ctx, execution, item, rounds[item.id], reason=body.reason)
+        await _start_round(session, ctx, execution, item, rounds[item.id], reason=body.reason, responsible=who[item.id])
     execution.status = ExecutionStatus.IN_PROGRESS.value  # submitted_at stays: in_progress accepts it
     await session.commit()
     logger.info(
@@ -128,10 +155,8 @@ async def request_recount(
         raise errors.recount_not_allowed()
     if body.version != item.version:
         raise errors.item_version_conflict()
-    if body.responsible_id is not None:
-        # Another responsible reassigns the whole execution (D2): only he measures (decision 12)
-        await reassign(session, ctx, execution, body.responsible_id, invalid=errors.recount_responsible_invalid)
-    await _start_round(session, ctx, execution, item, live, reason=body.reason)
+    who = await _reassign_and_reopen(session, ctx, execution, [item], body.responsible_id)
+    await _start_round(session, ctx, execution, item, live, reason=body.reason, responsible=who[item.id])
     execution.status = ExecutionStatus.IN_PROGRESS.value  # submitted_at stays: in_progress accepts it
     await session.commit()
     logger.info(

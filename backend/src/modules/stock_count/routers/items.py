@@ -15,7 +15,7 @@ from src.modules.stock_count.dependencies import (
     StockCountMemberContext,
     card_dependency,
 )
-from src.modules.stock_count.schemas.executions import CookExecutionOut, ExecutionOut
+from src.modules.stock_count.schemas.executions import AssignCardRequest, CookExecutionOut, ExecutionOut
 from src.modules.stock_count.schemas.items import (
     CountLabelOut,
     CountLabelReadOut,
@@ -52,8 +52,9 @@ async def list_items(
 
 @router.post("/{execution_id}/submit", response_model=SuccessResponse[ExecutionOut])
 async def submit_execution(
-    execution_id: uuid.UUID, ctx: StockCountMemberContext, session: AsyncSession = Depends(get_db)
+    execution_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
+    """The admin's finalization (decision 193): every card submitted, then the count goes to validation."""
     return SuccessResponse(data=await measurements.submit(session, ctx, execution_id))
 
 
@@ -63,6 +64,18 @@ async def submit_card(
 ) -> SuccessResponse[ExecutionOut | CookExecutionOut]:
     """Send one card (decision 194): its responsible, or an admin in his place (196)."""
     return SuccessResponse(data=await cards.submit_card(session, ctx, execution_id, card_id))
+
+
+@router.post("/{execution_id}/cards/{card_id}/assign", response_model=SuccessResponse[ExecutionOut])
+async def assign_card(
+    execution_id: uuid.UUID,
+    card_id: uuid.UUID,
+    body: AssignCardRequest,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[ExecutionOut]:
+    """Give the card to another responsible, or take it (decision 196)."""
+    return SuccessResponse(data=await cards.assign_card(session, ctx, execution_id, card_id, body))
 
 
 @router.get("/{execution_id}/items/{item_id}", response_model=SuccessResponse[AnyItemOut])

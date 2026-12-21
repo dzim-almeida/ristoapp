@@ -344,14 +344,19 @@ async def exclude_item(
 
 
 async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
-    """Close the open rounds with the marker of now and send the count to validation. A movement
-    marks the item but never blocks (decision 6, D8)."""
+    """The admin's finalization (remodeling decision 193): every card submitted, then the open rounds left
+    (items without a card) close with the marker of now and the count goes to validation. The cut is the
+    first finalization (204); a recount never moves it (119). A movement marks the item but never blocks
+    (decision 6, D8)."""
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.AWAITING_VALIDATION.value:
         return await execution_out(session, ctx, execution)
     if execution.status != ExecutionStatus.IN_PROGRESS.value:
         raise errors.execution_status_invalid(execution.status)
-    access.require_responsible_or_admin(execution, ctx)
+    card_rows = await repository.cards_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
+    unsent = [card.group_name for card in card_rows if card.submitted_at is None]
+    if unsent:
+        raise errors.not_all_cards_submitted(unsent)
     items = await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=execution.id)
     countable = [item for item in items if item.status != ItemStatus.EXCLUDED.value]
     if not countable:
@@ -373,10 +378,10 @@ async def submit(session: AsyncSession, ctx: SecurityContext, execution_id: uuid
             round_.ledger_marker_end, round_.moved_during_count = result.marker_now, result.moved
             round_.status, round_.submitted_at = RoundStatus.SUBMITTED.value, now
         execution.status, execution.submitted_at = ExecutionStatus.AWAITING_VALIDATION.value, now
-        execution.cut_at = execution.cut_at or now  # a recount never moves the cut (count decision 119)
+        execution.cut_at = execution.cut_at or now  # a recount never moves the cut (decisions 119 and 204)
         await record_event(
             session, ctx, execution_id=execution.id, event_type=EventType.SUBMITTED,
-            details={"items": len(countable), "excluded": len(items) - len(countable)},
+            details={"items": len(countable), "excluded": len(items) - len(countable), "cards": len(card_rows)},
         )  # fmt: skip
     await session.commit()
     _log("stock_count_execution_submitted", ctx, execution_id=str(execution.id), items=len(countable))

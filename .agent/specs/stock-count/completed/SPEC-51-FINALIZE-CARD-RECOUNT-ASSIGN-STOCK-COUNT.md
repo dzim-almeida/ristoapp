@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (acesso e envio por cartão), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (acesso e envio por cartão), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) |
 | Bloqueia     | Stock-Count 52 (abertura com responsável em cada cartão) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (D3: cancelar e finalizar com o admin), **193**, **195**, **196**, **204**; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2, 4 e 5) e §2.6, Q7; decisões 119 e 144 do [acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Sem frame |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (D3: cancelar e finalizar com o admin), **193**, **195**, **196**, **204**; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2, 4 e 5) e §2.6, Q7; decisões 119 e 144 do [acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md). Sem frame |
 
 ---
 
@@ -261,25 +261,25 @@ Volta ao comportamento anterior à Stock-Count 49: troca só o responsável da e
 | Qualquer helper que finaliza com cabeçalho de estoquista | `200` | Trocar para `as_admin` |
 
 **Notas de revisão a aplicar ao concluir:**
-- [Acordo da contagem e da etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md): decisão 144 (corte no primeiro envio → na primeira finalização) e 119 (o aviso sai; o corte continua fixo), citando a 204.
-- [ACORDO](../../docs/stock-count/ACORDO.md), decisão 25 (o estoquista cancelava a própria contagem): só o admin cancela.
-- [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (cancelar), [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (envio), [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (recontagem e D2) e [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) (corte): revisões com a regra nova.
+- [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md): decisão 144 (corte no primeiro envio → na primeira finalização) e 119 (o aviso sai; o corte continua fixo), citando a 204.
+- [ACORDO](../../../docs/stock-count/ACORDO.md), decisão 25 (o estoquista cancelava a própria contagem): só o admin cancela.
+- [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (cancelar), [Stock-Count 05](./SPEC-05-MEASUREMENT-STOCK-COUNT.md) (envio), [Stock-Count 06](./SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (recontagem e D2) e [Stock-Count 29](./SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) (corte): revisões com a regra nova.
 - Stock-Count 49: revisão da D4 (a propagação aos cartões sai na 51).
-- [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.3: a linha "corte… rolagem a confirmar" passa a "rolagem pela diferença a partir do marco, já feita pelo livro".
+- [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.3: a linha "corte… rolagem a confirmar" passa a "rolagem pela diferença a partir do marco, já feita pelo livro".
 
 ## 9. Critérios de aceite
 
-- [ ] Só o admin finaliza; com cartão pendente, `409 COUNT_NOT_ALL_CARDS_SENT` com os nomes; com todos enviados, a execução vai para aguardando validação.
-- [ ] `cut_at` é gravado na primeira finalização e não muda numa finalização depois de recontagem.
-- [ ] O envio do cartão não grava corte (regressão da Stock-Count 50).
-- [ ] Na validação, o saldo do insumo bruto no corte é igual a medição + Entradas com data do fato entre o marco e o corte (casos 26 a 29); um lançamento sem explicação depois do marco continua pedindo recontagem (caso 28).
-- [ ] O aviso `recounted_after_cut` não aparece em nenhuma resposta.
-- [ ] A recontagem reabre só o cartão do item e, com `responsible_id`, reatribui só esse cartão, com evento `assigned`.
-- [ ] O admin reatribui cartão não enviado a admin, estoquista ou cozinheiro; cartão enviado, `409`; responsável inválido, `422`.
-- [ ] O cozinheiro reatribuído mede e envia o cartão (fluxo completo com a Stock-Count 50).
-- [ ] Só o admin cancela.
-- [ ] Isolamento: cartão e contagem de outra empresa respondem `404`.
-- [ ] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] Só o admin finaliza; com cartão pendente, `409 COUNT_NOT_ALL_CARDS_SENT` com os nomes; com todos enviados, a execução vai para aguardando validação.
+- [x] `cut_at` é gravado na primeira finalização e não muda numa finalização depois de recontagem.
+- [x] O envio do cartão não grava corte (regressão da Stock-Count 50).
+- [x] Na validação, o saldo do insumo bruto no corte é igual a medição + Entradas com data do fato entre o marco e o corte (casos 26 a 29); um lançamento sem explicação depois do marco continua pedindo recontagem (caso 28).
+- [x] O aviso `recounted_after_cut` não aparece em nenhuma resposta.
+- [x] A recontagem reabre só o cartão do item e, com `responsible_id`, reatribui só esse cartão, com evento `assigned`.
+- [x] O admin reatribui cartão não enviado a admin, estoquista ou cozinheiro; cartão enviado, `409`; responsável inválido, `422`.
+- [x] O cozinheiro reatribuído mede e envia o cartão (fluxo completo com a Stock-Count 50).
+- [x] Só o admin cancela.
+- [x] Isolamento: cartão e contagem de outra empresa respondem `404`.
+- [x] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
 
 ## 10. Casos de teste
 

@@ -47,7 +47,6 @@ from src.modules.stock_count.database.model import (
     ExecutionKind,
     ItemStatus,
     LabelOutcome,
-    RoundKind,
     StockCountExecution,
     StockCountItem,
     StockCountLabel,
@@ -323,8 +322,6 @@ async def _warnings(
     )
     for plan in plans:
         ref, unit = RefOut(id=plan.item.id, name=plan.item.item_name), Unit(plan.item.unit)
-        if plan.round.kind == RoundKind.RECOUNT.value and plan.round.marked_at and plan.round.marked_at > execution.cut:
-            warnings.append(WarningOut(kind="recounted_after_cut", item=ref, order=None, real=None, estimated=None, received_at=None))
         if plan not in raw:
             continue
         estimated, real = estimates.get(plan.item.item_id, _ZERO), -plan.quantity

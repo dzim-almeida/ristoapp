@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (papel cozinheiro em cartão, reatribuição); **Inventory 60** (leitura dos insumos contáveis de grupos escolhidos, a escrever: pergunta P1) |
+| Dependências | [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (papel cozinheiro em cartão, reatribuição); **Inventory 60** (leitura dos insumos contáveis de grupos escolhidos, a escrever: pergunta P1) |
 | Bloqueia     | Stock-Count 53 (arquivo de rotinas e saída das rotas de grupos de contagem) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **198**, **199**, D4 e D8; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.2; [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) 180 e L3. Sem frame |
 

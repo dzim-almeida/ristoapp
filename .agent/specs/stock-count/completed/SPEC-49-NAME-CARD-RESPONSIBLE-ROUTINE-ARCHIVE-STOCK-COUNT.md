@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 50 (cozinheiro e envio por cartão), 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura por grupo de insumo), 53 (arquivo de rotinas) |
 | Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **188**, **189**, **201** e **202**, Pr3 e Pr4, §4 e §5 (ordem 1); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.3 (itens 1 e 5), §2.5 e §5.3. Sem frame (design dispensado, decisão 203) |
 
+> **Revisão (2026-12-21) — Stock-Count 51:** a D4 (`reassign` leva os cartões não enviados) sai: cada cartão tem a própria reatribuição e a recontagem reatribui só o cartão do item. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).
+
 ---
 
 ## 1. Objetivo

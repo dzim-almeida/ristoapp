@@ -83,6 +83,12 @@ class AssignRequest(BaseModel):
     responsible_id: uuid.UUID
 
 
+class AssignCardRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    responsible_id: uuid.UUID  # the admin assumes with his own id (decision 196)
+
+
 class CancelRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -142,7 +148,7 @@ class ExecutionListOut(BaseModel):
     created_at: datetime
     started_at: datetime | None
     submitted_at: datetime | None
-    cut_at: datetime | None  # the first submission (count decision 119)
+    cut_at: datetime | None  # the first finalization (remodeling decision 204)
     validated_at: datetime | None
     cancelled_at: datetime | None
     completeness: str | None  # complete | partial, once validated (count decision 115)

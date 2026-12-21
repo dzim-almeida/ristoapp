@@ -16,12 +16,19 @@ from src.modules.stock_count.database.model import (
     ExecutionStatus,
     ItemStatus,
     RoundStatus,
+    StockCountExecution,
     StockCountExecutionGroup,
 )
-from src.modules.stock_count.schemas.executions import CookExecutionOut, ExecutionOut
+from src.modules.stock_count.schemas.executions import AssignCardRequest, CookExecutionOut, ExecutionOut
 from src.modules.stock_count.services import access, movement_check
 from src.modules.stock_count.services.events import record_event
-from src.modules.stock_count.services.executions import execution_out_for, get_or_404
+from src.modules.stock_count.services.executions import (
+    WORKING_STATUSES,
+    card_responsible_name,
+    execution_out,
+    execution_out_for,
+    get_or_404,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -93,3 +100,57 @@ async def submit_card(
         extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "execution_id": str(execution.id), "card_id": str(card.id)},
     )
     return await execution_out_for(session, ctx, execution)
+
+
+async def reassign_cards(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    execution: StockCountExecution,
+    cards: Collection[StockCountExecutionGroup],
+    responsible_id: uuid.UUID,
+    *,
+    invalid=errors.card_responsible_invalid,
+) -> None:
+    """Give each card to the responsible (an able admin, stockist or cook), with one `assigned` event per card
+    that changes; a card that already belongs to him changes nothing. The measurements already written keep
+    their author (decision 12)."""
+    name = await card_responsible_name(session, ctx, responsible_id, invalid=invalid)
+    for card in cards:
+        if card.responsible_id == responsible_id:
+            continue
+        previous = card.responsible_name
+        card.responsible_id, card.responsible_name = responsible_id, name
+        await record_event(
+            session, ctx, execution_id=execution.id, event_type=EventType.ASSIGNED,
+            details={"card": card.group_name, "from": previous, "to": name},
+        )  # fmt: skip
+        logger.info(
+            "stock_count_card_assigned",
+            extra={"company_id": str(ctx.company_id), "actor_id": str(ctx.user_id), "execution_id": str(execution.id), "card_id": str(card.id)},
+        )
+
+
+def reopen_cards(cards: Collection[StockCountExecutionGroup]) -> None:
+    """A recount takes the card back to the responsible: the submission is cleared (the three columns together,
+    CHECK `submitted_triple`); the other cards stay as they are (decision 195)."""
+    for card in cards:
+        card.submitted_at = card.submitted_by = card.submitted_by_name = None
+
+
+async def assign_card(
+    session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, card_id: uuid.UUID, body: AssignCardRequest
+) -> ExecutionOut:
+    """The admin gives a card that is not submitted to someone, or takes it with his own id (decision 196)."""
+    execution = await get_or_404(session, ctx, execution_id, for_update=True)  # serializes with the finalization
+    card = await repository.get_card(
+        session, company_id=ctx.company_id, execution_id=execution.id, card_id=card_id, for_update=True
+    )
+    if card is None:
+        raise errors.card_not_found()
+    if execution.status not in WORKING_STATUSES:
+        raise errors.execution_status_invalid(execution.status)
+    if card.submitted_at is not None:
+        raise errors.card_already_submitted()
+    await reassign_cards(session, ctx, execution, [card], body.responsible_id)
+    await session.commit()
+    return await execution_out(session, ctx, execution)

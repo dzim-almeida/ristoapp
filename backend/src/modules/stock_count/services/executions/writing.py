@@ -25,7 +25,7 @@ from src.modules.stock_count.database.model import (
 )
 from src.modules.stock_count.services.composition import Composition, covers_cmv_ids
 from src.modules.stock_count.services.events import record_event
-from src.modules.stock_count.services.executions.common import RESPONSIBLE_ROLES, _ITEM_FK, _constraint, _now
+from src.modules.stock_count.services.executions.common import CARD_RESPONSIBLE_ROLES, RESPONSIBLE_ROLES, _ITEM_FK, _constraint, _now
 
 
 async def responsible_name(
@@ -34,6 +34,16 @@ async def responsible_name(
     """The name of an able admin or stockist of the company; anything else is refused alike."""
     member = await get_active_member_by_user(session, company_id=ctx.company_id, user_id=user_id)
     if member is None or member.role not in RESPONSIBLE_ROLES:
+        raise invalid()
+    return member.name
+
+
+async def card_responsible_name(
+    session: AsyncSession, ctx: SecurityContext, user_id: uuid.UUID, *, invalid=errors.card_responsible_invalid
+) -> str:
+    """The name of an able admin, stockist or cook of the company (decision 189)."""
+    member = await get_active_member_by_user(session, company_id=ctx.company_id, user_id=user_id)
+    if member is None or member.role not in CARD_RESPONSIBLE_ROLES:
         raise invalid()
     return member.name
 

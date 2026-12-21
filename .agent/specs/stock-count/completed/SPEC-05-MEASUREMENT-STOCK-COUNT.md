@@ -16,6 +16,8 @@
 
 > **Revisão (2026-12-21) — Stock-Count 50:** nos itens de um cartão, `require_responsible` dá lugar a `require_card_responsible`: só o responsável do cartão do item mede (admin incluído). Itens sem cartão seguem o responsável da execução. Ver [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md).
 
+> **Revisão (2026-12-21) — Stock-Count 51:** o envio da execução (`POST .../submit`) vira a finalização do admin: só o admin chama, com todos os cartões enviados (`COUNT_NOT_ALL_CARDS_SENT`); o corte é gravado na primeira finalização. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).
+
 ---
 
 ## 1. Objetivo

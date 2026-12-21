@@ -80,8 +80,8 @@ async def test_the_estimate_starts_at_the_last_count(client, as_admin, kitchen, 
     assert "consumption_below_estimate" not in kinds((await pendings(client, as_admin, second)).json()["data"])
 
 
-async def test_a_recount_after_the_cut(client, as_admin, kitchen):  # noqa: F811
-    """Case 32."""
+async def test_a_recount_after_the_cut_has_no_warning(client, as_admin, kitchen):  # noqa: F811
+    """Case 32 (Stock-Count 51: the warning `recounted_after_cut` is gone; the ledger already rolls the measurement to the cut)."""
     execution, row = await submitted(client, as_admin, kitchen["tomate"], "50")
     recount = await client.post(f"{item_url(execution, row)}/recount", json={"version": 2, "reason": "Conferir de novo"}, headers=as_admin)
     assert recount.status_code == 200, recount.text
@@ -90,7 +90,7 @@ async def test_a_recount_after_the_cut(client, as_admin, kitchen):  # noqa: F811
 
     data = (await pendings(client, as_admin, execution)).json()["data"]
 
-    assert [(w["kind"], w["item"]["name"]) for w in data["warnings"]] == [("recounted_after_cut", "Tomate Italiano")]
+    assert data["warnings"] == []
 
 
 async def test_who_and_when(client, as_admin, as_stockist, as_admin_b, kitchen):  # noqa: F811
