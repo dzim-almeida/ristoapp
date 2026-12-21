@@ -137,6 +137,8 @@ INVENTORY_PUBLIC_API = {
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    "get_group_refs",
+    "list_countable_item_ids_of_groups",
     # Purchases, for the purchasing module (Inventory 54 §6.5)
     "PurchaseRequest",
     "PostedPurchase",

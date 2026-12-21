@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Inventory 50](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (concluída: `list_countable_item_ids` com `cmv_only`) |
-| Bloqueia     | [Stock-Count 52](../stock-count/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopo `item_groups`) |
-| Referência   | [Acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisão **186** (parcial por grupo de insumo, com todos os insumos do grupo); Stock-Count 52 §6.1 e P1 (aprovada em 2026-12-20). Sem frame |
+| Dependências | [Inventory 50](./SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (concluída: `list_countable_item_ids` com `cmv_only`) |
+| Bloqueia     | [Stock-Count 52](../../stock-count/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopo `item_groups`) |
+| Referência   | [Acordo da remodelagem da contagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisão **186** (parcial por grupo de insumo, com todos os insumos do grupo); Stock-Count 52 §6.1 e P1 (aprovada em 2026-12-20). Sem frame |
 
 ---
 
@@ -128,11 +128,11 @@ async def list_countable_item_ids_of_groups(
 
 ## 9. Critérios de aceite
 
-- [ ] `get_group_refs` devolve só os grupos da empresa entre os pedidos, com o nome.
-- [ ] `list_countable_item_ids_of_groups` devolve ativos e inativos com saldo dos grupos pedidos, inclusive de grupo fora do CMV, na ordem categoria → nome → id, respeitando `limit`.
-- [ ] Nenhum dos dois devolve dado de outra empresa.
-- [ ] `list_countable_item_ids` e `list_cmv_countable_item_ids` sem mudança de resultado (regressão).
-- [ ] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] `get_group_refs` devolve só os grupos da empresa entre os pedidos, com o nome.
+- [x] `list_countable_item_ids_of_groups` devolve ativos e inativos com saldo dos grupos pedidos, inclusive de grupo fora do CMV, na ordem categoria → nome → id, respeitando `limit`.
+- [x] Nenhum dos dois devolve dado de outra empresa.
+- [x] `list_countable_item_ids` e `list_cmv_countable_item_ids` sem mudança de resultado (regressão).
+- [x] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
 
 ## 10. Casos de teste
 
