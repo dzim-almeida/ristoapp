@@ -12,15 +12,12 @@ docs/
     ├── README.md              # Visão geral e arquitetura do módulo (resumo da RFC). Mantido pelo time
     ├── SUMMARY.md             # Estado ATUAL da implementação (reescrito ao concluir a spec avulsa ou a série)
     ├── CHANGELOG.md           # Histórico de alterações (acumulado, mais recente no topo)
-    ├── ACORDO.md              # Decisões numeradas do planejamento (skill `spec`); o do `team` está em claude/MEMORY.md
-    ├── adr/                   # Decisões que mudam uma premissa do projeto (ADR-NNN-TITULO.md)
-    ├── archive/               # Documentos superados (ex.: plano original do `team`), lidos só para histórico
+    ├── adr/                   # Decisões que mudam uma premissa do projeto (ADR-NNN-TITULO.md). Só nos módulos que têm
     ├── learn/                 # Aprendizados da sessão: YYYY-MM-DD-slug.md + README.md (índice)
-    ├── figma/                 # Exportações do Figma (SVG), assets de marca e LINKS.md (links dos frames com node-id)
-    ├── previews/              # Telas em HTML estático ou SVG sem frame no Figma, como referência de fluxo
-    ├── anexos/                # Materiais anexos aos acordos (documentos de origem, PDFs)
-    └── claude/                # Só o team: MEMORY.md, a memória do planejamento
+    └── figma/                 # Só .md: LINKS.md com os links dos frames (node-id) e as notas de revisão do design
 ```
+
+A pasta do módulo guarda **só arquivos `.md`**. Imagens, SVGs, PDFs, HTML de prévia, documentos de origem e planos superados não ficam em `docs/`: o design vive no Figma (links em `figma/LINKS.md`) e o histórico, no git. Os acordos de planejamento (`ACORDO*.md`, skill `spec`) ficam na raiz da pasta enquanto o módulo os mantiver; não crie subpastas para eles.
 
 ## Quem escreve o quê
 
@@ -31,11 +28,11 @@ docs/
 | `CHANGELOG.md` | Agente | Ao concluir cada spec (skill `doc` §7.2) |
 | `learn/*.md` e `learn/README.md` | Agente | Quando surge um aprendizado importante (`rules/session-learnings.md`). O índice é atualizado junto |
 | `ACORDO.md`, `adr/` | Agente propõe, usuário aprova | No planejamento do módulo (skill `spec`) |
-| `figma/*` | Time / design | Quando o design muda. O agente não edita |
+| `figma/*.md` | Time / design | Quando o design muda (links dos frames e revisões). O agente não edita `LINKS.md` |
 
 ## Contrato
 
 - Nada que já esteja no código ou na spec é repetido aqui. Docs explicam o **porquê** e o **estado**.
 - Sem segredos, URLs de banco ou dados pessoais.
 - Módulo novo → criar `docs/{module}/` com pelo menos `README.md` e `learn/`.
-- **Uma pasta por módulo, sem submódulos.** Um módulo planejado em fases guarda um acordo por fase na mesma pasta (`ACORDO.md`, `ACORDO-LOTES.md`...), com a numeração de decisões de cada um. O validador (`--check docs`) só aceita as subpastas acima.
+- **Uma pasta por módulo, sem submódulos.** Um módulo planejado em fases guarda um acordo por fase na mesma pasta (`ACORDO.md`, `ACORDO-LOTES.md`...), com a numeração de decisões de cada um. O validador (`--check docs`) só aceita subpastas conhecidas e exige o `README.md` do módulo.
