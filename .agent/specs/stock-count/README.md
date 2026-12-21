@@ -297,3 +297,4 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 ## Remodelagem da contagem (em implementação)
 
 Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 39 a 43, Inventory 52 e de frontend 44 a 48, todas aprovadas. Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
+Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-OBJETIVOS.md).
