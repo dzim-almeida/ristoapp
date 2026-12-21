@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 45 ("Nova Contagem"), 46, 47 e 48 |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **188** (exibição), **201**, **202**, Pr3, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.2 e §2.5; desenho do usuário de 2026-12-20 na Stock-Count 43 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"). **Sem frame:** design dispensado (decisão 203) |
 
+> **Revisão 1 (2026-12-21) — rótulos dos papéis (escrita da Stock-Count 45):** com `cook` em `responsibleSchema` (§5), os cinco `ROLE_LABELS: Record<Responsible['role'], string>` que ficam (`CountSettingsFields.vue`, `LateCountDialog.vue`, `AssignDialog.vue`, `CorrectionDialog.vue`, `RecountBatchDialog.vue`) deixam de compilar (`vue-tsc`: falta a chave `cook`). Esta spec passa a criar em `constants.ts` `RESPONSIBLE_ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }`, e os cinco componentes importam dele no lugar da cópia local. Entram na §3.2 como "alterar". Sem caso de teste novo: o `vue-tsc` do critério de aceite cobre. As respostas do usuário na aprovação (2026-12-21): P1 e P2 como recomendado.
+
 ---
 
 ## 1. Objetivo
