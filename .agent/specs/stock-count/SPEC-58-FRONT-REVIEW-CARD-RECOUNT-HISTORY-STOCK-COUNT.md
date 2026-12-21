@@ -1,10 +1,10 @@
-# Stock-Count 48 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização
+# Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 46](./SPEC-46-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`cardSchema`, `utils/cards`, finalização); [Stock-Count 41](./SPEC-41-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (recontagem reatribui o cartão, corte na finalização, sai `recounted_after_cut`); [Stock-Count 44](./SPEC-44-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (`useResponsibles` com `withCooks`, `RESPONSIBLE_ROLE_LABELS`) |
+| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`cardSchema`, `utils/cards`, finalização); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (recontagem reatribui o cartão, corte na finalização, sai `recounted_after_cut`); [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (`useResponsibles` com `withCooks`, `RESPONSIBLE_ROLE_LABELS`) |
 | Bloqueia     | — (última spec de frontend da série) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **195**, **197**, **201**, **202**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6. **Sem frame:** design dispensado (decisão 203) |
 
@@ -14,7 +14,7 @@
 
 1. **Conferência agrupada por cartão** (195): a conferência e o resultado mostram os cartões da contagem (responsável, quem enviou e quando) e filtram a tabela por cartão. A validação continua uma só, por contagem, tudo ou nada (195; decisões 52 e 53 da baixa).
 2. **Recontagem por cartão** (195): pedir recontagem reabre o cartão de cada item. Trocar o responsável reatribui **esses cartões**, não a contagem inteira, e pode escolher um cozinheiro. Os outros cartões ficam como estão.
-3. **Corte na finalização** (204): os textos que hoje dizem "primeiro envio" passam a dizer "finalização". Sai o aviso "recontado depois do corte" (Stock-Count 41 D2).
+3. **Corte na finalização** (204): os textos que hoje dizem "primeiro envio" passam a dizer "finalização". Sai o aviso "recontado depois do corte" (Stock-Count 51 D2).
 4. **Histórico** (197, 201): contagem antiga continua legível; cartão sem responsável aparece como "Sem responsável gravado"; o estorno não mexe nos cartões, que ficam como histórico.
 
 ## 2. Escopo
@@ -29,12 +29,12 @@
 
 **Fora do escopo**
 - Regras da validação, das pendências, do estorno e do relatório: sem mudança (202, 197).
-- Cozinheiro: não vê conferência nem resultado (192, Stock-Count 47).
-- Progresso, medição e envio: Stock-Count 46.
+- Cozinheiro: não vê conferência nem resultado (192, Stock-Count 57).
+- Progresso, medição e envio: Stock-Count 56.
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, com as Stock-Count 44 a 47 aprovadas e ainda não implementadas). Caminhos relativos a `frontend/src/features/stock-count/`.
+Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodel`, com as Stock-Count 54 a 57 aprovadas e ainda não implementadas). Caminhos relativos a `frontend/src/features/stock-count/`.
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
@@ -55,20 +55,20 @@ Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, com 
 | `README.md` (da feature) | alterar | `CardsSummary`; a recontagem por cartão |
 | Testes (§12) | criar e alterar | Conforme a tabela |
 
-**Sem mudança:** `ValidateDialog.vue` (o texto dele fala do corte gravado, que agora é a finalização, sem citar o envio; conferido), `ReverseCountDialog.vue`, `ReversedNotice.vue`, `CountReportView.vue` e o CMV (o título já vem da Stock-Count 44), `EventTimeline.vue` (os textos novos vêm da Stock-Count 46 §8.9).
+**Sem mudança:** `ValidateDialog.vue` (o texto dele fala do corte gravado, que agora é a finalização, sem citar o envio; conferido), `ReverseCountDialog.vue`, `ReversedNotice.vue`, `CountReportView.vue` e o CMV (o título já vem da Stock-Count 54), `EventTimeline.vue` (os textos novos vêm da Stock-Count 56 §8.9).
 
 ## 4. Inventário (sem Figma)
 
-Dispensado (sem Figma nesta série, decisão 203). O bloco "Cartões" segue o estilo dos cartões da conferência (`ReviewHeaderCards`) e do progresso (Stock-Count 46 §8.2), sem as ações. Textos desta spec.
+Dispensado (sem Figma nesta série, decisão 203). O bloco "Cartões" segue o estilo dos cartões da conferência (`ReviewHeaderCards`) e do progresso (Stock-Count 56 §8.2), sem as ações. Textos desta spec.
 
 ## 5. Contrato consumido
 
 | Rota | Mudança que a tela trata |
 |------|--------------------------|
-| `GET /stock-count/executions/{id}` | `groups[]` com `responsible`, `submitted_at`, `submitted_by_name` (já no `cardSchema` da 46) |
+| `GET /stock-count/executions/{id}` | `groups[]` com `responsible`, `submitted_at`, `submitted_by_name` (já no `cardSchema` da 56) |
 | `GET .../executions/{id}/items?group_id=` | O id do cartão como filtro (o mesmo `group_id` de hoje) |
-| `POST .../executions/{id}/recount` (lote) | `responsible_id` reatribui o cartão de cada item; sem ele, cada cartão fica com quem está. Responde `422 RECOUNT_RESPONSIBLE_INVALID` com a mensagem que inclui o cozinheiro quando o item tem cartão (Stock-Count 41 §4.3) |
-| `GET .../executions/{id}/pendings` | `warnings[].kind` sem `recounted_after_cut` (Stock-Count 41 D2) |
+| `POST .../executions/{id}/recount` (lote) | `responsible_id` reatribui o cartão de cada item; sem ele, cada cartão fica com quem está. Responde `422 RECOUNT_RESPONSIBLE_INVALID` com a mensagem que inclui o cozinheiro quando o item tem cartão (Stock-Count 51 §4.3) |
+| `GET .../executions/{id}/pendings` | `warnings[].kind` sem `recounted_after_cut` (Stock-Count 51 D2) |
 | `GET /stock-count/responsibles` | Com cozinheiros (`withCooks` no diálogo de recontagem) |
 
 ```ts
@@ -83,10 +83,10 @@ Um `recounted_after_cut` vindo de um servidor antigo quebra o schema. Não há s
 ### 6.1. `utils/cards.ts`
 
 ```ts
-/** The count was divided by responsible (Stock-Count 39 on): at least one card has one. Old counts: none (decision 201). */
+/** The count was divided by responsible (Stock-Count 49 on): at least one card has one. Old counts: none (decision 201). */
 export const hasCards = (execution: Pick<Execution, 'groups'>): boolean => execution.groups.some((card) => card.responsible !== null)
 
-/** The card of a result item: its first frozen group, the lowest position (Stock-Count 40 D4). Null: no card. */
+/** The card of a result item: its first frozen group, the lowest position (Stock-Count 50 D4). Null: no card. */
 export function cardOfItem(item: Pick<ResultItem, 'groups'>, cards: Card[]): Card | null
 
 /**
@@ -106,7 +106,7 @@ export function recountNotice(cardNames: string[], responsibleName: string | nul
 
 ## 7. Dados
 
-Sem consulta nova. A conferência e o resultado já leem a execução (`useExecution`) com os cartões. O diálogo de recontagem usa `useResponsibles(isAdmin, { withCooks: hasCards(execution) })`: com cartões, o cozinheiro pode ser escolhido (189); sem cartões, o responsável é da contagem e o cozinheiro não entra (Stock-Count 41 D6).
+Sem consulta nova. A conferência e o resultado já leem a execução (`useExecution`) com os cartões. O diálogo de recontagem usa `useResponsibles(isAdmin, { withCooks: hasCards(execution) })`: com cartões, o cozinheiro pode ser escolhido (189); sem cartões, o responsável é da contagem e o cozinheiro não entra (Stock-Count 51 D6).
 
 ## 8. Componentes e telas
 
@@ -116,7 +116,7 @@ Props: `cards: Card[]`, `now: Date`, `activeCardId: string | null`. Emite `selec
 
 - Só aparece com `hasCards` (contagem antiga sem responsável: não aparece; a tabela e o filtro por grupo ficam como hoje).
 - Título **"Cartões"**; subtítulo **"Cada cartão foi medido e enviado pelo seu responsável. A validação vale para a contagem inteira."**
-- Uma linha por cartão, na ordem congelada (`data-part="summary-card"`): nome; `cardResponsibleText` (46); `cardSubmittedText` (46) ou, sem envio, **"Não enviado"** (só acontece numa contagem que voltou para recontagem); "{contados} de {total} insumos".
+- Uma linha por cartão, na ordem congelada (`data-part="summary-card"`): nome; `cardResponsibleText` (56); `cardSubmittedText` (56) ou, sem envio, **"Não enviado"** (só acontece numa contagem que voltou para recontagem); "{contados} de {total} insumos".
 - Clicar numa linha filtra a tabela por aquele cartão (`select(card.id)`), e a linha fica marcada (`aria-pressed`). Clicar de novo tira o filtro (`select(null)`).
 - No celular, as linhas empilham; no desktop, uma grade de até três colunas.
 
@@ -136,7 +136,7 @@ Props novas: `cards: Card[]` (vazio numa contagem antiga). `current` continua, p
 - Campo **"Responsável pela recontagem"**: primeira opção **"Manter o responsável de cada cartão"** (valor `null`, o padrão), depois cada pessoa (admin, estoquista e cozinheiro, `RESPONSIBLE_ROLE_LABELS`). Ajuda: **"Escolher alguém reatribui os cartões destes itens a essa pessoa."**
 - Confirmar emite `(reason, responsibleId | null, responsibleName | null)`.
 
-**Sem cartões (contagem antiga ainda aberta):** o diálogo de hoje, com o responsável da contagem marcado "(atual)" e a ajuda **"Trocar o responsável reatribui a contagem inteira."** (a regra de hoje, Stock-Count 41 §4.3).
+**Sem cartões (contagem antiga ainda aberta):** o diálogo de hoje, com o responsável da contagem marcado "(atual)" e a ajuda **"Trocar o responsável reatribui a contagem inteira."** (a regra de hoje, Stock-Count 51 §4.3).
 
 **Aviso depois do pedido** (`useRequestRecount.batch.recount`), levado ao progresso:
 
@@ -162,7 +162,7 @@ A função `recount` de um item só (sem lote), que nenhuma tela chama hoje (con
 |------|------|-------|
 | `ReviewHeaderCards`, cartão do responsável | Rótulo "Responsável" | **"Responsável da contagem"** |
 | `ReviewHeaderCards`, cartão do corte | Legenda "primeiro envio" | **"finalização"** |
-| `ExecutionHeaderCard` | Rótulo "Responsável" | **"Responsável da contagem"** (os cartões mostram o responsável de cada um, Stock-Count 46) |
+| `ExecutionHeaderCard` | Rótulo "Responsável" | **"Responsável da contagem"** (os cartões mostram o responsável de cada um, Stock-Count 56) |
 | `ResultHeader` (estoquista, aguardando validação) | "Esta contagem foi enviada. O administrador vai conferir e validar..." | **"Esta contagem foi finalizada. O administrador vai conferir e validar. Aqui você só consulta o resultado."** |
 
 ### 8.5. `ReviewView` e `ResultView`
@@ -187,9 +187,9 @@ A função `recount` de um item só (sem lote), que nenhuma tela chama hoje (con
 |---|---------|--------|
 | D1 | Bloco "Cartões" acima da tabela, que filtra por cartão, em vez de uma tabela dividida em seções por cartão | 195 pede a tela agrupada por cartão. O bloco mostra o agrupamento (quem mediu, quando enviou) e o filtro leva aos itens, sem refazer a tabela, a paginação, as gavetas e a seleção de recontagem, que são por item |
 | D2 | "Manter o responsável de cada cartão" como padrão da recontagem | 195: a recontagem reabre o cartão; sem troca, cada cartão volta para quem já o tinha. É o caso comum |
-| D3 | O cozinheiro entra na lista do diálogo de recontagem só nas contagens com cartões | O servidor aceita o cozinheiro como responsável de cartão, nunca da contagem (Stock-Count 41 D6) |
+| D3 | O cozinheiro entra na lista do diálogo de recontagem só nas contagens com cartões | O servidor aceita o cozinheiro como responsável de cartão, nunca da contagem (Stock-Count 51 D6) |
 | D4 | O filtro continua com a palavra `grupo` na URL | O id é o mesmo (o grupo congelado é o cartão); mudar a palavra quebraria links salvos sem ganho |
-| D5 | `recounted_after_cut` sai do schema, em vez de ficar tolerado | O servidor não o emite mais (Stock-Count 41 D2) e a série vai num PR único; deixar o valor esconderia um texto que não vale mais (204) |
+| D5 | `recounted_after_cut` sai do schema, em vez de ficar tolerado | O servidor não o emite mais (Stock-Count 51 D2) e a série vai num PR único; deixar o valor esconderia um texto que não vale mais (204) |
 
 ## 10. Ajustes em outras specs e testes existentes
 

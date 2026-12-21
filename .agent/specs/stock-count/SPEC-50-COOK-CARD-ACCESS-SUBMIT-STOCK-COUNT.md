@@ -1,11 +1,11 @@
-# Stock-Count 40 — Cozinheiro no módulo, acesso por cartão e envio do cartão
+# Stock-Count 50 — Cozinheiro no módulo, acesso por cartão e envio do cartão
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
-| Dependências | [Stock-Count 39](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (colunas do cartão e nome) |
-| Bloqueia     | Stock-Count 41 (finalização, recontagem e reatribuição por cartão), 42 (abertura com responsável em cada cartão) |
+| Dependências | [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (colunas do cartão e nome) |
+| Bloqueia     | Stock-Count 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura com responsável em cada cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189** (regra por cartão), **190**, **191**, **192**, **194**, **200**, Pr2; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 (itens 2 e 3) e §2.4; aprendizado [campo omitido por papel](../../docs/stock-count/learn/2026-11-25-role-schemas-by-union.md). Sem frame |
 
 ---
@@ -28,15 +28,15 @@ O estoquista continua vendo todos os cartões, sem valores e sem validar (191).
 - Envio do cartão (§6.6).
 
 **Fora do escopo**
-- **Atribuir cartão a um cozinheiro.** A reatribuição por cartão (`POST .../cards/{card_id}/assign`) é da Stock-Count 41, e a escolha na abertura é da 42. Nesta spec `RESPONSIBLE_ROLES` continua admin e estoquista. Os testes põem o cozinheiro como responsável de um cartão gravando a coluna direto no banco (§10).
-- **Finalização, recontagem por cartão e corte (193, 195, 204): Stock-Count 41.** Até lá, `POST /executions/{id}/submit` continua como hoje: fecha as rodadas ainda abertas, grava o corte e passa a execução para aguardando validação, sem olhar se os cartões foram enviados. Os cartões não enviados ficam com `submitted_at` nulo.
-- **O admin enviar o cartão no lugar do responsável (196)** entra aqui, no envio (§6.6). **Assumir** o cartão para medir é da Stock-Count 41.
-- Rotas de grupos de contagem e de rotinas: continuam só para admin e estoquista (`member_dependency`) e saem ou mudam nas Stock-Count 42 e 43.
+- **Atribuir cartão a um cozinheiro.** A reatribuição por cartão (`POST .../cards/{card_id}/assign`) é da Stock-Count 51, e a escolha na abertura é da 52. Nesta spec `RESPONSIBLE_ROLES` continua admin e estoquista. Os testes põem o cozinheiro como responsável de um cartão gravando a coluna direto no banco (§10).
+- **Finalização, recontagem por cartão e corte (193, 195, 204): Stock-Count 51.** Até lá, `POST /executions/{id}/submit` continua como hoje: fecha as rodadas ainda abertas, grava o corte e passa a execução para aguardando validação, sem olhar se os cartões foram enviados. Os cartões não enviados ficam com `submitted_at` nulo.
+- **O admin enviar o cartão no lugar do responsável (196)** entra aqui, no envio (§6.6). **Assumir** o cartão para medir é da Stock-Count 51.
+- Rotas de grupos de contagem e de rotinas: continuam só para admin e estoquista (`member_dependency`) e saem ou mudam nas Stock-Count 52 e 53.
 - Telas e mensagens de limitação: spec de frontend.
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodelagem`, com a Stock-Count 39 aprovada e ainda não implementada).
+Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodel`, com a Stock-Count 49 aprovada e ainda não implementada).
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
@@ -109,7 +109,7 @@ def card_not_yours() -> AppError:
     )
 ```
 
-`COUNT_NOT_ALL_CARDS_SENT` e `CARD_NOT_SUBMITTED` entram na Stock-Count 41, e `CARD_RESPONSIBLE_REQUIRED` na 42.
+`COUNT_NOT_ALL_CARDS_SENT` e `CARD_NOT_SUBMITTED` entram na Stock-Count 51, e `CARD_RESPONSIBLE_REQUIRED` na 52.
 
 ## 5. Schemas
 
@@ -144,7 +144,7 @@ class CookExecutionOut(CookExecutionListOut):
     instructions: str | None
 ```
 
-`ExecutionListOut` e `ExecutionOut` não mudam além do que a Stock-Count 39 acrescentou. As rotas declaram `ExecutionListOut | CookExecutionListOut` e `ExecutionOut | CookExecutionOut`, com o schema maior primeiro (aprendizado de 2026-11-25).
+`ExecutionListOut` e `ExecutionOut` não mudam além do que a Stock-Count 49 acrescentou. As rotas declaram `ExecutionListOut | CookExecutionListOut` e `ExecutionOut | CookExecutionOut`, com o schema maior primeiro (aprendizado de 2026-11-25).
 
 ```python
 # schemas/items.py
@@ -221,7 +221,7 @@ def is_cook(ctx: SecurityContext) -> bool:
 
 def require_card_responsible(card: StockCountExecutionGroup | None, execution: StockCountExecution, ctx: SecurityContext) -> None:
     """Measure (decision 189): only the card's responsible, the admin included (he assumes the card first,
-    Stock-Count 41). An item without a card keeps the execution rule (decision 12)."""
+    Stock-Count 51). An item without a card keeps the execution rule (decision 12)."""
     if card is None:
         require_responsible(execution, ctx)
     elif card.responsible_id != ctx.user_id:
@@ -240,7 +240,7 @@ def require_can_submit_card(card: StockCountExecutionGroup, ctx: SecurityContext
         raise errors.card_not_yours()
 ```
 
-`require_responsible` e `require_responsible_or_admin` ficam para os itens sem cartão, o início e o envio da execução, até a Stock-Count 41.
+`require_responsible` e `require_responsible_or_admin` ficam para os itens sem cartão, o início e o envio da execução, até a Stock-Count 51.
 
 ### 6.5. `services/cards.py`: o cartão do item e os do usuário
 
@@ -273,7 +273,7 @@ async def submit_card(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, card_id: uuid.UUID
 ) -> ExecutionOut | CookExecutionOut:
     """Close the open rounds of the card's items with the marker of now and record the submission
-    (decision 194). The execution stays in progress; the cut is the admin's finalization (Stock-Count 41)."""
+    (decision 194). The execution stays in progress; the cut is the admin's finalization (Stock-Count 51)."""
 ```
 
 Passos, nesta ordem:
@@ -289,7 +289,7 @@ Passos, nesta ordem:
 9. Evento `submitted` (tipo existente), com `details = {"card": card.group_name, "items": n}`. A trilha distingue o envio do cartão pelo `card` nos detalhes (D3).
 10. `commit`, log `stock_count_card_submitted` (com `execution_id` e `card_id`, sem nomes), e a resposta pelo papel (§6.8).
 
-A execução **não** muda de status, e `submitted_at` e `cut_at` da execução não são tocados (204: o corte é a finalização, Stock-Count 41).
+A execução **não** muda de status, e `submitted_at` e `cut_at` da execução não são tocados (204: o corte é a finalização, Stock-Count 51).
 
 ### 6.7. Itens e etiquetas (`measurements.py`, `count_labels.py`, `repository/items.py`)
 
@@ -307,7 +307,7 @@ A execução **não** muda de status, e `submitted_at` e `cut_at` da execução 
   `status IN ('in_progress', 'awaiting_validation') AND EXISTS (cartão da execução com responsible_id = :user)`.
   Os outros filtros da query se somam (não ampliam). Cada linha é `CookExecutionListOut`, com os cartões dele (uma consulta para a página toda, `cards_of_users_in(execution_ids, user_id)`).
 - **Detalhe do cozinheiro:** execução fora desses estados, ou sem cartão dele → `execution_not_found` (404, para não revelar a contagem). Resposta `CookExecutionOut`.
-- **Admin e estoquista:** sem mudança (`ExecutionListOut`, `ExecutionOut`, todos os cartões com responsável e envio, Stock-Count 39).
+- **Admin e estoquista:** sem mudança (`ExecutionListOut`, `ExecutionOut`, todos os cartões com responsável e envio, Stock-Count 49).
 - `execution_out_for(session, ctx, execution)` escolhe o schema pelo papel e é usada pelo detalhe e pelo envio do cartão.
 
 ## 7. Decisões desta spec
@@ -319,8 +319,8 @@ A execução **não** muda de status, e `submitted_at` e `cut_at` da execução 
 | D3 | O envio do cartão grava o evento `submitted` existente, com `card` nos detalhes | O tipo de evento tem CHECK no banco (`event_type_valid`). Um tipo novo exigiria migração só por um rótulo. Pergunta P2 |
 | D4 | O cartão do item é o de menor `position` | Mesma regra da composição para o item em vários grupos (decisão 16). Nas contagens novas não há empate |
 | D5 | `CookItemOut` mantém `measurements` e `total` | São as medições que o próprio cozinheiro digitou, não saldo, esperado, diferença nem custo (190). Sem elas, ele não consegue conferir o que lançou |
-| D6 | O admin envia qualquer cartão, mas mede só o cartão de que é responsável | 196: o admin pode enviar no lugar do responsável; medir continua só com o responsável, admin incluído (189). Assumir para medir é a reatribuição da Stock-Count 41 |
-| D7 | Até a Stock-Count 41, o envio da execução continua como hoje | A finalização (193) e o corte (204) mudam juntos na 41. Separar os dois deixaria um corte sem regra entre uma spec e outra |
+| D6 | O admin envia qualquer cartão, mas mede só o cartão de que é responsável | 196: o admin pode enviar no lugar do responsável; medir continua só com o responsável, admin incluído (189). Assumir para medir é a reatribuição da Stock-Count 51 |
+| D7 | Até a Stock-Count 51, o envio da execução continua como hoje | A finalização (193) e o corte (204) mudam juntos na 51. Separar os dois deixaria um corte sem regra entre uma spec e outra |
 | D8 | Lotes do item (`/lots`) continuam fora do alcance do cozinheiro | `LotListOut` traz `balance` e `initial_quantity` (valores, 190) |
 
 ## 8. Ajustes em outras specs e testes existentes
@@ -337,7 +337,7 @@ Os demais testes com `as_cook` miram rotas que continuam fechadas (revisão, rel
 
 **Notas de revisão a aplicar ao concluir:**
 - [ACORDO](../../docs/stock-count/ACORDO.md), decisões 12 e 13: medição por cartão; cozinheiro entra só pelo próprio cartão (ADR-004 §9).
-- [Stock-Count 01](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md) (o `MEMBER_ROLES`) e [Stock-Count 05](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (`require_responsible` na medição): revisão com a regra por cartão.
+- [Stock-Count 1](./completed/SPEC-01-FOUNDATION-STOCK-COUNT.md) (o `MEMBER_ROLES`) e [Stock-Count 5](./completed/SPEC-05-MEASUREMENT-STOCK-COUNT.md) (`require_responsible` na medição): revisão com a regra por cartão.
 
 ## 9. Critérios de aceite
 

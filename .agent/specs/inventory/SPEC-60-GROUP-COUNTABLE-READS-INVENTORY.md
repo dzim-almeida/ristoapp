@@ -1,18 +1,18 @@
-# Inventory 52 — Leituras públicas dos insumos contáveis por grupo de insumo
+# Inventory 60 — Leituras públicas dos insumos contáveis por grupo de insumo
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Inventory 50](./completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md) (concluída: `list_countable_item_ids` com `cmv_only`) |
-| Bloqueia     | [Stock-Count 42](../stock-count/SPEC-42-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopo `item_groups`) |
-| Referência   | [Acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisão **186** (parcial por grupo de insumo, com todos os insumos do grupo); Stock-Count 42 §6.1 e P1 (aprovada em 2026-12-20). Sem frame |
+| Bloqueia     | [Stock-Count 52](../stock-count/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopo `item_groups`) |
+| Referência   | [Acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisão **186** (parcial por grupo de insumo, com todos os insumos do grupo); Stock-Count 52 §6.1 e P1 (aprovada em 2026-12-20). Sem frame |
 
 ---
 
 ## 1. Objetivo
 
-Dar à contagem duas leituras do `inventory`, pelo `public.py`, para a parcial por grupo de insumo da Stock-Count 42:
+Dar à contagem duas leituras do `inventory`, pelo `public.py`, para a parcial por grupo de insumo da Stock-Count 52:
 
 1. `get_group_refs`: id e nome dos grupos de insumo pedidos que existem na empresa. Serve para a contagem recusar grupo desconhecido ou de outra empresa.
 2. `list_countable_item_ids_of_groups`: os insumos **contáveis** dos grupos pedidos, contem ou não no CMV. Contável é ativo, ou inativo com saldo (decisões 115 e 150 do acordo da contagem e da etiqueta), a mesma regra da contagem completa.
@@ -26,7 +26,7 @@ Dar à contagem duas leituras do `inventory`, pelo `public.py`, para a parcial p
 
 **Fora do escopo**
 - Rota HTTP: nenhuma. A tela lê os grupos pela lista que já existe (`GET /inventory/groups`).
-- Uso pela contagem: Stock-Count 42.
+- Uso pela contagem: Stock-Count 52.
 
 ## 3. Arquivos afetados
 
@@ -66,7 +66,7 @@ async def list_countable_item_ids(
 ) -> list[uuid.UUID]:
     """Active items, and the inactive ones with a balance, by category name, item name and id.
     With `cmv_only`, only the items of the groups that count in the CMV (Inventory 50 §6.3); with
-    `group_ids`, only the items of those groups, CMV or not (Inventory 52)."""
+    `group_ids`, only the items of those groups, CMV or not (Inventory 60)."""
     ...
     if group_ids is not None:  # the group is already joined by _with_category_and_group, scoped to the company
         stmt = stmt.where(InventoryItem.group_id.in_(list(group_ids)))

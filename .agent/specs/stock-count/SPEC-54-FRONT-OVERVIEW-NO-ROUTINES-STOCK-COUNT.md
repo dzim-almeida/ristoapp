@@ -1,23 +1,23 @@
-# Stock-Count 44 — Visão Geral sem rotinas, nome da contagem nas telas e saída das telas de rotina e de grupos de contagem
+# Stock-Count 54 — Visão Geral sem rotinas, nome da contagem nas telas e saída das telas de rotina e de grupos de contagem
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 43](./SPEC-43-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (rotas removidas, Visão Geral sem rotina, `/responsibles` com cozinheiros), [Stock-Count 39](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` e `display_name` na execução) |
-| Bloqueia     | Stock-Count 45 ("Nova Contagem"), 46, 47 e 48 |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **188** (exibição), **201**, **202**, Pr3, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.2 e §2.5; desenho do usuário de 2026-12-20 na Stock-Count 43 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"). **Sem frame:** design dispensado (decisão 203) |
+| Dependências | [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (rotas removidas, Visão Geral sem rotina, `/responsibles` com cozinheiros), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` e `display_name` na execução) |
+| Bloqueia     | Stock-Count 55 ("Nova Contagem"), 56, 57 e 58 |
+| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **188** (exibição), **201**, **202**, Pr3, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.2 e §2.5; desenho do usuário de 2026-12-20 na Stock-Count 53 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"). **Sem frame:** design dispensado (decisão 203) |
 
-> **Revisão 1 (2026-12-21) — rótulos dos papéis (escrita da Stock-Count 45):** com `cook` em `responsibleSchema` (§5), os cinco `ROLE_LABELS: Record<Responsible['role'], string>` que ficam (`CountSettingsFields.vue`, `LateCountDialog.vue`, `AssignDialog.vue`, `CorrectionDialog.vue`, `RecountBatchDialog.vue`) deixam de compilar (`vue-tsc`: falta a chave `cook`). Esta spec passa a criar em `constants.ts` `RESPONSIBLE_ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }`, e os cinco componentes importam dele no lugar da cópia local. Entram na §3.2 como "alterar". Sem caso de teste novo: o `vue-tsc` do critério de aceite cobre. As respostas do usuário na aprovação (2026-12-21): P1 e P2 como recomendado.
+> **Revisão 1 (2026-12-21) — rótulos dos papéis (escrita da Stock-Count 55):** com `cook` em `responsibleSchema` (§5), os cinco `ROLE_LABELS: Record<Responsible['role'], string>` que ficam (`CountSettingsFields.vue`, `LateCountDialog.vue`, `AssignDialog.vue`, `CorrectionDialog.vue`, `RecountBatchDialog.vue`) deixam de compilar (`vue-tsc`: falta a chave `cook`). Esta spec passa a criar em `constants.ts` `RESPONSIBLE_ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }`, e os cinco componentes importam dele no lugar da cópia local. Entram na §3.2 como "alterar". Sem caso de teste novo: o `vue-tsc` do critério de aceite cobre. As respostas do usuário na aprovação (2026-12-21): P1 e P2 como recomendado.
 
 ---
 
 ## 1. Objetivo
 
 1. **Tirar das telas tudo o que é rotina, agenda e grupos de contagem** (184, 185): a aba "Rotinas" da Visão Geral, os botões "Nova rotina" e "Gerenciar grupos", as telas de rotina (criar, editar, detalhe com histórico, cancelar o dia, iniciar ocorrência) e as de grupos de contagem (lista, criar, editar). O código que só elas usavam sai junto.
-2. **Visão Geral só de contagens:** os indicadores "Programadas hoje" e "Atrasadas" saem do contrato (Stock-Count 43 §4.2). Ficam três cartões e a lista de contagens, sem abas.
+2. **Visão Geral só de contagens:** os indicadores "Programadas hoje" e "Atrasadas" saem do contrato (Stock-Count 53 §4.2). Ficam três cartões e a lista de contagens, sem abas.
 3. **O nome da contagem aparece em todas as telas** (188, ADR-004 §2.5): o título de cada contagem passa a ser o `display_name` que o servidor monta (nome, senão `CT-NNNN`). A busca da lista procura também no nome.
-4. **Acompanhar a mudança de `/responsibles`** (Stock-Count 43 §4.3): a lista passa a trazer cozinheiros, e os seletores de responsável **da contagem** (filtro, atribuir, contagem corretiva e tardia, recontagem) continuam só com admin e estoquista.
+4. **Acompanhar a mudança de `/responsibles`** (Stock-Count 53 §4.3): a lista passa a trazer cozinheiros, e os seletores de responsável **da contagem** (filtro, atribuir, contagem corretiva e tardia, recontagem) continuam só com admin e estoquista.
 
 ## 2. Escopo
 
@@ -30,15 +30,15 @@
 - `responsibleSchema` com `cook`; `useResponsibles` sem cozinheiros por padrão.
 
 **Fora do escopo**
-- **Tela "Nova Contagem"** (nome, escopos `all`, `item_groups` e `items`, responsável por cartão): **Stock-Count 45**. A `AdHocView` continua como está nesta spec, com as abas "Categorias" e "Grupos". As chamadas de que ela ainda depende ficam (§3.3) e saem na 45. Entre a 44 e a 45 a criação de contagem não funciona, porque o backend já exige `name` e já removeu `/stock-count/groups/options` (Stock-Count 39 D7; uma branch e um PR para a série).
-- Nome nos diálogos da contagem corretiva e da tardia: **Stock-Count 45** (é abertura de contagem).
-- Responsável e envio por cartão, finalização, cozinheiro: **Stock-Count 46 e 47**.
-- Filtros de histórico da lista: **ficam**. "Origem: Rotina" continua no filtro, porque as contagens antigas abertas por rotina existem e o backend mantém o filtro (Stock-Count 43 §2, 201).
+- **Tela "Nova Contagem"** (nome, escopos `all`, `item_groups` e `items`, responsável por cartão): **Stock-Count 55**. A `AdHocView` continua como está nesta spec, com as abas "Categorias" e "Grupos". As chamadas de que ela ainda depende ficam (§3.3) e saem na 55. Entre a 54 e a 55 a criação de contagem não funciona, porque o backend já exige `name` e já removeu `/stock-count/groups/options` (Stock-Count 49 D7; uma branch e um PR para a série).
+- Nome nos diálogos da contagem corretiva e da tardia: **Stock-Count 55** (é abertura de contagem).
+- Responsável e envio por cartão, finalização, cozinheiro: **Stock-Count 56 e 57**.
+- Filtros de histórico da lista: **ficam**. "Origem: Rotina" continua no filtro, porque as contagens antigas abertas por rotina existem e o backend mantém o filtro (Stock-Count 53 §2, 201).
 - `ExecutionHeaderCard` e `ReviewHeaderCards` continuam mostrando a rotina de origem de uma contagem antiga (201).
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, commit `a9d1822`). Todos os caminhos abaixo são relativos a `frontend/src/features/stock-count/`, salvo indicação.
+Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodel`, commit `a9d1822`). Todos os caminhos abaixo são relativos a `frontend/src/features/stock-count/`, salvo indicação.
 
 ### 3.1. Removidos (pergunta P1)
 
@@ -84,14 +84,14 @@ Cada arquivo foi conferido com `grep`: depois da remoção, nenhum arquivo que f
 | `views/StockCountView.vue` | alterar | Sem abas, rotinas, "Gerenciar grupos" e "Nova rotina" (§8.1) |
 | `test-support/test-utils.ts` | alterar | `LATER_ROUTES` sem as seis rotas |
 | `test-support/fixtures/overview.ts` | alterar | `OVERVIEW` sem os dois campos; saem `routine`, `ROUTINES` e `TODAY` (só stories e testes removidos usam); `execution()` com `name` e `display_name`; `RESPONSIBLES` com um cozinheiro (§10) |
-| `test-support/fixtures/groups.ts` | alterar | Saem `groupListEntry`, `GROUPS`, `groupItem`, `GROUP_ITEMS` e `group`. Ficam `CATEGORIES`, `itemOption` e `ITEM_OPTIONS` (a `AdHocView` usa até a 45) |
+| `test-support/fixtures/groups.ts` | alterar | Saem `groupListEntry`, `GROUPS`, `groupItem`, `GROUP_ITEMS` e `group`. Ficam `CATEGORIES`, `itemOption` e `ITEM_OPTIONS` (a `AdHocView` usa até a 55) |
 | `test-support/fixtures/executions.ts`, `review.ts` | alterar | `name` e `display_name` nas execuções de exemplo |
 | `README.md` (da feature) | alterar | Tabela e propósito sem rotinas, agenda e grupos de contagem; `service/` com `executions` |
 | Testes e stories que ficam (§10) | alterar | `StockCountView`, `OverviewStatCards`, `ExecutionsTable`, `ExecutionsFilters`, `StatusBadge`, `useOverviewFilters`, `useResponsibles`, `filters.schema`, `overview.schema`, `execution.schema`, `execution-detail.schema`, `service/index`, `utils/executions`, `utils/days`, `route` e os das telas que trocam o título |
 
-### 3.3. Ficam até a Stock-Count 45
+### 3.3. Ficam até a Stock-Count 55
 
-Só a `AdHocView` usa. A Stock-Count 45 troca a seleção e decide o destino de cada um.
+Só a `AdHocView` usa. A Stock-Count 55 troca a seleção e decide o destino de cada um.
 
 | Arquivo ou símbolo | Usado por |
 |--------------------|-----------|
@@ -100,7 +100,7 @@ Só a `AdHocView` usa. A Stock-Count 45 troca a seleção e decide o destino de 
 | `composables/useItemPicker.ts`, `service/groups.ts#searchItems`, `schemas/item-option.schema.ts` | Aba "Insumos" da avulsa |
 | `CountKindCards.vue`, `CompleteCountNotice.vue`, `SelectionScopeTabs.vue`, `SelectionSummary.vue`, `CountSettingsFields.vue`, `ModalityCards.vue` | A avulsa (e o `ModalityCards`, também a corretiva e a tardia) |
 
-**Sem mudança:** `router.ts` e `router.test.ts` (os papéis da rota `contagem` não mudam nesta spec; o cozinheiro entra na Stock-Count 47), `features/inventory`, `shared/`.
+**Sem mudança:** `router.ts` e `router.test.ts` (os papéis da rota `contagem` não mudam nesta spec; o cozinheiro entra na Stock-Count 57), `features/inventory`, `shared/`.
 
 ## 4. Inventário (sem Figma)
 
@@ -110,18 +110,18 @@ Dispensado (sem Figma nesta série, decisão 203). A Visão Geral mantém o layo
 
 | Rota | Uso nesta spec |
 |------|----------------|
-| `GET /stock-count/overview` | `{ today, in_progress, awaiting_validation, completed_this_month, last_complete_count_at }` (Stock-Count 43 §4.2) |
-| `GET /stock-count/executions` | Cada linha com `name` (nulo nas antigas) e `display_name`; `search` também procura no nome (Stock-Count 39 §4) |
+| `GET /stock-count/overview` | `{ today, in_progress, awaiting_validation, completed_this_month, last_complete_count_at }` (Stock-Count 53 §4.2) |
+| `GET /stock-count/executions` | Cada linha com `name` (nulo nas antigas) e `display_name`; `search` também procura no nome (Stock-Count 49 §4) |
 | `GET /stock-count/executions/{id}` e as ações que devolvem `ExecutionOut` | `name` e `display_name` |
-| `GET /stock-count/responsibles` | `role` pode ser `cook` (Stock-Count 43 §4.3) |
+| `GET /stock-count/responsibles` | `role` pode ser `cook` (Stock-Count 53 §4.3) |
 
-**Deixam de ser chamadas:** `GET`, `POST /stock-count/routines`, `GET`, `PATCH /stock-count/routines/{id}`, `PATCH .../status`, `POST /stock-count/routines/preview`, `POST /stock-count/routines/{id}/occurrences` e `.../occurrences/cancel`, `GET /stock-count/schedule`, `GET`, `POST /stock-count/groups`, `GET`, `PATCH /stock-count/groups/{id}`, `PATCH .../status`. **`GET /stock-count/groups/options` continua chamado pela avulsa e responde 404 até a Stock-Count 45** (§2).
+**Deixam de ser chamadas:** `GET`, `POST /stock-count/routines`, `GET`, `PATCH /stock-count/routines/{id}`, `PATCH .../status`, `POST /stock-count/routines/preview`, `POST /stock-count/routines/{id}/occurrences` e `.../occurrences/cancel`, `GET /stock-count/schedule`, `GET`, `POST /stock-count/groups`, `GET`, `PATCH /stock-count/groups/{id}`, `PATCH .../status`. **`GET /stock-count/groups/options` continua chamado pela avulsa e responde 404 até a Stock-Count 55** (§2).
 
 Nenhum código de erro novo nesta spec.
 
 ```ts
 // schemas/overview.schema.ts
-/** OverviewOut (Stock-Count 43 §5): three cards and the cycle notice, no routine. */
+/** OverviewOut (Stock-Count 53 §5): three cards and the cycle notice, no routine. */
 export const overviewSchema = z.object({
   today: daySchema,
   in_progress: z.number().int(),
@@ -130,7 +130,7 @@ export const overviewSchema = z.object({
   last_complete_count_at: instantSchema.nullable(),
 })
 
-/** ResponsibleOut (Stock-Count 43 §5): the cook is a card responsible only (remodeling decision 189). */
+/** ResponsibleOut (Stock-Count 53 §5): the cook is a card responsible only (remodeling decision 189). */
 export const responsibleSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -140,7 +140,7 @@ export const responsibleSchema = z.object({
 
 ```ts
 // schemas/execution.schema.ts, beside `code`
-  /** Null for counts opened before Stock-Count 39 and by routine occurrences (Pr3). */
+  /** Null for counts opened before Stock-Count 49 and by routine occurrences (Pr3). */
   name: z.string().nullable(),
   /** The name, else the code: the server's rule (ADR-004 §2.5). Every screen shows this one. */
   display_name: z.string(),
@@ -185,7 +185,7 @@ export const requireAdmin: NavigationGuard = () => useAuthStore().hasRole('admin
 export const executionsService = {
   async getExecution(id: string): Promise<Execution> { /* unchanged */ },
   async previewSelection(body: SelectionBody): Promise<SelectionPreview> { /* unchanged */ },
-  async createExecution(body: CreateExecutionBody): Promise<Execution> { /* unchanged; the body changes in Stock-Count 45 */ },
+  async createExecution(body: CreateExecutionBody): Promise<Execution> { /* unchanged; the body changes in Stock-Count 55 */ },
 }
 ```
 
@@ -197,7 +197,7 @@ export const executionsService = {
 /**
  * The members who can be responsible (GET /stock-count/responsibles, admin only). The count's
  * responsible is an admin or a stockist; the cook is a card responsible only (remodeling decision
- * 189), so he is left out unless the caller asks for him (Stock-Count 45, the cards).
+ * 189), so he is left out unless the caller asks for him (Stock-Count 55, the cards).
  */
 export function useResponsibles(enabled: Ref<boolean>, options: { withCooks?: boolean } = {}) {
   return useQuery({
@@ -218,7 +218,7 @@ Mesma chave de cache: uma só leitura para as duas formas. Nenhum chamador de ho
 export const executionTitle = (execution: Pick<ExecutionListEntry, 'display_name'>): string => execution.display_name
 
 /**
- * The origin of a count without a name (opened before Stock-Count 39, decision 201): the routine
+ * The origin of a count without a name (opened before Stock-Count 49, decision 201): the routine
  * it came from, or "Contagem avulsa" / "Contagem corretiva". A named count has none.
  */
 export function executionOriginNote(execution: ExecutionListEntry): string | null {
@@ -262,7 +262,7 @@ Sem consulta nova. Saem as consultas de rotinas, totais das abas, grupos, detalh
 ### 8.1. `StockCountView` (Visão Geral)
 
 - Subtítulo: **"Acompanhe as contagens e valide os resultados."**
-- Botões do cabeçalho: "CMV por período" (admin, como hoje) e **"Nova contagem"** (admin e estoquista, ainda para `AD_HOC_ROUTE_NAME`; a 45 troca a rota). "Nova contagem" passa a ser o botão principal (`variant` padrão, ícone `Plus`), porque é a única forma de abrir contagem (187). No celular, o menu "+" mantém os dois itens.
+- Botões do cabeçalho: "CMV por período" (admin, como hoje) e **"Nova contagem"** (admin e estoquista, ainda para `AD_HOC_ROUTE_NAME`; a 55 troca a rota). "Nova contagem" passa a ser o botão principal (`variant` padrão, ícone `Plus`), porque é a única forma de abrir contagem (187). No celular, o menu "+" mantém os dois itens.
 - Sai o `BaseSegmentedControl` das abas. O `h2` invisível passa a ser "Contagens".
 - Saem `RoutinesFilters`, `RoutinesTable`, `CancelDayDialog`, `useRoutines`, `useTabTotals`, `useGroupOptions`, `useSetRoutineStatus`, `useCancelDay` e o alerta de erro de rotina.
 - Ficam: o alerta do ciclo, os cartões, `ExecutionsFilters`, `ExecutionsTable` com o menu da linha (atribuir, cancelar, resultado, relatório, corretiva e estorno), o rodapé da tabela e os diálogos de atribuir, cancelar e estornar.
@@ -288,24 +288,24 @@ Busca: placeholder **"Buscar por nome, código ou insumo..."** e `aria-label` **
 
 ### 8.5. Ações e erros
 
-Nenhuma ação nova e nenhum código de erro novo. As mensagens de limitação da série (decisão 8 do acordo) entram nas Stock-Count 45 a 48, onde há ação nova.
+Nenhuma ação nova e nenhum código de erro novo. As mensagens de limitação da série (decisão 8 do acordo) entram nas Stock-Count 55 a 58, onde há ação nova.
 
 ## 9. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | O título é sempre o `display_name`; a origem aparece numa linha de baixo só nas contagens sem nome | ADR-004 §2.5: a regra do título mora no servidor. Sem a linha de baixo, a contagem antiga mostraria "CT-0042" duas vezes (código e título) sem dizer de onde veio |
-| D2 | A remoção do código de rotina e de grupos de contagem vem inteira nesta spec, menos o que a avulsa ainda usa (§3.3) | O backend já tirou as rotas (Stock-Count 43). Deixar telas que respondem 404 não serve a ninguém. O que a avulsa usa sai na 45, junto com a tela nova |
-| D3 | `useResponsibles` filtra o cozinheiro por padrão, com `withCooks` para o cartão | O responsável da contagem continua admin ou estoquista (`RESPONSIBLE_ROLES`, Stock-Count 41 D6). Uma chave de cache só, porque é a mesma leitura |
+| D2 | A remoção do código de rotina e de grupos de contagem vem inteira nesta spec, menos o que a avulsa ainda usa (§3.3) | O backend já tirou as rotas (Stock-Count 53). Deixar telas que respondem 404 não serve a ninguém. O que a avulsa usa sai na 55, junto com a tela nova |
+| D3 | `useResponsibles` filtra o cozinheiro por padrão, com `withCooks` para o cartão | O responsável da contagem continua admin ou estoquista (`RESPONSIBLE_ROLES`, Stock-Count 51 D6). Uma chave de cache só, porque é a mesma leitura |
 | D4 | A Visão Geral perde as abas e o total ao lado delas | Só sobra uma lista. O total continua no rodapé da tabela |
 | D5 | URLs antigas de rotina e de grupos caem na "Página não encontrada", sem redirecionamento | Mesmo tratamento de `/minhas-movimentacoes` (`router.test.ts`). Telas internas, sem link externo conhecido |
 | D6 | "Nova contagem" vira o botão principal do cabeçalho | Única forma de abrir contagem (187); "Nova rotina", que era o principal, sai |
 | D7 | `service/routines.ts` vira `service/executions.ts` | O que sobra nele são as leituras e a criação da execução |
-| D8 | O filtro "Origem: Rotina" fica | As contagens antigas abertas por rotina continuam (201) e o backend mantém o filtro (Stock-Count 43 §2) |
+| D8 | O filtro "Origem: Rotina" fica | As contagens antigas abertas por rotina continuam (201) e o backend mantém o filtro (Stock-Count 53 §2) |
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir** (um parágrafo cada, "telas removidas na Stock-Count 44"): [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (abas e cartão "Programadas hoje"), [08](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) (grupos), [09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (rotinas; a avulsa continua até a 45), [26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos") e [37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (a parte da rotina).
+**Notas de revisão a aplicar ao concluir** (um parágrafo cada, "telas removidas na Stock-Count 54"): [Stock-Count 7](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (abas e cartão "Programadas hoje"), [08](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) (grupos), [09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (rotinas; a avulsa continua até a 55), [26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos") e [37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (a parte da rotina).
 
 **Testes removidos** (com os arquivos da §3.1): os `.test.ts` dos componentes, composables, schemas, views e utilitários removidos, e `store.test.ts`.
 
@@ -372,5 +372,5 @@ Nenhuma ação nova e nenhum código de erro novo. As mensagens de limitação d
 
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
-| P1 | Apagar os arquivos da §3.1, que o agente não criou (`AGENT.md` §6.2). A aprovação desta spec vale também como essa confirmação, como na Stock-Count 43 (P1)? | **Sim.** A lista está fechada e conferida com `grep`; a implementação não apaga nada fora dela |
+| P1 | Apagar os arquivos da §3.1, que o agente não criou (`AGENT.md` §6.2). A aprovação desta spec vale também como essa confirmação, como na Stock-Count 53 (P1)? | **Sim.** A lista está fechada e conferida com `grep`; a implementação não apaga nada fora dela |
 | P2 | Contagem antiga, sem nome: título "CT-0040" com a linha de origem embaixo (D1)? | **Sim (A).** Alternativas: B, título "Sem nome" em cinza (contradiz o `display_name` do servidor); C, título igual ao de hoje, pela origem (o frontend passaria a ter duas regras de título) |

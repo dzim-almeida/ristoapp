@@ -1,11 +1,11 @@
-# Stock-Count 46 — Progresso e medição por cartão: responsável, envio do cartão, finalização pelo admin e reatribuição
+# Stock-Count 56 — Progresso e medição por cartão: responsável, envio do cartão, finalização pelo admin e reatribuição
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 45](./SPEC-45-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) (contagens nascem com cartões e responsáveis); [Stock-Count 40](./SPEC-40-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (medição pelo responsável do cartão, envio do cartão, `CARD_NOT_YOURS`, `CARD_NOT_FOUND`); [Stock-Count 41](./SPEC-41-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (finalização do admin, corte na finalização, reatribuição do cartão, cancelar só admin); [Stock-Count 39](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (campos do cartão) |
-| Bloqueia     | Stock-Count 47 (cozinheiro), 48 (conferência e recontagem por cartão) |
+| Dependências | [Stock-Count 55](./SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) (contagens nascem com cartões e responsáveis); [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (medição pelo responsável do cartão, envio do cartão, `CARD_NOT_YOURS`, `CARD_NOT_FOUND`); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (finalização do admin, corte na finalização, reatribuição do cartão, cancelar só admin); [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (campos do cartão) |
+| Bloqueia     | Stock-Count 57 (cozinheiro), 58 (conferência e recontagem por cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **189**, **191**, **192**, **193**, **194**, **196**, **197**, **201**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6; resposta Q2 A do usuário na lista de specs (2026-12-21): "Enviar cartão" no fim da medição do cartão e no cartão do progresso. **Sem frame:** design dispensado (decisão 203) |
 
 ---
@@ -18,7 +18,7 @@ Levar para as telas de **admin e estoquista** o novo jeito de contar:
 2. **Quem mede é o responsável do cartão** (189): a tela de medição só deixa gravar o responsável do cartão aberto. Os outros leem.
 3. **"Enviar cartão"** (194, Q2 A): no fim da medição do cartão e no próprio cartão do progresso. O cartão enviado fica em só leitura.
 4. **"Finalizar contagem" só para o admin** (193), no lugar de "Enviar contagem". Com cartão pendente, o botão fica desligado e diz quais faltam. A finalização é o corte do ciclo (204), e o diálogo explica a rolagem pelo livro.
-5. **O admin reatribui ou assume qualquer cartão** (196) e pode enviar o cartão no lugar do responsável. Cartão enviado não é reatribuído: a correção é a recontagem (Stock-Count 48).
+5. **O admin reatribui ou assume qualquer cartão** (196) e pode enviar o cartão no lugar do responsável. Cartão enviado não é reatribuído: a correção é a recontagem (Stock-Count 58).
 6. **Cancelar fica só com o admin** (189, D3 do acordo).
 
 ## 2. Escopo
@@ -32,15 +32,15 @@ Levar para as telas de **admin e estoquista** o novo jeito de contar:
 - A leitura de etiquetas recusa item de cartão alheio com uma linha própria.
 
 **Fora do escopo**
-- Telas do cozinheiro: **Stock-Count 47**. Nesta spec o cozinheiro continua fora do módulo (a rota `contagem` segue com `admin` e `stockist`).
-- Recontagem por cartão, conferência agrupada por cartão e o aviso `recounted_after_cut`: **Stock-Count 48**.
-- Escolha do responsável na abertura: **Stock-Count 45**.
-- Iniciar a contagem: continua com o responsável da contagem ou o admin, como hoje (Stock-Count 41 D5). O botão "Iniciar contagem" não muda.
-- Contagens sem cartão (as antigas por itens ou categorias, ainda abertas): continuam com a regra do responsável da contagem (Stock-Count 40 §4.1). A tela mantém o cartão único "Insumos da contagem" (`ALL_ITEMS_GROUP`) para elas.
+- Telas do cozinheiro: **Stock-Count 57**. Nesta spec o cozinheiro continua fora do módulo (a rota `contagem` segue com `admin` e `stockist`).
+- Recontagem por cartão, conferência agrupada por cartão e o aviso `recounted_after_cut`: **Stock-Count 58**.
+- Escolha do responsável na abertura: **Stock-Count 55**.
+- Iniciar a contagem: continua com o responsável da contagem ou o admin, como hoje (Stock-Count 51 D5). O botão "Iniciar contagem" não muda.
+- Contagens sem cartão (as antigas por itens ou categorias, ainda abertas): continuam com a regra do responsável da contagem (Stock-Count 50 §4.1). A tela mantém o cartão único "Insumos da contagem" (`ALL_ITEMS_GROUP`) para elas.
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, com as Stock-Count 44 e 45 aprovadas e ainda não implementadas). Caminhos relativos a `frontend/src/features/stock-count/`.
+Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodel`, com as Stock-Count 54 e 55 aprovadas e ainda não implementadas). Caminhos relativos a `frontend/src/features/stock-count/`.
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
@@ -73,7 +73,7 @@ Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, com 
 
 `grep -rn "SubmitDialog\|useSubmitExecution\|submitExecution\|isResponsible\|primaryDisabled" frontend/src/features/stock-count` antes de implementar.
 
-**Sem mudança:** `route.ts` (a rota de medição continua `execucoes/:executionId/grupos/:groupId`, com o id do cartão), `ReviewView` e `ResultView` (Stock-Count 48), `features/auth`, `shared/`.
+**Sem mudança:** `route.ts` (a rota de medição continua `execucoes/:executionId/grupos/:groupId`, com o id do cartão), `ReviewView` e `ResultView` (Stock-Count 58), `features/auth`, `shared/`.
 
 ## 4. Inventário (sem Figma)
 
@@ -84,7 +84,7 @@ Dispensado (sem Figma nesta série, decisão 203). O cartão do progresso parte 
 | Rota | Quem | Uso |
 |------|------|-----|
 | `GET /stock-count/executions/{id}` | admin, estoquista | `groups[]` com `responsible`, `submitted_at`, `submitted_by_name` |
-| `PATCH .../items/{item_id}` e etiquetas | responsável do cartão do item | `403 CARD_NOT_YOURS` para os outros (Stock-Count 40 §4.1) |
+| `PATCH .../items/{item_id}` e etiquetas | responsável do cartão do item | `403 CARD_NOT_YOURS` para os outros (Stock-Count 50 §4.1) |
 | `POST .../executions/{id}/cards/{card_id}/submit` | responsável do cartão; admin em qualquer cartão | Envio. `404 CARD_NOT_FOUND`, `409 EXECUTION_STATUS_INVALID`, `403 CARD_NOT_YOURS`, `422 ITEMS_PENDING` (nomes em `details`); reenvio devolve `200` |
 | `POST .../executions/{id}/cards/{card_id}/assign` | admin | `{ responsible_id }`. `404 CARD_NOT_FOUND`, `409 EXECUTION_STATUS_INVALID`, `409 CARD_ALREADY_SUBMITTED`, `422 CARD_RESPONSIBLE_INVALID` |
 | `POST .../executions/{id}/submit` | admin | A finalização. `409 COUNT_NOT_ALL_CARDS_SENT` (nomes em `details`), `422 ITEMS_PENDING` (contagem sem cartão), `422 ALL_ITEMS_EXCLUDED`; estoquista recebe `403 FORBIDDEN_ROLE` |
@@ -94,7 +94,7 @@ Dispensado (sem Figma nesta série, decisão 203). O cartão do progresso parte 
 
 ```ts
 // schemas/execution-detail.schema.ts
-/** A card: the item group frozen in the count (remodeling decision 189; Stock-Count 39 §5). */
+/** A card: the item group frozen in the count (remodeling decision 189; Stock-Count 49 §5). */
 export const cardSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -102,7 +102,7 @@ export const cardSchema = z.object({
   total: z.number().int(),
   counted: z.number().int(),
   excluded: z.number().int(),
-  /** Null on cards frozen before Stock-Count 39 (decision 201). */
+  /** Null on cards frozen before Stock-Count 49 (decision 201). */
   responsible: refSchema.nullable(),
   submitted_at: instantSchema.nullable(),
   submitted_by_name: z.string().nullable(),
@@ -135,7 +135,7 @@ export function canSubmitCard(card: Card, execution: Pick<Execution, 'status'>, 
   return execution.status === 'in_progress' && card.submitted_at === null && (isAdmin || isCardResponsible(card, userId))
 }
 
-/** The admin reassigns any card not submitted, while the count is open (Stock-Count 41 §4.2). */
+/** The admin reassigns any card not submitted, while the count is open (Stock-Count 51 §4.2). */
 export function canAssignCard(card: Card, execution: Pick<Execution, 'status'>, isAdmin: boolean): boolean {
   return isAdmin && card.submitted_at === null && ['draft', 'in_progress', 'awaiting_validation'].includes(execution.status)
 }
@@ -151,7 +151,7 @@ export const pendingCards = (cards: Card[]): Card[] =>
   [...cards].sort((a, b) => a.position - b.position).filter((card) => card.submitted_at === null)
 ```
 
-`cardSubmittedText`: "Enviado por {nome} às HH:MM" no mesmo dia local; "Enviado por {nome} em DD/MM às HH:MM" em outro dia (o `formatDate` e o `instantTime` de hoje). Sem `submitted_by_name` (não acontece com `submitted_at` preenchido, pelo CHECK da Stock-Count 39): "Enviado às HH:MM".
+`cardSubmittedText`: "Enviado por {nome} às HH:MM" no mesmo dia local; "Enviado por {nome} em DD/MM às HH:MM" em outro dia (o `formatDate` e o `instantTime` de hoje). Sem `submitted_by_name` (não acontece com `submitted_at` preenchido, pelo CHECK da Stock-Count 49): "Enviado às HH:MM".
 
 ### 6.2. Regras da tela de progresso
 
@@ -164,17 +164,17 @@ export const pendingCards = (cards: Card[]): Card[] =>
 | Aguardando validação | "Atribuir" só nos não enviados (não há nenhum, pela 193) | Lê |
 | Rodapé | "Finalizar contagem" | Nenhum botão; o texto "{n} de {m} cartões enviados. O administrador finaliza a contagem." |
 
-O estoquista **não** finaliza nem cancela (41). O botão "Ver resultado" do estoquista em aguardando validação e concluída não muda.
+O estoquista **não** finaliza nem cancela (51). O botão "Ver resultado" do estoquista em aguardando validação e concluída não muda.
 
 ## 7. Dados
 
 ```ts
 // service/items.ts
-  /** The card submission (Stock-Count 40 §4.2): the count stays in progress. */
+  /** The card submission (Stock-Count 50 §4.2): the count stays in progress. */
   async submitCard(executionId: string, cardId: string): Promise<Execution>
   // POST /stock-count/executions/{id}/cards/{cardId}/submit
 
-  /** Reassign a card, or assume it with one's own id (Stock-Count 41 §4.2, decision 196). */
+  /** Reassign a card, or assume it with one's own id (Stock-Count 51 §4.2, decision 196). */
   async assignCard(executionId: string, cardId: string, responsibleId: string): Promise<Execution>
   // POST /stock-count/executions/{id}/cards/{cardId}/assign  { responsible_id }
 
@@ -204,7 +204,7 @@ As três respostas passam pelo `executionSchema` e atualizam o cache do detalhe 
 
 ### 8.1. `ExecutionProgressView`
 
-- Título: `executionTitle` (Stock-Count 44).
+- Título: `executionTitle` (Stock-Count 54).
 - Seção dos cartões: título **"Cartões"** (com cartões) e subtítulo **"Cada cartão é um grupo de insumo. O responsável mede e envia o cartão. A leitura de etiquetas (no topo) vale para os seus cartões."**. Contagem sem cartão: título "Insumos" e o cartão único de hoje.
 - Ordem dos cartões: os do usuário primeiro, depois os outros, cada bloco na ordem congelada (`position`). "Continuar em {cartão}" passa a apontar para o primeiro cartão **do usuário** não contado e não enviado; sem nenhum, o botão some.
 - "Ler etiquetas da contagem": visível quando a contagem está em andamento e o usuário é responsável de algum cartão não enviado com insumo semipronto (era: responsável da contagem).
@@ -253,7 +253,7 @@ Props novas: `cards: Card[]` e `userId: string | undefined`.
 
 ### 8.5. Ações da contagem (`ExecutionActions`, menu da linha, `AssignDialog`)
 
-- "Assumir ou atribuir" passa a **"Atribuir contagem"**, só admin, como hoje. O `AssignDialog` ganha o título **"Atribuir a contagem {código}"** e a descrição **"O responsável da contagem a inicia. Os cartões não mudam: atribua cada cartão no próprio cartão."** (Stock-Count 41 §6.5: a reatribuição da contagem não leva os cartões).
+- "Assumir ou atribuir" passa a **"Atribuir contagem"**, só admin, como hoje. O `AssignDialog` ganha o título **"Atribuir a contagem {código}"** e a descrição **"O responsável da contagem a inicia. Os cartões não mudam: atribua cada cartão no próprio cartão."** (Stock-Count 51 §6.5: a reatribuição da contagem não leva os cartões).
 - **"Cancelar contagem" só para o admin** (era também o responsável). Vale para `ExecutionActions`, `ExecutionRowMenu` e `ExecutionsTable` (`canCancel`).
 
 ### 8.6. Diálogos de envio e finalização
@@ -333,9 +333,9 @@ O "corte" da trilha (o último `submitted` da lista, Stock-Count 20 §9.4) passa
 | D3 | Os cartões do usuário vêm primeiro no progresso, e "Continuar em" aponta para eles | Quem abre a contagem quer o próprio cartão; o estoquista e o admin veem todos (191) |
 | D4 | O estoquista não vê "Finalizar"; vê quantos cartões faltam | 193: só o admin finaliza. O texto diz quem finaliza, sem botão desligado que não leva a nada |
 | D5 | O cartão vira `<article>` com uma área que abre e ações fora dela | Botão dentro de botão não é HTML válido e quebra o leitor de tela |
-| D6 | A trilha separa envio do cartão e finalização pelos detalhes (`card` e `cards`) | O tipo do evento é o mesmo (Stock-Count 40 D3); o corte da trilha é a finalização (204) |
-| D7 | O cancelamento some para o estoquista em todas as telas | Stock-Count 41 §4.4: o servidor recusa com 403 |
-| D8 | "Atribuir contagem" continua e diz que não mexe nos cartões | Stock-Count 41 §6.5: o responsável da contagem só inicia; os cartões têm reatribuição própria |
+| D6 | A trilha separa envio do cartão e finalização pelos detalhes (`card` e `cards`) | O tipo do evento é o mesmo (Stock-Count 50 D3); o corte da trilha é a finalização (204) |
+| D7 | O cancelamento some para o estoquista em todas as telas | Stock-Count 51 §4.4: o servidor recusa com 403 |
+| D8 | "Atribuir contagem" continua e diz que não mexe nos cartões | Stock-Count 51 §6.5: o responsável da contagem só inicia; os cartões têm reatribuição própria |
 | D9 | O selo do cartão enviado é `violet`, "ENVIADO" | Distinto do `amber` de "FALTAM" e de "Aguardando validação" e do `success` de "CONTADO": enviado é um passo depois de contado |
 
 ## 10. Ajustes em outras specs e testes existentes

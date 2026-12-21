@@ -1,12 +1,12 @@
-# Stock-Count 43 — Rotinas arquivadas e fora do produto; rotas de grupos de contagem removidas
+# Stock-Count 53 — Rotinas arquivadas e fora do produto; rotas de grupos de contagem removidas
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração de dados |
-| Dependências | [Stock-Count 42](./SPEC-42-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 39](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
+| Dependências | [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
 | Bloqueia     | Specs de frontend da série |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **201**, item 1 da §1.1, Pr4, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 e §2.2; desenho confirmado pelo usuário em 2026-12-20 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"; "Sim, escrever a spec 43 com esse desenho"). Sem frame |
+| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **201**, item 1 da §1.1, Pr4, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 e §2.2; desenho confirmado pelo usuário em 2026-12-20 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"; "Sim, escrever a spec 53 com esse desenho"). Sem frame |
 
 ---
 
@@ -16,7 +16,7 @@
 2. **Tirar a funcionalidade de rotinas da API**: saem criar, editar, pausar e reativar, prévia, lista, detalhe e agenda. Sem tela para chamar, não há rota de "arquivar" uma a uma (desenho do usuário).
 3. **Visão Geral sem rotina**: saem "Previstas hoje" (`scheduled_today`) e "Atrasadas" (`overdue`). Ficam os contadores de contagens e a última contagem completa.
 4. **Tirar as rotas de grupos de contagem** (185, D5). As tabelas ficam.
-5. **Remover o código que ficou sem uso** depois das Stock-Count 42 e 43: serviços, schemas, repositórios, erros e constantes que só rotinas, agenda e grupos de contagem usavam.
+5. **Remover o código que ficou sem uso** depois das Stock-Count 52 e 53: serviços, schemas, repositórios, erros e constantes que só rotinas, agenda e grupos de contagem usavam.
 6. **Histórico preservado** (201): contagens antigas abertas por rotina ou por grupos de contagem continuam legíveis, com o nome da rotina copiado (`routine_name`) e os grupos congelados.
 
 ## 2. Escopo
@@ -37,7 +37,7 @@
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodelagem`, com as Stock-Count 39 a 42 aprovadas e ainda não implementadas).
+Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodel`, com as Stock-Count 49 a 52 aprovadas e ainda não implementadas).
 
 ### 3.1. Removidos (P1)
 
@@ -48,7 +48,7 @@ Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodelagem`, com 
 | `backend/src/modules/stock_count/services/routines.py` | Rotas de rotina; `list_responsibles` muda para `services/overview.py` |
 | `backend/src/modules/stock_count/services/schedule.py` | Agenda; `build_overview` muda para `services/overview.py`, sem rotina |
 | `backend/src/modules/stock_count/services/recurrence.py` | Datas previstas das rotinas (só a agenda usa) |
-| `backend/src/modules/stock_count/services/executions/occurrences.py` | Ocorrências (rotas removidas na Stock-Count 42) |
+| `backend/src/modules/stock_count/services/executions/occurrences.py` | Ocorrências (rotas removidas na Stock-Count 52) |
 | `backend/src/modules/stock_count/schemas/groups.py` | Só as rotas de grupos |
 | `backend/src/modules/stock_count/schemas/routines.py` | Só as rotas de rotina; `ResponsibleOut` muda para `schemas/overview.py` |
 | `backend/src/modules/stock_count/schemas/schedule.py` | Agenda; `OverviewOut` muda para `schemas/overview.py` |
@@ -59,14 +59,14 @@ Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodelagem`, com 
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/alembic/versions/<rev>_stock_count_archive_routines.py` | criar | Migração de dados (§6.1); `down_revision` = a migração da Stock-Count 42 |
+| `backend/alembic/versions/<rev>_stock_count_archive_routines.py` | criar | Migração de dados (§6.1); `down_revision` = a migração da Stock-Count 52 |
 | `backend/src/modules/stock_count/routers/routines.py` → `routers/overview.py` | renomear (`git mv`) e alterar | Fica só `/overview`, `/cmv`, `/cmv/cycles/{execution_id}` e `/responsibles` (§6.2) |
 | `backend/src/main.py` | alterar | Tira `stock_count_groups_router`; troca o import do router de rotinas pelo `overview` |
 | `backend/src/modules/stock_count/services/overview.py` | criar | `build_overview` sem rotina e `list_responsibles` com cozinheiros (§6.3) |
 | `backend/src/modules/stock_count/schemas/overview.py` | criar | `OverviewOut` sem `scheduled_today` e `overdue`; `ResponsibleOut` com `"cook"` (§5) |
 | `backend/src/modules/stock_count/database/repository/executions.py` | alterar | Recebe `overview_counts`, sem a contagem de "previstas hoje" |
 | `backend/src/modules/stock_count/database/repository/__init__.py` | alterar | Tira as reexportações dos dois repositórios removidos |
-| `backend/src/modules/stock_count/services/composition.py` | alterar | Remove `compose_routine` e `_from_groups` (sem chamada desde a 42) |
+| `backend/src/modules/stock_count/services/composition.py` | alterar | Remove `compose_routine` e `_from_groups` (sem chamada desde a 52) |
 | `backend/src/modules/stock_count/services/executions/__init__.py` | alterar | Tira `start_occurrence` e `cancel_occurrence`; docstring sem "routine occurrences" |
 | `backend/src/modules/stock_count/schemas/executions.py` | alterar | Remove `OccurrenceRequest` e `OccurrenceCancelRequest` |
 | `backend/src/modules/stock_count/errors.py` | alterar | Remove as fábricas sem uso: `group_*`, `routine_*`, `occurrence_*` e as do agendamento (a lista sai do `grep` na implementação) |
@@ -83,11 +83,11 @@ Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodelagem`, com 
 
 | Rota | Origem |
 |------|--------|
-| `GET /stock-count/routines`, `GET /stock-count/routines/{id}` | Stock-Count 03 |
-| `POST /stock-count/routines`, `PATCH /stock-count/routines/{id}`, `PATCH /stock-count/routines/{id}/status` | Stock-Count 03 |
-| `POST /stock-count/routines/preview` | Stock-Count 03 |
-| `GET /stock-count/schedule` | Stock-Count 03 |
-| `GET`, `POST /stock-count/groups`; `GET /stock-count/groups/options`; `GET`, `PATCH /stock-count/groups/{id}`; `PATCH /stock-count/groups/{id}/status` | Stock-Count 02 |
+| `GET /stock-count/routines`, `GET /stock-count/routines/{id}` | Stock-Count 3 |
+| `POST /stock-count/routines`, `PATCH /stock-count/routines/{id}`, `PATCH /stock-count/routines/{id}/status` | Stock-Count 3 |
+| `POST /stock-count/routines/preview` | Stock-Count 3 |
+| `GET /stock-count/schedule` | Stock-Count 3 |
+| `GET`, `POST /stock-count/groups`; `GET /stock-count/groups/options`; `GET`, `PATCH /stock-count/groups/{id}`; `PATCH /stock-count/groups/{id}/status` | Stock-Count 2 |
 
 ### 4.2. `GET /stock-count/overview`
 
@@ -99,7 +99,7 @@ Admin e estoquista, como hoje. Saem `scheduled_today` e `overdue` (desenho do us
 
 ### 4.3. `GET /stock-count/responsibles`
 
-Só admin, como hoje. Passa a listar também os cozinheiros ativos, com `role: "cook"` (P2). A tela usa a lista inteira para o responsável do cartão e filtra admin e estoquista para o responsável da contagem. O servidor valida os dois (`RESPONSIBLE_ROLES` e `CARD_RESPONSIBLE_ROLES`, Stock-Count 41).
+Só admin, como hoje. Passa a listar também os cozinheiros ativos, com `role: "cook"` (P2). A tela usa a lista inteira para o responsável do cartão e filtra admin e estoquista para o responsável da contagem. O servidor valida os dois (`RESPONSIBLE_ROLES` e `CARD_RESPONSIBLE_ROLES`, Stock-Count 51).
 
 ### 4.4. Sem mudança
 
@@ -164,7 +164,7 @@ async def build_overview(session: AsyncSession, ctx: SecurityContext) -> Overvie
 
 
 async def list_responsibles(session: AsyncSession, ctx: SecurityContext) -> list[ResponsibleOut]:
-    """Active admins, stockists and cooks of the company, by name (Stock-Count 41: a card may be a cook's)."""
+    """Active admins, stockists and cooks of the company, by name (Stock-Count 51: a card may be a cook's)."""
 ```
 
 `list_responsibles` é a de `services/routines.py`, movida, com o filtro de papéis trocado por `CARD_RESPONSIBLE_ROLES` (mesma leitura de membros pelo `public.py` do `auth`, `list_members`, e mesma ordem). `last_complete_cut` já está em `repository/report.py` e não muda. `repository.overview_counts` perde o parâmetro `today` e o contador `scheduled_today`.
@@ -207,7 +207,7 @@ Ordem da implementação, para a suíte não ficar quebrada no meio:
 - Os que chamam uma rota removida para montar o cenário passam a usar as fixtures.
 - `grep -rn "/routines\|/groups\|/schedule\|scheduled_today\|overdue" backend/tests/modules/stock_count/` antes de implementar.
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 02](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) e [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) ("rotas removidas na Stock-Count 43"); [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md); [ACORDO](../../docs/stock-count/ACORDO.md), decisões 9 a 11, 15, 16, 19, 20 e 32 (no que tratam de rotina, agenda e grupos de contagem); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 (arquivo pela migração, sem rota) e o acordo da remodelagem §4 ("nova rota de arquivo" não existe). No fim da série: `SUMMARY.md` e `COMO-FUNCIONA.md` do `stock-count` sem rotinas e grupos de contagem.
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 2](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) e [Stock-Count 3](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) ("rotas removidas na Stock-Count 53"); [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md); [ACORDO](../../docs/stock-count/ACORDO.md), decisões 9 a 11, 15, 16, 19, 20 e 32 (no que tratam de rotina, agenda e grupos de contagem); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 (arquivo pela migração, sem rota) e o acordo da remodelagem §4 ("nova rota de arquivo" não existe). No fim da série: `SUMMARY.md` e `COMO-FUNCIONA.md` do `stock-count` sem rotinas e grupos de contagem.
 
 ## 9. Critérios de aceite
 

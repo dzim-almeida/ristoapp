@@ -1,11 +1,11 @@
-# Stock-Count 39 — Nome da contagem, responsável por cartão e rotina arquivada (dados)
+# Stock-Count 49 — Nome da contagem, responsável por cartão e rotina arquivada (dados)
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | [Stock-Count 38](./completed/SPEC-38-CMV-COMPLETE-COUNT-BY-GROUP-STOCK-COUNT.md) (concluída: o cartão pode vir de um grupo de insumo) |
-| Bloqueia     | Stock-Count 40 (cozinheiro e envio por cartão), 41 (finalização, recontagem e reatribuição por cartão), 42 (abertura por grupo de insumo), 43 (arquivo de rotinas) |
+| Bloqueia     | Stock-Count 50 (cozinheiro e envio por cartão), 51 (finalização, recontagem e reatribuição por cartão), 52 (abertura por grupo de insumo), 53 (arquivo de rotinas) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **188**, **189**, **201** e **202**, Pr3 e Pr4, §4 e §5 (ordem 1); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.3 (itens 1 e 5), §2.5 e §5.3. Sem frame (design dispensado, decisão 203) |
 
 ---
@@ -15,8 +15,8 @@
 Preparar os dados da remodelagem sem mudar ainda quem faz o quê na contagem:
 
 1. **Nome da contagem** (188): coluna `name` na execução, exigida pela API em toda contagem nova aberta por pedido (avulsa, corretiva e tardia), e exibida com a regra "nome, senão `CT-NNNN`" montada no servidor (ADR-004 §2.5).
-2. **Responsável por cartão** (189): o cartão (`StockCountExecutionGroup`) ganha responsável e as colunas de envio. Nesta spec o responsável do cartão só é **gravado e mostrado**. Quem mede, envia e finaliza continua como hoje até as Stock-Count 40 e 41.
-3. **Rotina arquivada** (184): coluna `archived_at` anulável na rotina, com `status` ainda `active` ou `paused` (ADR-004 §2.1, mecanismo aprovado pelo usuário). Só a coluna. O uso (rota de arquivo, sair da agenda e dos menus) é da Stock-Count 43.
+2. **Responsável por cartão** (189): o cartão (`StockCountExecutionGroup`) ganha responsável e as colunas de envio. Nesta spec o responsável do cartão só é **gravado e mostrado**. Quem mede, envia e finaliza continua como hoje até as Stock-Count 50 e 51.
+3. **Rotina arquivada** (184): coluna `archived_at` anulável na rotina, com `status` ainda `active` ou `paused` (ADR-004 §2.1, mecanismo aprovado pelo usuário). Só a coluna. O uso (rota de arquivo, sair da agenda e dos menus) é da Stock-Count 53.
 
 Uma migração aditiva entrega as três colunas juntas (ADR-004 §5.2: nenhuma apaga ou reescreve dado).
 
@@ -27,28 +27,28 @@ Uma migração aditiva entrega as três colunas juntas (ADR-004 §5.2: nenhuma a
 - Migração Alembic (skill `migration`) com o preenchimento do responsável nos cartões das contagens **abertas** (§6.8, pergunta P2).
 - `name` obrigatório em `POST /stock-count/executions`, `POST /stock-count/executions/{id}/corrections` e `POST /stock-count/executions/{id}/late-counts`.
 - `name` e `display_name` na saída da execução (lista e detalhe); a busca da lista passa a procurar também no nome.
-- O cartão novo nasce com o responsável da execução. Reatribuir a execução (rota `assign` e recontagem com outro responsável) leva junto o responsável dos cartões ainda não enviados (§6.6, provisório até a Stock-Count 41).
+- O cartão novo nasce com o responsável da execução. Reatribuir a execução (rota `assign` e recontagem com outro responsável) leva junto o responsável dos cartões ainda não enviados (§6.6, provisório até a Stock-Count 51).
 - Cada cartão no detalhe da execução mostra o responsável e o envio.
 
 **Fora do escopo**
-- Cozinheiro no módulo, acesso por cartão no serviço, respostas por papel e envio por cartão: **Stock-Count 40** (190 a 192, 194). Nesta spec o cartão é sempre de um admin ou estoquista, como o responsável da execução hoje (`RESPONSIBLE_ROLES`).
-- Finalização pelo admin, recontagem e reatribuição por cartão (rota `cards/{id}/assign`): **Stock-Count 41** (193, 195, 196). O corte na finalização (204) entra junto com a finalização.
-- Escolha do responsável de cada cartão na abertura (199), parcial por grupo de insumo e item único, e contagem sem cartão: **Stock-Count 42** (186, 187, 198, 199). Até lá, contagem por itens ou categorias continua sem cartão, como hoje (`composition.py`, `_from_ids`).
-- Uso de `archived_at` (rota de arquivo, sair da agenda, da geração de ocorrências, dos menus) e remoção das rotas de grupos de contagem: **Stock-Count 43** (184, 185).
-- Ocorrência de rotina (`POST /routines/{id}/occurrences` e o dia cancelado) **não** pede nome: a rota sai de uso na Stock-Count 42 (187). A execução que ela cria fica com `name` nulo e mostra `CT-NNNN`, como as antigas.
+- Cozinheiro no módulo, acesso por cartão no serviço, respostas por papel e envio por cartão: **Stock-Count 50** (190 a 192, 194). Nesta spec o cartão é sempre de um admin ou estoquista, como o responsável da execução hoje (`RESPONSIBLE_ROLES`).
+- Finalização pelo admin, recontagem e reatribuição por cartão (rota `cards/{id}/assign`): **Stock-Count 51** (193, 195, 196). O corte na finalização (204) entra junto com a finalização.
+- Escolha do responsável de cada cartão na abertura (199), parcial por grupo de insumo e item único, e contagem sem cartão: **Stock-Count 52** (186, 187, 198, 199). Até lá, contagem por itens ou categorias continua sem cartão, como hoje (`composition.py`, `_from_ids`).
+- Uso de `archived_at` (rota de arquivo, sair da agenda, da geração de ocorrências, dos menus) e remoção das rotas de grupos de contagem: **Stock-Count 53** (184, 185).
+- Ocorrência de rotina (`POST /routines/{id}/occurrences` e o dia cancelado) **não** pede nome: a rota sai de uso na Stock-Count 52 (187). A execução que ela cria fica com `name` nulo e mostra `CT-NNNN`, como as antigas.
 - Telas: o frontend atual não envia `name` e para de criar contagem depois desta spec. A tela "Nova Contagem" com o nome é da spec de frontend da série (§7, D7).
 - Mensagens de limitação (decisão 8 do acordo da remodelagem): spec de frontend.
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodelagem`, cabeça do Alembic `da9b1aaa41cd`).
+Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodel`, cabeça do Alembic `7d6ec646cf40`).
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `backend/src/modules/stock_count/constants.py` | alterar | `COUNT_NAME_MAX_LENGTH = 80` (§6.1) |
 | `backend/src/modules/stock_count/database/model/executions.py` | alterar | `StockCountExecution.name` e `display_name`; colunas e CHECKs do cartão em `StockCountExecutionGroup` (§6.2) |
 | `backend/src/modules/stock_count/database/model/routines.py` | alterar | `StockCountRoutine.archived_at` (§6.3) |
-| `backend/alembic/versions/<rev>_stock_count_add_name_card_responsible_archive.py` | criar | Migração aditiva com o preenchimento da §6.8; `down_revision = "da9b1aaa41cd"` |
+| `backend/alembic/versions/<rev>_stock_count_add_name_card_responsible_archive.py` | criar | Migração aditiva com o preenchimento da §6.8; `down_revision = "7d6ec646cf40"` |
 | `backend/src/modules/stock_count/schemas/executions.py` | alterar | `CountName`; `name` em `CreateExecutionRequest`; `name` e `display_name` em `ExecutionListOut`; `responsible`, `submitted_at` e `submitted_by_name` em `GroupProgressOut` (§5) |
 | `backend/src/modules/stock_count/schemas/results.py` | alterar | `name` em `CorrectionRequest` e `LateCountRequest` (§5) |
 | `backend/src/modules/stock_count/services/executions/ad_hoc.py` | alterar | Grava `name` (§6.4) |
@@ -105,7 +105,7 @@ Resposta (trecho):
 }
 ```
 
-**Códigos de erro.** Os códigos preliminares `COUNT_NAME_REQUIRED` e `COUNT_NAME_TOO_LONG` do acordo §4 **não** são criados: o nome é validado pelo schema e responde `VALIDATION_ERROR`, como o nome da rotina (`RoutineName`) e do grupo (`GroupName`), conforme `rules/api-contract.md` §5 ("O FastAPI gera `VALIDATION_ERROR` sozinho"). Pergunta P3. Nenhum erro novo nesta spec; `CARD_NOT_YOURS`, `CARD_NOT_SUBMITTED`, `COUNT_NOT_ALL_CARDS_SENT` e `CARD_RESPONSIBLE_REQUIRED` entram nas specs 40 a 42.
+**Códigos de erro.** Os códigos preliminares `COUNT_NAME_REQUIRED` e `COUNT_NAME_TOO_LONG` do acordo §4 **não** são criados: o nome é validado pelo schema e responde `VALIDATION_ERROR`, como o nome da rotina (`RoutineName`) e do grupo (`GroupName`), conforme `rules/api-contract.md` §5 ("O FastAPI gera `VALIDATION_ERROR` sozinho"). Pergunta P3. Nenhum erro novo nesta spec; `CARD_NOT_YOURS`, `CARD_NOT_SUBMITTED`, `COUNT_NOT_ALL_CARDS_SENT` e `CARD_RESPONSIBLE_REQUIRED` entram nas specs 50 a 52.
 
 ## 5. Schemas
 
@@ -127,7 +127,7 @@ class CreateExecutionRequest(SelectionBody):
 class ExecutionListOut(BaseModel):
     id: uuid.UUID
     code: str
-    name: str | None  # null for counts created before Stock-Count 39 and for routine occurrences
+    name: str | None  # null for counts created before Stock-Count 49 and for routine occurrences
     display_name: str  # the name, else the code (ADR-004 §2.5)
     ...  # the other fields stay as they are
 
@@ -139,8 +139,8 @@ class GroupProgressOut(BaseModel):  # the card (decision 189)
     total: int
     counted: int
     excluded: int
-    responsible: RefOut | None  # null on cards frozen before Stock-Count 39 (decision 201)
-    submitted_at: datetime | None  # written by the card submission (Stock-Count 40)
+    responsible: RefOut | None  # null on cards frozen before Stock-Count 49 (decision 201)
+    submitted_at: datetime | None  # written by the card submission (Stock-Count 50)
     submitted_by_name: str | None
 ```
 
@@ -178,11 +178,11 @@ COUNT_NAME_MAX_LENGTH = 80  # the name of a count (remodeling decision 188); rou
 `StockCountExecutionGroup` (o cartão):
 
 ```python
-    # The card's responsible (decision 189): only they measure it from Stock-Count 40 on.
-    # Null on cards frozen before Stock-Count 39 that were closed by then (decision 201)
+    # The card's responsible (decision 189): only they measure it from Stock-Count 50 on.
+    # Null on cards frozen before Stock-Count 49 that were closed by then (decision 201)
     responsible_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     responsible_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
-    # The card submission (decision 194), written from Stock-Count 40 on
+    # The card submission (decision 194), written from Stock-Count 50 on
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     submitted_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
@@ -205,11 +205,11 @@ CHECKs novos:
 
 ```python
     # Archived and forgotten (remodeling decision 184; ADR-004 §2.1): the status stays active or paused.
-    # Read from Stock-Count 43 on; reverting is `archived_at = NULL`, with no planned restore
+    # Read from Stock-Count 53 on; reverting is `archived_at = NULL`, with no planned restore
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 ```
 
-O CHECK `status_valid` e o enum `RoutineStatus` não mudam. `RoutineOut` não ganha o campo nesta spec (Stock-Count 43 decide a saída junto com a rota).
+O CHECK `status_valid` e o enum `RoutineStatus` não mudam. `RoutineOut` não ganha o campo nesta spec (Stock-Count 53 decide a saída junto com a rota).
 
 ### 6.4. Criação com nome (`ad_hoc.py`, `validation.py`, `closings.py`)
 
@@ -220,11 +220,11 @@ O CHECK `status_valid` e o enum `RoutineStatus` não mudam. `RoutineOut` não ga
 
 ### 6.5. Cartão com responsável (`writing.py`, `freeze`)
 
-Cada `StockCountExecutionGroup` nasce com `responsible_id=execution.responsible_id` e `responsible_name=execution.responsible_name`. Vale para todas as origens que congelam grupos (avulsa por grupos, completa, ocorrência de rotina). A escolha por cartão na abertura é da Stock-Count 42 (199).
+Cada `StockCountExecutionGroup` nasce com `responsible_id=execution.responsible_id` e `responsible_name=execution.responsible_name`. Vale para todas as origens que congelam grupos (avulsa por grupos, completa, ocorrência de rotina). A escolha por cartão na abertura é da Stock-Count 52 (199).
 
 ### 6.6. Reatribuição leva os cartões (`life_cycle.py`, `reassign`)
 
-Provisório até a Stock-Count 41, que troca a reatribuição da execução pela do cartão (195, 196). Hoje o responsável da execução decide a medição (`access.require_responsible`). Sem levar os cartões juntos, o detalhe mostraria um responsável de cartão que não pode medir.
+Provisório até a Stock-Count 51, que troca a reatribuição da execução pela do cartão (195, 196). Hoje o responsável da execução decide a medição (`access.require_responsible`). Sem levar os cartões juntos, o detalhe mostraria um responsável de cartão que não pode medir.
 
 ```python
 async def reassign(...):
@@ -234,7 +234,7 @@ async def reassign(...):
     previous = execution.responsible_name
     execution.responsible_id, execution.responsible_name = responsible_id, name
     for card in await repository.cards_of_execution(session, company_id=ctx.company_id, execution_id=execution.id):
-        if card.submitted_at is None:  # a submitted card keeps who sent it (always true until Stock-Count 40)
+        if card.submitted_at is None:  # a submitted card keeps who sent it (always true until Stock-Count 50)
             card.responsible_id, card.responsible_name = responsible_id, name
     await record_event(...)  # one `assigned` event, as today
 ```
@@ -249,7 +249,7 @@ async def reassign(...):
 
 ### 6.8. Migração
 
-Gerada com `uv run alembic revision --autogenerate -m "stock_count add name card responsible archive"` e revisada à mão (skill `migration`). `down_revision = "da9b1aaa41cd"`.
+Gerada com `uv run alembic revision --autogenerate -m "stock_count add name card responsible archive"` e revisada à mão (skill `migration`). `down_revision = "7d6ec646cf40"`.
 
 `upgrade`:
 1. `stock_count_executions`: coluna `name VARCHAR(80) NULL` e o CHECK `ck_stock_count_executions_name_not_blank`.
@@ -276,9 +276,9 @@ Contagens concluídas e canceladas ficam com o cartão sem responsável (201). N
 | D1 | Uma migração para as três colunas, nesta spec | A suíte cria o schema com `alembic upgrade head` (`tests/conftest.py`, skill `migration` §1): model sem migração quebra todos os testes. A ADR-004 §5.2 fala em "três migrações, cada uma numa spec própria"; aqui a série é uma spec só de dados para as três (pergunta P1) |
 | D2 | `display_name` calculado no model e devolvido pela API, com `name` cru ao lado | ADR-004 §2.5: a regra mora no servidor, não em cada tela. `name` cru deixa a tela saber se a contagem é antiga |
 | D3 | `submitted_by` (id) além de `submitted_by_name` | Padrão do módulo (`validated_by`, `cancelled_by`, `reversed_by`); permite auditoria sem depender do nome copiado |
-| D4 | O cartão nasce com o responsável da execução, e `reassign` leva junto os cartões não enviados | Mantém o cartão coerente com quem mede hoje até as Stock-Count 40 a 42. Cada cartão novo tem responsável desde já |
-| D5 | Ocorrência de rotina fica com `name` nulo | A rota sai de uso na Stock-Count 42 (187). Copiar o nome da rotina (até 120 caracteres) violaria o limite de 80 |
-| D6 | `archived_at` só no model e na migração; nenhuma leitura nesta spec | O §5 do acordo põe o arquivo de rotinas na Stock-Count 43. Agrupar a coluna aqui deixa uma migração só para a série de dados |
+| D4 | O cartão nasce com o responsável da execução, e `reassign` leva junto os cartões não enviados | Mantém o cartão coerente com quem mede hoje até as Stock-Count 50 a 52. Cada cartão novo tem responsável desde já |
+| D5 | Ocorrência de rotina fica com `name` nulo | A rota sai de uso na Stock-Count 52 (187). Copiar o nome da rotina (até 120 caracteres) violaria o limite de 80 |
+| D6 | `archived_at` só no model e na migração; nenhuma leitura nesta spec | O §5 do acordo põe o arquivo de rotinas na Stock-Count 53. Agrupar a coluna aqui deixa uma migração só para a série de dados |
 | D7 | O frontend atual deixa de criar contagem até a spec de frontend da série | Aceito pelo usuário na série (uma branch, um PR no fim, `AGENT.md` §7): a `develop` só recebe o conjunto. Registrado no CHANGELOG ao concluir |
 | D8 | Nome validado pelo schema (`VALIDATION_ERROR`), sem `COUNT_NAME_REQUIRED` nem `COUNT_NAME_TOO_LONG` | Mesmo padrão de `RoutineName` e `GroupName`; `api-contract` §5. Pergunta P3 |
 
@@ -301,10 +301,10 @@ Contagens concluídas e canceladas ficam com o cartão sem responsável (201). N
 Nenhum teste fora de `tests/modules/stock_count/` abre contagem pela API. Testes que comparam o dicionário inteiro de `ExecutionOut` ou de um item de `groups` (se houver) ganham os campos novos.
 
 **Notas de revisão a aplicar ao concluir:**
-- [ACORDO](../../docs/stock-count/ACORDO.md), decisão 12: nota "por cartão a partir da Stock-Count 41; nesta spec o cartão acompanha a execução" (ADR-004 §9).
-- [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md): revisão com o `name` no corpo de criação e na saída.
-- [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) e [Stock-Count 06](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (ou a spec dona de `corrections`): revisão com o `name` em `late-counts` e `corrections`.
-- [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.2: "três migrações" vira "uma migração de dados na Stock-Count 39" (se P1 for aprovada); §2.1 e §8 Q1: mecanismo aprovado (`archived_at`); status da ADR.
+- [ACORDO](../../docs/stock-count/ACORDO.md), decisão 12: nota "por cartão a partir da Stock-Count 51; nesta spec o cartão acompanha a execução" (ADR-004 §9).
+- [Stock-Count 4](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md): revisão com o `name` no corpo de criação e na saída.
+- [Stock-Count 29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) e [Stock-Count 6](./completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md) (ou a spec dona de `corrections`): revisão com o `name` em `late-counts` e `corrections`.
+- [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §5.2: "três migrações" vira "uma migração de dados na Stock-Count 49" (se P1 for aprovada); §2.1 e §8 Q1: mecanismo aprovado (`archived_at`); status da ADR.
 
 ## 9. Critérios de aceite
 

@@ -206,4 +206,4 @@ Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 52 — Leituras públicas dos insumos contáveis por grupo de insumo](./SPEC-52-GROUP-COUNTABLE-READS-INVENTORY.md) | Backend | Aprovada (2026-12-20), aguarda implementação | `get_group_refs` e `list_countable_item_ids_of_groups` no `public.py`, para a parcial por grupo de insumo (Stock-Count 42) |
+| [Inventory 60 — Leituras públicas dos insumos contáveis por grupo de insumo](./SPEC-60-GROUP-COUNTABLE-READS-INVENTORY.md) | Backend | Aprovada (2026-12-20), aguarda implementação | `get_group_refs` e `list_countable_item_ids_of_groups` no `public.py`, para a parcial por grupo de insumo (Stock-Count 52) |

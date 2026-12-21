@@ -44,7 +44,7 @@ _Última atualização: 2026-12-15 · Status: **em discussão** (fase 0 da séri
 | F5 | A execução já congela os grupos: `StockCountExecutionGroup` guarda `group_name`, `position` e `inventory_group_id`. É o "cartão" de hoje, sem responsável próprio | `database/model/executions.py:220` a `:245` |
 | F6 | O estorno marca a execução com `reversed_at`, `reversed_by` e `reversal_reason`, e ela fica imutável, com o que gravou como histórico | `database/model/executions.py:183` a `:186`; `services/reversal.py:43` (`reverse`) |
 | F7 | A contagem completa usa os grupos de insumo do inventory que contam no CMV. Sem nenhum, recusa com `COUNT_NO_CMV_GROUPS` | `services/composition.py:99`; `errors.py:166` (decisões 180 e L3 do [ACORDO-GRUPOS-CMV](./ACORDO-GRUPOS-CMV.md)) |
-| F8 | A recontagem reatribui a execução inteira ao responsável indicado (decisão D2, [Stock-Count 06](../../specs/stock-count/completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md)) | `services/recount.py:99` a `:100` e `:132` a `:133` |
+| F8 | A recontagem reatribui a execução inteira ao responsável indicado (decisão D2, [Stock-Count 6](../../specs/stock-count/completed/SPEC-06-REVIEW-VALIDATION-STOCK-COUNT.md)) | `services/recount.py:99` a `:100` e `:132` a `:133` |
 | F9 | Contagem cega: o estoquista não vê saldo esperado, custo nem diferença antes do envio. Depois do envio, vê o resultado, sem valores. Isso vale também para a recontagem | [ACORDO](./ACORDO.md) decisões 2 e 8 |
 | F10 | "Nova contagem" já é um botão do cabeçalho da Visão Geral e da linha de rotina. O estoquista também a vê | `frontend/src/features/stock-count/views/StockCountView.test.ts:81` e `:90`; `components/RoutinesTable.vue:217` |
 | F11 | A decisão **209** citada na pergunta de estorno **não existe** no acordo: o [acordo da contagem e da etiqueta](./ACORDO-CONTAGEM-E-ETIQUETA.md) termina na 178, e o [acordo dos grupos](./ACORDO-GRUPOS-CMV.md) na 183. As regras de estorno estão nas decisões 114 e 129 e na 148 da ADR-003. A regra do estorno da contagem, com a citação da 129, está no bullet "Estorno" da §5.5 de [COMO-FUNCIONA](./COMO-FUNCIONA.md) | `ACORDO-CONTAGEM-E-ETIQUETA.md` (busca por "209": sem resultado); `COMO-FUNCIONA.md:209` |
@@ -146,11 +146,11 @@ Sem fase de design (203). Ordem pelas dependências. Cada spec aparece só depoi
 
 | Ordem | Spec | Camada | Conteúdo | Decisões | Depende de |
 |-------|------|--------|----------|----------|------------|
-| 1 | Stock-Count 39 | Backend + migração | Nome da contagem; responsável por cartão; estado de rotina arquivada; migrações não destrutivas | 184, 188, 189 | — |
-| 2 | Stock-Count 40 | Backend | Papel cozinheiro no módulo: acesso por cartão no serviço, respostas por papel, envio por cartão | 190 a 192, 194 | 1 |
-| 3 | Stock-Count 41 | Backend | Finalização pelo admin, recontagem por cartão, reatribuição de cartão | 193, 195, 196 | 2 |
-| 4 | Stock-Count 42 | Backend | Contagem completa e parcial por grupo de insumo; abertura com "Nova Contagem"; L3 e cartão vazio; ocorrências de rotina fora de uso | 185, 186, 187, 198, 199 | 1, 3 |
-| 5 | Stock-Count 43 | Backend | Arquivo de rotinas; remoção das rotas e telas de grupos de contagem (185); histórico preservado | 184, 185, 201 | 4 |
+| 1 | Stock-Count 49 | Backend + migração | Nome da contagem; responsável por cartão; estado de rotina arquivada; migrações não destrutivas | 184, 188, 189 | — |
+| 2 | Stock-Count 50 | Backend | Papel cozinheiro no módulo: acesso por cartão no serviço, respostas por papel, envio por cartão | 190 a 192, 194 | 1 |
+| 3 | Stock-Count 51 | Backend | Finalização pelo admin, recontagem por cartão, reatribuição de cartão | 193, 195, 196 | 2 |
+| 4 | Stock-Count 52 | Backend | Contagem completa e parcial por grupo de insumo; abertura com "Nova Contagem"; L3 e cartão vazio; ocorrências de rotina fora de uso | 185, 186, 187, 198, 199 | 1, 3 |
+| 5 | Stock-Count 53 | Backend | Arquivo de rotinas; remoção das rotas e telas de grupos de contagem (185); histórico preservado | 184, 185, 201 | 4 |
 | 6+ | Specs de frontend | Frontend | Cada uma depois da sua de backend. Sem Figma; mensagens de limitação definidas nelas (decisão 8) | 187 a 202 | backend correspondente |
 
 Os números das specs são provisórios e serão confirmados quando a fase 2 começar, depois da aprovação deste acordo.
@@ -242,7 +242,7 @@ A decisão 187 pede nome também para a contagem de fechamento de ciclo.
 | # | Ponto | Situação |
 |---|-------|----------|
 | P1 | Mecanismo de arquivo da rotina (status `archived` ou coluna) | Na [ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md), aguarda aprovação |
-| P2 | Migração que muda o CHECK de `status` e adiciona o nome e o responsável por cartão | Não escrita. Vai para a Stock-Count 39, com a skill `migration` |
+| P2 | Migração que muda o CHECK de `status` e adiciona o nome e o responsável por cartão | Não escrita. Vai para a Stock-Count 49, com a skill `migration` |
 | P3 | Mensagens de limitação | Definidas na spec de frontend (decisão 8) |
 | P4 | Remoção das telas e rotas de grupos de contagem | Nesta série (185, D5). Só as tabelas ficam |
 | P5 | Apagar tabelas de rotinas e de grupos | Fora desta série. Exige confirmação própria (Pr4) |

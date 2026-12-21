@@ -1,11 +1,11 @@
-# Stock-Count 45 — "Nova Contagem": nome, completa ou parcial por grupo de insumo ou por insumos, e responsável de cada cartão
+# Stock-Count 55 — "Nova Contagem": nome, completa ou parcial por grupo de insumo ou por insumos, e responsável de cada cartão
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 44](./SPEC-44-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (Visão Geral, `useResponsibles` com `withCooks`, rótulos dos papéis); [Stock-Count 39](./SPEC-39-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` na criação, na corretiva e na tardia); [Stock-Count 42](./SPEC-42-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopos `all`, `item_groups` e `items`, `cards`, prévia com o responsável); [Stock-Count 43](./SPEC-43-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (`/responsibles` com cozinheiros) |
-| Bloqueia     | Stock-Count 46 (progresso por cartão) |
+| Dependências | [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (Visão Geral, `useResponsibles` com `withCooks`, rótulos dos papéis); [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` na criação, na corretiva e na tardia); [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (escopos `all`, `item_groups` e `items`, `cards`, prévia com o responsável); [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (`/responsibles` com cozinheiros) |
+| Bloqueia     | Stock-Count 56 (progresso por cartão) |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **188**, **189**, **198**, **199**, **202** (mensagens de limitação, decisão 8), D4 e D8; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.5; [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (cartões Completa · Parcial e aviso da completa, que continuam). **Sem frame:** design dispensado (decisão 203) |
 
 ---
@@ -27,23 +27,23 @@
 - Seção "Cartões e responsáveis", alimentada pela prévia.
 - Corpo novo de `POST /executions` (`name`, `item_group_ids`, `cards`) e da prévia.
 - Campo de nome nos diálogos da contagem corretiva e da tardia.
-- Remoção do que só a avulsa antiga usava (§3.1, o que a Stock-Count 44 §3.3 deixou para cá).
+- Remoção do que só a avulsa antiga usava (§3.1, o que a Stock-Count 54 §3.3 deixou para cá).
 
 **Fora do escopo**
-- Responsável no cartão do progresso, envio do cartão, finalização e reatribuição do cartão: **Stock-Count 46**.
-- Cozinheiro no módulo: **Stock-Count 47**.
-- Início da contagem: continua com o responsável da contagem ou o admin (Stock-Count 41 D5), como hoje.
-- O selo "Fecha o ciclo" da lista (Stock-Count 32) não muda. A prévia passa a avisar quando a parcial vira fechamento (§8.3), sem mudar a regra (Stock-Count 42 §2).
+- Responsável no cartão do progresso, envio do cartão, finalização e reatribuição do cartão: **Stock-Count 56**.
+- Cozinheiro no módulo: **Stock-Count 57**.
+- Início da contagem: continua com o responsável da contagem ou o admin (Stock-Count 51 D5), como hoje.
+- O selo "Fecha o ciclo" da lista (Stock-Count 32) não muda. A prévia passa a avisar quando a parcial vira fechamento (§8.3), sem mudar a regra (Stock-Count 52 §2).
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, depois da Stock-Count 44 aprovada e ainda não implementada). Caminhos relativos a `frontend/src/features/stock-count/`.
+Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodel`, depois da Stock-Count 54 aprovada e ainda não implementada). Caminhos relativos a `frontend/src/features/stock-count/`.
 
 ### 3.1. Removidos (pergunta P1)
 
 | Arquivo | Por quê |
 |---------|---------|
-| `composables/useGroupOptions.ts` (e o teste, se houver) | Aba "Grupos" de contagem (a rota da API saiu na Stock-Count 43) |
+| `composables/useGroupOptions.ts` (e o teste, se houver) | Aba "Grupos" de contagem (a rota da API saiu na Stock-Count 53) |
 | `composables/useCategoryOptions.ts` (e o teste, se houver) | Aba "Categorias" (sai, D4 do acordo) |
 
 Saem também, sem apagar arquivo: `listGroupOptions` de `service/overview.ts`, `groupOptionSchema` de `schemas/overview.schema.ts`, `listCategoryOptions` de `service/groups.ts`, o tipo `GroupOption`, as chaves `groupOptions` e `categoryOptions` de `stockCountKeys`, e as fixtures `GROUP_OPTIONS` e `CATEGORIES`.
@@ -98,7 +98,7 @@ Dispensado (sem Figma nesta série, decisão 203). A tela mantém o layout da av
 | Rota | Uso |
 |------|-----|
 | `GET /inventory/groups/options` | `[{ id, name, is_system }]`, por nome. Qualquer membro da empresa lê (`CurrentContext`, conferido em `inventory/routers/groups.py`) |
-| `GET /stock-count/responsibles` | Admin. Com cozinheiros (Stock-Count 43); a tela usa `withCooks` só nos cartões |
+| `GET /stock-count/responsibles` | Admin. Com cozinheiros (Stock-Count 53); a tela usa `withCooks` só nos cartões |
 | `POST /stock-count/executions/preview` | Corpo: `scope` e `item_group_ids` ou `item_ids`. Resposta com `groups[].responsible` e `closing` |
 | `POST /stock-count/executions` | Corpo da §6.1 |
 | `POST /stock-count/executions/{id}/corrections`, `POST .../{id}/late-counts` | Corpo de hoje mais `name` |
@@ -111,7 +111,7 @@ export const itemGroupOptionSchema = z.object({ id: z.uuid(), name: z.string(), 
 
 ```ts
 // schemas/preview.schema.ts
-/** PreviewOut (Stock-Count 42 §4.2): one card per item group, with the default responsible (the caller). */
+/** PreviewOut (Stock-Count 52 §4.2): one card per item group, with the default responsible (the caller). */
 export const selectionPreviewSchema = z.object({
   item_count: z.number().int(),
   skipped_inactive: z.number().int(),
@@ -212,7 +212,7 @@ Valores iniciais: `name: ''`, `scope: 'all'` (como hoje), listas vazias, `respon
 async function create(values: NewCountFormOutput, start: boolean, asAdmin: boolean, cardIds: readonly string[], selfId: string): Promise<boolean>
 ```
 
-- Corpo: `{ ...toSelectionBody(values), name: values.name, responsible_id, modality, instructions, cards, start }`, com `cards = asAdmin ? toCardsBody(values, cardIds, values.responsibleId ?? selfId) : undefined`. O estoquista não manda `cards` (Stock-Count 42 §4.3: recusa com 403 se indicar outra pessoa).
+- Corpo: `{ ...toSelectionBody(values), name: values.name, responsible_id, modality, instructions, cards, start }`, com `cards = asAdmin ? toCardsBody(values, cardIds, values.responsibleId ?? selfId) : undefined`. O estoquista não manda `cards` (Stock-Count 52 §4.3: recusa com 403 se indicar outra pessoa).
 - Erros: §8.7. Além de `selectionError`, `responsibleError`, `alert` e `saveFailed`, o composable expõe `nameError` (campo do nome) e `cardsError` (seção dos cartões), limpos a cada envio. A volta para o progresso da contagem nova não muda.
 
 ### 6.4. `NewCountView`
@@ -227,7 +227,7 @@ async function create(values: NewCountFormOutput, start: boolean, asAdmin: boole
 |----------|-------|--------|
 | `useItemGroupOptions()` → `stockCountService.listItemGroupOptions()` | `['stock-count', 'item-groups', 'options']` | Ao abrir a tela; a lista vem inteira (no máximo 11 grupos, Inventory 47) e a busca é local, como a de grupos de hoje |
 | `useResponsibles(isAdmin)` | `stockCountKeys.responsibles` | Só o admin: o seletor da contagem (sem cozinheiro) |
-| `useResponsibles(isAdmin, { withCooks: true })` | a mesma | Só o admin: os seletores dos cartões. Uma leitura só para as duas formas (Stock-Count 44 §6.5) |
+| `useResponsibles(isAdmin, { withCooks: true })` | a mesma | Só o admin: os seletores dos cartões. Uma leitura só para as duas formas (Stock-Count 54 §6.5) |
 | `useSelectionPreview(selection)` | como hoje | 400 ms depois da última mudança, como hoje |
 
 ```ts
@@ -301,7 +301,7 @@ defineProps<{
 ```
 
 - Uma linha por cartão, na ordem da prévia: nome, "{N} insumos" e, à direita, o seletor.
-- **Admin:** `BaseSelect` com a primeira opção **"Mesmo da contagem ({nome})"** (valor `null`, que tira a entrada de `chosen`) e depois cada pessoa, "{nome} ({Administrador|Estoquista|Cozinheiro})" (`RESPONSIBLE_ROLE_LABELS`, Stock-Count 44 Revisão 1).
+- **Admin:** `BaseSelect` com a primeira opção **"Mesmo da contagem ({nome})"** (valor `null`, que tira a entrada de `chosen`) e depois cada pessoa, "{nome} ({Administrador|Estoquista|Cozinheiro})" (`RESPONSIBLE_ROLE_LABELS`, Stock-Count 54 Revisão 1).
 - **Estoquista:** sem seletor; cada linha mostra **"Você"**, e um texto embaixo: **"Você fica com todos os cartões. Só o administrador distribui os cartões."**
 - Sem prévia (seleção vazia ou recusada): o texto **"Os cartões aparecem quando você escolher o que contar."**
 - Carregando a prévia: três linhas de esqueleto.
@@ -337,23 +337,23 @@ defineProps<{
 
 - `CorrectionDialog` e `LateCountDialog`: `CountNameField` como primeiro campo, vazio a cada abertura (sem sugestão, 188). "Criar contagem corretiva" e o botão da tardia só ligam com o nome válido (o `check` do schema, como hoje com os itens).
 - `useCreateCorrection` e `useCreateLateCount`: `VALIDATION_ERROR` mostra "Dê um nome à contagem, com até 80 caracteres." no erro do diálogo.
-- As duas contagens nascem divididas em cartões, todos com o responsável escolhido no diálogo (Stock-Count 42 §6.3). O diálogo não mostra cartões (D5).
+- As duas contagens nascem divididas em cartões, todos com o responsável escolhido no diálogo (Stock-Count 52 §6.3). O diálogo não mostra cartões (D5).
 
 ## 9. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Rota `/contagem/nova` e tela "Nova Contagem", sem redirecionar `/contagem/avulsa` | 187: só existe "Nova Contagem". Link antigo cai na "Página não encontrada", como na Stock-Count 44 D5 |
-| D2 | O formulário guarda só os cartões que o admin mudou; os outros seguem o responsável da contagem, e o corpo manda só os diferentes | Stock-Count 42 D2: cartão sem entrada fica com o responsável da contagem. A prévia mostra quem chama como padrão; a tela mostra o responsável escolhido no formulário, que é o que o servidor grava |
+| D1 | Rota `/contagem/nova` e tela "Nova Contagem", sem redirecionar `/contagem/avulsa` | 187: só existe "Nova Contagem". Link antigo cai na "Página não encontrada", como na Stock-Count 54 D5 |
+| D2 | O formulário guarda só os cartões que o admin mudou; os outros seguem o responsável da contagem, e o corpo manda só os diferentes | Stock-Count 52 D2: cartão sem entrada fica com o responsável da contagem. A prévia mostra quem chama como padrão; a tela mostra o responsável escolhido no formulário, que é o que o servidor grava |
 | D3 | A parcial abre em "Grupos de insumo" | É a forma da decisão 186; "Insumos" é o caso de exceção (D4 do acordo) |
 | D4 | O nome não desliga "Iniciar contagem"; o envio mostra o erro no campo | Padrão das telas do app: campo obrigatório vazio aparece no envio. Desligar o botão sem dizer por quê confunde |
-| D5 | Corretiva e tardia sem seção de cartões | O corpo delas não tem `cards` (Stock-Count 42 §6.3); todos os cartões ficam com o responsável escolhido. A troca é pela reatribuição do cartão (Stock-Count 46) |
+| D5 | Corretiva e tardia sem seção de cartões | O corpo delas não tem `cards` (Stock-Count 52 §6.3); todos os cartões ficam com o responsável escolhido. A troca é pela reatribuição do cartão (Stock-Count 56) |
 | D6 | Grupos de insumo pelo caminho da API, sem importar a feature `inventory` | Regra de dependência entre features (`frontend-architecture`), como `searchItems` |
-| D7 | Aviso de fechamento na parcial (`closing`) | A parcial que cobre todo o CMV vira fechamento (Stock-Count 42 §2, P4). Sem o aviso, o admin descobre só na lista |
+| D7 | Aviso de fechamento na parcial (`closing`) | A parcial que cobre todo o CMV vira fechamento (Stock-Count 52 §2, P4). Sem o aviso, o admin descobre só na lista |
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (a avulsa virou "Nova Contagem"), [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (abas da Parcial), [Stock-Count 12](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) (nome na corretiva) e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (nome na tardia).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 9](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (a avulsa virou "Nova Contagem"), [Stock-Count 37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (abas da Parcial), [Stock-Count 12](./completed/SPEC-12-FRONT-RESULT-HISTORY-STOCK-COUNT.md) (nome na corretiva) e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (nome na tardia).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|
@@ -424,6 +424,6 @@ defineProps<{
 
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
-| P1 | Apagar `useGroupOptions.ts` e `useCategoryOptions.ts` (e os testes, se houver), que o agente não criou (`AGENT.md` §6.2): a aprovação desta spec vale como a confirmação, como na 43 e na 44? | **Sim** |
+| P1 | Apagar `useGroupOptions.ts` e `useCategoryOptions.ts` (e os testes, se houver), que o agente não criou (`AGENT.md` §6.2): a aprovação desta spec vale como a confirmação, como na 53 e na 54? | **Sim** |
 | P2 | Onde fica a escolha do responsável de cada cartão? | **A: seção "Cartões e responsáveis" na própria tela, alimentada pela prévia (§8.5).** B: um passo seguinte, depois de "Iniciar" (dois cliques a mais e um estado intermediário sem rota). C: só depois de criar, pela reatribuição do cartão no progresso (contraria a 199: "Na tela Nova Contagem, cada cartão tem um responsável") |
 | P3 | O nome vazio desliga "Iniciar contagem" ou mostra o erro no envio? | **Mostra o erro no envio (D4).** Alternativa: desligar o botão até o nome, como os diálogos da corretiva e da tardia (onde o botão já liga pelo `check`) |

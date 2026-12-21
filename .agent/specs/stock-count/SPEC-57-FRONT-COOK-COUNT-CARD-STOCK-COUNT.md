@@ -1,10 +1,10 @@
-# Stock-Count 47 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores
+# Stock-Count 57 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores
 
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 46](./SPEC-46-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`utils/cards`, `useSubmitCard`, `SubmitCardDialog`, `SubmitPendingDialog` do cartão, faixas e erros do cartão); [Stock-Count 40](./SPEC-40-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (rotas abertas ao cozinheiro, `CookExecutionListOut`, `CookExecutionOut`, `CookItemOut`, 404 e 403); [Stock-Count 41](./SPEC-41-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (o cozinheiro como responsável de cartão) |
+| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`utils/cards`, `useSubmitCard`, `SubmitCardDialog`, `SubmitPendingDialog` do cartão, faixas e erros do cartão); [Stock-Count 50](./SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) (rotas abertas ao cozinheiro, `CookExecutionListOut`, `CookExecutionOut`, `CookItemOut`, 404 e 403); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (o cozinheiro como responsável de cartão) |
 | Bloqueia     | — |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **190**, **192**, **194**, **200**, Pr2 e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.4; resposta Q1 A do usuário na lista de specs (2026-12-21): mesmo item "Contagem" do menu, com a lista do cozinheiro e guardas próprios. **Sem frame:** design dispensado (decisão 203) |
 
@@ -28,13 +28,13 @@
 
 **Fora do escopo**
 - Contagem no aparelho compartilhado (200, D6): fica fora, como hoje.
-- Lotes do item (`/lots`): o cozinheiro não alcança (Stock-Count 40 D8). A tela dele não mostra lotes.
+- Lotes do item (`/lots`): o cozinheiro não alcança (Stock-Count 50 D8). A tela dele não mostra lotes.
 - Resultado, conferência, relatório e CMV: nunca para o cozinheiro (192).
-- Atribuir cartão ao cozinheiro: é a "Nova Contagem" (45) e a reatribuição (46).
+- Atribuir cartão ao cozinheiro: é a "Nova Contagem" (55) e a reatribuição (56).
 
 ## 3. Arquivos afetados
 
-Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, com as Stock-Count 44 a 46 aprovadas e ainda não implementadas). Caminhos relativos a `frontend/src/`.
+Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodel`, com as Stock-Count 54 a 56 aprovadas e ainda não implementadas). Caminhos relativos a `frontend/src/`.
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
@@ -59,7 +59,7 @@ Conferidos no código em 2026-12-21 (branch `feat/stock-count-remodelagem`, com 
 | `features/stock-count/README.md` | alterar | Propósito (o cozinheiro entra, só no próprio cartão); views, componentes, schemas, serviço e composables novos |
 | `.agent/docs/stock-count/...` | — | Sem mudança nesta spec (SUMMARY e COMO-FUNCIONA no fim da série) |
 
-**Sem mudança:** `features/auth`, `shared/layout` (o menu lê `meta.roles` da mãe), `MeasureView` e `ExecutionProgressView` (só admin e estoquista), `useMeasurementAutosave` (o `PATCH` do item é o mesmo; `CARD_NOT_YOURS` já tratado na 46), `CountLabelReadingDialog` e `useCountLabelReading` (as rotas de etiqueta são as mesmas; `CARD_NOT_YOURS` já é linha recusada na 46).
+**Sem mudança:** `features/auth`, `shared/layout` (o menu lê `meta.roles` da mãe), `MeasureView` e `ExecutionProgressView` (só admin e estoquista), `useMeasurementAutosave` (o `PATCH` do item é o mesmo; `CARD_NOT_YOURS` já tratado na 56), `CountLabelReadingDialog` e `useCountLabelReading` (as rotas de etiqueta são as mesmas; `CARD_NOT_YOURS` já é linha recusada na 56).
 
 ## 4. Inventário (sem Figma)
 
@@ -67,7 +67,7 @@ Dispensado (sem Figma nesta série, decisão 203). O cozinheiro usa o app no cel
 
 ## 5. Contrato consumido
 
-Todas as rotas com o papel `cook` respondem pelos schemas do cozinheiro (Stock-Count 40 §5), sem nenhum campo de valor.
+Todas as rotas com o papel `cook` respondem pelos schemas do cozinheiro (Stock-Count 50 §5), sem nenhum campo de valor.
 
 | Rota | Resposta para o cozinheiro | Erros que a tela trata |
 |------|----------------------------|------------------------|
@@ -81,7 +81,7 @@ Todas as rotas com o papel `cook` respondem pelos schemas do cozinheiro (Stock-C
 
 ```ts
 // schemas/cook.schema.ts
-/** CardOut (Stock-Count 40 §5): a card as the cook sees it, progress counts only (decisions 190 and 192). */
+/** CardOut (Stock-Count 50 §5): a card as the cook sees it, progress counts only (decisions 190 and 192). */
 export const cookCardSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -110,14 +110,14 @@ export const cookExecutionSchema = cookExecutionListSchema.extend({ instructions
 
 ```ts
 // schemas/item.schema.ts
-/** CookItemOut (Stock-Count 40 §5): never `expected` nor the other open counts. */
+/** CookItemOut (Stock-Count 50 §5): never `expected` nor the other open counts. */
 export const cookItemSchema = itemSchema.omit({ other_executions: true })
 
 /** The open one first (it keeps `expected`), then ItemOut, then the cook's: each wider one would drop a field. */
 export const executionItemSchema = z.union([itemOpenSchema, itemSchema, cookItemSchema])
 ```
 
-`status` do `cookExecutionListSchema` é um `enum` estreito de propósito: o servidor só manda esses dois para o cozinheiro (Stock-Count 40 D1). Outro valor quebra o schema, e o teste do caso 09 mostra isso.
+`status` do `cookExecutionListSchema` é um `enum` estreito de propósito: o servidor só manda esses dois para o cozinheiro (Stock-Count 50 D1). Outro valor quebra o schema, e o teste do caso 09 mostra isso.
 
 ## 6. Especificação técnica
 
@@ -162,12 +162,12 @@ export const requireCook: NavigationGuard = () => auth().hasRole('cook') || { na
 export function cookCardSubmittedText(card: CookCard, selfName: string | undefined, now: Date): string | null
 ```
 
-Quem enviou é o próprio cozinheiro quando `submitted_by_name === selfName`; senão (o admin enviou no lugar dele, 196), "Enviado por {nome} às HH:MM". Mesma regra de dia da `cardSubmittedText` (Stock-Count 46 §6.1).
+Quem enviou é o próprio cozinheiro quando `submitted_by_name === selfName`; senão (o admin enviou no lugar dele, 196), "Enviado por {nome} às HH:MM". Mesma regra de dia da `cardSubmittedText` (Stock-Count 56 §6.1).
 
 ## 7. Dados
 
 ```ts
-// service/cook.ts — the same routes as the admin's; the server answers the cook with his own schemas (Stock-Count 40)
+// service/cook.ts — the same routes as the admin's; the server answers the cook with his own schemas (Stock-Count 50)
 export const cookService = {
   /** One page of the cook's counts: no filter (the server keeps only his, in progress or awaiting validation). */
   async listCookExecutions(): Promise<Paginated<CookExecutionListEntry>>
@@ -214,7 +214,7 @@ Uma página de 50 contagens (`COOK_LIST_PAGE_SIZE`), sem paginação na tela (D3
 
 - Link de volta: **"Voltar para Minhas contagens"**.
 - Lê `useCookExecution(executionId)` e acha o cartão `cardId` entre os cartões dele. Sem o cartão na resposta: o estado da §8.5 ("Este cartão não está com você").
-- Cabeçalho: nome do cartão (`h1`), embaixo "{display_name} · {código}", e o selo do cartão (`cardState` da 46: "FALTAM n", "CONTADO" ou "ENVIADO").
+- Cabeçalho: nome do cartão (`h1`), embaixo "{display_name} · {código}", e o selo do cartão (`cardState` da 56: "FALTAM n", "CONTADO" ou "ENVIADO").
 - Instruções da contagem, quando houver: `BaseAlert tone="info"`, título "Instruções", com o texto.
 - Faixa do envio (cartão enviado): `info`, **"{cookCardSubmittedText}. O cartão está só para leitura."**
 - Progresso: "{contados} de {total} insumos" com a barra.
@@ -222,12 +222,12 @@ Uma página de 50 contagens (`COOK_LIST_PAGE_SIZE`), sem paginação na tela (D3
 - Lista: um `MeasureItemCard` por item, `editable` = contagem em andamento e cartão não enviado. O cartão de item não mostra "Estoque atual" (o `CookItemOut` não tem `expected`).
 - Indicador de salvamento (`SaveIndicator`), como na medição.
 - **"Ler etiquetas"** (`ScanLine`): quando editável e há insumo semipronto no cartão. Abre o `CountLabelReadingDialog` de hoje, com a câmera (Q8A: sem código digitado, que é só do admin).
-- **Rodapé** (`data-part="cook-card-footer"`), fixo embaixo no celular: texto "Faltam {n} insumos." ou "Todos os insumos estão medidos." e o botão principal **"Enviar cartão"** (`Send`), quando editável. Com pendentes, o botão abre o `SubmitPendingDialog` (`subject="card"`, Stock-Count 46 §8.6) e "Ver pendentes" troca para a aba "Pendentes". Sem pendentes, abre o `SubmitCardDialog` (§8.4). Depois do envio, a tela fica em só leitura, com a faixa e o aviso "Cartão {nome} enviado.".
+- **Rodapé** (`data-part="cook-card-footer"`), fixo embaixo no celular: texto "Faltam {n} insumos." ou "Todos os insumos estão medidos." e o botão principal **"Enviar cartão"** (`Send`), quando editável. Com pendentes, o botão abre o `SubmitPendingDialog` (`subject="card"`, Stock-Count 56 §8.6) e "Ver pendentes" troca para a aba "Pendentes". Sem pendentes, abre o `SubmitCardDialog` (§8.4). Depois do envio, a tela fica em só leitura, com a faixa e o aviso "Cartão {nome} enviado.".
 - Nenhum valor em nenhum lugar: sem saldo, esperado, diferença, custo, responsável de outros cartões nem lotes (190).
 
 ### 8.4. `SubmitCardDialog` para o cozinheiro
 
-Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta passa a **"Depois de enviado, o cartão fica só para leitura. Se precisar corrigir, avise o administrador: ele pede a recontagem."** O resto do diálogo é o da 46.
+Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta passa a **"Depois de enviado, o cartão fica só para leitura. Se precisar corrigir, avise o administrador: ele pede a recontagem."** O resto do diálogo é o da 56.
 
 ### 8.5. Ações, erros e mensagens de limitação
 
@@ -248,14 +248,14 @@ Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta pass
 |---|---------|--------|
 | D1 | Telas próprias do cozinheiro (`CookCountsView`, `CookCardView`), com schemas próprios, em vez de condicionar as telas de admin e estoquista | As respostas do cozinheiro têm outra forma (`cards`, sem `groups`, `progress` nem `responsible`). Um tipo único espalharia `if` por papel em seis telas, e um descuido mostraria valor ao cozinheiro. As telas dele reaproveitam os componentes do item e do cartão |
 | D2 | Guardas por `beforeEnter` que redirecionam, não `meta.roles` nas filhas | Resposta Q1 A: o cozinheiro volta à lista dele. O guarda global, com `meta.roles`, mandaria para "Sem permissão" |
-| D3 | Uma página de 50, sem paginação | O cozinheiro só vê contagens em andamento ou aguardando validação com cartão dele (Stock-Count 40 D1). Passar de 50 é improvável; a linha "Mostrando 50 de N" cobre o caso |
+| D3 | Uma página de 50, sem paginação | O cozinheiro só vê contagens em andamento ou aguardando validação com cartão dele (Stock-Count 50 D1). Passar de 50 é improvável; a linha "Mostrando 50 de N" cobre o caso |
 | D4 | "ENVIADA AO ADMINISTRADOR" no lugar de "Aguardando validação" | O cozinheiro não valida e não vê resultado (192). O texto diz em que pé está, sem prometer um resultado que ele não vai ver |
 | D5 | "Enviado por você" quando o próprio cozinheiro enviou; o nome de quem enviou, quando foi o admin | 192 pede "Enviado por [nome]". Para o próprio, "você" lê melhor; o admin que envia no lugar dele (196) aparece pelo nome |
 | D6 | A leitura de etiquetas só pela câmera | Q8A (estoquista e cozinheiro sem código digitado); o `CountLabelReadingDialog` já trata o papel |
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (o cozinheiro entra no módulo; revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 7](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (o cozinheiro entra no módulo; revisa a decisão 13 do ACORDO, como a ADR-004 §2.4 registra).
 
 | Teste | Hoje | Depois |
 |-------|------|--------|
@@ -312,4 +312,4 @@ Prop nova `self?: boolean` (padrão `false`). Com `self`, o texto do alerta pass
 | # | Pergunta | Recomendação |
 |---|----------|--------------|
 | P1 | Telas próprias para o cozinheiro (D1) ou as telas de admin e estoquista com um modo "cozinheiro"? | **A: telas próprias, reaproveitando os componentes do item e do cartão.** B: um modo por papel nas telas de hoje (menos arquivos, mais `if` e mais risco de mostrar valor). C: uma tela só, com a lista e o cartão juntos (menos navegação, lista longa no celular) |
-| P2 | Selo da contagem aguardando validação, para o cozinheiro | **A: "ENVIADA AO ADMINISTRADOR" (D4).** B: "AGUARDANDO VALIDAÇÃO", como para os outros papéis. C: esconder a contagem da lista assim que todos os cartões dele forem enviados (contraria o "Enviado por" visível até a validação, Stock-Count 40 D1) |
+| P2 | Selo da contagem aguardando validação, para o cozinheiro | **A: "ENVIADA AO ADMINISTRADOR" (D4).** B: "AGUARDANDO VALIDAÇÃO", como para os outros papéis. C: esconder a contagem da lista assim que todos os cartões dele forem enviados (contraria o "Enviado por" visível até a validação, Stock-Count 50 D1) |
