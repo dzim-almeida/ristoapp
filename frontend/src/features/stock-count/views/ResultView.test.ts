@@ -10,7 +10,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect, BaseTooltipProvider } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '../constants'
-import { EVENTS, executionInProgress, executionItem, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
+import { EVENTS, executionInProgress, executionItem, executionWithCards, executionWithoutCards, ITEM_LABELS, ITEM_LOTS, NOW, page, RESPONSIBLES, RESULT_ITEMS, RESULT_SUMMARY, SEMI_ITEM } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { LATER_ROUTES, signIn } from '../test-support/test-utils'
@@ -159,6 +159,23 @@ describe('ResultView', () => {
     expect(wrapper!.text()).not.toContain('R$')
   })
 
+  it('shows the cards of a validated count, kept as history even when reversed (Stock-Count 58 · decision 197)', async () => {
+    const validated = executionWithCards({ status: 'completed', validated_at: '2026-11-24T13:02:00Z', validated_by_name: 'Carlos André' })
+    await mountView(validated)
+    expect(wrapper!.findAll('[data-part="summary-card"]')).toHaveLength(3)
+    expect(wrapper!.text()).toContain('Enviado por Carla Lima')
+    wrapper!.unmount()
+
+    await mountView({ ...validated, reversed_at: '2026-11-25T12:00:00Z', reversed_by_name: 'Carla Lima', reversal_reason: 'Validada com a compra errada.' })
+    expect(wrapper!.findAll('[data-part="summary-card"]')).toHaveLength(3)
+  })
+
+  it('has no block of cards in an old count without responsibles, and filters by group (Stock-Count 58 · case 20)', async () => {
+    await mountView(executionWithoutCards({ status: 'completed', validated_at: '2026-11-24T13:02:00Z', validated_by_name: 'Carlos André' }))
+    expect(wrapper!.find('[data-part="cards-summary"]').exists()).toBe(false)
+    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por grupo')).toBe(true)
+  })
+
   it('never writes R$ for the stockist', async () => {
     // Stock-Count 12 · case 26
     await mountView(COMPLETED, 'stockist')
@@ -170,6 +187,8 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 27
     await mountView(executionInProgress({ status, submitted_at: null }))
     expect(wrapper!.text()).toContain('Resultado ainda não disponível')
+    // Stock-Count 58 · case 21
+    expect(wrapper!.text()).toContain('O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem.')
     await wrapper!.findAll('button').find((button) => button.text() === 'Voltar ao progresso')!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe(EXECUTION_ROUTE_NAME)
@@ -206,7 +225,7 @@ describe('ResultView', () => {
     // Stock-Count 12 · case 30
     await mountView(COMPLETED, 'admin', { query: '?divergencia=sem-custo&busca=vodka' })
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toEqual({ search: 'vodka', groupId: null, divergence: 'no_cost', page: 1 })
-    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.vm.$emit('update:modelValue', COMPLETED.groups[0]!.id)
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', COMPLETED.groups[0]!.id)
     await flushPromises()
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toMatchObject({ groupId: COMPLETED.groups[0]!.id, page: 1 })
     wrapper!.unmount()

@@ -3,6 +3,7 @@
 import type {
   CountLabel,
   CountLabelRead,
+  Execution,
   ExecutionEvent,
   ItemLot,
   Pendings,
@@ -10,8 +11,8 @@ import type {
   ResultSummary,
   Round,
 } from '@/features/stock-count/types'
-import { ITEM_GROUP_OPTIONS } from './overview'
-import { executionItem } from './executions'
+import { CARLA, DAVI, ITEM_GROUP_OPTIONS, MARCOS } from './overview'
+import { executionInProgress, executionItem } from './executions'
 
 export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
   return {
@@ -35,6 +36,31 @@ export function resultItem(overrides: Partial<ResultItem> = {}): ResultItem {
     ...overrides,
   }
 }
+
+/**
+ * A count awaiting validation divided into two cards of different responsibles (Stock-Count 58): "Insumos Secos e
+ * Grãos" (Marcos, sent by him) and "Bebidas do Salão" (Davi, sent by the admin Carla in his place).
+ */
+export function executionWithCards(overrides: Partial<Execution> = {}): Execution {
+  const base = executionInProgress({ status: 'awaiting_validation', submitted_at: '2026-11-24T12:15:00Z', progress: { total: 15, counted: 14, pending: 0, excluded: 1 } })
+  const [dry, drinks, disposable] = base.groups as [Execution['groups'][number], Execution['groups'][number], Execution['groups'][number]]
+  return {
+    ...base,
+    groups: [
+      { ...dry, responsible: MARCOS, submitted_at: '2026-11-24T12:05:00Z', submitted_by_name: MARCOS.name },
+      { ...drinks, responsible: DAVI, submitted_at: '2026-11-24T12:15:00Z', submitted_by_name: CARLA.name },
+      { ...disposable, responsible: MARCOS, submitted_at: '2026-11-24T12:10:00Z', submitted_by_name: MARCOS.name },
+    ],
+    ...overrides,
+  }
+}
+
+/** The same count opened before the cards: no card has a responsible (decision 201). */
+export const executionWithoutCards = (overrides: Partial<Execution> = {}): Execution =>
+  executionWithCards({
+    groups: executionWithCards().groups.map((card) => ({ ...card, responsible: null, submitted_at: null, submitted_by_name: null })),
+    ...overrides,
+  })
 
 /** The rows of the frame "21 · Conferência e validação". */
 export const RESULT_ITEMS: ResultItem[] = [
@@ -307,14 +333,6 @@ export const PENDINGS: Pendings = {
       kind: 'order_completed_while_measuring',
       item: null,
       order: { id: 'a6b7c8d9-e0f1-4a2b-9c3d-4e5f60718293', code: 'OP-0113', recipe_name: 'Caldo de Legumes' },
-      real: null,
-      estimated: null,
-      received_at: null,
-    },
-    {
-      kind: 'recounted_after_cut',
-      item: { id: RESULT_ITEMS[2]!.id, name: 'Vodka Importada 1 L' },
-      order: null,
       real: null,
       estimated: null,
       received_at: null,

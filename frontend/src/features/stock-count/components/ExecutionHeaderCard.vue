@@ -66,7 +66,7 @@ const origin = computed(() => {
     </div>
     <dl v-else :id="detailsId" class="grid grid-cols-1 divide-y divide-divider sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
       <div class="flex flex-col gap-1.5 p-5">
-        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Responsável</dt>
+        <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">Responsável da contagem</dt>
         <dd class="flex items-center gap-2">
           <BaseAvatar :name="execution.responsible.name" size="sm" />
           <span data-part="responsible" class="font-semibold text-text">{{ execution.responsible.name }}</span>

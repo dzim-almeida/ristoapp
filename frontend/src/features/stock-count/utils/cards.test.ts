@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../types'
-import { canAssignCard, canSubmitCard, cardMissing, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, firstName, isCardResponsible, pendingCards } from './cards'
+import { canAssignCard, canSubmitCard, cardMissing, cardOfItem, cardResponsibleText, cardState, cardSubmittedText, cookCardSubmittedText, cardsOfItems, firstName, hasCards, isCardResponsible, pendingCards, recountNotice } from './cards'
 
 const ANA = { id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d', name: 'Ana Souza' }
 const SELF = '99999999-9999-4999-8999-999999999999'
@@ -83,5 +83,45 @@ describe('card texts', () => {
   it('lists the cards not submitted in the frozen order', () => {
     const cards = [card({ id: 'b', position: 2 }), card({ id: 'c', position: 3, submitted_at: '2026-12-21T17:32:00Z' }), card({ id: 'a', position: 1 })]
     expect(pendingCards(cards).map((entry) => entry.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('cards in the review (Stock-Count 58)', () => {
+  const LATICINIOS = card({ id: '11111111-1111-4111-8111-111111111111', name: 'Laticínios', position: 2 })
+  const HORTIFRUTI = card({ id: '22222222-2222-4222-8222-222222222222', name: 'Hortifruti', position: 1 })
+
+  it('says whether the count was divided by responsible; an old count has none (decision 201)', () => {
+    expect(hasCards({ groups: [LATICINIOS, HORTIFRUTI] })).toBe(true)
+    expect(hasCards({ groups: [card({ responsible: null })] })).toBe(false)
+    expect(hasCards({ groups: [] })).toBe(false)
+  })
+
+  it('takes the card of an item from its lowest frozen position; no group, no card', () => {
+    // Stock-Count 58 · case 15
+    const cards = [LATICINIOS, HORTIFRUTI]
+    expect(cardOfItem({ groups: [{ id: LATICINIOS.id, name: 'Laticínios' }, { id: HORTIFRUTI.id, name: 'Hortifruti' }] }, cards)).toEqual(HORTIFRUTI)
+    expect(cardOfItem({ groups: [{ id: LATICINIOS.id, name: 'Laticínios' }] }, cards)).toEqual(LATICINIOS)
+    expect(cardOfItem({ groups: [{ id: '33333333-3333-4333-8333-333333333333', name: 'Outro' }] }, cards)).toBeNull()
+    expect(cardOfItem({ groups: [] }, cards)).toBeNull()
+  })
+
+  it('lists the cards of some items once each, in the frozen order', () => {
+    const inLaticinios = { groups: [{ id: LATICINIOS.id, name: 'Laticínios' }] }
+    const inHortifruti = { groups: [{ id: HORTIFRUTI.id, name: 'Hortifruti' }] }
+    expect(cardsOfItems([inLaticinios, inLaticinios, inHortifruti, { groups: [] }], [LATICINIOS, HORTIFRUTI])).toEqual([HORTIFRUTI, LATICINIOS])
+    expect(cardsOfItems([], [LATICINIOS])).toEqual([])
+  })
+
+  it('says which cards went back to the responsible, by name', () => {
+    // Stock-Count 58 · cases 11 and 12
+    expect(recountNotice(['Laticínios', 'Hortifruti'], 'Ana Souza')).toBe('Os cartões Laticínios e Hortifruti voltaram para Ana Souza.')
+    expect(recountNotice(['Laticínios', 'Hortifruti'], null)).toBe('Os cartões Laticínios e Hortifruti voltaram para os responsáveis.')
+    expect(recountNotice(['Laticínios'], 'Ana Souza')).toBe('O cartão Laticínios voltou para Ana Souza.')
+    expect(recountNotice(['Laticínios'], null)).toBe('O cartão Laticínios voltou para o responsável.')
+    expect(recountNotice(['A', 'B', 'C'], null)).toBe('Os cartões A, B e C voltaram para os responsáveis.')
+  })
+
+  it('keeps the text of a count without cards', () => {
+    expect(recountNotice([], 'Ana Souza')).toBe('A contagem voltou para Ana Souza.')
   })
 })

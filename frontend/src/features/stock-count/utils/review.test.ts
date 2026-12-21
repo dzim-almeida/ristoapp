@@ -77,19 +77,18 @@ describe('pendings and warnings (Stock-Count 19)', () => {
     expect(pendingTitle(label!)).toBe('Porção 3 de Molho de Pimenta Artesanal')
   })
 
-  it('says the five warnings, and whether a purchase enters the expected', () => {
+  it('says the four warnings, and whether a purchase enters the expected', () => {
     // Stock-Count 19 · case 15
     const texts = PENDINGS.warnings.map((warning) => warningText(warning, PENDINGS.cut_at, 'un'))
     expect(texts.map((text) => text.title)).toEqual([
       'Consumo real abaixo do estimado: Suco Integral de Laranja 1 L',
       'OP-0112 aberta no corte',
       'OP-0113 concluída durante a medição',
-      'Vodka Importada 1 L recontado depois do corte',
       'Entrada lançada depois da contagem: Refrigerante Cola Lata 350 ml',
     ])
     expect(texts[0]!.text).toBe('Saíram 2 un e as OPs estimam 6 un. Falta lançar uma compra?')
-    expect(texts[4]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
-    const after = { ...PENDINGS.warnings[4]!, received_at: '2026-11-24T15:00:00Z' }
+    expect(texts[3]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
+    const after = { ...PENDINGS.warnings[3]!, received_at: '2026-11-24T15:00:00Z' }
     expect(enteredExpected(after, PENDINGS.cut_at)).toBe(false)
     expect(purchaseText(after, PENDINGS.cut_at, 'un')).toContain('recebida depois: fica para a semana seguinte.')
     expect(expectedWithEntry('25.000', 10)).toBe('15 + entrada 10')

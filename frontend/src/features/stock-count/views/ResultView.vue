@@ -8,6 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { toApiError } from '@/shared/api/errors'
 import { BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
 
+import CardsSummary from '../components/CardsSummary.vue'
 import CorrectedNotice from '../components/CorrectedNotice.vue'
 import CorrectionDialog from '../components/CorrectionDialog.vue'
 import EventTimeline from '../components/EventTimeline.vue'
@@ -38,7 +39,7 @@ import type { LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { Modality, ResultItem } from '../types'
-import { executionTitle, labelTotals, pendingReprintLots } from '../utils'
+import { executionTitle, hasCards, labelTotals, pendingReprintLots } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -91,6 +92,8 @@ const notAvailable = computed(
 const loadFailed = computed(() => !notAvailable.value && !notFound.value && (detail.isError.value || result.isError.value || summary.isError.value))
 const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
 const completed = computed(() => status.value === 'completed')
+// A count divided by responsible: the cards come above the table, which filters by card (Stock-Count 58)
+const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 const reversed = computed(() => completed.value && Boolean(execution.value?.reversed_at))
 // The labels read in the whole count, for the composition card (Stock-Count 19)
 const countItems = useQuery({
@@ -190,7 +193,7 @@ function openMovements(item: ResultItem): void {
       <h1 id="result-title" class="sr-only">Resultado</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é enviada. Termine as medições e envie a contagem. O resultado fica disponível logo em seguida."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -244,6 +247,8 @@ function openMovements(item: ResultItem): void {
         Todos os {{ summary.data.value!.items_counted }} itens conferidos bateram com o saldo de referência. Acuracidade de 100%.
       </BaseAlert>
 
+      <CardsSummary v-if="byCard" :cards="execution.groups" :now="now" :active-card-id="filters.groupId" @select="(cardId) => setFilter({ groupId: cardId })" />
+
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
         <ReviewTableInsights
@@ -256,6 +261,7 @@ function openMovements(item: ResultItem): void {
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
+          :by-card="byCard"
           :is-admin="isAdmin"
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"

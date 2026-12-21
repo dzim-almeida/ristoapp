@@ -7,7 +7,7 @@
 | ADR | [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md), aprovada pelo usuário |
 | Branch | `feat/stock-count-remodel` (uma para a série, um commit por spec, PR único para a `develop` no fim) |
 | Numeração | Renumerada em 2026-12-21 (Stock-Count 39–48 → 49–58; Inventory 52 → 60), porque a `develop` concluiu Stock-Count 39 a 41 e Inventory 52 a 59 com os mesmos números. Textos antigos que citem os números 39 a 48 nesta série valem pelos novos |
-| Situação | Specs de backend (49 a 53 e Inventory 60) e de frontend (54 a 58) escritas e aprovadas. Implementação não iniciada |
+| Situação | Specs de backend (49 a 53 e Inventory 60) e de frontend (54 a 58) implementadas (2026-12-21). Falta a verificação ponta a ponta no navegador (§6) e o PR único para a `develop` |
 
 Este roteiro não cria regra. Ele fixa a ordem, as sessões e a verificação. O detalhe de cada spec está na própria spec.
 
@@ -29,7 +29,7 @@ Ordem de implementação do backend: **49 → 50 → 51 → Inventory 60 → 52 
 | 8 | [Stock-Count 55](./completed/SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) | `stock-count` | Frontend | 54, 52, 53, 49 | Frontend |
 | 9 | [Stock-Count 56](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) | `stock-count` | Frontend | 55, 50, 51, 49 | Frontend |
 | 10 | [Stock-Count 57](./completed/SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | `stock-count` | Frontend | 56, 50, 51 | Frontend |
-| 11 | [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | 56, 51, 54 | Frontend |
+| 11 | [Stock-Count 58](./completed/SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | `stock-count` | Frontend | 56, 51, 54 | Frontend |
 
 Grafo de dependências:
 

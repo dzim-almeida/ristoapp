@@ -1,5 +1,5 @@
 // The cards of a count (Stock-Count 56 §6.1): state, who may do what, and the texts of the card.
-import type { Card, CardState, CookCard, Execution } from '@/features/stock-count/types'
+import type { Card, CardState, CookCard, Execution, ResultItem } from '@/features/stock-count/types'
 import { formatDate, localDay, localToday } from './days'
 import { instantTime } from './executions'
 import { groupStatus } from './measurement'
@@ -59,4 +59,34 @@ export function cookCardSubmittedText(card: Pick<CookCard, 'submitted_at' | 'sub
   const text = cardSubmittedText(card, now)
   if (text === null || card.submitted_by_name === null || card.submitted_by_name !== selfName) return text
   return text.replace(`Enviado por ${card.submitted_by_name}`, 'Enviado por você')
+}
+
+/** The count was divided by responsible (Stock-Count 49 on): at least one card has one. Old counts: none (decision 201). */
+export const hasCards = (execution: Pick<Execution, 'groups'>): boolean => execution.groups.some((card) => card.responsible !== null)
+
+/** The card of a result item: its first frozen group, the lowest position (Stock-Count 50 D4). Null: no card. */
+export function cardOfItem<T extends Pick<Card, 'id' | 'position'>>(item: Pick<ResultItem, 'groups'>, cards: T[]): T | null {
+  const own = cards.filter((card) => item.groups.some((group) => group.id === card.id))
+  return own.length === 0 ? null : own.reduce((first, card) => (card.position < first.position ? card : first))
+}
+
+/** The cards that the items belong to, in the frozen order and without repeating (the notice after a recount). */
+export function cardsOfItems<T extends Pick<Card, 'id' | 'position'>>(items: Pick<ResultItem, 'groups'>[], cards: T[]): T[] {
+  const found = new Set(items.map((item) => cardOfItem(item, cards)).filter((card): card is T => card !== null))
+  return [...found].sort((a, b) => a.position - b.position)
+}
+
+/** "A, B e C": the names in the order they come. */
+const joinNames = (names: string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`)
+
+/**
+ * The notice after a recount (decision 195): "Os cartões Laticínios e Hortifruti voltaram para Ana Souza." or, keeping
+ * each one's responsible, "... voltaram para os responsáveis." One card: "O cartão Laticínios voltou para ...". No card
+ * (an old count): "A contagem voltou para {nome}." (the text of before the cards).
+ */
+export function recountNotice(cardNames: string[], responsibleName: string | null): string {
+  const names = [...new Set(cardNames)]
+  if (names.length === 0) return `A contagem voltou para ${responsibleName ?? 'o responsável'}.`
+  if (names.length === 1) return `O cartão ${names[0]} voltou para ${responsibleName ?? 'o responsável'}.`
+  return `Os cartões ${joinNames(names)} voltaram para ${responsibleName ?? 'os responsáveis'}.`
 }

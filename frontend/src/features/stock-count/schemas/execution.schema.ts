@@ -49,7 +49,7 @@ export const executionListSchema = z.object({
   corrected_by: codeRefSchema.nullable(),
   /** %, 2 places, from awaiting validation on (Stock-Count 06). */
   accuracy: z.string().regex(/^\d+(\.\d+)?$/).nullable(),
-  /** The first submission: the cut of the week (Stock-Count 15, decision 119). */
+  /** The first finalization: the cut of the week (remodeling decision 204; Stock-Count 15, decision 119). */
   cut_at: instantSchema.nullable(),
   /** Once validated (decision 115). */
   completeness: z.enum(['complete', 'partial']).nullable(),

@@ -43,7 +43,7 @@ const LABEL = 'text-2xs font-semibold tracking-wide text-text-muted uppercase'
 <template>
   <dl data-part="review-cards" class="grid grid-cols-1 divide-y divide-divider overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
     <div class="flex flex-col gap-1.5 p-5">
-      <dt :class="LABEL">Responsável</dt>
+      <dt :class="LABEL">Responsável da contagem</dt>
       <dd class="flex items-center gap-2">
         <BaseAvatar :name="execution.responsible.name" size="sm" />
         <span data-part="responsible" class="font-semibold text-text">{{ execution.responsible.name }}</span>
@@ -55,7 +55,7 @@ const LABEL = 'text-2xs font-semibold tracking-wide text-text-muted uppercase'
         <CalendarClock class="size-5 shrink-0 text-text-muted" aria-hidden="true" />
         <span class="flex flex-col">
           <span data-part="cut" class="font-semibold text-text">{{ cutAt ? cutMoment(cutAt) : '—' }}</span>
-          <span class="text-xs text-text-muted">primeiro envio</span>
+          <span class="text-xs text-text-muted">finalização</span>
         </span>
       </dd>
     </div>

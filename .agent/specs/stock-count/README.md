@@ -302,9 +302,9 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `s
 | 7 | [Stock-Count 55 — "Nova Contagem": nome, completa ou parcial por grupo de insumo ou por insumos, e responsável de cada cartão](./completed/SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 186, 187, 188, 189, 198, 199, 202 | Stock-Count 54, 39, 42, 43 |
 | 8 | [Stock-Count 56 — Progresso e medição por cartão: responsável, envio do cartão, finalização pelo admin e reatribuição](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 189, 191 a 194, 196, 197, 201, 204 | Stock-Count 55, 40, 41 |
 | 9 | [Stock-Count 57 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores](./completed/SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 190, 192, 194, 200 | Stock-Count 56, 40, 41 |
-| 10 | [Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Aprovada (2026-12-21), aguarda implementação | 195, 197, 201, 202, 204 | Stock-Count 56, 41, 44 |
+| 10 | [Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./completed/SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 195, 197, 201, 202, 204 | Stock-Count 56, 41, 44 |
 
 ## Remodelagem da contagem (em implementação)
 
-Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 49 a 53, Inventory 60 e de frontend 54 a 58, todas aprovadas. Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
+Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 49 a 53, Inventory 60 e de frontend 54 a 58, todas implementadas. Falta a verificação ponta a ponta no navegador e o PR único para a `develop`. Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
 Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-OBJETIVOS.md).

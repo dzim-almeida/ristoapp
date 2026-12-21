@@ -2,11 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 56](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`cardSchema`, `utils/cards`, finalização); [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (recontagem reatribui o cartão, corte na finalização, sai `recounted_after_cut`); [Stock-Count 54](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (`useResponsibles` com `withCooks`, `RESPONSIBLE_ROLE_LABELS`) |
+| Dependências | [Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) (`cardSchema`, `utils/cards`, finalização); [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (recontagem reatribui o cartão, corte na finalização, sai `recounted_after_cut`); [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) (`useResponsibles` com `withCooks`, `RESPONSIBLE_ROLE_LABELS`) |
 | Bloqueia     | — (última spec de frontend da série) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **195**, **197**, **201**, **202**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6. **Sem frame:** design dispensado (decisão 203) |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **195**, **197**, **201**, **202**, **204** e decisão 8 (mensagens de limitação); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.3 e §2.6. **Sem frame:** design dispensado (decisão 203) |
+
+
+> **Revisão 1 (2026-12-21) — notas da implementação:**
+> - `recountNotice(cardNames, responsibleName)` perdeu o terceiro parâmetro (`itemCount`) da §6.1: o texto não usa a quantidade, que o aviso já traz em "Recontagem de {n} itens pedida." Sem cartão, devolve "A contagem voltou para {nome}." (o texto de antes), e um cartão só fala no singular ("O cartão A voltou para os responsáveis" vira "... para o responsável").
+> - Arquivos de apoio fora da tabela §3: `cardsOfItems` em `utils/cards.ts` (os cartões dos itens marcados, sem repetir, na ordem congelada, para o aviso da recontagem em lote); `executionWithCards` e `executionWithoutCards` em `test-support/fixtures/review.ts`; e a regra do `RECOUNT_RESPONSIBLE_INVALID` por cartão está num getter do mapa de mensagens de `useRequestRecount(withCards)`, que recebe `byCard` da tela (a contagem carrega depois do composable).
+> - O diálogo de recontagem usa um segundo observador `useResponsibles(ref(true), { withCooks: true })` na `ReviewView`, porque o `AssignDialog` da mesma tela continua sem cozinheiro (mesma chave de cache, `select` por observador). Sem cartões, o próprio `RecountBatchDialog` tira o cozinheiro da lista (Stock-Count 51 D6), em vez de a tela passar `withCooks` conforme `hasCards`.
+> - `ResultHeader`: só o texto do estoquista sem responsabilidade mudou ("foi finalizada"). O texto de quem é o responsável da contagem ("Você enviou esta contagem...") ficou como está, porque a spec não define outro. Com a finalização só do admin, ele já não descreve o que aconteceu: aguarda decisão do usuário.
+> - O caso 04 (contagem antiga sem responsável) vale pelo `hasCards` (`utils/cards.test.ts`) e pelas telas: `ReviewView` e `ResultView` não montam o bloco e mantêm "Filtrar por grupo" (caso 20). O `CardsSummary` não decide se aparece.
+> - Verificação no navegador (§11): **não feita**. A spec a pede ao fim da série, com a skill `verify` (roteiro §6).
 
 ---
 
@@ -193,7 +202,7 @@ A função `recount` de um item só (sem lote), que nenhuma tela chama hoje (con
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 11](./completed/SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) (recontagem reatribui o cartão), [Stock-Count 19](./completed/SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) (sai o aviso "recontado depois do corte") e [Stock-Count 32](./completed/SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (legenda do corte: "finalização").
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 11](./SPEC-11-FRONT-REVIEW-VALIDATION-STOCK-COUNT.md) (recontagem reatribui o cartão), [Stock-Count 19](./SPEC-19-FRONT-LABELS-PENDINGS-STOCK-COUNT.md) (sai o aviso "recontado depois do corte") e [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md) (legenda do corte: "finalização").
 
 | Teste | Hoje | Depois |
 |-------|------|--------|
@@ -207,11 +216,11 @@ A função `recount` de um item só (sem lote), que nenhuma tela chama hoje (con
 
 ## 11. Critérios de aceite
 
-- [ ] Conferência e resultado mostram os cartões com responsável e envio, e filtram a tabela por cartão; contagem antiga sem responsável fica como hoje (casos 01 a 05, 19 a 21).
-- [ ] Recontagem por cartão: coluna "Cartão", "Manter o responsável de cada cartão" por padrão, cozinheiros na lista, aviso pelos cartões (casos 06 a 13).
-- [ ] Sem `recounted_after_cut` no schema e nos textos (caso 14).
-- [ ] Textos do corte e da finalização (casos 16 a 18, 21).
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- [x] Conferência e resultado mostram os cartões com responsável e envio, e filtram a tabela por cartão; contagem antiga sem responsável fica como hoje (casos 01 a 05, 19 a 21).
+- [x] Recontagem por cartão: coluna "Cartão", "Manter o responsável de cada cartão" por padrão, cozinheiros na lista, aviso pelos cartões (casos 06 a 13).
+- [x] Sem `recounted_after_cut` no schema e nos textos (caso 14).
+- [x] Textos do corte e da finalização (casos 16 a 18, 21).
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
 - [ ] Verificação no navegador (skill `verify`) ao fim da série: conferir uma contagem com dois cartões, pedir recontagem de um item de um deles para um cozinheiro, ver o outro cartão continuar enviado, reenviar, finalizar de novo e validar.
 
 ## 12. Casos de teste

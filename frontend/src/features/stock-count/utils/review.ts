@@ -147,8 +147,6 @@ export function warningText(warning: CountWarning, cutAt: string, unit: string |
       return { title: `${order} aberta no corte`, text: 'O que já foi retirado aparece nesta semana e se corrige na seguinte.' }
     case 'order_completed_while_measuring':
       return { title: `${order} concluída durante a medição`, text: 'O semi produzido é da semana do corte em que a OP concluiu.' }
-    case 'recounted_after_cut':
-      return { title: `${item} recontado depois do corte`, text: 'A diferença depois do corte se corrige na semana seguinte.' }
     case 'purchase_after_marker':
       return { title: `Entrada lançada depois da contagem: ${item}`, text: purchaseText(warning, cutAt, unit) }
   }

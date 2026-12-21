@@ -9,6 +9,7 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
 
 import AssignDialog from '../components/AssignDialog.vue'
+import CardsSummary from '../components/CardsSummary.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
 import EventTimeline from '../components/EventTimeline.vue'
@@ -48,7 +49,7 @@ import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME
 import { stockCountService } from '../service'
 import type { DiscardCause } from '../schemas/review-actions.schema'
 import type { Pending, ResultItem, UnreadLabel } from '../types'
-import { enteredExpected, executionTitle, expectedWithEntry, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
+import { cardsOfItems, enteredExpected, executionTitle, expectedWithEntry, hasCards, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -98,10 +99,14 @@ const countItems = useQuery({
   enabled: reading,
 })
 const responsibles = useResponsibles(ref(true))
+// The recount can give the cards of the items to a cook (Stock-Count 58 §7); the dialog drops him on a count without cards
+const recountResponsibles = useResponsibles(ref(true), { withCooks: true })
 const state = useReviewState()
+// A count divided by responsible: the table filters by card and the recount reopens the card of each item
+const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 
 const excludeAction = useExcludeItem()
-const recountAction = useRequestRecount()
+const recountAction = useRequestRecount(byCard)
 const assigning = useAssignExecution()
 const cancelling = useCancelExecution()
 
@@ -209,11 +214,12 @@ async function exclude(reason: string): Promise<void> {
 function openRecountBatch(): void {
   recountBatchOpen.value = true
 }
-async function recountBatch(reason: string, responsibleId: string | null, responsibleName: string): Promise<void> {
+async function recountBatch(reason: string, responsibleId: string | null, responsibleName: string | null): Promise<void> {
   const ids = marked.value.map((row) => row.id)
   if (ids.length === 0) return
+  const cardNames = byCard.value && execution.value ? cardsOfItems(marked.value, execution.value.groups).map((card) => card.name) : []
   // The new rounds start again: the decisions of those items go once the recount is accepted
-  if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName))) state.clearRecounts()
+  if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName, cardNames))) state.clearRecounts()
 }
 
 // --- the menu of the count ---------------------------------------------------------------------------
@@ -266,7 +272,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <h1 id="review-title" class="sr-only">Conferência</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é enviada. Termine as medições e envie a contagem. O resultado fica disponível logo em seguida."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -331,6 +337,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         Todos os {{ summary.data.value!.items_counted }} itens conferidos bateram com o saldo de referência. Acuracidade de 100%.
       </BaseAlert>
 
+      <CardsSummary v-if="byCard" :cards="execution.groups" :now="now" :active-card-id="filters.groupId" @select="(cardId) => setFilter({ groupId: cardId })" />
+
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
         <ReviewTableInsights
@@ -345,6 +353,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
+          :by-card="byCard"
           is-admin
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"
@@ -449,7 +458,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         v-model:open="recountBatchOpen"
         :items="marked"
         :current="execution.responsible"
-        :responsibles="responsibles.data.value ?? []"
+        :responsibles="recountResponsibles.data.value ?? []"
+        :cards="execution.groups"
         :pending="recountAction.batch.pending.value"
         :error="recountAction.batch.error.value"
         @confirm="recountBatch"

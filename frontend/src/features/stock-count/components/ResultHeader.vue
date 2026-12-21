@@ -33,7 +33,7 @@ const message = computed(() => {
   if (execution.status === 'awaiting_validation') {
     return isResponsible
       ? 'Você enviou esta contagem. O administrador vai conferir e validar. Aqui você só consulta o resultado.'
-      : 'Esta contagem foi enviada. O administrador vai conferir e validar. Aqui você só consulta o resultado.'
+      : 'Esta contagem foi finalizada. O administrador vai conferir e validar. Aqui você só consulta o resultado.'
   }
   return null
 })
