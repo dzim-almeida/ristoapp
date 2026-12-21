@@ -287,11 +287,12 @@ async def test_an_open_count_shows_the_expected_balance_only_to_those_who_may(
     assert for_stockist and all("expected" in row for row in for_stockist)
 
 
-async def test_the_routes_of_groups_and_routines_stay_closed_to_the_cook(client, as_cook):
-    """Case 16."""
+async def test_the_routes_outside_the_counts_stay_closed_to_the_cook(client, as_cook):
+    """Case 16 (the routes of groups and routines left with Stock-Count 53)."""
     responses = [
-        await client.get(f"{STOCK_COUNT_URL}/groups", headers=as_cook),
-        await client.get(f"{STOCK_COUNT_URL}/routines", headers=as_cook),
+        await client.get(f"{STOCK_COUNT_URL}/overview", headers=as_cook),
+        await client.get(f"{STOCK_COUNT_URL}/responsibles", headers=as_cook),
+        await client.get(f"{STOCK_COUNT_URL}/cmv", headers=as_cook),
     ]
 
-    assert [r.status_code for r in responses] == [403, 403]
+    assert [r.status_code for r in responses] == [403, 403, 403]

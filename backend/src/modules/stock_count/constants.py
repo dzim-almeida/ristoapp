@@ -9,15 +9,9 @@ COUNT_NAME_MAX_LENGTH = 80  # the name of a count (remodeling decision 188); rou
 TEXT_MAX_LENGTH = 1000  # description and instructions
 REASON_MIN_LENGTH = 10  # cancel, exclusion and recount reasons, as the ledger reversal
 REASON_MAX_LENGTH = 500  # same ceiling as the ledger reason (inventory MOVEMENT_REASON_MAX_LENGTH)
-GROUPS_PER_COMPANY_MAX = 200  # bounds GET /groups/options (api-contract §4.7)
-GROUP_ITEMS_MAX = 500
-ROUTINE_GROUPS_MAX = 20
 INVENTORY_GROUPS_MAX = 20  # ceiling of the item groups a count body names; the inventory limit is lower (10, plus the system group)
 EXECUTION_ITEMS_MAX = 1000
 MEASUREMENTS_PER_ITEM_MAX = 20  # as the packages of an item
-SCHEDULE_WINDOW_PAST_DAYS = 90  # decision 20
-SCHEDULE_WINDOW_FUTURE_DAYS = 30
-SCHEDULE_RANGE_MAX_DAYS = 31
 # Copies of the inventory item, sized as in its module (decision 23)
 ITEM_NAME_MAX_LENGTH = 120
 ITEM_SKU_MAX_LENGTH = 40

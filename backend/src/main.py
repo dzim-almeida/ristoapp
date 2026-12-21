@@ -34,9 +34,8 @@ from src.modules.recipes.routers.recipes import router as recipes_recipes_router
 from src.modules.sales.router import router as sales_router
 from src.modules.sales.router import status_router as sales_status_router
 from src.modules.stock_count.routers.executions import router as stock_count_executions_router
-from src.modules.stock_count.routers.groups import router as stock_count_groups_router
 from src.modules.stock_count.routers.items import router as stock_count_items_router
-from src.modules.stock_count.routers.routines import router as stock_count_routines_router
+from src.modules.stock_count.routers.overview import router as stock_count_overview_router
 from src.modules.team.router import router as team_router
 
 setup_logging()
@@ -123,8 +122,7 @@ def create_app() -> FastAPI:
     app.include_router(operational_protected_router)
     app.include_router(sales_router)
     app.include_router(sales_status_router)
-    app.include_router(stock_count_groups_router)
-    app.include_router(stock_count_routines_router)
+    app.include_router(stock_count_overview_router)
     app.include_router(stock_count_executions_router)
     app.include_router(stock_count_items_router)
     app.include_router(purchasing_purchases_router)

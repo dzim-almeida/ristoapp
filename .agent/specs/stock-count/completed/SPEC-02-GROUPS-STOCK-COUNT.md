@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-11-25) — implementação:** (1) **Casos 25 e 26 sem código:** com a Revisão 1 o grupo não tem código nem contador; o caso 25 passa a conferir que as duas criações simultâneas de nomes diferentes dão `201`, e o caso 26 que, quando o insumo some entre a validação e o insert, nenhum grupo é criado. Nesse caso a violação da chave estrangeira `fk_stock_count_group_items_item_id_inventory_items` vira `422 GROUP_ITEM_NOT_FOUND` (a mesma resposta da validação), não `500`. (2) **`null` explícito no `PATCH`:** `name: null` e `item_ids: null` respondem `422 VALIDATION_ERROR` (nome e lista não se apagam); `description: null` limpa como `""`. (3) Um `PATCH` com corpo vazio não muda nada, nem `last_changed_by_name`. (4) **Fora da lista:** `schemas/common.py` (tipo `SearchText` e `RefOut`, usados por todas as rotas do módulo); no `conftest.py` do módulo, `committed_item` (insumo gravado de verdade, para os testes de concorrência). (5) A busca por descrição usa `ILIKE` no texto digitado (D7); a por nome usa o nome normalizado; a por insumo, `search_item_ids` (até 500).
 
+> **Revisão (2026-12-21) — Stock-Count 53:** as rotas de grupos de contagem (`/stock-count/groups`) saem da API (`404`); as tabelas e os models ficam, só como histórico das contagens antigas (decisão 185). Ver [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md).
+
 ---
 
 ## 1. Objetivo

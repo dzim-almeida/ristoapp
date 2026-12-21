@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) + migração de dados |
-| Dependências | [Stock-Count 52](./completed/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
+| Dependências | [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
 | Bloqueia     | Specs de frontend da série |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **201**, item 1 da §1.1, Pr4, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 e §2.2; desenho confirmado pelo usuário em 2026-12-20 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"; "Sim, escrever a spec 53 com esse desenho"). Sem frame |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **201**, item 1 da §1.1, Pr4, D5; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 e §2.2; desenho confirmado pelo usuário em 2026-12-20 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"; "Sim, escrever a spec 53 com esse desenho"). Sem frame |
+
+> **Revisão 1 (2026-12-21) — implementação:** (1) `test_occurrences_api.py` ficou (a Stock-Count 52 já o reduziu aos casos de lista que não dependem de rota removida e ao caso 19); ele não está na lista da §8. (2) Os três casos de composição da rotina "Todos os insumos" que valem para toda contagem completa (limite de 1.000 itens, exatamente no limite, grupo marcado sem insumo) passaram para `test_cmv_complete_count_api.py` antes de `test_all_items_routines_api.py` sair. (3) `local_today` mora em `services/overview.py` (o `recurrence.py` saiu) e o `conftest.py` o importa de lá. (4) O caso 16 da Stock-Count 50 (rotas de grupos e rotinas fechadas ao cozinheiro) passou a conferir `/overview`, `/responsibles` e `/cmv`. (5) Saíram também `get_execution_by_routine_date`, `routine_no_active_groups`, `count_too_many_items` e `GROUPS_PER_COMPANY_MAX`, que só o removido usava. Ficam, sem uso e fora desta spec: `card_responsible_required` (Stock-Count 52), `_day_start`, `OPEN_STATUSES`, `counted_rounds_of_items` e `last_completed_execution`, que já estavam sem uso antes da série. (6) Migração `5e8a1d4b7c93`.
 
 ---
 
@@ -207,18 +209,18 @@ Ordem da implementação, para a suíte não ficar quebrada no meio:
 - Os que chamam uma rota removida para montar o cenário passam a usar as fixtures.
 - `grep -rn "/routines\|/groups\|/schedule\|scheduled_today\|overdue" backend/tests/modules/stock_count/` antes de implementar.
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 02](./completed/SPEC-02-GROUPS-STOCK-COUNT.md) e [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) ("rotas removidas na Stock-Count 53"); [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md); [ACORDO](../../docs/stock-count/ACORDO.md), decisões 9 a 11, 15, 16, 19, 20 e 32 (no que tratam de rotina, agenda e grupos de contagem); [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 (arquivo pela migração, sem rota) e o acordo da remodelagem §4 ("nova rota de arquivo" não existe). No fim da série: `SUMMARY.md` e `COMO-FUNCIONA.md` do `stock-count` sem rotinas e grupos de contagem.
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 02](./SPEC-02-GROUPS-STOCK-COUNT.md) e [Stock-Count 03](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) ("rotas removidas na Stock-Count 53"); [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md); [ACORDO](../../../docs/stock-count/ACORDO.md), decisões 9 a 11, 15, 16, 19, 20 e 32 (no que tratam de rotina, agenda e grupos de contagem); [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 (arquivo pela migração, sem rota) e o acordo da remodelagem §4 ("nova rota de arquivo" não existe). No fim da série: `SUMMARY.md` e `COMO-FUNCIONA.md` do `stock-count` sem rotinas e grupos de contagem.
 
 ## 9. Critérios de aceite
 
-- [ ] Depois da migração, toda rotina tem `archived_at`; nenhuma linha de rotina, grupo ou contagem foi apagada.
-- [ ] As rotas da §4.1 respondem `404`.
-- [ ] A Visão Geral responde sem `scheduled_today` e `overdue`, com os outros contadores certos.
-- [ ] `/responsibles` traz admins, estoquistas e cozinheiros ativos, por nome.
-- [ ] `/cmv` e `/cmv/cycles/{id}` respondem como antes.
-- [ ] Contagem antiga por rotina continua com `routine` (`{id, name}`) na lista e no detalhe, e o filtro `routine_id` ainda a encontra.
-- [ ] Nenhuma referência sobra a arquivo removido (`grep` limpo em `src/` e `tests/`).
-- [ ] `check_harness.py` sem achados; suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] Depois da migração, toda rotina tem `archived_at`; nenhuma linha de rotina, grupo ou contagem foi apagada.
+- [x] As rotas da §4.1 respondem `404`.
+- [x] A Visão Geral responde sem `scheduled_today` e `overdue`, com os outros contadores certos.
+- [x] `/responsibles` traz admins, estoquistas e cozinheiros ativos, por nome.
+- [x] `/cmv` e `/cmv/cycles/{id}` respondem como antes.
+- [x] Contagem antiga por rotina continua com `routine` (`{id, name}`) na lista e no detalhe, e o filtro `routine_id` ainda a encontra.
+- [x] Nenhuma referência sobra a arquivo removido (`grep` limpo em `src/` e `tests/`).
+- [x] `check_harness.py` sem achados; suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
 
 ## 10. Casos de teste
 

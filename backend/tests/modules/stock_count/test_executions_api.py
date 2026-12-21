@@ -1,6 +1,7 @@
 """Ad hoc executions and their life cycle (Stock-Count 04 §10, cases 01 to 30)."""
 
 import json
+import re
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -460,7 +461,8 @@ async def test_no_stock_values_nor_codes_of_routines_and_groups(client, as_admin
     forbidden = {"company_id", "balance", "reference_balance", "expected", "average_cost", "cost", "difference"}
     assert not keys & forbidden
     assert all("code" not in group_out for group_out in detail["data"]["groups"])
-    assert "5000" not in json.dumps(detail)
+    text = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", json.dumps(detail))  # a random id may hold "5000"
+    assert "5000" not in text
 
 
 async def test_the_cook_is_kept_out(client, as_cook, make_execution):

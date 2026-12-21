@@ -133,7 +133,7 @@ As specs fixam os corpos. Mudanças previstas, sujeitas à aprovação do usuár
 | `POST .../cards/{card_id}/assign` (nova, reatribui o cartão) | Troca o responsável do cartão | Admin |
 | `POST .../submit` (da execução) | Passa a ser a **finalização**: exige todos os cartões enviados | Admin |
 | `POST .../validate`, `POST .../reversal` | Sem mudança de regra | Admin |
-| Rotinas: arquivo (mecanismo na [ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1) | Nova rota de arquivo; `POST /routines/{id}/occurrences` sai de uso | Admin |
+| Rotinas: arquivo (mecanismo na [ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1) | Nova rota de arquivo; `POST /routines/{id}/occurrences` sai de uso | Admin _(Revisão 2026-12-21: a rota de arquivo não existe; a migração arquiva todas as rotinas, Stock-Count 53)_ |
 | Grupos de contagem (`/stock-count/groups`) | Rotas e telas saem nesta série (185, D5); as tabelas ficam | Admin |
 
 Erros novos previstos: `COUNT_NAME_REQUIRED`, `COUNT_NAME_TOO_LONG`, `CARD_NOT_YOURS` (403 ao cozinheiro em cartão alheio), `CARD_NOT_SUBMITTED`, `COUNT_NOT_ALL_CARDS_SENT` (finalização com cartão pendente), `CARD_RESPONSIBLE_REQUIRED`. Os nomes são preliminares e seguem a convenção de erros da API.

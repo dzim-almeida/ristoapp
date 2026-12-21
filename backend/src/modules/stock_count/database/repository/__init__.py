@@ -10,33 +10,6 @@ from src.modules.stock_count.database.repository.common import (
     next_code_number,
     plain,
 )
-from src.modules.stock_count.database.repository.groups import (
-    GroupRow,
-    add_group,
-    count_groups,
-    get_group,
-    get_group_item_links,
-    get_links_of_groups,
-    list_group_options,
-    list_groups,
-    replace_group_items,
-    routines_of_groups,
-)
-from src.modules.stock_count.database.repository.routines import (
-    add_routine,
-    count_routine_items,
-    get_groups_by_ids,
-    get_routine,
-    get_routines_groups,
-    group_item_stats,
-    list_all_routines,
-    list_executions_in_window,
-    list_routines,
-    open_executions_by_routine,
-    overview_counts,
-    replace_routine_groups,
-    routine_has_started,
-)
 from src.modules.stock_count.database.repository.executions import (
     add_execution,
     add_frozen,
@@ -47,13 +20,13 @@ from src.modules.stock_count.database.repository.executions import (
     correction_links,
     executions_progress,
     get_execution,
-    get_execution_by_routine_date,
     groups_progress,
     items_of_execution,
     last_saved_at,
     list_executions,
     moved_counts,
     overlaps,
+    overview_counts,
 )
 from src.modules.stock_count.database.repository.items import (
     clear_round,

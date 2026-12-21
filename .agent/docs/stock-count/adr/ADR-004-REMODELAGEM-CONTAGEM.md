@@ -36,6 +36,8 @@ Sem decisão de arquitetura, as mudanças ficam espalhadas: uma regra de permiss
 
 1. **Arquivar é um estado, não uma remoção.** A rotina arquivada não gera ocorrência, não aparece em menus nem em listas de telas de operação, e fica acessível só ao admin por consulta direta (para o histórico das contagens que a referenciam).
 2. **Mecanismo (aguarda usuário).** Recomendação: **coluna nova `archived_at` anulável**, e `status` continua `active` ou `paused`. Motivo: é aditiva, não muda o CHECK de `status` nem o significado de ativa e pausada, e o estado de arquivada pode ser revertido por `archived_at = NULL` (sem promessa de restauração, decisão 184). Alternativa: novo valor `archived` no CHECK (ver §4).
+> **Revisão (2026-12-21) — Stock-Count 53:** a coluna `archived_at` é gravada por uma migração de dados que arquiva todas as rotinas, sem rota de arquivo (a funcionalidade inteira sai das telas); o `downgrade` não faz nada.
+
 3. **Nenhum dado, tabela ou FK é removido.** `routine_id` em `executions` segue com `ondelete=RESTRICT` e a cópia `routine_name` continua (`executions.py:146` a `:147`).
 
 ### 2.2. Grupos de contagem fora de uso

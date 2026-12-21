@@ -20,6 +20,8 @@
 
 > **Revisão (2026-12-21) — Stock-Count 52:** a rotina "Todos os insumos" não inicia mais contagem (a rota de ocorrência saiu); a contagem completa abre pelo `POST /executions` com `scope="all"`, com a mesma composição. A rotina some na Stock-Count 53. Ver [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md).
 
+> **Revisão (2026-12-21) — Stock-Count 53:** a rotina "Todos os insumos" deixa de existir na API: todas as rotinas foram arquivadas e as rotas saíram. A contagem completa continua pelo `POST /executions` com `scope="all"`. Ver [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md).
+
 ## 1. Objetivo
 
 Uma rotina pode contar todos os insumos, sem grupos, com a composição calculada ao iniciar: é a contagem completa, o corte exato do CMV.

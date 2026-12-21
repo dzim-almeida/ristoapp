@@ -15,7 +15,7 @@ from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.public import normalize_name
 from src.modules.stock_count.constants import DEFAULT_TIMEZONE
 from src.modules.stock_count.database.repository import next_code_number
-from src.modules.stock_count.services.recurrence import local_today
+from src.modules.stock_count.services.overview import local_today
 from src.modules.stock_count.database.model import (
     StockCountClosingItem,
     StockCountCounter,

@@ -16,6 +16,8 @@
 
 > **Revisão (2026-12-21) — Stock-Count 52:** as rotas `POST /routines/{id}/occurrences` e `POST /routines/{id}/occurrences/cancel` saem (`404`); a contagem abre pelo `POST /executions`. Rotinas e agenda saem na Stock-Count 53. Ver [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md).
 
+> **Revisão (2026-12-21) — Stock-Count 53:** as rotas de rotina (`/routines`, prévia e status) e a agenda (`/schedule`) saem da API (`404`); uma migração de dados arquiva todas as rotinas (`archived_at`) e a Visão Geral perde `scheduled_today` e `overdue`. `/responsibles` e `/overview` passam ao router `overview.py`, e `/responsibles` lista também os cozinheiros. Ver [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md).
+
 > **Nota (2026-12-02) — Stock-Count 18:** a Visão Geral (`GET /overview`) ganha `last_complete_count_at`: o corte da última contagem completa e não estornada (revisão R19 do design), ou `null`.
 
 ---

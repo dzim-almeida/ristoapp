@@ -19,8 +19,6 @@ from src.modules.inventory.public import (
 )
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import EXECUTION_ITEMS_MAX
-from src.modules.stock_count.database import repository
-from src.modules.stock_count.database.model import StockCountGroup, StockCountRoutine
 from src.modules.stock_count.schemas.executions import SelectionBody
 
 
@@ -62,20 +60,6 @@ async def _from_ids(session: AsyncSession, ctx: SecurityContext, item_ids: list[
     return composition
 
 
-async def _from_groups(session: AsyncSession, ctx: SecurityContext, groups: list[StockCountGroup]) -> Composition:
-    """An item in several groups is one count item, at its first appearance (decision 16); each
-    group keeps the list of its own items."""
-    links = await repository.get_links_of_groups(session, company_id=ctx.company_id, group_ids=[group.id for group in groups])
-    ordered = [link.item_id for group in groups for link in links[group.id]]
-    composition = await _from_ids(session, ctx, ordered, unknown_is_invalid=False)
-    kept = {info.id for info in composition.items}
-    composition.groups = [
-        FrozenGroup(group_id=group.id, name=group.name, item_ids=[link.item_id for link in links[group.id] if link.item_id in kept])
-        for group in groups
-    ]
-    return composition
-
-
 async def cmv_item_ids(session: AsyncSession, ctx: SecurityContext) -> list[uuid.UUID]:
     """The items a complete count holds now (decision 180): the active ones and the inactive ones with
     a balance, of the groups that count in the CMV. The limit plus one means "too many"."""
@@ -100,11 +84,6 @@ async def _of_all(session: AsyncSession, ctx: SecurityContext) -> Composition:
     ids = await cmv_item_ids(session, ctx)
     stock = await get_stock_items(session, ctx, ids)
     return Composition(items=[stock[item_id] for item_id in ids], groups=await _by_item_group(session, ctx, ids))
-
-
-async def count_all(session: AsyncSession, ctx: SecurityContext) -> int:
-    """How many items a complete count would have now; 0 without a CMV group."""
-    return len(await cmv_item_ids(session, ctx))
 
 
 async def covers_cmv_ids(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> bool:
@@ -141,20 +120,6 @@ async def compose(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
     composition = await _from_ids(session, ctx, body.item_ids, unknown_is_invalid=True)
     composition.groups = await _by_item_group(session, ctx, [info.id for info in composition.items])
     return composition
-
-
-async def compose_routine(session: AsyncSession, ctx: SecurityContext, routine: StockCountRoutine) -> Composition:
-    """The active groups of the routine, in its order (decision 16), or every item (decision 136)."""
-    if routine.all_items:
-        composition = await _of_all(session, ctx)
-        if composition.too_large:
-            raise errors.count_too_many_items()
-        return composition
-    groups = await repository.get_routines_groups(session, company_id=ctx.company_id, routine_ids=[routine.id])
-    active = [group for group in groups[routine.id] if group.is_active]
-    if not active:
-        raise errors.routine_no_active_groups(field=None)
-    return await _from_groups(session, ctx, active)
 
 
 def check_size(composition: Composition) -> None:

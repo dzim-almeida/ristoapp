@@ -11,6 +11,7 @@ from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.stock_count.database.model import (
+    ExecutionStatus,
     StockCountExecution,
     StockCountExecutionGroup,
     StockCountExecutionGroupItem,
@@ -34,17 +35,6 @@ async def get_execution(
     )
     if for_update:
         stmt = stmt.with_for_update()
-    return await session.scalar(stmt.execution_options(populate_existing=True))
-
-
-async def get_execution_by_routine_date(
-    session: AsyncSession, *, company_id: uuid.UUID, routine_id: uuid.UUID, scheduled_for: date
-) -> StockCountExecution | None:
-    stmt = select(StockCountExecution).where(
-        StockCountExecution.company_id == company_id,
-        StockCountExecution.routine_id == routine_id,
-        StockCountExecution.scheduled_for == scheduled_for,
-    )
     return await session.scalar(stmt.execution_options(populate_existing=True))
 
 
@@ -352,3 +342,25 @@ async def overlaps(
         .order_by(StockCountExecution.code_number)
     )
     return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+async def overview_counts(
+    session: AsyncSession, *, company_id: uuid.UUID, month_start: datetime, month_end: datetime
+) -> dict[str, int]:
+    """Counts of recorded executions for the overview (decision 32)."""
+    execution = StockCountExecution
+    stmt = select(
+        func.count().filter(execution.status == ExecutionStatus.IN_PROGRESS.value),
+        func.count().filter(execution.status == ExecutionStatus.AWAITING_VALIDATION.value),
+        func.count().filter(
+            execution.status == ExecutionStatus.COMPLETED.value,
+            execution.validated_at >= month_start,
+            execution.validated_at < month_end,
+        ),
+    ).where(execution.company_id == company_id)
+    in_progress, awaiting, completed = (await session.execute(stmt)).one()
+    return {
+        "in_progress": in_progress,
+        "awaiting_validation": awaiting,
+        "completed_this_month": completed,
+    }

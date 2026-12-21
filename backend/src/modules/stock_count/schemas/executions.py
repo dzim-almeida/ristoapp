@@ -74,20 +74,6 @@ class CreateExecutionRequest(SelectionBody):
     start: bool = False  # create and start in one transaction
 
 
-class OccurrenceRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    scheduled_for: date
-    responsible_id: uuid.UUID | None = None  # admin only; default: the routine's responsible
-
-
-class OccurrenceCancelRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    scheduled_for: date
-    reason: Reason
-
-
 class AssignRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

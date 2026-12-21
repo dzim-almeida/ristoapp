@@ -8,8 +8,8 @@ from sqlalchemy import func, select, update
 
 from src.modules.inventory.database.model import InventoryGroup
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem
+from src.modules.stock_count.services import composition
 from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error
-from tests.modules.stock_count.routine_helpers import ROUTINES_URL
 
 pytestmark = pytest.mark.anyio
 
@@ -143,18 +143,29 @@ async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
     assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
 
 
-async def test_the_routine_preview_shows_zero_without_a_marked_group(
-    client, as_admin, pantry, db_session, company_a
-):
-    """Case 10 (D4)."""
-    await set_cmv(db_session, company_a, False)
+async def test_a_complete_count_refuses_more_items_than_the_limit(client, as_admin, pantry, db_session, monkeypatch):
+    """Case 10 (Stock-Count 53: the limit of the routine "Todos os insumos" is the one of every count)."""
+    monkeypatch.setattr(composition, "EXECUTION_ITEMS_MAX", 1)
 
-    response = await client.post(
-        f"{ROUTINES_URL}/preview", json={"frequency": "daily", "all_items": True}, headers=as_admin
-    )
+    response = await complete_count(client, as_admin)
 
-    assert response.status_code == 200, response.text
-    assert response.json()["data"]["unique_item_count"] == 0
+    assert (response.status_code, error(response)["code"]) == (422, "SELECTION_TOO_LARGE")
+    assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
+
+
+async def test_a_complete_count_with_exactly_the_limit_opens(client, as_admin, pantry, monkeypatch):
+    monkeypatch.setattr(composition, "EXECUTION_ITEMS_MAX", 2)
+
+    assert (await complete_count(client, as_admin)).status_code == 201
+
+
+async def test_a_marked_group_without_items_refuses_the_complete_count(client, as_admin, make_item_group):
+    """A group that counts in the CMV exists but holds no item (without any group the refusal is COUNT_NO_CMV_GROUPS)."""
+    await make_item_group(name="Vazio")
+
+    response = await complete_count(client, as_admin)
+
+    assert (response.status_code, error(response)["code"]) == (422, "SELECTION_EMPTY")
 
 
 async def test_an_open_count_keeps_its_items_when_a_group_is_unmarked(
