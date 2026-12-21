@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 14 |
 | Bloqueia     | Tech-spec 10, Inventory 17, Tech-spec 11 |
-| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 40, 52, 81, 83, 89, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 1; preview `Modos de Conservação (Light).svg` e `Novo Modo de Conservação (Light).svg` em [`previews/`](../../../docs/production/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 40, 52, 81, 83, 89, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 1; preview `Modos de Conservação (Light).svg` e `Novo Modo de Conservação (Light).svg` em `previews/` (removida) |
 
 ---
 
