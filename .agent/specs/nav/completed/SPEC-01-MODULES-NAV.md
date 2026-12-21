@@ -2,38 +2,38 @@
 
 | Campo        | Valor                                                     |
 |--------------|-----------------------------------------------------------|
-| Status       | Concluída (2026-09-29) — revisão 5                        |
+| Status       | Concluída (2026-09-29) — revisão 7                        |
 | Camada       | Frontend (Vue 3 + TypeScript + Vue Router)                |
 | Dependências | Spec UI-03 (layout principal e contrato de navegação), Spec UI-01 (componentes primitivos), Specs 10 e 12 (login, proteção de rotas e sessão) |
 | Bloqueia     | As specs de cada módulo (Painel, Estoque, Movimentações, Contagem, Compras, Configurações): cada uma substitui a view "em desenvolvimento" do seu módulo |
 | Referência   | `.agent/docs/components/figma/` (links com `node-id` em `LINKS.md`) — "Aside - LeftSidebar (Light)" (itens e ícones da navegação). A tela "em desenvolvimento" não tem Figma (ver D1) |
 
-> **Revisão 5 (2026-10-01) — teste intermitente (decisão do usuário):** o caso 05 de `src/router.test.ts` às vezes passava dos 5 s com a suíte inteira: a primeira navegação compilava as páginas preguiçosas dentro do tempo do teste. Um `beforeAll` (prazo de 60 s) carrega uma vez todos os `component: () => import(...)` das rotas, e os testes continuam com as páginas reais (o último bloco monta o `MainLayout` de verdade, então não dá para trocá-las por stub). O caso caiu de até 6 s para cerca de 10 ms. Aprendizado em skill `tdd` §5.2.
-
-> **Revisão 4 (2026-10-01) — Configurações ([Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md)):** `settingsRoutes` vira `createSettingsRoutes(pages)`, rota-mãe com `roles: ['admin']` que redireciona para `/configuracoes/equipe`; o `router.ts` passa as rotas do `team` como filhas. `SettingsView.vue` removida.
-
-> **Revisão 3 (2026-09-29) — implementação (decisões do usuário e achados):**
-> (1) **Composição das rotas no `router.ts` (decisão do usuário):** `app-shell-routes.ts` em `shared/layout/` importaria de `features/`, o que a regra proíbe. A rota-mãe fica no `router.ts`, que exporta `routes`, `createAppRouter(history, { reload })`, `scrollBehavior`, `tabTitle`, `NOT_FOUND_ROUTE_NAME` e `CHUNK_RELOAD_KEY`, sem export padrão. O `main.ts` cria o router do navegador; testes e stories criam um em memória com as mesmas rotas. O `reload` é injetável porque o jsdom não navega (padrão: `window.location.assign`).
-> (2) **Stories com as rotas reais** em `src/AppShell.stories.ts` ("Layout/AppShell", sob `/app`, porque o router do Storybook já tem `/`). O `MainLayout.stories.ts` continua com rotas fictícias. Axe sem violações.
-> (3) **Testes:** casos 01–13, 17 e 18 em `src/router.test.ts`, que substitui o teste antigo (curinga → `home`, instável). Casos 14–16 em `MainLayout.test.ts`; 19–20 em `BaseEmptyState.test.ts`; 07 também em `useLogin.test.ts`. Mutações conferidas: recarga única, formato do título e `/` sem sessão.
-> (4) **Título:** o `afterEach` sai de `features/auth/route.ts` e vai para o `createAppRouter`, no formato "· RistoApp"; o teste do título da guarda passou para `router.test.ts`, e o `App.test.ts` registra o mesmo formato no seu router de teste.
-> (5) **`home` → `HOME_ROUTE_NAME`** também no `useRegister.ts` (após o cadastro), na `ForbiddenView.vue` ("Voltar ao início"), nos testes e na rota `/` do Storybook (`.storybook/preview.ts`), que agora se chama `painel`. Sem essa troca, esses pontos apontariam para uma rota que não existe mais.
-> (6) `SessionPreviewView.vue` e o teste dela removidos (decisão da Etapa 0).
-> (7) Erro de arquivo ausente reconhece também a mensagem do Firefox ("error loading dynamically imported module").
-> (8) **Não verificado de ponta a ponta com o backend** (Docker parado nesta sessão): login → Painel, "Sair" e `/compras` sem sessão ficam no roteiro manual da Etapa 5; os três fluxos estão cobertos pelos testes do router e da guarda.
+> **Revisão 1 (2026-09-29) — caminho das referências (usuário):** os frames do Figma ficam em `.agent/docs/components/figma/` (e não em `docs/layout/figma/`, que não existe). Índice da série em `specs/nav/README.md`; documentação do módulo em `docs/nav/`.
 >
 > **Revisão 2 (2026-09-29) — confirmações da Etapa 0 (decisões do usuário):**
-> (1) **Arquivo de rotas por módulo:** `features/<módulo>/route.ts` (singular), como manda `rules/frontend-architecture.md` §1 e como já é em `features/auth/route.ts`. Onde esta spec diz `routes.ts`, leia-se `route.ts`.
-> (2) **Pastas (D2):** as seis da §3 ficam como estão. O módulo `inventory` do backend ainda está vazio e não define o recorte.
-> (3) **Proteção (C2):** a guarda da Spec 12 já protege toda rota que não tenha `meta.public` ou `meta.guestOnly`. A rota-mãe não precisa de marcação.
-> (4) **Rota inicial provisória (C3, C4):** a rota `/` com o nome `home` abria a `SessionPreviewView` (Spec 12 §8.5). A view e o teste dela são removidos; os usos de `{ name: 'home' }` (guarda, `useLogin`, Storybook e testes) passam ao `HOME_ROUTE_NAME`. O `/` redireciona ao Painel pela rota-mãe.
-> (5) **Curinga e título (C5):** a rota curinga pública (`/:pathMatch(.*)*` → `home`) é substituída pela `nao-encontrada` da §10.2. O título da aba era definido num `afterEach` de `features/auth/route.ts`, no formato "Entrar | RistoApp"; ele passa ao `router.ts` no formato da D7 ("Entrar · RistoApp"), e o teste acompanha.
-> (6) **Logout (§2):** a rota de logout não existia. Ela é criada pela UI-03 (revisão 3): `/sair`, nome `logout`, pública.
+> (1) **Arquivo de rotas:** `features/<módulo>/route.ts` (singular), como manda `rules/frontend-architecture.md` §1; onde esta spec diz `routes.ts`, leia-se `route.ts`.
+> (2) **Pastas (D2):** as seis da §3 ficam como estão; o `inventory` do backend ainda está vazio e não define o recorte.
+> (3) **Proteção (C2):** a guarda da Spec 12 já protege toda rota sem `meta.public` ou `meta.guestOnly`; a rota-mãe não precisa de marcação.
+> (4) **Rota inicial provisória (C3, C4):** `/` com o nome `home` abria a `SessionPreviewView` (Spec 12 §8.5). A view e o teste são removidos; os usos de `{ name: 'home' }` (guarda, `useLogin`, Storybook, testes) passam ao `HOME_ROUTE_NAME`; `/` redireciona ao Painel pela rota-mãe.
+> (5) **Curinga e título (C5):** a curinga pública (`/:pathMatch(.*)*` → `home`) é substituída pela `nao-encontrada` (§10.2). O título da aba, antes num `afterEach` de `features/auth/route.ts` ("Entrar | RistoApp"), passa ao `router.ts` no formato da D7 ("Entrar · RistoApp"), e o teste acompanha.
+> (6) **Logout (§2):** a rota não existia; é criada pela UI-03 (revisão 3): `/sair`, nome `logout`, pública.
 >
-> **Revisão 1 (2026-09-29) — caminho das referências (usuário):** os frames do Figma ficam em `.agent/docs/components/figma/`, e não em `.agent/docs/layout/figma/` (pasta que não existe). Corrigido na linha "Referência". Índice da série criado em `specs/nav/README.md` e documentação do módulo em `docs/nav/`.
-
+> **Revisão 3 (2026-09-29) — implementação (decisões do usuário e achados):**
+> (1) **Composição no `router.ts` (decisão do usuário):** `app-shell-routes.ts` em `shared/layout/` importaria de `features/`, o que a regra proíbe. A rota-mãe fica no `router.ts`, que exporta `routes`, `createAppRouter(history, { reload })`, `scrollBehavior`, `tabTitle`, `NOT_FOUND_ROUTE_NAME` e `CHUNK_RELOAD_KEY`, sem export padrão. O `main.ts` cria o router do navegador; testes e stories criam um em memória com as mesmas rotas. O `reload` é injetável porque o jsdom não navega (padrão: `window.location.assign`).
+> (2) **Stories com as rotas reais** em `src/AppShell.stories.ts` ("Layout/AppShell", sob `/app`, porque o router do Storybook já tem `/`). O `MainLayout.stories.ts` continua com rotas fictícias. Axe sem violações.
+> (3) **Testes:** casos 01–13, 17 e 18 em `src/router.test.ts` (substitui o teste antigo, curinga → `home`, instável); 14–16 em `MainLayout.test.ts`; 19–20 em `BaseEmptyState.test.ts`; 07 também em `useLogin.test.ts`. Mutações conferidas: recarga única, formato do título e `/` sem sessão.
+> (4) **Título:** o `afterEach` sai de `features/auth/route.ts` e vai para o `createAppRouter`, formato "· RistoApp"; o teste do título da guarda passou para `router.test.ts`, e o `App.test.ts` registra o mesmo formato no seu router de teste.
+> (5) **`home` → `HOME_ROUTE_NAME`** também no `useRegister.ts`, na `ForbiddenView.vue` ("Voltar ao início"), nos testes e na rota `/` do Storybook (`.storybook/preview.ts`, agora `painel`); sem a troca, apontariam para uma rota inexistente.
+> (6) `SessionPreviewView.vue` e o teste dela removidos (decisão da Etapa 0).
+> (7) O erro de arquivo ausente reconhece também a mensagem do Firefox ("error loading dynamically imported module").
+> (8) **Não verificado de ponta a ponta com o backend** (Docker parado): login → Painel, "Sair" e `/compras` sem sessão ficam no roteiro manual da Etapa 5; os três fluxos estão cobertos pelos testes do router e da guarda.
+>
+> **Revisão 4 (2026-10-01) — Configurações ([Team 04](../../team/completed/SPEC-04-FRONT-LIST-TEAM.md)):** `settingsRoutes` vira `createSettingsRoutes(pages)`, rota-mãe com `roles: ['admin']` que redireciona para `/configuracoes/equipe`; o `router.ts` passa as rotas do `team` como filhas. `SettingsView.vue` removida.
+>
+> **Revisão 5 (2026-10-01) — teste intermitente (decisão do usuário):** o caso 05 de `src/router.test.ts` às vezes passava dos 5 s com a suíte inteira, porque a primeira navegação compilava as páginas preguiçosas dentro do tempo do teste. Um `beforeAll` (prazo de 60 s) carrega uma vez todos os `component: () => import(...)` das rotas; os testes seguem com as páginas reais (o último bloco monta o `MainLayout` de verdade). O caso caiu de até 6 s para cerca de 10 ms. Aprendizado em skill `tdd` §5.2.
+>
 > **Revisão 6 (2026-10-13) — Transactions 05:** `/movimentacoes` deixou de ser provisória e ganhou `roles` admin e estoquista; o caso 17 passou a usar `/compras`.
-
+>
 > **Revisão 7 (2026-12-03) — Inventory 34:** o menu do cozinheiro perde o Estoque e ganha "Minhas movimentações" (`/minhas-movimentacoes`, `order: 30`, só `cook`). O guard passa a exigir que cada rota do caminho com `roles` aceite o papel (antes juntava os papéis de todas): uma filha mais estreita que a mãe continua estreita. Ver [Inventory 34](../../inventory/completed/SPEC-34-FRONT-COOK-MY-MOVEMENTS-INVENTORY.md).
 >
 > **Numeração:** esta spec abre a série **NAV**, separada das séries de autenticação e UI (decisão do usuário). Mudanças futuras na estrutura de rotas (permissões por perfil, submenus) entram como NAV-02, NAV-03 etc.
@@ -42,7 +42,7 @@
 
 ## 1. Objetivo
 
-Ligar o `MainLayout` (UI-03) ao router da aplicação e criar uma rota para cada item da sidebar: Painel, Estoque, Movimentações, Contagem, Compras e Configurações. Enquanto um módulo não existe, sua rota mostra uma tela padrão avisando que ele está em desenvolvimento. Depois desta spec, o usuário autenticado navega por todo o sistema, e cada módulo novo só precisa trocar **um arquivo**: a sua própria view.
+Ligar o `MainLayout` (UI-03) ao router e criar uma rota para cada item da sidebar (Painel, Estoque, Movimentações, Contagem, Compras, Configurações). Enquanto o módulo não existe, a rota mostra uma tela padrão de "em desenvolvimento"; cada módulo novo só precisa trocar **um arquivo**: a sua própria view.
 
 ## 2. Escopo
 
@@ -73,10 +73,9 @@ Ligar o `MainLayout` (UI-03) ao router da aplicação e criar uma rota para cada
 | Compras | `/compras` | `compras` | `ShoppingCart` | 50 | `features/purchasing/` |
 | Configurações | `/configuracoes` | `configuracoes` | `Settings` | 60 | `features/settings/` |
 
-- **Caminhos em português**, sem acentos: são o que o usuário vê na barra de endereço.
-- **Nomes de rota iguais ao caminho.** O `HOME_ROUTE_NAME` da UI-03 (`'painel'`) fica confirmado.
-- **Pastas em inglês**, como a `features/auth/` que já existe (ver D2).
-- **`order` de 10 em 10**, para um módulo novo entrar entre dois existentes sem renumerar os outros.
+- **Caminhos em português**, sem acentos (é o que o usuário vê na barra de endereço); **nomes de rota iguais ao caminho** (`HOME_ROUTE_NAME` da UI-03 = `'painel'`, confirmado).
+- **Pastas em inglês**, como `features/auth/` (ver D2).
+- **`order` de 10 em 10**, para um módulo novo entrar entre dois sem renumerar.
 
 ---
 
@@ -84,12 +83,12 @@ Ligar o `MainLayout` (UI-03) ao router da aplicação e criar uma rota para cada
 
 | # | Recomendação | Motivo |
 |---|--------------|--------|
-| R1 | **Uma view por módulo, mesmo que hoje as seis sejam iguais.** Cada `features/<módulo>/views/<Módulo>View.vue` só renderiza `<ModuleUnderConstruction />` | Quando o Estoque for construído, a spec dele troca só o `InventoryView.vue`. Nenhum outro arquivo muda, e os commits de cada módulo não se misturam |
-| R2 | **Cada módulo declara as próprias rotas** em `features/<módulo>/routes.ts`, e o router só as junta sob o `MainLayout` | As subrotas futuras de um módulo (`/estoque/itens/:id`) ficam na pasta dele. O arquivo central do router não cresce a cada módulo |
-| R3 | **Carregamento sob demanda** (`() => import(...)`) de todas as views e do próprio `MainLayout` | Quem abre a tela de login não baixa o layout interno nem os módulos. Cada módulo vira um arquivo separado no pacote final |
-| R4 | **A tela "em desenvolvimento" lê o título e o ícone do `meta` da rota**, sem receber props | O nome do módulo fica escrito em um lugar só (o `meta`), o mesmo que a sidebar e o breadcrumb usam (R1 da UI-03) |
-| R5 | **Título da aba e rolagem ao topo a cada troca de página** | O título da aba é o primeiro texto que o leitor de tela anuncia ao mudar de página, e é por ele que o usuário encontra a aba certa entre várias. A rolagem ao topo evita abrir uma página já rolada até a metade. O foco no conteúdo já é feito pela UI-03 (R7) |
-| R6 | **Recarregar a página uma vez quando um arquivo de página não for encontrado** | Com carregamento sob demanda, quem está com o sistema aberto durante uma atualização pode pedir um arquivo que não existe mais. Sem tratamento, o clique no menu "não faz nada". Uma recarga resolve; o limite de uma vez evita um ciclo infinito |
+| R1 | **Uma view por módulo, mesmo que hoje as seis sejam iguais.** Cada `features/<módulo>/views/<Módulo>View.vue` só renderiza `<ModuleUnderConstruction />` | A spec do Estoque troca só o `InventoryView.vue`; nenhum outro arquivo muda e os commits não se misturam |
+| R2 | **Cada módulo declara as próprias rotas** em `features/<módulo>/routes.ts`, e o router só as junta sob o `MainLayout` | Subrotas futuras (`/estoque/itens/:id`) ficam na pasta do módulo; o router central não cresce |
+| R3 | **Carregamento sob demanda** (`() => import(...)`) de todas as views e do próprio `MainLayout` | Quem abre o login não baixa o layout interno nem os módulos; cada módulo vira um arquivo separado |
+| R4 | **A tela "em desenvolvimento" lê o título e o ícone do `meta` da rota**, sem receber props | O nome do módulo fica num lugar só (o `meta`), o mesmo da sidebar e do breadcrumb (R1 da UI-03) |
+| R5 | **Título da aba e rolagem ao topo a cada troca de página** | O título da aba é o primeiro texto que o leitor de tela anuncia e é por ele que se acha a aba certa; a rolagem ao topo evita abrir a página já rolada. O foco no conteúdo já é feito pela UI-03 (R7) |
+| R6 | **Recarregar a página uma vez quando um arquivo de página não for encontrado** | Com carregamento sob demanda, quem está com o sistema aberto durante uma atualização pode pedir um arquivo que não existe mais, e o clique no menu "não faz nada". Uma recarga resolve; o limite de uma vez evita ciclo infinito |
 
 ---
 
@@ -109,18 +108,7 @@ frontend/src/
 │   ├── dashboard/
 │   │   ├── routes.ts                              # CRIAR
 │   │   └── views/DashboardView.vue                # CRIAR — <ModuleUnderConstruction />
-│   ├── inventory/
-│   │   ├── routes.ts
-│   │   └── views/InventoryView.vue
-│   ├── movements/
-│   │   ├── routes.ts
-│   │   └── views/MovementsView.vue
-│   ├── stock-count/
-│   │   ├── routes.ts
-│   │   └── views/StockCountView.vue
-│   ├── purchasing/
-│   │   ├── routes.ts
-│   │   └── views/PurchasingView.vue
+│   ├── {inventory,movements,stock-count,purchasing}/   # CRIAR — routes.ts + views/{Inventory,Movements,StockCount,Purchasing}View.vue
 │   └── settings/
 │       ├── routes.ts
 │       └── views/SettingsView.vue
@@ -141,7 +129,7 @@ frontend/src/
             └── MainLayout.test.ts                 # ALTERAR — casos da §13
 ```
 
-**Por que `ModuleUnderConstruction` fica em `shared/layout/` e não em `shared/components/`:** ele depende do contrato de `meta` da UI-03 e da rota atual. Não é um primitivo; é uma peça da área interna. O primitivo reutilizável é o `BaseEmptyState`, que ele usa.
+**Por que `ModuleUnderConstruction` fica em `shared/layout/`:** depende do contrato de `meta` da UI-03 e da rota atual; é peça da área interna, não primitivo. O primitivo reutilizável é o `BaseEmptyState`, que ele usa.
 
 ---
 
@@ -200,18 +188,7 @@ export const inventoryRoutes: RouteRecordRaw[] = [
 ]
 ```
 
-**View de um módulo que ainda não existe:**
-
-```vue
-<!-- features/inventory/views/InventoryView.vue -->
-<script setup lang="ts">
-import ModuleUnderConstruction from '@/shared/layout/MainLayout/ModuleUnderConstruction.vue'
-</script>
-
-<template>
-  <ModuleUnderConstruction />
-</template>
-```
+**View de um módulo que ainda não existe** (`features/inventory/views/InventoryView.vue`): só `<script setup>` importando `ModuleUnderConstruction` de `@/shared/layout/MainLayout/ModuleUnderConstruction.vue` e `<template><ModuleUnderConstruction /></template>`.
 
 ### 10.2. Rota-mãe (`app-shell-routes.ts` e router)
 
