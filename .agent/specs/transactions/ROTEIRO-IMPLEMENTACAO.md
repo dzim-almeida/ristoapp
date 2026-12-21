@@ -64,70 +64,21 @@ Auth 16 e UI-06 não dependem do resto e podem subir antes, se o usuário pedir.
 
 Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com tela terminam também com a skill `verify` no fluxo da própria tela.
 
-### 3.1. Auth 16 — conferir senha (backend)
+### 3.1. Notas por passo
 
-- Função no `public.py` do `auth`, sem `commit` (regra do arquivo). Recebe o usuário do `SecurityContext`; nunca registra a senha em log nem a devolve em erro (decisão 9).
-- Sem limite de tentativas (decisão 10).
-- **Pronto quando:** os casos da spec passam (senha certa, errada, usuário de outra empresa, usuário inativo) e a suíte do `auth` está verde.
-
-### 3.2. Inventory 09 — custo médio único (backend)
-
-- **Antes do deploy:** o usuário confere quantos insumos usam "Última compra" em produção (ADR-001 §4.2). O agente não acessa a produção.
-- Ordem de publicação com o frontend fechada na spec (o frontend atual envia `valuation_method`).
-- Migração com `upgrade` → `downgrade -1` (pede confirmação) → `upgrade` no banco local; ler antes o aprendizado do `alembic` no host ([`_shared/learn`](../../docs/_shared/learn/README.md)).
-- Notas de revisão nas Inventory 02, 03 e 04 (ADR-001 §5).
-- **Pronto quando:** os casos passam, `alembic check` limpo, a rota de troca responde `404` e lista, resumo e detalhe valoram pelo custo médio.
-
-### 3.3. Inventory 10 — telas sem regra de valoração (frontend)
-
-- O histórico continua descrevendo trocas antigas de regra (registros imutáveis da auditoria).
-- Notas de revisão nas Inventory 07 e 08.
-- **Pronto quando:** os casos passam, `vue-tsc` e `lint` verdes e o cadastro e o detalhe conferidos no navegador.
-
-### 3.4. Transactions 01 — livro-razão e saldo (backend)
-
-- **Teste descartável antes da spec:** preenchimento das linhas antigas com o gatilho de `UPDATE` desligado numa transação (acordo §5).
-- A migração confere soma = último `balance_after` por insumo e aborta se divergir (decisão 7.1). Um teste falha se `DISABLE TRIGGER` aparecer em `backend/src/`.
-- As escritas que já existem (saldo inicial, troca de unidade base) passam a gravar `balance_after` e `actor_name`.
-- Lista, resumo e detalhe do estoque leem o saldo da última linha; o caso de nível em SQL × Python (`test_items_list.py`, caso 22) continua verde.
-- **Pronto quando:** os casos passam, inclusive o de consistência (soma = último `balance_after`), e a suíte completa do backend está verde.
-
-### 3.5. Transactions 02 — lançar movimentação (backend)
-
-- Trava do insumo (`lock_item`) antes de ler saldo e custo; teste de concorrência real com `committed_company` (skill `tdd` §5.1).
-- Baixas gravam o custo médio do momento e não mudam a média; Entrada e Ajuste para acrescentar atualizam a média (decisões 21 e 23).
-- **Pronto quando:** os casos passam, incluindo os de saldo insuficiente, insumo inativo, unidade de outra grandeza, isolamento entre empresas e concorrência.
-
-### 3.6. Transactions 03 — histórico e cards (backend)
-
-- Período com data e hora com fuso; cards líquidos de estorno e sem ajustes (decisões 26 e 27).
-- Busca por código sem índice próprio (decisão 29, revisada): o `OR` com as buscas "contém" impediria o uso. Melhoria futura, se a busca ficar lenta: `pg_trgm`.
-- **Pronto quando:** os casos passam, incluindo `403` para o cozinheiro e o isolamento entre empresas.
-
-### 3.7. Transactions 04 — estorno (backend)
-
-- **Teste descartável antes da spec:** índice único parcial em `reversal_of_id` sob dois estornos simultâneos.
-- Recálculo do custo médio pulando o lançamento estornado; o exemplo do erro de digitação (R$ 899 → volta a R$ 89,90) é caso de teste.
-- **Pronto quando:** os casos passam, incluindo senha errada sem gravar nada, segundo estorno recusado e estoquista com `403`.
-
-### 3.8. UI-06 — período e busca com sugestões (components)
-
-- **Teste descartável antes da spec:** calendário de período e combobox do `reka-ui` e a necessidade de declarar `@internationalized/date` (decisão 37; instalação já autorizada).
-- **Pronto quando:** os casos passam, axe sem violações nas stories novas, `vue-tsc` e `lint` verdes.
-
-### 3.9. Transactions 05 — página de Movimentações (frontend)
-
-- Troca a tela provisória da feature `movements` e põe `meta.roles` na rota (decisão 32).
-- **Pronto quando:** os casos passam e a página conferida no navegador com admin, estoquista e cozinheiro (sem acesso).
-
-### 3.10. Transactions 06 — modal "Nova Movimentação" (frontend)
-
-- Depois de lançar, invalidar também `inventoryKeys.all` (o saldo do estoque mudou).
-- **Pronto quando:** os casos passam e os quatro tipos conferidos no navegador, com a prévia de saldo e o aviso de preço.
-
-### 3.11. Transactions 07 — diálogo de estorno (frontend)
-
-- **Pronto quando:** os casos passam; depois, a verificação final da §4.
+| Passo | O que cuidar | Pronto quando |
+|-------|--------------|---------------|
+| 1. Auth 16 | Função no `public.py` do `auth`, sem `commit`; usa o usuário do `SecurityContext`; nunca registra a senha em log nem a devolve em erro (decisão 9); sem limite de tentativas (decisão 10) | Casos da spec (senha certa, errada, usuário de outra empresa, usuário inativo) e suíte do `auth` verdes |
+| 2. Inventory 09 | **Antes do deploy:** o usuário confere quantos insumos usam "Última compra" em produção (ADR-001 §4.2; o agente não acessa a produção); ordem de publicação com o frontend fechada na spec (o frontend atual envia `valuation_method`); migração `upgrade` → `downgrade -1` (pede confirmação) → `upgrade` no banco local, lendo antes o aprendizado do `alembic` no host ([`_shared/learn`](../../docs/_shared/learn/README.md)); notas de revisão nas Inventory 02, 03 e 04 (ADR-001 §5) | Casos passam, `alembic check` limpo, a rota de troca responde `404`, lista, resumo e detalhe valoram pelo custo médio |
+| 3. Inventory 10 | O histórico segue descrevendo trocas antigas de regra (registros imutáveis); notas de revisão nas Inventory 07 e 08 | Casos passam, `vue-tsc` e `lint` verdes, cadastro e detalhe conferidos no navegador |
+| 4. Transactions 01 | **Teste descartável antes da spec:** preenchimento das linhas antigas com o gatilho de `UPDATE` desligado numa transação (acordo §5); a migração confere soma = último `balance_after` por insumo e aborta se divergir (decisão 7.1); um teste falha se `DISABLE TRIGGER` aparecer em `backend/src/`; as escritas existentes (saldo inicial, troca de unidade base) passam a gravar `balance_after` e `actor_name`; lista, resumo e detalhe do estoque leem o saldo da última linha (o caso de nível em SQL × Python, `test_items_list.py` caso 22, segue verde) | Casos passam, inclusive o de consistência, e a suíte completa do backend está verde |
+| 5. Transactions 02 | Trava do insumo (`lock_item`) antes de ler saldo e custo; teste de concorrência real com `committed_company` (skill `tdd` §5.1); baixas gravam o custo médio do momento e não mudam a média; Entrada e Ajuste para acrescentar atualizam a média (decisões 21 e 23) | Casos passam, incluindo saldo insuficiente, insumo inativo, unidade de outra grandeza, isolamento entre empresas e concorrência |
+| 6. Transactions 03 | Período com data e hora com fuso; cards líquidos de estorno e sem ajustes (decisões 26 e 27); busca por código sem índice próprio (decisão 29, revisada: o `OR` com buscas "contém" impediria o uso; melhoria futura: `pg_trgm`) | Casos passam, incluindo `403` para o cozinheiro e isolamento entre empresas |
+| 7. Transactions 04 | **Teste descartável antes da spec:** índice único parcial em `reversal_of_id` sob dois estornos simultâneos; recálculo do custo médio pulando o lançamento estornado (o erro de digitação R$ 899 → volta a R$ 89,90 é caso de teste) | Casos passam, incluindo senha errada sem gravar nada, segundo estorno recusado e estoquista com `403` |
+| 8. UI-06 | **Teste descartável antes da spec:** calendário de período e combobox do `reka-ui` e a necessidade de declarar `@internationalized/date` (decisão 37; instalação já autorizada) | Casos passam, axe sem violações nas stories novas, `vue-tsc` e `lint` verdes |
+| 9. Transactions 05 | Troca a tela provisória da feature `movements` e põe `meta.roles` na rota (decisão 32) | Casos passam; página conferida no navegador com admin, estoquista e cozinheiro (sem acesso) |
+| 10. Transactions 06 | Depois de lançar, invalidar também `inventoryKeys.all` (o saldo do estoque mudou) | Casos passam; os quatro tipos conferidos no navegador, com prévia de saldo e aviso de preço |
+| 11. Transactions 07 | — | Casos passam; depois, a verificação final da §4 |
 
 ---
 

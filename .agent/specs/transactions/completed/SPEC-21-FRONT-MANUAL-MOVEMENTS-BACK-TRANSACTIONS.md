@@ -14,15 +14,9 @@ A tela de Movimentações do admin e do estoquista **volta à versão anterior �
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Gaveta "Nova movimentação" com os quatro tipos (§10.1); Saída, Perda e Ajuste sem campo de data (149).
-- Menu da linha com "Estornar" para Entrada, Saída, Perda e Ajuste sem origem (admin).
-- Aviso do semi-preparado com lote (`SEMI_LOT_MANUAL_NOT_ALLOWED`).
-- Saem: aba "Perdas declaradas" e seus componentes; `MyMovementsView` e a rota `/minhas-movimentacoes`; o `DeclaredLossHost` do `App.vue` (o diálogo de perda do app). Ficam `DeclaredLossFields`, `useLossItemSearch` e `toLossFeedback`, que o diálogo do aparelho usa.
+**Dentro:** gaveta "Nova movimentação" com os quatro tipos (§10.1), Saída, Perda e Ajuste sem campo de data (149); menu da linha com "Estornar" para Entrada, Saída, Perda e Ajuste sem origem (admin); aviso do semi-preparado com lote (`SEMI_LOT_MANUAL_NOT_ALLOWED`); saem a aba "Perdas declaradas" e seus componentes, `MyMovementsView` e a rota `/minhas-movimentacoes`, e o `DeclaredLossHost` do `App.vue` (o diálogo de perda do app); ficam `DeclaredLossFields`, `useLossItemSearch` e `toLossFeedback`, que o diálogo do aparelho usa.
 
-**Fora do escopo**
-- Perda do cozinheiro no aparelho: Operational 13. Movimentações do aparelho: saem na Operational 13.
-- Atalhos antigos `?novo=saida` e `?novo=ajuste` (Transactions 19): continuam recusados (D3).
+**Fora:** perda do cozinheiro no aparelho e Movimentações do aparelho (Operational 13); atalhos antigos `?novo=saida` e `?novo=ajuste` (Transactions 19), que continuam recusados (D3).
 
 ## 3. Arquivos afetados
 
@@ -45,24 +39,11 @@ A tela de Movimentações do admin e do estoquista **volta à versão anterior �
 
 ## 4. Inventário do Figma
 
-**Conferido em 2026-12-07 (§17).** Divergências com os frames antigos registradas. A rodada de design da série ADR-003 deve trazer: a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
+**Conferido em 2026-12-07 (§17).** A rodada de design da série ADR-003 deve trazer a gaveta com os quatro tipos sobre o J02 (Entrada com recebimento) e o `317-2` (Saída), e o J01 sem a aba "Perdas declaradas". Até lá, a referência é a tela do commit `5df7336^` com o J01 a J03. Os textos de tela abaixo são **propostos**, a confirmar na rodada.
 
 ## 5. Estrutura de arquivos
 
-```
-frontend/src/features/movements/
-├── components/MovementDrawer.vue          alterar: Entrada, Saída, Perda e Ajuste
-├── components/MovementActionsMenu.vue     alterar: "Estornar" nos quatro tipos
-├── composables/useMovementForm.ts         alterar: corpo por tipo
-├── composables/useCreateMovement.ts       alterar
-├── composables/useDeclaredLosses.ts       alterar: fica só toLossFeedback
-├── views/MovementsView.vue                alterar: sem abas
-├── views/MyMovementsView.vue              remover
-├── components/DeclaredLosses*, DeclaredLossActionsMenu, DeclaredLossDrawer,
-│   DeclaredLossDialog, DeclaredLossHost, CancelLossDialog   remover
-└── route.ts, service.ts, types.ts, constants.ts, utils.ts, fixtures.ts   alterar
-frontend/src/App.vue                       alterar: sai o DeclaredLossHost
-```
+Em `frontend/src/features/movements/`: alterar `components/MovementDrawer.vue` (Entrada, Saída, Perda e Ajuste), `components/MovementActionsMenu.vue` ("Estornar" nos quatro tipos), `composables/useMovementForm.ts` (corpo por tipo), `composables/useCreateMovement.ts`, `composables/useDeclaredLosses.ts` (fica só `toLossFeedback`), `views/MovementsView.vue` (sem abas), `route.ts`, `service.ts`, `types.ts`, `constants.ts`, `utils.ts`, `fixtures.ts`; remover `views/MyMovementsView.vue` e `components/DeclaredLosses*`, `DeclaredLossActionsMenu`, `DeclaredLossDrawer`, `DeclaredLossDialog`, `DeclaredLossHost`, `CancelLossDialog`; alterar `frontend/src/App.vue` (sai o `DeclaredLossHost`).
 
 ## 6. Rota e navegação
 
@@ -83,8 +64,7 @@ Um schema zod por tipo, espelhando os corpos da Inventory 40: Saída e Perda com
 
 ## 9. Dados
 
-- `movementsService.create(body)`: o mesmo `POST /inventory/movements`, com o corpo de cada tipo. Depois de gravar, invalida as chaves da lista e do resumo de movimentações (as de `constants.ts`), como a Entrada faz hoje.
-- `movementsService.reverse(id, body)`: sem mudança.
+- `movementsService.create(body)`: o mesmo `POST /inventory/movements`, com o corpo de cada tipo; depois de gravar, invalida as chaves da lista e do resumo (as de `constants.ts`), como a Entrada faz hoje. `movementsService.reverse(id, body)`: sem mudança.
 - Saem `declaredLossesService.list`, `declaredLossesService.summary` e `listMyMovements`, e as chaves de cache delas.
 
 ## 10. Componentes
@@ -149,21 +129,15 @@ Sem abas. Os selos dos tipos da Transactions 20 continuam; "Perda" cobre perda d
 
 ## 17. Registro da implementação (2026-12-07)
 
-**Feito:** a gaveta "Nova movimentação" com os quatro tipos (Entrada, Saída, Perda e Ajuste, com o sentido "Aumentar" ou "Diminuir" no Ajuste); a Entrada com a data do recebimento; o custo só na Entrada e no Ajuste para cima, com o preço vindo do custo médio quando existe; a recusa do semi com lote com o link "Ver lotes"; a lista sem abas, sem "Perdas declaradas" e sem "Minhas movimentações"; a rota `/minhas-movimentacoes` retirada e o menu do cozinheiro sem Movimentações.
+**Feito:** gaveta "Nova movimentação" com os quatro tipos (Ajuste com o sentido "Aumentar" ou "Diminuir"); Entrada com a data do recebimento; custo só na Entrada e no Ajuste para cima, com o preço vindo do custo médio quando existe; recusa do semi com lote com o link "Ver lotes"; lista sem abas, sem "Perdas declaradas" e sem "Minhas movimentações"; rota `/minhas-movimentacoes` retirada e menu do cozinheiro sem Movimentações.
 
 **Divergências e decisões do implementador (para revisão):**
-- Apagado `schemas/losses-filters.schema.ts` (e o teste). Não estava em "Arquivos afetados"; só a aba de perdas o usava. Registrado como arquivo de apoio.
-- Apagados da web: `CancelLossDialog`, `DeclaredLossActionsMenu`, `DeclaredLossDialog`, `DeclaredLossDrawer`, `DeclaredLossHost`, `DeclaredLossesFilters`, `DeclaredLossesSummaryCards`, `DeclaredLossesTab`, `DeclaredLossesTable`, `MyMovementsView` (com stories e teste), `useMyMovements`, `useDeclaredLossesFilters`. Ficaram para o aparelho (Operational 10): `DeclaredLossFields`, `useLossItemSearch`, `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeviceDeclaredLossHost`, `DeviceDeclaredLossDialog`, `useDeclaredLoss` (ponte) e `useDeclaredLosses`.
-- O `App.vue` deixou de montar o `DeclaredLossHost`; a ponte e o host do aparelho ficam.
+- Apagado `schemas/losses-filters.schema.ts` (e o teste): fora de "Arquivos afetados"; só a aba de perdas o usava (arquivo de apoio).
+- Apagados da web: `CancelLossDialog`, `DeclaredLossActionsMenu`, `DeclaredLossDialog`, `DeclaredLossDrawer`, `DeclaredLossHost`, `DeclaredLossesFilters`, `DeclaredLossesSummaryCards`, `DeclaredLossesTab`, `DeclaredLossesTable`, `MyMovementsView` (com stories e teste), `useMyMovements`, `useDeclaredLossesFilters`. Ficaram para o aparelho (Operational 10): `DeclaredLossFields`, `useLossItemSearch`, `MyMovementsTable`, `MyMovementBadge`, `MyMovementActionsMenu`, `DeviceDeclaredLossHost`, `DeviceDeclaredLossDialog`, `useDeclaredLoss` (ponte) e `useDeclaredLosses`. O `App.vue` deixou de montar o `DeclaredLossHost`.
 - Os textos de tela (título, subtítulo, avisos, botões "Registrar entrada / saída / perda / ajuste") são os **propostos** da §10, a confirmar na rodada de design.
-- **Conferência do Figma (2026-12-07, lida pelo `node-id`, sem edição no Figma):**
-  - **J03 (`1557-7347`, aprovado):** os nove rótulos de "Tipos novos" são os de `TYPE_BADGES` e `TYPE_FILTERS`; "Saída", "Perda" e "Ajuste" ficam só no histórico, como na lista; "Descarte" (filtro) traz as duas perdas. A mensagem de `RECEIVED_AT_IN_FUTURE` é a mesma. Divergência: o texto do cozinheiro ("As ações dele ficam em Minhas movimentações") segue da decisão 159 e não vale mais para a web (Transactions 21 tirou a tela da web).
-  - **J02 (`1557-7265`, aprovado em 2026-12-03):** a gaveta de Entrada é a mesma. O aviso "Saída, Perda e Ajuste saíram…" está superado pela decisão de 2026-12-06 (Q7A) e não foi usado.
-  - **J01 (`1557-6793`, aprovado em 2026-12-03):** tem as abas "Movimentações | Perdas declaradas", "Declarar perda" e "Nova Entrada". Superado por esta spec (§10.2, sem abas) e não usado.
-  - **`317-2` (Saída, frame antigo) e `317-1186` (lista antiga):** divergências que não foram adotadas. (a) O seletor de tipo do `317-2` tem cartões com descrição ("Consumo / Requisição", "Validade / Descarte", "Balanço de inventário"); a implementação usa o `BaseSegmentedControl` com o rótulo, que é o que a §10.1 pede (`5df7336^`). Recomendação: manter o seletor e levar os cartões à rodada de design. (b) O botão "Confirmar Saída de Estoque" do `317-2` não foi adotado: a implementação usa "Registrar saída", no mesmo padrão do "Registrar entrada" do J02. (c) "Responsável e destino" e "Observações adicionais" do `317-2` não foram conferidos campo a campo. (d) O `317-1186` é a lista antiga (cabeçalho "Histórico de Auditoria"); a §10.2 e a Transactions 10 já tiram esse cabeçalho.
-  - **Correção feita nesta conferência:** a mensagem de `?novo=saida` e `?novo=ajuste` dizia "Saída, Perda e Ajuste não existem mais", que deixou de ser verdade. Agora diz: "Este atalho não abre mais a gaveta. Use o botão "Nova movimentação"." O atalho continua recusado (D3). Também saiu da `constants.ts` o `KIND_CARDS`, que não tinha uso.
-- **Verificação no navegador não feita.** Sem Docker no ambiente, e o Postgres do sistema não respondia nesta sessão. A skill `verify` (fluxo ponta a ponta com API e contas de teste) fica para a rodada de verificação da série.
-- **Verificação no navegador não feita** (skill `verify`), inclusive a gaveta e a recusa do semi com lote.
+- **Conferência do Figma (2026-12-07, lida pelo `node-id`, sem edição no Figma):** **J03 (`1557-7347`, aprovado):** os nove rótulos de "Tipos novos" são os de `TYPE_BADGES` e `TYPE_FILTERS`; "Saída", "Perda" e "Ajuste" ficam só no histórico; "Descarte" (filtro) traz as duas perdas; a mensagem de `RECEIVED_AT_IN_FUTURE` é a mesma; divergência: o texto do cozinheiro ("As ações dele ficam em Minhas movimentações") segue da decisão 159 e não vale mais para a web. **J02 (`1557-7265`, aprovado em 2026-12-03):** a gaveta de Entrada é a mesma; o aviso "Saída, Perda e Ajuste saíram…" está superado pela decisão de 2026-12-06 (Q7A) e não foi usado. **J01 (`1557-6793`, aprovado em 2026-12-03):** tem as abas e "Declarar perda"; superado por esta spec (§10.2) e não usado. **`317-2` e `317-1186` (frames antigos), divergências não adotadas:** (a) o seletor de tipo do `317-2` tem cartões com descrição ("Consumo / Requisição", "Validade / Descarte", "Balanço de inventário"); a implementação usa o `BaseSegmentedControl` com o rótulo, como a §10.1 pede (`5df7336^`); recomendação: manter o seletor e levar os cartões à rodada de design; (b) o botão "Confirmar Saída de Estoque" não foi adotado: usa "Registrar saída", no padrão do "Registrar entrada" do J02; (c) "Responsável e destino" e "Observações adicionais" do `317-2` não foram conferidos campo a campo; (d) o `317-1186` é a lista antiga (cabeçalho "Histórico de Auditoria"); a §10.2 e a Transactions 10 já tiram esse cabeçalho.
+- **Correção feita nesta conferência:** a mensagem de `?novo=saida` e `?novo=ajuste` dizia "Saída, Perda e Ajuste não existem mais", que deixou de ser verdade; agora diz "Este atalho não abre mais a gaveta. Use o botão "Nova movimentação"." (o atalho segue recusado, D3). Saiu da `constants.ts` o `KIND_CARDS`, sem uso.
+- **Verificação no navegador não feita** (skill `verify`): sem Docker no ambiente, e o Postgres do sistema não respondia nesta sessão; inclui a gaveta e a recusa do semi com lote. Fica para a rodada de verificação da série.
 - Caso 05 (menu): o teste existente cobre "Estornar" para o admin; o caso do estoquista não foi acrescentado.
 
 **Testes:** `frontend/src/features/movements`: 28 arquivos e 181 testes verdes. Suíte completa do frontend (`CI=true npx vitest run --exclude "**/LabelReadingHost.test.ts"`): 335 arquivos e 2502 testes verdes. `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro. O `LabelReadingHost.test.ts` não foi rodado: trava neste ambiente (teste de `inventory`, não tocado por esta spec).
