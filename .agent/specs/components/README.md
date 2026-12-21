@@ -26,7 +26,7 @@ Specs dos componentes base do frontend (`frontend/src/shared/components/`), dos 
 
 ---
 
-### Série do `operational` (planejada)
+### Série do `operational`
 
 Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operational/ACORDO.md) revisado em 2026-11-13). Ordem da série inteira no [roteiro do `operational`](../operational/ROTEIRO-IMPLEMENTACAO.md).
 
@@ -36,9 +36,9 @@ Specs deste módulo na série do Modo Operacional ([acordo](../../docs/operation
 | UI 12 | [`SPEC-12-OPERATOR-PICKER-UI.md`](./completed/SPEC-12-OPERATOR-PICKER-UI.md) | Frontend | Concluída | `OperatorStrip` e `OperatorGrid` |
 | UI 13 | [`SPEC-13-DEVICE-LAYOUT-UI.md`](./completed/SPEC-13-DEVICE-LAYOUT-UI.md) | Frontend | Concluída | `DeviceLayout`, a casca do aparelho |
 
-### Série do `sales` (planejada)
+### Série do `sales`
 
-Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18, em backlog.
+Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/sales/ACORDO.md), [roteiro](../sales/ROTEIRO-IMPLEMENTACAO.md)). Escritas em 2026-11-18.
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
@@ -51,15 +51,6 @@ Specs deste módulo na série de Vendas e baixa de estoque ([acordo](../../docs/
 | UI 20 | [`SPEC-20-ALERT-FLOATING-UI.md`](./completed/SPEC-20-ALERT-FLOATING-UI.md) | Frontend | Concluída (2026-12-19) | `BaseAlert floating`: o aviso de conclusão flutua no rodapé e some sozinho, no lugar do cartão no topo |
 
 ## 2. Dependências e ordem de implementação
-
-```mermaid
-flowchart LR
-  UI01["UI-01 (concluída, rev. 6)"] --> UI02["UI-02<br/>Menu suspenso"]
-  UI01 --> UI03["UI-03<br/>Layout principal"]
-  UI02 --> UI03
-  S12["Auth: Specs 10 e 12<br/>login e sessão"] --> UI03
-  UI03 --> NAV01["NAV-01<br/>Rotas dos módulos"]
-```
 
 | Spec | Depende de | Por quê |
 |------|------------|---------|
@@ -101,7 +92,7 @@ flowchart LR
 
 Frames do Figma e SVGs versionados em [`../../docs/components/figma/`](../../docs/components/figma/) (links com `node-id` em `LINKS.md`). Telas públicas (login, cadastro) e o logotipo em [`../../docs/auth/figma/`](../../docs/auth/figma/).
 
-## 6. Ajustes da revisão (planejados)
+## 6. Ajustes da revisão
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|

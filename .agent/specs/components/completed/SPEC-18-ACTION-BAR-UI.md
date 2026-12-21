@@ -12,22 +12,13 @@
 
 ## 1. Objetivo
 
-Hoje o módulo de compras tem três barras com o mesmo desenho (cartão `sticky bottom-4`, botão destrutivo à esquerda, texto de estado no meio, ações à direita), cada uma copiada à mão. As outras telas com botões no fim da página usam um `<footer>` solto que some da vista quando a página é mais alta que a tela.
-
-Esta spec cria **um componente só**, `BaseActionBar`, e o aplica ao módulo de compras. As telas dos outros módulos migram nas specs deles, depois desta.
+O módulo de compras tem três barras com o mesmo desenho (cartão `sticky bottom-4`, botão destrutivo à esquerda, texto de estado no meio, ações à direita), cada uma copiada à mão; as outras telas com botões no fim usam um `<footer>` solto que some da vista quando a página é mais alta que a tela. Esta spec cria **um componente só**, `BaseActionBar`, e o aplica ao módulo de compras; as telas dos outros módulos migram nas specs deles.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `BaseActionBar` em `shared/components`, com testes, story e linha no README da pasta.
-- As três barras de compras passam a ser montadas sobre ele, sem mudar props, eventos nem textos.
-- Novo fornecedor (`SupplierCreateForm`) e Recebimento da compra (`PurchaseActionsBar`) passam a usar a barra flutuante.
+**Dentro:** `BaseActionBar` em `shared/components`, com testes, story e linha no README da pasta; as três barras de compras montadas sobre ele, sem mudar props, eventos nem textos; Novo fornecedor (`SupplierCreateForm`) e Recebimento da compra (`PurchaseActionsBar`) passam a usar a barra flutuante.
 
-**Fora do escopo**
-- Telas de Estoque, Fichas técnicas, Produção e Contagem: specs próprias (Inventory 57, Tech-spec 22, Production 25, Stock-Count 40 e 41).
-- Importações (insumos, fichas, movimentações), Trocar unidade base, Equipe, Vendas e Meu PIN: ficam como estão, por decisão do usuário.
-- Login, cadastro, troca de senha e diálogos: têm layout próprio.
-- O editor de entrega dentro do recebimento (`DeliveryLinesEditor`): é inline numa seção.
+**Fora:** telas de Estoque, Fichas técnicas, Produção e Contagem (Inventory 57, Tech-spec 22, Production 25, Stock-Count 40 e 41); Importações (insumos, fichas, movimentações), Trocar unidade base, Equipe, Vendas e Meu PIN (ficam como estão, decisão do usuário); Login, cadastro, troca de senha e diálogos (layout próprio); o editor de entrega dentro do recebimento (`DeliveryLinesEditor`, inline numa seção).
 
 ## 3. Arquivos afetados
 
@@ -39,7 +30,7 @@ Esta spec cria **um componente só**, `BaseActionBar`, e o aplica ao módulo de 
 | `frontend/src/features/purchasing/components/PurchaseListFormBar.vue` | alterar | Idem; mantém `data-part="form-bar"` |
 | `frontend/src/features/purchasing/components/SupplierSaveBar.vue` | alterar | Idem |
 | `frontend/src/features/purchasing/components/SupplierCreateForm.vue` | alterar | O `BaseCard` de botões vira `BaseActionBar` |
-| `frontend/src/features/purchasing/components/PurchaseActionsBar.vue` | alterar | Usa `BaseActionBar` (flutuante, ver D6); mantém `data-part="actions-bar"` e o aviso de cancelamento bloqueado |
+| `frontend/src/features/purchasing/components/PurchaseActionsBar.vue` | alterar | Usa `BaseActionBar` (flutuante, D6); mantém `data-part="actions-bar"` e o aviso de cancelamento bloqueado |
 | `.agent/specs/purchasing/completed/SPEC-09-*.md` | alterar | Revisão na D1 ("barra no fim, não fixa") |
 | Testes das cinco barras e das telas que as montam | alterar | Só se um seletor depender da classe do cartão |
 
@@ -47,46 +38,35 @@ Esta spec cria **um componente só**, `BaseActionBar`, e o aplica ao módulo de 
 
 ### 6.1. `BaseActionBar`
 
-```vue
-<BaseActionBar label="Ações da compra">
-  <template #start><BaseButton variant="ghost" size="sm">Descartar</BaseButton></template>
-  <template #status>Alterações não salvas</template>
-  <template #end>
-    <BaseButton variant="secondary" size="sm">Salvar rascunho</BaseButton>
-    <BaseButton size="sm">Fazer compra</BaseButton>
-  </template>
-</BaseActionBar>
-```
+Uso: `<BaseActionBar label="Ações da compra">` com `#start` (`BaseButton ghost sm` "Descartar"), `#status` ("Alterações não salvas") e `#end` (`BaseButton secondary sm` "Salvar rascunho" e `BaseButton sm` "Fazer compra").
 
 | Prop | Padrão | Efeito |
 |------|--------|--------|
-| `sticky` | `true` | `sticky bottom-4 z-10`. `false` deixa o cartão no fluxo, no fim do conteúdo |
+| `sticky` | `true` | `sticky bottom-4 z-10`; `false` deixa o cartão no fluxo, no fim do conteúdo |
 | `label` | — | Com valor, a raiz vira `role="group"` com `aria-label`; sem valor, nenhum papel |
 
 | Espaço | Conteúdo |
 |--------|----------|
 | `start` | Ação destrutiva ou de saída (Descartar, Excluir, Cancelar, Voltar) |
-| `status` | Texto curto de estado; vive num `<p aria-live="polite">`, que só existe se o espaço for usado |
+| `status` | Texto curto de estado, num `<p aria-live="polite">` que só existe se o espaço for usado |
 | `end` | Ações de avanço, a secundária antes da primária |
 
-Visual (o das barras de hoje): `rounded-2xl border border-border/90 bg-surface p-4 shadow-popover`. Interior em coluna até 640 px e em linha a partir daí (`sm:flex-row sm:items-center sm:justify-between`). O `end` é `flex-col-reverse` no celular, para a ação primária ficar em cima, e `sm:flex-row` no desktop; sempre `sm:ml-auto`, para ficar à direita mesmo sem `start`. Os filhos diretos de `start` e `end` ocupam a largura toda no celular (`max-sm:*:w-full`). Atributos extras (`data-part`, `class`) caem na raiz.
-
-O `BaseCard` não corta conteúdo (`overflow`), então o `sticky` funciona dentro de telas que hoje envolvem o formulário num cartão. A barra deve ser filha direta do bloco que cresce com o conteúdo.
+Visual (o das barras de hoje): `rounded-2xl border border-border/90 bg-surface p-4 shadow-popover`. Interior em coluna até 640 px e em linha a partir daí (`sm:flex-row sm:items-center sm:justify-between`). O `end` é `flex-col-reverse` no celular (primária em cima) e `sm:flex-row` no desktop, sempre `sm:ml-auto` (à direita mesmo sem `start`). Os filhos diretos de `start` e `end` ocupam a largura toda no celular (`max-sm:*:w-full`). Atributos extras (`data-part`, `class`) caem na raiz. O `BaseCard` não corta conteúdo (`overflow`), então o `sticky` funciona dentro de telas que envolvem o formulário num cartão; a barra deve ser filha direta do bloco que cresce com o conteúdo.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Um componente com três espaços (`start`, `status`, `end`), sem props de botão | As três barras diferem só no conteúdo; botões com ícone, `loading` e tooltip continuam do `BaseButton` |
-| D2 | `sticky bottom-4`, não `fixed` | É o que as barras de compras já fazem: a barra acompanha o fim do conteúdo e só gruda na janela enquanto a página é mais alta. Sem espaço extra reservado no fim |
+| D1 | Um componente com três espaços (`start`, `status`, `end`), sem props de botão | As três barras diferem só no conteúdo; ícone, `loading` e tooltip continuam do `BaseButton` |
+| D2 | `sticky bottom-4`, não `fixed` | É o que as barras de compras já fazem: acompanha o fim do conteúdo e só gruda na janela enquanto a página é mais alta; sem espaço extra no fim |
 | D3 | `sticky` é prop (`true` por padrão) | Mantém a saída para uma tela que peça a barra no fluxo |
 | D4 | `end` sempre à direita, com `start` ausente | `PurchaseListFormBar` usava um `<span>` escondido para isso |
 | D5 | Sem mudar props nem eventos das barras de compras | Os testes das views continuam valendo |
-| D6 | **Recomendado:** Recebimento da compra e Novo fornecedor também flutuam | O pedido é "todas as telas com botões no fim". A Purchasing 09 D1 fixou "não fixa" só para diferenciar do rascunho; vira Revisão na spec 09 |
+| D6 | **Recomendado:** Recebimento da compra e Novo fornecedor também flutuam | O pedido é "todas as telas com botões no fim"; a Purchasing 09 D1 fixou "não fixa" só para diferenciar do rascunho; vira Revisão na spec 09 |
 
 ## 8. Ajustes em outras specs
 
-- Purchasing 09: nota de revisão na D1 (barra flutuante, 2026-12-19).
+Purchasing 09: nota de revisão na D1 (barra flutuante, 2026-12-19).
 
 ## 9. Critérios de aceite
 
