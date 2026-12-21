@@ -92,7 +92,7 @@ Reaproveitado: `requireAdmin`, `constants.ts`, `GroupOptionOut`, `useGroupOption
 | `OCCURRENCE_BLOCKED_BY_OPEN` (409) | iniciar | "Conclua ou cancele a contagem {código} antes de iniciar outra desta rotina." |
 | `OCCURRENCE_INVALID_DATE`, `OCCURRENCE_ALREADY_STARTED`, `OCCURRENCE_CANCELLED` (422/409) | iniciar, cancelar o dia | "Esta data não pode ser iniciada.", "Este dia já foi iniciado e não pode ser cancelado.", "Este dia foi cancelado." e a tela recarrega a rotina |
 | `ROUTINE_NO_ACTIVE_GROUPS` (422, sem campo) | iniciar | "A rotina não tem grupo ativo. Revise a rotina." |
-| `RESPONSIBLE_INVALID` (422, `responsible_id`) | iniciar, avulsa | "O responsável padrão foi desativado. Escolha outro." (diálogo de início, §9.6) e, na avulsa, "Escolha um responsável ativo (administrador ou estoquista)." |
+| `RESPONSIBLE_INVALID` (422, `responsible_id`) | iniciar, avulsa | "O responsável padrão foi desativado. Escolha outro." (no diálogo de início, §9.3) e, na avulsa, "Escolha um responsável ativo (administrador ou estoquista)." |
 | `SELECTION_EMPTY`, `SELECTION_TOO_LARGE`, `SELECTION_INVALID` (422) | avulsa | "Nenhum insumo ativo na seleção. Escolha outro grupo, categoria ou item.", "A seleção passa de 1.000 insumos. Divida em mais de uma contagem.", "Algum item da seleção não existe ou está inativo." |
 | `EXECUTION_ACTION_FORBIDDEN` (403) | avulsa | "Você não pode fazer esta ação." (não deve ocorrer: campos do estoquista já travados) |
 | Rede ou 5xx | qualquer | O estado de erro do frame ou o bloco "Erro ao salvar" |
