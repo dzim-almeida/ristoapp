@@ -93,7 +93,7 @@ Mudanças no estoque (`/api/v1/inventory`): acordo §4.1.
 
 - [Acordo](../../docs/tech-spec/ACORDO.md): decisões 1 a 38, endpoints e erros (§4), mapeamento (§5), pendências (§6), fora do escopo (§7).
 - [Documento do módulo](../../docs/tech-spec/README.md).
-- PDF de contexto: [`docs/tech-spec/RistoApp — Fase 2 Módulo de Fichas Técnicas.pdf`](../../docs/tech-spec/RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf).
+- PDF de contexto "RistoApp — Fase 2 Módulo de Fichas Técnicas" (removido do repositório; as decisões estão no acordo).
 - Figma: [`docs/tech-spec/figma/LINKS.md`](../../docs/tech-spec/figma/LINKS.md).
 
 ## 5. Ajustes da revisão (planejados)

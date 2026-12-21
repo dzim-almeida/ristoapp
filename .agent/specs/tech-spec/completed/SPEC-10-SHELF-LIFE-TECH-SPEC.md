@@ -8,57 +8,45 @@
 | Bloqueia     | Production 07, Tech-spec 11 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 39, 52, 53, 55, 56, 90; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 2; preview `Ficha Técnica - Validade (Light).svg` |
 
----
+> **Revisão 1 (2026-11-05), implementação:** (1) `CreateSubRecipeRequest.shelf_lives` é opcional no schema para a ausência responder `422 SHELF_LIFE_REQUIRED` (caso 2); lista vazia continua `VALIDATION_ERROR` (caso 3). (2) A recusa de edição sem validade é conferida antes de qualquer escrita do `update_recipe`. (3) O `public.py` exporta também `conservation_mode_usage` (o `main.py` a registra no `inventory`). (4) `has_shelf_life` sai de uma consulta por página (`has_shelf_life` em `services/shelf_lives.py`). Fora da lista: `tests/modules/recipes/test_recipes_list.py` (`FIELDS` com `has_shelf_life`), `tests/modules/inventory/conftest.py` (`purge_company` apaga os modos), `ingredients` com o modo dos corpos, `tests/modules/production/conftest.py` (importa `make_conservation_mode`, usado pelo `make_recipe`).
 
-> **Revisão 1 (2026-11-05) — implementação:** (1) `CreateSubRecipeRequest.shelf_lives` é opcional no schema para a ausência responder `422 SHELF_LIFE_REQUIRED` (caso 2); lista vazia continua `VALIDATION_ERROR` (caso 3). (2) A recusa de edição sem validade é conferida antes de qualquer escrita do `update_recipe`. (3) O `public.py` exporta também `conservation_mode_usage` (o `main.py` a registra no `inventory`). (4) `has_shelf_life` sai de uma consulta por página (`has_shelf_life` em `services/shelf_lives.py`). Fora da lista: `tests/modules/recipes/test_recipes_list.py` (`FIELDS` com `has_shelf_life`), `tests/modules/inventory/conftest.py` (`purge_company` apaga os modos), `ingredients` com o modo dos corpos, `tests/modules/production/conftest.py` (importa `make_conservation_mode`, usado pelo `make_recipe`).
+---
 
 ## 1. Objetivo
 
-Dar à sub-receita o bloco **Validade**: um ou mais modos de conservação, cada um com o seu prazo (decisão 53), e:
-
-1. exigir pelo menos um modo em sub-receita nova ou editada (decisão 56);
-2. recusar prazo acima do teto do modo (decisão 52);
-3. marcar na lista as sub-receitas antigas sem validade (`has_shelf_life`);
-4. entregar os prazos à OP pelo `recipes/public.py`;
-5. informar ao `inventory` o uso dos modos, para a contagem e a recusa de teto (Inventory 16 §6.6).
+Dar à sub-receita o bloco **Validade**: um ou mais modos de conservação, cada um com o seu prazo (decisão 53), e: (1) exigir pelo menos um modo em sub-receita nova ou editada (decisão 56); (2) recusar prazo acima do teto do modo (decisão 52); (3) marcar na lista as sub-receitas antigas sem validade (`has_shelf_life`); (4) entregar os prazos à OP pelo `recipes/public.py`; (5) informar ao `inventory` o uso dos modos, para a contagem e a recusa de teto (Inventory 16 §6.6).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela `recipe_shelf_lives`, model, migração, schemas de entrada e saída, validação, contrato público.
-- `POST /recipes` e `PATCH /recipes/{recipe_id}` com `shelf_lives`; `RecipeOut.shelf_lives`; `RecipeListOut.has_shelf_life`.
-- Registro da consulta de uso dos modos no `inventory` (`register_usage_check`).
+**Dentro:** tabela `recipe_shelf_lives`, model, migração, schemas de entrada e saída, validação, contrato público; `POST /recipes` e `PATCH /recipes/{recipe_id}` com `shelf_lives`; `RecipeOut.shelf_lives`; `RecipeListOut.has_shelf_life`; registro da consulta de uso dos modos no `inventory` (`register_usage_check`).
 
-**Fora do escopo**
-- Bloqueio da abertura da OP: Production 07.
-- Tela: Tech-spec 11.
-- Prato final: não tem validade (só sub-receita gera lote; decisão 43).
+**Fora:** bloqueio da abertura da OP (Production 07); tela (Tech-spec 11); prato final (não tem validade, só sub-receita gera lote; decisão 43).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/recipes/database/model.py` | alterar | `RecipeShelfLife` e o relacionamento em `Recipe` (§6.1) |
-| `backend/alembic/versions/<rev>_recipes_create_recipe_shelf_lives.py` | criar | Tabela e constraints (§6.2) |
-| `backend/src/modules/recipes/constants.py` | alterar | `SHELF_LIVES_PER_RECIPE_MAX = 10` (o limite de modos ativos da empresa) |
-| `backend/src/modules/recipes/schemas/recipes.py` | alterar | `ShelfLifeLineRequest`, `ShelfLifeLineOut`; campos novos (§5) |
-| `backend/src/modules/recipes/services/shelf_lives.py` | criar | Validação, gravação e leitura dos prazos; consulta de uso (§6.3, §6.5) |
-| `backend/src/modules/recipes/services/recipes.py` | alterar | `create_recipe` e `update_recipe` chamam a validação; `get_recipe_out` lê os prazos |
-| `backend/src/modules/recipes/services/listing.py` | alterar | `has_shelf_life` na lista |
-| `backend/src/modules/recipes/services/production_recipes.py` | alterar | `ProductionRecipe.shelf_lives` (§6.4) |
-| `backend/src/modules/recipes/public.py` | alterar | Reexporta `ProductionShelfLife` |
-| `backend/src/modules/recipes/errors.py` | alterar | Fábricas da §4.2 |
-| `backend/src/main.py` | alterar | Na inicialização, `inventory_public.register_usage_check(recipes_public.conservation_mode_usage)` (§6.5) |
-| `backend/tests/test_architecture.py` | alterar | `RECIPES_PUBLIC_API` com os nomes novos |
-| `backend/tests/modules/recipes/conftest.py` | alterar | `sauce_body` com `shelf_lives`; `make_recipe` de sub-receita grava um prazo padrão (`with_shelf_life=True`) |
-| `backend/tests/modules/recipes/test_recipe_shelf_lives.py` | criar | Casos 01 a 20 |
-| `backend/tests/modules/recipes/test_recipes_public_contract.py` | alterar | Casos 21 e 22 |
+| `src/modules/recipes/database/model.py` | alterar | `RecipeShelfLife` e o relacionamento em `Recipe` (§6.1) |
+| `alembic/versions/<rev>_recipes_create_recipe_shelf_lives.py` | criar | Tabela e constraints (§6.2) |
+| `src/modules/recipes/constants.py` | alterar | `SHELF_LIVES_PER_RECIPE_MAX = 10` (o limite de modos ativos da empresa) |
+| `src/modules/recipes/schemas/recipes.py` | alterar | `ShelfLifeLineRequest`, `ShelfLifeLineOut`; campos novos (§5) |
+| `src/modules/recipes/services/shelf_lives.py` | criar | Validação, gravação e leitura dos prazos; consulta de uso (§6.3, §6.5) |
+| `src/modules/recipes/services/recipes.py` | alterar | `create_recipe` e `update_recipe` chamam a validação; `get_recipe_out` lê os prazos |
+| `src/modules/recipes/services/listing.py` | alterar | `has_shelf_life` na lista |
+| `src/modules/recipes/services/production_recipes.py` | alterar | `ProductionRecipe.shelf_lives` (§6.4) |
+| `src/modules/recipes/public.py` | alterar | Reexporta `ProductionShelfLife` |
+| `src/modules/recipes/errors.py` | alterar | Fábricas da §4.2 |
+| `src/main.py` | alterar | Na inicialização, `inventory_public.register_usage_check(recipes_public.conservation_mode_usage)` (§6.5) |
+| `tests/test_architecture.py` | alterar | `RECIPES_PUBLIC_API` com os nomes novos |
+| `tests/modules/recipes/conftest.py` | alterar | `sauce_body` com `shelf_lives`; `make_recipe` de sub-receita grava um prazo padrão (`with_shelf_life=True`) |
+| `tests/modules/recipes/test_recipe_shelf_lives.py` | criar | Casos 01 a 20 |
+| `tests/modules/recipes/test_recipes_public_contract.py` | alterar | Casos 21 e 22 |
 
-Conferido no código:
-- `CreateSubRecipeRequest` e `UpdateRecipeRequest` (`schemas/recipes.py`) têm `extra="forbid"`; `UpdateRecipeRequest` troca listas inteiras (`items`, `steps`) e o campo novo segue igual (D2).
-- `update_recipe` já recusa campos do outro tipo com `FINAL_DISH_ONLY` e `SUB_RECIPE_ONLY`: `shelf_lives` entra em `SUB_RECIPE_ONLY`.
-- O `recipes` já tem chave estrangeira para tabela do `inventory` (`inventory_item_id`), então `conservation_mode_id` com FK para `conservation_modes` segue o mesmo padrão.
-- **Testes que mudam:** `sauce_body` (`conftest.py`) monta o corpo de sub-receita usado em `test_recipes_create.py` (7 usos) e pelo `created_sauce`; ganha `shelf_lives`. Os testes de edição de sub-receita (`test_recipes_update.py`, 17 usos; `test_recipes_concurrency.py`, 4) usam `created_sauce` ou `make_recipe`: com o prazo padrão no `make_recipe`, nenhum caso precisa mudar de expectativa. `test_recipes_status.py` não muda: trocar o status não é edição (D3).
+Conferido: `CreateSubRecipeRequest` e `UpdateRecipeRequest` têm `extra="forbid"`; `UpdateRecipeRequest` troca listas inteiras (`items`, `steps`) e o campo novo segue igual (D2); `update_recipe` já recusa campos do outro tipo com `FINAL_DISH_ONLY` e `SUB_RECIPE_ONLY` (`shelf_lives` entra em `SUB_RECIPE_ONLY`); o `recipes` já tem FK para tabela do `inventory` (`inventory_item_id`), então `conservation_mode_id` com FK para `conservation_modes` segue o padrão.
+
+**Testes que mudam:** `sauce_body` monta o corpo de sub-receita de `test_recipes_create.py` (7 usos) e do `created_sauce`, e ganha `shelf_lives`. Os testes de edição de sub-receita (`test_recipes_update.py`, 17 usos; `test_recipes_concurrency.py`, 4) usam `created_sauce` ou `make_recipe`: com o prazo padrão no `make_recipe`, nenhum caso muda de expectativa. `test_recipes_status.py` não muda (trocar o status não é edição, D3).
 
 ## 4. Contrato da API
 
@@ -70,12 +58,12 @@ Prefixo `/api/v1/recipes`. Escrita: admin e estoquista (`RecipeWriterContext`); 
 |------|---------|
 | `POST /recipes` (sub-receita) | `shelf_lives` obrigatório, 1 a 10 linhas |
 | `POST /recipes` (prato final) | `shelf_lives` recusado como campo desconhecido |
-| `PATCH /recipes/{recipe_id}` (sub-receita) | `shelf_lives` opcional; substitui a lista inteira. Se a ficha **não tem** validade e o corpo não manda `shelf_lives` → `422 SHELF_LIFE_REQUIRED` (decisão 56) |
+| `PATCH /recipes/{recipe_id}` (sub-receita) | `shelf_lives` opcional; substitui a lista inteira. Ficha que **não tem** validade e corpo sem `shelf_lives` → `422 SHELF_LIFE_REQUIRED` (decisão 56) |
 | `PATCH /recipes/{recipe_id}/status` | Sem mudança: ativar e inativar não exigem validade (D3) |
 | `GET /recipes/{recipe_id}` | `RecipeOut.shelf_lives` (lista vazia no prato final e na sub-receita antiga) |
 | `GET /recipes` | `RecipeListOut.has_shelf_life` (`null` no prato final) |
 
-Regras de cada linha: modo da empresa, **ativo** ao entrar na ficha (um modo que já estava na ficha e foi inativado pode continuar), sem repetir modo, prazo de 1 hora a 365 dias, prazo ≤ teto do modo. A ordem das linhas é a ordem enviada; a primeira é o padrão na conclusão (decisão 53).
+Regras de cada linha: modo da empresa, **ativo** ao entrar na ficha (modo que já estava na ficha e foi inativado pode continuar), sem repetir modo, prazo de 1 hora a 365 dias, prazo ≤ teto do modo. A ordem das linhas é a enviada; a primeira é o padrão na conclusão (decisão 53).
 
 ### 4.2. Erros
 
@@ -87,115 +75,36 @@ Regras de cada linha: modo da empresa, **ativo** ao entrar na ficha (um modo que
 | `CONSERVATION_MODE_INACTIVE` | 422 | `shelf_lives.{i}.conservation_mode_id` | "Este modo de conservação está inativo." |
 | `DUPLICATE_CONSERVATION_MODE` | 422 | `shelf_lives.{i}.conservation_mode_id` | "Este modo já está na ficha." |
 
-O modo inexistente no corpo é `422` com campo (é um valor do formulário), como as linhas de composição tratam insumos.
+Modo inexistente no corpo é `422` com campo (valor do formulário), como as linhas de composição tratam insumos.
 
 ## 5. Schemas
 
-```python
-class ShelfLifeLineRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    conservation_mode_id: uuid.UUID
-    value: Annotated[int, Field(ge=1)]
-    unit: ShelfLifeUnit  # "hours" · "days" (inventory public)
-
-
-ShelfLives = Annotated[list[ShelfLifeLineRequest], Field(min_length=1, max_length=SHELF_LIVES_PER_RECIPE_MAX)]
-
-
-class CreateSubRecipeRequest(BaseModel):
-    ...  # unchanged fields
-    shelf_lives: ShelfLives
-
-
-class UpdateRecipeRequest(BaseModel):
-    ...  # unchanged fields
-    shelf_lives: ShelfLives | None = None  # whole list; sub-recipe only
-
-
-class ShelfLifeLineOut(BaseModel):
-    conservation_mode_id: uuid.UUID
-    name: str  # current name of the mode
-    temperature_range: str
-    is_active: bool  # the mode may have been inactivated after
-    shelf_life: ShelfLifeOut  # value, unit, hours
-    max_shelf_life: ShelfLifeOut | None  # ceiling of the mode now ("Teto do modo")
-
-
-class RecipeOut(BaseModel):
-    ...  # unchanged fields
-    shelf_lives: list[ShelfLifeLineOut]  # by position; the first is the default at completion
-
-
-class RecipeListOut(BaseModel):
-    ...  # unchanged fields
-    has_shelf_life: bool | None  # null for a final dish; false shows "Sem validade"
-```
+- `ShelfLifeLineRequest` (`extra="forbid"`): `conservation_mode_id` (UUID), `value` (int ≥ 1), `unit` (`ShelfLifeUnit`: `hours` · `days`, do `inventory/public`).
+- `ShelfLives` = lista de `ShelfLifeLineRequest` com 1 a `SHELF_LIVES_PER_RECIPE_MAX` itens. `CreateSubRecipeRequest.shelf_lives: ShelfLives`; `UpdateRecipeRequest.shelf_lives: ShelfLives | None = None` (lista inteira; só sub-receita).
+- `ShelfLifeLineOut`: `conservation_mode_id`, `name` (nome atual do modo), `temperature_range`, `is_active` (o modo pode ter sido inativado depois), `shelf_life` (`ShelfLifeOut`: valor, unidade, horas), `max_shelf_life` (`ShelfLifeOut | None`, teto atual do modo, "Teto do modo").
+- `RecipeOut.shelf_lives: list[ShelfLifeLineOut]` (por posição; a primeira é o padrão na conclusão). `RecipeListOut.has_shelf_life: bool | None` (`null` no prato final; `false` mostra "Sem validade").
 
 ## 6. Especificação técnica
 
-### 6.1. Model
-
-```python
-class RecipeShelfLife(UUIDPrimaryKeyMixin, TenantMixin, Base):
-    """How long a sub-recipe lasts in one conservation mode (production decision 53)."""
-
-    __tablename__ = "recipe_shelf_lives"
-    __table_args__ = (
-        UniqueConstraint("recipe_id", "conservation_mode_id", name="uq_recipe_shelf_lives_mode"),
-        UniqueConstraint("recipe_id", "position", name="uq_recipe_shelf_lives_position"),
-        CheckConstraint("shelf_life_hours BETWEEN 1 AND 8760", name="hours_valid"),
-    )
-
-    recipe_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
-    conservation_mode_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("conservation_modes.id", ondelete="RESTRICT"), nullable=False, index=True
-    )
-    position: Mapped[int] = mapped_column(Integer, nullable=False)
-    shelf_life_hours: Mapped[int] = mapped_column(Integer, nullable=False)
-```
-
-### 6.2. Migração
-
-Cria a tabela. Nenhuma ficha existente ganha linhas: as antigas ficam "Sem validade" (decisão 56). Validar `upgrade` → `downgrade -1` → `upgrade` e `alembic check`.
-
-### 6.3. Validação
-
-`validate_shelf_lives(session, ctx, lines, current_mode_ids)`: busca os modos por `inventory_public.get_conservation_modes`; confere existência, atividade (exceto os de `current_mode_ids`), repetição, limite de 365 dias e teto, com erros na ordem das linhas. Grava substituindo a lista inteira, com a ficha travada (`_get_locked`), na mesma transação da criação ou edição.
-
-### 6.4. Contrato para a OP
-
-```python
-@dataclass(frozen=True, slots=True)
-class ProductionShelfLife:
-    conservation_mode_id: uuid.UUID
-    name: str
-    temperature_range: str
-    hours: int
-
-
-@dataclass(frozen=True, slots=True)
-class ProductionRecipe:
-    ...  # unchanged fields
-    shelf_lives: list[ProductionShelfLife]  # by position; empty = without shelf life (decision 56)
-```
-
-### 6.5. Uso dos modos
-
-`conservation_mode_usage(session, ctx, mode_id, proposed_max_hours)` conta as fichas da empresa com o modo e lista as que têm prazo acima de `proposed_max_hours`. O `main.py` registra a função no `inventory` ao montar a aplicação; o `recipes` continua importando só o `inventory/public.py`.
+- **6.1. Model `RecipeShelfLife`** (`UUIDPrimaryKeyMixin, TenantMixin, Base`; `recipe_shelf_lives`; quanto tempo a sub-receita dura em um modo, decisão 53 do `production`): `recipe_id` (FK `recipes.id` `CASCADE`, índice), `conservation_mode_id` (FK `conservation_modes.id` `RESTRICT`, índice), `position` (Integer), `shelf_life_hours` (Integer). Únicas `uq_recipe_shelf_lives_mode` (`recipe_id`, `conservation_mode_id`) e `uq_recipe_shelf_lives_position` (`recipe_id`, `position`); check `hours_valid` (`shelf_life_hours BETWEEN 1 AND 8760`).
+- **6.2. Migração:** cria a tabela; nenhuma ficha existente ganha linhas (as antigas ficam "Sem validade", decisão 56). Validar `upgrade` → `downgrade -1` → `upgrade` e `alembic check`.
+- **6.3. Validação:** `validate_shelf_lives(session, ctx, lines, current_mode_ids)` busca os modos por `inventory_public.get_conservation_modes` e confere existência, atividade (exceto os de `current_mode_ids`), repetição, limite de 365 dias e teto, com erros na ordem das linhas. Grava substituindo a lista inteira, com a ficha travada (`_get_locked`), na transação da criação ou edição.
+- **6.4. Contrato para a OP:** `ProductionShelfLife` (`frozen`, `slots`): `conservation_mode_id`, `name`, `temperature_range`, `hours`. `ProductionRecipe.shelf_lives: list[ProductionShelfLife]` (por posição; vazia = sem validade, decisão 56).
+- **6.5. Uso dos modos:** `conservation_mode_usage(session, ctx, mode_id, proposed_max_hours)` conta as fichas da empresa com o modo e lista as que têm prazo acima de `proposed_max_hours`. O `main.py` a registra no `inventory` ao montar a aplicação; o `recipes` segue importando só o `inventory/public.py`.
 
 ## 7. Decisões desta spec
 
 | # | Decisão |
 |---|---------|
-| D1 | Prazo em horas, como a Inventory 16 D1; a saída usa o mesmo `ShelfLifeOut`. |
-| D2 | `shelf_lives` substitui a lista inteira, como `items` e `steps`. |
-| D3 | Ativar ou inativar não é edição: não exige validade (inativar uma ficha antiga precisa funcionar). |
-| D4 | Modo inativo pode continuar numa ficha que já o tinha; só não entra em ficha nova ou em linha nova. |
+| D1 | Prazo em horas, como a Inventory 16 D1; a saída usa o mesmo `ShelfLifeOut` |
+| D2 | `shelf_lives` substitui a lista inteira, como `items` e `steps` |
+| D3 | Ativar ou inativar não é edição: não exige validade (inativar uma ficha antiga precisa funcionar) |
+| D4 | Modo inativo pode continuar numa ficha que já o tinha; só não entra em ficha nova ou linha nova |
 
 ## 8. Ajustes em outras specs
 
-- Tech-spec 09: nota de revisão — `ProductionRecipe` ganha `shelf_lives`.
+- Tech-spec 09: nota de revisão (`ProductionRecipe` ganha `shelf_lives`).
+
 
 ## 9. Critérios de aceite
 
