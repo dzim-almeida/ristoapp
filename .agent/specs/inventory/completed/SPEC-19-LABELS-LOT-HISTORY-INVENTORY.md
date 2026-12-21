@@ -40,18 +40,20 @@ Entregar à tela tudo o que a etiqueta e a página do lote precisam:
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `StockLotLabelPrint` (§6.1) |
-| `backend/alembic/versions/<rev>_inventory_create_lot_label_prints.py` | criar | Tabela e índice |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `label_prints_summary`, `add_label_prints`, `lot_movements` (com saldo corrido), `lot_inputs` |
-| `backend/src/modules/inventory/services/labels.py` | criar | Dados, bloqueios e registro (§6.2, §6.3) |
-| `backend/src/modules/inventory/services/lots.py` | alterar | Histórico e origem (§6.4, §6.5) |
-| `backend/src/modules/inventory/schemas/labels.py` | criar | Schemas da §5 |
-| `backend/src/modules/inventory/routers/lots.py` | alterar | Rotas da §4 |
-| `backend/src/modules/inventory/errors.py` | alterar | `portion_not_printable` |
-| `backend/tests/modules/inventory/test_lot_labels.py` | criar | Casos 01 a 14 |
-| `backend/tests/modules/inventory/test_lot_history.py` | criar | Casos 15 a 22 |
+| `src/modules/inventory/database/model.py` | alterar | `StockLotLabelPrint` (§6.1) |
+| `alembic/versions/<rev>_inventory_create_lot_label_prints.py` | criar | Tabela e índice |
+| `src/modules/inventory/database/repository.py` | alterar | `label_prints_summary`, `add_label_prints`, `lot_movements` (com saldo corrido), `lot_inputs` |
+| `src/modules/inventory/services/labels.py` | criar | Dados, bloqueios e registro (§6.2, §6.3) |
+| `src/modules/inventory/services/lots.py` | alterar | Histórico e origem (§6.4, §6.5) |
+| `src/modules/inventory/schemas/labels.py` | criar | Schemas da §5 |
+| `src/modules/inventory/routers/lots.py` | alterar | Rotas da §4 |
+| `src/modules/inventory/errors.py` | alterar | `portion_not_printable` |
+| `tests/modules/inventory/test_lot_labels.py` | criar | Casos 01 a 14 |
+| `tests/modules/inventory/test_lot_history.py` | criar | Casos 15 a 22 |
 
 Conferido no código:
 - A Entrada de produção e as Saídas da OP guardam `reference_id` da OP (Transactions 11); a origem do lote sai das Saídas com o `reference_id` do lote e das alocações delas, sem o `inventory` ler o `production`.
@@ -82,75 +84,19 @@ Prefixo `/api/v1/inventory`. Todos os papéis (PDF §8). Sem valores em R$.
 
 ## 5. Schemas
 
-```python
-class LabelPrintRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    portion_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=60)]
-
-
-class LabelOut(BaseModel):
-    portion_id: uuid.UUID
-    portion_number: int  # goes in the QR link (decision 79)
-    label: str  # "Porção 2 de 4", "Restante", "Lote inteiro", "Sobra da Porção 3"
-    quantity: Decimal  # display unit (title "MOLHO DE TOMATE BASE - 2 L")
-    status: PortionStatus
-    printable: bool
-    not_printable_reason: str | None  # PT-BR, shown on the screen
-    last_printed_at: datetime | None
-    last_printed_by_name: str | None
-    print_count: int
-
-
-class LotLabelsOut(BaseModel):
-    lot_id: uuid.UUID
-    code: str
-    item_name: str
-    unit: Unit  # display unit of the item
-    produced_at: datetime
-    expires_at: datetime
-    conservation_mode_name: str
-    temperature_range: str
-    responsible_name: str  # who completed the order
-    lot_quantity: Decimal  # initial quantity, display unit ("Lote 9,5 L")
-    labels: list[LabelOut]  # by number; replaced ones last
-
-
-class LotMovementOut(BaseModel):
-    created_at: datetime
-    actor_name: str
-    movement_type: MovementType
-    label: str  # "Entrada de produção", "Consumo em OP", "Saída", "Perda", "Ajuste", "Estorno"
-    movement_code: str  # "MV-7830"
-    reference: MovementReferenceOut | None  # the order ("OP-2026-091")
-    reason: str | None
-    quantity: Decimal  # signed, from this lot, display unit
-    lot_balance_after: Decimal  # running balance of the lot, display unit
-
-
-class LotInputOut(BaseModel):
-    item: LotItemOut
-    kind: ItemKind
-    quantity: Decimal  # display unit
-    lots: list[ConsumedLotOut]  # semi-prepared: which lots (or "Sem lote"); raw: empty
-```
+| Schema | Campos |
+|--------|--------|
+| `LabelPrintRequest` (`extra="forbid"`) | `portion_ids: list[UUID]` (1 a 60) |
+| `LabelOut` | `portion_id`; `portion_number` (vai no link do QR, decisão 79); `label` ("Porção 2 de 4", "Restante", "Lote inteiro", "Sobra da Porção 3"); `quantity` (unidade de exibição; título "MOLHO DE TOMATE BASE - 2 L"); `status: PortionStatus`; `printable`; `not_printable_reason` (PT-BR, mostrado na tela; nulo se imprime); `last_printed_at`; `last_printed_by_name`; `print_count` |
+| `LotLabelsOut` | `lot_id`; `code`; `item_name`; `unit` (de exibição do insumo); `produced_at`; `expires_at`; `conservation_mode_name`; `temperature_range`; `responsible_name` (quem concluiu a OP); `lot_quantity` (inicial, unidade de exibição: "Lote 9,5 L"); `labels: list[LabelOut]` (por número; as substituídas por último) |
+| `LotMovementOut` | `created_at`; `actor_name`; `movement_type`; `label` ("Entrada de produção", "Consumo em OP", "Saída", "Perda", "Ajuste", "Estorno"); `movement_code` ("MV-7830"); `reference: MovementReferenceOut \| None` (a OP, "OP-2026-091"); `reason`; `quantity` (com sinal, deste lote, unidade de exibição); `lot_balance_after` (saldo corrido do lote, unidade de exibição) |
+| `LotInputOut` | `item: LotItemOut`; `kind: ItemKind`; `quantity` (unidade de exibição); `lots: list[ConsumedLotOut]` (semi-preparado: de quais lotes, ou "Sem lote"; bruto: vazio) |
 
 ## 6. Especificação técnica
 
 ### 6.1. Model
 
-```python
-class StockLotLabelPrint(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
-    """One label sent to print (decision 77). Insert only."""
-
-    __tablename__ = "stock_lot_label_prints"
-    __table_args__ = (Index("ix_stock_lot_label_prints_portion", "portion_id", "printed_at"),)
-
-    lot_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"), nullable=False)
-    portion_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"), nullable=False)
-    printed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-    printed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
-```
+`StockLotLabelPrint` (`UUIDPrimaryKeyMixin`, `TenantMixin`, `AuditMixin`; tabela `stock_lot_label_prints`; uma etiqueta enviada para impressão, decisão 77; só inserção): `lot_id` (FK `stock_lots`, `CASCADE`), `portion_id` (FK `stock_lot_portions`, `CASCADE`), `printed_at` (`DateTime(timezone=True)`, `server_default now()`), `printed_by_name` (`String(ACTOR_NAME_MAX_LENGTH)`). Índice `ix_stock_lot_label_prints_portion (portion_id, printed_at)`.
 
 ### 6.2. Dados das etiquetas
 
