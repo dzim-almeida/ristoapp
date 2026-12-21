@@ -87,28 +87,49 @@ async def test_all_eligible_items(client, as_admin, shelf, db_session):
     assert (preview["item_count"], preview["skipped_inactive"], preview["too_large"]) == (5, 0, False)
 
 
-async def test_by_categories(client, as_admin, shelf, db_session):
-    """Case 02."""
-    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "categories", "category_ids": [str(shelf["drinks"].id)]})
+@pytest.fixture
+async def shelf_groups(shelf, make_item_group, db_session):
+    """The inventory groups of the shelf: Frios (Suco, Água) and Despensa (Arroz, Feijão, the inactive Velho); Milho stays
+    in the default group."""
+    cold, pantry = await make_item_group(name="Frios"), await make_item_group(name="Despensa")
+    for name in ("suco", "agua"):
+        shelf[name].group_id = cold.id
+    for name in ("arroz", "feijao", "velho"):
+        shelf[name].group_id = pantry.id
+    await db_session.flush()
+    return {"cold": cold, "pantry": pantry}
+
+
+async def test_by_item_groups(client, as_admin, shelf, shelf_groups, db_session):
+    """Case 02 (Stock-Count 52): the count of one item group."""
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": [str(shelf_groups["cold"].id)]})
 
     assert await item_names(db_session, data["id"]) == ["Água", "Suco"]
+    assert [(g["name"], g["total"]) for g in data["groups"]] == [("Frios", 2)]
 
 
-async def test_by_groups_with_a_shared_item(client, as_admin, shelf, make_group, db_session):
-    """Case 03."""
-    cold = await make_group("Frios", items=[shelf["suco"], shelf["arroz"]])
-    dry = await make_group("Despensa", items=[shelf["arroz"], shelf["feijao"], shelf["velho"]])
+async def test_by_two_item_groups(client, as_admin, shelf, shelf_groups, db_session):
+    """Case 03: a card per group, by group name (Stock-Count 38); the inactive item without a balance stays out."""
+    ids = [str(shelf_groups["cold"].id), str(shelf_groups["pantry"].id)]
 
-    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(cold.id), str(dry.id)]})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": ids})
 
-    assert await item_names(db_session, data["id"]) == ["Suco", "Arroz", "Feijão"]
-    assert [(g["name"], g["position"], g["total"]) for g in data["groups"]] == [("Frios", 0, 2), ("Despensa", 1, 2)]
-    preview = (
-        await client.post(
-            f"{EXECUTIONS_URL}/preview", json={"scope": "groups", "group_ids": [str(cold.id), str(dry.id)]}, headers=as_admin
-        )
-    ).json()["data"]
-    assert (preview["item_count"], preview["skipped_inactive"]) == (3, 1)
+    assert await item_names(db_session, data["id"]) == ["Água", "Suco", "Arroz", "Feijão"]
+    assert [(g["name"], g["position"], g["total"]) for g in data["groups"]] == [("Despensa", 0, 2), ("Frios", 1, 2)]
+    preview = (await client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "item_groups", "item_group_ids": ids}, headers=as_admin)).json()["data"]
+    assert (preview["item_count"], [group["name"] for group in preview["groups"]]) == (4, ["Despensa", "Frios"])
+
+
+async def test_the_old_scopes_are_refused(client, as_admin, shelf, make_group):
+    """Case 03 (Stock-Count 52): count groups and categories are no longer a way to open a count."""
+    group = await make_group("Antigo")
+    bodies = [
+        {"name": "Contagem de teste", "scope": "categories", "category_ids": [str(shelf["drinks"].id)]},
+        {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(group.id)]},
+    ]
+    for body in bodies:
+        response = await client.post(EXECUTIONS_URL, json=body, headers=as_admin)
+        assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR"), body
 
 
 async def test_by_items_in_the_given_order(client, as_admin, shelf, db_session):
@@ -140,29 +161,24 @@ async def test_empty_and_too_large(client, as_admin, shelf, db_session, company_
     assert (large.status_code, error(large)["code"]) == (422, "SELECTION_TOO_LARGE")
 
 
-async def test_unknown_or_foreign_selection(client, as_admin, shelf, make_group, make_category, make_item, company_b):
+async def test_unknown_or_foreign_selection(client, as_admin, shelf, make_item, make_item_group, company_b):
     """Case 06."""
-    their_category = await make_category(company_b, name="Deles")
     their_item = await make_item(company=company_b, name="Deles")
-    their_group = await make_group("Deles", company=company_b, items=[])
-    inactive_group = await make_group("Inativo", items=[shelf["arroz"]], is_active=False)
+    their_group = await make_item_group(company_b, name="Deles")
 
     bodies = [
-        {"name": "Contagem de teste", "scope": "categories", "category_ids": [str(their_category.id)]},
         {"name": "Contagem de teste", "scope": "items", "item_ids": [str(their_item.id)]},
-        {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(their_group.id)]},
-        {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(inactive_group.id)]},
+        {"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": [str(their_group.id)]},
+        {"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": [str(uuid.uuid4())]},
     ]
     for body in bodies:
         response = await client.post(EXECUTIONS_URL, json=body, headers=as_admin)
         assert (response.status_code, error(response)["code"]) == (422, "SELECTION_INVALID"), body
 
 
-async def test_the_selection_must_match_the_scope(client, as_admin, make_group):
+async def test_the_selection_must_match_the_scope(client, as_admin, group_a):
     """Case 07."""
-    group = await make_group()
-
-    response = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "group_ids": [str(group.id)]}, headers=as_admin)
+    response = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "item_group_ids": [str(group_a.id)]}, headers=as_admin)
 
     assert (response.status_code, error(response)["code"]) == (422, "VALIDATION_ERROR")
 
@@ -433,11 +449,10 @@ def _keys(value) -> set[str]:
     return set()
 
 
-async def test_no_stock_values_nor_codes_of_routines_and_groups(client, as_admin, shelf, with_cost, make_group):
+async def test_no_stock_values_nor_codes_of_routines_and_groups(client, as_admin, shelf, shelf_groups, with_cost):
     """Case 29."""
     await with_cost(shelf["arroz"], 5000, "0.010")
-    group = await make_group("Secos", items=[shelf["arroz"]])
-    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "groups", "group_ids": [str(group.id)], "start": True})
+    data = await create(client, as_admin, {"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": [str(shelf_groups["pantry"].id)], "start": True})
     listed = (await client.get(EXECUTIONS_URL, headers=as_admin)).json()
     detail = (await client.get(f"{EXECUTIONS_URL}/{data['id']}", headers=as_admin)).json()
 
@@ -448,16 +463,14 @@ async def test_no_stock_values_nor_codes_of_routines_and_groups(client, as_admin
     assert "5000" not in json.dumps(detail)
 
 
-async def test_the_cook_is_kept_out(client, as_cook, make_execution, make_routine):
+async def test_the_cook_is_kept_out(client, as_cook, make_execution):
     """Case 30."""
     execution = await make_execution()
-    routine = await make_routine()
     calls = [
         client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=as_cook),
         client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/{execution.id}/start", headers=as_cook),
         client.post(f"{EXECUTIONS_URL}/{execution.id}/cancel", json={"reason": "Motivo qualquer"}, headers=as_cook),
-        client.post(f"{STOCK_COUNT_URL}/routines/{routine.id}/occurrences", json={"scheduled_for": today().isoformat()}, headers=as_cook),
     ]
     for call in calls:
         response = await call

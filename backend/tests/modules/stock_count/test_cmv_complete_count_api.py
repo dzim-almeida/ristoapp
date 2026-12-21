@@ -8,8 +8,8 @@ from sqlalchemy import func, select, update
 
 from src.modules.inventory.database.model import InventoryGroup
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, today
-from tests.modules.stock_count.routine_helpers import ROUTINES_URL, create, routine_body
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error
+from tests.modules.stock_count.routine_helpers import ROUTINES_URL
 
 pytestmark = pytest.mark.anyio
 
@@ -43,12 +43,6 @@ async def complete_count(client, headers, **extra):
 
 async def preview_all(client, headers):
     return await client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=headers)
-
-
-async def start_routine(client, headers, routine: dict):
-    return await client.post(
-        f"{ROUTINES_URL}/{routine['id']}/occurrences", json={"scheduled_for": today().isoformat()}, headers=headers
-    )
 
 
 @pytest.fixture
@@ -132,16 +126,6 @@ async def test_with_every_group_marked_the_composition_is_the_same_as_before(
     assert await frozen_names(db_session, response.json()["data"]) == ["Arroz", "Feijão", "Detergente", "Sabão"]
 
 
-async def test_the_all_items_routine_holds_the_same_items(client, as_admin, admin_a, pantry, db_session):
-    """Case 07."""
-    routine = await create(client, as_admin, routine_body([], admin_a, all_items=True))
-
-    started = await start_routine(client, as_admin, routine)
-
-    assert started.status_code == 201, started.text
-    assert await frozen_names(db_session, started.json()["data"]) == ["Arroz", "Feijão"]
-
-
 async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
     client, as_admin, pantry, db_session, company_a
 ):
@@ -156,20 +140,6 @@ async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
         assert response.status_code == 422
         assert error(response)["code"] == "COUNT_NO_CMV_GROUPS"
         assert error(response)["message"] == NO_CMV_MESSAGE
-    assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
-
-
-async def test_no_marked_group_refuses_the_routine_occurrence_and_writes_nothing(
-    client, as_admin, admin_a, pantry, db_session, company_a
-):
-    """Case 09."""
-    routine = await create(client, as_admin, routine_body([], admin_a, all_items=True))
-    await set_cmv(db_session, company_a, False)
-
-    started = await start_routine(client, as_admin, routine)
-
-    assert started.status_code == 422
-    assert error(started)["code"] == "COUNT_NO_CMV_GROUPS"
     assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
 
 

@@ -123,7 +123,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 | 112 | **Etiqueta já usada achada na geladeira:** pendência. O admin **devolve pela contagem** (grava `count_surplus` com a quantidade da etiqueta, ou a pesada no lote inteiro, e ela volta a "Guardada") ou justifica. É o último recurso, quando ninguém devolveu antes (123). Se um cozinheiro devolver antes da validação, a pendência some | **(corrigido)** |
 | 113 | **Pendências obrigatórias:** recontagem (109), sobra acima da tolerância, etiqueta já usada (112) e atestado de compras. **Avisos:** OP aberta no corte, OP concluída durante a medição e insumo recontado depois do corte (119), consumo real abaixo do estimado das OPs em mais de 15% (provisório, com atalho "Nova Entrada") e Entradas lançadas depois do marco | [R] sobra e atestado; [P] os demais |
 | 114 | **Mantidas do acordo da baixa:** sobra (49), tolerância (50), atestado (51), transação única (52), só o admin valida (53), saldo inicial como base (54), "contado há X dias" (55), estorno da contagem (56), recusa por contagem posterior (57), corretiva (58) e contar no fechamento (44). A 45 sai: o semi também grava | [R] |
-| 115 | **Contagem completa** = todos os insumos ativos, ou inativos com saldo, todas as etiquetas e o peso dos potes de lote inteiro. Só ela é corte exato de CMV; as demais mostram o consumo dos insumos contados e a marca "parcial: faltam N insumos" | [R] a ideia; [P] o critério |
+| 115 | **Contagem completa** = todos os insumos ativos, ou inativos com saldo, todas as etiquetas e o peso dos potes de lote inteiro. Só ela é corte exato de CMV; as demais mostram o consumo dos insumos contados e a marca "parcial: faltam N insumos" | [R] a ideia; [P] o critério _(Revisão 2026-12-21: a contagem parcial por grupo de insumo também traz inativo com saldo; categorias e grupos de contagem deixam de abrir contagem, Stock-Count 52)_ |
 
 ### F. Relatório e vendas
 
@@ -169,7 +169,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 
 | # | Decisão | Origem |
 |---|---------|--------|
-| 136 | **Rotina com "Todos os insumos",** no lugar dos grupos. A composição é a da 115, calculada **ao iniciar**, para um insumo novo entrar sozinho. Acima de 1.000 itens, o início é recusado com mensagem própria; subir o limite só depois de medir (P25) | [U] a opção; [P] o detalhe |
+| 136 | **Rotina com "Todos os insumos",** no lugar dos grupos. A composição é a da 115, calculada **ao iniciar**, para um insumo novo entrar sozinho. Acima de 1.000 itens, o início é recusado com mensagem própria; subir o limite só depois de medir (P25) | [U] a opção; [P] o detalhe _(Revisão 2026-12-21: a rotina deixa de abrir contagem; a contagem completa abre pelo `POST /executions` com `scope="all"`, Stock-Count 52)_ |
 | 137 | **Fichas técnicas sem nível de estoque para o cozinheiro,** no app e no aparelho: o servidor não envia o nível, e some o link "Ver insumo no estoque" | [R] |
 | 138 | **Aba "Perdas declaradas" em Movimentações,** para admin e estoquista consultarem, com filtro por insumo, pessoa e período. Corrigir e cancelar seguem a 106: depois da validação, só o admin. Sem valores para o estoquista | [R] a aba; [P] o estoquista |
 | 139 | **Devolução pelo admin depois de 12 h:** ação "Devolver" na leitura, no detalhe do lote, com senha e justificativa e sem ler a etiqueta. As recusas da 124 valem | [R]; [P] sem a etiqueta |

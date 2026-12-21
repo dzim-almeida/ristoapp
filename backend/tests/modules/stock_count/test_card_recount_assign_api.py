@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.stock_count.database.model import StockCountEvent
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, cancelled, error, start_count
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, cancelled, error, start_count, start_count_without_cards
 from tests.modules.stock_count.test_card_access_api import drinks, item_url, items_of, measure, pantry  # noqa: F401
 from tests.modules.stock_count.test_card_submit_api import events_of, submit_url
 from tests.modules.stock_count.test_finalize_api import (  # noqa: F401
@@ -197,12 +197,12 @@ async def test_a_batch_recount_reassigns_and_reopens_each_card(client, as_admin,
 
 
 async def test_a_cook_may_hold_a_recounted_card_but_not_an_execution_without_cards(
-    client, as_admin, all_sent, cook_a, pantry  # noqa: F811
+    client, as_admin, all_sent, cook_a, pantry, db_session  # noqa: F811
 ):
-    """Case 23."""
+    """Case 23 (the count without cards is one of the history, Stock-Count 52)."""
     await finalize(client, as_admin, all_sent)
     with_card = await recount(client, as_admin, all_sent, "Suco", responsible_id=str(cook_a[0].id))
-    execution, rows = await start_count(client, as_admin, [pantry["soap"]])
+    execution, rows = await start_count_without_cards(client, as_admin, [pantry["soap"]], db_session)
     await measure(client, as_admin, execution, rows[0])
     await client.post(execution_url(execution, "/submit"), headers=as_admin)
     row = (await client.get(item_url(execution, rows[0]), headers=as_admin)).json()["data"]

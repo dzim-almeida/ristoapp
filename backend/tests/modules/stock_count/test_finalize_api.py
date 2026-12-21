@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.stock_count.database.model import StockCountEvent, StockCountExecution
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, start_count_without_cards
 from tests.modules.stock_count.test_card_access_api import drinks, item_url, items_of, measure, pantry  # noqa: F401
 from tests.modules.stock_count.test_card_submit_api import events_of, submit_url
 from tests.modules.stock_count.test_cmv_complete_count_api import complete_count
@@ -115,9 +115,9 @@ async def test_finalizing_again_writes_nothing(client, as_admin, all_sent, db_se
     assert len(await events_of(db_session, all_sent["execution"], "submitted")) == len(events_before) == 3
 
 
-async def test_a_count_without_cards_is_finalized_by_the_admin(client, as_admin, pantry):  # noqa: F811
-    """Case 05."""
-    execution, rows = await start_count(client, as_admin, [pantry["rice"], pantry["beans"]])
+async def test_a_count_without_cards_is_finalized_by_the_admin(client, as_admin, pantry, db_session):  # noqa: F811
+    """Case 05 (a count of the history, with no card: Stock-Count 52)."""
+    execution, rows = await start_count_without_cards(client, as_admin, [pantry["rice"], pantry["beans"]], db_session)
     await measure(client, as_admin, execution, rows[0])
 
     pending = await client.post(execution_url(execution, "/submit"), headers=as_admin)

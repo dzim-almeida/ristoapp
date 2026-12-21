@@ -12,6 +12,7 @@ REASON_MAX_LENGTH = 500  # same ceiling as the ledger reason (inventory MOVEMENT
 GROUPS_PER_COMPANY_MAX = 200  # bounds GET /groups/options (api-contract §4.7)
 GROUP_ITEMS_MAX = 500
 ROUTINE_GROUPS_MAX = 20
+INVENTORY_GROUPS_MAX = 20  # ceiling of the item groups a count body names; the inventory limit is lower (10, plus the system group)
 EXECUTION_ITEMS_MAX = 1000
 MEASUREMENTS_PER_ITEM_MAX = 20  # as the packages of an item
 SCHEDULE_WINDOW_PAST_DAYS = 90  # decision 20

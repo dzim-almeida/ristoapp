@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (papel cozinheiro em cartão, reatribuição); **Inventory 60** (leitura dos insumos contáveis de grupos escolhidos, a escrever: pergunta P1) |
+| Dependências | [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (papel cozinheiro em cartão, reatribuição); **Inventory 60** (leitura dos insumos contáveis de grupos escolhidos, a escrever: pergunta P1) |
 | Bloqueia     | Stock-Count 53 (arquivo de rotinas e saída das rotas de grupos de contagem) |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **198**, **199**, D4 e D8; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.2; [acordo dos grupos CMV](../../docs/stock-count/ACORDO-GRUPOS-CMV.md) 180 e L3. Sem frame |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **198**, **199**, D4 e D8; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.2; [acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) 180 e L3. Sem frame |
+
+> **Revisão 1 (2026-12-21) — implementação:** (1) **`test_occurrences_api.py` não foi apagado** (o `AGENT.md` §6.2 pede confirmação do usuário para apagar arquivo que não é da sessão): saíram só os casos das duas rotas removidas, e o arquivo guarda os casos de lista que não dependem delas (50 a 56) mais o caso 19 (`404` das duas rotas). Apagá-lo, ou fundi-lo em `test_executions_api.py`, fica com o usuário. (2) **Casos 15 e 16** (corretiva e tardia) estão em `test_item_group_cards_of_follow_up_counts_api.py`; os demais, em `test_open_by_item_group_api.py`. (3) **"Contagem sem cartão"** (caso 12 da 50, casos 05 e 23 da 51): `make_execution` não grava itens, então o helper novo `start_count_without_cards` (no `conftest.py`) abre a contagem pela API e apaga os cartões no banco. Os helpers `send_cards` e `submit_count` do `conftest.py` mandam os cartões antes da finalização, já que toda contagem agora tem cartões. (4) **Ordem dos cartões** é por nome do grupo de insumo (Stock-Count 38), não a ordem de `item_group_ids`. (5) **Caso 24 da Stock-Count 29** (grupos que deixam de fora um inativo com saldo) muda: o grupo de insumo traz o inativo com saldo (186), então a contagem do grupo que cobre tudo segue sendo fechamento. (6) O corte da validação é o `cut` da execução (a finalização, Stock-Count 51), e não o envio da rodada: os testes de baixa e estorno comparam com ele. (7) `card_responsible_required` fica definido e sem uso, como a §4.3 e o D2 pedem. (8) `test_cmv_closing_api.py` não precisou mudar.
 
 ---
 
@@ -221,19 +223,19 @@ Gerada com a skill `migration` e revisada à mão. `upgrade`: `DROP CONSTRAINT c
 
 `grep -rn "occurrences\|\"categories\"\|\"groups\"" backend/tests/modules/stock_count/` de novo antes de implementar.
 
-**Notas de revisão a aplicar ao concluir:** [Stock-Count 04](./completed/SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (escopos), [Stock-Count 03](./completed/SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) (ocorrências), [Stock-Count 25](./completed/SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"); acordo da contagem e da etiqueta, decisões 115 e 136 (no que tratam de grupos de contagem e rotina, 186).
+**Notas de revisão a aplicar ao concluir:** [Stock-Count 04](./SPEC-04-EXECUTION-LIFECYCLE-STOCK-COUNT.md) (escopos), [Stock-Count 03](./SPEC-03-ROUTINES-SCHEDULE-STOCK-COUNT.md) (ocorrências), [Stock-Count 25](./SPEC-25-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos"); acordo da contagem e da etiqueta, decisões 115 e 136 (no que tratam de grupos de contagem e rotina, 186).
 
 ## 9. Critérios de aceite
 
-- [ ] `all`, `item_groups` e `items` abrem contagem dividida em cartões pelos grupos de insumo; `categories` e `groups` respondem `422`.
-- [ ] `item_groups` traz todos os insumos contáveis dos grupos escolhidos, inclusive de grupo que não conta no CMV; grupo sem insumo contável não gera cartão.
-- [ ] `all` sem grupo CMV responde `COUNT_NO_CMV_GROUPS` depois da validação do corpo (198).
-- [ ] Todo cartão novo tem responsável: o escolhido em `cards` ou o da contagem; `cards` inválido responde conforme a §4.3.
-- [ ] O admin põe um cozinheiro como responsável de cartão na abertura, e o cozinheiro mede e envia (Stock-Count 50).
-- [ ] Corretiva e tardia nascem com cartões pelos grupos de insumo, todos com o responsável da contagem.
-- [ ] As rotas de ocorrência respondem `404`.
-- [ ] Migração sobe e desce sem contagem `item_groups`; `alembic check` sem diferença.
-- [ ] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
+- [x] `all`, `item_groups` e `items` abrem contagem dividida em cartões pelos grupos de insumo; `categories` e `groups` respondem `422`.
+- [x] `item_groups` traz todos os insumos contáveis dos grupos escolhidos, inclusive de grupo que não conta no CMV; grupo sem insumo contável não gera cartão.
+- [x] `all` sem grupo CMV responde `COUNT_NO_CMV_GROUPS` depois da validação do corpo (198).
+- [x] Todo cartão novo tem responsável: o escolhido em `cards` ou o da contagem; `cards` inválido responde conforme a §4.3.
+- [x] O admin põe um cozinheiro como responsável de cartão na abertura, e o cozinheiro mede e envia (Stock-Count 50).
+- [x] Corretiva e tardia nascem com cartões pelos grupos de insumo, todos com o responsável da contagem.
+- [x] As rotas de ocorrência respondem `404`.
+- [x] Migração sobe e desce sem contagem `item_groups`; `alembic check` sem diferença.
+- [x] Suíte completa do backend (`TEST_DB=local uv run pytest`) verde.
 
 ## 10. Casos de teste
 

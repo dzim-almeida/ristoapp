@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração de dados |
-| Dependências | [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
+| Dependências | [Stock-Count 52](./completed/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) (ocorrências fora; abertura sem grupos de contagem), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (coluna `archived_at`) |
 | Bloqueia     | Specs de frontend da série |
 | Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **201**, item 1 da §1.1, Pr4, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1 e §2.2; desenho confirmado pelo usuário em 2026-12-20 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"; "Sim, escrever a spec 53 com esse desenho"). Sem frame |
 

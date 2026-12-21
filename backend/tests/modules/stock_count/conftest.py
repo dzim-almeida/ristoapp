@@ -289,21 +289,37 @@ async def start_count(client, headers, items, **body) -> tuple[dict, list[dict]]
     return execution, listed.json()["data"]
 
 
-async def send_cards(client, headers, execution: dict) -> None:
+async def start_count_without_cards(client, headers, items, db_session, **body) -> tuple[dict, list[dict]]:
+    """A count as the ones of before the remodeling were, with no card: it opens as any other and its cards are
+    deleted straight in the database (Stock-Count 52: a count without a card only exists in the history)."""
+    execution, rows = await start_count(client, headers, items, **body)
+    await db_session.execute(
+        delete(StockCountExecutionGroup).where(StockCountExecutionGroup.execution_id == uuid.UUID(execution["id"]))
+    )
+    await db_session.flush()
+    return execution, rows
+
+
+async def send_cards(client, headers, execution: dict):
     """Send every card still open, as the admin does in the cards' place (Stock-Count 50): the finalization of
-    the count needs all of them (Stock-Count 51). Counts without cards have nothing to send."""
+    the count needs all of them (Stock-Count 51). Returns the first refusal (a card with a pending item), or None."""
     detail = await client.get(f"{STOCK_COUNT_URL}/executions/{execution['id']}", headers=headers)
     for card in detail.json()["data"].get("groups", []):
         if card["submitted_at"] is None:
             sent = await client.post(
                 f"{STOCK_COUNT_URL}/executions/{execution['id']}/cards/{card['id']}/submit", headers=headers
             )
-            assert sent.status_code == 200, sent.text
+            if sent.status_code != 200:
+                return sent
+    return None
 
 
 async def submit_count(client, headers, execution: dict):
-    """The finalization of the admin after sending the cards that are left; returns the response."""
-    await send_cards(client, headers, execution)
+    """The finalization of the admin after sending the cards that are left; returns the response (the refusal of
+    a card, such as ITEMS_PENDING, when one of them cannot be sent)."""
+    refused = await send_cards(client, headers, execution)
+    if refused is not None:
+        return refused
     return await client.post(f"{STOCK_COUNT_URL}/executions/{execution['id']}/submit", headers=headers)
 
 

@@ -13,6 +13,7 @@ from src.core.schemas import PaginationParams
 from src.modules.stock_count.constants import (
     COUNT_NAME_MAX_LENGTH,
     EXECUTION_ITEMS_MAX,
+    INVENTORY_GROUPS_MAX,
     REASON_MAX_LENGTH,
     REASON_MIN_LENGTH,
     TEXT_MAX_LENGTH,
@@ -35,15 +36,14 @@ CountName = Annotated[
 Reason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)
 ]
-SELECTION_FIELDS = {"categories": "category_ids", "groups": "group_ids", "items": "item_ids"}
+SELECTION_FIELDS = {"item_groups": "item_group_ids", "items": "item_ids"}
 
 
 class SelectionBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    scope: Literal["all", "categories", "groups", "items"]
-    category_ids: Annotated[list[uuid.UUID], Field(min_length=1)] | None = None
-    group_ids: Annotated[list[uuid.UUID], Field(min_length=1)] | None = None
+    scope: Literal["all", "item_groups", "items"]  # remodeling decision 186 and D4: no categories, no count groups
+    item_group_ids: Annotated[list[uuid.UUID], Field(min_length=1)] | None = None
     item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None
 
     @model_validator(mode="after")
@@ -52,7 +52,16 @@ class SelectionBody(BaseModel):
         for field in SELECTION_FIELDS.values():
             if (getattr(self, field) is not None) != (field == wanted):
                 raise ValueError(f"scope {self.scope} takes {wanted or 'no selection'}")
+        if self.item_group_ids is not None and len(set(self.item_group_ids)) != len(self.item_group_ids):
+            raise ValueError("item_group_ids must not repeat")
         return self
+
+
+class CardResponsibleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    item_group_id: uuid.UUID
+    responsible_id: uuid.UUID
 
 
 class CreateExecutionRequest(SelectionBody):
@@ -60,6 +69,8 @@ class CreateExecutionRequest(SelectionBody):
     responsible_id: uuid.UUID | None = None  # admin only; default: the caller
     modality: Modality | None = None  # admin only; default: blind
     instructions: Instructions = None
+    # The responsible of each card by item group (decision 199); a card without an entry keeps the count's
+    cards: Annotated[list[CardResponsibleIn], Field(max_length=INVENTORY_GROUPS_MAX)] | None = None
     start: bool = False  # create and start in one transaction
 
 
@@ -222,9 +233,10 @@ class ExecutionOut(ExecutionListOut):
 
 
 class PreviewGroupOut(BaseModel):
-    id: uuid.UUID
+    id: uuid.UUID  # the item group (the card the opening will create)
     name: str
     item_count: int
+    responsible: RefOut  # the default: the caller (decision 199)
 
 
 class PreviewOut(BaseModel):

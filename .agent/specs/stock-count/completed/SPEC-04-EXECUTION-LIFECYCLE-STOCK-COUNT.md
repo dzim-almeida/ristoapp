@@ -24,6 +24,8 @@
 
 > **Revisão (2026-12-21) — Stock-Count 51:** só o admin cancela (a regra do estoquista responsável sai); `reassign` da execução troca só o responsável da execução, sem levar os cartões. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).
 
+> **Revisão (2026-12-21) — Stock-Count 52:** os escopos de `SelectionBody` são `all`, `item_groups` (grupos de insumo do inventory) e `items`; `categories` e `groups` (grupos de contagem) respondem `422 VALIDATION_ERROR` ao abrir (as contagens antigas seguem legíveis). Toda contagem nova nasce dividida em cartões pelos grupos de insumo, cada um com um responsável (`cards` no corpo, padrão o da contagem). Ver [Stock-Count 52](./SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md).
+
 ---
 
 ## 1. Objetivo

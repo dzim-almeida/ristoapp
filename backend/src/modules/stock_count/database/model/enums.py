@@ -55,6 +55,7 @@ class ExecutionScope(StrEnum):
     CATEGORIES = "categories"
     GROUPS = "groups"
     ITEMS = "items"
+    ITEM_GROUPS = "item_groups"  # a partial count by item group (remodeling decision 186)
 
 
 class ItemStatus(StrEnum):

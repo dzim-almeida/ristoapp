@@ -5,7 +5,7 @@ from sqlalchemy import event, func, select
 
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem, StockCountRoutineGroup
 from src.modules.stock_count.services import composition
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count, today
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, start_count
 from tests.modules.stock_count.routine_helpers import ROUTINES_URL, create, routine_body
 
 pytestmark = pytest.mark.anyio
@@ -15,9 +15,10 @@ def all_body(responsible, **extra) -> dict:
     return routine_body([], responsible, all_items=True) | extra
 
 
-async def start(client, headers, routine: dict):
+async def start(client, headers):
+    """The complete count (the routine occurrences left with Stock-Count 52): it holds the same items."""
     return await client.post(
-        f"{ROUTINES_URL}/{routine['id']}/occurrences", json={"scheduled_for": today().isoformat()}, headers=headers
+        f"{STOCK_COUNT_URL}/executions", json={"name": "Contagem de teste", "scope": "all", "start": True}, headers=headers
     )
 
 
@@ -64,7 +65,7 @@ async def test_starting(client, as_admin, admin_a, emptied, make_item, make_cate
     assert routine["unique_item_count"] == 3
     await make_item(name="Açaí")
 
-    started = await start(client, as_admin, routine)
+    started = await start(client, as_admin)
 
     assert started.status_code == 201, started.text
     execution = started.json()["data"]
@@ -75,21 +76,19 @@ async def test_starting(client, as_admin, admin_a, emptied, make_item, make_cate
 
 
 async def test_too_many_items(client, as_admin, admin_a, pantry, db_session, monkeypatch):
-    """Case 03."""
+    """Case 03 (the complete count refuses with SELECTION_TOO_LARGE, as every count does)."""
     monkeypatch.setattr(composition, "EXECUTION_ITEMS_MAX", 3)
-    routine = await create(client, as_admin, all_body(admin_a))
 
-    response = await start(client, as_admin, routine)
+    response = await start(client, as_admin)
 
-    assert (response.status_code, error(response)["code"]) == (422, "COUNT_TOO_MANY_ITEMS")
+    assert (response.status_code, error(response)["code"]) == (422, "SELECTION_TOO_LARGE")
     assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
 
 
 async def test_exactly_the_limit(client, as_admin, admin_a, emptied, monkeypatch):
     monkeypatch.setattr(composition, "EXECUTION_ITEMS_MAX", 3)
-    routine = await create(client, as_admin, all_body(admin_a))
 
-    assert (await start(client, as_admin, routine)).status_code == 201
+    assert (await start(client, as_admin)).status_code == 201
 
 
 async def test_changing(client, as_admin, admin_a, make_group, db_session):
@@ -186,11 +185,11 @@ async def test_roles_and_isolation(client, as_admin, as_admin_b, as_stockist, ad
     category_b = await make_category(company_b, name="Secos B")
     item_b = await make_item(name="Da empresa B", company=company_b, category=category_b)
     routine = await create(client, as_admin, all_body(admin_a))
-    routine_b = await create(client, as_admin_b, all_body(admin_b))
+    await create(client, as_admin_b, all_body(admin_b))
 
     by_stockist = await client.post(ROUTINES_URL, json=all_body(admin_a, name="Outra"), headers=as_stockist)
     other = await client.get(f"{ROUTINES_URL}/{routine['id']}", headers=as_admin_b)
-    execution_b = (await start(client, as_admin_b, routine_b)).json()["data"]
+    execution_b = (await start(client, as_admin_b)).json()["data"]
 
     assert (by_stockist.status_code, other.status_code) == (403, 404)
     assert await names(db_session, execution_b) == [item_b.name]
@@ -200,9 +199,8 @@ async def test_no_items(client, as_admin, admin_a, make_item_group):
     """Case 10. A group that counts in the CMV exists but holds no item: without any group the
     refusal is COUNT_NO_CMV_GROUPS (Stock-Count 35)."""
     await make_item_group(name="Vazio")
-    routine = await create(client, as_admin, all_body(admin_a))
 
-    response = await start(client, as_admin, routine)
+    response = await start(client, as_admin)
 
     assert (response.status_code, error(response)["code"]) == (422, "SELECTION_EMPTY")
 

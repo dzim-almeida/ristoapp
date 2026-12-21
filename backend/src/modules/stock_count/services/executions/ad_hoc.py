@@ -14,7 +14,9 @@ from src.modules.stock_count.database.model import (
     Modality,
     StockCountExecution,
 )
+from src.modules.stock_count.schemas.common import RefOut
 from src.modules.stock_count.schemas.executions import (
+    CardResponsibleIn,
     CreateExecutionRequest,
     ExecutionOut,
     PreviewGroupOut,
@@ -22,10 +24,16 @@ from src.modules.stock_count.schemas.executions import (
     SelectionBody,
 )
 from src.modules.stock_count.services import access
-from src.modules.stock_count.services.composition import check_size, compose, covers_cmv
+from src.modules.stock_count.services.composition import Composition, check_size, compose, covers_cmv
 from src.modules.stock_count.services.executions.common import _log
 from src.modules.stock_count.services.executions.reading import execution_out, get_or_404
-from src.modules.stock_count.services.executions.writing import _guarded, _start, freeze, responsible_name
+from src.modules.stock_count.services.executions.writing import (
+    _guarded,
+    _start,
+    card_responsible_name,
+    freeze,
+    responsible_name,
+)
 
 
 async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBody) -> PreviewOut:
@@ -34,10 +42,39 @@ async def preview(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
     return PreviewOut(
         item_count=len(composition.items),
         skipped_inactive=composition.skipped_inactive,
-        groups=[PreviewGroupOut(id=group.group_id or group.inventory_group_id, name=group.name, item_count=len(group.item_ids)) for group in composition.groups],
+        groups=[
+            PreviewGroupOut(
+                id=group.group_id or group.inventory_group_id, name=group.name, item_count=len(group.item_ids),
+                responsible=RefOut(id=ctx.user_id, name=ctx.name),
+            )  # fmt: skip
+            for group in composition.groups
+        ],
         too_large=composition.too_large,
         closing=await covers_cmv(session, ctx, composition),
     )
+
+
+async def _card_responsibles(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    cards: list[CardResponsibleIn],
+    composition: Composition,
+) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
+    """The responsible each card of the body chose, by item group (decision 199). A group that is not a card of
+    this count, or repeated: SELECTION_INVALID; the stockist names only himself (decision 13)."""
+    known = {group.inventory_group_id for group in composition.groups}
+    chosen_groups = [card.item_group_id for card in cards]
+    if len(set(chosen_groups)) != len(chosen_groups) or any(group_id not in known for group_id in chosen_groups):
+        raise errors.selection_invalid("cards")
+    if not access.is_admin(ctx) and any(card.responsible_id != ctx.user_id for card in cards):
+        raise errors.execution_action_forbidden()
+    names: dict[uuid.UUID, str] = {}
+    for card in cards:
+        if card.responsible_id not in names:
+            names[card.responsible_id] = await card_responsible_name(
+                session, ctx, card.responsible_id, invalid=lambda: errors.card_responsible_invalid("cards")
+            )
+    return {card.item_group_id: (card.responsible_id, names[card.responsible_id]) for card in cards}
 
 
 async def create_ad_hoc(
@@ -53,6 +90,7 @@ async def create_ad_hoc(
     name = await responsible_name(session, ctx, responsible_id)
     composition = await compose(session, ctx, body)
     check_size(composition)
+    card_responsibles = await _card_responsibles(session, ctx, body.cards or [], composition)
     execution = StockCountExecution(
         id=uuid.uuid4(), company_id=ctx.company_id, created_by=ctx.user_id, name=body.name, scope=body.scope,
         timezone=DEFAULT_TIMEZONE, modality=(body.modality or Modality.BLIND).value, instructions=body.instructions,
@@ -65,7 +103,7 @@ async def create_ad_hoc(
     async def write() -> None:
         execution.code_number = await repository.next_code_number(session, company_id=ctx.company_id)
         await repository.add_execution(session, execution)
-        items = await freeze(session, ctx, execution, composition)
+        items = await freeze(session, ctx, execution, composition, card_responsibles)
         if body.start:
             await _start(session, ctx, execution, items)
 

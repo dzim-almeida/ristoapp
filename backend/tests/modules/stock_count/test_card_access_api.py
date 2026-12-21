@@ -7,8 +7,16 @@ import uuid
 import pytest
 from sqlalchemy import update
 
-from src.modules.stock_count.database.model import StockCountExecution, StockCountExecutionGroup
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, completed, cancelled, error, start_count, unit
+from src.modules.stock_count.database.model import StockCountExecution, StockCountExecutionGroup, StockCountExecutionGroupItem
+from tests.modules.stock_count.conftest import (
+    STOCK_COUNT_URL,
+    cancelled,
+    completed,
+    error,
+    start_count,
+    start_count_without_cards,
+    unit,
+)
 from tests.modules.stock_count.test_cmv_complete_count_api import complete_count
 from tests.modules.stock_count.test_count_name_card_responsible_api import drinks  # noqa: F401
 from tests.modules.stock_count.test_cmv_complete_count_api import pantry  # noqa: F401
@@ -210,10 +218,11 @@ async def test_the_stockist_sees_both_cards_with_their_responsibles(client, as_s
 
 
 async def test_a_count_without_cards_follows_the_responsible_of_the_execution(
-    client, as_admin, as_stockist, as_cook, pantry  # noqa: F811
+    client, as_admin, as_stockist, as_cook, pantry, db_session  # noqa: F811
 ):
-    """Case 12: today's rule; the cook is never the responsible of an execution."""
-    execution, [row, *_] = await start_count(client, as_admin, [pantry["rice"]])
+    """Case 12: today's rule, for the counts of the history, which have no card; the cook is never the responsible
+    of an execution."""
+    execution, [row, *_] = await start_count_without_cards(client, as_admin, [pantry["rice"]], db_session)
 
     by_stockist = await measure(client, as_stockist, execution, row)
     by_cook = await client.get(f"{EXECUTIONS_URL}/{execution['id']}", headers=as_cook)
@@ -225,25 +234,23 @@ async def test_a_count_without_cards_follows_the_responsible_of_the_execution(
 
 
 async def test_an_item_in_two_cards_belongs_to_the_first(
-    client, as_admin, as_stockist, make_group, pantry, db_session, stockist_a  # noqa: F811
+    client, as_admin, as_stockist, card_of, pantry, drinks, db_session, stockist_a, company_a  # noqa: F811
 ):
-    """Case 13: an old count by count groups with a shared item."""
-    first = await make_group("Primeiro", items=[pantry["rice"], pantry["beans"]])
-    second = await make_group("Segundo", items=[pantry["rice"]])
-    response = await client.post(
-        EXECUTIONS_URL,
-        json={"name": "Por grupos", "scope": "groups", "group_ids": [str(first.id), str(second.id)], "start": True},
-        headers=as_admin,
-    )
-    assert response.status_code == 201, response.text
-    execution = response.json()["data"]
+    """Case 13: an old count with a shared item (two cards hold it): the item belongs to the first card. The shared
+    row is written straight in the database, as the history has it (an item is in one item group only today)."""
+    execution, listed = await start_count(client, as_admin, [pantry["rice"], pantry["beans"], drinks])
+    rows = {row["item"]["name"]: row for row in listed}
     cards_ = {card["name"]: card for card in execution["groups"]}
-    await db_session.execute(
-        update(StockCountExecutionGroup)
-        .where(StockCountExecutionGroup.id == uuid.UUID(cards_["Primeiro"]["id"]))
-        .values(responsible_id=stockist_a[0].id, responsible_name=stockist_a[0].name)
+    assert list(cards_) == ["Bebidas", "Secos"]  # the first card is the one of the drinks
+    db_session.add(
+        StockCountExecutionGroupItem(
+            company_id=company_a.id,
+            execution_group_id=uuid.UUID(cards_["Bebidas"]["id"]),
+            count_item_id=uuid.UUID(rows["Arroz"]["id"]),
+            position=1,
+        )
     )
-    rows = {row["item"]["name"]: row for row in await items_of(client, as_admin, execution)}
+    await card_of(execution, "Bebidas", stockist_a)
 
     by_admin = await measure(client, as_admin, execution, rows["Arroz"])
     by_stockist = await measure(client, as_stockist, execution, rows["Arroz"])

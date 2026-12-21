@@ -2,6 +2,20 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-21 — Stock-Count 52: abertura por grupo de insumo, com responsável em cada cartão (backend)
+**Módulos afetados:** stock-count (backend)
+### Adicionado
+- Escopo `item_groups` em `POST /stock-count/executions` e na prévia (`item_group_ids`, até 20 grupos de insumo): traz os insumos contáveis (ativos e inativos com saldo) dos grupos escolhidos, contem ou não no CMV; grupo sem insumo contável não gera cartão.
+- `cards` no corpo de abertura (`item_group_id` + `responsible_id`): o responsável de cada cartão, com o da contagem como padrão. Erros `CARD_RESPONSIBLE_INVALID` (`field = "cards"`) e `SELECTION_INVALID` para cartão repetido ou que não existe; o estoquista só indica a si mesmo (`403 EXECUTION_ACTION_FORBIDDEN`). A prévia mostra o `responsible` padrão de cada grupo.
+- Migração `3c9d2e51a7b4`: o CHECK do escopo da execução aceita `item_groups`.
+### Alterado
+- Todo escopo (`all`, `item_groups`, `items`) divide a contagem em cartões pelos grupos de insumo, por nome; as contagens corretiva e tardia nascem assim também, com o responsável da contagem.
+### Removido
+- Os escopos `categories` e `groups` (grupos de contagem) ao abrir: respondem `422 VALIDATION_ERROR`. As contagens antigas seguem legíveis.
+- As rotas `POST /routines/{id}/occurrences` e `/occurrences/cancel` (`404`); rotinas e agenda saem na Stock-Count 53.
+### Corrigido
+- —
+
 ## 2026-12-21 — Stock-Count 51: finalização pelo admin, corte na finalização, recontagem e reatribuição por cartão (backend)
 **Módulos afetados:** stock-count (backend)
 ### Adicionado

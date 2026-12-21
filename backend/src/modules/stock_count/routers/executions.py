@@ -1,9 +1,9 @@
-"""Routes of the executions and of the routine occurrences (Stock-Count 04 §4)."""
+"""Routes of the executions (Stock-Count 04 §4; the routine occurrences left in Stock-Count 52)."""
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
@@ -23,8 +23,6 @@ from src.modules.stock_count.schemas.executions import (
     ExecutionListOut,
     ExecutionOut,
     ListExecutionsQuery,
-    OccurrenceCancelRequest,
-    OccurrenceRequest,
     PreviewOut,
     SelectionBody,
 )
@@ -100,33 +98,6 @@ async def cancel_execution(
     execution_id: uuid.UUID, body: CancelRequest, ctx: AdminContext, session: AsyncSession = Depends(get_db)
 ) -> SuccessResponse[ExecutionOut]:
     return SuccessResponse(data=await executions.cancel(session, ctx, execution_id, body))
-
-
-# 201 when the occurrence is created, 200 when it already existed (resend)
-@router.post("/routines/{routine_id}/occurrences", response_model=SuccessResponse[ExecutionOut])
-async def start_occurrence(
-    routine_id: uuid.UUID,
-    body: OccurrenceRequest,
-    ctx: StockCountMemberContext,
-    response: Response,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ExecutionOut]:
-    execution, created = await executions.start_occurrence(session, ctx, routine_id, body)
-    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-    return SuccessResponse(data=execution)
-
-
-@router.post("/routines/{routine_id}/occurrences/cancel", response_model=SuccessResponse[ExecutionOut])
-async def cancel_occurrence(
-    routine_id: uuid.UUID,
-    body: OccurrenceCancelRequest,
-    ctx: AdminContext,
-    response: Response,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ExecutionOut]:
-    execution, created = await executions.cancel_occurrence(session, ctx, routine_id, body)
-    response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
-    return SuccessResponse(data=execution)
 
 
 # --- review, validation and correction (Stock-Count 06) ---------------------------------------

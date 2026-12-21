@@ -336,11 +336,19 @@ def card_already_submitted() -> AppError:
     )
 
 
-def card_responsible_invalid() -> AppError:
+def card_responsible_invalid(field: str = "responsible_id") -> AppError:
     return _unprocessable(
         "CARD_RESPONSIBLE_INVALID",
         "Escolha um responsável ativo (administrador, estoquista ou cozinheiro).",
-        "responsible_id",
+        field,
+    )
+
+
+def card_responsible_required(names: list[str]) -> AppError:
+    return _unprocessable(
+        "CARD_RESPONSIBLE_REQUIRED",
+        "Escolha um responsável para cada cartão.",
+        details=[ErrorDetail(field="cards", message=name) for name in names],
     )
 
 
