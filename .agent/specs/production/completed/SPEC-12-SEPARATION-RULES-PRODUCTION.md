@@ -16,15 +16,7 @@ Corrigir as regras de backend que a tela de separação usa: o saldo "sem lote" 
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `unlotted_quantity` do insumo semi-preparado desconta o separado sem lote (R19).
-- Investigação e correção da busca por código (`GET /inventory/lots/by-code`), se a causa for a normalização do código (R16).
-- Testes de regra para separação de lote vencido (R17): o backend já recusa; a spec cobre com teste.
-
-**Fora do escopo**
-- Tela de separação: Production 13.
-- Mudança no cálculo de reservas, PVPS ou validade: nada muda.
-- Endpoint novo: nenhum.
+**Dentro:** `unlotted_quantity` do insumo semi-preparado desconta o separado sem lote (R19); investigação e correção da busca por código (`GET /inventory/lots/by-code`), se a causa for a normalização do código (R16); testes para separação de lote vencido (R17), que o backend já recusa. **Fora:** tela de separação (Production 13); reservas, PVPS e validade; endpoint novo.
 
 ## 3. Arquivos afetados
 
@@ -54,9 +46,7 @@ Sem mudança de schema. O campo `unlotted_quantity` continua `str | None` (displ
 
 ### 6.1. Saldo sem lote disponível (R19)
 
-Hoje, `services/items.py` calcula o saldo sem lote como `snapshot.balance − figures.lotted`. Esse valor inclui o que já foi separado sem lote, e por isso a busca de "Sem lote" mostra insumos que já estão separados.
-
-Correção:
+Hoje, `services/items.py` calcula o saldo sem lote como `snapshot.balance − figures.lotted`, que inclui o separado sem lote: a busca de "Sem lote" mostra insumos já separados. Correção:
 
 ```python
 # English identifiers and comments (AGENT.md §7)
@@ -81,9 +71,9 @@ O sintoma: digitar o código correto mostra "não encontrado"; alterar o pré-fi
 
 ## 7. Decisões desta spec
 
-1. O saldo sem lote disponível desconta o separado sem lote (R19). Motivo: é o que o PDF aponta, e a regra já existe em `lots.py`; só o campo de leitura estava incompleto.
-2. A correção de código só entra se o teste de §6.2 falhar no backend (R16). Motivo: o sintoma pode estar no frontend, e corrigir o lugar errado não resolve.
-3. Vencido continua sendo recusado no backend; a tela só antecipa a regra (R17). Motivo: a regra de segurança fica no servidor.
+1. O saldo sem lote disponível desconta o separado sem lote (R19). Motivo: o PDF aponta, e a regra já existe em `lots.py`; só o campo de leitura estava incompleto.
+2. A correção de código só entra se o teste de §6.2 falhar no backend (R16). Motivo: o sintoma pode estar no frontend.
+3. Vencido continua recusado no backend; a tela só antecipa a regra (R17). Motivo: a regra de segurança fica no servidor.
 
 ## 8. Ajustes em outras specs
 

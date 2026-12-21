@@ -18,16 +18,14 @@ Levar as telas de produção ao aparelho, dentro de `features/production`, reapr
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:**
 - `productionDeviceRoutes`: produções, detalhe da OP, nova produção, lotes e validade, detalhe do lote e separação, com `meta.device`, `public` e `meta.nav` (Produções).
-- Serviço da produção no modo dispositivo: as mesmas funções, apontando para as rotas da Operational 03 a 05 pelo cliente de `shared/api/device`. A view escolhe o serviço pelo `meta.device` da rota (`useProductionApi`).
-- `OperatorStep`: etapa de identificação que busca `GET /operators` (Operational 03), congela a ordem com o diálogo aberto, usa `OperatorStrip`, `OperatorGrid`, `PinInput` e `PinPad` (UI 11 e 12) e traduz os erros de PIN em estados de tela.
-- `DeviceActionDialog`: diálogo de duas etapas (formulário da Production 18 + `OperatorStep`), com o indicador de etapas em barras.
+- Serviço da produção no modo dispositivo: as mesmas funções, apontando para as rotas da Operational 03 a 05 pelo cliente de `shared/api/device`; a view escolhe o serviço pelo `meta.device` da rota (`useProductionApi`).
+- `OperatorStep`: identificação que busca `GET /operators` (Operational 03), congela a ordem com o diálogo aberto, usa `OperatorStrip`, `OperatorGrid`, `PinInput` e `PinPad` (UI 11 e 12) e traduz os erros de PIN em estados de tela.
+- `DeviceActionDialog`: duas etapas (formulário da Production 18 + `OperatorStep`), com indicador de etapas em barras.
 - Menus "⋯" com cadeado nas ações protegidas.
 
-**Fora do escopo**
-- O app web: continua sem seletor e sem PIN (decisão 52).
-- Fichas no aparelho: Tech-spec 16.
+**Fora:** o app web, sem seletor e sem PIN (decisão 52); fichas no aparelho (Tech-spec 16).
 
 ## 3. Arquivos afetados
 

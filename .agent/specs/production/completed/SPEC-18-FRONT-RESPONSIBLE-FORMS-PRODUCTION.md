@@ -24,14 +24,7 @@ Preparar a produção do app para o modo dispositivo, sem mudar o fluxo do app:
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `OperatorCard` e `OrdersTable` com `responsible_name`.
-- Extrair o formulário de `CompleteOrderDialog`, `CancelOrderDialog`, `LotDiscardDialog` e `ExpiredLossDialog` para componentes de formulário: `CompleteOrderForm`, `CancelOrderForm`, `LotDiscardReview` e `ExpiredLossReview`. Cada um recebe os dados por props e emite o valor validado.
-- Os diálogos do app passam a montar esses formulários, com o mesmo comportamento.
-
-**Fora do escopo**
-- Identificação, PIN e rotas do aparelho: Production 19.
-- Qualquer seletor de responsável no app (decisão 52).
+**Dentro:** `OperatorCard` e `OrdersTable` com `responsible_name`; extrair o formulário de `CompleteOrderDialog`, `CancelOrderDialog`, `LotDiscardDialog` e `ExpiredLossDialog` para `CompleteOrderForm`, `CancelOrderForm`, `LotDiscardReview` e `ExpiredLossReview` (dados por props, emitem o valor validado); os diálogos do app montam esses formulários, com o mesmo comportamento. **Fora:** identificação, PIN e rotas do aparelho (Production 19); seletor de responsável no app (decisão 52).
 
 ## 3. Arquivos afetados
 

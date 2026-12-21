@@ -6,17 +6,13 @@ Este roteiro diz ao agente **em que ordem** implementar as dez specs da revisão
 
 > Caminhos com `@/` são relativos a `.agent/`, como no `AGENT.md`.
 
----
-
 ## 1. Como usar
 
 1. Siga o `AGENT.md` §3 e a skill `doc` para **cada** spec.
 2. **Antes do passo 1:** responder as pendências P1 a P6 do acordo (§6). Cada resposta diferente da recomendação gera nota de revisão na spec afetada, antes da implementação. A spec 13 de Tech-spec (pratos com rendimento) **não começa** sem a resposta de P3b (pratos já cadastrados).
 3. **Uma spec ativa por vez** (`AGENT.md` §2, `specs/active/`). Ao retomar, siga do primeiro passo que não está em `completed/`.
 4. **Branch:** uma branch para a série inteira, `feat/production-review`, a partir da `develop` (depois que `feat/production` estiver mergeada). Um commit por spec concluída e **um PR** para a `develop` no fim. Confirmar com o usuário antes de criar a branch.
-5. **Imagens:** as 16 imagens enviadas em 2026-11-10 estão lidas no acordo (§0) e nas specs. Não há mais imagem pendente. A escala de margem (P4) precisa de confirmação antes do passo 5.
-
----
+5. **Imagens:** as 16 imagens enviadas em 2026-11-10 estão lidas no acordo (§0) e nas specs, e não foram copiadas para o repositório. A escala de margem (P4) precisa de confirmação antes do passo 5.
 
 ## 2. Visão geral
 
@@ -38,9 +34,7 @@ flowchart LR
   UI10 -.-> I21 & TS12
 ```
 
-**Ordem dos passos:** a UI 10 vem primeiro, porque `BaseTip` e `BaseCompositionBar` são usados por quase todas as telas. Depois, os textos de baixo risco (passos 2 e 3), o backend do prato (passo 4) antes da tela do prato (passo 5), e por fim a produção: backend da separação (passo 7) antes das telas que dependem dele (passos 8 e 9). A ordem é a mesma da tabela da §3 e do acordo (§5).
-
----
+**Ordem dos passos** (a mesma da §3 e do acordo §5): a UI 10 vem primeiro, porque `BaseTip` e `BaseCompositionBar` são usados por quase todas as telas; depois os textos de baixo risco (passos 2 e 3), o backend do prato (4) antes da tela do prato (5), e por fim a produção: backend da separação (7) antes das telas que dependem dele (8 e 9).
 
 ## 3. Passos
 
@@ -56,8 +50,6 @@ flowchart LR
 | 8 | Production 13 — separação | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md`](./completed/SPEC-13-FRONT-SEPARATION-REVIEW-PRODUCTION.md) |
 | 9 | Production 14 — tabela de lotes | `production` | Frontend | Production 12, UI 10 | `tdd` | [`SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md`](./completed/SPEC-14-FRONT-LOTS-TABLE-PRODUCTION.md) |
 | 10 | Production 15 — proporção do previsto | `production` | Frontend | — | `tdd` | [`SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md`](./completed/SPEC-15-FRONT-YIELD-RATIO-PRODUCTION.md) |
-
----
 
 ## 4. Pontos de atenção por passo
 
@@ -106,8 +98,6 @@ flowchart LR
 - Confirmar a leitura de P6 antes de editar.
 - **Pronto quando:** frase "Foi X% do previsto" em todos os casos de §10; tooltip de rendimento baixo mantido.
 
----
-
 ## 5. Verificação final ponta a ponta
 
 Executada com a skill `verify` depois do passo 10, uma vez, no ambiente local (Docker, `docker compose up --build`).
@@ -128,8 +118,6 @@ Executada com a skill `verify` depois do passo 10, uma vez, no ambiente local (D
 
 **Resultado** vai para o `CHANGELOG.md` de cada módulo. Item não verificado entra como "não verificado" com o motivo.
 
----
-
 ## 6. Pendências antes da implementação
 
 | # | Pendência | Recomendação | Bloqueia |
@@ -141,10 +129,6 @@ Executada com a skill `verify` depois do passo 10, uma vez, no ambiente local (D
 | P4 | Escala de margem (img 4): sair com as faixas e o marcador, ficando chip e meta | Sim, chip e meta (R9) | Passo 5 |
 | P5 | Tabela de lotes | Layout da img 8, resolvido | — |
 | P6 | "Foi X%": proporção ou variação | Proporção, confirmada pela img 15 | — |
-
-**Imagens:** as 16 imagens chegaram no chat e estão lidas no acordo (§0). Não foram copiadas para o repositório.
-
----
 
 ## 7. Branches e entrega
 

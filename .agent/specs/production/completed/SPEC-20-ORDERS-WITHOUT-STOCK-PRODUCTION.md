@@ -8,11 +8,9 @@
 | Bloqueia     | Inventory 33, Stock-Count 16, Stock-Count 18, Operational 09, Production 21 (frontend) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88 a 93, 106, 116, 119, 122, 125, 133 e 140 |
 
----
-
 > **Revisão 4 (2026-12-07) — [Production 22](./SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md):** sem leitura na OP (sai `POST /orders/{id}/label-uses`, `read_label` e o `order_id` do lote do aparelho), com o check "etiqueta lida" na conclusão (`labels_read`, decisão 157), validade do lote pela ficha (156), sem os avisos de validade (`/expiry-alerts`) e com a perda no livro ao cancelar (158). Cancelar sem uso não olha mais as leituras (`ORDER_HAS_LABEL_USES` saiu). No app, só admin e estoquista abrem, concluem e cancelam (159).
 
-> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `e7b31c9d4f02` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
+> **Revisão 2 (2026-12-03) — migração:** `downgrade -1` da `e7b31c9d4f02` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio; os `downgrade` que recusam com dados não foram exercitados com linhas.
 
 > **Revisão 1 (2026-12-02) — implementação:** (1) as cinco causas da 105 no cancelamento com perda, pela Revisão 6 do acordo (confirmada pelo usuário em 2026-12-02); as quatro antigas ficam só no histórico. (2) Feita depois da Inventory 29, que traz a perda declarada. (3) `OrderLotCookOut` e `OrderLotOut` ganham `origin_corrected`. (4) Saíram `stock_status`, `StockStatus` e os erros de saldo e de separado da OP. (5) Os testes de separação na OP saíram; os de concorrência passaram a ser leitura contra fechamento. Provas por mutação: 18; as 4 que sobreviveram na primeira rodada (trava da leitura, lote devolvido inteiro, fim da janela e OP cancelada na estimativa) ganharam testes e morreram; a do schema do lote do cozinheiro é redundante, porque o campo tipado já corta o saldo. `downgrade -1` não verificado.
 
@@ -26,13 +24,7 @@ A OP registra, etiqueta e estima: não reserva, não bloqueia, não baixa e não
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Prévia, abertura, conclusão e cancelamentos sem estoque; leitura da etiqueta dentro da OP.
-- Detalhe e conclusão com schema próprio do cozinheiro.
-- Leituras para a contagem: estimativa, custos das concluídas e OPs abertas no corte. Aviso de validade.
-
-**Fora do escopo**
-- Apagar do `inventory` o contrato antigo da OP e a separação: Operational 09. Tabelas: Stock-Count 22. Telas: Production 21.
+**Dentro:** prévia, abertura, conclusão e cancelamentos sem estoque; leitura da etiqueta dentro da OP; detalhe e conclusão com schema próprio do cozinheiro; leituras para a contagem (estimativa, custos das concluídas e OPs abertas no corte); aviso de validade. **Fora:** apagar do `inventory` o contrato antigo da OP e a separação (Operational 09); tabelas (Stock-Count 22); telas (Production 21).
 
 ## 3. Arquivos afetados
 
