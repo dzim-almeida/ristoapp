@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-11-19 · Status: **fechado**. Em 2026-11-19 o usuário aprovou as ADR-001 e ADR-002, os itens "(a confirmar)", as revisões da §6.4 e os textos e estados de tela, e autorizou implementar sem os frames que faltam._
 
-> **Revisão (2026-11-30), aprovada pelo usuário:** as vendas passam a ser só análise e deixam de gravar no livro-razão; saem a baixa, a cobertura por saldo, as divergências e a resolução ([ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118, que mantém as 59 a 62 do [acordo da baixa](../stock-count/archive/ACORDO-BAIXA.md)). O código segue o texto abaixo até a Sales 20.
+> **Revisão (2026-11-30), aprovada pelo usuário:** as vendas passam a ser só análise e deixam de gravar no livro-razão; saem a baixa, a cobertura por saldo, as divergências e a resolução ([ADR-002 da Contagem](../stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), [acordo da contagem e da etiqueta](../stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118, que mantém as 59 a 62 do acordo da baixa, arquivado e removido da pasta de docs de `stock-count`, no histórico do git). O código segue o texto abaixo até a Sales 20.
 
 O administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa ou por registro manual, e o sistema baixa os insumos pelas fichas técnicas. As specs citam as decisões pelo número.
 
