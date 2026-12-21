@@ -6,7 +6,7 @@
 | Módulos | `stock_count`, `inventory`, `production`, `operational`, `auth` (PIN, leitura), `sales` (suspensa) |
 | Decisores | Usuário, na conversa de 2026-12-06 (análise de impacto P1 a P12, D6 e D7) |
 | Revisa | [ADR-002](./ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md), nas partes listadas em §2.3 e §2.9. O restante da ADR-002 segue valendo: o bruto sai pela contagem, o semi sai pela etiqueta e a OP não baixa o bruto |
-| Decisões detalhadas | [Acordo, Revisão 7](../ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 142 a 167). Histórico em [planejamento do CMV](../archive/PLANEJAMENTO-CMV.md), §15 e §16 |
+| Decisões detalhadas | [Acordo, Revisão 7](../ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 142 a 167). Histórico em planejamento do CMV, §15 e §16 |
 
 > **Revisão 1 (2026-12-13) — grupos de insumo que contam no CMV, decidida pelo usuário:** pelo [acordo dos grupos CMV](../ACORDO-GRUPOS-CMV.md) (decisões 181 e 183, leves L4 e L5, Revisão 1), o §2.1 passa a valer só para os insumos cujo grupo do inventory conta no CMV: (1) fecha o ciclo a contagem que cobre os insumos CMV; (4) só o insumo CMV sem medição deixa o ciclo incompleto; (5) o inativo com saldo só é exigido se o grupo dele contar no CMV. O CMV de cada ciclo soma os insumos exigidos pelo fechamento do fim do ciclo. O insumo fora do CMV continua baixando do estoque, e mudar a opção não reabre ciclo fechado. Specs: [Inventory 50](../../../specs/inventory/completed/SPEC-50-GROUP-CMV-FLAG-INVENTORY.md), [Stock-Count 35](../../../specs/stock-count/completed/SPEC-35-CMV-COMPLETE-COUNT-STOCK-COUNT.md) e [36](../../../specs/stock-count/completed/SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md). O código segue o texto original até essas specs.
 
@@ -186,7 +186,7 @@ Respostas de 2026-12-06 às perguntas das specs: Q1A (qualquer contagem completa
 **Aplicadas em 2026-12-06:**
 - [Acordo da contagem e da etiqueta](../ACORDO-CONTAGEM-E-ETIQUETA.md): Revisão 7, com as decisões 142 a 167.
 - [ADR-002](./ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md): status atualizado com a revisão desta ADR.
-- [Planejamento do CMV](../archive/PLANEJAMENTO-CMV.md): §14 (rotina definida) e §15.1 (perda de semi revista pela 162).
+- Planejamento do CMV: §14 (rotina definida) e §15.1 (perda de semi revista pela 162).
 
 **Aplicadas em 2026-12-06 (sessão das specs):**
 - 15 specs escritas e, depois, concluídas (2026-12-06 e 2026-12-07): Inventory 37 a 42, Stock-Count 29 a 32, Production 22 e 23, Operational 12 e 13 e Transactions 21. Ordem, dependências e as perguntas Q1 a Q10 no [índice do `stock-count`](../../../specs/stock-count/README.md#série-dos-ciclos-de-fechamento-adr-003-concluída).

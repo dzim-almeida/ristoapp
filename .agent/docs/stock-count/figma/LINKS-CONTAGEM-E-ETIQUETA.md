@@ -2,7 +2,7 @@
 
 Arquivo **RistoApp** (`fileKey` `uQ1EIUdvEy6pG1Uu570cXb`), página **"RistoApp - Contagem e Etiqueta"** (`1504:1190`). As páginas originais não mudam. A seção `1504:1191` ("0 · Peças") guarda os ícones Lucide do projeto usados nos frames. Cada rodada tem uma ou mais seções, com frames de 1280 px na casca do app ou do aparelho.
 
-> **Recriado em 2026-12-03 a partir do Figma.** O arquivo original da sessão de design não foi commitado e se perdeu. Os `node-id` vêm da página. O registro R1 a R20 (§2) foi refeito com o acordo (Revisão 6), o [progresso](../archive/PROGRESSO-CONTAGEM-E-ETIQUETA.md) e as specs concluídas.
+> **Recriado em 2026-12-03 a partir do Figma.** O arquivo original da sessão de design não foi commitado e se perdeu. Os `node-id` vêm da página. O registro R1 a R20 (§2) foi refeito com o acordo (Revisão 6), o progresso e as specs concluídas.
 
 > **Rodada 5 aprovada em 2026-12-06** (correções da ADR-003, decisões 142 a 178). As specs de frontend 10 a 15 (passos 10 a 15 do roteiro, telas) podem ser revisadas com os frames aprovados. A troca do rótulo "Esperado" por "Estoque atual" vale para os frames aprovados das rodadas 1 a 4 e para as telas da rodada 5, e está **pendente de execução no Figma**: será feita na sessão de revisão das specs de frontend, não na de documentos. Nenhum frame foi alterado nesta data.
 
@@ -37,7 +37,7 @@ Decididas nas rodadas 1 e 2 e confirmadas pelo usuário (Revisão 6 do acordo, 2
 
 ## 3. Decisões de tela das rodadas 3 e 4
 
-Para as specs de frontend (fase 4). Também entram como entradas do [`REVISOES-DAS-SPECS.md`](../archive/figma/REVISOES-DAS-SPECS.md) nessa fase.
+Para as specs de frontend (fase 4). Também entram como entradas do `REVISOES-DAS-SPECS.md` nessa fase.
 
 - **G · Relatório e CMV.** O bloco "CMV da semana" do Relatório segue a G01f: cascata de cima para baixo, com os valores em coluna.
 - **I · Estoque.**

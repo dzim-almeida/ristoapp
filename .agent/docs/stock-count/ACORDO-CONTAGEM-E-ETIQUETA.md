@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-12-02 · Status: **fechado** (modelo, recomendações e Revisões 1 e 2 aprovados pelo usuário em 2026-11-30; Revisões 3 a 5 em 2026-12-01; Revisão 6 em 2026-12-02; Revisão 7 em 2026-12-06). Não implementado_
 
-Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o [acordo da baixa](archive/ACORDO-BAIXA.md) (decisões 38 a 80).
+Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](./adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Substitui o acordo da baixa (decisões 38 a 80).
 
 **Numeração:** começa na **81**. **Origem:** `[U]` dita ou confirmada pelo usuário em 2026-11-30; `[R]` recomendação apresentada e coberta pelo "Sim, preparar"; `[P]` proposta deste texto, aceita em bloco pelo usuário. Valor **provisório** é constante fixa, a calibrar com o cliente.
 
@@ -59,7 +59,7 @@ Tira das vendas e da OP a baixa do estoque. Premissas e alternativas: [ADR-002](
 | F36 | A rotina só aceita grupos, e uma contagem aceita até 1.000 itens. A ficha técnica envia o nível de estoque de cada ingrediente a todos os papéis. O QR da etiqueta abre `/l/{lote}?p={porção}` no app | `stock_count/schemas/routines.py`, `stock_count/constants.py`; `recipes/schemas/recipes.py` (`stock_level`); `frontend/.../production/labels.ts` e `route.ts` |
 | F32 | `stock_count` não depende de `production`, e nenhum desses módulos importa o `stock_count` | `rules/backend-architecture.md` §4 |
 
-Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](archive/ACORDO-BAIXA.md).
+Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do acordo da baixa.
 
 ---
 
@@ -200,7 +200,7 @@ Continuam válidos os fatos F11 a F16, F19 a F21 e F23 do [acordo da baixa](arch
 
 ### 3.2. Simulação
 
-Executada em 2026-11-30 por um script fora do repositório: livro com custo médio contra estoque físico. Em todos os casos, CMV = inicial + compras − final **do livro**. A coluna "físico" diz se o livro terminou igual à prateleira. Dados da [semana simulada](archive/PLANEJAMENTO-BAIXA.md) (tomate, refrigerante, molho e base).
+Executada em 2026-11-30 por um script fora do repositório: livro com custo médio contra estoque físico. Em todos os casos, CMV = inicial + compras − final **do livro**. A coluna "físico" diz se o livro terminou igual à prateleira. Dados da semana simulada (tomate, refrigerante, molho e base).
 
 | # | Caso | CMV | Físico | O que se aprende |
 |---|------|-----|--------|------------------|
