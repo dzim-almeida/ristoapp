@@ -47,24 +47,7 @@ Este roteiro diz ao agente **em que ordem** implementar a série, **qual módulo
 
 ## 2. Visão geral
 
-```mermaid
-flowchart LR
-  SC01["1. Stock-Count 01<br/>fundação"] --> SC02["3. Stock-Count 02<br/>grupos"]
-  INV27["2. Inventory 27<br/>leituras"] --> SC02
-  SC02 --> SC03["4. Stock-Count 03<br/>rotinas e agenda"]
-  SC03 --> SC04["5. Stock-Count 04<br/>execução"]
-  INV27 --> SC04
-  SC04 --> SC05["6. Stock-Count 05<br/>medição"]
-  SC05 --> SC06["7. Stock-Count 06<br/>conferência e validação"]
-  UI17["8. UI 17<br/>componentes"]
-  TX19["9. Transactions 19<br/>atalho de ajuste"]
-  SC03 & SC04 --> SC07["10. Stock-Count 07 front<br/>Visão Geral"]
-  SC07 --> SC08["11. Stock-Count 08 front<br/>grupos"]
-  SC08 & UI17 --> SC09["12. Stock-Count 09 front<br/>rotinas e avulsa"]
-  SC09 & UI17 --> SC10["13. Stock-Count 10 front<br/>progresso e medição"]
-  SC10 & SC06 --> SC11["14. Stock-Count 11 front<br/>conferência"]
-  SC11 & TX19 --> SC12["15. Stock-Count 12 front<br/>resultado"]
-```
+O grafo de dependências está no [índice do módulo](./README.md#dependências); a coluna "Depende de" da §3 traz as mesmas setas.
 
 A ordem numerada respeita todas as setas. O passo 2 não depende do 1 e pode vir antes, mas o 3 precisa dos dois. A UI 17 e a Transactions 19 não dependem de nada do `stock-count` e podem ser feitas em qualquer ponto antes dos passos 12 e 15; ficam depois do backend por organização.
 

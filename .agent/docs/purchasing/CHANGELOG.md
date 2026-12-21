@@ -1,6 +1,6 @@
 # Purchasing — Histórico de alterações
 
-> Entradas anteriores a 2026-12-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-12-19 estão no histórico do git (a pasta `archive/` saiu do repositório em 2026-12-21).
 
 ## 2026-12-20 — Editar fornecedor: vínculos mantidos após salvar e Situação em select (frontend, trilha leve)
 **Módulos afetados:** purchasing (frontend). Revisão das Purchasing 03 e 04. Sem mudança de contrato nem de backend.

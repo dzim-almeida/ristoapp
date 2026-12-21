@@ -2,7 +2,7 @@
 
 _2026-12-18 · Status: **aprovado pelo usuário (2026-12-18)**: Q1 a Q4 na recomendação A e as 8 propostas leves em bloco (§5). **Aplicado como Revisão 1** nas [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) e [53](../../../specs/inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) em 2026-12-18 (skill `series` §6, passo 2); a 54 não muda._
 
-Base: frames aprovados em [`LINKS.md`](./LINKS.md) (Fornecedores 01 Lista `2083:1190`, 02 Cadastrar `2085:1297`, 03 Editar `2085:1535`; conferidos pelo Figma MCP nesta sessão, só leitura), [acordo](../ACORDO.md) decisões 3, 7, 8 e 9, [V2](../VISAO-FUNCIONALIDADES-V2.md) §1 e as specs aprovadas [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md), [53](../../../specs/inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) e [54](../../../specs/inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
+Base: frames aprovados em `LINKS.md` (Fornecedores 01 Lista `2083:1190`, 02 Cadastrar `2085:1297`, 03 Editar `2085:1535`; conferidos pelo Figma MCP nesta sessão, só leitura), [acordo](../ACORDO.md) decisões 3, 7, 8 e 9, [V2](../VISAO-FUNCIONALIDADES-V2.md) §1 e as specs aprovadas [Inventory 52](../../../specs/inventory/completed/SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md), [53](../../../specs/inventory/completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) e [54](../../../specs/inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
 
 Legenda: **[Usuário]** decisão do usuário já tomada (Rodada 0 e 1 do design). **[Proposta]** proposta desta sessão, que só vale depois do ok. **[Pergunta]** fica para o lote do §5.
 
@@ -186,7 +186,7 @@ A busca do Editar não filtra mais a tabela (Rodada 1, ajuste 3), e nenhuma outr
 
 ## 6. Ainda sem frame (a spec de frontend descreve o desenho mínimo)
 
-Repete o [`LINKS.md`](./LINKS.md), com o que a rota única acrescenta (em itálico):
+Repete o `LINKS.md`, com o que a rota única acrescenta (em itálico):
 
 - **Lista:** carregando; erro com "Tentar novamente"; lista vazia com "Cadastrar fornecedor"; busca sem resultado (limpar filtros); sem permissão (cozinheiro); _conteúdo do menu ⋮ (Q3)_.
 - **Cadastrar e Editar:** erros no campo (nome obrigatório, 2 a 120, `409 SUPPLIER_ALREADY_EXISTS` ativo e inativo, telefone inválido); limite de 10 vendedores (botão tracejado desabilitado); fornecedor sem vendedores; remover o principal (escolher outro antes).
@@ -196,4 +196,4 @@ Repete o [`LINKS.md`](./LINKS.md), com o que a rota única acrescenta (em itáli
 
 ## 7. Divergências intencionais Figma × sistema (a spec vence)
 
-As do [`LINKS.md`](./LINKS.md) continuam. Nenhuma nova nos frames aprovados: os dados de exemplo (preços, datas, nomes) são fictícios, e o "12 insumos" com "28" na lista para a mesma Distribuidora Alvorada é só incoerência dos dados de exemplo, não regra.
+As do `LINKS.md` continuam. Nenhuma nova nos frames aprovados: os dados de exemplo (preços, datas, nomes) são fictícios, e o "12 insumos" com "28" na lista para a mesma Distribuidora Alvorada é só incoerência dos dados de exemplo, não regra.

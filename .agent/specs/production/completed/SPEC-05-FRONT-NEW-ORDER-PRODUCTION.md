@@ -8,11 +8,9 @@
 | Bloqueia     | Production 06 |
 | Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 2, 3, 10, 12, 17, 19, 33 e 38; Figma `Nova Produção - Seleção de Preparos` (`480-286`), com a tabela "Insumos" de `Ordem de Produção #OP-2026-084` (`480-2`) levada para cá (decisão 10), em [`figma/LINKS.md`](../../../docs/production/figma/LINKS.md); [Production 01](./SPEC-01-MODULE-ORDER-OPENING-PRODUCTION.md) §4 e §5 |
 
-> **Revisão 1 (2026-10-29) — implementação e conferência visual:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Nova Produção - Seleção de Preparos.svg` e a tabela "Insumos" de `Ordem de Produção #OP-2026-084` (copiado sem o `#`), renderizados a 1280 px e comparados com a tela real. **Divergências justificadas:** o campo de volume usa o `BaseField` com o rótulo "Quantidade" acima, e não o rótulo em linha "Quantidade / Lote:" do Figma (padrão dos formulários do app; o "Lote" saiu pela decisão 12); a busca mantém o rótulo "Buscar sub-receita" só para leitores de tela, porque o Figma não tem rótulo visível. (2) **Defeito achado no navegador e corrigido:** depois de escolher uma ficha, o texto digitado continuava no campo (o `ComboboxInput` do Reka guarda o próprio texto; a prop `search` não o controla); a busca agora é remontada com uma `key` nova a cada escolha. (3) O `BaseDecimalInput` grava o volume com as 3 casas ("3.000") ao montar; o caso 12 espera esse texto. (4) A story `NewProductionView` tem a página vazia e três stories de composição (cards e tabela "Insumos" com disponível, parcial e em falta), porque a seleção vive no composable da página e não dá para pré-carregá-la. (5) Conferido no navegador com dado real: busca por nome e categoria, escolha por clique e por teclado, prévia consolidada de duas fichas (Tomate "Parcial" com 9 kg pedidos e 5 kg livres), botão desabilitado com a dica, abertura de duas OPs (OP-2026-005 e OP-2026-006, na ordem enviada) com o aviso na Visão Geral, 375 px sem rolagem horizontal e axe-core sem violações. (6) Fora da lista: `utils.ts` ganhou `trimDecimal` e `createdNotice`; `fixtures.ts` ganhou as fichas escolhidas e a prévia; os testes dos componentes ficaram em `components/new-order.test.ts`.
+> **Revisão 1 (2026-10-29) — implementação e conferência visual:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Nova Produção - Seleção de Preparos.svg` e a tabela "Insumos" de `Ordem de Produção #OP-2026-084` (sem o `#`), a 1280 px. **Divergências justificadas:** o volume usa o `BaseField` com o rótulo "Quantidade" acima, não o rótulo em linha "Quantidade / Lote:" do Figma (padrão dos formulários; o "Lote" saiu pela decisão 12); a busca mantém "Buscar sub-receita" só para leitores de tela, porque o Figma não tem rótulo visível. (2) **Defeito achado no navegador e corrigido:** depois de escolher uma ficha, o texto digitado continuava no campo (o `ComboboxInput` do Reka guarda o próprio texto; a prop `search` não o controla); a busca é remontada com uma `key` nova a cada escolha. (3) O `BaseDecimalInput` grava o volume com as 3 casas ("3.000") ao montar; o caso 12 espera esse texto. (4) A story `NewProductionView` tem a página vazia e três stories de composição (cards e tabela "Insumos" com disponível, parcial e em falta), porque a seleção vive no composable da página. (5) Conferido no navegador com dado real: busca por nome e categoria, escolha por clique e por teclado, prévia consolidada de duas fichas (Tomate "Parcial" com 9 kg pedidos e 5 kg livres), botão desabilitado com a dica, abertura de duas OPs (OP-2026-005 e OP-2026-006) com o aviso na Visão Geral, 375 px sem rolagem horizontal e axe-core sem violações. (6) Fora da lista: `utils.ts` ganhou `trimDecimal` e `createdNotice`; `fixtures.ts` ganhou as fichas escolhidas e a prévia; os testes dos componentes ficaram em `components/new-order.test.ts`.
 
 > **Revisão 2 (2026-12-04) — Production 21:** a prévia da Nova Produção não mostra mais saldo livre, status nem "Estoque OK"/"Atenção necessária": as colunas são Insumo, Qtd. necessária e Usar primeiro (até 3 lotes, "Nenhum lote válido" no semi sem lote, "—" no bruto). O cartão da receita perde o selo de estoque e o confirmar só depende de receita válida; sai a recusa `INSUFFICIENT_FREE_STOCK`.
-
----
 
 ## 1. Objetivo
 
@@ -20,9 +18,7 @@ Trocar a tela provisória de `/producao/nova` pela **Nova Produção**: buscar s
 
 ## 2. Escopo
 
-**Dentro do escopo:** busca de sub-receitas, cards da seleção com o volume, prévia consolidada, cartão "Responsável", rodapé com as ações, abertura e volta para a Visão Geral com o aviso dos códigos.
-
-**Fora do escopo:** impressora, lote e etiquetas (acordo §7); Prato Final (decisão 3).
+**Dentro:** busca de sub-receitas, cards da seleção com o volume, prévia consolidada, cartão "Responsável", rodapé com as ações, abertura e volta para a Visão Geral com o aviso dos códigos. **Fora:** impressora, lote e etiquetas (acordo §7); Prato Final (decisão 3).
 
 ## 3. Inventário: o que o Figma mostra
 
@@ -139,7 +135,7 @@ Avatar, nome da sessão e o rótulo do papel (`ROLE_LABELS` próprio da feature,
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Busca pela rota de lista das fichas, com rendimento lido da ficha escolhida | Sem endpoint novo (acordo §4.2); a lista não traz o rendimento |
-| D2 | Botão "Remover" no lugar do menu `⋮` | É a única ação do card; um clique a menos |
+| D2 | Botão "Remover" no lugar do menu `⋮` | Única ação do card; um clique a menos |
 | D3 | Botão de confirmar desabilitado quando a prévia mostra falta | A abertura seria recusada (`INSUFFICIENT_FREE_STOCK`); a tabela já diz o que falta |
 | D4 | Prévia com espera de 400 ms | Digitar o volume não dispara uma requisição por tecla |
 | D5 | Selo "Saldo parcial" para o status `partial` | O Figma só tem o selo verde; o âmbar segue o "ESTOQUE PARCIAL" da tabela de `480-2` |

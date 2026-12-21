@@ -2,32 +2,28 @@
 
 _Criado em 2026-11-04, ao fechar os lotes de discussão do [acordo da parte 3](../../docs/production/ACORDO-LOTES.md) (decisões 39 a 88). As 15 specs foram escritas de uma vez em 2026-11-04 (decisão 92) e aprovadas em 2026-11-05 (decisão 93); a ordem de implementação abaixo não muda. O roteiro das partes 1 e 2 está em [`ROTEIRO-IMPLEMENTACAO.md`](./ROTEIRO-IMPLEMENTACAO.md)._
 
-Este roteiro diz ao agente **em que ordem** escrever e implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
+Este roteiro diz **em que ordem** implementar as specs da série, **qual módulo** cada uma ativa na skill `doc` e **o que conferir** antes de passar para a próxima. O que fazer está nas specs.
 
 > Caminhos com `@/` são relativos a `.agent/`, como no `AGENT.md`.
-
----
 
 ## 1. Como usar
 
 1. Siga o `AGENT.md` §3 e a skill `doc` para **cada** spec: ler os docs do módulo, ativar, implementar, revisar, concluir, documentar.
-2. A série atravessa `inventory`, `transactions` (código no `inventory` e na feature `movements`), `tech-spec` (código em `recipes`), `components` (série UI) e `production`. A coluna "Módulo" da §3 é o que a skill `doc` usa no passo 1. O código de lotes, separação e etiquetas fica no `inventory` (decisão 81).
+2. A série atravessa `inventory`, `transactions` (código no `inventory` e na feature `movements`), `tech-spec` (código em `recipes`), `components` (série UI) e `production`; a coluna "Módulo" da §3 é a que a skill `doc` usa no passo 1. O código de lotes, separação e etiquetas fica no `inventory` (decisão 81).
 3. **Uma spec ativa por vez.** Ao retomar numa sessão nova, abra este arquivo e siga do primeiro passo que não está em `completed/`.
 4. **Branch:** `feat/production`. Antes do passo 1, trazer a `develop` **por merge** (rebase proibido, `AGENT.md` §6.3). Um commit por spec concluída e **um PR novo** para a `develop` no fim; o [#22](https://github.com/dzim-almeida/ristoapp/pull/22) das partes 1 e 2 já foi mergeado (decisão 87).
-5. **Specs:** escritas de uma vez (decisão 92). Lote de revisão 1 = passos 1 a 4; lote 2 = passos 5 a 7; lote 3 = passos 8 a 15.
+5. **Specs** escritas de uma vez (decisão 92): lote de revisão 1 = passos 1 a 4; lote 2 = passos 5 a 7; lote 3 = passos 8 a 15.
 
 ### 1.1. Leitura obrigatória antes do passo 1
 
 | Arquivo | Por quê |
 |---------|---------|
 | [`@/docs/production/ACORDO-LOTES.md`](../../docs/production/ACORDO-LOTES.md) | Decisões 39 a 88, endpoints (§4) e mapeamento (§5) |
-| [`@/docs/production/previews/README.md`](../../docs/production/previews/README.md) | Telas sem frame validadas (V1 a V8); referência de layout, traduzida para os componentes do sistema |
+| `@/docs/production/previews/README.md` | Telas sem frame validadas (V1 a V8); referência de layout, traduzida para os componentes do sistema |
 | [`@/docs/production/figma/LINKS.md`](../../docs/production/figma/LINKS.md) | Frames `533-2`, `535-2`, `536-2` e `537-2`, com os ajustes da decisão 85 |
 | [`@/docs/production/ACORDO.md`](../../docs/production/ACORDO.md) | Decisões 1 a 38 (reserva, OP, livro-razão); decisão 5 revisada pela 62 |
 | [`@/docs/inventory/SUMMARY.md`](../../docs/inventory/SUMMARY.md) e [`@/docs/transactions/SUMMARY.md`](../../docs/transactions/SUMMARY.md) | `ledger.append`, `lock_item`, reservas, contrato do `public.py` |
 | [`@/docs/tech-spec/SUMMARY.md`](../../docs/tech-spec/SUMMARY.md) | Sub-receita, insumo semi-preparado e ficha para a OP |
-
----
 
 ## 2. Visão geral
 
@@ -48,8 +44,6 @@ flowchart LR
   I17 & P08 --> I20["14. Inventory 20<br/>lotes no insumo (tela)"]
   T13 & UI08 --> T14["15. Transactions 14<br/>Saída com lote (tela)"]
 ```
-
----
 
 ## 3. Passos
 
@@ -159,8 +153,6 @@ Todas terminam com a skill `code-review` e a §6 da skill `doc`. Os passos com t
 
 - Campo "Lote" opcional com o leitor da UI 08; aviso de "vence antes"; mensagens de `SEPARATED_STOCK_LOCKED` e `EXPIRED_STOCK_ONLY`; rótulo "Consumo em OP".
 - **Pronto quando:** os casos passam e as stories de Movimentações continuam sem violações do axe.
-
----
 
 ## 4. Verificação final ponta a ponta
 

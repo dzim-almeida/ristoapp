@@ -1,19 +1,19 @@
 # Operational 09 — Etiquetas, perdas e movimentações no aparelho
 
 > **Revisão 7 (2026-12-07) — [Production 22](../../production/completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md):** o lote de etiquetas do aparelho perde o `order_id` (nenhuma leitura é feita dentro da OP; decisão 157). Corpo com `order_id` volta `422`, e o evento `label_batch` deixa de levar o `order_id`.
-
+>
 > **Revisão 6 (2026-12-06) — o lote do aparelho fica só com leituras ([Inventory 38](../../inventory/completed/SPEC-38-LABEL-READING-TOTAL-INVENTORY.md)):** saem as operações `return` e `leftover`, a `quantity` e a `corrects_use_id` da leitura; `LabelBatchResultOut` traz só `kind="use"` e a leitura.
-
+>
 > **Revisão 5 (2026-12-06) — Inventory 39:** saem a correção e o cancelamento da perda (`PATCH /inventory/declared-losses/{id}` e `POST .../cancellation`) e as movimentações do aparelho (`GET /inventory/kitchen-movements`). A perda pelo insumo (`POST /inventory/declared-losses`) segue e passa a gravar no livro, com a justificativa no corpo; o descarte do aparelho passa a levar `justification`. `DeviceMovementsQuery` e `DEVICE_MOVEMENTS_WINDOW` ficaram sem uso (limpeza para a Operational 12).
-
-> **Revisão 1 (2026-12-02) — implementação:** (1) Sem router novo: o lote e as perdas ficam em `routers/protected.py`, a etiqueta e as movimentações em `routers/reading.py`; o `main.py` não muda e `routers/labels.py` não existe. (2) O lote roda dentro de um **savepoint** (`begin_nested`): uma recusa desfaz as operações já aplicadas mesmo numa transação maior; o evento e a seleção LIFO ficam na transação da requisição, que termina sem commit. (3) As operações viram os requests do `inventory` por `model_construct`, porque o validador de número como texto recusa o `Decimal` já validado. (4) Fora da lista do §3: o `inventory.public` exporta `MovementQuantity`, `PortionNumber` e `LotPortionOut` (os schemas do lote os usam), com a lista do `tests/test_architecture.py`; `operational/constants.py` ganha `LABEL_BATCH_MAX_OPERATIONS` e `DEVICE_MOVEMENTS_WINDOW`; os testes das gravações declaradas trocam a separação pela reimpressão de etiquetas como veículo (os casos 3 a 5 da Operational 04 saem com a separação), e o da perda de vencidos da Operational 05 sai. (5) O cliente de teste guarda o cookie do aparelho: os casos sem aparelho limpam os cookies, e o de outra empresa lê um lote da empresa B pelo aparelho da A (`404`).
-
+>
+> **Revisão 1 (2026-12-02) — implementação:** (1) Sem router novo: o lote e as perdas ficam em `routers/protected.py`, a etiqueta e as movimentações em `routers/reading.py`; o `main.py` não muda e `routers/labels.py` não existe. (2) O lote roda num **savepoint** (`begin_nested`): uma recusa desfaz as operações já aplicadas mesmo numa transação maior; o evento e a seleção LIFO ficam na transação da requisição, que termina sem commit. (3) As operações viram os requests do `inventory` por `model_construct`, porque o validador de número como texto recusa o `Decimal` já validado. (4) Fora da lista do §3: o `inventory.public` exporta `MovementQuantity`, `PortionNumber` e `LotPortionOut` (os schemas do lote os usam), com a lista do `tests/test_architecture.py`; `operational/constants.py` ganha `LABEL_BATCH_MAX_OPERATIONS` e `DEVICE_MOVEMENTS_WINDOW`; os testes das gravações declaradas trocam a separação pela reimpressão de etiquetas como veículo (os casos 3 a 5 da Operational 04 saem com a separação), e o da perda de vencidos da Operational 05 sai. (5) O cliente de teste guarda o cookie do aparelho: os casos sem aparelho limpam os cookies, e o de outra empresa lê um lote da empresa B pelo aparelho da A (`404`).
+>
 > **Revisão 2 (2026-12-02) — separação desativada no app, a pedido do usuário (sem apagar nada):** o `main.py` deixa de registrar `inventory/routers/separations.py`; as cinco rotas da separação respondem `404` também no app (`test_separations_deactivated.py`). Rotas, serviços, schemas, testes e tabelas ficam até a Stock-Count 22. Os testes da separação montam o router desativado só durante o teste, pelo fixture `separation_routes` (`tests/modules/inventory/conftest.py`), que devolve as rotas do app ao fim; o `separate_for` da produção também o usa. O frontend ainda chama as rotas (`features/production`: `useSeparate`, `service.ts`): a tela da separação passa a receber `404` até as specs de frontend da série a tirarem. Substitui a D4.
-
+>
 > **Revisão 3 (2026-12-03):** a Operational 11 deixa a sobra (`leftover`) apontar para uma leitura anterior do mesmo lote por `use_index`, no lugar de `use_id`.
-
+>
 > **Revisão 4 (2026-12-04) — Stock-Count 22:** a Revisão 2 se cumpre: o código, as rotas e as tabelas da separação (`stock_separations`) foram apagados, e as etiquetas `separated` voltaram para `stored`. As rotas da separação seguem `404` no aparelho e agora também no app.
-
+>
 > **Revisão 5 (2026-12-07) — Operational 12:** perda pelo lote com PIN (`POST /inventory/lots/{lot_id}/losses`); toda gravação no livro do aparelho exige PIN (decisão 161 da contagem).
 
 | Campo        | Valor |
@@ -26,20 +26,13 @@
 
 ## 1. Objetivo
 
-No aparelho da cozinha, o cozinheiro lê etiquetas (na OP ou fora dela), devolve leituras e etiqueta sobras numa **lista**, gravada de uma vez com **um nome e um PIN no fim**: tudo ou nada, e a recusa diz qual item da lista falhou. Declara e corrige perdas do bruto com PIN, consulta as movimentações das últimas 12 h de todos os cozinheiros e deixa de ver a separação, que acaba (101).
+No aparelho da cozinha, o cozinheiro lê etiquetas (na OP ou fora dela), devolve leituras e etiqueta sobras numa **lista**, gravada de uma vez com **um nome e um PIN no fim** (tudo ou nada; a recusa diz qual item falhou). Declara e corrige perdas do bruto com PIN, consulta as movimentações das últimas 12 h de todos os cozinheiros e deixa de ver a separação, que acaba (101).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `POST /operational/labels/batch` (PIN no fim, tudo ou nada) e `GET /operational/inventory/labels` (o que a etiqueta é agora).
-- Perda declarada no aparelho, com PIN: registrar, corrigir e cancelar.
-- `GET /operational/inventory/kitchen-movements` (12 h, filtro por nome, sem PIN).
-- Saem do aparelho as rotas da separação: leitura, resumo, separar, devolver o separado e a perda de vencidos do separado. O descarte do lote vencido continua, com PIN (101).
-- `inventory` e `production`: as gravações de etiqueta ganham `commit=False`, para o lote gravar tudo numa transação; as movimentações do cozinheiro aceitam o contexto do aparelho.
+**Dentro:** `POST /operational/labels/batch` (PIN no fim, tudo ou nada) e `GET /operational/inventory/labels`; perda declarada no aparelho, com PIN (registrar, corrigir e cancelar); `GET /operational/inventory/kitchen-movements` (12 h, filtro por nome, sem PIN); saem do aparelho as rotas da separação (leitura, resumo, separar, devolver o separado e perda de vencidos do separado), e o descarte do lote vencido continua, com PIN (101); em `inventory` e `production`, as gravações de etiqueta ganham `commit=False` (o lote grava tudo numa transação) e as movimentações do cozinheiro aceitam o contexto do aparelho.
 
-**Fora do escopo**
-- Apagar a separação do app (rotas, serviços, schemas, testes e o estado `separated` das etiquetas): apaga arquivos que esta sessão não criou, o que pede confirmação do usuário (`AGENT.md` §6.2). Fica para a Stock-Count 22, junto das tabelas, ou para uma revisão desta spec depois da confirmação.
-- Telas: Operational 10.
+**Fora:** apagar a separação do app (rotas, serviços, schemas, testes e o estado `separated` das etiquetas), que apaga arquivos que esta sessão não criou e pede confirmação do usuário (`AGENT.md` §6.2): fica para a Stock-Count 22, junto das tabelas, ou para uma revisão desta spec; telas (Operational 10).
 
 ## 3. Arquivos afetados
 
@@ -56,11 +49,7 @@ No aparelho da cozinha, o cozinheiro lê etiquetas (na OP ou fora dela), devolve
 | `backend/tests/modules/operational/test_operational_labels.py`, `test_operational_losses_movements.py` | criar | §10 |
 | `backend/tests/modules/operational/test_operational_declared_writes.py`, `test_operational_device_read.py`, `test_operational_protected_actions.py` | alterar | Saem os testes das rotas da separação do aparelho |
 
-Conferido no código (2026-12-02):
-- `use_label` nunca grava; `register_label_use`, `return_label`, `label_leftover` e `production.read_label` gravam.
-- As leituras do aparelho já usam os schemas do cozinheiro, sem saldo nem custo (Inventory 33): nada a mudar para "leituras sem saldo".
-- O PIN é conferido numa sessão própria, antes de qualquer trava, e o cozinheiro de novo na transação da gravação (Operational 05).
-- `register_declared_loss` aceita `device_id`; `update_declared_loss` e `cancel_declared_loss` conferem o autor (`DECLARED_LOSS_NOT_YOURS`).
+Conferido no código (2026-12-02): `use_label` nunca grava, e `register_label_use`, `return_label`, `label_leftover` e `production.read_label` gravam; as leituras do aparelho já usam os schemas do cozinheiro, sem saldo nem custo (Inventory 33); o PIN é conferido em sessão própria antes de qualquer trava, e o cozinheiro de novo na transação (Operational 05); `register_declared_loss` aceita `device_id`; `update_declared_loss` e `cancel_declared_loss` conferem o autor (`DECLARED_LOSS_NOT_YOURS`).
 
 ## 4. Contrato da API
 
@@ -81,37 +70,11 @@ Todas em `/api/v1/operational`, com o cookie do aparelho; as gravações confere
 
 ## 5. Schemas
 
-```python
-class LabelUseOperation(BaseModel):     # extra="forbid"
-    kind: Literal["use"]
-    lot_id: uuid.UUID
-    portion_number: PortionNumber
-    quantity: MovementQuantity | None = None   # lote inteiro
-    corrects_use_id: uuid.UUID | None = None   # "Ler a etiqueta certa" (125)
-
-class LabelReturnOperation(BaseModel):
-    kind: Literal["return"]
-    use_id: uuid.UUID
-    quantity: MovementQuantity | None = None   # lote inteiro
-
-class LabelLeftoverOperation(BaseModel):
-    kind: Literal["leftover"]
-    use_id: uuid.UUID
-    quantity: MovementQuantity
-
-class LabelBatchRequest(BaseModel):     # + operator_id e pin, separados pelo router
-    order_id: uuid.UUID | None = None   # as leituras entram nesta OP (production_use)
-    operations: list[Annotated[LabelUseOperation | LabelReturnOperation | LabelLeftoverOperation, Field(discriminator="kind")]]  # 1 a 50
-
-class LabelBatchResultOut(BaseModel):
-    kind: Literal["use", "return", "leftover"]
-    use: LabelUseOut
-    corrected_lot: LotRefOut | None     # devolução de leitura de OP concluída (125)
-    portion: LotPortionOut | None       # a etiqueta nova da sobra
-
-class LabelBatchOut(BaseModel):
-    results: list[LabelBatchResultOut]  # na ordem das operações
-```
+- `LabelUseOperation` (`extra="forbid"`): `kind="use"`, `lot_id`, `portion_number: PortionNumber`, `quantity: MovementQuantity | None` (lote inteiro), `corrects_use_id: UUID | None` ("Ler a etiqueta certa", 125).
+- `LabelReturnOperation`: `kind="return"`, `use_id`, `quantity: MovementQuantity | None` (lote inteiro).
+- `LabelLeftoverOperation`: `kind="leftover"`, `use_id`, `quantity: MovementQuantity`.
+- `LabelBatchRequest` (mais `operator_id` e `pin`, separados pelo router): `order_id: UUID | None` (as leituras entram nesta OP, `production_use`) e `operations` (1 a 50, união discriminada por `kind`).
+- `LabelBatchResultOut`: `kind`, `use: LabelUseOut`, `corrected_lot: LotRefOut | None` (devolução de leitura de OP concluída, 125), `portion: LotPortionOut | None` (a etiqueta nova da sobra). `LabelBatchOut`: `results`, na ordem das operações.
 
 ## 6. Especificação técnica
 
@@ -136,18 +99,16 @@ Prazo de 12 h da devolução (depois, só o admin, que não usa o aparelho: `LAB
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Um lote só tem uma OP (`order_id` no lote, não por operação) | O diálogo do aparelho é aberto numa OP ou fora dela |
-| D2 | Até 50 operações por lote | Limita a transação e as travas |
-| D3 | Cancelar perda no aparelho é `POST .../cancellation` | `DELETE` com corpo (o PIN) não é padrão do contrato |
-| D4 | A separação sai do aparelho e é desativada no app (Revisão 2), sem apagar arquivos | O usuário pediu para desativar e não apagar nada por ora; a Stock-Count 22 remove o código e as tabelas |
+| # | Decisão |
+|---|---------|
+| D1 | Um lote só tem uma OP (`order_id` no lote, não por operação): o diálogo do aparelho é aberto numa OP ou fora dela |
+| D2 | Até 50 operações por lote, para limitar a transação e as travas |
+| D3 | Cancelar perda no aparelho é `POST .../cancellation`: `DELETE` com corpo (o PIN) não é padrão do contrato |
+| D4 | A separação sai do aparelho e é desativada no app (Revisão 2), sem apagar arquivos: o usuário pediu para não apagar nada por ora; a Stock-Count 22 remove o código e as tabelas |
 
 ## 8. Ajustes em outras specs
 
-- Inventory 30 (concluída): nota sobre `commit` em `return_label` e `label_leftover`.
-- Inventory 33 (concluída): nota sobre o contexto do aparelho nas movimentações.
-- Production 20 (concluída): nota sobre `commit` em `read_label`.
+Notas de revisão em Inventory 30 (`commit` em `return_label` e `label_leftover`), Inventory 33 (contexto do aparelho nas movimentações) e Production 20 (`commit` em `read_label`), todas concluídas.
 
 ## 9. Critérios de aceite
 

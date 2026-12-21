@@ -8,11 +8,9 @@
 | Bloqueia     | Inventory 15, Transactions 12, Production 05, Production 06 |
 | Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 8, 14, 16, 17, 18, 29, 30, 31, 32 e 33; Figma `Visão Geral de Produção` (`480-538`), em [`figma/LINKS.md`](../../../docs/production/figma/LINKS.md); padrão das tabelas da [Tech-spec 06](../../tech-spec/completed/SPEC-06-FRONT-DASHBOARD-TECH-SPEC.md) (revisão 2) e da Visão Geral de Estoque |
 
-> **Revisão 1 (2026-10-29) — implementação e conferência visual:** (1) **Fonte visual:** plano B da skill `design` (o Figma MCP estava sem autenticação): `Visão Geral de Produção - RistoApp.svg` renderizado a 1280 × 1327 e comparado com a tela real a 1280 px, com dados criados pela API local. Ajustes pelo SVG: reticências horizontais no menu da linha, ícone de check no "Concluída", nome da ficha em peso médio e os números do rodapé em negrito ("Exibindo **1** a **4** de **4** ordens"). (2) **Divergência justificada:** o ponto da OP pendente usa o token `amber` (`#B45309`, o mesmo do selo), e não o `#F59E0B` do Figma, que só existe como token do medidor de senha (`--rs-strength-fair`); criar um token novo pede combinação (skill `design` §1.5). (3) A 768 px a página rola na horizontal, mas isso vem do layout e já acontece na Visão Geral de Fichas Técnicas (175 px); nenhum elemento desta tela passa da largura, e a 375 px só a tabela rola dentro do contêiner. (4) axe-core (WCAG A/AA e boas práticas) rodado na tela real: nenhuma violação. (5) Fora da lista: `features/recipes/route.test.ts` — o caso 03 de lá esperava "Movimentações" logo depois de "Fichas Técnicas" e agora espera "Produções" no meio (decisão 29); `fixtures.ts` tem `PRODUCTION_TEST_ROUTES`; `utils.ts` ganhou `readProductionNotice` e `percentBelow`; os testes dos schemas ficaram em `order.schema.test.ts` e `filters.schema.test.ts`, e os cards em `OrdersTable.test.ts`; `.claude/launch.json` ganhou a configuração `frontend-api` (o Vite do host com `VITE_API_BASE_URL=http://localhost:8000`, sem editar o `.env`). (6) `formatDateTime` é a terceira cópia (estoque, movimentações, produção): fica a unificação em `shared/` sugerida na Transactions 05 D5.
+> **Revisão 1 (2026-10-29) — implementação e conferência visual:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Visão Geral de Produção - RistoApp.svg` renderizado a 1280 × 1327 e comparado com a tela real a 1280 px. Ajustes: reticências horizontais no menu da linha, ícone de check no "Concluída", nome da ficha em peso médio e números do rodapé em negrito ("Exibindo **1** a **4** de **4** ordens"). (2) **Divergência justificada:** o ponto da OP pendente usa o token `amber` (`#B45309`, o do selo), não o `#F59E0B` do Figma, que só existe como token do medidor de senha (`--rs-strength-fair`); token novo pede combinação (skill `design` §1.5). (3) A 768 px a página rola na horizontal, mas isso vem do layout e já ocorre na Visão Geral de Fichas Técnicas (175 px); a 375 px só a tabela rola. (4) axe-core (WCAG A/AA e boas práticas) na tela real: nenhuma violação. (5) Fora da lista: `features/recipes/route.test.ts` (o caso 03 esperava "Movimentações" logo depois de "Fichas Técnicas" e agora espera "Produções" no meio, decisão 29); `fixtures.ts` tem `PRODUCTION_TEST_ROUTES`; `utils.ts` ganhou `readProductionNotice` e `percentBelow`; os testes dos schemas ficaram em `order.schema.test.ts` e `filters.schema.test.ts`, e os cards em `OrdersTable.test.ts`; `.claude/launch.json` ganhou a configuração `frontend-api` (Vite do host com `VITE_API_BASE_URL=http://localhost:8000`, sem editar o `.env`). (6) `formatDateTime` é a terceira cópia (estoque, movimentações, produção): a unificação em `shared/` fica como sugerida na Transactions 05 D5.
 
 > **Revisão 2 (2026-10-30) — filtros de período e categoria (pedido do usuário; revoga em parte a decisão 32):** a barra da Visão Geral segue a das Movimentações: "Filtrar por categoria" (categorias de fichas, `GET /recipes/categories/options`) e "Filtrar por período" com Todo o período (padrão, para não esconder OPs pendentes de dias anteriores), Hoje, Últimos 7 dias, Este mês e Personalizado (calendário de intervalo). URL: `categoria`, `periodo`, `de`, `ate`; Personalizado sem os dois dias, ou invertido, volta a Todo o período. O período é o da abertura, no fuso do navegador (`periodRange`, cópia do das Movimentações). Os cards continuam sendo os de hoje. Vazio filtrado: "Ajuste a busca ou os filtros.".
-
----
 
 ## 1. Objetivo
 
@@ -20,9 +18,9 @@ Criar a feature `production` no frontend: item "Produções" no menu, as três r
 
 ## 2. Escopo
 
-**Dentro do escopo:** `route.ts` com as três rotas, registro no `router.ts`, service e schemas da lista e dos cards, view, cards, filtros, tabela, menu da linha, aviso trazido da Nova Produção. As telas Nova Produção e detalhe entram como a tela provisória `ModuleUnderConstruction` até as Production 05 e 06.
+**Dentro:** `route.ts` com as três rotas, registro no `router.ts`, service e schemas da lista e dos cards, view, cards, filtros, tabela, menu da linha, aviso trazido da Nova Produção. Nova Produção e detalhe entram como `ModuleUnderConstruction` até as Production 05 e 06.
 
-**Fora do escopo:** Nova Produção (Production 05); detalhe e diálogos (Production 06); filtros de período, usuário e ficha (decisão 32).
+**Fora:** Nova Produção (Production 05); detalhe e diálogos (Production 06); filtros de período, usuário e ficha (decisão 32).
 
 ## 3. Inventário: o que o Figma mostra
 
@@ -43,7 +41,7 @@ Criar a feature `production` no frontend: item "Produções" no menu, as três r
 | Rodapé "Exibindo 1 a 6 de 18 ordens cadastradas (Pendentes priorizadas)" e paginação | Mantido, com o `BasePagination` |
 | Rodapé "RISTOAPP MANAGEMENT SYSTEM © 2026 — INDUSTRIAL PERFORMANCE CORE · SERVIDOR ONLINE" | Sobra de design (não existe no `MainLayout`) |
 
-Medidas finas pelo Figma MCP na implementação (skill `design` §1.2); o cartão da tabela segue a Visão Geral de Fichas Técnicas (Tech-spec 06 revisão 2), já conferida.
+Medidas finas pelo Figma MCP na implementação (skill `design` §1.2); o cartão da tabela segue a Visão Geral de Fichas Técnicas (Tech-spec 06 revisão 2).
 
 ## 4. Estrutura de arquivos
 
@@ -95,7 +93,7 @@ export const productionRoutes: RouteRecordRaw[] = [
 ]
 ```
 
-Sem `roles`: todos os papéis (decisão 17). Os nomes `producao-ordem` e `producao-nova` são os que o estoque e as movimentações usam como texto (Inventory 15, Transactions 12).
+Sem `roles`: todos os papéis (decisão 17). Os nomes `producao-ordem` e `producao-nova` são os que o estoque e as movimentações usam (Inventory 15, Transactions 12).
 
 ## 6. Contrato consumido
 
@@ -184,8 +182,8 @@ Nenhuma escrita nesta spec.
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | As três rotas nascem aqui, duas com a tela provisória | O estoque e as movimentações ligam para `producao-ordem` (Inventory 15, Transactions 12), e um `RouterLink` para nome inexistente quebra a tela |
-| D2 | Código sem `#` | É o código da API, o que a busca e as movimentações usam; o `MV-` também aparece sem `#` |
+| D1 | As três rotas nascem aqui, duas com a tela provisória | O estoque e as movimentações ligam para `producao-ordem` (Inventory 15, Transactions 12); `RouterLink` para nome inexistente quebra a tela |
+| D2 | Código sem `#` | É o código da API, o que a busca e as movimentações usam |
 | D3 | "Concluir" e "Cancelar" do menu abrem o detalhe com o diálogo | Um lugar só para os diálogos (Production 06); o cozinheiro confere os insumos antes de concluir |
 | D4 | Ponto colorido da ficha pelo status | É o que o Figma faz (âmbar na pendente, verde na concluída); a cancelada fica cinza |
 

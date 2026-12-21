@@ -8,11 +8,9 @@
 | Bloqueia     | — (fim da série; verificação final do roteiro) |
 | Referência   | [Acordo](../../../docs/production/ACORDO.md) decisões 12, 14, 15, 16, 17, 20, 21, 26, 30, 34 e 37; Figma `Produção de Molho de Tomate Rústico` (`480-868`), em [`figma/LINKS.md`](../../../docs/production/figma/LINKS.md); [Production 02](./SPEC-02-COMPLETION-CANCELLATION-PRODUCTION.md) §4 e §5; [Production 03](./SPEC-03-LIST-SUMMARY-DETAIL-PRODUCTION.md) §5 |
 
-> **Revisão 1 (2026-10-29) — implementação, conferência visual e verificação final:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Produção de Molho de Tomate Rústico - RistoApp.svg` (frame `480-868`) renderizado a 1280 px e comparado com a tela real; ajustes: "Cancelar produção" com contorno e texto vermelhos e ícone `X`, "Concluir produção" com check simples. Sem frame (decisão 7): card de custos, informação do cancelamento e os dois diálogos, nos layouts da §9. (2) Os diálogos só emitem `confirm`; a página chama a API pelo `useCloseOrder` e passa o `feedback` de volta (regra do frontend §2). (3) "Cancelada sem uso" não mostra o card de custos (não há valor); a perda mostra "Valor da perda". (4) Testes agrupados: componentes de leitura em `components/order-detail.test.ts` e diálogos em `components/closing-dialogs.test.ts`; os casos 01 e 02 em `order.schema.test.ts` e `closing-form.schema.test.ts`. (5) Fora da lista: `utils.ts` ganhou `yieldVariance` e `formatVariance`; `constants.ts`, `MOVEMENTS_ROUTE_NAME` e `RECIPE_ROUTE_NAME` como texto; `fixtures.ts` com os detalhes. (6) **Verificação final do roteiro (§4), skill `verify`, opção A com a configuração `frontend-api`:** V1 a V8 ✅ com uma conta de cada papel e uma segunda empresa (detalhes no `CHANGELOG.md`).
+> **Revisão 1 (2026-10-29) — implementação, conferência visual e verificação final:** (1) **Fonte visual:** plano B da skill `design` (Figma MCP sem autenticação): `Produção de Molho de Tomate Rústico - RistoApp.svg` (frame `480-868`) a 1280 px; ajustes: "Cancelar produção" com contorno e texto vermelhos e ícone `X`, "Concluir produção" com check simples. Sem frame (decisão 7): card de custos, informação do cancelamento e os dois diálogos, nos layouts da §9. (2) Os diálogos só emitem `confirm`; a página chama a API pelo `useCloseOrder` e passa o `feedback` de volta (regra do frontend §2). (3) "Cancelada sem uso" não mostra o card de custos (não há valor); a perda mostra "Valor da perda". (4) Testes agrupados: leitura em `components/order-detail.test.ts`, diálogos em `components/closing-dialogs.test.ts`; casos 01 e 02 em `order.schema.test.ts` e `closing-form.schema.test.ts`. (5) Fora da lista: `utils.ts` ganhou `yieldVariance` e `formatVariance`; `constants.ts`, `MOVEMENTS_ROUTE_NAME` e `RECIPE_ROUTE_NAME` como texto; `fixtures.ts` com os detalhes. (6) **Verificação final do roteiro (§4), skill `verify`, opção A com `frontend-api`:** V1 a V8 ✅ com uma conta de cada papel e uma segunda empresa (detalhes no `CHANGELOG.md`).
 
 > **Revisão 2 (2026-12-04) — Production 21:** o detalhe da OP não mostra saldo nem bloqueia "Concluir produção" por estoque. Os insumos pendentes mostram Quantidade da receita, Usar primeiro e Etiquetas lidas; os fechados, Estimado da ficha, Lido na OP e Custo da ficha. Entra a seção "Etiquetas lidas nesta OP" com "Devolver". O cancelamento com perda usa as cinco causas novas, e o sem uso exige devolver as leituras antes.
-
----
 
 ## 1. Objetivo
 
@@ -20,9 +18,7 @@ Trocar a tela provisória de `/producao/:orderId` pelo **detalhe da OP**: cabeç
 
 ## 2. Escopo
 
-**Dentro do escopo:** view do detalhe nos três status, diálogo de conclusão com o Δ% ao vivo e a confirmação acima de ±20%, diálogo de cancelamento com os dois cartões, abertura do diálogo pela `query.acao` (Production 04 D3), link "Ver lançamentos".
-
-**Fora do escopo:** impressão e etiquetas (acordo §7); "desfazer conclusão" (decisão 25).
+**Dentro:** view do detalhe nos três status, diálogo de conclusão com o Δ% ao vivo e a confirmação acima de ±20%, diálogo de cancelamento com os dois cartões, abertura do diálogo pela `query.acao` (Production 04 D3), link "Ver lançamentos". **Fora:** impressão e etiquetas (acordo §7); "desfazer conclusão" (decisão 25).
 
 ## 3. Inventário: o que o Figma mostra
 
@@ -41,7 +37,7 @@ Trocar a tela provisória de `/producao/:orderId` pelo **detalhe da OP**: cabeç
 | Botões "× Cancelar produção" (contorno vermelho) e "✓ Concluir produção" | Mantidos, só na pendente |
 | Pontos decimais ("45.0 kg", "0.75 kg") | Vírgula e sem zeros à direita (V8) |
 
-As tabelas seguem os frames (a de insumos do `480-868`, com as colunas da OP fechada na §9.3). Sem frame: card de custos, informação do cancelamento e os dois diálogos (decisão 7). Layout proposto nas §9.4 a §9.6, com os componentes base já usados no app.
+A tabela de insumos segue o `480-868` (colunas da OP fechada na §9.3). Sem frame: card de custos, informação do cancelamento e os dois diálogos (decisão 7), com layout nas §9.4 a §9.6 e componentes base do app.
 
 ## 4. Estrutura de arquivos
 
@@ -104,7 +100,7 @@ Voltar; `OrderHeader`; aviso (`BaseAlert`, 6 s); linha com `OrderYieldCard` e `O
 
 ### 9.3. Insumos — `OrderItemsTable.vue`
 
-**Layout do Figma:** cartão e tabela "Insumos da produção" do frame `480-868`, nos três status. Na OP fechada, a mesma tabela troca as colunas de saldo e status pelas da tabela abaixo; o cartão, o cabeçalho e o rodapé continuam os do frame.
+**Layout do Figma:** cartão e tabela "Insumos da produção" do frame `480-868`, nos três status. Na OP fechada, a tabela troca as colunas de saldo e status pelas abaixo; cartão, cabeçalho e rodapé continuam os do frame.
 
 | Situação | Colunas | Rodapé |
 |----------|---------|--------|
@@ -156,8 +152,8 @@ Concluída: "Custo real" `real_cost` e `real_unit_cost` por unidade ("R$ 397,57"
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Nenhum cartão marcado no cancelamento | O sistema não sabe se os insumos saíram (documento §2.3); a escolha tem de ser consciente |
-| D2 | Δ% arredondado em 2 casas antes de comparar com 20 | Evita pedir confirmação em −20,00% por erro de ponto flutuante; a regra do selo é estritamente abaixo de −20 (Production 03 D4) |
-| D3 | "Ver lançamentos" leva às Movimentações filtradas pelo código e pelo dia do fechamento | A busca já acha pelo código (Transactions 11); o filtro de período padrão é "hoje" e esconderia lançamentos de outro dia |
+| D2 | Δ% arredondado em 2 casas antes de comparar com 20 | Evita confirmação em −20,00% por erro de ponto flutuante; o selo é estritamente abaixo de −20 (Production 03 D4) |
+| D3 | "Ver lançamentos" leva às Movimentações filtradas pelo código e pelo dia do fechamento | O período padrão é "hoje" e esconderia lançamentos de outro dia |
 | D4 | Card de custos só para admin e estoquista, e só na OP fechada | Decisão 26; a pendente ainda não tem custo real |
 | D5 | Concluir desabilitado com falta | Mesma regra da API, sem uma ida e volta para ouvir o `409` |
 

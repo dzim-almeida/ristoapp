@@ -10,19 +10,17 @@
 
 > **Revisão 1 (2026-11-06):** implementação.
 > - **Ficha sem validade na busca (V5):** o `BaseCombobox` não tem opção desabilitada; em vez de mexer no componente compartilhado, a sugestão traz "· Sem validade" na segunda linha e, escolhida, não entra no pedido: aparece o aviso com "Abrir ficha técnica" (nova aba) abaixo da busca.
-> - **Conferências do porcionamento** (acima do rendimento, mais de 50 etiquetas) ficam em `utils.ts` (`portioningSummary`, testada sem montar o diálogo), não no `closing-form.schema.ts`; a quantidade, a medida e o número obrigatórios são conferidos no diálogo. A API confirma.
-> - **"Ler ou digitar"** abre o `SeparateDialog` por cima do diálogo de conclusão (conferido no navegador: o foco fica no de cima); ao separar, o detalhe recarrega e a cobertura do diálogo de conclusão se atualiza.
+> - **Conferências do porcionamento** (acima do rendimento, mais de 50 etiquetas) ficam em `utils.ts` (`portioningSummary`), não no `closing-form.schema.ts`; quantidade, medida e número obrigatórios são conferidos no diálogo. A API confirma.
+> - **"Ler ou digitar"** abre o `SeparateDialog` por cima do diálogo de conclusão (o foco fica no de cima, conferido no navegador); ao separar, o detalhe recarrega e a cobertura do diálogo se atualiza.
 > - **Coluna "Status"** do detalhe pendente: vira "Status" quando há semi-preparado (o semi-preparado mostra a separação), e continua "Status estoque" sem ele.
 > - **Contrato:** `useCloseOrder.complete(id, payload)` devolve a `ClosedOrder` com o lote (a prévia abre nele); `SEPARATED_STOCK_INSUFFICIENT` traz os `details` (Tech-spec 11, `ApiError.details`) e recarrega o detalhe; `RECIPE_WITHOUT_SHELF_LIFE` na conclusão mostra o alerta com o link da ficha.
 > - **Arquivos fora da lista:** `types.ts` (`CompletionPayload`, `OrderLot`, `ConsumedLot`), `schemas/new-order.schema.ts`, `service.ts`, `fixtures.ts`, `components/closing-dialogs.test.ts` (o diálogo emite o corpo novo), `views/completion.test.ts` (casos da spec) e `views/OrderDetailView.stories.ts`.
 
-> **Revisão 2 (2026-11-06):** verificação final do roteiro (§4, V1 a V12) feita com a skill `verify`, com admin, estoquista, cozinheiro e uma segunda empresa. Câmera e impressora ficam "não verificado" (o painel bloqueia a câmera; `window.print` simulado). As correções que ela pediu estão nas revisões 2 da Production 08 e 09 e da Transactions 14.
+> **Revisão 2 (2026-11-06):** verificação final do roteiro (§4, V1 a V12) com a skill `verify`, com admin, estoquista, cozinheiro e uma segunda empresa. Câmera e impressora "não verificado" (o painel bloqueia a câmera; `window.print` simulado). As correções estão nas revisões 2 da Production 08 e 09 e da Transactions 14.
 
 > **Revisão 3 (2026-12-04) — Production 21:** a conclusão não confere mais o separado: sai a lista de cobertura e o bloqueio. Depois de "Dados" vem a etapa "Confira as etiquetas lidas" (no app, duas etapas; no aparelho, três, com Responsável e PIN). A validade prevista é limitada pelos lotes das leituras ativas da OP.
 
-> **Revisão 4 (2026-12-04), [verificação de 2026-12-04](../../../docs/stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md), F5:** a conclusão (app e aparelho) não vem mais com "Lote inteiro" marcado: nenhuma opção começa escolhida, e "Continuar" sem escolha mostra "Escolha "Lote inteiro" ou "Porcionar"." Evita o lote sem porções por um clique distraído. A porção continua sem vir da ficha (decisão 46), por decisão do usuário. O padrão da API (D1: lote inteiro quando `portioning` falta) não muda.
-
----
+> **Revisão 4 (2026-12-04), verificação de 2026-12-04 (arquivada), F5:** a conclusão (app e aparelho) não vem mais com "Lote inteiro" marcado: nenhuma opção começa escolhida, e "Continuar" sem escolha mostra "Escolha "Lote inteiro" ou "Porcionar"." Evita o lote sem porções por um clique distraído. A porção continua sem vir da ficha (decisão 46), por decisão do usuário. O padrão da API (D1: lote inteiro quando `portioning` falta) não muda.
 
 ## 1. Objetivo
 
@@ -33,11 +31,7 @@
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Alterações em `CompleteOrderDialog`, `OrderItemsTable`, `OrderDetailView`, `OrderPreviewTable`, `NewProductionView`; diálogo novo da prévia.
-
-**Fora do escopo**
-- O modal de separar (Production 09: reaproveitado com pré-seleção).
+**Dentro:** alterações em `CompleteOrderDialog`, `OrderItemsTable`, `OrderDetailView`, `OrderPreviewTable`, `NewProductionView`; diálogo novo da prévia. **Fora:** o modal de separar (Production 09, reaproveitado com pré-seleção).
 
 ## 3. Inventário
 
@@ -54,23 +48,19 @@
 ## 4. Estrutura de arquivos
 
 ```
-features/production/components/CompleteOrderDialog.vue      # alterar
-features/production/components/PortioningFields.vue
-features/production/components/SeparatedCoverageList.vue
-features/production/components/CompletionSummary.vue
-features/production/components/LabelsPreviewDialog.vue
-features/production/components/OrderShelfLifeCard.vue
-features/production/components/OrderLotCard.vue             # completed order: lot summary + link
-features/production/components/OrderItemsTable.vue          # alterar: Separado, status, lotes consumidos
-features/production/components/OrderPreviewTable.vue        # alterar: Separado
-features/production/components/SelectedRecipeCard.vue       # alterar: validade da ficha
-features/production/composables/useSubRecipeSearch.ts      # alterar: has_shelf_life
-features/production/composables/useCloseOrder.ts            # alterar: corpo novo, resposta com lote
-features/production/views/OrderDetailView.vue               # alterar
-features/production/views/NewProductionView.vue             # alterar
-features/production/utils.ts                                # alterar: validade prevista, porções e restante (pure)
-features/production/schemas/closing-form.schema.ts          # alterar
-features/production/schemas/order.schema.ts                 # alterar
+features/production/
+├── utils.ts                              # alterar: validade prevista, porções e restante (pure)
+├── schemas/closing-form.schema.ts, order.schema.ts       # alterar
+├── composables/useSubRecipeSearch.ts     # alterar: has_shelf_life
+├── composables/useCloseOrder.ts          # alterar: corpo novo, resposta com lote
+├── views/OrderDetailView.vue, NewProductionView.vue      # alterar
+└── components/
+    ├── CompleteOrderDialog.vue           # alterar
+    ├── PortioningFields · SeparatedCoverageList · CompletionSummary · LabelsPreviewDialog · OrderShelfLifeCard (.vue)
+    ├── OrderLotCard.vue                  # completed order: lot summary + link
+    ├── OrderItemsTable.vue               # alterar: Separado, status, lotes consumidos
+    ├── OrderPreviewTable.vue             # alterar: Separado
+    └── SelectedRecipeCard.vue            # alterar: validade da ficha
 ```
 
 ## 5. Rota e navegação

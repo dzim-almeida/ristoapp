@@ -2,7 +2,7 @@
 
 _2026-12-18 · Status: todo o documento é o MVP (decisão do usuário); acordo em discussão_
 
-Remodela a [V1](./VISAO-FUNCIONALIDADES.md) pelo [Escopo Final](./anexos/ESCOPO_FINAL_DE_COMPRAS.txt). Tudo que o escopo não cita saiu do MVP. IDs para você marcar. Toda requisição de compra se chama **pedido**.
+Remodela a [V1](./VISAO-FUNCIONALIDADES.md) pelo Escopo Final. Tudo que o escopo não cita saiu do MVP. IDs para você marcar. Toda requisição de compra se chama **pedido**.
 
 Já decidido com o usuário: recorrência gera rascunho ao acessar Compras, sem agendador (1A); preço do fornecedor na unidade-base e atualizado por toda entrada com fornecedor (2A); só o admin estorna, com senha (3A); Visão Geral permanece; "Insumos importantes" é estratégico, pela saída do estoque; recorrência nova expira o rascunho antigo não enviado (Q-01); as recomendações das Q-02 a Q-07 valem (§14).
 
