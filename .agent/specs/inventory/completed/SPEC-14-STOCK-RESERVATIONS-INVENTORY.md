@@ -24,53 +24,37 @@
 
 ## 1. Objetivo
 
-Dar ao estoque o conceito de **reserva**: uma quantidade de um insumo prometida a uma ordem de produção pendente, sem lançamento no livro-razão. Com ela:
-
-1. o `inventory/public.py` passa a reservar (tudo ou nada, várias OPs de uma vez), liberar e ler o saldo livre, sem conhecer o módulo de produção;
-2. o detalhe do insumo mostra **Reservado**, **Livre** e as OPs que reservam;
-3. a **Saída** manual acima do saldo livre é recusada; Perda e Ajuste continuam livres da reserva (decisão 5).
+Dar ao estoque o conceito de **reserva**: uma quantidade de um insumo prometida a uma ordem de produção pendente, sem lançamento no livro-razão. Com ela: (1) o `inventory/public.py` reserva (tudo ou nada, várias OPs de uma vez), libera e lê o saldo livre, sem conhecer o módulo de produção; (2) o detalhe do insumo mostra **Reservado**, **Livre** e as OPs que reservam; (3) a **Saída** manual acima do saldo livre é recusada, enquanto Perda e Ajuste seguem livres da reserva (decisão 5).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela `stock_reservations`, model, migração e consultas no repositório.
-- Contrato público: `StockOrigin`, `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`, `InsufficientFreeStockError`, `reserve_stock`, `release_reservations`, `get_free_stock`.
-- `ItemOut` com `reserved_quantity`, `free_quantity` e `reservations`.
-- `POST /movements` Saída (`production_use`) acima do livre → `409 INSUFFICIENT_FREE_STOCK`.
-- Insumo com qualquer reserva deixa de ser "recém-criado" (não troca unidade base nem é excluído).
+**Dentro:** tabela `stock_reservations`, model, migração e consultas no repositório; contrato público (`StockOrigin`, `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`, `InsufficientFreeStockError`, `reserve_stock`, `release_reservations`, `get_free_stock`); `ItemOut` com `reserved_quantity`, `free_quantity` e `reservations`; `POST /movements` Saída (`production_use`) acima do livre → `409 INSUFFICIENT_FREE_STOCK`; insumo com qualquer reserva deixa de ser "recém-criado" (não troca unidade base nem é excluído).
 
-**Fora do escopo**
-- Consumir a reserva na conclusão e na perda, junto dos lançamentos: Transactions 11.
-- Tabelas e rotas do `production`: Production 01 a 03.
-- Telas: Inventory 15 (detalhe do insumo) e Transactions 12 (modal de movimentação).
-- Reserva na lista e no resumo do estoque (`GET /items`, `GET /items/summary`): a Visão Geral de Estoque não muda (decisão 35).
+**Fora:** consumir a reserva na conclusão e na perda, junto dos lançamentos (Transactions 11); tabelas e rotas do `production` (Production 01 a 03); telas (Inventory 15, detalhe do insumo, e Transactions 12, modal de movimentação); reserva na lista e no resumo do estoque (`GET /items`, `/items/summary`): a Visão Geral não muda (decisão 35).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `StockOrigin`, `ReservationStatus`, `StockReservation` (§6.1) |
-| `backend/alembic/versions/<rev>_inventory_create_stock_reservations.py` | criar | Tabela, constraints e índices (§6.2) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `reserved_by_item`, `active_reservations`, `add_reservations`, `settle_reservations`, `has_reservations` (§6.3) |
-| `backend/src/modules/inventory/services/reservations.py` | criar | DTOs, exceção e casos de uso do contrato (§6.4) |
-| `backend/src/modules/inventory/public.py` | alterar | Reexporta o §6.4 (§6.5) |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | `ReservationOut`; `ItemOut` ganha três campos (§5) |
-| `backend/src/modules/inventory/services/items.py` | alterar | `build_item_out` e `get_item_out` com as reservas; `is_newly_created` confere reservas (§6.6) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | Saída conferida contra o livre (§6.7) |
-| `backend/src/modules/inventory/errors.py` | alterar | `insufficient_free_stock` (§6.8) |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os nomes novos (caso 20) |
-| `backend/tests/modules/inventory/conftest.py` | alterar | Fábrica `make_reservation` (§6.9) |
-| `backend/tests/modules/inventory/test_reservations_public.py` | criar | Casos 01 a 11 |
-| `backend/tests/modules/inventory/test_reservations_api.py` | criar | Casos 12 a 18 |
-| `backend/tests/modules/inventory/test_reservations_concurrency.py` | criar | Caso 19 |
+| `src/modules/inventory/database/model.py` | alterar | `StockOrigin`, `ReservationStatus`, `StockReservation` (§6.1) |
+| `alembic/versions/<rev>_inventory_create_stock_reservations.py` | criar | Tabela, constraints e índices (§6.2) |
+| `.../database/repository.py` | alterar | `reserved_by_item`, `active_reservations`, `add_reservations`, `settle_reservations`, `has_reservations` (§6.3) |
+| `.../services/reservations.py` | criar | DTOs, exceção e casos de uso do contrato (§6.4) |
+| `.../public.py` | alterar | Reexporta o §6.4 (§6.5) |
+| `.../schemas/items.py` | alterar | `ReservationOut`; `ItemOut` ganha três campos (§5) |
+| `.../services/items.py` | alterar | `build_item_out` e `get_item_out` com as reservas; `is_newly_created` confere reservas (§6.6) |
+| `.../services/movements.py` | alterar | Saída conferida contra o livre (§6.7) |
+| `.../errors.py` | alterar | `insufficient_free_stock` (§6.8) |
+| `tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os nomes novos (caso 20) |
+| `tests/modules/inventory/conftest.py` | alterar | Fábrica `make_reservation` (§6.9) |
+| `tests/modules/inventory/test_reservations_public.py` | criar | Casos 01 a 11 |
+| `.../test_reservations_api.py` | criar | Casos 12 a 18 |
+| `.../test_reservations_concurrency.py` | criar | Caso 19 |
 | `rules/backend-architecture.md` | alterar | §4: contrato do `inventory` com as reservas (§8) |
 
-Conferido no código:
-- `build_item_out` só é chamado por `get_item_out` (`services/items.py:346`); todas as escritas do insumo e dos fardos devolvem `get_item_out`, então ganham os campos novos sem outra mudança.
-- `is_newly_created` (`services/items.py`) é usado por `get_item_out`, `change_base_unit` e `delete_item`.
-- `INSUFFICIENT_STOCK` (`errors.insufficient_stock`) continua para o saldo físico; o código novo só aparece quando o físico basta e o livre não.
-- Nenhum teste compara o conjunto exato de chaves do `ItemOut` (`grep "set(item) ==" tests/modules/inventory`: só categorias, fardos e parecidos). Nenhum teste existente muda.
-- Nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
+Conferido no código: `build_item_out` só é chamado por `get_item_out` (`services/items.py:346`); todas as escritas do insumo e dos fardos devolvem `get_item_out`, então ganham os campos novos sem outra mudança. `is_newly_created` é usado por `get_item_out`, `change_base_unit` e `delete_item`. `INSUFFICIENT_STOCK` (`errors.insufficient_stock`) continua para o saldo físico; o código novo só aparece quando o físico basta e o livre não. Nenhum teste compara o conjunto exato de chaves do `ItemOut` (`grep "set(item) ==" tests/modules/inventory`: só categorias, fardos e parecidos; ver Revisão 1, item 2). Os nomes dos arquivos de teste novos não repetem nenhum de `tests/` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)).
 
 ## 4. Contrato da API
 
@@ -83,86 +67,24 @@ Prefixo `/api/v1/inventory`.
 | `POST /movements` Perda, Ajuste e Entrada | Sem mudança: a reserva não as barra (decisão 5) |
 | `POST /items/{item_id}/base-unit-change`, `DELETE /items/{item_id}` | Insumo com reserva (ativa ou não) → `409 ITEM_NOT_NEWLY_CREATED`, como um insumo que já teve movimentação |
 
-Mensagem (texto de tela, PT-BR):
-
-| Código | Mensagem |
-|--------|----------|
-| `INSUFFICIENT_FREE_STOCK` | Uma OP: "Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por OP-2026-084)." Mais de uma: "Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por 2 ordens de produção)." |
-
-As quantidades da mensagem usam `format_quantity` na unidade de exibição, como o `INSUFFICIENT_STOCK`.
+Mensagem de `INSUFFICIENT_FREE_STOCK` (texto de tela, PT-BR; quantidades com `format_quantity` na unidade de exibição, como o `INSUFFICIENT_STOCK`): uma OP: "Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por OP-2026-084)."; mais de uma: "Saldo livre insuficiente. Livre: 5 kg (45 kg reservados por 2 ordens de produção)."
 
 ## 5. Schemas
 
-```python
-class ReservationOut(BaseModel):
-    """An active reservation of the item (production decision 35)."""
-
-    origin: StockOrigin  # "production"
-    reference_id: uuid.UUID  # the production order: the screen links to it
-    reference_code: str  # "OP-2026-084"
-    quantity: Decimal  # display unit, 3 places
-    created_at: datetime
-
-
-class ItemOut(BaseModel):
-    ...  # unchanged fields
-    reserved_quantity: Decimal  # display unit, 3 places; sum of the active reservations
-    free_quantity: Decimal  # max(stock − reserved, 0), display unit, 3 places
-    reservations: list[ReservationOut]  # active ones, oldest first
-```
+- `ReservationOut` (reserva ativa do insumo, decisão 35 da produção): `origin: StockOrigin` ("production"), `reference_id` (a OP: a tela liga a ela), `reference_code` ("OP-2026-084"), `quantity` (exibição, 3 casas), `created_at`.
+- `ItemOut` ganha `reserved_quantity` (exibição, 3 casas; soma das reservas ativas), `free_quantity` (`max(stock − reserved, 0)`) e `reservations` (ativas, mais antigas primeiro).
 
 DTOs do contrato (`dataclass`, nunca models do ORM):
 
-```python
-class StockOrigin(StrEnum):
-    """Who owns a reservation or a ledger line written through the contract."""
-
-    PRODUCTION = "production"
-
-
-@dataclass(frozen=True, slots=True)
-class StockReference:
-    """An opaque reference to the caller's document: the inventory stores it, never reads it."""
-
-    origin: StockOrigin
-    id: uuid.UUID
-    code: str  # shown to the user, up to 30 characters
-
-
-@dataclass(frozen=True, slots=True)
-class ReservationLine:
-    item_id: uuid.UUID
-    quantity: Decimal  # base unit, > 0, exact in the base (whole g and ml; up to 3 places in un)
-
-
-@dataclass(frozen=True, slots=True)
-class ReservationRequest:
-    reference: StockReference
-    lines: Sequence[ReservationLine]  # one line per item
-
-
-@dataclass(frozen=True, slots=True)
-class FreeStock:
-    """Base unit. `free` may be below zero when a loss or an adjustment cut into a reservation."""
-
-    item_id: uuid.UUID
-    balance: Decimal
-    reserved: Decimal
-    free: Decimal  # balance − reserved
-
-
-@dataclass(frozen=True, slots=True)
-class StockShortage:
-    item_id: uuid.UUID
-    required: Decimal  # base unit, summed over the whole request
-    available: Decimal  # base unit: free stock for a reservation (may be below zero), balance for a posting
-
-
-class InsufficientFreeStockError(InventoryContractError):
-    def __init__(self, shortages: list[StockShortage]) -> None:
-        super().__init__("free stock is not enough for the reservation")
-        self.shortages = shortages
-```
+| DTO | Campos |
+|-----|--------|
+| `StockOrigin` (`StrEnum`) | `PRODUCTION = "production"`: quem é dono de uma reserva ou de uma linha do livro escrita pelo contrato |
+| `StockReference` | `origin`, `id`, `code` (mostrado ao usuário, até 30 caracteres): referência opaca ao documento de quem chama; o estoque a guarda e nunca a lê |
+| `ReservationLine` | `item_id`, `quantity` (base, > 0, exata na base: g e ml inteiros, até 3 casas em `un`) |
+| `ReservationRequest` | `reference`, `lines` (um por insumo) |
+| `FreeStock` | `item_id`, `balance`, `reserved`, `free = balance − reserved` (base; pode ficar abaixo de zero se uma perda ou um ajuste cortar a reserva) |
+| `StockShortage` | `item_id`, `required` (base, somada no pedido todo), `available` (base: o livre numa reserva, que pode ser negativo; o saldo numa gravação) |
+| `InsufficientFreeStockError(InventoryContractError)` | `shortages: list[StockShortage]` ("free stock is not enough for the reservation") |
 
 `InsufficientFreeStockError` herda de `InventoryContractError` (Inventory 12) para quem quiser tratar todas as recusas do contrato juntas; o `production` a traduz para `409 INSUFFICIENT_FREE_STOCK` com a lista (Production 01).
 
@@ -170,56 +92,15 @@ class InsufficientFreeStockError(InventoryContractError):
 
 ### 6.1. Model
 
-```python
-class StockOrigin(StrEnum):
-    PRODUCTION = "production"
+`StockOrigin` (`PRODUCTION`) e `ReservationStatus` (`active`, `released` (cancelada sem uso), `consumed` (virou linhas do livro, Transactions 11)). **`StockReservation`** (`stock_reservations`; UUID, timestamp, tenant, audit): estoque prometido a um documento de outro módulo (decisão 4 da produção); não é linha do livro: o saldo só muda quando a reserva é consumida.
 
-
-class ReservationStatus(StrEnum):
-    ACTIVE = "active"
-    RELEASED = "released"  # cancelled without use
-    CONSUMED = "consumed"  # turned into ledger lines (Transactions 11)
-
-
-class StockReservation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """Stock promised to a document of another module (production decision 4). Not a ledger
-    line: the balance only changes when the reservation is consumed."""
-
-    __tablename__ = "stock_reservations"
-    __table_args__ = (
-        CheckConstraint("quantity > 0", name="quantity_positive"),
-        CheckConstraint(f"status IN ({_values(ReservationStatus)})", name="status_valid"),
-        CheckConstraint(f"origin IN ({_values(StockOrigin)})", name="origin_valid"),
-        CheckConstraint("(status = 'active') = (settled_at IS NULL)", name="settled_when_not_active"),
-        UniqueConstraint("company_id", "reference_id", "item_id", name="uq_stock_reservations_reference_item"),
-        # Free stock reads only the active ones
-        Index(
-            "ix_stock_reservations_active_item",
-            "company_id",
-            "item_id",
-            postgresql_where=text("status = 'active'"),
-        ),
-    )
-
-    # RESTRICT: an item with reservations is never "newly created" and cannot be deleted (§6.6)
-    item_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_items.id", ondelete="RESTRICT"), nullable=False
-    )
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit
-    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
-    origin: Mapped[str] = mapped_column(String(20), nullable=False)
-    reference_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)  # no FK (decision 1)
-    reference_code: Mapped[str] = mapped_column(String(REFERENCE_CODE_MAX_LENGTH), nullable=False)
-    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-```
-
-- `REFERENCE_CODE_MAX_LENGTH = 30` em `constants.py`.
-- `reference_id` sem FK: a tabela do outro módulo é desconhecida do estoque (decisão 1). O `UniqueConstraint` garante uma reserva por insumo por documento.
-- Quem reservou fica no `created_by` (`AuditMixin`). Quem liberou ou consumiu fica no documento do outro módulo (decisão 17); aqui só `settled_at`.
+- Constraints: `CHECK quantity > 0`, `status_valid`, `origin_valid`, `(status = 'active') = (settled_at IS NULL)` (`settled_when_not_active`); `uq_stock_reservations_reference_item (company_id, reference_id, item_id)`; índice parcial `ix_stock_reservations_active_item (company_id, item_id) WHERE status = 'active'` (o livre só lê as ativas).
+- Colunas: `item_id` (FK `inventory_items` `RESTRICT`: insumo com reserva nunca é "recém-criado" e não é excluído, §6.6), `quantity` (`Numeric(20,4)`, base), `status` (10, padrão `'active'`), `origin` (20), `reference_id` (UUID, sem FK: a tabela do outro módulo é desconhecida do estoque, decisão 1), `reference_code` (`REFERENCE_CODE_MAX_LENGTH = 30` em `constants.py`), `settled_at` (nulo).
+- Quem reservou fica no `created_by` (`AuditMixin`); quem liberou ou consumiu fica no documento do outro módulo (decisão 17); aqui só `settled_at`.
 
 ### 6.2. Migração
 
-Skill `migration`. `upgrade` cria a tabela com as constraints e os índices do §6.1, mais o índice comum `ix_stock_reservations_company_reference (company_id, reference_id)` para liberar e consumir por documento. `downgrade` apaga a tabela. Validar `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local e `alembic check` limpo ([aprendizados do `alembic`](../../../docs/_shared/learn/README.md)).
+Skill `migration`. `upgrade` cria a tabela com as constraints e índices do §6.1, mais o índice comum `ix_stock_reservations_company_reference (company_id, reference_id)` para liberar e consumir por documento. `downgrade` apaga a tabela. Validar `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local e `alembic check` limpo ([aprendizados do `alembic`](../../../docs/_shared/learn/README.md)).
 
 ### 6.3. Repositório
 
@@ -227,80 +108,48 @@ Todas filtram por `company_id`.
 
 | Função | O que faz |
 |--------|-----------|
-| `reserved_by_item(session, *, company_id, item_ids) -> dict[uuid.UUID, Decimal]` | Soma das reservas `active` por insumo (uma consulta, `GROUP BY`); insumo sem reserva fica de fora |
-| `active_reservations(session, *, company_id, item_id) -> list[StockReservation]` | Reservas `active` do insumo, por `created_at`, `id` |
-| `add_reservations(session, reservations: list[StockReservation]) -> None` | `add_all` + `flush` |
-| `settle_reservations(session, *, company_id, reference_id, status) -> int` | `UPDATE ... SET status, settled_at = now() WHERE reference_id = ... AND status = 'active'`; devolve as linhas afetadas |
-| `has_reservations(session, *, company_id, item_id) -> bool` | Existe reserva do insumo, em qualquer status |
+| `reserved_by_item(..., item_ids) -> dict[uuid, Decimal]` | Soma das reservas `active` por insumo (uma consulta, `GROUP BY`); sem reserva fica de fora |
+| `active_reservations(..., item_id) -> list[StockReservation]` | Reservas `active` do insumo, por `created_at`, `id` |
+| `add_reservations(session, reservations)` | `add_all` + `flush` |
+| `settle_reservations(..., reference_id, status) -> int` | `UPDATE ... SET status, settled_at = now() WHERE reference_id = ... AND status = 'active'`; devolve as linhas afetadas |
+| `has_reservations(..., item_id) -> bool` | Existe reserva do insumo, em qualquer status |
 
 ### 6.4. `services/reservations.py`
 
 Nenhuma função faz `commit` (`rules/backend-architecture.md` §4). Os erros são do contrato (§5), nunca da API.
 
-**`reserve_stock(session, ctx, requests: Sequence[ReservationRequest]) -> None`**
+**`reserve_stock(session, ctx, requests) -> None`**
 
-1. Validação (violação → `InventoryContractError`): `requests` não vazio; cada `lines` não vazio, sem insumo repetido no mesmo pedido; `quantity > 0`; `reference.code` com 1 a 30 caracteres; `reference.id` sem reserva prévia (qualquer status).
-2. Insumos: o conjunto de todos os `item_id`, travado **em ordem de id** (`repository.get_item(..., for_update=True)` um a um, ordenados), para dois pedidos concorrentes nunca travarem em ordem inversa. Insumo de outra empresa ou inexistente → `InventoryContractError`. Exatidão na base: `is_exact_in_base(quantity, item.base_unit)`, senão `InventoryContractError`.
-3. Saldo livre de cada insumo, com os insumos já travados: `latest_line(...).balance_after` (zero sem linhas) − `reserved_by_item`.
-4. Necessário de cada insumo = soma das linhas de **todos** os pedidos (várias OPs da mesma seleção disputam o mesmo livre, decisão 2). Algum necessário > livre → `InsufficientFreeStockError` com todos os insumos em falta, ordenados por id; nada é gravado.
-5. Grava uma `StockReservation` por linha (`status = active`, `origin`, `reference_id`, `reference_code` do pedido) e faz `flush`.
-6. Log `inventory_stock_reserved` com `company_id`, `actor_id`, a quantidade de pedidos e de linhas (sem códigos, nomes ou quantidades).
+1. Validação (violação → `InventoryContractError`): `requests` não vazio; cada `lines` não vazio, sem insumo repetido no pedido; `quantity > 0`; `reference.code` com 1 a 30 caracteres; `reference.id` sem reserva prévia (qualquer status).
+2. Insumos: o conjunto de todos os `item_id`, travado **em ordem de id** (`repository.get_item(..., for_update=True)` um a um), para dois pedidos concorrentes nunca travarem em ordem inversa (D7). Insumo de outra empresa ou inexistente → `InventoryContractError`. Exatidão na base: `is_exact_in_base(quantity, item.base_unit)`, senão `InventoryContractError`.
+3. Saldo livre de cada insumo, com os insumos travados: `latest_line(...).balance_after` (zero sem linhas) − `reserved_by_item`.
+4. Necessário de cada insumo = soma das linhas de **todos** os pedidos (várias OPs da mesma seleção disputam o mesmo livre, decisão 2). Algum necessário > livre → `InsufficientFreeStockError` com todos os insumos em falta, por id; nada é gravado.
+5. Grava uma `StockReservation` por linha (`status = active`, `origin`, `reference_id`, `reference_code` do pedido) e `flush`.
+6. Log `inventory_stock_reserved` com `company_id`, `actor_id`, quantidade de pedidos e de linhas (sem códigos, nomes ou quantidades).
 
 O estoque não confere se o insumo está ativo: insumo inativado com reserva segue (decisão 20), e quem abre o documento decide se aceita insumo inativo (Production 01).
 
-**`release_reservations(session, ctx, reference_id: uuid.UUID) -> int`**
+**`release_reservations(session, ctx, reference_id) -> int`:** `settle_reservations(..., status=RELEASED)`; devolve quantas liberou (zero se não havia ativa: chamar duas vezes não é erro). Log `inventory_reservations_released`.
 
-`settle_reservations(..., status=RELEASED)`; devolve quantas liberou (zero se não havia ativa: chamar duas vezes não é erro). Log `inventory_reservations_released`.
-
-**`get_free_stock(session, ctx, item_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, FreeStock]`**
-
-`get_stock_snapshots` (lote) + `reserved_by_item` (lote): duas consultas, nunca uma por insumo. Ids de outra empresa ou inexistentes ficam de fora; vazio → `{}` sem consulta. Sem trava: é leitura para a prévia (Production 01), e a abertura confere de novo com os insumos travados.
+**`get_free_stock(session, ctx, item_ids) -> dict[uuid, FreeStock]`:** `get_stock_snapshots` (lote) + `reserved_by_item` (lote): duas consultas, nunca uma por insumo. Ids de outra empresa ou inexistentes ficam de fora; vazio → `{}` sem consulta. Sem trava: é leitura para a prévia (Production 01), e a abertura confere de novo com os insumos travados.
 
 ### 6.5. `public.py`
 
-Entram no `__all__`: `StockOrigin`, `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`, `InsufficientFreeStockError`, `reserve_stock`, `release_reservations`, `get_free_stock`. A docstring do arquivo passa a citar o `production` ao lado do `recipes`.
+Entram no `__all__`: `StockOrigin`, `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`, `InsufficientFreeStockError`, `reserve_stock`, `release_reservations`, `get_free_stock`. A docstring passa a citar o `production` ao lado do `recipes`.
 
 ### 6.6. `services/items.py`
 
-- `get_item_out` chama `repository.reserved_by_item` e `repository.active_reservations` para o insumo e passa a `build_item_out(..., reservations=...)`.
+- `get_item_out` chama `repository.reserved_by_item` e `repository.active_reservations` e passa a `build_item_out(..., reservations=...)`.
 - `build_item_out`: `reserved_quantity = to_display(reserved, unit)`, `free_quantity = to_display(max(balance − reserved, 0), unit)`, `reservations = [ReservationOut(..., quantity=to_display(r.quantity, unit))]`.
 - `is_newly_created`: `types <= _NEWLY_CREATED_TYPES and not has_reservations(...)`. Uma reserva gravada em unidade base deixaria de fazer sentido com a troca de unidade base, e a FK `RESTRICT` já impediria a exclusão (D3).
 
 ### 6.7. `services/movements.py` — Saída contra o livre
 
-Em `create_movement`, logo depois da checagem de `INSUFFICIENT_STOCK` (o insumo já está travado):
-
-```python
-if isinstance(payload, ProductionUseRequest):
-    reservations = await repository.active_reservations(session, company_id=ctx.company_id, item_id=item.id)
-    reserved = sum((reservation.quantity for reservation in reservations), Decimal(0))
-    if base_qty > balance - reserved:
-        unit = Unit(item.unit)
-        raise errors.insufficient_free_stock(
-            free=to_display(max(balance - reserved, Decimal(0)), unit),
-            reserved=to_display(reserved, unit),
-            codes=[reservation.reference_code for reservation in reservations],
-            unit=unit,
-        )
-```
-
-Perda (`WasteRequest`), Ajuste e Entrada não passam por aqui (decisão 5). O estorno de uma Entrada também não: corrige um fato, como o Ajuste (D2).
+Em `create_movement`, logo depois da checagem de `INSUFFICIENT_STOCK` (o insumo já está travado): para `ProductionUseRequest`, lê `active_reservations`, soma `reserved` e, se `base_qty > balance − reserved`, levanta `errors.insufficient_free_stock(free=to_display(max(balance − reserved, 0), unit), reserved=to_display(reserved, unit), codes=[reference_code das reservas], unit=unit)`. Perda (`WasteRequest`), Ajuste e Entrada não passam por aqui (decisão 5); o estorno de uma Entrada também não: corrige um fato, como o Ajuste (D2).
 
 ### 6.8. `errors.py`
 
-```python
-def insufficient_free_stock(*, free: Decimal, reserved: Decimal, codes: list[str], unit: Unit) -> AppError:
-    """A manual outgoing movement may not take stock promised to production orders (production decision 5)."""
-    holders = codes[0] if len(codes) == 1 else f"{len(codes)} ordens de produção"
-    return ConflictError(
-        code="INSUFFICIENT_FREE_STOCK",
-        message=(
-            f"Saldo livre insuficiente. Livre: {format_quantity(free, unit)} "
-            f"({format_quantity(reserved, unit)} reservados por {holders})."
-        ),
-        field="quantity",
-    )
-```
+`insufficient_free_stock(*, free, reserved, codes, unit)`: `ConflictError` `INSUFFICIENT_FREE_STOCK`, `field="quantity"`, mensagem "Saldo livre insuficiente. Livre: {free} ({reserved} reservados por {holders})." com `holders` = o código da única OP, ou "{n} ordens de produção"; quantidades por `format_quantity`. Uma saída manual não pode tirar o que está prometido a ordens de produção (decisão 5).
 
 ### 6.9. Fixture de teste
 
@@ -320,10 +169,7 @@ def insufficient_free_stock(*, free: Decimal, reserved: Decimal, codes: list[str
 
 ## 8. Ajustes em outras specs e regras
 
-Notas de revisão a acrescentar ao concluir:
-- **Transactions 02:** "Revisão N (data) — Saída acima do saldo livre recusada com `409 INSUFFICIENT_FREE_STOCK`; Perda, Ajuste e Entrada não conferem a reserva (Inventory 14; acordo do `production`, decisão 5)."
-- **Inventory 04:** "Revisão N — Insumo com reserva de produção deixa de ser recém-criado: troca de unidade base e exclusão recusadas com `ITEM_NOT_NEWLY_CREATED` (Inventory 14 D3)."
-- `rules/backend-architecture.md` §4, contrato do `inventory`: acrescentar "**Reservas, para o `production` (Inventory 14):** enum `StockOrigin`; DTOs `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`; exceção `InsufficientFreeStockError`; funções `reserve_stock`, `release_reservations`, `get_free_stock`."
+Notas de revisão a acrescentar ao concluir: **Transactions 02:** "Saída acima do saldo livre recusada com `409 INSUFFICIENT_FREE_STOCK`; Perda, Ajuste e Entrada não conferem a reserva (Inventory 14; acordo do `production`, decisão 5)." **Inventory 04:** "Insumo com reserva de produção deixa de ser recém-criado: troca de unidade base e exclusão recusadas com `ITEM_NOT_NEWLY_CREATED` (Inventory 14 D3)." `rules/backend-architecture.md` §4, contrato do `inventory`: "**Reservas, para o `production` (Inventory 14):** enum `StockOrigin`; DTOs `StockReference`, `ReservationLine`, `ReservationRequest`, `FreeStock`, `StockShortage`; exceção `InsufficientFreeStockError`; funções `reserve_stock`, `release_reservations`, `get_free_stock`."
 
 ## 9. Critérios de aceite
 
