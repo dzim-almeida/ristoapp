@@ -26,23 +26,25 @@ A leitura de uma etiqueta passa a ser **baixa total** (151): sem quantidade, sem
 
 **Fora do escopo**
 - Leitura dentro da OP e o parâmetro `reference` de `use_label`: Production 22 (§8).
-- Alertas de validade da leitura corrigida (125, 140): ficam sem alerta novo aqui (não há mais correção); a rota e as leituras saem na Production 22.
+- Alertas de validade da leitura corrigida (125, 140): sem alerta novo aqui (não há mais correção); a rota e as leituras saem na Production 22.
 - Pendências da contagem (etiqueta não lida, usada achada, pote irregular): Stock-Count 31.
 - Telas: Inventory 41, Production 23, Operational 13.
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/src/modules/inventory/`, salvo indicação.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/schemas/label_uses.py` | alterar | §5; saem `LabelReturnRequest`, `LabelLeftoverRequest`, `LabelReturnOut`, `LabelLeftoverOut` |
-| `backend/src/modules/inventory/services/label_uses.py` | alterar | `use_label` (§6.1); `reverse_label_use` (§6.3); saem `return_label`, `label_leftover`, `_correction`, `_return_refusal`, `_is_late`, `_whole_quantity`, `_return_row`; `build_use_outs` e `get_label` (§6.4) |
-| `backend/src/modules/inventory/routers/label_uses.py` | alterar | Saem `/return` e `/leftover`; entra `/reversal`; `POST /label-uses` com `InventoryWriterContext` |
-| `backend/src/modules/inventory/services/count_ledger.py` | alterar | `reissue_label` (§6.5) |
-| `backend/src/modules/inventory/services/count_reads.py` | alterar | Campo `reissue_label` em `CountLotLine`; `LabelExitKind`, `LabelExit`, `get_label_exits` (§6.6) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `label_exits`, uma consulta |
-| `backend/src/modules/inventory/errors.py` | alterar | Entram `LABEL_USE_ALREADY_REVERSED`, `LABEL_REVERSAL_NOT_ALLOWED`; saem os erros só da quantidade, devolução, sobra e correção (`LABEL_QUANTITY_REQUIRED`, `LABEL_QUANTITY_EXCEEDS_LOT`, `LABEL_QUANTITY_NOT_ALLOWED`, `LABEL_QUANTITY_INVALID`, `LABEL_RETURN_EXPIRED`, `LABEL_RETURN_COUNTED`, `LABEL_RETURN_EXCEEDS_USE`, `LABEL_RETURN_NOT_ALLOWED`, `LABEL_LEFTOVER_INVALID`, `LABEL_CORRECTION_INVALID`), conferindo com `grep` que ninguém mais os usa |
-| `backend/src/modules/inventory/constants.py` | alterar | Sai `LABEL_RETURN_HOURS` |
-| `backend/src/modules/inventory/public.py` | alterar | Saem `return_label`, `label_leftover` e os schemas deles; entram `reverse_label_use`, `LabelExitKind`, `LabelExit`, `get_label_exits` |
+| `schemas/label_uses.py` | alterar | §5; saem `LabelReturnRequest`, `LabelLeftoverRequest`, `LabelReturnOut`, `LabelLeftoverOut` |
+| `services/label_uses.py` | alterar | `use_label` (§6.1); `reverse_label_use` (§6.3); saem `return_label`, `label_leftover`, `_correction`, `_return_refusal`, `_is_late`, `_whole_quantity`, `_return_row`; `build_use_outs` e `get_label` (§6.4) |
+| `routers/label_uses.py` | alterar | Saem `/return` e `/leftover`; entra `/reversal`; `POST /label-uses` com `InventoryWriterContext` |
+| `services/count_ledger.py` | alterar | `reissue_label` (§6.5) |
+| `services/count_reads.py` | alterar | Campo `reissue_label` em `CountLotLine`; `LabelExitKind`, `LabelExit`, `get_label_exits` (§6.6) |
+| `database/repository.py` | alterar | `label_exits`, uma consulta |
+| `errors.py` | alterar | Entram `LABEL_USE_ALREADY_REVERSED`, `LABEL_REVERSAL_NOT_ALLOWED`; saem os erros só da quantidade, devolução, sobra e correção (`LABEL_QUANTITY_REQUIRED`, `LABEL_QUANTITY_EXCEEDS_LOT`, `LABEL_QUANTITY_NOT_ALLOWED`, `LABEL_QUANTITY_INVALID`, `LABEL_RETURN_EXPIRED`, `LABEL_RETURN_COUNTED`, `LABEL_RETURN_EXCEEDS_USE`, `LABEL_RETURN_NOT_ALLOWED`, `LABEL_LEFTOVER_INVALID`, `LABEL_CORRECTION_INVALID`), conferindo com `grep` que ninguém mais os usa |
+| `constants.py` | alterar | Sai `LABEL_RETURN_HOURS` |
+| `public.py` | alterar | Saem `return_label`, `label_leftover` e os schemas deles; entram `reverse_label_use`, `LabelExitKind`, `LabelExit`, `get_label_exits` |
 | `backend/src/modules/operational/schemas.py`, `services/labels.py`, `routers/protected.py` | alterar (chamador) | O lote do aparelho fica só com leituras: saem `LabelReturnOperation`, a sobra (`use_index`, Operational 11), `quantity` e `corrects_use_id` |
 | `backend/tests/modules/inventory/test_label_use_total.py` | criar | §10, casos 01 a 08 |
 | `backend/tests/modules/inventory/test_label_use_reversal.py` | criar | §10, casos 09 a 20 |
@@ -59,7 +61,7 @@ A leitura de uma etiqueta passa a ser **baixa total** (151): sem quantidade, sem
 
 Prefixo `/api/v1/inventory`, sem cache.
 
-> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | Corpo | Resposta | Erros |
 |------|--------|-------|----------|-------|
@@ -72,30 +74,12 @@ O aparelho continua lendo pelo lote (`POST /operational/labels/batch`), agora s�
 
 ## 5. Schemas
 
-```python
-class LabelUseRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+| Schema | Campos |
+|--------|--------|
+| `LabelUseRequest` (`extra="forbid"`) | `lot_id`; `portion_number: PortionNumber` (no link do QR e no fim do código da etiqueta) |
+| `LabelUseReversalRequest` (decisão 152: o admin estorna uma leitura feita por engano; `extra="forbid"`) | `password: str` (como digitada, nunca com `strip`; `repr=False`); `reason: Justification` |
 
-    lot_id: uuid.UUID
-    portion_number: PortionNumber  # in the QR link and at the end of the label code
-
-
-class LabelUseReversalRequest(BaseModel):
-    """Count decision 152: the admin reverses a reading made by mistake."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    password: str = Field(repr=False)  # as typed, never stripped
-    reason: Justification
-```
-
-`LabelUseOut`: saem `remaining_quantity`, `can_return`, `needs_password`, `return_refusal` e `can_label_leftover`; ficam `returns` e `returned_quantity` só como histórico das devoluções antigas; entram:
-
-```python
-    reversed: bool  # the reading line was reversed (count decision 152)
-    can_reverse: bool  # admin only, now
-    reversal_refusal: str | None  # error code when an admin cannot reverse it
-```
+`LabelUseOut`: saem `remaining_quantity`, `can_return`, `needs_password`, `return_refusal` e `can_label_leftover`; ficam `returns` e `returned_quantity` só como histórico das devoluções antigas; entram `reversed: bool` (a linha da leitura foi estornada, decisão 152), `can_reverse: bool` (só admin, agora) e `reversal_refusal: str | None` (código do erro quando o admin não pode estornar).
 
 `LabelInfoOut`: sai `needs_quantity`; `uses` passa a ser "leituras desta etiqueta não estornadas, a mais nova primeiro" (o admin estorna dali).
 
@@ -103,16 +87,7 @@ class LabelUseReversalRequest(BaseModel):
 
 ### 6.1. Baixa total (151 e 153)
 
-```python
-    if locked.is_whole:
-        quantity = locked.lot.balance  # the pot is read only when it is finished (count decision 153)
-    else:
-        quantity = portion.quantity
-    ...
-    portion.status = PortionStatus.USED  # always: one reading, the whole label
-```
-
-As recusas de hoje continuam (etiqueta usada, trocada, sem impressão confirmada, lote vencido, lote sem saldo). A linha é `label_use` (ou `production_use` com a referência, até a Production 22).
+No lote inteiro, `quantity = locked.lot.balance` (o pote só é lido quando acaba, decisão 153); na porção, `quantity = portion.quantity`. A etiqueta fica sempre `USED` (uma leitura, a etiqueta inteira). As recusas de hoje continuam (etiqueta usada, trocada, sem impressão confirmada, lote vencido, lote sem saldo). A linha é `label_use` (ou `production_use` com a referência, até a Production 22).
 
 ### 6.2. Quem lê no app (159)
 
@@ -139,29 +114,15 @@ As recusas de hoje continuam (etiqueta usada, trocada, sem impressão confirmada
 
 ### 6.6. Última saída de uma etiqueta (para a Stock-Count 31)
 
-```python
-class LabelExitKind(StrEnum):
-    READING = "reading"  # label_use or production_use of a reading: the admin reverses it (152)
-    LOSS = "loss"  # a lot loss (Inventory 39): the admin reverses it (160)
-    DISCARD = "discard"  # an expired lot discarded: not reversible
-    COUNT = "count"  # written off by a validated count
+| Tipo | Valor | Significado |
+|------|-------|-------------|
+| `LabelExitKind` (`StrEnum`) | `READING` | `label_use` ou `production_use` de uma leitura: o admin estorna (152) |
+| | `LOSS` | perda de lote (Inventory 39): o admin estorna (160) |
+| | `DISCARD` | lote vencido descartado: não estornável |
+| | `COUNT` | baixada por uma contagem validada |
+| `LabelExit` (dataclass congelada) | `kind`, `use_id` (só em `READING`), `movement_id` (a linha que a tirou) | — |
 
-
-@dataclass(frozen=True, slots=True)
-class LabelExit:
-    kind: LabelExitKind
-    use_id: uuid.UUID | None  # READING only
-    movement_id: uuid.UUID  # the line that took it out
-
-
-async def get_label_exits(
-    session: AsyncSession, ctx: TenantContext, portion_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, LabelExit]:
-    """The line that took each used label out of the stock, by its last allocation. Labels in stock,
-    and ids of other companies, are absent. One query."""
-```
-
-A Stock-Count 31 usa para dizer ao validador como corrigir a etiqueta "usada" achada na contagem (155).
+`get_label_exits(session, ctx: TenantContext, portion_ids: Collection[UUID]) -> dict[UUID, LabelExit]`: a linha que tirou do estoque cada etiqueta usada, pela última alocação. Etiquetas em estoque e ids de outras empresas não aparecem. Uma consulta. A Stock-Count 31 usa para dizer ao validador como corrigir a etiqueta "usada" achada na contagem (155).
 
 ## 7. Decisões desta spec
 
