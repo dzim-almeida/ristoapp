@@ -8,171 +8,85 @@
 | Bloqueia     | Team 05 (cadastro na tela e nova senha provisória) |
 | Referência   | [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md); [acordo do `team`](../../../docs/team/claude/MEMORY.md) decisões 3, 4, 10 a 13, 20, 21, 24, 27 e §3.2; Figma "Gestão de Equipe - RistoApp (Light)" (`225-2`, [`LINKS.md`](../../../docs/team/figma/LINKS.md)) |
 
-> **Revisão 5 (2026-10-08) — filtros (decisão do usuário, junto da Inventory 05 Revisão 3):** o selo "Filtro ativo" da busca (Revisão 4) sai; os seletores de cargo e de status ficam destacados quando em uso (`BaseSelect` `highlighted`, UI-04 Revisão 6) e a busca tem o X do design (`BaseInput` `clearable`, UI-01 Revisão 8) no lugar do X azul do navegador, limpando e aplicando na hora. O status já começava em "Todos os Status". Caso 31 e caso novo do X em `components.test.ts`.
+> **Revisão 5 (2026-10-08) — filtros (decisão do usuário, junto da Inventory 05 Revisão 3):** o selo "Filtro ativo" da busca (Revisão 4) sai; os seletores de cargo e status ficam destacados quando em uso (`BaseSelect` `highlighted`, UI-04 Revisão 6) e a busca tem o X do design (`BaseInput` `clearable`, UI-01 Revisão 8), limpando e aplicando na hora. O status já começava em "Todos os Status". Caso 31 e caso novo do X em `components.test.ts`.
 
-> **Revisão 4 (2026-10-02) — campo de busca mais largo (pedido do usuário):** a busca passa de cerca de 264 px para 392 px a 1280 px de janela (grupo de filtros com até 800 px, no lugar dos 672 px do Figma), e o campo usa `trailingSpace="wide"` (UI-01, Revisão 7): com o selo "Filtro ativo" visível, o texto termina 27 px antes dele e o placeholder cabe inteiro (219 px de texto em 238 px livres). Axe sem violações.
+> **Revisão 4 (2026-10-02):** busca de ~264 px para 392 px a 1280 px de janela (grupo de filtros até 800 px, no lugar dos 672 px do Figma); o campo usa `trailingSpace="wide"` (UI-01, Revisão 7). Axe sem violações.
 
-> **Revisão 3 (2026-10-01) — largura da tabela (decisão do usuário sobre o achado da Revisão 1, item 7):** resolvido pela densidade do `BaseTable` (UI-04, Revisão 2), e o corte do nome e do e-mail passa de `max-w-60` para `max-w-56`, para a tabela caber também no limite de 1024 px com um nome longo. Sem rolagem horizontal a partir de 1280 px de janela com a sidebar aberta.
+> **Revisão 3 (2026-10-01):** largura da tabela resolvida pela densidade do `BaseTable` (UI-04, Revisão 2); corte de nome e e-mail de `max-w-60` para `max-w-56` (cabe em 1024 px com nome longo). Sem rolagem horizontal a partir de 1280 px com a sidebar aberta.
 
-> **Revisão 2 (2026-10-01) — [Team 05](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md):** `teamRoutes` passa a ter a rota pai `equipe` (sem nome) com as filhas `''` (`name: 'equipe'`) e `novo` (`name: 'equipe-novo'`); o menu ganha "Gerar nova senha provisória" logo depois de "Editar dados"; o cabeçalho ganha "Adicionar Membro"; a `TeamView` lê o `teamNotice` do histórico e abre o diálogo da nova senha; o `useMemberActions` ganha a ação `reset-password`, `issued`, `finishPassword`, `discardPassword` e `announce`, e a mutação passa a ter `gcTime: 0`.
+> **Revisão 2 (2026-10-01) — [Team 05](./SPEC-05-FRONT-ADD-MEMBER-TEAM.md):** `teamRoutes` ganha a rota pai `equipe` (sem nome) com as filhas `''` (`name: 'equipe'`) e `novo` (`name: 'equipe-novo'`); o menu ganha "Gerar nova senha provisória" depois de "Editar dados"; o cabeçalho ganha "Adicionar Membro"; a `TeamView` lê o `teamNotice` do histórico e abre o diálogo da nova senha; o `useMemberActions` ganha `reset-password`, `issued`, `finishPassword`, `discardPassword` e `announce`, e a mutação passa a ter `gcTime: 0`.
 
-> **Revisão 1 (2026-10-01) — implementação:** (1) **Nomes reais (decisão do usuário):** `useNavigation.ts` e `useCurrentUser.ts` (no lugar de `use-navigation` e `use-current-user`); o `main.ts` passa `auth.role` ao `toCurrentUser`, que preenche o `accessRole`; a espera da busca usa `refDebounced` do `@vueuse/core`. (2) `SettingsView.vue` removida (autorizado pelo usuário; não tinha teste). (3) Os rótulos dos cargos ficam em `constants.ts` (`ROLE_LABELS`): o `useMemberActions` monta os títulos das confirmações e não pode importar de `components/`. (4) A tabela fica dentro do cartão da tela: o `TeamMembersTable` tira a borda e o raio do `BaseTable` com `[&>div]:rounded-none [&>div]:border-0`, sem prop nova no primitivo. (5) Foco depois da exclusão: o `useMemberActions` conta as exclusões (`removals`) e a view move o foco para o título da tabela (`h2` só para leitor de tela, `tabindex="-1"`); o composable não mexe no DOM. (6) Nome e e-mail longos são cortados (`max-w-60`, texto completo no `title`), para não alargar a tabela. (7) **Largura (achado):** com o selo "AGUARDANDO PRIMEIRO ACESSO" (D3), a tabela precisa de cerca de 990 px. Com a sidebar aberta, cabe a partir de ~1330 px de janela (em 1440 px: 1118 px, sem rolagem); entre 1024 e ~1330 px, rola ~30 px na horizontal com a coluna do colaborador fixa (comportamento do `BaseTable`); com a sidebar recolhida, cabe em 1280 px. Proposta ao usuário: densidade no `BaseTable` ou rótulo curto para o pendente. (8) Story `Team/TeamView` com o `QueryClient` já preenchido e a sessão no Pinia, sem chamar a API; axe sem violações na tela, com o menu de uma linha aberto e com a confirmação de exclusão aberta (foco em "Cancelar"). (9) Textos das confirmações exatamente como na §10.1. (10) Testes: casos 01–12 em `schemas/schemas.test.ts`, 13–17 em `route.test.ts`, 18–22 em `composables/useTeamFilters.test.ts`, 36–45 e 47–49 em `composables/useMemberActions.test.ts`, 26–35 e 46 em `components/components.test.ts`, 23–25 e a tela montada em `views/TeamView.test.ts`. (11) Notas da §12 aplicadas em NAV-01 (revisão 4), UI-03 (revisão 7) e Spec 11 (revisão 5).
-
----
+> **Revisão 1 (2026-10-01) — implementação:** (1) **Nomes reais (decisão do usuário):** `useNavigation.ts` e `useCurrentUser.ts` (no lugar de `use-navigation`/`use-current-user`); o `main.ts` passa `auth.role` ao `toCurrentUser`, que preenche o `accessRole`; a espera da busca usa `refDebounced` do `@vueuse/core`. (2) `SettingsView.vue` removida (autorizado; sem teste). (3) Rótulos dos cargos em `constants.ts` (`ROLE_LABELS`): o `useMemberActions` monta os títulos das confirmações e não importa de `components/`. (4) Tabela dentro do cartão: `TeamMembersTable` tira borda e raio do `BaseTable` com `[&>div]:rounded-none [&>div]:border-0`. (5) Foco depois da exclusão: o composable conta `removals`; a view move o foco para o título da tabela (`h2` sr-only, `tabindex="-1"`). (6) Nome e e-mail longos cortados (texto completo no `title`). (7) Largura (achado): com o selo "AGUARDANDO PRIMEIRO ACESSO" a tabela precisa de ~990 px; resolvido pela Revisão 3. (8) Story `Team/TeamView` com `QueryClient` preenchido e sessão no Pinia, sem chamar a API; axe sem violações na tela, com o menu aberto e com a confirmação de exclusão aberta (foco em "Cancelar"). (9) Textos das confirmações exatamente como na §10.1. (10) Testes: casos 01–12 em `schemas/schemas.test.ts`, 13–17 em `route.test.ts`, 18–22 em `composables/useTeamFilters.test.ts`, 36–45 e 47–49 em `composables/useMemberActions.test.ts`, 26–35 e 46 em `components/components.test.ts`, 23–25 e a tela montada em `views/TeamView.test.ts`. (11) Notas da §12 aplicadas em NAV-01 (revisão 4), UI-03 (revisão 7) e Spec 11 (revisão 5).
 
 ## 1. Objetivo
 
-Criar a tela **Gestão de Equipe** em `/configuracoes/equipe`, só para administradores:
-
-1. Indicadores: total de colaboradores e quantos há em cada cargo.
-2. Busca por nome ou e-mail, filtros de cargo e status, contador "Exibindo N membros" e paginação.
-3. Tabela com colaborador, cargo, status, data de entrada e ações.
-4. Ações de cada linha: editar nome e telefone, trocar cargo, desativar ou reativar e excluir um membro que ainda não fez o primeiro acesso.
-
-O botão "Adicionar Membro" e a ação "Gerar nova senha provisória" ficam para a Team 05, que reaproveita o diálogo da senha.
+Criar a tela **Gestão de Equipe** em `/configuracoes/equipe`, só para admins: indicadores (total e por cargo); busca por nome ou e-mail, filtros de cargo e status, contador "Exibindo N membros" e paginação; tabela (colaborador, cargo, status, data de entrada, ações); ações da linha (editar nome e telefone, trocar cargo, desativar/reativar, excluir quem não fez o primeiro acesso). "Adicionar Membro" e "Gerar nova senha provisória" ficam para a Team 05 (pontos de encaixe prontos, §9.1 e §10.2).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Feature `features/team/`: schemas, service, composables, componentes e a view.
-- Rota `/configuracoes/equipe` dentro de Configurações, com `roles: ['admin']`.
-- Sidebar: o item "Configurações" aparece só para admin (decisão 24).
-- Filtros guardados na URL, para o F5 e o "Voltar" do navegador manterem a busca.
-- Diálogo "Editar dados" e as confirmações de cargo, desativação e exclusão.
+- **Dentro:** feature `features/team/` (schemas, service, composables, componentes, view); rota `/configuracoes/equipe` em Configurações com `roles: ['admin']`; sidebar com "Configurações" só para admin (decisão 24); filtros na URL (F5 e "Voltar" mantêm a busca); diálogo "Editar dados" e confirmações de cargo, desativação e exclusão.
+- **Fora:** "Adicionar Membro", `check-email`, diálogo da senha e nova senha (Team 05); abas "Notificações" e "Sistema & Segurança" (decisão 24); cargo na sidebar, "Chef Executivo" (decisão 27); ordenação por coluna (decisão 21); lista em cartões no celular (a tabela rola na horizontal, UI-04 R5).
 
-**Fora do escopo**
-- "Adicionar Membro", `check-email`, diálogo da senha e "Gerar nova senha provisória" (Team 05). Esta spec deixa os pontos de encaixe prontos (§9.1 e §10.2).
-- Abas "Notificações" e "Sistema & Segurança" (decisão 24).
-- Cargo exibido na sidebar, como "Chef Executivo" (decisão 27).
-- Ordenação por coluna (a ordem é fixa no backend, decisão 21).
-- Lista em cartões no celular: a tabela rola na horizontal (UI-04 R5).
-
----
-
-## 3. Inventário: o que o Figma mostra
+## 3. Inventário do Figma
 
 | Elemento | Nesta spec |
 |----------|------------|
-| Breadcrumb "Início › Configurações › Equipe" | Sai das rotas (UI-03 R1): Configurações é a rota-mãe e Equipe a filha |
-| Item "Configurações" na sidebar | Fica ativo dentro de `/configuracoes/equipe` (o Figma marca "Painel", sobra do mockup, como na UI-03 D2) |
-| Título "Gestão de Equipe" e subtítulo | `h1` e parágrafo da página |
-| Botão "Adicionar Membro" | Team 05 (slot `actions` do cabeçalho, §10.1) |
+| Breadcrumb "Início › Configurações › Equipe" | Sai das rotas (UI-03 R1) |
+| Item "Configurações" na sidebar | Ativo dentro de `/configuracoes/equipe` (o Figma marca "Painel", sobra do mockup, UI-03 D2) |
+| Título "Gestão de Equipe" e subtítulo | `h1` e parágrafo |
+| Botão "Adicionar Membro" | Team 05 (slot `actions` do cabeçalho) |
 | Abas Equipe / Notificações / Sistema & Segurança | **Removidas** (decisão 24) |
 | Quatro indicadores | `BaseStatCard` (§9.2) |
 | Busca com selo "Filtro ativo" | `BaseInput` + `BaseBadge` no slot `trailing` (§9.3) |
 | "Todos os Cargos" e "Todos os Status" | `BaseSelect` |
-| "Exibindo 6 membros" | `meta.total_items` da lista |
-| Tabela | `BaseTable` (§9.4) |
-| Selo "Você" e cadeado na própria linha | §9.4 e §9.5 |
-| Menu `⋮` | `BaseDropdownMenu` (§9.5) |
-| Linha "Gabriel Toledo" atenuada | `rowMuted` para inativos |
-| Rodapé "RISTOAPP MANAGEMENT SYSTEM…" e "Servidor Online" | Do `MainLayout` (UI-03 D9), nada a fazer aqui |
+| "Exibindo 6 membros" | `meta.total_items` |
+| Tabela; selo "Você" e cadeado; menu `⋮`; linha atenuada | `BaseTable` (§9.4), §9.4–9.5, `BaseDropdownMenu` (§9.6), `rowMuted` para inativos |
+| Rodapé "RISTOAPP MANAGEMENT SYSTEM…" e "Servidor Online" | Do `MainLayout` (UI-03 D9) |
 
-**Medidas finas** (espaços, tamanhos de fonte, cores exatas) são lidas pelo Figma MCP na implementação, como nas specs de UI. Os valores desta spec são o ponto de partida.
+Medidas finas pelo Figma MCP na implementação; os valores desta spec são ponto de partida.
 
----
-
-## 4. Estrutura de arquivos
+## 4. Arquivos afetados
 
 ```
 frontend/src/
 ├── router.ts                                  # ALTERAR — Configurações recebe as rotas do team (§5.2)
-├── shared/
-│   ├── utils/phone.ts                         # ALTERAR — PHONE_MASK e formatPhone (§8.4)
-│   └── layout/MainLayout/
-│       ├── use-current-user.ts                # ALTERAR — accessRole (§5.3)
-│       └── use-navigation.ts                  # ALTERAR — esconde itens pelo meta.roles (§5.3)
-└── features/
-    ├── auth/constants.ts                      # ALTERAR — PHONE_MASK passa a vir de shared/utils/phone
-    ├── settings/
-    │   ├── route.ts                           # ALTERAR — rota-mãe com filhas e redirecionamento (§5.1)
-    │   └── views/SettingsView.vue             # REMOVER — "em desenvolvimento" deixa de ser usada
-    └── team/
-        ├── route.ts                           # CRIAR
-        ├── service.ts                         # CRIAR
-        ├── types.ts                           # CRIAR
-        ├── constants.ts                       # CRIAR — chaves de cache, tamanho da página, textos
-        ├── utils.ts                           # CRIAR — data de entrada, contador
-        ├── schemas/
-        │   ├── member.schema.ts               # CRIAR — resposta da API
-        │   ├── filters.schema.ts              # CRIAR — filtros vindos da URL
-        │   └── profile.schema.ts              # CRIAR — formulário "Editar dados"
-        ├── composables/
-        │   ├── useTeamFilters.ts              # CRIAR
-        │   ├── useTeamMembers.ts              # CRIAR
-        │   ├── useTeamSummary.ts              # CRIAR
-        │   └── useMemberActions.ts            # CRIAR
-        ├── components/
-        │   ├── role-presentation.ts           # CRIAR — rótulo, ícone e tom de cada cargo e status
-        │   ├── TeamSummaryCards.vue           # CRIAR
-        │   ├── TeamFilters.vue                # CRIAR
-        │   ├── TeamMembersTable.vue           # CRIAR
-        │   ├── MemberRoleBadge.vue            # CRIAR
-        │   ├── MemberStatusBadge.vue          # CRIAR
-        │   ├── MemberActionsMenu.vue          # CRIAR
-        │   └── EditMemberDialog.vue           # CRIAR
-        └── views/
-            └── TeamView.vue                   # CRIAR
+├── shared/utils/phone.ts                      # ALTERAR — PHONE_MASK e formatPhone (§8.4)
+├── shared/layout/MainLayout/use-current-user.ts   # ALTERAR — accessRole (§5.3)
+├── shared/layout/MainLayout/use-navigation.ts     # ALTERAR — esconde itens pelo meta.roles (§5.3)
+├── features/auth/constants.ts                 # ALTERAR — PHONE_MASK passa a vir de shared/utils/phone
+├── features/settings/route.ts                 # ALTERAR — rota-mãe com filhas e redirecionamento (§5.1)
+├── features/settings/views/SettingsView.vue   # REMOVER
+└── features/team/
+    ├── route.ts, service.ts, types.ts         # CRIAR
+    ├── constants.ts                           # CRIAR — chaves de cache, tamanho da página, textos
+    ├── utils.ts                               # CRIAR — data de entrada, contador
+    ├── schemas/{member,filters,profile}.schema.ts   # CRIAR — resposta da API; filtros da URL; formulário "Editar dados"
+    ├── composables/{useTeamFilters,useTeamMembers,useTeamSummary,useMemberActions}.ts   # CRIAR
+    ├── components/role-presentation.ts        # CRIAR — rótulo, ícone e tom de cargo e status (importa ícones, por isso não fica em constants.ts; regra de frontend §2)
+    ├── components/{TeamSummaryCards,TeamFilters,TeamMembersTable,MemberRoleBadge,MemberStatusBadge,MemberActionsMenu,EditMemberDialog}.vue   # CRIAR
+    └── views/TeamView.vue                     # CRIAR
 ```
 
-- `role-presentation.ts` fica em `components/` porque importa ícones (componentes Vue), o que o `constants.ts` não pode (`rules/frontend-architecture.md` §2).
-- O `team` lê a sessão só pela `features/auth/store.ts` e pelo tipo `Role` de `features/auth/types.ts`, a exceção aceita na regra §3.
-
----
+O `team` lê a sessão só pela `features/auth/store.ts` e pelo tipo `Role` de `features/auth/types.ts` (exceção aceita na regra §3).
 
 ## 5. Rota e navegação
 
-### 5.1. Configurações vira rota-mãe — `features/settings/route.ts`
+### 5.1. Configurações vira rota-mãe
 
-```ts
-export function createSettingsRoutes(pages: RouteRecordRaw[]): RouteRecordRaw[] {
-  return [
-    {
-      path: 'configuracoes',
-      name: 'configuracoes',
-      redirect: { name: 'equipe' },
-      meta: { title: 'Configurações', nav: { icon: Settings, order: 60 }, roles: ['admin'] },
-      children: pages,
-    },
-  ]
-}
-```
+`createSettingsRoutes(pages)` devolve `{ path: 'configuracoes', name: 'configuracoes', redirect: { name: 'equipe' }, meta: { title: 'Configurações', nav: { icon: Settings, order: 60 }, roles: ['admin'] }, children: pages }`. `teamRoutes` = `{ path: 'equipe', name: 'equipe', component: () => import('./views/TeamView.vue'), meta: { title: 'Equipe' } }`.
 
-```ts
-// features/team/route.ts
-export const teamRoutes: RouteRecordRaw[] = [
-  {
-    path: 'equipe',
-    name: 'equipe',
-    component: () => import('./views/TeamView.vue'),
-    meta: { title: 'Equipe' },
-  },
-]
-```
-
-- **`/configuracoes` leva a `/configuracoes/equipe`** enquanto a equipe for a única página. Quando houver outras, o redirecionamento dá lugar a uma página índice.
-- **`roles: ['admin']` na rota-mãe** vale para todas as filhas (Spec 12 §4). Estoquista ou cozinheiro que digite o endereço vê "Acesso negado". Quem garante a permissão continua sendo o backend (`AdminContext`).
-- **Breadcrumb e item ativo** saem do `meta` (UI-03 §10.8): "Início › Configurações › Equipe", com "Configurações" ativo na sidebar.
-- A `SettingsView.vue` ("em desenvolvimento") é removida, com o teste dela.
+- `/configuracoes` leva a `/configuracoes/equipe` enquanto a equipe for a única página.
+- `roles: ['admin']` na rota-mãe vale para as filhas (Spec 12 §4): estoquista ou cozinheiro que digite o endereço vê "Acesso negado". Quem garante a permissão é o backend (`AdminContext`).
+- Breadcrumb e item ativo saem do `meta` (UI-03 §10.8). A `SettingsView.vue` é removida, com o teste dela.
 
 ### 5.2. Composição — `router.ts`
 
-```ts
-...createSettingsRoutes(teamRoutes),
-```
+`...createSettingsRoutes(teamRoutes)` no lugar de `...settingsRoutes` (NAV-01 revisão 3: `settings` e `team` não se importam).
 
-no lugar de `...settingsRoutes`. O `router.ts` é o ponto de composição (NAV-01 revisão 3): `settings` não importa nada de `team`, e vice-versa.
+### 5.3. Sidebar só com o que o usuário pode abrir
 
-### 5.3. Sidebar só com o que o usuário pode abrir — `use-navigation.ts`
-
-Hoje a sidebar mostra toda rota com `meta.nav` (UI-03 §10.8). Com esta spec, um item cuja rota declara `meta.roles` **só aparece** se o cargo do usuário estiver na lista.
-
-- O `use-current-user.ts` ganha `accessRole: string | null`: o cargo **técnico** da sessão (`admin`, `stockist`, `cook`), lido pelo mesmo caminho que o adaptador já usa para nome e e-mail. É diferente do `role` exibido, que continua `null` (decisão 27, `TODO(cargos)`).
-- O `use-navigation.ts` filtra `items` com `!meta.roles || meta.roles.includes(accessRole)`. Sem sessão (`accessRole = null`), itens com `roles` não aparecem.
-- Assim, "Configurações" aparece só para admin (decisão 24), e o próximo módulo restrito só precisa declarar `roles`.
-- O cargo muda no próximo refresh (decisão 4); a sidebar acompanha sozinha, porque lê a sessão de forma reativa.
-
----
+- `use-current-user.ts` ganha `accessRole: string | null`: cargo **técnico** da sessão (`admin`, `stockist`, `cook`), lido pelo mesmo caminho do nome e e-mail; o `role` exibido continua `null` (decisão 27, `TODO(cargos)`).
+- `use-navigation.ts` filtra `items` com `!meta.roles || meta.roles.includes(accessRole)`; sem sessão (`accessRole = null`), itens com `roles` não aparecem. O próximo módulo restrito só declara `roles`. O cargo muda no próximo refresh (decisão 4); a sidebar acompanha por ler a sessão de forma reativa.
 
 ## 6. Contrato consumido
 
@@ -185,145 +99,52 @@ Hoje a sidebar mostra toda rota com `meta.nav` (UI-03 §10.8). Com esta spec, um
 | `PATCH /team/members/{id}` | Editar nome e telefone | Team 03 §4.2 |
 | `DELETE /team/members/{id}` | Excluir pendente | Team 03 §6.5 |
 
-Erros que a tela trata: `404 MEMBER_NOT_FOUND`, `403 CANNOT_MODIFY_SELF`, `409 LAST_ADMIN_CANNOT_BE_REMOVED`, `409 MEMBER_ALREADY_VERIFIED`, `422 VALIDATION_ERROR` e `403 FORBIDDEN_ROLE` (quem abriu a tela deixou de ser admin).
-
----
+Erros tratados: `404 MEMBER_NOT_FOUND`, `403 CANNOT_MODIFY_SELF`, `409 LAST_ADMIN_CANNOT_BE_REMOVED`, `409 MEMBER_ALREADY_VERIFIED`, `422 VALIDATION_ERROR`, `403 FORBIDDEN_ROLE` (quem abriu a tela deixou de ser admin).
 
 ## 7. Schemas
 
 ### 7.1. Resposta — `schemas/member.schema.ts`
 
-```ts
-export const memberRoleSchema = z.enum(['admin', 'stockist', 'cook'])
-export const memberStatusSchema = z.enum(['active', 'pending', 'inactive'])
-
-export const teamMemberSchema = z.object({
-  id: z.uuid(),
-  user_id: z.uuid(),
-  name: z.string().min(1),
-  email: z.string().min(1),
-  phone: z.string().regex(/^\d{10,11}$/).nullable(),
-  role: memberRoleSchema,
-  status: memberStatusSchema,
-  joined_at: z.iso.datetime({ offset: true }),
-})
-
-export const teamSummarySchema = z.object({
-  total: z.number().int().nonnegative(),
-  admin: z.number().int().nonnegative(),
-  stockist: z.number().int().nonnegative(),
-  cook: z.number().int().nonnegative(),
-})
-```
-
-```ts
-// types.ts
-export type MemberRole = z.infer<typeof memberRoleSchema>
-export type MemberStatus = z.infer<typeof memberStatusSchema>
-export type TeamMember = z.infer<typeof teamMemberSchema>
-export type TeamSummary = z.infer<typeof teamSummarySchema>
-
-export interface TeamFilters {
-  search: string        // '' = sem busca
-  role: MemberRole | null
-  status: MemberStatus | null
-  page: number
-}
-```
-
-- `memberRoleSchema` repete os valores do `roleSchema` do `auth`, porque a regra §3 não deixa importar schemas de outra feature. O teste 04 confere que os dois aceitam os mesmos valores (`satisfies` com o tipo `Role`, que pode ser importado).
-- `email` com `z.string().min(1)`, pelo mesmo motivo da Spec 09 §4.1: o frontend não é mais restritivo que o backend.
+- `memberRoleSchema = z.enum(['admin','stockist','cook'])`; `memberStatusSchema = z.enum(['active','pending','inactive'])`.
+- `teamMemberSchema`: `id: z.uuid()`, `user_id: z.uuid()`, `name: z.string().min(1)`, `email: z.string().min(1)`, `phone: z.string().regex(/^\d{10,11}$/).nullable()`, `role`, `status`, `joined_at: z.iso.datetime({ offset: true })`.
+- `teamSummarySchema`: `total`, `admin`, `stockist`, `cook` (`z.number().int().nonnegative()`).
+- `types.ts`: `MemberRole`, `MemberStatus`, `TeamMember`, `TeamSummary` (inferidos) e `TeamFilters { search: string ('' = sem busca); role: MemberRole | null; status: MemberStatus | null; page: number }`.
+- `memberRoleSchema` repete os valores do `roleSchema` do `auth` (a regra §3 não deixa importar schemas de outra feature); o teste 04 confere (`satisfies` com o tipo `Role`, importável). `email` com `min(1)`: o frontend não é mais restritivo que o backend (Spec 09 §4.1).
 
 ### 7.2. Filtros na URL — `schemas/filters.schema.ts`
 
-| Filtro | Parâmetro na URL | Valor inválido |
-|--------|------------------|----------------|
+| Filtro | Parâmetro | Valor inválido |
+|--------|-----------|----------------|
 | Busca | `busca` | Cortado em 100 caracteres |
 | Cargo | `cargo` (`admin`, `stockist`, `cook`) | Ignorado (todos) |
 | Status | `status` (`active`, `pending`, `inactive`) | Ignorado (todos) |
 | Página | `pagina` (inteiro ≥ 1) | `1` |
 
-```ts
-export const teamQuerySchema = z.object({
-  busca: z.string().trim().max(100).catch((ctx) => String(ctx.value ?? '').trim().slice(0, 100)).default(''),
-  cargo: memberRoleSchema.nullable().catch(null).default(null),
-  status: memberStatusSchema.nullable().catch(null).default(null),
-  pagina: z.coerce.number().int().min(1).catch(1).default(1),
-})
-```
+`teamQuerySchema`: `busca` (`trim`, `max(100)`, `.catch` que corta em 100, `.default('')`), `cargo` e `status` (`.nullable().catch(null).default(null)`), `pagina` (`z.coerce.number().int().min(1).catch(1).default(1)`).
 
-- Cada campo cai no padrão sozinho (`.catch`): um link com `?cargo=chef&busca=ana` ainda busca "ana".
-- O `route.query` passa pelo mesmo tratamento de arrays do `parseRedirect` (Spec 10 §4.2): de `?cargo=a&cargo=b`, vale o primeiro.
-- Filtros vazios **não** vão para a URL: `/configuracoes/equipe` sem nada é a lista completa.
+- Cada campo cai no padrão sozinho: `?cargo=chef&busca=ana` ainda busca "ana". O `route.query` passa pelo mesmo tratamento de arrays do `parseRedirect` (Spec 10 §4.2): de `?cargo=a&cargo=b`, vale o primeiro. Filtros vazios **não** vão para a URL.
 
 ### 7.3. Formulário "Editar dados" — `schemas/profile.schema.ts`
 
-```ts
-export const memberProfileFormSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(3, 'Informe o nome completo.')
-    .max(150, 'O nome pode ter no máximo 150 caracteres.'),
-  phone: z
-    .string()
-    .refine((v) => v.trim() === '' || isValidPhone(normalizePhone(v)), 'Telefone inválido. Informe DDD e número.'),
-})
-
-export type MemberProfileFormValues = z.infer<typeof memberProfileFormSchema>
-```
-
-Mesmas regras do cadastro (Spec 11 §5, `PersonName` e `BRPhone`); o telefone é opcional, como no backend (Team 03 §4.2). Vazio vira `phone: null` no envio.
-
----
+`memberProfileFormSchema`: `name` (`trim`, `min(3, 'Informe o nome completo.')`, `max(150, 'O nome pode ter no máximo 150 caracteres.')`); `phone` (`refine`: vazio ou `isValidPhone(normalizePhone(v))`, 'Telefone inválido. Informe DDD e número.'). Mesmas regras do cadastro (Spec 11 §5); telefone opcional como no backend (Team 03 §4.2); vazio vira `phone: null` no envio.
 
 ## 8. Dados
 
 ### 8.1. Serviço — `service.ts`
 
-```ts
-export const teamService = {
-  async listMembers(filters: TeamFilters): Promise<Paginated<TeamMember>> {
-    const { data } = await http.get<unknown>('/team/members', { params: toListParams(filters) })
-    return paginatedEnvelope(teamMemberSchema).parse(data)   // { data, meta }
-  },
-  async getSummary(): Promise<TeamSummary> { /* GET /team/members/summary, successEnvelope */ },
-  async changeRole(memberId: string, role: MemberRole): Promise<TeamMember> { /* PATCH …/role */ },
-  async changeStatus(memberId: string, isActive: boolean): Promise<TeamMember> { /* PATCH …/status */ },
-  async updateProfile(memberId: string, body: { name: string; phone: string | null }): Promise<TeamMember> { /* PATCH … */ },
-  async deleteMember(memberId: string): Promise<void> { /* DELETE …, 204 */ },
-}
-```
+`teamService`: `listMembers(filters)` (`GET /team/members`, `paginatedEnvelope(teamMemberSchema).parse`), `getSummary()`, `changeRole(id, role)`, `changeStatus(id, isActive)`, `updateProfile(id, { name, phone: string | null })`, `deleteMember(id)` (`204`).
 
 - `toListParams` manda `page`, `page_size = TEAM_PAGE_SIZE` (20) e só os filtros preenchidos (`search` com `trim`).
-- As rotas do `team` **não** usam `skipAuthRefresh`: um access token vencido é renovado pelo interceptor, como em qualquer rota protegida.
-- O `memberId` vai na URL com `encodeURIComponent`, mesmo sendo UUID validado, por hábito.
+- Rotas do `team` **não** usam `skipAuthRefresh`: access token vencido é renovado pelo interceptor.
+- `memberId` na URL com `encodeURIComponent`.
 
-### 8.2. Consultas — `useTeamMembers` e `useTeamSummary`
+### 8.2. Consultas
 
-```ts
-// constants.ts
-export const TEAM_PAGE_SIZE = 20
-export const teamKeys = {
-  all: ['team'] as const,
-  members: (f: TeamFilters) => ['team', 'members', f] as const,
-  summary: ['team', 'summary'] as const,
-}
-```
+`constants.ts`: `TEAM_PAGE_SIZE = 20`; `teamKeys = { all: ['team'], members: (f) => ['team','members',f], summary: ['team','summary'] }`. `useTeamMembers(filters)`: `useQuery` com `queryKey` computado e `placeholderData: keepPreviousData`.
 
-```ts
-export function useTeamMembers(filters: Ref<TeamFilters>) {
-  return useQuery({
-    queryKey: computed(() => teamKeys.members(filters.value)),
-    queryFn: () => teamService.listMembers(filters.value),
-    placeholderData: keepPreviousData,
-  })
-}
-```
-
-- **`keepPreviousData`:** ao trocar de página ou filtro, a tabela antiga continua visível (com `aria-busy`) até a nova chegar, em vez de piscar o carregamento.
-- Os dados ficam no cache do vue-query só em memória, e o `clearSession()` já limpa tudo no logout (Spec 09 §7.4). A lista não tem senha nem token; a senha provisória (Team 05) nunca passa por estas consultas.
-- **Página além do fim** (ex.: o último membro da página 3 foi excluído): se `meta.total_pages > 0` e `pagina > total_pages`, a tela troca a URL para a última página, com `replace`.
+- **`keepPreviousData`:** ao trocar de página ou filtro, a tabela antiga continua visível (`aria-busy`) até a nova chegar.
+- Cache só em memória; o `clearSession()` limpa no logout (Spec 09 §7.4). A senha provisória (Team 05) nunca passa por estas consultas.
+- **Página além do fim:** se `meta.total_pages > 0` e `pagina > total_pages`, a tela troca a URL para a última página, com `replace`.
 
 ### 8.3. Filtros — `useTeamFilters`
 
@@ -336,49 +157,21 @@ Lê o `route.query` com o `teamQuerySchema` e devolve `filters` (computado) e fu
 | Trocar de página | `pagina` |
 | "Limpar filtros" | Remove `busca`, `cargo`, `status` e `pagina` |
 
-- Usa `router.replace`, e não `push`: digitar uma busca não enche o histórico de entradas. O F5 e um link copiado mantêm os filtros.
-- O texto do campo de busca é estado local (atualiza a cada tecla); só o valor que vai para a URL espera os 300 ms.
-- **Busca no Enter:** aplica na hora, sem esperar.
+- `router.replace`, não `push`. O texto do campo é estado local (a cada tecla); só o valor da URL espera os 300 ms. **Enter** aplica na hora.
 
 ### 8.4. Telefone — `shared/utils/phone.ts`
 
-O `PHONE_MASK` (hoje em `features/auth/constants.ts`, Spec 11 revisão 2) passa para `shared/utils/phone.ts`, porque o `team` também o usa e não pode importar do `auth`. Entra também:
-
-```ts
-/** "11987654321" → "(11) 98765-4321". Valor fora do formato volta como veio. */
-export function formatPhone(digits: string): string
-```
-
-O `features/auth/constants.ts` passa a reexportar o `PHONE_MASK` de `shared`, sem mudar nada no cadastro.
-
----
+`PHONE_MASK` (hoje em `features/auth/constants.ts`, Spec 11 revisão 2) passa para `shared/utils/phone.ts` (o `team` não importa do `auth`), com `formatPhone(digits)`: `"11987654321"` → `"(11) 98765-4321"`; valor fora do formato volta como veio. O `features/auth/constants.ts` reexporta `PHONE_MASK`, sem mudar o cadastro.
 
 ## 9. Componentes
 
 ### 9.1. Página — `views/TeamView.vue`
 
-```
-<section aria-labelledby="team-title">
-  Cabeçalho
-    h1#team-title "Gestão de Equipe"
-    p "Gerenciamento de membros, acessos e cargos da unidade atual."
-    slot de ações à direita                ← "Adicionar Membro" entra pela Team 05
-  BaseAlert tone="success" live            ← resultado da última ação (§10.3)
-  TeamSummaryCards
-  BaseCard (sem padding interno nas laterais, como no Figma)
-    TeamFilters + "Exibindo N membros"
-    TeamMembersTable
-    BasePagination
-  BaseConfirmDialog                        ← uma instância, dirigida pelo useMemberActions (§10)
-  EditMemberDialog
-</section>
-```
-
-A view só monta: lê `useTeamFilters`, `useTeamMembers`, `useTeamSummary` e `useMemberActions`, e repassa por props (`rules/frontend-architecture.md` §2).
+`<section aria-labelledby="team-title">`: cabeçalho (`h1#team-title` "Gestão de Equipe", `p` "Gerenciamento de membros, acessos e cargos da unidade atual.", slot de ações à direita para a Team 05); `BaseAlert tone="success" live` (resultado da última ação, §10.3); `TeamSummaryCards`; `BaseCard` (sem padding lateral, como no Figma) com `TeamFilters` + "Exibindo N membros", `TeamMembersTable` e `BasePagination`; uma `BaseConfirmDialog` dirigida pelo `useMemberActions`; `EditMemberDialog`. A view só monta e repassa por props (regra de frontend §2).
 
 ### 9.2. Indicadores — `TeamSummaryCards.vue`
 
-`<ul>` com quatro `BaseStatCard` em grade (4 colunas a partir de 1024 px, 2 a partir de 640 px, 1 abaixo).
+`<ul>` com quatro `BaseStatCard` (4 colunas a partir de 1024 px, 2 a partir de 640 px, 1 abaixo):
 
 | Rótulo | Valor | Ícone | Tom |
 |--------|-------|-------|-----|
@@ -387,51 +180,49 @@ A view só monta: lê `useTeamFilters`, `useTeamMembers`, `useTeamSummary` e `us
 | Estoquistas | `stockist` | `Boxes` | `violet` |
 | Cozinheiros | `cook` | `ChefHat` | `amber` |
 
-- Contam só membros ativos, pendentes incluídos (decisão 20). Não mudam com os filtros.
-- Carregando: `loading` em cada cartão. Com erro: os cartões mostram "—", e o erro aparece uma vez só, no lugar da tabela (§9.4), para não repetir a mesma mensagem.
+Contam só ativos, pendentes incluídos (decisão 20); não mudam com filtros. Carregando: `loading` em cada cartão. Erro: cartões mostram "—" e o erro aparece uma vez, no lugar da tabela.
 
 ### 9.3. Filtros — `TeamFilters.vue`
 
 | Controle | Componente | Detalhe |
 |----------|------------|---------|
 | Busca | `BaseInput type="search"` | Ícone `Search`, placeholder "Buscar por nome ou e-mail...", `maxlength="100"`, rótulo oculto "Buscar colaborador" |
-| Selo "Filtro ativo" | `BaseBadge tone="brand" size="sm"` no slot `trailing` da busca | Aparece quando **algum** filtro está ativo (busca, cargo ou status) |
+| Selo "Filtro ativo" | `BaseBadge tone="brand" size="sm"` no slot `trailing` | Aparece quando **algum** filtro está ativo *(removido pela Revisão 5)* |
 | Cargo | `BaseSelect` | "Todos os Cargos" (`null`), Administrador, Estoquista, Cozinheiro; `label="Filtrar por cargo"` |
 | Status | `BaseSelect` | "Todos os Status" (`null`), Ativo, Aguardando primeiro acesso, Inativo; `label="Filtrar por status"` |
 | Contador | Texto | "Exibindo **6** membros"; "Exibindo **1** membro"; carregando a primeira vez: nada |
 
-- O contador fica numa região `aria-live="polite"`: quem usa leitor de tela ouve quantos resultados a busca trouxe.
-- Abaixo de 768 px, os controles empilham e o contador vai para a linha de baixo.
+Contador em região `aria-live="polite"`. Abaixo de 768 px os controles empilham e o contador vai para a linha de baixo.
 
 ### 9.4. Tabela — `TeamMembersTable.vue`
 
-`BaseTable` com `caption="Membros da equipe"`, `rowKey = (m) => m.id` e `rowMuted = (m) => m.status === 'inactive'`.
+`BaseTable` com `caption="Membros da equipe"`, `rowKey = (m) => m.id`, `rowMuted = (m) => m.status === 'inactive'`.
 
 | Coluna | Conteúdo |
 |--------|----------|
-| Colaborador | `BaseAvatar` (iniciais) + nome em `font-semibold` + selo "Você" (`BaseBadge neutral size="sm"`) na própria linha + e-mail abaixo em `text-muted` |
+| Colaborador | `BaseAvatar` (iniciais) + nome `font-semibold` + selo "Você" (`BaseBadge neutral sm`) na própria linha + e-mail abaixo em `text-muted` |
 | Cargo | `MemberRoleBadge` |
 | Status | `MemberStatusBadge` |
-| Data de entrada | `joined_at` em `dd/mm/aaaa`, no fuso do navegador (`Intl.DateTimeFormat('pt-BR')`), dentro de `<time datetime>` |
+| Data de entrada | `joined_at` em `dd/mm/aaaa`, fuso do navegador (`Intl.DateTimeFormat('pt-BR')`), em `<time datetime>` |
 | Ações (`hideLabel`) | `MemberActionsMenu`, ou o cadeado na própria linha |
 
 | Estado | O que aparece |
 |--------|---------------|
 | Primeira carga | 5 linhas de esqueleto (`loading`) |
 | Trocando de página ou filtro | Linhas atuais com `aria-busy="true"` e opacidade reduzida |
-| Nenhum resultado com filtros | `BaseEmptyState` "Nenhum colaborador encontrado" / "Ajuste a busca ou os filtros." + botão "Limpar filtros" |
-| Erro ao carregar | `BaseEmptyState` "Não foi possível carregar a equipe" / mensagem do `ApiError` + botão "Tentar novamente" (`refetch` da lista e do resumo) |
+| Nenhum resultado com filtros | `BaseEmptyState` "Nenhum colaborador encontrado" / "Ajuste a busca ou os filtros." + "Limpar filtros" |
+| Erro ao carregar | `BaseEmptyState` "Não foi possível carregar a equipe" / mensagem do `ApiError` + "Tentar novamente" (`refetch` da lista e do resumo) |
 
-- **"Você"** é a linha em que `user_id` é igual ao `auth.user.id` da sessão.
-- **Avatar:** todos em `tone="neutral"`, e a linha "Você" em `brand`. O Figma usa uma cor por pessoa, mas o `BaseAvatar` só tem esses dois tons (UI-03 §10.1); cores por pessoa ficam para uma revisão do primitivo, se o design insistir (D4).
+- **"Você"**: linha em que `user_id` = `auth.user.id` da sessão.
+- **Avatar:** todos `neutral`, "Você" em `brand` (o `BaseAvatar` só tem esses dois tons, UI-03 §10.1; cor por pessoa fica para o design, D4).
 - Sem lista vazia "de verdade": o próprio admin sempre aparece sem filtros.
 
 ### 9.5. Selos — `MemberRoleBadge.vue` e `MemberStatusBadge.vue`
 
-`role-presentation.ts` concentra o mapa, usado também pelos filtros, pelo menu e pelos diálogos:
+`role-presentation.ts` concentra o mapa (usado também por filtros, menu e diálogos):
 
-| Cargo | Rótulo | Ícone | Tom do selo |
-|-------|--------|-------|-------------|
+| Cargo | Rótulo | Ícone | Tom |
+|-------|--------|-------|-----|
 | `admin` | Administrador | `Shield` | `brand` |
 | `stockist` | Estoquista | `Boxes` | `violet` |
 | `cook` | Cozinheiro | `ChefHat` | `amber` |
@@ -442,12 +233,11 @@ A view só monta: lê `useTeamFilters`, `useTeamMembers`, `useTeamSummary` e `us
 | `pending` | AGUARDANDO PRIMEIRO ACESSO | `info` | sim |
 | `inactive` | INATIVO | `neutral` | sim |
 
-- Selo de status em pílula maiúscula com ponto (`shape="pill" uppercase dot`), como no Figma; o pendente usa o tom `info` da UI-04, que o Figma não mostra (D3).
-- Na linha inativa, o selo de cargo fica `neutral` (o Figma o mostra cinza), mantendo o ícone.
+Selo de status em pílula maiúscula com ponto (`shape="pill" uppercase dot`); o pendente usa o tom `info` da UI-04, que o Figma não mostra (D3). Na linha inativa o selo de cargo fica `neutral`, mantendo o ícone.
 
 ### 9.6. Menu da linha — `MemberActionsMenu.vue`
 
-Gatilho: `BaseIconButton` com `EllipsisVertical` e `label="Ações para {nome}"` (nome acessível único por linha).
+Gatilho: `BaseIconButton` `EllipsisVertical`, `label="Ações para {nome}"`.
 
 | Item | Quando aparece | Efeito |
 |------|----------------|--------|
@@ -457,36 +247,17 @@ Gatilho: `BaseIconButton` com `EllipsisVertical` e `label="Ações para {nome}"`
 | Reativar acesso (`UserCheck`) | `inactive` | Executa direto, sem confirmação |
 | Excluir (`Trash2`) | Só `pending` (decisão 13) | Confirmação `danger` |
 
-- O menu emite `request(action, member)`; ele mesmo não chama nada (regra §2: componente não chama service).
-- **Inativo não troca de cargo:** primeiro reativa. Evita mexer em quem não pode entrar e mantém o menu curto.
-- **A própria linha não tem menu** (decisão 11 e acordo §3.2): no lugar dele, um `BaseIconButton` com `Lock`, `aria-disabled` e a dica "Seu próprio acesso não pode ser alterado aqui". A edição do próprio nome fica para a tela "Meu perfil", fora do escopo.
+- O menu emite `request(action, member)`; não chama service (regra §2).
+- **Inativo não troca de cargo:** primeiro reativa.
+- **A própria linha não tem menu** (decisão 11, acordo §3.2): `BaseIconButton` `Lock`, `aria-disabled`, dica "Seu próprio acesso não pode ser alterado aqui". Edição do próprio nome fica para "Meu perfil", fora do escopo.
 - A Team 05 acrescenta "Gerar nova senha provisória" entre "Editar dados" e a seção de cargo, pelo mesmo `request`.
-
----
 
 ## 10. Ações — `composables/useMemberActions.ts`
 
-Um composable concentra as ações da tabela, para a view ter **um** diálogo de confirmação e **um** lugar que traduz erros.
+Um composable concentra as ações, para a view ter **um** diálogo de confirmação e **um** lugar que traduz erros. `MemberAction`: `change-role` (com `role`), `deactivate`, `reactivate`, `delete`, `edit`. Estado: `pending` (alimenta o `BaseConfirmDialog`), `editing`, `dialogError`, `notice`; funções `request(action, member)`, `confirm()`, `cancel()`, `saveProfile(values)`.
 
-```ts
-type MemberAction =
-  | { kind: 'change-role'; role: MemberRole }
-  | { kind: 'deactivate' }
-  | { kind: 'reactivate' }
-  | { kind: 'delete' }
-  | { kind: 'edit' }
-
-export function useMemberActions() {
-  // pending: ação aguardando confirmação (alimenta o BaseConfirmDialog)
-  // editing: membro no diálogo "Editar dados"
-  // dialogError: erro exibido dentro do diálogo aberto
-  // notice: mensagem de sucesso acima dos indicadores
-  // request(action, member), confirm(), cancel(), saveProfile(values)
-}
-```
-
-- Todas as mutações usam `useMutation` e, no sucesso, `queryClient.invalidateQueries({ queryKey: teamKeys.all })`: a lista e os indicadores voltam do servidor. Não há atualização otimista: a ordem da lista e os contadores dependem de regras do backend (ativos primeiro, último admin).
-- Uma ação por vez: enquanto uma roda, o confirmar fica em `loading` e os menus das linhas ficam bloqueados.
+- Mutações com `useMutation`; no sucesso, `invalidateQueries({ queryKey: teamKeys.all })`. Sem atualização otimista (ordem e contadores dependem do backend).
+- Uma ação por vez: enquanto roda, o confirmar fica em `loading` e os menus ficam bloqueados.
 
 ### 10.1. Confirmações
 
@@ -496,28 +267,25 @@ export function useMemberActions() {
 | Desativar | "Desativar o acesso de {nome}?" | "Ele não consegue mais entrar e sai do sistema em até 15 minutos. Você pode reativar depois." | "Desativar" | `danger` |
 | Excluir pendente | "Excluir {nome} da equipe?" | "O cadastro e a senha provisória são apagados, e o e-mail fica livre para um novo cadastro." | "Excluir" | `danger` |
 
-- Os "15 minutos" vêm do `ACCESS_TOKEN_EXPIRE_MINUTES` de produção (decisões 3 e 4), escritos no `constants.ts` como `SESSION_CUTOFF_TEXT`. Se o valor mudar no backend, muda o texto.
-- **Reativar não pede confirmação:** é desfazível com um clique e não tira acesso de ninguém. O resultado aparece no aviso de sucesso (§10.3).
+- Os "15 minutos" vêm do `ACCESS_TOKEN_EXPIRE_MINUTES` de produção (decisões 3 e 4), em `constants.ts` como `SESSION_CUTOFF_TEXT`.
+- **Reativar não pede confirmação** (desfazível, não tira acesso); o resultado aparece no aviso (§10.3).
 - O `BaseConfirmDialog` não fecha sozinho (UI-04 §10.2): fecha no sucesso; no erro, continua aberto com o erro dentro (§10.4).
 
 ### 10.2. "Editar dados" — `EditMemberDialog.vue`
 
-`BaseDialog` `size="md"`, título "Editar dados", ícone `Pencil`.
+`BaseDialog size="md"`, título "Editar dados", ícone `Pencil`.
 
 | Campo | Componente | Detalhe |
 |-------|------------|---------|
 | Nome completo | `BaseInput` | `autocomplete="off"`, `autocapitalize="words"`; inicia com o nome atual |
-| Telefone | `BaseInput` | `type="tel"`, `mask` com `PHONE_MASK`, opcional; inicia com `formatPhone(phone)` |
-| E-mail | Texto, não editável | "{email}" e, abaixo, "O e-mail não pode ser alterado." (decisão 12) |
+| Telefone | `BaseInput` | `type="tel"`, `mask` `PHONE_MASK`, opcional; inicia com `formatPhone(phone)` |
+| E-mail | Texto, não editável | "{email}" e "O e-mail não pode ser alterado." (decisão 12) |
 
-- Rodapé: "Cancelar" e "Salvar" (`loading` durante o envio). O formulário segue o padrão TanStack Form das Specs 10 e 11 (Revisão 3).
-- Envio: `{ name: trim, phone: normalizePhone || null }`, sempre os dois campos (Team 03 §4.2).
-- Sem mudança nenhuma, "Salvar" fecha sem chamar a API.
-- `autocomplete="off"`: o navegador não deve sugerir o nome **do admin** ao editar o nome de outra pessoa.
+- Rodapé "Cancelar" e "Salvar" (`loading` no envio); TanStack Form como nas Specs 10 e 11 (Revisão 3). Envio `{ name: trim, phone: normalizePhone || null }`, sempre os dois campos (Team 03 §4.2). Sem mudança, "Salvar" fecha sem chamar a API. `autocomplete="off"` para o navegador não sugerir o nome do admin.
 
 ### 10.3. Aviso de sucesso
 
-`BaseAlert tone="success" live` acima dos indicadores, com uma frase por ação:
+`BaseAlert tone="success" live` acima dos indicadores:
 
 | Ação | Mensagem |
 |------|----------|
@@ -527,47 +295,37 @@ export function useMemberActions() {
 | Excluir | "{nome} foi excluído da equipe." |
 | Editar | "Os dados de {nome} foram atualizados." |
 
-Some depois de 6 segundos ou na próxima ação. O foco volta ao gatilho do menu da linha (a Reka já faz isso); se a linha sumiu (exclusão, ou a lista mudou de ordem), o foco vai para o título da tabela, para não se perder no `body`.
+Some depois de 6 s ou na próxima ação. O foco volta ao gatilho do menu da linha (a Reka já faz); se a linha sumiu (exclusão ou mudança de ordem), vai para o título da tabela.
 
 ### 10.4. Erros
 
 | Erro | Onde aparece | Depois |
 |------|--------------|--------|
-| `409 LAST_ADMIN_CANNOT_BE_REMOVED` | Dentro do diálogo, `BaseAlert danger` com a mensagem da API | O diálogo continua aberto; "Cancelar" fecha |
-| `409 MEMBER_ALREADY_VERIFIED` | Dentro do diálogo | A lista é recarregada: o membro já aparece "Ativo" e o "Excluir" some |
+| `409 LAST_ADMIN_CANNOT_BE_REMOVED` | Dentro do diálogo, `BaseAlert danger` com a mensagem da API | Diálogo aberto; "Cancelar" fecha |
+| `409 MEMBER_ALREADY_VERIFIED` | Dentro do diálogo | Lista recarregada: membro "Ativo" e "Excluir" some |
 | `404 MEMBER_NOT_FOUND` | Fecha o diálogo; aviso "Este colaborador não está mais na equipe. A lista foi atualizada." | Lista recarregada |
-| `403 CANNOT_MODIFY_SELF` | Dentro do diálogo | Não deveria acontecer (a tela esconde a ação); a mensagem da API é exibida mesmo assim |
-| `403 FORBIDDEN_ROLE` | — | A sessão é renovada (`auth.refresh()`); se o usuário deixou de ser admin, vai para "Acesso negado" |
+| `403 CANNOT_MODIFY_SELF` | Dentro do diálogo | Não deveria acontecer; mensagem da API exibida |
+| `403 FORBIDDEN_ROLE` | — | `auth.refresh()`; se deixou de ser admin, vai para "Acesso negado" |
 | `422 VALIDATION_ERROR` (editar) | Abaixo de cada campo (`name`, `phone`) | Diálogo aberto |
-| Rede, `5xx` | Dentro do diálogo, mensagem do `ApiError` | Diálogo aberto; o usuário tenta de novo |
-
----
+| Rede, `5xx` | Dentro do diálogo, mensagem do `ApiError` | Diálogo aberto; tenta de novo |
 
 ## 11. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Configurações vira rota-mãe que redireciona para Equipe | Breadcrumb e item ativo do Figma saem das rotas, sem lista própria (UI-03 R1) |
-| D2 | Sidebar esconde itens pelo `meta.roles` | Decisão 24, sem regra especial para Configurações; serve aos próximos módulos |
+| D1 | Configurações vira rota-mãe que redireciona para Equipe | Breadcrumb e item ativo saem das rotas (UI-03 R1) |
+| D2 | Sidebar esconde itens pelo `meta.roles` | Decisão 24, sem regra especial; serve aos próximos módulos |
 | D3 | Pendente com selo `info` "AGUARDANDO PRIMEIRO ACESSO" | O Figma não tem o terceiro estado (acordo §3.2) |
-| D4 | Avatares em dois tons, não um por pessoa | O primitivo só tem dois tons; mudar isso é decisão de design |
-| D5 | Filtros na URL, com `replace` e espera de 300 ms na busca | F5 e link mantêm a busca, sem encher o histórico |
+| D4 | Avatares em dois tons, não um por pessoa | O primitivo só tem dois tons |
+| D5 | Filtros na URL, com `replace` e espera de 300 ms | F5 e link mantêm a busca, sem encher o histórico |
 | D6 | Confirmação para cargo, desativação e exclusão; reativação direta | Confirma o que tira acesso ou muda permissão |
-| D7 | Inativo não troca de cargo pelo menu | Menu mais curto e sem mexer em quem não entra |
+| D7 | Inativo não troca de cargo pelo menu | Menu mais curto |
 | D8 | Sem atualização otimista; invalida `['team']` | Ordem e contadores dependem do backend |
 | D9 | Própria linha só com o cadeado | Decisão 11 e acordo §3.2 |
 
----
-
 ## 12. Ajustes em outras specs
 
-Notas de revisão a acrescentar na implementação:
-
-- **NAV-01** — "> **Revisão (data) — Configurações (Team 04):** `settingsRoutes` vira `createSettingsRoutes(pages)`, rota-mãe com `roles: ['admin']` que redireciona para `/configuracoes/equipe`; `SettingsView.vue` removida."
-- **UI-03** — "> **Revisão (data) — itens por cargo (Team 04):** `use-current-user` ganha `accessRole`; `use-navigation` esconde itens cuja rota declara `meta.roles` sem o cargo do usuário."
-- **Spec 11** — "> **Revisão (data) — Team 04:** `PHONE_MASK` passa para `shared/utils/phone.ts` (com `formatPhone`); o `constants.ts` do `auth` reexporta."
-
----
+Notas de revisão acrescentadas (aplicadas, Revisão 1 item 11): **NAV-01** (`settingsRoutes` vira `createSettingsRoutes(pages)`, rota-mãe com `roles: ['admin']` que redireciona para `/configuracoes/equipe`; `SettingsView.vue` removida); **UI-03** (`use-current-user` ganha `accessRole`; `use-navigation` esconde itens com `meta.roles` sem o cargo); **Spec 11** (`PHONE_MASK` passa para `shared/utils/phone.ts` com `formatPhone`; o `constants.ts` do `auth` reexporta).
 
 ## 13. Critérios de aceite
 
@@ -589,7 +347,7 @@ Notas de revisão a acrescentar na implementação:
 
 ## 14. Casos de teste
 
-Com `vitest` e `@vue/test-utils`, `teamService` e `authService` substituídos por mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` na busca.
+`vitest` e `@vue/test-utils`, `teamService` e `authService` com mock, router de teste com `createMemoryHistory` e `vi.useFakeTimers()` na busca.
 
 ### Schemas e utilitários
 
