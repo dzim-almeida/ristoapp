@@ -74,12 +74,12 @@ describe('ExecutionProgressView', () => {
     // Stock-Count 10 · case 32
     await mountView(executionInProgress({ responsible: SELF, progress: { total: 15, counted: 14, pending: 0, excluded: 1 } }))
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('h1').text()).toBe('Câmara fria — sexta')
     expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Rafael Souza')
     expect(wrapper!.get('[data-part="modality"]').text()).toBe('Cega')
     expect(wrapper!.get('[data-part="started"]').text()).toBe('Hoje, 07:32')
-    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Contagem avulsa')
     expect(wrapper!.get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
     expect(wrapper!.text()).toContain('2 insumos desta contagem também estão em CT-0030')
     expect(wrapper!.findAll('[data-part="group-card"]')).toHaveLength(3)
@@ -190,7 +190,7 @@ describe('ExecutionProgressView', () => {
     // Stock-Count 10 · case 37
     await mountView(executionInProgress({ responsible: SELF, origin: 'ad_hoc', routine: null, scope: 'items', groups: [] }))
 
-    expect(wrapper!.get('h1').text()).toBe('Contagem avulsa')
+    expect(wrapper!.get('h1').text()).toBe('Câmara fria — sexta')
     const cards = wrapper!.findAll('[data-part="group-card"]')
     expect(cards).toHaveLength(1)
     expect(cards[0]!.text()).toContain('Insumos da contagem')

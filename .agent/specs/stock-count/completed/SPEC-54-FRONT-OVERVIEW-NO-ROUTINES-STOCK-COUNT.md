@@ -2,13 +2,15 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-21) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Stock-Count 53](./completed/SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (rotas removidas, Visão Geral sem rotina, `/responsibles` com cozinheiros), [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` e `display_name` na execução) |
+| Dependências | [Stock-Count 53](./SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) (rotas removidas, Visão Geral sem rotina, `/responsibles` com cozinheiros), [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) (`name` e `display_name` na execução) |
 | Bloqueia     | Stock-Count 55 ("Nova Contagem"), 56, 57 e 58 |
-| Referência   | [Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **188** (exibição), **201**, **202**, Pr3, D5; [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.2 e §2.5; desenho do usuário de 2026-12-20 na Stock-Count 53 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"). **Sem frame:** design dispensado (decisão 203) |
+| Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **184**, **185**, **188** (exibição), **201**, **202**, Pr3, D5; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.1, §2.2 e §2.5; desenho do usuário de 2026-12-20 na Stock-Count 53 ("Arquivar rotina é tirar todas as funcionalidades dessa feature da tela"). **Sem frame:** design dispensado (decisão 203) |
 
 > **Revisão 1 (2026-12-21) — rótulos dos papéis (escrita da Stock-Count 55):** com `cook` em `responsibleSchema` (§5), os cinco `ROLE_LABELS: Record<Responsible['role'], string>` que ficam (`CountSettingsFields.vue`, `LateCountDialog.vue`, `AssignDialog.vue`, `CorrectionDialog.vue`, `RecountBatchDialog.vue`) deixam de compilar (`vue-tsc`: falta a chave `cook`). Esta spec passa a criar em `constants.ts` `RESPONSIBLE_ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }`, e os cinco componentes importam dele no lugar da cópia local. Entram na §3.2 como "alterar". Sem caso de teste novo: o `vue-tsc` do critério de aceite cobre. As respostas do usuário na aprovação (2026-12-21): P1 e P2 como recomendado.
+
+> **Revisão 2 (2026-12-21) — notas da implementação:** (1) na `ExecutionsTable` a primeira linha da coluna "Contagem" passou a ter `data-part="title"` (era `origin`), porque ela agora mostra o título e não a origem; a nota de origem tem `data-part="origin-note"` (§8.3). (2) As fixtures: `execution()` é agora uma contagem avulsa **com nome** (`scope: 'items'`, `origin: 'ad_hoc'`, sem rotina), e a contagem antiga de rotina é `oldRoutineExecution()` (`name: null`, `display_name: 'CT-0040'`, rotina "Semanal"); `EXECUTIONS` mistura as duas formas. Por isso `ExecutionHeaderCard` e `ReviewHeaderCards` mostram "Contagem avulsa" nas telas de teste (a rotina de origem das antigas continua coberta em `ExecutionHeaderCard.test.ts`). (3) `executionScopeSchema` não ganhou `item_groups`: entra na Stock-Count 55 com a tela. (4) A verificação no navegador (último critério) fica para o fim da série.
 
 ---
 
@@ -305,7 +307,7 @@ Nenhuma ação nova e nenhum código de erro novo. As mensagens de limitação d
 
 ## 10. Ajustes em outras specs e testes existentes
 
-**Notas de revisão a aplicar ao concluir** (um parágrafo cada, "telas removidas na Stock-Count 54"): [Stock-Count 07](./completed/SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (abas e cartão "Programadas hoje"), [08](./completed/SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) (grupos), [09](./completed/SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (rotinas; a avulsa continua até a 55), [26](./completed/SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos") e [37](./completed/SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (a parte da rotina).
+**Notas de revisão a aplicar ao concluir** (um parágrafo cada, "telas removidas na Stock-Count 54"): [Stock-Count 07](./SPEC-07-FRONT-BASE-OVERVIEW-STOCK-COUNT.md) (abas e cartão "Programadas hoje"), [08](./SPEC-08-FRONT-GROUPS-STOCK-COUNT.md) (grupos), [09](./SPEC-09-FRONT-ROUTINES-AD-HOC-STOCK-COUNT.md) (rotinas; a avulsa continua até a 55), [26](./SPEC-26-FRONT-ALL-ITEMS-ROUTINE-STOCK-COUNT.md) (rotina "Todos os insumos") e [37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md) (a parte da rotina).
 
 **Testes removidos** (com os arquivos da §3.1): os `.test.ts` dos componentes, composables, schemas, views e utilitários removidos, e `store.test.ts`.
 
@@ -331,13 +333,13 @@ Nenhuma ação nova e nenhum código de erro novo. As mensagens de limitação d
 
 ## 11. Critérios de aceite
 
-- [ ] As telas, os componentes e o código da §3.1 não existem mais; nenhum arquivo que fica os importa.
-- [ ] A Visão Geral mostra três cartões e só a lista de contagens, com "CMV por período" (admin) e "Nova contagem" (admin e estoquista) (casos 01 a 06).
-- [ ] Cada contagem aparece com o nome; a antiga, com o código e a linha de origem, em todas as telas (casos 07 a 09, 18 a 21).
-- [ ] A busca diz "nome, código ou insumo" e o filtro de origem mantém "Rotina" (caso 16).
-- [ ] `/responsibles` com cozinheiro passa no schema, e os seletores de responsável da contagem não o mostram (casos 14 e 22).
-- [ ] `/contagem/rotinas/...` e `/contagem/grupos...` caem na "Página não encontrada" (caso 17).
-- [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
+- [x] As telas, os componentes e o código da §3.1 não existem mais; nenhum arquivo que fica os importa.
+- [x] A Visão Geral mostra três cartões e só a lista de contagens, com "CMV por período" (admin) e "Nova contagem" (admin e estoquista) (casos 01 a 06).
+- [x] Cada contagem aparece com o nome; a antiga, com o código e a linha de origem, em todas as telas (casos 07 a 09, 18 a 21).
+- [x] A busca diz "nome, código ou insumo" e o filtro de origem mantém "Rotina" (caso 16).
+- [x] `/responsibles` com cozinheiro passa no schema, e os seletores de responsável da contagem não o mostram (casos 14 e 22).
+- [x] `/contagem/rotinas/...` e `/contagem/grupos...` caem na "Página não encontrada" (caso 17).
+- [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit -p tsconfig.app.json` sem erro.
 - [ ] Verificação no navegador (skill `verify`) ao fim da série: Visão Geral, lista com contagem antiga e nova, menu do celular.
 
 ## 12. Casos de teste

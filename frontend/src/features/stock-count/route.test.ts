@@ -9,16 +9,10 @@ import type { Role } from '@/features/auth/types'
 import {
   AD_HOC_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
-  GROUP_EDIT_ROUTE_NAME,
-  GROUP_NEW_ROUTE_NAME,
-  GROUPS_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   RESULT_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
-  ROUTINE_EDIT_ROUTE_NAME,
-  ROUTINE_NEW_ROUTE_NAME,
-  ROUTINE_ROUTE_NAME,
   STOCK_COUNT_ROUTE_NAME,
 } from './constants'
 import { requireAdmin, stockCountRoutes } from './route'
@@ -64,36 +58,17 @@ describe('stock-count route', () => {
     expect(requireAdmin(to, from, () => {})).toEqual({ name: OVERVIEW_ROUTE_NAME })
   })
 
-  it('opens the groups list to both roles and the forms only to the admin', () => {
-    // Stock-Count 08 · case 29
+  it('has no routine or group screens, and opens the ad hoc count to both roles', () => {
+    // Stock-Count 54 · case 17
     const children = stockCountRoutes[0]!.children!
+    const names = children.map((child) => child.name)
     const route = (name: string) => children.find((child) => child.name === name)!
 
-    expect(route(GROUPS_ROUTE_NAME)).toMatchObject({ path: 'grupos', meta: { title: 'Grupos de Insumos' } })
-    expect(route(GROUPS_ROUTE_NAME).beforeEnter).toBeUndefined()
-    expect(route(GROUP_NEW_ROUTE_NAME)).toMatchObject({ path: 'grupos/novo', meta: { title: 'Criar Grupo' }, beforeEnter: requireAdmin })
-    expect(route(GROUP_EDIT_ROUTE_NAME)).toMatchObject({ path: 'grupos/:groupId', meta: { title: 'Editar Grupo' }, beforeEnter: requireAdmin })
-  })
-
-  it('opens the routine detail and the ad hoc count to both roles, the routine forms only to the admin', () => {
-    // Stock-Count 09 · case 41
-    const children = stockCountRoutes[0]!.children!
-    const route = (name: string) => children.find((child) => child.name === name)!
-
-    expect(route(ROUTINE_NEW_ROUTE_NAME)).toMatchObject({ path: 'rotinas/nova', meta: { title: 'Nova Rotina' }, beforeEnter: requireAdmin })
-    expect(route(ROUTINE_ROUTE_NAME)).toMatchObject({ path: 'rotinas/:routineId', meta: { title: 'Rotina' } })
-    expect(route(ROUTINE_ROUTE_NAME).beforeEnter).toBeUndefined()
-    expect(route(ROUTINE_EDIT_ROUTE_NAME)).toMatchObject({
-      path: 'rotinas/:routineId/editar',
-      meta: { title: 'Editar Rotina' },
-      beforeEnter: requireAdmin,
-    })
+    for (const removed of ['contagem-grupos', 'contagem-grupo-novo', 'contagem-grupo-editar', 'contagem-rotina-nova', 'contagem-rotina', 'contagem-rotina-editar']) {
+      expect(names).not.toContain(removed)
+    }
     expect(route(AD_HOC_ROUTE_NAME)).toMatchObject({ path: 'avulsa', meta: { title: 'Contagem Avulsa' } })
     expect(route(AD_HOC_ROUTE_NAME).beforeEnter).toBeUndefined()
-    // The static segment comes before the parameter
-    expect(children.findIndex((child) => child.name === ROUTINE_NEW_ROUTE_NAME)).toBeLessThan(
-      children.findIndex((child) => child.name === ROUTINE_ROUTE_NAME),
-    )
   })
 
   it('opens the progress and the measurement to both roles', () => {

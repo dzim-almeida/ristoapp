@@ -10,7 +10,7 @@ import ModalityCards from './ModalityCards.vue'
 const SELF = { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza' }
 const mountFields = (locked: boolean) =>
   mount(CountSettingsFields, {
-    props: { responsibles: RESPONSIBLES, locked, self: SELF, responsibleId: CARLA.id, modality: 'open', instructions: '' },
+    props: { responsibles: RESPONSIBLES.filter((person) => person.role !== 'cook'), locked, self: SELF, responsibleId: CARLA.id, modality: 'open', instructions: '' },
   })
 
 describe('CountSettingsFields', () => {

@@ -1,7 +1,6 @@
 import type { BadgeTone, SelectOption } from '@/shared/components'
 
 import type { SelectionBody } from './schemas/ad-hoc-form.schema'
-import type { RoutinePreviewBody } from './service'
 import type { RingTone } from './utils/cmv'
 import type {
   AccuracyBand,
@@ -10,19 +9,14 @@ import type {
   ExecutionStatus,
   ExecutionStatusFilter,
   BaseUnit,
-  Frequency,
-  GroupStatus,
-  GroupsFilters,
-  HistoryPeriod,
   ItemSearch,
   ItemBadge,
   ItemsQuery,
   ItemTypeFilter,
   Modality,
   PeriodPreset,
-  RoutineSituation,
+  Responsible,
   ResultFilters,
-  RoutinesFilters,
   Unit,
   Divergence,
 } from './types'
@@ -33,12 +27,6 @@ import type {
 /** The module (menu, breadcrumb); it opens the overview. */
 export const STOCK_COUNT_ROUTE_NAME = 'contagem'
 export const OVERVIEW_ROUTE_NAME = 'contagem-visao-geral'
-export const GROUPS_ROUTE_NAME = 'contagem-grupos'
-export const GROUP_NEW_ROUTE_NAME = 'contagem-grupo-novo'
-export const GROUP_EDIT_ROUTE_NAME = 'contagem-grupo-editar'
-export const ROUTINE_NEW_ROUTE_NAME = 'contagem-rotina-nova'
-export const ROUTINE_ROUTE_NAME = 'contagem-rotina'
-export const ROUTINE_EDIT_ROUTE_NAME = 'contagem-rotina-editar'
 export const AD_HOC_ROUTE_NAME = 'contagem-avulsa'
 export const EXECUTION_ROUTE_NAME = 'contagem-execucao'
 export const MEASURE_ROUTE_NAME = 'contagem-medicao'
@@ -60,16 +48,10 @@ export const LOTS_ROUTE_NAME = 'producao-lotes'
 // --- lists --------------------------------------------------------------------------------------
 
 export const PAGE_SIZE = 20
-/** Group limits of the API (Stock-Count 02). */
-export const GROUP_NAME_MAX = 120
-export const GROUP_DESCRIPTION_MAX = 1000
-export const GROUP_ITEMS_MAX = 500
 /** The add items dialog reads one page of up to 100 items (§9.4). */
 export const ITEM_SEARCH_SIZE = 100
 export const ITEM_SEARCH_MIN = 2
-/** Routine and execution limits of the API (Stock-Count 03 and 04). */
-export const ROUTINE_NAME_MAX = 120
-export const ROUTINE_GROUPS_MAX = 20
+/** Execution limits of the API (Stock-Count 04). */
 export const TEXT_MAX = 1000
 export const REASON_MIN = 10
 export const REASON_MAX = 500
@@ -90,7 +72,7 @@ export const ALL_ITEMS_GROUP = 'todos'
 export const PREVIEW_DEBOUNCE_MS = 400
 export const SEARCH_MAX = 120
 export const SEARCH_DEBOUNCE_MS = 300
-/** The local day of the routines (Stock-Count 01: America/Sao_Paulo in the V1). */
+/** The local day (Stock-Count 01: America/Sao_Paulo in the V1). */
 export const TIME_ZONE = 'America/Sao_Paulo'
 
 // --- cache --------------------------------------------------------------------------------------
@@ -99,19 +81,11 @@ export const TIME_ZONE = 'America/Sao_Paulo'
 export const stockCountKeys = {
   all: ['stock-count'] as const,
   overview: ['stock-count', 'overview'] as const,
-  routines: (query: RoutinesFilters) => ['stock-count', 'routines', 'list', query] as const,
-  routinesTotal: ['stock-count', 'routines', 'total'] as const,
   executions: (query: ExecutionsQuery) => ['stock-count', 'executions', 'list', query] as const,
-  executionsTotal: ['stock-count', 'executions', 'total'] as const,
   groupOptions: ['stock-count', 'groups', 'options'] as const,
   responsibles: ['stock-count', 'responsibles'] as const,
-  groups: (filters: GroupsFilters) => ['stock-count', 'groups', 'list', filters] as const,
-  group: (id: string) => ['stock-count', 'groups', 'detail', id] as const,
   itemSearch: (query: ItemSearch) => ['stock-count', 'items', 'search', query] as const,
   categoryOptions: ['stock-count', 'categories', 'options'] as const,
-  routine: (id: string) => ['stock-count', 'routines', 'detail', id] as const,
-  routinePreview: (body: RoutinePreviewBody | null) => ['stock-count', 'routines', 'preview', body] as const,
-  routineHistory: (id: string, query: ExecutionsQuery) => ['stock-count', 'executions', 'history', id, query] as const,
   execution: (id: string) => ['stock-count', 'executions', 'detail', id] as const,
   items: (id: string, query: ItemsQuery) => ['stock-count', 'executions', 'detail', id, 'items', query] as const,
   allItems: (id: string) => ['stock-count', 'executions', 'detail', id, 'all-items'] as const,
@@ -134,22 +108,8 @@ export const stockCountKeys = {
 
 // --- labels and tones (§9.1) --------------------------------------------------------------------
 
-export const FREQUENCY_LABELS: Record<Frequency, string> = {
-  daily: 'Diária',
-  weekly: 'Semanal',
-  biweekly: 'Quinzenal',
-  monthly: 'Mensal',
-}
-
 /** Index 0 = Sunday, as Date.getDay(); ISO weekdays (1 = Monday, 7 = Sunday) go through % 7. */
 export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const
-
-export const ROUTINE_SITUATION_BADGES: Record<RoutineSituation, { label: string; tone: BadgeTone }> = {
-  scheduled: { label: 'Programada', tone: 'neutral' },
-  in_progress: { label: 'Em andamento', tone: 'brand' },
-  awaiting_validation: { label: 'Aguardando validação', tone: 'amber' },
-  paused: { label: 'Pausada', tone: 'neutral' },
-}
 
 export const EXECUTION_STATUS_BADGES: Record<ExecutionStatus, { label: string; tone: BadgeTone }> = {
   draft: { label: 'Rascunho', tone: 'neutral' },
@@ -160,19 +120,6 @@ export const EXECUTION_STATUS_BADGES: Record<ExecutionStatus, { label: string; t
 }
 
 // --- filter options (§9.3, proposed texts: D6) ---------------------------------------------------
-
-export const FREQUENCY_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Frequência' },
-  ...(Object.entries(FREQUENCY_LABELS) as [Frequency, string][]).map(([value, label]) => ({ value, label })),
-]
-
-export const ROUTINE_SITUATION_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Situação' },
-  { value: 'scheduled', label: 'Programada' },
-  { value: 'in_progress', label: 'Em andamento' },
-  { value: 'awaiting_validation', label: 'Aguardando validação' },
-  { value: 'paused', label: 'Pausada' },
-] satisfies { value: RoutineSituation | null; label: string }[]
 
 export const EXECUTION_STATUS_OPTIONS: SelectOption[] = [
   { value: null, label: 'Situação' },
@@ -197,14 +144,6 @@ export const PERIOD_OPTIONS: SelectOption[] = [
   { value: 'last-30', label: 'Últimos 30 dias' },
 ] satisfies { value: PeriodPreset | null; label: string }[]
 
-// --- groups (Stock-Count 08) ---------------------------------------------------------------------
-
-export const GROUP_STATUS_OPTIONS: SelectOption[] = [
-  { value: null, label: 'Todas as situações' },
-  { value: 'active', label: 'Ativos' },
-  { value: 'inactive', label: 'Inativos' },
-]
-
 /** "Tipo" of the add items dialog (§9.4) and the badge of each item. */
 export const ITEM_TYPE_LABELS: Record<ItemTypeFilter, string> = { raw: 'Bruto', resale: 'Revenda', semi_prepared: 'Produzido' }
 export const ITEM_TYPE_TONES: Record<ItemTypeFilter, BadgeTone> = { raw: 'neutral', resale: 'info', semi_prepared: 'violet' }
@@ -214,33 +153,12 @@ export const ITEM_TYPE_OPTIONS: SelectOption[] = [
 ]
 
 
-// --- routines and ad hoc counts (Stock-Count 09) -----------------------------------------------------
+/** The role of a member beside his name in the selectors of responsible (Stock-Count 54, Revisão 1). */
+export const RESPONSIBLE_ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista', cook: 'Cozinheiro' }
 
-/** The frequency of the form: no "all" option. */
-export const FREQUENCY_FORM_OPTIONS: SelectOption[] = (Object.entries(FREQUENCY_LABELS) as [Frequency, string][]).map(([value, label]) => ({
-  value,
-  label,
-}))
-
-/** The chips of the days, from Sunday as the frame; the value is the ISO weekday (7 = Sunday). */
-export const WEEKDAY_CHIPS = [7, 1, 2, 3, 4, 5, 6].map((weekday) => ({
-  value: String(weekday),
-  label: WEEKDAY_SHORT[weekday % 7]!.toUpperCase(),
-}))
-
-export const MONTH_DAY_OPTIONS: SelectOption[] = Array.from({ length: 31 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))
+// --- ad hoc counts (Stock-Count 09) ---
 
 export const MODALITY_LABELS: Record<Modality, string> = { blind: 'Cega', open: 'Aberta' }
-
-/** The time zone of the V1, read only (decision 9). */
-export const TIME_ZONE_LABEL = 'America/Sao_Paulo (Brasília)'
-
-/** The period filter of the history of a routine (§8): 30 days by default. */
-export const HISTORY_PERIOD_OPTIONS: SelectOption[] = [
-  { value: 'last-30', label: 'Últimos 30 dias' },
-  { value: 'last-90', label: 'Últimos 90 dias' },
-  { value: 'all', label: 'Todo o período' },
-] satisfies { value: HistoryPeriod; label: string }[]
 
 // --- progress and measurement (Stock-Count 10) -----------------------------------------------------
 
@@ -255,12 +173,6 @@ export const ITEM_STATUS_BADGES: Record<ItemBadge, { label: string; tone: BadgeT
   pending: { label: 'Pendente', tone: 'neutral' },
   zero: { label: 'Zero informado', tone: 'amber' },
   excluded: { label: 'Excluído', tone: 'neutral' },
-}
-
-export const GROUP_STATUS_BADGES: Record<GroupStatus, { label: string; tone: BadgeTone }> = {
-  pending: { label: 'Pendente', tone: 'neutral' },
-  partial: { label: 'Parcial', tone: 'amber' },
-  complete: { label: 'Completo', tone: 'success' },
 }
 
 // --- review and validation (Stock-Count 11) -----------------------------------------------------------

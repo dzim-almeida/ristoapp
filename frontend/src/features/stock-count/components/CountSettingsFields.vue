@@ -4,7 +4,7 @@ import { computed } from 'vue'
 
 import { BaseField, BaseIconTile, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { TEXT_MAX } from '../constants'
+import { RESPONSIBLE_ROLE_LABELS, TEXT_MAX } from '../constants'
 import type { Modality, Responsible } from '../types'
 import ModalityCards from './ModalityCards.vue'
 
@@ -22,13 +22,12 @@ const responsibleId = defineModel<string | null>('responsibleId', { required: tr
 const modality = defineModel<Modality>('modality', { required: true })
 const instructions = defineModel<string>('instructions', { required: true })
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
 const options = computed<SelectOption[]>(() =>
   locked
     ? self
       ? [{ value: self.id, label: `${self.name} (Estoquista)` }]
       : []
-    : responsibles.map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })),
+    : responsibles.map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })),
 )
 </script>
 

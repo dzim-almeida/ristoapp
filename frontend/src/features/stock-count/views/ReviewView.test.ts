@@ -25,7 +25,7 @@ describe('ReviewView', () => {
     // Stock-Count 11 · case 28
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('h1').text()).toBe('Câmara fria — sexta')
     expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
@@ -44,7 +44,7 @@ describe('ReviewView', () => {
     expect(wrapper!.get('[data-part="cut"]').text()).toBe('Ter 24/11 · 11:10')
     expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
     expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
-    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Contagem avulsa')
     expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências')
     expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('5 avisos')
     // Stock-Count 32 §10.2: the foot counts the labels not found of the pendings (F01n-3); PENDINGS has none

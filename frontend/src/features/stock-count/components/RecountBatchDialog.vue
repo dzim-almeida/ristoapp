@@ -7,7 +7,7 @@ import { computed, ref, watch } from 'vue'
 import { BaseAlert, BaseButton, BaseDialog, BaseField, BaseIconButton, BaseSelect, BaseTable, BaseTextarea, type SelectOption, type TableColumn } from '@/shared/components'
 import { formatDecimal } from '@/shared/utils/decimal'
 
-import { REASON_MAX, UNIT_LABELS } from '../constants'
+import { REASON_MAX, RESPONSIBLE_ROLE_LABELS, UNIT_LABELS } from '../constants'
 import { reviewReasonSchema } from '../schemas/review-actions.schema'
 import type { Responsible, ResultItem, Unit } from '../types'
 import SignedValue from './SignedValue.vue'
@@ -32,10 +32,9 @@ const chosen = ref<string>(current.id)
 const check = computed(() => reviewReasonSchema.safeParse(reason.value))
 const reasonError = computed(() => (touched.value && !check.value.success ? check.value.error.issues[0]?.message : undefined))
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
 const options = computed<SelectOption[]>(() => [
   { value: current.id, label: `${current.name} (atual)` },
-  ...responsibles.filter((person) => person.id !== current.id).map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })),
+  ...responsibles.filter((person) => person.id !== current.id).map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })),
 ])
 
 const columns: TableColumn[] = [

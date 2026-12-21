@@ -7,15 +7,11 @@ import { configureSession } from '@/shared/api/session'
 import {
   CATEGORIES,
   EXECUTIONS,
-  GROUP_ITEMS,
   GROUP_OPTIONS,
-  GROUPS,
   ITEM_OPTIONS,
   MARCOS,
   OVERVIEW,
   RESPONSIBLES,
-  ROUTINE_PREVIEW,
-  ROUTINES,
   SELECTION_PREVIEW,
   executionDetail,
   executionInProgress,
@@ -27,14 +23,11 @@ import {
   ITEM_LABELS,
   PENDINGS,
   SEMI_ITEM,
-  group,
   RESULT_ITEMS,
   page,
-  routineDetail,
 } from '@/features/stock-count/test-support/fixtures'
 import { stockCountService } from '.'
 
-const GROUP = GROUP_OPTIONS[0]!.id
 const PERSON = RESPONSIBLES[0]!.id
 
 describe('stockCountService', () => {
@@ -47,42 +40,6 @@ describe('stockCountService', () => {
 
   afterEach(() => {
     mock.restore()
-  })
-
-  it('sends the filters of the routines as the API names them', async () => {
-    // Stock-Count 07 · case 09
-    mock.onGet('/stock-count/routines').reply(200, { success: true, ...page(ROUTINES) })
-
-    const result = await stockCountService.listRoutines({
-      search: ' carnes ',
-      groupId: GROUP,
-      frequency: 'weekly',
-      responsibleId: PERSON,
-      situation: 'paused',
-      page: 2,
-    })
-
-    expect(mock.history.get[0]!.params).toEqual({
-      search: 'carnes',
-      group_id: GROUP,
-      frequency: 'weekly',
-      responsible_id: PERSON,
-      status: 'paused',
-      page: 2,
-      page_size: 20,
-    })
-    expect(result.data).toHaveLength(5)
-  })
-
-  it('asks the active routines for the situations of an open execution', async () => {
-    // D5: "em andamento", "aguardando" and "programada" are derived from the active routines
-    mock.onGet('/stock-count/routines').reply(200, { success: true, ...page([]) })
-
-    await stockCountService.listRoutines({ search: '', groupId: null, frequency: null, responsibleId: null, situation: 'in_progress', page: 1 })
-    await stockCountService.listRoutines({ search: '', groupId: null, frequency: null, responsibleId: null, situation: null, page: 1 }, 1)
-
-    expect(mock.history.get[0]!.params).toEqual({ status: 'active', page: 1, page_size: 20 })
-    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 1 })
   })
 
   it('sends the filters of the executions as the API names them', async () => {
@@ -129,7 +86,7 @@ describe('stockCountService', () => {
   })
 })
 
-describe('stockCountService, groups (Stock-Count 08)', () => {
+describe('stockCountService, the options of the selection (Stock-Count 08)', () => {
   let mock: MockAdapter
 
   beforeEach(() => {
@@ -139,18 +96,6 @@ describe('stockCountService, groups (Stock-Count 08)', () => {
 
   afterEach(() => {
     mock.restore()
-  })
-
-  it('sends the filters of the groups as the API names them', async () => {
-    // Stock-Count 08 · case 04
-    mock.onGet('/stock-count/groups').reply(200, { success: true, ...page(GROUPS) })
-
-    const result = await stockCountService.listGroups({ search: ' bebidas ', categoryId: CATEGORIES[0]!.id, status: 'inactive', page: 2 })
-    await stockCountService.listGroups({ search: '', categoryId: null, status: null, page: 1 })
-
-    expect(mock.history.get[0]!.params).toEqual({ search: 'bebidas', category_id: CATEGORIES[0]!.id, status: 'inactive', page: 2, page_size: 20 })
-    expect(mock.history.get[1]!.params).toEqual({ page: 1, page_size: 20 })
-    expect(result.data).toHaveLength(5)
   })
 
   it.each([
@@ -172,29 +117,15 @@ describe('stockCountService, groups (Stock-Count 08)', () => {
     })
   })
 
-  it('writes the groups', async () => {
-    mock.onPost('/stock-count/groups').reply(201, { success: true, data: group() })
-    mock.onPatch(`/stock-count/groups/${group().id}`).reply(200, { success: true, data: group() })
-    mock.onPatch(`/stock-count/groups/${group().id}/status`).reply(200, { success: true, data: group({ is_active: false }) })
-    mock.onGet(`/stock-count/groups/${group().id}`).reply(200, { success: true, data: group() })
+  it('reads the category options', async () => {
     mock.onGet('/inventory/categories/options').reply(200, { success: true, data: CATEGORIES })
 
-    await stockCountService.createGroup({ name: 'Bebidas', description: null, item_ids: [GROUP_ITEMS[0]!.item_id] })
-    await stockCountService.updateGroup(group().id, { name: 'Bebidas do Bar' })
-    const inactive = await stockCountService.setGroupStatus(group().id, false)
-
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ name: 'Bebidas', description: null, item_ids: [GROUP_ITEMS[0]!.item_id] })
-    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ name: 'Bebidas do Bar' })
-    expect(JSON.parse(mock.history.patch[1]!.data)).toEqual({ is_active: false })
-    expect(inactive.is_active).toBe(false)
-    expect((await stockCountService.getGroup(group().id)).items).toHaveLength(3)
     expect(await stockCountService.listCategoryOptions()).toEqual(CATEGORIES)
   })
 })
 
-describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () => {
+describe('stockCountService, executions (Stock-Count 09 and 54)', () => {
   let mock: MockAdapter
-  const ROUTINE = routineDetail()
 
   beforeEach(() => {
     configureSession({ getAccessToken: () => 'token', refreshSession: () => Promise.reject(new Error('x')), onSessionExpired: () => {} })
@@ -205,45 +136,18 @@ describe('stockCountService, routines and ad hoc counts (Stock-Count 09)', () =>
     mock.restore()
   })
 
-  it('starts an occurrence, cancels a day, previews and creates an ad hoc count', async () => {
+  it('previews and creates an ad hoc count', async () => {
     // Stock-Count 09 · case 04
-    mock.onPost(`/stock-count/routines/${ROUTINE.id}/occurrences`).reply(200, { success: true, data: executionDetail() })
-    mock.onPost(`/stock-count/routines/${ROUTINE.id}/occurrences/cancel`).reply(200, { success: true, data: executionDetail({ status: 'cancelled', day_cancelled: true }) })
     mock.onPost('/stock-count/executions/preview').reply(200, { success: true, data: SELECTION_PREVIEW })
     mock.onPost('/stock-count/executions').reply(201, { success: true, data: executionDetail({ status: 'draft' }) })
 
-    await stockCountService.startOccurrence(ROUTINE.id, '2026-11-24')
-    await stockCountService.startOccurrence(ROUTINE.id, '2026-11-24', MARCOS.id)
-    await stockCountService.cancelDay(ROUTINE.id, '2026-11-18', 'Feriado municipal na cidade')
     const preview = await stockCountService.previewSelection({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id] })
     await stockCountService.createExecution({ scope: 'all', responsible_id: null, modality: 'open', instructions: null, start: true })
 
-    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ scheduled_for: '2026-11-24' })
-    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ scheduled_for: '2026-11-24', responsible_id: MARCOS.id })
-    expect(JSON.parse(mock.history.post[2]!.data)).toEqual({ scheduled_for: '2026-11-18', reason: 'Feriado municipal na cidade' })
-    expect(JSON.parse(mock.history.post[3]!.data)).toEqual({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id] })
+    expect(JSON.parse(mock.history.post[0]!.data)).toEqual({ scope: 'groups', group_ids: [GROUP_OPTIONS[0]!.id] })
     // The caller is the default responsible: null is not sent
-    expect(JSON.parse(mock.history.post[4]!.data)).toEqual({ scope: 'all', modality: 'open', instructions: null, start: true })
+    expect(JSON.parse(mock.history.post[1]!.data)).toEqual({ scope: 'all', modality: 'open', instructions: null, start: true })
     expect(preview.item_count).toBe(38)
-  })
-
-  it('reads and writes the routines, and the history of one', async () => {
-    mock.onGet(`/stock-count/routines/${ROUTINE.id}`).reply(200, { success: true, data: ROUTINE })
-    mock.onPost('/stock-count/routines').reply(201, { success: true, data: ROUTINE })
-    mock.onPatch(`/stock-count/routines/${ROUTINE.id}`).reply(200, { success: true, data: ROUTINE })
-    mock.onPatch(`/stock-count/routines/${ROUTINE.id}/status`).reply(200, { success: true, data: routineDetail({ status: 'paused' }) })
-    mock.onPost('/stock-count/routines/preview').reply(200, { success: true, data: ROUTINE_PREVIEW })
-    mock.onGet('/stock-count/executions').reply(200, { success: true, ...page(EXECUTIONS) })
-
-    expect((await stockCountService.getRoutine(ROUTINE.id)).modality_locked).toBe(false)
-    await stockCountService.updateRoutine(ROUTINE.id, { name: 'Novo nome' })
-    expect((await stockCountService.setRoutineStatus(ROUTINE.id, 'paused')).status).toBe('paused')
-    expect((await stockCountService.previewRoutine({ frequency: 'weekly', weekdays: [2], group_ids: [] })).next_dates).toHaveLength(3)
-    await stockCountService.listExecutions({ search: '', origin: null, responsibleId: null, status: null, dateFrom: null, dateTo: null, page: 1, routineId: ROUTINE.id })
-
-    expect(JSON.parse(mock.history.patch[0]!.data)).toEqual({ name: 'Novo nome' })
-    expect(JSON.parse(mock.history.patch[1]!.data)).toEqual({ status: 'paused' })
-    expect(mock.history.get[1]!.params).toEqual({ routine_id: ROUTINE.id, page: 1, page_size: 20 })
   })
 
   it('reads the items and writes the measurements and the actions of an execution', async () => {

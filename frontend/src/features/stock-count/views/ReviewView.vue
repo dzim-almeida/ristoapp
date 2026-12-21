@@ -48,7 +48,7 @@ import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME
 import { stockCountService } from '../service'
 import type { DiscardCause } from '../schemas/review-actions.schema'
 import type { Pending, ResultItem, UnreadLabel } from '../types'
-import { enteredExpected, executionOriginText, expectedWithEntry, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
+import { enteredExpected, executionTitle, expectedWithEntry, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -232,7 +232,7 @@ async function cancel(reason: string): Promise<void> {
 }
 
 const page = computed(() => result.data.value)
-const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
+const title = computed(() => (execution.value ? executionTitle(execution.value) : ''))
 // F01n / F02n: the lead of the screen follows what is left to resolve
 const subtitle = computed(() => {
   const rest = 'confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.'
@@ -300,7 +300,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           <div class="flex flex-wrap items-center gap-3">
             <h1 id="review-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
             <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
-            <StatusBadge kind="execution" :status="execution.status" />
+            <StatusBadge :status="execution.status" />
           </div>
           <p data-part="subtitle" class="mt-1 max-w-2xl text-sm text-text-muted">{{ subtitle }}</p>
         </div>
@@ -380,7 +380,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <ExcludedItemsBlock :items="excluded.data.value ?? []" />
       <EventTimeline
         :events="events.data.value?.data ?? []"
-        :origin="executionOriginText(execution)"
+        :origin="executionTitle(execution)"
         :now="now"
         :loading="events.isPending.value"
         :error="events.isError.value"

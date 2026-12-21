@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 08 a 12 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 13, 15, 32 e 33; Figma "1 · Visão Geral — Rotinas" (`1076:2`), "2 · Visão Geral — Execuções" (`1079:2`), "9 · Estados — Visão Geral" (`1099:2`) e "13 · Anotações" (`1101:2`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`, em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
+> **Revisão (2026-12-21):** telas removidas na [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) — as abas da Visão Geral e o cartão "Programadas hoje" (a Visão Geral é só a lista de contagens, com três cartões).
+
 ---
 
 ## 1. Objetivo

@@ -31,7 +31,7 @@ import { useStartExecution } from '../composables/useStartExecution'
 import { useSubmitExecution } from '../composables/useSubmitExecution'
 import { ALL_ITEMS_GROUP, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
-import { executionOriginText, groupStatus, labelTotals } from '../utils'
+import { executionTitle, groupStatus, labelTotals } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -72,7 +72,7 @@ const canReview = computed(() => isAdmin.value && status.value === 'awaiting_val
 const canSeeResult = computed(
   () => !isAdmin.value && (status.value === 'awaiting_validation' || status.value === 'completed') && router.hasRoute(RESULT_ROUTE_NAME),
 )
-const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
+const title = computed(() => (execution.value ? executionTitle(execution.value) : ''))
 
 // --- groups: one card per frozen group, or one for every item (D9) --------------------------------
 /** The next group still open, measured in the order of the list: "Continuar em {grupo}" (E02n). */
@@ -205,7 +205,7 @@ async function cancel(reason: string): Promise<void> {
         <div class="flex flex-wrap items-center gap-3">
           <h1 id="execution-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
           <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
-          <StatusBadge kind="execution" :status="execution.status" />
+          <StatusBadge :status="execution.status" />
         </div>
         <div class="flex items-center gap-3">
           <BaseButton v-if="canReadLabels" variant="secondary" :leading-icon="ScanLine" @click="readingOpen = true">Ler etiquetas da contagem</BaseButton>
@@ -250,7 +250,7 @@ async function cancel(reason: string): Promise<void> {
 
       <EventTimeline
         :events="events.data.value?.data ?? []"
-        :origin="executionOriginText(execution)"
+        :origin="executionTitle(execution)"
         :now="now"
         :loading="events.isPending.value"
         :error="events.isError.value"

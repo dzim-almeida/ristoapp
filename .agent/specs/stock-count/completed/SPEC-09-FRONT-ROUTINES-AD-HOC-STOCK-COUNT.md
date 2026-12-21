@@ -10,6 +10,8 @@
 
 > **Revisão 6 (2026-12-14) — contagem completa ou parcial ([Stock-Count 37](./SPEC-37-FRONT-COUNT-KIND-STOCK-COUNT.md)):** "O que contar" da contagem avulsa passa a abrir com os cartões Completa e Parcial; as abas da Parcial são Insumos, Categorias e Grupos (a aba "Todos os insumos" saiu) e a Completa mostra o aviso dos grupos que contam no CMV.
 
+> **Revisão (2026-12-21):** telas removidas na [Stock-Count 54](./SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) — as telas de rotina (criar, editar, detalhe e histórico) e o "Cancelar o dia"; a contagem avulsa continua até a Stock-Count 55.
+
 ---
 
 ## 1. Objetivo

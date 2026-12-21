@@ -8,16 +8,10 @@ import type { Role } from '@/features/auth/types'
 import {
   AD_HOC_ROUTE_NAME,
   EXECUTION_ROUTE_NAME,
-  GROUP_EDIT_ROUTE_NAME,
-  GROUP_NEW_ROUTE_NAME,
-  GROUPS_ROUTE_NAME,
   MEASURE_ROUTE_NAME,
   OVERVIEW_ROUTE_NAME,
   RESULT_ROUTE_NAME,
   REVIEW_ROUTE_NAME,
-  ROUTINE_EDIT_ROUTE_NAME,
-  ROUTINE_NEW_ROUTE_NAME,
-  ROUTINE_ROUTE_NAME,
 } from '@/features/stock-count/constants'
 
 export function signIn(role: Role): void {
@@ -31,15 +25,9 @@ export function signIn(role: Role): void {
 
 const empty = { render: () => null }
 
-/** The routes of Stock-Count 08 to 12, as stubs. */
+/** The routes of the screens beside the overview, as stubs. */
 export const LATER_ROUTES: RouteRecordRaw[] = [
-  { path: '/contagem/grupos', name: GROUPS_ROUTE_NAME, component: empty },
-  { path: '/contagem/grupos/novo', name: GROUP_NEW_ROUTE_NAME, component: empty },
-  { path: '/contagem/grupos/:groupId', name: GROUP_EDIT_ROUTE_NAME, component: empty },
   { path: '/contagem/avulsa', name: AD_HOC_ROUTE_NAME, component: empty },
-  { path: '/contagem/rotinas/nova', name: ROUTINE_NEW_ROUTE_NAME, component: empty },
-  { path: '/contagem/rotinas/:routineId', name: ROUTINE_ROUTE_NAME, component: empty },
-  { path: '/contagem/rotinas/:routineId/editar', name: ROUTINE_EDIT_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId', name: EXECUTION_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/grupos/:groupId', name: MEASURE_ROUTE_NAME, component: empty },
   { path: '/contagem/execucoes/:executionId/conferencia', name: REVIEW_ROUTE_NAME, component: empty },

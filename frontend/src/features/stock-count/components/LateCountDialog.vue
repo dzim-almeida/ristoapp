@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSelect, type SelectOption } from '@/shared/components'
 
+import { RESPONSIBLE_ROLE_LABELS } from '../constants'
 import { lateCountFormSchema, type LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { Modality, Responsible } from '../types'
 import ModalityCards from './ModalityCards.vue'
@@ -27,8 +28,7 @@ const responsibleId = ref<string | null>(selfId)
 const modality = ref<Modality>('blind')
 const start = ref(false)
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
-const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })))
+const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })))
 const plural = computed(() => (missing === 1 ? 'insumo' : 'insumos'))
 
 function confirm(): void {

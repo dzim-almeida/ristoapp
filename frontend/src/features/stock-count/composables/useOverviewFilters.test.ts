@@ -22,21 +22,16 @@ async function setup(path: string) {
 }
 
 describe('useOverviewFilters', () => {
-  it('clears the filters of the other tab and goes back to page 1 when the tab changes', async () => {
-    // Stock-Count 07 · case 16
-    const { router, api } = await setup('/contagem?aba=rotinas&busca=carnes&frequencia=semanal&pagina=3')
+  it('ignores the old tab parameter and writes the URL without it', async () => {
+    // Stock-Count 54 · case 12
+    const { router, api } = await setup('/contagem?aba=rotinas&busca=carnes&pagina=3')
 
-    await api.setTab('executions')
+    expect(api.filters.value).toMatchObject({ search: 'carnes', page: 3 })
+
+    await api.setFilters({ status: 'completed' })
     await flushPromises()
 
-    expect(router.currentRoute.value.query).toEqual({})
-    expect(api.filters.value.executions.page).toBe(1)
-    expect(api.searchText.value).toBe('')
-
-    await api.setExecutions({ status: 'completed' })
-    await api.setTab('routines')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ aba: 'rotinas' })
+    expect(router.currentRoute.value.query).toEqual({ busca: 'carnes', situacao: 'concluida' })
   })
 
   it('goes back to page 1 when a filter changes, and keeps the page when paging', async () => {
@@ -45,20 +40,20 @@ describe('useOverviewFilters', () => {
     await api.setPage(2)
     expect(router.currentRoute.value.query).toEqual({ pagina: '2' })
 
-    await api.setExecutions({ origin: 'ad_hoc' })
+    await api.setFilters({ origin: 'ad_hoc' })
     expect(router.currentRoute.value.query).toEqual({ origem: 'avulsa' })
   })
 
-  it('applies the search of the open tab and clears everything', async () => {
-    const { router, api } = await setup('/contagem?aba=rotinas&situacao=pausada')
+  it('applies the search and clears everything', async () => {
+    const { router, api } = await setup('/contagem?aba=rotinas&situacao=aguardando')
 
     expect(api.hasActiveFilters.value).toBe(true)
     api.searchText.value = '  bebidas '
     await api.applySearch()
-    expect(router.currentRoute.value.query).toEqual({ aba: 'rotinas', busca: 'bebidas', situacao: 'pausada' })
+    expect(router.currentRoute.value.query).toEqual({ busca: 'bebidas', situacao: 'aguardando' })
 
     await api.clear()
-    expect(router.currentRoute.value.query).toEqual({ aba: 'rotinas' })
+    expect(router.currentRoute.value.query).toEqual({})
     expect(api.searchText.value).toBe('')
     expect(api.hasActiveFilters.value).toBe(false)
   })

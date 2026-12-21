@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseButton, BaseDialog, BaseField, BaseOptionCard, BaseOptionCardGroup, BaseSelect, type SelectOption } from '@/shared/components'
 
-import { EXECUTION_STATUS_BADGES } from '../constants'
+import { EXECUTION_STATUS_BADGES, RESPONSIBLE_ROLE_LABELS } from '../constants'
 import type { Execution, Responsible } from '../types'
 
 const { execution, responsibles, selfId, pending = false, error = null } = defineProps<{
@@ -22,12 +22,11 @@ const emit = defineEmits<{ confirm: [responsibleId: string] }>()
 const mode = ref<string | null>(null)
 const chosen = ref<string | null>(null)
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
 // Another person: never the current responsible
 const options = computed<SelectOption[]>(() =>
   responsibles
     .filter((person) => person.id !== execution.responsible.id)
-    .map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })),
+    .map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })),
 )
 const target = computed(() => (mode.value === 'assume' ? selfId : mode.value === 'assign' ? chosen.value : null))
 const subtitle = computed(

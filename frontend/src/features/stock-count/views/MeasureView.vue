@@ -33,7 +33,7 @@ import { usePhone } from '../composables/useScreen'
 import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
-import { executionOriginText, groupAfter, groupDone } from '../utils'
+import { executionTitle, groupAfter, groupDone } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -105,7 +105,8 @@ const stripSummary = computed(() => {
   const target = group.value
   if (!current || !target) return ''
   const modality = current.modality === 'blind' ? 'Contagem cega' : 'Contagem aberta'
-  const origin = `${current.code}, ${executionOriginText(current)}`
+  // A count without a name has the code as title: it is said once ("CT-0042", not "CT-0042, CT-0042")
+  const origin = current.name === null ? current.code : `${current.code}, ${executionTitle(current)}`
   return [current.responsible.name, modality, origin, `${target.counted} de ${target.total} insumos neste grupo`].join(' · ')
 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`

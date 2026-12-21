@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { TEXT_MAX } from '../constants'
+import { RESPONSIBLE_ROLE_LABELS, TEXT_MAX } from '../constants'
 import { correctionFormSchema } from '../schemas/correction-form.schema'
 import type { Modality, Responsible, ResultItem } from '../types'
 import { adjustmentTone } from '../utils'
@@ -27,8 +27,7 @@ const responsibleId = ref<string | null>(selfId)
 const modality = ref<Modality>('blind')
 const instructions = ref('')
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
-const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })))
+const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })))
 const check = computed(() => correctionFormSchema.safeParse({ itemIds: chosen.value, responsibleId: responsibleId.value, modality: modality.value, instructions: instructions.value }))
 
 const toggle = (id: string, value: boolean) => (chosen.value = value ? [...chosen.value, id] : chosen.value.filter((entry) => entry !== id))

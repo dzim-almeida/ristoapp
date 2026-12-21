@@ -38,7 +38,7 @@ import type { LateCountFormValues } from '../schemas/late-count-form.schema'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
 import type { Modality, ResultItem } from '../types'
-import { executionOriginText, labelTotals, pendingReprintLots } from '../utils'
+import { executionTitle, labelTotals, pendingReprintLots } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -293,7 +293,7 @@ function openMovements(item: ResultItem): void {
       <ExcludedItemsBlock :items="excluded.data.value ?? []" />
       <EventTimeline
         :events="events.data.value?.data ?? []"
-        :origin="executionOriginText(execution)"
+        :origin="executionTitle(execution)"
         :now="now"
         :loading="events.isPending.value"
         :error="events.isError.value"
@@ -306,7 +306,7 @@ function openMovements(item: ResultItem): void {
         v-if="isAdmin && completed && !reversed"
         v-model:open="reverseOpen"
         :execution="execution"
-        :name="executionOriginText(execution)"
+        :name="executionTitle(execution)"
         :lines="validatedLines"
         :pending="reversing.pending.value"
         :error="reversing.error.value"

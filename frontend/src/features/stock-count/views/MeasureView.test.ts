@@ -244,10 +244,24 @@ describe('MeasureView on tablets and phones (Stock-Count 13)', () => {
     expect(card().find('[data-part="responsible"]').exists()).toBe(true)
     expect(card().find('[data-part="group-progress"]').exists()).toBe(true)
     expect(card().get('[data-part="modality"]').text()).toBe('Cega')
-    expect(card().get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(card().get('[data-part="origin"]').text()).toBe('Contagem avulsa')
     expect(card().get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
     expect(toggle().attributes('aria-expanded')).toBe('true')
     expect(toggle().text()).toBe('Ocultar detalhes')
+  })
+
+  it('says the code once in the strip of a count without a name, and the name after it for a named count', async () => {
+    // Stock-Count 54 · case 23
+    mockScreenWidth(768)
+    await mountView(executionInProgress({ name: null, display_name: 'CT-0040', code: 'CT-0040' }))
+    const old = wrapper!.get('[data-part="execution-strip"]').text()
+    expect(old).toContain('CT-0040')
+    expect(old.match(/CT-0040/g)).toHaveLength(1)
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    await mountView(executionInProgress())
+    expect(wrapper!.get('[data-part="execution-strip"]').text()).toContain('CT-0031, Câmara fria — sexta')
   })
 
   it('stacks the tabs over the search on a phone, the search on the whole width (Stock-Count 14 · item 8)', async () => {
