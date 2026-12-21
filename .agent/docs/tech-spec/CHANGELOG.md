@@ -1,6 +1,6 @@
 # Tech-spec — Histórico de alterações
 
-> Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-11-05: `archive/CHANGELOG.md` (arquivo removido na padronização da documentação).
 
 ## 2026-12-19 — Barra de ações flutuante (Tech-spec 22)
 **Módulos afetados:** tech-spec (frontend, `recipes`)
