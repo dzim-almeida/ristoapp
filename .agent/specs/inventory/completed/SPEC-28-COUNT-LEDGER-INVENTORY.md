@@ -9,6 +9,7 @@
 | Dependências | Sales 20 (tira o contrato de vendas do livro) |
 | Bloqueia     | Inventory 29, Inventory 30, Stock-Count 15, 16 e 17, Transactions 20 |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81 a 85, 87, 109, 111, 112, 114, 120, 121, 129 e 130; acordo da baixa decisões 41, 52, 53 e 55 a 57 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+
 > **Revisão 4 (2026-12-03) — migração:** `downgrade -1` da `7d20b5c9e6f1` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
 
 > **Revisão 3 (2026-12-01):** a marca de suíte verde da conclusão não valia: no commit da spec, dois testes de chaves exatas falhavam (`test_items_list.py` e `test_items_create.py`, corrigidos na Inventory 30). Confirmada no commit `8c1dfc2`: 2.501 passaram. A falha de `test_server_commands_trust_the_proxy_headers` era só da cópia do código usada na suíte.
