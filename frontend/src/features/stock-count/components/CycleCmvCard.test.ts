@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Cycle } from '../schemas/cmv.schema'
 import type { CycleStatus } from '../schemas/report.schema'
-import { REPORT } from '../test-support/fixtures'
+import { ADJUSTED_CYCLE, REPORT } from '../test-support/fixtures'
 import CycleCmvCard from './CycleCmvCard.vue'
 
 let wrapper: VueWrapper | undefined
@@ -37,6 +37,21 @@ describe('CycleCmvCard (the "CMV do ciclo" card, G01i-1 with the rings)', () => 
     expect(wrapper!.get('[data-part="cycle-period"]').text()).toBe('De 22/11 às 22:40 a 29/11 às 22:48, entre duas contagens completas.')
     expect(texts('[data-part="eq-label"]')).toEqual(['Saldo inicial', 'Compras', 'Saldo final', 'CMV total'])
     expect(texts('[data-part="eq-value"]')).toEqual(['R$ 927,70', 'R$ 80,00', 'R$ 232,00', 'R$ 775,70'])
+  })
+
+  it('Stock-Count 43 cases 3 and 4: the block "Ajuste de custo" only in a cycle with an adjustment', async () => {
+    await card(ADJUSTED_CYCLE)
+    expect(texts('[data-part="eq-label"]')).toEqual(['Saldo inicial', 'Compras', 'Ajuste de custo', 'Saldo final', 'CMV total'])
+    expect(texts('[data-part="eq-value"]')).toEqual(['R$ 4.060,00', 'R$ 0,00', '−R$ 510,00', 'R$ 2.850,00', 'R$ 700,00'])
+    expect(wrapper!.get('[data-part="cycle-equation"]').text()).toMatch(/\+.*\+.*−.*=/)
+    expect(wrapper!.get(`${STOCK} h3`).text()).toBe('Estoque do ciclo · inicial + compras + ajuste')
+    expect(wrapper!.get(`${STOCK} [data-part="ring-total"]`).text()).toBe('Total R$ 3.550,00')
+    expect(legend(STOCK).at(-1)).toEqual(['adjustment', 'Ajuste de custo', '−R$ 510,00'])
+
+    await card()
+    expect(texts('[data-part="eq-label"]')).toHaveLength(4)
+    expect(wrapper!.get(`${STOCK} h3`).text()).toBe('Estoque do ciclo · inicial + compras')
+    expect(wrapper!.text()).not.toContain('Ajuste de custo')
   })
 
   it('uses the texts the user chose over the frame', async () => {

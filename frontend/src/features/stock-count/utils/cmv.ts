@@ -172,6 +172,20 @@ export interface RingLegendLine {
   tone: RingTone | 'purchases' | 'sales' | 'muted'
   /** Below the divider: lowers the CMV, shown with "−" and no arc. */
   reduces: boolean
+  /** Shown with its own sign ("−R$ 510,00", "+R$ 55,00"): the cost adjustment (Stock-Count 43). */
+  signed?: boolean
+}
+
+/** A cost adjustment in the cycle or in one of its items (Stock-Count 43 §6). */
+export function hasCostAdjustment(value: Pick<Cycle, 'cost_adjustments_value'>): boolean {
+  return compareDecimal(value.cost_adjustments_value, '0') !== 0
+}
+
+/** Money with its sign: "-510.00" → "−R$ 510,00", "55.00" → "+R$ 55,00", zero → "R$ 0,00". */
+export function signedMoney(value: string): string {
+  const sign = compareDecimal(value, '0')
+  if (sign === 0) return formatMoney('0')
+  return `${sign < 0 ? '−' : '+'}${formatMoney(value.replace(/^-/, ''))}`
 }
 
 export interface StockRing {
@@ -214,9 +228,10 @@ export function stockRing(cycle: Cycle): StockRing {
     { key: 'cmv', from: 0, to: spent, tone: 'cmv' as const },
     { key: 'stock', from: spent, to: 1, tone: 'stock' as const },
   ]
+  // The purchases are the last part of the stock of the cycle, after the opening and the adjustment
   const purchases =
     drawable && Number(cycle.entries_value) > 0
-      ? { from: Math.min(Math.max(Number(cycle.opening_value) / stock, 0), 1), to: 1, under: spent }
+      ? { from: Math.min(Math.max((stock - Number(cycle.entries_value)) / stock, 0), 1), to: 1, under: spent }
       : null
   return {
     drawable,
@@ -227,6 +242,9 @@ export function stockRing(cycle: Cycle): StockRing {
       { key: 'stock', label: 'Estoque final', value: cycle.closing_value, tone: 'stock', reduces: false },
       { key: 'purchases', label: 'Compras', value: cycle.entries_value, tone: 'purchases', reduces: false },
       { key: 'opening', label: 'Estoque inicial', value: cycle.opening_value, tone: 'muted', reduces: false },
+      ...(hasCostAdjustment(cycle)
+        ? [{ key: 'adjustment', label: 'Ajuste de custo', value: cycle.cost_adjustments_value, tone: 'muted' as const, reduces: false, signed: true }]
+        : []),
     ],
   }
 }

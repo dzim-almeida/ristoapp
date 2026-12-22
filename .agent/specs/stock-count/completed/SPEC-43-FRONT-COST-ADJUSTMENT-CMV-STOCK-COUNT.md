@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-22) |
 | Camada       | Frontend (Vue) |
-| Dependências | [Stock-Count 42](./completed/SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) |
+| Dependências | [Stock-Count 42](./SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisão 3; sem frame no Figma: segue o cartão "CMV do ciclo" (Stock-Count 34) e a tabela do ciclo (Stock-Count 32) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisão 3; sem frame no Figma: segue o cartão "CMV do ciclo" (Stock-Count 34) e a tabela do ciclo (Stock-Count 32) |
+
+> **Revisão 1 (2026-12-22) — implementação:** (1) O arco tracejado das compras no anel do estoque passa a começar em `(stock_value − entries_value) / stock_value`: é a mesma posição de antes sem ajuste e continua sendo a última parte do estoque do ciclo com ajuste. (2) Os blocos da conta passam a receber o texto já formatado, para o ajuste usar `signedMoney`; a legenda ganha `signed` em `RingLegendLine`. (3) No celular, com ajuste, a grade do cartão fica com 2 colunas (4 a partir de `sm`), para os quatro valores caberem em 390 px. (4) Fixtures novos: `ADJUSTED_CYCLE` e `ADJUSTED_CYCLE_DETAIL` (`test-support/fixtures/cmv.ts`); os fixtures existentes ganharam `cost_adjustments_value: '0.00'`. (5) Navegador: verificado ao fim da série.
 
 ---
 
@@ -68,9 +70,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Com ajuste, a conta do cartão fecha na tela com os valores da API.
-- [ ] Sem ajuste, cartão e tabela iguais aos de hoje.
-- [ ] Vitest, `vue-tsc -p tsconfig.app.json` e lint verdes.
+- [x] Com ajuste, a conta do cartão fecha na tela com os valores da API.
+- [x] Sem ajuste, cartão e tabela iguais aos de hoje.
+- [x] Vitest, `vue-tsc -p tsconfig.app.json` e lint verdes.
 - [ ] Verificado no navegador com a pilha local.
 
 ## 10. Casos de teste

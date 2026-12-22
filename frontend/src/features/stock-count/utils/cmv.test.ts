@@ -2,12 +2,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { cycleSchema, type Cycle, type CycleComposition } from '@/features/stock-count/schemas/cmv.schema'
-import { CYCLE_CT0041, CYCLES } from '@/features/stock-count/test-support/fixtures'
+import { ADJUSTED_CYCLE, CYCLE_CT0041, CYCLES } from '@/features/stock-count/test-support/fixtures'
 import { addDecimal } from '@/shared/utils/decimal'
 
 import {
   CYCLE_PARTIAL_NOTE,
   cmvComposition,
+  hasCostAdjustment,
+  signedMoney,
   cmvDayLabel,
   cmvDaySeal,
   cmvShare,
@@ -75,6 +77,23 @@ describe('the rings of the "CMV do ciclo" card (Stock-Count 34)', () => {
       expect(stockRing(cycle)).toMatchObject({ drawable: false, arcs: [], purchases: null })
       expect(stockRing(cycle).legend).toHaveLength(4)
     }
+  })
+
+  it('Stock-Count 43 case 2: adds "Ajuste de custo" to the stock legend only with an adjustment', () => {
+    const ring = stockRing(ADJUSTED_CYCLE)
+    expect(ring.legend.at(-1)).toMatchObject({ key: 'adjustment', label: 'Ajuste de custo', value: '-510.00', tone: 'muted', signed: true })
+    expect(ring.legend.map((line) => line.key)).toEqual(['cmv', 'stock', 'purchases', 'opening', 'adjustment'])
+    expect(stockRing(CYCLE_CT0041).legend.map((line) => line.key)).not.toContain('adjustment')
+    // The purchases stay the last part of the stock of the cycle
+    expect(stockRing({ ...ADJUSTED_CYCLE, entries_value: '355.00' }).purchases!.from).toBeCloseTo(0.9, 4)
+  })
+
+  it('writes money with its sign', () => {
+    expect(signedMoney('-510.00')).toBe('−R$ 510,00')
+    expect(signedMoney('55.00')).toBe('+R$ 55,00')
+    expect(signedMoney('0.00')).toBe('R$ 0,00')
+    expect(hasCostAdjustment(ADJUSTED_CYCLE)).toBe(true)
+    expect(hasCostAdjustment(CYCLE_CT0041)).toBe(false)
   })
 
   it('draws the arc the long way round only past half a turn', () => {

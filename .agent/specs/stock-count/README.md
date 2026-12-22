@@ -294,4 +294,4 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Stock-Count 42 — Ajuste de custo fora do CMV do ciclo](./completed/SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-22) | Parcela `cost_adjustments_value` no ciclo e no insumo; fora do consumo |
-| [Stock-Count 43 — "Ajuste de custo" no cartão e na tabela do CMV](./SPEC-43-FRONT-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) | Frontend | Backlog | Bloco na equação, legenda no anel e coluna na tabela, só com ajuste |
+| [Stock-Count 43 — "Ajuste de custo" no cartão e na tabela do CMV](./completed/SPEC-43-FRONT-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-22) | Bloco na equação, legenda no anel e coluna na tabela, só com ajuste |

@@ -10,29 +10,36 @@ import { formatMoney } from '@/shared/utils/decimal'
 
 import { usePhone } from '../composables/useScreen'
 import type { CycleDetail, CycleItem } from '../schemas/cmv.schema'
+import { hasCostAdjustment, signedMoney } from '../utils'
 
 const { cycle } = defineProps<{ cycle: CycleDetail }>()
 
 type Row = { id: string; item: CycleItem | null }
-const columns: TableColumn[] = [
+// Stock-Count 43: the column of the cost adjustment only when the cycle or an item has one (D1)
+const adjusted = computed(() => hasCostAdjustment(cycle) || cycle.items.some(hasCostAdjustment))
+const columns = computed<TableColumn[]>(() => [
   { key: 'item', label: 'Insumo', sticky: true },
   { key: 'opening', label: 'Saldo inicial', align: 'end' },
   { key: 'entries', label: 'Entradas', align: 'end' },
+  ...(adjusted.value ? [{ key: 'adjustment', label: 'Ajuste de custo', align: 'end' as const }] : []),
   { key: 'closing', label: 'Saldo final', align: 'end' },
   { key: 'cmv', label: 'CMV', align: 'end' },
-]
+])
 const rows = computed<Row[]>(() => [...cycle.items.map((item) => ({ id: item.item_id, item })), { id: 'totals', item: null }])
 
 // One card per item on a phone: with five columns the CMV, the one that matters, was behind the sideways
 // scroll (responsive review 2026-12-14). The totals row is the last card.
 const phone = usePhone()
-const BALANCES = [
+type BalanceKey = 'opening' | 'entries' | 'adjustment' | 'closing'
+const balances = computed<{ key: BalanceKey; label: string }[]>(() => [
   { key: 'opening', label: 'Saldo inicial' },
   { key: 'entries', label: 'Entradas' },
+  ...(adjusted.value ? [{ key: 'adjustment' as const, label: 'Ajuste de custo' }] : []),
   { key: 'closing', label: 'Saldo final' },
-] as const
-const balance = (row: Row, key: (typeof BALANCES)[number]['key']): string =>
-  formatMoney(row.item ? row.item[`${key}_value`] : cycle[`${key}_value`])
+])
+const adjustment = (row: Row): string => signedMoney((row.item ?? cycle).cost_adjustments_value)
+const balance = (row: Row, key: BalanceKey): string =>
+  key === 'adjustment' ? adjustment(row) : formatMoney(row.item ? row.item[`${key}_value`] : cycle[`${key}_value`])
 </script>
 
 <template>
@@ -61,8 +68,8 @@ const balance = (row: Row, key: (typeof BALANCES)[number]['key']): string =>
             <span v-else data-part="total-cmv" class="text-lg font-bold text-primary tabular-nums">{{ formatMoney(cycle.total) }}</span>
           </span>
         </div>
-        <dl class="grid grid-cols-3 gap-x-3 text-sm">
-          <div v-for="entry in BALANCES" :key="entry.key" class="flex min-w-0 flex-col gap-0.5">
+        <dl class="grid gap-x-3 text-sm" :class="adjusted ? 'grid-cols-2 gap-y-2 sm:grid-cols-4' : 'grid-cols-3'">
+          <div v-for="entry in balances" :key="entry.key" class="flex min-w-0 flex-col gap-0.5">
             <dt class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ entry.label }}</dt>
             <dd :data-part="`${row.item ? 'item' : 'total'}-${entry.key}`" :class="['tabular-nums', row.item ? 'text-text-body' : 'font-bold text-text']">{{ balance(row, entry.key) }}</dd>
           </div>
@@ -87,6 +94,9 @@ const balance = (row: Row, key: (typeof BALANCES)[number]['key']): string =>
     <template #cell-entries="{ row }">
       <span v-if="row.item" data-part="item-entries" class="tabular-nums">{{ formatMoney(row.item.entries_value) }}</span>
       <span v-else data-part="total-entries" class="font-bold text-text tabular-nums">{{ formatMoney(cycle.entries_value) }}</span>
+    </template>
+    <template #cell-adjustment="{ row }">
+      <span :data-part="row.item ? 'item-adjustment' : 'total-adjustment'" class="tabular-nums" :class="row.item ? 'text-text-body' : 'font-bold text-text'">{{ adjustment(row) }}</span>
     </template>
     <template #cell-closing="{ row }">
       <span v-if="row.item" data-part="item-closing" class="tabular-nums">{{ formatMoney(row.item.closing_value) }}</span>
