@@ -2,9 +2,9 @@
 Admin only, computed on read from the ledger.
 
 A cycle goes from one closing to the next, and only exists as a number when both closings are
-complete (146): for each item, `opening + entries - closing = CMV`, and the CMV is the sum of the
-lines that are not a purchase nor an initial balance. `build_cycles` is pure; the readers below it
-add the revisions (148) and the partial counts of each cycle.
+complete (146): for each item, `opening + entries + cost adjustments - closing = CMV`, and the CMV is
+the sum of the lines that are not a purchase, an initial balance nor a cost adjustment (Stock-Count
+42). `build_cycles` is pure; the readers below it add the revisions (148) and the partial counts of each cycle.
 """
 
 import uuid
@@ -59,6 +59,9 @@ _ZONE = ZoneInfo(DEFAULT_TIMEZONE)  # decision 9
 _SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
 # What enters the stock without being a consumption: never part of the CMV (planning §3)
 _ENTRIES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE})
+# What changes the stock value without anything leaving: a part of its own (Stock-Count 42; ADR-004)
+_COST_ADJUSTMENTS = frozenset({MovementType.COST_ADJUSTMENT})
+_NOT_PARTS = _ENTRIES | _COST_ADJUSTMENTS
 
 
 def stock_cmv_percent(total: Decimal, stock_value: Decimal) -> Decimal | None:
@@ -130,10 +133,11 @@ class ItemCycle:
     entries: Decimal  # C
     closing: Decimal  # S1
     parts: Parts
+    cost_adjustments: Decimal = _ZERO  # A: the cost adjustment lines of the cycle, signed (Stock-Count 42)
 
     @property
     def cmv(self) -> Decimal:
-        return self.opening + self.entries - self.closing
+        return self.opening + self.entries + self.cost_adjustments - self.closing
 
     @property
     def negative(self) -> bool:
@@ -173,6 +177,10 @@ class Cycle:
     def closing_value(self) -> Decimal:
         return self._sum("closing")
 
+    @property
+    def cost_adjustments_value(self) -> Decimal:
+        return self._sum("cost_adjustments")
+
 
 def _parts_of(movement_type: MovementType, value: Decimal, *, semi: bool) -> Parts:
     """One non-entry total as a part: `value` is the ledger value (signed), the part the R$ that left."""
@@ -200,9 +208,9 @@ def build_cycles(
     scope: Mapping[uuid.UUID, set[uuid.UUID]] | None = None,
 ) -> list[Cycle]:
     """Pure (no I/O): the cycles between consecutive closings. For each item, S at closing k is the
-    sum of segments 0..k; entries are the purchase and initial balance lines of the segment; the parts
-    are the other lines, with the signs of count decision 85. A cycle is closed when both closings
-    are complete. `totals` come from `get_cycle_ledger_totals(breaks=[closing.cut_at ...])`.
+    sum of segments 0..k; entries are the purchase and initial balance lines of the segment; cost
+    adjustments are a sum of their own (Stock-Count 42); the parts are the other lines, with the signs
+    of count decision 85. A cycle is closed when both closings are complete. `totals` come from `get_cycle_ledger_totals(breaks=[closing.cut_at ...])`.
     With `scope` ({closing: items}), the cycle k holds only the items its end closing required
     (decision 181, L5); the opening of those items still comes from the ledger. Without it, every
     item (the old behavior, kept for the property tests)."""
@@ -220,15 +228,20 @@ def build_cycles(
             opening = sum((row.value for s, rows in segments.items() if s < k for row in rows), _ZERO)
             lines = segments.get(k, [])
             entries = sum((row.value for row in lines if row.movement_type in _ENTRIES), _ZERO)
+            adjusted = sum((row.value for row in lines if row.movement_type in _COST_ADJUSTMENTS), _ZERO)
             movement = sum((row.value for row in lines), _ZERO)
             if not lines and opening == 0:
                 continue
             semi = kinds.get(item_id) == ItemKind.SEMI_PREPARED
             parts = sum(
-                (_parts_of(row.movement_type, row.value, semi=semi) for row in lines if row.movement_type not in _ENTRIES),
+                (
+                    _parts_of(row.movement_type, row.value, semi=semi)
+                    for row in lines
+                    if row.movement_type not in _NOT_PARTS
+                ),
                 Parts(),
             )
-            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts)
+            items[item_id] = ItemCycle(item_id, opening, entries, opening + movement, parts, adjusted)
         cycles.append(Cycle(closings[k - 1], closings[k], items))
     return cycles
 
@@ -395,12 +408,14 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
         ]
         revisions.sort(key=lambda revision: revision.at)
         revenue, percent = await _revenue(session, ctx, cycle)
-        stock_value = cycle.opening_value + cycle.entries_value
+        # The adjustments enter the stock of the cycle: percent and rings close with the closing (Stock-Count 42 D2)
+        stock_value = cycle.opening_value + cycle.entries_value + cycle.cost_adjustments_value
         outs.append(
             CycleOut(
                 start=_end(cycle.start), end=_end(cycle.end), total=cycle.total, parts=_parts_out(cycle.parts),
                 opening_value=cycle.opening_value, entries_value=cycle.entries_value, closing_value=cycle.closing_value,
-                stock_value=stock_value, stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
+                cost_adjustments_value=cycle.cost_adjustments_value, stock_value=stock_value,
+                stock_cmv_percent=stock_cmv_percent(cycle.total, stock_value),
                 composition=_composition_out(cycle.parts),
                 partial_counts=sum(1 for cut in partials if cycle.start.cut_at < cut <= cycle.end.cut_at),
                 revisions=revisions, revenue=revenue, cmv_percent=percent,
@@ -456,10 +471,12 @@ async def get_cycle(session: AsyncSession, ctx: SecurityContext, execution_id: u
             CycleItemOut(
                 item_id=item.item_id, name=built.names[item.item_id][0], unit=built.names[item.item_id][1],
                 kind=built.names[item.item_id][2], opening_value=item.opening, entries_value=item.entries,
-                closing_value=item.closing, cmv=item.cmv, parts=_parts_out(item.parts), negative=item.negative,
+                cost_adjustments_value=item.cost_adjustments, closing_value=item.closing, cmv=item.cmv,
+                parts=_parts_out(item.parts), negative=item.negative,
             )  # fmt: skip
             for item in cycle.items.values()
-            if item.item_id in built.names and (item.opening != 0 or item.closing != 0 or item.entries != 0 or item.parts != Parts())
+            if item.item_id in built.names
+            and any((item.opening, item.closing, item.entries, item.cost_adjustments, item.parts != Parts()))
         ),
         key=lambda item: item.name.lower(),
     )

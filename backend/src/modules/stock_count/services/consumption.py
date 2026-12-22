@@ -27,6 +27,8 @@ _DAYS_PLACES = Decimal("0.0001")
 _MIN_DAYS = Decimal(1)
 # What enters the stock: never a consumption (count decision 85)
 ENTRY_TYPES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE, MovementType.PRODUCTION_OUTPUT})
+# Neither entries nor consumption: a cost adjustment changes the value, nothing leaves (Stock-Count 42)
+_NOT_CONSUMED = ENTRY_TYPES | {MovementType.COST_ADJUSTMENT}
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,15 +46,15 @@ class ItemConsumption:
 
 
 def consumed_quantity(lines: Iterable[LedgerTotal], *, without_losses: bool = False) -> Decimal:
-    """Base quantity the ledger took out, entries left out; reversals carry the original type.
-    without_losses also leaves the waste lines out: the consumption the purchasing reads (Q1 C)."""
-    skipped = ENTRY_TYPES | {MovementType.WASTE} if without_losses else ENTRY_TYPES
+    """Base quantity the ledger took out, entries and cost adjustments left out; reversals carry the
+    original type. without_losses also leaves the waste lines out: the consumption the purchasing reads (Q1 C)."""
+    skipped = _NOT_CONSUMED | {MovementType.WASTE} if without_losses else _NOT_CONSUMED
     return -sum((total.quantity for total in lines if total.movement_type not in skipped), _ZERO)
 
 
 def consumed_value(lines: Iterable[LedgerTotal]) -> Decimal:
     """The same in R$ (the report shows both)."""
-    return -sum((total.value for total in lines if total.movement_type not in ENTRY_TYPES), _ZERO)
+    return -sum((total.value for total in lines if total.movement_type not in _NOT_CONSUMED), _ZERO)
 
 
 def window_days(start: datetime, end: datetime) -> Decimal:

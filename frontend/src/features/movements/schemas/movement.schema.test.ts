@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { movement, movementItem, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION } from '../fixtures'
+import { COST_ADJUSTMENT, movement, movementItem, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION } from '../fixtures'
 import { movementItemSchema, movementSchema, movementsSummarySchema } from './movement.schema'
 
 describe('movementSchema', () => {
@@ -14,6 +14,11 @@ describe('movementSchema', () => {
       is_reversible: false,
     })
     expect(movementSchema.safeParse(reversal).success).toBe(true)
+  })
+
+  it('accepts a cost adjustment', () => {
+    // Transactions 24 · case 1
+    expect(movementSchema.parse(COST_ADJUSTMENT)).toMatchObject({ movement_type: 'cost_adjustment', quantity: '0.000' })
   })
 
   it('accepts a line of a production order and a manual line without origin', () => {

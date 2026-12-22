@@ -286,3 +286,12 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `s
 | [Stock-Count 39 — Leitura pública do consumo por ciclo validado](./completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) | Backend | Concluída (2026-12-18) | `get_item_consumption` no `public.py`: consumo e dias por insumo nos últimos ciclos validados (parcial, estornado e "nunca contado" definidos); o "consumo real" do relatório passa a vir do mesmo cálculo |
 | [Stock-Count 40 — Barra de ações nas telas de contagem](./completed/SPEC-40-FRONT-ACTION-BAR-STOCK-COUNT.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` nos formulários, na avulsa, na conferência e na progressão |
 | [Stock-Count 41 — Próximo grupo na medição e "Categorias" vira "Grupos"](./completed/SPEC-41-FRONT-MEASURE-NEXT-GROUP-STOCK-COUNT.md) | Frontend | Concluída (2026-12-19) | "Próximo grupo" (primário) e "Voltar ao progresso" no fim da medição; seção "Grupos" na progressão |
+
+### Ajuste de custo no CMV (série do acordo da unidade e do custo)
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) (decisões 3 e 9), depois da [Inventory 60](../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Stock-Count 42 — Ajuste de custo fora do CMV do ciclo](./completed/SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) | Backend | Concluída (2026-12-22) | Parcela `cost_adjustments_value` no ciclo e no insumo; fora do consumo |
+| [Stock-Count 43 — "Ajuste de custo" no cartão e na tabela do CMV](./completed/SPEC-43-FRONT-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) | Frontend | Concluída (2026-12-22) | Bloco na equação, legenda no anel e coluna na tabela, só com ajuste |

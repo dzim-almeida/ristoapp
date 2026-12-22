@@ -2,6 +2,14 @@
 
 > Entradas anteriores a 2026-11-19: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-22 — Transactions 24: ajuste de custo no histórico (frontend)
+**Módulos afetados:** transactions (frontend). Usa a Inventory 60. Sem frame no Figma.
+### Adicionado
+- Tipo `cost_adjustment` no histórico de movimentações: selo "Ajuste de custo" (âmbar) e filtro "Ajuste de custo" (`?tipo=ajuste-custo` → `movement_type=cost_adjustment`), depois de "Estorno".
+- Na tabela, a linha do ajuste mostra "—" na quantidade, a diferença do valor com sinal (`-R$ 100,00`, `+R$ 55,00`) e "Novo custo R$ 40,00 / kg". Na gaveta, "Custo médio novo" e "Diferença no estoque", sem "Estornar".
+### Verificado
+- Vitest do `movements` (27 arquivos), `vue-tsc -p tsconfig.app.json` e lint.
+
 ## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
 Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
 

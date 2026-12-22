@@ -639,26 +639,41 @@ async def get_stock_snapshots(
 async def get_latest_markers(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[int, Decimal, Decimal | None]]:
-    """(entry_number, balance_after, average_cost_after) of the last ledger line of each item,
-    read in ONE statement so the three values belong to the same line. Items of the company
-    without lines map to (0, 0, None); ids of other companies are absent."""
+    """(entry_number, balance_after, average_cost_after) of each item, read in ONE statement. The
+    entry number is the one of the last line that is not a cost adjustment: adjusting the cost never
+    makes a count recount (Inventory 60 §6.4). Balance and average come from the last line of all,
+    so the average is the adjusted one. Items of the company without lines map to (0, 0, None); ids
+    of other companies are absent."""
     if not item_ids:
         return {}
     latest = (
-        select(StockMovement.entry_number, StockMovement.balance_after, StockMovement.average_cost_after)
+        select(StockMovement.balance_after, StockMovement.average_cost_after)
         .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
         .order_by(StockMovement.entry_number.desc())
         .limit(1)
         .lateral("latest_marker")
     )
+    entry = (
+        select(StockMovement.entry_number)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == InventoryItem.id,
+            StockMovement.movement_type != MovementType.COST_ADJUSTMENT,
+        )
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+        .lateral("latest_entry")
+    )
     stmt = (
-        select(InventoryItem.id, latest.c.entry_number, latest.c.balance_after, latest.c.average_cost_after)
+        select(InventoryItem.id, entry.c.entry_number, latest.c.balance_after, latest.c.average_cost_after)
+        .select_from(InventoryItem)
         .outerjoin(latest, true())
+        .outerjoin(entry, true())
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
     return {
-        item_id: (entry or 0, balance if balance is not None else Decimal(0), cost)
-        for item_id, entry, balance, cost in (await session.execute(stmt)).all()
+        item_id: (number or 0, balance if balance is not None else Decimal(0), cost)
+        for item_id, number, balance, cost in (await session.execute(stmt)).all()
     }
 
 
@@ -782,6 +797,7 @@ async def ledger_for_replay(
             StockMovement.total_value,
             StockMovement.reversal_of_id,
             exists().where(reversal.reversal_of_id == StockMovement.id),
+            StockMovement.unit_cost,  # the cost a cost adjustment sets (Inventory 60 §6.3)
         )
         .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
         .order_by(StockMovement.entry_number)
@@ -952,7 +968,8 @@ async def later_count_items(
 async def lines_after(
     session: AsyncSession, *, company_id: uuid.UUID, markers: dict[uuid.UUID, int]
 ) -> list[tuple[StockMovement, bool]]:
-    """(line, already reversed) of each item written after its marker, in ledger order."""
+    """(line, already reversed) of each item written after its marker, in ledger order. Cost
+    adjustments are left out: they move no quantity (Inventory 60 §6.4)."""
     if not markers:
         return []
     reversal = aliased(StockMovement)
@@ -961,7 +978,9 @@ async def lines_after(
     )
     stmt = (
         select(StockMovement, exists().where(reversal.reversal_of_id == StockMovement.id))
-        .where(StockMovement.company_id == company_id, newer)
+        .where(
+            StockMovement.company_id == company_id, newer, StockMovement.movement_type != MovementType.COST_ADJUSTMENT
+        )
         .order_by(StockMovement.entry_number)
     )
     return [(movement, reversed_) for movement, reversed_ in (await session.execute(stmt)).all()]

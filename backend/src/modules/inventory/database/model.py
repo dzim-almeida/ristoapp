@@ -252,6 +252,17 @@ class MovementType(StrEnum):
     COUNT_SURPLUS = "count_surplus"  # what a validated count puts back; always positive
     LABEL_USE = "label_use"  # a label read; always negative (Inventory 30)
     LABEL_RETURN = "label_return"  # a label or a leftover put back; always positive (Inventory 30)
+    COST_ADJUSTMENT = "cost_adjustment"  # a new average cost set by hand; quantity zero (Inventory 60)
+
+
+# What a cost adjustment line holds (Inventory 60 §6.1): the new cost per base unit and the difference
+# of the stock value, no quantity, a reason and no document
+COST_ADJUSTMENT_SHAPE = (
+    "movement_type <> 'cost_adjustment' OR ("
+    "quantity = 0 AND input_quantity = 0 AND total_value IS NOT NULL AND unit_cost IS NOT NULL"
+    " AND average_cost_after IS NOT NULL AND average_cost_after = unit_cost"
+    " AND reason IS NOT NULL AND origin IS NULL AND reversal_of_id IS NULL)"
+)
 
 
 class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
@@ -261,7 +272,9 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     __tablename__ = "stock_movements"
     __table_args__ = (
         CheckConstraint(f"movement_type IN ({_values(MovementType)})", name="movement_type_valid"),
-        CheckConstraint("quantity <> 0", name="quantity_not_zero"),
+        # A cost adjustment is the only line without quantity (Inventory 60 §6.1)
+        CheckConstraint("quantity <> 0 OR movement_type = 'cost_adjustment'", name="quantity_not_zero"),
+        CheckConstraint(COST_ADJUSTMENT_SHAPE, name="cost_adjustment_shape"),
         CheckConstraint("applied_factor > 0", name="applied_factor_positive"),
         CheckConstraint("(input_unit IS NULL) <> (package_id IS NULL)", name="unit_or_package"),
         CheckConstraint(

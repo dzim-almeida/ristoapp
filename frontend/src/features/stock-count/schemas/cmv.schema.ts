@@ -55,7 +55,9 @@ export const cycleSchema = z.object({
   opening_value: decimalTextSchema,
   entries_value: decimalTextSchema,
   closing_value: decimalTextSchema,
-  /** opening_value + entries_value: the stock of the cycle. */
+  /** cost_adjustment lines of the cycle (Inventory 60), signed: out of the CMV (Stock-Count 42). */
+  cost_adjustments_value: decimalTextSchema,
+  /** opening_value + entries_value + cost_adjustments_value: the stock of the cycle. */
   stock_value: decimalTextSchema,
   /** total / stock_value × 100, one place; null without stock in the cycle. */
   stock_cmv_percent: decimalTextSchema.nullable(),
@@ -92,8 +94,10 @@ export const cycleItemSchema = z.object({
   kind: z.string(),
   opening_value: decimalTextSchema,
   entries_value: decimalTextSchema,
+  /** Signed, out of the CMV (Stock-Count 42). */
+  cost_adjustments_value: decimalTextSchema,
   closing_value: decimalTextSchema,
-  /** opening + entries − closing. */
+  /** opening + entries + cost adjustments − closing. */
   cmv: decimalTextSchema,
   parts: cyclePartsSchema,
   /** CMV below zero: a surplus, shown as an alert and never blocking. */

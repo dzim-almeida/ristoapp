@@ -17,6 +17,7 @@ from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.history import HistoryEntryOut
 from src.modules.inventory.schemas.items import (
     BaseUnitChangeRequest,
+    CostAdjustmentRequest,
     CreateItemRequest,
     ItemCookOut,
     ItemListOut,
@@ -29,7 +30,7 @@ from src.modules.inventory.schemas.items import (
     UpdateItemRequest,
     UpdateItemStatusRequest,
 )
-from src.modules.inventory.services import history, items
+from src.modules.inventory.services import cost_adjustment, history, items
 from src.modules.inventory.services import imports as item_imports
 
 # Reads for every role (cooks without values in R$); writes for admins and stockists (decision 16)
@@ -220,3 +221,14 @@ async def change_base_unit(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[ItemOut]:
     return SuccessResponse(data=await items.change_base_unit(session, ctx, item_id, payload))
+
+
+@router.post("/items/{item_id}/cost-adjustment", response_model=SuccessResponse[ItemOut])
+async def adjust_item_cost(
+    item_id: uuid.UUID,
+    payload: CostAdjustmentRequest,
+    ctx: InventoryWriterContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[ItemOut]:
+    """Inventory 60: a new average cost by hand, with a reason; admins and stockists."""
+    return SuccessResponse(data=await cost_adjustment.adjust_cost(session, ctx, item_id, payload))

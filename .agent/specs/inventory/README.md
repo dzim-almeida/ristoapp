@@ -199,3 +199,12 @@ Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário 
 | [Inventory 58 — Fornecedores no cadastro do insumo (backend)](./completed/SPEC-58-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Backend | Concluída (2026-12-20) | `suppliers` no `POST /items`, atômico: insumo, embalagens, saldo e vínculos com preço em uma transação |
 | [Inventory 59 — Fornecedores no cadastro do insumo (frontend)](./completed/SPEC-59-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Frontend | Concluída (2026-12-20) | Seção "Fornecedores" no cadastro: busca de fornecedor ativo, preço opcional, até 20, erros por linha |
 | [Inventory 57 — Barra de ações em Novo insumo e Detalhe do insumo](./completed/SPEC-57-FRONT-ACTION-BAR-INVENTORY.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante nas duas telas; Importar e Trocar unidade ficam de fora |
+
+### Série da troca de unidade e do ajuste de custo (Inventory 60 a 63)
+
+Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e na [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md). O ajuste de custo (ordens 1 a 3 do acordo) está aprovado; a troca de unidade está em espera.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 60 — Ajuste manual do custo médio](./completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Concluída (2026-12-22) | Lançamento `cost_adjustment` e `POST /items/{id}/cost-adjustment` |
+| [Inventory 61 — "Ajustar custo médio" no detalhe do insumo (frontend)](./completed/SPEC-61-FRONT-COST-ADJUSTMENT-INVENTORY.md) | Frontend | Concluída (2026-12-22) | Ação no menu do detalhe e diálogo com custo novo, motivo e prévia do valor do estoque |

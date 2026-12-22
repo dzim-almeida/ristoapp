@@ -174,6 +174,7 @@ _LABELS = {
     MovementType.COUNT_SURPLUS: "Devolução pela contagem",
     MovementType.LABEL_USE: "Leitura de etiqueta",
     MovementType.LABEL_RETURN: "Devolução",
+    MovementType.COST_ADJUSTMENT: "Ajuste de custo",  # never in a lot: the map stays whole (Inventory 60)
 }
 
 

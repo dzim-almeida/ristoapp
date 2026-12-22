@@ -157,7 +157,7 @@ export const HISTORY_PAGE_SIZE = 10
 
 export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
-export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações só podem ser inativados.'
+export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações não podem ser excluídos nem trocar de unidade base.'
 export const PACKAGE_GONE_NOTICE = 'Este fardo não existe mais.'
 
 // --- counts and label reading (Inventory 32) -------------------------------------------------------
@@ -200,3 +200,13 @@ export const NEW_ITEM_SUPPLIERS_HINT =
 export const NEW_ITEM_SUPPLIERS_EMPTY = 'Nenhum fornecedor escolhido.'
 export const NEW_ITEM_PRICE_NEEDS_UNIT = 'Escolha a unidade do insumo para informar o preço.'
 export const NEW_ITEM_UNIT_CHANGED = 'A unidade mudou: informe os preços de novo.'
+
+// --- "Ajustar custo médio" (Inventory 61) ---------------------------------------------------
+/** The reason of a movement typed by hand (Inventory 60 §5). */
+export const COST_ADJUSTMENT_REASON_MIN = 3
+export const COST_ADJUSTMENT_REASON_MAX = 200
+export const COST_ADJUSTMENT_SAVE_ERROR = 'Não foi possível ajustar o custo. Tente novamente.'
+export const COST_ADJUSTMENT_NOTE =
+  'As saídas já lançadas não mudam. O ajuste fica no histórico de movimentações e não entra no CMV.'
+export const COST_ADJUSTMENT_NO_STOCK =
+  'Sem saldo: o custo novo vale para as fichas técnicas e a próxima entrada pondera a partir dele.'

@@ -201,7 +201,7 @@ describe('ItemDetailView', () => {
     expect(wrapper!.get('[data-part="item-summary"]').text()).not.toContain('Nível')
     expect(wrapper!.get('header').text()).toContain('Ideal')
     expect(wrapper!.get('input[name="name"]').attributes()).not.toHaveProperty('readonly')
-    expect(await openMenu()).toEqual(['Inativar insumo', 'Trocar unidade base', 'Excluir insumo'])
+    expect(await openMenu()).toEqual(['Ajustar custo médio', 'Inativar insumo', 'Trocar unidade base', 'Excluir insumo'])
   })
 
   it('explains why an item with movements can only be deactivated', async () => {
@@ -209,7 +209,7 @@ describe('ItemDetailView', () => {
     vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_newly_created: false })
     await mountView('admin')
 
-    expect(await openMenu()).toEqual(['Inativar insumo'])
+    expect(await openMenu()).toEqual(['Ajustar custo médio', 'Inativar insumo'])
     expect(text()).toContain(MOVEMENTS_ONLY_DEACTIVATE)
   })
 
@@ -565,6 +565,39 @@ describe('ItemDetailView', () => {
     expect(wrapper!.text()).toContain('Milho em conserva foi reativado.')
   })
 
+  it('Inventory 61 case 7: adjusting the cost is offered for an active item only', async () => {
+    await mountView('stockist')
+    expect(await openMenu()).toContain('Ajustar custo médio')
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_active: false })
+    await mountView('admin')
+    expect(await openMenu()).not.toContain('Ajustar custo médio')
+  })
+
+  it('Inventory 61 case 8: an adjustment shows the notice and the new cost', async () => {
+    const adjust = vi
+      .spyOn(inventoryService, 'adjustCost')
+      .mockResolvedValue({ ...ITEM, average_cost: '9.0000', stock_value: '108.00', is_newly_created: false })
+    await mountView('admin')
+
+    await chooseMenu('Ajustar custo médio')
+    await typeDecimal('unit_cost', '9')
+    const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Erro na nota de compra'
+    reason.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    expect(document.querySelector('[data-part="preview"]')?.textContent).toContain('R$ 129,00 → R$ 108,00')
+    bodyButton('Ajustar custo').click()
+    await flushPromises()
+
+    expect(adjust).toHaveBeenCalledWith(ITEM.id, { unit_cost: '9.0000', reason: 'Erro na nota de compra' })
+    expect(wrapper!.text()).toContain('Custo médio ajustado para R$ 9,00 / kg.')
+    expect(wrapper!.get('[data-part="item-summary"]').text()).toContain('R$ 108,00')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
   it('deletes after confirming and goes back to the overview with the notice', async () => {
     // case 33
     const remove = vi.spyOn(inventoryService, 'deleteItem').mockResolvedValue()
@@ -596,7 +629,7 @@ describe('ItemDetailView', () => {
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo já tem movimentações.')
     bodyButton('Cancelar').click()
     await flushPromises()
-    expect(await openMenu()).toEqual(['Inativar insumo'])
+    expect(await openMenu()).toEqual(['Ajustar custo médio', 'Inativar insumo'])
     expect(text()).toContain(MOVEMENTS_ONLY_DEACTIVATE)
   })
 

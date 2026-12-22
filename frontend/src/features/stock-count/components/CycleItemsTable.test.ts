@@ -4,7 +4,8 @@ import { h } from 'vue'
 
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { CYCLE_DETAIL } from '../test-support/fixtures'
+import { ADJUSTED_CYCLE_DETAIL, CYCLE_DETAIL } from '../test-support/fixtures'
+import type { CycleDetail } from '../schemas/cmv.schema'
 import { mockScreenWidth } from '../test-support/test-screen'
 import CycleItemsTable from './CycleItemsTable.vue'
 
@@ -17,12 +18,31 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function mountTable() {
-  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(CycleItemsTable, { cycle: CYCLE_DETAIL })) }, { attachTo: document.body })
+async function mountTable(cycle: CycleDetail = CYCLE_DETAIL) {
+  wrapper = mount({ render: () => h(BaseTooltipProvider, () => h(CycleItemsTable, { cycle })) }, { attachTo: document.body })
   await flushPromises()
 }
 
 describe('CycleItemsTable', () => {
+  it('Stock-Count 43 case 5: the column "Ajuste de custo" only with an adjustment', async () => {
+    mockScreenWidth(1280)
+    await mountTable(ADJUSTED_CYCLE_DETAIL)
+    const headers = wrapper!.findAll('thead th').map((node) => node.text())
+    expect(headers).toEqual(['Insumo', 'Saldo inicial', 'Entradas', 'Ajuste de custo', 'Saldo final', 'CMV'])
+    expect(wrapper!.findAll('[data-part="item-adjustment"]').map((node) => node.text())).toEqual(['R$ 500,00', 'R$ 10,00'])
+    expect(wrapper!.get('[data-part="total-adjustment"]').text()).toBe('R$ 510,00')
+    wrapper!.unmount()
+
+    await mountTable()
+    expect(wrapper!.findAll('thead th').map((node) => node.text())).not.toContain('Ajuste de custo')
+    wrapper!.unmount()
+
+    mockScreenWidth(390)
+    await mountTable(ADJUSTED_CYCLE_DETAIL)
+    expect(wrapper!.findAll('[data-part="card"]')[0]!.get('[data-part="item-adjustment"]').text()).toBe('R$ 500,00')
+  })
+
+
   it('is a table on the desktop, the items and the totals row', async () => {
     // Responsive review 2026-12-14
     mockScreenWidth(1280)

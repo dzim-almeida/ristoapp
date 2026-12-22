@@ -17,6 +17,7 @@ import {
   BaseSkeleton,
 } from '@/shared/components'
 
+import CostAdjustmentDialog from '../components/CostAdjustmentDialog.vue'
 import ItemActionsButton from '../components/ItemActionsButton.vue'
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
@@ -31,6 +32,7 @@ import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { categoryLabel } from '../utils'
 import { useCookItem } from '../composables/useCookItem'
+import { useCostAdjustment } from '../composables/useCostAdjustment'
 import { useItem } from '../composables/useItem'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useItemHistory } from '../composables/useItemHistory'
@@ -213,9 +215,13 @@ async function handleOutcome(outcome: LifecycleOutcome): Promise<void> {
   say(outcome.notice, outcome.tone)
 }
 
-async function onAction(action: 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
+async function onAction(action: 'adjust-cost' | 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
   const current = item.value
   if (!current) return
+  if (action === 'adjust-cost') {
+    costDialogOpen.value = true
+    return
+  }
   if (action === 'reactivate') await handleOutcome(await lifecycle.reactivate(current))
   else lifecycle.request(action, current)
 }
@@ -229,6 +235,14 @@ const lifecycleOpen = computed({
 
 async function confirmLifecycle(): Promise<void> {
   await handleOutcome(await lifecycle.confirm())
+}
+
+// --- average cost adjustment (Inventory 61) ------------------------------------------------
+const costAdjustment = useCostAdjustment()
+const costDialogOpen = ref(false)
+
+function onCostAdjusted(outcome: { notice: string; tone: 'success' | 'danger' } | null): void {
+  if (outcome) say(outcome.notice, outcome.tone)
 }
 
 // --- packages (§9.5) -----------------------------------------------------------------------
@@ -456,6 +470,15 @@ const supportLine = computed(() => {
           @retry="historyQuery.refetch()"
         />
       </BaseCard>
+
+      <CostAdjustmentDialog
+        v-if="canEdit && !isSemiPrepared"
+        v-model:open="costDialogOpen"
+        :item="item"
+        :submit="(body) => costAdjustment.submit(item!, body)"
+        :busy="costAdjustment.busy.value"
+        @done="onCostAdjusted"
+      />
 
       <PackageFormDialog
         v-if="canEdit"

@@ -1,6 +1,31 @@
 # Inventory — Histórico de alterações
 
-> Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+> Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
+
+## 2026-12-22 — Inventory 61: "Ajustar custo médio" no detalhe do insumo (frontend)
+**Módulos afetados:** inventory (frontend). Usa a Inventory 60. Sem frame no Figma.
+### Adicionado
+- "Ajustar custo médio" no menu "Ações" do detalhe do insumo comprado e ativo (admin e estoquista).
+- Diálogo com o custo atual, o custo novo por unidade de exibição (4 casas), o motivo (3 a 200 caracteres, com contador), a prévia "Valor do estoque: R$ X → R$ Y" (ou o texto de sem saldo) e a nota de que as saídas lançadas não mudam e o ajuste não entra no CMV.
+- Depois de salvar, o insumo da resposta vai para o cache, o histórico de movimentações é relido e aparece "Custo médio ajustado para R$ 40,00 / kg.". Custo igual ao atual fecha com "O custo médio já era esse." sem chamar a API.
+### Alterado
+- Rodapé do menu dos insumos com movimentação: "Insumos com movimentações não podem ser excluídos nem trocar de unidade base."
+### Verificado
+- Vitest do `inventory` (56 arquivos), `vue-tsc -p tsconfig.app.json` e lint.
+
+## 2026-12-22 — Inventory 60: ajuste manual do custo médio (backend)
+**Módulos afetados:** inventory (backend, migração `e3a91c5d7b20`), transactions (estorno e histórico), stock-count (marcador da contagem aberta). Acordo da unidade e do custo, decisões 3 a 10; ADR-004.
+### Adicionado
+- Tipo `cost_adjustment` no livro-razão: quantidade zero, valor igual à diferença do valor do estoque, custo novo em `unit_cost` e `average_cost_after`, motivo obrigatório e sem documento (`CHECK` `cost_adjustment_shape`; `quantity_not_zero` aceita o tipo).
+- `POST /api/v1/inventory/items/{item_id}/cost-adjustment` (admin e estoquista): custo novo por unidade de exibição (`UnitPrice`) e motivo de 3 a 200 caracteres. Responde o insumo atualizado; custo igual ao atual não grava. Recusa inativo (`ITEM_INACTIVE`), produzido (`SEMI_PREPARED_MANAGED_BY_RECIPE`) e insumo de outra empresa (`ITEM_NOT_FOUND`). Sem saldo, grava linha de valor zero e o insumo ganha o custo; ele deixa de ser "recém-criado".
+- `GET /movements` devolve e filtra o tipo: custo por unidade de exibição, diferença no valor, `is_reversible: false`.
+### Alterado
+- `replay_average` (estornos): o ajuste fixa a média e o que veio antes deixa de pesar; sem saldo, vale o custo do ajuste quando ele veio depois da última entrada com custo.
+- Marcador da contagem (`get_latest_markers`): o número é o da última linha que não é ajuste; saldo e média seguem a última linha. `get_lines_since` deixa o ajuste de fora: ajustar o custo não força recontagem, e a baixa usa o custo ajustado.
+### Decisões
+- Estornar uma compra anterior ao ajuste mantém o custo ajustado (spec, caso 9), mas o estorno tira a compra pelo custo dela: nesse caso o livro deixa de somar o valor do estoque. Pendência aberta para o usuário (ver o `SUMMARY.md`).
+### Verificado
+- Suíte do backend inteira (`TEST_DB=local`), `alembic upgrade head` e `alembic check` no Postgres local. `downgrade` não rodado (pede confirmação, `AGENT.md` §6.2).
 
 ## 2026-12-20 — Inventory 59: fornecedores no cadastro do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Usa a Inventory 58.
@@ -69,122 +94,4 @@
 - `StockItemInfo.max_stock` (unidade-base).
 ### Verificado
 - 15 testes novos (casos 01 a 15) e a suíte do backend.
-
-## 2026-12-18 — Inventory 54: texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE` (Compra e Pedido)
-**Módulos afetados:** inventory (backend, só texto).
-### Alterado
-- Mensagem passa a "Entradas de compras só podem ser estornadas pela compra, em Compras." (vocabulário Compra e Pedido, Revisão 2 da Inventory 54). Código, status e regra iguais.
-
-## 2026-12-18 — Purchasing 01: botão "Fornecedores" na Visão Geral de Estoque (frontend)
-**Módulos afetados:** inventory (frontend); purchasing. Sem mudança de API.
-### Adicionado
-- Botão "Fornecedores" (admin e estoquista) depois de "Grupos" na Visão Geral; `createInventoryRoutes(extraChildren)` pendura as rotas de fornecedores sob `estoque`.
-
-## 2026-12-18 — Inventory 54: fornecedor na Entrada, origem `purchasing` e contrato de compras (backend)
-**Módulos afetados:** inventory (backend); transactions (a Entrada e o estorno); purchasing (contrato para a Onda 2).
-### Adicionado
-- `stock_movements.supplier_id` (opcional, só em `purchase`, FK composta com `suppliers`), origem `purchasing` (`CHECK origin_valid` recriado) e os `CHECK` `supplier_only_on_purchase` e `purchasing_origin_types`, na migração `d301118bfa41`.
-- `supplier_id` no corpo da Entrada (`POST /movements`): só fornecedor ativo e vinculado ao insumo (`404 SUPPLIER_NOT_FOUND`, `409 SUPPLIER_INACTIVE`, `422 SUPPLIER_NOT_LINKED`, sempre com `field=supplier_id`); a Entrada atualiza o preço do vínculo pelo custo unitário, com histórico, na mesma transação e com o insumo travado. `MovementOut.supplier` (`{id, name}` ou `null`).
-- Estorno de Entrada que definiu o preço devolve o preço anterior (`price_source = reversal`); a rota de estorno recusa linha de origem `purchasing` com `409 PURCHASE_MOVEMENT_NOT_REVERSIBLE`.
-- `public.py`: `PurchaseRequest`, `PostedPurchase`, `ReversedPurchase`, `post_purchase_entry` e `reverse_purchase_entry` (sem `commit`), em `services/purchase_ledger.py`.
-### Alterado
-- `stage_movement` aceita `reference` (a Entrada do recebimento) e `reverse_movement` foi dividido em `stage_reversal` (mesmo comportamento). O card de estornos conta o estorno de compras por linha (decisão 17).
-### Decisões
-- A importação de movimentações por planilha segue sem fornecedor (D9). A linha de estorno não leva fornecedor (D2).
-
-## 2026-12-18 — Inventory 53: vínculo insumo × fornecedor, preço e histórico (backend)
-**Módulos afetados:** inventory (backend); purchasing (série de Compras, Onda 1).
-### Adicionado
-- Tabelas `supplier_items` (vínculo e preço atual, por unidade-base) e `supplier_price_history` (histórico só de inserção, pelo par fornecedor × insumo) e `uq_inventory_items_company_id` em `inventory_items` (alvo das FKs compostas que impedem vínculo entre empresas), na migração `5f6c02bbb7de`.
-- Rotas do vínculo: `GET`, `POST` em `/suppliers/{id}/items`, `PATCH` e `DELETE` em `/suppliers/{id}/items/{item_id}`, `GET /items/{id}/suppliers` e `GET /suppliers/{id}/item-options` (busca para vincular, até 20, com `is_linked` e `at_supplier_limit`).
-- Bloco `items` (`link`, `set_price`, `unlink`, até 100 operações) na gravação única `PATCH /suppliers/{id}`, avaliado contra a situação final do fornecedor, com `field = items.{bloco}.{i}.item_id`.
-- `lock_items` (trava em lote por `id`), `apply_price` (único ponto que muda preço) e `supplier_bridge.clear_item_prices`.
-### Alterado
-- `item_count` do fornecedor passou a contar os vínculos. A troca de unidade base do insumo limpa os preços dos vínculos (`price_source = base_unit_change`, com histórico).
-### Decisões
-- Ordem de travas insumo → fornecedor → vínculo em toda escrita de preço (evita impasse com a Entrada, Inventory 54).
-
-## 2026-12-18 — Inventory 52: fornecedores e vendedores (backend)
-**Módulos afetados:** inventory (backend); purchasing (a spec pertence à série de Compras, Onda 1).
-### Adicionado
-- Tabelas `suppliers` e `supplier_vendors` (migração `285bc109e4a9`): nome único por empresa pela forma normalizada, FK composta `(company_id, supplier_id)`, índice parcial `uq_supplier_vendors_primary` (um principal por fornecedor) e `CHECK` do telefone (só dígitos, 10 ou 11).
-- Rotas `GET/POST /api/v1/inventory/suppliers`, `GET` e `PATCH /suppliers/{supplier_id}` (admin e estoquista; cozinheiro `403`). O `PATCH` é a gravação única do Editar: `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como lista completa (com `id` atualiza, sem `id` cria, ausente remove), tudo ou nada.
-- Lista com busca por fornecedor ou vendedor (sem acento, nunca por telefone), filtro de situação, vendedor principal e contagens (`item_count` sempre `0` até a Inventory 53).
-- Fachada `services/supplier_bridge.py` (vazia) e teste de arquitetura que impede o resto do `inventory` de importar arquivos de fornecedor.
-### Decisões
-- `suppliers.updated_at` é gravado com `clock_timestamp()` quando algo muda (não `now()`): duas gravações na mesma transação precisam diferir.
-
-## 2026-12-14 — Inventory 51: opção "conta no CMV" nas telas de grupos (frontend)
-**Módulos afetados:** inventory (frontend). Sem mudança de API.
-### Adicionado
-- Lista de grupos: coluna "CMV" (selo "Conta no CMV" / "Fora do CMV"; no celular o selo vai abaixo do nome) e filtro "CMV" (Todos, Conta no CMV, Fora do CMV) guardado na URL (`?cmv=sim|nao`); mudar o filtro volta à página 1.
-- Detalhe do grupo: selo ao lado do nome, linha de ajuda sobre o que a opção muda e, para o admin (também no grupo Produção), "Tirar do CMV" (com confirmação) e "Incluir no CMV" (direto). Avisos "{grupo} saiu do CMV." e "{grupo} agora conta no CMV.".
-- `useGroupCmv`, `inventoryService.setGroupCmv` (`PATCH /inventory/groups/{id}/cmv`) e `CmvBadge`.
-### Alterado
-- `groupSchema` exige `counts_in_cmv`; `GroupFilters` ganha `cmv`. O estado vazio da lista passou a "Limpar filtros".
-
-## 2026-12-13 — Inventory 50: opção "conta no CMV" no grupo de insumo (backend)
-**Módulos afetados:** inventory (backend), com leituras novas para o stock-count. Migração `457aa0bc89c4`.
-### Adicionado
-- `inventory_groups.counts_in_cmv` (padrão `true`: todos os grupos, os de hoje e os novos, o Produção incluído, começam marcados).
-- `PATCH /api/v1/inventory/groups/{id}/cmv` (admin; corpo `{"counts_in_cmv": bool}` estrito): vale também para o grupo de sistema Produção (renomear e excluir seguem `GROUP_SYSTEM_LOCKED`); o mesmo valor não muda nada nem grava auditoria; a mudança grava auditoria `update` com `{"counts_in_cmv": {"from", "to"}}`.
-- `counts_in_cmv` em `GroupOut` e `GroupDetailOut`; filtro `counts_in_cmv` (`true`/`false`) em `GET /groups`.
-- `public.py`: `list_cmv_countable_item_ids` (ativos e inativos com saldo dos grupos marcados, na ordem de categoria e nome) e `has_cmv_group`.
-### Alterado
-- `list_countable_item_ids` do repositório ganha `cmv_only` (padrão `False`, sem mudança de comportamento).
-- Teste da Inventory 46 (caso 14) inclui o campo novo no conjunto exato do `GroupOut`.
-
-## 2026-12-13 — Grupos: navegação, "Visualizar" e Visão Geral sem seletor de tipo (frontend)
-**Módulos afetados:** inventory (frontend). Sem mudança de API.
-### Alterado
-- Grupos: "Voltar para Estoque" vai sempre à Visão Geral, também quando a tela foi aberta pelo detalhe de um grupo.
-- Menu de ações do grupo ganha "Visualizar" (abre o detalhe, como o clique no nome).
-- Visão Geral sem o seletor "Todos / Comprados / Produzidos": `?tipo=` deixa de filtrar, e cards, lista e resumo não enviam `kind`. Saem também "Ver lotes" e a nota de lotes da Visão Geral (os lotes seguem em Produções e no detalhe do insumo), e a tabela perde a mensagem "Nenhum insumo produzido".
-- Explicações de exclusão de grupo e de categoria em uso ("Ver insumos") levam à Visão Geral sem o recorte de grupo.
-- "Módulo de suprimentos" sai do cabeçalho da Visão Geral, dos Grupos, do detalhe do grupo, do detalhe do insumo e de Movimentações.
-### Mantido
-- O filtro de grupos segue na barra da tabela da Visão Geral (`?grupo=`, `group_id` na lista e nos cards, selo "Filtrado"). Uma remoção feita antes nesta data foi desfeita a pedido do usuário.
-### Removido
-- `InventoryKindSelector` e `ITEM_KIND_OPTIONS`, sem uso depois da saída do seletor de tipo. Sem testes novos.
-
-## 2026-12-12 — Inventory 49: grupo no insumo, filtro e importação (frontend)
-**Módulos afetados:** inventory (frontend)
-### Adicionado
-- Filtro de grupos na Visão Geral (múltipla escolha com contagens, `?grupo=` repetido na URL, some em "Produzidos"); os cards seguem o recorte (`group_id` repetido) com o selo "Filtrado" e a borda; a categoria do filtro depende dos grupos, com as opções sob o nome do grupo; coluna "Grupo" (cozinheiro: Nome, Unidade, Grupo e Categoria).
-- Cadastro e edição com Grupo obrigatório e Categoria opcional (só as vinculadas ao grupo): um grupo único é escolhido sozinho, trocar o grupo limpa a categoria que não pertence, "Sem categoria" limpa a escolha e sem grupo na empresa o formulário abre bloqueado com o caminho para Grupos; o produzido mostra os dois campos travados. Erros `CATEGORY_NOT_IN_GROUP` e `GROUP_NOT_FOUND` no campo certo, recarregando as opções.
-- Histórico com "Grupo: A → B" e "Categoria: X → sem categoria"; detalhe, cozinheiro e aparelho com `group` e `category` nulo.
-- Importação com a coluna "Grupo" (obrigatória) e "Categoria" (opcional), prévia com grupo e categoria, textos de erro da API e "Abrir Grupos" para o administrador.
-- Stories (`InventoryView` com grupos, `AddItemView`, `ImportItemsView`, `GroupFilterSelect`).
-### Removido
-- "Criar categoria" e "Reativar categoria" da importação; "Nova categoria" e "Usar categorias sugeridas" do cadastro (`CategoryField`, `useSuggestedCategories`, modo sugestão do `CategoryFormDialog`).
-
-## 2026-12-12 — Inventory 48: telas de grupos de insumos (frontend)
-**Módulos afetados:** inventory (frontend)
-### Adicionado
-- `/estoque/grupos` (lista: busca, contador `N de 10 grupos`, "Sistema" com cadeado, criar, renomear e excluir com explicação do `409`) e `/estoque/grupos/:groupId` (categorias vinculadas: criar e vincular existente, inclusive inativa, renomear, reativar, inativar e tirar do grupo), em rotas aninhadas para o breadcrumb "Início › Estoque › Grupos › Grupo". Grupo de sistema (Produção) só leitura; estoquista e cozinheiro só leem.
-- Atalhos "Ver insumos" levam à Visão Geral com `?grupo=` e `?categoria=` (lidos na Inventory 49).
-### Alterado
-- O botão "Categorias" da Visão Geral virou "Grupos" para os três papéis; o link "Reativar categoria" da importação aponta para Grupos.
-### Removido
-- A tela `/estoque/categorias` (sem redirecionamento) e seus composables, tabela, menu e filtros; `CategoryFormDialog` e `useSaveCategory` seguem em uso no detalhe do grupo.
-
-## 2026-12-12 — Tech-spec 20 no contrato do estoque: categoria do insumo produzido
-**Módulos afetados:** inventory (backend), tech-spec
-### Alterado
-- `SemiPreparedRequest.category_name` e `set_semi_prepared_category` no `public.py`: o insumo produzido usa e acompanha a categoria da sua sub-receita, no grupo de sistema Produção; a categoria antiga sai do grupo quando nenhum insumo dele a usa. Sai `SEMI_PREPARED_CATEGORY_NAME`.
-- Revisão de dados `ca51f522588d`: os produzidos ainda em "Semi-preparados" passam à categoria da ficha; "Semi-preparados" vazia é excluída.
-
-## 2026-12-12 — Inventory 47: grupo obrigatório no insumo e categoria opcional (backend)
-**Módulos afetados:** inventory (backend), sales (uma linha, D9)
-### Adicionado
-- `inventory_items.group_id` obrigatório e `category_id` opcional (migração `e613dfa46e9b`, que antes preenche o grupo dos insumos que ficaram sem ele; o `downgrade` recria a categoria a partir do grupo).
-- `group_id` no cadastro (obrigatório) e na edição; a categoria só vale se estiver vinculada ao grupo (`422 CATEGORY_NOT_IN_GROUP`; vínculo lido `FOR SHARE`); `category_id: null` limpa a categoria.
-- `group_id` repetido (até 100) em `GET /items` e `GET /items/summary`; os cards seguem o recorte, e `active_categories` conta as categorias ativas vinculadas aos grupos.
-- `group` (`id`, `name`, `is_system`) em `ItemOut`, `ItemListOut` e `ItemCookOut`; `category` pode ser `null`.
-- O insumo produzido novo vai para o grupo de sistema **Produção**, criado sob demanda (acima do limite de 10), com "Semi-preparados" vinculada; grupo e categoria do produzido ficam travados para edição direta.
-### Alterado
-- Leituras com junção externa com a categoria: lista, contagem, livro-razão, lotes e etiquetas não perdem o insumo sem categoria; `category_name` e o `category` do contrato público usam o nome do grupo quando falta a categoria. As opções de vendas fazem o mesmo.
-- Importação de insumos: coluna "Grupo" obrigatória e "Categoria" opcional, presa ao grupo; a importação não cria nem reativa categoria (sai `category_action`, entra `original_group`).
-- A trava do grupo nas escritas da Inventory 46 passa a `FOR NO KEY UPDATE` (corrige um deadlock entre desvincular e cadastrar insumo).
-- Scripts de seed criam o grupo "Geral" com as categorias vinculadas.
 

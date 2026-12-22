@@ -45,6 +45,7 @@ class ReplayLine:
     total_value: Decimal | None
     reversal_of_id: uuid.UUID | None
     is_reversed: bool
+    unit_cost: Decimal | None = None  # per base unit; a cost adjustment sets the average to it (Inventory 60)
 
 
 def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID | Set[uuid.UUID]) -> Decimal | None:
@@ -54,16 +55,23 @@ def replay_average(lines: Sequence[ReplayLine], *, skip: uuid.UUID | Set[uuid.UU
 
     `lines` come in ledger order (entry_number). Reversal lines and every line already
     reversed are left out too: a pair original + reversal is the same as neither. Outgoing
-    lines between the original and the reversal keep the cost recorded then (accepted, D5)."""
+    lines between the original and the reversal keep the cost recorded then (accepted, D5).
+
+    A cost adjustment sets the average (Inventory 60 §6.3): what came before no longer weighs. With no
+    stock left, the average is None, unless an adjustment set it after the last entry with cost (the
+    cost an adjustment gives an item without stock, decision 7)."""
     skipped = {skip} if isinstance(skip, uuid.UUID) else skip
-    balance, average = Decimal(0), None
+    balance, average, adjusted = Decimal(0), None, False
     for line in lines:
         if line.id in skipped or line.is_reversed or line.movement_type == MovementType.REVERSAL:
             continue
+        if line.movement_type == MovementType.COST_ADJUSTMENT:
+            average, adjusted = line.unit_cost, True  # the person set it: what came before no longer weighs
+            continue
         if line.quantity > 0 and line.total_value is not None:  # entry with cost
-            average = moving_average_after(balance, average, line.quantity, line.total_value)
+            average, adjusted = moving_average_after(balance, average, line.quantity, line.total_value), False
         balance += line.quantity
-    return average if balance > 0 else None
+    return average if balance > 0 or adjusted else None
 
 
 def stock_value(balance: Decimal, cost: Decimal | None) -> Decimal:

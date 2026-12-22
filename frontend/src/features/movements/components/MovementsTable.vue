@@ -10,10 +10,11 @@ import {
 
 import type { Movement } from "../types";
 import {
-  formatAbsoluteMoney,
   formatDateTime,
-  formatSignedQuantity,
   formatUnitCost,
+  isCostAdjustment,
+  movementQuantityText,
+  movementValueText,
 } from "../utils";
 import MovementActionsMenu from "./MovementActionsMenu.vue";
 import MovementReference from "./MovementReference.vue";
@@ -115,9 +116,9 @@ const lotText = (movement: Movement): string | null => {
         <span
           data-part="quantity"
           class="font-semibold whitespace-nowrap tabular-nums"
-          :class="isOutgoing(row) ? 'text-danger-text' : 'text-success-text'"
+          :class="isCostAdjustment(row) ? 'text-text-muted' : isOutgoing(row) ? 'text-danger-text' : 'text-success-text'"
         >
-          {{ formatSignedQuantity(row.quantity, row.quantity_unit) }}
+          {{ movementQuantityText(row) }}
         </span>
       </template>
       <template #cell-value="{ row }">
@@ -126,14 +127,14 @@ const lotText = (movement: Movement): string | null => {
             data-part="value"
             class="font-semibold whitespace-nowrap text-text tabular-nums"
           >
-            {{ formatAbsoluteMoney(row.total_value) }}
+            {{ movementValueText(row) }}
           </span>
           <span
             v-if="row.unit_cost !== null"
             data-part="unit-cost"
             class="text-xs whitespace-nowrap text-text-muted"
           >
-            {{ formatUnitCost(row.unit_cost, row.quantity_unit) }}
+            <template v-if="isCostAdjustment(row)">Novo custo </template>{{ formatUnitCost(row.unit_cost, row.quantity_unit) }}
           </span>
         </span>
       </template>

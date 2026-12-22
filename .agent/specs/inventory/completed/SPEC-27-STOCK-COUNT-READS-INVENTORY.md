@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-11-25) — implementação:** (1) `get_stock_markers` **não** pesquisa os insumos antes (o §6.2 dizia "pesquisam primeiro os insumos da empresa"): a própria consulta de `get_latest_markers` parte de `inventory_items` filtrado pela empresa e pelos ids, então decide quem é ausente e lê os três valores numa instrução só, como pedem o D2 e o caso 06. `get_item_packages` mantém a pesquisa prévia (precisa do `[]` dos insumos sem fardo). (2) Nos casos 01 e 03, a entrada e a saída são linhas `stock_adjustment` (positiva e negativa) inseridas pela fixture `add_movement`; o que o caso prova é o `entry_number` maior com o mesmo saldo. (3) Nenhum teste existente monta `StockItemInfo` à mão (conferido com `grep`), então nenhum precisou de `sku=None`.
 
+> **Revisão 2 (2026-12-22) — Ajuste de custo (Inventory 60 §6.4):** o `entry_number` do marcador passa a ser o da última linha que **não** é `cost_adjustment`; saldo e custo médio seguem vindo da última linha de todas, na mesma instrução. `get_lines_since` deixa de fora as linhas `cost_adjustment`. Assim, ajustar o custo não força recontagem numa contagem aberta, e a baixa usa o custo ajustado.
+
 ---
 
 ## 1. Objetivo
