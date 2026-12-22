@@ -98,9 +98,44 @@ describe('CostAdjustmentDialog', () => {
     await typeReason('  Erro na nota  ')
     button('Ajustar custo').click()
     await flushPromises()
-    expect(submit).toHaveBeenCalledWith({ unit_cost: '40.0000', reason: 'Erro na nota' })
+    expect(submit).toHaveBeenCalledWith({ unit_cost: '40.0000', unit: 'kg', reason: 'Erro na nota' })
     expect(done).toHaveBeenCalledWith({ notice: 'Custo médio ajustado para R$ 40,00 / kg.', tone: 'success' })
     expect(open.value).toBe(false)
+  })
+
+  it('an item kept in g starts per kg: the preview converts and the unit goes in the body', async () => {
+    const submit = vi.fn().mockResolvedValue({ outcome: null })
+    setup(submit, { unit: 'g', stock: '10000.000', average_cost: '0.0500' })
+    await flushPromises()
+    expect(dialog().textContent).toContain('Unidade de referência')
+    expect(dialog().querySelector('[role="combobox"]')?.textContent).toContain('Quilograma (kg)')
+    expect(part('current-cost')?.textContent).toContain('R$ 50,00 / kg')
+    await typeCost('10,85')
+    expect(part('preview')?.textContent).toContain('R$ 500,00 → R$ 108,50')
+    await typeReason('Erro na nota')
+    button('Ajustar custo').click()
+    await flushPromises()
+    expect(submit).toHaveBeenCalledWith({ unit_cost: '10.8500', unit: 'kg', reason: 'Erro na nota' })
+  })
+
+  it('changing the reference unit keeps the typed cost and changes what it is per', async () => {
+    const submit = vi.fn().mockResolvedValue({ outcome: null })
+    setup(submit)
+    await flushPromises()
+    await typeCost('0,04')
+    const trigger = dialog().querySelector<HTMLElement>('[role="combobox"]')!
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    const grams = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes('Grama (g)'))!
+    grams.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+    expect(dialog().textContent).toContain('Custo médio novo por g')
+    expect(part('current-cost')?.textContent).toContain('R$ 0,05 / g')
+    expect(part('preview')?.textContent).toContain('R$ 500,00 → R$ 400,00')
+    await typeReason('Erro na nota')
+    button('Ajustar custo').click()
+    await flushPromises()
+    expect(submit).toHaveBeenCalledWith({ unit_cost: '0.0400', unit: 'g', reason: 'Erro na nota' })
   })
 
   it('local errors stay in the fields, without calling the API', async () => {

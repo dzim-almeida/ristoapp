@@ -253,11 +253,12 @@ AdjustmentReason = Annotated[
 
 
 class CostAdjustmentRequest(BaseModel):
-    """New average cost, per display unit of the item (Inventory 60)."""
+    """New average cost per `unit`; without it, per display unit of the item (Inventory 60)."""
 
     model_config = ConfigDict(extra="forbid")
 
     unit_cost: UnitPrice
+    unit: Unit | None = None
     reason: AdjustmentReason
 
 

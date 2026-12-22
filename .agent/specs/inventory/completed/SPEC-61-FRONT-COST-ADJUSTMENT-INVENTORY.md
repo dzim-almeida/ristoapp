@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-22) — implementação:** (1) O custo atual aparece na mesma unidade do campo (`R$ 50,00 / kg`; num insumo em `g`, por `g`), para a pessoa comparar o que digita com o que está lá; o aviso depois de salvar usa o formato do resto da tela (`formatUnitCost`). (2) A prévia usa o `stock_value` do insumo como "antes" (o valor que a API calcula) e `stock × custo novo` como "depois". (3) Custo acima de R$ 99.999,9999 tem mensagem própria ("O custo pode ir até R$ 99.999,9999."), como o preço do fornecedor. (4) Testes extras: erros locais sem chamar a API e erro geral com aviso no diálogo. (5) Navegador: verificado ao fim da série (ver o `SUMMARY.md`).
 
+> **Revisão 2 (2026-12-22) — unidade de referência (pedido do usuário):** o diálogo ganha o campo "Unidade de referência" com as unidades da mesma grandeza do insumo (kg e g, L e ml; `un` aparece fixa). Começa em kg ou L para insumo em `g` ou `ml`, como o resto da tela, e na unidade do insumo nos demais. Trocar a unidade mantém o número digitado e recalcula o custo atual, o rótulo e a prévia. O corpo leva `unit` (Inventory 60, Revisão 2) e o aviso repete o custo digitado. Em insumo em `g` ou `ml`, a comparação "O custo médio já era esse." fica com a API, porque `average_cost` chega arredondado.
+
 ---
 
 ## 1. Objetivo
