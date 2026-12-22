@@ -75,7 +75,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Transactions 24 | [`SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md`](./SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) | Frontend | Backlog | Tipo "Ajuste de custo" no histórico: selo, filtro, valor com sinal e detalhe |
+| Transactions 24 | [`SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md`](./completed/SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) | Frontend | Concluída (2026-12-22) | Tipo "Ajuste de custo" no histórico: selo, filtro, valor com sinal e detalhe |
 
 ## 2. Dependências
 

@@ -51,6 +51,7 @@ export type MovementTypeFilter =
   | 'entrada-producao'
   | 'descarte'
   | 'estorno'
+  | 'ajuste-custo'
 /** Who wrote a line through a contract: production (Transactions 11), sales (Transactions 17) or a stock count. */
 export type MovementOrigin = z.infer<typeof movementOriginSchema>
 export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'

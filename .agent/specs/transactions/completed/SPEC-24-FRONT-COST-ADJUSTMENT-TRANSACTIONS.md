@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-22) |
 | Camada       | Frontend (Vue) |
-| Dependências | [Inventory 60](../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) |
+| Dependências | [Inventory 60](../../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 3, 5 e 9; sem frame no Figma: segue a tabela e a gaveta atuais |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 3, 5 e 9; sem frame no Figma: segue a tabela e a gaveta atuais |
+
+> **Revisão 1 (2026-12-22) — implementação:** (1) O caso 3 ficou em `schemas/filters.schema.test.ts`, onde a palavra da URL vira filtro da API (`readMovementsQuery`, `TYPE_FILTERS`, `toListParams`); o `useMovementsFilters` só repassa. (2) `schemas/filters.schema.ts` não mudou: as palavras aceitas saem de `TYPE_FILTERS`. (3) Arquivo de apoio fora da §3: `fixtures.ts` (`COST_ADJUSTMENT`). (4) A gaveta não mostra nota de "não estornável" para o ajuste: as notas existentes são por origem, e o ajuste não tem origem; o botão "Estornar" some pelo `is_reversible`. (5) Navegador: verificado ao fim da série.
 
 ---
 
@@ -67,9 +69,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] A tela de movimentações abre com um ajuste de custo na página, sem erro de contrato.
-- [ ] O filtro "Ajuste de custo" pede `movement_type=cost_adjustment`.
-- [ ] Vitest, `vue-tsc -p tsconfig.app.json` e lint verdes.
+- [x] A tela de movimentações abre com um ajuste de custo na página, sem erro de contrato.
+- [x] O filtro "Ajuste de custo" pede `movement_type=cost_adjustment`.
+- [x] Vitest, `vue-tsc -p tsconfig.app.json` e lint verdes.
 - [ ] Verificado no navegador com a pilha local.
 
 ## 10. Casos de teste

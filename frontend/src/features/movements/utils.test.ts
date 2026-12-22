@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { BOX, declaredLoss, entrySupplier, movement, movementItem } from './fixtures'
+import { BOX, COST_ADJUSTMENT, declaredLoss, entrySupplier, movement, movementItem } from './fixtures'
 import {
+  movementQuantityText,
+  movementValueText,
   typeBadge,
   applyShortcut,
   createdNotice,
@@ -129,6 +131,21 @@ describe('quantity shortcuts (Transactions 10)', () => {
     expect(compareDecimal(applyShortcut(null, '5', 3), '5')).toBe(0)
     expect(applyShortcut('2', '1', 0)).toBe('3')
     expect(compareDecimal(applyShortcut('0.5', '1', 3), '1.5')).toBe(0)
+  })
+})
+
+describe('cost adjustment lines (Transactions 24)', () => {
+  it('2: reads "Ajuste de custo", without quantity and with the signed difference', () => {
+    expect(typeBadge('cost_adjustment', null)).toEqual({ label: 'Ajuste de custo', tone: 'amber' })
+    expect(movementQuantityText(COST_ADJUSTMENT)).toBe('—')
+    expect(movementValueText(COST_ADJUSTMENT)).toBe('-R$ 100,00')
+    expect(movementValueText({ ...COST_ADJUSTMENT, total_value: '55.00' })).toBe('+R$ 55,00')
+    expect(movementValueText({ ...COST_ADJUSTMENT, total_value: '0.00' })).toBe('+R$ 0,00')
+  })
+
+  it('keeps the other lines as they were', () => {
+    expect(movementQuantityText(movement())).toBe('+15 kg')
+    expect(movementValueText(movement({ total_value: '-924.04' }))).toBe('R$ 924,04')
   })
 })
 

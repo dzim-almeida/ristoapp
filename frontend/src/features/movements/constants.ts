@@ -47,6 +47,7 @@ export const TYPE_FILTERS: Record<MovementTypeFilter, TypeFilterQuery> = {
   // The old manual Perda has the same type: the filter brings both (J03)
   descarte: { type: 'waste' },
   estorno: { type: 'reversal' },
+  'ajuste-custo': { type: 'cost_adjustment' },
 }
 
 /** Badge of a line: label and tone (J03). */
@@ -67,6 +68,8 @@ export const TYPE_BADGES = {
   productionOutput: { label: 'Entrada de produção', tone: 'success' },
   discard: { label: 'Descarte', tone: 'danger' },
   reversal: { label: 'Estorno', tone: 'amber' },
+  // A correction, as the reversal: neither an entry nor an exit (Transactions 24 D2)
+  costAdjustment: { label: 'Ajuste de custo', tone: 'amber' },
   // History only
   exit: { label: 'Saída', tone: 'neutral' },
   loss: { label: 'Perda', tone: 'neutral' },
@@ -87,6 +90,7 @@ export const TYPE_OPTIONS: SelectOption[] = [
   { value: 'entrada-producao', label: 'Entrada de produção' },
   { value: 'descarte', label: 'Descarte' },
   { value: 'estorno', label: 'Estorno' },
+  { value: 'ajuste-custo', label: 'Ajuste de custo' },
 ]
 
 /** Origin of the lines (production decision 27). */

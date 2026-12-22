@@ -42,6 +42,21 @@ export const OUTGOING = movement({
   notes: null,
 })
 
+/** A new average cost typed by hand (Inventory 60): no quantity, the value is the stock value difference. */
+export const COST_ADJUSTMENT = movement({
+  id: '8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f',
+  code: 'MV-8C9D0E1F',
+  movement_type: 'cost_adjustment',
+  quantity: '0.000',
+  stock_quantity: '0.000',
+  unit_cost: '40.0000',
+  total_value: '-100.00',
+  balance_after: '10.000',
+  reason: 'Erro na nota de compra',
+  notes: null,
+  is_reversible: false,
+})
+
 /** The output of production order OP-2026-084 (Transactions 12): not reversible, with its order. */
 export const PRODUCTION_OUTPUT = movement({
   id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
