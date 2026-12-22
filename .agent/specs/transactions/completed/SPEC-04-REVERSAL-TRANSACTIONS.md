@@ -24,6 +24,8 @@
 
 > **Revisão 8 (2026-12-18) — Compras (Inventory 54):** linha de origem `purchasing` responde `409 PURCHASE_MOVEMENT_NOT_REVERSIBLE` na rota; o estorno de uma Entrada que definiu o preço do fornecedor devolve o preço anterior; `reverse_movement` passou a chamar `stage_reversal`.
 
+> **Revisão 9 (2026-12-22) — Ajuste de custo (Inventory 60):** `replay_average` trata a linha `cost_adjustment` antes do ramo de entrada com custo: ela fixa a média no custo ajustado e o que veio antes deixa de pesar. Estornar uma compra anterior ao ajuste mantém o custo ajustado; estornar uma posterior volta a ele. Sem saldo, a média é a do ajuste quando ele veio depois da última entrada com custo (acordo da unidade e do custo, decisão 7). A linha de ajuste não se estorna (`MOVEMENT_NOT_REVERSIBLE`).
+
 ---
 
 ## 1. Objetivo

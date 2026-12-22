@@ -69,6 +69,14 @@ Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A
 | Transactions 22 | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](./completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Movimentações aceita a origem `purchasing`: filtro "Compras", link `CP-NNNN` para a compra e o texto de não estornável |
 | Transactions 23 | [`SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md`](./completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Fornecedor opcional na Entrada da "Nova movimentação" (só vinculados e ativos) e aviso discreto de que o custo atualiza o preço do fornecedor (V2 I-03 e I-04; sem frame no Figma) |
 
+### Ajuste de custo (série do acordo da unidade e do custo)
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md), depois da Inventory 60.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 24 | [`SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md`](./SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) | Frontend | Backlog | Tipo "Ajuste de custo" no histórico: selo, filtro, valor com sinal e detalhe |
+
 ## 2. Dependências
 
 ```mermaid

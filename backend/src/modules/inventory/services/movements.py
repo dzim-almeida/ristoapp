@@ -223,9 +223,12 @@ async def stage_movement(
 
 
 def _typed_unit_cost(movement: StockMovement) -> Decimal | None:
-    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3."""
+    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3. A cost adjustment has no
+    quantity: the new cost per its unit (Inventory 60 §6.5)."""
     if movement.total_value is None:
         return None
+    if movement.movement_type == MovementType.COST_ADJUSTMENT:
+        return round_half_up(movement.unit_cost * movement.applied_factor, DISPLAY_COST_PLACES)
     return round_half_up(abs(movement.total_value) / abs(movement.input_quantity), DISPLAY_COST_PLACES)
 
 

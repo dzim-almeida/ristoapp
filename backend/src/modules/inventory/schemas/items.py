@@ -27,6 +27,8 @@ from src.modules.inventory.constants import (
     GROUP_FILTER_MAX,
     ITEM_NAME_MAX_LENGTH,
     ITEM_SEARCH_MAX_LENGTH,
+    MOVEMENT_REASON_MIN_LENGTH,
+    MOVEMENT_REASON_TYPED_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     PACKAGES_PER_ITEM_MAX,
     SKU_MAX_LENGTH,
@@ -236,6 +238,27 @@ class ImportItemRequest(CreateItemRequest):
 
 class BaseUnitChangeRequest(UnitDependentRequest):
     """Quantity, cost and packages are typed again: the old ones lose their meaning (plan §7)."""
+
+
+def _strip(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
+# The rule of RequiredReason (schemas/movements.py), repeated: movements.py imports this file (Inventory 60 §5)
+AdjustmentReason = Annotated[
+    str,
+    BeforeValidator(_strip),
+    StringConstraints(min_length=MOVEMENT_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH),
+]
+
+
+class CostAdjustmentRequest(BaseModel):
+    """New average cost, per display unit of the item (Inventory 60)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unit_cost: UnitPrice
+    reason: AdjustmentReason
 
 
 class UpdateItemRequest(BaseModel):

@@ -63,7 +63,7 @@ Decisão de arquitetura: [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL
 
 | Ordem | Spec | Camada | Conteúdo | Depende de |
 |-------|------|--------|----------|------------|
-| 1 | [Inventory 60](../../specs/inventory/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Lançamento e rota do ajuste de custo | — |
+| 1 | [Inventory 60](../../specs/inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Lançamento e rota do ajuste de custo | — |
 | 2 | Stock-Count 42 | Backend | Parcela "Ajuste de custo" no CMV do ciclo | 1 |
 | 3 | Inventory 61, Transactions 24, Stock-Count 43 | Frontend | Diálogo no detalhe do insumo, tipo novo no histórico, linha no cartão do CMV | 1, 2 |
 | 4 | Inventory 62 | Backend | Troca de unidade, prévia, `inventory_unit_changes` e registro dos conversores | 1 |

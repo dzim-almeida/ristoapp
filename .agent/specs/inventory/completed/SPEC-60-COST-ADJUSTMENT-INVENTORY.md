@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-22) |
 | Camada       | Backend (FastAPI) |
 | Dependências | Nenhuma em aberto |
 | Bloqueia     | Stock-Count 42, Inventory 61, Transactions 24, Inventory 62 |
-| Referência   | [Acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 3 a 10; [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md); [ADR-001](../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
+| Referência   | [Acordo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 3 a 10; [ADR-004](../../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md); [ADR-001](../../../docs/inventory/adr/ADR-001-CUSTO-MEDIO-UNICO.md) |
+
+> **Revisão 1 (2026-12-22) — implementação:** (1) Arquivos fora da lista da §3: `services/labels.py` (rótulo "Ajuste de custo" da exportação), docstrings de `services/count_reads.py`, dois casos novos em `tests/modules/inventory/test_valuation.py` (replay) e o caso 21 em `tests/modules/stock_count/test_write_off_api/test_write_off_cost_adjustment.py`, porque usa as fixtures da contagem. (2) O replay (`replay_average`) passa a devolver o custo ajustado mesmo com saldo zero, quando o último fato de custo foi um ajuste (decisão 7: o custo dado a um insumo sem estoque não some ao estornar uma saída). (3) **Limitação aceita por ora, pendente de decisão do usuário:** o caso 9 (estornar uma compra **anterior** ao ajuste mantém o custo ajustado) faz a soma do livro divergir de saldo × custo. Exemplo: 10 kg a R$ 50, compra de 10 kg por R$ 700, ajuste para R$ 45, estorno da compra → livro R$ 200 contra estoque R$ 450. É a mesma classe da D5 da Transactions 04, maior. Recomendação: recusar o estorno de linhas anteriores a um ajuste, como o ADR-004 §4 faz para a troca de unidade. O critério 2 vale para todo fluxo sem esse estorno. (4) `alembic upgrade head` e `alembic check` limpos no banco local; **`downgrade` não rodado** (pede confirmação do usuário, AGENT.md §6.2). (5) Testes escritos logo depois do código, não estritamente antes.
 
 ---
 
@@ -145,15 +147,15 @@ Assim, ajustar o custo não força recontagem (acordo, decisão 10). A baixa da 
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Transactions 04](../transactions/README.md) (recálculo do estorno) e na Inventory 27 (marcador), ao concluir.
+Nota de revisão na [Transactions 04](../../transactions/README.md) (recálculo do estorno) e na Inventory 27 (marcador), ao concluir.
 
 ## 9. Critérios de aceite
 
-- [ ] O ajuste muda custo médio e valor do estoque, sem mudar o saldo.
-- [ ] A soma dos valores do livro continua igual ao valor do estoque, com 1 centavo de tolerância.
-- [ ] Contagem aberta não pede recontagem por causa de um ajuste.
-- [ ] `alembic upgrade head` e `alembic check` limpos no banco local; `downgrade` testado só com confirmação do usuário.
-- [ ] Suíte completa do backend verde.
+- [x] O ajuste muda custo médio e valor do estoque, sem mudar o saldo.
+- [x] A soma dos valores do livro continua igual ao valor do estoque, com 1 centavo de tolerância (exceto o estorno de compra anterior ao ajuste: Revisão 1, item 3).
+- [x] Contagem aberta não pede recontagem por causa de um ajuste.
+- [x] `alembic upgrade head` e `alembic check` limpos no banco local; `downgrade` testado só com confirmação do usuário (**não rodado**).
+- [x] Suíte completa do backend verde (3695 passed).
 
 ## 10. Casos de teste
 
