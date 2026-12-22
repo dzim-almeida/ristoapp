@@ -592,7 +592,7 @@ describe('ItemDetailView', () => {
     bodyButton('Ajustar custo').click()
     await flushPromises()
 
-    expect(adjust).toHaveBeenCalledWith(ITEM.id, { unit_cost: '9.0000', reason: 'Erro na nota de compra' })
+    expect(adjust).toHaveBeenCalledWith(ITEM.id, { unit_cost: '9.0000', unit: 'kg', reason: 'Erro na nota de compra' })
     expect(wrapper!.text()).toContain('Custo médio ajustado para R$ 9,00 / kg.')
     expect(wrapper!.get('[data-part="item-summary"]').text()).toContain('R$ 108,00')
     expect(document.querySelector('[role="dialog"]')).toBeNull()

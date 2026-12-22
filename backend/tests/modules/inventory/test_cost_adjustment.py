@@ -88,6 +88,41 @@ async def test_an_item_counted_in_units(adjust, db_session, make_item, with_cost
     assert (line.applied_factor, line.unit_cost, line.total_value) == (1, Decimal("0.95"), Decimal("4.50"))
 
 
+async def test_the_cost_per_another_unit_of_the_same_quantity(client, as_admin, db_session, beans):
+    """Inventory 60, revision 2: R$ 0.04/g is R$ 40/kg; the line keeps the unit it was typed in."""
+    body = {"unit_cost": "0.04", "unit": "g", "reason": REASON}
+    response = await client.post(_url(beans), json=body, headers=as_admin)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert (data["average_cost"], data["stock_value"]) == ("40.0000", "400.00")
+    *_, line = await _lines(db_session, beans)
+    assert (line.input_unit, line.applied_factor, line.unit_cost) == ("g", 1, Decimal("0.04"))
+    assert await _ledger_sum(db_session, beans) == Decimal("400.00")
+
+
+async def test_a_cost_per_kg_keeps_its_cents_on_an_item_kept_in_g(client, as_admin, db_session, make_item, with_cost):
+    """Inventory 60, revision 2: R$ 10.85/kg is 0.01085/g, more places than a cost per g accepts."""
+    salt = await make_item(name="Sal", unit="g")
+    await with_cost(salt, 10000, "0.05")
+    body = {"unit_cost": "10.85", "unit": "kg", "reason": REASON}
+    response = await client.post(_url(salt), json=body, headers=as_admin)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["stock_value"] == "108.50"
+    *_, line = await _lines(db_session, salt)
+    assert (line.input_unit, line.unit_cost) == ("kg", Decimal("0.01085"))
+
+
+async def test_a_unit_of_another_quantity_is_refused(client, as_admin, db_session, beans):
+    """Inventory 60, revision 2."""
+    body = {"unit_cost": "10.00", "unit": "ml", "reason": REASON}
+    response = await client.post(_url(beans), json=body, headers=as_admin)
+
+    assert (response.status_code, error(response)["code"]) == (422, "UNIT_NOT_ALLOWED")
+    assert len(await _lines(db_session, beans)) == 1
+
+
 async def test_no_stock_but_history(adjust, db_session, beans, add_movement):
     """Case 4: the line is worth zero; the item gets the new cost."""
     await add_movement(

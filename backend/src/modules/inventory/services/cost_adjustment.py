@@ -12,10 +12,10 @@ from src.modules.inventory import errors
 from src.modules.inventory.constants import UNIT_COST_PLACES
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import MovementType, StockMovement
-from src.modules.inventory.schemas.items import CostAdjustmentRequest, ItemCookOut, ItemOut, Unit
+from src.modules.inventory.schemas.items import BaseUnit, CostAdjustmentRequest, ItemCookOut, ItemOut, Unit
 from src.modules.inventory.services import ledger
 from src.modules.inventory.services.items import get_item_out, lock_item, refuse_semi_prepared
-from src.modules.inventory.units import factor_to_base
+from src.modules.inventory.units import factor_to_base, is_compatible
 from src.modules.inventory.valuation import round_half_up, stock_value
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,9 @@ async def adjust_cost(
     refuse_semi_prepared(item)  # its cost comes from the production (decision 8)
     if not item.is_active:
         raise errors.item_inactive()
-    unit = Unit(item.unit)
+    unit = payload.unit or Unit(item.unit)
+    if not is_compatible(unit, BaseUnit(item.base_unit)):
+        raise errors.unit_not_allowed("unit")
     factor = factor_to_base(unit)
     new = round_half_up(payload.unit_cost / factor, UNIT_COST_PLACES)
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)

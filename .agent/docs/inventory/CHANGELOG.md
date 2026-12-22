@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-22 — Unidade de referência no ajuste do custo médio (revisão 2 da Inventory 60 e da 61)
+**Módulos afetados:** inventory (backend e frontend). Sem migração.
+### Adicionado
+- Campo "Unidade de referência" em "Ajustar custo médio": kg ou g, L ou ml; `un` fixa. O custo atual, o rótulo e a prévia seguem a unidade escolhida.
+- `POST /items/{id}/cost-adjustment` aceita `unit` opcional; outra grandeza responde `422 UNIT_NOT_ALLOWED`. O corpo sem `unit` funciona como antes.
+### Corrigido
+- Insumo em `g` ou `ml` aceita o custo por kg ou L com centavos (R$ 10,85/kg), que por grama não cabia em 4 casas.
+### Limitação conhecida
+- `average_cost` continua com 4 casas por unidade de exibição: num insumo em `g`, os cartões do detalhe mostram R$ 10,90/kg para um custo de R$ 10,85/kg. O valor do estoque e o livro usam o custo exato.
+
 ## 2026-12-22 — Inventory 61: "Ajustar custo médio" no detalhe do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Usa a Inventory 60. Sem frame no Figma.
 ### Adicionado

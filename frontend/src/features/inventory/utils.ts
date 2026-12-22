@@ -36,6 +36,19 @@ export function formatUnitCost(value: string | null, unit: Unit): string | null 
   return `${cost.amount} / ${cost.unit}`
 }
 
+/** The unit a cost is read per: kg for an item kept in g, L for ml, the unit itself otherwise. */
+export function costUnit(unit: Unit): Unit {
+  return COST_UNIT[unit] ?? unit
+}
+
+/** A cost per `from` brought to `to`, of the same quantity: "50" per kg → "0.0500000" per g. Exact up to 7 places. */
+export function convertUnitCost(value: string, from: Unit, to: Unit): string {
+  const source = UNIT_TO_BASE[from].factor
+  const target = UNIT_TO_BASE[to].factor
+  const ratio = source === target ? '1' : target === '1000' ? '1000' : '0.001'
+  return multiplyDecimal(value, ratio, 7)
+}
+
 /** "insumo" or "insumos" in the range of the table footer ("Exibindo 1 a 10 de 124 insumos"). */
 export function itemsNoun(count: number): string {
   return count === 1 ? 'insumo' : 'insumos'
