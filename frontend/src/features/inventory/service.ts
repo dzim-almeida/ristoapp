@@ -4,6 +4,7 @@ import { paginatedEnvelope, successEnvelope } from '@/shared/api/envelope'
 import { GROUPS_PAGE_SIZE, HISTORY_PAGE_SIZE, INVENTORY_PAGE_SIZE, LINKABLE_CATEGORIES_PAGE_SIZE, SUPPLIER_SEARCH_SIZE } from './constants'
 import { categoryOptionSchema, categorySchema } from './schemas/category.schema'
 import { countOverviewSchema } from './schemas/count-overview.schema'
+import type { CostAdjustmentPayload } from './schemas/cost-adjustment.schema'
 import { groupDetailSchema, groupOptionSchema, groupSchema } from './schemas/group.schema'
 import {
   labelInfoSchema,
@@ -287,6 +288,12 @@ export const inventoryService = {
 
   async updateItem(itemId: string, body: UpdateItemPayload): Promise<Item> {
     const { data } = await http.patch<unknown>(itemUrl(itemId), body)
+    return itemEnvelope.parse(data).data
+  },
+
+  /** Inventory 61: a new average cost by hand; the answer is the item. */
+  async adjustCost(itemId: string, body: CostAdjustmentPayload): Promise<Item> {
+    const { data } = await http.post<unknown>(`${itemUrl(itemId)}/cost-adjustment`, body)
     return itemEnvelope.parse(data).data
   },
 

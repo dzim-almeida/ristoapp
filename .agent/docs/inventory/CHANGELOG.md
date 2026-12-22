@@ -2,6 +2,17 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-22 — Inventory 61: "Ajustar custo médio" no detalhe do insumo (frontend)
+**Módulos afetados:** inventory (frontend). Usa a Inventory 60. Sem frame no Figma.
+### Adicionado
+- "Ajustar custo médio" no menu "Ações" do detalhe do insumo comprado e ativo (admin e estoquista).
+- Diálogo com o custo atual, o custo novo por unidade de exibição (4 casas), o motivo (3 a 200 caracteres, com contador), a prévia "Valor do estoque: R$ X → R$ Y" (ou o texto de sem saldo) e a nota de que as saídas lançadas não mudam e o ajuste não entra no CMV.
+- Depois de salvar, o insumo da resposta vai para o cache, o histórico de movimentações é relido e aparece "Custo médio ajustado para R$ 40,00 / kg.". Custo igual ao atual fecha com "O custo médio já era esse." sem chamar a API.
+### Alterado
+- Rodapé do menu dos insumos com movimentação: "Insumos com movimentações não podem ser excluídos nem trocar de unidade base."
+### Verificado
+- Vitest do `inventory` (56 arquivos), `vue-tsc -p tsconfig.app.json` e lint.
+
 ## 2026-12-22 — Inventory 60: ajuste manual do custo médio (backend)
 **Módulos afetados:** inventory (backend, migração `e3a91c5d7b20`), transactions (estorno e histórico), stock-count (marcador da contagem aberta). Acordo da unidade e do custo, decisões 3 a 10; ADR-004.
 ### Adicionado

@@ -207,4 +207,4 @@ Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Inventory 60 — Ajuste manual do custo médio](./completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Concluída (2026-12-22) | Lançamento `cost_adjustment` e `POST /items/{id}/cost-adjustment` |
-| [Inventory 61 — "Ajustar custo médio" no detalhe do insumo (frontend)](./SPEC-61-FRONT-COST-ADJUSTMENT-INVENTORY.md) | Frontend | Backlog | Ação no menu do detalhe e diálogo com custo novo, motivo e prévia do valor do estoque |
+| [Inventory 61 — "Ajustar custo médio" no detalhe do insumo (frontend)](./completed/SPEC-61-FRONT-COST-ADJUSTMENT-INVENTORY.md) | Frontend | Concluída (2026-12-22) | Ação no menu do detalhe e diálogo com custo novo, motivo e prévia do valor do estoque |

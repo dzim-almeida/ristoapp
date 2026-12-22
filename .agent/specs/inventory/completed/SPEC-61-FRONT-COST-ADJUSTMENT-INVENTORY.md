@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-22) |
 | Camada       | Frontend (Vue) |
-| Dependências | [Inventory 60](./completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) |
+| Dependências | [Inventory 60](./SPEC-60-COST-ADJUSTMENT-INVENTORY.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 4 a 10; sem frame no Figma: layout pelo agente, com os componentes atuais ([acordo do `inventory`](../../docs/inventory/ACORDO.md), decisão 8) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 4 a 10; sem frame no Figma: layout pelo agente, com os componentes atuais ([acordo do `inventory`](../../../docs/inventory/ACORDO.md), decisão 8) |
+
+> **Revisão 1 (2026-12-22) — implementação:** (1) O custo atual aparece na mesma unidade do campo (`R$ 50,00 / kg`; num insumo em `g`, por `g`), para a pessoa comparar o que digita com o que está lá; o aviso depois de salvar usa o formato do resto da tela (`formatUnitCost`). (2) A prévia usa o `stock_value` do insumo como "antes" (o valor que a API calcula) e `stock × custo novo` como "depois". (3) Custo acima de R$ 99.999,9999 tem mensagem própria ("O custo pode ir até R$ 99.999,9999."), como o preço do fornecedor. (4) Testes extras: erros locais sem chamar a API e erro geral com aviso no diálogo. (5) Navegador: verificado ao fim da série (ver o `SUMMARY.md`).
 
 ---
 
@@ -90,10 +92,10 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Admin e estoquista ajustam o custo pelo detalhe; o custo e o valor do estoque mudam na tela sem recarregar.
-- [ ] Custo zero, vazio ou motivo curto mostram o erro no campo, sem chamar a API.
-- [ ] Insumo inativo não mostra a ação; o produzido não tem o menu.
-- [ ] Vitest, `vue-tsc -p tsconfig.app.json` e lint verdes.
+- [x] Admin e estoquista ajustam o custo pelo detalhe; o custo e o valor do estoque mudam na tela sem recarregar.
+- [x] Custo zero, vazio ou motivo curto mostram o erro no campo, sem chamar a API.
+- [x] Insumo inativo não mostra a ação; o produzido não tem o menu.
+- [x] Vitest, `vue-tsc -p tsconfig.app.json` e lint verdes.
 - [ ] Verificado no navegador com a pilha local.
 
 ## 10. Casos de teste

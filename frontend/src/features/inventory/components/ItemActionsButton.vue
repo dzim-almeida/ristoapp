@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ChevronDown, PackageCheck, PackageX, Trash2 } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, CircleDollarSign, PackageCheck, PackageX, Trash2 } from '@lucide/vue'
 
 import {
   BaseButton,
@@ -20,7 +20,7 @@ const { item, disabled = false } = defineProps<{
 }>()
 
 // The menu only asks: the page confirms and calls the API (frontend rule §2)
-const emit = defineEmits<{ request: [action: 'deactivate' | 'reactivate' | 'delete'] }>()
+const emit = defineEmits<{ request: [action: 'adjust-cost' | 'deactivate' | 'reactivate' | 'delete'] }>()
 </script>
 
 <template>
@@ -29,6 +29,10 @@ const emit = defineEmits<{ request: [action: 'deactivate' | 'reactivate' | 'dele
       <BaseButton variant="secondary" :trailing-icon="ChevronDown" :disabled="disabled">Ações</BaseButton>
     </template>
 
+    <!-- Inventory 61: the menu only exists for a raw item (the page hides it for a semi-prepared one) -->
+    <BaseDropdownMenuItem v-if="item.is_active" :icon="CircleDollarSign" @select="emit('request', 'adjust-cost')">
+      Ajustar custo médio
+    </BaseDropdownMenuItem>
     <BaseDropdownMenuItem v-if="item.is_active" :icon="PackageX" @select="emit('request', 'deactivate')">
       Inativar insumo
     </BaseDropdownMenuItem>
