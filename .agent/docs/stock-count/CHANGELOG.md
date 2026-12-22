@@ -2,6 +2,16 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-22 — Stock-Count 42: ajuste de custo no CMV do ciclo (backend)
+**Módulos afetados:** stock-count (backend). Usa a Inventory 60. Sem rota ou migração.
+### Adicionado
+- `cost_adjustments_value` no ciclo (`CycleOut`) e no insumo do ciclo (`CycleItemOut`): soma das linhas `cost_adjustment` do ciclo, com sinal.
+### Alterado
+- Fórmula do CMV: saldo inicial + entradas + ajuste de custo − saldo final. O ajuste não é consumo nem "outras saídas"; entra no valor do estoque do ciclo (`stock_value`). O detalhe do ciclo lista também o insumo que só teve ajuste.
+- `services/consumption.py` deixa o ajuste fora do consumo (relatório e leitura pública do `purchasing`).
+### Verificado
+- 5 testes novos (`test_cmv_cost_adjustment.py`) e a suíte do backend inteira.
+
 ## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
 Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).
 

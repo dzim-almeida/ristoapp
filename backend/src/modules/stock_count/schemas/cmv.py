@@ -67,7 +67,8 @@ class CycleOut(BaseModel):
     opening_value: Decimal  # S0, every item
     entries_value: Decimal  # C: purchases and initial balances
     closing_value: Decimal  # S1
-    stock_value: Decimal  # opening_value + entries_value: the stock of the cycle
+    cost_adjustments_value: Decimal  # A: cost adjustment lines (Inventory 60), signed; out of the CMV (Stock-Count 42)
+    stock_value: Decimal  # opening_value + entries_value + cost_adjustments_value: the stock of the cycle
     stock_cmv_percent: Decimal | None  # total / stock_value × 100, one place; None when stock_value <= 0
     composition: CycleCompositionOut
     partial_counts: int  # partial counts validated inside it: the screen explains the average cost (ADR-003 §3)
@@ -97,8 +98,9 @@ class CycleItemOut(BaseModel):
     kind: str
     opening_value: Decimal
     entries_value: Decimal
+    cost_adjustments_value: Decimal  # out of the CMV, signed (Stock-Count 42)
     closing_value: Decimal
-    cmv: Decimal  # opening + entries − closing
+    cmv: Decimal  # opening + entries + cost adjustments − closing
     parts: CyclePartsOut
     negative: bool  # cmv < 0: a surplus, shown as an alert, never blocking (T8)
 
