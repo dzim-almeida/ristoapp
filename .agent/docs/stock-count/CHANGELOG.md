@@ -5,7 +5,7 @@
 ## 2026-12-22 — Stock-Count 43: "Ajuste de custo" no cartão e na tabela do CMV (frontend)
 **Módulos afetados:** stock-count (frontend). Usa a Stock-Count 42. Sem frame no Figma.
 ### Adicionado
-- Cartão "CMV do ciclo" (relatório da contagem e detalhe do ciclo): com ajuste de custo no ciclo, a conta ganha o bloco "Ajuste de custo" entre Compras e Saldo final (saldo inicial + compras + ajuste − saldo final = CMV), com o valor com sinal (`−R$ 510,00`); o anel do estoque passa a "Estoque do ciclo · inicial + compras + ajuste" e a legenda ganha a linha "Ajuste de custo".
+- Cartão "CMV do ciclo" (relatório da contagem e detalhe do ciclo): com ajuste de custo no ciclo, a conta ganha o bloco "Ajuste de custo" entre Compras e Saldo final (saldo inicial + compras + ajuste − saldo final = CMV), com o valor sem sinal (`R$ 510,00`) e o operador "−" antes dele quando o ajuste baixou o estoque (decisão do usuário, Revisão 2 da spec); o anel do estoque passa a "Estoque do ciclo · inicial + compras + ajuste" e a legenda ganha a linha "Ajuste de custo".
 - Tabela de insumos do ciclo: coluna "Ajuste de custo" entre Entradas e Saldo final, e o mesmo campo no cartão do celular, só quando o ciclo ou um insumo tem ajuste.
 - `cost_adjustments_value` nos schemas do ciclo e do insumo do ciclo.
 ### Verificado

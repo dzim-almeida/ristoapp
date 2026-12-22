@@ -12,7 +12,7 @@ import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 import { RING_TONE_CLASSES } from '../constants'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { CycleStatus } from '../schemas/report.schema'
-import { cmvComposition, dayTime, hasCostAdjustment, signedMoney, stockRing, type RingLegendLine } from '../utils'
+import { absoluteMoney, cmvComposition, dayTime, hasCostAdjustment, lowersStock, stockRing, type RingLegendLine } from '../utils'
 import CmvRing from './CmvRing.vue'
 
 const { cycle, status } = defineProps<{ cycle: Cycle | null; status: CycleStatus }>()
@@ -34,9 +34,10 @@ const equation = computed(() =>
   cycle
     ? [
         { key: 'opening', label: 'Saldo inicial', value: formatMoney(cycle.opening_value), operator: '+' },
-        { key: 'entries', label: 'Compras', value: formatMoney(cycle.entries_value), operator: adjusted.value ? '+' : '−' },
+        // The value of the adjustment has no sign: the operator before it says whether it adds or subtracts
+        { key: 'entries', label: 'Compras', value: formatMoney(cycle.entries_value), operator: adjusted.value ? (lowersStock(cycle) ? '−' : '+') : '−' },
         ...(adjusted.value
-          ? [{ key: 'adjustment', label: 'Ajuste de custo', value: signedMoney(cycle.cost_adjustments_value), operator: '−' }]
+          ? [{ key: 'adjustment', label: 'Ajuste de custo', value: absoluteMoney(cycle.cost_adjustments_value), operator: '−' }]
           : []),
         { key: 'closing', label: 'Saldo final', value: formatMoney(cycle.closing_value), operator: '=' },
         { key: 'total', label: 'CMV total', value: formatMoney(cycle.total), operator: '' },
@@ -82,7 +83,7 @@ const rings = computed(() => {
 
 const valueText = (line: RingLegendLine) => {
   if (line.value === null) return '–'
-  if (line.signed) return signedMoney(line.value)
+  if (line.absolute) return absoluteMoney(line.value)
   return `${line.reduces ? '− ' : ''}${formatMoney(line.value)}`
 }
 </script>

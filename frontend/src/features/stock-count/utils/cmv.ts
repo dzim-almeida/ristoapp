@@ -172,8 +172,8 @@ export interface RingLegendLine {
   tone: RingTone | 'purchases' | 'sales' | 'muted'
   /** Below the divider: lowers the CMV, shown with "−" and no arc. */
   reduces: boolean
-  /** Shown with its own sign ("−R$ 510,00", "+R$ 55,00"): the cost adjustment (Stock-Count 43). */
-  signed?: boolean
+  /** Shown without its sign ("R$ 510,00"): the cost adjustment; the sign is in the equation (Stock-Count 43). */
+  absolute?: boolean
 }
 
 /** A cost adjustment in the cycle or in one of its items (Stock-Count 43 §6). */
@@ -181,11 +181,14 @@ export function hasCostAdjustment(value: Pick<Cycle, 'cost_adjustments_value'>):
   return compareDecimal(value.cost_adjustments_value, '0') !== 0
 }
 
-/** Money with its sign: "-510.00" → "−R$ 510,00", "55.00" → "+R$ 55,00", zero → "R$ 0,00". */
-export function signedMoney(value: string): string {
-  const sign = compareDecimal(value, '0')
-  if (sign === 0) return formatMoney('0')
-  return `${sign < 0 ? '−' : '+'}${formatMoney(value.replace(/^-/, ''))}`
+/** Money without its sign, as the user chose for the cost adjustment: "-510.00" → "R$ 510,00". */
+export function absoluteMoney(value: string): string {
+  return formatMoney(value.replace(/^-/, ''))
+}
+
+/** A cost adjustment that lowered the stock value: the equation subtracts it (Stock-Count 43). */
+export function lowersStock(value: Pick<Cycle, 'cost_adjustments_value'>): boolean {
+  return compareDecimal(value.cost_adjustments_value, '0') < 0
 }
 
 export interface StockRing {
@@ -243,7 +246,7 @@ export function stockRing(cycle: Cycle): StockRing {
       { key: 'purchases', label: 'Compras', value: cycle.entries_value, tone: 'purchases', reduces: false },
       { key: 'opening', label: 'Estoque inicial', value: cycle.opening_value, tone: 'muted', reduces: false },
       ...(hasCostAdjustment(cycle)
-        ? [{ key: 'adjustment', label: 'Ajuste de custo', value: cycle.cost_adjustments_value, tone: 'muted' as const, reduces: false, signed: true }]
+        ? [{ key: 'adjustment', label: 'Ajuste de custo', value: cycle.cost_adjustments_value, tone: 'muted' as const, reduces: false, absolute: true }]
         : []),
     ],
   }

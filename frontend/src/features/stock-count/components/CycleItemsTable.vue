@@ -10,7 +10,7 @@ import { formatMoney } from '@/shared/utils/decimal'
 
 import { usePhone } from '../composables/useScreen'
 import type { CycleDetail, CycleItem } from '../schemas/cmv.schema'
-import { hasCostAdjustment, signedMoney } from '../utils'
+import { absoluteMoney, hasCostAdjustment } from '../utils'
 
 const { cycle } = defineProps<{ cycle: CycleDetail }>()
 
@@ -37,7 +37,7 @@ const balances = computed<{ key: BalanceKey; label: string }[]>(() => [
   ...(adjusted.value ? [{ key: 'adjustment' as const, label: 'Ajuste de custo' }] : []),
   { key: 'closing', label: 'Saldo final' },
 ])
-const adjustment = (row: Row): string => signedMoney((row.item ?? cycle).cost_adjustments_value)
+const adjustment = (row: Row): string => absoluteMoney((row.item ?? cycle).cost_adjustments_value)
 const balance = (row: Row, key: BalanceKey): string =>
   key === 'adjustment' ? adjustment(row) : formatMoney(row.item ? row.item[`${key}_value`] : cycle[`${key}_value`])
 </script>

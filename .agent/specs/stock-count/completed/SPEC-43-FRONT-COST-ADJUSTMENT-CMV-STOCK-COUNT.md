@@ -10,6 +10,8 @@
 
 > **Revisão 1 (2026-12-22) — implementação:** (1) O arco tracejado das compras no anel do estoque passa a começar em `(stock_value − entries_value) / stock_value`: é a mesma posição de antes sem ajuste e continua sendo a última parte do estoque do ciclo com ajuste. (2) Os blocos da conta passam a receber o texto já formatado, para o ajuste usar `signedMoney`; a legenda ganha `signed` em `RingLegendLine`. (3) No celular, com ajuste, a grade do cartão fica com 2 colunas (4 a partir de `sm`), para os quatro valores caberem em 390 px. (4) Fixtures novos: `ADJUSTED_CYCLE` e `ADJUSTED_CYCLE_DETAIL` (`test-support/fixtures/cmv.ts`); os fixtures existentes ganharam `cost_adjustments_value: '0.00'`. (5) Navegador: verificado ao fim da série.
 
+> **Revisão 2 (2026-12-22) — decisão do usuário:** o valor do ajuste aparece **sem sinal** ("R$ 510,00") na conta, na legenda do anel e na tabela do ciclo. Na conta, o operador antes do bloco diz se ele soma ou subtrai: "−" quando o ajuste baixou o valor do estoque, "+" quando subiu. `signedMoney` deu lugar a `absoluteMoney` e `lowersStock` (`utils/cmv.ts`). Substitui o valor com sinal da §6. Testes do cartão, da tabela e dos utilitários verdes, `vue-tsc` e lint limpos; o Vitest inteiro não rodou antes do commit, por pedido do usuário.
+
 ---
 
 ## 1. Objetivo

@@ -29,8 +29,8 @@ describe('CycleItemsTable', () => {
     await mountTable(ADJUSTED_CYCLE_DETAIL)
     const headers = wrapper!.findAll('thead th').map((node) => node.text())
     expect(headers).toEqual(['Insumo', 'Saldo inicial', 'Entradas', 'Ajuste de custo', 'Saldo final', 'CMV'])
-    expect(wrapper!.findAll('[data-part="item-adjustment"]').map((node) => node.text())).toEqual(['−R$ 500,00', '−R$ 10,00'])
-    expect(wrapper!.get('[data-part="total-adjustment"]').text()).toBe('−R$ 510,00')
+    expect(wrapper!.findAll('[data-part="item-adjustment"]').map((node) => node.text())).toEqual(['R$ 500,00', 'R$ 10,00'])
+    expect(wrapper!.get('[data-part="total-adjustment"]').text()).toBe('R$ 510,00')
     wrapper!.unmount()
 
     await mountTable()
@@ -39,7 +39,7 @@ describe('CycleItemsTable', () => {
 
     mockScreenWidth(390)
     await mountTable(ADJUSTED_CYCLE_DETAIL)
-    expect(wrapper!.findAll('[data-part="card"]')[0]!.get('[data-part="item-adjustment"]').text()).toBe('−R$ 500,00')
+    expect(wrapper!.findAll('[data-part="card"]')[0]!.get('[data-part="item-adjustment"]').text()).toBe('R$ 500,00')
   })
 
 
