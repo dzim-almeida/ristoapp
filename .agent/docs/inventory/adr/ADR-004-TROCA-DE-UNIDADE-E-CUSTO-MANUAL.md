@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| Status | Proposta (2026-12-22), aguardando aprovação do usuário |
+| Status | Aceita na parte do ajuste de custo (2026-12-22); a troca de unidade segue proposta |
 | Módulos | `inventory`, `transactions`, `stock-count`, `tech-spec` (código em `recipes`), `production`, `purchasing` |
 | Substitui | Acordo do `inventory`, decisão 12 (na parte "troca só para insumo recém-criado") |
 | Afeta | [ADR-001](./ADR-001-CUSTO-MEDIO-UNICO.md): o custo médio móvel continua o único critério, mas passa a poder ser corrigido à mão; plano do time ([`README.md`](../README.md)) §4, §6 e §7 |

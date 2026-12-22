@@ -1,6 +1,6 @@
 # Acordo — Troca de unidade e ajuste do custo médio
 
-_Última atualização: 2026-12-22 · Status: em discussão (decisões 1 a 4 fechadas pelo usuário; 5 a 16 são recomendações do agente a confirmar)_
+_Última atualização: 2026-12-22 · Status: ajuste de custo aprovado para implementar (decisões 3 a 10; ordens 1 a 3 da §4); troca de unidade em espera (decisões 11 a 16 a confirmar)_
 
 Decisão de arquitetura: [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md).
 
@@ -33,7 +33,7 @@ Decisão de arquitetura: [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL
 3. **O ajuste de custo fica fora do CMV**, em linha própria "Ajuste de custo".
 4. **Ajuste de custo: admin e estoquista**, com motivo obrigatório.
 
-### Ajuste de custo (a confirmar)
+### Ajuste de custo (aprovado pelo usuário em 2026-12-22)
 
 5. O usuário informa o **novo custo por unidade de exibição** (R$/kg) e o motivo (3 a 200 caracteres). O valor do estoque passa a ser saldo × custo novo.
 6. **Dali em diante** o custo médio segue a conta normal: a próxima compra pondera a partir do custo ajustado. Saídas já lançadas não mudam.
@@ -42,7 +42,7 @@ Decisão de arquitetura: [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL
 9. **Não tem estorno.** Errou: faz outro ajuste. Os dois ficam no histórico de movimentações.
 10. Ajustar o custo **não** força recontagem numa contagem aberta.
 
-### Troca de unidade (a confirmar)
+### Troca de unidade (em espera, a confirmar)
 
 11. Vale para insumo comprado e ativo, com ou sem movimentação. **Com saldo**, o usuário informa a quantidade na unidade nova (10 kg = 50 un, logo 1 un = 200 g). **Sem saldo**, informa a equivalência (1 un = 200 g).
 12. **O valor do estoque não muda**; o custo por unidade é recalculado (R$ 50/kg vira R$ 10/un).
@@ -75,6 +75,8 @@ Decisão de arquitetura: [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL
 ## 5. Pontos pendentes
 
 - Vendas antigas guardam o consumo (`requested`) na unidade da época, sem dizer qual. Fechar na Inventory 62 como mostrá-las depois de uma troca.
+
+- Leituras que hoje usam a unidade atual do cadastro para dados antigos, a tratar na série da troca: insumos de OPs concluídas (`production/services/reading.py`), última compra (`last_purchase_cost` e `get_last_purchases`) e relatório de contagem cuja janela atravessa uma troca (`stock_count/services/report.py`).
 
 ## 6. Fora do escopo
 

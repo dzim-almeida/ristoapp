@@ -202,8 +202,8 @@ Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário 
 
 ### Série da troca de unidade e do ajuste de custo (Inventory 60 a 63)
 
-Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e na [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md). As demais specs são escritas depois da aprovação da 60.
+Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e na [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md). O ajuste de custo (ordens 1 a 3 do acordo) está aprovado; a troca de unidade está em espera.
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 60 — Ajuste manual do custo médio](./SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Backlog (aguardando aprovação) | Lançamento `cost_adjustment` e `POST /items/{id}/cost-adjustment` |
+| [Inventory 60 — Ajuste manual do custo médio](./SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Backlog (aprovada em 2026-12-22) | Lançamento `cost_adjustment` e `POST /items/{id}/cost-adjustment` |
