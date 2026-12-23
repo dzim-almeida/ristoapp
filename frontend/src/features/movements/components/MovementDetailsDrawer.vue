@@ -135,6 +135,11 @@ const balanceAfter = computed(() =>
         <dt class="text-text-muted">Estornado por</dt>
         <dd data-part="link" class="font-mono font-semibold text-primary">{{ movement.reversed_by.code }}</dd>
       </template>
+      <!-- Transactions 26: the line the system wrote to close the value of a reversal -->
+      <template v-if="movement.compensates">
+        <dt class="text-text-muted">Compensa o estorno</dt>
+        <dd data-part="link" class="font-mono font-semibold text-primary">{{ movement.compensates.code }}</dd>
+      </template>
     </dl>
 
     <template #footer>

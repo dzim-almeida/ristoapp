@@ -330,6 +330,7 @@ LEDGER_DATE_OF_THE_FACT = {
     ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
     ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
+    ("compensation.py", "stage_compensation"),  # Transactions 25 D4: the adjustment it corrects, or the reversal when later
     ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance
     ("production_output.py", "post_production_output"),  # DIVERGENCE (Inventory 37 §6.4): lot.produced_at
 }

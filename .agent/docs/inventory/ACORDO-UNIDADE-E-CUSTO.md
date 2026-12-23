@@ -120,8 +120,8 @@ Os fatos medidos em 2026-12-23 estão na §1.3.
 | 1 | [Inventory 60](../../specs/inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Lançamento e rota do ajuste de custo | — |
 | 2 | Stock-Count 42 | Backend | Parcela "Ajuste de custo" no CMV do ciclo | 1 |
 | 3 | Inventory 61, Transactions 24, Stock-Count 43 | Frontend | Diálogo no detalhe do insumo, tipo novo no histórico, linha no cartão do CMV | 1, 2 |
-| 4 | [Transactions 25](../../specs/transactions/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | Backend | Compensação no estorno, prévia do estorno e relatório dos já afetados | 1 |
-| 5 | [Transactions 26](../../specs/transactions/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | Frontend | Aviso no diálogo de estorno e linha de compensação no histórico | 4 |
+| 4 | [Transactions 25](../../specs/transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | Backend | Compensação no estorno, prévia do estorno e relatório dos já afetados | 1 |
+| 5 | [Transactions 26](../../specs/transactions/completed/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | Frontend | Aviso no diálogo de estorno e linha de compensação no histórico | 4 |
 | 6 | [Inventory 62](../../specs/inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Ligação antigo → novo, trava do antigo, trava de vínculos, contrato dos módulos | 4 |
 | 7 | [Tech-spec 23](../../specs/tech-spec/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Fichas | 6 |
 | 8 | [Purchasing 20](../../specs/purchasing/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Compras abertas e listas | 6 |

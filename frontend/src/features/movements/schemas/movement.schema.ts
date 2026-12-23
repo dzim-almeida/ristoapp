@@ -66,6 +66,8 @@ export const movementSchema = z.object({
   notes: z.string().nullable(),
   reversal_of: movementRefSchema.nullable(),
   reversed_by: movementRefSchema.nullable(),
+  /** The reversal a cost adjustment line compensates (Transactions 25); null on the hand-made ones and on the rest. */
+  compensates: movementRefSchema.nullable(),
   origin: movementOriginSchema.nullable(),
   reference: movementReferenceSchema.nullable(),
   is_reversible: z.boolean(),
@@ -73,6 +75,16 @@ export const movementSchema = z.object({
   lots: z
     .array(z.object({ lot: z.object({ id: z.uuid(), code: z.string(), expires_at: z.string() }).nullable(), quantity: decimalTextSchema }))
     .optional(),
+})
+
+/** GET /inventory/movements/{id}/reversal/preview: what the reversal leaves (Transactions 25 §4.1). */
+export const reversalPreviewSchema = z.object({
+  /** The average cost was set by hand after the line: the reversal keeps it. */
+  cost_adjusted: z.boolean(),
+  unit: unitSchema,
+  stock_after: decimalTextSchema,
+  average_cost_after: decimalTextSchema.nullable(),
+  stock_value_after: decimalTextSchema,
 })
 
 export const movementsSummarySchema = z.object({

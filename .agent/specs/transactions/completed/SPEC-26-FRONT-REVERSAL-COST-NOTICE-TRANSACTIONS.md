@@ -2,11 +2,14 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
-| Dependências | [Transactions 25](./SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md), [Transactions 24](./completed/SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) |
+| Dependências | [Transactions 25](./SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md), [Transactions 24](./SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisão 22. Sem frame no Figma: usa os componentes atuais do diálogo |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisão 22. Sem frame no Figma: usa os componentes atuais do diálogo |
+
+> **Revisão 1 (2026-12-23) — implementação:** (1) Depois do estorno, a recarga da área `inventory` deixa a prévia de fora (`REVERSAL_PREVIEW_KEY`): ela só responderia `409`, porque o lançamento já foi estornado. (2) "Compensa o estorno" mostra o código do mesmo jeito que "Estorno de" já mostrava: destacado, sem navegação, porque não existe rota de detalhe do lançamento. (3) Com saldo insuficiente o aviso não aparece: o estorno já está bloqueado.
+
 
 ---
 
@@ -81,11 +84,11 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] O aviso aparece só com ajuste depois do lançamento e mostra os valores da prévia.
-- [ ] Prévia com erro não impede o estorno.
-- [ ] O painel mostra de qual estorno veio a compensação.
-- [ ] `npm run test`, lint e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
-- [ ] Conferido no navegador (skill `verify`): exemplo 1 da Transactions 25.
+- [x] O aviso aparece só com ajuste depois do lançamento e mostra os valores da prévia.
+- [x] Prévia com erro não impede o estorno.
+- [x] O painel mostra de qual estorno veio a compensação.
+- [x] `npm run test`, lint e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+- [x] Conferido no navegador (skill `verify`): exemplo 1 da Transactions 25.
 
 ## 10. Casos de teste
 

@@ -1,6 +1,6 @@
 # Roteiro de implementação — Estorno com compensação e troca de unidade
 
-_Criado em 2026-12-23. As dez specs esperam a aprovação do usuário: **nenhuma é implementada antes disso**._
+_Criado em 2026-12-23. As dez specs foram aprovadas pelo usuário em 2026-12-23. Suíte completa uma vez por commit; em cada spec, só os testes da alteração._
 
 Ordem, commits e conferência das ordens 4 a 13 do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) §4. O que fazer está nas specs.
 
@@ -35,8 +35,8 @@ flowchart LR
 | # | Spec | Módulo (skill `doc`) | Camada | Skills |
 |---|------|----------------------|--------|--------|
 | 0 | Mensagem de `ITEM_IN_USE` | `inventory` | Backend | `tdd` |
-| 1 | [Transactions 25](../transactions/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | `transactions` | Backend | `tdd`, `migration` |
-| 2 | [Transactions 26](../transactions/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | `transactions` | Frontend | `tdd`, `verify` |
+| 1 | [Transactions 25](../transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | `transactions` | Backend | `tdd`, `migration` |
+| 2 | [Transactions 26](../transactions/completed/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | `transactions` | Frontend | `tdd`, `verify` |
 | 3 | [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | `inventory` | Backend | `tdd`, `migration` |
 | 4 | [Tech-spec 23](../tech-spec/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` |
 | 5 | [Purchasing 20](../purchasing/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | `purchasing` | Backend | `tdd` |

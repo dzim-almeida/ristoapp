@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
-import { COST_ADJUSTMENT, movement, movementItem, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION } from '../fixtures'
-import { movementItemSchema, movementSchema, movementsSummarySchema } from './movement.schema'
+import { COMPENSATION, COST_ADJUSTMENT, movement, movementItem, PRODUCTION_OUTPUT, PURCHASE_ENTRY, reversalPreview, SALE_CONSUMPTION } from '../fixtures'
+import { movementItemSchema, movementSchema, movementsSummarySchema, reversalPreviewSchema } from './movement.schema'
+
+describe('reversalPreviewSchema', () => {
+  it('reads a preview, with or without a cost, and refuses an incomplete one', () => {
+    // Transactions 26 · case 1
+    expect(reversalPreviewSchema.safeParse(reversalPreview()).success).toBe(true)
+    expect(reversalPreviewSchema.safeParse(reversalPreview({ average_cost_after: null })).success).toBe(true)
+    const { cost_adjusted: _, ...incomplete } = reversalPreview()
+    expect(reversalPreviewSchema.safeParse(incomplete).success).toBe(false)
+  })
+})
 
 describe('movementSchema', () => {
+  it('reads the reversal a compensation closes', () => {
+    // Transactions 26 · case 1
+    expect(movementSchema.parse(COMPENSATION).compensates).toEqual(COMPENSATION.compensates)
+  })
+
   it('accepts the movement of Transactions 02 and a reversal without balance', () => {
     // Transactions 05 · case 05
     expect(movementSchema.safeParse(movement()).success).toBe(true)

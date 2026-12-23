@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Transactions 25](../transactions/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md), [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), [Inventory 55](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md) |
+| Dependências | [Transactions 25](../transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md), [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), [Inventory 55](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md) |
 | Bloqueia     | Tech-spec 23, Purchasing 20, Production 26, Stock-Count 44, Sales 22, Inventory 63 |
 | Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 23 a 40; [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) revisão 1 |
 

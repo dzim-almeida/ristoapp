@@ -8,7 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { PRODUCTION_NOT_REVERSIBLE, PURCHASE_NOT_REVERSIBLE, PURCHASE_ROUTE_NAME } from '../constants'
-import { COST_ADJUSTMENT, OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, movement } from '../fixtures'
+import { COMPENSATION, COST_ADJUSTMENT, OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -102,6 +102,15 @@ describe('MovementDetailsDrawer', () => {
     expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 100,00')
     expect(panel.textContent).not.toContain('Custo unitário')
     expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
+
+  it('says which reversal a compensation closes', async () => {
+    // Transactions 26 · case 7
+    const panel = await openDrawer(COMPENSATION)
+
+    expect(panel.textContent).toContain('Compensa o estorno')
+    expect(panel.querySelector('[data-part="link"]')?.textContent).toBe('MV-2A3B4C5D')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('+R$ 250,00')
   })
 
   it('shows the production order and why an admin cannot reverse its line', async () => {

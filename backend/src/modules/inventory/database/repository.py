@@ -784,10 +784,31 @@ async def is_reversed(session: AsyncSession, *, company_id: uuid.UUID, movement_
     return bool(await session.scalar(stmt))
 
 
+async def last_cost_adjustment_after(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, entry_number: int
+) -> datetime | None:
+    """The date of the last cost a person set on the item after the line `entry_number`, or None
+    (Transactions 25 §6.1). The compensations do not count."""
+    stmt = (
+        select(StockMovement.effective_at)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == item_id,
+            StockMovement.entry_number > entry_number,
+            StockMovement.movement_type == MovementType.COST_ADJUSTMENT,
+            StockMovement.compensates_id.is_(None),
+        )
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
 async def ledger_for_replay(
     session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
 ) -> list[ReplayLine]:
-    """Every line of the item in ledger order, with "already reversed" (Transactions 04 §6.3)."""
+    """Every line of the item in ledger order, with "already reversed" (Transactions 04 §6.3). Without
+    the compensations: nobody typed their cost, so they do not set the average (Transactions 25 §6.4)."""
     reversal = aliased(StockMovement)
     stmt = (
         select(
@@ -799,7 +820,11 @@ async def ledger_for_replay(
             exists().where(reversal.reversal_of_id == StockMovement.id),
             StockMovement.unit_cost,  # the cost a cost adjustment sets (Inventory 60 §6.3)
         )
-        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == item_id,
+            StockMovement.compensates_id.is_(None),
+        )
         .order_by(StockMovement.entry_number)
     )
     return [ReplayLine(*row) for row in (await session.execute(stmt)).tuples().all()]

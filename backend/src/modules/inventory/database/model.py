@@ -257,10 +257,11 @@ class MovementType(StrEnum):
 
 # What a cost adjustment line holds (Inventory 60 §6.1): the new cost per base unit and the difference
 # of the stock value, no quantity, a reason and no document
-COST_ADJUSTMENT_SHAPE = (
+COST_ADJUSTMENT_SHAPE = (  # only a compensation may be left without cost (Transactions 25 §5)
     "movement_type <> 'cost_adjustment' OR ("
-    "quantity = 0 AND input_quantity = 0 AND total_value IS NOT NULL AND unit_cost IS NOT NULL"
-    " AND average_cost_after IS NOT NULL AND average_cost_after = unit_cost"
+    "quantity = 0 AND input_quantity = 0 AND total_value IS NOT NULL"
+    " AND unit_cost IS NOT DISTINCT FROM average_cost_after"
+    " AND (compensates_id IS NOT NULL OR unit_cost IS NOT NULL)"
     " AND reason IS NOT NULL AND origin IS NULL AND reversal_of_id IS NULL)"
 )
 
@@ -275,6 +276,16 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
         # A cost adjustment is the only line without quantity (Inventory 60 §6.1)
         CheckConstraint("quantity <> 0 OR movement_type = 'cost_adjustment'", name="quantity_not_zero"),
         CheckConstraint(COST_ADJUSTMENT_SHAPE, name="cost_adjustment_shape"),
+        CheckConstraint(
+            "compensates_id IS NULL OR movement_type = 'cost_adjustment'", name="compensates_only_cost_adjustment"
+        ),
+        # One compensation per reversal, even under concurrency (Transactions 25)
+        Index(
+            "uq_stock_movements_compensates_id",
+            "compensates_id",
+            unique=True,
+            postgresql_where=text("compensates_id IS NOT NULL"),
+        ),
         CheckConstraint("applied_factor > 0", name="applied_factor_positive"),
         CheckConstraint("(input_unit IS NULL) <> (package_id IS NULL)", name="unit_or_package"),
         CheckConstraint(
@@ -356,6 +367,8 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     )
     movement_type: Mapped[str] = mapped_column(String(30), nullable=False)
     reversal_of_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_movements.id"))
+    # The reversal whose difference this cost adjustment closes (Transactions 25); null when a person set the cost
+    compensates_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_movements.id"))
     input_quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), nullable=False)  # as typed, signed
     input_unit: Mapped[str | None] = mapped_column(String(2))
     # NO ACTION: a package used by the ledger cannot be deleted directly

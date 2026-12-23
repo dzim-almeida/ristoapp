@@ -1,5 +1,7 @@
 # Transactions 04 — Estorno de lançamento (`POST /movements/{movement_id}/reversal`)
 
+> **Revisão 8 (2026-12-23), [Transactions 25](./SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md):** quando o custo foi ajustado à mão depois do lançamento estornado, o estorno grava também uma linha `cost_adjustment` com a diferença (`compensates_id` aponta para o estorno). Sem ajuste no meio, nada muda: a diferença aceita na Revisão 1 continua valendo.
+
 > **Revisão 7 (2026-12-06) — Inventory 40:** o estorno volta a valer para os quatro tipos sem origem (Entrada, Saída, Perda e Ajuste); o descarte de vencido não se estorna (Inventory 39 D3).
 
 | Campo        | Valor |

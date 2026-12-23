@@ -34,6 +34,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
+from src.modules.inventory.services.compensation import CostState, stage_compensation
 from src.modules.inventory.services.contract import InventoryContractError, StockReference, StockShortage
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
 from src.modules.inventory.valuation import replay_average, round_half_up
@@ -627,6 +628,7 @@ async def reverse_stock_count(
         averages[item_id] = replayed if replayed is not None else stock.averages[item_id]
 
     reversed_lines = []
+    last_reversal: dict[uuid.UUID, StockMovement] = {}
     for original, allocation in rows:
         lot = stock.lots[allocation.lot_id] if allocation is not None and allocation.lot_id is not None else None
         portion = stock.portions[allocation.portion_id] if allocation is not None and allocation.portion_id else None
@@ -666,6 +668,7 @@ async def reverse_stock_count(
             portion.status = PortionStatus.STORED if original.quantity < 0 else PortionStatus.USED
         elif lot is not None:
             _settle_whole_label(stock, lot, undo=True)
+        last_reversal[original.item_id] = reversal
         reversed_lines.append(
             ReversedCountLine(
                 movement_id=reversal.id,
@@ -677,6 +680,18 @@ async def reverse_stock_count(
                 total_value=reversal.total_value,
                 average_cost_after=reversal.average_cost_after,
             )
+        )
+    # One compensation per item whose cost a person adjusted after the count (Transactions 25 §6.3)
+    for item_id, reversal in last_reversal.items():
+        mine = [movement for movement in originals if movement.item_id == item_id]
+        await stage_compensation(
+            session,
+            ctx,
+            stock.items[item_id],
+            original_entry=min(movement.entry_number for movement in mine),
+            reversal=reversal,
+            reversed_value=-sum((movement.total_value for movement in mine), _ZERO),
+            before=CostState(stock.balances[item_id], stock.averages[item_id]),
         )
     _check_portioned_lots(stock)
     await session.flush()

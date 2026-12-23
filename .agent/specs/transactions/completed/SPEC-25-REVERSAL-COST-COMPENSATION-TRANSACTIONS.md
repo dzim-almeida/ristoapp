@@ -2,11 +2,14 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Transactions 04](./completed/SPEC-04-REVERSAL-TRANSACTIONS.md), [Inventory 60](../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) |
-| Bloqueia     | Transactions 26, [Inventory 62](../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 17 a 22; [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) §2.5; pendência da Inventory 60 (revisão 1, item 3) |
+| Dependências | [Transactions 04](./SPEC-04-REVERSAL-TRANSACTIONS.md), [Inventory 60](../../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) |
+| Bloqueia     | Transactions 26, [Inventory 62](../../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 17 a 22; [ADR-004](../../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) §2.5; pendência da Inventory 60 (revisão 1, item 3) |
+
+> **Revisão 1 (2026-12-23) — implementação:** (1) A prévia não trava nem grava, e não confere os lotes de insumo produzido: só o estorno confere. O custo deles nunca é ajustado à mão (D5), então o aviso não muda. (2) `movement_code` foi de `services/movements.py` para `services/ledger.py`, porque a compensação também precisa dele; `movements.py` continua exportando o nome. (3) Fora da lista da §3: `tests/test_architecture.py` (a compensação entrou na lista dos pontos que escolhem a data do fato, D4). (4) Caso 7: o estorno só zera saldo **e** custo se uma compra posterior substituiu o custo ajustado; o teste monta esse livro. (5) Caso 24: os livros aleatórios passam pelos casos de uso (`stage_movement`, `adjust_cost`, `stage_reversal`), não por HTTP, para caber em 40 s; os casos 25 e 26 são por HTTP, com commits reais. (6) Mutações conferidas numa cópia: sem a compensação, 11 testes falham; com a compensação entrando no replay da média, falha o caso 9. (7) O `downgrade` rodou só no banco descartável do teste da migração, não no banco de desenvolvimento.
+
 
 ---
 
@@ -28,7 +31,7 @@ Estornar um lançamento **anterior** a uma correção de custo deixa o livro dif
 - Relatório dos estornos já feitos que ficaram sem compensação, e o comando que os corrige.
 
 **Fora do escopo**
-- Divergência de estorno **sem** ajuste de custo no meio (aceita, decisão 13 do [acordo](../../docs/transactions/ACORDO.md) do `transactions`).
+- Divergência de estorno **sem** ajuste de custo no meio (aceita, decisão 13 do [acordo](../../../docs/transactions/ACORDO.md) do `transactions`).
 - Estorno de leitura de etiqueta: só existe em insumo produzido, que não aceita ajuste de custo.
 - Tela (Transactions 26).
 
@@ -166,19 +169,19 @@ A diferença de um estorno antigo sai das próprias linhas: `stock_value(estorno
 
 ## 8. Ajustes em outras specs
 
-- [Inventory 60](../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md): nota de revisão "a pendência do item 3 da revisão 1 foi resolvida pela Transactions 25".
-- [Transactions 04](./completed/SPEC-04-REVERSAL-TRANSACTIONS.md): nota de revisão com a linha de compensação.
+- [Inventory 60](../../inventory/completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md): nota de revisão "a pendência do item 3 da revisão 1 foi resolvida pela Transactions 25".
+- [Transactions 04](./SPEC-04-REVERSAL-TRANSACTIONS.md): nota de revisão com a linha de compensação.
 
 ## 9. Critérios de aceite
 
-- [ ] Os três exemplos da §1 fecham com o valor do estoque.
-- [ ] Estorno sem ajuste no meio grava exatamente as mesmas linhas de hoje.
-- [ ] Estorno e compensação são atômicos; dois estornos ao mesmo tempo gravam uma compensação.
-- [ ] O CMV do ciclo é o mesmo com e sem a compensação; ela aparece em "Ajuste de custo".
-- [ ] A migração sobe e desce no banco local (o `downgrade` pede confirmação) e `alembic check` não acusa diferença.
-- [ ] O relatório não grava nada.
-- [ ] Os testes de estresse passam 5 vezes seguidas.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Os três exemplos da §1 fecham com o valor do estoque.
+- [x] Estorno sem ajuste no meio grava exatamente as mesmas linhas de hoje.
+- [x] Estorno e compensação são atômicos; dois estornos ao mesmo tempo gravam uma compensação.
+- [x] O CMV do ciclo é o mesmo com e sem a compensação; ela aparece em "Ajuste de custo".
+- [x] A migração sobe e desce no banco local (o `downgrade` pede confirmação) e `alembic check` não acusa diferença.
+- [x] O relatório não grava nada.
+- [x] Os testes de estresse passam 5 vezes seguidas.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

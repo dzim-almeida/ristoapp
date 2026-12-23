@@ -6,6 +6,9 @@ import type { ItemKind, LossCause, LossesQuery, LossPeriod, LossSituation, Movem
  * Query keys start with 'inventory': one invalidation of ['inventory'] after a movement
  * reaches the stock screens and these, without one feature importing the other (D1).
  */
+/** Last part of the reversal preview key: a reversal reloads the stock, but not the preview it just used. */
+export const REVERSAL_PREVIEW_KEY = 'reversal-preview'
+
 export const movementsKeys = {
   // Under 'inventory' too: an Entrada or a loss reloads every screen of the stock (D1)
   losses: (query: LossesQuery, admin: boolean) => ['inventory', 'declared-losses', 'list', query, admin] as const,
@@ -17,6 +20,7 @@ export const movementsKeys = {
   itemSearch: (term: string, kind: 'raw' | 'any' = 'raw') => ['inventory', 'movements', 'item-search', term, kind] as const,
   lossItemSearch: (term: string) => ['inventory', 'declared-losses', 'item-search', term] as const,
   item: (itemId: string) => ['inventory', 'movements', 'item', itemId] as const,
+  reversalPreview: (movementId: string) => ['inventory', 'movements', movementId, REVERSAL_PREVIEW_KEY] as const,
   /** The suppliers of an item for the Entrada (Transactions 23). */
   itemSuppliers: (itemId: string) => ['inventory', 'movements', 'item-suppliers', itemId] as const,
   /** "Minhas movimentações" (Inventory 34). */
