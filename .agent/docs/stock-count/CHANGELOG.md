@@ -2,6 +2,15 @@
 
 > Entradas anteriores a 2026-12-10: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-23 — Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo (backend)
+**Módulos afetados:** stock-count (backend). Sem migração.
+### Adicionado
+- Grupos e itens ainda não medidos de contagem aberta passam para o insumo novo.
+- CMV do ciclo, consumo (Sugestão de Compras) e relatório tratam o antigo e o novo como um insumo só: o CMV do ciclo da troca é o mesmo que seria sem ela.
+- A troca é recusada quando o insumo já foi medido numa contagem aberta ou ficou sem medição num fechamento que ainda aceita contagem atrasada.
+### Alterado
+- Estornar ou corrigir contagem que mediu um insumo trocado depois responde `409 COUNT_ITEM_REPLACED`.
+
 ## 2026-12-22 — Stock-Count 43: "Ajuste de custo" no cartão e na tabela do CMV (frontend)
 **Módulos afetados:** stock-count (frontend). Usa a Stock-Count 42. Sem frame no Figma.
 ### Adicionado

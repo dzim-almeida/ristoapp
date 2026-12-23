@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-23 — Tipo "Troca de unidade" (Inventory 62 e 64)
+**Módulos afetados:** transactions (backend e frontend)
+### Adicionado
+- `unit_change`: duas linhas por troca, a saída do insumo antigo e a entrada no novo, com o mesmo valor. Não é compra nem consumo, não é estornável e tem opção própria no filtro.
+### Alterado
+- Lançamento de insumo que trocou de unidade não pode mais ser estornado (`409 ITEM_REPLACED`; `is_reversible` falso).
+
 ## 2026-12-23 — Transactions 26: aviso do custo corrigido no estorno (frontend)
 **Módulos afetados:** transactions (frontend). Sem frame no Figma.
 ### Adicionado

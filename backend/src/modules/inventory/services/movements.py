@@ -49,7 +49,7 @@ from src.modules.inventory.services import ledger, lots, supplier_bridge
 from src.modules.inventory.services.compensation import CostState, stage_compensation
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.contract import InventoryContractError, StockReference
-from src.modules.inventory.services.items import lock_item
+from src.modules.inventory.services.items import lock_item, refuse_replaced
 from src.modules.inventory.services.ledger import movement_code
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display, unit_label
 from src.modules.inventory.valuation import (
@@ -301,7 +301,10 @@ async def build_movement_outs(
                     else None
                 ),
                 is_reversible=(
-                    movement.movement_type in REVERSIBLE_TYPES and reversal_id is None and movement.origin is None
+                    movement.movement_type in REVERSIBLE_TYPES
+                    and reversal_id is None
+                    and movement.origin is None
+                    and item.replaced_by_id is None  # locked for good: the reversal is refused (Inventory 62)
                 ),
                 lots=_lot_entries(allocations.get(movement.id, []), lots_by_id, unit),
             )
@@ -426,6 +429,7 @@ async def preview_reversal(session: AsyncSession, ctx: SecurityContext, movement
         raise errors.movement_not_found()
     item = await repository.get_item(session, company_id=ctx.company_id, item_id=original.item_id)
     assert item is not None  # RESTRICT: the item of a line exists
+    await refuse_replaced(session, item)
     await _check_reversible(session, ctx, item, original)
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     assert latest is not None

@@ -1,6 +1,6 @@
 # Acordo — Troca de unidade e ajuste do custo médio
 
-_Última atualização: 2026-12-23 · Status: fechado. Ajuste de custo implementado (decisões 3 a 10); estorno e troca de unidade decididos em 2026-12-23 (decisões 17 a 43), com as specs escritas e aguardando aprovação_
+_Última atualização: 2026-12-23 · Status: fechado. Ajuste de custo implementado (decisões 3 a 10); estorno e troca de unidade decididos em 2026-12-23 (decisões 17 a 43), implementados no mesmo dia (Transactions 25 e 26; Inventory 62 a 64 e uma spec em cada módulo que participa)_
 
 Decisão de arquitetura: [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md).
 
@@ -122,14 +122,14 @@ Os fatos medidos em 2026-12-23 estão na §1.3.
 | 3 | Inventory 61, Transactions 24, Stock-Count 43 | Frontend | Diálogo no detalhe do insumo, tipo novo no histórico, linha no cartão do CMV | 1, 2 |
 | 4 | [Transactions 25](../../specs/transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | Backend | Compensação no estorno, prévia do estorno e relatório dos já afetados | 1 |
 | 5 | [Transactions 26](../../specs/transactions/completed/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | Frontend | Aviso no diálogo de estorno e linha de compensação no histórico | 4 |
-| 6 | [Inventory 62](../../specs/inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Ligação antigo → novo, trava do antigo, trava de vínculos, contrato dos módulos | 4 |
-| 7 | [Tech-spec 23](../../specs/tech-spec/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Fichas | 6 |
-| 8 | [Purchasing 20](../../specs/purchasing/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Compras abertas e listas | 6 |
-| 9 | [Production 26](../../specs/production/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Ordens pendentes | 6 |
-| 10 | [Stock-Count 44](../../specs/stock-count/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | Backend | Grupos, contagem aberta, CMV e consumo | 6 |
-| 11 | [Sales 22](../../specs/sales/SPEC-22-ITEM-REPLACEMENT-SALES.md) | Backend | Recusa da revenda ligada ao caixa | 6 |
-| 12 | [Inventory 63](../../specs/inventory/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Prévia, confirmação, remoção da rota antiga e testes de estresse | 7 a 11 |
-| 13 | [Inventory 64](../../specs/inventory/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | As duas telas, insumo antigo travado, recadastro dos fardos | 12 |
+| 6 | [Inventory 62](../../specs/inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Ligação antigo → novo, trava do antigo, trava de vínculos, contrato dos módulos | 4 |
+| 7 | [Tech-spec 23](../../specs/tech-spec/completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Fichas | 6 |
+| 8 | [Purchasing 20](../../specs/purchasing/completed/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Compras abertas e listas | 6 |
+| 9 | [Production 26](../../specs/production/completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Ordens pendentes | 6 |
+| 10 | [Stock-Count 44](../../specs/stock-count/completed/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | Backend | Grupos, contagem aberta, CMV e consumo | 6 |
+| 11 | [Sales 22](../../specs/sales/completed/SPEC-22-ITEM-REPLACEMENT-SALES.md) | Backend | Recusa da revenda ligada ao caixa | 6 |
+| 12 | [Inventory 63](../../specs/inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Prévia, confirmação, remoção da rota antiga e testes de estresse | 7 a 11 |
+| 13 | [Inventory 64](../../specs/inventory/completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | As duas telas, insumo antigo travado, recadastro dos fardos | 12 |
 
 Ordem, commits e verificação final: [roteiro](../../specs/inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
 

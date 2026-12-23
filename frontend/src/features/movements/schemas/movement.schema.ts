@@ -26,6 +26,8 @@ export const movementTypeSchema = z.enum([
   'label_return',
   // A new average cost typed by hand: quantity zero, the value is the stock value difference (Inventory 60)
   'cost_adjustment',
+  // The stock left an item whose unit changed and entered the one that took its place (Inventory 62)
+  'unit_change',
 ])
 
 /** Who wrote the line through a contract: a production order, a sale posting, a stock count or a purchase; null on manual lines. */

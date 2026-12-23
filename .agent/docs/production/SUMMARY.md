@@ -1,6 +1,6 @@
 # Production — Resumo da implementação
 
-_Última atualização: 2026-12-07 (Production 23: check "etiqueta lida", perda pelo lote, descarte com justificativa e estorno da leitura no frontend); 2026-12-04 (Stock-Count 22: o contrato antigo da OP, a reserva e a separação removidos); 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
+_Última atualização: 2026-12-23 (Production 26: ordens pendentes na troca de unidade do insumo); 2026-12-07 (Production 23: check "etiqueta lida", perda pelo lote, descarte com justificativa e estorno da leitura no frontend); 2026-12-04 (Stock-Count 22: o contrato antigo da OP, a reserva e a separação removidos); 2026-11-10 (revisão de estoque, fichas e produções: Production 11 a 15); 2026-11-06 (parte 3: lotes, validade e etiquetas; verificação final V1 a V12 feita); 2026-10-30 (filtros de período e categoria); 2026-10-29 (série do `production`: Inventory 14–15, Transactions 11–12, Tech-spec 09, Production 01–06)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -17,6 +17,7 @@ _Última atualização: 2026-12-07 (Production 23: check "etiqueta lida", perda 
 | Frontend | Página "Separação" e modal "Separar insumo" (QR, código, sem lote), devolução e etiqueta da sobra | Production 09 |
 | Frontend | Conclusão com modo, porcionamento e separados; prévia das etiquetas; validade e lote no detalhe da OP; "Sem validade" na Nova Produção | Production 10 |
 | Frontend | Concluir com o check "etiqueta lida" (semi na ficha), sem leitura dentro da OP; perda pelo lote; "Descartar vencido" com justificativa; "Estornar leitura" do admin; cozinheiro do app só consulta | Production 23 |
+| Backend | Troca de unidade do insumo: ordens pendentes pedem o insumo novo, na quantidade convertida | Production 26 |
 
 ## Arquivos principais
 - `backend/src/modules/production/` — `services/opening.py`, `services/closing.py`, `services/reading.py`, `database/`, `routers/orders.py`

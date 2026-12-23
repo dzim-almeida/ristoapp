@@ -208,6 +208,6 @@ Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e 
 |------|--------|----------|---------|
 | [Inventory 60 — Ajuste manual do custo médio](./completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Concluída (2026-12-22) | Lançamento `cost_adjustment` e `POST /items/{id}/cost-adjustment` |
 | [Inventory 61 — "Ajustar custo médio" no detalhe do insumo (frontend)](./completed/SPEC-61-FRONT-COST-ADJUSTMENT-INVENTORY.md) | Frontend | Concluída (2026-12-22) | Ação no menu do detalhe e diálogo com custo novo, motivo e prévia do valor do estoque |
-| [Inventory 62 — Base da troca de unidade](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Aguarda aprovação | Insumo novo com o valor do antigo, trava do antigo, trava de vínculos e contrato dos módulos |
-| [Inventory 63 — Prévia e confirmação da troca](./SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Aguarda aprovação | `POST /items/{id}/unit-change` e a prévia; sai o `base-unit-change`; testes de estresse |
-| [Inventory 64 — "Trocar unidade de medida" (frontend)](./SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | Aguarda aprovação | Aviso com campos, conferência das fichas, insumo antigo travado e recadastro dos fardos |
+| [Inventory 62 — Base da troca de unidade](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Concluída (2026-12-23) | Insumo novo com o valor do antigo, trava do antigo, trava de vínculos e contrato dos módulos |
+| [Inventory 63 — Prévia e confirmação da troca](./completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Concluída (2026-12-23) | `POST /items/{id}/unit-change` e a prévia; sai o `base-unit-change`; testes de estresse |
+| [Inventory 64 — "Trocar unidade de medida" (frontend)](./completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | Concluída (2026-12-23) | Aviso com campos, conferência das fichas, insumo antigo travado e recadastro dos fardos |

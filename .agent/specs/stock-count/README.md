@@ -302,4 +302,4 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Stock-Count 44](./SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | Backend | Aguarda aprovação | Grupos e contagem aberta passam para o insumo novo; CMV, consumo e relatório somam os dois |
+| [Stock-Count 44](./completed/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | Backend | Concluída (2026-12-23) | Grupos e contagem aberta passam para o insumo novo; CMV, consumo e relatório somam os dois |

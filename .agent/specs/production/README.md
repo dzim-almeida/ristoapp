@@ -137,4 +137,4 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Production 26 | [`SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md`](./SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Aguarda aprovação | Ordens pendentes pedem o insumo novo, na quantidade convertida |
+| Production 26 | [`SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md`](./completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Concluída (2026-12-23) | Ordens pendentes pedem o insumo novo, na quantidade convertida |

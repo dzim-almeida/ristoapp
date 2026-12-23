@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 62](../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Bloqueia     | [Inventory 63](../inventory/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 30, 33, 35 e 38 |
+| Dependências | [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Bloqueia     | [Inventory 63](../../inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 30, 33, 35 e 38 |
+
+> **Revisão 1 (2026-12-23) — implementação:** (1) as compras e as listas são travadas com `FOR NO KEY UPDATE`, o mesmo modo do `get_purchase`, e não `FOR UPDATE` (§6.3). (2) Salvar uma compra que **ainda** cita o insumo antigo, de uma tela aberta antes, responde o código de sempre (`PURCHASE_CHANGED`, ou insumo inativo).
 
 ---
 
@@ -83,14 +85,14 @@ Primeira instrução de: `create_purchase`, `update_purchase`, `confirm_purchase
 
 ## 8. Ajustes em outras specs
 
-Notas de revisão na [Purchasing 02](./completed/SPEC-02-PURCHASES-DRAFTS-PURCHASING.md), [04](./completed/SPEC-04-RECEIPTS-PURCHASING.md) e [10](./completed/SPEC-10-PURCHASE-LISTS-PURCHASING.md): trava de vínculos.
+Notas de revisão na [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md), [04](./SPEC-04-RECEIPTS-PURCHASING.md) e [10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md): trava de vínculos.
 
 ## 9. Critérios de aceite
 
-- [ ] Compra feita antes da troca é recebida depois dela no insumo novo, e o saldo entra na unidade nova.
-- [ ] Nenhuma linha aberta nem lista aponta para o antigo.
-- [ ] Compras já recebidas aparecem iguais.
-- [ ] `TEST_DB=local uv run pytest tests/modules/purchasing` verde.
+- [x] Compra feita antes da troca é recebida depois dela no insumo novo, e o saldo entra na unidade nova.
+- [x] Nenhuma linha aberta nem lista aponta para o antigo.
+- [x] Compras já recebidas aparecem iguais.
+- [x] `TEST_DB=local uv run pytest tests/modules/purchasing` verde.
 
 ## 10. Casos de teste
 

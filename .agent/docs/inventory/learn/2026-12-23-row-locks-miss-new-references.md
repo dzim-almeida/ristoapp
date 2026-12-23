@@ -16,4 +16,4 @@ Num teste com commits reais (40 trocas, 22 pedidos paralelos cada), 147 de 232 c
 
 - Quando uma operação precisa que **ninguém** crie referência nova, trave o conceito, não as linhas: `pg_advisory_xact_lock_shared` em quem grava e a versão exclusiva em quem troca.
 - A compartilhada vem antes da primeira leitura do alvo e da primeira trava de linha. Depois delas, pode dar deadlock.
-- Todo caso de uso novo que grava um `item_id` chama `hold_item_references` primeiro, depois que a [Inventory 62](../../../specs/inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2 estiver implementada.
+- Todo caso de uso novo que grava um `item_id` chama `hold_item_references` primeiro, depois que a [Inventory 62](../../../specs/inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2 estiver implementada.

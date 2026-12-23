@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 62](../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Bloqueia     | [Inventory 63](../inventory/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 32, 33 e 38 |
+| Dependências | [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Bloqueia     | [Inventory 63](../../inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 32, 33 e 38 |
+
+> **Revisão 1 (2026-12-23) — implementação:** (1) o desvio sai das **quantidades** (convertida exata × arredondada), não dos custos em R$ com 2 casas: numa linha de poucos centavos, o arredondamento do dinheiro mostraria um salto que não existe. O número é o mesmo da decisão D2. (2) O `updated_at` das fichas é um valor único por troca, para o banco gravar tudo num lote só: com 1.000 fichas, 65 consultas em vez de 1.064. (3) Os testes de custo e de importação que contam consultas passaram a incluir um insumo nunca comprado, porque só ele lê a cadeia de trocas.
 
 ---
 
@@ -91,13 +93,13 @@ Quem salva depois da troca uma ficha carregada antes manda o insumo antigo, que 
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Tech-spec 03](./completed/SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md): a trava de vínculos vem antes da trava das fichas.
+Nota de revisão na [Tech-spec 03](./SPEC-03-RECIPE-CRUD-SUB-RECIPE-TECH-SPEC.md): a trava de vínculos vem antes da trava das fichas.
 
 ## 9. Critérios de aceite
 
-- [ ] O custo das fichas depois da troca é o de antes, salvo o desvio mostrado.
-- [ ] As 4 fichas do teste que hoje vão de R$ 25,90 para R$ 24.900,00 continuam em R$ 25,90 (com o desvio de arredondamento de cada linha).
-- [ ] `TEST_DB=local uv run pytest tests/modules/recipes` verde.
+- [x] O custo das fichas depois da troca é o de antes, salvo o desvio mostrado.
+- [x] As 4 fichas do teste que hoje vão de R$ 25,90 para R$ 24.900,00 continuam em R$ 25,90 (com o desvio de arredondamento de cada linha).
+- [x] `TEST_DB=local uv run pytest tests/modules/recipes` verde.
 
 ## 10. Casos de teste
 

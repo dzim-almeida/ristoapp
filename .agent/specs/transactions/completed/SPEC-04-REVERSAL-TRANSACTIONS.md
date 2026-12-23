@@ -12,6 +12,8 @@
 | Bloqueia     | Transactions 07 |
 | Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../../docs/transactions/README.md) §4 |
 
+> **Revisão 10 (2026-12-23) — Troca de unidade ([Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md)):** estornar um lançamento de insumo que trocou de unidade responde `409 ITEM_REPLACED`, depois da senha; `is_reversible` já vem falso na lista.
+
 > **Revisão 6 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) deixa o estorno manual só para a Entrada.
 
 > **Revisão 5 (2026-12-01) — série da contagem e da etiqueta:** linha de contagem no estorno manual responde `409 COUNT_MOVEMENT_NOT_REVERSIBLE`, e o estorno leva a data do fato da linha estornada (Inventory 28).

@@ -14,6 +14,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     clean_name,
     get_stock_items,
+    hold_item_references,
     list_active_item_ids,
     normalize_name,
     search_item_ids,
@@ -170,6 +171,7 @@ async def _write(session: AsyncSession, write) -> None:
 
 
 async def create_group(session: AsyncSession, ctx: SecurityContext, body: CreateGroupRequest) -> GroupOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     if await repository.count_groups(session, company_id=ctx.company_id) >= GROUPS_PER_COMPANY_MAX:
         raise errors.group_limit_reached()
     await _check_items(session, ctx, body.item_ids)
@@ -198,6 +200,7 @@ async def create_group(session: AsyncSession, ctx: SecurityContext, body: Create
 async def update_group(
     session: AsyncSession, ctx: SecurityContext, group_id: uuid.UUID, body: UpdateGroupRequest
 ) -> GroupOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     group = await _get_or_404(session, ctx, group_id, for_update=True)
     sent = body.model_fields_set
     if "item_ids" in sent:

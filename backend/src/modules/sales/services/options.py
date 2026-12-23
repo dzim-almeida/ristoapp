@@ -13,6 +13,7 @@ from src.modules.inventory.public import (
     ItemListOut,
     ListItemsQuery,
     get_stock_items,
+    hold_item_references,
     list_items,
     mark_resale,
     normalize_name,
@@ -89,6 +90,7 @@ async def search_products(session: AsyncSession, ctx: TenantContext, search: str
 
 async def mark_item_as_resale(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> ItemOptionOut:
     """"Marcar como revenda e adicionar": persisted at once, even without confirming (decision 28; D3)."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     item = (await get_stock_items(session, ctx, [item_id])).get(item_id)
     if item is None:
         raise errors.item_not_found()

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from src.modules.inventory.database.model import InventoryItem, InventoryItemPackage, StockMovement
-from tests.modules.inventory.conftest import TO_UNITS, error
+from tests.modules.inventory.conftest import error
 
 pytestmark = pytest.mark.anyio
 
@@ -69,9 +69,8 @@ async def test_delete_leaves_the_full_snapshot(client, as_admin, created_item, c
     }
 
 
-async def test_delete_after_a_base_unit_change(client, as_admin, created_item, db_session):
-    """Inventory 04 · case 37."""
-    await client.post(f"{URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
+async def test_delete_after_the_balance_was_reversed(client, as_admin, created_item, db_session, reversed_balance):
+    """Inventory 04 · case 37: an initial balance and its reversal still make a newly created item."""
 
     response = await client.delete(f"{URL}/{created_item['id']}", headers=as_admin)
 

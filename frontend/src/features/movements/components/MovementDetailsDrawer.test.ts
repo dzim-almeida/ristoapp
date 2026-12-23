@@ -8,7 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { PRODUCTION_NOT_REVERSIBLE, PURCHASE_NOT_REVERSIBLE, PURCHASE_ROUTE_NAME } from '../constants'
-import { COMPENSATION, COST_ADJUSTMENT, OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, movement } from '../fixtures'
+import { COMPENSATION, COST_ADJUSTMENT, OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, UNIT_CHANGE, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -101,6 +101,22 @@ describe('MovementDetailsDrawer', () => {
     expect(panel.textContent).toContain('Diferença no estoque')
     expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 100,00')
     expect(panel.textContent).not.toContain('Custo unitário')
+    expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
+
+  it('shows a change of unit with its signs and without "Estornar"', async () => {
+    // Inventory 64 · case 18
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const panel = await openDrawer(UNIT_CHANGE)
+
+    expect(panel.textContent).toContain('Troca de unidade')
+    expect(panel.querySelector('[data-part="quantity"]')?.textContent).toBe('-10 kg')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 500,00')
     expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
   })
 

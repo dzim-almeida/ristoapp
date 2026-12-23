@@ -172,6 +172,11 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
         CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
         CheckConstraint("kind = 'raw' OR is_resale = false", name="resale_only_raw"),
         CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
+        # An item whose unit changed gave way to another one: nothing brings it back (Inventory 62)
+        CheckConstraint(
+            "replaced_by_id IS NULL OR (NOT is_active AND sku IS NULL AND normalized_sku IS NULL AND kind = 'raw')",
+            name="replaced_is_locked",
+        ),
     )
 
     # Optional since Inventory 47; when set, linked to the group (checked by the service, decision 7)
@@ -202,11 +207,59 @@ class InventoryItem(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin
     )
     # When the item was last measured by a validated count (write-off decision 55)
     last_counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The item that took its place when the unit changed (Inventory 62); null while it is in use
+    replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("inventory_items.id"))
 
     category: Mapped[InventoryCategory | None] = relationship(lazy="raise")
     group: Mapped[InventoryGroup] = relationship(lazy="raise")
     packages: Mapped[list[InventoryItemPackage]] = relationship(
         lazy="raise", order_by="InventoryItemPackage.normalized_name", passive_deletes=True
+    )
+
+
+class InventoryItemReplacement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
+    """A change of unit (Inventory 62): the old item, the new one and the exact ratio between them.
+    Append-only: triggers refuse UPDATE and TRUNCATE."""
+
+    __tablename__ = "inventory_item_replacements"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["company_id", "old_item_id"], ["inventory_items.company_id", "inventory_items.id"],
+            name="fk_item_replacements_old_item", ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["company_id", "new_item_id"], ["inventory_items.company_id", "inventory_items.id"],
+            name="fk_item_replacements_new_item", ondelete="RESTRICT",
+        ),
+        # A chain, never a tree: one item gives way to one, and comes from one
+        UniqueConstraint("old_item_id", name="uq_item_replacements_old_item"),
+        UniqueConstraint("new_item_id", name="uq_item_replacements_new_item"),
+        UniqueConstraint("company_id", "review_token", name="uq_item_replacements_company_token"),
+        CheckConstraint("old_item_id <> new_item_id", name="two_items"),
+        CheckConstraint(
+            "old_base_unit IN ('g', 'ml', 'un') AND new_base_unit IN ('g', 'ml', 'un')"
+            " AND old_base_unit <> new_base_unit",
+            name="base_units_valid",
+        ),
+        CheckConstraint("old_quantity > 0 AND new_quantity > 0", name="quantities_positive"),
+        CheckConstraint("transferred_value >= 0", name="value_not_negative"),
+    )  # fmt: skip
+
+    old_item_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    new_item_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    old_name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH), nullable=False)  # before the change
+    old_base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
+    new_base_unit: Mapped[str] = mapped_column(String(2), nullable=False)
+    # In base units: `old_quantity` of the old item is worth `new_quantity` of the new one (decision 27)
+    old_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    new_quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
+    from_balance: Mapped[bool] = mapped_column(Boolean, nullable=False)  # the ratio came from the balance
+    transferred_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)  # zero without balance
+    # What the person confirmed (Inventory 63): the same confirmation sent twice finds its change here
+    review_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)  # name at the time
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
 
@@ -253,6 +306,7 @@ class MovementType(StrEnum):
     LABEL_USE = "label_use"  # a label read; always negative (Inventory 30)
     LABEL_RETURN = "label_return"  # a label or a leftover put back; always positive (Inventory 30)
     COST_ADJUSTMENT = "cost_adjustment"  # a new average cost set by hand; quantity zero (Inventory 60)
+    UNIT_CHANGE = "unit_change"  # the stock of an item passing to the one in the new unit (Inventory 62)
 
 
 # What a cost adjustment line holds (Inventory 60 §6.1): the new cost per base unit and the difference
@@ -266,9 +320,19 @@ COST_ADJUSTMENT_SHAPE = (  # only a compensation may be left without cost (Trans
 )
 
 
+# What a change of unit writes, one line in each item (Inventory 62 §5): always with its value, never with
+# a document, a package nor a link to another line
+UNIT_CHANGE_SHAPE = (
+    "movement_type <> 'unit_change' OR ("
+    "total_value IS NOT NULL AND unit_cost IS NOT NULL AND reason IS NOT NULL AND package_id IS NULL"
+    " AND origin IS NULL AND reversal_of_id IS NULL AND compensates_id IS NULL)"
+)
+
+
 class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
     """Ledger line. Append-only: UPDATE, TRUNCATE and direct DELETE are refused by triggers;
-    only the cascade from deleting a newly created item gets through (decision 3)."""
+    only the cascade from deleting a newly created item gets through (decision 3). A trigger also
+    refuses a line of a replaced item (Inventory 62 D4)."""
 
     __tablename__ = "stock_movements"
     __table_args__ = (
@@ -276,6 +340,7 @@ class StockMovement(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):
         # A cost adjustment is the only line without quantity (Inventory 60 §6.1)
         CheckConstraint("quantity <> 0 OR movement_type = 'cost_adjustment'", name="quantity_not_zero"),
         CheckConstraint(COST_ADJUSTMENT_SHAPE, name="cost_adjustment_shape"),
+        CheckConstraint(UNIT_CHANGE_SHAPE, name="unit_change_shape"),
         CheckConstraint(
             "compensates_id IS NULL OR movement_type = 'cost_adjustment'", name="compensates_only_cost_adjustment"
         ),

@@ -19,6 +19,7 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     StockItemInfo,
     get_stock_items,
+    hold_item_references,
     normalize_name,
     to_display,
 )
@@ -178,6 +179,7 @@ def _product_rows(ctx: SecurityContext, posting: SalePosting, plan: planning.Pla
 
 
 async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: PostingRequest) -> PostingOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     periods.validate_period(request.period)
     await review.reversed_notices(session, ctx, request)  # FILE_ALREADY_POSTED before any write
     plan = await planning.build_plan(session, ctx, request)

@@ -12,7 +12,7 @@ from src.modules.inventory.schemas.lots import DiscardRequest
 from src.modules.inventory.database.model import StockLot, StockMovement
 from src.modules.inventory.public import InventoryContractError
 from src.modules.inventory.services import ledger, lots
-from tests.modules.inventory.conftest import ADMIN_PASSWORD, TO_UNITS
+from tests.modules.inventory.conftest import ADMIN_PASSWORD
 
 pytestmark = pytest.mark.anyio
 
@@ -60,20 +60,6 @@ async def test_a_reversal_takes_the_date_of_its_line(client, db_session, admin_p
 
     assert response.status_code == 201, response.text
     assert (await _lines(db_session, item.id))[-1].effective_at == received
-
-
-async def test_a_base_unit_change_takes_the_date_of_the_balance(client, as_admin, db_session, created_item):
-    """Case 03."""
-    [initial] = await _lines(db_session, created_item["id"])
-
-    response = await client.post(
-        f"/api/v1/inventory/items/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin
-    )
-
-    assert response.status_code == 200, response.text
-    [_, reversal, again] = await _lines(db_session, created_item["id"])
-    assert (reversal.movement_type, reversal.effective_at) == ("reversal", initial.effective_at)
-    assert again.effective_at > initial.effective_at
 
 
 def _movement(item, quantity: str, value: str, average: str, **fields) -> StockMovement:

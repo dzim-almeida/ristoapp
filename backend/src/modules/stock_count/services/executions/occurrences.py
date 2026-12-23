@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import hold_item_references
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import SCHEDULE_WINDOW_FUTURE_DAYS, format_code
 from src.modules.stock_count.database import repository
@@ -48,6 +49,7 @@ async def start_occurrence(
 ) -> tuple[ExecutionOut, bool]:
     """Start today's occurrence or the overdue one (decision 11). Returns (execution, created).
     The routine lock serializes two clicks; the unique indexes are the last guard."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     routine = await _locked_routine(session, ctx, routine_id)
     if not access.is_admin(ctx):
         if routine.default_responsible_id != ctx.user_id:

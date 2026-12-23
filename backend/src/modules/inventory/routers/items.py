@@ -11,12 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database.session import get_db
 from src.core.schemas import PaginatedResponse, PaginationParams, SuccessResponse
-from src.modules.auth.public import CurrentContext
+from src.modules.auth.public import AdminContext, CurrentContext
 from src.modules.inventory import errors
 from src.modules.inventory.dependencies import InventoryWriterContext
 from src.modules.inventory.schemas.history import HistoryEntryOut
 from src.modules.inventory.schemas.items import (
-    BaseUnitChangeRequest,
     CostAdjustmentRequest,
     CreateItemRequest,
     ItemCookOut,
@@ -30,7 +29,13 @@ from src.modules.inventory.schemas.items import (
     UpdateItemRequest,
     UpdateItemStatusRequest,
 )
-from src.modules.inventory.services import cost_adjustment, history, items
+from src.modules.inventory.schemas.unit_change import (
+    UnitChangedOut,
+    UnitChangeIn,
+    UnitChangePreviewIn,
+    UnitChangePreviewOut,
+)
+from src.modules.inventory.services import cost_adjustment, history, items, unit_change
 from src.modules.inventory.services import imports as item_imports
 
 # Reads for every role (cooks without values in R$); writes for admins and stockists (decision 16)
@@ -213,14 +218,30 @@ async def set_item_status(
     return SuccessResponse(data=await items.set_item_status(session, ctx, item_id, payload))
 
 
-@router.post("/items/{item_id}/base-unit-change", response_model=SuccessResponse[ItemOut])
-async def change_base_unit(
+@router.post("/items/{item_id}/unit-change/preview", response_model=SuccessResponse[UnitChangePreviewOut])
+async def preview_unit_change(
     item_id: uuid.UUID,
-    payload: BaseUnitChangeRequest,
-    ctx: InventoryWriterContext,
+    payload: UnitChangePreviewIn,
+    ctx: AdminContext,
     session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ItemOut]:
-    return SuccessResponse(data=await items.change_base_unit(session, ctx, item_id, payload))
+) -> SuccessResponse[UnitChangePreviewOut]:
+    """Inventory 63: what the change of the unit will do, for the person to check. Writes nothing."""
+    return SuccessResponse(data=await unit_change.preview_unit_change(session, ctx, item_id, payload))
+
+
+@router.post(
+    "/items/{item_id}/unit-change",
+    status_code=status.HTTP_201_CREATED,
+    response_model=SuccessResponse[UnitChangedOut],
+)
+async def change_unit(
+    item_id: uuid.UUID,
+    payload: UnitChangeIn,
+    ctx: AdminContext,
+    session: AsyncSession = Depends(get_db),
+) -> SuccessResponse[UnitChangedOut]:
+    """Inventory 63: a new item in the new unit takes the place of this one; admins, with the password."""
+    return SuccessResponse(data=await unit_change.change_unit(session, ctx, item_id, payload))
 
 
 @router.post("/items/{item_id}/cost-adjustment", response_model=SuccessResponse[ItemOut])

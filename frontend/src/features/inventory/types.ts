@@ -152,8 +152,8 @@ export interface PackageFormRow {
   factorUnit: Unit | null
 }
 
-/** Values of the item form; the same shape serves the registration, the edition and the
- * base unit change (Inventory 07 §7.3, Inventory 08 §7). Decimals as fixed-point text. */
+/** Values of the item form; the same shape serves the registration and the edition
+ * (Inventory 07 §7.3, Inventory 08 §7). Decimals as fixed-point text. */
 export interface ItemFormValues {
   name: string
   sku: string
@@ -222,12 +222,6 @@ export interface UpdateItemPayload {
   is_resale?: boolean
 }
 
-/** Body of POST /inventory/items/{id}/base-unit-change (Inventory 04 §4.5). */
-export type BaseUnitChangePayload = Pick<
-  CreateItemPayload,
-  'unit' | 'min_stock' | 'max_stock' | 'packages' | 'initial_stock' | 'initial_cost'
->
-
 /** Body of the package routes (Inventory 04 §4.7). */
 export interface PackagePayload {
   name: string
@@ -288,6 +282,6 @@ export interface LabelBatchPayload {
 
 // --- suppliers of the item (Inventory 56) -------------------------------------------------------
 
-export type SupplierPriceSource = 'manual' | 'entry' | 'reversal' | 'base_unit_change'
+export type SupplierPriceSource = 'manual' | 'entry' | 'reversal' | 'unit_change' | 'base_unit_change'
 export type ItemSupplier = z.infer<typeof itemSupplierSchema>
 export type SupplierOption = z.infer<typeof supplierOptionSchema>

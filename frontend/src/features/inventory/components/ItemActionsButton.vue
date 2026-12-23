@@ -10,11 +10,13 @@ import {
 } from '@/shared/components'
 
 import { MOVEMENTS_ONLY_DEACTIVATE } from '../constants'
-import { BASE_UNIT_CHANGE_ROUTE_NAME } from '../route'
+import { UNIT_CHANGE_ROUTE_NAME } from '../route'
 import type { Item } from '../types'
 
-const { item, disabled = false } = defineProps<{
+const { item, canChangeUnit = false, disabled = false } = defineProps<{
   item: Item
+  /** Admin only: it locks this item and creates another (Inventory 64). */
+  canChangeUnit?: boolean
   /** Another action is running. */
   disabled?: boolean
 }>()
@@ -40,17 +42,17 @@ const emit = defineEmits<{ request: [action: 'adjust-cost' | 'deactivate' | 'rea
       Reativar insumo
     </BaseDropdownMenuItem>
 
-    <template v-if="item.is_newly_created">
-      <BaseDropdownMenuItem
-        v-if="item.is_active"
-        :icon="ArrowLeftRight"
-        :to="{ name: BASE_UNIT_CHANGE_ROUTE_NAME, params: { itemId: item.id } }"
-      >
-        Trocar unidade base
-      </BaseDropdownMenuItem>
-      <BaseDropdownMenuItem :icon="Trash2" @select="emit('request', 'delete')">Excluir insumo</BaseDropdownMenuItem>
-    </template>
-    <!-- Why the other actions are gone (D7) -->
+    <!-- With or without movements -->
+    <BaseDropdownMenuItem
+      v-if="canChangeUnit && item.is_active"
+      :icon="ArrowLeftRight"
+      :to="{ name: UNIT_CHANGE_ROUTE_NAME, params: { itemId: item.id } }"
+    >
+      Trocar unidade de medida
+    </BaseDropdownMenuItem>
+
+    <BaseDropdownMenuItem v-if="item.is_newly_created" :icon="Trash2" @select="emit('request', 'delete')">Excluir insumo</BaseDropdownMenuItem>
+    <!-- Why it cannot be deleted (D7) -->
     <template v-else>
       <BaseDropdownMenuSeparator />
       <BaseDropdownMenuLabel>{{ MOVEMENTS_ONLY_DEACTIVATE }}</BaseDropdownMenuLabel>

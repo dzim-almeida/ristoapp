@@ -177,6 +177,8 @@ from src.modules.inventory.services.purchase_reads import (
 > | 17 | A última Entrada foi estornada; a anterior tinha 2 kg | `quantity_base=2000`, `unit_cost` e `received_at` da anterior |
 > | 18 | Última Entrada de 3 kg sem fornecedor; a anterior de 1 kg com fornecedor F | `quantity_base=3000` (da última), `supplier_id=F` |
 
+> **Revisão 4 (2026-12-23) — última compra herdada ([Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.7):** insumo que nasceu de uma troca de unidade e ainda não teve Entrada mostra a última compra do anterior, com custo e quantidade na unidade nova e o mesmo fornecedor e data.
+
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
 - [Inventory 52](./SPEC-52-SUPPLIERS-VENDORS-INVENTORY.md) §6.7: revisão — as leituras do `purchasing` estão aqui.

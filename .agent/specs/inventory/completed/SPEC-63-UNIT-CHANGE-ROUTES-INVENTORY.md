@@ -2,11 +2,22 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md), [Tech-spec 23](../tech-spec/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md), [Purchasing 20](../purchasing/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md), [Production 26](../production/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md), [Stock-Count 44](../stock-count/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md), [Sales 22](../sales/SPEC-22-ITEM-REPLACEMENT-SALES.md) |
+| Dependências | [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md), [Tech-spec 23](../../tech-spec/completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md), [Purchasing 20](../../purchasing/completed/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md), [Production 26](../../production/completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md), [Stock-Count 44](../../stock-count/completed/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md), [Sales 22](../../sales/completed/SPEC-22-ITEM-REPLACEMENT-SALES.md) |
 | Bloqueia     | [Inventory 64](./SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 23 a 43; [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 23 a 43; [ADR-004](../../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) |
+
+> **Revisão 1 (2026-12-23) — implementação:**
+> 1. **`equivalent_quantity`** usa mais casas que o passo da unidade quando o arredondamento esconderia mais de 1%: num insumo em `un`, "1 g = 0 un" não diria nada.
+> 2. **Token (§6.2):** o que a pessoa digitou entra pela conversão já normalizada; `1 kg` e `1000 g` dão o mesmo token.
+> 3. Ficha repetida em `recipes` é recusada pelo schema (`VALIDATION_ERROR`).
+> 4. Conversão que faria um valor passar do limite da coluna responde `VALIDATION_ERROR` no campo `unit`, em vez de `500`.
+> 5. Deadlock detectado pelo banco também vira `UNIT_CHANGE_BUSY`.
+> 6. Caso 7: o aparelho compartilhado recebe `401`, não `403`: o token dele não vale nas rotas da pessoa.
+> 7. Excluir o insumo antigo depois da troca responde `ITEM_REPLACED`.
+> 8. Os corpos e as saídas ficam em `schemas/unit_change.py`, novo, e não em `schemas/items.py`.
+> 9. **Estresse:** no caso 17, os pedidos são distribuídos em volta da confirmação (antes, durante e logo depois). Sem isso, a corrida quase não acontecia. Cinco rodadas seguidas: 40 trocas com 967 a 996 pedidos em 112 a 129 s cada, sem `500` nem deadlock.
 
 ---
 
@@ -143,17 +154,17 @@ Todas as consultas filtram por `company_id` do contexto, e a trava é por empres
 
 ## 8. Ajustes em outras specs
 
-- [Inventory 04](./completed/SPEC-04-ITEM-LIFECYCLE-INVENTORY.md): nota de revisão (rota removida).
-- [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md): nota de revisão (origem do preço).
+- [Inventory 04](./SPEC-04-ITEM-LIFECYCLE-INVENTORY.md): nota de revisão (rota removida).
+- [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md): nota de revisão (origem do preço).
 - `ACORDO.md` do `inventory`: nota na decisão 12.
 
 ## 9. Critérios de aceite
 
-- [ ] Uma troca com ficha, compra, lista, grupo, contagem e ordem abertas deixa **zero** vínculo vivo no insumo antigo.
-- [ ] O que a prévia mostra é o que fica gravado, campo a campo.
-- [ ] Os testes de estresse passam **5 vezes seguidas** no Postgres, sem `500`, sem deadlock e sem vazamento, e o resultado (rodadas, pedidos, tempo) vai no corpo do commit.
-- [ ] Nenhuma referência a `base-unit-change` em `src/`, fora do enum de preço.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Uma troca com ficha, compra, lista, grupo, contagem e ordem abertas deixa **zero** vínculo vivo no insumo antigo.
+- [x] O que a prévia mostra é o que fica gravado, campo a campo.
+- [x] Os testes de estresse passam **5 vezes seguidas** no Postgres, sem `500`, sem deadlock e sem vazamento, e o resultado (rodadas, pedidos, tempo) vai no corpo do commit.
+- [x] Nenhuma referência a `base-unit-change` em `src/`, fora do enum de preço.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

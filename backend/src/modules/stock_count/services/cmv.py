@@ -22,9 +22,11 @@ from src.modules.inventory.public import (
     CycleLedgerTotal,
     DatedReversal,
     ItemKind,
+    ItemLineage,
     MovementType,
     get_cycle_ledger_totals,
     get_dated_reversals,
+    get_item_lineage,
     get_lines_since,
     get_stock_items,
 )
@@ -52,6 +54,7 @@ from src.modules.stock_count.schemas.cmv import (
 )
 from src.modules.stock_count.schemas.common import CodeRefOut, RefOut
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
+from src.modules.stock_count.services.lineage import merge_cycle_totals, merge_scope
 
 TENTH = Decimal("0.1")
 _ZERO = Decimal(0)
@@ -61,7 +64,9 @@ _SHIFT = timedelta(hours=OPERATIONAL_DAY_START_HOUR)
 _ENTRIES = frozenset({MovementType.PURCHASE, MovementType.INITIAL_BALANCE})
 # What changes the stock value without anything leaving: a part of its own (Stock-Count 42; ADR-004)
 _COST_ADJUSTMENTS = frozenset({MovementType.COST_ADJUSTMENT})
-_NOT_PARTS = _ENTRIES | _COST_ADJUSTMENTS
+# The stock an item passes to the one that takes its place is no part either (Stock-Count 44); the lines
+# leave in merge_cycle_totals, and this is the second defence
+_NOT_PARTS = _ENTRIES | _COST_ADJUSTMENTS | {MovementType.UNIT_CHANGE}
 
 
 def stock_cmv_percent(total: Decimal, stock_value: Decimal) -> Decimal | None:
@@ -283,6 +288,8 @@ class _Built:
     kinds: dict[uuid.UUID, ItemKind]
     names: dict[uuid.UUID, tuple[str, str, str]]  # item: (name, unit, kind)
     scope: dict[uuid.UUID, set[uuid.UUID]] = field(default_factory=dict)  # closing: items it required
+    # An item whose unit changed and the older ones are one item, under the newest id (Stock-Count 44)
+    lineage: ItemLineage = field(default_factory=ItemLineage)
 
 
 async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
@@ -293,15 +300,18 @@ async def _build(session: AsyncSession, ctx: SecurityContext) -> _Built:
     ]  # fmt: skip
     if len(closings) < 2:
         return _Built(closings, [], {}, {})
-    scope = await repository.closing_item_ids(
+    lineage = await get_item_lineage(session, ctx)
+    required = await repository.closing_item_ids(
         session, company_id=ctx.company_id, closing_ids=[closing.execution_id for closing in closings]
     )
-    totals = await get_cycle_ledger_totals(session, ctx, breaks=[closing.cut_at for closing in closings])
+    scope = merge_scope(required, lineage)
+    lines = await get_cycle_ledger_totals(session, ctx, breaks=[closing.cut_at for closing in closings])
+    totals = merge_cycle_totals(lines, lineage)
     in_scope = set().union(*scope.values())  # an item no closing requires is in no cycle: not even read
     info = await get_stock_items(session, ctx, {row.item_id for row in totals} & in_scope)
     kinds = {item_id: item.kind for item_id, item in info.items()}
     names = {item_id: (item.name, item.unit.value, item.kind.value) for item_id, item in info.items()}
-    return _Built(closings, build_cycles(closings, totals, kinds, scope), kinds, names, scope)
+    return _Built(closings, build_cycles(closings, totals, kinds, scope), kinds, names, scope, lineage)
 
 
 async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) -> tuple[Decimal | None, Decimal | None]:
@@ -319,16 +329,17 @@ async def _revenue(session: AsyncSession, ctx: SecurityContext, cycle: Cycle) ->
 
 
 def _reversal_revisions(
-    cycle: Cycle, reversals: Iterable[DatedReversal], names: Mapping[uuid.UUID, tuple[str, str, str]]
+    cycle: Cycle, reversals: Iterable[DatedReversal], names: Mapping[uuid.UUID, tuple[str, str, str]], lineage: ItemLineage
 ) -> list[CycleRevisionOut]:
     """Count decision 148: a reversal of a line of the cycle that was dated after its closing."""
     return [
         CycleRevisionOut(
             kind="reversal", at=reversal.effective_at, reason=reversal.reason,
-            item=RefOut(id=reversal.item_id, name=names[reversal.item_id][0]) if reversal.item_id in names else None,
+            item=RefOut(id=item_id, name=names[item_id][0]) if item_id in names else None,
             movement_type=reversal.movement_type.value, value=reversal.value,
         )  # fmt: skip
         for reversal in reversals
+        for item_id in (lineage.newest(reversal.item_id),)
         if cycle.start.cut_at < reversal.original_effective_at <= cycle.end.cut_at
         and reversal.effective_at > cycle.end.cut_at
     ]
@@ -356,12 +367,15 @@ async def _changed_revisions(
     """Q2A: per item, the CMV of the cycle with the ledger as the validation that measured the item at
     the closing saw it (the ledger marker of its round), against the CMV now. The movement of another
     item never marks the cycle. The date and the reason are those of the latest line the item got
-    after the marker, inside the cycle."""
+    after the marker, inside the cycle. `markers` is by the newest id: the entry numbers are one sequence,
+    so the marker of the item measured is the limit of its whole family (Stock-Count 44 §6.5)."""
     if not markers:
         return []
-    then = await get_cycle_ledger_totals(
-        session, ctx, breaks=[closing.cut_at for closing in built.closings], item_ids=list(markers), entries_until=markers
+    until = {member: marker for item_id, marker in markers.items() for member in built.lineage.family(item_id)}
+    lines_then = await get_cycle_ledger_totals(
+        session, ctx, breaks=[closing.cut_at for closing in built.closings], item_ids=list(until), entries_until=until
     )
+    then = merge_cycle_totals(lines_then, built.lineage)
     index = built.closings.index(cycle.end)
     before = build_cycles(built.closings, then, built.kinds, built.scope)[index - 1]
     changed = [
@@ -371,12 +385,18 @@ async def _changed_revisions(
     ]  # fmt: skip
     if not changed:
         return []
-    lines = await get_lines_since(session, ctx, {item_id: markers[item_id] for item_id in changed})
+    lines = await get_lines_since(
+        session, ctx, {member: markers[item_id] for item_id in changed for member in built.lineage.family(item_id)}
+    )
     revisions = []
     for item_id in changed:
         now = cycle.items[item_id].cmv if item_id in cycle.items else _ZERO
         old = before.items[item_id].cmv if item_id in before.items else _ZERO
-        inside = [line for line in lines.get(item_id, []) if cycle.start.cut_at < line.effective_at <= cycle.end.cut_at]
+        inside = [
+            line for member in built.lineage.family(item_id) for line in lines.get(member, [])
+            if cycle.start.cut_at < line.effective_at <= cycle.end.cut_at
+            and line.movement_type is not MovementType.UNIT_CHANGE
+        ]  # fmt: skip
         latest = max(inside, key=lambda line: line.entry_number, default=None)
         revisions.append(
             CycleRevisionOut(
@@ -395,14 +415,18 @@ async def _cycle_outs(session: AsyncSession, ctx: SecurityContext, built: _Built
         return []
     first, last = min(c.start.cut_at for c in cycles), max(c.end.cut_at for c in cycles)
     reversals = await get_dated_reversals(session, ctx, original_after=first, original_until=last)
-    closing_markers = await repository.closing_markers(
+    measured = await repository.closing_markers(
         session, company_id=ctx.company_id, closing_ids={c.end.execution_id for c in cycles}
     )
+    closing_markers = {
+        closing_id: {built.lineage.newest(item_id): marker for item_id, marker in markers.items()}
+        for closing_id, markers in measured.items()
+    }
     partials = await repository.partial_counts_between(session, company_id=ctx.company_id, after=first, until=last)
     outs = []
     for cycle in cycles:
         revisions = [
-            *_reversal_revisions(cycle, reversals, built.names),
+            *_reversal_revisions(cycle, reversals, built.names, built.lineage),
             *_closing_revisions(cycle),
             *await _changed_revisions(session, ctx, built, cycle, closing_markers.get(cycle.end.execution_id, {})),
         ]
@@ -436,10 +460,11 @@ async def get_cmv(session: AsyncSession, ctx: SecurityContext, query: CmvQuery) 
     closed = [cycle for cycle in inside if cycle.closed]
     cycles = await _cycle_outs(session, ctx, built, closed)
     open_ones = [cycle for cycle in inside if not cycle.closed]
-    missing = await repository.unmeasured_items(
+    unmeasured = await repository.unmeasured_items(
         session, company_id=ctx.company_id,
         closing_ids={closing.execution_id for cycle in open_ones for closing in (cycle.start, cycle.end)},
     )  # fmt: skip
+    missing = merge_scope(unmeasured, built.lineage)
     incomplete = [
         IncompleteCycleOut(
             start=_end(cycle.start), end=_end(cycle.end),

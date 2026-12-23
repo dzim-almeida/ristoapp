@@ -91,6 +91,8 @@ async def post_production_output(
     items = await get_stock_items(session, ctx, ids)
     if len(items) != len(ids):
         raise InventoryContractError("unknown item")
+    if any(item.replaced_by_id is not None for item in items.values()):
+        raise InventoryContractError("a replaced item cannot be in the estimate")  # the caller holds the references
 
     lines = [_estimated(line, items[line.item_id]) for line in estimate]
     total = sum((line.total_value for line in lines), Decimal("0.00"))

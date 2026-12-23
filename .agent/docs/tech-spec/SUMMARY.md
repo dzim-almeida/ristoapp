@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Resumo da implementação
 
-_Última atualização: 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
+_Última atualização: 2026-12-23 (Tech-spec 23: fichas na troca de unidade do insumo); 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos); 2026-11-06 (Tech-spec 10 e 11, série da parte 3 do `production`); 2026-10-26 (Tech-spec 08, fim da série; verificação final feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -20,6 +20,7 @@ _Última atualização: 2026-12-12 (Tech-spec 20 e 21, fim da série dos grupos)
 | Backend | Categorias de ficha por grupo fixo (`dish` e `production`, até 15 cada); a ficha só aceita categoria ativa do grupo do seu tipo; resumo por tipo (`without_shelf_life`, `counts`); categoria do insumo produzido acompanha a da sub-receita | Tech-spec 20 |
 | Frontend | Abas Pratos e Produção na Visão Geral (cards, colunas e filtros por aba), formulário com a categoria do grupo do tipo, Categorias de Ficha por grupo (limite, vincular, tirar do grupo) e importação sem criar categoria | Tech-spec 21 |
 | Frontend | Página "Modos de conservação" (`/fichas-tecnicas/modos-conservacao`, sugeridos, teto, inativar) e bloco "Validade" na sub-receita, com o erro do teto no campo | Tech-spec 11 |
+| Backend | Fichas na troca de unidade do insumo: toda ficha passa para o insumo novo com a quantidade convertida, conferida pela pessoa antes | Tech-spec 23 |
 
 ## Arquivos principais
 - `backend/src/modules/recipes/` — `routers/`, `services/` (`recipes.py`, `listing.py`, `composition.py`, `costing.py`, `tree.py`), `costing.py` (contas puras), `database/`, `schemas/`

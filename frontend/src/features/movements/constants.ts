@@ -52,6 +52,7 @@ export const TYPE_FILTERS: Record<MovementTypeFilter, TypeFilterQuery> = {
   descarte: { type: 'waste' },
   estorno: { type: 'reversal' },
   'ajuste-custo': { type: 'cost_adjustment' },
+  'troca-unidade': { type: 'unit_change' },
 }
 
 /** Badge of a line: label and tone (J03). */
@@ -74,6 +75,7 @@ export const TYPE_BADGES = {
   reversal: { label: 'Estorno', tone: 'amber' },
   // A correction, as the reversal: neither an entry nor an exit (Transactions 24 D2)
   costAdjustment: { label: 'Ajuste de custo', tone: 'amber' },
+  unitChange: { label: 'Troca de unidade', tone: 'amber' },
   // History only
   exit: { label: 'Saída', tone: 'neutral' },
   loss: { label: 'Perda', tone: 'neutral' },
@@ -95,6 +97,7 @@ export const TYPE_OPTIONS: SelectOption[] = [
   { value: 'descarte', label: 'Descarte' },
   { value: 'estorno', label: 'Estorno' },
   { value: 'ajuste-custo', label: 'Ajuste de custo' },
+  { value: 'troca-unidade', label: 'Troca de unidade' },
 ]
 
 /** Origin of the lines (production decision 27). */

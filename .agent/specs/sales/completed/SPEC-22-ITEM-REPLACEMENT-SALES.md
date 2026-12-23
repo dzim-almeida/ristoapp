@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 62](../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Bloqueia     | [Inventory 63](../inventory/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 34 e 38 |
+| Dependências | [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Bloqueia     | [Inventory 63](../../inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 34 e 38 |
+
+> **Revisão 1 (2026-12-23) — implementação:** a ligação tentada **durante** a troca (caso 6) é recusada com `422 LINK_TARGET_INVALID`, e não `ITEM_REPLACED`: quando a trava solta, o insumo antigo já está inativo e deixa de ser um alvo válido.
 
 ---
 
@@ -58,9 +60,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Insumo ligado ao caixa não troca de unidade; sem a ligação, troca.
-- [ ] Lançamentos antigos mostram o mesmo nome guardado e a mesma quantidade de antes.
-- [ ] `TEST_DB=local uv run pytest tests/modules/sales` verde.
+- [x] Insumo ligado ao caixa não troca de unidade; sem a ligação, troca.
+- [x] Lançamentos antigos mostram o mesmo nome guardado e a mesma quantidade de antes.
+- [x] `TEST_DB=local uv run pytest tests/modules/sales` verde.
 
 ## 10. Casos de teste
 

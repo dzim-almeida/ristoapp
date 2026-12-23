@@ -86,9 +86,10 @@ export function movementQuantityText(movement: Pick<Movement, 'movement_type' | 
   return isCostAdjustment(movement) ? '—' : formatSignedQuantity(movement.quantity, movement.quantity_unit)
 }
 
-/** The value of a line: signed for a cost adjustment ("-R$ 100,00", "+R$ 55,00"), without the sign otherwise (D1). */
+/** The value of a line: signed for a cost adjustment or a change of unit ("-R$ 100,00", "+R$ 55,00"), without the sign otherwise (D1). */
 export function movementValueText(movement: Pick<Movement, 'movement_type' | 'total_value'>): string {
-  if (!isCostAdjustment(movement) || movement.total_value === null) return formatAbsoluteMoney(movement.total_value)
+  const signed = isCostAdjustment(movement) || movement.movement_type === 'unit_change'
+  if (!signed || movement.total_value === null) return formatAbsoluteMoney(movement.total_value)
   const text = formatSignedMoney(movement.total_value)
   return text.startsWith('-') ? text : `+${text}`
 }
@@ -222,6 +223,8 @@ export function typeBadge(type: MovementType, origin: MovementOrigin | null, kin
       return TYPE_BADGES.initialBalance
     case 'cost_adjustment':
       return TYPE_BADGES.costAdjustment
+    case 'unit_change':
+      return TYPE_BADGES.unitChange
   }
 }
 

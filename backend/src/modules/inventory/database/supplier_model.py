@@ -46,6 +46,7 @@ class SupplierPriceSource(StrEnum):
     MANUAL = "manual"
     ENTRY = "entry"  # an Entrada with this supplier (Inventory 54)
     REVERSAL = "reversal"  # the reversal of that Entrada brought the price back (Inventory 54, Q2)
+    UNIT_CHANGE = "unit_change"  # brought from the item this one replaced, per new unit (Inventory 62)
     BASE_UNIT_CHANGE = "base_unit_change"  # the base unit of the item changed: the price lost its meaning (D7)
 
 

@@ -60,7 +60,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Sales 22](./SPEC-22-ITEM-REPLACEMENT-SALES.md) | Backend | Aguarda aprovação | Troca recusada em revenda ligada a um produto do caixa |
+| [Sales 22](./completed/SPEC-22-ITEM-REPLACEMENT-SALES.md) | Backend | Concluída (2026-12-23) | Troca recusada em revenda ligada a um produto do caixa |
 
 ## 2. Dependências
 

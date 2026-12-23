@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-12-23 (Transactions 25 e 26: o estorno compensa o ajuste de custo e avisa antes de confirmar); 2026-12-22 (Transactions 24: tipo "Ajuste de custo" no histórico de movimentações); 2026-12-19 (Transactions 23: fornecedor na Entrada; Transactions 22: origem Compras em Movimentações); 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
+_Última atualização: 2026-12-23 (tipo "Troca de unidade", da Inventory 62 e 64; Transactions 25 e 26: o estorno compensa o ajuste de custo e avisa antes de confirmar); 2026-12-22 (Transactions 24: tipo "Ajuste de custo" no histórico de movimentações); 2026-12-19 (Transactions 23: fornecedor na Entrada; Transactions 22: origem Compras em Movimentações); 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
@@ -31,6 +31,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 | Frontend | Fornecedor opcional na Entrada: só fornecedores ativos e vinculados ao insumo, com o preço, e o aviso discreto de que o custo atualiza o preço do fornecedor | 23 |
 | Backend | Estorno de um lançamento anterior a um ajuste de custo grava a compensação (`compensates_id`); prévia `GET /movements/{id}/reversal/preview`; relatório `scripts.reversal_compensation` | 25 |
 | Frontend | Aviso do custo corrigido no diálogo de estorno; "Compensa o estorno" no detalhe | 26 |
+| Backend e frontend | Tipo `unit_change` ("Troca de unidade"): saída do insumo antigo e entrada no novo, com o mesmo valor; sem estorno | Inventory 62 e 64 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/movements.py` — `create_movement`, `build_movement_outs`, `list_movements`, `get_summary`, `reverse_movement`

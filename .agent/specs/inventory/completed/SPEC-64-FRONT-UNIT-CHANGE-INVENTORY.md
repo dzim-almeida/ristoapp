@@ -2,11 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Inventory 63](./SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
 | Bloqueia     | — |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 24 a 26, 29, 30, 32 e 42. Sem frame no Figma |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 24 a 26, 29, 30, 32 e 42. Sem frame no Figma |
+
+> **Revisão 1 (2026-12-23) — implementação:**
+> 1. Arquivos de apoio: `components/UnitChangeQuantityField.vue` (o campo de quantidade, usado nas duas telas) e `components/unit-change.fixtures.ts`.
+> 2. **Conferência vencida (§7.5):** com o mesmo saldo, a tela 2 fica e a prévia é refeita. Com saldo diferente, volta à tela 1, porque a pergunta "10 kg equivalem a quantas" já é outra. `UNIT_CHANGE_RECIPE_INVALID` é tratado como conferência vencida.
+> 3. Mudar a unidade limpa a quantidade; mudar a conversão limpa as correções das fichas, que eram para outra proporção.
+> 4. **Insumo antigo:** os cartões de fardos e de fornecedores somem inteiros. Na rota da troca, ele mostra o aviso e o botão "Abrir insumo novo".
+> 5. Histórico do insumo com as linhas "Situação: Ativo → Inativo" e "Substituído por um insumo na unidade nova"; origem do preço de fornecedor "Troca de unidade".
+> 6. O botão de estorno some por `is_reversible` da API (Inventory 62, Revisão 1).
+> 7. **Achado no navegador:** o link entre o antigo e o novo mantém a página aberta e só muda o id. O aviso da troca e a página do histórico passavam para o outro insumo, e o formulário ficava com o nome de antes. A página agora recomeça quando muda o insumo ou quando ele é trocado.
 
 ---
 
@@ -154,16 +163,16 @@ O menu "Ações" dos outros insumos ganha "Trocar unidade de medida" para o admi
 
 ## 9. Ajustes em outras specs
 
-Notas de revisão na [Inventory 08](./completed/SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) (rota e textos) e na [Transactions 24](../transactions/completed/SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) (tipo novo).
+Notas de revisão na [Inventory 08](./SPEC-08-FRONT-ITEM-DETAIL-INVENTORY.md) (rota e textos) e na [Transactions 24](../../transactions/completed/SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) (tipo novo).
 
 ## 10. Critérios de aceite
 
-- [ ] O fluxo inteiro cabe em duas telas, também em 390 px de largura.
-- [ ] Nenhuma conta de conversão ou custo no frontend.
-- [ ] Insumo antigo sem nenhuma ação de escrita à vista.
-- [ ] Nenhuma referência a `unidade-base` em `src/`.
-- [ ] `npm run test`, lint e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
-- [ ] Conferido no navegador (skill `verify`): trocar um insumo com ficha, compra e grupo; abrir o antigo; cadastrar o fardo; ver o CMV.
+- [x] O fluxo inteiro cabe em duas telas, também em 390 px de largura.
+- [x] Nenhuma conta de conversão ou custo no frontend.
+- [x] Insumo antigo sem nenhuma ação de escrita à vista.
+- [x] Nenhuma referência a `unidade-base` em `src/`.
+- [x] `npm run test`, lint e `npx vue-tsc --noEmit -p tsconfig.app.json` verdes.
+- [x] Conferido no navegador (skill `verify`): trocar um insumo com ficha, compra e grupo; abrir o antigo; cadastrar o fardo; ver o CMV.
 
 ## 11. Casos de teste
 

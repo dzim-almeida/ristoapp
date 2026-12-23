@@ -124,6 +124,14 @@ class CountBalanceNegativeError(InventoryContractError):
         self.shortages = shortages
 
 
+class CountItemReplacedError(InventoryContractError):
+    """The unit of an item changed: nothing is written in the old one anymore (Inventory 62 §6.6)."""
+
+    def __init__(self, item_ids: list[uuid.UUID]) -> None:
+        super().__init__("an item of the count was replaced")
+        self.item_ids = item_ids
+
+
 class CountSurplusWithoutCostError(InventoryContractError):
     """A surplus of an item without average cost needs an Entrada (decision 87)."""
 
@@ -172,7 +180,7 @@ class CountReversalLabelError(InventoryContractError):
 # --- locks and stock of the items ----------------------------------------------------------------
 
 
-async def lock_items(
+async def lock_rows(
     session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, InventoryItem]:
     """One at a time in id order, as every writer does."""
@@ -182,6 +190,16 @@ async def lock_items(
         if item is None:
             raise InventoryContractError("unknown item")
         items[item_id] = item
+    return items
+
+
+async def lock_items(
+    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, InventoryItem]:
+    """To write in the ledger: refuses an item whose unit changed (Inventory 62 §6.6)."""
+    items = await lock_rows(session, ctx, item_ids)
+    if replaced := [item.id for item in items.values() if item.replaced_by_id is not None]:
+        raise CountItemReplacedError(replaced)
     return items
 
 

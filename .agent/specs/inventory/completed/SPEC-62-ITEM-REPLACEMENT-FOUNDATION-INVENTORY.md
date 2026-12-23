@@ -2,11 +2,20 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Transactions 25](../transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md), [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), [Inventory 55](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md) |
+| Dependências | [Transactions 25](../../transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md), [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), [Inventory 55](./SPEC-55-PURCHASING-READS-INVENTORY.md) |
 | Bloqueia     | Tech-spec 23, Purchasing 20, Production 26, Stock-Count 44, Sales 22, Inventory 63 |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 23 a 40; [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) revisão 1 |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 23 a 40; [ADR-004](../../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md) revisão 1 |
+
+> **Revisão 1 (2026-12-23) — implementação:**
+> 1. **Custo do novo (§6.4, passo 5):** é o custo do antigo convertido para a unidade nova. Só quando o arredondamento dele mudaria o valor do estoque em um centavo o custo sai de `unit_cost(valor, quantidade)`. Motivo, achado no teste de estresse: o último grama de um insumo barato vale R$ 0,00, e o custo por essa conta zerava o das fichas.
+> 2. **Teste-guarda (caso 19):** além de `REPLACED` e `HISTORY` há `REFUSED`, para a chave que faz a troca ser recusada (a ligação do caixa, Sales 22).
+> 3. `ReplacementChoices.recipe_quantities` leva as quantidades corrigidas, na ordem do pedido. `ItemLineage.replaced()` devolve todos os trocados de uma vez, para as consultas em lote.
+> 4. `stage_replacement` deixa passar o erro do banco (nome ou SKU ocupado): quem traduz é a Inventory 63.
+> 5. `count_ledger.py` ganhou `lock_rows`, sem a recusa, separado de `lock_items`.
+> 6. **`is_reversible`** da lista de movimentações é falso em insumo trocado: a API e a tela dizem o mesmo.
+> 7. Arquivos de apoio: `tests/item_replacement.py`, `tests/unit_change_world.py` e `test_item_replacement_migration.py`.
 
 ---
 
@@ -218,16 +227,16 @@ A ordem das recusas do estorno manual muda só neste caso: senha primeiro, como 
 
 ## 8. Ajustes em outras specs
 
-- [Inventory 53](./completed/SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) D7 e [Inventory 55](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md) §6.2: notas de revisão (preço convertido na troca; última compra herdada).
-- [Transactions 04](../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md): `ITEM_REPLACED` entre as recusas.
+- [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) D7 e [Inventory 55](./SPEC-55-PURCHASING-READS-INVENTORY.md) §6.2: notas de revisão (preço convertido na troca; última compra herdada).
+- [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md): `ITEM_REPLACED` entre as recusas.
 
 ## 9. Critérios de aceite
 
-- [ ] Valor do estoque do antigo antes = valor do novo depois, ao centavo, até 1.000 kg (1.000.000 g).
-- [ ] Nenhuma escrita passa no insumo antigo: código e banco.
-- [ ] Toda chave estrangeira para `inventory_items` está classificada no teste-guarda.
-- [ ] A migração sobe e desce no banco local (o `downgrade` pede confirmação); `alembic check` limpo.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Valor do estoque do antigo antes = valor do novo depois, ao centavo, até 1.000 kg (1.000.000 g).
+- [x] Nenhuma escrita passa no insumo antigo: código e banco.
+- [x] Toda chave estrangeira para `inventory_items` está classificada no teste-guarda.
+- [x] A migração sobe e desce no banco local (o `downgrade` pede confirmação); `alembic check` limpo.
+- [x] `TEST_DB=local uv run pytest` verde.
 
 ## 10. Casos de teste
 

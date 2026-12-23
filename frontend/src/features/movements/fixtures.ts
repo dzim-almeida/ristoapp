@@ -58,6 +58,21 @@ export const COST_ADJUSTMENT = movement({
   is_reversible: false,
 })
 
+/** The stock that left an item whose unit changed (Inventory 62). */
+export const UNIT_CHANGE = movement({
+  id: '7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e',
+  code: 'MV-7B8C9D0E',
+  movement_type: 'unit_change',
+  quantity: '-10.000',
+  stock_quantity: '-10.000',
+  unit_cost: '50.0000',
+  total_value: '-500.00',
+  balance_after: '0.000',
+  reason: 'Troca de unidade: passou para Queijo em un',
+  notes: null,
+  is_reversible: false,
+})
+
 /** The line that closes the value of a reversal made after a cost adjustment (Transactions 25). */
 export const COMPENSATION = movement({
   ...COST_ADJUSTMENT,

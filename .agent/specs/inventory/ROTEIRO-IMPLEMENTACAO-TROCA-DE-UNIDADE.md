@@ -37,14 +37,14 @@ flowchart LR
 | 0 | Mensagem de `ITEM_IN_USE` | `inventory` | Backend | `tdd` |
 | 1 | [Transactions 25](../transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | `transactions` | Backend | `tdd`, `migration` |
 | 2 | [Transactions 26](../transactions/completed/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | `transactions` | Frontend | `tdd`, `verify` |
-| 3 | [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | `inventory` | Backend | `tdd`, `migration` |
-| 4 | [Tech-spec 23](../tech-spec/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` |
-| 5 | [Purchasing 20](../purchasing/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | `purchasing` | Backend | `tdd` |
-| 6 | [Production 26](../production/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | `production` | Backend | `tdd` |
-| 7 | [Stock-Count 44](../stock-count/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | `stock-count` | Backend | `tdd` |
-| 8 | [Sales 22](../sales/SPEC-22-ITEM-REPLACEMENT-SALES.md) | `sales` | Backend | `tdd` |
-| 9 | [Inventory 63](./SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | `inventory` | Backend | `tdd`, `environment` |
-| 10 | [Inventory 64](./SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | `inventory` | Frontend | `tdd`, `verify` |
+| 3 | [Inventory 62](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | `inventory` | Backend | `tdd`, `migration` |
+| 4 | [Tech-spec 23](../tech-spec/completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | `tech-spec` | Backend | `tdd` |
+| 5 | [Purchasing 20](../purchasing/completed/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | `purchasing` | Backend | `tdd` |
+| 6 | [Production 26](../production/completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | `production` | Backend | `tdd` |
+| 7 | [Stock-Count 44](../stock-count/completed/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | `stock-count` | Backend | `tdd` |
+| 8 | [Sales 22](../sales/completed/SPEC-22-ITEM-REPLACEMENT-SALES.md) | `sales` | Backend | `tdd` |
+| 9 | [Inventory 63](./completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | `inventory` | Backend | `tdd`, `environment` |
+| 10 | [Inventory 64](./completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | `inventory` | Frontend | `tdd`, `verify` |
 
 **Passo 0:** `ITEM_IN_USE` hoje culpa só as fichas. Texto novo: "Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído. Inative-o, se não usa mais."
 
@@ -71,11 +71,11 @@ Ficam no repositório: Transactions 25 (casos 24 a 26), Inventory 62 (20 e 21), 
 
 ## 5. Verificação final
 
-- [ ] Suítes completas dos dois lados, uma vez, depois da última mudança; estresse 5 vezes seguidas.
-- [ ] `alembic upgrade head` do zero e `alembic check` no banco local. O `downgrade -1` só com confirmação do usuário.
-- [ ] Skill `verify`: estorno com aviso; troca completa; insumo antigo; fardo; CMV.
-- [ ] Revisão no formato da skill `code-review` §3 para cada spec.
-- [ ] Docs: `CHANGELOG` e `SUMMARY` dos sete módulos, notas de revisão pedidas na §8 de cada spec, índices, READMEs de código e `check_harness.py`.
+- [x] Suítes completas dos dois lados, uma vez, depois da última mudança; estresse 5 vezes seguidas.
+- [x] `alembic upgrade head` do zero e `alembic check` no banco local. O `downgrade -1` só com confirmação do usuário.
+- [x] Skill `verify`: estorno com aviso; troca completa; insumo antigo; fardo; CMV.
+- [x] Revisão no formato da skill `code-review` §3 para cada spec.
+- [x] Docs: `CHANGELOG` e `SUMMARY` dos sete módulos, notas de revisão pedidas na §8 de cada spec, índices, READMEs de código e `check_harness.py`.
 
 ## 6. Publicação e dados de produção
 

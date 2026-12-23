@@ -2,11 +2,19 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 62](../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md), [Stock-Count 42](./completed/SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) |
-| Bloqueia     | [Inventory 63](../inventory/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 33 a 35, 38 e 39 |
+| Dependências | [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md), [Stock-Count 42](./SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md) |
+| Bloqueia     | [Inventory 63](../../inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 33 a 35, 38 e 39 |
+
+> **Revisão 1 (2026-12-23) — implementação:**
+> 1. **Ciclos fechados antes da troca:** a resposta muda no nome, no `item_id` **e na unidade** do insumo (os do novo); nenhum valor em R$ muda. A §9 citava só o nome.
+> 2. **"Já medido" (§6.2):** qualquer rodada marcada recusa, mesmo a substituída por recontagem ou a de item excluído depois.
+> 3. **Correção de contagem:** recusa se **qualquer** insumo medido nela foi trocado, porque corrigir é estornar e lançar tudo de novo.
+> 4. `lineage.py`: `merge_quantities` recebe também os insumos pedidos (cada um fica na sua unidade), e há mais três funções puras, `spread`, `sum_quantities` e `latest`.
+> 5. O uso em fichas do relatório é lido pelo insumo mais novo: as fichas só têm ele.
+> 6. As consultas da troca ficam em `database/repository/item_replacement.py`, novo; `validation.py` do repository não mudou. A leitura do consumo faz uma consulta a mais (a das ligações).
 
 ---
 
@@ -117,14 +125,14 @@ Funções puras. Empresa sem troca: a ligação vem vazia e as funções devolve
 
 ## 8. Ajustes em outras specs
 
-Notas de revisão na [Stock-Count 17](./completed/SPEC-17-REVERSE-STOCK-COUNT.md) (recusa nova), [29](./completed/SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) (família no ciclo) e [39](./completed/SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) (família no consumo).
+Notas de revisão na [Stock-Count 17](./SPEC-17-REVERSE-STOCK-COUNT.md) (recusa nova), [29](./SPEC-29-CLOSING-CYCLES-STOCK-COUNT.md) (família no ciclo) e [39](./SPEC-39-CONSUMPTION-READ-STOCK-COUNT.md) (família no consumo).
 
 ## 9. Critérios de aceite
 
-- [ ] CMV do ciclo com e sem a troca é o mesmo, ao centavo.
-- [ ] Todos os ciclos fechados antes da troca devolvem os mesmos números de antes, comparando a resposta inteira da rota, menos o nome do insumo.
-- [ ] A Sugestão de Compras do insumo novo aparece logo depois da troca.
-- [ ] `TEST_DB=local uv run pytest tests/modules/stock_count` verde.
+- [x] CMV do ciclo com e sem a troca é o mesmo, ao centavo.
+- [x] Todos os ciclos fechados antes da troca devolvem os mesmos números de antes, comparando a resposta inteira da rota, menos o nome do insumo.
+- [x] A Sugestão de Compras do insumo novo aparece logo depois da troca.
+- [x] `TEST_DB=local uv run pytest tests/modules/stock_count` verde.
 
 ## 10. Casos de teste
 

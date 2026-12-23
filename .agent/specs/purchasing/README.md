@@ -426,7 +426,7 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Purchasing 20](./SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Aguarda aprovação | Compras não recebidas e listas passam para o insumo novo |
+| [Purchasing 20](./completed/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Concluída (2026-12-23) | Compras não recebidas e listas passam para o insumo novo |
 
 ## Ondas seguintes
 

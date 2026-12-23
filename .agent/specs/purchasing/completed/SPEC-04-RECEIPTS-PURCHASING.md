@@ -8,6 +8,8 @@
 | Bloqueia     | Spec de frontend de "Receber compra" (fase 4); Análise de preços (Onda 3) |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 3, 5, 12, 15, 16, 17, 18 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) E-01 a E-04, P-06, T-01 a T-03, §10, Q-03 e Q-07; [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md) (estorno com senha). Frames "Pedidos 02 a 06" do Figma ([LINKS](../../../docs/purchasing/figma/LINKS.md)); as telas usam os nomes "Compra" e "Pedido" da Revisão 1 |
 
+> **Revisão 3 (2026-12-23) — Troca de unidade ([Purchasing 20](./SPEC-20-ITEM-REPLACEMENT-PURCHASING.md)):** a primeira instrução das escritas é a trava de vínculos (`hold_item_references`, [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2), antes de qualquer outra trava. Nas que pedem senha, vem logo depois dela. Cancelar ou corrigir o recebimento de um insumo que trocou de unidade responde `409 ITEM_REPLACED`.
+
 > **Respostas do usuário (2026-12-18):** Q4 **B** (receber sem o fornecedor da compra) e Q6 **A** (Entrada nova antes do estorno, com a Revisão 1 da Inventory 54). Aplicadas no §6.1, §6.3 e nas decisões D2 e D5.
 
 > **Revisão 1 (2026-12-18) — Compra e Pedido; entrega por fornecedor; "Não veio"; Concluir compra (design da Onda 2, usuário):**

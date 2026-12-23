@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import event, func
 
-from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
+from tests.modules.inventory.conftest import error
 
 pytestmark = pytest.mark.anyio
 
@@ -86,9 +86,8 @@ async def test_filters_by_type(client, as_admin, ledger):
     assert _ids(body) == [ledger["waste"]["id"]]
 
 
-async def test_reversal_filter_includes_the_base_unit_change(client, as_admin, ledger, created_item, add_movement):
+async def test_reversal_filter_includes_the_one_of_an_initial_balance(client, as_admin, ledger, reversed_balance, add_movement):
     """Transactions 03 · case 04."""
-    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
     purchase = uuid.UUID(ledger["purchase"]["id"])
     await add_movement(
         ledger["filet"], movement_type="reversal", reversal_of_id=purchase, quantity="-15000", input_unit="g"
@@ -212,18 +211,12 @@ async def test_reversed_line_and_its_reversal(client, as_admin, ledger, add_move
     )
 
 
-async def test_base_unit_change_lines_have_no_balance_after(client, as_admin, created_item):
-    """Transactions 03 · case 15."""
-    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
-
+async def test_a_reversed_initial_balance_has_no_balance_after(client, as_admin, created_item, reversed_balance):
+    """Transactions 03 · case 15: the pair may be in the base unit the item no longer has."""
     lines = (await _list(client, as_admin, item_id=created_item["id"]))["data"]
 
-    new_balance, reversal, original = lines
-    assert (new_balance["movement_type"], new_balance["balance_after"], new_balance["quantity_unit"]) == (
-        "initial_balance",
-        "24.000",
-        "Caixa",
-    )
+    by_type = {line["movement_type"]: line for line in lines}
+    reversal, original = by_type["reversal"], by_type["initial_balance"]
     assert (reversal["balance_after"], original["balance_after"]) == (None, None)
     assert (original["quantity"], original["quantity_unit"]) == ("10.000", "Lata")
 

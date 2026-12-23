@@ -5,20 +5,25 @@ A test in tests/test_architecture.py keeps every other file of the module away f
 
 import uuid
 from collections.abc import Collection, Sequence
+from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.context import TenantContext
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
+from src.modules.inventory.conversion import UnitConversion
 from src.modules.inventory.database import supplier_repository
 from src.modules.inventory.database.model import InventoryItem, StockMovement
+from src.modules.inventory.database.supplier_repository import ItemLinkRow
 from src.modules.inventory.database.supplier_model import Supplier, SupplierItem, SupplierPriceSource
 from src.modules.inventory.schemas.items import NewItemSupplierRequest
 
 __all__ = [
     "check_entry_supplier",
-    "clear_item_prices",
+    "converted_price",
+    "copy_item_links",
+    "ItemLinkRow",
     "record_entry_price",
     "item_supplier_links",
     "revert_entry_price",
@@ -27,17 +32,8 @@ __all__ = [
     "LockedSuppliers",
     "supplier_names",
     "supplier_summaries",
+    "suppliers_of_item",
 ]
-
-
-async def clear_item_prices(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> None:
-    """The base unit of the item changed (Inventory 04): a price per gram means nothing per milliliter.
-    Every link with a price goes to None, source base_unit_change, with history. The caller locked the
-    item and commits."""
-    # Imported here: services/items.py imports this file, and supplier_items imports services/items.py
-    from src.modules.inventory.services import supplier_items
-
-    await supplier_items.clear_prices_of_item(session, ctx, item_id)
 
 
 async def check_entry_supplier(
@@ -124,6 +120,34 @@ async def item_supplier_links(
     return await supplier_repository.links_of_items(session, company_id=ctx.company_id, item_ids=item_ids)
 
 
+async def suppliers_of_item(session: AsyncSession, ctx: TenantContext, item_id: uuid.UUID) -> list[ItemLinkRow]:
+    """Inventory 63: who supplies the item, by name, with the price per base unit. Reads only."""
+    rows = await supplier_repository.links_of_items(session, company_id=ctx.company_id, item_ids=[item_id])
+    return [row for row in rows if row.supplier_id is not None]
+
+
+def converted_price(price: Decimal | None, conversion: UnitConversion) -> Decimal | None:
+    """The price per new base unit, as copy_item_links writes it."""
+    from src.modules.inventory.services import supplier_items
+
+    return supplier_items.converted_price(price, conversion) if price is not None else None
+
+
+async def copy_item_links(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    old_item_id: uuid.UUID,
+    new_item_id: uuid.UUID,
+    conversion: UnitConversion,
+) -> None:
+    """Inventory 62: the suppliers of an item whose unit changed, linked to the new one with the price per
+    new unit. The old links stay. No commit."""
+    # Imported here: services/items.py imports this file, and supplier_items imports services/items.py
+    from src.modules.inventory.services import supplier_items
+
+    await supplier_items.copy_links_to_new_item(session, ctx, old_item_id, new_item_id, conversion)
+
+
 async def supplier_summaries(
     session: AsyncSession, ctx: TenantContext, supplier_ids: Collection[uuid.UUID]
 ) -> list[supplier_repository.SupplierSummaryRow]:
@@ -141,7 +165,7 @@ async def lock_new_item_suppliers(
     session: AsyncSession, ctx: SecurityContext, suppliers: Sequence[NewItemSupplierRequest]
 ) -> LockedSuppliers:
     """Inventory 58: before the item is written, the suppliers of its registration are locked and checked."""
-    from src.modules.inventory.services import supplier_items  # as clear_item_prices: avoids the import cycle
+    from src.modules.inventory.services import supplier_items  # as copy_item_links: avoids the import cycle
 
     return await supplier_items.lock_suppliers_of_new_item(session, ctx, suppliers)
 

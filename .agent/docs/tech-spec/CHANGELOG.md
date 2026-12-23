@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-11-05: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-23 — Tech-spec 23: fichas na troca de unidade do insumo (backend)
+**Módulos afetados:** tech-spec (backend, `recipes`). Sem migração.
+### Adicionado
+- Toda ficha que usa o insumo, ativa ou não, passa para o insumo novo com a quantidade convertida; FC mantido. A pessoa confere e corrige antes. Quantidade que zeraria precisa ser informada (`409 UNIT_CHANGE_ZERO_QUANTITY`).
+### Alterado
+- Criar, editar, mudar a situação e importar ficha esperam uma troca de unidade em curso.
+
 ## 2026-12-19 — Barra de ações flutuante (Tech-spec 22)
 **Módulos afetados:** tech-spec (frontend, `recipes`)
 ### Alterado

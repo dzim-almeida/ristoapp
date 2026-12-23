@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-23) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 62](../inventory/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
-| Bloqueia     | [Inventory 63](../inventory/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
-| Referência   | [Acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 33 e 38 |
+| Dependências | [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Bloqueia     | [Inventory 63](../../inventory/completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) |
+| Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 33 e 38 |
+
+> **Revisão 1 (2026-12-23) — implementação:** sem desvio. O handler é registrado direto de `services/item_replacement.py`, como a §3 previa, e não pelo `public.py`.
 
 ---
 
@@ -58,9 +60,9 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Ordem aberta antes da troca é concluída depois dela com o mesmo custo estimado, salvo o arredondamento.
-- [ ] Cancelar com perda depois da troca baixa do insumo novo.
-- [ ] `TEST_DB=local uv run pytest tests/modules/production` verde.
+- [x] Ordem aberta antes da troca é concluída depois dela com o mesmo custo estimado, salvo o arredondamento.
+- [x] Cancelar com perda depois da troca baixa do insumo novo.
+- [x] `TEST_DB=local uv run pytest tests/modules/production` verde.
 
 ## 10. Casos de teste
 

@@ -1,6 +1,6 @@
 # Purchasing — Resumo da implementação
 
-_Última atualização: 2026-12-19 (Onda 3 de Compras implementada: backend Inventory 55 Revisão 3 e Purchasing 10 a 13; frontend Purchasing 14 a 19)_
+_Última atualização: 2026-12-23 (Purchasing 20: compras abertas e listas na troca de unidade do insumo); 2026-12-19 (Onda 3 de Compras implementada: backend Inventory 55 Revisão 3 e Purchasing 10 a 13; frontend Purchasing 14 a 19)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -30,6 +30,7 @@ _Última atualização: 2026-12-19 (Onda 3 de Compras implementada: backend Inve
 | Frontend | "Fazer compra" a partir da lista (`/compras/nova?lista=`), com origem "da lista …" na compra e na linha da Visão Geral; quantidade em branco "0 kg" e "N com quantidade zerada" em todo rascunho | Purchasing 17 |
 | Frontend | Visão Geral de Compras: cartões do mês, filtros de período e fornecedor na URL, origem na linha e menu ⋯ (abrir, receber, análise, descartar, cancelar) | Purchasing 18 |
 | Frontend | Análise de preços na compra Concluída (`?vista=analise`): resumo Estimado × Pago × Diferença, barra, efeito do preço e resto da diferença, cartão por Pedido | Purchasing 19 |
+| Backend | Troca de unidade do insumo: linhas ainda não recebidas e listas passam para o insumo novo | Purchasing 20 |
 
 Backend dos fornecedores (Inventory 52 a 54) está no módulo `inventory`: ver `docs/inventory/SUMMARY.md`.
 
