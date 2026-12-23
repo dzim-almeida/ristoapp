@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { compareDecimal } from '@/shared/utils/decimal'
 
-import { BOX, COST_ADJUSTMENT, declaredLoss, entrySupplier, movement, movementItem } from './fixtures'
+import { BOX, COST_ADJUSTMENT, declaredLoss, entrySupplier, movement, movementItem, UNIT_CHANGE } from './fixtures'
 import {
   movementQuantityText,
   movementValueText,
@@ -138,6 +138,11 @@ describe('cost adjustment lines (Transactions 24)', () => {
   it('2: reads "Ajuste de custo", without quantity and with the signed difference', () => {
     expect(typeBadge('cost_adjustment', null)).toEqual({ label: 'Ajuste de custo', tone: 'amber' })
     expect(movementQuantityText(COST_ADJUSTMENT)).toBe('—')
+    // Inventory 64 · case 18: a change of unit, with both signs
+    expect(typeBadge('unit_change', null)).toEqual({ label: 'Troca de unidade', tone: 'amber' })
+    expect(movementQuantityText(UNIT_CHANGE)).toBe('-10 kg')
+    expect(movementValueText(UNIT_CHANGE)).toBe('-R$ 500,00')
+    expect(movementValueText({ ...UNIT_CHANGE, total_value: '500.00' })).toBe('+R$ 500,00')
     expect(movementValueText(COST_ADJUSTMENT)).toBe('-R$ 100,00')
     expect(movementValueText({ ...COST_ADJUSTMENT, total_value: '55.00' })).toBe('+R$ 55,00')
     expect(movementValueText({ ...COST_ADJUSTMENT, total_value: '0.00' })).toBe('+R$ 0,00')

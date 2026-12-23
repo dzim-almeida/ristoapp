@@ -155,10 +155,26 @@ export const SIMILAR_MIN_LENGTH = 3
 /** The history is a section of the page, not the whole screen (D5). */
 export const HISTORY_PAGE_SIZE = 10
 
-export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade base.'
+export const UNIT_CHANGE_HINT = 'Para mudar de grandeza (por exemplo, de kg para unidades), use Ações › Trocar unidade de medida.'
 export const FACTOR_CHANGE_HINT = 'O novo fator vale para os próximos lançamentos. Os lançamentos já feitos mantêm o fator antigo.'
-export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações não podem ser excluídos nem trocar de unidade base.'
+export const MOVEMENTS_ONLY_DEACTIVATE = 'Insumos com movimentações não podem ser excluídos.'
 export const PACKAGE_GONE_NOTICE = 'Este fardo não existe mais.'
+
+// --- "Trocar unidade de medida" (Inventory 64) ------------------------------------------------
+/** Pause after the last key before the preview is asked. */
+export const UNIT_CHANGE_DEBOUNCE_MS = 400
+/** A recipe whose cost moved this much is marked: below it, the rounding has no practical effect (D2). */
+export const UNIT_CHANGE_DEVIATION_PERCENT = '5'
+/** Everything that may show the item: the change moves the live documents of every module. */
+export const UNIT_CHANGE_TOUCHES = [['inventory'], ['recipes'], ['purchasing'], ['production'], ['stock-count']] as const
+/** "10 kg de Queijo equivalem a quantas unidades?" */
+export const HOW_MANY_UNITS: Record<Unit, string> = {
+  kg: 'quantos quilos',
+  g: 'quantos gramas',
+  l: 'quantos litros',
+  ml: 'quantos mililitros',
+  un: 'quantas unidades',
+}
 
 // --- counts and label reading (Inventory 32) -------------------------------------------------------
 
@@ -179,6 +195,7 @@ export const PRICE_SOURCE_LABELS: Record<SupplierPriceSource, string> = {
   manual: 'Manual',
   entry: 'Entrada',
   reversal: 'Estorno',
+  unit_change: 'Troca de unidade',
   base_unit_change: 'Unidade alterada',
 }
 export const PRICE_SOURCE_FALLBACK = 'Alterado'

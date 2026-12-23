@@ -12,6 +12,9 @@
 
 > **Revisão 2 (2026-12-22) — unidade de referência (pedido do usuário):** o corpo aceita `unit` opcional (`kg`, `g`, `l`, `ml`, `un`), a unidade a que `unit_cost` se refere. Sem ela, vale a unidade de exibição, como antes. Unidade de outra grandeza: `422 UNIT_NOT_ALLOWED` no campo `unit`. A linha guarda a unidade digitada em `input_unit` e `applied_factor`, e o histórico mostra o custo por ela. Motivo: num insumo em `g`, R$ 10,85/kg é 0,01085/g e não cabia nas 4 casas. Sem migração.
 
+> **Revisão 3 (2026-12-23), [Transactions 25](../../transactions/completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md):** a pendência do item 3 da Revisão 1 foi resolvida. O estorno de um lançamento anterior ao ajuste grava uma linha de compensação com a diferença; o custo ajustado continua valendo e o livro fecha com o valor do estoque.
+
+
 ---
 
 ## 1. Objetivo

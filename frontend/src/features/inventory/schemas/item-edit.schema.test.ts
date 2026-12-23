@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Item, ItemFormValues } from '../types'
-import { toBaseUnitChangePayload } from './base-unit-change.schema'
+import type { Item } from '../types'
 import { itemEditValues, toUpdateItemPayload } from './item-edit.schema'
-import { itemFormDefaults } from './item-form.schema'
 import { historyEntrySchema, itemSchema } from './item.schema'
 import { packageFormSchema } from './package-form.schema'
 
@@ -106,29 +104,5 @@ describe('item detail schemas', () => {
       expect.objectContaining({ message: 'Este insumo já tem um fardo com este nome.', path: ['name'] }),
     ])
     expect(schema.safeParse({ name: 'Saco', factorQuantity: '5', factorUnit: 'kg' }).success).toBe(true)
-  })
-
-  it('builds the base unit change body of Inventory 04 §4.5', () => {
-    // case 06
-    const values: ItemFormValues = {
-      ...itemFormDefaults(),
-      unit: 'un',
-      minStock: '10',
-      maxStock: '60',
-      packages: [{ name: 'Caixa', factorQuantity: '12', factorUnit: 'un' }],
-      initialQuantity: '2',
-      initialUnit: { kind: 'package', index: 0 },
-      costMode: 'total',
-      initialCost: '96.00',
-    }
-
-    expect(toBaseUnitChangePayload(values)).toEqual({
-      unit: 'un',
-      min_stock: '10',
-      max_stock: '60',
-      packages: [{ name: 'Caixa', factor: { quantity: '12', unit: 'un' } }],
-      initial_stock: { quantity: '2', package_index: 0 },
-      initial_cost: { total_value: '96.00' },
-    })
   })
 })

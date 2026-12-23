@@ -1,5 +1,7 @@
 # Transactions 04 — Estorno de lançamento (`POST /movements/{movement_id}/reversal`)
 
+> **Revisão 8 (2026-12-23), [Transactions 25](./SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md):** quando o custo foi ajustado à mão depois do lançamento estornado, o estorno grava também uma linha `cost_adjustment` com a diferença (`compensates_id` aponta para o estorno). Sem ajuste no meio, nada muda: a diferença aceita na Revisão 1 continua valendo.
+
 > **Revisão 7 (2026-12-06) — Inventory 40:** o estorno volta a valer para os quatro tipos sem origem (Entrada, Saída, Perda e Ajuste); o descarte de vencido não se estorna (Inventory 39 D3).
 
 | Campo        | Valor |
@@ -9,6 +11,8 @@
 | Dependências | Transactions 02, Auth 16 |
 | Bloqueia     | Transactions 07 |
 | Referência   | [acordo](../../../docs/transactions/ACORDO.md) decisões 8 a 14, 19 e 28; [documento do módulo](../../../docs/transactions/README.md) §4 |
+
+> **Revisão 10 (2026-12-23) — Troca de unidade ([Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md)):** estornar um lançamento de insumo que trocou de unidade responde `409 ITEM_REPLACED`, depois da senha; `is_reversible` já vem falso na lista.
 
 > **Revisão 6 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) deixa o estorno manual só para a Entrada.
 

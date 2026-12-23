@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import ItemKind, get_stock_items, normalize_name
+from src.modules.inventory.public import ItemKind, get_stock_items, hold_item_references, normalize_name
 from src.modules.purchasing import errors
 from src.modules.purchasing.constants import DEFAULT_TIMEZONE, PURCHASE_LISTS_MAX
 from src.modules.purchasing.database import repository
@@ -91,6 +91,7 @@ def _rows(purchase_list: PurchaseList, item_ids: list[uuid.UUID]) -> list[Purcha
 async def create_purchase_list(
     session: AsyncSession, ctx: SecurityContext, payload: CreatePurchaseListRequest
 ) -> PurchaseListDetailOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     if await repository.count_purchase_lists(session, company_id=ctx.company_id) >= PURCHASE_LISTS_MAX:
         raise errors.purchase_list_limit_reached(PURCHASE_LISTS_MAX)
     today = local_today(DEFAULT_TIMEZONE)
@@ -149,6 +150,7 @@ async def update_purchase_list(
 ) -> PurchaseListDetailOut:
     """Edit, inactivate or reactivate in one save (D11). A body that changes nothing answers 200 and writes
     nothing. Refusals: not found, PURCHASE_LIST_CHANGED, then the body rules."""
+    await hold_item_references(session, ctx)
     purchase_list = await repository.get_purchase_list(session, company_id=ctx.company_id, list_id=list_id, lock=True)
     if purchase_list is None:
         raise errors.purchase_list_not_found()

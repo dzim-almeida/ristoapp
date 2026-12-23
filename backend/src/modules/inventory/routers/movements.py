@@ -21,6 +21,7 @@ from src.modules.inventory.schemas.movements import (
     MovementOut,
     MovementsSummaryOut,
     MovementsSummaryQuery,
+    ReversalPreviewOut,
     ReversalRequest,
 )
 from src.modules.inventory.services import movement_imports, movements
@@ -92,6 +93,13 @@ async def create_movement(
     session: AsyncSession = Depends(get_db),
 ) -> SuccessResponse[MovementOut]:
     return SuccessResponse(data=await movements.create_movement(session, ctx, payload))
+
+
+@router.get("/movements/{movement_id}/reversal/preview", response_model=SuccessResponse[ReversalPreviewOut])
+async def preview_reversal(
+    movement_id: uuid.UUID, ctx: AdminContext, session: AsyncSession = Depends(get_db)
+) -> SuccessResponse[ReversalPreviewOut]:
+    return SuccessResponse(data=await movements.preview_reversal(session, ctx, movement_id))
 
 
 # Only admins reverse, with their own password (decisions 8 and 9)

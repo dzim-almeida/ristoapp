@@ -6,7 +6,7 @@ purchasing's; the inventory only reads. Suppliers are read through the bridge (I
 
 import uuid
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 
@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.context import TenantContext
 from src.modules.inventory.database import repository
 from src.modules.inventory.services import supplier_bridge
+from src.modules.inventory.services.replacement import get_item_lineage
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +78,33 @@ async def get_last_purchases(
     session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, LastPurchase]:
     """For each item with an Entrada not reversed: the latest one and the supplier of the latest one
-    with a supplier. Items never bought, and other companies' ids, are absent. At most two queries."""
+    with a supplier. Items never bought, and other companies' ids, are absent. Two queries, and three
+    more when an item never bought may have replaced another one."""
+    found = await _own_last_purchases(session, ctx, item_ids)
+    missing = [item_id for item_id in item_ids if item_id not in found]
+    if not missing or not (lineage := await get_item_lineage(session, ctx)):
+        return found
+    # An item never bought takes the last purchase of the one it replaced (Inventory 62 §6.7)
+    ancestors = {item_id: lineage.older(item_id) for item_id in missing}
+    older = await _own_last_purchases(session, ctx, {each for ids in ancestors.values() for each in ids})
+    for item_id, ids in ancestors.items():
+        source = next((older[each] for each in ids if each in older), None)
+        if source is None:
+            continue
+        conversion = lineage.conversion(source.item_id, item_id)
+        assert conversion is not None  # two items of one chain
+        found[item_id] = replace(
+            source,
+            item_id=item_id,
+            unit_cost=conversion.unit_cost(source.unit_cost),
+            quantity_base=conversion.quantity_above_zero(source.quantity_base),
+        )
+    return found
+
+
+async def _own_last_purchases(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, LastPurchase]:
     rows = await repository.last_purchases(session, company_id=ctx.company_id, item_ids=item_ids)
     return {
         row.item_id: LastPurchase(

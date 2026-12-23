@@ -420,6 +420,14 @@ Só o que as specs da Onda 3 tornam possível; as telas das Ondas 1 e 2 já exis
 6. **Visão Geral** — cards de `GET /purchases/summary` → `month`, `placed_count` (Compras do mês), `purchased_total` (Valor comprado no mês, R$), `awaiting_receipt_count` (Aguardando recebimento: atalho para a lista em "Feitas"), `draft_count` (Rascunhos abertos: atalho para a aba Rascunhos); a lista `GET /purchases` com os filtros novos (`date_from`, `date_to` em dias; `supplier_id` com a lista de `GET /inventory/suppliers`) além de status, busca e paginação; botões "Listas de compra" e "Fornecedores" no cabeçalho (V-03), menu ⋯ por linha e `source_list` na linha. Frame: "Visão Geral 01". Estados: cards carregando ou com erro sem travar a lista, zeros no começo do mês, período inválido (`field=date_to`), filtro sem resultado.
 7. **Análise de preços** (compra Concluída) — `GET /purchases/{purchase_id}/price-analysis` → `PriceAnalysisOut`: `totals` (`estimated_total`, `paid_total`, `difference`, `compared_estimated`, `compared_paid`, `price_impact`, `price_impact_percent`), contadores (`compared_count`, `without_reference_count`, `cancelled_count`, `corrected_count`), `orders[]` (por Pedido, os mesmos totais) e `items[]`: `item`, `supplier`, `status` (`received`, `cancelled` com `cancel_reason`), `ordered_quantity_display`, `received_quantity_display`, `received_at`, `reference_price`, `reference_source`, `paid_unit_price`, `unit_difference` (positivo: pagou mais), `unit_difference_percent` (só informativo), `estimated_for_received`, `estimated_total` (congelado, Revisão 1), `paid_total`, `price_impact`, `corrected` ("valor corrigido"), `received_without_supplier`; nos totais, também `quantity_effect`, `without_reference_paid` e `not_received_estimated` (o resto da diferença, Revisão 1). Frame: "Compra 07" (alternador "Entregas · Análise de preços"). Estados: insumo sem referência ("Sem referência", sem R$ 0,00), insumo cancelado (fora dos totais), redução de preço (diferença negativa), compra sem nada recebido, `PURCHASE_NOT_COMPLETED` (a entrada só aparece na Concluída). Onde abrir: da compra Concluída (Purchasing 09 de frontend).
 
+### Série da troca de unidade
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Purchasing 20](./completed/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Concluída (2026-12-23) | Compras não recebidas e listas passam para o insumo novo |
+
 ## Ondas seguintes
 
 Nenhuma planejada depois da Onda 3. Fora do escopo registrado no [acordo](../../docs/purchasing/ACORDO.md) §7.

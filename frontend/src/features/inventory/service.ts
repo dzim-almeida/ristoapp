@@ -7,6 +7,14 @@ import { countOverviewSchema } from './schemas/count-overview.schema'
 import type { CostAdjustmentPayload } from './schemas/cost-adjustment.schema'
 import { groupDetailSchema, groupOptionSchema, groupSchema } from './schemas/group.schema'
 import {
+  unitChangedSchema,
+  unitChangePreviewSchema,
+  type UnitChangeConversion,
+  type UnitChanged,
+  type UnitChangePayload,
+  type UnitChangePreview,
+} from './schemas/unit-change.schema'
+import {
   labelInfoSchema,
   labelUseSchema,
   lotByCodeSchema,
@@ -21,7 +29,6 @@ import {
   similarItemSchema,
 } from './schemas/item.schema'
 import type {
-  BaseUnitChangePayload,
   CountOverview,
   LabelInfo,
   LabelUse,
@@ -69,6 +76,8 @@ const groupListEnvelope = paginatedEnvelope(groupSchema)
 const groupOptionsEnvelope = successEnvelope(groupOptionSchema.array())
 const groupDetailEnvelope = successEnvelope(groupDetailSchema)
 const itemEnvelope = successEnvelope(itemSchema)
+const unitChangePreviewEnvelope = successEnvelope(unitChangePreviewSchema)
+const unitChangedEnvelope = successEnvelope(unitChangedSchema)
 const similarEnvelope = successEnvelope(similarItemSchema.array())
 const historyEnvelope = paginatedEnvelope(historyEntrySchema)
 const recipeByItemEnvelope = successEnvelope(recipeByItemSchema)
@@ -297,9 +306,14 @@ export const inventoryService = {
     return itemEnvelope.parse(data).data
   },
 
-  async changeBaseUnit(itemId: string, body: BaseUnitChangePayload): Promise<Item> {
-    const { data } = await http.post<unknown>(`${itemUrl(itemId)}/base-unit-change`, body)
-    return itemEnvelope.parse(data).data
+  async previewUnitChange(itemId: string, body: UnitChangeConversion): Promise<UnitChangePreview> {
+    const { data } = await http.post<unknown>(`${itemUrl(itemId)}/unit-change/preview`, body)
+    return unitChangePreviewEnvelope.parse(data).data
+  },
+
+  async changeUnit(itemId: string, body: UnitChangePayload): Promise<UnitChanged> {
+    const { data } = await http.post<unknown>(`${itemUrl(itemId)}/unit-change`, body)
+    return unitChangedEnvelope.parse(data).data
   },
 
   async deleteItem(itemId: string): Promise<void> {

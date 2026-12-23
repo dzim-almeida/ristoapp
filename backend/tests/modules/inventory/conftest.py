@@ -23,6 +23,7 @@ from src.modules.inventory.database.model import (
     InventoryGroupCategory,
     InventoryItem,
     InventoryItemPackage,
+    InventoryItemReplacement,
     StockMovement,
     StockDeclaredLoss,
 )
@@ -398,16 +399,6 @@ async def level_scenario(make_item, add_balance) -> dict[str, InventoryItem]:
 ITEMS_URL = "/api/v1/inventory/items"
 
 # Inventory 04 §4.5: from grams to units, two boxes of 12 for R$ 96.00
-TO_UNITS = {
-    "unit": "un",
-    "min_stock": "10",
-    "max_stock": "60",
-    "packages": [{"name": "Caixa", "factor": {"quantity": "12", "unit": "un"}}],
-    "initial_stock": {"quantity": "2", "package_index": 0},
-    "initial_cost": {"total_value": "96.00"},
-}
-
-
 @pytest.fixture
 async def created_item(client, as_admin, item_payload) -> dict:
     """Milho em conserva registered through the route: Lata 1.2 kg, Caixa 14.4 kg and
@@ -415,6 +406,18 @@ async def created_item(client, as_admin, item_payload) -> dict:
     response = await client.post(ITEMS_URL, json=item_payload(), headers=as_admin)
     assert response.status_code == 201, response.text
     return response.json()["data"]
+
+
+@pytest.fixture
+async def reversed_balance(created_item, db_session, add_movement) -> StockMovement:
+    """The reversal of the initial balance of created_item, as the old change of base unit wrote it (its
+    route left in Inventory 63, its lines stay in the ledgers)."""
+    item = await db_session.get(InventoryItem, uuid.UUID(created_item["id"]))
+    balance = await db_session.scalar(select(StockMovement).where(StockMovement.item_id == item.id))
+    return await add_movement(
+        item, movement_type="reversal", reversal_of_id=balance.id, quantity="-12000", input_quantity=Decimal(-10),
+        input_unit=None, package_id=balance.package_id, applied_factor=balance.applied_factor, total_value=Decimal(-129),
+    )  # fmt: skip
 
 
 def package_id(item: dict, name: str) -> str:
@@ -431,6 +434,8 @@ async def purge_company(session: AsyncSession, company_id) -> None:
     await session.execute(delete(InventoryAuditLog).where(InventoryAuditLog.company_id == company_id))
     await session.execute(text("ALTER TABLE inventory_audit_logs ENABLE TRIGGER USER"))
     await session.execute(delete(StockDeclaredLoss).where(StockDeclaredLoss.company_id == company_id))
+    # The links of the changes of unit hold their items (RESTRICT, Inventory 62)
+    await session.execute(delete(InventoryItemReplacement).where(InventoryItemReplacement.company_id == company_id))
     # Items cascade to packages and ledger lines (the ledger guard lets the cascade through)
     await session.execute(delete(InventoryItem).where(InventoryItem.company_id == company_id))
     # After the items (RESTRICT); the links go with the groups (CASCADE, Inventory 46)
@@ -866,5 +871,24 @@ def link_supplier(db_session, admin_a, admin_b, company_a):
         db_session.add(link)
         await db_session.flush()
         return link
+
+    return factory
+
+
+@pytest.fixture
+def replace_item(db_session, count_ctx):
+    """Changes the unit of an item (Inventory 62), without the other modules: `old` base units of it are
+    worth `new` base units of the one that takes its place. Returns the new InventoryItem."""
+    from src.modules.inventory.conversion import UnitConversion
+    from src.modules.inventory.schemas.items import BaseUnit, Unit
+    from src.modules.inventory.services.replacement import stage_replacement
+    from src.modules.inventory.units import base_unit_of
+
+    async def factory(item: InventoryItem, unit: str, old: str, new: str) -> InventoryItem:
+        conversion = UnitConversion(BaseUnit(item.base_unit), base_unit_of(Unit(unit)), Decimal(old), Decimal(new))
+        _, created = await stage_replacement(
+            db_session, count_ctx, item, conversion, Unit(unit), from_balance=True, review_token=uuid.uuid4().hex
+        )
+        return await db_session.get(InventoryItem, created.id)
 
     return factory

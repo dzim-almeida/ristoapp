@@ -6,9 +6,9 @@ import { h, ref } from 'vue'
 import { ApiError } from '@/shared/api/errors'
 import { BaseTooltipProvider } from '@/shared/components'
 
-import { OUTGOING, movement, movementItem } from '../fixtures'
+import { OUTGOING, movement, movementItem, reversalPreview } from '../fixtures'
 import { movementsService } from '../service'
-import type { Movement } from '../types'
+import type { Movement, ReversalPreview } from '../types'
 import ReversalDialog from './ReversalDialog.vue'
 
 let wrapper: VueWrapper | undefined
@@ -20,7 +20,10 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function openDialog(value: Movement, stock: string) {
+async function openDialog(value: Movement, stock: string, preview: ReversalPreview | Error = reversalPreview({ cost_adjusted: false })) {
+  const read = vi.spyOn(movementsService, 'getReversalPreview')
+  if (preview instanceof Error) read.mockRejectedValue(preview)
+  else read.mockResolvedValue(preview)
   vi.spyOn(movementsService, 'getItem').mockResolvedValue(movementItem({ stock }))
   const open = ref(true)
   wrapper = mount(
@@ -160,5 +163,67 @@ describe('ReversalDialog', () => {
     })
     const second = await openDialog(grams, '45.000')
     expect(second.dialog()!.textContent).toContain('O saldo de Filé mignon passa de 45 kg para 45,5 kg.')
+  })
+
+  describe('after a cost adjustment (Transactions 26)', () => {
+    const purchase = movement({ quantity: '10.000', stock_quantity: '10.000', total_value: '700.00' })
+    const warning = () => document.querySelector<HTMLElement>('[data-part="corrected-cost"]')
+    const type = (selector: string, value: string) => {
+      const field = document.querySelector<HTMLInputElement>(selector)!
+      field.value = value
+      field.dispatchEvent(new Event('input'))
+    }
+
+    it('says the corrected cost stays and what the stock is worth', async () => {
+      // case 2
+      await openDialog(purchase, '20.000', reversalPreview())
+
+      expect(movementsService.getReversalPreview).toHaveBeenCalledWith(purchase.id)
+      expect(warning()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'O custo médio foi corrigido depois deste lançamento. O estorno devolve a quantidade e mantém o custo corrigido: ' +
+          'R$ 45,00 / kg. O estoque passa a valer R$ 450,00.',
+      )
+    })
+
+    it('stays quiet without an adjustment after the line', async () => {
+      // case 3
+      await openDialog(purchase, '20.000')
+      expect(warning()).toBeNull()
+    })
+
+    it('says when no cost is left', async () => {
+      // case 4
+      await openDialog(purchase, '10.000', reversalPreview({ stock_after: '0.000', average_cost_after: null, stock_value_after: '0.00' }))
+      expect(warning()?.textContent).toContain('O estorno devolve a quantidade e o estoque fica sem custo.')
+    })
+
+    it('neither warns nor blocks when the preview fails, and does not read it again after the reversal', async () => {
+      // case 5
+      const reverse = vi.spyOn(movementsService, 'reverseMovement').mockResolvedValue(movement({ movement_type: 'reversal' }))
+      const { open } = await openDialog(purchase, '20.000', new ApiError(500, 'INTERNAL_ERROR', 'boom'))
+      expect(warning()).toBeNull()
+
+      type('textarea[name="reason"]', 'Lançado em duplicidade')
+      type('input[name="password"]', 'Senha@2026')
+      await flushPromises()
+      button('Confirmar estorno').click()
+      await flushPromises()
+
+      expect(reverse).toHaveBeenCalledOnce()
+      expect(open.value).toBe(false)
+      expect(movementsService.getReversalPreview).toHaveBeenCalledOnce()
+    })
+
+    it('reads nothing while closed, and again on every opening', async () => {
+      // case 6
+      const { open } = await openDialog(purchase, '20.000', reversalPreview())
+      open.value = false
+      await flushPromises()
+      expect(movementsService.getReversalPreview).toHaveBeenCalledOnce()
+
+      open.value = true
+      await flushPromises()
+      expect(movementsService.getReversalPreview).toHaveBeenCalledTimes(2)
+    })
   })
 })

@@ -35,6 +35,7 @@ class StockItemInfo:
     max_stock: Decimal | None  # base unit (Inventory 55)
     average_cost: Decimal | None  # per base unit, 8 places; None without any cost entry
     sku: str | None  # the stock count keeps it in its snapshot (Inventory 27)
+    replaced_by_id: uuid.UUID | None = None  # its unit changed: another item took its place (Inventory 62)
 
 
 async def get_stock_items(
@@ -69,6 +70,7 @@ async def get_stock_items(
             max_stock=item.max_stock,
             average_cost=snapshots[item.id].average_cost,
             sku=item.sku,
+            replaced_by_id=item.replaced_by_id,
         )
         for item in items
     }

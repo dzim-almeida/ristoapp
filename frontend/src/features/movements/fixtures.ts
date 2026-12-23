@@ -1,5 +1,5 @@
 // Movements as the API answers them, for tests and stories (Transactions 02 §4.2).
-import type { DeclaredLoss, EntrySupplier, LossesSummary, Movement, MovementItem, MovementPackage, MovementsSummary, MyMovement, Paginated } from './types'
+import type { DeclaredLoss, EntrySupplier, LossesSummary, Movement, MovementItem, MovementPackage, MovementsSummary, MyMovement, Paginated, ReversalPreview } from './types'
 
 export const ITEM_ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 
@@ -22,6 +22,7 @@ export function movement(overrides: Partial<Movement> = {}): Movement {
     notes: 'Pedido #PO-3419',
     reversal_of: null,
     reversed_by: null,
+    compensates: null,
     origin: null,
     reference: null,
     is_reversible: true,
@@ -56,6 +57,43 @@ export const COST_ADJUSTMENT = movement({
   notes: null,
   is_reversible: false,
 })
+
+/** The stock that left an item whose unit changed (Inventory 62). */
+export const UNIT_CHANGE = movement({
+  id: '7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e',
+  code: 'MV-7B8C9D0E',
+  movement_type: 'unit_change',
+  quantity: '-10.000',
+  stock_quantity: '-10.000',
+  unit_cost: '50.0000',
+  total_value: '-500.00',
+  balance_after: '0.000',
+  reason: 'Troca de unidade: passou para Queijo em un',
+  notes: null,
+  is_reversible: false,
+})
+
+/** The line that closes the value of a reversal made after a cost adjustment (Transactions 25). */
+export const COMPENSATION = movement({
+  ...COST_ADJUSTMENT,
+  id: '9d0e1f2a-3b4c-4d5e-8f6a-7b8c9d0e1f2a',
+  code: 'MV-9D0E1F2A',
+  unit_cost: '45.0000',
+  total_value: '250.00',
+  reason: 'Compensação do estorno MV-2A3B4C5D',
+  compensates: { id: '2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d', code: 'MV-2A3B4C5D' },
+})
+
+export function reversalPreview(overrides: Partial<ReversalPreview> = {}): ReversalPreview {
+  return {
+    cost_adjusted: true,
+    unit: 'kg',
+    stock_after: '10.000',
+    average_cost_after: '45.0000',
+    stock_value_after: '450.00',
+    ...overrides,
+  }
+}
 
 /** The output of production order OP-2026-084 (Transactions 12): not reversible, with its order. */
 export const PRODUCTION_OUTPUT = movement({

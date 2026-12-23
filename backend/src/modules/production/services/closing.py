@@ -160,6 +160,7 @@ async def complete_order(
     yield variance and the theoretical cost of the moment (decisions 14 and 22). It needs no stock:
     a completed order means there was some (count decision 88). Inactive recipe and items complete
     normally (decisions 19 and 20); any yield above zero is accepted."""
+    await inventory_public.hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     order = await lock_pending(session, ctx, order_id)
     items = await repository.get_order_items(session, company_id=ctx.company_id, order_id=order.id)
     stock = await inventory_public.get_stock_items(session, ctx, [item.item_id for item in items])
@@ -254,6 +255,7 @@ async def cancel_order(
     fell short are told by name (decision 158); the semi-prepared items leave by the reading of their
     labels, outside the order. device_id: the operational device that cancels it (Production 17),
     None from the app."""
+    await inventory_public.hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     order = await lock_pending(session, ctx, order_id)
     now = datetime.now(UTC)
     loss_short: list[RefOut] = []

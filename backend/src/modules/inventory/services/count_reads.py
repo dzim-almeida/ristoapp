@@ -18,7 +18,7 @@ from src.modules.inventory.constants import EXPIRED_LOSS_REASON
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import MovementType, StockOrigin
 from src.modules.inventory.services.contract import InventoryContractError
-from src.modules.inventory.services.count_ledger import lock_items
+from src.modules.inventory.services.count_ledger import lock_rows
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,8 +178,9 @@ class LedgerLineInfo:
 
 async def lock_stock_items(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> None:
     """Locks the items one at a time in id order, as every writer does. Unknown ids raise
-    InventoryContractError. The caller reads the markers again after this (write-off decision 52)."""
-    await lock_items(session, ctx, item_ids)
+    InventoryContractError. The caller reads the markers again after this (write-off decision 52).
+    It only locks: a replaced item is refused by whoever writes in the ledger, with its own code (Inventory 62)."""
+    await lock_rows(session, ctx, item_ids)
 
 
 async def get_lines_since(

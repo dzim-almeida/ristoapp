@@ -8,6 +8,8 @@
 | Bloqueia     | — |
 | Referência   | [Acordo da unidade e do custo](../../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) decisões 3, 5 e 9; sem frame no Figma: segue a tabela e a gaveta atuais |
 
+> **Revisão 2 (2026-12-23) — tipo novo ([Inventory 64](../../inventory/completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md)):** `unit_change`, "Troca de unidade", com quantidade e valor com sinal, opção no filtro (`troca-unidade`) e sem estorno.
+
 > **Revisão 1 (2026-12-22) — implementação:** (1) O caso 3 ficou em `schemas/filters.schema.test.ts`, onde a palavra da URL vira filtro da API (`readMovementsQuery`, `TYPE_FILTERS`, `toListParams`); o `useMovementsFilters` só repassa. (2) `schemas/filters.schema.ts` não mudou: as palavras aceitas saem de `TYPE_FILTERS`. (3) Arquivo de apoio fora da §3: `fixtures.ts` (`COST_ADJUSTMENT`). (4) A gaveta não mostra nota de "não estornável" para o ajuste: as notas existentes são por origem, e o ajuste não tem origem; o botão "Estornar" some pelo `is_reversible`. (5) Navegador: verificado ao fim da série.
 
 ---

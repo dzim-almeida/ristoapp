@@ -235,3 +235,28 @@ def duplicate_conservation_mode(index: int) -> AppError:
     return _unprocessable(
         "DUPLICATE_CONSERVATION_MODE", "Este modo já está na ficha.", f"shelf_lives.{index}.conservation_mode_id"
     )
+
+
+# --- change of the unit of an item (Tech-spec 23) ---------------------------------------------
+
+
+def unit_change_zero_quantity(names: list[str]) -> AppError:
+    return ConflictError(
+        code="UNIT_CHANGE_ZERO_QUANTITY",
+        message=f"A quantidade ficou zerada em: {', '.join(names)}. Informe a quantidade nova.",
+    )
+
+
+def unit_change_recipe_invalid(index: int) -> AppError:
+    # Also for a recipe of another company: nothing about it is revealed
+    return _unprocessable(
+        "UNIT_CHANGE_RECIPE_INVALID", "Esta ficha não usa o insumo. Confira de novo.", f"recipes.{index}.recipe_id"
+    )
+
+
+def unit_change_quantity_invalid(index: int) -> AppError:
+    return _unprocessable(
+        "VALIDATION_ERROR",
+        "Informe uma quantidade maior que zero: g e ml sem casas decimais, un com até 3.",
+        f"recipes.{index}.quantity",
+    )

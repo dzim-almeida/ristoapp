@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select, text
 
 from src.modules.inventory.database.model import InventoryItem, InventoryItemPackage, StockMovement
-from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
+from tests.modules.inventory.conftest import ITEMS_URL, error
 
 pytestmark = pytest.mark.anyio
 
@@ -79,7 +79,8 @@ async def test_semi_prepared_status_is_managed_by_the_recipe(client, as_admin, s
 
 async def test_semi_prepared_base_unit_is_managed_by_the_recipe(client, as_admin, semi_prepared):
     """Inventory 12 · case 13."""
-    response = await client.post(f"{ITEMS_URL}/{semi_prepared.id}/base-unit-change", json=TO_UNITS, headers=as_admin)
+    body = {"unit": "un", "equivalent": {"quantity": "200", "unit": "g"}}
+    response = await client.post(f"{ITEMS_URL}/{semi_prepared.id}/unit-change/preview", json=body, headers=as_admin)
 
     assert response.status_code == 409
     assert error(response)["code"] == MANAGED
@@ -131,12 +132,13 @@ async def test_raw_item_keeps_the_current_behavior(client, as_admin, raw):
     assert (await _patch(client, raw, {"name": "Tomate pelado"}, as_admin)).status_code == 200
     package = {"name": "Lata", "factor": {"quantity": "2.5", "unit": "kg"}}
     assert (await client.post(f"{ITEMS_URL}/{raw.id}/packages", json=package, headers=as_admin)).status_code == 201
-    base_change = await client.post(f"{ITEMS_URL}/{raw.id}/base-unit-change", json=TO_UNITS, headers=as_admin)
-    assert base_change.status_code == 200
+    body = {"unit": "un", "equivalent": {"quantity": "200", "unit": "g"}}
+    change = await client.post(f"{ITEMS_URL}/{raw.id}/unit-change/preview", json=body, headers=as_admin)
+    assert change.status_code == 200
     status = await client.patch(f"{ITEMS_URL}/{raw.id}/status", json={"is_active": False}, headers=as_admin)
     assert status.status_code == 200
     await client.patch(f"{ITEMS_URL}/{raw.id}/status", json={"is_active": True}, headers=as_admin)
-    purchase = _movement(raw, "purchase", unit="un", cost={"unit_price": "12.00"})
+    purchase = _movement(raw, "purchase", cost={"unit_price": "12.00"})
     assert (await client.post(MOVEMENTS_URL, json=purchase, headers=as_admin)).status_code == 201
 
 
@@ -161,7 +163,10 @@ async def test_delete_item_used_by_a_recipe(
 
     assert response.status_code == 409
     assert error(response)["code"] == "ITEM_IN_USE"
-    assert error(response)["message"] == "Este insumo é usado em fichas técnicas e não pode ser excluído."
+    assert error(response)["message"] == (
+        "Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído."
+        " Inative-o, se não usa mais."
+    )
     assert (
         await _count(db_session, InventoryItem, InventoryItem.id, raw),
         await _count(db_session, InventoryItemPackage, InventoryItemPackage.item_id, raw),

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS, error
+from tests.modules.inventory.conftest import error
 
 pytestmark = pytest.mark.anyio
 
@@ -91,9 +91,8 @@ async def test_adjustments_stay_out_of_the_cards(client, as_admin, line):
     assert await _summary(client, as_admin) == EMPTY
 
 
-async def test_base_unit_change_reversal_is_not_counted(client, as_admin, created_item):
-    """Transactions 03 · case 21: the change happens now, inside a wide period."""
-    await client.post(f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin)
+async def test_the_reversal_of_an_initial_balance_is_not_counted(client, as_admin, reversed_balance):
+    """Transactions 03 · case 21: it happens now, inside a wide period."""
     period = {"created_from": "2000-01-01T00:00:00+00:00", "created_to": "2100-01-01T00:00:00+00:00"}
 
     assert (await _summary(client, as_admin, period))["reversals_count"] == 0

@@ -2,6 +2,27 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-23 — Troca da unidade de medida por um insumo novo (Inventory 62, 63 e 64)
+**Módulos afetados:** inventory (backend e frontend); tech-spec, purchasing, production, stock-count e sales (backend); transactions (tipo de lançamento novo). Migração `9c1e5a7f3b28`. [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md).
+### Adicionado
+- "Trocar unidade de medida" (admin, com senha), para insumo comprado e ativo **com ou sem movimentação**. A pessoa diz quanto o estoque atual vale na unidade nova; sem saldo, quanto vale 1 da unidade nova. Uma segunda tela mostra ficha por ficha a quantidade nova e o custo, e deixa corrigir.
+- Nasce um insumo novo com o nome, o SKU, a categoria, o grupo, os limites, os fornecedores com o preço convertido e **exatamente o mesmo valor de estoque**. O antigo vira "Queijo (antigo, kg, 23/12/2026)", sem SKU, inativo e travado, no código e no banco.
+- Fichas, compras em aberto, listas, grupos, contagem ainda não medida e ordens pendentes passam para o novo. Os fardos não passam: a página pede para cadastrar de novo.
+- `POST /items/{id}/unit-change/preview` e `POST /items/{id}/unit-change`: o que se confirma é o que foi conferido (`review_token`); qualquer mudança no meio pede nova conferência, e a mesma confirmação repetida devolve a troca já feita.
+- Trava de vínculos por empresa (`hold_item_references`) e teste-guarda que classifica toda chave estrangeira para insumo.
+### Removido
+- `POST /items/{id}/base-unit-change` e a tela "Trocar unidade base".
+### Corrigido
+- O link entre dois insumos mantinha na página o aviso e o formulário do anterior.
+### Verificado
+- Estresse com commits reais, 5 rodadas seguidas: 40 trocas contra cerca de 990 pedidos simultâneos por rodada, sem `500`, sem deadlock e sem vínculo no antigo. 1.000 fichas trocadas em 1,4 s.
+- No navegador: troca de um insumo com ficha, compra, lista, grupo e fardos; insumo antigo; cadastro do fardo; CMV do ciclo em R$ 0,00. As duas telas da troca também em 390 px.
+
+## 2026-12-23 — Mensagem de exclusão de insumo em uso
+**Módulos afetados:** inventory (backend). Acordo da unidade e do custo, decisão 43.
+### Corrigido
+- `ITEM_IN_USE` culpava só as fichas técnicas. Agora cita todos os vínculos que barram a exclusão: "Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído. Inative-o, se não usa mais."
+
 ## 2026-12-22 — Unidade de referência no ajuste do custo médio (revisão 2 da Inventory 60 e da 61)
 **Módulos afetados:** inventory (backend e frontend). Sem migração.
 ### Adicionado

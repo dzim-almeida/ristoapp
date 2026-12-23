@@ -8,6 +8,8 @@
 | Bloqueia     | Tech-spec 04, Tech-spec 07, Tech-spec 08 |
 | Referência   | [Acordo](../../../docs/tech-spec/ACORDO.md) decisões 5 a 9, 11 a 16, 21, 22, 24, 31 e 33; pendências P1 e P2 (fechadas aqui, §7); PDF de contexto, "Cadastro de ficha" e "Sub-receitas e estoque de sub-produção" (título de seção do PDF) |
 
+> **Revisão 4 (2026-12-23) — Troca de unidade ([Tech-spec 23](./SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md)):** a primeira instrução das escritas é a trava de vínculos (`hold_item_references`, [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2), antes de qualquer outra trava, inclusive a das fichas.
+
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o detalhe da ficha não envia `stock_level` ao cozinheiro (Tech-spec 18).
 
 > **Revisão 1 (2026-10-22) — tempo de preparo (acordo, decisão 39) e nomes dos tipos de insumo (acordo, decisão 41, decisão do usuário): "Matéria-prima" virou **Insumo bruto** e "Sub-produção"/"sub-produto" virou **Insumo semi-preparado**, nos textos e no código (`kind` `raw` · `semi_prepared`; `semi_prepared`/`SemiPrepared`/`SEMI_PREPARED` nos nomes; categoria padrão "Semi-preparados"). `prep_time_minutes` no cadastro, na edição (aceita `null`) e no `RecipeOut`; casos 52 e 53.

@@ -76,6 +76,10 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Transactions 24 | [`SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md`](./completed/SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) | Frontend | Concluída (2026-12-22) | Tipo "Ajuste de custo" no histórico: selo, filtro, valor com sinal e detalhe |
+| Transactions 25 | [`SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md`](./completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | Backend | Concluída (2026-12-23) | Estorno de lançamento anterior a um ajuste de custo grava a compensação; prévia do estorno; relatório dos já afetados |
+| Transactions 26 | [`SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md`](./completed/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | Frontend | Concluída (2026-12-23) | Aviso no diálogo de estorno e compensação no histórico |
+
+Ordem e commits das duas: [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
 
 ## 2. Dependências
 

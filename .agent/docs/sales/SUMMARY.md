@@ -1,6 +1,6 @@
 # Sales — Resumo da implementação
 
-_Última atualização: 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
+_Última atualização: 2026-12-23 (Sales 22: insumo ligado ao caixa não troca de unidade); 2026-12-04 (Sales 21: telas sem baixa nem divergência); 2026-11-23 (aviso de divergências; desempenho e crescimento medidos); 2026-11-22 (Sales 18 e 19, UI 16 e o aviso de período mais curto); 2026-11-21 (Sales 16 e 17 e as correções do relatório "Correções para Vendas", depois da série: Transactions 17, Inventory 25, Sales 10 a 15, UI-14 e Inventory 26; verificação final V1 a V14 feita)_
 
 ## O que está pronto
 | Área | Entrega | Spec |
@@ -24,6 +24,7 @@ _Última atualização: 2026-12-04 (Sales 21: telas sem baixa nem divergência);
 | Backend | Vendas só para análise: confirmar grava o consumo esperado, sem escrita no livro-razão nem divergência; cancelar só com justificativa | Sales 20 |
 | Frontend | Telas sem baixa nem divergência: consumo esperado na conferência e no resultado, "Cancelado" e cancelamento só com justificativa, `/vendas/divergencias` redireciona | Sales 21 |
 | Frontend | Correções do relatório: cores de risco no ritmo, duração como campo, busca do registro manual na barra de filtros, conferência abrindo em "Todos", menu "Ações" no resultado | Revisões das Sales 10, 11, 13 e 14 |
+| Backend | Insumo ligado a um produto do caixa não troca de unidade até a ligação ser desfeita | Sales 22 |
 
 ## Arquivos principais
 - `backend/src/modules/sales/` — `router.py`, `services/` (importação, pareamento, conferência, confirmação, cancelamento, estado), `schemas/`, `database/`

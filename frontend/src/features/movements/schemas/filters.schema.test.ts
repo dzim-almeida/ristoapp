@@ -72,6 +72,13 @@ describe('movements filters in the URL', () => {
     expect(TYPE_FILTERS.descarte).toEqual({ type: 'waste' })
   })
 
+  it('reads "troca-unidade" and asks the changes of unit', () => {
+    // Inventory 64 · case 18
+    const filters = readMovementsQuery({ tipo: 'troca-unidade' })
+    expect(TYPE_FILTERS[filters.type!]).toEqual({ type: 'unit_change' })
+    expect(toMovementsQuery(filters)).toEqual({ tipo: 'troca-unidade' })
+  })
+
   it('reads "ajuste-custo" and asks the cost adjustments', () => {
     // Transactions 24 · case 3
     const filters = readMovementsQuery({ tipo: 'ajuste-custo' })

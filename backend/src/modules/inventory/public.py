@@ -71,6 +71,7 @@ from src.modules.inventory.services.count_reads import (
 from src.modules.inventory.services.count_ledger import (
     CountBalanceNegativeError,
     CountDiscard,
+    CountItemReplacedError,
     CountLabelStateError,
     CountLine,
     CountLotLine,
@@ -130,6 +131,21 @@ from src.modules.inventory.services.semi_prepared import (
     rename_semi_prepared,
     set_semi_prepared_category,
     set_semi_prepared_status,
+)
+# The change of the unit of an item (Inventory 62): the lock every writer of a row pointing to an item takes
+# first, the contract of the modules and the chains of replaced items
+from src.modules.inventory.conversion import ItemLineage, UnitConversion
+from src.modules.inventory.services.references import hold_item_references
+from src.modules.inventory.services.replacement import (
+    NewItem,
+    RecipeChange,
+    ReplacedItem,
+    ReplacementBlock,
+    ReplacementChoices,
+    ReplacementHandler,
+    ReplacementPlan,
+    get_item_lineage,
+    register_replacement_handler,
 )
 from src.modules.inventory.services.stock_items import StockItemInfo, get_stock_items, search_item_ids
 # Operational mode (Inventory 22): the reads the device makes, by TenantContext, and its writes,
@@ -247,6 +263,7 @@ __all__ = [
     # Ledger of validated counts (Inventory 28): the stock count module is the only writer
     "CountBalanceNegativeError",
     "CountDiscard",
+    "CountItemReplacedError",
     "CountLabelStateError",
     "CountLine",
     "CountLotLine",
@@ -383,4 +400,17 @@ __all__ = [
     "get_item_supplier_links",
     "get_last_purchases",
     "get_supplier_summaries",
+    # The change of the unit of an item (Inventory 62)
+    "ItemLineage",
+    "NewItem",
+    "RecipeChange",
+    "ReplacedItem",
+    "ReplacementBlock",
+    "ReplacementChoices",
+    "ReplacementHandler",
+    "ReplacementPlan",
+    "UnitConversion",
+    "get_item_lineage",
+    "hold_item_references",
+    "register_replacement_handler",
 ]

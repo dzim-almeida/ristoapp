@@ -1,6 +1,6 @@
 # Transactions — Resumo da implementação
 
-_Última atualização: 2026-12-22 (Transactions 24: tipo "Ajuste de custo" no histórico de movimentações); 2026-12-19 (Transactions 23: fornecedor na Entrada; Transactions 22: origem Compras em Movimentações); 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
+_Última atualização: 2026-12-23 (tipo "Troca de unidade", da Inventory 62 e 64; Transactions 25 e 26: o estorno compensa o ajuste de custo e avisa antes de confirmar); 2026-12-22 (Transactions 24: tipo "Ajuste de custo" no histórico de movimentações); 2026-12-19 (Transactions 23: fornecedor na Entrada; Transactions 22: origem Compras em Movimentações); 2026-12-18 (Inventory 54: fornecedor na Entrada, origem `purchasing` e estorno de compras); 2026-12-07 (Transactions 21: "Nova movimentação" com os quatro tipos, sem a aba de perdas); 2026-12-03 (Transactions 20, série da contagem e da etiqueta); 2026-11-06 (Transactions 13 e 14, série da parte 3 do `production`); 2026-10-14 (série Auth 16, Inventory 09–10, Transactions 01–10, UI-06 e UI-07)_
 
 O motor vive no módulo `inventory` do backend e na feature `movements` do frontend (acordo, decisão 5).
 
@@ -29,6 +29,9 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 | Frontend | Só "Nova Entrada", com a data do recebimento. Selos e filtros da contagem e da etiqueta. Abas "Movimentações" e "Perdas declaradas", com cartões, situação na contagem e menu por papel. Diálogos para declarar, corrigir e cancelar, e a ponte `useDeclaredLoss` com o `DeclaredLossHost` | 20 |
 | Frontend | "Nova movimentação" com Entrada, Saída, Perda e Ajuste (admin e estoquista); a lista sem abas; "Perdas declaradas" e "Minhas movimentações" saem da web (ficam no aparelho) | 21 |
 | Frontend | Fornecedor opcional na Entrada: só fornecedores ativos e vinculados ao insumo, com o preço, e o aviso discreto de que o custo atualiza o preço do fornecedor | 23 |
+| Backend | Estorno de um lançamento anterior a um ajuste de custo grava a compensação (`compensates_id`); prévia `GET /movements/{id}/reversal/preview`; relatório `scripts.reversal_compensation` | 25 |
+| Frontend | Aviso do custo corrigido no diálogo de estorno; "Compensa o estorno" no detalhe | 26 |
+| Backend e frontend | Tipo `unit_change` ("Troca de unidade"): saída do insumo antigo e entrada no novo, com o mesmo valor; sem estorno | Inventory 62 e 64 |
 
 ## Arquivos principais
 - `backend/src/modules/inventory/services/movements.py` — `create_movement`, `build_movement_outs`, `list_movements`, `get_summary`, `reverse_movement`
@@ -45,6 +48,7 @@ O motor vive no módulo `inventory` do backend e na feature `movements` do front
 - A feature `movements` não importa de `features/inventory`; lê da sessão só nome e papel.
 
 ## Pendências conhecidas
+- Transactions 25 (2026-12-23): rodar `python -m scripts.reversal_compensation` em produção (só leitura) para saber se há estorno antigo sem compensação. Quem roda é o usuário; `--apply` só depois de ler o relatório.
 - Transactions 23 (2026-12-19): o fornecedor da Entrada ainda não aparece na lista nem no detalhe de Movimentações (`MovementOut.supplier` já vem do backend). Navegador e pilha real: não verificados. Risco: a `purchasing` guarda os fornecedores de um insumo por 30 s, e uma Entrada com fornecedor muda o preço de referência.
 - Transactions 21: Figma conferido em 2026-12-07 (J01 a J03 e `317-2`; divergências na spec, §17). Verificação no navegador não feita.
 - Transactions 20: arquivos sem uso a apagar quando o usuário confirmar (`MovementTypeCards`, `MovementLotField`, `QrScanDialog`, `useItemLots`, e o `earlierExpiring` de `utils.ts`); verificação no navegador não feita.
