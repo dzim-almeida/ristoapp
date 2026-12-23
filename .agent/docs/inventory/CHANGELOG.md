@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-23 — Mensagem de exclusão de insumo em uso
+**Módulos afetados:** inventory (backend). Acordo da unidade e do custo, decisão 43.
+### Corrigido
+- `ITEM_IN_USE` culpava só as fichas técnicas. Agora cita todos os vínculos que barram a exclusão: "Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído. Inative-o, se não usa mais."
+
 ## 2026-12-22 — Unidade de referência no ajuste do custo médio (revisão 2 da Inventory 60 e da 61)
 **Módulos afetados:** inventory (backend e frontend). Sem migração.
 ### Adicionado

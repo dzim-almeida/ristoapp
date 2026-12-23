@@ -394,8 +394,11 @@ def semi_prepared_purchase_not_allowed() -> AppError:
 
 
 def item_in_use() -> AppError:
+    # Any RESTRICT foreign key ends here: the message names every kind of link (unit agreement, decision 43)
     return ConflictError(
-        code="ITEM_IN_USE", message="Este insumo é usado em fichas técnicas e não pode ser excluído."
+        code="ITEM_IN_USE",
+        message="Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído."
+        " Inative-o, se não usa mais.",
     )
 
 

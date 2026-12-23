@@ -161,7 +161,10 @@ async def test_delete_item_used_by_a_recipe(
 
     assert response.status_code == 409
     assert error(response)["code"] == "ITEM_IN_USE"
-    assert error(response)["message"] == "Este insumo é usado em fichas técnicas e não pode ser excluído."
+    assert error(response)["message"] == (
+        "Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído."
+        " Inative-o, se não usa mais."
+    )
     assert (
         await _count(db_session, InventoryItem, InventoryItem.id, raw),
         await _count(db_session, InventoryItemPackage, InventoryItemPackage.item_id, raw),

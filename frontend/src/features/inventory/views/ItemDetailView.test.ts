@@ -805,7 +805,11 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
   it('shows the API message and offers to deactivate', async () => {
     // case 19
     vi.spyOn(inventoryService, 'deleteItem').mockRejectedValue(
-      apiError(409, 'ITEM_IN_USE', 'Este insumo é usado em fichas técnicas. Ele só pode ser inativado.'),
+      apiError(
+        409,
+        'ITEM_IN_USE',
+        'Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído. Inative-o, se não usa mais.',
+      ),
     )
     const status = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({ ...ITEM, is_active: false })
     await mountView('admin')
@@ -814,7 +818,7 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
     bodyButton('Excluir').click()
     await flushPromises()
 
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo é usado em fichas técnicas.')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo está em uso em fichas, compras')
     bodyButton('Inativar').click()
     await flushPromises()
     expect(status).toHaveBeenCalledWith(ITEM.id, false)
