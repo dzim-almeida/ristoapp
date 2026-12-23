@@ -82,6 +82,7 @@ _Última atualização: 2026-12-22 (Inventory 60 e 61, ajuste manual do custo m�
 
 ## Pendências conhecidas
 - **Estorno com compensação e troca de unidade (2026-12-23):** decisões fechadas (17 a 43 do [acordo](./ACORDO-UNIDADE-E-CUSTO.md)) e specs escritas, **à espera de aprovação** (Transactions 25 e 26; Inventory 62 a 64 e uma spec em cada módulo). Ordem e commits no [roteiro](../../specs/inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md). Até lá, estornar um lançamento anterior a um ajuste de custo deixa o livro diferente do valor do estoque (Inventory 60).
+- **Inventory 60 (2026-12-22):** `alembic downgrade` da migração `e3a91c5d7b20` não testado (pede confirmação). O cartão "Custo médio" do detalhe segue dizendo "média das entradas" depois de um ajuste.
 - Inventory 59 (2026-12-20): navegador e pilha real não verificados (cadastro com fornecedores contra o backend da Inventory 58).
 - Inventory 56 (2026-12-19): a API não tem rota de histórico de preço; o cartão mostra só a data e a origem da **última** mudança. A lista completa fica para a Análise de preços (Onda 3). Navegador e pilha real: não verificados.
 - Inventory 42 (2026-12-07; Revisões 3 e 4 aplicaram a decisão 168 no servidor):
