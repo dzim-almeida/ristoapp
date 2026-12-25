@@ -243,6 +243,17 @@ describe('RecipeFormView registration', () => {
     )
   }, 15_000)
 
+  it('offers an item without a category', async () => {
+    vi.mocked(recipesService.searchItems).mockResolvedValue([{ ...ARROZ, category: null }])
+    await mountView('/fichas-tecnicas/nova')
+    await button('Adicionar insumo')!.trigger('click')
+    await flushPromises()
+    const search = document.querySelector<HTMLInputElement>('[data-part="item-picker"] input[role="combobox"]')!
+    search.value = 'arr'
+    search.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(document.querySelector('[role="option"]')?.textContent).toMatch(/Arroz Arbóreo Tipo 00\s*Sem categoria/), { timeout: 2000 })
+  })
+
   it('starts a clean form on "Cadastrar outra"', async () => {
     // case 18
     vi.spyOn(recipesService, 'createRecipe').mockResolvedValue(RECIPE)

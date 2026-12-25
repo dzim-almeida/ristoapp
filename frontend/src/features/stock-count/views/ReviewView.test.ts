@@ -55,8 +55,8 @@ describe('ReviewView', () => {
     expect(alerts[0]).toBe('Recontagem pendente')
     expect(alerts[1]).toBe('Sobra acima da tolerância')
     expect(alerts[4]).toBe('Etiqueta usada achadaSem custo')
-    // The purchase received before the cut entered the expected (aviso purchase_after_marker)
-    expect(wrapper!.findAll('[data-part="expected"]')[1]!.text()).toBe('35 + entrada 10 un')
+    // The purchase received after the marker and before the cut (aviso purchase_after_marker)
+    expect(wrapper!.findAll('[data-part="expected"]')[1]!.text()).toBe('45 + entrada 10 un')
 
     expect(wrapper!.text()).not.toMatch(/movimentad/i)
     expect(wrapper!.find('[data-part="moved-notice"]').exists()).toBe(false)

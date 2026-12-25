@@ -140,6 +140,15 @@ describe('NewCountView', () => {
     expect(create.mock.lastCall![0]).toMatchObject({ scope: 'items', item_ids: [ITEM_OPTIONS[0]!.id], name: 'Bebidas' })
   })
 
+  it('offers an item without a category in the "Insumos" tab', async () => {
+    vi.mocked(stockCountService.searchItems).mockResolvedValue(page([{ ...ITEM_OPTIONS[0]!, category: null }]))
+    await mountView()
+    await scope('items')
+    wrapper!.get('input[type="search"]').setValue('suco')
+    await settle(350)
+    expect(wrapper!.findAll('[data-part="item-result"]').map((row) => row.text())).toEqual([expect.stringMatching(/Suco de Laranja 1 L\s*Sem categoria/)])
+  })
+
   it('saves a draft, and asks for a choice before sending an empty one', async () => {
     const create = vi.spyOn(stockCountService, 'createExecution').mockResolvedValue(executionDetail())
     await mountView('stockist')

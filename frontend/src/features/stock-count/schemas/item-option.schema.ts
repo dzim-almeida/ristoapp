@@ -7,7 +7,7 @@ export const itemOptionSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   sku: z.string().nullable(),
-  category: z.object({ id: z.uuid(), name: z.string() }),
+  category: z.object({ id: z.uuid(), name: z.string() }).nullable(), // optional since Inventory 47
   unit: z.enum(['kg', 'g', 'l', 'ml', 'un']),
   kind: z.enum(['raw', 'semi_prepared']),
   is_resale: z.boolean(),

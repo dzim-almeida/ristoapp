@@ -118,6 +118,15 @@ describe('stockCountService, the options of the selection (Stock-Count 08)', () 
     })
   })
 
+  it('reads an item without a category, optional since Inventory 47', async () => {
+    const plain = { ...ITEM_OPTIONS[0]!, category: null }
+    mock.onGet('/inventory/items').reply(200, { success: true, ...page([plain, ITEM_OPTIONS[1]!]) })
+
+    const { data } = await stockCountService.searchItems({ search: 'suco', categoryId: null, type: null })
+
+    expect(data.map((item) => item.category)).toEqual([null, ITEM_OPTIONS[1]!.category])
+  })
+
   it('reads the item group options', async () => {
     // Stock-Count 55 · case 34
     mock.onGet('/inventory/groups/options').reply(200, { success: true, data: ITEM_GROUP_OPTIONS })

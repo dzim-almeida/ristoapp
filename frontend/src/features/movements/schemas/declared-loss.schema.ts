@@ -61,5 +61,5 @@ export const lossItemOptionSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   unit: unitSchema,
-  category: z.object({ name: z.string() }),
+  category: z.object({ name: z.string() }).nullable(), // optional since Inventory 47
 })

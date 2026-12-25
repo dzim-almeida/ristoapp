@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-25 — Insumo sem categoria na Nova Contagem e saldo com entrada na conferência
+**Módulos afetados:** stock-count (frontend)
+### Corrigido
+- A busca de insumos da contagem parcial não listava nada quando a resposta trazia um insumo sem categoria (opcional desde a Inventory 47). Agora ele aparece com "Sem categoria".
+- "{marco} + entrada {q}" na conferência descontava a entrada do saldo, que já vem no marco: 6 kg com entrada de 2 kg aparecia como "4 + entrada 2 kg". Só o texto estava errado; a diferença e a baixa não mudam.
+
 ## 2026-12-25 — Remodelagem unida à troca de unidade da `develop` (Stock-Count 44 e 49 a 58)
 **Módulos afetados:** stock-count (backend), testes do inventory e da troca de unidade.
 ### Alterado

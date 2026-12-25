@@ -91,7 +91,8 @@ describe('pendings and warnings (Stock-Count 19)', () => {
     const after = { ...PENDINGS.warnings[3]!, received_at: '2026-11-24T15:00:00Z' }
     expect(enteredExpected(after, PENDINGS.cut_at)).toBe(false)
     expect(purchaseText(after, PENDINGS.cut_at, 'un')).toContain('recebida depois: fica para a semana seguinte.')
-    expect(expectedWithEntry('25.000', 10)).toBe('15 + entrada 10')
+    // The API sends the balance at the marker (Stock-Count 51 §6.2): the entry is not in it
+    expect(expectedWithEntry('6.000', 2)).toBe('6 + entrada 2')
   })
 })
 

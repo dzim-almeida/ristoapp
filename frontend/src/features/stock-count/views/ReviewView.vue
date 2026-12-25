@@ -138,7 +138,7 @@ function alertsOf(item: ResultItem): ItemAlert[] {
   const alerts = [...own, ...base.filter((alert) => !own.some((other) => other.text === alert.text))]
   return marked ? [{ tone: 'amber', text: 'Recontagem marcada' }, ...alerts] : alerts
 }
-/** "15 + entrada 10" when purchases received before the cut entered the expected of the item. */
+/** "15 + entrada 10" when purchases were received between the marker of the item and the cut. */
 function expectedOf(item: ResultItem): string | null {
   if (!cutAt.value) return null
   const entry = warnings.value

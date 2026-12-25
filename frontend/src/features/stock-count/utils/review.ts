@@ -158,14 +158,13 @@ export function purchaseText(warning: CountWarning, cutAt: string, unit: string 
   return `${warning.item?.name ?? ''}, ${quantityText(warning.real ?? '0', unit)}, ${before ? 'recebida antes: entra no esperado.' : 'recebida depois: fica para a semana seguinte.'}`
 }
 
-/** A purchase received before the cut enters the expected of the item ("15 + entrada 10"). */
+/** A purchase received after the marker and before the cut, shown beside the expected ("15 + entrada 10"). */
 export const enteredExpected = (warning: CountWarning, cutAt: string): boolean =>
   warning.kind === 'purchase_after_marker' && warning.received_at !== null && new Date(warning.received_at) <= new Date(cutAt)
 
-/** "15 kg + entrada 10": the expected of the marker and the entries received before the cut. */
+/** "15 + entrada 10": the API sends the balance at the marker, so the entries are added beside it, never taken from it. */
 export function expectedWithEntry(expected: string, entry: number): string {
-  const marker = Number(expected) - entry
-  return `${formatDecimal(marker.toFixed(3), { maxPlaces: 3 })} + entrada ${formatDecimal(entry.toFixed(3), { maxPlaces: 3 })}`
+  return `${formatDecimal(expected, { maxPlaces: 3 })} + entrada ${formatDecimal(entry.toFixed(3), { maxPlaces: 3 })}`
 }
 
 /** The cut of the review: "Ter 24/11 · 11:10" (F01b, F05). */

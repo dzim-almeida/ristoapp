@@ -160,7 +160,7 @@ function toggleItem(item: ItemOption, value: boolean): void {
         <li v-for="item in results" :key="item.id" data-part="item-result" class="px-3 py-2">
           <BaseCheckbox :model-value="isChosen(item)" @update:model-value="toggleItem(item, $event)">
             <span class="font-medium text-text">{{ item.name }}</span>
-            <span class="ml-2 text-xs text-text-muted">{{ item.category.name }}</span>
+            <span class="ml-2 text-xs text-text-muted">{{ item.category?.name ?? 'Sem categoria' }}</span>
           </BaseCheckbox>
         </li>
       </ul>
