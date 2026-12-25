@@ -392,6 +392,7 @@ async def create_correction(
             raise errors.selection_invalid("item_ids")
         items = [by_id[item_id] for item_id in dict.fromkeys(body.item_ids)]
     request = CreateExecutionRequest(
+        name=body.name,
         scope="items",
         item_ids=[item.item_id for item in items],
         responsible_id=body.responsible_id,

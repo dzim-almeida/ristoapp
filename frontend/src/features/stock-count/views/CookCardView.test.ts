@@ -1,0 +1,208 @@
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
+
+import { ApiError } from '@/shared/api/errors'
+import { BaseDecimalInput, BaseTooltipProvider } from '@/shared/components'
+
+import { COOK_CARD_ROUTE_NAME, MY_COUNTS_ROUTE_NAME } from '../constants'
+import { stockCountService } from '../service'
+import { cookCard, cookExecution, cookItem, NOW, page, PENDING_ITEM, SEMI_ITEM } from '../test-support/fixtures'
+import { signIn } from '../test-support/test-utils'
+import type { CookExecution, ExecutionItem } from '../types'
+import CookCardView from './CookCardView.vue'
+
+const CARD = cookCard()
+const ID = cookExecution().id
+const SENT = { submitted_at: '2026-11-24T13:30:00Z', submitted_by_name: 'Rafael Souza' }
+let wrapper: VueWrapper | undefined
+let router: Router
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {}
+})
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(NOW)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+const pendingItem = { ...PENDING_ITEM, other_executions: undefined } as unknown as ExecutionItem
+async function mountView(execution: CookExecution | Error, items: ExecutionItem[] | Error = [cookItem(), pendingItem], cardId = CARD.id) {
+  signIn('cook')
+  const detail = vi.spyOn(stockCountService, 'getCookExecution')
+  if (execution instanceof Error) detail.mockRejectedValue(execution)
+  else detail.mockResolvedValue(execution)
+  const list = vi.spyOn(stockCountService, 'listExecutionItems')
+  if (items instanceof Error) list.mockRejectedValue(items)
+  else list.mockResolvedValue(page(items))
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/contagem/minhas', name: MY_COUNTS_ROUTE_NAME, component: { render: () => null } },
+      { path: '/contagem/minhas/:executionId/cartoes/:cardId', name: COOK_CARD_ROUTE_NAME, component: CookCardView },
+    ],
+  })
+  await router.push(`/contagem/minhas/${ID}/cartoes/${cardId}`)
+  wrapper = mount(
+    { render: () => h(BaseTooltipProvider, () => h(RouterView)) },
+    { attachTo: document.body, global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] } },
+  )
+  await flushPromises()
+}
+
+const inputs = () => wrapper!.findAllComponents(BaseDecimalInput)
+const button = (text: string) => wrapper!.findAll('button').find((node) => node.text() === text)
+const dialogButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim() === text)!
+
+describe('CookCardView', () => {
+  it('measures his card blind: editable items, no balance, "Enviar cartão" at the foot', async () => {
+    // Stock-Count 57 · case 15
+    await mountView(cookExecution())
+
+    expect(wrapper!.get('h1').text()).toBe('Bebidas do Salão')
+    expect(wrapper!.get('[data-part="count-title"]').text()).toBe('Câmara fria — sexta · CT-0031')
+    expect(wrapper!.get('[data-part="card-state"]').text()).toBe('FALTAM 4')
+    expect(wrapper!.get('[data-part="card-progress"]').text()).toContain('2 de 6')
+    expect(inputs().some((input) => !input.props('disabled'))).toBe(true)
+    expect(wrapper!.find('[data-part="expected"]').exists()).toBe(false)
+    expect(wrapper!.text()).not.toMatch(/Estoque atual|R\$|diferença/i)
+    expect(wrapper!.get('[data-part="card-missing"]').text()).toBe('Faltam 4 insumos.')
+    expect(button('Enviar cartão')).toBeDefined()
+    expect(wrapper!.findAll('[data-part="measure-item"]')).toHaveLength(2)
+    expect(vi.mocked(stockCountService.listExecutionItems).mock.calls.at(-1)![1]).toMatchObject({ groupId: CARD.id })
+  })
+
+  it('shows the instructions of the count', async () => {
+    // Stock-Count 57 · case 16
+    await mountView(cookExecution())
+    expect(wrapper!.get('[data-part="instructions"]').text()).toContain('Instruções')
+    expect(wrapper!.get('[data-part="instructions"]').text()).toContain('Contar primeiro a geladeira do salão.')
+    wrapper!.unmount()
+
+    await mountView(cookExecution({ instructions: null }))
+    expect(wrapper!.find('[data-part="instructions"]').exists()).toBe(false)
+  })
+
+  it('saves a measurement as the measurement of the others does', async () => {
+    // Stock-Count 57 · case 17
+    const save = vi.spyOn(stockCountService, 'saveMeasurements').mockResolvedValue(cookItem({ version: 4, total: '43.000' }))
+    vi.spyOn(stockCountService, 'getCookExecution')
+    await mountView(cookExecution())
+
+    inputs()[1]!.vm.$emit('update:modelValue', '7')
+    await vi.advanceTimersByTimeAsync(600)
+    await flushPromises()
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(save.mock.calls[0]![0]).toBe(ID)
+  })
+
+  it('opens the pending dialog without calling the API, and "Ver pendentes" opens the pending tab', async () => {
+    // Stock-Count 57 · case 19
+    const submit = vi.spyOn(stockCountService, 'submitCookCard')
+    await mountView(cookExecution())
+
+    await button('Enviar cartão')!.trigger('click')
+    await flushPromises()
+    expect(submit).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ainda há insumos sem medição neste cartão')
+    dialogButton('Ver itens pendentes').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ aba: 'pendentes' })
+  })
+
+  it('sends the card after the confirmation, shows the notice and turns read only', async () => {
+    // Stock-Count 57 · case 20
+    const done = cookExecution({ cards: [cookCard({ counted: 6, ...SENT })] })
+    const submit = vi.spyOn(stockCountService, 'submitCookCard').mockResolvedValue(done)
+    await mountView(cookExecution({ cards: [cookCard({ counted: 6 })] }))
+
+    expect(wrapper!.get('[data-part="card-missing"]').text()).toBe('Todos os insumos estão medidos.')
+    await button('Enviar cartão')!.trigger('click')
+    await flushPromises()
+    expect(submit).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Se precisar corrigir, avise o administrador')
+    vi.mocked(stockCountService.getCookExecution).mockResolvedValue(done)
+    dialogButton('Enviar cartão').click()
+    await flushPromises()
+
+    expect(submit).toHaveBeenCalledWith(ID, CARD.id)
+    expect(wrapper!.text()).toContain('Cartão Bebidas do Salão enviado.')
+    expect(button('Enviar cartão')).toBeUndefined()
+    expect(inputs().every((input) => input.props('disabled'))).toBe(true)
+    expect(wrapper!.get('[data-part="sent-banner"]').text()).toBe('Enviado por você às 10:30. O cartão está só para leitura.')
+  })
+
+  it('reads a sent card, with the name of the admin when he sent it', async () => {
+    // Stock-Count 57 · case 22 and 23
+    await mountView(cookExecution({ cards: [cookCard({ counted: 6, ...SENT })] }))
+    expect(wrapper!.get('[data-part="sent-banner"]').text()).toContain('Enviado por você às')
+    expect(wrapper!.get('[data-part="card-state"]').text()).toBe('ENVIADO')
+    expect(button('Enviar cartão')).toBeUndefined()
+    wrapper!.unmount()
+
+    await mountView(cookExecution({ cards: [cookCard({ counted: 6, submitted_at: SENT.submitted_at, submitted_by_name: 'Carla Lima' })] }))
+    expect(wrapper!.get('[data-part="sent-banner"]').text()).toContain('Enviado por Carla Lima às')
+  })
+
+  it('keeps a count sent to the admin read only, with no footer', async () => {
+    await mountView(cookExecution({ status: 'awaiting_validation', cards: [cookCard({ counted: 6, ...SENT })] }))
+    expect(wrapper!.find('[data-part="cook-card-footer"]').exists()).toBe(false)
+    expect(inputs().every((input) => input.props('disabled'))).toBe(true)
+  })
+
+  it('offers "Ler etiquetas" for a semi-prepared item of the card, with the camera only', async () => {
+    // Stock-Count 57 · case 21
+    await mountView(cookExecution(), [cookItem(), { ...SEMI_ITEM, other_executions: undefined } as unknown as ExecutionItem])
+
+    await button('Ler etiquetas')!.trigger('click')
+    await flushPromises()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain('Ler etiquetas')
+    expect(dialog.textContent).toContain('Chame o administrador para ler a etiqueta')
+  })
+
+  it('has no "Ler etiquetas" without a semi-prepared item', async () => {
+    await mountView(cookExecution())
+    expect(button('Ler etiquetas')).toBeUndefined()
+  })
+
+  it('says the count is not with him any more on a 404', async () => {
+    // Stock-Count 57 · case 24
+    await mountView(new ApiError(404, 'EXECUTION_NOT_FOUND', 'x'), [])
+    expect(wrapper!.text()).toContain('Esta contagem não está mais com você')
+    expect(wrapper!.text()).toContain('Ela pode ter sido finalizada, cancelada ou validada, ou o cartão foi atribuído a outra pessoa.')
+    await button('Voltar para Minhas contagens')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe(MY_COUNTS_ROUTE_NAME)
+  })
+
+  it('says the card is not with him when the detail does not have it, or the server refuses it', async () => {
+    // Stock-Count 57 · case 25
+    await mountView(cookExecution(), [cookItem()], '4e5f6071-8293-4d0e-9f2a-3b4c5d6e7f80')
+    expect(wrapper!.text()).toContain('Este cartão não está com você')
+    expect(wrapper!.text()).toContain('O administrador atribuiu este cartão a outra pessoa. Seus cartões estão em Minhas contagens.')
+    wrapper!.unmount()
+
+    await mountView(cookExecution(), new ApiError(403, 'CARD_NOT_YOURS', 'x'))
+    expect(wrapper!.text()).toContain('Este cartão não está com você')
+  })
+
+  it('shows the error with "Tentar novamente" when the network fails', async () => {
+    await mountView(new Error('Network Error'), [])
+    expect(wrapper!.text()).toContain('Não foi possível carregar o cartão')
+    expect(button('Tentar novamente')).toBeDefined()
+  })
+})

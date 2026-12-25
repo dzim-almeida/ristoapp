@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from src.core.database.base import AuditMixin, Base, TenantMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from src.modules.stock_count.constants import (
     ACTOR_NAME_MAX_LENGTH,
+    COUNT_NAME_MAX_LENGTH,
     DEFAULT_TIMEZONE,
     NAME_MAX_LENGTH,
     REASON_MAX_LENGTH,
@@ -94,6 +95,7 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         CheckConstraint(f"completeness IS NULL OR completeness IN ({_values(Completeness)})", name="completeness_valid"),
         CheckConstraint("(completeness IS NULL) = (missing_items IS NULL) AND missing_items >= 0", name="missing_items_consistent"),
         CheckConstraint(_REVERSAL_COLUMNS, name="reversal_consistent"),
+        CheckConstraint("name IS NULL OR btrim(name) <> ''", name="name_not_blank"),
         # Decision 10: one execution per routine and expected date, so a resend never duplicates
         Index(
             EXECUTION_ROUTINE_DATE_INDEX,
@@ -142,6 +144,8 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     )
 
     code_number: Mapped[int] = mapped_column(Integer, nullable=False)  # shown as CT-0042
+    # Required by the API on every new count (decision 188); null on older counts and routine occurrences
+    name: Mapped[str | None] = mapped_column(String(COUNT_NAME_MAX_LENGTH))
     scope: Mapped[str] = mapped_column(String(12), nullable=False)
     routine_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_count_routines.id", ondelete="RESTRICT"))
     routine_name: Mapped[str | None] = mapped_column(String(NAME_MAX_LENGTH))  # copy (D5)
@@ -167,8 +171,8 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
         ForeignKey("stock_count_executions.id", ondelete="RESTRICT")
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last submission
-    # The cut: the first submission, never moved by a recount (count decision 119). Read through cut()
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the last finalization
+    # The cut: the first finalization, never moved by a recount (decisions 119 and 204). Read through cut()
     cut_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completeness: Mapped[str | None] = mapped_column(String(10))  # written by the validation
     missing_items: Mapped[int | None] = mapped_column(Integer)
@@ -188,6 +192,11 @@ class StockCountExecution(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Audi
     @property
     def code(self) -> str:
         return format_code(self.code_number)
+
+    @property
+    def display_name(self) -> str:
+        """The name, else the code (ADR-004 §2.5): the one rule every response uses."""
+        return self.name or self.code
 
     @property
     def cut(self) -> datetime | None:
@@ -218,7 +227,8 @@ class StockCountClosingItem(UUIDPrimaryKeyMixin, TenantMixin, Base):
 
 
 class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
-    """A group frozen in an execution, with its name at the time. Immutable once created. It comes from a
+    """A group frozen in an execution, with its name at the time: the card of the count (decision 189), with
+    its responsible and its submission. The group itself is immutable once created. It comes from a
     count group (`group_id`) or, in a complete count, from an item group of the inventory
     (`inventory_group_id`, Stock-Count 38): exactly one of the two."""
 
@@ -231,6 +241,12 @@ class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
         CheckConstraint("(group_id IS NULL) <> (inventory_group_id IS NULL)", name="one_source"),
         UniqueConstraint("execution_id", "position", name="uq_stock_count_execution_groups_position"),
         CheckConstraint("position >= 0", name="position_not_negative"),
+        CheckConstraint("(responsible_id IS NULL) = (responsible_name IS NULL)", name="responsible_pair"),
+        CheckConstraint(
+            "(submitted_at IS NULL) = (submitted_by IS NULL) AND (submitted_at IS NULL) = (submitted_by_name IS NULL)",
+            name="submitted_triple",
+        ),
+        CheckConstraint("submitted_at IS NULL OR responsible_id IS NOT NULL", name="submitted_has_responsible"),
     )
 
     execution_id: Mapped[uuid.UUID] = mapped_column(
@@ -243,3 +259,11 @@ class StockCountExecutionGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):
     inventory_group_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
     group_name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
+    # The card's responsible (decision 189): only they measure it from Stock-Count 50 on.
+    # Null on cards frozen before Stock-Count 49 that were closed by then (decision 201)
+    responsible_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    responsible_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))
+    # The card submission (decision 194), written from Stock-Count 50 on
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    submitted_by_name: Mapped[str | None] = mapped_column(String(ACTOR_NAME_MAX_LENGTH))

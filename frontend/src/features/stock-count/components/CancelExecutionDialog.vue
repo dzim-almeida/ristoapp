@@ -6,7 +6,7 @@ import { BaseButton, BaseDialog, BaseField, BaseTextarea } from '@/shared/compon
 import { EXECUTION_STATUS_BADGES, REASON_MAX } from '../constants'
 import { cancelExecutionSchema } from '../schemas/execution-actions.schema'
 import type { ExecutionListEntry } from '../types'
-import { executionOriginText } from '../utils'
+import { executionTitle } from '../utils'
 
 const { execution, pending = false } = defineProps<{
   execution: ExecutionListEntry
@@ -20,7 +20,7 @@ const reason = ref('')
 const touched = ref(false)
 const check = computed(() => cancelExecutionSchema.safeParse({ reason: reason.value }))
 const reasonError = computed(() => (touched.value && !check.value.success ? check.value.error.issues[0]?.message : undefined))
-const subtitle = computed(() => `${executionOriginText(execution)} · ${EXECUTION_STATUS_BADGES[execution.status].label}`)
+const subtitle = computed(() => `${executionTitle(execution)} · ${EXECUTION_STATUS_BADGES[execution.status].label}`)
 
 function confirm(): void {
   if (check.value.success) emit('confirm', check.value.data.reason)

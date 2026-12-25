@@ -44,5 +44,6 @@ async def next_code_number(session: AsyncSession, *, company_id: uuid.UUID) -> i
     return (await session.execute(stmt)).scalar_one()
 
 OVERLAP_STATUSES = ("draft", "in_progress", "awaiting_validation")
+COOK_VISIBLE_STATUSES = ("in_progress", "awaiting_validation")  # the counts the cook reaches (Stock-Count 50 D1)
 
 LIVE_ROUND_STATUSES = ("open", "submitted")

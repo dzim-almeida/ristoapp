@@ -211,3 +211,11 @@ Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e 
 | [Inventory 62 — Base da troca de unidade](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Concluída (2026-12-23) | Insumo novo com o valor do antigo, trava do antigo, trava de vínculos e contrato dos módulos |
 | [Inventory 63 — Prévia e confirmação da troca](./completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Concluída (2026-12-23) | `POST /items/{id}/unit-change` e a prévia; sai o `base-unit-change`; testes de estresse |
 | [Inventory 64 — "Trocar unidade de medida" (frontend)](./completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | Concluída (2026-12-23) | Aviso com campos, conferência das fichas, insumo antigo travado e recadastro dos fardos |
+
+## 12. Série da remodelagem da contagem
+
+Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisão 186). O índice da série está no [índice do `stock-count`](../stock-count/README.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 65 — Leituras públicas dos insumos contáveis por grupo de insumo](./completed/SPEC-65-GROUP-COUNTABLE-READS-INVENTORY.md) | Backend | Concluída (2026-12-21) | `get_group_refs` e `list_countable_item_ids_of_groups` no `public.py`, para a parcial por grupo de insumo (Stock-Count 52) |

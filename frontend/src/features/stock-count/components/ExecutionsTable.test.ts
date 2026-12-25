@@ -7,7 +7,7 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { REPORT_ROUTE_NAME } from '../constants'
-import { EXECUTIONS, NOW } from '../test-support/fixtures'
+import { EXECUTIONS, NOW, oldRoutineExecution } from '../test-support/fixtures'
 import { mockScreenWidth } from '../test-support/test-screen'
 import { signIn, testRouter } from '../test-support/test-utils'
 import ExecutionsTable from './ExecutionsTable.vue'
@@ -68,9 +68,9 @@ describe('ExecutionsTable', () => {
     await mountTable()
 
     expect(rows()).toHaveLength(6)
-    // Routine in progress
+    // Named count in progress
     expect(part(0, 'code').text()).toBe('CT-0031')
-    expect(part(0, 'origin').text()).toBe('Bebidas e Bar')
+    expect(part(0, 'title').text()).toBe('Câmara fria — sexta')
     expect(part(0, 'details').text()).toBe('15 insumos')
     expect(part(0, 'responsible').text()).toBe('Marcos Silva')
     expect(part(0, 'status').text()).toBe('Em andamento')
@@ -78,14 +78,14 @@ describe('ExecutionsTable', () => {
     expect(part(0, 'date').text()).toBe('Hoje · 07:32')
     expect(part(0, 'stage').text()).toBe('Iniciada')
     // Ad hoc draft
-    expect(part(1, 'origin').text()).toBe('Contagem avulsa')
+    expect(part(1, 'title').text()).toBe('Bebidas do bar')
     expect(part(1, 'status').text()).toBe('Rascunho')
     expect(part(1, 'stage').text()).toBe('Criada')
     // Open, with a moved item
     expect(part(2, 'details').text()).toBe('42 insumos · Contagem aberta · 1 item movimentado')
     // Corrected one and the correction
     expect(part(3, 'details').text()).toBe('18 insumos · Corrigida por CT-0032')
-    expect(part(5, 'origin').text()).toBe('Contagem corretiva')
+    expect(part(5, 'title').text()).toBe('Corretiva de Vodka')
     expect(part(5, 'details').text()).toBe('3 insumos · Contagem aberta · Corrige CT-0025')
     // Cancelled day
     expect(part(4, 'status').text()).toBe('Cancelada')
@@ -140,12 +140,36 @@ describe('ExecutionsTable', () => {
     await mountTable({ executions: [] })
     expect(wrapper!.text()).toContain('Nenhuma contagem')
   })
+
+  it('titles a named count by its name and has no origin note', async () => {
+    // Stock-Count 54 · case 07
+    await mountTable()
+
+    expect(part(0, 'title').text()).toBe('Câmara fria — sexta')
+    expect(part(0, 'origin-note').exists()).toBe(false)
+    expect(wrapper!.findAll('thead th').map((th) => th.text())).toContain('Contagem')
+  })
+
+  it('titles an old count by its code and says where it came from', async () => {
+    // Stock-Count 54 · case 08
+    await mountTable({ executions: [oldRoutineExecution()] })
+
+    expect(part(0, 'title').text()).toBe('CT-0040')
+    expect(part(0, 'origin-note').text()).toBe('Rotina Semanal')
+  })
+
+  it('tells the empty list without filters where the counts come from', async () => {
+    // Stock-Count 54 · case 09
+    await mountTable({ executions: [], hasFilters: false })
+
+    expect(wrapper!.text()).toContain('As contagens criadas em "Nova contagem" aparecem aqui.')
+  })
 })
 
 describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('turns each execution into a card with the code, origin, badge and date', async () => {
+  it('turns each execution into a card with the code, title, badge and date', async () => {
     // Stock-Count 13 · case 10
     mockScreenWidth(390)
     await mountTable()
@@ -156,7 +180,7 @@ describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
     const first = (part: string) => cards[0]!.find(`[data-part="${part}"]`)
     expect(first('code').text()).toBe('CT-0031')
     expect(first('code').element.tagName).toBe('A')
-    expect(first('origin').text()).toBe('Bebidas e Bar')
+    expect(first('title').text()).toBe('Câmara fria — sexta')
     expect(first('details').text()).toBe('15 insumos')
     expect(first('status').text()).toBe('Em andamento')
     expect(first('progress').text()).toBe('6 de 15 insumos')
@@ -168,7 +192,7 @@ describe('ExecutionsTable on a phone (Stock-Count 13)', () => {
 describe('ExecutionsTable on a tablet or a phone held sideways', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('drops the "Composição" column and keeps its chip under the origin, so the row menu stays on the screen', async () => {
+  it('drops the "Composição" column and keeps its chip under the title, so the row menu stays on the screen', async () => {
     // Responsive review 2026-12-14 · 667 px
     mockScreenWidth(667)
     await mountTable()
@@ -177,7 +201,7 @@ describe('ExecutionsTable on a tablet or a phone held sideways', () => {
     expect(headers).not.toContain('Composição')
     expect(headers).toContain('Situação')
     expect(rows()).toHaveLength(6)
-    const origin = rows()[0]!.get('[data-part="origin"]').element.parentElement!
+    const origin = rows()[0]!.get('[data-part="title"]').element.parentElement!
     expect(origin.querySelector('[data-part="kind"]')).not.toBeNull()
     expect(rows()[0]!.findAll('[data-part="kind"]')).toHaveLength(1)
     expect(rows()[0]!.find('[data-part="row-menu"]').exists()).toBe(true)
@@ -280,9 +304,9 @@ describe('ExecutionsTable after Stock-Count 21', () => {
 
   it('opens the count from its name too, but not the cancelled day (pending item 15)', async () => {
     await mountTable()
-    expect(part(0, 'origin').element.tagName).toBe('A')
-    expect(part(0, 'origin').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[0]!.id}`)
-    expect(part(4, 'origin').element.tagName).not.toBe('A')
+    expect(part(0, 'title').element.tagName).toBe('A')
+    expect(part(0, 'title').attributes('href')).toBe(`/contagem/execucoes/${EXECUTIONS[0]!.id}`)
+    expect(part(4, 'title').element.tagName).not.toBe('A')
   })
 
   it('offers "Atribuir" and "Cancelar" in the menu of every open count of the admin, and the view asks the dialogs', async () => {
@@ -301,11 +325,10 @@ describe('ExecutionsTable after Stock-Count 21', () => {
     expect(events.cancel![0]![0]).toMatchObject({ id: EXECUTIONS[1]!.id })
   })
 
-  it('never offers "Atribuir" to the stockist, who only cancels the own count', async () => {
+  it('offers neither "Atribuir" nor "Cancelar" to the stockist, not even on the own count (Stock-Count 56 · case 28)', async () => {
     const own = { ...EXECUTIONS[0]!, responsible: { ...EXECUTIONS[0]!.responsible, id: '99999999-9999-4999-8999-999999999999' } }
     await mountTable({ executions: [own, ...EXECUTIONS.slice(1)] }, 'stockist')
-    expect((await menuOf(0)).texts).toEqual(['Cancelar contagem'])
-    // Someone else's open count: nothing to offer
+    expect(rows()[0]!.find('[data-part="row-menu"]').exists()).toBe(false)
     expect(rows()[1]!.find('[data-part="row-menu"]').exists()).toBe(false)
   })
 })

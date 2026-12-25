@@ -12,7 +12,7 @@ from src.modules.stock_count.database.model import (
     StockCountMeasurement,
     StockCountRound,
 )
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, cancelled, completed, error, start_count, unit
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, cancelled, completed, error, start_count, unit, submit_count, send_cards
 
 pytestmark = pytest.mark.anyio
 
@@ -36,6 +36,13 @@ async def exclude(client, headers, execution, item, *, version: int | None = Non
 
 
 async def submit(client, headers, execution):
+    """The finalization after sending the cards that are left (Stock-Count 51); a card with a pending item
+    answers ITEMS_PENDING."""
+    return await submit_count(client, headers, execution)
+
+
+async def finalize_raw(client, headers, execution):
+    """The finalization alone, for who may call it."""
     return await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=headers)
 
 
@@ -216,10 +223,13 @@ async def test_who_submits(client, as_admin, as_stockist, stockist_a, pantry, db
     for item in items:
         await save(client, as_stockist, execution, item, unit("1", "kg"))
 
-    refused = await submit(client, bearer(other, company_a, "stockist"), execution)
+    refused = [
+        await finalize_raw(client, bearer(other, company_a, "stockist"), execution),
+        await finalize_raw(client, as_stockist, execution),  # even the responsible: only the admin finalizes (Stock-Count 51)
+    ]
     by_admin = await submit(client, as_admin, execution)
 
-    assert (refused.status_code, error(refused)["code"]) == (403, "NOT_RESPONSIBLE")
+    assert [(r.status_code, error(r)["code"]) for r in refused] == [(403, "FORBIDDEN_ROLE")] * 2
     assert by_admin.status_code == 200
 
 
@@ -251,7 +261,7 @@ async def test_the_same_balance_after_an_entry_and_an_exit(client, as_admin, pan
 
 async def test_submit_in_the_wrong_status(client, as_admin, admin_a, pantry, db_session):
     """Case 45."""
-    draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(pantry[0].id)]}, headers=as_admin)).json()["data"]
+    draft = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(pantry[0].id)]}, headers=as_admin)).json()["data"]
     assert (await submit(client, as_admin, draft)).status_code == 409
     for columns in (completed(admin_a), cancelled(admin_a)):
         execution, _ = await start_count(client, as_admin, pantry[:1])
@@ -278,14 +288,14 @@ async def test_a_failure_closing_the_rounds_leaves_everything_open(client, as_ad
     async def broken(*args, **kwargs):
         raise RuntimeError("simulated failure after closing the rounds")
 
+    assert await send_cards(client, as_admin, execution) is None  # the cards close their rounds (Stock-Count 50)
     monkeypatch.setattr(measurements, "record_event", broken)
     with pytest.raises(RuntimeError):
-        await submit(client, as_admin, execution)
+        await finalize_raw(client, as_admin, execution)
     monkeypatch.setattr(measurements, "record_event", real)
 
     stored = await db_session.get(StockCountExecution, uuid.UUID(execution["id"]), populate_existing=True)
-    assert stored.status == "in_progress"
-    assert {round_.status for item in items for round_ in await rounds_of(db_session, item)} == {"open"}
+    assert (stored.status, stored.submitted_at, stored.cut_at) == ("in_progress", None, None)
 
 
 async def test_packages_of_the_item(client, as_admin, pantry, make_package):
@@ -327,17 +337,13 @@ async def test_the_submitted_event(client, as_admin, make_item, db_session):
     await submit(client, as_admin, execution)
     await submit(client, as_admin, execution)
 
-    [event] = await events(db_session, execution, "submitted")
-    assert event.details == {"items": 14, "excluded": 1}
+    [event] = [e for e in await events(db_session, execution, "submitted") if "card" not in e.details]
+    assert event.details == {"items": 14, "excluded": 1, "cards": 1}
 
 
-async def test_groups_of_the_item(client, as_admin, pantry, make_group):
-    """Case 50."""
-    group = await make_group("Secos", items=pantry[:1])
-    data = (
-        await client.post(EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(group.id)], "start": True}, headers=as_admin)
-    ).json()["data"]
+async def test_groups_of_the_item(client, as_admin, pantry):
+    """Case 50: the item lists the card (the frozen group) it belongs to."""
+    execution, [item] = await start_count(client, as_admin, pantry[:1])
+    [card] = (await client.get(f"{EXECUTIONS_URL}/{execution['id']}", headers=as_admin)).json()["data"]["groups"]
 
-    [item] = (await client.get(f"{EXECUTIONS_URL}/{data['id']}/items", headers=as_admin)).json()["data"]
-
-    assert item["groups"] == [{"id": data["groups"][0]["id"], "name": "Secos"}]
+    assert item["groups"] == [{"id": card["id"], "name": card["name"]}]

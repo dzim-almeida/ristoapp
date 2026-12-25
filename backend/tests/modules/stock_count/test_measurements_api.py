@@ -242,14 +242,18 @@ async def test_the_admin_who_is_not_responsible(client, as_admin, stockist_a, ri
 
     response = await save(client, as_admin, execution, item, unit("1", "kg"))
 
-    assert (response.status_code, error(response)["code"]) == (403, "NOT_RESPONSIBLE")
+    assert (response.status_code, error(response)["code"]) == (403, "CARD_NOT_YOURS")  # the card is the stockist's
 
 
 async def test_the_admin_measures_after_assuming(client, as_admin, as_stockist, admin_a, stockist_a, rice, db_session):
     """Case 17."""
     execution, [item] = await start_count(client, as_admin, [rice], responsible_id=str(stockist_a[0].id))
     by_stockist = (await save(client, as_stockist, execution, item, unit("1", "kg"))).json()["data"]
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/assign", json={"responsible_id": str(admin_a[0].id)}, headers=as_admin)
+    [card] = execution["groups"]
+    assumed = await client.post(
+        f"{EXECUTIONS_URL}/{execution['id']}/cards/{card['id']}/assign", json={"responsible_id": str(admin_a[0].id)}, headers=as_admin
+    )
+    assert assumed.status_code == 200, assumed.text
 
     response = await save(client, as_admin, execution, item, unit("2", "kg"), version=by_stockist["version"])
 
@@ -265,13 +269,13 @@ async def test_another_stockist(client, as_admin, rice, db_session, company_a):
 
     response = await save(client, bearer(other, company_a, "stockist"), execution, item, unit("1", "kg"))
 
-    assert (response.status_code, error(response)["code"]) == (403, "NOT_RESPONSIBLE")
+    assert (response.status_code, error(response)["code"]) == (403, "CARD_NOT_YOURS")
 
 
 async def test_closed_or_not_started_executions(make_item, client, as_admin, admin_a, rice, db_session):
     """Case 19."""
     await make_item(name="Outro insumo")  # a count of the only item would be a closing (one open at a time)
-    draft = (await client.post(EXECUTIONS_URL, json={"scope": "items", "item_ids": [str(rice.id)]}, headers=as_admin)).json()["data"]
+    draft = (await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "items", "item_ids": [str(rice.id)]}, headers=as_admin)).json()["data"]
     [draft_item] = (await client.get(f"{EXECUTIONS_URL}/{draft['id']}/items", headers=as_admin)).json()["data"]
     assert (await save(client, as_admin, draft, draft_item, unit("1", "kg"))).status_code == 409
 
@@ -357,20 +361,23 @@ async def test_the_open_count_shows_the_expected(client, as_admin, rice):
     assert item["expected"] == "12.000"
 
 
-async def test_filters(client, as_admin, make_item, make_group, db_session):
-    """Case 26."""
-    rice = await make_item(name="Açúcar", sku="ACU-01")
-    beans = await make_item(name="Feijão")
-    sweet = await make_group("Doces", items=[rice])
-    dry = await make_group("Secos", items=[beans])
+async def test_filters(client, as_admin, make_item, make_item_group, make_category, db_session):
+    """Case 26: the card is the frozen item group."""
+    sweets, dry_group = await make_item_group(name="Doces"), await make_item_group(name="Secos")
+    category = await make_category(name="Geral")
+    await make_item(name="Açúcar", sku="ACU-01", group=sweets, category=category)
+    await make_item(name="Feijão", group=dry_group, category=category)
     data = (
         await client.post(
-            EXECUTIONS_URL, json={"scope": "groups", "group_ids": [str(sweet.id), str(dry.id)], "start": True}, headers=as_admin
+            EXECUTIONS_URL,
+            json={"name": "Contagem de teste", "scope": "item_groups", "item_group_ids": [str(sweets.id), str(dry_group.id)], "start": True},
+            headers=as_admin,
         )
     ).json()["data"]
     url = f"{EXECUTIONS_URL}/{data['id']}/items"
-    frozen_sweet = data["groups"][0]["id"]
+    frozen_sweet = next(card["id"] for card in data["groups"] if card["name"] == "Doces")
     items = (await client.get(url, headers=as_admin)).json()["data"]
+    assert [row["item"]["name"] for row in items] == ["Açúcar", "Feijão"]
     await save(client, as_admin, data, items[0], unit("1", "kg"))
     round_ = await db_session.scalar(select(StockCountRound).where(StockCountRound.count_item_id == uuid.UUID(items[1]["id"])))
     round_.moved_during_count = True
@@ -411,15 +418,19 @@ async def test_the_cook(client, as_admin, as_cook, rice):
     """Case 29."""
     execution, [item] = await start_count(client, as_admin, [rice])
 
-    answers = [
-        await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", headers=as_cook),
-        await client.get(item_url(execution, item), headers=as_cook),
-        await save(client, as_cook, execution, item, unit("1", "kg")),
+    closed = [
         await client.post(f"{item_url(execution, item)}/exclude", json={"version": 1, "reason": "Motivo qualquer"}, headers=as_cook),
         await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_cook),
     ]
+    # A count by items has no card, so the cook does not reach it (Stock-Count 50 D2)
+    hidden = [
+        await client.get(f"{EXECUTIONS_URL}/{execution['id']}/items", headers=as_cook),
+        await client.get(item_url(execution, item), headers=as_cook),
+        await save(client, as_cook, execution, item, unit("1", "kg")),
+    ]
 
-    assert {(answer.status_code, error(answer)["code"]) for answer in answers} == {(403, "FORBIDDEN_ROLE")}
+    assert {(answer.status_code, error(answer)["code"]) for answer in closed} == {(403, "FORBIDDEN_ROLE")}
+    assert {(answer.status_code, error(answer)["code"]) for answer in hidden} == {(404, "EXECUTION_NOT_FOUND")}
 
 
 async def test_isolation(client, as_admin, as_admin_b, rice):

@@ -380,3 +380,56 @@ async def test_sc28_event_types(db_session, make_execution, admin_a):
     await _passes(db_session, lambda: event("surplus_accepted"))
     await _passes(db_session, lambda: event("label_returned"))
     assert await _fails(db_session, lambda: event("label_found")) == "ck_stock_count_events_event_type_valid"
+
+
+async def test_sc49_the_name_of_a_count_cannot_be_blank(db_session, make_execution):
+    """Stock-Count 49, case 15."""
+    assert await _fails(db_session, lambda: make_execution(name="   ")) == "ck_stock_count_executions_name_not_blank"
+    assert (await _passes(db_session, lambda: make_execution(name=None))).name is None
+    assert (await _passes(db_session, lambda: make_execution(name="Câmara fria"))).name == "Câmara fria"
+
+
+@pytest.fixture
+def make_card(db_session, make_execution, make_group):
+    """A card (frozen group) of a new execution; columns given go to the row."""
+
+    async def factory(**columns) -> StockCountExecutionGroup:
+        execution = await make_execution()
+        group = await make_group()
+        values = {
+            "company_id": execution.company_id, "execution_id": execution.id, "group_id": group.id,
+            "group_name": group.name, "position": 0,
+        }  # fmt: skip
+        card = StockCountExecutionGroup(**(values | columns))
+        db_session.add(card)
+        await db_session.flush()
+        return card
+
+    return factory
+
+
+async def test_sc49_a_card_has_its_responsible_whole_or_none(db_session, make_card, admin_a):
+    """Stock-Count 49, case 16."""
+    user = admin_a[0].id
+
+    assert await _fails(db_session, lambda: make_card(responsible_id=user)) == "ck_stock_count_execution_groups_responsible_pair"
+    assert await _fails(db_session, lambda: make_card(responsible_name="Admin A")) == "ck_stock_count_execution_groups_responsible_pair"
+    assert (await _passes(db_session, lambda: make_card(responsible_id=user, responsible_name="Admin A"))).responsible_id == user
+    assert (await _passes(db_session, lambda: make_card())).responsible_id is None
+
+
+async def test_sc49_a_submission_is_whole_and_needs_a_responsible(db_session, make_card, admin_a):
+    """Stock-Count 49, case 17."""
+    user = admin_a[0].id
+    whole = {"responsible_id": user, "responsible_name": "Admin A", "submitted_at": _now(), "submitted_by": user, "submitted_by_name": "Admin A"}
+
+    assert (await _passes(db_session, lambda: make_card(**whole))).submitted_by == user
+    assert await _fails(db_session, lambda: make_card(**(whole | {"submitted_by_name": None}))) == "ck_stock_count_execution_groups_submitted_triple"
+    assert await _fails(db_session, lambda: make_card(**(whole | {"submitted_by": None}))) == "ck_stock_count_execution_groups_submitted_triple"
+    assert (
+        await _fails(
+            db_session,
+            lambda: make_card(submitted_at=_now(), submitted_by=user, submitted_by_name="Admin A"),
+        )
+        == "ck_stock_count_execution_groups_submitted_has_responsible"
+    )

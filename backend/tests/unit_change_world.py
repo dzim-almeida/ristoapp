@@ -18,8 +18,9 @@ from src.main import app
 from src.modules.auth.database.model import Company, User
 from src.modules.auth.security.password import hash_password
 from src.modules.inventory.conversion import UnitConversion
-from src.modules.inventory.database.model import InventoryItemReplacement, StockMovement
+from src.modules.inventory.database.model import InventoryItem, InventoryItemReplacement, StockMovement
 from src.modules.inventory.valuation import stock_value
+from src.modules.stock_count.database.model import StockCountGroup, StockCountGroupItem
 from tests.item_replacement import confirm, preview
 from tests.modules.inventory.conftest import ADMIN_PASSWORD, insert_category, insert_group, insert_link, purge_company
 from tests.modules.production.conftest import purge_production
@@ -88,9 +89,6 @@ class Kitchen:
     def list_body(self, *item_ids) -> dict:
         return {"name": self.name("Lista"), "frequency": "daily", "item_ids": [str(each) for each in item_ids]}
 
-    def group_body(self, *item_ids) -> dict:
-        return {"name": self.name("Grupo"), "item_ids": [str(each) for each in item_ids]}
-
     def movement_body(self, item_id, movement_type: str = "production_use", quantity: str = "0.5", unit: str = "kg") -> dict:
         body = {"movement_type": movement_type, "item_id": str(item_id), "quantity": quantity, "unit": unit}
         return body | ({"cost": {"unit_price": "50.00"}} if movement_type == "purchase" else {"reason": "Uso na cozinha"})
@@ -134,8 +132,32 @@ class Kitchen:
         return order
 
     async def count(self, *item_ids, start: bool = True) -> dict:
-        body = {"scope": "items", "item_ids": [str(each) for each in item_ids], "start": start}
+        body = {"name": self.name("Contagem"), "scope": "items", "item_ids": [str(each) for each in item_ids], "start": start}
         return await self.done("POST", f"{COUNTS}/executions", body)
+
+    async def finalize(self, execution_id) -> None:
+        """Every card sent, then the finalization of the admin (Stock-Count 50 and 51)."""
+        path = f"{COUNTS}/executions/{execution_id}"
+        for card in (await self.done("GET", path))["groups"]:
+            await self.done("POST", f"{path}/cards/{card['id']}/submit")
+        await self.done("POST", f"{path}/submit")
+
+    async def count_group(self, *item_ids) -> dict:
+        """A count group of before Stock-Count 53: no route writes it any more, but the rows stay."""
+        async with self.factory() as session:
+            owner = (await session.get(InventoryItem, uuid.UUID(str(item_ids[0])))).created_by
+            name = self.name("Grupo")
+            group = StockCountGroup(
+                company_id=self.company_id, created_by=owner, name=name, normalized_name=name.lower(), last_changed_by_name="Admin R"
+            )
+            session.add(group)
+            await session.flush()
+            session.add_all(
+                StockCountGroupItem(company_id=self.company_id, group_id=group.id, item_id=uuid.UUID(str(each)), position=n)
+                for n, each in enumerate(item_ids)
+            )
+            await session.commit()
+            return {"id": str(group.id)}
 
     async def in_use_everywhere(self) -> dict:
         """Queijo, 10 kg at R$ 50.00/kg, in every module, next to Tomate."""
@@ -149,7 +171,7 @@ class Kitchen:
         return {
             "cheese": cheese, "tomato": tomato, "supplier": supplier, "pizza": pizza, "base": base, "purchase": purchase,
             "list": await self.done("POST", LISTS, self.list_body(cheese, tomato)),
-            "group": await self.done("POST", f"{COUNTS}/groups", self.group_body(tomato, cheese)),
+            "group": await self.count_group(tomato, cheese),
             "count": await self.count(cheese, tomato, start=False),
             "order": await self.order(base),
         }  # fmt: skip

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { COUNT_LABEL_READ, executionItem, POT_LABEL, SEMI_ITEM } from '../test-support/fixtures'
-import { countLabelReadSchema, countLabelSchema, executionItemSchema, itemSchema } from './item.schema'
+import { COUNT_LABEL_READ, cookItem, executionItem, POT_LABEL, SEMI_ITEM } from '../test-support/fixtures'
+import { cookItemSchema, countLabelReadSchema, countLabelSchema, executionItemSchema, itemSchema } from './item.schema'
 
 describe('item schema', () => {
   it('reads ItemOut and ItemOpenOut, with expected only in the open one', () => {
@@ -12,6 +12,20 @@ describe('item schema', () => {
     expect('expected' in blind).toBe(false)
     expect(open).toMatchObject({ expected: '48.000', total: '41.000' })
     expect(itemSchema.safeParse({ ...executionItem(), status: 'lost' }).success).toBe(false)
+  })
+})
+
+describe('item schema for the cook (Stock-Count 57)', () => {
+  it('reads an item without other_executions nor expected as the cook\'s, and keeps expected in the open one', () => {
+    // Stock-Count 57 · case 10
+    const item = cookItem()
+    expect(item).not.toHaveProperty('other_executions')
+    const parsed = executionItemSchema.parse(item)
+    expect(parsed).not.toHaveProperty('expected')
+    expect(parsed).not.toHaveProperty('other_executions')
+    expect(cookItemSchema.safeParse(item).success).toBe(true)
+    expect(executionItemSchema.parse({ ...executionItem(), expected: '48.000' })).toMatchObject({ expected: '48.000' })
+    expect(executionItemSchema.safeParse({ ...item, status: 'lost' }).success).toBe(false)
   })
 })
 

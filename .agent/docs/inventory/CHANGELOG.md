@@ -58,6 +58,16 @@
 ### Verificado
 - Suíte do backend inteira (`TEST_DB=local`), `alembic upgrade head` e `alembic check` no Postgres local. `downgrade` não rodado (pede confirmação, `AGENT.md` §6.2).
 
+## 2026-12-21 — Inventory 65: leituras públicas dos insumos contáveis por grupo de insumo (backend)
+**Módulos afetados:** inventory (backend, `public.py`). Sem rota nova.
+### Adicionado
+- `get_group_refs`: id e nome dos grupos de insumo da empresa entre os pedidos (id desconhecido ou de outra empresa fica de fora).
+- `list_countable_item_ids_of_groups`: os insumos contáveis (ativos, ou inativos com saldo) dos grupos pedidos, contem ou não no CMV, por categoria e nome, com `limit`. Base da parcial por grupo de insumo da Stock-Count 52.
+### Alterado
+- `repository.list_countable_item_ids` aceita `group_ids` (padrão `None`: sem mudança de resultado).
+### Corrigido
+- —
+
 ## 2026-12-20 — Inventory 59: fornecedores no cadastro do insumo (frontend)
 **Módulos afetados:** inventory (frontend). Usa a Inventory 58.
 ### Adicionado

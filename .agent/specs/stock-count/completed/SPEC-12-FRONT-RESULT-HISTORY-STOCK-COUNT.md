@@ -8,6 +8,8 @@
 | Bloqueia     | — (última spec da série; depois vêm o roteiro e a verificação final) |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 3, 7, 8, 13, 14, 29, 31, 33 e 34; Figma "23 · Resultado — Contagem concluída" (`1117:2`), "23-1 · Cabeçalho — contagem já corrigida" (`1117:546`), "23-2 · Dica ao passar o mouse no botão de ajuste" (`1121:22`), "24 · Resultado — Estoquista após o envio" (`1118:2`), "25 · Estados" (`1118:464`) e "26 · Anotações" (`1118:654`), em [`figma/LINKS.md`](../../../docs/stock-count/archive/figma/LINKS.md); skill `design` |
 
+> **Revisão (2026-12-21):** a contagem corretiva pede o nome da contagem (1 a 80 caracteres, sem sugestão), como primeiro campo do `CorrectionDialog`; `toCorrectionBody` e `useCreateCorrection` mandam `name` e traduzem o `VALIDATION_ERROR` do nome ([Stock-Count 55](./SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) §8.8).
+
 ---
 
 ## 1. Objetivo

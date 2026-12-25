@@ -8,24 +8,20 @@ import type { Role } from '@/features/auth/types'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { OVERVIEW_ROUTE_NAME, stockCountKeys } from '../constants'
-import { EXECUTIONS, GROUP_OPTIONS, OVERVIEW, RESPONSIBLES, ROUTINES, page } from '../test-support/fixtures'
-import { EXECUTIONS_DEFAULTS, ROUTINES_DEFAULTS } from '../schemas/filters.schema'
+import { EXECUTIONS, OVERVIEW, RESPONSIBLES, oldRoutineExecution, page } from '../test-support/fixtures'
+import { EXECUTIONS_DEFAULTS } from '../schemas/filters.schema'
 import { LATER_ROUTES, onViewport, STORY_VIEWPORTS } from '../test-support/test-utils'
-import type { ExecutionListEntry, RoutineListEntry } from '../types'
+import type { ExecutionListEntry } from '../types'
 import StockCountView from './StockCountView.vue'
 
 /** A query client already holding the data of the page: the story never calls the API. */
-function filledClient(routines: RoutineListEntry[], executions: ExecutionListEntry[]): QueryClient {
+function filledClient(executions: ExecutionListEntry[]): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(stockCountKeys.overview, OVERVIEW)
-  client.setQueryData(stockCountKeys.routines(ROUTINES_DEFAULTS), page(routines))
-  client.setQueryData(stockCountKeys.routinesTotal, page(routines.slice(0, 1), { total_items: routines.length }))
   // The key of the view: the filters without the period, turned into days
   const { period: _period, ...executionFilters } = EXECUTIONS_DEFAULTS
   const executionsQuery = { ...executionFilters, dateFrom: null, dateTo: null }
   client.setQueryData(stockCountKeys.executions(executionsQuery), page(executions, { total_items: executions.length ? 24 : 0, total_pages: 2 }))
-  client.setQueryData(stockCountKeys.executionsTotal, page(executions.slice(0, 1), { total_items: executions.length ? 24 : 0 }))
-  client.setQueryData(stockCountKeys.groupOptions, GROUP_OPTIONS)
   client.setQueryData(stockCountKeys.responsibles, RESPONSIBLES)
   return client
 }
@@ -49,12 +45,12 @@ function withRole(role: Role): void {
 }
 
 /** The filters write the URL, and the buttons and links show once their routes exist. */
-function useStockCountRoutes(tab: 'routines' | 'executions') {
+function useStockCountRoutes() {
   return () => {
     const router = useRouter()
     if (!router.hasRoute(OVERVIEW_ROUTE_NAME)) router.addRoute({ path: '/contagem', name: OVERVIEW_ROUTE_NAME, component: { render: () => null } })
     for (const route of LATER_ROUTES) if (!router.hasRoute(route.name!)) router.addRoute(route)
-    void router.replace({ name: OVERVIEW_ROUTE_NAME, query: tab === 'routines' ? { aba: 'rotinas' } : {} })
+    void router.replace({ name: OVERVIEW_ROUTE_NAME, query: {} })
   }
 }
 
@@ -72,14 +68,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function screen(options: { role?: Role; tab?: 'routines' | 'executions'; client: () => QueryClient }): Story {
+function screen(options: { role?: Role; client: () => QueryClient }): Story {
   return {
     decorators: [
       () => {
         withRole(options.role ?? 'admin')
         return {
           components: { BaseTooltipProvider },
-          setup: useStockCountRoutes(options.tab ?? 'routines'),
+          setup: useStockCountRoutes(),
           provide: { [VUE_QUERY_CLIENT]: options.client() },
           template:
             '<BaseTooltipProvider><div class="mx-auto max-w-[1280px] bg-app-background p-8"><story /></div></BaseTooltipProvider>',
@@ -89,22 +85,15 @@ function screen(options: { role?: Role; tab?: 'routines' | 'executions'; client:
   }
 }
 
-/** Frame 1 · Visão Geral — Rotinas (admin). */
-export const Rotinas = screen({ client: () => filledClient(ROUTINES, EXECUTIONS) })
-
-/** Stock-Count 26 · L03: the first routine counts every item. */
-export const RotinaDeTodos = screen({
-  client: () => filledClient([{ ...ROUTINES[0]!, all_items: true, groups: [], unique_item_count: 148 }, ...ROUTINES.slice(1)], EXECUTIONS),
-})
-/** Frame 2 · Visão Geral — Execuções. */
-export const Execucoes = screen({ tab: 'executions', client: () => filledClient(ROUTINES, EXECUTIONS) })
-/** Frame 9 · no routine yet. */
-export const Vazio = screen({ client: () => filledClient([], []) })
+/** Frame 2 · Visão Geral — Contagens (admin), named counts and one old count by its code. */
+export const Contagens = screen({ client: () => filledClient([...EXECUTIONS, oldRoutineExecution()]) })
+/** Frame 9 · no count yet. */
+export const Vazio = screen({ client: () => filledClient([]) })
 /** Frame 9 · the list failed (no API in the Storybook). */
 export const Erro = screen({ client: failingClient })
 /** Frame 13 · the stockist: only "Nova contagem", no responsible filter, no row menu. */
-export const Estoquista = screen({ role: 'stockist', client: () => filledClient(ROUTINES, EXECUTIONS) })
+export const Estoquista = screen({ role: 'stockist', client: () => filledClient(EXECUTIONS) })
 /** Stock-Count 13 · phone: cards, the "+" menu and the "Filtros" panel. */
-export const Celular = onViewport(Rotinas, 'phone')
-/** Stock-Count 13 · tablet: indicators 2×2 and the narrow table. */
-export const Tablet = onViewport(Rotinas, 'tablet')
+export const Celular = onViewport(Contagens, 'phone')
+/** Stock-Count 13 · tablet: the narrow table. */
+export const Tablet = onViewport(Contagens, 'tablet')

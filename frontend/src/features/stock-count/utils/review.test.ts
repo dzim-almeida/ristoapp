@@ -62,7 +62,7 @@ describe('labels in the count (Stock-Count 19)', () => {
 
   it('says the cut: now on the first submission, the one written on a new one', () => {
     // Stock-Count 19 · case 11
-    expect(cutText(null, NOW)).toBe('ao enviar, hoje (24/11/2026)')
+    expect(cutText(null, NOW)).toBe('ao finalizar, hoje (24/11/2026)')
     expect(cutText('2026-11-23T17:10:00Z', NOW)).toBe('23/11/2026 às 14:10')
   })
 })
@@ -77,22 +77,22 @@ describe('pendings and warnings (Stock-Count 19)', () => {
     expect(pendingTitle(label!)).toBe('Porção 3 de Molho de Pimenta Artesanal')
   })
 
-  it('says the five warnings, and whether a purchase enters the expected', () => {
+  it('says the four warnings, and whether a purchase enters the expected', () => {
     // Stock-Count 19 · case 15
     const texts = PENDINGS.warnings.map((warning) => warningText(warning, PENDINGS.cut_at, 'un'))
     expect(texts.map((text) => text.title)).toEqual([
       'Consumo real abaixo do estimado: Suco Integral de Laranja 1 L',
       'OP-0112 aberta no corte',
       'OP-0113 concluída durante a medição',
-      'Vodka Importada 1 L recontado depois do corte',
       'Entrada lançada depois da contagem: Refrigerante Cola Lata 350 ml',
     ])
     expect(texts[0]!.text).toBe('Saíram 2 un e as OPs estimam 6 un. Falta lançar uma compra?')
-    expect(texts[4]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
-    const after = { ...PENDINGS.warnings[4]!, received_at: '2026-11-24T15:00:00Z' }
+    expect(texts[3]!.text).toBe('Refrigerante Cola Lata 350 ml, 10 un, recebida antes: entra no esperado.')
+    const after = { ...PENDINGS.warnings[3]!, received_at: '2026-11-24T15:00:00Z' }
     expect(enteredExpected(after, PENDINGS.cut_at)).toBe(false)
     expect(purchaseText(after, PENDINGS.cut_at, 'un')).toContain('recebida depois: fica para a semana seguinte.')
-    expect(expectedWithEntry('25.000', 10)).toBe('15 + entrada 10')
+    // The API sends the balance at the marker (Stock-Count 51 §6.2): the entry is not in it
+    expect(expectedWithEntry('6.000', 2)).toBe('6 + entrada 2')
   })
 })
 

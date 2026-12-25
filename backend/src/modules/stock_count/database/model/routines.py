@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, time
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Integer,
     SmallInteger,
@@ -79,6 +80,9 @@ class StockCountRoutine(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditM
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
     all_items: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     last_changed_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
+    # Archived and forgotten (remodeling decision 184; ADR-004 §2.1): the status stays active or paused.
+    # Read from Stock-Count 53 on; reverting is `archived_at = NULL`, with no planned restore
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class StockCountRoutineGroup(UUIDPrimaryKeyMixin, TenantMixin, Base):

@@ -9,6 +9,7 @@ import { toApiError } from '@/shared/api/errors'
 import { BaseActionBar, BaseAlert, BaseButton, BaseEmptyState, BaseSkeleton, BaseTableFooter } from '@/shared/components'
 
 import AssignDialog from '../components/AssignDialog.vue'
+import CardsSummary from '../components/CardsSummary.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExcludedItemsBlock from '../components/ExcludedItemsBlock.vue'
 import EventTimeline from '../components/EventTimeline.vue'
@@ -48,7 +49,7 @@ import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME
 import { stockCountService } from '../service'
 import type { DiscardCause } from '../schemas/review-actions.schema'
 import type { Pending, ResultItem, UnreadLabel } from '../types'
-import { enteredExpected, executionOriginText, expectedWithEntry, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
+import { cardsOfItems, enteredExpected, executionTitle, expectedWithEntry, hasCards, labelTotals, pendingAlert, resultAlerts, type ItemAlert } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -98,10 +99,14 @@ const countItems = useQuery({
   enabled: reading,
 })
 const responsibles = useResponsibles(ref(true))
+// The recount can give the cards of the items to a cook (Stock-Count 58 §7); the dialog drops him on a count without cards
+const recountResponsibles = useResponsibles(ref(true), { withCooks: true })
 const state = useReviewState()
+// A count divided by responsible: the table filters by card and the recount reopens the card of each item
+const byCard = computed(() => execution.value !== null && hasCards(execution.value))
 
 const excludeAction = useExcludeItem()
-const recountAction = useRequestRecount()
+const recountAction = useRequestRecount(byCard)
 const assigning = useAssignExecution()
 const cancelling = useCancelExecution()
 
@@ -133,7 +138,7 @@ function alertsOf(item: ResultItem): ItemAlert[] {
   const alerts = [...own, ...base.filter((alert) => !own.some((other) => other.text === alert.text))]
   return marked ? [{ tone: 'amber', text: 'Recontagem marcada' }, ...alerts] : alerts
 }
-/** "15 + entrada 10" when purchases received before the cut entered the expected of the item. */
+/** "15 + entrada 10" when purchases were received between the marker of the item and the cut. */
 function expectedOf(item: ResultItem): string | null {
   if (!cutAt.value) return null
   const entry = warnings.value
@@ -209,11 +214,12 @@ async function exclude(reason: string): Promise<void> {
 function openRecountBatch(): void {
   recountBatchOpen.value = true
 }
-async function recountBatch(reason: string, responsibleId: string | null, responsibleName: string): Promise<void> {
+async function recountBatch(reason: string, responsibleId: string | null, responsibleName: string | null): Promise<void> {
   const ids = marked.value.map((row) => row.id)
   if (ids.length === 0) return
+  const cardNames = byCard.value && execution.value ? cardsOfItems(marked.value, execution.value.groups).map((card) => card.name) : []
   // The new rounds start again: the decisions of those items go once the recount is accepted
-  if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName))) state.clearRecounts()
+  if (await leaveWith(() => recountAction.batch.recount(executionId.value, ids, reason, responsibleId, responsibleName, cardNames))) state.clearRecounts()
 }
 
 // --- the menu of the count ---------------------------------------------------------------------------
@@ -232,7 +238,7 @@ async function cancel(reason: string): Promise<void> {
 }
 
 const page = computed(() => result.data.value)
-const title = computed(() => (execution.value ? executionOriginText(execution.value) : ''))
+const title = computed(() => (execution.value ? executionTitle(execution.value) : ''))
 // F01n / F02n: the lead of the screen follows what is left to resolve
 const subtitle = computed(() => {
   const rest = 'confira o que vai ser gravado e valide. Ao validar, o estoque é baixado.'
@@ -266,7 +272,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <h1 id="review-title" class="sr-only">Conferência</h1>
       <BaseEmptyState
         title="Resultado ainda não disponível"
-        description="O resultado só aparece depois que a contagem é enviada. Termine as medições e envie a contagem. O resultado fica disponível logo em seguida."
+        description="O resultado só aparece depois que a contagem é finalizada. Os responsáveis enviam os cartões e o administrador finaliza a contagem."
         :icon="TriangleAlert"
       >
         <template #actions>
@@ -300,12 +306,12 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           <div class="flex flex-wrap items-center gap-3">
             <h1 id="review-title" class="text-2xl font-bold tracking-tight text-text">{{ title }}</h1>
             <span data-part="code" class="rounded-md border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs text-text-body">{{ execution.code }}</span>
-            <StatusBadge kind="execution" :status="execution.status" />
+            <StatusBadge :status="execution.status" />
           </div>
           <p data-part="subtitle" class="mt-1 max-w-2xl text-sm text-text-muted">{{ subtitle }}</p>
         </div>
         <!-- Assign and cancel on the screen, not in the three dots (pending item 6) -->
-        <ExecutionActions :execution="execution" is-admin :is-responsible="false" @assign="assignOpen = true" @cancel="cancelOpen = true" />
+        <ExecutionActions :execution="execution" is-admin @assign="assignOpen = true" @cancel="cancelOpen = true" />
       </header>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
@@ -331,6 +337,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         Todos os {{ summary.data.value!.items_counted }} itens conferidos bateram com o saldo de referência. Acuracidade de 100%.
       </BaseAlert>
 
+      <CardsSummary v-if="byCard" :cards="execution.groups" :now="now" :active-card-id="filters.groupId" @select="(cardId) => setFilter({ groupId: cardId })" />
+
       <section aria-label="Itens do resultado" class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
         <h2 class="sr-only">Itens do resultado</h2>
         <ReviewTableInsights
@@ -345,6 +353,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
           v-model:search-text="searchText"
           :filters="filters"
           :groups="execution.groups"
+          :by-card="byCard"
           is-admin
           class="border-b border-divider bg-surface-muted/40 p-5"
           @change="setFilter"
@@ -380,7 +389,7 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
       <ExcludedItemsBlock :items="excluded.data.value ?? []" />
       <EventTimeline
         :events="events.data.value?.data ?? []"
-        :origin="executionOriginText(execution)"
+        :origin="executionTitle(execution)"
         :now="now"
         :loading="events.isPending.value"
         :error="events.isError.value"
@@ -449,7 +458,8 @@ const alert = computed(() => cancelling.error.value ?? (assignOpen.value ? null 
         v-model:open="recountBatchOpen"
         :items="marked"
         :current="execution.responsible"
-        :responsibles="responsibles.data.value ?? []"
+        :responsibles="recountResponsibles.data.value ?? []"
+        :cards="execution.groups"
         :pending="recountAction.batch.pending.value"
         :error="recountAction.batch.error.value"
         @confirm="recountBatch"

@@ -8,6 +8,8 @@
 | Bloqueia     | Stock-Count 11, Stock-Count 12 |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO.md) decisões 1, 3, 6, 7, 8, 13, 14, 29, 30, 31 e 33; proposta v2 RF-09 a RF-12 |
 
+> **Revisão (2026-12-21) — remodelagem da contagem:** a [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) exige `name` no corpo de `POST /executions/{id}/corrections`.
+
 > **Revisão 5 (2026-12-02) — série da contagem e da etiqueta:** a [Stock-Count 16](./SPEC-16-VALIDATE-AND-WRITE-OFF-STOCK-COUNT.md) faz a validação **gravar no livro-razão**, tudo ou nada. O corpo de `POST .../validate` passa a ser `purchases_attested`, `causes`, `accepted_surpluses` e `found_labels`; sai `accepted_moved_item_ids` e o erro `MOVED_ITEMS_NOT_ACKNOWLEDGED` (o movimento durante a contagem agora é pendência de recontagem ou aviso). As causas perdem `unlogged_entry` e `count_error` (decisão 53 da baixa). O resumo ganha `labels_missing` e `items_without_difference`, e o resultado ganha `written_quantity`, `written_value` e `surplus_status`. A frase "a validação nunca escreve no livro-razão" deixa de valer.
 
 > **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Stock-Count 15](./SPEC-15-MARKER-LABELS-STOCK-COUNT.md) muda o resultado e a acurácia, comparados com o marco e, no semi-preparado, com as etiquetas.
@@ -304,3 +306,5 @@ Sem tolerância: qualquer diferença diferente de zero é divergência (decisão
 | 72 | Texto de `RESULT_FILTER_NOT_ALLOWED` e de `MOVED_ITEMS_NOT_ACKNOWLEDGED` | Os textos do §4 |
 
 > **Revisão 3 (2026-11-26), correções do usuário ([Stock-Count 14](./SPEC-14-FRONT-CORRECTIONS-STOCK-COUNT.md), itens 1 e 2):** o evento `started` guarda também `details.responsible` (nome de quem conta quando a contagem inicia; eventos antigos não têm a chave). `GET .../items/{item_id}/lots` deixa de devolver os lotes esgotados (`depleted`, saldo zero): lê por situação (`valid`, `expiring`, `expired`) pelo `ListLotsQuery` do Inventory e devolve na ordem PVPS. Testes: `test_occurrences_api.py::test_started_event`, `test_validation_api.py::test_the_trail` e `test_review_api.py::test_lots_without_the_depleted`.
+
+> **Revisão (2026-12-21) — Stock-Count 51:** a recontagem reabre o cartão do item e, com `responsible_id`, reatribui só esse cartão (o responsável da execução muda apenas para item sem cartão, D2); o aviso `recounted_after_cut` sai. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).

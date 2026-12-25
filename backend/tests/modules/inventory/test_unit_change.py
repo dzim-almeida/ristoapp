@@ -281,7 +281,7 @@ CHANGES = {
     "new recipe": lambda k, w: k.recipe((w["cheese"], "0.100")),
     "purchase": lambda k, w: k.done("POST", PURCHASES, k.purchase_body(w["cheese"])),
     "list": lambda k, w: k.done("POST", LISTS, k.list_body(w["cheese"])),
-    "group": lambda k, w: k.done("PATCH", f"{COUNTS}/groups/{w['group']['id']}", {"item_ids": [w["cheese"]]}),
+    "group": lambda k, w: k.count_group(w["cheese"]),
     "order": lambda k, w: k.order(w["base"]),
     "count": lambda k, w: k.count(w["cheese"], start=False),
     "price": lambda k, w: k.done("PATCH", f"{INVENTORY}/suppliers/{w['supplier']}/items/{w['cheese']}", {"price": "51.00"}),

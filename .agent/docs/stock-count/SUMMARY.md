@@ -1,6 +1,6 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
+_Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
 **Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 34 do módulo concluídas, em `specs/stock-count/completed/`.
 
@@ -8,6 +8,8 @@ _Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na t
 
 | Área | Entrega | Specs |
 |------|---------|-------|
+| Remodelagem (backend) | Nome da contagem, cartão por grupo de insumo com responsável e envio próprios, acesso do cozinheiro por cartão, finalização pelo admin com o corte gravado nela, recontagem e reatribuição por cartão, rotinas arquivadas e rotas de grupos de contagem removidas ([ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md)) | 49 a 53 e Inventory 65 |
+| Remodelagem (frontend) | Visão Geral sem rotinas, "Nova Contagem" com nome e responsável por cartão, progresso e envio por cartão, "Finalizar contagem" do admin, "Minhas contagens" do cozinheiro (sem valores), conferência e resultado com o bloco "Cartões" e a recontagem por cartão | 54 a 58 |
 | Leitura pública | `get_item_consumption` e `ItemConsumption` (consumo por ciclo validado, com e sem perdas) em `public.py`; o relatório passou a usar os mesmos auxiliares | 39 |
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |
 | CMV por grupo (divisão) | A contagem completa é dividida em um cartão por grupo de insumo que conta no CMV (`inventory_group_id` no grupo congelado, migração `da9b1aaa41cd`) | 38 |
@@ -40,6 +42,7 @@ Mudanças em outros módulos que a série pede estão nas specs deles (`inventor
 
 Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das specs. Nada aqui bloqueia o uso.
 
+- **Remodelagem:** a verificação ponta a ponta no navegador (roteiro §6) e o PR único para a `develop` ainda não foram feitos. O texto "Você enviou esta contagem..." do `ResultHeader` (responsável da contagem) ficou da época do envio único e aguarda decisão.
 - **Gaveta de pendências:** a última mudança não foi reverificada no navegador, porque o banco local não tinha contagem com pendências.
 - **Prévia das pendências:** se a prévia falhar (por exemplo, etiqueta já classificada em outra aba), a gaveta volta ao `GET`, sem aviso próprio.
 - **Aviso "Imprima a nova etiqueta do lote":** lê só a primeira página da trilha (50 eventos). Uma contagem com mais eventos depois da validação pode deixar um pote de fora.

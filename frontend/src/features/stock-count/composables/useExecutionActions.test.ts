@@ -10,8 +10,8 @@ import { stockCountService } from '../service'
 import { testRouter } from '../test-support/test-utils'
 import { useAssignExecution } from './useAssignExecution'
 import { useCancelExecution } from './useCancelExecution'
+import { useFinalizeExecution } from './useFinalizeExecution'
 import { useStartExecution } from './useStartExecution'
-import { useSubmitExecution } from './useSubmitExecution'
 
 const ID = executionInProgress().id
 
@@ -38,25 +38,37 @@ afterEach(() => {
 })
 
 describe('execution actions', () => {
-  it('submits, and opens the pending dialog or tells why it cannot', async () => {
-    // Stock-Count 10 · case 29
+  it('finalizes, and opens the pending dialog or tells why it cannot', async () => {
+    // Stock-Count 10 · case 29; Stock-Count 56 · case 29
     const submit = vi
-      .spyOn(stockCountService, 'submitExecution')
+      .spyOn(stockCountService, 'finalizeExecution')
       .mockResolvedValueOnce(executionInProgress({ status: 'awaiting_validation' }))
       .mockRejectedValueOnce(new ApiError(422, 'ITEMS_PENDING', 'x'))
       .mockRejectedValueOnce(new ApiError(422, 'ALL_ITEMS_EXCLUDED', 'x'))
-    const { api, invalidate } = await setup(useSubmitExecution)
+    const { api, invalidate } = await setup(useFinalizeExecution)
 
-    expect(await api.submit(ID)).toBe('Contagem enviada.')
+    expect(await api.finalize(ID)).toBe('Contagem finalizada. Agora é com a conferência.')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['stock-count'] })
 
-    expect(await api.submit(ID)).toBeNull()
+    expect(await api.finalize(ID)).toBeNull()
     expect(api.pendingDialog.value).toBe(true)
     expect(api.error.value).toBeNull()
 
-    expect(await api.submit(ID)).toBeNull()
+    expect(await api.finalize(ID)).toBeNull()
     expect(api.error.value).toBe('Todos os itens foram excluídos. Cancele a contagem.')
     expect(submit).toHaveBeenCalledTimes(3)
+  })
+
+  it('names the cards not sent when the finalization is refused', async () => {
+    // Stock-Count 56 · case 30
+    vi.spyOn(stockCountService, 'finalizeExecution').mockRejectedValueOnce(
+      new ApiError(409, 'COUNT_NOT_ALL_CARDS_SENT', 'x', {}, [{ field: 'cards', message: 'Bebidas do Salão' }, { field: 'cards', message: 'Descartáveis' }]),
+    )
+    const { api } = await setup(useFinalizeExecution)
+
+    expect(await api.finalize(ID)).toBeNull()
+    expect(api.pendingDialog.value).toBe(false)
+    expect(api.error.value).toBe('Ainda há cartões não enviados: Bebidas do Salão, Descartáveis. Finalize depois que todos forem enviados.')
   })
 
   it('assigns, and tells an inactive responsible', async () => {

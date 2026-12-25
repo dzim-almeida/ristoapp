@@ -1,124 +1,75 @@
 <script setup lang="ts">
-import { ChartColumn, Clock, ClipboardList, Plus, Tag } from '@lucide/vue'
+import { ChartColumn, Clock, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useAuthStore } from '@/features/auth/store'
-import { BaseAlert, BaseButton, BaseDropdownMenu, BaseDropdownMenuItem, BaseSegmentedControl, BaseTableFooter } from '@/shared/components'
+import { BaseAlert, BaseButton, BaseDropdownMenu, BaseDropdownMenuItem, BaseTableFooter } from '@/shared/components'
 
 import AssignDialog from '../components/AssignDialog.vue'
-import CancelDayDialog from '../components/CancelDayDialog.vue'
 import CancelExecutionDialog from '../components/CancelExecutionDialog.vue'
 import ExecutionsFilters from '../components/ExecutionsFilters.vue'
 import ExecutionsTable from '../components/ExecutionsTable.vue'
 import OverviewStatCards from '../components/OverviewStatCards.vue'
 import ReverseCountDialog from '../components/ReverseCountDialog.vue'
-import RoutinesFilters from '../components/RoutinesFilters.vue'
-import RoutinesTable from '../components/RoutinesTable.vue'
 import { useAssignExecution } from '../composables/useAssignExecution'
-import { useCancelDay } from '../composables/useCancelDay'
 import { useCancelExecution } from '../composables/useCancelExecution'
 import { useExecutions } from '../composables/useExecutions'
-import { useGroupOptions } from '../composables/useGroupOptions'
 import { useOverview } from '../composables/useOverview'
 import { useOverviewFilters } from '../composables/useOverviewFilters'
 import { useResponsibles } from '../composables/useResponsibles'
 import { useReverseExecution } from '../composables/useReverseExecution'
-import { useRoutines } from '../composables/useRoutines'
 import { usePhone } from '../composables/useScreen'
-import { useSetRoutineStatus } from '../composables/useSetRoutineStatus'
-import { useTabTotals } from '../composables/useTabTotals'
-import { AD_HOC_ROUTE_NAME, CMV_ROUTE_NAME, GROUPS_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME, ROUTINE_NEW_ROUTE_NAME } from '../constants'
+import { NEW_COUNT_ROUTE_NAME, CMV_ROUTE_NAME, PAGE_SIZE, RESULT_ROUTE_NAME } from '../constants'
 import type { ReverseCountBody } from '../schemas/review-actions.schema'
 import { stockCountService } from '../service'
-import type { ExecutionListEntry, ExecutionsQuery, OverviewTab, RoutineListEntry } from '../types'
-import { cycleNoticeText, executionOriginText, periodDays } from '../utils'
+import type { ExecutionListEntry, ExecutionsQuery } from '../types'
+import { cycleNoticeText, executionTitle, periodDays } from '../utils'
 
 const router = useRouter()
 const auth = useAuthStore()
 const isAdmin = computed(() => auth.hasRole('admin'))
-// "Hoje", the overdue line and the period are read against the moment the page opened
+// "Hoje" and the period are read against the moment the page opened
 const now = new Date()
 
-const { filters, searchText, hasActiveFilters, applySearch, setTab, setRoutines, setExecutions, setPage, clear } = useOverviewFilters()
-const tab = computed(() => filters.value.tab)
+const { filters, searchText, hasActiveFilters, applySearch, setFilters, setPage, clear } = useOverviewFilters()
 
 const overview = useOverview()
 // The cycle notice of the overview (Stock-Count 32 §10.1): the last complete count, without a CMV estimate
 const cycleNotice = computed(() => (overview.data.value ? cycleNoticeText(overview.data.value.last_complete_count_at, overview.data.value.today) : null))
-const totals = useTabTotals()
-const groupOptions = useGroupOptions()
 // Only the admin reads the responsibles: the stockist has no such filter (D8)
 const responsibles = useResponsibles(isAdmin)
 const responsibleOptions = computed(() => (isAdmin.value ? (responsibles.data.value ?? []) : null))
 
-const routines = useRoutines(computed(() => filters.value.routines))
 const executionsQuery = computed<ExecutionsQuery>(() => {
-  const { period, ...rest } = filters.value.executions
+  const { period, ...rest } = filters.value
   return { ...rest, ...periodDays(period, now) }
 })
 const executions = useExecutions(executionsQuery)
 
-const list = computed(() =>
-  tab.value === 'routines'
-    ? { page: routines.page.value, query: routines.query, noun: (n: number) => (n === 1 ? 'rotina' : 'rotinas') }
-    : { page: executions.data.value, query: executions, noun: (n: number) => (n === 1 ? 'contagem' : 'contagens') },
-)
-const currentPage = computed(() => (tab.value === 'routines' ? filters.value.routines.page : filters.value.executions.page))
-const loadError = computed(() => list.value.query.isError.value)
-const firstLoad = computed(() => list.value.query.isPending.value)
+const loadError = computed(() => executions.isError.value)
+const firstLoad = computed(() => executions.isPending.value)
+const page = computed(() => executions.data.value)
 
 // The page asked is past the end (an old link): the last one
-watch(
-  () => list.value.page,
-  (current) => {
-    const totalPages = current?.meta.total_pages ?? 0
-    if (totalPages > 0 && currentPage.value > totalPages) void setPage(totalPages)
-  },
-)
-
-const tabOptions = computed(() => [
-  // Contagens before Rotinas (Stock-Count 14 §6.5)
-  { value: 'executions', label: totals.executions.value === null ? 'Contagens' : `Contagens ${totals.executions.value}` },
-  { value: 'routines', label: totals.routines.value === null ? 'Rotinas' : `Rotinas ${totals.routines.value}` },
-])
+watch(page, (current) => {
+  const totalPages = current?.meta.total_pages ?? 0
+  if (totalPages > 0 && filters.value.page > totalPages) void setPage(totalPages)
+})
 
 function retry(): void {
-  void list.value.query.refetch()
+  void executions.refetch()
   if (overview.isError.value) void overview.refetch()
 }
 
-// Each button only once its screen exists (D4); groups and routines are the admin's (decision 13)
-const showGroups = computed(() => isAdmin.value && router.hasRoute(GROUPS_ROUTE_NAME))
-const showAdHoc = computed(() => router.hasRoute(AD_HOC_ROUTE_NAME))
-const showNewRoutine = computed(() => isAdmin.value && router.hasRoute(ROUTINE_NEW_ROUTE_NAME))
+// Each button only once its screen exists (D4); the new count is the only way to open one (decision 187)
+const showNewCount = computed(() => router.hasRoute(NEW_COUNT_ROUTE_NAME))
 // The period CMV is money: admin only (Stock-Count 24 D1)
 const showCmv = computed(() => isAdmin.value && router.hasRoute(CMV_ROUTE_NAME))
 // On phones the header buttons turn into a "+" with a menu (frame 13)
 const phone = usePhone()
 
-// The menu of a routine row: pause, resume and cancel the day (Stock-Count 09 §12)
-const status = useSetRoutineStatus()
-const cancelling = useCancelDay()
 const notice = ref<string | null>(null)
-async function toggleStatus(routine: RoutineListEntry): Promise<void> {
-  cancelling.error.value = null
-  notice.value = await status.setStatus(routine, routine.status === 'paused' ? 'active' : 'paused')
-}
-const cancelTarget = ref<RoutineListEntry | null>(null)
-const cancelOpen = computed({
-  get: () => cancelTarget.value !== null,
-  set: (open: boolean) => {
-    if (!open) cancelTarget.value = null
-  },
-})
-async function cancelDay(reason: string): Promise<void> {
-  const routine = cancelTarget.value
-  if (!routine?.startable_date) return
-  status.error.value = null
-  notice.value = await cancelling.cancel(routine.id, routine.startable_date, reason)
-  cancelTarget.value = null
-}
 
 // The menu of a completed count (F13; Stock-Count 20 D4): the reversal here, the correction on its result
 const reverseTarget = ref<ExecutionListEntry | null>(null)
@@ -179,47 +130,27 @@ function correct(execution: ExecutionListEntry): void {
     <header class="flex flex-wrap items-center justify-between gap-4 max-sm:flex-nowrap max-sm:items-start">
       <div class="min-w-0">
         <h1 id="stock-count-title" class="mt-1 text-2xl font-bold tracking-tight text-text">Visão Geral de Contagem</h1>
-        <p class="mt-1 text-sm text-text-muted">Organize rotinas, acompanhe as contagens e valide os resultados.</p>
+        <p class="mt-1 text-sm text-text-muted">Acompanhe as contagens e valide os resultados.</p>
       </div>
-      <BaseDropdownMenu v-if="phone && (showGroups || showAdHoc || showNewRoutine || showCmv)" align="end" width="md">
+      <BaseDropdownMenu v-if="phone && (showNewCount || showCmv)" align="end" width="md">
         <template #trigger>
           <BaseButton :leading-icon="Plus" data-part="header-menu" aria-label="Ações da contagem" />
         </template>
         <BaseDropdownMenuItem v-if="showCmv" :icon="ChartColumn" :to="{ name: CMV_ROUTE_NAME }">CMV por período</BaseDropdownMenuItem>
-        <BaseDropdownMenuItem v-if="showGroups" :icon="Tag" :to="{ name: GROUPS_ROUTE_NAME }">Gerenciar grupos</BaseDropdownMenuItem>
-        <BaseDropdownMenuItem v-if="showAdHoc" :icon="ClipboardList" :to="{ name: AD_HOC_ROUTE_NAME }">Nova contagem</BaseDropdownMenuItem>
-        <BaseDropdownMenuItem v-if="showNewRoutine" :icon="Plus" :to="{ name: ROUTINE_NEW_ROUTE_NAME }">Nova rotina</BaseDropdownMenuItem>
+        <BaseDropdownMenuItem v-if="showNewCount" :icon="Plus" :to="{ name: NEW_COUNT_ROUTE_NAME }">Nova contagem</BaseDropdownMenuItem>
       </BaseDropdownMenu>
-      <div v-else-if="showGroups || showAdHoc || showNewRoutine || showCmv" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
+      <div v-else-if="showNewCount || showCmv" data-part="header-actions" class="flex w-full flex-wrap gap-3 sm:w-auto">
         <BaseButton v-if="showCmv" data-part="period-cmv" variant="secondary" :leading-icon="ChartColumn" class="w-full sm:w-auto" @click="router.push({ name: CMV_ROUTE_NAME })">
           CMV por período
         </BaseButton>
-        <BaseButton v-if="showGroups" variant="secondary" :leading-icon="Tag" class="w-full sm:w-auto" @click="router.push({ name: GROUPS_ROUTE_NAME })">
-          Gerenciar grupos
-        </BaseButton>
-        <BaseButton v-if="showAdHoc" variant="secondary" :leading-icon="ClipboardList" class="w-full sm:w-auto" @click="router.push({ name: AD_HOC_ROUTE_NAME })">
+        <BaseButton v-if="showNewCount" :leading-icon="Plus" class="w-full sm:w-auto" @click="router.push({ name: NEW_COUNT_ROUTE_NAME })">
           Nova contagem
-        </BaseButton>
-        <BaseButton v-if="showNewRoutine" :leading-icon="Plus" class="w-full sm:w-auto" @click="router.push({ name: ROUTINE_NEW_ROUTE_NAME })">
-          Nova rotina
         </BaseButton>
       </div>
     </header>
 
-    <!-- The tabs scroll sideways on a phone instead of wrapping (frame 13) -->
-    <div data-part="tabs" class="max-w-full overflow-x-auto">
-      <BaseSegmentedControl
-        :model-value="tab"
-        :options="tabOptions"
-        legend="Lista da visão geral"
-        tone="brand"
-        @update:model-value="setTab($event as OverviewTab)"
-      />
-    </div>
-
     <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
     <BaseAlert v-if="cancellingExecution.error.value && !cancelExecutionOpen" tone="danger" live>{{ cancellingExecution.error.value }}</BaseAlert>
-    <BaseAlert v-if="status.error.value || cancelling.error.value" tone="danger" live>{{ status.error.value ?? cancelling.error.value }}</BaseAlert>
 
     <BaseAlert v-if="cycleNotice" data-part="cycle-notice" tone="warning" :icon="Clock">
       <span class="font-semibold">{{ cycleNotice.title }}</span>
@@ -232,45 +163,18 @@ function correct(execution: ExecutionListEntry): void {
     <OverviewStatCards :overview="overview.data.value ?? null" :loading="overview.isPending.value" :error="overview.isError.value" />
 
     <div class="overflow-hidden rounded-2xl border border-border/90 bg-surface shadow-field">
-      <h2 class="sr-only">{{ tab === 'routines' ? 'Rotinas' : 'Contagens' }}</h2>
-      <RoutinesFilters
-        v-if="tab === 'routines'"
-        v-model:search-text="searchText"
-        :filters="filters.routines"
-        :groups="groupOptions.data.value ?? []"
-        :responsibles="responsibleOptions"
-        :disabled="firstLoad"
-        class="border-b border-divider bg-surface-muted/40 p-5"
-        @apply-search="applySearch"
-        @change="setRoutines"
-        @clear="clear"
-      />
+      <h2 class="sr-only">Contagens</h2>
       <ExecutionsFilters
-        v-else
         v-model:search-text="searchText"
-        :filters="filters.executions"
+        :filters="filters"
         :responsibles="responsibleOptions"
         :disabled="firstLoad"
         class="border-b border-divider bg-surface-muted/40 p-5"
         @apply-search="applySearch"
-        @change="setExecutions"
+        @change="setFilters"
         @clear="clear"
-      />
-      <RoutinesTable
-        v-if="tab === 'routines'"
-        :routines="loadError ? [] : (routines.page.value?.data ?? [])"
-        :now="now"
-        :loading="firstLoad"
-        :busy="routines.query.isPlaceholderData.value"
-        :error="loadError"
-        :has-filters="hasActiveFilters"
-        @retry="retry"
-        @clear-filters="clear"
-        @toggle-status="toggleStatus"
-        @cancel-day="cancelTarget = $event"
       />
       <ExecutionsTable
-        v-else
         :executions="loadError ? [] : (executions.data.value?.data ?? [])"
         :now="now"
         :loading="firstLoad"
@@ -285,25 +189,16 @@ function correct(execution: ExecutionListEntry): void {
         @cancel="openCancelExecution"
       />
       <BaseTableFooter
-        v-if="list.page && !loadError && list.page.data.length > 0"
-        :page="list.page.meta.page"
-        :page-size="list.page.meta.page_size || PAGE_SIZE"
-        :count="list.page.data.length"
-        :total="list.page.meta.total_items"
-        :noun="list.noun"
+        v-if="page && !loadError && page.data.length > 0"
+        :page="page.meta.page"
+        :page-size="page.meta.page_size || PAGE_SIZE"
+        :count="page.data.length"
+        :total="page.meta.total_items"
+        :noun="(n: number) => (n === 1 ? 'contagem' : 'contagens')"
         @update:page="setPage"
       />
     </div>
 
-    <CancelDayDialog
-      v-if="cancelTarget?.startable_date"
-      v-model:open="cancelOpen"
-      :routine-name="cancelTarget.name"
-      :date="cancelTarget.startable_date"
-      :overdue="cancelTarget.overdue_date === cancelTarget.startable_date"
-      :pending="cancelling.pending.value"
-      @confirm="cancelDay"
-    />
     <AssignDialog
       v-if="isAdmin && auth.user && assignTarget"
       v-model:open="assignOpen"
@@ -325,7 +220,7 @@ function correct(execution: ExecutionListEntry): void {
       v-if="reverseTarget"
       v-model:open="reverseOpen"
       :execution="reverseTarget"
-      :name="executionOriginText(reverseTarget)"
+      :name="executionTitle(reverseTarget)"
       :pending="reversing.pending.value"
       :error="reversing.error.value"
       :password-error="reversing.passwordError.value"

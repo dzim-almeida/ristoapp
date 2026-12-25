@@ -5,10 +5,21 @@ import type { AccuracyBand, ExecutionListEntry } from '@/features/stock-count/ty
 import { EXECUTION_ROUTE_NAME, RESULT_ROUTE_NAME, REVIEW_ROUTE_NAME } from '@/features/stock-count/constants'
 import { formatDay, localDay, timeFormat } from './days'
 
-export function executionOriginText(execution: ExecutionListEntry): string {
-  if (execution.routine) return execution.routine.name
+/** The title of a count on every screen: the name, else the code (ADR-004 §2.5; the server builds it). */
+export const executionTitle = (execution: Pick<ExecutionListEntry, 'display_name'>): string => execution.display_name
+
+/**
+ * The origin of a count without a name (opened before Stock-Count 49, decision 201): the routine
+ * it came from, or "Contagem avulsa" / "Contagem corretiva". A named count has none.
+ */
+export function executionOriginNote(execution: ExecutionListEntry): string | null {
+  if (execution.name !== null) return null
+  if (execution.routine) return `Rotina ${execution.routine.name}`
   return execution.origin === 'correction' ? 'Contagem corretiva' : 'Contagem avulsa'
 }
+
+/** SELECTION_EMPTY of a complete count (moved from utils/routines.ts). */
+export const ALL_ITEMS_EMPTY_MESSAGE = 'Os grupos que contam no CMV não têm insumos ativos, nem inativos com saldo.'
 
 /** The notes of the second line, in the order of the frame "2 · Visão Geral — Execuções". */
 export function executionNotes(execution: ExecutionListEntry): string[] {

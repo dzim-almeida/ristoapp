@@ -8,6 +8,10 @@
 | Bloqueia     | — |
 | Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 142 a 148, 153 a 155 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.1, §2.2, §2.4, §3 e §8; [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §10 e §13; frames E01, F01b, F04, F05, F07, F14 a F16, G01f, G02, G03 a G06 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md); Stock-Count 19, 20, 21 e 24 (concluídas); respostas do usuário de 2026-12-06: Q1A, Q2A e Q4C (aplicadas); [Revisão 8 do acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06) D1 a D8 e grupo 3 da rodada 5 do design (1A, 2A e 3A), em 2026-12-06 (Revisão 1) |
 
+> **Revisão (2026-12-21):** a contagem tardia pede o nome da contagem no `LateCountDialog`; "Criar contagem tardia" só liga com o nome válido, e `toLateCountBody` manda `name` ([Stock-Count 55](./SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) §8.8).
+
+> **Revisão (2026-12-21):** o §10.8 (cartão de grupo no progresso) vira o **cartão da contagem**: `article` com o responsável, "Seu cartão", os selos FALTAM n / CONTADO / ENVIADO, "Enviado por {nome} às HH:MM" e as ações "Enviar cartão" e "Atribuir" fora do botão que abre a medição ([Stock-Count 56](./SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) §8.2).
+
 > **Revisão 1 (2026-12-06) — Revisão 8 do acordo (D1 a D8) e grupo 3 da rodada 5 do design, antes da implementação.** Os frames da rodada 5 (seção `1823:7192`, blocos 1, 2 e 5) são propostas que aguardam aprovação; os textos abaixo vêm das respostas do usuário registradas em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) §4, "Rodada 5".
 > 1. **Textos (D1, D2):** "etiqueta não lida" vira **"etiqueta não encontrada"**; "sobra" vira **"diferença"** na resolução das pendências. Correções do E04 e do E11 (E04n, E11n): saem "saída sem leitura" e "devolver ou justificar" onde contradizem a 154, a D4 e a Q5A.
 > 2. **Diferença (D3):** só a diferença positiva vira pendência, resolvida no card (F14n-A2): "Entrada na sobra" (custo médio, decisão 87) ou "Manter o estoque atual" (sem motivo). A diferença negativa não vira pendência (o F14n-A3 é obsoleto).
@@ -55,6 +59,8 @@
 > **Revisão 18 (2026-12-10), revisão antes do merge na `develop` (decisão do usuário).** A pergunta da Revisão 3 foi respondida: `ResolveSurplusDialog`, `CauseSelect` e `RecountDialog` foram apagados, junto com a constante `CAUSE_LABELS` e o teste do `CauseSelect`. O menu de três pontos da linha da contagem na Visão Geral (atribuir, cancelar, resultado, relatório, corretiva e estorno; `c05037c`) virou o componente `ExecutionRowMenu`, o mesmo na tabela e no cartão do celular. Os testes de `ExecutionsTable` e `StockCountView`, que ainda esperavam os botões soltos na linha, agora abrem o menu.
 
 > **Revisão 19 (2026-12-13).** §10.7: o cartão "CMV do ciclo" passou a seguir o G01i-1 novo (`2064:1373`), com a equação e os anéis do estoque e da composição, sem a cascata, a barra e a linha-ponte do "Consumo por insumo" (Stock-Count 34).
+
+> **Revisão 20 (2026-12-21), [Stock-Count 58](./SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md):** a legenda do cartão "Corte" do cabeçalho da conferência e do resultado passa de "primeiro envio" para "finalização" (o corte é gravado na finalização do admin, decisão 204), e o rótulo "Responsável" vira "Responsável da contagem".
 
 ## 1. Objetivo
 

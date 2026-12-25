@@ -62,10 +62,12 @@ from src.modules.inventory.services.count_reads import (
     get_unlotted_balances,
     list_active_item_ids,
     ItemGroupRef,
+    get_group_refs,
     get_item_groups,
     has_cmv_group,
     list_cmv_countable_item_ids,
     list_countable_item_ids,
+    list_countable_item_ids_of_groups,
     lock_stock_items,
 )
 from src.modules.inventory.services.count_ledger import (
@@ -387,6 +389,8 @@ __all__ = [
     "has_cmv_group",
     "ItemGroupRef",
     "get_item_groups",
+    "get_group_refs",
+    "list_countable_item_ids_of_groups",
     # Purchases, for the purchasing module (Inventory 54)
     "PurchaseRequest",
     "PostedPurchase",

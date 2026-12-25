@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Info, ListChecks, RefreshCw, ScanLine, Search, SearchX, Send, TriangleAlert, UserRound } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
@@ -25,15 +25,19 @@ import ExecutionHeaderCard from '../components/ExecutionHeaderCard.vue'
 import ExecutionStatusBanner from '../components/ExecutionStatusBanner.vue'
 import MeasureItemCard from '../components/MeasureItemCard.vue'
 import SaveIndicator from '../components/SaveIndicator.vue'
+import SubmitCardDialog from '../components/SubmitCardDialog.vue'
+import SubmitPendingDialog from '../components/SubmitPendingDialog.vue'
+import { useAssignCard } from '../composables/useAssignCard'
 import { useAssignExecution } from '../composables/useAssignExecution'
 import { useExecution } from '../composables/useExecution'
 import { useExecutionItems, useItemsFilters } from '../composables/useExecutionItems'
 import { provideSaveTracker } from '../composables/useSaveTracker'
 import { usePhone } from '../composables/useScreen'
+import { useSubmitCard } from '../composables/useSubmitCard'
 import { ALL_ITEMS_GROUP, EXECUTION_ROUTE_NAME, ITEMS_PAGE_SIZE, MEASURE_ROUTE_NAME, OVERVIEW_ROUTE_NAME, SEARCH_MAX, stockCountKeys } from '../constants'
 import { stockCountService } from '../service'
 import type { ItemsTab } from '../types'
-import { executionOriginText, groupAfter, groupDone } from '../utils'
+import { canSubmitCard, cardSubmittedText, executionTitle, groupAfter, groupDone, isCardResponsible } from '../utils'
 
 const route = useRoute()
 const router = useRouter()
@@ -75,8 +79,42 @@ const group = computed(() => {
   }
   return current.groups.find((candidate) => candidate.id === groupId.value) ?? null
 })
-const isResponsible = computed(() => execution.value?.responsible.id === auth.user?.id)
-const editable = computed(() => isResponsible.value && execution.value?.status === 'in_progress')
+const userId = computed(() => auth.user?.id)
+const isResponsible = computed(() => execution.value?.responsible.id === userId.value)
+/** The real card of the route; null in a count without cards (the plain single card). */
+const card = computed(() => (execution.value && groupId.value !== ALL_ITEMS_GROUP ? (execution.value.groups.find((candidate) => candidate.id === groupId.value) ?? null) : null))
+const cardsCount = computed(() => execution.value?.groups.length ?? 0)
+/** Who measures: the responsible of the card; in a count without cards, of the count (Stock-Count 56 §8.8). */
+const isCardMine = computed(() => (card.value ? isCardResponsible(card.value, userId.value) : cardsCount.value === 0 && isResponsible.value))
+const submitted = computed(() => card.value?.submitted_at != null)
+const editable = computed(() => execution.value?.status === 'in_progress' && !submitted.value && isCardMine.value)
+/** The banner of the card: sent, someone else's, or from before the cards (Stock-Count 56 §8.8). */
+const cardBanner = computed(() => {
+  const current = execution.value
+  const target = card.value
+  if (!current || !target) return null
+  if (target.submitted_at !== null) {
+    return {
+      tone: 'info' as const,
+      text: `${cardSubmittedText(target, now) ?? 'Cartão enviado'}. O cartão está só para leitura. Para corrigir, o administrador pede a recontagem.`,
+      assume: false,
+    }
+  }
+  if (current.status !== 'in_progress' || isCardMine.value) return null
+  if (target.responsible === null) {
+    return {
+      tone: 'neutral' as const,
+      text: 'Sem responsável gravado. Este cartão é de uma contagem anterior à divisão por responsável.',
+      assume: isAdmin.value,
+    }
+  }
+  if (isAdmin.value) return { tone: 'warning' as const, text: `Este cartão é de ${target.responsible.name}. Só o responsável mede.`, assume: true }
+  return {
+    tone: 'warning' as const,
+    text: `Este cartão é de ${target.responsible.name}. Só o responsável mede. Peça ao administrador para atribuí-lo a você.`,
+    assume: false,
+  }
+})
 const openCount = computed(() => execution.value?.modality === 'open' && execution.value.status === 'in_progress')
 const blindCount = computed(() => execution.value?.modality === 'blind' && execution.value.status === 'in_progress')
 // "Ler etiquetas" here too (E05b): the reading is for the whole count, from any group. It looks at every item
@@ -105,16 +143,54 @@ const stripSummary = computed(() => {
   const target = group.value
   if (!current || !target) return ''
   const modality = current.modality === 'blind' ? 'Contagem cega' : 'Contagem aberta'
-  const origin = `${current.code}, ${executionOriginText(current)}`
+  // A count without a name has the code as title: it is said once ("CT-0042", not "CT-0042, CT-0042")
+  const origin = current.name === null ? current.code : `${current.code}, ${executionTitle(current)}`
   return [current.responsible.name, modality, origin, `${target.counted} de ${target.total} insumos neste grupo`].join(' · ')
 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 // "Assumir contagem" of the banner (the admin)
 const assigning = useAssignExecution()
+const assigningCard = useAssignCard()
+const submittingCard = useSubmitCard()
 const notice = ref<string | null>(null)
 async function assume(): Promise<void> {
   if (auth.user) notice.value = await assigning.assign(executionId.value, auth.user.id)
+}
+/** "Assumir cartão": the admin assigns the card to himself. */
+async function assumeCard(): Promise<void> {
+  if (auth.user && card.value) notice.value = await assigningCard.assign(executionId.value, card.value, auth.user.id, auth.user.id)
+}
+
+// --- "Enviar cartão" at the foot of the card (Stock-Count 56 §8.8) -----------------------------------
+const canSend = computed(() => execution.value !== null && card.value !== null && isCardMine.value && canSubmitCard(card.value, execution.value, userId.value, isAdmin.value))
+const sendOpen = ref(false)
+const pendingOpen = ref(false)
+const pendingItems = useQuery({
+  queryKey: computed(() => [...stockCountKeys.pendingItems(executionId.value), groupId.value] as const),
+  queryFn: () => stockCountService.listExecutionItems(executionId.value, { groupId: groupId.value, status: 'pending', search: '', page: 1, pageSize: 6 }),
+  enabled: pendingOpen,
+})
+function send(): void {
+  // With items left the API is not called: the dialog names them (§8.6)
+  if (groupPending.value > 0) pendingOpen.value = true
+  else sendOpen.value = true
+}
+async function confirmSend(): Promise<void> {
+  const target = card.value
+  if (!target) return
+  const message = await submittingCard.submit(executionId.value, target)
+  sendOpen.value = false
+  if (submittingCard.pendingDialog.value) {
+    submittingCard.pendingDialog.value = false
+    pendingOpen.value = true
+    return
+  }
+  if (message) void router.push({ name: EXECUTION_ROUTE_NAME, params: { executionId: executionId.value }, state: { notice: message } })
+}
+function viewPendingItems(): void {
+  pendingOpen.value = false
+  setFilter({ tab: 'pending' })
 }
 
 // --- leaving with a measurement not saved -----------------------------------------------------------
@@ -221,8 +297,16 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       </div>
 
       <BaseAlert v-if="notice" floating tone="success" live>{{ notice }}</BaseAlert>
-      <BaseAlert v-if="assigning.error.value" tone="danger" live>{{ assigning.error.value }}</BaseAlert>
-      <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" @assume="assume" />
+      <BaseAlert v-if="assigning.error.value ?? assigningCard.error.value ?? submittingCard.error.value" tone="danger" live>
+        {{ assigning.error.value ?? assigningCard.error.value ?? submittingCard.error.value }}
+      </BaseAlert>
+      <ExecutionStatusBanner :execution="execution" :is-responsible="isResponsible" :is-admin="isAdmin" :user-id="userId" measure @assume="assume" />
+      <BaseAlert v-if="cardBanner" data-part="card-banner" :tone="cardBanner.tone" :icon="UserRound" live>
+        {{ cardBanner.text }}
+        <template v-if="cardBanner.assume" #actions>
+          <BaseButton variant="secondary" size="sm" :loading="assigningCard.pending.value" @click="assumeCard">Assumir cartão</BaseButton>
+        </template>
+      </BaseAlert>
 
       <ExecutionHeaderCard :execution="execution" :now="now" compact collapsible :summary="stripSummary">
         <template #progress>
@@ -329,7 +413,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
       <!-- The foot of the group: "Próximo grupo" opens once every item of this one is counted; "Voltar ao progresso" is
            the alternative. In the last group, with it done, the way back becomes the primary action (UI 18, Stock-Count 41) -->
       <BaseActionBar data-part="measure-actions" label="Ações do grupo">
-        <template v-if="nextGroup || !canAdvance" #start>
+        <template v-if="nextGroup || !canAdvance || canSend" #start>
           <BaseButton variant="secondary" size="sm" :leading-icon="ArrowLeft" @click="router.push(progressRoute)">Voltar ao progresso</BaseButton>
         </template>
         <template #status>
@@ -345,6 +429,7 @@ const progressRoute = computed<RouteLocationRaw>(() =>
             v-if="nextGroup"
             data-part="next-group"
             size="sm"
+            :variant="canSend ? 'secondary' : 'primary'"
             :trailing-icon="ArrowRight"
             :disabled="!canAdvance"
             aria-describedby="next-group-name"
@@ -353,11 +438,26 @@ const progressRoute = computed<RouteLocationRaw>(() =>
           >
             Próximo grupo
           </BaseButton>
-          <BaseButton v-else-if="canAdvance" data-part="back-to-progress" size="sm" :leading-icon="ArrowLeft" @click="router.push(progressRoute)">
+          <BaseButton v-else-if="canAdvance && !canSend" data-part="back-to-progress" size="sm" :leading-icon="ArrowLeft" @click="router.push(progressRoute)">
             Voltar ao progresso
+          </BaseButton>
+          <BaseButton v-if="canSend" data-part="submit-card" size="sm" :leading-icon="Send" :loading="submittingCard.pending.value" @click="send">
+            Enviar cartão
           </BaseButton>
         </template>
       </BaseActionBar>
+    </template>
+
+    <template v-if="execution && card">
+      <SubmitCardDialog v-model:open="sendOpen" :card="card" :pending="submittingCard.pending.value" @confirm="confirmSend" />
+      <SubmitPendingDialog
+        v-model:open="pendingOpen"
+        subject="card"
+        :pending-count="groupPending"
+        :items="(pendingItems.data.value?.data ?? []).map((item) => ({ name: item.item.name, semi: item.item.kind === 'semi_prepared' }))"
+        :loading="pendingItems.isPending.value"
+        @view-pending="viewPendingItems"
+      />
     </template>
 
     <BaseConfirmDialog

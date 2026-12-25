@@ -3,10 +3,11 @@ import { computed, ref, watch } from 'vue'
 
 import { BaseAlert, BaseButton, BaseCheckbox, BaseDialog, BaseField, BaseSelect, BaseTextarea, type SelectOption } from '@/shared/components'
 
-import { TEXT_MAX } from '../constants'
+import { RESPONSIBLE_ROLE_LABELS, TEXT_MAX } from '../constants'
 import { correctionFormSchema } from '../schemas/correction-form.schema'
 import type { Modality, Responsible, ResultItem } from '../types'
 import { adjustmentTone } from '../utils'
+import CountNameField from './CountNameField.vue'
 import ModalityCards from './ModalityCards.vue'
 
 const { code, items, responsibles, selfId, pending = false, error = null } = defineProps<{
@@ -20,22 +21,22 @@ const { code, items, responsibles, selfId, pending = false, error = null } = def
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ confirm: [values: { itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string }] }>()
+const emit = defineEmits<{ confirm: [values: { name: string; itemIds: string[]; responsibleId: string | null; modality: Modality; instructions: string }] }>()
 
+const name = ref('')
 const chosen = ref<string[]>([])
 const responsibleId = ref<string | null>(selfId)
 const modality = ref<Modality>('blind')
 const instructions = ref('')
 
-const ROLE_LABELS: Record<Responsible['role'], string> = { admin: 'Administrador', stockist: 'Estoquista' }
-const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${ROLE_LABELS[person.role]})` })))
-const check = computed(() => correctionFormSchema.safeParse({ itemIds: chosen.value, responsibleId: responsibleId.value, modality: modality.value, instructions: instructions.value }))
+const options = computed<SelectOption[]>(() => responsibles.map((person) => ({ value: person.id, label: `${person.name} (${RESPONSIBLE_ROLE_LABELS[person.role]})` })))
+const check = computed(() => correctionFormSchema.safeParse({ name: name.value, itemIds: chosen.value, responsibleId: responsibleId.value, modality: modality.value, instructions: instructions.value }))
 
 const toggle = (id: string, value: boolean) => (chosen.value = value ? [...chosen.value, id] : chosen.value.filter((entry) => entry !== id))
 const onlyDivergent = () => (chosen.value = items.filter((item) => adjustmentTone(item.difference) !== 'neutral').map((item) => item.id))
 
 function confirm(): void {
-  if (check.value.success) emit('confirm', { itemIds: chosen.value, responsibleId: responsibleId.value, modality: modality.value, instructions: instructions.value })
+  if (check.value.success) emit('confirm', { name: name.value.trim(), itemIds: chosen.value, responsibleId: responsibleId.value, modality: modality.value, instructions: instructions.value })
 }
 
 // Each opening starts with every item marked (§9.5)
@@ -43,6 +44,7 @@ watch(
   open,
   (isOpen) => {
     if (!isOpen) return
+    name.value = ''
     chosen.value = items.map((item) => item.id)
     responsibleId.value = selfId
     modality.value = 'blind'
@@ -68,6 +70,7 @@ watch(
     :dismissible="!pending"
   >
     <div class="flex flex-col gap-4">
+      <CountNameField v-model="name" />
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span data-part="chosen-count" class="text-sm font-semibold text-text">{{ chosen.length }} de {{ items.length }} itens</span>
         <BaseButton variant="ghost" size="sm" @click="onlyDivergent">Marcar com divergência</BaseButton>

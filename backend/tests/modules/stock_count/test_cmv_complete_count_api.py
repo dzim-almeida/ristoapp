@@ -8,8 +8,8 @@ from sqlalchemy import func, select, update
 
 from src.modules.inventory.database.model import InventoryGroup
 from src.modules.stock_count.database.model import StockCountExecution, StockCountItem
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error, today
-from tests.modules.stock_count.routine_helpers import ROUTINES_URL, create, routine_body
+from src.modules.stock_count.services import composition
+from tests.modules.stock_count.conftest import STOCK_COUNT_URL, error
 
 pytestmark = pytest.mark.anyio
 
@@ -38,17 +38,11 @@ async def frozen_names(db_session, execution: dict) -> list[str]:
 
 
 async def complete_count(client, headers, **extra):
-    return await client.post(EXECUTIONS_URL, json={"scope": "all", "start": True, **extra}, headers=headers)
+    return await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all", "start": True, **extra}, headers=headers)
 
 
 async def preview_all(client, headers):
     return await client.post(f"{EXECUTIONS_URL}/preview", json={"scope": "all"}, headers=headers)
-
-
-async def start_routine(client, headers, routine: dict):
-    return await client.post(
-        f"{ROUTINES_URL}/{routine['id']}/occurrences", json={"scheduled_for": today().isoformat()}, headers=headers
-    )
 
 
 @pytest.fixture
@@ -132,16 +126,6 @@ async def test_with_every_group_marked_the_composition_is_the_same_as_before(
     assert await frozen_names(db_session, response.json()["data"]) == ["Arroz", "Feijão", "Detergente", "Sabão"]
 
 
-async def test_the_all_items_routine_holds_the_same_items(client, as_admin, admin_a, pantry, db_session):
-    """Case 07."""
-    routine = await create(client, as_admin, routine_body([], admin_a, all_items=True))
-
-    started = await start_routine(client, as_admin, routine)
-
-    assert started.status_code == 201, started.text
-    assert await frozen_names(db_session, started.json()["data"]) == ["Arroz", "Feijão"]
-
-
 async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
     client, as_admin, pantry, db_session, company_a
 ):
@@ -150,7 +134,7 @@ async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
 
     preview = await preview_all(client, as_admin)
     created = await complete_count(client, as_admin)
-    draft = await client.post(EXECUTIONS_URL, json={"scope": "all"}, headers=as_admin)
+    draft = await client.post(EXECUTIONS_URL, json={"name": "Contagem de teste", "scope": "all"}, headers=as_admin)
 
     for response in (preview, created, draft):
         assert response.status_code == 422
@@ -159,32 +143,29 @@ async def test_no_marked_group_refuses_the_complete_count_and_writes_nothing(
     assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
 
 
-async def test_no_marked_group_refuses_the_routine_occurrence_and_writes_nothing(
-    client, as_admin, admin_a, pantry, db_session, company_a
-):
-    """Case 09."""
-    routine = await create(client, as_admin, routine_body([], admin_a, all_items=True))
-    await set_cmv(db_session, company_a, False)
+async def test_a_complete_count_refuses_more_items_than_the_limit(client, as_admin, pantry, db_session, monkeypatch):
+    """Case 10 (Stock-Count 53: the limit of the routine "Todos os insumos" is the one of every count)."""
+    monkeypatch.setattr(composition, "EXECUTION_ITEMS_MAX", 1)
 
-    started = await start_routine(client, as_admin, routine)
+    response = await complete_count(client, as_admin)
 
-    assert started.status_code == 422
-    assert error(started)["code"] == "COUNT_NO_CMV_GROUPS"
+    assert (response.status_code, error(response)["code"]) == (422, "SELECTION_TOO_LARGE")
     assert await db_session.scalar(select(func.count()).select_from(StockCountExecution)) == 0
 
 
-async def test_the_routine_preview_shows_zero_without_a_marked_group(
-    client, as_admin, pantry, db_session, company_a
-):
-    """Case 10 (D4)."""
-    await set_cmv(db_session, company_a, False)
+async def test_a_complete_count_with_exactly_the_limit_opens(client, as_admin, pantry, monkeypatch):
+    monkeypatch.setattr(composition, "EXECUTION_ITEMS_MAX", 2)
 
-    response = await client.post(
-        f"{ROUTINES_URL}/preview", json={"frequency": "daily", "all_items": True}, headers=as_admin
-    )
+    assert (await complete_count(client, as_admin)).status_code == 201
 
-    assert response.status_code == 200, response.text
-    assert response.json()["data"]["unique_item_count"] == 0
+
+async def test_a_marked_group_without_items_refuses_the_complete_count(client, as_admin, make_item_group):
+    """A group that counts in the CMV exists but holds no item (without any group the refusal is COUNT_NO_CMV_GROUPS)."""
+    await make_item_group(name="Vazio")
+
+    response = await complete_count(client, as_admin)
+
+    assert (response.status_code, error(response)["code"]) == (422, "SELECTION_EMPTY")
 
 
 async def test_an_open_count_keeps_its_items_when_a_group_is_unmarked(

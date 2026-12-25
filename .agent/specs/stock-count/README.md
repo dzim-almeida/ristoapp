@@ -303,3 +303,25 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Stock-Count 44](./completed/SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md) | Backend | Concluída (2026-12-23) | Grupos e contagem aberta passam para o insumo novo; CMV, consumo e relatório somam os dois |
+
+## Série da remodelagem da contagem (ADR-004, em escrita)
+
+[Acordo da remodelagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisões 184 a 204) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Ordem na §5 do acordo, sem fase de design (decisão 203). As specs são escritas uma por vez e entram aqui ao serem entregues. Branch: `feat/stock-count-remodel`, um commit por spec.
+
+| Ordem | Spec | Camada | Situação | Decisões | Depende de |
+|-------|------|--------|----------|----------|------------|
+| 1 | [Stock-Count 49 — Nome da contagem, responsável por cartão e rotina arquivada (dados)](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-21) | 184, 188, 189, 201, 202 | Stock-Count 38 (concluída) |
+| 2 | [Stock-Count 50 — Cozinheiro no módulo, acesso por cartão e envio do cartão](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) | Backend | Concluída (2026-12-21) | 189, 190, 191, 192, 194, 200 | Stock-Count 49 |
+| 3 | [Stock-Count 51 — Finalização pelo admin, corte na finalização, recontagem e reatribuição por cartão](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) | Backend | Concluída (2026-12-21) | 189, 193, 195, 196, 204 | Stock-Count 50 |
+| 4 | [Stock-Count 52 — "Nova Contagem" por grupo de insumo, com responsável em cada cartão](./completed/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) | Backend + migração | Concluída (2026-12-21) | 186, 187, 198, 199 | Stock-Count 51; [Inventory 65](../inventory/completed/SPEC-65-GROUP-COUNTABLE-READS-INVENTORY.md) |
+| 5 | [Stock-Count 53 — Rotinas arquivadas e fora do produto; rotas de grupos de contagem removidas](./completed/SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) | Backend + migração de dados | Concluída (2026-12-21) | 184, 185, 201 | Stock-Count 52 |
+| 6 | [Stock-Count 54 — Visão Geral sem rotinas, nome da contagem nas telas e saída das telas de rotina e de grupos de contagem](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 184, 185, 188 (exibição), 201, 202 | Stock-Count 53, 39 |
+| 7 | [Stock-Count 55 — "Nova Contagem": nome, completa ou parcial por grupo de insumo ou por insumos, e responsável de cada cartão](./completed/SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 186, 187, 188, 189, 198, 199, 202 | Stock-Count 54, 39, 42, 43 |
+| 8 | [Stock-Count 56 — Progresso e medição por cartão: responsável, envio do cartão, finalização pelo admin e reatribuição](./completed/SPEC-56-FRONT-CARD-PROGRESS-FINALIZE-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 189, 191 a 194, 196, 197, 201, 204 | Stock-Count 55, 40, 41 |
+| 9 | [Stock-Count 57 — Cozinheiro na contagem: "Minhas contagens" e o cartão sem valores](./completed/SPEC-57-FRONT-COOK-COUNT-CARD-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 190, 192, 194, 200 | Stock-Count 56, 40, 41 |
+| 10 | [Stock-Count 58 — Conferência e resultado por cartão, recontagem por cartão e textos do corte na finalização](./completed/SPEC-58-FRONT-REVIEW-CARD-RECOUNT-HISTORY-STOCK-COUNT.md) | Frontend | Concluída (2026-12-21) | 195, 197, 201, 202, 204 | Stock-Count 56, 41, 44 |
+
+## Remodelagem da contagem (em implementação)
+
+Acordo [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) e [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md). Specs de backend 49 a 53, Inventory 65 e de frontend 54 a 58, todas implementadas. Falta a verificação ponta a ponta no navegador e o PR único para a `develop`. Ordem, sessões e verificação final no [roteiro](./ROTEIRO-REMODELAGEM.md).
+Resumo dos objetivos de cada spec, em uma página: [RESUMO-OBJETIVOS](./RESUMO-OBJETIVOS.md).

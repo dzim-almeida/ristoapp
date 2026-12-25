@@ -11,8 +11,9 @@ const SERVER_TEXT_CODES = ['LATE_COUNT_NOT_ALLOWED', 'LATE_COUNT_ALREADY_OPEN', 
 /** "Contar os que faltaram" (Stock-Count 32 §10.4): a late count of the closing, opened in its progress. */
 export function useCreateLateCount() {
   const router = useRouter()
-  const action = useExecutionAction((closingId: string, values: LateCountFormValues) =>
-    stockCountService.createLateCount(closingId, toLateCountBody(lateCountFormSchema.parse(values))),
+  const action = useExecutionAction(
+    (closingId: string, values: LateCountFormValues) => stockCountService.createLateCount(closingId, toLateCountBody(lateCountFormSchema.parse(values))),
+    { VALIDATION_ERROR: 'Dê um nome à contagem, com até 80 caracteres.' },
   )
 
   async function create(closingId: string, values: LateCountFormValues): Promise<boolean> {

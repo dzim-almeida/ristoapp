@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-07: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-25 — Busca de insumo sem categoria
+**Módulos afetados:** transactions (frontend, `movements`)
+### Corrigido
+- A busca de insumos da Nova movimentação e a da perda não listavam nada quando a resposta trazia um insumo sem categoria (opcional desde a Inventory 47). Na movimentação ele aparece com "Sem categoria".
+
 ## 2026-12-23 — Tipo "Troca de unidade" (Inventory 62 e 64)
 **Módulos afetados:** transactions (backend e frontend)
 ### Adicionado

@@ -1,5 +1,5 @@
-// Days and instants (Stock-Count 07 §9.2): the day of a routine is the local one in São Paulo.
-import type { HistoryPeriod, PeriodPreset } from '@/features/stock-count/types'
+// Days and instants (Stock-Count 07 §9.2): the day is the local one in São Paulo.
+import type { PeriodPreset } from '@/features/stock-count/types'
 import { TIME_ZONE, WEEKDAY_SHORT } from '@/features/stock-count/constants'
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -28,7 +28,7 @@ export function formatDay(day: string, now: Date): string {
   return day === localToday(now) ? 'Hoje' : weekdayDay(day)
 }
 
-/** "Ter 24/11", never "Hoje": the next dates of a routine (§9.2). */
+/** "Ter 24/11", never "Hoje". */
 export function weekdayDay(day: string): string {
   const [, month, date] = day.split('-')
   return `${WEEKDAY_SHORT[calendar(day).getUTCDay()]} ${date}/${month}`
@@ -39,9 +39,6 @@ export function formatDate(instant: string): string {
   const [year, month, day] = localDay(new Date(instant)).split('-')
   return `${day}/${month}/${year}`
 }
-
-/** "08:30:00" → "08:30". */
-export const formatTime = (time: string): string => time.slice(0, 5)
 
 /** The period filter of the executions as days, today included (§9.3); the week starts on Monday. */
 export function periodDays(period: PeriodPreset | null, now: Date): { dateFrom: string | null; dateTo: string | null } {
@@ -57,11 +54,4 @@ export function periodDays(period: PeriodPreset | null, now: Date): { dateFrom: 
     case 'last-30':
       return { dateFrom: addDays(today, -29), dateTo: today }
   }
-}
-
-/** The period of the history of a routine as days (Stock-Count 09 §8): today included. */
-export function historyDays(period: HistoryPeriod, now: Date): { dateFrom: string | null; dateTo: string | null } {
-  if (period === 'all') return { dateFrom: null, dateTo: null }
-  const today = localToday(now)
-  return { dateFrom: addDays(today, period === 'last-30' ? -29 : -89), dateTo: today }
 }

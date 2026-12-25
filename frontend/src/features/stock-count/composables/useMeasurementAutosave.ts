@@ -19,7 +19,7 @@ export function rowsOf(item: ExecutionItem): MeasurementRowValues[] {
 export interface AutosaveOptions {
   /** The answer of the server (or the item read again): the screen puts it in the cache. */
   onSaved: (item: ExecutionItem) => void
-  /** NOT_RESPONSIBLE or EXECUTION_STATUS_INVALID: the screen reads the execution again. */
+  /** NOT_RESPONSIBLE, CARD_NOT_YOURS or EXECUTION_STATUS_INVALID: the screen reads the execution again. */
   onExecutionChanged: () => void
   tracker?: SaveTracker | null
 }
@@ -149,6 +149,8 @@ export function useMeasurementAutosave(executionId: Ref<string>, item: Ref<Execu
           return setState('idle')
         }
         case 'NOT_RESPONSIBLE':
+        // The card belongs to someone else (Stock-Count 50 §4.1, 56 §8.8): the same way out, with the server text
+        case 'CARD_NOT_YOURS':
         case 'EXECUTION_STATUS_INVALID':
           message.value = apiError.message
           setState('error')

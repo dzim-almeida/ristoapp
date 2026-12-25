@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from src.modules.stock_count.database.model import StockCountEvent, StockCountRound
-from tests.modules.stock_count.conftest import STOCK_COUNT_URL, counted, save_parts, start_count, unit
+from tests.modules.stock_count.conftest import counted, save_parts, start_count, STOCK_COUNT_URL, submit_count, unit
 
 
 EXECUTIONS_URL = f"{STOCK_COUNT_URL}/executions"
@@ -75,5 +75,5 @@ async def moved(client, as_admin, pantry, add_movement):
     for row, quantity in zip(items, ("9.5", "5"), strict=True):
         await save_parts(client, as_admin, execution, row, unit(quantity, "kg"))
     await add_movement(pantry["meat"], movement_type="stock_adjustment", reason="Perda", quantity="-500", input_unit="g")
-    await client.post(f"{EXECUTIONS_URL}/{execution['id']}/submit", headers=as_admin)
+    await submit_count(client, as_admin, execution)
     return {"execution": execution, "items": items}

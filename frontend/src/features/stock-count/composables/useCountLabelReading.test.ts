@@ -60,6 +60,15 @@ describe('useCountLabelReading', () => {
     expect(reading.rows.value).toEqual([])
   })
 
+  it('shows a label of an item of another card as a refused row (CARD_NOT_YOURS)', async () => {
+    // Stock-Count 56 · case 32
+    vi.spyOn(stockCountService, 'readCountLabel').mockRejectedValue(new ApiError(403, 'CARD_NOT_YOURS', 'x'))
+    const reading = useCountLabelReading(ID)
+    await reading.read({ code: 'L-0231-1' })
+    expect(reading.rows.value).toHaveLength(1)
+    expect(reading.rows.value[0]).toMatchObject({ status: 'refused', message: 'Este insumo é do cartão de outra pessoa. Só o responsável do cartão lê as etiquetas dele.' })
+  })
+
   it('asks the weight of a pot and reads it again with the weight; "Não ler" drops it', async () => {
     // Stock-Count 19 · case 06
     const read = vi

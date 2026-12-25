@@ -10,7 +10,7 @@ import ModalityCards from './ModalityCards.vue'
 const SELF = { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza' }
 const mountFields = (locked: boolean) =>
   mount(CountSettingsFields, {
-    props: { responsibles: RESPONSIBLES, locked, self: SELF, responsibleId: CARLA.id, modality: 'open', instructions: '' },
+    props: { responsibles: RESPONSIBLES.filter((person) => person.role !== 'cook'), locked, self: SELF, responsibleId: CARLA.id, modality: 'open', instructions: '' },
   })
 
 describe('CountSettingsFields', () => {
@@ -27,6 +27,8 @@ describe('CountSettingsFields', () => {
     expect(stockist.getComponent(BaseSelect).props('disabled')).toBe(true)
     expect(stockist.getComponent(BaseSelect).props('modelValue')).toBe(SELF.id)
     expect(stockist.getComponent(ModalityCards).props()).toMatchObject({ disabled: true, modelValue: 'blind' })
-    expect(stockist.text()).toContain('Só o admin escolhe. O estoquista cria a contagem para si.')
+    // Stock-Count 55 · §8.6
+    expect(admin.get('[data-part="responsible-help"]').text()).toBe('Inicia a contagem e fica com os cartões sem outra escolha. O cozinheiro só pode ser responsável de cartão.')
+    expect(stockist.get('[data-part="responsible-help"]').text()).toBe('O estoquista cria a contagem para si.')
   })
 })

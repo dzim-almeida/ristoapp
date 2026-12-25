@@ -37,6 +37,15 @@ afterEach(() => {
   mock.reset()
 })
 
+describe('recipesService.searchItems', () => {
+  it('reads an item without a category, optional since Inventory 47', async () => {
+    const item = { id: CATEGORY_ID, name: 'Picanha', category: null, unit: 'kg', kind: 'raw', correction_factor: '1.00', stock_level: 'ideal', is_active: true }
+    mock.onGet('/inventory/items').reply(200, { success: true, data: [item], meta: meta(1) })
+
+    expect(await recipesService.searchItems('pic')).toEqual([item])
+  })
+})
+
 describe('recipesService category groups (Tech-spec 21 §6.1)', () => {
   it('sends the group of the tab to the list and to the options', async () => {
     mock.onGet('/recipes/categories').reply(200, { success: true, data: [], meta: meta(0) })

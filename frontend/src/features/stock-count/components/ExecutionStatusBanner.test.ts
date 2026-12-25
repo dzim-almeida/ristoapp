@@ -17,4 +17,19 @@ describe('ExecutionStatusBanner', () => {
     })
     expect(completed.text()).toBe('Contagem concluída. As medições não podem mais ser alteradas.')
   })
+
+  it('says the count was finalized, and warns only a stockist with no card (Stock-Count 56 · cases 26 and 27)', () => {
+    const SELF = executionInProgress().responsible
+    const finalized = mount(ExecutionStatusBanner, { props: { execution: executionInProgress({ status: 'awaiting_validation' }), isResponsible: false, isAdmin: true } })
+    expect(finalized.text()).toBe('Contagem finalizada. Aguardando a conferência e a validação do administrador. As medições não podem mais ser alteradas.')
+
+    const noCard = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: false, isAdmin: false, userId: 'someone-else' } })
+    expect(noCard.text()).toContain('Nenhum cartão desta contagem está com você.')
+    const withCard = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: true, isAdmin: false, userId: SELF.id } })
+    expect(withCard.find('[data-part="status-banner"]').exists()).toBe(false)
+    const admin = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: false, isAdmin: true, userId: 'someone-else' } })
+    expect(admin.find('[data-part="status-banner"]').exists()).toBe(false)
+    const measuring = mount(ExecutionStatusBanner, { props: { execution: executionInProgress(), isResponsible: false, isAdmin: false, userId: 'someone-else', measure: true } })
+    expect(measuring.find('[data-part="status-banner"]').exists()).toBe(false)
+  })
 })

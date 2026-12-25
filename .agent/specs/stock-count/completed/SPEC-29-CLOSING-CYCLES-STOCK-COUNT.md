@@ -21,7 +21,11 @@
 
 > **Revisão 4 (2026-12-23) — Troca de unidade ([Stock-Count 44](./SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md)):** o insumo antigo e o novo contam como um só no ciclo, com o nome e a unidade do mais novo. As linhas `unit_change` não entram em nenhuma parte do CMV.
 
+> **Revisão (2026-12-21) — remodelagem da contagem:** a [Stock-Count 49](./SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) exige `name` no corpo de `POST /executions/{id}/late-counts`.
+
 > **Revisão 3 (2026-12-13) — grupos que contam no CMV ([Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** a cobertura e os itens do fechamento passam a seguir os insumos dos grupos que contam no CMV (`covers_cmv*`, `record_closing(required=...)`); `covers_all*` foram renomeadas.
+
+> **Revisão (2026-12-21) — Stock-Count 51:** o corte do fechamento é a primeira finalização pelo admin (204), e não o primeiro envio; a conta do livro (diferença a partir do marco do item, datada no corte) não muda. Ver [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md).
 
 ---
 

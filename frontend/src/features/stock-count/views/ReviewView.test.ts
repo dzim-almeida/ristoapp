@@ -6,7 +6,7 @@ import { ApiError } from '@/shared/api/errors'
 import { BaseSelect } from '@/shared/components'
 
 import { EXECUTION_ROUTE_NAME, OVERVIEW_ROUTE_NAME, RESULT_ROUTE_NAME } from '../constants'
-import { ASSIGNED_EVENT, executionInProgress, page, PENDINGS, RESULT_ITEMS, RESULT_SUMMARY } from '../test-support/fixtures'
+import { ASSIGNED_EVENT, executionInProgress, executionWithCards, executionWithoutCards, page, PENDINGS, RESULT_ITEMS, RESULT_SUMMARY } from '../test-support/fixtures'
 import { stockCountService } from '../service'
 import {
   SENT,
@@ -25,7 +25,7 @@ describe('ReviewView', () => {
     // Stock-Count 11 · case 28
     await mountView()
 
-    expect(wrapper!.get('h1').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('h1').text()).toBe('Câmara fria — sexta')
     expect(wrapper!.get('[data-part="code"]').text()).toBe('CT-0031')
     expect(wrapper!.text()).toContain('Aguardando validação')
     expect(wrapper!.get('[data-part="responsible"]').text()).toBe('Marcos Silva')
@@ -44,9 +44,9 @@ describe('ReviewView', () => {
     expect(wrapper!.get('[data-part="cut"]').text()).toBe('Ter 24/11 · 11:10')
     expect(wrapper!.get('[data-part="completeness"]').text()).toBe('Completa')
     expect(wrapper!.get('[data-part="composition"]').text()).toBe('14 insumos · 2 etiquetas')
-    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Bebidas e Bar')
+    expect(wrapper!.get('[data-part="origin"]').text()).toBe('Contagem avulsa')
     expect(wrapper!.get('[data-part="pendings-banner"]').text()).toContain('3 pendências')
-    expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('5 avisos')
+    expect(wrapper!.get('[data-part="warnings-banner"]').text()).toContain('4 avisos')
     // Stock-Count 32 §10.2: the foot counts the labels not found of the pendings (F01n-3); PENDINGS has none
     expect(wrapper!.get('[data-part="labels-missing"]').text()).toContain('0 etiquetas não encontradas')
     expect(wrapper!.get('[data-part="without-difference"]').text()).toContain('11 de 14 insumos sem diferença')
@@ -55,8 +55,8 @@ describe('ReviewView', () => {
     expect(alerts[0]).toBe('Recontagem pendente')
     expect(alerts[1]).toBe('Sobra acima da tolerância')
     expect(alerts[4]).toBe('Etiqueta usada achadaSem custo')
-    // The purchase received before the cut entered the expected (aviso purchase_after_marker)
-    expect(wrapper!.findAll('[data-part="expected"]')[1]!.text()).toBe('35 + entrada 10 un')
+    // The purchase received after the marker and before the cut (aviso purchase_after_marker)
+    expect(wrapper!.findAll('[data-part="expected"]')[1]!.text()).toBe('45 + entrada 10 un')
 
     expect(wrapper!.text()).not.toMatch(/movimentad/i)
     expect(wrapper!.find('[data-part="moved-notice"]').exists()).toBe(false)
@@ -85,6 +85,7 @@ describe('ReviewView', () => {
     vi.mocked(stockCountService.getResult).mockRejectedValueOnce(new ApiError(409, 'RESULT_NOT_AVAILABLE', 'x'))
     await mountView()
     expect(wrapper!.text()).toContain('Resultado ainda não disponível')
+    expect(wrapper!.text()).toContain('O resultado só aparece depois que a contagem é finalizada.')
     expect(button('Voltar ao progresso')).toBeDefined()
     wrapper!.unmount()
 
@@ -113,6 +114,50 @@ describe('ReviewView', () => {
     expect(wrapper!.text()).toContain('Contagem não encontrada')
   })
 
+  it('shows the cards above the table and filters by the one clicked (Stock-Count 58 · case 19)', async () => {
+    const counted = executionWithCards()
+    await mountView(counted)
+    const [dry, drinks] = counted.groups
+
+    expect(wrapper!.get('[data-part="cards-summary"] h2').text()).toBe('Cartões')
+    const rows = wrapper!.findAll('[data-part="summary-card"]')
+    expect(rows).toHaveLength(3)
+    expect(rows[1]!.text()).toContain('Responsável: Davi Santos')
+    // The admin sent it in the place of the responsible
+    expect(rows[1]!.text()).toContain('Enviado por Carla Lima às 09:15')
+    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por cartão')).toBe(true)
+
+    await rows[1]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ grupo: drinks!.id })
+    expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toMatchObject({ groupId: drinks!.id, page: 1 })
+    expect(wrapper!.findAll('[data-part="summary-card"]')[1]!.attributes('aria-pressed')).toBe('true')
+    expect(wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.props('modelValue')).toBe(drinks!.id)
+
+    // The select and the block share the filter
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', dry!.id)
+    await flushPromises()
+    expect(wrapper!.findAll('[data-part="summary-card"]')[0]!.attributes('aria-pressed')).toBe('true')
+    await wrapper!.findAll('[data-part="summary-card"]')[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('keeps the old count without cards as it was: no block, the filter by group (Stock-Count 58 · decision 201)', async () => {
+    await mountView(executionWithoutCards())
+    expect(wrapper!.find('[data-part="cards-summary"]').exists()).toBe(false)
+    expect(wrapper!.findAllComponents(BaseSelect).some((select) => select.props('label') === 'Filtrar por grupo')).toBe(true)
+  })
+
+  it('names the finalization as the cut and the responsible of the count in the header (Stock-Count 58 · cases 16 and 17)', async () => {
+    vi.mocked(stockCountService.getPendings).mockResolvedValue(PENDINGS)
+    await mountView(executionWithCards())
+    const text = wrapper!.get('[data-part="review-cards"]').text()
+    expect(text).toContain('Responsável da contagem')
+    expect(text).toContain('finalização')
+    expect(text).not.toContain('primeiro envio')
+  })
+
   it('writes the filters in the URL and asks the API on page 1', async () => {
     // Stock-Count 11 · case 34
     await mountView(SENT, 'admin', '?pagina=2')
@@ -121,7 +166,7 @@ describe('ReviewView', () => {
     expect(router.currentRoute.value.query).toEqual({ divergencia: 'faltas' })
     expect(vi.mocked(stockCountService.getResult).mock.lastCall![1]).toEqual({ search: '', groupId: null, divergence: 'shortage', page: 1 })
 
-    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por grupo')!.vm.$emit('update:modelValue', SENT.groups[1]!.id)
+    wrapper!.findAllComponents(BaseSelect).find((select) => select.props('label') === 'Filtrar por cartão')!.vm.$emit('update:modelValue', SENT.groups[1]!.id)
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ divergencia: 'faltas', grupo: SENT.groups[1]!.id })
   })
