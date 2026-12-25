@@ -101,6 +101,7 @@ function historyPage(count: number, total = count) {
 
 let wrapper: VueWrapper | undefined
 let router: Router
+let client: QueryClient
 
 async function mountView(role: Role = 'admin', itemId = ITEM.id) {
   useAuthStore().setSession({
@@ -118,18 +119,20 @@ async function mountView(role: Role = 'admin', itemId = ITEM.id) {
       { path: '/estoque/grupos', name: 'estoque-grupos', component: { render: () => null } },
       { path: '/estoque/grupos/:groupId', name: 'estoque-grupo', component: { render: () => null } },
       { path: '/estoque/insumos/:itemId', name: 'estoque-insumo', component: { render: () => null } },
-      { path: '/estoque/insumos/:itemId/unidade-base', name: 'estoque-insumo-unidade-base', component: { render: () => null } },
+      { path: '/estoque/insumos/:itemId/trocar-unidade', name: 'estoque-insumo-trocar-unidade', component: { render: () => null } },
       { path: '/acesso-negado', name: 'forbidden', component: { render: () => null } },
       { path: '/fichas-tecnicas/:recipeId', name: 'ficha-tecnica', component: { render: () => null } },
       { path: '/producao/:orderId', name: 'producao-ordem', component: { render: () => null } },
     ],
   })
   await router.push(`/estoque/insumos/${itemId}`)
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   wrapper = mount(
-    { render: () => h(BaseTooltipProvider, () => h(ItemDetailView, { itemId })) },
+    // The id of the route, as in the app: the page stays when only the id changes
+    { render: () => h(BaseTooltipProvider, () => h(ItemDetailView, { itemId: String(router.currentRoute.value.params.itemId ?? itemId) })) },
     {
       attachTo: document.body,
-      global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }]] },
+      global: { plugins: [router, [VueQueryPlugin, { queryClient: client }]] },
     },
   )
   await flushPromises()
@@ -201,7 +204,7 @@ describe('ItemDetailView', () => {
     expect(wrapper!.get('[data-part="item-summary"]').text()).not.toContain('Nível')
     expect(wrapper!.get('header').text()).toContain('Ideal')
     expect(wrapper!.get('input[name="name"]').attributes()).not.toHaveProperty('readonly')
-    expect(await openMenu()).toEqual(['Inativar insumo', 'Trocar unidade base', 'Excluir insumo'])
+    expect(await openMenu()).toEqual(['Ajustar custo médio', 'Inativar insumo', 'Trocar unidade de medida', 'Excluir insumo'])
   })
 
   it('explains why an item with movements can only be deactivated', async () => {
@@ -209,7 +212,7 @@ describe('ItemDetailView', () => {
     vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_newly_created: false })
     await mountView('admin')
 
-    expect(await openMenu()).toEqual(['Inativar insumo'])
+    expect(await openMenu()).toEqual(['Ajustar custo médio', 'Inativar insumo', 'Trocar unidade de medida'])
     expect(text()).toContain(MOVEMENTS_ONLY_DEACTIVATE)
   })
 
@@ -565,6 +568,119 @@ describe('ItemDetailView', () => {
     expect(wrapper!.text()).toContain('Milho em conserva foi reativado.')
   })
 
+  it('offers the change of unit to the admin, in an active raw item, with or without movements', async () => {
+    // Inventory 64 · case 16
+    const cases: [Role, Partial<Item>, boolean][] = [
+      ['admin', { is_newly_created: false }, true],
+      ['admin', { is_active: false }, false],
+      ['stockist', { is_newly_created: false }, false],
+    ]
+    for (const [role, change, offered] of cases) {
+      vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, ...change })
+      await mountView(role)
+      const menu = await openMenu()
+      expect(menu.includes('Trocar unidade de medida')).toBe(offered)
+      expect(text().includes('Para mudar de grandeza')).toBe(offered)
+      wrapper!.unmount()
+      document.body.innerHTML = ''
+    }
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, kind: 'semi_prepared' })
+    await mountView('admin')
+    expect(button('Ações')).toBeUndefined()
+  })
+
+  it('only reads an item that was replaced, and leads to the new one', async () => {
+    // Inventory 64 · case 15
+    const replacedBy = { id: '77777777-7777-4777-8777-777777777777', name: 'Milho novo', unit: 'un' as const }
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_active: false, is_newly_created: false, replaced_by: replacedBy })
+    await mountView('admin')
+
+    const notice = wrapper!.get('[data-part="replaced-by"]')
+    expect(notice.text()).toContain('Este insumo foi substituído por Milho novo (un) e fica só para consulta.')
+    expect(wrapper!.get('input[name="name"]').attributes()).toHaveProperty('readonly')
+    for (const label of ['Ações', 'Salvar alterações', 'Adicionar fardo', 'Vincular fornecedor']) expect(button(label)).toBeUndefined()
+    expect(wrapper!.findAll('[data-part="history-entry"]')).toHaveLength(1)
+
+    await button('Abrir Milho novo')!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.params.itemId).toBe(replacedBy.id)
+  })
+
+  it('starts the form again when the item shown was replaced meanwhile', async () => {
+    // Inventory 64 · found in the browser: the older name stayed in the field, "already used" by the new item
+    await mountView('admin')
+    const older = { ...ITEM, name: 'Milho (antigo, kg)', is_active: false, replaced_by: { id: LATA.id, name: ITEM.name, unit: 'un' as const } }
+    vi.mocked(inventoryService.getItem).mockResolvedValue(older)
+    await client.invalidateQueries()
+    await flushPromises()
+    expect(wrapper!.get<HTMLInputElement>('input[name="name"]').element.value).toBe('Milho (antigo, kg)')
+  })
+
+  it('leaves the notice behind when the link opens the other item', async () => {
+    // Inventory 64 · found in the browser
+    history.replaceState({ inventoryNotice: 'Unidade de Milho trocada para un.' }, '')
+    const other = { id: '88888888-8888-4888-8888-888888888888', name: 'Milho (kg)', unit: 'kg' as const }
+    vi.mocked(inventoryService.getItem).mockImplementation(async (id) => (id === other.id ? { ...ITEM, ...other } : { ...ITEM, replaces: other }))
+    await mountView('admin')
+    expect(text()).toContain('Unidade de Milho trocada para un.')
+    await wrapper!.get('[data-part="replaces"] a').trigger('click')
+    await flushPromises()
+    expect(wrapper!.get('h1').text()).toBe('Milho (kg)')
+    expect(text()).not.toContain('Unidade de Milho trocada para un.')
+  })
+
+  it('asks for the packages again on the new item, until there is one', async () => {
+    // Inventory 64 · case 15
+    const replaces = { id: '88888888-8888-4888-8888-888888888888', name: 'Milho (kg)', unit: 'kg' as const }
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, packages: [], replaces, previous_packages: ['Caixa', 'Lata'] })
+    await mountView('stockist')
+
+    expect(wrapper!.get('[data-part="replaces"]').text()).toBe('Substituiu Milho (kg)')
+    expect(wrapper!.get('[data-part="lost-packages"]').text()).toContain('Os fardos não passaram para a unidade nova: Caixa e Lata.')
+    await button('Cadastrar fardo')!.trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, replaces, previous_packages: [] })
+    await mountView('admin')
+    expect(wrapper!.find('[data-part="lost-packages"]').exists()).toBe(false)
+  })
+
+  it('Inventory 61 case 7: adjusting the cost is offered for an active item only', async () => {
+    await mountView('stockist')
+    expect(await openMenu()).toContain('Ajustar custo médio')
+    wrapper!.unmount()
+    document.body.innerHTML = ''
+
+    vi.mocked(inventoryService.getItem).mockResolvedValue({ ...ITEM, is_active: false })
+    await mountView('admin')
+    expect(await openMenu()).not.toContain('Ajustar custo médio')
+  })
+
+  it('Inventory 61 case 8: an adjustment shows the notice and the new cost', async () => {
+    const adjust = vi
+      .spyOn(inventoryService, 'adjustCost')
+      .mockResolvedValue({ ...ITEM, average_cost: '9.0000', stock_value: '108.00', is_newly_created: false })
+    await mountView('admin')
+
+    await chooseMenu('Ajustar custo médio')
+    await typeDecimal('unit_cost', '9')
+    const reason = document.querySelector<HTMLTextAreaElement>('textarea[name="reason"]')!
+    reason.value = 'Erro na nota de compra'
+    reason.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    expect(document.querySelector('[data-part="preview"]')?.textContent).toContain('R$ 129,00 → R$ 108,00')
+    bodyButton('Ajustar custo').click()
+    await flushPromises()
+
+    expect(adjust).toHaveBeenCalledWith(ITEM.id, { unit_cost: '9.0000', unit: 'kg', reason: 'Erro na nota de compra' })
+    expect(wrapper!.text()).toContain('Custo médio ajustado para R$ 9,00 / kg.')
+    expect(wrapper!.get('[data-part="item-summary"]').text()).toContain('R$ 108,00')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
   it('deletes after confirming and goes back to the overview with the notice', async () => {
     // case 33
     const remove = vi.spyOn(inventoryService, 'deleteItem').mockResolvedValue()
@@ -596,7 +712,7 @@ describe('ItemDetailView', () => {
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo já tem movimentações.')
     bodyButton('Cancelar').click()
     await flushPromises()
-    expect(await openMenu()).toEqual(['Inativar insumo'])
+    expect(await openMenu()).toEqual(['Ajustar custo médio', 'Inativar insumo', 'Trocar unidade de medida'])
     expect(text()).toContain(MOVEMENTS_ONLY_DEACTIVATE)
   })
 
@@ -772,7 +888,11 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
   it('shows the API message and offers to deactivate', async () => {
     // case 19
     vi.spyOn(inventoryService, 'deleteItem').mockRejectedValue(
-      apiError(409, 'ITEM_IN_USE', 'Este insumo é usado em fichas técnicas. Ele só pode ser inativado.'),
+      apiError(
+        409,
+        'ITEM_IN_USE',
+        'Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído. Inative-o, se não usa mais.',
+      ),
     )
     const status = vi.spyOn(inventoryService, 'setItemStatus').mockResolvedValue({ ...ITEM, is_active: false })
     await mountView('admin')
@@ -781,7 +901,7 @@ describe('ItemDetailView delete of an item in use (Inventory 13)', () => {
     bodyButton('Excluir').click()
     await flushPromises()
 
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo é usado em fichas técnicas.')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Este insumo está em uso em fichas, compras')
     bodyButton('Inativar').click()
     await flushPromises()
     expect(status).toHaveBeenCalledWith(ITEM.id, false)

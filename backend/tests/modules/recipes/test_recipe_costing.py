@@ -169,7 +169,8 @@ async def test_the_number_of_queries_does_not_grow_with_the_tree(db_session, ctx
     """Tech-spec 02 · case 23."""
     flour = await make_item(name="Farinha")
     await add_balance(flour, 10000, D("0.005"))
-    single = await make_recipe("Pão", lines=[(flour, 500)])
+    # With an item that was never bought, as the tree has: only then the lineage is read (Inventory 62)
+    single = await make_recipe("Pão", lines=[(flour, 500), (await make_item(name="Fermento"), 10)])
     chain = []
     previous = None
     for level in range(4):

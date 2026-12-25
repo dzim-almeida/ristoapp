@@ -1,6 +1,6 @@
 ---
 name: design
-description: Implementa telas e componentes do RistoApp com máxima fidelidade ao Figma, lendo o frame pelo Figma MCP (medidas, textos e auto-layout exatos) e usando os SVGs de .agent/docs/{module}/figma como snapshot e plano B. Mapeia tudo para os tokens do style.css e os componentes Base*, e termina com verificação visual lado a lado no navegador. Use em qualquer tarefa com tela ou componente visual.
+description: Implementa telas e componentes do RistoApp com máxima fidelidade ao Figma, lendo o frame pelo Figma MCP (medidas, textos e auto-layout exatos) com um SVG exportado do frame como plano B. Mapeia tudo para os tokens do style.css e os componentes Base*, e termina com verificação visual lado a lado no navegador. Use em qualquer tarefa com tela ou componente visual.
 ---
 
 # Skill `design` — fidelidade ao Figma
@@ -11,7 +11,7 @@ description: Implementa telas e componentes do RistoApp com máxima fidelidade a
 
 1. **Spec ativa** (ex.: Spec 10 login, 11 cadastro): textos, comportamento, estados, responsividade.
 2. **Frame no Figma, lido pelo Figma MCP**: aparência (layout, espaçamentos, cores, tipografia, raios, sombras) com os valores exatos do arquivo.
-3. **`@/docs/{module}/figma/*.svg`**: snapshot versionado do mesmo frame. Serve para a comparação visual e como **plano B** quando o MCP não está disponível (§1.4).
+3. **SVG exportado do mesmo frame**, só como **plano B** quando o MCP não está disponível (§1.4). O repositório não guarda mais SVGs em `docs/`: peça a exportação ao usuário.
 4. **Spec UI-01** (`@/specs/components/`): tokens de design (§7), convenções dos componentes (§8), **divergências já conhecidas do Figma** (§9) e especificação de cada `Base*` (§10).
 5. `frontend/src/shared/assets/style.css`: tokens já implementados.
 
@@ -58,11 +58,13 @@ Olhe o screenshot devolvido pelo `get_design_context` (ou peça um com `get_scre
 
 ### 1.4. Plano B: extrair do SVG
 
+Peça ao usuário o SVG exportado do frame e guarde-o fora do repositório (scratchpad). As exportações antigas, removidas de `docs/{module}/figma/` em 2026-12-21, estão no histórico do git (`git log --diff-filter=D --name-only -- '.agent/docs/*.svg'`) e podem estar desatualizadas.
+
 Use só quando o MCP não estiver disponível (sem autenticação, sem link, limite de uso), e diga isso no relatório. No SVG, os textos estão **convertidos em curvas** (não há `<text>`). Portanto:
 - **Conteúdo textual** vem da spec, nunca "lido" do desenho. Se a spec não tiver o texto, pergunte.
 - **Tamanho de fonte**: estime pela altura das letras no screenshot e confirme com a escala tipográfica da UI-01. A estimativa erra em 1–2 px. Marque os valores estimados como "estimado" no inventário.
 
-Abra o SVG no navegador (`file:///C:/dev/ristoapp/.agent/docs/<module>/figma/<arquivo>.svg`) e extraia do XML:
+Abra o SVG no navegador (`file:///<pasta>/<arquivo>.svg`) e extraia do XML:
 ```bash
 # Cores usadas (preenchimento e contorno)
 grep -oE '(fill|stroke|stop-color)="#[0-9A-Fa-f]{3,8}"' "<arquivo>.svg" | sort | uniq -c | sort -rn
@@ -134,7 +136,7 @@ Se a spec traz medidas (ex.: uma tabela "Medidas extraídas do Figma") e elas di
 
 - Divergência **intencional** (acessibilidade, token mais próximo, limitação técnica) → registre na UI-01 §9 (ou na spec da tela) e cite no relatório.
 - Suspeita de erro no Figma → **não "melhore" o design por conta própria.** Pergunte.
-- SVG de `@/docs/{module}/figma/` diferente do frame atual no Figma → o design mudou depois da exportação. Avise o usuário (o time atualiza o SVG, o agente não edita `figma/`) e siga o Figma.
+- SVG do plano B diferente do frame atual no Figma → o design mudou depois da exportação. Avise o usuário e siga o Figma.
 
 ## 5. Relatório final
 

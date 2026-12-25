@@ -8,6 +8,8 @@
 | Bloqueia     | [Purchasing 03](./SPEC-03-RECOMMENDATIONS-PURCHASING.md), [04](./SPEC-04-RECEIPTS-PURCHASING.md); frontend da Onda 2 |
 | Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 2, 3, 10, 11, 12, 13, 18 e 20 (parcial); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) P-01, P-03 a P-06, T-01 a T-03, §10, §12, Q-04, Q-06 |
 
+> **Revisão 5 (2026-12-23) — Troca de unidade ([Purchasing 20](./SPEC-20-ITEM-REPLACEMENT-PURCHASING.md)):** a primeira instrução das escritas é a trava de vínculos (`hold_item_references`, [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2), antes de qualquer outra trava.
+
 > **Q3′ A (2026-12-18):** rascunho **sem prazo**: fica até "Feito" ou **descarte** (`DELETE`, apaga). Saem expiração, `PURCHASE_EXPIRED`, `expires_at` e o status `expired` da Onda 2. Rascunho não se cancela. Decisão 13 do acordo **(corrigido)**.
 >
 > **Revisão 1 (2026-12-18) — Compra e Pedido:** "pedido" (`PD-NNNN`) vira **compra** (`CP-NNNN`; rota `/purchases`, schemas `Purchase*`, erros `PURCHASE_*`). **Pedido é o grupo de um fornecedor dentro da compra**, **derivado** das linhas (sem tabela nem código); o detalhe devolve `orders[]` (§6.7a), status calculado. `orders[].supplier` traz o vendedor principal (leitura da Inventory 55 Revisão 1); `SupplierRefOut` das linhas não muda. "Cancelar compra" vale para a compra inteira; "Concluir compra" é da [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md). Textos de tela: "Feita", "Concluída", "Cancelada"; enum segue `draft`, `placed`, `completed`, `cancelled`.

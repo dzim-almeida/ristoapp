@@ -197,17 +197,12 @@ async def count_item_links(session: AsyncSession, *, company_id: uuid.UUID, item
     return await session.scalar(stmt) or 0
 
 
-async def priced_links_of_item(
-    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
-) -> list[SupplierItem]:
-    """Links of an item that have a price, locked FOR NO KEY UPDATE (the caller locked the item)."""
+async def links_of_item(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> list[SupplierItem]:
+    """Every link of an item, inactive suppliers included (Inventory 62). The caller locked the item."""
     stmt = (
         select(SupplierItem)
-        .where(
-            SupplierItem.company_id == company_id, SupplierItem.item_id == item_id, SupplierItem.price.is_not(None)
-        )
+        .where(SupplierItem.company_id == company_id, SupplierItem.item_id == item_id)
         .order_by(SupplierItem.supplier_id)
-        .with_for_update(of=SupplierItem, key_share=True)
         .execution_options(populate_existing=True)
     )
     return list(await session.scalars(stmt))

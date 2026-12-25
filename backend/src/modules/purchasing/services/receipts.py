@@ -21,6 +21,7 @@ from src.modules.inventory.public import (
     StockOrigin,
     StockReference,
     get_item_packages,
+    hold_item_references,
     lock_stock_items,
     post_purchase_entry,
     reverse_purchase_entry,
@@ -189,6 +190,7 @@ def _is_active_receipt_collision(error: IntegrityError) -> bool:
 async def receive_delivery(
     session: AsyncSession, ctx: SecurityContext, purchase_id: uuid.UUID, payload: ReceiveDeliveryRequest
 ) -> PurchaseOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     purchase = await _lock_purchase(session, ctx, purchase_id)
     lines = await repository.get_purchase_items(session, company_id=ctx.company_id, purchase_id=purchase.id)
     pending = [line for line in lines if line.status == _PENDING and line.supplier_id == payload.supplier_id]
@@ -278,6 +280,7 @@ async def cancel_receipt(
     session: AsyncSession, ctx: SecurityContext, purchase_id: uuid.UUID, purchase_item_id: uuid.UUID, payload: CancelReceiptRequest
 ) -> PurchaseOut:
     await _check_password(session, ctx, purchase_id, payload.password)
+    await hold_item_references(session, ctx)  # after the password: Argon2 must not hold a change of unit
     purchase = await _lock_purchase(session, ctx, purchase_id, allow_completed=True)
     line, receipt = await _received_line(session, ctx, purchase, purchase_item_id)
     now = datetime.now(UTC)
@@ -304,6 +307,7 @@ async def correct_receipt(
     """Decision 17: the Entrada of the correction first, then the reversal of the old one (§6.3): the
     reversal asks for balance, and a correction often comes after the count took part of what came in."""
     await _check_password(session, ctx, purchase_id, payload.password)
+    await hold_item_references(session, ctx)
     purchase = await _lock_purchase(session, ctx, purchase_id, allow_completed=True)
     line, old = await _received_line(session, ctx, purchase, purchase_item_id)
     now = datetime.now(UTC)
@@ -340,6 +344,7 @@ async def close_purchase(
 ) -> PurchaseOut:
     """"Concluir compra": every pending line, of every Pedido, is cancelled with the reason; what was
     received stays. No Entrada, no reversal, no password (§6.3a)."""
+    await hold_item_references(session, ctx)
     purchase = await _lock_purchase(session, ctx, purchase_id)
     lines = await repository.get_purchase_items(session, company_id=ctx.company_id, purchase_id=purchase.id)
     now = datetime.now(UTC)

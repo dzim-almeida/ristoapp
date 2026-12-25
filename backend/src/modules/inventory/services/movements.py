@@ -15,7 +15,6 @@ from src.modules.inventory.constants import (
     DISPLAY_COST_PLACES,
     EXPIRED_LOSS_REASON,
     MONEY_PLACES,
-    MOVEMENT_CODE_LENGTH,
     QUANTITY_PLACES,
     REVERSIBLE_TYPES,
 )
@@ -42,29 +41,27 @@ from src.modules.inventory.schemas.movements import (
     MovementsSummaryOut,
     MovementsSummaryQuery,
     PurchaseRequest,
+    ReversalPreviewOut,
     ReversalRequest,
     StockAdjustmentRequest,
 )
 from src.modules.inventory.services import ledger, lots, supplier_bridge
+from src.modules.inventory.services.compensation import CostState, stage_compensation
 from src.modules.inventory.services.categories import constraint_name
 from src.modules.inventory.services.contract import InventoryContractError, StockReference
-from src.modules.inventory.services.items import lock_item
+from src.modules.inventory.services.items import lock_item, refuse_replaced
+from src.modules.inventory.services.ledger import movement_code
 from src.modules.inventory.units import factor_to_base, is_compatible, is_exact_in_base, to_base, to_display, unit_label
 from src.modules.inventory.valuation import (
     entry_total,
     moving_average_after,
     replay_average,
     round_half_up,
+    stock_value,
     unit_cost,
 )
 
 logger = logging.getLogger(__name__)
-
-
-def movement_code(movement_id: uuid.UUID) -> str:
-    """"MV-" + the first 8 hex chars of the id, upper case (decision 29). Depends on random
-    ids (uuid4): with uuid7 the first chars are the clock and would repeat (Transactions 02 D7)."""
-    return "MV-" + movement_id.hex[:MOVEMENT_CODE_LENGTH].upper()
 
 
 def _ref(movement_id: uuid.UUID | None) -> MovementRefOut | None:
@@ -223,9 +220,14 @@ async def stage_movement(
 
 
 def _typed_unit_cost(movement: StockMovement) -> Decimal | None:
-    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3."""
+    """R$ per typed unit: the number the user saw ("15 kg × R$ 100,00"), D3. A cost adjustment has no
+    quantity: the new cost per its unit (Inventory 60 §6.5)."""
     if movement.total_value is None:
         return None
+    if movement.movement_type == MovementType.COST_ADJUSTMENT:
+        if movement.unit_cost is None:  # a compensation of an item left without cost (Transactions 25)
+            return None
+        return round_half_up(movement.unit_cost * movement.applied_factor, DISPLAY_COST_PLACES)
     return round_half_up(abs(movement.total_value) / abs(movement.input_quantity), DISPLAY_COST_PLACES)
 
 
@@ -286,6 +288,7 @@ async def build_movement_outs(
                 notes=movement.notes,
                 reversal_of=_ref(movement.reversal_of_id),
                 reversed_by=_ref(reversal_id),
+                compensates=_ref(movement.compensates_id),
                 origin=StockOrigin(movement.origin) if movement.origin else None,
                 reference=(
                     MovementReferenceOut(id=movement.reference_id, code=movement.reference_code)
@@ -298,7 +301,10 @@ async def build_movement_outs(
                     else None
                 ),
                 is_reversible=(
-                    movement.movement_type in REVERSIBLE_TYPES and reversal_id is None and movement.origin is None
+                    movement.movement_type in REVERSIBLE_TYPES
+                    and reversal_id is None
+                    and movement.origin is None
+                    and item.replaced_by_id is None  # locked for good: the reversal is refused (Inventory 62)
                 ),
                 lots=_lot_entries(allocations.get(movement.id, []), lots_by_id, unit),
             )
@@ -377,6 +383,26 @@ async def reverse_movement(
         )
         raise errors.invalid_password()
     item = await lock_item(session, ctx, original.item_id)
+    await _check_reversible(session, ctx, item, original)
+    reversal = await stage_reversal(session, ctx, item, original, reason=payload.reason)
+    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
+    logger.info(
+        "inventory_movement_reversed",
+        extra={
+            "company_id": str(ctx.company_id),
+            "item_id": str(item.id),
+            "movement_id": str(original.id),
+            "reversal_id": str(reversal.id),
+            "actor_id": str(ctx.user_id),
+        },
+    )
+    return await get_movement_out(session, ctx, reversal.id)
+
+
+async def _check_reversible(
+    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, original: StockMovement
+) -> None:
+    """The refusals of a manual reversal that need neither the password nor the balance."""
     if original.origin == StockOrigin.PURCHASING:
         raise errors.purchase_movement_not_reversible()  # only the order reverses it (purchasing decision 5)
     if original.origin == StockOrigin.SALES:
@@ -393,19 +419,38 @@ async def reverse_movement(
         raise errors.movement_already_reversed()
     if not item.is_active:
         raise errors.item_inactive()
-    reversal = await stage_reversal(session, ctx, item, original, reason=payload.reason)
-    await session.commit()  # the transparent password rehash (Auth 16) goes in this commit too
-    logger.info(
-        "inventory_movement_reversed",
-        extra={
-            "company_id": str(ctx.company_id),
-            "item_id": str(item.id),
-            "movement_id": str(original.id),
-            "reversal_id": str(reversal.id),
-            "actor_id": str(ctx.user_id),
-        },
+
+
+async def preview_reversal(session: AsyncSession, ctx: SecurityContext, movement_id: uuid.UUID) -> ReversalPreviewOut:
+    """What the reversal would leave, without writing or locking (Transactions 25 §4.1). The lots of a
+    semi-prepared item are checked only by the reversal itself: its cost is never adjusted by hand."""
+    original = await repository.get_movement(session, company_id=ctx.company_id, movement_id=movement_id)
+    if original is None:
+        raise errors.movement_not_found()
+    item = await repository.get_item(session, company_id=ctx.company_id, item_id=original.item_id)
+    assert item is not None  # RESTRICT: the item of a line exists
+    await refuse_replaced(session, item)
+    await _check_reversible(session, ctx, item, original)
+    latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
+    assert latest is not None
+    unit = Unit(item.unit)
+    balance = latest.balance_after - original.quantity
+    if balance < 0:
+        raise errors.insufficient_stock(to_display(latest.balance_after, unit), unit, field=None)
+    lines = await repository.ledger_for_replay(session, company_id=ctx.company_id, item_id=item.id)
+    average = replay_average(lines, skip=original.id)
+    adjusted_at = await repository.last_cost_adjustment_after(
+        session, company_id=ctx.company_id, item_id=item.id, entry_number=original.entry_number
     )
-    return await get_movement_out(session, ctx, reversal.id)
+    return ReversalPreviewOut(
+        cost_adjusted=adjusted_at is not None,
+        unit=unit,
+        stock_after=to_display(balance, unit),
+        average_cost_after=(
+            round_half_up(average * factor_to_base(unit), DISPLAY_COST_PLACES) if average is not None else None
+        ),
+        stock_value_after=stock_value(balance, average),
+    )
 
 
 async def stage_reversal(
@@ -413,8 +458,9 @@ async def stage_reversal(
 ) -> StockMovement:
     """The reversal line of `original`, with the item locked and the rules of the caller already checked:
     balance, lots, the date of the fact (count decision 148), the unique index race (D4 of Transactions 04)
-    and the supplier price back (Inventory 54, Q2). The reversal keeps the origin and the reference of the
-    original. No commit."""
+    the supplier price back (Inventory 54, Q2) and, when a person adjusted the cost after `original`, the
+    compensation line (Transactions 25). The reversal keeps the origin and the reference of the original.
+    No commit."""
     labels = await lots.loss_labels_to_restore(session, ctx, original)  # LOSS_REVERSAL_NOT_ALLOWED (Inventory 39)
     latest = await repository.latest_line(session, company_id=ctx.company_id, item_id=item.id)
     assert latest is not None  # the original itself is a line of the item
@@ -453,6 +499,15 @@ async def stage_reversal(
             await lots.write_parts(session, ctx, reversal, parts)
             await lots.restore_loss_labels(session, ctx, labels)
             await supplier_bridge.revert_entry_price(session, ctx, original, reversal)  # Q2
+            await stage_compensation(
+                session,
+                ctx,
+                item,
+                original_entry=original.entry_number,
+                reversal=reversal,
+                reversed_value=reversal.total_value or Decimal(0),
+                before=CostState(latest.balance_after, latest.average_cost_after),
+            )
     except IntegrityError as exc:
         # A race lost on the unique index: same answer as without the race (D4)
         if constraint_name(exc) == _REVERSAL_UNIQUE_INDEX:

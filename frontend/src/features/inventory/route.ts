@@ -8,7 +8,7 @@ export const GROUP_DETAIL_ROUTE_NAME = 'estoque-grupo'
 export const ADD_ITEM_ROUTE_NAME = 'estoque-insumo-novo'
 export const IMPORT_ITEMS_ROUTE_NAME = 'estoque-importar-insumos'
 export const ITEM_DETAIL_ROUTE_NAME = 'estoque-insumo'
-export const BASE_UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-unidade-base'
+export const UNIT_CHANGE_ROUTE_NAME = 'estoque-insumo-trocar-unidade'
 
 /** "Ler etiqueta" of the device menu (Operational 10 D4): a page that opens the dialog. */
 export const DEVICE_LABEL_READING_ROUTE_NAME = 'dispositivo-ler-etiqueta'
@@ -41,7 +41,7 @@ const estoqueRoute: RouteRecordRaw = {
     name: 'estoque',
     redirect: { name: INVENTORY_OVERVIEW_ROUTE_NAME },
     // The cook sees Estoque with name, unit and category only (Inventory 41, decision 159): the
-    // screens switch to query mode by role. The base unit change keeps its own roles
+    // screens switch to query mode by role. The unit change keeps its own role
     meta: { title: 'Estoque', nav: { icon: Box, order: 20 }, roles: ['admin', 'stockist', 'cook'] },
     children: [
       // No title: the breadcrumb stays "Início › Estoque"
@@ -85,11 +85,11 @@ const estoqueRoute: RouteRecordRaw = {
         meta: { title: 'Insumo' },
       },
       {
-        path: 'insumos/:itemId/unidade-base',
-        name: BASE_UNIT_CHANGE_ROUTE_NAME,
-        component: () => import('./views/BaseUnitChangeView.vue'),
+        path: 'insumos/:itemId/trocar-unidade',
+        name: UNIT_CHANGE_ROUTE_NAME,
+        component: () => import('./views/UnitChangeView.vue'),
         props: true,
-        meta: { title: 'Trocar unidade base', roles: ['admin', 'stockist'] },
+        meta: { title: 'Trocar unidade de medida', roles: ['admin'] },
       },
     ],
 }

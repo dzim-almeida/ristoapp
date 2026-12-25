@@ -12,6 +12,8 @@
 
 > **Revisão 2 (2026-10-22), desvios aprovados em 2026-10-23:** (1) **Caso 14:** 0,001 g com FC 2,00 dá líquida 0,0005, que o meio para cima leva a 0,001 (não zera); o teste usa FC 3,00 (0,000333 → 0,000). `NET_QUANTITY_ZERO` não muda. (2) **Caso 03:** o custo da linha usa a quantidade bruta (decisão 12): mussarela de 160 g bruto custa R$ 6,40; a Pizza fecha em insumos R$ 8,87, consolidado R$ 15,37, sugerido R$ 43,04, lucro R$ 26,63, margem 63,4% e CMV 21,1%. (3) `field_error` e `blank_to_none` têm cópia em `schemas/recipes.py` (os do estoque não são contrato público). (4) `services/composition.to_rows` monta as linhas gravadas das `ValidLine`; as leituras do repositório (`load_recipes`, `load_lines`, `get_recipe`) usam `populate_existing` para a resposta sair com a escala das colunas (`"0.450"`, não `"0.45"`). (5) Fixtures no `conftest.py`: `ingredients`, `recipe_category`, `created_sauce`, `created_pizza`, `sauce_body`, `pizza_body`, `purge_recipes`, `committed_recipes_company`. (6) Caso 51 conferido também ao contrário: sem `lock_company_recipes` (plugin descartável), as duas edições passam e o ciclo é gravado.
 
+> **Revisão 4 (2026-12-23) — Troca de unidade ([Tech-spec 23](./SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md)):** a primeira instrução das escritas é a trava de vínculos (`hold_item_references`, [Inventory 62](../../inventory/completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) §6.2), antes de qualquer outra trava, inclusive a das fichas.
+
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o detalhe da ficha não envia `stock_level` ao cozinheiro (Tech-spec 18).
 
 ---

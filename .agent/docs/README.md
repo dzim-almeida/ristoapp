@@ -13,6 +13,7 @@ docs/
     ├── SUMMARY.md             # Estado ATUAL da implementação (reescrito ao concluir a spec avulsa ou a série)
     ├── CHANGELOG.md           # Histórico de alterações (acumulado, mais recente no topo)
     ├── adr/                   # Decisões que mudam uma premissa do projeto (ADR-NNN-TITULO.md). Só nos módulos que têm
+    ├── archive/               # Só o CHANGELOG.md antigo, movido por tools/rotate_changelogs.py
     ├── learn/                 # Aprendizados da sessão: YYYY-MM-DD-slug.md + README.md (índice)
     └── figma/                 # Só .md: LINKS.md com os links dos frames (node-id) e as notas de revisão do design
 ```

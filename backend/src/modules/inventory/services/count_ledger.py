@@ -34,6 +34,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.schemas.items import BaseUnit, ItemKind, Unit
 from src.modules.inventory.services import ledger, lots
 from src.modules.inventory.services.categories import constraint_name
+from src.modules.inventory.services.compensation import CostState, stage_compensation
 from src.modules.inventory.services.contract import InventoryContractError, StockReference, StockShortage
 from src.modules.inventory.units import factor_to_base, is_exact_in_base, to_display
 from src.modules.inventory.valuation import replay_average, round_half_up
@@ -123,6 +124,14 @@ class CountBalanceNegativeError(InventoryContractError):
         self.shortages = shortages
 
 
+class CountItemReplacedError(InventoryContractError):
+    """The unit of an item changed: nothing is written in the old one anymore (Inventory 62 §6.6)."""
+
+    def __init__(self, item_ids: list[uuid.UUID]) -> None:
+        super().__init__("an item of the count was replaced")
+        self.item_ids = item_ids
+
+
 class CountSurplusWithoutCostError(InventoryContractError):
     """A surplus of an item without average cost needs an Entrada (decision 87)."""
 
@@ -171,7 +180,7 @@ class CountReversalLabelError(InventoryContractError):
 # --- locks and stock of the items ----------------------------------------------------------------
 
 
-async def lock_items(
+async def lock_rows(
     session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, InventoryItem]:
     """One at a time in id order, as every writer does."""
@@ -181,6 +190,16 @@ async def lock_items(
         if item is None:
             raise InventoryContractError("unknown item")
         items[item_id] = item
+    return items
+
+
+async def lock_items(
+    session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, InventoryItem]:
+    """To write in the ledger: refuses an item whose unit changed (Inventory 62 §6.6)."""
+    items = await lock_rows(session, ctx, item_ids)
+    if replaced := [item.id for item in items.values() if item.replaced_by_id is not None]:
+        raise CountItemReplacedError(replaced)
     return items
 
 
@@ -627,6 +646,7 @@ async def reverse_stock_count(
         averages[item_id] = replayed if replayed is not None else stock.averages[item_id]
 
     reversed_lines = []
+    last_reversal: dict[uuid.UUID, StockMovement] = {}
     for original, allocation in rows:
         lot = stock.lots[allocation.lot_id] if allocation is not None and allocation.lot_id is not None else None
         portion = stock.portions[allocation.portion_id] if allocation is not None and allocation.portion_id else None
@@ -666,6 +686,7 @@ async def reverse_stock_count(
             portion.status = PortionStatus.STORED if original.quantity < 0 else PortionStatus.USED
         elif lot is not None:
             _settle_whole_label(stock, lot, undo=True)
+        last_reversal[original.item_id] = reversal
         reversed_lines.append(
             ReversedCountLine(
                 movement_id=reversal.id,
@@ -677,6 +698,18 @@ async def reverse_stock_count(
                 total_value=reversal.total_value,
                 average_cost_after=reversal.average_cost_after,
             )
+        )
+    # One compensation per item whose cost a person adjusted after the count (Transactions 25 §6.3)
+    for item_id, reversal in last_reversal.items():
+        mine = [movement for movement in originals if movement.item_id == item_id]
+        await stage_compensation(
+            session,
+            ctx,
+            stock.items[item_id],
+            original_entry=min(movement.entry_number for movement in mine),
+            reversal=reversal,
+            reversed_value=-sum((movement.total_value for movement in mine), _ZERO),
+            before=CostState(stock.balances[item_id], stock.averages[item_id]),
         )
     _check_portioned_lots(stock)
     await session.flush()

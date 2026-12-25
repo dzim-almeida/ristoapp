@@ -23,16 +23,20 @@ from src.modules.operational.routers.devices import router as operational_device
 from src.modules.operational.routers.protected import router as operational_protected_router
 from src.modules.operational.routers.reading import router as operational_reading_router
 from src.modules.production.routers.orders import router as production_orders_router
+from src.modules.purchasing import public as purchasing_public
 from src.modules.purchasing.routers.purchase_lists import router as purchasing_purchase_lists_router
 from src.modules.purchasing.routers.purchases import router as purchasing_purchases_router
 from src.modules.purchasing.routers.receipts import router as purchasing_receipts_router
+from src.modules.production.services.item_replacement import production_replacement
 from src.modules.production.services.shelf_lives import conservation_mode_usage as production_mode_usage
 from src.modules.inventory import public as inventory_public
 from src.modules.recipes import public as recipes_public
 from src.modules.recipes.routers.categories import router as recipes_categories_router
 from src.modules.recipes.routers.recipes import router as recipes_recipes_router
+from src.modules.sales import public as sales_public
 from src.modules.sales.router import router as sales_router
 from src.modules.sales.router import status_router as sales_status_router
+from src.modules.stock_count import public as stock_count_public
 from src.modules.stock_count.routers.executions import router as stock_count_executions_router
 from src.modules.stock_count.routers.groups import router as stock_count_groups_router
 from src.modules.stock_count.routers.items import router as stock_count_items_router
@@ -88,6 +92,12 @@ def create_app() -> FastAPI:
     inventory_public.register_usage_check(recipes_public.conservation_mode_usage)
     # Composition only: the production module stays out of every public.py (decision 1)
     inventory_public.register_usage_check(production_mode_usage)
+    # The modules that follow the change of the unit of an item, in the order they do it (Inventory 62 §6.3)
+    inventory_public.register_replacement_handler(recipes_public.recipe_replacement)
+    inventory_public.register_replacement_handler(purchasing_public.purchasing_replacement)
+    inventory_public.register_replacement_handler(production_replacement)
+    inventory_public.register_replacement_handler(stock_count_public.stock_count_replacement)
+    inventory_public.register_replacement_handler(sales_public.sales_replacement)
 
     # Auth responses carry tokens, team responses carry personal data and temporary
     # passwords, inventory responses carry the restaurant costs and employee names in the

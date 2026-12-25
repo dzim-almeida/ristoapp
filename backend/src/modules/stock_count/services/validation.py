@@ -22,7 +22,9 @@ from src.modules.inventory.public import (
     StockOrigin,
     StockReference,
     Unit,
+    get_item_lineage,
     get_label_exits,
+    hold_item_references,
     lock_stock_items,
     post_count_discards,
     post_stock_count,
@@ -56,6 +58,7 @@ from src.modules.stock_count.schemas.results import (
 from src.modules.stock_count.services import closings, composition, movement_check, write_off
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import create_ad_hoc, execution_out, get_or_404
+from src.modules.stock_count.services.reversal import require_same_unit
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +183,7 @@ def _resolutions(body: ValidateRequest, counted_ids: set[uuid.UUID], read_portio
 
 
 async def validate(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: ValidateRequest) -> ExecutionOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.COMPLETED.value:
         return await execution_out(session, ctx, execution)  # a lost answer (T15)
@@ -369,6 +373,7 @@ async def create_correction(
 ) -> ExecutionOut:
     """A new ad hoc count linked to the original (decision 31), with its items preselected. The
     original never changes; it shows `corrected_by`."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     original = await get_or_404(session, ctx, execution_id, for_update=True)  # one correction at a time
     if original.status != ExecutionStatus.COMPLETED.value:
         raise errors.correction_not_allowed()
@@ -380,6 +385,7 @@ async def create_correction(
         for item in await repository.items_of_execution(session, company_id=ctx.company_id, execution_id=original.id)
         if item.status != ItemStatus.EXCLUDED.value
     ]
+    require_same_unit([item for item in items if item.status == ItemStatus.COUNTED.value], await get_item_lineage(session, ctx))
     by_id = {item.id: item for item in items}
     if body.item_ids is not None:
         if any(item_id not in by_id for item_id in body.item_ids):

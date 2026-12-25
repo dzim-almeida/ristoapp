@@ -14,7 +14,7 @@ from src.modules.inventory.schemas.items import Unit
 from src.modules.inventory.services import ledger
 from src.modules.inventory.units import to_display
 from src.modules.inventory.valuation import STOCK_LEVEL_SEVERITY, stock_level
-from tests.modules.inventory.conftest import ITEMS_URL, TO_UNITS
+from tests.modules.inventory.conftest import ITEMS_URL
 
 pytestmark = pytest.mark.anyio
 
@@ -42,23 +42,6 @@ async def test_registration_without_stock_writes_no_line(client, as_admin, item_
     data = response.json()["data"]
     assert await _lines(db_session, uuid.UUID(data["id"])) == []
     assert data["stock"] == "0.000"
-
-
-async def test_base_unit_change_keeps_balance_after_right(client, as_admin, created_item, db_session):
-    """Transactions 01 · case 03: reversal back to zero, new initial balance of 2 boxes of 12."""
-    response = await client.post(
-        f"{ITEMS_URL}/{created_item['id']}/base-unit-change", json=TO_UNITS, headers=as_admin
-    )
-
-    assert response.status_code == 200
-    original, reversal, new_balance = await _lines(db_session, uuid.UUID(created_item["id"]))
-    assert (original.movement_type, reversal.movement_type, new_balance.movement_type) == (
-        "initial_balance",
-        "reversal",
-        "initial_balance",
-    )
-    assert (reversal.balance_after, new_balance.balance_after) == (Decimal(0), Decimal(24))
-    assert response.json()["data"]["stock"] == "24.000"
 
 
 async def test_append_refuses_a_negative_balance(db_session, make_item, add_movement, company_a, admin_a):

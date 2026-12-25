@@ -52,6 +52,14 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | Tech-spec 21 | [`SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md`](./completed/SPEC-21-FRONT-RECIPE-CATEGORY-GROUPS-TECH-SPEC.md) | Frontend | Concluída (2026-12-12) | Abas Pratos e Produção nas Fichas Técnicas, formulário e Categorias de Ficha por grupo, importação sem criar categoria |
 | Tech-spec 22 | [`SPEC-22-FRONT-ACTION-BAR-TECH-SPEC.md`](./completed/SPEC-22-FRONT-ACTION-BAR-TECH-SPEC.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante no formulário da ficha técnica |
 
+### Série da troca de unidade
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Tech-spec 23 | [`SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md`](./completed/SPEC-23-ITEM-REPLACEMENT-TECH-SPEC.md) | Backend | Concluída (2026-12-23) | Fichas passam para o insumo novo, com conferência da quantidade e do custo |
+
 ## 2. Dependências
 
 ```mermaid

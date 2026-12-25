@@ -72,6 +72,23 @@ describe('movements filters in the URL', () => {
     expect(TYPE_FILTERS.descarte).toEqual({ type: 'waste' })
   })
 
+  it('reads "troca-unidade" and asks the changes of unit', () => {
+    // Inventory 64 · case 18
+    const filters = readMovementsQuery({ tipo: 'troca-unidade' })
+    expect(TYPE_FILTERS[filters.type!]).toEqual({ type: 'unit_change' })
+    expect(toMovementsQuery(filters)).toEqual({ tipo: 'troca-unidade' })
+  })
+
+  it('reads "ajuste-custo" and asks the cost adjustments', () => {
+    // Transactions 24 · case 3
+    const filters = readMovementsQuery({ tipo: 'ajuste-custo' })
+
+    expect(filters.type).toBe('ajuste-custo')
+    expect(TYPE_FILTERS[filters.type!]).toEqual({ type: 'cost_adjustment' })
+    expect(toListParams({ ...BASE, type: 'cost_adjustment' })).toMatchObject({ movement_type: 'cost_adjustment' })
+    expect(toMovementsQuery(filters)).toEqual({ tipo: 'ajuste-custo' })
+  })
+
   it('sends the type, the kind and the origin to the API', () => {
     // Transactions 12 · case 03 and Transactions 20 · case 06
     expect(toListParams({ ...BASE, origin: 'production' })).toMatchObject({ origin: 'production' })

@@ -177,6 +177,7 @@ async def open_orders(
     """One order per recipe of the selection, with its code; all or nothing (decision 2). Any role may
     open (decision 17). device_id: the operational device that opens them (Production 17), None from
     the app."""
+    await inventory_public.hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     selection = await _resolve(session, ctx, payload)
     year = datetime.now(UTC).year  # D4
     codes: list[tuple[uuid.UUID, int]] = []  # (order id, code number), in the order sent

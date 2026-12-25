@@ -8,6 +8,8 @@
 | Bloqueia     | [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (fornecedor na Entrada); specs de frontend de Fornecedores e do detalhe do insumo (fase 4) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 3, 7 e 9; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) F-03, F-04, I-01, I-02, I-05 e §12 ("o último valor vence"); [índice da série](../../purchasing/README.md) (pendência da constraint composta); Figma Fornecedores 03 Editar (`2085:1535`, [links](../../../docs/purchasing/figma/LINKS.md)); [revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) |
 
+> **Revisão 4 (2026-12-23) — Troca de unidade ([Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) e [63](./SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md)):** D7 mudou. A troca não limpa mais os preços: o insumo novo recebe os mesmos fornecedores, com o preço convertido e a origem `unit_change`. A origem `base_unit_change` só existe em linhas antigas do histórico.
+
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
 > **Revisão 1 (2026-12-18) — vínculos no Salvar único do Editar (design de Fornecedores, fase 4; aprovada em 2026-12-18):** ([revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §3; Q4 na recomendação A)

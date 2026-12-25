@@ -387,6 +387,22 @@ async def load_lines(
     return dict(lines)
 
 
+async def lines_using_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, for_update: bool = False
+) -> list[tuple[RecipeItem, Recipe]]:
+    """The lines that use an item, with their recipes, inactive ones too, by name (Tech-spec 23)."""
+    stmt = (
+        select(RecipeItem, Recipe)
+        .join(Recipe, Recipe.id == RecipeItem.recipe_id)
+        .where(RecipeItem.company_id == company_id, RecipeItem.inventory_item_id == item_id)
+        .order_by(Recipe.normalized_name, Recipe.id)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return [(line, recipe) for line, recipe in (await session.execute(stmt)).all()]
+
+
 async def recipes_by_item(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:

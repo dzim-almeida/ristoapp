@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import hold_item_references
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import format_code
 from src.modules.stock_count.database import repository
@@ -34,15 +35,19 @@ from src.modules.stock_count.services.executions import create_ad_hoc, get_or_40
 logger = logging.getLogger(__name__)
 
 
+async def accepts_late_count(session: AsyncSession, ctx: SecurityContext, closing: StockCountExecution) -> bool:
+    """Decision D3, first part: a completed closing, with no other closing started after its cut."""
+    return (
+        closing.kind == ExecutionKind.CLOSING.value
+        and closing.status == ExecutionStatus.COMPLETED.value
+        and not await repository.has_closing_started_after(session, company_id=ctx.company_id, closing=closing)
+    )
+
+
 async def _check_closing_allows_late(
     session: AsyncSession, ctx: SecurityContext, closing: StockCountExecution
 ) -> None:
-    """Decision D3, first part: a completed closing, with no other closing started after its cut."""
-    if (
-        closing.kind != ExecutionKind.CLOSING.value
-        or closing.status != ExecutionStatus.COMPLETED.value
-        or await repository.has_closing_started_after(session, company_id=ctx.company_id, closing=closing)
-    ):
+    if not await accepts_late_count(session, ctx, closing):
         raise errors.late_count_not_allowed()
 
 
@@ -121,6 +126,7 @@ async def create_late_count(
     session: AsyncSession, ctx: SecurityContext, closing_id: uuid.UUID, body: LateCountRequest
 ) -> ExecutionOut:
     """A count of the items a closing left unmeasured, linked to it (§6.5). The admin only."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     closing = await get_or_404(session, ctx, closing_id, for_update=True)
     await _check_closing_allows_late(session, ctx, closing)
     missing = await repository.missing_at_closing(session, company_id=ctx.company_id, closing_id=closing.id)

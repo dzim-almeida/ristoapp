@@ -17,6 +17,7 @@ from src.modules.inventory.public import (
     Unit,
     factor_to_base,
     get_item_packages,
+    hold_item_references,
     is_compatible,
     normalize_name,
     to_base,
@@ -268,6 +269,7 @@ async def save_measurements(
     """Replace the parts of the item's open round (D1). A stale version is ITEM_VERSION_CONFLICT;
     the answer carries no current value: the screen reads the item again (D6). The first save takes
     the marker of the item; a book changed since then asks for a restart (decision 108)."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     item, round_ = await measurable(session, ctx, execution_id, item_id, version=body.version)
     if not body.measurements and not markers.is_semi_prepared(item):
         raise errors.measurement_invalid("Informe ao menos uma medição.", "measurements")
@@ -286,6 +288,7 @@ async def exclude_item(
 ) -> ItemOut:
     """The admin excludes an item with a reason (decision 24); parts and rounds stay (D7). The
     execution lock keeps an exclusion and a submission from crossing."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status not in EXCLUDABLE_STATUSES:
         raise errors.execution_status_invalid(execution.status)

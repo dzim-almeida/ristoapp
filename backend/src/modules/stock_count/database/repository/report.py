@@ -4,12 +4,12 @@
 Every function filters by company_id and none of them commits."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.stock_count.database.model import (
@@ -293,16 +293,23 @@ class ConsumptionWindow:
 
 
 async def consumption_windows(
-    session: AsyncSession, *, company_id: uuid.UUID, min_window_days: int, item_ids: Collection[uuid.UUID] | None
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    min_window_days: int,
+    item_ids: Collection[uuid.UUID] | None,
+    newest: Mapping[uuid.UUID, uuid.UUID] | None = None,
 ) -> list[ConsumptionWindow]:
     """One query (Stock-Count 39 §6.3): the rounds that count (§6.1, 1), numbered per item by
     marked_at. The end is the latest; the start is the latest at or before end - min_window_days,
-    or the oldest when none is that old. Items with a single round are left out."""
+    or the oldest when none is that old. Items with a single round are left out. `newest`: {replaced item:
+    the item that took its place}; their rounds are of one item, under the newest id (Stock-Count 44)."""
     if item_ids is not None and not item_ids:
         return []
+    owner = case(dict(newest), value=StockCountItem.item_id, else_=StockCountItem.item_id) if newest else StockCountItem.item_id
     base = (
         select(
-            StockCountItem.item_id.label("item_id"),
+            owner.label("item_id"),
             StockCountExecution.id.label("execution_id"),
             StockCountExecution.code_number.label("code_number"),
             StockCountRound.marked_at.label("marked_at"),

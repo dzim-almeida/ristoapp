@@ -16,6 +16,7 @@ PRODUCTION_GROUP_NAME = "Produção"  # system group of the produced items; the 
 GROUP_FILTER_MAX = 100  # group_id values in GET /items and /items/summary (Inventory 47 D8)
 
 ITEM_NAME_MAX_LENGTH = 120
+UNIT_CHANGE_RECIPES_MAX = 500  # recipe quantities corrected in one change of unit (Inventory 63 §4.2)
 SKU_MAX_LENGTH = 40
 SKU_PATTERN = r"^[A-Za-z0-9 ._/-]+$"
 DESCRIPTION_MAX_LENGTH = 1000
@@ -39,6 +40,7 @@ SIMILAR_MIN_NORMALIZED_LENGTH = 3
 ITEM_SEARCH_MAX_LENGTH = 120
 
 # Stock ledger (Transactions 01, decisions 6, 14 and 17)
+REPLACED_NAME_TIMEZONE = "America/Sao_Paulo"  # the day in the name of a replaced item (Inventory 62 §6.5)
 MOVEMENT_REASON_MAX_LENGTH = 500  # reason, or the justification of a reversal
 MOVEMENT_REASON_MIN_LENGTH = 3  # the reason typed on a Saída, Perda or Ajuste (decision 17)
 MOVEMENT_NOTES_MAX_LENGTH = 1000

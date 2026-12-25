@@ -8,6 +8,8 @@
 | Bloqueia     | [Purchasing 03](../../purchasing/completed/SPEC-03-RECOMMENDATIONS-PURCHASING.md) (Insumos importantes) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisões 4 e 19; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) §8, §12 e Q-02; [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) itens 1 e 7; [índice de Compras](../../purchasing/README.md). Sem tela |
 
+> **Revisão 3 (2026-12-23) — Troca de unidade ([Stock-Count 44](./SPEC-44-ITEM-REPLACEMENT-STOCK-COUNT.md)):** o consumo do antigo e do novo é somado na unidade do mais novo e devolvido com o id dele.
+
 > **Respostas do usuário (2026-12-18):** Q1 **C** (consumo sem as perdas) e Q2 **A** (histórico curto usa o que houver). Aplicadas no §6.1 (regra 6), no §6.2 e nas decisões D1 e D8.
 
 > **Revisão 1 (2026-12-18) — vocabulário (design da Onda 2, usuário):** onde a spec dizia "pedido", leia **compra** ("Nova compra", `CP-NNNN`; Purchasing 02 Revisão 1). Só texto: o contrato `get_item_consumption` e os casos de teste não mudam.

@@ -44,6 +44,8 @@ const FIELD_ORDER = [
   'is_resale',
   'valuation_method',
   'factor',
+  'is_active',
+  'replaced_by_id',
 ]
 
 const text = (value: unknown): string => (value === null || value === undefined || value === '' ? '—' : String(value))
@@ -101,6 +103,10 @@ function line(field: string, change: Change, changes: Changes, context: HistoryC
       return `Regra de valoração: ${valuationLabel(change.from)} → ${valuationLabel(change.to)}`
     case 'factor':
       return `Fator: ${quantity(change.from, context.baseUnit)} → ${quantity(change.to, context.baseUnit)}`
+    case 'is_active':
+      return `Situação: ${change.from === true ? 'Ativo' : 'Inativo'} → ${change.to === true ? 'Ativo' : 'Inativo'}`
+    case 'replaced_by_id':
+      return 'Substituído por um insumo na unidade nova'
     default:
       // A field the backend added and the screen does not know yet
       return `${field} alterado`

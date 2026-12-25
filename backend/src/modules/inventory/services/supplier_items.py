@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.modules.auth.public import SecurityContext
 from src.modules.inventory import errors
 from src.modules.inventory.constants import SUPPLIERS_PER_ITEM_MAX
+from src.modules.inventory.conversion import UnitConversion
 from src.modules.inventory.database import repository, supplier_repository
 from src.modules.inventory.database.model import InventoryItem
 from src.modules.inventory.database.supplier_model import (
@@ -262,11 +263,28 @@ async def stage_unlink(
     await supplier_repository.delete_link(session, link)
 
 
-async def clear_prices_of_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> None:
-    """Behind supplier_bridge.clear_item_prices: every priced link goes to None (D7)."""
-    links = await supplier_repository.priced_links_of_item(session, company_id=ctx.company_id, item_id=item_id)
-    for link in links:
-        apply_price(session, ctx, link, None, source=SupplierPriceSource.BASE_UNIT_CHANGE)
+def converted_price(price: Decimal, conversion: UnitConversion) -> Decimal:
+    return conversion.unit_cost(price) or PRICE_PLACES  # the bank refuses a price of zero
+
+
+async def copy_links_to_new_item(
+    session: AsyncSession,
+    ctx: SecurityContext,
+    old_item_id: uuid.UUID,
+    new_item_id: uuid.UUID,
+    conversion: UnitConversion,
+) -> None:
+    """Behind supplier_bridge.copy_item_links (Inventory 62 §6.4): inactive suppliers too, and a link without
+    price stays without one. The new item was just written: nobody else holds it."""
+    for old in await supplier_repository.links_of_item(session, company_id=ctx.company_id, item_id=old_item_id):
+        link = SupplierItem(
+            company_id=ctx.company_id, created_by=ctx.user_id, supplier_id=old.supplier_id, item_id=new_item_id
+        )
+        await supplier_repository.add_link(session, link)
+        if old.price is not None:
+            price = converted_price(old.price, conversion)
+            apply_price(session, ctx, link, price, source=SupplierPriceSource.UNIT_CHANGE)
+    await session.flush()
 
 
 async def apply_item_changes(

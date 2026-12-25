@@ -8,7 +8,7 @@ import { useAuthStore } from '@/features/auth/store'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { PRODUCTION_NOT_REVERSIBLE, PURCHASE_NOT_REVERSIBLE, PURCHASE_ROUTE_NAME } from '../constants'
-import { OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, movement } from '../fixtures'
+import { COMPENSATION, COST_ADJUSTMENT, OUTGOING, PRODUCTION_OUTPUT, PURCHASE_ENTRY, SALE_CONSUMPTION, UNIT_CHANGE, movement } from '../fixtures'
 import type { Movement } from '../types'
 import MovementDetailsDrawer from './MovementDetailsDrawer.vue'
 
@@ -82,6 +82,51 @@ describe('MovementDetailsDrawer', () => {
 
     expect(onOpen).toHaveBeenCalledWith(false)
     expect(onReverse).toHaveBeenCalledWith(OUTGOING)
+  })
+
+  it('shows a cost adjustment with its own labels and without "Estornar"', async () => {
+    // Transactions 24 · case 5
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const panel = await openDrawer(COST_ADJUSTMENT)
+
+    expect(panel.textContent).toContain('Ajuste de custo')
+    expect(panel.querySelector('[data-part="quantity"]')?.textContent).toBe('—')
+    expect(panel.textContent).toContain('Custo médio novo')
+    expect(panel.textContent).toContain('R$ 40,00 / kg')
+    expect(panel.textContent).toContain('Diferença no estoque')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 100,00')
+    expect(panel.textContent).not.toContain('Custo unitário')
+    expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
+
+  it('shows a change of unit with its signs and without "Estornar"', async () => {
+    // Inventory 64 · case 18
+    useAuthStore().setSession({
+      access_token: 't',
+      token_type: 'bearer',
+      user: { id: '99999999-9999-4999-8999-999999999999', name: 'Rafael Souza', email: 'rafael@ristoapp.com.br' },
+      company: { id: '7d9b6264-b522-4ef8-a28a-8141443f8c85', trade_name: 'Matriz', role: 'admin' },
+    })
+    const panel = await openDrawer(UNIT_CHANGE)
+
+    expect(panel.textContent).toContain('Troca de unidade')
+    expect(panel.querySelector('[data-part="quantity"]')?.textContent).toBe('-10 kg')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('-R$ 500,00')
+    expect([...panel.querySelectorAll('button')].some((node) => node.textContent?.trim() === 'Estornar')).toBe(false)
+  })
+
+  it('says which reversal a compensation closes', async () => {
+    // Transactions 26 · case 7
+    const panel = await openDrawer(COMPENSATION)
+
+    expect(panel.textContent).toContain('Compensa o estorno')
+    expect(panel.querySelector('[data-part="link"]')?.textContent).toBe('MV-2A3B4C5D')
+    expect(panel.querySelector('[data-part="total-value"]')?.textContent).toBe('+R$ 250,00')
   })
 
   it('shows the production order and why an admin cannot reverse its line', async () => {

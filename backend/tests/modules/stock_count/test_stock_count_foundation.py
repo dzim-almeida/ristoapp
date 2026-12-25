@@ -61,8 +61,8 @@ async def test_the_member_dependency_lets_admin_and_stockist_in(client, headers_
 
 
 def test_the_public_contract_exposes_no_model():
-    """Case 17 (Stock-Count 39: the contract is no longer empty, it holds the consumption read)."""
-    assert public.__all__ == ["ItemConsumption", "get_item_consumption"]
+    """Case 17 (Stock-Count 39: the contract is no longer empty, it holds the consumption read; Stock-Count 44: and the handler main.py registers)."""
+    assert public.__all__ == ["ItemConsumption", "get_item_consumption", "stock_count_replacement"]
     assert not [value for value in vars(public).values() if isinstance(value, type) and issubclass(value, Base)]
 
 

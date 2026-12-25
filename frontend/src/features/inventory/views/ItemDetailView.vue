@@ -17,6 +17,7 @@ import {
   BaseSkeleton,
 } from '@/shared/components'
 
+import CostAdjustmentDialog from '../components/CostAdjustmentDialog.vue'
 import ItemActionsButton from '../components/ItemActionsButton.vue'
 import ItemDetailsSection from '../components/ItemDetailsSection.vue'
 import ItemHistoryList from '../components/ItemHistoryList.vue'
@@ -31,6 +32,7 @@ import { useCategoryOptions } from '../composables/useCategoryOptions'
 import { useGroupOptions } from '../composables/useGroupOptions'
 import { categoryLabel } from '../utils'
 import { useCookItem } from '../composables/useCookItem'
+import { useCostAdjustment } from '../composables/useCostAdjustment'
 import { useItem } from '../composables/useItem'
 import { useItemForm, type ItemFieldErrors } from '../composables/useItemForm'
 import { useItemHistory } from '../composables/useItemHistory'
@@ -44,9 +46,10 @@ import {
   LOTS_ROUTE_NAME,
   NOTICE_MS,
   UNIT_CHANGE_HINT,
+  UNIT_LABELS,
   UNIT_OPTIONS,
 } from '../constants'
-import { INVENTORY_OVERVIEW_ROUTE_NAME } from '../route'
+import { INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from '../route'
 import { itemEditSchemaFor, itemEditValues, toUpdateItemPayload } from '../schemas/item-edit.schema'
 import { itemFormDefaults, readInventoryNotice, sameQuantity } from '../schemas/item-form.schema'
 import type { HistoryContext, Item, ItemPackage, Unit } from '../types'
@@ -68,6 +71,12 @@ const { query, item, notFound, loadError } = useItem(id, computed(() => !cookMod
 const cookQuery = useCookItem(id, cookMode)
 const categoryOptions = useCategoryOptions(computed(() => !cookMode.value))
 const groupOptions = useGroupOptions()
+
+// --- change of unit (Inventory 64 §7.3 and §7.4) -------------------------------------------
+/** The item that took the place of this one: this page only reads then, for good. */
+const replacedBy = computed(() => item.value?.replaced_by ?? null)
+const canWrite = computed(() => canEdit.value && !replacedBy.value)
+const lostPackages = computed(() => new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(item.value?.previous_packages ?? []))
 
 // --- semi-prepared item (Inventory 13 §6.3) ------------------------------------------------
 const isSemiPrepared = computed(() => item.value?.kind === 'semi_prepared')
@@ -91,12 +100,14 @@ function say(message: string, tone: 'success' | 'danger' = 'success'): void {
 }
 onScopeDispose(() => clearTimeout(noticeTimer))
 
-// Brought by the base unit change: read once and removed (as Inventory 07 §9.8)
+// Brought by the change of unit: read once and removed (as Inventory 07 §9.8)
 const brought = readInventoryNotice(history.state)
 if (brought) {
   say(brought)
   history.replaceState({ ...history.state, inventoryNotice: undefined }, '')
 }
+
+const historyPage = ref(1)
 
 // --- edition (§9.3, §10.1) -----------------------------------------------------------------
 const formElement = useTemplateRef<HTMLFormElement>('formElement')
@@ -141,13 +152,21 @@ function startFrom(saved: Item): void {
 }
 
 // The form starts from the item when it arrives; later answers of other actions (packages,
-// rule) do not wipe what is being typed
-let loadedFor: string | null = null
+// rule) do not wipe what is being typed. Once replaced nothing is typed any more, and the name
+// is another: the form starts again (Inventory 64)
+let loadedFor: { id: string; replaced: boolean } | null = null
 watch(
   item,
   (current) => {
-    if (!current || loadedFor === current.id) return
-    loadedFor = current.id
+    if (!current) return
+    const replaced = Boolean(current.replaced_by)
+    if (loadedFor?.id === current.id && loadedFor.replaced === replaced) return
+    // The link between the two items keeps this page open: what was said is about the other one
+    if (loadedFor && loadedFor.id !== current.id) {
+      notice.value = null
+      historyPage.value = 1
+    }
+    loadedFor = { id: current.id, replaced }
     startFrom(current)
   },
   { immediate: true },
@@ -183,7 +202,7 @@ const { exact, similar } = useSimilarItems(name, { excludeItemId: id, enabled: n
 const sameQuantityUnits = computed<Unit[]>(() =>
   item.value ? UNIT_OPTIONS.map((option) => option.value).filter((unit) => sameQuantity(unit, item.value!.unit)) : [],
 )
-const unitHint = computed(() => (canEdit.value && item.value?.is_newly_created && item.value.is_active ? UNIT_CHANGE_HINT : undefined))
+const unitHint = computed(() => (isAdmin.value && canWrite.value && !isSemiPrepared.value && item.value?.is_active ? UNIT_CHANGE_HINT : undefined))
 
 async function focusField(field: string): Promise<void> {
   await nextTick()
@@ -213,9 +232,13 @@ async function handleOutcome(outcome: LifecycleOutcome): Promise<void> {
   say(outcome.notice, outcome.tone)
 }
 
-async function onAction(action: 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
+async function onAction(action: 'adjust-cost' | 'deactivate' | 'reactivate' | 'delete'): Promise<void> {
   const current = item.value
   if (!current) return
+  if (action === 'adjust-cost') {
+    costDialogOpen.value = true
+    return
+  }
   if (action === 'reactivate') await handleOutcome(await lifecycle.reactivate(current))
   else lifecycle.request(action, current)
 }
@@ -229,6 +252,14 @@ const lifecycleOpen = computed({
 
 async function confirmLifecycle(): Promise<void> {
   await handleOutcome(await lifecycle.confirm())
+}
+
+// --- average cost adjustment (Inventory 61) ------------------------------------------------
+const costAdjustment = useCostAdjustment()
+const costDialogOpen = ref(false)
+
+function onCostAdjusted(outcome: { notice: string; tone: 'success' | 'danger' } | null): void {
+  if (outcome) say(outcome.notice, outcome.tone)
 }
 
 // --- packages (§9.5) -----------------------------------------------------------------------
@@ -261,7 +292,6 @@ async function confirmPackageDelete(): Promise<void> {
 }
 
 // --- history (§9.6) ------------------------------------------------------------------------
-const historyPage = ref(1)
 const historyQuery = useItemHistory(id, historyPage, computed(() => !cookMode.value))
 const historyError = computed(() => (historyQuery.error.value ? toApiError(historyQuery.error.value).message : null))
 
@@ -360,15 +390,38 @@ const supportLine = computed(() => {
             <BaseBadge v-if="!item.is_active" size="sm" uppercase>Inativo</BaseBadge>
           </div>
           <p data-part="support-line" class="mt-1 text-sm text-text-muted">{{ supportLine }}</p>
+          <p v-if="item.replaces" data-part="replaces" class="mt-1 text-sm text-text-muted">
+            Substituiu
+            <RouterLink
+              :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: item.replaces.id } }"
+              class="font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:ring-4 focus-visible:ring-focus-ring focus-visible:outline-none"
+            >{{ item.replaces.name }}</RouterLink>
+          </p>
         </div>
-        <ItemActionsButton v-if="canEdit && !isSemiPrepared" :item="item" :disabled="lifecycle.busy.value" @request="onAction" />
+        <ItemActionsButton v-if="canWrite && !isSemiPrepared" :item="item" :can-change-unit="isAdmin" :disabled="lifecycle.busy.value" @request="onAction" />
       </header>
 
       <BaseAlert v-if="notice" :floating="notice.tone === 'success'" :tone="notice.tone" live>{{ notice.message }}</BaseAlert>
 
+      <BaseAlert v-if="replacedBy" data-part="replaced-by" tone="warning">
+        Este insumo foi substituído por {{ replacedBy.name }} ({{ UNIT_LABELS[replacedBy.unit] }}) e fica só para consulta.
+        <template #actions>
+          <RouterLink v-slot="{ navigate }" :to="{ name: ITEM_DETAIL_ROUTE_NAME, params: { itemId: replacedBy.id } }" custom>
+            <BaseButton variant="secondary" size="sm" @click="navigate">Abrir {{ replacedBy.name }}</BaseButton>
+          </RouterLink>
+        </template>
+      </BaseAlert>
+      <!-- It stays until an active package exists, also after leaving and coming back (Inventory 64 D4) -->
+      <BaseAlert v-if="lostPackages && canWrite" data-part="lost-packages" tone="warning">
+        Os fardos não passaram para a unidade nova: {{ lostPackages }}. Cadastre os que ainda usa.
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" @click="openPackage(null)">Cadastrar fardo</BaseButton>
+        </template>
+      </BaseAlert>
+
       <ItemSummaryCards :item="item" :show-costs="showCosts" :recipe="recipe" />
       <!-- The raw item only goes down in a count (Inventory 32, I02) -->
-      <BaseAlert v-if="item.kind === 'raw'" data-part="raw-balance-note" :icon="Info">
+      <BaseAlert v-if="item.kind === 'raw' && !replacedBy" data-part="raw-balance-note" :icon="Info">
         O saldo do comprado é o da última contagem mais as entradas depois dela. O consumo do dia a dia só aparece na próxima
         contagem.
       </BaseAlert>
@@ -388,7 +441,7 @@ const supportLine = computed(() => {
               :similar="similar"
               :can-manage-groups="isAdmin"
               :units="sameQuantityUnits"
-              :readonly="!canEdit"
+              :readonly="!canWrite"
               :current-category="item.category"
               :unit-hint="unitHint"
               :name-locked="isSemiPrepared"
@@ -405,16 +458,16 @@ const supportLine = computed(() => {
                 description="Mínimo e máximo usados no nível de estoque."
                 :icon="TrendingUp"
               />
-              <BaseAlert v-if="item.stock_level === 'pending_limits'" tone="warning">
+              <BaseAlert v-if="item.stock_level === 'pending_limits' && canWrite" tone="warning">
                 Defina o mínimo e o máximo para que o sistema calcule o nível de estoque deste insumo.
               </BaseAlert>
-              <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canEdit" @edited="onEdited" />
+              <StockRangeFields :form="form" :server-errors="serverErrors" :submitted="submitted" :readonly="!canWrite" @edited="onEdited" />
             </section>
           </div>
         </BaseCard>
 
         <!-- The bar sticks to the window while the page is taller (UI 18) -->
-        <BaseActionBar v-if="canEdit" class="mt-6" label="Ações do insumo">
+        <BaseActionBar v-if="canWrite" class="mt-6" label="Ações do insumo">
           <template #end>
             <BaseButton variant="secondary" size="sm" :disabled="!dirty || isPending" @click="discard">Descartar alterações</BaseButton>
             <BaseButton type="submit" size="sm" :leading-icon="Save" :loading="isPending" :disabled="!dirty || exact !== null">
@@ -430,10 +483,11 @@ const supportLine = computed(() => {
         </p>
         <p data-part="no-suppliers" class="mt-2 text-sm text-text-muted">Insumos produzidos não têm fornecedor.</p>
       </BaseCard>
-      <BaseCard v-else size="lg" as="div">
+      <!-- The packages and the suppliers of a replaced item are the ones of the new item -->
+      <BaseCard v-else-if="!replacedBy" size="lg" as="div">
         <ItemPackagesList
           :item="item"
-          :can-edit="canEdit"
+          :can-edit="canWrite"
           :disabled="packages.busy.value"
           @add="openPackage(null)"
           @edit="openPackage"
@@ -443,7 +497,7 @@ const supportLine = computed(() => {
       </BaseCard>
 
       <!-- Inventory 56: independent of the form's "Salvar alterações" (D3) -->
-      <ItemSuppliersCard v-if="!isSemiPrepared" :item="item" @notice="say" />
+      <ItemSuppliersCard v-if="!isSemiPrepared && !replacedBy" :item="item" @notice="say" />
 
       <BaseCard size="lg" as="div">
         <ItemHistoryList
@@ -457,8 +511,17 @@ const supportLine = computed(() => {
         />
       </BaseCard>
 
+      <CostAdjustmentDialog
+        v-if="canWrite && !isSemiPrepared"
+        v-model:open="costDialogOpen"
+        :item="item"
+        :submit="(body) => costAdjustment.submit(item!, body)"
+        :busy="costAdjustment.busy.value"
+        @done="onCostAdjusted"
+      />
+
       <PackageFormDialog
-        v-if="canEdit"
+        v-if="canWrite"
         v-model:open="packageDialogOpen"
         :item="item"
         :current="editingPackage"

@@ -26,6 +26,7 @@ from src.modules.inventory.public import (
     PortionStatus,
     Unit,
     get_count_labels,
+    get_item_lineage,
     get_label_exits,
     get_lines_since,
     get_unlotted_balances,
@@ -55,6 +56,7 @@ from src.modules.stock_count.database.model import (
 )
 from src.modules.stock_count.schemas.common import RefOut
 from src.modules.stock_count.schemas.results import OrderRefOut, PendingLabelOut, PendingOut, UnreadLabelOut, WarningOut
+from src.modules.stock_count.services.lineage import latest, spread, sum_quantities
 
 _ZERO = Decimal(0)
 
@@ -315,12 +317,14 @@ async def _warnings(
                 for ref in refs
             )
     raw = [plan for plan in plans if plan.recount is None and plan.item.kind == ItemKind.RAW.value]
-    starts = await repository.previous_marked_at(
-        session, company_id=ctx.company_id, stock_item_ids=[plan.item.item_id for plan in raw], execution_id=execution.id
+    # An item whose unit changed goes on from the one it came from (Stock-Count 44 §6.7)
+    lineage, raw_ids = await get_item_lineage(session, ctx), [plan.item.item_id for plan in raw]
+    marked_at = await repository.previous_marked_at(
+        session, company_id=ctx.company_id, stock_item_ids=spread(dict.fromkeys(raw_ids), lineage), execution_id=execution.id
     )
-    estimates = await get_item_estimates(
-        session, ctx, {plan.item.item_id: EstimateWindow(start=starts.get(plan.item.item_id), end=plan.round.marked_at) for plan in raw}
-    )
+    starts = latest(marked_at, lineage, raw_ids, key=lambda moment: moment)
+    windows = {plan.item.item_id: EstimateWindow(start=starts.get(plan.item.item_id), end=plan.round.marked_at) for plan in raw}
+    estimates = sum_quantities(await get_item_estimates(session, ctx, spread(windows, lineage)), lineage, raw_ids)
     for plan in plans:
         ref, unit = RefOut(id=plan.item.id, name=plan.item.item_name), Unit(plan.item.unit)
         if plan.round.kind == RoundKind.RECOUNT.value and plan.round.marked_at and plan.round.marked_at > execution.cut:

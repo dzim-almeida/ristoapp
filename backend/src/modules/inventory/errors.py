@@ -1,5 +1,7 @@
 # Error codes of the inventory module. Codes are stable (the frontend relies on
 # them); messages are shown to the end user, hence PT-BR.
+import uuid
+
 from fastapi import status
 
 from decimal import Decimal
@@ -15,7 +17,7 @@ from src.modules.inventory.constants import (
     PACKAGES_PER_ITEM_MAX,
 )
 from src.modules.inventory.schemas.items import Unit
-from src.modules.inventory.units import format_quantity
+from src.modules.inventory.units import format_quantity, unit_label
 
 def _unprocessable(code: str, message: str, field: str) -> AppError:
     # Business rule tied to one form field (api-contract §5.3), as auth's password_reused
@@ -178,7 +180,6 @@ def sku_already_exists() -> AppError:
 
 UNIT_NOT_ALLOWED_MESSAGE = "Esta unidade não combina com a unidade de medida do insumo."
 OTHER_QUANTITY_MESSAGE = "Para mudar de grandeza, use a troca de unidade base."
-SAME_QUANTITY_MESSAGE = "A unidade nova é da mesma grandeza. Use a edição do insumo."
 
 
 def unit_not_allowed(field: str, message: str = UNIT_NOT_ALLOWED_MESSAGE) -> AppError:
@@ -201,6 +202,65 @@ def item_not_newly_created() -> AppError:
     return ConflictError(
         code="ITEM_NOT_NEWLY_CREATED",
         message="Este insumo já tem movimentações. Ele só pode ser inativado.",
+    )
+
+
+def item_replaced(item_id: uuid.UUID, name: str, unit: Unit) -> AppError:
+    # The item that holds the stock now, so that the screen can lead to it (Inventory 62 §4)
+    return ConflictError(
+        code="ITEM_REPLACED",
+        message=(
+            f"Este insumo foi substituído por {name} ({unit_label(unit)}) e não pode mais ser alterado. "
+            "Use o insumo novo."
+        ),
+        details=[ErrorDetail(field="replaced_by_id", message=str(item_id))],
+    )
+
+
+def unit_change_busy() -> AppError:
+    return ConflictError(
+        code="UNIT_CHANGE_BUSY",
+        message="O sistema está gravando outras alterações agora. Tente de novo em alguns segundos.",
+    )
+
+
+def unit_change_same_base() -> AppError:
+    return _unprocessable(
+        "UNIT_CHANGE_SAME_BASE",
+        "Escolha uma unidade de outra grandeza. Para trocar kg por g ou L por ml, edite o insumo.",
+        "unit",
+    )
+
+
+def unit_change_quantity_mismatch(field: str) -> AppError:
+    # The stock ran out, or came to exist, since the person opened the screen
+    return _unprocessable(
+        "UNIT_CHANGE_QUANTITY_MISMATCH", "O saldo deste insumo mudou. Confira de novo.", field
+    )
+
+
+def unit_change_quantity_invalid(field: str) -> AppError:
+    return _unprocessable("VALIDATION_ERROR", "Use g e ml sem casas decimais, e un com até 3.", field)
+
+
+def unit_change_too_large() -> AppError:
+    return _unprocessable(
+        "VALIDATION_ERROR", "Com esta conversão, algum valor passa do limite do sistema. Confira a quantidade.", "unit"
+    )
+
+
+def unit_change_blocked(blocks: list[tuple[str, str]]) -> AppError:
+    return ConflictError(
+        code="UNIT_CHANGE_BLOCKED",
+        message="Resolva as pendências antes de trocar a unidade.",
+        details=[ErrorDetail(field=code, message=message) for code, message in blocks],
+    )
+
+
+def unit_change_review_stale() -> AppError:
+    return ConflictError(
+        code="UNIT_CHANGE_REVIEW_STALE",
+        message="Algo mudou neste insumo desde a conferência. Confira de novo antes de trocar.",
     )
 
 
@@ -394,8 +454,11 @@ def semi_prepared_purchase_not_allowed() -> AppError:
 
 
 def item_in_use() -> AppError:
+    # Any RESTRICT foreign key ends here: the message names every kind of link (unit agreement, decision 43)
     return ConflictError(
-        code="ITEM_IN_USE", message="Este insumo é usado em fichas técnicas e não pode ser excluído."
+        code="ITEM_IN_USE",
+        message="Este insumo está em uso em fichas, compras, listas, grupos de contagem ou vendas e não pode ser excluído."
+        " Inative-o, se não usa mais.",
     )
 
 

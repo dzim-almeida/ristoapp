@@ -1,3 +1,5 @@
-"""Public contract of the purchasing module: nothing yet (no module consumes it)."""
+"""Public contract of the purchasing module: only what main.py registers (Purchasing 20)."""
 
-__all__: list[str] = []
+from src.modules.purchasing.services.item_replacement import purchasing_replacement
+
+__all__ = ["purchasing_replacement"]

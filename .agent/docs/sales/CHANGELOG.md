@@ -1,5 +1,10 @@
 # Sales — Histórico de alterações
 
+## 2026-12-23 — Sales 22: revenda ligada ao caixa na troca de unidade do insumo (backend)
+**Módulos afetados:** sales (backend). Sem migração.
+### Adicionado
+- Insumo vendido no caixa não troca de unidade: a recusa diz qual produto e pede para desfazer a ligação em Vendas. Lançamentos antigos não mudam.
+
 ## 2026-12-21 — Amostra do caixa montada nos testes (testes do backend)
 **Módulos afetados:** sales (testes do backend; nenhum código de produção)
 ### Alterado

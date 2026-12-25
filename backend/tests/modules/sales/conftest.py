@@ -37,6 +37,7 @@ from tests.modules.inventory.conftest import (  # noqa: F401
     committed_company,
     company_a,
     company_b,
+    count_ctx,
     cook_a,
     error,
     headers_of,

@@ -231,7 +231,7 @@ async def test_number_of_queries_does_not_grow_with_the_items(db_session, count_
     await world.line(item, "count_consumption", -1000)
     await world.count(items, 7)
 
-    assert await run(items[:3]) == await run(items) == 2
+    assert await run(items[:3]) == await run(items) == 3  # the changes of unit, the windows and the ledger
 
 
 def test_report_sums_are_the_same_as_before():

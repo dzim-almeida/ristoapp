@@ -16,12 +16,14 @@ import {
 } from '../constants'
 import type { Movement } from '../types'
 import {
-  formatAbsoluteMoney,
   formatDateTime,
   formatQuantity,
   formatSignedQuantity,
   formatUnitCost,
+  isCostAdjustment,
   itemLabel,
+  movementQuantityText,
+  movementValueText,
 } from '../utils'
 import MovementReference from './MovementReference.vue'
 import MovementTypeBadge from './MovementTypeBadge.vue'
@@ -84,11 +86,12 @@ const balanceAfter = computed(() =>
       <dt class="text-text-muted">Categoria</dt>
       <dd class="text-text-body">{{ movement.item.category_name }}</dd>
       <dt class="text-text-muted">Quantidade</dt>
-      <dd class="text-text-body tabular-nums">{{ formatSignedQuantity(movement.quantity, movement.quantity_unit) }}</dd>
-      <dt class="text-text-muted">Custo unitário</dt>
+      <dd data-part="quantity" class="text-text-body tabular-nums">{{ movementQuantityText(movement) }}</dd>
+      <!-- Inventory 60: a cost adjustment sets the cost; its value is the stock value difference -->
+      <dt class="text-text-muted">{{ isCostAdjustment(movement) ? 'Custo médio novo' : 'Custo unitário' }}</dt>
       <dd class="text-text-body tabular-nums">{{ formatUnitCost(movement.unit_cost, movement.quantity_unit) ?? '—' }}</dd>
-      <dt class="text-text-muted">Valor total</dt>
-      <dd class="text-text-body tabular-nums">{{ formatAbsoluteMoney(movement.total_value) }}</dd>
+      <dt class="text-text-muted">{{ isCostAdjustment(movement) ? 'Diferença no estoque' : 'Valor total' }}</dt>
+      <dd data-part="total-value" class="text-text-body tabular-nums">{{ movementValueText(movement) }}</dd>
       <dt class="text-text-muted">Saldo depois</dt>
       <dd data-part="balance-after" class="text-text-body tabular-nums">{{ balanceAfter }}</dd>
       <dt class="text-text-muted">Lançado por</dt>
@@ -131,6 +134,11 @@ const balanceAfter = computed(() =>
       <template v-if="movement.reversed_by">
         <dt class="text-text-muted">Estornado por</dt>
         <dd data-part="link" class="font-mono font-semibold text-primary">{{ movement.reversed_by.code }}</dd>
+      </template>
+      <!-- Transactions 26: the line the system wrote to close the value of a reversal -->
+      <template v-if="movement.compensates">
+        <dt class="text-text-muted">Compensa o estorno</dt>
+        <dd data-part="link" class="font-mono font-semibold text-primary">{{ movement.compensates.code }}</dd>
       </template>
     </dl>
 

@@ -18,13 +18,14 @@ from src.modules.inventory.constants import EXPIRED_LOSS_REASON
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import MovementType, StockOrigin
 from src.modules.inventory.services.contract import InventoryContractError
-from src.modules.inventory.services.count_ledger import lock_items
+from src.modules.inventory.services.count_ledger import lock_rows
 
 
 @dataclass(frozen=True, slots=True)
 class StockMarker:
-    """The last ledger line of an item: its entry number with the balance and average cost
-    written on that same line (base unit; cost per base unit, 8 places)."""
+    """The ledger marker of an item: the entry number of its last line that is not a cost adjustment,
+    with the balance and average cost of its last line of all (base unit; cost per base unit, 8
+    places). Inventory 60 §6.4: a cost adjustment moves no quantity, so it never moves the marker."""
 
     item_id: uuid.UUID
     entry_number: int  # 0 without lines
@@ -44,9 +45,11 @@ class ItemPackageInfo:
 async def get_stock_markers(
     session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, StockMarker]:
-    """The ledger marker of each item with its balance and average cost, from the same line. Reads
+    """The ledger marker of each item with its balance and average cost, read in one statement (a cost
+    adjustment does not move the marker, but its average is the one returned; Inventory 60 §6.4). Reads
     only (no lock, no commit). A reader that needs consistency compares markers: a changed
-    `entry_number` means a line was written, even if the balance came back to the same value."""
+    `entry_number` means a line that moves quantity was written, even if the balance came back to the
+    same value."""
     if not item_ids:
         return {}
     # One statement decides who is absent and reads the three values together (D2)
@@ -175,15 +178,16 @@ class LedgerLineInfo:
 
 async def lock_stock_items(session: AsyncSession, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> None:
     """Locks the items one at a time in id order, as every writer does. Unknown ids raise
-    InventoryContractError. The caller reads the markers again after this (write-off decision 52)."""
-    await lock_items(session, ctx, item_ids)
+    InventoryContractError. The caller reads the markers again after this (write-off decision 52).
+    It only locks: a replaced item is refused by whoever writes in the ledger, with its own code (Inventory 62)."""
+    await lock_rows(session, ctx, item_ids)
 
 
 async def get_lines_since(
     session: AsyncSession, ctx: TenantContext, markers: Mapping[uuid.UUID, int]
 ) -> dict[uuid.UUID, list[LedgerLineInfo]]:
     """Ledger lines of each item written after its marker, in ledger order, with the date of the fact:
-    the reference of decision 109 needs both. Items of the company without new lines map to [];
+    the reference of decision 109 needs both. Cost adjustments are left out (Inventory 60 §6.4). Items of the company without new lines map to [];
     ids of other companies are absent."""
     if not markers:
         return {}

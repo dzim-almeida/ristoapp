@@ -108,3 +108,15 @@ Perguntas respondidas (2026-12-19): **Q-F1 B** (a linha da lista mostra a últim
 | `/compras/listas` · `/nova` · `/:listId` · `/:listId/editar` | `compras-listas`, `compras-listas-nova`, `compras-listas-lista`, `compras-listas-editar` | Listas de compra | 15, 16 |
 | `/compras/nova?lista={id}` | `compras-nova` | Nova compra a partir da lista | 17 |
 | `/compras/:purchaseId?vista=analise` | `compras-compra` | Análise de preços (compra Concluída) | 19 |
+
+### Série da troca de unidade
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Purchasing 20](./completed/SPEC-20-ITEM-REPLACEMENT-PURCHASING.md) | Backend | Concluída (2026-12-23) | Compras não recebidas e listas passam para o insumo novo |
+
+## Ondas seguintes
+
+Nenhuma planejada depois da Onda 3. Fora do escopo registrado no [acordo](../../docs/purchasing/ACORDO.md) §7.

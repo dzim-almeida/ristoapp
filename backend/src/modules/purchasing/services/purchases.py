@@ -10,7 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import Unit, normalize_name
+from src.modules.inventory.public import Unit, hold_item_references, normalize_name
 from src.modules.purchasing import errors
 from src.modules.purchasing.database import repository
 from src.modules.purchasing.database.model import Purchase, PurchaseItem, PurchaseStatus
@@ -66,6 +66,7 @@ async def _lock_draft(session: AsyncSession, ctx: SecurityContext, purchase_id, 
 
 
 async def create_purchase(session: AsyncSession, ctx: SecurityContext, payload: CreatePurchaseRequest) -> PurchaseOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     source_list = None
     if payload.source_list_id is not None:  # first, in the order of the deletion of the list (Purchasing 11 §6.1)
         source_list = await repository.get_purchase_list_for_share(
@@ -99,6 +100,7 @@ async def create_purchase(session: AsyncSession, ctx: SecurityContext, payload: 
 async def update_purchase(
     session: AsyncSession, ctx: SecurityContext, purchase_id, payload: UpdatePurchaseRequest
 ) -> PurchaseOut:
+    await hold_item_references(session, ctx)
     purchase = await _lock_draft(session, ctx, purchase_id, payload.expected_updated_at)
     changed = False
     if payload.name is not None and payload.name != purchase.name:
@@ -143,6 +145,7 @@ async def confirm_purchase(
 ) -> PurchaseOut:
     """"Feito": the lines are copied again from the stock of now (the item may have been inactivated, the
     supplier unlinked, the price changed) and frozen with the total (T-02, decision 10)."""
+    await hold_item_references(session, ctx)
     purchase = await _lock_draft(session, ctx, purchase_id, payload.expected_updated_at)
     current = await repository.get_purchase_items(session, company_id=ctx.company_id, purchase_id=purchase.id)
     if not current:

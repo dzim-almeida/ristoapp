@@ -54,6 +54,14 @@ Acordo: [contagem e etiqueta](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.
 | [Sales 20](./completed/SPEC-20-ANALYTIC-SALES-SALES.md) | Backend | Concluída (2026-12-01) | Vendas sem escrita no livro nem divergência; leitura do esperado e do faturamento |
 | [Sales 21](./completed/SPEC-21-FRONT-ANALYTIC-SALES-SALES.md) | Frontend | Concluída (2026-12-04) | Telas sem baixa nem divergência; "Cancelado" e cancelamento só com justificativa |
 
+### Série da troca de unidade
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Sales 22](./completed/SPEC-22-ITEM-REPLACEMENT-SALES.md) | Backend | Concluída (2026-12-23) | Troca recusada em revenda ligada a um produto do caixa |
+
 ## 2. Dependências
 
 ```mermaid

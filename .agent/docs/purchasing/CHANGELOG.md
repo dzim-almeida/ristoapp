@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-19 estão no histórico do git (a pasta `archive/` saiu do repositório em 2026-12-21).
 
+## 2026-12-23 — Purchasing 20: compras abertas e listas na troca de unidade do insumo (backend)
+**Módulos afetados:** purchasing (backend). Sem migração.
+### Adicionado
+- Linhas ainda não recebidas e listas passam para o insumo novo: quantidade convertida, linha por fardo vira quantidade, preço por unidade nova e total estimado igual. O já recebido fica como estava.
+### Alterado
+- Cancelar ou corrigir o recebimento de um insumo que trocou de unidade responde `409 ITEM_REPLACED`.
+
 ## 2026-12-20 — Editar fornecedor: vínculos mantidos após salvar e Situação em select (frontend, trilha leve)
 **Módulos afetados:** purchasing (frontend). Revisão das Purchasing 03 e 04. Sem mudança de contrato nem de backend.
 ### Corrigido

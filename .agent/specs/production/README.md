@@ -130,3 +130,11 @@ Dez specs que atendem o PDF de revisão (estoque, fichas e produções). Decisõ
 |------|---------|--------|----------|
 | Production 22 | [`SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md`](./completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) | Backend | Concluída (2026-12-07) |
 | Production 23 | [`SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md`](./completed/SPEC-23-FRONT-LABEL-CHECK-LOT-LOSSES-PRODUCTION.md) | Frontend | Concluída (2026-12-07); navegador não verificado |
+
+### Série da troca de unidade
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md). Ordem e commits no [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Production 26 | [`SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md`](./completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Concluída (2026-12-23) | Ordens pendentes pedem o insumo novo, na quantidade convertida |

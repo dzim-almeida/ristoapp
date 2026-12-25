@@ -80,7 +80,7 @@ function useInventoryRoutes(): void {
   for (const [path, name] of [
     ['/estoque', 'estoque-visao-geral'],
     ['/estoque/insumos/:itemId', 'estoque-insumo'],
-    ['/estoque/insumos/:itemId/unidade-base', 'estoque-insumo-unidade-base'],
+    ['/estoque/insumos/:itemId/trocar-unidade', 'estoque-insumo-trocar-unidade'],
     ['/producao/lotes', 'producao-lotes'],
     ['/producao/lotes/:lotId', 'producao-lote'],
     ['/fichas-tecnicas/:recipeId', 'ficha-tecnica'],

@@ -17,8 +17,11 @@ from src.modules.inventory.public import (
     CountReversalConflictError,
     CountReversalLabelError,
     CountSupersededError,
+    ItemLineage,
     StockOrigin,
     StockReference,
+    get_item_lineage,
+    hold_item_references,
     lock_stock_items,
     reverse_stock_count,
 )
@@ -29,6 +32,7 @@ from src.modules.stock_count.database.model import EventType, ExecutionStatus, I
 from src.modules.stock_count.schemas.executions import ExecutionOut
 from src.modules.stock_count.schemas.results import ReversalRequest
 from src.modules.stock_count.services import closings
+from src.modules.stock_count.services.lineage import latest, spread
 from src.modules.stock_count.services.events import record_event
 from src.modules.stock_count.services.executions import execution_out, get_or_404
 
@@ -40,7 +44,15 @@ def _names(items: list[StockCountItem], stock_item_ids) -> list[str]:
     return [item.item_name for item in items if item.item_id in ids]
 
 
+def require_same_unit(items: list[StockCountItem], lineage: ItemLineage) -> None:
+    """The numbers of the count are in a unit that an item replaced since no longer has (Stock-Count 44 D3)."""
+    replaced = [item.item_name for item in items if lineage.newest(item.item_id) != item.item_id]
+    if replaced:
+        raise errors.count_item_replaced(replaced)
+
+
 async def reverse(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: ReversalRequest) -> ExecutionOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)  # one reversal at a time
     if execution.status != ExecutionStatus.COMPLETED.value:
         raise errors.execution_status_invalid(execution.status)
@@ -59,6 +71,8 @@ async def reverse(session: AsyncSession, ctx: SecurityContext, execution_id: uui
         if item.status == ItemStatus.COUNTED.value
     ]
     stock_item_ids = [item.item_id for item in items]
+    lineage = await get_item_lineage(session, ctx)
+    require_same_unit(items, lineage)
     # A validation of a later count locks the same items: it either commits before this check sees
     # it, or it waits and then finds this reversal after its marker (a recount)
     await lock_stock_items(session, ctx, stock_item_ids)
@@ -67,9 +81,11 @@ async def reverse(session: AsyncSession, ctx: SecurityContext, execution_id: uui
     later = await repository.later_counts(session, company_id=ctx.company_id, execution_id=execution.id, markers=markers)
     if later:
         raise errors.count_superseded(_names(items, later))
-    previous = await repository.previous_marked_at(
-        session, company_id=ctx.company_id, stock_item_ids=stock_item_ids, execution_id=execution.id
+    # The first count of a new item gives back the last one of the item it came from (Stock-Count 44)
+    marked = await repository.previous_marked_at(
+        session, company_id=ctx.company_id, stock_item_ids=spread(dict.fromkeys(stock_item_ids), lineage), execution_id=execution.id
     )
+    previous = latest(marked, lineage, stock_item_ids, key=lambda moment: moment)
     code = format_code(execution.code_number)
     try:
         reversal = await reverse_stock_count(

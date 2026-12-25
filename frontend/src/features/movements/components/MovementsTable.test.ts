@@ -7,6 +7,8 @@ import { createMemoryHistory, createRouter, RouterLink } from "vue-router";
 import { BaseTooltipProvider } from "@/shared/components";
 
 import {
+  COMPENSATION,
+  COST_ADJUSTMENT,
   OUTGOING,
   PRODUCTION_OUTPUT,
   SALE_CONSUMPTION,
@@ -55,6 +57,26 @@ describe("MovementsTable", () => {
       "text-danger-text",
     );
     expect(outgoing!.get('[data-part="value"]').text()).toBe("R$ 924,04");
+  });
+
+  it("shows a cost adjustment without quantity, with the signed difference and the new cost", () => {
+    // Transactions 24 · case 4
+    const [row] = mountTable([COST_ADJUSTMENT]);
+
+    expect(row!.text()).toContain("Ajuste de custo");
+    expect(row!.get('[data-part="quantity"]').text()).toBe("—");
+    expect(row!.get('[data-part="quantity"]').classes()).toContain("text-text-muted");
+    expect(row!.get('[data-part="value"]').text()).toBe("-R$ 100,00");
+    expect(row!.get('[data-part="unit-cost"]').text()).toBe("Novo custo R$ 40,00 / kg");
+  });
+
+  it("shows a compensation as a cost adjustment", () => {
+    // Transactions 26 · case 8
+    const [row] = mountTable([COMPENSATION]);
+
+    expect(row!.text()).toContain("Ajuste de custo");
+    expect(row!.get('[data-part="quantity"]').text()).toBe("—");
+    expect(row!.get('[data-part="value"]').text()).toBe("+R$ 250,00");
   });
 
   it('adds "Estornado" to a reversed line', () => {

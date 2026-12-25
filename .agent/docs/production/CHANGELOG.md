@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-02: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-23 — Production 26: ordens pendentes na troca de unidade do insumo (backend)
+**Módulos afetados:** production (backend). Sem migração.
+### Adicionado
+- Ordem pendente passa a pedir o insumo novo, na quantidade convertida da cópia que ela guarda, e conclui ou cancela normalmente. Ordens concluídas e canceladas não mudam.
+
 ## 2026-12-19 — Barra de ações flutuante (Production 25)
 **Módulos afetados:** production (frontend)
 ### Alterado

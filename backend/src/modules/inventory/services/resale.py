@@ -31,6 +31,8 @@ async def mark_resale(session: AsyncSession, ctx: SecurityContext, item_id: uuid
     item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
     if item is None:
         raise InventoryContractError("unknown item")
+    if item.replaced_by_id is not None:
+        raise InventoryContractError("a replaced item cannot be a resale item")  # the caller holds the references
     if item.kind != ItemKind.RAW or not item.is_active:
         raise InventoryContractError("only an active raw item can be a resale item")
     if item.is_resale:
