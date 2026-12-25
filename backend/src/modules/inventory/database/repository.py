@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import Lateral, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
+from sqlalchemy import Lateral, Select, Text, and_, case, cast, delete, exists, func, literal, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
 from src.core.schemas import PaginationParams
+from src.modules.inventory.conversion import ItemLineage, ReplacementLink, UnitConversion
 from src.modules.inventory.database.model import (
     CATEGORY_UNIQUE_NAME_CONSTRAINT,
     CONSERVATION_MODE_UNIQUE_NAME_CONSTRAINT,
@@ -31,6 +32,7 @@ from src.modules.inventory.database.model import (
     InventoryGroupCategory,
     InventoryItem,
     InventoryItemPackage,
+    InventoryItemReplacement,
     MovementType,
     PortionStatus,
     StockDeclaredLoss,
@@ -40,6 +42,7 @@ from src.modules.inventory.database.model import (
 from src.modules.inventory.constants import CRITICAL_RATIO, EXPIRING_SOON_HOURS
 from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.schemas.items import (
+    BaseUnit,
     ItemSort,
     ItemStatusFilter,
     ListItemsQuery,
@@ -64,6 +67,7 @@ class LedgerLine:
 
     balance_after: Decimal
     average_cost_after: Decimal | None
+    entry_number: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -570,7 +574,7 @@ _COST_ENTRIES = (MovementType.INITIAL_BALANCE, MovementType.PURCHASE)
 async def latest_line(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> LedgerLine | None:
     """The last line of the item in ledger order (entry_number), or None."""
     stmt = (
-        select(StockMovement.balance_after, StockMovement.average_cost_after)
+        select(StockMovement.balance_after, StockMovement.average_cost_after, StockMovement.entry_number)
         .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
         .order_by(StockMovement.entry_number.desc())
         .limit(1)
@@ -591,26 +595,14 @@ def _latest_of_each_item(company_id: uuid.UUID) -> Lateral:
     )
 
 
-async def get_stock_snapshots(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, StockSnapshot]:
-    """Balance and moving average of each item from its last line (balance_after), and the
-    last purchase cost. Items without movements get a zero balance and no cost."""
-    if not item_ids:
-        return {}
-    in_company = and_(StockMovement.company_id == company_id, StockMovement.item_id.in_(item_ids))
-
-    latest = _latest_of_each_item(company_id)
-    lasts = (
-        select(InventoryItem.id, latest.c.balance_after, latest.c.average_cost_after)
-        .outerjoin(latest, true())
-        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
-    )
+def _last_entry_costs(company_id: uuid.UUID, item_ids: Collection[uuid.UUID]) -> Select:
+    """(item, unit cost) of the latest entry with cost that was not reversed."""
     reversal = aliased(StockMovement)
-    last_purchases = (
+    return (
         select(StockMovement.item_id, StockMovement.unit_cost)
         .where(
-            in_company,
+            StockMovement.company_id == company_id,
+            StockMovement.item_id.in_(list(item_ids)),
             StockMovement.movement_type.in_(_COST_ENTRIES),
             ~exists().where(reversal.reversal_of_id == StockMovement.id),
         )
@@ -618,9 +610,80 @@ async def get_stock_snapshots(
         .order_by(StockMovement.item_id, StockMovement.entry_number.desc())
     )
 
+
+async def replacement_links(session: AsyncSession, *, company_id: uuid.UUID) -> list[ReplacementLink]:
+    """Every change of unit of the company (Inventory 62), in one query."""
+    stmt = select(InventoryItemReplacement).where(InventoryItemReplacement.company_id == company_id)
+    return [
+        ReplacementLink(
+            old_item_id=row.old_item_id,
+            new_item_id=row.new_item_id,
+            conversion=UnitConversion(
+                old_base=BaseUnit(row.old_base_unit),
+                new_base=BaseUnit(row.new_base_unit),
+                old_quantity=row.old_quantity,
+                new_quantity=row.new_quantity,
+            ),
+        )
+        for row in await session.scalars(stmt)
+    ]
+
+
+async def get_replacement_of(session: AsyncSession, *, company_id: uuid.UUID, new_item_id: uuid.UUID) -> InventoryItem | None:
+    """The item this one replaced, with its packages (Inventory 62 §4), or None."""
+    stmt = (
+        select(InventoryItem)
+        .join(InventoryItemReplacement, InventoryItemReplacement.old_item_id == InventoryItem.id)
+        .where(InventoryItemReplacement.company_id == company_id, InventoryItemReplacement.new_item_id == new_item_id)
+        .options(selectinload(InventoryItem.packages))
+    )
+    return await session.scalar(stmt)
+
+
+async def replacement_of(
+    session: AsyncSession, *, company_id: uuid.UUID, old_item_id: uuid.UUID
+) -> InventoryItemReplacement | None:
+    """The change of unit that took the item away, if any (Inventory 63)."""
+    stmt = select(InventoryItemReplacement).where(
+        InventoryItemReplacement.company_id == company_id, InventoryItemReplacement.old_item_id == old_item_id
+    )
+    return await session.scalar(stmt)
+
+
+async def add_replacement(session: AsyncSession, replacement: InventoryItemReplacement) -> None:
+    session.add(replacement)
+    await session.flush()
+
+
+async def get_stock_snapshots(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, StockSnapshot]:
+    """Balance and moving average of each item from its last line (balance_after), and the
+    last purchase cost. Items without movements get a zero balance and no cost."""
+    if not item_ids:
+        return {}
+    latest = _latest_of_each_item(company_id)
+    lasts = (
+        select(InventoryItem.id, latest.c.balance_after, latest.c.average_cost_after)
+        .outerjoin(latest, true())
+        .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
+    )
+    last_purchases = _last_entry_costs(company_id, item_ids)
+
     rows = (await session.execute(lasts)).tuples()
     latest_by_item = {item_id: (balance, average) for item_id, balance, average in rows}
     last_by_item = dict((await session.execute(last_purchases)).tuples().all())
+    # An item that never had an entry with cost takes the last one of the item it replaced (Inventory 62 §6.7)
+    without = [item_id for item_id in item_ids if last_by_item.get(item_id) is None]
+    lineage = ItemLineage(await replacement_links(session, company_id=company_id)) if without else ItemLineage()
+    ancestors = {item_id: older for item_id in without if (older := lineage.older(item_id))}
+    if ancestors:
+        older_ids = {older_id for older in ancestors.values() for older_id in older}
+        older_costs = dict((await session.execute(_last_entry_costs(company_id, older_ids))).tuples().all())
+        for item_id, older in ancestors.items():
+            source = next((each for each in older if older_costs.get(each) is not None), None)
+            if source is not None:
+                last_by_item[item_id] = lineage.conversion(source, item_id).unit_cost(older_costs[source])
     snapshots = {}
     for item_id in item_ids:
         balance, average = latest_by_item.get(item_id, (None, None))
@@ -639,26 +702,41 @@ async def get_stock_snapshots(
 async def get_latest_markers(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[int, Decimal, Decimal | None]]:
-    """(entry_number, balance_after, average_cost_after) of the last ledger line of each item,
-    read in ONE statement so the three values belong to the same line. Items of the company
-    without lines map to (0, 0, None); ids of other companies are absent."""
+    """(entry_number, balance_after, average_cost_after) of each item, read in ONE statement. The
+    entry number is the one of the last line that is not a cost adjustment: adjusting the cost never
+    makes a count recount (Inventory 60 §6.4). Balance and average come from the last line of all,
+    so the average is the adjusted one. Items of the company without lines map to (0, 0, None); ids
+    of other companies are absent."""
     if not item_ids:
         return {}
     latest = (
-        select(StockMovement.entry_number, StockMovement.balance_after, StockMovement.average_cost_after)
+        select(StockMovement.balance_after, StockMovement.average_cost_after)
         .where(StockMovement.company_id == company_id, StockMovement.item_id == InventoryItem.id)
         .order_by(StockMovement.entry_number.desc())
         .limit(1)
         .lateral("latest_marker")
     )
+    entry = (
+        select(StockMovement.entry_number)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == InventoryItem.id,
+            StockMovement.movement_type != MovementType.COST_ADJUSTMENT,
+        )
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+        .lateral("latest_entry")
+    )
     stmt = (
-        select(InventoryItem.id, latest.c.entry_number, latest.c.balance_after, latest.c.average_cost_after)
+        select(InventoryItem.id, entry.c.entry_number, latest.c.balance_after, latest.c.average_cost_after)
+        .select_from(InventoryItem)
         .outerjoin(latest, true())
+        .outerjoin(entry, true())
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
     return {
-        item_id: (entry or 0, balance if balance is not None else Decimal(0), cost)
-        for item_id, entry, balance, cost in (await session.execute(stmt)).all()
+        item_id: (number or 0, balance if balance is not None else Decimal(0), cost)
+        for item_id, number, balance, cost in (await session.execute(stmt)).all()
     }
 
 
@@ -789,10 +867,31 @@ async def is_reversed(session: AsyncSession, *, company_id: uuid.UUID, movement_
     return bool(await session.scalar(stmt))
 
 
+async def last_cost_adjustment_after(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, entry_number: int
+) -> datetime | None:
+    """The date of the last cost a person set on the item after the line `entry_number`, or None
+    (Transactions 25 §6.1). The compensations do not count."""
+    stmt = (
+        select(StockMovement.effective_at)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == item_id,
+            StockMovement.entry_number > entry_number,
+            StockMovement.movement_type == MovementType.COST_ADJUSTMENT,
+            StockMovement.compensates_id.is_(None),
+        )
+        .order_by(StockMovement.entry_number.desc())
+        .limit(1)
+    )
+    return await session.scalar(stmt)
+
+
 async def ledger_for_replay(
     session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
 ) -> list[ReplayLine]:
-    """Every line of the item in ledger order, with "already reversed" (Transactions 04 §6.3)."""
+    """Every line of the item in ledger order, with "already reversed" (Transactions 04 §6.3). Without
+    the compensations: nobody typed their cost, so they do not set the average (Transactions 25 §6.4)."""
     reversal = aliased(StockMovement)
     stmt = (
         select(
@@ -802,8 +901,13 @@ async def ledger_for_replay(
             StockMovement.total_value,
             StockMovement.reversal_of_id,
             exists().where(reversal.reversal_of_id == StockMovement.id),
+            StockMovement.unit_cost,  # the cost a cost adjustment sets (Inventory 60 §6.3)
         )
-        .where(StockMovement.company_id == company_id, StockMovement.item_id == item_id)
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id == item_id,
+            StockMovement.compensates_id.is_(None),
+        )
         .order_by(StockMovement.entry_number)
     )
     return [ReplayLine(*row) for row in (await session.execute(stmt)).tuples().all()]
@@ -972,7 +1076,9 @@ async def later_count_items(
 async def lines_after(
     session: AsyncSession, *, company_id: uuid.UUID, markers: dict[uuid.UUID, int]
 ) -> list[tuple[StockMovement, bool]]:
-    """(line, already reversed) of each item written after its marker, in ledger order."""
+    """(line, already reversed) of each item written after its marker, in ledger order. Cost
+    adjustments are left out: they move no quantity (Inventory 60 §6.4); so are the changes of unit, which
+    only carry the same stock to another item (Inventory 62)."""
     if not markers:
         return []
     reversal = aliased(StockMovement)
@@ -981,7 +1087,11 @@ async def lines_after(
     )
     stmt = (
         select(StockMovement, exists().where(reversal.reversal_of_id == StockMovement.id))
-        .where(StockMovement.company_id == company_id, newer)
+        .where(
+            StockMovement.company_id == company_id,
+            newer,
+            StockMovement.movement_type.not_in((MovementType.COST_ADJUSTMENT, MovementType.UNIT_CHANGE)),
+        )
         .order_by(StockMovement.entry_number)
     )
     return [(movement, reversed_) for movement, reversed_ in (await session.execute(stmt)).all()]
@@ -1171,25 +1281,6 @@ async def list_movements(session: AsyncSession, *, company_id: uuid.UUID, item_i
         .order_by(StockMovement.entry_number)
     )
     return list(await session.scalars(stmt))
-
-
-async def current_initial_balance(
-    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID
-) -> StockMovement | None:
-    """The latest initial balance of the item that no reversal points to."""
-    reversal = aliased(StockMovement)
-    stmt = (
-        select(StockMovement)
-        .where(
-            StockMovement.company_id == company_id,
-            StockMovement.item_id == item_id,
-            StockMovement.movement_type == MovementType.INITIAL_BALANCE,
-            ~exists().where(reversal.reversal_of_id == StockMovement.id),
-        )
-        .order_by(StockMovement.entry_number.desc())
-        .limit(1)
-    )
-    return await session.scalar(stmt)
 
 
 async def get_package(

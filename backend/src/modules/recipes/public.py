@@ -7,6 +7,8 @@ Other modules import from here and nowhere else in `recipes`. Rules for this fil
 - the recipes module never imports the production module (production decision 1).
 """
 
+# The change of the unit of an item: registered in the inventory by main.py (Tech-spec 23)
+from src.modules.recipes.services.item_replacement import recipe_replacement
 # Stock count (Tech-spec 17)
 from src.modules.recipes.services.item_use import ItemRecipeUse, get_item_recipe_use
 from src.modules.recipes.services.production_recipes import (
@@ -44,6 +46,7 @@ __all__ = [
     "get_item_recipe_use",
     # How the recipes use a conservation mode, registered in the inventory by main.py (Tech-spec 10)
     "conservation_mode_usage",
+    "recipe_replacement",
     # The recipe reads of the operational device (Tech-spec 15)
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",

@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import hold_item_references
 from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import EventType, ExecutionStatus, StockCountExecution
@@ -44,6 +45,7 @@ async def reassign(
 
 async def cancel(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: CancelRequest) -> ExecutionOut:
     """Cancel with a reason; items, rounds and measurements stay (decision 25)."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.CANCELLED.value:
         return await execution_out(session, ctx, execution)

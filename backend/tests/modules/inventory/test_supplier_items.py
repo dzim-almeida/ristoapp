@@ -243,34 +243,6 @@ async def test_list_of_links_paginates_by_item_name_and_refuses_search(
     assert search.status_code == 422
 
 
-async def test_base_unit_change_clears_prices_with_history(
-    client, as_admin, db_session, make_supplier, link_supplier, created_item
-):
-    """Inventory 53 · case 17."""
-    from tests.modules.inventory.conftest import TO_UNITS
-
-    item_ref = uuid.UUID(str(created_item["id"]))
-    priced_one = await make_supplier(name="Com preco um")
-    priced_two = await make_supplier(name="Com preco dois")
-    unpriced = await make_supplier(name="Sem preco")
-    await link_supplier(priced_one, item_ref, Decimal("0.0100"))
-    await link_supplier(priced_two, item_ref, Decimal("0.0200"))
-    await link_supplier(unpriced, item_ref)
-
-    response = await client.post(f"{ITEMS}/{item_ref}/base-unit-change", json=TO_UNITS, headers=as_admin)
-
-    assert response.status_code == 200
-    links = list(await db_session.scalars(select(SupplierItem).where(SupplierItem.item_id == item_ref)))
-    by_supplier = {link.supplier_id: link for link in links}
-    for supplier in (priced_one, priced_two):
-        await db_session.refresh(by_supplier[supplier.id])
-        assert (by_supplier[supplier.id].price, by_supplier[supplier.id].price_source) == (None, "base_unit_change")
-        [row] = await _history(db_session, supplier, type("Ref", (), {"id": item_ref}))
-        assert (row.price, row.source) == (None, "base_unit_change")
-    assert by_supplier[unpriced.id].price_source is None
-    assert await _history(db_session, unpriced, type("Ref", (), {"id": item_ref})) == []
-
-
 async def test_deleting_a_newly_created_item_takes_links_and_history(
     client, as_admin, db_session, make_supplier, link_supplier, created_item
 ):

@@ -127,6 +127,8 @@ async def post_order_loss(
         item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
         if item is None or item.kind == ItemKind.SEMI_PREPARED:
             raise InventoryContractError("a loss of an order needs a raw item")
+        if item.replaced_by_id is not None:
+            raise InventoryContractError("a replaced item takes no loss")  # the caller holds the references
         items[item_id] = item
     written: list[LossLine] = []
     short: list[LossLine] = []

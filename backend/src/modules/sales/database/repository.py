@@ -92,6 +92,16 @@ async def links_by_keys(session: AsyncSession, *, company_id: uuid.UUID, keys: l
     return {link.product_key: link for link in await session.scalars(stmt)}
 
 
+async def links_of_item(session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID) -> list[SaleProductLink]:
+    """The products of the register sold as this item, by name (Sales 22)."""
+    stmt = (
+        select(SaleProductLink)
+        .where(SaleProductLink.company_id == company_id, SaleProductLink.item_id == item_id)
+        .order_by(SaleProductLink.product_name, SaleProductLink.id)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def get_link(session: AsyncSession, *, company_id: uuid.UUID, link_id: uuid.UUID) -> SaleProductLink | None:
     stmt = select(SaleProductLink).where(SaleProductLink.company_id == company_id, SaleProductLink.id == link_id)
     return await session.scalar(stmt)

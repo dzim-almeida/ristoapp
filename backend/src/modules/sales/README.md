@@ -10,10 +10,10 @@ O administrador lança as vendas de um período e o módulo guarda o consumo esp
 
 | Entrada | Responsabilidade |
 |---------|------------------|
-| `public.py` | Contrato público: consumo esperado por insumo numa janela e vendas de um período, por dia quando houver |
+| `public.py` | Contrato público: consumo esperado por insumo numa janela e vendas de um período, por dia quando houver; `sales_replacement`, só para o `main.py` |
 | `router.py` | Router do admin (`/api/v1/sales`), sem cache, e o `status_router` (admin e estoquista, só `GET /status`) |
 | `schemas/` | Corpos de entrada e saída |
-| `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers` e `codes`), `pairing` e `links` (pareamento e vínculos, com `similarity`), `options` e `periods` (registro manual e período), `planning`, `review` e `confirming` (plano, conferência e confirmação), `expected` (leituras para a Contagem), `history` e `reversing` (histórico, resultado e cancelamento), `status` (estado das vendas e ritmo) |
+| `services/` | Casos de uso: `importing` (leitura do arquivo do caixa, com `readers` e `codes`), `pairing` e `links` (pareamento e vínculos, com `similarity`), `options` e `periods` (registro manual e período), `planning`, `review` e `confirming` (plano, conferência e confirmação), `expected` (leituras para a Contagem), `history` e `reversing` (histórico, resultado e cancelamento), `status` (estado das vendas e ritmo) e `item_replacement` (recusa a troca de unidade do insumo ligado ao caixa, Sales 22) |
 | `database/` | Models (lançamentos, produtos, linhas por insumo, vínculos, perfil de colunas e contador `VD`) e o repository |
 | `errors.py` | Fábricas dos erros do módulo |
 | `constants.py` | Limites e `format_code` |

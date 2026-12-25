@@ -157,3 +157,34 @@ def test_replay_with_one_id_keeps_its_behaviour():
 def test_item_with_pending_limits_is_never_below_minimum(minimum, maximum):
     """Merge of the item import (Inventory 43) into F12: a pending limit is not a minimum."""
     assert is_below_minimum(D(0), minimum, maximum) is False
+
+
+# --- replay_average with cost adjustments (Inventory 60 §6.3) ------------------------------------
+
+
+def _adjustment(cost: str) -> ReplayLine:
+    return ReplayLine(
+        id=uuid.uuid4(), movement_type="cost_adjustment", quantity=D(0), total_value=D("-100.00"),
+        reversal_of_id=None, is_reversed=False, unit_cost=D(cost),
+    )  # fmt: skip
+
+
+def test_replay_an_adjustment_sets_the_average_and_the_next_entry_weighs_from_it():
+    """Inventory 60 · cases 9 and 10."""
+    initial = _line("initial_balance", "10000", "500.00")
+    adjustment = _adjustment("0.04")
+    purchase = _line("purchase", "10000", "600.00")
+
+    assert replay_average([initial, adjustment, purchase], skip=purchase.id) == D("0.04")
+    assert replay_average([initial, purchase, adjustment], skip=purchase.id) == D("0.04")
+    assert replay_average([initial, adjustment, purchase], skip=uuid.uuid4()) == D("0.05")
+
+
+def test_replay_an_adjustment_without_stock_keeps_its_cost():
+    """Inventory 60, decision 7: the cost an adjustment gives an item without stock."""
+    adjustment = _adjustment("0.03")
+    purchase = _line("purchase", "5000", "200.00")
+
+    assert replay_average([adjustment, purchase], skip=purchase.id) == D("0.03")
+    assert replay_average([_line("purchase", "5000", "200.00"), purchase], skip=purchase.id) == D("0.04")
+    assert replay_average([purchase], skip=purchase.id) is None

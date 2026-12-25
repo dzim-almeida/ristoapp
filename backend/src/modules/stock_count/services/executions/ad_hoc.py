@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
+from src.modules.inventory.public import hold_item_references
 from src.modules.stock_count import errors
 from src.modules.stock_count.constants import DEFAULT_TIMEZONE
 from src.modules.stock_count.database import repository
@@ -83,6 +84,7 @@ async def create_ad_hoc(
 ) -> ExecutionOut:
     """A draft with the frozen composition, or in progress with `start` (D1 and D2). The stockist
     only creates for himself and blind (decisions 13 and 17)."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     if not access.is_admin(ctx):
         if body.modality is Modality.OPEN or (body.responsible_id is not None and body.responsible_id != ctx.user_id):
             raise errors.execution_action_forbidden()
@@ -114,6 +116,7 @@ async def create_ad_hoc(
 
 
 async def start(session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID) -> ExecutionOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status == ExecutionStatus.IN_PROGRESS.value:
         return await execution_out(session, ctx, execution)  # a resend never duplicates (D3)

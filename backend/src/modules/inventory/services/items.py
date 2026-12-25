@@ -24,7 +24,6 @@ from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import (
     ITEM_CATEGORY_FK_CONSTRAINT,
     ITEM_GROUP_FK_CONSTRAINT,
-    PACKAGE_UNIQUE_NAME_CONSTRAINT,
     ITEM_UNIQUE_NAME_CONSTRAINT,
     ITEM_UNIQUE_SKU_CONSTRAINT,
     AuditAction,
@@ -40,13 +39,13 @@ from src.modules.inventory.normalization import normalize_name
 from src.modules.inventory.services import supplier_bridge
 from src.modules.inventory.schemas.items import (
     BaseUnit,
-    BaseUnitChangeRequest,
     CategoryRefOut,
     GroupRefOut,
     CreateItemRequest,
     ItemKind,
     ItemCookOut,
     ItemListOut,
+    ItemLinkOut,
     ItemOut,
     ItemsSummaryOut,
     ItemsSummaryQuery,
@@ -80,7 +79,7 @@ _NEWLY_CREATED_TYPES = frozenset({MovementType.INITIAL_BALANCE, MovementType.REV
 
 async def is_newly_created(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> bool:
     """Only initial balances and reversals, or no line at all (decision 12): the item may
-    still be deleted or have its base unit changed."""
+    still be deleted."""
     types = await repository.movement_types(session, company_id=ctx.company_id, item_id=item_id)
     return types <= _NEWLY_CREATED_TYPES
 
@@ -348,6 +347,10 @@ def display_cost(cost_per_base: Decimal | None, unit: Unit) -> Decimal | None:
     return round_half_up(cost_per_base * factor_to_base(unit), DISPLAY_COST_PLACES)
 
 
+def item_link(item: InventoryItem | None) -> ItemLinkOut | None:
+    return ItemLinkOut(id=item.id, name=item.name, unit=Unit(item.unit)) if item is not None else None
+
+
 def build_item_out(
     item: InventoryItem,
     snapshot: repository.StockSnapshot,
@@ -356,8 +359,11 @@ def build_item_out(
     show_costs: bool,
     newly_created: bool,
     lot_figures: repository.LotFigures | None = None,
+    replaced_by: InventoryItem | None = None,
+    replaces: InventoryItem | None = None,
 ) -> ItemOut:
-    """`lot_figures` of a semi-prepared item (Inventory 17); None for a raw one."""
+    """`lot_figures` of a semi-prepared item (Inventory 17); None for a raw one. `replaced_by` and
+    `replaces` (with its packages): the other sides of a change of unit (Inventory 62)."""
     unit = Unit(item.unit)
     semi = item.kind == ItemKind.SEMI_PREPARED
     figures = lot_figures or repository.LotFigures(lotted=Decimal(0), expired=Decimal(0))
@@ -397,6 +403,13 @@ def build_item_out(
         unlotted_quantity=to_display(unlotted, unit) if semi else None,
         expired_quantity=to_display(figures.expired, unit) if semi else None,
         last_counted_at=item.last_counted_at,
+        replaced_by=item_link(replaced_by),
+        replaces=item_link(replaces),
+        previous_packages=(
+            [package.name for package in replaces.packages if package.is_active]
+            if replaces is not None and not item.packages
+            else []
+        ),
         created_at=item.created_at,
         updated_at=item.updated_at,
     )
@@ -424,7 +437,19 @@ async def get_item_out(session: AsyncSession, ctx: SecurityContext, item_id: uui
                 session, company_id=ctx.company_id, item_ids=[item.id], now=lots.now_utc()
             )
         ).get(item.id),
+        replaced_by=await _next_item(session, item),
+        replaces=(
+            await repository.get_replacement_of(session, company_id=ctx.company_id, new_item_id=item.id)
+            if item.kind == ItemKind.RAW
+            else None
+        ),
     )
+
+
+async def _next_item(session: AsyncSession, item: InventoryItem) -> InventoryItem | None:
+    if item.replaced_by_id is None:
+        return None
+    return await repository.get_item(session, company_id=item.company_id, item_id=item.replaced_by_id)
 
 
 async def find_similar(session: AsyncSession, ctx: SecurityContext, query: SimilarItemsQuery) -> list[SimilarItemOut]:
@@ -561,7 +586,18 @@ async def lock_item(session: AsyncSession, ctx: SecurityContext, item_id: uuid.U
     item = await repository.get_item(session, company_id=ctx.company_id, item_id=item_id, for_update=True)
     if item is None:
         raise errors.item_not_found()
+    await refuse_replaced(session, item)
     return item
+
+
+async def refuse_replaced(session: AsyncSession, item: InventoryItem) -> None:
+    """An item whose unit changed is locked for good (Inventory 62 §6.6). The refusal names the item that
+    holds the stock today, the end of the chain when the unit changed more than once."""
+    current = item
+    while (following := await _next_item(session, current)) is not None:
+        current = following
+    if current is not item:
+        raise errors.item_replaced(current.id, current.name, Unit(current.unit))
 
 
 async def lock_items(
@@ -580,6 +616,7 @@ async def lock_items(
             if fields and item_id in fields:
                 raise errors.item_not_found_at(fields[item_id])
             raise errors.item_not_found()
+        await refuse_replaced(session, found[item_id])
     return found
 
 
@@ -676,95 +713,11 @@ async def set_item_status(
     return await get_item_out(session, ctx, item.id)
 
 
-def _reversal_of(original: StockMovement) -> StockMovement:
-    """Opposite line of an initial balance; the original stays untouched (plan §7). The balance
-    in the old base goes back to zero, so there is no average cost after it."""
-    return StockMovement(
-        item_id=original.item_id,
-        movement_type=MovementType.REVERSAL,
-        reversal_of_id=original.id,
-        input_quantity=-original.input_quantity,
-        input_unit=original.input_unit,
-        package_id=original.package_id,
-        applied_factor=original.applied_factor,
-        quantity=-original.quantity,
-        total_value=-original.total_value if original.total_value is not None else None,
-        unit_cost=original.unit_cost,
-        average_cost_after=None,
-    )
-
-
-async def change_base_unit(
-    session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID, payload: BaseUnitChangeRequest
-) -> ItemOut:
-    """Reversal of the current initial balance and a new one in the new base, with the item
-    locked from start to end (decision 12, §6.4)."""
-    item = await lock_item(session, ctx, item_id)
-    refuse_semi_prepared(item)
-    if not item.is_active:
-        raise errors.item_inactive()
-    if not await is_newly_created(session, ctx, item.id):
-        raise errors.item_not_newly_created()
-    new_base = base_unit_of(payload.unit)
-    if new_base == BaseUnit(item.base_unit):
-        raise errors.unit_not_allowed("unit", errors.SAME_QUANTITY_MESSAGE)
-    _check_units(payload, new_base)
-    has_stock = payload.initial_stock.quantity > 0
-    if has_stock and payload.initial_cost is None:
-        raise errors.initial_cost_required()
-    old_base = item.base_unit
-
-    # 1. Reverse the current initial balance (pair original + reversal sums zero)
-    original = await repository.current_initial_balance(session, company_id=ctx.company_id, item_id=item.id)
-    if original is not None:
-        await ledger.append(session, ctx, _reversal_of(original), effective_at=original.effective_at)
-
-    # 2. Old packages: factors lose their meaning. Used ones are kept inactive, the others go
-    old_packages = list(item.packages)
-    in_use = await repository.packages_in_use(
-        session, company_id=ctx.company_id, package_ids=[package.id for package in old_packages]
-    )
-    for package in old_packages:
-        if package.id in in_use:
-            if package.is_active:
-                await audit_package(
-                    session, ctx, package, AuditAction.DEACTIVATE, audit.diff({"is_active": True}, {"is_active": False})
-                )
-                package.is_active = False
-                await session.flush()
-        else:
-            await audit_package(session, ctx, package, AuditAction.DELETE, audit.diff(package_snapshot(package), {}))
-            await repository.delete_package(session, package)
-
-    # 3. The item in the new base
-    display_factor = factor_to_base(payload.unit)
-    before = {field: _text(getattr(item, field)) for field in ("base_unit", "unit", "min_stock", "max_stock")}
-    item.base_unit = new_base
-    item.unit = payload.unit
-    item.min_stock = to_base(payload.min_stock, display_factor)
-    item.max_stock = to_base(payload.max_stock, display_factor)
-    await session.flush()
-    after = {field: _text(getattr(item, field)) for field in ("base_unit", "unit", "min_stock", "max_stock")}
-    await audit_item(session, ctx, item, AuditAction.UPDATE, audit.diff(before, after))
-
-    # 4. New packages and the new initial balance, as in the registration
-    packages = await _add_packages(session, ctx, item, payload)
-    if has_stock:
-        await _add_requested_balance(session, ctx, item, payload, packages)
-
-    # A price per gram means nothing per milliliter (Inventory 53 D7); the item is locked
-    await supplier_bridge.clear_item_prices(session, ctx, item.id)
-
-    await session.commit()
-    _log("inventory_item_base_unit_changed", ctx, item.id, from_base=old_base, to_base=new_base.value)
-    return await get_item_out(session, ctx, item.id)
-
-
 async def _add_packages(
     session: AsyncSession, ctx: SecurityContext, item: InventoryItem, payload: UnitDependentRequest
 ) -> list[InventoryItemPackage]:
     packages: list[InventoryItemPackage] = []
-    for index, request in enumerate(payload.packages):
+    for request in payload.packages:
         package = InventoryItemPackage(
             company_id=ctx.company_id,
             created_by=ctx.user_id,
@@ -774,14 +727,7 @@ async def _add_packages(
             factor=to_base(request.factor.quantity, factor_to_base(request.factor.unit)),
             is_active=True,
         )
-        try:
-            async with session.begin_nested():
-                await repository.add_package(session, package)
-        except IntegrityError as exc:
-            # Same name as an old package kept inactive by a base unit change
-            if constraint_name(exc) == PACKAGE_UNIQUE_NAME_CONSTRAINT:
-                raise errors.package_already_exists(f"packages.{index}.name") from None
-            raise
+        await repository.add_package(session, package)
         await audit_package(session, ctx, package, AuditAction.CREATE, audit.diff({}, package_snapshot(package)))
         packages.append(package)
     return packages

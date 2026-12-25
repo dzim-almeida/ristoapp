@@ -569,16 +569,17 @@ async def test_a_list_of_another_company_is_not_found_on_every_route(
 async def test_the_number_of_queries_does_not_grow_with_the_items_or_the_lists(
     client, as_admin, make_item, make_purchase_list, count_queries, make_supplier, link_supplier, add_movement
 ):
-    """Case 44: detail with 1 and 100 items, page with 1 and 20 lists."""
+    """Case 44: detail with 2 and 100 items, page with 1 and 20 lists. Both details hold an item that was never
+    bought: only then the last cost of the item it came from is looked for (Inventory 62 §6.6)."""
     supplier = await make_supplier(name="Alvorada")
     many = [await make_item(name=f"Insumo {number:03d}") for number in range(100)]
     for item in many[:10]:
         await link_supplier(supplier, item, Decimal("0.03"))
         await _bought(add_movement, item, "0.03", supplier=supplier)
-    small = await make_purchase_list(name="Pequena", items=many[:1])
+    small = await make_purchase_list(name="Pequena", items=[many[0], many[-1]])
     large = await make_purchase_list(name="Grande", items=many)
 
-    with count_queries() as one_item:
+    with count_queries() as two_items:
         assert (await get(client, as_admin, small.id)).status_code == 200
     with count_queries() as hundred_items:
         assert (await get(client, as_admin, large.id)).status_code == 200
@@ -590,7 +591,7 @@ async def test_the_number_of_queries_does_not_grow_with_the_items_or_the_lists(
         response = await client.get(LISTS, params={"page_size": 20}, headers=as_admin)
         assert len(response.json()["data"]) == 20
 
-    assert len(one_item) == len(hundred_items)
+    assert len(two_items) == len(hundred_items)
     assert len(one_list) == len(twenty_lists)
 
 

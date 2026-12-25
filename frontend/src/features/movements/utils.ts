@@ -76,6 +76,24 @@ export function formatSignedMoney(value: string): string {
   return value.startsWith('-') ? `-${formatMoney(value.slice(1))}` : formatMoney(value)
 }
 
+/** A cost adjustment moves no quantity: only the stock value changes (Inventory 60). */
+export function isCostAdjustment(movement: Pick<Movement, 'movement_type'>): boolean {
+  return movement.movement_type === 'cost_adjustment'
+}
+
+/** The quantity of a line: "—" for a cost adjustment, the signed quantity otherwise (Transactions 24). */
+export function movementQuantityText(movement: Pick<Movement, 'movement_type' | 'quantity' | 'quantity_unit'>): string {
+  return isCostAdjustment(movement) ? '—' : formatSignedQuantity(movement.quantity, movement.quantity_unit)
+}
+
+/** The value of a line: signed for a cost adjustment or a change of unit ("-R$ 100,00", "+R$ 55,00"), without the sign otherwise (D1). */
+export function movementValueText(movement: Pick<Movement, 'movement_type' | 'total_value'>): string {
+  const signed = isCostAdjustment(movement) || movement.movement_type === 'unit_change'
+  if (!signed || movement.total_value === null) return formatAbsoluteMoney(movement.total_value)
+  const text = formatSignedMoney(movement.total_value)
+  return text.startsWith('-') ? text : `+${text}`
+}
+
 /** "100.0000" + "kg" → "R$ 100,00 / kg" (up to 4 places, as the cost per gram); null → null. */
 export function formatUnitCost(value: string | null, unit: string): string | null {
   if (value === null) return null
@@ -203,6 +221,10 @@ export function typeBadge(type: MovementType, origin: MovementOrigin | null, kin
       return TYPE_BADGES.saleConsumption
     case 'initial_balance':
       return TYPE_BADGES.initialBalance
+    case 'cost_adjustment':
+      return TYPE_BADGES.costAdjustment
+    case 'unit_change':
+      return TYPE_BADGES.unitChange
   }
 }
 

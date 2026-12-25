@@ -18,6 +18,8 @@
 
 > **Revisão 5 (2026-12-13) — grupos que contam no CMV ([Stock-Count 36](./SPEC-36-CMV-CLOSING-CYCLES-STOCK-COUNT.md)):** o CMV de cada ciclo soma só os insumos que o fechamento do fim do ciclo exigiu (`build_cycles(..., scope)`, `closing_item_ids`); mudar a opção do grupo não reescreve ciclo fechado.
 
+> **Revisão 6 (2026-12-22) — ajuste de custo ([Stock-Count 42](./SPEC-42-COST-ADJUSTMENT-CMV-STOCK-COUNT.md)):** a fórmula do CMV ganha a parcela do ajuste manual de custo (Inventory 60): saldo inicial + entradas + ajuste de custo − saldo final. O ajuste fica fora de `parts`, da composição e do consumo; `CycleOut` e `CycleItemOut` ganham `cost_adjustments_value`.
+
 ---
 
 ## 1. Objetivo

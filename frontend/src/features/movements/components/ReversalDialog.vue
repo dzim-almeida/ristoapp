@@ -7,6 +7,7 @@ import { BaseAlert, BaseButton, BaseDialog, BaseField, BasePasswordInput, BaseSk
 import { addDecimal, compareDecimal, formatDecimal } from '@/shared/utils/decimal'
 
 import { useMovementItem } from '../composables/useMovementItem'
+import { useReversalPreview } from '../composables/useReversalPreview'
 import { useReverseMovement, type ReversalFeedback } from '../composables/useReverseMovement'
 import { UNIT_LABELS } from '../constants'
 import {
@@ -16,7 +17,7 @@ import {
   type ReversalFormValues,
 } from '../schemas/reversal-form.schema'
 import type { Movement } from '../types'
-import { formatAbsoluteMoney, formatDateTime, formatSignedQuantity } from '../utils'
+import { formatAbsoluteMoney, formatDateTime, formatSignedQuantity, formatUnitCost } from '../utils'
 import MovementTypeBadge from './MovementTypeBadge.vue'
 
 const { movement } = defineProps<{
@@ -49,6 +50,16 @@ const newBalance = computed(() => {
 })
 const unitLabel = computed(() => (item.value ? (UNIT_LABELS[item.value.unit] ?? item.value.unit) : ''))
 const insufficient = computed(() => newBalance.value !== null && compareDecimal(newBalance.value, '0') < 0)
+
+// --- effect on the cost: only when it was set by hand after the line (Transactions 26) -----------
+const previewQuery = useReversalPreview(computed(() => (open.value && movement ? movement.id : null)))
+const correctedCost = computed(() => {
+  const preview = open.value ? previewQuery.data.value : undefined
+  if (!preview?.cost_adjusted) return null
+  const cost = formatUnitCost(preview.average_cost_after, UNIT_LABELS[preview.unit] ?? preview.unit)
+  if (cost === null) return 'O estorno devolve a quantidade e o estoque fica sem custo.'
+  return `O estorno devolve a quantidade e mantém o custo corrigido: ${cost}. O estoque passa a valer ${formatAbsoluteMoney(preview.stock_value_after)}.`
+})
 
 // --- form ---------------------------------------------------------------------------------------
 const submitted = ref(false)
@@ -151,6 +162,11 @@ watch(open, (isOpen) => {
           {{ formatDecimal(newBalance) }} {{ unitLabel }}.
         </p>
       </div>
+
+      <BaseAlert v-if="correctedCost && !insufficient" data-part="corrected-cost" tone="neutral">
+        <strong class="font-semibold">O custo médio foi corrigido depois deste lançamento.</strong>
+        {{ correctedCost }}
+      </BaseAlert>
 
       <BaseField label="Justificativa" hint="Explique o erro e o ajuste. Mínimo de 10 caracteres." :error="errorOf('reason')" required>
         <BaseTextarea

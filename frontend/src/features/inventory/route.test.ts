@@ -12,7 +12,7 @@ import { createAppRouter, NOT_FOUND_ROUTE_NAME, routes } from '@/router'
 import { CURRENT_USER } from '@/shared/layout/MainLayout/useCurrentUser'
 import { useNavigation } from '@/shared/layout/MainLayout/useNavigation'
 
-import { createInventoryRoutes, inventoryRoutes, BASE_UNIT_CHANGE_ROUTE_NAME, GROUP_DETAIL_ROUTE_NAME, GROUPS_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
+import { createInventoryRoutes, inventoryRoutes, UNIT_CHANGE_ROUTE_NAME, GROUP_DETAIL_ROUTE_NAME, GROUPS_ROUTE_NAME, IMPORT_ITEMS_ROUTE_NAME, INVENTORY_OVERVIEW_ROUTE_NAME, ITEM_DETAIL_ROUTE_NAME } from './route'
 
 // The tests check where the router goes, not what it renders (tdd §5.2)
 vi.mock('@/shared/layout/MainLayout/MainLayout.vue', () => ({ default: { render: () => null } }))
@@ -20,7 +20,7 @@ vi.mock('./views/InventoryView.vue', () => ({ default: { render: () => null } })
 vi.mock('./views/GroupsView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/GroupDetailView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ItemDetailView.vue', () => ({ default: { render: () => null } }))
-vi.mock('./views/BaseUnitChangeView.vue', () => ({ default: { render: () => null } }))
+vi.mock('./views/UnitChangeView.vue', () => ({ default: { render: () => null } }))
 vi.mock('./views/ImportItemsView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SuppliersView.vue', () => ({ default: { render: () => null } }))
 vi.mock('@/features/purchasing/views/SupplierCreateView.vue', () => ({ default: { render: () => null } }))
@@ -190,18 +190,21 @@ describe('inventory route', () => {
     expect(breadcrumb.value.map((item) => item.label)).toEqual(['Início', 'Estoque', 'Insumo'])
   })
 
-  it('opens the base unit change for a stockist and denies it to a cook', async () => {
-    // Inventory 08 · case 40
-    const refresh = vi.spyOn(authService, 'refresh').mockResolvedValue(session('stockist'))
-    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b/unidade-base')
-    expect(router.currentRoute.value.name).toBe(BASE_UNIT_CHANGE_ROUTE_NAME)
+  it('opens the change of unit for the admin only', async () => {
+    // Inventory 64 · case 17
+    const path = '/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b/trocar-unidade'
+    const refresh = vi.spyOn(authService, 'refresh').mockResolvedValue(session('admin'))
+    await router.push(path)
+    expect(router.currentRoute.value.name).toBe(UNIT_CHANGE_ROUTE_NAME)
 
-    setActivePinia(createPinia())
-    router = createAppRouter(createMemoryHistory(), { reload: vi.fn() })
-    installAuthGuard(router)
-    refresh.mockResolvedValue(session('cook'))
-    await router.push('/estoque/insumos/65fe7946-bb26-4a36-9c59-322acdeb072b/unidade-base')
-    expect(router.currentRoute.value.name).toBe('forbidden')
+    for (const role of ['stockist', 'cook'] as const) {
+      setActivePinia(createPinia())
+      router = createAppRouter(createMemoryHistory(), { reload: vi.fn() })
+      installAuthGuard(router)
+      refresh.mockResolvedValue(session(role))
+      await router.push(path)
+      expect(router.currentRoute.value.name).toBe('forbidden')
+    }
   })
 })
 

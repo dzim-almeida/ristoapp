@@ -319,6 +319,19 @@ def count_superseded(names: list[str]) -> AppError:
     )
 
 
+def count_item_replaced(names: list[str]) -> AppError:
+    """The count measured in a unit the item no longer has (Stock-Count 44)."""
+    return ConflictError(
+        code="COUNT_ITEM_REPLACED",
+        message=(
+            f"Esta contagem não pode mais ser estornada: {', '.join(names[:ITEMS_PENDING_SHOWN])}"
+            f" {'teve' if len(names) == 1 else 'tiveram'} a unidade trocada depois dela."
+            " Corrija com um ajuste no insumo novo."
+        ),
+        details=[ErrorDetail(field="items", message=name) for name in names[:ITEMS_PENDING_SHOWN]],
+    )
+
+
 def count_reversal_balance(names: list[str]) -> AppError:
     return ConflictError(
         code="COUNT_REVERSAL_BALANCE",

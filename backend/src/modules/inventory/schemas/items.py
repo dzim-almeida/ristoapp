@@ -27,6 +27,8 @@ from src.modules.inventory.constants import (
     GROUP_FILTER_MAX,
     ITEM_NAME_MAX_LENGTH,
     ITEM_SEARCH_MAX_LENGTH,
+    MOVEMENT_REASON_MIN_LENGTH,
+    MOVEMENT_REASON_TYPED_MAX_LENGTH,
     PACKAGE_NAME_MAX_LENGTH,
     PACKAGES_PER_ITEM_MAX,
     SKU_MAX_LENGTH,
@@ -145,8 +147,7 @@ class InitialCostRequest(BaseModel):
 
 
 class UnitDependentRequest(BaseModel):
-    """The part of an item that depends on its unit: shared by the registration and the base
-    unit change (Inventory 04 §5), with the same cross-field rules."""
+    """The part of a registration that depends on the unit of the item, with its cross-field rules."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -234,8 +235,26 @@ class ImportItemRequest(CreateItemRequest):
         return self
 
 
-class BaseUnitChangeRequest(UnitDependentRequest):
-    """Quantity, cost and packages are typed again: the old ones lose their meaning (plan §7)."""
+def _strip(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
+# The rule of RequiredReason (schemas/movements.py), repeated: movements.py imports this file (Inventory 60 §5)
+AdjustmentReason = Annotated[
+    str,
+    BeforeValidator(_strip),
+    StringConstraints(min_length=MOVEMENT_REASON_MIN_LENGTH, max_length=MOVEMENT_REASON_TYPED_MAX_LENGTH),
+]
+
+
+class CostAdjustmentRequest(BaseModel):
+    """New average cost per `unit`; without it, per display unit of the item (Inventory 60)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    unit_cost: UnitPrice
+    unit: Unit | None = None
+    reason: AdjustmentReason
 
 
 class UpdateItemRequest(BaseModel):
@@ -304,6 +323,14 @@ class PackageOut(BaseModel):
     in_use: bool
 
 
+class ItemLinkOut(BaseModel):
+    """The other side of a change of unit (Inventory 62 §4)."""
+
+    id: uuid.UUID
+    name: str
+    unit: Unit
+
+
 class ItemOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -321,7 +348,7 @@ class ItemOut(BaseModel):
     last_purchase_cost: Decimal | None  # information only (ADR-001); null for cooks
     stock_value: Decimal | None  # balance × average cost
     is_active: bool
-    is_newly_created: bool  # only initial balances and reversals: delete and base change allowed
+    is_newly_created: bool  # only initial balances and reversals: it may still be deleted
     kind: ItemKind
     correction_factor: Decimal  # 2 places
     is_resale: bool  # sold as it comes; raw items only (sales decision 28)
@@ -330,6 +357,10 @@ class ItemOut(BaseModel):
     unlotted_quantity: Decimal | None  # "Sem lote": stock − sum of the lots (decision 45)
     expired_quantity: Decimal | None  # in expired lots (decision 70)
     last_counted_at: datetime | None  # when a validated count last measured it (write-off decision 55)
+    replaced_by: ItemLinkOut | None  # its unit changed: it is locked for good, and this one took its place
+    replaces: ItemLinkOut | None  # the item it took the place of
+    # Active packages of the replaced item while this one has none: the person registers them again (decision 30)
+    previous_packages: list[str]
     created_at: datetime
     updated_at: datetime
 

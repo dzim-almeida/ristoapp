@@ -69,6 +69,18 @@ Spec do `transactions` pedida pela série de frontend da Onda 2 de Compras (P1 A
 | Transactions 22 | [`SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md`](./completed/SPEC-22-FRONT-PURCHASING-ORIGIN-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Movimentações aceita a origem `purchasing`: filtro "Compras", link `CP-NNNN` para a compra e o texto de não estornável |
 | Transactions 23 | [`SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md`](./completed/SPEC-23-FRONT-ENTRY-SUPPLIER-TRANSACTIONS.md) | Frontend | Concluída (2026-12-19) | Fornecedor opcional na Entrada da "Nova movimentação" (só vinculados e ativos) e aviso discreto de que o custo atualiza o preço do fornecedor (V2 I-03 e I-04; sem frame no Figma) |
 
+### Ajuste de custo (série do acordo da unidade e do custo)
+
+Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md), depois da Inventory 60.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Transactions 24 | [`SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md`](./completed/SPEC-24-FRONT-COST-ADJUSTMENT-TRANSACTIONS.md) | Frontend | Concluída (2026-12-22) | Tipo "Ajuste de custo" no histórico: selo, filtro, valor com sinal e detalhe |
+| Transactions 25 | [`SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md`](./completed/SPEC-25-REVERSAL-COST-COMPENSATION-TRANSACTIONS.md) | Backend | Concluída (2026-12-23) | Estorno de lançamento anterior a um ajuste de custo grava a compensação; prévia do estorno; relatório dos já afetados |
+| Transactions 26 | [`SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md`](./completed/SPEC-26-FRONT-REVERSAL-COST-NOTICE-TRANSACTIONS.md) | Frontend | Concluída (2026-12-23) | Aviso no diálogo de estorno e compensação no histórico |
+
+Ordem e commits das duas: [roteiro](../inventory/ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
 ## 2. Dependências
 
 ```mermaid

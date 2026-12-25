@@ -19,10 +19,12 @@ from src.modules.auth.public import SecurityContext
 from src.modules.inventory.public import (
     EntryWindow,
     ItemKind,
+    ItemLineage,
     LedgerTotal,
     MovementType,
     Unit,
     get_item_ledger_totals,
+    get_item_lineage,
     to_display,
 )
 from src.modules.production.public import EstimateWindow, get_item_estimates
@@ -56,6 +58,7 @@ from src.modules.stock_count.services import cmv
 from src.modules.stock_count.services.consumption import consumed_quantity, consumed_value
 from src.modules.stock_count.services.divergence import CENTS, HUNDRED
 from src.modules.stock_count.services.executions import get_or_404
+from src.modules.stock_count.services.lineage import latest, merge_quantities, spread, sum_quantities
 
 _ZERO = Decimal(0)
 _NO_PREVIOUS_COUNT = "no_previous_count"
@@ -99,11 +102,10 @@ def _lost(lines: Iterable[LedgerTotal]) -> Decimal:
 
 
 async def _ledger(
-    session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow]
+    session: AsyncSession, ctx: SecurityContext, windows: Mapping[uuid.UUID, ItemWindow], lineage: ItemLineage
 ) -> dict[uuid.UUID, list[LedgerTotal]]:
-    return await get_item_ledger_totals(
-        session, ctx, {item_id: EntryWindow(after=w.ledger_after, until=w.ledger_until) for item_id, w in windows.items()}
-    )
+    entries = {item_id: EntryWindow(after=w.ledger_after, until=w.ledger_until) for item_id, w in windows.items()}
+    return merge_quantities(await get_item_ledger_totals(session, ctx, spread(entries, lineage)), lineage, entries)
 
 
 async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCountExecution) -> list[ReportItemOut]:
@@ -119,10 +121,14 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         for item in counted
         if rounds[item.id].marked_at is not None and rounds[item.id].ledger_marker_end is not None
     ]
-    previous = await repository.previous_rounds(
+    # The first count of an item whose unit changed goes on from the last one of the item it came from; a
+    # count of the older item reads nothing of the new one: its window ends before (Stock-Count 44 §6.7)
+    lineage, item_ids = await get_item_lineage(session, ctx), [item.item_id for item, _ in pairs]
+    rounds_before = await repository.previous_rounds(
         session, company_id=ctx.company_id, execution_id=execution.id,
-        markers={item.item_id: round_.marked_at for item, round_ in pairs},
+        markers=spread({item.item_id: round_.marked_at for item, round_ in pairs}, lineage),
     )  # fmt: skip
+    previous = latest(rounds_before, lineage, item_ids, key=lambda found: found[0])
     starts = {item.item_id: previous[item.item_id][0] if item.item_id in previous else None for item, _ in pairs}
     windows = {
         item.item_id: ItemWindow(
@@ -131,10 +137,9 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         )  # fmt: skip
         for item, round_ in pairs
     }
-    totals = await _ledger(session, ctx, windows)
-    estimates = await get_item_estimates(
-        session, ctx, {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
-    )
+    totals = await _ledger(session, ctx, windows, lineage)
+    spans = {item.item_id: EstimateWindow(start=starts[item.item_id], end=round_.marked_at) for item, round_ in pairs}
+    estimates = sum_quantities(await get_item_estimates(session, ctx, spread(spans, lineage)), lineage, item_ids)
     expected = (
         await get_expected_consumption(
             session, ctx,
@@ -147,7 +152,8 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         if SALES_COMPARISON_ENABLED
         else {}  # count decision 147: no sales to compare, "sem vendas para comparar" (118)
     )
-    uses = await get_item_recipe_use(session, ctx, [item.item_id for item, _ in pairs])
+    # The recipes hold only the newest item: how the older one is used is how it is used
+    uses = await get_item_recipe_use(session, ctx, [lineage.newest(item_id) for item_id in item_ids])
     result = []
     for item, round_ in pairs:
         unit, cost = Unit(item.unit), round_.marker_average_cost
@@ -158,7 +164,7 @@ async def _items(session: AsyncSession, ctx: SecurityContext, execution: StockCo
         sales = expected.get(item.item_id)
         gaps = ([gap.value for gap in sales.gaps] if sales is not None else [_NO_PREVIOUS_COUNT]) if SALES_COMPARISON_ENABLED else []
         sold = sales.quantity if sales is not None else None
-        use = uses.get(item.item_id)
+        use = uses.get(lineage.newest(item.item_id))
         judged = sold is not None or use is None or use.value != "direct"
         unexplained = real - (estimated + lost + (sold or _ZERO)) if judged else None
         percent = None

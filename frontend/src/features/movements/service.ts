@@ -8,6 +8,7 @@ import {
   movementItemSchema,
   movementSchema,
   movementsSummarySchema,
+  reversalPreviewSchema,
 } from './schemas/movement.schema'
 import { lossItemOptionSchema, savedLossSchema } from './schemas/declared-loss.schema'
 import { entrySupplierSchema } from './schemas/item-supplier.schema'
@@ -26,6 +27,7 @@ import type {
   MovementsSummary,
   Paginated,
   Period,
+  ReversalPreview,
 } from './types'
 
 const listEnvelope = paginatedEnvelope(movementSchema)
@@ -34,6 +36,7 @@ const categoryOptionsEnvelope = successEnvelope(categoryOptionSchema.array())
 const itemOptionsEnvelope = paginatedEnvelope(itemOptionSchema)
 const itemEnvelope = successEnvelope(movementItemSchema)
 const movementEnvelope = successEnvelope(movementSchema)
+const reversalPreviewEnvelope = successEnvelope(reversalPreviewSchema)
 const entrySuppliersEnvelope = successEnvelope(entrySupplierSchema.array())
 
 const savedLossEnvelope = successEnvelope(savedLossSchema)
@@ -97,6 +100,12 @@ export const movementsService = {
   async createMovement(payload: CreateMovementPayload): Promise<Movement> {
     const { data } = await http.post<unknown>('/inventory/movements', payload)
     return movementEnvelope.parse(data).data
+  },
+
+  /** What the reversal would leave, without writing anything (Transactions 25 §4.1). Admin only. */
+  async getReversalPreview(movementId: string): Promise<ReversalPreview> {
+    const { data } = await http.get<unknown>(`/inventory/movements/${encodeURIComponent(movementId)}/reversal/preview`)
+    return reversalPreviewEnvelope.parse(data).data
   },
 
   /** Admin only, with the admin's own password and a justification (Transactions 04). */

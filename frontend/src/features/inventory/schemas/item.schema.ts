@@ -46,6 +46,9 @@ export const packageSchema = z.object({
   in_use: z.boolean(),
 })
 
+/** The other side of a change of unit (Inventory 62 §4). */
+const itemLinkSchema = z.object({ id: z.uuid(), name: z.string().min(1), unit: unitSchema })
+
 /** ItemOut of Inventory 02 §4.3. */
 export const itemSchema = z.object({
   id: z.uuid(),
@@ -66,7 +69,7 @@ export const itemSchema = z.object({
   last_purchase_cost: decimalTextSchema.nullable(),
   stock_value: decimalTextSchema.nullable(),
   is_active: z.boolean(),
-  /** Only initial balances and reversals: may be deleted or change its base unit (decision 12). */
+  /** Only initial balances and reversals: may be deleted (decision 12). */
   is_newly_created: z.boolean(),
   kind: itemKindSchema,
   /** Default correction factor, 2 places: gross ÷ net (Inventory 11). */
@@ -79,6 +82,12 @@ export const itemSchema = z.object({
   unlotted_quantity: decimalTextSchema.nullish(),
   /** The last validated count of the item (Inventory 28); null when never counted. */
   last_counted_at: z.iso.datetime({ offset: true }).nullable(),
+  /** Its unit changed: this item is locked for good and that one took its place (Inventory 62). */
+  replaced_by: itemLinkSchema.nullish(),
+  /** The item this one took the place of. */
+  replaces: itemLinkSchema.nullish(),
+  /** Active packages of the replaced item while this one has none: to be registered again. */
+  previous_packages: z.array(z.string()).optional(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
 })

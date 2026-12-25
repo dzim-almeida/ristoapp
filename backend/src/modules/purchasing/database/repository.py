@@ -16,9 +16,11 @@ from src.modules.purchasing.database.model import (
     PurchaseCounter,
     PurchaseDelivery,
     PurchaseItem,
+    PurchaseItemStatus,
     PurchaseList,
     PurchaseListItem,
     PurchaseReceipt,
+    PurchaseStatus,
 )
 
 
@@ -456,3 +458,44 @@ async def last_orders(
         .order_by(Purchase.source_list_id, Purchase.placed_at.desc().nulls_last(), Purchase.id.desc())
     )  # fmt: skip
     return {row[0]: LastOrderRow(*row) for row in (await session.execute(stmt)).all()}
+
+
+# --- change of the unit of an item (Purchasing 20) --------------------------------------------------
+
+
+async def open_lines_of_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, lock: bool = False
+) -> list[tuple[PurchaseItem, Purchase]]:
+    """The lines still to be received, of drafts and placed purchases, by purchase. lock=True: FOR NO KEY
+    UPDATE on the purchases, in the order of the id, as get_purchase."""
+    stmt = (
+        select(PurchaseItem, Purchase)
+        .join(Purchase, Purchase.id == PurchaseItem.purchase_id)
+        .where(
+            PurchaseItem.company_id == company_id,
+            PurchaseItem.item_id == item_id,
+            PurchaseItem.status == PurchaseItemStatus.PENDING.value,
+            Purchase.status.in_((PurchaseStatus.DRAFT.value, PurchaseStatus.PLACED.value)),
+        )
+        .order_by(Purchase.id)
+        .execution_options(populate_existing=True)
+    )
+    if lock:
+        stmt = stmt.with_for_update(of=Purchase, key_share=True)
+    return [(line, purchase) for line, purchase in (await session.execute(stmt)).all()]
+
+
+async def list_items_of_item(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, lock: bool = False
+) -> list[tuple[PurchaseListItem, PurchaseList]]:
+    """The purchase lists that have the item, inactive ones too, by list; lock as open_lines_of_item."""
+    stmt = (
+        select(PurchaseListItem, PurchaseList)
+        .join(PurchaseList, PurchaseList.id == PurchaseListItem.list_id)
+        .where(PurchaseListItem.company_id == company_id, PurchaseListItem.item_id == item_id)
+        .order_by(PurchaseList.id)
+        .execution_options(populate_existing=True)
+    )
+    if lock:
+        stmt = stmt.with_for_update(of=PurchaseList, key_share=True)
+    return [(line, purchase_list) for line, purchase_list in (await session.execute(stmt)).all()]

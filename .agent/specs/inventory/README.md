@@ -200,6 +200,18 @@ Duas telas pequenas, sem frame no Figma (desenho mínimo aprovado pelo usuário 
 | [Inventory 59 — Fornecedores no cadastro do insumo (frontend)](./completed/SPEC-59-FRONT-ITEM-SUPPLIERS-ON-CREATE-INVENTORY.md) | Frontend | Concluída (2026-12-20) | Seção "Fornecedores" no cadastro: busca de fornecedor ativo, preço opcional, até 20, erros por linha |
 | [Inventory 57 — Barra de ações em Novo insumo e Detalhe do insumo](./completed/SPEC-57-FRONT-ACTION-BAR-INVENTORY.md) | Frontend | Concluída (2026-12-19) | `BaseActionBar` flutuante nas duas telas; Importar e Trocar unidade ficam de fora |
 
+### Série da troca de unidade e do ajuste de custo (Inventory 60 a 64)
+
+Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e na [ADR-004](../../docs/inventory/adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md). O ajuste de custo (ordens 1 a 3 do acordo) está implementado. O estorno com compensação e a troca de unidade (ordens 4 a 13) têm specs escritas e esperam aprovação: siga o [roteiro](./ROTEIRO-IMPLEMENTACAO-TROCA-DE-UNIDADE.md).
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 60 — Ajuste manual do custo médio](./completed/SPEC-60-COST-ADJUSTMENT-INVENTORY.md) | Backend | Concluída (2026-12-22) | Lançamento `cost_adjustment` e `POST /items/{id}/cost-adjustment` |
+| [Inventory 61 — "Ajustar custo médio" no detalhe do insumo (frontend)](./completed/SPEC-61-FRONT-COST-ADJUSTMENT-INVENTORY.md) | Frontend | Concluída (2026-12-22) | Ação no menu do detalhe e diálogo com custo novo, motivo e prévia do valor do estoque |
+| [Inventory 62 — Base da troca de unidade](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Concluída (2026-12-23) | Insumo novo com o valor do antigo, trava do antigo, trava de vínculos e contrato dos módulos |
+| [Inventory 63 — Prévia e confirmação da troca](./completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Concluída (2026-12-23) | `POST /items/{id}/unit-change` e a prévia; sai o `base-unit-change`; testes de estresse |
+| [Inventory 64 — "Trocar unidade de medida" (frontend)](./completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | Concluída (2026-12-23) | Aviso com campos, conferência das fichas, insumo antigo travado e recadastro dos fardos |
+
 ## 12. Série da remodelagem da contagem
 
 Do [acordo da remodelagem da contagem](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) (decisão 186). O índice da série está no [índice do `stock-count`](../stock-count/README.md).

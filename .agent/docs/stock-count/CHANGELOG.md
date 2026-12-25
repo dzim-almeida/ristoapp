@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-25 — Remodelagem unida à troca de unidade da `develop` (Stock-Count 44 e 49 a 58)
+**Módulos afetados:** stock-count (backend), testes do inventory e da troca de unidade.
+### Alterado
+- Migração de merge `3ae8ca4c588e`: junta o arquivamento das rotinas e a troca de unidade, sem operação. Sem ela, `alembic upgrade head` falha com duas pontas.
+- Testes da troca de unidade: contagem com nome, finalização pelo admin e grupo de contagem criado no banco (sem rota desde a Stock-Count 53).
+- A Inventory 60 da remodelagem (leituras por grupo de insumo) virou **Inventory 65**; a 60 é o ajuste de custo.
+
 ## 2026-12-21 — Stock-Count 58: conferência e resultado por cartão, recontagem por cartão e o corte na finalização (frontend)
 **Módulos afetados:** stock-count (frontend)
 ### Adicionado
@@ -131,6 +138,34 @@
 - O frontend atual não envia `name`: a criação de contagem pela tela fica indisponível até a Stock-Count 55 (série numa branch só, PR único no fim).
 ### Corrigido
 - —
+
+## 2026-12-23 — Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo (backend)
+**Módulos afetados:** stock-count (backend). Sem migração.
+### Adicionado
+- Grupos e itens ainda não medidos de contagem aberta passam para o insumo novo.
+- CMV do ciclo, consumo (Sugestão de Compras) e relatório tratam o antigo e o novo como um insumo só: o CMV do ciclo da troca é o mesmo que seria sem ela.
+- A troca é recusada quando o insumo já foi medido numa contagem aberta ou ficou sem medição num fechamento que ainda aceita contagem atrasada.
+### Alterado
+- Estornar ou corrigir contagem que mediu um insumo trocado depois responde `409 COUNT_ITEM_REPLACED`.
+
+## 2026-12-22 — Stock-Count 43: "Ajuste de custo" no cartão e na tabela do CMV (frontend)
+**Módulos afetados:** stock-count (frontend). Usa a Stock-Count 42. Sem frame no Figma.
+### Adicionado
+- Cartão "CMV do ciclo" (relatório da contagem e detalhe do ciclo): com ajuste de custo no ciclo, a conta ganha o bloco "Ajuste de custo" entre Compras e Saldo final (saldo inicial + compras + ajuste − saldo final = CMV), com o valor sem sinal (`R$ 510,00`) e o operador "−" antes dele quando o ajuste baixou o estoque (decisão do usuário, Revisão 2 da spec); o anel do estoque passa a "Estoque do ciclo · inicial + compras + ajuste" e a legenda ganha a linha "Ajuste de custo".
+- Tabela de insumos do ciclo: coluna "Ajuste de custo" entre Entradas e Saldo final, e o mesmo campo no cartão do celular, só quando o ciclo ou um insumo tem ajuste.
+- `cost_adjustments_value` nos schemas do ciclo e do insumo do ciclo.
+### Verificado
+- Vitest do `stock-count` (131 arquivos), `vue-tsc -p tsconfig.app.json` e lint.
+
+## 2026-12-22 — Stock-Count 42: ajuste de custo no CMV do ciclo (backend)
+**Módulos afetados:** stock-count (backend). Usa a Inventory 60. Sem rota ou migração.
+### Adicionado
+- `cost_adjustments_value` no ciclo (`CycleOut`) e no insumo do ciclo (`CycleItemOut`): soma das linhas `cost_adjustment` do ciclo, com sinal.
+### Alterado
+- Fórmula do CMV: saldo inicial + entradas + ajuste de custo − saldo final. O ajuste não é consumo nem "outras saídas"; entra no valor do estoque do ciclo (`stock_value`). O detalhe do ciclo lista também o insumo que só teve ajuste.
+- `services/consumption.py` deixa o ajuste fora do consumo (relatório e leitura pública do `purchasing`).
+### Verificado
+- 5 testes novos (`test_cmv_cost_adjustment.py`) e a suíte do backend inteira.
 
 ## 2026-12-20 — Nomenclatura: "embalagem" passa a se chamar "fardo"
 Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e nos docs deste módulo, sem mudança de comportamento. Detalhes no [Inventory](../inventory/CHANGELOG.md).

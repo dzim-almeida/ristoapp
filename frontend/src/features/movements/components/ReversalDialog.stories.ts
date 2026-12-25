@@ -5,14 +5,15 @@ import { ref } from 'vue'
 import { BaseTooltipProvider } from '@/shared/components'
 
 import { movementsKeys } from '../constants'
-import { ITEM_ID, OUTGOING, movement, movementItem } from '../fixtures'
-import type { Movement } from '../types'
+import { ITEM_ID, OUTGOING, movement, movementItem, reversalPreview } from '../fixtures'
+import type { Movement, ReversalPreview } from '../types'
 import ReversalDialog from './ReversalDialog.vue'
 
-/** The item already cached with the given balance: the story never calls the API. */
-function filledClient(stock: string): QueryClient {
+/** The item and the preview already cached: the story never calls the API. */
+function filledClient(stock: string, value: Movement, preview: ReversalPreview): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
   client.setQueryData(movementsKeys.item(ITEM_ID), movementItem({ stock }))
+  client.setQueryData(movementsKeys.reversalPreview(value.id), preview)
   return client
 }
 
@@ -39,12 +40,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function dialog(value: Movement, stock: string): Story {
+function dialog(value: Movement, stock: string, preview = reversalPreview({ cost_adjusted: false })): Story {
   return {
     decorators: [
       () => ({
         components: { BaseTooltipProvider },
-        provide: { [VUE_QUERY_CLIENT]: filledClient(stock) },
+        provide: { [VUE_QUERY_CLIENT]: filledClient(stock, value, preview) },
         template: '<BaseTooltipProvider><story /></BaseTooltipProvider>',
       }),
     ],
@@ -61,3 +62,6 @@ export const Normal = dialog(OUTGOING, '35.500')
 
 /** A purchase of 10 kg with only 5,5 kg left: the reversal is blocked before the password. */
 export const SaldoInsuficiente = dialog(movement({ quantity: '10.000', total_value: '1000.00' }), '5.500')
+
+/** The cost was corrected after the purchase: the reversal keeps the corrected one (Transactions 26). */
+export const CustoCorrigido = dialog(movement({ quantity: '10.000', stock_quantity: '10.000', total_value: '700.00' }), '20.000', reversalPreview())

@@ -68,6 +68,27 @@ async def get_order_items(
     return list(await session.scalars(stmt))
 
 
+async def pending_items_of(
+    session: AsyncSession, *, company_id: uuid.UUID, item_id: uuid.UUID, for_update: bool = False
+) -> list[tuple[ProductionOrderItem, ProductionOrder]]:
+    """The requirement of an item in every pending order, by order (Production 26). for_update locks the
+    orders in the order of the id."""
+    stmt = (
+        select(ProductionOrderItem, ProductionOrder)
+        .join(ProductionOrder, ProductionOrder.id == ProductionOrderItem.order_id)
+        .where(
+            ProductionOrderItem.company_id == company_id,
+            ProductionOrderItem.item_id == item_id,
+            ProductionOrder.status == OrderStatus.PENDING,
+        )
+        .order_by(ProductionOrder.id)
+        .execution_options(populate_existing=True)
+    )
+    if for_update:
+        stmt = stmt.with_for_update(of=ProductionOrder)
+    return [(row, order) for row, order in (await session.execute(stmt)).all()]
+
+
 # --- reads (Production 03) --------------------------------------------------------------------
 
 

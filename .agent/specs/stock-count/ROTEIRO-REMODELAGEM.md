@@ -7,7 +7,7 @@
 | ADR | [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md), aprovada pelo usuário |
 | Branch | `feat/stock-count-remodel` (uma para a série, um commit por spec, PR único para a `develop` no fim) |
 | Numeração | Renumerada em 2026-12-21 (Stock-Count 39–48 → 49–58; Inventory 52 → 60 → 65), porque a `develop` concluiu Stock-Count 39 a 41 e Inventory 52 a 59 com os mesmos números. Textos antigos que citem os números 39 a 48 nesta série valem pelos novos. Em 2026-12-25 a Inventory 60 virou 65, porque a `develop` concluiu a Inventory 60 a 64 (ajuste de custo e troca de unidade) |
-| Situação | Specs de backend (49 a 53 e Inventory 65) e de frontend (54 a 58) implementadas (2026-12-21). Falta a verificação ponta a ponta no navegador (§6) e o PR único para a `develop` |
+| Situação | Specs de backend (49 a 53 e Inventory 65) e de frontend (54 a 58) implementadas (2026-12-21). Branch atualizada com a `develop` em 2026-12-25, para o PR único. Falta a verificação ponta a ponta no navegador (§6) |
 
 Este roteiro não cria regra. Ele fixa a ordem, as sessões e a verificação. O detalhe de cada spec está na própria spec.
 

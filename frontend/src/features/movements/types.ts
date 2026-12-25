@@ -19,6 +19,7 @@ import type {
   movementSchema,
   movementsSummarySchema,
   movementTypeSchema,
+  reversalPreviewSchema,
   unitSchema,
 } from './schemas/movement.schema'
 import type { entrySupplierSchema } from './schemas/item-supplier.schema'
@@ -30,6 +31,7 @@ export type MovementType = z.infer<typeof movementTypeSchema>
 /** Raw or semi-prepared (Inventory 36). */
 export type ItemKind = z.infer<typeof itemKindSchema>
 export type Movement = z.infer<typeof movementSchema>
+export type ReversalPreview = z.infer<typeof reversalPreviewSchema>
 export type MovementsSummary = z.infer<typeof movementsSummarySchema>
 export type CategoryOption = z.infer<typeof categoryOptionSchema>
 export type Unit = z.infer<typeof unitSchema>
@@ -51,6 +53,8 @@ export type MovementTypeFilter =
   | 'entrada-producao'
   | 'descarte'
   | 'estorno'
+  | 'ajuste-custo'
+  | 'troca-unidade'
 /** Who wrote a line through a contract: production (Transactions 11), sales (Transactions 17) or a stock count. */
 export type MovementOrigin = z.infer<typeof movementOriginSchema>
 export type PeriodPreset = 'hoje' | '7-dias' | 'mes' | 'personalizado'

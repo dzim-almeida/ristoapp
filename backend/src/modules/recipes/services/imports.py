@@ -428,6 +428,7 @@ async def preview(session: AsyncSession, ctx: SecurityContext, filename: str, da
 
 
 async def confirm(session, ctx, filename, data, mapping, fingerprint, ids):
+    await inventory.hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
     result, payloads = await preview(session, ctx, filename, data, mapping)
     if fingerprint != result["file_hash"] or not ids or any(item not in payloads for item in ids):

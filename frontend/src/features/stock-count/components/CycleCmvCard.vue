@@ -12,7 +12,7 @@ import { formatDecimal, formatMoney } from '@/shared/utils/decimal'
 import { RING_TONE_CLASSES } from '../constants'
 import type { Cycle } from '../schemas/cmv.schema'
 import type { CycleStatus } from '../schemas/report.schema'
-import { cmvComposition, dayTime, stockRing, type RingLegendLine } from '../utils'
+import { absoluteMoney, cmvComposition, dayTime, hasCostAdjustment, lowersStock, stockRing, type RingLegendLine } from '../utils'
 import CmvRing from './CmvRing.vue'
 
 const { cycle, status } = defineProps<{ cycle: Cycle | null; status: CycleStatus }>()
@@ -27,13 +27,20 @@ const STATUS_TEXT: Record<Exclude<CycleStatus, 'closed'>, string> = {
 const closed = computed(() => status === 'closed' && cycle !== null)
 const period = computed(() => (cycle ? `De ${dayTime(cycle.start.cut_at)} a ${dayTime(cycle.end.cut_at)}, entre duas contagens completas.` : ''))
 
+// Stock-Count 43: a cycle with a cost adjustment adds its block between "Compras" and "Saldo final"
+const adjusted = computed(() => cycle !== null && hasCostAdjustment(cycle))
+
 const equation = computed(() =>
   cycle
     ? [
-        { key: 'opening', label: 'Saldo inicial', value: cycle.opening_value, operator: '+' },
-        { key: 'entries', label: 'Compras', value: cycle.entries_value, operator: '−' },
-        { key: 'closing', label: 'Saldo final', value: cycle.closing_value, operator: '=' },
-        { key: 'total', label: 'CMV total', value: cycle.total, operator: '' },
+        { key: 'opening', label: 'Saldo inicial', value: formatMoney(cycle.opening_value), operator: '+' },
+        // The value of the adjustment has no sign: the operator before it says whether it adds or subtracts
+        { key: 'entries', label: 'Compras', value: formatMoney(cycle.entries_value), operator: adjusted.value ? (lowersStock(cycle) ? '−' : '+') : '−' },
+        ...(adjusted.value
+          ? [{ key: 'adjustment', label: 'Ajuste de custo', value: absoluteMoney(cycle.cost_adjustments_value), operator: '−' }]
+          : []),
+        { key: 'closing', label: 'Saldo final', value: formatMoney(cycle.closing_value), operator: '=' },
+        { key: 'total', label: 'CMV total', value: formatMoney(cycle.total), operator: '' },
       ]
     : [],
 )
@@ -45,7 +52,7 @@ const rings = computed(() => {
   return [
     {
       key: 'stock',
-      title: 'Estoque do ciclo · inicial + compras',
+      title: adjusted.value ? 'Estoque do ciclo · inicial + compras + ajuste' : 'Estoque do ciclo · inicial + compras',
       total: cycle.stock_value,
       caption: 'estoque do ciclo',
       drawable: stock.drawable,
@@ -74,7 +81,11 @@ const rings = computed(() => {
   ]
 })
 
-const valueText = (line: RingLegendLine) => (line.value === null ? '–' : `${line.reduces ? '− ' : ''}${formatMoney(line.value)}`)
+const valueText = (line: RingLegendLine) => {
+  if (line.value === null) return '–'
+  if (line.absolute) return absoluteMoney(line.value)
+  return `${line.reduces ? '− ' : ''}${formatMoney(line.value)}`
+}
 </script>
 
 <template>
@@ -102,7 +113,7 @@ const valueText = (line: RingLegendLine) => (line.value === null ? '–' : `${li
               :class="block.key === 'total' ? 'border-danger-border bg-danger-soft' : 'border-border bg-surface-muted'"
             >
               <span data-part="eq-label" class="text-2xs font-semibold tracking-wide text-text-muted uppercase">{{ block.label }}</span>
-              <span data-part="eq-value" class="text-xl font-bold tabular-nums" :class="block.key === 'total' ? 'text-primary-hover' : 'text-text'">{{ formatMoney(block.value) }}</span>
+              <span data-part="eq-value" class="text-xl font-bold tabular-nums" :class="block.key === 'total' ? 'text-primary-hover' : 'text-text'">{{ block.value }}</span>
             </div>
             <span v-if="block.operator" class="self-center text-xl font-bold text-text-muted" aria-hidden="true">{{ block.operator }}</span>
           </template>

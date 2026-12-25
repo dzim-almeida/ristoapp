@@ -108,6 +108,7 @@ def _check_dish_yield(quantity: Decimal | None, unit: inventory_public.Unit | No
 
 
 async def _get_locked(session: AsyncSession, ctx: SecurityContext, recipe_id: uuid.UUID) -> Recipe:
+    await inventory_public.hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
     recipe = await repository.get_recipe(session, company_id=ctx.company_id, recipe_id=recipe_id, for_update=True)
     if recipe is None:
@@ -287,6 +288,7 @@ async def create_recipe(session: AsyncSession, ctx: SecurityContext, payload: Cr
 
 async def stage_recipe(session: AsyncSession, ctx: SecurityContext, payload: CreateRecipeRequest) -> Recipe:
     """Add one recipe using the normal business rules; the caller owns the commit."""
+    await inventory_public.hold_item_references(session, ctx)
     await repository.lock_company_recipes(session, company_id=ctx.company_id)
     recipe_type = RecipeType(payload.recipe_type)
     category = await _check_category(session, ctx, payload.category_id, recipe_type)

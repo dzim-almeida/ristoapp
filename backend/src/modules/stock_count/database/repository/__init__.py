@@ -90,3 +90,9 @@ from src.modules.stock_count.database.repository.closings import (
     missing_counts,
     set_measured_by,
 )
+from src.modules.stock_count.database.repository.item_replacement import (
+    closings_missing_item,
+    group_links_of_item,
+    open_count_items_of,
+    open_counts_that_measured,
+)

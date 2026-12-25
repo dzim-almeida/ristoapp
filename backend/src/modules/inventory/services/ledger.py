@@ -8,7 +8,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.constants import MONEY_PLACES
+from src.modules.inventory.constants import MONEY_PLACES, MOVEMENT_CODE_LENGTH
 from src.modules.inventory.database import repository
 from src.modules.inventory.database.model import InventoryItem, LossCause, MovementType, StockMovement
 from src.modules.inventory.schemas.items import Unit
@@ -24,6 +24,12 @@ CAUSE_LABELS = {
     LossCause.PREP_ERROR: "Erro de preparo",
     LossCause.OTHER: "Outro",
 }
+
+
+def movement_code(movement_id: uuid.UUID) -> str:
+    """"MV-" + the first 8 hex chars of the id, upper case (decision 29). Depends on random
+    ids (uuid4): with uuid7 the first chars are the clock and would repeat (Transactions 02 D7)."""
+    return "MV-" + movement_id.hex[:MOVEMENT_CODE_LENGTH].upper()
 
 
 def reversal_effective_at(item: InventoryItem, original: StockMovement, now: datetime) -> datetime:

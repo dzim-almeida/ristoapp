@@ -125,6 +125,20 @@ def test_auth_public_contract_exposes_no_model_nor_password_function():
 # Inventory 12 §6.1: what the recipes module reads and writes in the inventory; Inventory 14:
 # what the production module reserves
 INVENTORY_PUBLIC_API = {
+    # The change of the unit of an item (Inventory 62 §6)
+    "CountItemReplacedError",
+    "ItemLineage",
+    "NewItem",
+    "RecipeChange",
+    "ReplacedItem",
+    "ReplacementBlock",
+    "ReplacementChoices",
+    "ReplacementHandler",
+    "ReplacementPlan",
+    "UnitConversion",
+    "get_item_lineage",
+    "hold_item_references",
+    "register_replacement_handler",
     # Reads for the stock count module (Inventory 27 §6.4)
     "StockMarker",
     "ItemPackageInfo",
@@ -323,16 +337,16 @@ def test_inventory_public_contract_exposes_the_recipes_api_and_no_model():
 
 
 # Inventory 37 §6.4 (count decision 149): the services that pass a date of the fact to ledger.append.
-# Two entries are not in the decision's list: change_base_unit and post_production_output already
-# dated their lines by the fact (tested in test_a_base_unit_change_takes_the_date_of_the_balance and
-# test_an_order_is_one_instant). They are kept here as a recorded divergence, not as a decision.
+# One entry is not in the decision's list: post_production_output already dated its lines by the fact (tested
+# in test_an_order_is_one_instant). It is kept here as a recorded divergence, not as a decision.
 LEDGER_DATE_OF_THE_FACT = {
     ("movements.py", "stage_movement"),  # Entrada: the receipt (149); called by `create_movement` and the spreadsheet import
     ("movements.py", "stage_reversal"),  # reversal: the rule of Inventory 37 §6.1 (148)
     ("label_uses.py", "_reverse_reading"),  # the reversal of a reading takes the same rule (Inventory 38 §6.3); `reverse_label_use` and the contract `reverse_label_reading` call it
     ("count_ledger.py", "_write_part"),  # count: the cut
     ("count_ledger.py", "reverse_stock_count"),  # reversal of a count: its cut
-    ("items.py", "change_base_unit"),  # DIVERGENCE (Inventory 37 §6.4): reversal of the initial balance
+    ("compensation.py", "stage_compensation"),  # Transactions 25 D4: the adjustment it corrects, or the reversal when later
+    ("replacement.py", "stage_replacement"),  # both lines at the moment of the change (Inventory 62 §6.4)
     ("production_output.py", "post_production_output"),  # DIVERGENCE (Inventory 37 §6.4): lot.produced_at
 }
 
@@ -395,6 +409,7 @@ RECIPES_PUBLIC_API = {
     "ItemRecipeUse",  # Tech-spec 17
     "get_item_recipe_use",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
+    "recipe_replacement",  # Tech-spec 23
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
@@ -474,6 +489,7 @@ SALES_PUBLIC_API = {
     "SalesWindow",
     "get_expected_consumption",
     "get_sales_period",
+    "sales_replacement",  # Sales 22: registered by main.py
 }
 
 
@@ -488,11 +504,12 @@ def test_sales_public_contract_exposes_the_readings_and_no_model():
     assert not [obj for obj in exported if isinstance(obj, type) and issubclass(obj, Base)]
 
 
-# Purchasing 01: nobody consumes the purchasing module (decision 7); its public contract is empty
-PURCHASING_PUBLIC_API: set[str] = set()
+# Purchasing 01: nobody consumes the purchasing module (decision 7). Only main.py reads its public contract,
+# to register how the purchases follow the change of the unit of an item (Purchasing 20)
+PURCHASING_PUBLIC_API = {"purchasing_replacement"}
 
 
-def test_purchasing_public_contract_is_empty_and_exposes_no_model():
+def test_purchasing_public_contract_only_registers_and_exposes_no_model():
     """Purchasing 01 · §3."""
     from src.core.database.base import Base
 
@@ -504,11 +521,11 @@ def test_purchasing_public_contract_is_empty_and_exposes_no_model():
 
 
 # Stock-Count 39: what the purchasing module reads of the stock count (purchasing decisions 4 and 19)
-STOCK_COUNT_PUBLIC_API = {"ItemConsumption", "get_item_consumption"}
+STOCK_COUNT_PUBLIC_API = {"ItemConsumption", "get_item_consumption", "stock_count_replacement"}
 
 
 def test_stock_count_public_contract_exposes_the_consumption_and_no_model():
-    """Stock-Count 39 · §4."""
+    """Stock-Count 39 · §4; Stock-Count 44: the handler main.py registers."""
     from src.core.database.base import Base
 
     public = importlib.import_module("src.modules.stock_count.public")

@@ -14,6 +14,7 @@ from src.modules.inventory.public import (
     Unit,
     factor_to_base,
     get_stock_items,
+    hold_item_references,
     is_compatible,
     lock_stock_items,
     resolve_label,
@@ -70,6 +71,7 @@ async def read_label(
     which becomes counted. Again: the reading (and the weight) is replaced."""
     if body.code is not None and ctx.role != CompanyRole.ADMIN:  # the stockist and the cook read by QR only
         raise errors.typed_code_not_for_stockist()
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id)
     found = await resolve_label(session, ctx, lot_id=body.lot_id, portion_number=body.portion_number, code=body.code)
     target = await repository.item_of_stock_item(
@@ -110,6 +112,7 @@ async def read_label(
 async def undo_label(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID, portion_id: uuid.UUID
 ) -> None:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     _, round_ = await measurements.measurable(session, ctx, execution_id, item_id)
     row = await repository.get_round_label(session, company_id=ctx.company_id, round_id=round_.id, portion_id=portion_id)
     if row is None or row.read_at is None:

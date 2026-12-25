@@ -277,6 +277,7 @@ async def test_preview_matches_known_header_variants_between_blocks_and_rejects_
 
     replacement = SimpleNamespace(id=uuid.uuid4(), name=item.name, base_unit=item.base_unit)
     monkeypatch.setattr(imports, "_find_item", AsyncMock(return_value=replacement))
+    monkeypatch.setattr(imports.inventory, "hold_item_references", AsyncMock())
     monkeypatch.setattr(imports.repository, "lock_company_recipes", AsyncMock())
     stage = AsyncMock()
     monkeypatch.setattr(imports.recipes, "stage_recipe", stage)

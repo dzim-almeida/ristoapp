@@ -206,6 +206,7 @@ class MovementOut(BaseModel):
     notes: str | None
     reversal_of: MovementRefOut | None  # this line reverses that one
     reversed_by: MovementRefOut | None  # that line reverses this one
+    compensates: MovementRefOut | None  # the reversal this cost adjustment closes (Transactions 25)
     origin: StockOrigin | None  # "production", "sales", "stock_count" or "purchasing"; null for manual lines
     supplier: MovementSupplierOut | None  # the supplier of an Entrada; null otherwise
     reference: MovementReferenceOut | None
@@ -280,3 +281,13 @@ class ReversalRequest(BaseModel):
     # As typed (never stripped: it is the password); repr=False keeps it out of reprs and logs
     password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)] = Field(repr=False)
     reason: ReversalReason
+
+
+class ReversalPreviewOut(BaseModel):
+    """What the item is left with after the reversal (Transactions 25 §4.1)."""
+
+    cost_adjusted: bool  # a person set the cost after the line: that cost keeps holding
+    unit: Unit
+    stock_after: Decimal  # display unit, 3 places
+    average_cost_after: Decimal | None  # R$ per display unit, 4 places; null without balance and cost
+    stock_value_after: Decimal

@@ -20,6 +20,7 @@ export const CYCLE_CT0041: Cycle = {
   opening_value: '927.70',
   entries_value: '80.00',
   closing_value: '232.00',
+  cost_adjustments_value: '0.00',
   stock_value: '1007.70',
   stock_cmv_percent: '77.0',
   composition: { ...noComposition, unexplained: '678.70', production: '81.80', adjustments: '12.00', losses: '3.20' },
@@ -56,6 +57,7 @@ const cycleItem = (overrides: Partial<CycleDetail['items'][number]> = {}): Cycle
   kind: 'raw',
   opening_value: '400.00',
   entries_value: '80.00',
+  cost_adjustments_value: '0.00',
   closing_value: '120.00',
   cmv: '360.00',
   parts: { ...noParts, raw_counted: '360.00' },
@@ -71,5 +73,28 @@ export const CYCLE_DETAIL: CycleDetail = {
     cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d41', name: 'Molho de Tomate Rústico', kind: 'semi_prepared', opening_value: '300.00', entries_value: '0.00', closing_value: '60.00', cmv: '240.00' }),
     cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d42', name: 'Tomate italiano', opening_value: '217.70', entries_value: '0.00', closing_value: '42.00', cmv: '175.70' }),
     cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d43', name: 'Manjericão', opening_value: '10.00', entries_value: '0.00', closing_value: '15.00', cmv: '-5.00', parts: { ...noParts, surpluses: '5.00' }, negative: true }),
+  ],
+}
+
+/** Stock-Count 43: opening 4.060,00 + entries 0,00 − adjustment 510,00 − closing 2.850,00 = 700,00 (Stock-Count 42 §10). */
+export const ADJUSTED_CYCLE: Cycle = {
+  ...CYCLE_CT0041,
+  total: '700.00',
+  parts: { ...noParts, raw_counted: '700.00' },
+  opening_value: '4060.00',
+  entries_value: '0.00',
+  closing_value: '2850.00',
+  cost_adjustments_value: '-510.00',
+  stock_value: '3550.00',
+  stock_cmv_percent: '19.7',
+  composition: { ...noComposition, unexplained: '700.00' },
+}
+
+/** The cycle above item by item: beef with its CMV, cheese only adjusted. */
+export const ADJUSTED_CYCLE_DETAIL: CycleDetail = {
+  ...ADJUSTED_CYCLE,
+  items: [
+    cycleItem({ name: 'Alcatra', opening_value: '4000.00', entries_value: '0.00', cost_adjustments_value: '-500.00', closing_value: '2800.00', cmv: '700.00', parts: { ...noParts, raw_counted: '700.00' } }),
+    cycleItem({ item_id: '6b2c3d4e-5f6a-4b7c-8d8e-9f0a1b2c3d44', name: 'Queijo', opening_value: '60.00', entries_value: '0.00', cost_adjustments_value: '-10.00', closing_value: '50.00', cmv: '0.00', parts: noParts }),
   ],
 }

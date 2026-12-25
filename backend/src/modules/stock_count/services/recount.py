@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.modules.auth.public import SecurityContext
-from src.modules.inventory.public import get_stock_markers
+from src.modules.inventory.public import get_stock_markers, hold_item_references
 from src.modules.stock_count import errors
 from src.modules.stock_count.database import repository
 from src.modules.stock_count.database.model import (
@@ -100,6 +100,7 @@ async def request_recount_batch(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, body: BatchRecountRequest
 ) -> list[ItemOut]:
     """Several items at once, all or none: the count goes back to in progress a single time."""
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status in CLOSED_STATUSES:
         raise errors.execution_status_invalid(execution.status)  # a closed count is immutable (decision 7)
@@ -139,6 +140,7 @@ async def request_recount_batch(
 async def request_recount(
     session: AsyncSession, ctx: SecurityContext, execution_id: uuid.UUID, item_id: uuid.UUID, body: RecountRequest
 ) -> ItemOut:
+    await hold_item_references(session, ctx)  # before any other lock (Inventory 62 §6.2)
     execution = await get_or_404(session, ctx, execution_id, for_update=True)
     if execution.status in CLOSED_STATUSES:
         raise errors.execution_status_invalid(execution.status)  # a closed count is immutable (decision 7)

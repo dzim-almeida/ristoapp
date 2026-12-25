@@ -24,6 +24,10 @@ export const movementTypeSchema = z.enum([
   // A label read and a label or leftover put back (Inventory 30)
   'label_use',
   'label_return',
+  // A new average cost typed by hand: quantity zero, the value is the stock value difference (Inventory 60)
+  'cost_adjustment',
+  // The stock left an item whose unit changed and entered the one that took its place (Inventory 62)
+  'unit_change',
 ])
 
 /** Who wrote the line through a contract: a production order, a sale posting, a stock count or a purchase; null on manual lines. */
@@ -64,6 +68,8 @@ export const movementSchema = z.object({
   notes: z.string().nullable(),
   reversal_of: movementRefSchema.nullable(),
   reversed_by: movementRefSchema.nullable(),
+  /** The reversal a cost adjustment line compensates (Transactions 25); null on the hand-made ones and on the rest. */
+  compensates: movementRefSchema.nullable(),
   origin: movementOriginSchema.nullable(),
   reference: movementReferenceSchema.nullable(),
   is_reversible: z.boolean(),
@@ -71,6 +77,16 @@ export const movementSchema = z.object({
   lots: z
     .array(z.object({ lot: z.object({ id: z.uuid(), code: z.string(), expires_at: z.string() }).nullable(), quantity: decimalTextSchema }))
     .optional(),
+})
+
+/** GET /inventory/movements/{id}/reversal/preview: what the reversal leaves (Transactions 25 §4.1). */
+export const reversalPreviewSchema = z.object({
+  /** The average cost was set by hand after the line: the reversal keeps it. */
+  cost_adjusted: z.boolean(),
+  unit: unitSchema,
+  stock_after: decimalTextSchema,
+  average_cost_after: decimalTextSchema.nullable(),
+  stock_value_after: decimalTextSchema,
 })
 
 export const movementsSummarySchema = z.object({
