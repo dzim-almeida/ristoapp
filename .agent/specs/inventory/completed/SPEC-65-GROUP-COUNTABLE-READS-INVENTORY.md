@@ -1,4 +1,4 @@
-# Inventory 60 — Leituras públicas dos insumos contáveis por grupo de insumo
+# Inventory 65 — Leituras públicas dos insumos contáveis por grupo de insumo
 
 | Campo        | Valor |
 |--------------|-------|
@@ -66,7 +66,7 @@ async def list_countable_item_ids(
 ) -> list[uuid.UUID]:
     """Active items, and the inactive ones with a balance, by category name, item name and id.
     With `cmv_only`, only the items of the groups that count in the CMV (Inventory 50 §6.3); with
-    `group_ids`, only the items of those groups, CMV or not (Inventory 60)."""
+    `group_ids`, only the items of those groups, CMV or not (Inventory 65)."""
     ...
     if group_ids is not None:  # the group is already joined by _with_category_and_group, scoped to the company
         stmt = stmt.where(InventoryItem.group_id.in_(list(group_ids)))

@@ -6,8 +6,8 @@
 | Acordo | [ACORDO-REMODELAGEM-CONTAGEM](../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md), decisões 184 a 204 |
 | ADR | [ADR-004](../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md), aprovada pelo usuário |
 | Branch | `feat/stock-count-remodel` (uma para a série, um commit por spec, PR único para a `develop` no fim) |
-| Numeração | Renumerada em 2026-12-21 (Stock-Count 39–48 → 49–58; Inventory 52 → 60), porque a `develop` concluiu Stock-Count 39 a 41 e Inventory 52 a 59 com os mesmos números. Textos antigos que citem os números 39 a 48 nesta série valem pelos novos |
-| Situação | Specs de backend (49 a 53 e Inventory 60) e de frontend (54 a 58) implementadas (2026-12-21). Falta a verificação ponta a ponta no navegador (§6) e o PR único para a `develop` |
+| Numeração | Renumerada em 2026-12-21 (Stock-Count 39–48 → 49–58; Inventory 52 → 60 → 65), porque a `develop` concluiu Stock-Count 39 a 41 e Inventory 52 a 59 com os mesmos números. Textos antigos que citem os números 39 a 48 nesta série valem pelos novos. Em 2026-12-25 a Inventory 60 virou 65, porque a `develop` concluiu a Inventory 60 a 64 (ajuste de custo e troca de unidade) |
+| Situação | Specs de backend (49 a 53 e Inventory 65) e de frontend (54 a 58) implementadas (2026-12-21). Falta a verificação ponta a ponta no navegador (§6) e o PR único para a `develop` |
 
 Este roteiro não cria regra. Ele fixa a ordem, as sessões e a verificação. O detalhe de cada spec está na própria spec.
 
@@ -15,15 +15,15 @@ Este roteiro não cria regra. Ele fixa a ordem, as sessões e a verificação. O
 
 ## 1. Passos
 
-Ordem de implementação do backend: **49 → 50 → 51 → Inventory 60 → 52 → 53**. O frontend vem depois do backend que cada spec pede.
+Ordem de implementação do backend: **49 → 50 → 51 → Inventory 65 → 52 → 53**. O frontend vem depois do backend que cada spec pede.
 
 | Passo | Spec | Módulo | Camada | Depende de | Sessão |
 |-------|------|--------|--------|------------|--------|
 | 1 | [Stock-Count 49](./completed/SPEC-49-NAME-CARD-RESPONSIBLE-ROUTINE-ARCHIVE-STOCK-COUNT.md) | `stock-count` | Backend + migração | Stock-Count 38 (concluída) | Backend |
 | 2 | [Stock-Count 50](./completed/SPEC-50-COOK-CARD-ACCESS-SUBMIT-STOCK-COUNT.md) | `stock-count` | Backend | 49 | Backend |
 | 3 | [Stock-Count 51](./completed/SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) | `stock-count` | Backend | 50, 49 | Backend |
-| 4 | [Inventory 60](../inventory/completed/SPEC-60-GROUP-COUNTABLE-READS-INVENTORY.md) | `inventory` | Backend | Inventory 50 (concluída) | Backend |
-| 5 | [Stock-Count 52](./completed/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) | `stock-count` | Backend + migração | 51, Inventory 60 | Backend |
+| 4 | [Inventory 65](../inventory/completed/SPEC-65-GROUP-COUNTABLE-READS-INVENTORY.md) | `inventory` | Backend | Inventory 50 (concluída) | Backend |
+| 5 | [Stock-Count 52](./completed/SPEC-52-OPEN-BY-ITEM-GROUP-CARDS-STOCK-COUNT.md) | `stock-count` | Backend + migração | 51, Inventory 65 | Backend |
 | 6 | [Stock-Count 53](./completed/SPEC-53-ARCHIVE-ROUTINES-REMOVE-COUNT-GROUPS-STOCK-COUNT.md) | `stock-count` | Backend + migração de dados | 52, 49 | Backend |
 | 7 | [Stock-Count 54](./completed/SPEC-54-FRONT-OVERVIEW-NO-ROUTINES-STOCK-COUNT.md) | `stock-count` | Frontend | 53, 49 | Frontend |
 | 8 | [Stock-Count 55](./completed/SPEC-55-FRONT-NEW-COUNT-NAME-CARDS-STOCK-COUNT.md) | `stock-count` | Frontend | 54, 52, 53, 49 | Frontend |
@@ -38,9 +38,9 @@ flowchart LR
     SC38[SC 38 concluída] --> SC49[SC 49 dados]
     SC49 --> SC50[SC 50 cozinheiro]
     SC50 --> SC51[SC 51 finalização]
-    I50[Inventory 50 concluída] --> I60[Inventory 60 leituras]
+    I50[Inventory 50 concluída] --> I65[Inventory 65 leituras]
     SC51 --> SC52[SC 52 abertura por grupo]
-    I60 --> SC52
+    I65 --> SC52
     SC52 --> SC53[SC 53 arquivo de rotinas]
     SC49 --> SC53
     SC53 --> SC54[SC 54 Visão Geral]
@@ -74,7 +74,7 @@ Uma branch, como a série pede. O frontend espera o backend. Se as duas sessões
 
 **Passo 3 (Stock-Count 51).** O corte passa para a finalização, com a rolagem gravada nesse momento (decisão 204, confirmada). A spec proíbe a coluna de saldo do corte (P1 da 51). A recontagem por cartão continua obrigatória quando há perda ou ajuste depois do marco (decisão 109, P2 da 51).
 
-**Passo 4 (Inventory 60).** Só leituras públicas novas, sem rota nem migração. É a dependência da 52, e a spec é de outro módulo: ela já está aprovada pelo usuário.
+**Passo 4 (Inventory 65).** Só leituras públicas novas, sem rota nem migração. É a dependência da 52, e a spec é de outro módulo: ela já está aprovada pelo usuário.
 
 **Passo 5 (Stock-Count 52).** Traz uma migração do CHECK de `scope` com o valor `item_groups`. A parcial fica com grupo de insumo e item único (Leitura A, aprovada). Não há categoria.
 
@@ -109,7 +109,7 @@ Nenhuma pergunta aberta nas specs. Todas as dúvidas do acordo estão respondida
 | 1 (49) | Todos os casos da spec 49 passam, `alembic upgrade head` roda do zero, e a suíte inteira do backend passa com `TEST_DB=local uv run pytest` |
 | 2 (50) | Casos da 50 passam, incluindo 403 de cartão alheio e a ausência de valores para o cozinheiro. Suíte inteira do backend verde |
 | 3 (51) | Casos da 51 passam, incluindo o corte na finalização e a rolagem gravada. Suíte inteira verde |
-| 4 (Inventory 60) | Casos da Inventory 60 passam. Suíte inteira do `inventory` verde |
+| 4 (Inventory 65) | Casos da Inventory 65 passam. Suíte inteira do `inventory` verde |
 | 5 (52) | Casos da 52 passam, incluindo o escopo `item_groups` e a classificação do fechamento. Suíte inteira verde |
 | 6 (53) | Casos da 53 passam. Só os arquivos da §3.1 foram removidos. Nenhuma tabela foi apagada. Suíte inteira verde |
 | 7 a 11 (frontend) | Casos de cada spec passam, `npm run test`, `npm run lint` e `vue-tsc -b` verdes, e a verificação do navegador (skill `verify`) quando a spec pedir |

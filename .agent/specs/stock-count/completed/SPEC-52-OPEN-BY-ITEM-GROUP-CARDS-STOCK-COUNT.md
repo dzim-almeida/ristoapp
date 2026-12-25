@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Concluída (2026-12-21) |
 | Camada       | Backend (FastAPI) + migração |
-| Dependências | [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (papel cozinheiro em cartão, reatribuição); **Inventory 60** (leitura dos insumos contáveis de grupos escolhidos, a escrever: pergunta P1) |
+| Dependências | [Stock-Count 51](./SPEC-51-FINALIZE-CARD-RECOUNT-ASSIGN-STOCK-COUNT.md) (papel cozinheiro em cartão, reatribuição); **Inventory 65** (leitura dos insumos contáveis de grupos escolhidos, a escrever: pergunta P1) |
 | Bloqueia     | Stock-Count 53 (arquivo de rotinas e saída das rotas de grupos de contagem) |
 | Referência   | [Acordo da remodelagem](../../../docs/stock-count/ACORDO-REMODELAGEM-CONTAGEM.md) decisões **186**, **187**, **198**, **199**, D4 e D8; [ADR-004](../../../docs/stock-count/adr/ADR-004-REMODELAGEM-CONTAGEM.md) §2.2; [acordo dos grupos CMV](../../../docs/stock-count/ACORDO-GRUPOS-CMV.md) 180 e L3. Sem frame |
 
@@ -52,7 +52,7 @@ Conferidos no código em 2026-12-20 (branch `feat/stock-count-remodel`, com as S
 | `backend/src/modules/stock_count/services/executions/writing.py` | alterar | `freeze` recebe o responsável de cada cartão (§6.3) |
 | `backend/src/modules/stock_count/routers/executions.py` | alterar | Remove `start_occurrence` e `cancel_occurrence` (§6.4) |
 | `backend/src/modules/stock_count/errors.py` | alterar | `card_responsible_required` (§4.3) |
-| `backend/src/modules/inventory/...` | — | **Inventory 60**: `list_countable_item_ids_of_groups` e `get_group_refs` no `public.py` (P1) |
+| `backend/src/modules/inventory/...` | — | **Inventory 65**: `list_countable_item_ids_of_groups` e `get_group_refs` no `public.py` (P1) |
 | `backend/src/modules/stock_count/README.md` | alterar | Escopos da composição e o fim das ocorrências |
 | `backend/tests/modules/stock_count/test_open_by_item_group_api.py` | criar | Casos 01 a 20 |
 | `backend/tests/modules/stock_count/test_item_groups_scope_migration.py` | criar | Caso 21 |
@@ -171,7 +171,7 @@ async def compose(session: AsyncSession, ctx: SecurityContext, body: SelectionBo
     return composition
 ```
 
-- `_of_item_groups`: confere os grupos com `get_group_refs` (Inventory 60). Algum desconhecido: `selection_invalid("item_group_ids")`. Lê os insumos com `list_countable_item_ids_of_groups(group_ids, limit=EXECUTION_ITEMS_MAX + 1)` (ativos e inativos com saldo, decisões 115 e 150, de todos os grupos escolhidos, contem ou não no CMV, 186) e divide com `_by_item_group`. Grupo escolhido sem insumo contável não gera cartão (198); nenhum insumo: `selection_empty` (em `check_size`, como hoje).
+- `_of_item_groups`: confere os grupos com `get_group_refs` (Inventory 65). Algum desconhecido: `selection_invalid("item_group_ids")`. Lê os insumos com `list_countable_item_ids_of_groups(group_ids, limit=EXECUTION_ITEMS_MAX + 1)` (ativos e inativos com saldo, decisões 115 e 150, de todos os grupos escolhidos, contem ou não no CMV, 186) e divide com `_by_item_group`. Grupo escolhido sem insumo contável não gera cartão (198); nenhum insumo: `selection_empty` (em `check_size`, como hoje).
 - `items`: o `_from_ids` de hoje (inativo é pulado), e depois a divisão por grupo.
 - O ramo `categories` e o ramo de grupos de contagem saem de `compose`. `_categories_exist` sai (sem outro uso). `_from_groups` fica até a 53 (só `compose_routine` o chama, e ela fica sem chamada).
 

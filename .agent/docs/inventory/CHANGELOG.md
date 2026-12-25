@@ -2,7 +2,7 @@
 
 > Entradas anteriores a 2026-12-12: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
-## 2026-12-21 — Inventory 60: leituras públicas dos insumos contáveis por grupo de insumo (backend)
+## 2026-12-21 — Inventory 65: leituras públicas dos insumos contáveis por grupo de insumo (backend)
 **Módulos afetados:** inventory (backend, `public.py`). Sem rota nova.
 ### Adicionado
 - `get_group_refs`: id e nome dos grupos de insumo da empresa entre os pedidos (id desconhecido ou de outra empresa fica de fora).

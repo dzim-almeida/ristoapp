@@ -166,13 +166,13 @@ async def test_stock_items_carry_the_sku(db_session, ctx, make_item):
     assert (items[with_sku.id].sku, items[without.id].sku) == ("FAR-001", None)
 
 
-# --- reads of the partial count by item group (Inventory 60 §10, cases 01 to 07) ------------------
+# --- reads of the partial count by item group (Inventory 65 §10, cases 01 to 07) ------------------
 
 
 async def test_group_refs_are_the_groups_of_the_company_among_the_given_ids(
     db_session, count_ctx, make_item_group
 ):
-    """Inventory 60 · case 01."""
+    """Inventory 65 · case 01."""
     secos = await make_item_group(name="Secos")
     bebidas = await make_item_group(name="Bebidas")
     unknown = uuid.uuid4()
@@ -186,7 +186,7 @@ async def test_group_refs_are_the_groups_of_the_company_among_the_given_ids(
 
 
 async def test_a_group_of_another_company_is_absent(db_session, count_ctx, make_item_group, company_b):
-    """Inventory 60 · case 02."""
+    """Inventory 65 · case 02."""
     other = await make_item_group(company_b, name="Secos B")
 
     assert await public.get_group_refs(db_session, count_ctx, [other.id]) == {}
@@ -210,7 +210,7 @@ async def shelves(db_session, make_item_group, make_item, make_category, add_bal
 
 
 async def test_countable_items_of_groups_hold_cmv_and_non_cmv_groups(db_session, count_ctx, shelves):
-    """Inventory 60 · case 03."""
+    """Inventory 65 · case 03."""
     ids = await public.list_countable_item_ids_of_groups(
         db_session, count_ctx, [shelves["secos"].id, shelves["limpeza"].id], limit=100
     )
@@ -221,7 +221,7 @@ async def test_countable_items_of_groups_hold_cmv_and_non_cmv_groups(db_session,
 async def test_an_inactive_item_enters_only_with_a_balance(
     db_session, count_ctx, shelves, make_item, make_category, add_balance
 ):
-    """Inventory 60 · case 04."""
+    """Inventory 65 · case 04."""
     category = await make_category(name="Outros")
     with_balance = await make_item(name="Lentilha", group=shelves["secos"], category=category, is_active=False)
     await add_balance(with_balance, 1000)
@@ -235,7 +235,7 @@ async def test_an_inactive_item_enters_only_with_a_balance(
 
 
 async def test_the_order_is_category_then_name_and_the_limit_bounds_the_answer(db_session, count_ctx, shelves):
-    """Inventory 60 · case 05."""
+    """Inventory 65 · case 05."""
     groups = [shelves["secos"].id, shelves["limpeza"].id]
 
     ids = await public.list_countable_item_ids_of_groups(db_session, count_ctx, groups, limit=100)
@@ -246,7 +246,7 @@ async def test_the_order_is_category_then_name_and_the_limit_bounds_the_answer(d
 
 
 async def test_a_group_of_another_company_holds_no_item_here(db_session, count_ctx, make_item_group, make_item, company_b):
-    """Inventory 60 · case 06."""
+    """Inventory 65 · case 06."""
     other = await make_item_group(company_b, name="Secos B")
     await make_item(company_b, group=other, name="Arroz B")
 
@@ -254,7 +254,7 @@ async def test_a_group_of_another_company_holds_no_item_here(db_session, count_c
 
 
 async def test_no_groups_hold_nothing_and_ask_nothing(db_session, count_ctx):
-    """Inventory 60 · case 07."""
+    """Inventory 65 · case 07."""
     statements: list[str] = []
 
     def record(conn, cursor, statement, *args):

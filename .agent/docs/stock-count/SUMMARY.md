@@ -1,6 +1,6 @@
 # Stock-Count — Resumo da implementação
 
-_Última atualização: 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 60); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
+_Última atualização: 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
 **Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 34 do módulo concluídas, em `specs/stock-count/completed/`.
 
@@ -8,7 +8,7 @@ _Última atualização: 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58
 
 | Área | Entrega | Specs |
 |------|---------|-------|
-| Remodelagem (backend) | Nome da contagem, cartão por grupo de insumo com responsável e envio próprios, acesso do cozinheiro por cartão, finalização pelo admin com o corte gravado nela, recontagem e reatribuição por cartão, rotinas arquivadas e rotas de grupos de contagem removidas ([ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md)) | 49 a 53 e Inventory 60 |
+| Remodelagem (backend) | Nome da contagem, cartão por grupo de insumo com responsável e envio próprios, acesso do cozinheiro por cartão, finalização pelo admin com o corte gravado nela, recontagem e reatribuição por cartão, rotinas arquivadas e rotas de grupos de contagem removidas ([ADR-004](./adr/ADR-004-REMODELAGEM-CONTAGEM.md)) | 49 a 53 e Inventory 65 |
 | Remodelagem (frontend) | Visão Geral sem rotinas, "Nova Contagem" com nome e responsável por cartão, progresso e envio por cartão, "Finalizar contagem" do admin, "Minhas contagens" do cozinheiro (sem valores), conferência e resultado com o bloco "Cartões" e a recontagem por cartão | 54 a 58 |
 | Leitura pública | `get_item_consumption` e `ItemConsumption` (consumo por ciclo validado, com e sem perdas) em `public.py`; o relatório passou a usar os mesmos auxiliares | 39 |
 | Base | Módulo no backend, tabelas `stock_count_*`, contador `CT-NNNN` por empresa | 01 |

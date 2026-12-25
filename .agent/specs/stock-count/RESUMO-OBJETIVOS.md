@@ -18,7 +18,7 @@ _Resumo de 2026-12-21. Detalhe completo em cada spec e no [roteiro](./ROTEIRO-RE
 | 1 | **49** | Preparar os dados sem mudar quem faz o quê | Nome da contagem, responsável e colunas de envio no cartão, `archived_at` na rotina. Uma migração aditiva |
 | 2 | **50** | O responsável do cartão mede, e o cozinheiro entra no módulo | Acesso por cartão na camada de serviço. Respostas do cozinheiro sem valores. Rota de envio do cartão |
 | 3 | **51** | Finalização pelo admin, com corte e recontagem por cartão | Finalização só com todos os cartões enviados. Corte gravado nela. Recontagem reatribui o cartão. Reatribuição só do admin |
-| 4 | **Inventory 60** | Dar à contagem a leitura dos insumos dos grupos escolhidos | Duas leituras públicas novas. Sem rota nem migração |
+| 4 | **Inventory 65** | Dar à contagem a leitura dos insumos dos grupos escolhidos | Duas leituras públicas novas. Sem rota nem migração |
 | 5 | **52** | Abrir contagem por "Nova Contagem", com um cartão por grupo | Escopos `all`, `item_groups` e `items`. Cada cartão nasce com responsável |
 | 6 | **53** | Tirar rotinas e grupos de contagem da produção | Migração de dados arquiva todas as rotinas. Saem as rotas de rotina, agenda e grupos. Código sem uso removido, sem apagar tabela |
 
