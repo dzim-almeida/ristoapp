@@ -59,7 +59,7 @@ Cada pasta tem um `README.md` com o contrato dela.
 
 ## 3. Fluxo obrigatório de trabalho
 
-Toda tarefa segue uma de duas trilhas. Escolha no início e diga ao usuário qual é e por quê, em uma linha. Na dúvida entre as duas, pergunte.
+Toda tarefa segue uma de duas trilhas. Escolha no início e diga ao usuário qual é e por quê, em uma linha. Na dúvida entre as duas, pergunte. O anúncio vem na primeira resposta, antes de editar qualquer arquivo.
 
 | Trilha | Quando | Fluxo |
 |--------|--------|-------|
@@ -82,7 +82,7 @@ Segue a skill **`doc`** (`@/skills/doc/SKILL.md`). Resumo:
 
 1. **Contexto mínimo:** `SUMMARY.md` do módulo, os índices de `learn/` (módulo e `_shared`) e só os aprendizados que a tarefa toca. Spec e `README.md` do módulo só na seção que a tarefa pede. Não leia skills que a tarefa não usa. Para achar o arquivo certo, comece pelo `README.md` da pasta de código (§5).
 2. **Sem ativar spec.** Se a mudança altera um comportamento descrito numa spec concluída, acrescente nela uma nota de revisão (`> **Revisão N (YYYY-MM-DD):** ...`).
-3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
+3. **Testes:** mudança de comportamento segue a skill `tdd`, rodando só os testes dos arquivos tocados. Mudança visível num componente (texto, estado, atributo) também é comportamento: acrescente ou atualize a asserção no teste dele. A verificação completa do lado afetado roda uma vez, quando o usuário encerrar a rodada ou ao fim da tarefa.
 4. **Sem `verify`**, salvo pedido do usuário.
 5. **Revisão curta** (skill `code-review` §0) sobre o diff, **no formato da §3 da skill**, mesmo que você já tenha olhado o diff: abra o `SKILL.md`. Sem achados, diga "sem achados" e o que foi verificado.
 6. **Docs:** uma entrada no `CHANGELOG.md` do módulo, se o comportamento mudou. `SUMMARY.md` só se mudou o que está pronto ou as pendências. Aprendizados pela regra `session-learnings`.

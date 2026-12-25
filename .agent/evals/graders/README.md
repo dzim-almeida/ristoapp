@@ -20,7 +20,11 @@ O grader lê o diff contra `--base` (padrão `HEAD`) mais os arquivos não rastr
 | 02 | 2 a 9 (router sem SQL, repository sem `commit`, `AppError`, schema, `SecurityContext`, `core` sem `modules`, `selectinload`, teste com 401) | 1, 10 |
 | 03 | 2 a 10 (schemas sem `company_id` e com `extra="forbid"`, filtro por empresa em leitura e escrita, sem `session.get`, 404, mixins, teste, migração) | 1 |
 
-Alguns critérios são heurísticos (por exemplo, `selectinload` no 02, e a migração no 03, que o agente pode ter apenas avisado). O campo "Evidence" da saída diz o que foi visto, para você decidir na dúvida.
+Alguns critérios são heurísticos (por exemplo, `selectinload` no 02, que vira `MANUAL` quando há consulta nova sem carga antecipada, e a migração no 03, que o agente pode ter apenas avisado). O campo "Evidence" da saída diz o que foi visto, para você decidir na dúvida.
+
+## Falsos negativos corrigidos (2026-12-25)
+
+No 03, `session.delete(objeto)` não conta como `DELETE` sem filtro (a leitura do objeto já é conferida nos critérios 3 e 4), e o critério 5 aceita a fábrica de erro do `errors.py` quando há teste de isolamento com `404`.
 
 ## Reuso conta (revisão de 2026-11-18)
 

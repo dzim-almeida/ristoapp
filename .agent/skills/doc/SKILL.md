@@ -159,7 +159,9 @@ Ao concluir uma spec avulsa ou a **última** spec de uma série que mudou o comp
 
 ## 8. Resumo final ao usuário
 
+- Trilha usada.
 - Spec trabalhada e status final (ativa / concluída).
+- A revisão, no bloco da skill `code-review` §3 (também com a spec ainda ativa).
 - O que foi verificado e como (comandos executados e resultado).
 - Documentação atualizada (caminhos).
 - Aprendizados registrados.

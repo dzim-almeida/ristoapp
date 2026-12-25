@@ -117,7 +117,7 @@ Aplique com critério. O objetivo é código simples de mudar, não código "che
 **Verificações executadas:** `uv run pytest` (48 passed), `npx vue-tsc --noEmit -p tsconfig.app.json` (ok)
 ```
 
-Seções vazias são omitidas. Se não houver achados, diga isso e liste o que foi verificado.
+Seções vazias são omitidas. Se não houver achados, diga isso e liste o que foi verificado. O cabeçalho, o **Veredito** e as **Verificações executadas** vão na resposta ao usuário mesmo sem achados: um resumo em texto livre não substitui o bloco.
 
 ## 4. Depois da revisão
 

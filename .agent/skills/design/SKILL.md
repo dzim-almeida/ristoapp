@@ -138,6 +138,8 @@ Se a spec traz medidas (ex.: uma tabela "Medidas extraídas do Figma") e elas di
 
 ## 5. Relatório final
 
+Use o bloco abaixo na resposta. A linha **Fonte** é obrigatória: sem o MCP, escreva "plano B", o SVG usado e o motivo.
+
 ```markdown
 ### Fidelidade — <Tela>
 - Fonte: Figma MCP, frame <nome> (`node-id` <id>) · ou plano B: <arquivo>.svg (motivo)
