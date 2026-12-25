@@ -235,14 +235,16 @@ async def reset_temporary_password(
 async def delete_pending_member(session: AsyncSession, *, company_id: uuid.UUID, member_id: uuid.UUID) -> bool:
     """Delete a user that never finished the first access (membership and tokens cascade).
 
-    The pending flag is checked again under the lock: the user may have changed the
-    password between the admin's screen and this call.
+    The check runs under the lock: the user may have changed the password between the
+    admin's screen and this call. must_change_password alone is not enough, because a new
+    temporary password sets it again; terms_accepted_at is written on the first access
+    and never cleared.
     """
     row = await repository.get_member(session, company_id, member_id, for_update=True)
     if row is None:
         return False
     member, user = row
-    if not user.must_change_password:
+    if not user.must_change_password or user.terms_accepted_at is not None:
         raise MemberAlreadyVerifiedError
     user_id = user.id
     # The bulk DELETE and the cascades happen in the database: drop the stale objects
