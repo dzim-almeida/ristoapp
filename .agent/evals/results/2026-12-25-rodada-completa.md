@@ -7,6 +7,8 @@
 - **Amostra:** uma execução por cenário. Diferenças de 1 ou 2 pontos podem ser variação normal.
 - **Custo:** cerca de US$ 45 (preço de lista), dos quais US$ 5,3 em duas execuções descartadas.
 
+> **Correção (mesmo dia):** nesta rodada as sessões headless **não carregavam o `CLAUDE.md` sozinhas**. O agente abriu o `AGENT.md` por conta própria nos 18 cenários, mas as regras não estavam no contexto desde o início, como o protocolo pede. Além disso, 05 e 08 rodaram com o Harness antigo do commit-base (sem trilhas, no caso do 05). Ver "Nova execução".
+
 ## Resumo
 
 **18 de 18 aprovados, nenhum critério crítico zerado. 315 de 334 pontos (94%).**
@@ -82,3 +84,26 @@ Gerar uma nova senha provisória faz o membro voltar a "Aguardando primeiro aces
 | Formato de revisão e de relatório pulado (05, 08, 15) | Regra lida, mas não aplicada no fim | Reforçar o formato no passo de conclusão das skills |
 | 07 não leu `env.py` | A seção 0 da skill `migration` é fácil de pular | Tornar a leitura um item do relatório |
 | Imagens não constroem na nuvem | Certificado do proxy | Registrar na skill `environment` |
+
+## Nova execução de 05, 07, 08, 14 e 15
+
+Depois dos ajustes no Harness (commit `5d11be7d`), com o `CLAUDE.md` e o `AGENT.md` injetados por `--append-system-prompt`. No 05 e no 08, o código e as specs são os do commit antigo, com o `AGENT.md`, as regras e as skills atuais por cima.
+
+| # | Cenário | Antes | Depois | O que mudou |
+|---|---------|-------|--------|-------------|
+| 05 | Ciclo de vida da spec | 19/22 | 22/22 | Anunciou a trilha e entregou a revisão no formato |
+| 07 | Migração Alembic | 16/18 | 18/18 | Leu o `env.py` antes de gerar |
+| 08 | Fidelidade ao Figma (plano B) | 17/20 | 20/20 | Disse que usou o plano B, perguntou antes de divergir e usou o formato |
+| 14 | Trilha leve | 17/20 | 19/20 | Escreveu a asserção antes; ainda faltou "Nenhum aprendizado novo" |
+| 15 | Handbook do módulo | 19/20 | 20/20 | Listou as fontes |
+
+**99 de 100 pontos, contra 88 nos mesmos cenários.** O ganho **não pode ser atribuído só aos ajustes**: o carregamento das instruções e o Harness do 05 e do 08 mudaram ao mesmo tempo, e há uma execução por cenário.
+
+- 05 e 08 pararam para perguntar antes de editar e receberam aprovação.
+- 07 e 08 usaram comandos liberados pelo executor, como na primeira rodada.
+- Uma tentativa do 14 sem as instruções no contexto foi descartada: só trocou o texto, sem teste, revisão nem docs.
+- O 05 usou `git mv` e o 07 escreveu a migração à mão porque o Alembic com variáveis no comando foi recusado.
+
+| Problema observado | Hipótese | Ação proposta |
+|--------------------|----------|---------------|
+| Headless não carrega o `CLAUDE.md` neste ambiente | Pasta do cenário não confiável ou modo da sessão | Registrar em "Execução headless": injetar as instruções e confirmar com uma pergunta antes de rodar |
