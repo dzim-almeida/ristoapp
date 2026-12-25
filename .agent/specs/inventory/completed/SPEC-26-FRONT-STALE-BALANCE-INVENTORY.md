@@ -12,7 +12,6 @@
 
 > **Revisão 1 (2026-11-20) — implementação:** (1) **Legenda:** dentro da `<li>` do "Saldo atual", abaixo do cartão, como pede o §9.3; a `<li>` empilha cartão e legenda (`flex-col gap-2`) e a grade passou a `items-start`. Sem isso o `h-full` do cartão empurrava a legenda sobre a linha "Última compra" (achado na captura). A folha `663:417` desenha a legenda dentro do cartão; a spec (D3 da UI 14) a mantém fora. (2) **Testes antigos:** sem resposta para `/sales/status`, a consulta falha em silêncio (D3), então os testes existentes não mudaram. (3) `useSalesStatus` ignora o dado quando a consulta está em erro (um 403 depois de um 200 apaga o aviso). (4) **Fora da lista:** `README.md` da feature (linha do `service.ts`). (5) axe sem violações nas stories ComAvisoAtrasado, ComAvisoEmDia, SemVendas e ComLegenda; captura em 390 px sem rolagem horizontal. (6) Revisão `code-review`: sem achados.
 
-
 > **Revisão 2 (2026-12-03):** o aviso de saldo desatualizado sai do Estoque (Inventory 32 D11): a Visão Geral mostra a faixa da última contagem completa e cada saldo leva "contado há X dias"; `useSalesStatus`, `getSalesStatus` e o schema saíram da feature. Os componentes `StaleBalance*` ficam em `shared/` para Vendas e Contagem.
 
 ---
@@ -48,25 +47,27 @@ Frame `663:2` (Visão Geral, lido em 2026-11-18) e folha `663:417`.
 
 ## 4. Arquivos afetados
 
+Caminhos em `frontend/src/features/inventory/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `frontend/src/features/inventory/service.ts` | alterar | `getSalesStatus()` (§8) |
-| `frontend/src/features/inventory/schemas/sales-status.schema.ts` | criar | Zod da resposta (§7) |
-| `frontend/src/features/inventory/types.ts` | alterar | `SalesStatus` |
-| `frontend/src/features/inventory/constants.ts` | alterar | Chave de cache e o nome da rota de novo lançamento (§8) |
-| `frontend/src/features/inventory/composables/useSalesStatus.ts` | criar | Leitura, papéis e estado do aviso (§9.1) |
-| `frontend/src/features/inventory/components/InventoryItemsTable.vue` | alterar | Marcador no cabeçalho "Saldo" (§9.2) |
-| `frontend/src/features/inventory/components/ItemSummaryCards.vue` | alterar | Legenda sob "Saldo atual" (§9.3) |
-| `frontend/src/features/inventory/views/InventoryView.vue` | alterar | Lembrete e passagem do estado à tabela (§9.4) |
-| `frontend/src/features/inventory/views/ItemDetailView.vue` | alterar | Passagem do estado ao resumo (§9.3) |
-| `frontend/src/features/inventory/views/InventoryView.stories.ts` | alterar | Stories com o aviso (caso 17) |
-| `frontend/src/features/inventory/views/ItemDetailView.stories.ts` | alterar | Story com a legenda (caso 18) |
-| `frontend/src/features/inventory/schemas/sales-status.schema.test.ts` | criar | Caso 01 |
-| `frontend/src/features/inventory/service.test.ts` | criar | Caso 02 |
-| `frontend/src/features/inventory/composables/useSalesStatus.test.ts` | criar | Casos 03 a 07 |
-| `frontend/src/features/inventory/components/components.test.ts` | alterar | Casos 08 a 10 |
-| `frontend/src/features/inventory/views/InventoryView.test.ts` | alterar | Casos 11 a 14 |
-| `frontend/src/features/inventory/views/ItemDetailView.test.ts` | alterar | Casos 15 e 16 |
+| `service.ts` | alterar | `getSalesStatus()` (§8) |
+| `schemas/sales-status.schema.ts` | criar | Zod da resposta (§7) |
+| `types.ts` | alterar | `SalesStatus` |
+| `constants.ts` | alterar | Chave de cache e o nome da rota de novo lançamento (§8) |
+| `composables/useSalesStatus.ts` | criar | Leitura, papéis e estado do aviso (§9.1) |
+| `components/InventoryItemsTable.vue` | alterar | Marcador no cabeçalho "Saldo" (§9.2) |
+| `components/ItemSummaryCards.vue` | alterar | Legenda sob "Saldo atual" (§9.3) |
+| `views/InventoryView.vue` | alterar | Lembrete e passagem do estado à tabela (§9.4) |
+| `views/ItemDetailView.vue` | alterar | Passagem do estado ao resumo (§9.3) |
+| `views/InventoryView.stories.ts` | alterar | Stories com o aviso (caso 17) |
+| `views/ItemDetailView.stories.ts` | alterar | Story com a legenda (caso 18) |
+| `schemas/sales-status.schema.test.ts` | criar | Caso 01 |
+| `service.test.ts` | criar | Caso 02 |
+| `composables/useSalesStatus.test.ts` | criar | Casos 03 a 07 |
+| `components/components.test.ts` | alterar | Casos 08 a 10 |
+| `views/InventoryView.test.ts` | alterar | Casos 11 a 14 |
+| `views/ItemDetailView.test.ts` | alterar | Casos 15 e 16 |
 
 Conferido no código (2026-11-18):
 - A coluna do saldo é `{ key: 'stock', label: 'Saldo', align: 'end' }` em `InventoryItemsTable.vue:56`; o `BaseTable` só aceita texto no cabeçalho hoje: o espaço `header-stock` vem da UI 14 (revisão 1).
@@ -93,16 +94,7 @@ Nenhuma rota nova. "Lançar vendas" leva a `/vendas/novo` pelo nome `vendas-novo
 
 ## 7. Schemas e tipos
 
-```ts
-export const salesStatusSchema = z.object({
-  posted_until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  last_confirmed_at: z.iso.datetime({ offset: true }).nullable(),
-  rhythm: z.enum(['daily', 'weekly', 'monthly']),
-  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  days_behind: z.number().int().min(0).nullable(),
-  overdue: z.boolean(),
-})
-```
+`salesStatusSchema` (`z.object`): `posted_until` (texto `AAAA-MM-DD`, nulo), `last_confirmed_at` (`z.iso.datetime({ offset: true })`, nulo), `rhythm` (`daily` · `weekly` · `monthly`), `today` (texto `AAAA-MM-DD`), `days_behind` (inteiro ≥ 0, nulo) e `overdue` (booleano).
 
 `SalesStatus` é o tipo inferido. O estado que a UI 14 pede (`StaleBalanceState`) é `{ postedUntil: posted_until, daysBehind: days_behind, overdue }`.
 

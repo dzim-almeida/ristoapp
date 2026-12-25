@@ -8,437 +8,162 @@
 | Bloqueia     | Specs 03 a 08                              |
 | Referência   | RFC — Seção 2 (Modelagem Relacional)       |
 
-> **Revisão 6 (2026-10-01) — um vínculo por usuário ([Spec 13](./SPEC-13-MEMBERS-CONTRACT-AUTH.md), [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)):** `company_members` ganha `UNIQUE(user_id)` (`uq_company_members_user_id`). O caso 10 (mesmo usuário em duas empresas, aceito) passa a ser o caso 05 da Spec 13 (rejeitado com `uq_company_members_user_id`). A constraint composta `uq_company_members_user_company` continua. Decisão do usuário.
-
-> **Revisão 5 (2026-09-24) — implementação sobre a migração existente:** a migração desta spec é a `337a542d3fe4` (`auth: create auth schema`), que revisa a `4622fa727f96` (`users` com `id`, `email` e `created_at`). Ajustes manuais sobre o autogenerate: (1) os três `CHECK` de `users` e o `server_default gen_random_uuid()` de `users.id`, que o autogenerate não detecta em tabela existente; (2) a PK de `users` é renomeada para `pk_users` **só se** ainda se chamar `users_pkey`, porque a `4622fa727f96` não nomeia a PK e, rodada hoje, já recebe o nome da convenção; o downgrade mantém `pk_users`; (3) `name` e `password_hash` entram direto como `NOT NULL`: o usuário confirmou que `users` não tem dados em nenhum ambiente. A linha `sqlalchemy.url` do `alembic.ini` ficou vazia (§6.2). O schema de testes é criado por `alembic upgrade head` no `tests/conftest.py` (Revisão 5 da Spec 01). Os casos 14, 14a e 14b gravam os timestamps no passado, porque dentro da transação do teste o `now()` é constante.
+> **Revisão 6 (2026-10-01) — um vínculo por usuário ([Spec 13](./SPEC-13-MEMBERS-CONTRACT-AUTH.md), [ADR-001](../../../docs/team/adr/ADR-001-FUNCIONARIO-EMPRESA-UNICA.md)):** `company_members` ganha `UNIQUE(user_id)` (`uq_company_members_user_id`). O caso 10 (mesmo usuário em duas empresas, aceito) passa a ser o caso 05 da Spec 13 (rejeitado). A constraint composta `uq_company_members_user_company` continua. Decisão do usuário.
 >
-> **Revisão 4:** todos os models passam a ter `created_at` e `updated_at` pelo `TimestampMixin`, incluindo `company_members` e `refresh_tokens`. Em `company_members`, o `joined_at` da RFC foi mantido como data de admissão.
+> **Revisão 5 (2026-09-24) — implementação:** a migração é a `337a542d3fe4` (`auth: create auth schema`), que revisa a `4622fa727f96` (`users` com `id`, `email`, `created_at`). Ajustes manuais sobre o autogenerate: (1) os três `CHECK` de `users` e o `server_default gen_random_uuid()` de `users.id`; (2) a PK de `users` é renomeada para `pk_users` **só se** ainda se chamar `users_pkey` (o downgrade mantém `pk_users`); (3) `name` e `password_hash` entram direto como `NOT NULL` (o usuário confirmou que `users` não tem dados em nenhum ambiente). A linha `sqlalchemy.url` do `alembic.ini` ficou vazia. O schema de testes é criado por `alembic upgrade head` no `tests/conftest.py` (R5 da Spec 01). Os casos 14, 14a e 14b gravam timestamps no passado (dentro da transação do teste o `now()` é constante).
 >
-> **Revisão 3 (designs do Figma):** `users` ganha `phone`, `terms_accepted_at` e `terms_version` (tela de cadastro); `refresh_tokens` ganha `is_persistent` (opção "Lembrar de mim"); o `CHECK` de `document` passa a aceitar o **CNPJ alfanumérico**, emitido pela Receita desde julho de 2026.
+> **Revisão 4:** todos os models têm `created_at` e `updated_at` pelo `TimestampMixin`, inclusive `company_members` e `refresh_tokens`; em `company_members`, `joined_at` fica como data de admissão.
 >
-> **Mudanças da revisão 2 em relação à revisão 1:** `Base` em `src/core/database/base.py`, os quatro models em um único arquivo `src/modules/auth/database/model.py`, tipos no estilo Python 3.14, `env.py` do Alembic **síncrono** (o psycopg3 permite) e `DATABASE_URL_MIGRATIONS` removida daqui, pois já está na Spec 01.
-
----
+> **Revisão 3 (Figma):** `users` ganha `phone`, `terms_accepted_at`, `terms_version`; `refresh_tokens` ganha `is_persistent` ("Lembrar de mim"); o `CHECK` de `document` aceita o **CNPJ alfanumérico** (emitido desde julho de 2026).
+>
+> **Revisão 2:** `Base` em `src/core/database/base.py`; os quatro models em um único `src/modules/auth/database/model.py`; tipos no estilo Python 3.14; `env.py` do Alembic **síncrono** (psycopg3 permite); `DATABASE_URL_MIGRATIONS` ficou na Spec 01.
 
 ## 1. Objetivo
 
-Criar os models SQLAlchemy 2.0 e a migração Alembic com as quatro tabelas do módulo de autenticação: `users`, `companies`, `company_members` e `refresh_tokens`.
-
-Ao final desta spec, `alembic upgrade head` cria o schema completo, com todas as chaves, constraints e índices, e `alembic downgrade` remove tudo.
+Models SQLAlchemy 2.0 e migração Alembic das quatro tabelas do `auth`: `users`, `companies`, `company_members` e `refresh_tokens`. `alembic upgrade head` cria o schema completo (chaves, constraints, índices) e `alembic downgrade` remove tudo.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `Base` declarativa com convenção de nomes e mixins reutilizáveis.
-- Enum de papéis (`CompanyRole`).
-- Os quatro models, com relacionamentos.
-- Ajuste do `alembic/env.py`.
-- Migração do schema de autenticação.
+**Dentro:** `Base` declarativa com convenção de nomes e mixins; enum `CompanyRole`; os quatro models com relacionamentos; ajuste do `alembic/env.py`; migração do schema.
 
-**Fora do escopo**
-- `src/modules/auth/database/repository.py` (preenchido nas Specs 04 a 07, conforme cada endpoint precisar).
-- Script de seed da primeira empresa e do primeiro admin (Spec 03, pois depende do hash de senha).
-- Limpeza periódica de refresh tokens expirados (tarefa futura).
-- Tabelas do módulo `inventory` e suas colunas de auditoria (padrão definido na Spec 08).
-- Recuperação de senha e confirmação de e-mail (pós-MVP). Quando entrarem, virão em uma migração própria, com a tabela de tokens de verificação e, se necessário, a coluna `users.email_verified_at`.
-
----
+**Fora:** `repository.py` (Specs 04–07); seed da primeira empresa e admin (Spec 03); limpeza de refresh tokens expirados (futuro); tabelas do `inventory` e auditoria (padrão na Spec 08); recuperação de senha e confirmação de e-mail (pós-MVP; virão em migração própria, com tabela de tokens de verificação e, se preciso, `users.email_verified_at`).
 
 ## 3. Arquivos afetados
 
-```
-backend/
-├── alembic/
-│   ├── env.py                         # ALTERAR — metadata, URL e import dos models
-│   └── versions/
-│       └── xxxx_auth_schema.py        # CRIAR — gerada pelo autogenerate
-└── src/
-    ├── core/
-    │   └── database/
-    │       └── base.py                # ALTERAR — Base, convenção de nomes e mixins
-    └── modules/
-        └── auth/
-            └── database/
-                └── model.py           # ALTERAR — CompanyRole + 4 models
-```
+| Arquivo | Ação |
+|---------|------|
+| `backend/alembic/env.py` | alterar (metadata, URL, import dos models) |
+| `backend/alembic/versions/xxxx_auth_schema.py` | criar (autogenerate) |
+| `backend/src/core/database/base.py` | alterar (`Base`, convenção de nomes, mixins) |
+| `backend/src/modules/auth/database/model.py` | alterar (`CompanyRole` + 4 models) |
 
-**Se o `model.py` já tiver algum model** (ex.: um `User` inicial), ele é substituído pelo desta spec. **Se já existir alguma migração aplicada** em `alembic/versions`, a migração desta spec entra como a próxima revisão, e não como a primeira. Nesse caso, conferir no autogenerate se ele está alterando tabelas existentes em vez de recriá-las.
-
----
+Um model já existente no `model.py` (ex.: `User` inicial) é substituído. Com migração já aplicada em `alembic/versions`, a desta spec entra como a próxima revisão; conferir se o autogenerate altera tabelas existentes em vez de recriá-las.
 
 ## 4. Decisões de modelagem
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | `role` como `VARCHAR(20)` + `CHECK`, não como `ENUM` nativo do Postgres | Segue a RFC. Adicionar um papel novo vira só uma migração de `CHECK`, sem `ALTER TYPE` |
-| D2 | E-mail sempre gravado em minúsculas, garantido por `CHECK (email = lower(email))` | Evita duas contas para `Carlos@x.com` e `carlos@x.com`. A aplicação normaliza e o banco rejeita o que escapar |
-| D3 | `document` (CNPJ) gravado sem pontuação e em maiúsculas: 12 caracteres `0-9A-Z` + 2 dígitos verificadores | Evita duplicidade por formatação e aceita o CNPJ alfanumérico (IN RFB nº 2.229/2024), emitido desde julho de 2026. CNPJs antigos, só numéricos, continuam passando no mesmo `CHECK` |
-| D4 | Índice em `token_hash` é **único** | A RFC pede índice. Sendo um SHA-256 de valor aleatório, ser único não tem custo |
-| D5 | Índices extras em `company_members.company_id` e `refresh_tokens.user_id` | O `UNIQUE(user_id, company_id)` só acelera buscas por `user_id`. A revogação em massa do RTR (Spec 06) filtra por `user_id` |
-| D6 | UUID gerado no Python (`uuid4`) **e** no banco (`gen_random_uuid()`) | O ORM conhece o id antes do `INSERT`, e inserts por SQL direto também funcionam. `gen_random_uuid()` é nativo no PostgreSQL 16 |
+| D1 | `role` como `VARCHAR(20)` + `CHECK`, não `ENUM` nativo | Segue a RFC; novo papel = migração de `CHECK`, sem `ALTER TYPE` |
+| D2 | E-mail em minúsculas, garantido por `CHECK (email = lower(email))` | Evita duas contas para `Carlos@x.com` e `carlos@x.com`; a aplicação normaliza e o banco rejeita o que escapar |
+| D3 | `document` (CNPJ) sem pontuação e em maiúsculas: 12 caracteres `0-9A-Z` + 2 dígitos verificadores | Evita duplicidade por formatação; aceita o CNPJ alfanumérico (IN RFB nº 2.229/2024); CNPJs numéricos antigos passam no mesmo `CHECK` |
+| D4 | Índice em `token_hash` **único** | SHA-256 de valor aleatório: único não tem custo |
+| D5 | Índices extras em `company_members.company_id` e `refresh_tokens.user_id` | O `UNIQUE(user_id, company_id)` só acelera `user_id`; a revogação em massa do RTR (Spec 06) filtra por `user_id` |
+| D6 | UUID gerado no Python (`uuid4`) **e** no banco (`gen_random_uuid()`) | O ORM conhece o id antes do `INSERT` e SQL direto também funciona |
 | D7 | `updated_at` atualizado pelo ORM (`onupdate`) | Suficiente enquanto toda escrita passar pelo SQLAlchemy |
-| D8 | Relacionamentos com `lazy="raise"` | Em modo async, carregamento preguiçoso gera erro difícil de rastrear. Com `raise`, o erro aparece na hora e obriga o uso de `selectinload` |
-| D9 | Os 4 models ficam no mesmo `model.py` | Segue a estrutura existente do módulo. Se o arquivo crescer demais, pode virar um pacote `model/` sem mudar os imports externos |
-| D10 | `users.phone` opcional, só dígitos, 10 ou 11 posições (DDD + número) | A tela de cadastro pede o telefone do responsável, mas usuários adicionados depois pelo admin (estoquista, cozinheiro) podem não ter. A obrigatoriedade fica no schema do cadastro (Spec 04), não no banco |
-| D11 | `users.terms_accepted_at` e `users.terms_version` | Registram quando e qual versão dos Termos de Uso e da Política de Privacidade o usuário aceitou. É a prova de consentimento exigida pela LGPD. A versão permite pedir novo aceite quando os termos mudarem |
-| D12 | `refresh_tokens.is_persistent` | Guarda se a sessão foi aberta com "Lembrar de mim". Na rotação (Spec 06), o token novo herda esse valor, para a sessão continuar com a mesma duração e o mesmo tipo de cookie |
-| D13 | Todos os models herdam `TimestampMixin` (`created_at` + `updated_at`) | Padrão único de auditoria em todas as tabelas. Complementa a RFC, que não previa esses campos em `company_members` e `refresh_tokens` |
-| D14 | `company_members.joined_at` mantido, além do `created_at` | `created_at` é quando o registro foi gravado. `joined_at` é a data de admissão no restaurante, um dado de negócio que pode ser ajustado depois (ex.: funcionário admitido antes de entrar no sistema) |
-
----
+| D8 | Relacionamentos com `lazy="raise"` | Em async, lazy load gera erro difícil de rastrear; obriga `selectinload` |
+| D9 | Os 4 models no mesmo `model.py` | Estrutura existente; se crescer, pode virar pacote `model/` sem mudar imports externos |
+| D10 | `users.phone` opcional, só dígitos, 10 ou 11 (DDD + número) | Usuários adicionados depois pelo admin podem não ter; a obrigatoriedade fica no schema do cadastro (Spec 04) |
+| D11 | `users.terms_accepted_at` e `users.terms_version` | Prova de consentimento (LGPD); a versão permite novo aceite quando os termos mudarem |
+| D12 | `refresh_tokens.is_persistent` | Guarda se a sessão abriu com "Lembrar de mim"; na rotação (Spec 06) o token novo herda o valor |
+| D13 | Todos os models herdam `TimestampMixin` | Padrão único de auditoria; complementa a RFC (não previa em `company_members` e `refresh_tokens`) |
+| D14 | `company_members.joined_at` mantido além do `created_at` | `joined_at` é a data de admissão (dado de negócio, ajustável); `created_at` é a gravação |
 
 ## 5. Especificação técnica
 
 ### 5.1. `src/core/database/base.py`
 
-```python
-import uuid
-from datetime import datetime
-
-from sqlalchemy import DateTime, MetaData, func, text
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-
-NAMING_CONVENTION = {
-    "ix": "ix_%(table_name)s_%(column_0_name)s",
-    "uq": "uq_%(table_name)s_%(column_0_name)s",
-    "ck": "ck_%(table_name)s_%(constraint_name)s",
-    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
-    "pk": "pk_%(table_name)s",
-}
-
-
-class Base(DeclarativeBase):
-    metadata = MetaData(naming_convention=NAMING_CONVENTION)
-
-
-class UUIDPrimaryKeyMixin:
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-        server_default=text("gen_random_uuid()"),
-    )
-
-
-class TimestampMixin:
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False,
-    )
-```
-
-- A convenção de nomes é obrigatória. Sem ela, o Postgres gera nomes automáticos para as constraints, e o Alembic não consegue alterá-las em migrações futuras.
-- A `Base` e os mixins ficam em `core` porque o módulo `inventory` também vai usá-los.
-- **Se já existem tabelas criadas com a `Base` antiga** (sem convenção), os nomes das constraints delas vão divergir. O autogenerate pode sugerir renomeações. Revisar antes de aplicar.
+- `NAMING_CONVENTION`: `ix_%(table_name)s_%(column_0_name)s`, `uq_%(table_name)s_%(column_0_name)s`, `ck_%(table_name)s_%(constraint_name)s`, `fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s`, `pk_%(table_name)s`. `Base(DeclarativeBase)` com `MetaData(naming_convention=...)`.
+- `UUIDPrimaryKeyMixin`: `id` `UUID(as_uuid=True)`, PK, `default=uuid.uuid4`, `server_default=text("gen_random_uuid()")`.
+- `TimestampMixin`: `created_at` e `updated_at` `DateTime(timezone=True)`, `server_default=func.now()`, `nullable=False`; `updated_at` com `onupdate=func.now()`.
+- A convenção é obrigatória (sem ela o Postgres gera nomes automáticos e o Alembic não altera as constraints depois). `Base` e mixins ficam em `core` porque o `inventory` também os usa. Com tabelas criadas pela `Base` antiga (sem convenção), o autogenerate pode sugerir renomeações: revisar antes de aplicar.
 
 ### 5.2. `src/modules/auth/database/model.py`
 
-```python
-import enum
-import uuid
-from datetime import datetime
+Todos os models: `class X(UUIDPrimaryKeyMixin, TimestampMixin, Base)` (mixins antes de `Base`).
 
-from sqlalchemy import (
-    Boolean,
-    CheckConstraint,
-    DateTime,
-    ForeignKey,
-    String,
-    UniqueConstraint,
-    false,
-    func,
-    true,
-)
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+**`CompanyRole(str, enum.Enum)`:** `ADMIN="admin"`, `STOCKIST="stockist"`, `COOK="cook"`. Herda de `str` para comparar com o valor do JWT e serializar sem conversão. `ROLE_VALUES` = valores entre aspas separados por vírgula, usado no `CHECK`.
 
-from src.core.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+**`users`** — identidade global
 
+| Coluna | Tipo | Regra |
+|--------|------|-------|
+| `name` | `String(150)` | NOT NULL |
+| `email` | `String(255)` | NOT NULL, `unique` (`uq_users_email`) |
+| `password_hash` | `String(255)` | NOT NULL |
+| `phone` | `String(20)` | NULL |
+| `terms_accepted_at` | `DateTime(tz)` | NULL |
+| `terms_version` | `String(20)` | NULL |
+| `is_active` | `Boolean` | NOT NULL, default `True`, `server_default=true()` |
 
-# ---------------------------------------------------------------------------
-# Enum
-# ---------------------------------------------------------------------------
+`CHECK`: `email_lowercase` (`email = lower(email)`); `phone_digits` (`phone ~ '^[0-9]{10,11}$'`); `terms_consistency` (`(terms_accepted_at IS NULL) = (terms_version IS NULL)`: data e versão gravadas juntas). Relação `memberships` (`back_populates="user"`, `lazy="raise"`, `passive_deletes=True`).
 
-class CompanyRole(str, enum.Enum):
-    ADMIN = "admin"
-    STOCKIST = "stockist"
-    COOK = "cook"
+**`companies`** — estabelecimentos
 
+| Coluna | Tipo | Regra |
+|--------|------|-------|
+| `trade_name` | `String(150)` | NOT NULL |
+| `corporate_name` | `String(200)` | NULL |
+| `document` | `String(20)` | NULL, `unique` (`uq_companies_document`) |
+| `is_active` | `Boolean` | NOT NULL, default `True` |
 
-ROLE_VALUES = ", ".join(f"'{r.value}'" for r in CompanyRole)
+`CHECK` `document_format`: `document ~ '^[0-9A-Z]{12}[0-9]{2}$'`. `document` pode ser `NULL` em várias empresas (UNIQUE não compara nulos; o CHECK só avalia valor não nulo). O banco valida só o **formato**; o dígito verificador (módulo 11 com valores ASCII) é validado na aplicação (Spec 03). Relação `members` (`lazy="raise"`, `passive_deletes=True`).
 
+**`company_members`** — vínculo com papel
 
-# ---------------------------------------------------------------------------
-# users — Identidade global
-# ---------------------------------------------------------------------------
+| Coluna | Tipo | Regra |
+|--------|------|-------|
+| `user_id` | UUID | FK `users.id` ON DELETE CASCADE, NOT NULL |
+| `company_id` | UUID | FK `companies.id` ON DELETE CASCADE, NOT NULL, `index=True` |
+| `role` | `String(20)` | NOT NULL |
+| `is_active` | `Boolean` | NOT NULL, default `True` |
+| `joined_at` | `DateTime(tz)` | NOT NULL, `server_default=func.now()` |
 
-class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    __tablename__ = "users"
-    __table_args__ = (
-        CheckConstraint("email = lower(email)", name="email_lowercase"),
-        CheckConstraint("phone ~ '^[0-9]{10,11}$'", name="phone_digits"),
-        CheckConstraint(
-            "(terms_accepted_at IS NULL) = (terms_version IS NULL)",
-            name="terms_consistency",
-        ),
-    )
+`UniqueConstraint("user_id","company_id", name="uq_company_members_user_company")` (nome explícito: a convenção usaria só a primeira coluna); `CHECK` `role_valid` (`role IN (...)`). Relações `user` e `company` com `lazy="raise"`.
 
-    name: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    phone: Mapped[str | None] = mapped_column(String(20))
-    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    terms_version: Mapped[str | None] = mapped_column(String(20))
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default=true(), nullable=False
-    )
+**`refresh_tokens`** — sessões ativas
 
-    memberships: Mapped[list[CompanyMember]] = relationship(
-        back_populates="user", lazy="raise", passive_deletes=True
-    )
+| Coluna | Tipo | Regra |
+|--------|------|-------|
+| `user_id` | UUID | FK `users.id` ON DELETE CASCADE, NOT NULL, `index=True` |
+| `company_id` | UUID | FK `companies.id` ON DELETE CASCADE, NOT NULL |
+| `token_hash` | `String(255)` | NOT NULL, `unique` (`uq_refresh_tokens_token_hash`) |
+| `device_info` | `String(255)` | NULL |
+| `expires_at` | `DateTime(tz)` | NOT NULL |
+| `revoked_at` | `DateTime(tz)` | NULL |
+| `is_persistent` | `Boolean` | NOT NULL, default `False`, `server_default=false()` |
 
+Propriedade `is_revoked` (`revoked_at is not None`). Sem relacionamentos ORM (o refresh sempre busca por `token_hash`). `updated_at` muda quando o token é revogado (logout ou rotação). `device_info` tem 255: um `User-Agent` pode passar, e as Specs 04 e 05 truncam antes de gravar.
 
-# ---------------------------------------------------------------------------
-# companies — Estabelecimentos
-# ---------------------------------------------------------------------------
-
-class Company(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    __tablename__ = "companies"
-    __table_args__ = (
-        CheckConstraint("document ~ '^[0-9A-Z]{12}[0-9]{2}$'", name="document_format"),
-    )
-
-    trade_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    corporate_name: Mapped[str | None] = mapped_column(String(200))
-    document: Mapped[str | None] = mapped_column(String(20), unique=True)
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default=true(), nullable=False
-    )
-
-    members: Mapped[list[CompanyMember]] = relationship(
-        back_populates="company", lazy="raise", passive_deletes=True
-    )
-
-
-# ---------------------------------------------------------------------------
-# company_members — Vínculo N:N com papel
-# ---------------------------------------------------------------------------
-
-class CompanyMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    __tablename__ = "company_members"
-    __table_args__ = (
-        UniqueConstraint("user_id", "company_id", name="uq_company_members_user_company"),
-        CheckConstraint(f"role IN ({ROLE_VALUES})", name="role_valid"),
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
-    )
-    company_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("companies.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    role: Mapped[str] = mapped_column(String(20), nullable=False)
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, default=True, server_default=true(), nullable=False
-    )
-    joined_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-
-    user: Mapped[User] = relationship(back_populates="memberships", lazy="raise")
-    company: Mapped[Company] = relationship(back_populates="members", lazy="raise")
-
-
-# ---------------------------------------------------------------------------
-# refresh_tokens — Sessões ativas
-# ---------------------------------------------------------------------------
-
-class RefreshToken(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    __tablename__ = "refresh_tokens"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    company_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
-    )
-    token_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
-    device_info: Mapped[str | None] = mapped_column(String(255))
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    is_persistent: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=false(), nullable=False
-    )
-
-    @property
-    def is_revoked(self) -> bool:
-        return self.revoked_at is not None
-```
-
-**Notas sobre o código:**
-- **Referências entre classes sem aspas.** No Python 3.14, as anotações são avaliadas de forma adiada (PEP 649), então `Mapped[list[CompanyMember]]` funciona mesmo com `CompanyMember` definida mais abaixo no arquivo. Aspas (`"CompanyMember"`) continuam funcionando, se preferirem por clareza.
-- **`CompanyRole` herda de `str`.** Isso permite comparar direto com o valor do JWT (`ctx.role == CompanyRole.ADMIN`) e serializar em JSON sem conversão.
-- **Todos os models herdam `TimestampMixin`.** A ordem das classes base importa: os mixins vêm antes de `Base` (`class X(UUIDPrimaryKeyMixin, TimestampMixin, Base)`).
-- **Em `refresh_tokens`, o `updated_at` muda quando o token é revogado** (logout ou rotação), junto com o `revoked_at`.
-- **`company_members` tem `joined_at` além dos timestamps.** Veja a decisão D14.
-- **O `UniqueConstraint` composto tem nome explícito**, porque a convenção usaria só a primeira coluna (`uq_company_members_user_id`), o que confunde.
-- **`document` pode ser `NULL` em várias empresas.** No Postgres, `UNIQUE` não compara nulos, e o `CHECK` só é avaliado quando o valor não é nulo. O banco valida só o **formato**. O dígito verificador é validado na aplicação (Spec 03), porque o cálculo do módulo 11 com valores ASCII não cabe bem em um `CHECK`.
-- **`terms_consistency`** garante que data e versão do aceite são gravadas juntas: ou as duas existem, ou nenhuma.
-- **`phone` e `document` ficam em `VARCHAR(20)`**, mesmo que hoje caibam em 11 e 14. Isso dá margem para formatos futuros sem migração de tipo; o tamanho real é garantido pelo `CHECK`.
-- **`RefreshToken` não tem relacionamentos ORM.** O fluxo de refresh (Spec 06) sempre busca por `token_hash` e não precisa navegar para `user` ou `company`.
-- **`device_info` tem limite de 255 caracteres.** Um `User-Agent` pode passar disso, e as Specs 04 (cadastro) e 05 (login) ficam responsáveis por truncar antes de gravar.
-
----
+**Notas:** referências entre classes sem aspas (Python 3.14, PEP 649: anotações adiadas); `phone` e `document` em `VARCHAR(20)` para margem futura (o tamanho real vem do `CHECK`).
 
 ## 6. Alembic
 
 ### 6.1. `env.py` síncrono
 
-Com `asyncpg`, o Alembic precisava do template async. Com **psycopg3**, o mesmo prefixo `postgresql+psycopg://` funciona em modo síncrono, então o `env.py` pode usar o template padrão (síncrono), que é mais simples. Isso também evita o problema do event loop no Windows ao rodar migrações fora do Docker.
-
-A aplicação continua assíncrona. Só as migrações rodam de forma síncrona.
+Com psycopg3 o prefixo `postgresql+psycopg://` funciona em modo síncrono: `env.py` usa o template padrão (síncrono), mais simples e sem o problema do event loop no Windows. Só as migrações são síncronas; a aplicação continua async.
 
 ### 6.2. Ajustes no `alembic/env.py`
 
-```python
-from src.core.config import get_settings
-from src.core.database.base import Base
-
-# Importar os models de cada módulo para registrá-los no Base.metadata.
-# Ao criar models em um novo módulo (ex.: inventory), adicionar o import aqui.
-import src.modules.auth.database.model  # noqa: F401
-
-config.set_main_option("sqlalchemy.url", get_settings().migrations_database_url)
-target_metadata = Base.metadata
-```
-
-E, nas duas funções `run_migrations_offline()` e `run_migrations_online()`, habilitar a comparação de tipos em `context.configure(...)`:
-
-```python
-context.configure(
-    ...,
-    target_metadata=target_metadata,
-    compare_type=True,
-)
-```
-
-**Regras:**
-- A URL **não** fica no `alembic.ini`. Remover ou deixar vazia a linha `sqlalchemy.url` de lá, para não versionar credenciais.
-- **Todo módulo com models precisa estar importado no `env.py`.** Um módulo esquecido faz o autogenerate achar que as tabelas dele devem ser **removidas**.
-- `get_settings().migrations_database_url` usa a `DATABASE_URL_MIGRATIONS` (URL sem pooler do Neon) quando ela existe. Migrações executam DDL em transações longas, o que não combina com o PgBouncer em modo transação.
+- Importar `get_settings` e `Base`; importar os models de cada módulo (`import src.modules.auth.database.model  # noqa: F401`; novo módulo com models, ex.: `inventory`, adiciona o import aqui).
+- `config.set_main_option("sqlalchemy.url", get_settings().migrations_database_url)`; `target_metadata = Base.metadata`.
+- `compare_type=True` em `context.configure(...)` nas duas funções (`run_migrations_offline` e `run_migrations_online`).
+- A URL **não** fica no `alembic.ini` (linha `sqlalchemy.url` removida ou vazia).
+- Módulo esquecido no `env.py` faz o autogenerate propor **remover** as tabelas dele.
+- `migrations_database_url` usa `DATABASE_URL_MIGRATIONS` (sem pooler do Neon): DDL em transações longas não combina com PgBouncer em modo transação.
 
 ### 6.3. Gerar a migração
 
-```bash
-uv run alembic revision --autogenerate -m "auth schema"
-```
-
-Depois de gerar, **revisar o arquivo manualmente** antes de aplicar:
-
-- [ ] As 4 tabelas foram criadas na ordem correta: `users` e `companies` antes de `company_members` e `refresh_tokens`.
-- [ ] Os `CHECK` constraints estão presentes (o autogenerate às vezes não os detecta).
-- [ ] Os `server_default` de `gen_random_uuid()`, `now()` e `true` estão presentes.
-- [ ] O `downgrade()` remove as tabelas na ordem inversa.
+`uv run alembic revision --autogenerate -m "auth schema"`; revisar o arquivo antes de aplicar:
+- [ ] As 4 tabelas na ordem correta (`users` e `companies` antes de `company_members` e `refresh_tokens`).
+- [ ] `CHECK` presentes (o autogenerate às vezes não detecta).
+- [ ] `server_default` de `gen_random_uuid()`, `now()` e `true` presentes.
+- [ ] `downgrade()` remove as tabelas na ordem inversa.
 - [ ] Nenhuma operação inesperada em tabelas de outros módulos.
 
 ### 6.4. Aplicar
 
-**Local (Docker Compose):**
-```bash
-docker compose exec backend uv run alembic upgrade head
-```
-
-**Local (manual):**
-```bash
-uv run alembic upgrade head
-```
-
-**Produção (Render):** configurar o *Pre-Deploy Command* do serviço:
-```bash
-uv run alembic upgrade head
-```
-Se a migração falhar, o Render não publica a nova versão.
-
----
+Local (Docker): `docker compose exec backend uv run alembic upgrade head`. Local (manual): `uv run alembic upgrade head`. Produção (Render): *Pre-Deploy Command* `uv run alembic upgrade head` (migração falha = Render não publica).
 
 ## 7. Schema resultante (referência)
 
-```sql
-CREATE TABLE users (
-    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name          VARCHAR(150) NOT NULL,
-    email         VARCHAR(255) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    phone         VARCHAR(20),
-    terms_accepted_at TIMESTAMPTZ,
-    terms_version VARCHAR(20),
-    is_active     BOOLEAN NOT NULL DEFAULT true,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT uq_users_email UNIQUE (email),
-    CONSTRAINT ck_users_email_lowercase CHECK (email = lower(email)),
-    CONSTRAINT ck_users_phone_digits CHECK (phone ~ '^[0-9]{10,11}$'),
-    CONSTRAINT ck_users_terms_consistency
-        CHECK ((terms_accepted_at IS NULL) = (terms_version IS NULL))
-);
+Só para leitura; a fonte da verdade é a migração. Todas as tabelas têm `id UUID PK DEFAULT gen_random_uuid()`, `created_at` e `updated_at` `TIMESTAMPTZ NOT NULL DEFAULT now()`.
 
-CREATE TABLE companies (
-    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    trade_name     VARCHAR(150) NOT NULL,
-    corporate_name VARCHAR(200),
-    document       VARCHAR(20),
-    is_active      BOOLEAN NOT NULL DEFAULT true,
-    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT uq_companies_document UNIQUE (document),
-    CONSTRAINT ck_companies_document_format CHECK (document ~ '^[0-9A-Z]{12}[0-9]{2}$')
-);
-
-CREATE TABLE company_members (
-    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    company_id UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    role       VARCHAR(20) NOT NULL,
-    is_active  BOOLEAN NOT NULL DEFAULT true,
-    joined_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT uq_company_members_user_company UNIQUE (user_id, company_id),
-    CONSTRAINT ck_company_members_role_valid CHECK (role IN ('admin', 'stockist', 'cook'))
-);
-CREATE INDEX ix_company_members_company_id ON company_members (company_id);
-
-CREATE TABLE refresh_tokens (
-    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    company_id  UUID NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    token_hash  VARCHAR(255) NOT NULL,
-    device_info VARCHAR(255),
-    expires_at  TIMESTAMPTZ NOT NULL,
-    revoked_at  TIMESTAMPTZ,
-    is_persistent BOOLEAN NOT NULL DEFAULT false,
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT uq_refresh_tokens_token_hash UNIQUE (token_hash)
-);
-CREATE INDEX ix_refresh_tokens_user_id ON refresh_tokens (user_id);
-```
-
-Este SQL é só para leitura e revisão. A fonte da verdade é a migração do Alembic.
-
----
+| Tabela | Colunas | Constraints e índices |
+|--------|---------|-----------------------|
+| `users` | `name VARCHAR(150) NN`, `email VARCHAR(255) NN`, `password_hash VARCHAR(255) NN`, `phone VARCHAR(20)`, `terms_accepted_at TIMESTAMPTZ`, `terms_version VARCHAR(20)`, `is_active BOOLEAN NN DEFAULT true` | `uq_users_email`; `ck_users_email_lowercase`; `ck_users_phone_digits`; `ck_users_terms_consistency` |
+| `companies` | `trade_name VARCHAR(150) NN`, `corporate_name VARCHAR(200)`, `document VARCHAR(20)`, `is_active BOOLEAN NN DEFAULT true` | `uq_companies_document`; `ck_companies_document_format` |
+| `company_members` | `user_id UUID NN → users ON DELETE CASCADE`, `company_id UUID NN → companies ON DELETE CASCADE`, `role VARCHAR(20) NN`, `is_active BOOLEAN NN DEFAULT true`, `joined_at TIMESTAMPTZ NN DEFAULT now()` | `uq_company_members_user_company (user_id, company_id)`; `ck_company_members_role_valid`; `ix_company_members_company_id` |
+| `refresh_tokens` | `user_id UUID NN → users ON DELETE CASCADE`, `company_id UUID NN → companies ON DELETE CASCADE`, `token_hash VARCHAR(255) NN`, `device_info VARCHAR(255)`, `expires_at TIMESTAMPTZ NN`, `revoked_at TIMESTAMPTZ`, `is_persistent BOOLEAN NN DEFAULT false` | `uq_refresh_tokens_token_hash`; `ix_refresh_tokens_user_id` |
 
 ## 8. Critérios de aceite
 

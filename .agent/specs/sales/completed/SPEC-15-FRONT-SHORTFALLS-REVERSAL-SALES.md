@@ -8,34 +8,29 @@
 | Bloqueia     | — |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 8, 13 e 17; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Divergências (Light)" (`659:2`), "Resolver Divergência - Diálogo (Light)" (`659:296`) e "Estornar Lançamento - Diálogo (Light)" (`654:419`), fileKey `uQ1EIUdvEy6pG1Uu570cXb`; [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.9; skill `design` |
 
-> **Revisão 1 (2026-11-20) — implementação:** (1) **"Como funciona" (§3 b):** o frame `659:2` relido hoje desenha a explicação na própria tela, um `BaseAlert` neutro com o título "Como funciona" e o texto ""Resolver" baixa a quantidade pendente do lançamento mais antigo para o mais novo, até onde o saldo atual cobrir, ao custo médio de hoje. Se o saldo não cobrir tudo, a diferença continua pendente." (`SHORTFALLS_HELP`). Não há botão nem `HelpDialog` (o componente não existe; a Sales 10 não o criou). O caso 17 testa o aviso. (2) **Contrato real:** `ShortfallOut` não traz categoria nem tipo do insumo, então a linha e o diálogo mostram só o nome (o frame mostra "Proteínas" e "Semi-preparado"). "Ver lote" aparece quando nada é coberto e o motivo não é `NO_STOCK` (`ONLY_EXPIRED` ou `MIXED`). (3) **Do frame:** sem saldo, a linha mostra o botão "Resolver" desabilitado sobre "Sem saldo para baixar"; os códigos dos lançamentos em mono na cor da marca. (4) **Contador "/ 400"** (D4, decisão do usuário): o `BaseTextarea` escreve "95/400". "Confirmar estorno" fica desabilitado até a justificativa e a senha serem válidas; o erro da justificativa aparece enquanto se digita. (5) **Propostas usadas como escritas:** (c) a (e), "resolvida em parte. Faltam {Z}." e o efeito no singular ("A divergência pendente será encerrada."). (6) **Fora da lista:** `fixtures.ts`, `schemas/filters.schema.ts` (`readShortfallsQuery`/`toShortfallsQuery`), `views/PostingDetailView.vue` (o diálogo e o aviso do estorno), `salesKeys.shortfalls`/`shortfallsSummary`. O teste da Sales 14 que esperava o botão "Estornar" oculto passou a esperá-lo (D7 dela). (7) Os resultados `SHORTFALL_NOT_COVERED`/`SHORTFALL_NOT_FOUND` e o estorno (sucesso, `POSTING_ALREADY_REVERSED`) invalidam `['sales']` e `['inventory']`; o lançamento estornado entra no cache na hora. (8) axe sem violações nas stories ComDivergencias, Vazio e Confirmado e nos dois diálogos abertos pelo Playwright (1440 e 390 px), depois de corrigir um contraste ("Pendente" em `text-danger-text`) e a ordem dos títulos do vazio (`h2`). (9) Revisão `code-review`: aprovado com ressalvas (só sugestões).
-
-> **Revisão 2 (2026-11-20) — sugestões da revisão aplicadas:** as stories `ResolverDialogo` e `EstornarDialogo` abrem o diálogo no `play` (`storybook/test`, esperando a página) e conferem que ele abriu; axe sem violações com os diálogos abertos.
-
-> **Revisão (2026-11-23) — entradas da página:** a página de divergências passa a ser aberta pelo aviso "Resolver divergências" do histórico e do resultado do lançamento (Sales 10 revisão 5 e Sales 14 revisão 6), além do cartão do histórico.
-
-
+> **Revisão 1 (2026-11-20) — implementação:** (1) **"Como funciona" (§3 b):** o frame `659:2` desenha a explicação na própria tela, um `BaseAlert` neutro com o título "Como funciona" e o texto ""Resolver" baixa a quantidade pendente do lançamento mais antigo para o mais novo, até onde o saldo atual cobrir, ao custo médio de hoje. Se o saldo não cobrir tudo, a diferença continua pendente." (`SHORTFALLS_HELP`); não há botão nem `HelpDialog` (a Sales 10 não o criou); o caso 17 testa o aviso. (2) **Contrato real:** `ShortfallOut` não traz categoria nem tipo do insumo, então linha e diálogo mostram só o nome. "Ver lote" aparece quando nada é coberto e o motivo não é `NO_STOCK` (`ONLY_EXPIRED` ou `MIXED`). (3) **Do frame:** sem saldo, a linha mostra "Resolver" desabilitado sobre "Sem saldo para baixar"; códigos dos lançamentos em mono na cor da marca. (4) **Contador "/ 400"** (D4, decisão do usuário): `BaseTextarea` escreve "95/400"; "Confirmar estorno" fica desabilitado até a justificativa e a senha serem válidas; o erro da justificativa aparece enquanto se digita. (5) **Propostas usadas como escritas:** (c) a (e), "resolvida em parte. Faltam {Z}." e o efeito no singular ("A divergência pendente será encerrada."). (6) **Fora da lista:** `fixtures.ts`, `schemas/filters.schema.ts` (`readShortfallsQuery`/`toShortfallsQuery`), `views/PostingDetailView.vue` (o diálogo e o aviso do estorno), `salesKeys.shortfalls`/`shortfallsSummary`; o teste da Sales 14 que esperava o botão "Estornar" oculto passou a esperá-lo (D7 dela). (7) `SHORTFALL_NOT_COVERED`/`SHORTFALL_NOT_FOUND` e o estorno (sucesso, `POSTING_ALREADY_REVERSED`) invalidam `['sales']` e `['inventory']`; o lançamento estornado entra no cache na hora. (8) axe sem violações nas stories ComDivergencias, Vazio e Confirmado e nos dois diálogos abertos (1440 e 390 px), depois de corrigir um contraste ("Pendente" em `text-danger-text`) e a ordem dos títulos do vazio (`h2`). (9) Revisão `code-review`: aprovado com ressalvas (só sugestões).
+>
+> **Revisão 2 (2026-11-20):** as stories `ResolverDialogo` e `EstornarDialogo` abrem o diálogo no `play` e conferem que ele abriu; axe sem violações com os diálogos abertos.
+>
+> **Revisão (2026-11-23) — entradas da página:** a página passa a ser aberta também pelo aviso "Resolver divergências" do histórico e do resultado (Sales 10 revisão 5, Sales 14 revisão 6), além do cartão do histórico.
+>
 > **Revisão (2026-12-04) — Sales 21:** a tela, a rota e os componentes de divergência saíram (`/vendas/divergencias` redireciona para o histórico com aviso), e o estorno virou "Cancelar lançamento", só com a justificativa e sem senha. Ver a [Sales 21](./SPEC-21-FRONT-ANALYTIC-SALES-SALES.md).
----
+>
+> **Revisão (2026-11-20) — UI 15:** busca e filtros passam ao `BaseFilterBar` e o contador "Exibindo N ..." sai da barra: o intervalo "Exibindo X a Y de N ..." fica só no rodapé da tabela (`BaseTableFooter`). Ver [UI 15](../../components/completed/SPEC-15-FILTER-BAR-UI.md).
 
 ## 1. Objetivo
 
-1. **Divergências** (`/vendas/divergencias`): as pendências **por insumo**, com cartões, filtros e a ação **"Resolver"** por insumo, do lançamento mais antigo para o mais novo, ao custo médio do dia (decisão 17);
-2. o **diálogo "Resolver divergência"**, que mostra o que será baixado e o custo antes de confirmar;
-3. o **diálogo "Estornar lançamento"** do resultado (Sales 14): justificativa e **senha do admin** (decisão 8);
-4. "Ver lote" quando só havia lote vencido (decisão 13).
+(1) **Divergências** (`/vendas/divergencias`): pendências **por insumo**, com cartões, filtros e a ação **"Resolver"** por insumo, do lançamento mais antigo para o mais novo, ao custo médio do dia (decisão 17); (2) o **diálogo "Resolver divergência"**, com o que será baixado e o custo antes de confirmar; (3) o **diálogo "Estornar lançamento"** do resultado (Sales 14): justificativa e **senha do admin** (decisão 8); (4) "Ver lote" quando só havia lote vencido (decisão 13).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `ShortfallsView`, os dois diálogos, os serviços, os erros e as ligações no resultado (botões "Resolver divergências" e "Estornar lançamento").
+**Dentro:** `ShortfallsView`, os dois diálogos, os serviços, os erros e as ligações no resultado (botões "Resolver divergências" e "Estornar lançamento").
 
-**Fora do escopo**
-- Regras de baixa e de estorno: backend (Sales 07, 08 e Transactions 18). Resolução automática: não existe (decisão 17).
+**Fora:** regras de baixa e de estorno (backend: Sales 07, 08 e Transactions 18); resolução automática (não existe, decisão 17).
 
 ## 3. Inventário do Figma
 
-**Divergências** (frame `659:2`, lido em 2026-11-18)
+**Divergências** (`659:2`)
 
 | Elemento | Texto exato |
 |----------|-------------|
@@ -44,7 +39,7 @@
 | Filtros | "Buscar insumo..."; "Todos os motivos" |
 | Tabela | "Insumo · Pendente · Saldo atual · Lançamentos · Motivo". Linha: "Frango (peito)" "Proteínas" `2,3 kg` `10,0 kg` "VD-2026-007" "1 lançamento" selo "SEM SALDO" e o botão "Resolver"; "Farinha de trigo" "VD-2026-004, VD-2026-007" "2 lançamentos"; "Camarão limpo" `0,8 kg` `0 kg` "SEM SALDO" com "Sem saldo para baixar" (sem ação); "Molho de tomate rústico" "Semi-preparado" `2,0 L` `2,0 L` "SÓ LOTE VENCIDO" com o botão "Ver lote" e "Descarte o lote e resolva" |
 
-**Resolver divergência** (frame `659:296`)
+**Resolver divergência** (`659:296`)
 
 | Elemento | Texto exato |
 |----------|-------------|
@@ -54,7 +49,7 @@
 | Aviso | "Esta baixa passa a fazer parte do lançamento VD-2026-007: se o lançamento for estornado, ela também é desfeita." |
 | Botões | "Cancelar" e "Resolver divergência" |
 
-**Estornar lançamento** (frame `654:419`, `BaseDialog` md de 512 px)
+**Estornar lançamento** (`654:419`, `BaseDialog` md de 512 px)
 
 | Elemento | Texto exato |
 |----------|-------------|
@@ -65,7 +60,7 @@
 | Nota | "O lançamento original não é apagado. Será registrado um estorno de cada linha, com sua justificativa, data, hora e nome." |
 | Botões | "Cancelar" e "Confirmar estorno" |
 
-**Sobra e divergências registradas (a aprovar):** (a) o contador do frame é **"/ 500"**, mas o backend aceita **até 400** caracteres na justificativa (Sales 08 §5; o livro grava "Estorno de VD-2026-007: " antes do texto e o motivo do livro cabe em 500): a tela mostra **"/ 400"** e o frame precisa ser ajustado; (b) o botão "Como funciona" não tem destino desenhado: abre o `HelpDialog` (Sales 10) com texto proposto "Como funciona a resolução" (§9.2); (c) o texto de um insumo com **vários motivos** (`MIXED`) não existe: selo "VÁRIOS MOTIVOS" (proposta); (d) quando o saldo cobre só parte, a linha mostra a nota "Cobre {X} dos {Y}" ao lado de "Resolver" e o diálogo mostra a baixa parcial e "Fica pendente: {Z}" (proposta); (e) "Ver lote" leva ao detalhe do insumo no estoque (que tem a seção de lotes), pois não há rota de lote filtrada por insumo.
+**Divergências registradas (a aprovar):** (a) o contador do frame é **"/ 500"**, mas o backend aceita **até 400** (Sales 08 §5; o livro grava "Estorno de VD-2026-007: " antes do texto e o motivo cabe em 500): a tela mostra **"/ 400"** e o frame precisa ser ajustado; (b) o botão "Como funciona" não tem destino desenhado: abre o `HelpDialog` (Sales 10) com texto proposto (§9.2; ver revisão 1, que o substituiu por aviso na tela); (c) insumo com **vários motivos** (`MIXED`): selo "VÁRIOS MOTIVOS" (proposta); (d) saldo que cobre só parte: nota "Cobre {X} dos {Y}" ao lado de "Resolver" e, no diálogo, a baixa parcial e "Fica pendente: {Z}" (proposta); (e) "Ver lote" leva ao detalhe do insumo no estoque (que tem a seção de lotes), pois não há rota de lote por insumo.
 
 ## 4. Arquivos afetados
 
@@ -73,40 +68,21 @@
 |---------|------|-------|
 | `frontend/src/features/sales/route.ts` | alterar | Rota `vendas-divergencias` (§5) |
 | `frontend/src/features/sales/service.ts` | alterar | `listShortfalls`, `getShortfallsSummary`, `resolveShortfall`, `reversePosting` (§8) |
-| `frontend/src/features/sales/types.ts` | alterar | Tipos de divergência, resolução e estorno |
-| `frontend/src/features/sales/constants.ts` | alterar | Motivos, textos, limite da justificativa (400) |
+| `frontend/src/features/sales/types.ts`, `constants.ts` | alterar | Tipos de divergência, resolução e estorno; motivos, textos, limite da justificativa (400) |
 | `frontend/src/features/sales/utils.ts` | alterar | Distribuição da baixa por lançamento, textos de cobertura (§9.1) |
-| `frontend/src/features/sales/schemas/shortfall.schema.ts` | criar | Zod de `ShortfallOut`, summary e `ResolutionOut` |
-| `frontend/src/features/sales/schemas/reversal.schema.ts` | criar | Justificativa e senha do estorno |
-| `frontend/src/features/sales/composables/useShortfalls.ts` | criar | Lista e filtros |
-| `frontend/src/features/sales/composables/useShortfallsSummary.ts` | criar | Cartões |
-| `frontend/src/features/sales/composables/useResolveShortfall.ts` | criar | Resolver e invalidar |
-| `frontend/src/features/sales/composables/useReversePosting.ts` | criar | Estornar e invalidar |
-| `frontend/src/features/sales/composables/useShortfallsFilters.ts` | criar | Filtros ↔ URL |
-| `frontend/src/features/sales/components/ShortfallsSummaryCards.vue` | criar | Quatro cartões |
-| `frontend/src/features/sales/components/ShortfallsFilters.vue` | criar | Busca e motivo |
-| `frontend/src/features/sales/components/ShortfallsTable.vue` | criar | Tabela e ações |
-| `frontend/src/features/sales/components/ResolveShortfallDialog.vue` | criar | Diálogo de resolução |
-| `frontend/src/features/sales/components/ReversePostingDialog.vue` | criar | Diálogo de estorno |
+| `frontend/src/features/sales/schemas/shortfall.schema.ts`, `reversal.schema.ts` | criar | Zod de `ShortfallOut`, summary e `ResolutionOut`; justificativa e senha do estorno |
+| `frontend/src/features/sales/composables/useShortfalls.ts`, `useShortfallsSummary.ts`, `useResolveShortfall.ts`, `useReversePosting.ts`, `useShortfallsFilters.ts` | criar | Lista e filtros; cartões; resolver e invalidar; estornar e invalidar; filtros ↔ URL |
+| `frontend/src/features/sales/components/ShortfallsSummaryCards.vue`, `ShortfallsFilters.vue`, `ShortfallsTable.vue`, `ResolveShortfallDialog.vue`, `ReversePostingDialog.vue` | criar | Quatro cartões; busca e motivo; tabela e ações; diálogos de resolução e de estorno |
 | `frontend/src/features/sales/components/HelpDialog.vue` | alterar | Texto "Como funciona a resolução" (§9.2) |
 | `frontend/src/features/sales/components/PostingHeader.vue` | alterar | Liga "Estornar lançamento" (§9.5) |
 | `frontend/src/features/sales/views/ShortfallsView.vue` | criar | A tela |
-| `frontend/src/features/sales/views/ShortfallsView.stories.ts` | criar | Stories (caso 23) |
-| `frontend/src/features/sales/views/ShortfallsView.test.ts` | criar | Casos 12 a 17 |
+| `frontend/src/features/sales/views/ShortfallsView.stories.ts`, `ShortfallsView.test.ts` | criar | Stories (caso 23); casos 12 a 17 |
 | `frontend/src/features/sales/views/PostingDetailView.test.ts` | alterar | Casos 18 a 22 |
-| `frontend/src/features/sales/schemas/shortfall.schema.test.ts` | criar | Caso 01 |
-| `frontend/src/features/sales/schemas/reversal.schema.test.ts` | criar | Caso 02 |
-| `frontend/src/features/sales/utils.test.ts` | alterar | Casos 03 a 05 |
-| `frontend/src/features/sales/service.test.ts` | alterar | Casos 06 e 07 |
-| `frontend/src/features/sales/components/ShortfallsTable.test.ts` | criar | Casos 08 e 09 |
-| `frontend/src/features/sales/components/ResolveShortfallDialog.test.ts` | criar | Caso 10 |
-| `frontend/src/features/sales/components/ReversePostingDialog.test.ts` | criar | Caso 11 |
+| `frontend/src/features/sales/schemas/shortfall.schema.test.ts`, `reversal.schema.test.ts` | criar | Casos 01; 02 |
+| `frontend/src/features/sales/utils.test.ts`, `service.test.ts` | alterar | Casos 03 a 05; 06 e 07 |
+| `frontend/src/features/sales/components/ShortfallsTable.test.ts`, `ResolveShortfallDialog.test.ts`, `ReversePostingDialog.test.ts` | criar | Casos 08 e 09; 10; 11 |
 
-Conferido no código (2026-11-18):
-- `GET /sales/shortfalls` (paginado; filtros `search` e `reason`), `GET /sales/shortfalls/summary` e `POST /sales/shortfalls/resolve` são da Sales 07 (com a revisão 1 desta rodada); `POST /sales/postings/{id}/reversal` é da Sales 08 (corpo `password` e `reason` de 10 a 400 caracteres; `INVALID_PASSWORD` `422`, nunca `401`).
-- O estorno de movimentação já tem diálogo com senha e justificativa em `features/movements/components/ReversalDialog.vue` (Transactions 07): o `sales` **não o importa** (feature não importa de feature) e repete o padrão: `BaseDialog` md, `BasePasswordInput` (não aparar a senha, `autocomplete="current-password"`), `BaseTextarea` com contador e o erro `INVALID_PASSWORD` no campo da senha.
-- O `BaseDialog`, `BaseConfirmDialog`, `BaseTextarea`, `BasePasswordInput`, `BaseTable`, `BaseSelect`, `BaseInput`, `BaseStatCard`, `BaseBadge` existem em `shared/components`.
-- O resultado (Sales 14 §9.6) já traz os botões e o `shortfalls_pending`; esta spec liga os destinos.
+Fatos conferidos: `GET /sales/shortfalls` (paginado; `search` e `reason`), `GET /sales/shortfalls/summary` e `POST /sales/shortfalls/resolve` são da Sales 07 (com a revisão 1); `POST /sales/postings/{id}/reversal` é da Sales 08 (`password` e `reason` de 10 a 400; `INVALID_PASSWORD` `422`, nunca `401`). O estorno de movimentação tem diálogo com senha e justificativa em `features/movements/components/ReversalDialog.vue` (Transactions 07): o `sales` **não o importa** e repete o padrão (`BaseDialog` md, `BasePasswordInput` sem aparar e `autocomplete="current-password"`, `BaseTextarea` com contador, `INVALID_PASSWORD` no campo da senha). `BaseDialog`, `BaseConfirmDialog`, `BaseTextarea`, `BasePasswordInput`, `BaseTable`, `BaseSelect`, `BaseInput`, `BaseStatCard`, `BaseBadge` existem. O resultado (Sales 14 §9.6) já traz os botões e `shortfalls_pending`; esta spec liga os destinos.
 
 ## 5. Rota e navegação
 
@@ -132,43 +108,40 @@ Conferido no código (2026-11-18):
 
 ## 7. Schemas e tipos
 
-`shortfall.schema.ts` valida `ShortfallOut`, `ShortfallsSummaryOut` e `ResolutionOut` (Sales 07 §5). `reversal.schema.ts`: `reversalSchema` com `reason` aparada de **10 a 400** caracteres ("Informe a justificativa.", "A justificativa deve ter pelo menos 10 caracteres.", "A justificativa pode ter no máximo 400 caracteres.") e `password` obrigatória, **sem aparar** ("Informe a sua senha."). Tipos: `Shortfall`, `ShortfallsSummary`, `Resolution`, `ShortfallReason = 'NO_STOCK' | 'ONLY_EXPIRED' | 'MIXED'`.
+`shortfall.schema.ts` valida `ShortfallOut`, `ShortfallsSummaryOut` e `ResolutionOut` (Sales 07 §5). `reversal.schema.ts`: `reversalSchema` com `reason` aparada de **10 a 400** ("Informe a justificativa.", "A justificativa deve ter pelo menos 10 caracteres.", "A justificativa pode ter no máximo 400 caracteres.") e `password` obrigatória, **sem aparar** ("Informe a sua senha."). Tipos: `Shortfall`, `ShortfallsSummary`, `Resolution`, `ShortfallReason = 'NO_STOCK' | 'ONLY_EXPIRED' | 'MIXED'`.
 
 ## 8. Dados
 
-`listShortfalls(query)` (`page`, `page_size` 20, `search`, `reason`), `getShortfallsSummary()`, `resolveShortfall(itemId)`, `reversePosting(postingId, { password, reason })`. Chaves: `['sales', 'shortfalls', query]`, `['sales', 'shortfalls', 'summary']`. Resolver e estornar invalidam `['sales']` e `['inventory']` (saldo, movimentações e cartões mudam).
+`listShortfalls(query)` (`page`, `page_size` 20, `search`, `reason`), `getShortfallsSummary()`, `resolveShortfall(itemId)`, `reversePosting(postingId, { password, reason })`. Chaves: `['sales', 'shortfalls', query]`, `['sales', 'shortfalls', 'summary']`. Resolver e estornar invalidam `['sales']` e `['inventory']`.
 
 ## 9. Componentes
 
-1. **`utils.ts`:** `distribute(shortfall)`: reparte `coverable` pelos `postings` (já do mais antigo para o mais novo) com a regra do backend (cada um recebe `min(pendente, restante)` e a repartição **para** na primeira cobertura incompleta); devolve `{ posting, baixa, fica }` por lançamento. `afterBalance(shortfall)` = `balance − coverable`. `coverageNote(shortfall)` ("Cobre 1,5 kg dos 2,3 kg"). `reasonLabel(reason)` ("SEM SALDO", "SÓ LOTE VENCIDO", "VÁRIOS MOTIVOS").
-2. **`ShortfallsSummaryCards.vue` e `ShortfallsFilters.vue`:** os cartões e filtros do §3 (a "LANÇAMENTOS AFETADOS" junta os códigos com " e "; "MAIS ANTIGA" mostra a data e "Lançamento {código}"); o seletor de motivo: "Todos os motivos", "Sem saldo", "Só lote vencido". O botão **"Como funciona"** abre o `HelpDialog` com o texto proposto: "A divergência é a diferença entre o que a venda pediu e o que o estoque tinha. Quando a compra entrar, resolva por insumo: o sistema baixa do lançamento mais antigo para o mais novo, até onde o saldo guardado e válido cobrir, ao custo médio do dia. Pode ser parcial. Nada é resolvido sozinho." (a aprovar).
-3. **`ShortfallsTable.vue`:** `BaseTable` no padrão do estoque, 20 por página (`BasePagination`): colunas do §3, quantidades na unidade do insumo; "Lançamentos" lista os códigos (mono) e "N lançamentos"; ação por linha: **"Resolver"** (`BaseButton`) com `coverable > 0` (mais a nota `coverageNote` quando cobre só parte); sem saldo: o texto "Sem saldo para baixar"; `ONLY_EXPIRED` sem saldo válido: botão **"Ver lote"** (secundário, `estoque-insumo` com `itemId`) e o texto "Descarte o lote e resolva". Vazio: "Nenhuma divergência pendente." e "Tudo o que foi vendido já foi baixado."; filtrado: "Nenhuma divergência encontrada com esses filtros." e "Limpar filtros".
-4. **`ResolveShortfallDialog.vue`:** `BaseDialog` md com os textos do §3; "O que será baixado" lista `distribute` (lançamento, período, baixa); o texto do custo usa `average_cost` e `coverable_value`; "O saldo de {nome} passa de {saldo} para {depois}."; no parcial acrescenta "Cobre {X} dos {Y}. Fica pendente: {Z}." (§3 d); o aviso do estorno com os códigos tocados (plural "Estas baixas passam a fazer parte dos lançamentos VD-2026-004 e VD-2026-007: se algum deles for estornado, a baixa dele também é desfeita."). "Resolver divergência" carrega ao enviar; sucesso fecha e mostra "Divergência de {nome} resolvida." (parcial: "... resolvida em parte. Faltam {Z}.").
-5. **`ReversePostingDialog.vue` e `PostingHeader.vue`:** o botão "Estornar lançamento" (só confirmado) abre o diálogo com o resumo do §3 (código e data, período, selo, "N insumos · D divergências pendentes" e o valor; sem divergências: "N insumos"), a justificativa (`BaseTextarea` com contador "{n} / 400" e a ajuda), a senha e a nota; "Confirmar estorno" desabilitado até a justificativa e a senha válidas; carrega ao enviar; `INVALID_PASSWORD` mostra o erro no campo da senha, mantém a justificativa e limpa a senha; sucesso fecha, recarrega o resultado (selo `ESTORNADO`, sem ações) e mostra "Lançamento {código} estornado.".
+1. **`utils.ts`:** `distribute(shortfall)`: reparte `coverable` pelos `postings` (do mais antigo ao mais novo) com a regra do backend (cada um recebe `min(pendente, restante)`; **para** na primeira cobertura incompleta), devolvendo `{ posting, baixa, fica }`. `afterBalance(shortfall)` = `balance − coverable`. `coverageNote` ("Cobre 1,5 kg dos 2,3 kg"). `reasonLabel` ("SEM SALDO", "SÓ LOTE VENCIDO", "VÁRIOS MOTIVOS").
+2. **`ShortfallsSummaryCards.vue` e `ShortfallsFilters.vue`:** cartões e filtros do §3 ("LANÇAMENTOS AFETADOS" junta os códigos com " e "; "MAIS ANTIGA" mostra a data e "Lançamento {código}"); seletor de motivo: "Todos os motivos", "Sem saldo", "Só lote vencido". "Como funciona" abre o `HelpDialog` com o texto proposto: "A divergência é a diferença entre o que a venda pediu e o que o estoque tinha. Quando a compra entrar, resolva por insumo: o sistema baixa do lançamento mais antigo para o mais novo, até onde o saldo guardado e válido cobrir, ao custo médio do dia. Pode ser parcial. Nada é resolvido sozinho." (a aprovar).
+3. **`ShortfallsTable.vue`:** `BaseTable` no padrão do estoque, 20 por página (`BasePagination`), colunas do §3, quantidades na unidade do insumo; "Lançamentos" lista os códigos (mono) e "N lançamentos"; ação: **"Resolver"** com `coverable > 0` (mais `coverageNote` quando cobre só parte); sem saldo: "Sem saldo para baixar"; `ONLY_EXPIRED` sem saldo válido: **"Ver lote"** (secundário, `estoque-insumo` com `itemId`) e "Descarte o lote e resolva". Vazio: "Nenhuma divergência pendente." e "Tudo o que foi vendido já foi baixado."; filtrado: "Nenhuma divergência encontrada com esses filtros." e "Limpar filtros".
+4. **`ResolveShortfallDialog.vue`:** `BaseDialog` md com os textos do §3; "O que será baixado" lista `distribute`; custo com `average_cost` e `coverable_value`; "O saldo de {nome} passa de {saldo} para {depois}."; no parcial acrescenta "Cobre {X} dos {Y}. Fica pendente: {Z}."; o aviso do estorno com os códigos tocados (plural: "Estas baixas passam a fazer parte dos lançamentos VD-2026-004 e VD-2026-007: se algum deles for estornado, a baixa dele também é desfeita."). "Resolver divergência" carrega ao enviar; sucesso fecha e mostra "Divergência de {nome} resolvida." (parcial: "... resolvida em parte. Faltam {Z}.").
+5. **`ReversePostingDialog.vue` e `PostingHeader.vue`:** "Estornar lançamento" (só confirmado) abre o diálogo com o resumo do §3 ("N insumos · D divergências pendentes" e o valor; sem divergências: "N insumos"), justificativa (`BaseTextarea` com contador "{n} / 400" e ajuda), senha e nota; "Confirmar estorno" desabilitado até justificativa e senha válidas; carrega ao enviar; `INVALID_PASSWORD` mostra o erro no campo da senha, mantém a justificativa e limpa a senha; sucesso fecha, recarrega o resultado (selo `ESTORNADO`, sem ações) e mostra "Lançamento {código} estornado.".
 6. **`ShortfallsView.vue`:** cabeçalho, cartões, filtros, tabela e os dois diálogos; abre o de resolver pela linha.
 
 ## 10. Ações e erros
 
-Resolver e estornar nunca se repetem por duplo clique (botão em carregamento). Erros do §6 aparecem no próprio diálogo, sem fechá-lo, exceto os que indicam estado antigo (`SHORTFALL_NOT_FOUND`, `POSTING_ALREADY_REVERSED`), que fecham e recarregam.
+Resolver e estornar não se repetem por duplo clique (botão em carregamento). Erros do §6 aparecem no próprio diálogo, sem fechá-lo, exceto os de estado antigo (`SHORTFALL_NOT_FOUND`, `POSTING_ALREADY_REVERSED`), que fecham e recarregam.
 
 ## 11. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | A distribuição por lançamento é calculada na tela só para **mostrar** | A baixa real é do backend (Sales 07); a tela repete a regra para o usuário ver o que acontece |
-| D2 | A senha nunca é aparada nem guardada fora do campo | É a senha da conta (padrão do estorno de movimentação) |
-| D3 | `INVALID_PASSWORD` fica no campo, sem logout | Backend responde `422`, nunca `401` (acordo §4.3) |
-| D4 | Contador da justificativa em **400** | O backend limita a 400 (Sales 08 §5); o frame diz 500 e fica a ajustar |
-| D5 | "Ver lote" leva ao detalhe do insumo | Não existe rota de lote filtrada por insumo |
-| D6 | Resolver e estornar invalidam `['inventory']` | O saldo e as Movimentações mudam |
-| D7 | Diálogos próprios, sem importar o `ReversalDialog` de Movimentações | Uma feature não importa de outra |
+| # | Decisão |
+|---|---------|
+| D1 | A distribuição por lançamento é calculada na tela só para **mostrar**; a baixa real é do backend (Sales 07) |
+| D2 | A senha nunca é aparada nem guardada fora do campo (padrão do estorno de movimentação) |
+| D3 | `INVALID_PASSWORD` fica no campo, sem logout (backend responde `422`, nunca `401`, acordo §4.3) |
+| D4 | Contador da justificativa em **400** (limite do backend, Sales 08 §5; o frame diz 500 e fica a ajustar) |
+| D5 | "Ver lote" leva ao detalhe do insumo (não existe rota de lote por insumo) |
+| D6 | Resolver e estornar invalidam `['inventory']` (saldo e Movimentações mudam) |
+| D7 | Diálogos próprios, sem importar o `ReversalDialog` de Movimentações (feature não importa de feature) |
 
 ## 12. Ajustes em outras specs e regras
 
-- **Sales 07, revisão 1** (feita): `summary`, `search` e `reason`.
-- **Sales 14:** o botão "Estornar lançamento" do `PostingHeader` deixa de ficar oculto (D7 dela).
-- **Figma:** o contador "93 / 500" do frame `654:419` deve virar "93 / 400" (a aprovar pelo usuário).
-- **Testes existentes:** nenhum quebra.
+**Sales 07, revisão 1** (feita): `summary`, `search` e `reason`. **Sales 14:** o botão "Estornar lançamento" do `PostingHeader` deixa de ficar oculto (D7 dela). **Figma:** o contador "93 / 500" do frame `654:419` deve virar "93 / 400" (a aprovar pelo usuário). Nenhum teste existente quebra.
 
 ## 13. Critérios de aceite
 

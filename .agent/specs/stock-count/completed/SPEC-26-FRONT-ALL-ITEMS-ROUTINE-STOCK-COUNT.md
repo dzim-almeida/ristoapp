@@ -26,50 +26,39 @@ O formulário da rotina ganha "O que contar": "Todos os insumos" ou "Grupos" (13
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:** seção "O que contar" no formulário (criar e editar) com a escolha e a prévia do total de hoje; Visão Geral, detalhe da rotina e textos dos erros novos.
 
-- Seção "O que contar" no formulário (criar e editar) com a escolha e a prévia do total de hoje.
-- Visão Geral, detalhe da rotina e textos dos erros novos.
-
-**Fora do escopo**
-
-- A contagem avulsa (`AdHocView`): já tem o escopo "todos"; o backend passou a incluir os inativos com saldo (Stock-Count 25 D1), e só o texto do erro `SELECTION_EMPTY` dela muda (§7).
-- Dizer na contagem se ela foi completa: Stock-Count 19 a 21.
+**Fora:** a contagem avulsa (`AdHocView`): já tem o escopo "todos" (o backend passou a incluir os inativos com saldo, 25 D1) e só o texto do erro `SELECTION_EMPTY` dela muda (§7); dizer na contagem se foi completa (19 a 21).
 
 ## 3. Inventário do Figma
 
 | Frame | O que entra | Componente |
 |-------|-------------|------------|
-| L01 | Seção "O que contar" / "Todos os insumos, ou só os grupos escolhidos."; `BaseSegmentedControl` "Todos os insumos" (ícone `Package`) e "Grupos" (ícone `LayoutGrid`); com "Todos": aviso informativo "{n} insumos hoje: os ativos e os inativos que ainda têm saldo. Um insumo novo entra sozinho na próxima contagem." e a legenda "É a contagem completa: com ela nas duas pontas da semana, o CMV fecha. A composição é calculada ao iniciar cada contagem."; com "Grupos": a seção de grupos de hoje | `RoutineScopeSection`, `RoutineGroupsSection` |
+| L01 | Seção "O que contar" / "Todos os insumos, ou só os grupos escolhidos."; `BaseSegmentedControl` "Todos os insumos" (`Package`) e "Grupos" (`LayoutGrid`); com "Todos": aviso informativo "{n} insumos hoje: os ativos e os inativos que ainda têm saldo. Um insumo novo entra sozinho na próxima contagem." e a legenda "É a contagem completa: com ela nas duas pontas da semana, o CMV fecha. A composição é calculada ao iniciar cada contagem."; com "Grupos": a seção de grupos de hoje | `RoutineScopeSection`, `RoutineGroupsSection` |
 | L02 | Detalhe: cartão O QUE CONTA "Todos os insumos · {n} hoje" / "ativos e inativos com saldo" | `RoutineHeaderCard` |
-| L03 | Visão Geral, coluna "O que conta": selo "Todos os insumos · {n}" (success, ícone `Package`) ou "{g} grupos · {n} insumos" (neutral, ícone `LayoutGrid`); ao editar, trocar para todos mostra "Os {g} grupos saem desta rotina"; "Grupos · nenhum escolhido" com "Escolha ao menos 1 grupo, ou conte todos os insumos."; `COUNT_TOO_MANY_ITEMS` "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."; prévia acima de 1.000 "Hoje são {n} insumos. Acima de 1.000 a contagem não inicia: use grupos, em mais de uma rotina."; aviso ao salvar "Rotina salva. Ela conta todos os insumos a partir da próxima contagem."; `SELECTION_EMPTY` "Não há insumos ativos, nem inativos com saldo, para contar." | `RoutinesTable`, `RoutineScopeSection`, `utils.ts` |
+| L03 | Visão Geral, coluna "O que conta": selo "Todos os insumos · {n}" (success, `Package`) ou "{g} grupos · {n} insumos" (neutral, `LayoutGrid`); ao editar, trocar para todos mostra "Os {g} grupos saem desta rotina"; "Grupos · nenhum escolhido" com "Escolha ao menos 1 grupo, ou conte todos os insumos."; `COUNT_TOO_MANY_ITEMS` "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."; prévia acima de 1.000 "Hoje são {n} insumos. Acima de 1.000 a contagem não inicia: use grupos, em mais de uma rotina."; aviso ao salvar "Rotina salva. Ela conta todos os insumos a partir da próxima contagem."; `SELECTION_EMPTY` "Não há insumos ativos, nem inativos com saldo, para contar." | `RoutinesTable`, `RoutineScopeSection`, `utils.ts` |
 
-Sobra de design (não entra): a legenda da composição do L03 (ativo, inativo com saldo, inativo sem saldo, insumo criado depois) é documentação do frame, não texto de tela.
+Sobra de design (não entra): a legenda da composição do L03 (ativo, inativo com saldo, inativo sem saldo, insumo criado depois) é documentação do frame.
 
 ## 4. Arquivos afetados
 
+Tudo em `frontend/src/features/stock-count/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `frontend/src/features/stock-count/schemas/routine-form.schema.ts` | alterar | §6.1 |
-| `frontend/src/features/stock-count/schemas/routine.schema.ts` | alterar | `all_items: z.boolean()` |
-| `frontend/src/features/stock-count/schemas/routine-detail.schema.ts` | alterar | Prévia: `too_large: z.boolean()` |
-| `frontend/src/features/stock-count/service.ts` | alterar | `RoutinePreviewBody.all_items`; `group_ids` opcional |
-| `frontend/src/features/stock-count/composables/useRoutineForm.ts` | alterar | Valores iniciais (`allItems`), e o mapeamento da rotina carregada |
-| `frontend/src/features/stock-count/composables/useRoutinePreview.ts` | alterar | Prévia com `all_items`, sem esperar grupos |
-| `frontend/src/features/stock-count/composables/useSaveRoutine.ts` | alterar | Aviso de "todos" (§7) |
-| `frontend/src/features/stock-count/components/RoutineScopeSection.vue` | criar | §6.2 |
-| `frontend/src/features/stock-count/components/RoutineGroupsSection.vue` | alterar | Só o conteúdo de "Grupos"; o título passa à seção nova |
-| `frontend/src/features/stock-count/views/RoutineFormView.vue` | alterar | `RoutineScopeSection` no lugar da seção de grupos |
-| `frontend/src/features/stock-count/components/RoutinesTable.vue` | alterar | Coluna "O que conta" (§6.3) |
-| `frontend/src/features/stock-count/components/RoutineHeaderCard.vue` | alterar | Cartão O QUE CONTA (§6.3) |
-| `frontend/src/features/stock-count/utils.ts` | alterar | `occurrenceError`: `COUNT_TOO_MANY_ITEMS` e `SELECTION_EMPTY` |
-| `frontend/src/features/stock-count/composables/useCreateExecution.ts` | alterar | Texto de `SELECTION_EMPTY` |
-| `frontend/src/features/stock-count/store.ts` | alterar | O rascunho guarda `allItems` |
-| `frontend/src/features/stock-count/fixtures.ts` | alterar | Rotina de todos |
+| `schemas/routine-form.schema.ts` | alterar | §6.1 |
+| `schemas/routine.schema.ts`, `routine-detail.schema.ts` | alterar | `all_items: z.boolean()`; prévia: `too_large: z.boolean()` |
+| `service.ts` | alterar | `RoutinePreviewBody.all_items`; `group_ids` opcional |
+| `composables/useRoutineForm.ts`, `useRoutinePreview.ts`, `useSaveRoutine.ts` | alterar | Valores iniciais (`allItems`) e mapeamento da rotina carregada; prévia com `all_items`, sem esperar grupos; aviso de "todos" (§7) |
+| `components/RoutineScopeSection.vue` | criar | §6.2 |
+| `components/RoutineGroupsSection.vue`, `views/RoutineFormView.vue` | alterar | Só o conteúdo de "Grupos" (o título passa à seção nova); `RoutineScopeSection` no lugar da seção de grupos |
+| `components/RoutinesTable.vue`, `RoutineHeaderCard.vue` | alterar | Coluna "O que conta"; cartão O QUE CONTA (§6.3) |
+| `utils.ts`, `composables/useCreateExecution.ts` | alterar | `occurrenceError`: `COUNT_TOO_MANY_ITEMS` e `SELECTION_EMPTY`; texto de `SELECTION_EMPTY` |
+| `store.ts`, `fixtures.ts` | alterar | O rascunho guarda `allItems`; rotina de todos |
 | Stories de `RoutineFormView`, `RoutineDetailView` e `StockCountView` | alterar | Rotina de todos |
 | Testes do §9 | alterar | — |
 
-Conferido no código (2026-12-03): o formulário exige um grupo ativo no zod (`NO_GROUP_MESSAGE`); a prévia é `POST /routines/preview` 400 ms depois da última mudança e devolve `group_count` e `unique_item_count`; `RoutinesTable` tem a coluna "Grupos" com os nomes; `RoutineHeaderCard` mostra "{g} grupos · {n} insumos" com a lista expansível; o aviso de salvar vai pelo estado da navegação (`notice`).
+Estado de partida (2026-12-03): o formulário exige um grupo ativo no zod (`NO_GROUP_MESSAGE`); a prévia é `POST /routines/preview` 400 ms depois da última mudança e devolve `group_count` e `unique_item_count`; `RoutinesTable` tem a coluna "Grupos" com os nomes; `RoutineHeaderCard` mostra "{g} grupos · {n} insumos" com lista expansível; o aviso de salvar vai pelo estado da navegação (`notice`).
 
 ### 4.1. Testes existentes que quebram
 
@@ -102,24 +91,19 @@ Conferido no código (2026-12-03): o formulário exige um grupo ativo no zod (`N
 
 ### 6.2. `RoutineScopeSection.vue`
 
-Cartão "O que contar" no padrão das outras seções do formulário (ícone `Layers`). `BaseSegmentedControl` ligado a `allItems`.
-
-- **Todos:** `BaseAlert tone="info"` com o total da prévia (`unique_item_count`), e a legenda do L01. Com `too_large`, o aviso vira `tone="neutral"` com ícone `Info` e o texto da prévia acima de 1.000 (D3). Sem prévia ainda, o aviso mostra "Calculando…".
-- **Grupos:** `RoutineGroupsSection` como hoje.
-- Ao editar uma rotina de grupos e escolher "Todos", aparece abaixo o aviso âmbar "Os {g} grupos saem desta rotina" (g = grupos da rotina salva). Os grupos ficam no formulário enquanto não salvar (D2): voltar para "Grupos" os mostra de novo.
+Cartão "O que contar" no padrão das outras seções (ícone `Layers`). `BaseSegmentedControl` ligado a `allItems`. **Todos:** `BaseAlert tone="info"` com o total da prévia (`unique_item_count`) e a legenda do L01; com `too_large`, o aviso vira `tone="neutral"` com `Info` e o texto da prévia acima de 1.000 (D3); sem prévia ainda, "Calculando…". **Grupos:** `RoutineGroupsSection` como antes. Ao editar uma rotina de grupos e escolher "Todos", aparece o aviso âmbar "Os {g} grupos saem desta rotina" (g = grupos da rotina salva); os grupos ficam no formulário enquanto não salvar (D2): voltar a "Grupos" os mostra de novo.
 
 ### 6.3. Visão Geral e detalhe
 
-- `RoutinesTable`: a coluna "Grupos" vira "O que conta". Rotina de todos: `BaseBadge tone="success"` com `Package`, "Todos os insumos · {n}". Rotina de grupos: `BaseBadge tone="neutral"` com `LayoutGrid`, "{g} grupos · {n} insumos", e os nomes dos grupos no `title`. No celular, a mesma linha no lugar de `data-part="items"`.
-- `RoutineHeaderCard`: o cartão O QUE CONTA mostra "Todos os insumos · {n} hoje" e a legenda "ativos e inativos com saldo"; sem a lista de grupos. Rotina de grupos, como hoje.
+`RoutinesTable`: a coluna "Grupos" vira "O que conta". Rotina de todos: `BaseBadge tone="success"` com `Package`, "Todos os insumos · {n}". Rotina de grupos: `BaseBadge tone="neutral"` com `LayoutGrid`, "{g} grupos · {n} insumos", nomes dos grupos no `title`; no celular, a mesma linha no lugar de `data-part="items"`. `RoutineHeaderCard`: o cartão O QUE CONTA mostra "Todos os insumos · {n} hoje" e a legenda "ativos e inativos com saldo", sem a lista de grupos; rotina de grupos como antes.
 
 ## 7. Ações e erros
 
 | Ação | Sucesso | Erro → texto |
 |------|---------|--------------|
-| Salvar rotina de todos | Volta ao detalhe com "Rotina salva. Ela conta todos os insumos a partir da próxima contagem." (`tone="info"`; a de grupos continua "Rotina criada." / "Rotina atualizada.") | `VALIDATION_ERROR` em `group_ids` → "Escolha ao menos 1 grupo, ou conte todos os insumos." na seção |
-| Iniciar ocorrência | Como hoje | `COUNT_TOO_MANY_ITEMS` → "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."; `SELECTION_EMPTY` → "Não há insumos ativos, nem inativos com saldo, para contar." |
-| Criar avulsa "todos" | Como hoje | `SELECTION_EMPTY` → "Não há insumos ativos, nem inativos com saldo, para contar." no escopo "todos"; nos outros escopos o texto de hoje |
+| Salvar rotina de todos | Volta ao detalhe com "Rotina salva. Ela conta todos os insumos a partir da próxima contagem." (`tone="info"`; a de grupos segue "Rotina criada." / "Rotina atualizada.") | `VALIDATION_ERROR` em `group_ids` → "Escolha ao menos 1 grupo, ou conte todos os insumos." na seção |
+| Iniciar ocorrência | Como antes | `COUNT_TOO_MANY_ITEMS` → "A empresa tem mais de 1.000 insumos para contar. Use grupos, em mais de uma rotina."; `SELECTION_EMPTY` → "Não há insumos ativos, nem inativos com saldo, para contar." |
+| Criar avulsa "todos" | Como antes | `SELECTION_EMPTY` → "Não há insumos ativos, nem inativos com saldo, para contar." no escopo "todos"; nos outros escopos o texto de antes |
 
 O aviso do salvar de todos tem tom próprio: o `notice` do estado da navegação passa a `{ text, tone }`, e o detalhe usa o tom recebido (`success` por padrão).
 

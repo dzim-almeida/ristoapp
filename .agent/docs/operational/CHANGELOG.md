@@ -7,7 +7,7 @@
 - Teste de contrato nas seis rotas do aparelho que gravam no livro (etiquetas em lote, perda pelo insumo, perda pelo lote, descarte, conclusão e cancelamento da OP): sem PIN, `PIN_NOT_SET` e nenhuma linha nova; com PIN, linhas com o `device_id`. Abrir a OP e confirmar a impressão seguem sem PIN e sem tocar o livro.
 
 ## 2026-12-04 — Correções da verificação ponta a ponta (F6, F7)
-**Módulos afetados:** operational (aparelho), production e inventory (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+**Módulos afetados:** operational (aparelho), production e inventory (frontend). Relatório: `VERIFICACAO-CONTAGEM-E-ETIQUETA.md` (em `docs/stock-count/archive/`)
 ### Alterado
 - **F6:** concluir a OP no aparelho explica como devolver uma etiqueta e oferece "Ler etiqueta para devolver" (`OrderLabelCheck` ganha `readToReturn`).
 - **F7:** "Ler etiqueta" lembra o modo, marca "lida agora" e tem o vazio próprio do modo código (Operational 10, Revisão 4).

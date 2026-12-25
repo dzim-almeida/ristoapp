@@ -8,13 +8,13 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Sales 20 (tira o contrato de vendas do livro) |
 | Bloqueia     | Inventory 29, Inventory 30, Stock-Count 15, 16 e 17, Transactions 20 |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81 a 85, 87, 109, 111, 112, 114, 120, 121, 129 e 130; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 41, 52, 53 e 55 a 57 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 81 a 85, 87, 109, 111, 112, 114, 120, 121, 129 e 130; acordo da baixa decisões 41, 52, 53 e 55 a 57 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) |
 
 > **Revisão 4 (2026-12-03) — migração:** `downgrade -1` da `7d20b5c9e6f1` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
 
 > **Revisão 3 (2026-12-01):** a marca de suíte verde da conclusão não valia: no commit da spec, dois testes de chaves exatas falhavam (`test_items_list.py` e `test_items_create.py`, corrigidos na Inventory 30). Confirmada no commit `8c1dfc2`: 2.501 passaram. A falha de `test_server_commands_trust_the_proxy_headers` era só da cópia do código usada na suíte.
 
-> **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01. O caso 50 são **duas** consultas fixas (marcadores e linhas), não uma. `lock_stock_items` usa `count_ledger.lock_items`. Testes provados por mutação (dez proteções removidas uma a uma). `downgrade -1` **não verificado** (falta a confirmação específica do usuário).
+> **Revisão 1 (2026-12-01) — implementação:** aprovada pelo usuário em 2026-12-01. O caso 50 são **duas** consultas fixas (marcadores e linhas), não uma. `lock_stock_items` usa `count_ledger.lock_items`. Testes provados por mutação (dez proteções removidas uma a uma). `downgrade -1` **não verificado** (falta a confirmação específica do usuário; ver Revisão 4).
 
 > **Revisão 2 (2026-12-01) — correção:** a nota "nenhum teste monta `ItemOut` à mão" estava errada: `test_items_list.py` e `test_items_create.py` comparam o conjunto exato de chaves e quebraram com `last_counted_at`; corrigidos junto da Inventory 30.
 
@@ -36,53 +36,37 @@ Nada chama as funções de escrita ainda: são das Stock-Count 16 e 17.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Coluna `effective_at`, tipos, origem, `CHECK`s, `portion_id` na alocação, `last_counted_at` e a migração.
-- `post_stock_count`, `reverse_stock_count`, `lock_stock_items`, `get_lines_since`.
-- O que os tipos novos mudam: rótulos do histórico do lote, recusa do estorno manual e card "Saídas".
+**Dentro:** coluna `effective_at`, tipos, origem, `CHECK`s, `portion_id` na alocação, `last_counted_at` e a migração; `post_stock_count`, `reverse_stock_count`, `lock_stock_items`, `get_lines_since`; o que os tipos novos mudam (rótulos do histórico do lote, recusa do estorno manual, card "Saídas").
 
-**Fora do escopo**
-- Data do recebimento na Entrada e a saída dela na API: Inventory 29.
-- Registro da leitura, devolução e sobra, e quem grava `label_use` e `label_return`: Inventory 30. Aqui só nascem os tipos e os `CHECK`s.
-- Conferência "saldo do lote = soma das etiquetas" em toda gravação (121): Inventory 30 (D8).
-- Leituras do relatório e do CMV (somas por tipo e por data do fato): Stock-Count 18 e 23, que listam o arquivo do `inventory` (D9).
-- Marco, pendências, tolerância e atestado: Stock-Count 15 e 16. Senha do estorno: Stock-Count 17. Telas: Transactions 20 e Inventory 32.
+**Fora:** data do recebimento na Entrada e a saída dela na API (Inventory 29); registro da leitura, devolução e sobra, e quem grava `label_use` e `label_return` (Inventory 30; aqui só nascem os tipos e os `CHECK`s); conferência "saldo do lote = soma das etiquetas" em toda gravação (121: Inventory 30, D8); leituras do relatório e do CMV, somas por tipo e data do fato (Stock-Count 18 e 23, que listam o arquivo do `inventory`, D9); marco, pendências, tolerância e atestado (Stock-Count 15 e 16); senha do estorno (Stock-Count 17); telas (Transactions 20 e Inventory 32).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | §6.1 |
-| `backend/alembic/versions/<rev>_inventory_add_stock_count_ledger.py` | criar | A partir da migração da Sales 20 (§6.2) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `count_lines_of`, `later_count_items`, `lines_after`, `set_last_counted`, `portions_by_ids`; `_CARD_TYPES` (§6.3) |
-| `backend/src/modules/inventory/services/ledger.py` | alterar | `effective_at` (§6.4) |
-| `backend/src/modules/inventory/services/count_ledger.py` | criar | Gravar e estornar (§6.5 e §6.6) |
-| `backend/src/modules/inventory/services/count_reads.py` | alterar | `lock_stock_items` e `get_lines_since` (§6.7); o topo deixa de dizer "no lock" |
-| `backend/src/modules/inventory/services/lots.py` | alterar | `write_parts` aceita `portion_id` (§6.5) |
-| `backend/src/modules/inventory/services/production_ledger.py` | alterar | `effective_at=now` nas linhas da OP (D3) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | Estorno copia a data; recusa da origem; card (§6.8) |
-| `backend/src/modules/inventory/services/items.py` | alterar | Estorno da troca de unidade copia a data; `last_counted_at` nas saídas |
-| `backend/src/modules/inventory/services/labels.py` | alterar | Quatro rótulos (§6.8) |
-| `backend/src/modules/inventory/errors.py` | alterar | `count_movement_not_reversible` |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | `last_counted_at` em `ItemOut` e `ItemListOut` |
-| `backend/src/modules/inventory/public.py` | alterar | §6.10 |
-| `backend/src/modules/inventory/README.md` | alterar | `count_ledger.py` |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` |
-| `backend/tests/modules/inventory/` | criar | `test_effective_at.py`, `test_count_ledger_checks.py`, `test_count_ledger_public.py`, `test_count_ledger_reversal.py`, `test_count_ledger_concurrency.py`, `test_count_validation_reads.py`, `test_count_origin_api.py` |
-| `backend/tests/modules/inventory/conftest.py` | alterar | Fixtures de lote com etiquetas, se a existente não bastar |
+| `src/modules/inventory/database/model.py` | alterar | §6.1 |
+| `alembic/versions/<rev>_inventory_add_stock_count_ledger.py` | criar | A partir da migração da Sales 20 (§6.2) |
+| `.../database/repository.py` | alterar | `count_lines_of`, `later_count_items`, `lines_after`, `set_last_counted`, `portions_by_ids`; `_CARD_TYPES` (§6.3) |
+| `.../services/ledger.py` | alterar | `effective_at` (§6.4) |
+| `.../services/count_ledger.py` | criar | Gravar e estornar (§6.5, §6.6) |
+| `.../services/count_reads.py` | alterar | `lock_stock_items` e `get_lines_since` (§6.7); o topo deixa de dizer "no lock" |
+| `.../services/lots.py` | alterar | `write_parts` aceita `portion_id` (§6.5) |
+| `.../services/production_ledger.py` | alterar | `effective_at=now` nas linhas da OP (D3) |
+| `.../services/movements.py` | alterar | Estorno copia a data; recusa da origem; card (§6.8) |
+| `.../services/items.py` | alterar | Estorno da troca de unidade copia a data; `last_counted_at` nas saídas |
+| `.../services/labels.py` | alterar | Quatro rótulos (§6.8) |
+| `.../errors.py` | alterar | `count_movement_not_reversible` |
+| `.../schemas/items.py` | alterar | `last_counted_at` em `ItemOut` e `ItemListOut` |
+| `.../public.py` | alterar | §6.10 |
+| `.../README.md` | alterar | `count_ledger.py` |
+| `tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` |
+| `tests/modules/inventory/` | criar | `test_effective_at.py`, `test_count_ledger_checks.py`, `test_count_ledger_public.py`, `test_count_ledger_reversal.py`, `test_count_ledger_concurrency.py`, `test_count_validation_reads.py`, `test_count_origin_api.py` |
+| `tests/modules/inventory/conftest.py` | alterar | Fixtures de lote com etiquetas, se a existente não bastar |
 | `.agent/rules/backend-architecture.md` | alterar | §8 |
 
-Conferido no código (2026-12-01):
-- **Dez** pontos chamam `ledger.append`; depois da Sales 20 sobram oito (`items` ×2, `lots`, `movements` ×2, `production_ledger` ×2, `separations`). Dois são estornos (`movements.reverse_movement` e `items.change_base_unit`).
-- O gatilho `stock_movements_no_update` recusa `UPDATE`. A `04a352bde6ae` já fez um preenchimento desligando só esse gatilho dentro da transação da migração: é o modelo.
-- `created_at` é o `now()` do banco (início da transação) e `produced_at`/`closed_at` da OP é o relógio do Python, que vem **depois**. Um `CHECK effective_at <= created_at` recusaria linhas certas (D2).
-- `write_parts` soma as partes do mesmo lote numa alocação só: por isso uma linha por etiqueta (D4).
-- `labels._LABELS[MovementType(...)]` levanta `KeyError` com tipo sem rótulo.
-- `reverse_movement` manda qualquer origem que não seja `sales` para a mensagem de OP: a linha de contagem receberia a mensagem errada.
-- `replay_average` devolve `None` quando o saldo refeito é zero. O fato F27 ("o custo médio fica na última linha, mesmo com saldo zero") **não vale depois de um estorno** assim (D6).
-- `get_item(for_update=True)` usa `populate_existing` (aprendizado `for-update-returns-stale-identity-map`); `get_lot(for_update=True)` e `portions_for_update` também.
-- Nenhum teste monta `ItemOut` ou `ItemListOut` à mão. `add_movement` do `conftest` insere sem `ledger.append`: a coluna precisa de `server_default`.
-- O zod de Movimentações recusa tipo desconhecido. Nenhuma linha nova é gravada antes da Stock-Count 16, e a Transactions 20 vem no mesmo PR.
+Conferido no código (2026-12-01): **dez** pontos chamam `ledger.append`; depois da Sales 20 sobram oito (`items` ×2, `lots`, `movements` ×2, `production_ledger` ×2, `separations`), dois deles estornos (`movements.reverse_movement` e `items.change_base_unit`). O gatilho `stock_movements_no_update` recusa `UPDATE`; a `04a352bde6ae` já fez um preenchimento desligando só esse gatilho dentro da transação da migração: é o modelo. `created_at` é o `now()` do banco (início da transação) e `produced_at`/`closed_at` da OP é o relógio do Python, que vem **depois**: um `CHECK effective_at <= created_at` recusaria linhas certas (D2). `write_parts` soma as partes do mesmo lote numa alocação só: por isso uma linha por etiqueta (D4). `labels._LABELS[MovementType(...)]` levanta `KeyError` com tipo sem rótulo. `reverse_movement` manda qualquer origem que não seja `sales` para a mensagem de OP: a linha de contagem receberia a mensagem errada. `replay_average` devolve `None` com saldo refeito zero: o fato F27 ("o custo médio fica na última linha, mesmo com saldo zero") **não vale depois de um estorno** assim (D6). `get_item(for_update=True)`, `get_lot(for_update=True)` e `portions_for_update` usam `populate_existing` (aprendizado `for-update-returns-stale-identity-map`). Nenhum teste monta `ItemOut` ou `ItemListOut` à mão (ver Revisão 2); `add_movement` do `conftest` insere sem `ledger.append`, então a coluna precisa de `server_default`. O zod de Movimentações recusa tipo desconhecido; nenhuma linha nova é gravada antes da Stock-Count 16, e a Transactions 20 vem no mesmo PR.
 
 ## 4. Contrato da API
 
@@ -95,7 +79,7 @@ Nenhuma rota nova.
 | `GET /movements/summary` | `production_use_value` soma `count_consumption` e `label_use` e desconta `count_surplus` e `label_return` (D7) |
 | `POST /movements/{id}/reversal` | Linha de contagem → `409 COUNT_MOVEMENT_NOT_REVERSIBLE` |
 
-O frontend (Transactions 20 e Inventory 32) ajusta os enums de tipo e origem e o campo `last_counted_at`. Campo opcional novo na saída não quebra o zod atual.
+O frontend (Transactions 20 e Inventory 32) ajusta os enums de tipo e origem e o campo `last_counted_at`; campo opcional novo na saída não quebra o zod atual.
 
 ## 5. DTOs (`dataclass(frozen=True, slots=True)`)
 
@@ -127,21 +111,7 @@ Exceções, todas de `InventoryContractError`:
 
 ### 6.1. `database/model.py`
 
-```python
-class StockOrigin(StrEnum):
-    ...
-    STOCK_COUNT = "stock_count"  # validated counts (count decision 83)
-
-
-class MovementType(StrEnum):
-    ...
-    COUNT_CONSUMPTION = "count_consumption"  # what a validated count takes out; always negative
-    COUNT_SURPLUS = "count_surplus"          # what a validated count puts back; always positive
-    LABEL_USE = "label_use"                  # a label read; always negative (Inventory 30)
-    LABEL_RETURN = "label_return"            # a label or a leftover put back; always positive
-```
-
-`stock_movements.effective_at: DateTime(timezone=True)`, `NOT NULL`, `server_default=func.now()`. Índice `ix_stock_movements_company_effective (company_id, effective_at)`.
+`StockOrigin.STOCK_COUNT = "stock_count"` (contagens validadas, decisão 83). `MovementType` ganha `COUNT_CONSUMPTION` (o que uma contagem validada tira; sempre negativo), `COUNT_SURPLUS` (o que repõe; sempre positivo), `LABEL_USE` (leitura de etiqueta; sempre negativo, Inventory 30) e `LABEL_RETURN` (etiqueta ou sobra devolvida; sempre positivo). `stock_movements.effective_at: DateTime(timezone=True)`, `NOT NULL`, `server_default=func.now()`, com índice `ix_stock_movements_company_effective (company_id, effective_at)`.
 
 | `CHECK` em `stock_movements` | Regra |
 |------|-------|
@@ -150,10 +120,7 @@ class MovementType(StrEnum):
 | `count_line_signs` | `(movement_type <> 'count_consumption' OR quantity < 0) AND (movement_type <> 'count_surplus' OR quantity > 0)` |
 | `label_line_signs` | `(movement_type <> 'label_use' OR quantity < 0) AND (movement_type <> 'label_return' OR quantity > 0)` |
 
-- `stock_lot_allocations.portion_id`: FK para `stock_lot_portions`, `ondelete="CASCADE"`, nula; índice parcial `ix_stock_lot_allocations_portion` onde não é nula. `CHECK portion_with_lot`: `portion_id IS NULL OR lot_id IS NOT NULL`.
-- `inventory_items.last_counted_at: DateTime(timezone=True) | None`.
-
-Reservas e lotes continuam só com `production` (`_RESERVATION_ORIGINS`).
+`stock_lot_allocations.portion_id`: FK para `stock_lot_portions`, `ondelete="CASCADE"`, nula; índice parcial `ix_stock_lot_allocations_portion` onde não é nula; `CHECK portion_with_lot` (`portion_id IS NULL OR lot_id IS NOT NULL`). `inventory_items.last_counted_at: DateTime(timezone=True) | None`. Reservas e lotes continuam só com `production` (`_RESERVATION_ORIGINS`).
 
 ### 6.2. Migração
 
@@ -177,31 +144,11 @@ Reservas e lotes continuam só com `production` (`_RESERVATION_ORIGINS`).
 
 ### 6.4. `services/ledger.py`
 
-```python
-async def append(
-    session, ctx, movement, *, device_id: uuid.UUID | None = None, effective_at: datetime | None = None
-) -> StockMovement:
-    """... effective_at: when the fact happened (count decision 130); None = now. It never changes
-    the ledger order, the balance nor the average cost."""
-```
-
-`effective_at` sem fuso ou no futuro → `InventoryContractError`. Regra única do estorno: **a linha `reversal` leva o `effective_at` da linha estornada**. Vale para a contagem (o corte), a Entrada e a troca de unidade base.
+`append(session, ctx, movement, *, device_id=None, effective_at: datetime | None = None)`: `effective_at` é quando o fato aconteceu (decisão 130; `None` = agora) e nunca muda a ordem do livro, o saldo nem o custo médio. Sem fuso ou no futuro → `InventoryContractError`. Regra única do estorno: **a linha `reversal` leva o `effective_at` da linha estornada** (contagem: o corte; Entrada; troca de unidade base).
 
 ### 6.5. `post_stock_count` (`services/count_ledger.py`)
 
-```python
-async def post_stock_count(
-    session: AsyncSession,
-    ctx: SecurityContext,
-    reference: StockReference,
-    lines: Sequence[CountLine],
-    *,
-    reason: str,
-    cut_at: datetime,
-) -> CountPosting:
-    """Writes a validated count, all or nothing (count decisions 81, 82, 87, 109, 111, 112 and 120).
-    Every line belongs to the cut (decision 130). Never commits."""
-```
+`post_stock_count(session, ctx, reference: StockReference, lines: Sequence[CountLine], *, reason: str, cut_at: datetime) -> CountPosting`: grava uma contagem validada, tudo ou nada (decisões 81, 82, 87, 109, 111, 112 e 120); toda linha pertence ao corte (130); nunca faz `commit`.
 
 1. **Pedido:** `InventoryContractError` se a origem não é `stock_count`, o código ou o motivo estão fora do limite, não há linhas, um insumo, lote ou etiqueta se repete, `cut_at` ou `measured_at` está no futuro, ou a referência já tem linha `count_*`.
 2. **Trava** os insumos em ordem de id (`lock_stock_items`), depois os lotes citados em ordem de id, depois as etiquetas (`portions_for_update`). Insumo, lote ou etiqueta de outra empresa, ou lote/etiqueta de outro insumo: `InventoryContractError`. Insumo **inativo** é aceito.
@@ -216,47 +163,25 @@ async def post_stock_count(
 
 ### 6.6. `reverse_stock_count`
 
-```python
-async def reverse_stock_count(
-    session: AsyncSession,
-    ctx: SecurityContext,
-    reference: StockReference,
-    *,
-    reason: str,
-    previous_counted_at: Mapping[uuid.UUID, datetime | None],
-) -> CountReversal:
-    """Reverses every line of a count and its labels, as a whole or not at all (write-off decisions
-    56 and 57; count decision 129). Never commits."""
-```
+`reverse_stock_count(session, ctx, reference, *, reason, previous_counted_at: Mapping[uuid, datetime | None]) -> CountReversal`: estorna todas as linhas de uma contagem e as etiquetas, inteira ou nada (decisões 56 e 57 da baixa; 129 da contagem); nunca faz `commit`.
 
 1. Valida origem, código e motivo. Contagem **sem linhas** é válida: só volta o `last_counted_at`.
 2. Trava insumos (das linhas e de `previous_counted_at`), lotes e etiquetas, na ordem da §6.5.
 3. **Depois da trava, nada gravado se:** linha já estornada → `CountReversalConflictError`; contagem posterior → `CountSupersededError`; etiqueta que a contagem devolveu não está `stored`, ou etiqueta que ela baixou não está `used` → `CountReversalLabelError`; insumo, "Sem lote" ou lote ficaria negativo → `CountReversalBalanceError`.
-4. Por linha, um `reversal`: mesmo lote e mesma etiqueta, origem, referência, custo e `effective_at` da original; `average_cost_after = replay_average(history, skip=linhas da contagem no insumo)`. Se o saldo refeito é zero, **mantém o custo médio atual** (D6). Corrida perdida no `uq_stock_movements_reversal_of_id` vira `CountReversalConflictError`, com `begin_nested`.
+4. Por linha, um `reversal`: mesmo lote e mesma etiqueta, origem, referência, custo e `effective_at` da original; `average_cost_after = replay_average(history, skip=linhas da contagem no insumo)`; com saldo refeito zero, **mantém o custo médio atual** (D6). Corrida perdida no `uq_stock_movements_reversal_of_id` vira `CountReversalConflictError`, com `begin_nested`.
 5. Etiqueta que a contagem baixou volta a `stored`; a que ela devolveu, a `used`; lote inteiro pela regra do item 8 da §6.5.
-6. `set_last_counted(previous_counted_at)`. Quem chama calcula a contagem anterior não estornada.
+6. `set_last_counted(previous_counted_at)`: quem chama calcula a contagem anterior não estornada.
 7. Log `inventory_stock_count_reversed`, sem valores.
 
 ### 6.7. Leituras (`services/count_reads.py`)
 
-```python
-async def lock_stock_items(session, ctx: SecurityContext, item_ids: Collection[uuid.UUID]) -> None:
-    """Locks the items one at a time in id order, as every writer does. Unknown ids raise
-    InventoryContractError. The caller reads the markers again after this (write-off decision 52)."""
-
-async def get_lines_since(
-    session, ctx: TenantContext, markers: Mapping[uuid.UUID, int]
-) -> dict[uuid.UUID, list[LedgerLineInfo]]:
-    """Ledger lines of each item written after its marker, in ledger order, with the date of the fact:
-    the reference of decision 109 needs both. Items of the company without new lines map to [];
-    ids of other companies are absent."""
-```
+`lock_stock_items(session, ctx, item_ids)`: trava os insumos um a um em ordem de id, como todo escritor; id desconhecido levanta `InventoryContractError`; quem chama relê os marcadores depois (decisão 52 da baixa). `get_lines_since(session, ctx, markers: Mapping[uuid, int]) -> dict[uuid, list[LedgerLineInfo]]`: as linhas de cada insumo gravadas depois do marcador, em ordem do livro e com a data do fato (a referência da decisão 109 precisa das duas); insumo da empresa sem linha nova mapeia a `[]`; id de outra empresa fica ausente.
 
 ### 6.8. Movimentações e histórico do lote
 
 - Rótulos (`labels._LABELS`): `COUNT_CONSUMPTION` "Saída sem leitura", `COUNT_SURPLUS` "Devolução pela contagem", `LABEL_USE` "Leitura de etiqueta", `LABEL_RETURN` "Devolução". O mapa só serve ao histórico do lote, que é sempre de semi-preparado.
-- `reverse_movement`: antes da recusa genérica, `origin == STOCK_COUNT` → `count_movement_not_reversible()` (`409 COUNT_MOVEMENT_NOT_REVERSIBLE`, "Lançamentos de contagem só podem ser estornados pela contagem inteira, na tela de Contagens."). `label_use` e `label_return` caem no `MOVEMENT_NOT_REVERSIBLE` existente.
-- `get_summary`: `production_use_value` ganha `card(COUNT_CONSUMPTION, -1) + card(COUNT_SURPLUS, -1) + card(LABEL_USE, -1) + card(LABEL_RETURN, -1)`. As positivas no livro descontam.
+- `reverse_movement`: antes da recusa genérica, `origin == STOCK_COUNT` → `count_movement_not_reversible()` (`409 COUNT_MOVEMENT_NOT_REVERSIBLE`, "Lançamentos de contagem só podem ser estornados pela contagem inteira, na tela de Contagens."); `label_use` e `label_return` caem no `MOVEMENT_NOT_REVERSIBLE` existente.
+- `get_summary`: `production_use_value` ganha `card(COUNT_CONSUMPTION, -1) + card(COUNT_SURPLUS, -1) + card(LABEL_USE, -1) + card(LABEL_RETURN, -1)` (as positivas no livro descontam).
 
 ### 6.9. `last_counted_at`
 
@@ -284,10 +209,7 @@ Comentário "Ledger of validated counts (Inventory 28): the stock count module i
 
 ## 8. Ajustes em outras specs e regras
 
-- `rules/backend-architecture.md` §4: linha "Livro-razão da contagem, para o `stock_count` (Inventory 28)". §5 ou §6: "toda linha do livro tem data do fato, passada a `ledger.append`".
-- Transactions 04 e 16 (concluídas): notas sobre a recusa nova e o card.
-- **Para a Inventory 30:** a etiqueta que gerou sobra precisa ficar `replaced`, não `used`, para não voltar inteira pela contagem (112).
-- Testes existentes que mudam: `test_architecture.py`.
+`rules/backend-architecture.md` §4: linha "Livro-razão da contagem, para o `stock_count` (Inventory 28)"; §5 ou §6: "toda linha do livro tem data do fato, passada a `ledger.append`". Transactions 04 e 16 (concluídas): notas sobre a recusa nova e o card. **Para a Inventory 30:** a etiqueta que gerou sobra precisa ficar `replaced`, não `used`, para não voltar inteira pela contagem (112). Testes existentes que mudam: `test_architecture.py`.
 
 ## 9. Critérios de aceite
 

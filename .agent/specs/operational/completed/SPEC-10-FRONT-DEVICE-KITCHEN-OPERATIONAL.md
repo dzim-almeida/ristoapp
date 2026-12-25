@@ -8,18 +8,17 @@
 | Bloqueia     | — |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) revisão 6 (1), decisões 94 a 100, 105, 120, 123 a 125 e 127; [acordo do `operational`](../../../docs/operational/ACORDO.md) decisões 12, 43, 44, 47 e 50; [Operational 09](./SPEC-09-DEVICE-LABELS-LOSSES-OPERATIONAL.md) §4 a §6; Figma A01 a A14 e B01 a B10 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) |
 
-> **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) o código fica nas features donas das telas do app (`inventory`, `movements`, `production`), com serviços do aparelho, como a Production 19 (D1); (2) `OperatorStep`, `usePinErrors` e a lista de cozinheiros vão para `shared/`, porque três features passam a usá-los (D2); (3) a sobra de uma leitura da mesma lista vai numa segunda chamada logo depois do lote, com o mesmo PIN, porque o lote não referencia uma leitura que ainda não existe (D3); (4) "Ler etiqueta" do menu é uma rota que abre o diálogo e volta para Produções ao fechar (D4); (5) "Lotes e Validade" vira item próprio do menu do aparelho (D5); (6) a etiqueta da sobra é impressa no próprio diálogo (A12), com a montagem da etiqueta movida para `shared/utils` (D6); (7) os sons são gerados pelo Web Audio, sem arquivo (D7).
-
-
+> **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez; as perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto, e hoje são as D1 a D7 do §13 (código nas features donas das telas; `OperatorStep`, `usePinErrors` e a lista de cozinheiros em `shared/`; sobra no lote; "Ler etiqueta" como rota; "Lotes e Validade" no menu; etiqueta da sobra impressa no diálogo; sons pelo Web Audio).
+>
 > **Revisão 2 (2026-12-03) — respostas da revisão do conjunto:** o usuário escolheu manter o tudo ou nada também na sobra: a D3 passa a usar a Operational 11 (`use_index`), e a segunda chamada sai. As outras decisões da Revisão 1 continuam a confirmar na revisão do conjunto.
-
-
-> **Revisão 3 (2026-12-04) — implementação:** o usuário confirmou as decisões D1 a D9 na revisão do conjunto. Diferenças da spec, todas registradas aqui: (1) o pedido da ponte `useLabelReading` com `order` ganhou `responsibleName` opcional, para marcar primeiro quem abriu a OP (decisão 47 do `operational`); (2) o backend recusa a perda já contada com `DECLARED_LOSS_CLOSED`, não `DECLARED_LOSS_COUNTED`: o diálogo mapeia esse código para o texto do §9; (3) "Ver lote" da Movimentações leva à lista de lotes do aparelho com `?busca=` e o código, porque a linha só traz o código do lote; (4) o teste do menu (caso 29) ficou em `router.test.ts`, não em `DeviceLayout.test.ts`; (5) o `OperatorStep` ganhou as props `closeLabel` e `blockedNote`, para cada diálogo dizer o que continua disponível no bloqueio; (6) o `useLossItemSearch` ganhou um parâmetro `source` (`search`, `device`), para o aparelho buscar pelas rotas dele; (7) "Lotes e Validade" é uma rota pai com nome próprio (`dispositivo-lotes-e-validade`) que redireciona para a lista, mantendo os nomes das filhas; (8) a sobra de uma leitura antiga (devolução de uma porção usada) é oferecida no painel de devolução, com "Etiquetar sobra"; (9) uma recusa que não é do PIN remonta o passo do PIN (`stepKey`), limpando os dígitos e mantendo o cozinheiro escolhido; (10) na verificação no navegador, a tabela das movimentações estourava a página em 390 px (o "Ações" só para leitor de tela escapava do contêiner rolável): o contêiner do `MyMovementsTable` ganhou `relative`, e a barra de etapas da leitura mostra só a etapa atual no celular.
----
-
+>
+> **Revisão 3 (2026-12-04) — implementação:** o usuário confirmou as decisões D1 a D9 na revisão do conjunto. Diferenças da spec: (1) o pedido da ponte `useLabelReading` com `order` ganhou `responsibleName` opcional, para marcar primeiro quem abriu a OP (decisão 47 do `operational`); (2) o backend recusa a perda já contada com `DECLARED_LOSS_CLOSED`, não `DECLARED_LOSS_COUNTED`: o diálogo mapeia esse código para o texto do §9; (3) "Ver lote" da Movimentações leva à lista de lotes do aparelho com `?busca=` e o código, porque a linha só traz o código do lote; (4) o teste do menu (caso 29) ficou em `router.test.ts`, não em `DeviceLayout.test.ts`; (5) o `OperatorStep` ganhou as props `closeLabel` e `blockedNote`, para cada diálogo dizer o que continua disponível no bloqueio; (6) o `useLossItemSearch` ganhou o parâmetro `source` (`search`, `device`), para o aparelho buscar pelas rotas dele; (7) "Lotes e Validade" é uma rota pai com nome próprio (`dispositivo-lotes-e-validade`) que redireciona para a lista, mantendo os nomes das filhas; (8) a sobra de uma leitura antiga (devolução de uma porção usada) é oferecida no painel de devolução, com "Etiquetar sobra"; (9) uma recusa que não é do PIN remonta o passo do PIN (`stepKey`), limpando os dígitos e mantendo o cozinheiro escolhido; (10) na verificação no navegador, a tabela das movimentações estourava a página em 390 px (o "Ações" só para leitor de tela escapava do contêiner rolável): o contêiner do `MyMovementsTable` ganhou `relative`, e a barra de etapas da leitura mostra só a etapa atual no celular.
+>
 > **Revisão 4 (2026-12-04) — verificação ponta a ponta, F6 e F7:** na conclusão da OP no aparelho, a conferência das etiquetas explica como devolver uma ("leia a etiqueta dela de novo em "Ler etiqueta"") e oferece "Ler etiqueta para devolver". "Ler etiqueta" abre no último modo usado (QR ou código) enquanto o app está aberto; com o código, a grade marca "lida agora" nas porções já na lista, a escolha se limpa depois de incluir, e a lista vazia diz "Digite o código da primeira etiqueta.".
-
+>
 > **Revisão 5 (2026-12-07) — Inventory 42:** "Digitar código" só para o admin no app e na contagem (decisão 165; a guarda no servidor para o estoquista é a 168, opção A). Este texto mostra a aba para todos até a Inventory 42, que aplica a regra no app e na contagem. A aba do aparelho sai só na Operational 13, que tem o `device/`.
+>
+> **Revisão (2026-12-07):** menu sem Movimentações, perda pela tela Insumos e leitura só de baixa (Operational 13; decisões 151 e 159 a 161).
 
 ## 1. Objetivo
 
@@ -27,21 +26,15 @@ Levar ao aparelho compartilhado da cozinha o que o app ganhou na série: ler eti
 
 ## 2. Escopo
 
-**Dentro do escopo**
-
+**Dentro:**
 - Menu do aparelho (A01): "Ler etiqueta" (primeiro), Produções, Lotes e Validade, Movimentações, Fichas Técnicas. Cabeçalho da Visão Geral de Produção no aparelho com "Declarar perda", "Nova Produção" e "Ler etiqueta" (primário).
 - Diálogo **Ler etiqueta** do aparelho (A02 a A14, B01, B02): etapa 1 monta a lista sem gravar; etapa 2 pede o responsável e o PIN e grava pelo lote; recusa aponta a linha; fecha sozinho depois de 60 s sem uso; um som para leitura e outro para recusa.
-- Leitura dentro da OP no aparelho (C03 pela Production 21): o mesmo diálogo, com `order_id` no lote; "Ler etiqueta" na etapa "Etiquetas lidas" da conclusão no aparelho.
+- Leitura dentro da OP no aparelho (C03 pela Production 21): o mesmo diálogo, com `order_id` no lote; "Ler etiqueta" na etapa "Etiquetas lidas" da conclusão.
 - **Declarar perda** no aparelho (B03 a B06, B08): dados, insumo, responsável e PIN; corrigir e cancelar a própria perda com PIN.
 - **Movimentações** do aparelho (B09, B10): últimas 12 h de todos os cozinheiros, filtro por nome, menu da linha (Devolver, Ver lote, Corrigir perda, Cancelar a declaração).
 - Mover para `shared/` o passo do responsável e PIN, o mapa de erros do PIN, a lista de cozinheiros e a montagem da etiqueta impressa (D2, D6).
 
-**Fora do escopo**
-
-- Leitura no app, Minhas movimentações do cozinheiro e a perda no app: Inventory 32, Inventory 34 e Transactions 20 (já escritas).
-- Devolução pelo admin com senha (D06): só no app (Production 21); no aparelho a recusa `LABEL_RETURN_EXPIRED` explica.
-- Qualquer mudança de backend. A sobra pelo índice é da Operational 11.
-- B07 (Declarar perda no app, qualquer papel) e B11 (Minhas movimentações): Transactions 20 e Inventory 34.
+**Fora:** leitura no app, Minhas movimentações e a perda no app (Inventory 32 e 34, Transactions 20, já escritas; B07 e B11 também); devolução pelo admin com senha (D06), só no app (Production 21), e no aparelho a recusa `LABEL_RETURN_EXPIRED` explica; qualquer mudança de backend (a sobra pelo índice é da Operational 11).
 
 ## 3. Inventário do Figma
 
@@ -66,8 +59,7 @@ Levar ao aparelho compartilhado da cozinha o que o app ganhou na série: ler eti
 
 ### 3.2. Sobra de design (não entra)
 
-- B10, os estados de Minhas movimentações (são da Inventory 34) e "Permissão negada".
-- A01, o terceiro cartão "Ordens canceladas" com ícone de calendário: os cartões do aparelho continuam os de hoje (`OrdersSummaryCards`, "Canceladas hoje").
+B10, os estados de Minhas movimentações (Inventory 34) e "Permissão negada"; e, no A01, o terceiro cartão "Ordens canceladas" com ícone de calendário (os cartões do aparelho continuam os de hoje, `OrdersSummaryCards`, "Canceladas hoje").
 
 ## 4. Estrutura de arquivos
 
@@ -169,16 +161,7 @@ Erros: os do PIN (Operational 02: `INVALID_PIN`, `OPERATOR_BLOCKED`, `DEVICE_BLO
 - `shared/api/operators.ts`: o `operatorSchema` de hoje (movido).
 - `features/inventory/device`: reaproveita `labelInfoSchema`, `labelUseSchema` e `lotByCodeSchema` da Inventory 32; novo `labelBatchSchema`:
 
-```ts
-export const labelBatchResultSchema = z.object({
-  kind: z.enum(['use', 'return', 'leftover']),
-  use: labelUseSchema,
-  corrected_lot: lotRefSchema.nullable(),
-  portion: lotPortionSchema.nullable(),
-})
-export const labelBatchSchema = z.object({ results: z.array(labelBatchResultSchema) })
-```
-
+`labelBatchSchema = { results: labelBatchResultSchema[] }`, com `labelBatchResultSchema = { kind: 'use' | 'return' | 'leftover', use: labelUseSchema, corrected_lot: lotRefSchema | null, portion: lotPortionSchema | null }`.
 - `features/movements/device`: reaproveita `myMovementSchema` (Inventory 34) e `declaredLossSchema` (Transactions 20).
 
 ## 9. Ações e erros
@@ -293,25 +276,21 @@ Conta de 60 em 60 s a partir da abertura; qualquer `pointerdown`, `keydown` ou l
 
 ## 13. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | O código do aparelho fica nas features donas (`inventory`, `movements`, `production`), com `device/service.ts` | É o padrão da Production 19; uma feature não importa outra e os painéis e diálogos já vivem nelas |
-| D2 | `OperatorStep`, `usePinErrors` e a lista de cozinheiros vão para `shared/` | Três features passam a pedir o PIN; duplicar o passo e o mapa de erros espalharia regras de segurança |
-| D3 | A sobra de uma leitura da mesma lista vai no mesmo lote, logo depois da leitura, com `use_index` (Operational 11) | Mantém o tudo ou nada da revisão 6 do acordo; escolha do usuário na revisão do conjunto |
-| D4 | "Ler etiqueta" do menu é uma rota que abre o diálogo e volta para Produções ao fechar | O menu só lista rotas (`meta.nav`); o diálogo continua um só |
-| D5 | "Lotes e Validade" vira item próprio do menu do aparelho, em `/dispositivo/lotes`, com os mesmos nomes de rota | É o A01; os links usam os nomes, só a URL muda |
-| D6 | A etiqueta da sobra é impressa no próprio diálogo, e a montagem da etiqueta (`lotLabels`, `labelQrValue`, `shortDateTime`) vai para `shared/utils/lot-label.ts` | O A12 imprime ali; a feature `inventory` não pode importar `production/labels.ts` |
-| D7 | Sons gerados pelo Web Audio, sem arquivo de áudio | Sem asset novo nem dependência; dois sons distintos bastam (127) |
-| D8 | O descarte do lote vencido grava na hora, com o próprio PIN, fora da lista | Não é uma operação do lote (`/labels/batch`); a rota de descarte com PIN já existe |
-| D9 | A Movimentações do aparelho não agrupa por dia | São só 12 h; a hora basta |
+| # | Decisão |
+|---|---------|
+| D1 | O código do aparelho fica nas features donas (`inventory`, `movements`, `production`), com `device/service.ts`: é o padrão da Production 19; uma feature não importa outra e os painéis e diálogos já vivem nelas |
+| D2 | `OperatorStep`, `usePinErrors` e a lista de cozinheiros vão para `shared/`: três features passam a pedir o PIN, e duplicar o passo e o mapa de erros espalharia regras de segurança |
+| D3 | A sobra de uma leitura da mesma lista vai no mesmo lote, logo depois da leitura, com `use_index` (Operational 11): mantém o tudo ou nada da revisão 6 do acordo (escolha do usuário na revisão do conjunto) |
+| D4 | "Ler etiqueta" do menu é uma rota que abre o diálogo e volta para Produções ao fechar: o menu só lista rotas (`meta.nav`); o diálogo continua um só |
+| D5 | "Lotes e Validade" vira item próprio do menu do aparelho, em `/dispositivo/lotes`, com os mesmos nomes de rota (A01): os links usam os nomes, só a URL muda |
+| D6 | A etiqueta da sobra é impressa no próprio diálogo (A12), e a montagem da etiqueta (`lotLabels`, `labelQrValue`, `shortDateTime`) vai para `shared/utils/lot-label.ts`: a feature `inventory` não pode importar `production/labels.ts` |
+| D7 | Sons gerados pelo Web Audio, sem arquivo de áudio: sem asset novo nem dependência; dois sons distintos bastam (127) |
+| D8 | O descarte do lote vencido grava na hora, com o próprio PIN, fora da lista: não é uma operação do lote (`/labels/batch`), e a rota de descarte com PIN já existe |
+| D9 | A Movimentações do aparelho não agrupa por dia: são só 12 h, a hora basta |
 
 ## 14. Ajustes em outras specs
 
-- Production 21: nota de revisão; a D2 deixa de valer quando esta spec for implementada (o aparelho ganha "Ler etiquetas" e "Ler etiqueta").
-- Inventory 32: nota; os painéis ganham a prop `device` (§11.4).
-- Inventory 34: nota; `MyMovementsTable` ganha `showActor` e `dayGroups`.
-- Transactions 20 (concluída): nota; os campos do `DeclaredLossDialog` vão para `DeclaredLossFields`.
-- Production 19 (concluída): nota; `OperatorStep` e `usePinErrors` saem para `shared/`, e Lotes vira item do menu do aparelho.
+Notas de revisão em: Production 21 (a D2 deixa de valer: o aparelho ganha "Ler etiquetas" e "Ler etiqueta"); Inventory 32 (os painéis ganham a prop `device`, §11.4); Inventory 34 (`MyMovementsTable` ganha `showActor` e `dayGroups`); Transactions 20, concluída (os campos do `DeclaredLossDialog` vão para `DeclaredLossFields`); Production 19, concluída (`OperatorStep` e `usePinErrors` saem para `shared/`, e Lotes vira item do menu do aparelho).
 
 ## 15. Critérios de aceite
 

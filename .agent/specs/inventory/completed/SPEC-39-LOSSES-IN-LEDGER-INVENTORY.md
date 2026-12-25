@@ -1,8 +1,8 @@
 # Inventory 39 — Perda no livro: insumo, lote e vencido; o app do cozinheiro só consulta
 
-> **Revisão 1 (2026-12-06) — implementação:** (1) `Justification` e `PortionNumber` passaram para `schemas/lots.py`, e `label_uses.py` os importa de lá: o `lots.py` importaria do `label_uses.py`, que já importa dele (ciclo). (2) `waste_line` e `CAUSE_LABELS` ficam em `services/ledger.py`, não em `declared_losses.py`: o `lots.py` precisa deles e o `declared_losses.py` chega nele pelo `items.py` (ciclo). (3) `post_order_loss` também grava a perda declarada de cada linha (com a referência da OP e `movement_id`), para a aba de perdas e o relatório seguirem lendo a causa; `declare_losses` fica até a Production 22 trocá-lo. (4) `DeclaredLossRow.can_edit` fica no contrato (a Stock-Count lê o campo) e vale sempre `False`; a Stock-Count 30 decide o destino. (5) Fora do §3, no `inventory`: `repository.py` perde `list_declared_losses`, `get_declared_loss`, `kitchen_lines`, `kitchen_losses` (sem chamador) e ganha `portions_touched_after`; `services/lots.py` ganha `loss_labels_to_restore` e `restore_loss_labels`. (6) A perda do lote inteiro grava a etiqueta única na alocação (`portion_id`), e o estorno repõe as etiquetas que as alocações da linha nomeiam; uma etiqueta que não está `used` ou que teve outra linha depois recusa com `LOSS_REVERSAL_NOT_ALLOWED`. (7) O estorno do descarte é recusado pelo `reason` (`EXPIRED_LOSS_REASON`), como a spec manda; a Inventory 40 precisa lembrar que uma Perda manual com esse mesmo texto digitado também ficaria sem estorno. (8) Testes de outros módulos ajustados: `stock_count/test_declared_losses_view_api.py` e `test_report_api.py` escrevem as linhas de explicação direto no banco (o app não declara mais perda com data passada). (9) `downgrade -1` **não verificado**: recusado pelo classificador da sessão (uma tentativa, com a autorização do usuário no pedido); `upgrade head` e `alembic check` limpos. (10) `DeviceMovementsQuery` e `DEVICE_MOVEMENTS_WINDOW`, do `operational`, ficaram sem uso.
+> **Revisão 1 (2026-12-06) — implementação:** (1) `Justification` e `PortionNumber` passaram para `schemas/lots.py`, e `label_uses.py` os importa de lá (o `lots.py` importaria do `label_uses.py`, que já importa dele: ciclo). (2) `waste_line` e `CAUSE_LABELS` ficam em `services/ledger.py`, não em `declared_losses.py` (o `lots.py` precisa deles e o `declared_losses.py` chega nele pelo `items.py`: ciclo). (3) `post_order_loss` também grava a perda declarada de cada linha (com a referência da OP e `movement_id`), para a aba de perdas e o relatório seguirem lendo a causa; `declare_losses` fica até a Production 22 trocá-lo. (4) `DeclaredLossRow.can_edit` fica no contrato (a Stock-Count lê o campo) e vale sempre `False`; a Stock-Count 30 decide o destino. (5) Fora do §3, no `inventory`: `repository.py` perde `list_declared_losses`, `get_declared_loss`, `kitchen_lines`, `kitchen_losses` (sem chamador) e ganha `portions_touched_after`; `services/lots.py` ganha `loss_labels_to_restore` e `restore_loss_labels`. (6) A perda do lote inteiro grava a etiqueta única na alocação (`portion_id`), e o estorno repõe as etiquetas que as alocações da linha nomeiam; etiqueta que não está `used` ou que teve outra linha depois recusa com `LOSS_REVERSAL_NOT_ALLOWED`. (7) O estorno do descarte é recusado pelo `reason` (`EXPIRED_LOSS_REASON`), como a spec manda; a Inventory 40 precisa lembrar que uma Perda manual com esse mesmo texto digitado também ficaria sem estorno. (8) Testes de outros módulos ajustados: `stock_count/test_declared_losses_view_api.py` e `test_report_api.py` escrevem as linhas de explicação direto no banco (o app não declara mais perda com data passada). (9) `downgrade -1` **não verificado**: recusado pelo classificador da sessão (uma tentativa, com a autorização do usuário no pedido); `upgrade head` e `alembic check` limpos. (10) `DeviceMovementsQuery` e `DEVICE_MOVEMENTS_WINDOW`, do `operational`, ficaram sem uso.
 
-> **Revisão 2 (2026-12-07):** o `downgrade -1` da migração `d9eac3448fcc`, que a Revisão 1 (item 9) deixou não verificado, foi verificado no banco local `ristoapp_dev` (Postgres 16 do sistema, com o `downgrade` autorizado pelo usuário nesta sessão): `upgrade head` → `downgrade -1` (`d9eac3448fcc` → `9e0dff833a45`) → `upgrade head` (de volta a `d9eac3448fcc (head)`), e `alembic check` sem operações novas. O item 9 e a caixa de verificação do fim da spec ficam como estavam, por registro histórico.
+> **Revisão 2 (2026-12-07):** o `downgrade -1` da migração `d9eac3448fcc`, que a Revisão 1 (item 9) deixou não verificado, foi verificado no banco local `ristoapp_dev` (Postgres 16 do sistema, `downgrade` autorizado pelo usuário): `upgrade head` → `downgrade -1` (`d9eac3448fcc` → `9e0dff833a45`) → `upgrade head`, e `alembic check` sem operações novas. O item 9 e a caixa de verificação do fim da spec ficam como estavam, por registro histórico.
 
 | Campo        | Valor |
 |--------------|-------|
@@ -10,7 +10,7 @@
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 37 (data do estorno) |
 | Bloqueia     | Stock-Count 30, Production 22, Inventory 40, Operational 12, Production 23, Operational 13 |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 149, 158 a 163 (Revisão 7; revisam a 106 e a 122); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §5.3; [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §8.1, §15.1 e §15.6; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 105, 149, 158 a 163 (Revisão 7; revisam a 106 e a 122); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.6 e §5.3; planejamento do CMV §8.1, §15.1 e §15.6; respostas do usuário de 2026-12-06: Q10A (aplicada; alterações no `operational` aprovadas), Q9A (aplicada) |
 
 ## 1. Objetivo
 
@@ -41,31 +41,32 @@ Só o admin corrige ou cancela uma perda, **por estorno** (160). No app, o cozin
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/src/modules/inventory/`, salvo indicação.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `StockDeclaredLoss.movement_id` e `lot_id` (§6.1); docstring |
+| `database/model.py` | alterar | `StockDeclaredLoss.movement_id` e `lot_id` (§6.1); docstring |
 | `backend/alembic/versions/<rev>_inventory_losses_in_ledger.py` | criar | Migração nova (§6.1) |
-| `backend/src/modules/inventory/services/declared_losses.py` | alterar | §6.2, §6.6; saem `update_declared_loss`, `cancel_declared_loss`, `list_losses`, `_can_edit` e `_refuse_closed` |
-| `backend/src/modules/inventory/services/lots.py` | alterar | `register_lot_loss` (§6.3); `discard_lot` com justificativa (§6.4) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | Estorno de `waste` e etiquetas da perda pelo lote (§6.5) |
-| `backend/src/modules/inventory/constants.py` | alterar | `REVERSIBLE_TYPES` com `waste`; sai `MY_MOVEMENTS_DAYS` |
-| `backend/src/modules/inventory/schemas/declared_losses.py` | alterar | §5; sai `UpdateLossRequest`, `ListLossesQuery`, `DeclaredLossAdminOut` |
-| `backend/src/modules/inventory/schemas/lots.py` | alterar | `LotLossRequest`, `DiscardRequest` (§5) |
-| `backend/src/modules/inventory/routers/declared_losses.py` | remover | Rotas do app (§2) |
-| `backend/src/modules/inventory/routers/lots.py` | alterar | `POST /lots/{id}/losses`; descarte com corpo; `InventoryWriterContext` em descarte, perda e reimpressão |
-| `backend/src/modules/inventory/routers/kitchen_movements.py`, `services/kitchen_movements.py`, `schemas/kitchen_movements.py` | remover | "Minhas movimentações" (159) |
-| `backend/src/modules/inventory/errors.py` | alterar | Erros de §4 |
-| `backend/src/modules/inventory/public.py` | alterar | Entram `register_lot_loss`, `post_order_loss`, `OrderLoss`, `LotLossRequest`, `DiscardRequest`; saem `update_declared_loss`, `cancel_declared_loss`, `UpdateLossRequest`, `list_kitchen_movements`, `KitchenMovementOut` |
-| `backend/src/modules/inventory/README.md` | alterar | Linhas de `routers/`, `services/` e `schemas/` |
+| `services/declared_losses.py` | alterar | §6.2, §6.6; saem `update_declared_loss`, `cancel_declared_loss`, `list_losses`, `_can_edit` e `_refuse_closed` |
+| `services/lots.py` | alterar | `register_lot_loss` (§6.3); `discard_lot` com justificativa (§6.4) |
+| `services/movements.py` | alterar | Estorno de `waste` e etiquetas da perda pelo lote (§6.5) |
+| `constants.py` | alterar | `REVERSIBLE_TYPES` com `waste`; sai `MY_MOVEMENTS_DAYS` |
+| `schemas/declared_losses.py` | alterar | §5; sai `UpdateLossRequest`, `ListLossesQuery`, `DeclaredLossAdminOut` |
+| `schemas/lots.py` | alterar | `LotLossRequest`, `DiscardRequest` (§5) |
+| `routers/declared_losses.py` | remover | Rotas do app (§2) |
+| `routers/lots.py` | alterar | `POST /lots/{id}/losses`; descarte com corpo; `InventoryWriterContext` em descarte, perda e reimpressão |
+| `routers/kitchen_movements.py`, `services/kitchen_movements.py`, `schemas/kitchen_movements.py` | remover | "Minhas movimentações" (159) |
+| `errors.py` | alterar | Erros de §4 |
+| `public.py` | alterar | Entram `register_lot_loss`, `post_order_loss`, `OrderLoss`, `LotLossRequest`, `DiscardRequest`; saem `update_declared_loss`, `cancel_declared_loss`, `UpdateLossRequest`, `list_kitchen_movements`, `KitchenMovementOut` |
+| `README.md` | alterar | Linhas de `routers/`, `services/` e `schemas/` |
 | `backend/src/main.py` | alterar | Saem os routers de perda declarada e de "Minhas movimentações" do `inventory` |
-| `backend/src/modules/operational/routers/protected.py` | alterar (chamador) | Saem `PATCH /inventory/declared-losses/{id}` e `POST .../cancellation` do aparelho, que chamavam as funções removidas |
+| `backend/src/modules/operational/routers/protected.py` | alterar (chamador) | Saem `PATCH /inventory/declared-losses/{id}` e `POST .../cancellation` do aparelho; `discard_lot` usa o corpo `_protected_body(inventory.DiscardRequest)` (justificativa junto do operador e do PIN) e sai `_NoFields`, sem uso |
 | `backend/src/modules/operational/routers/reading.py` | alterar (chamador) | Sai `GET /operational/inventory/kitchen-movements` |
-| `backend/src/modules/operational/routers/protected.py` (`discard_lot`) | alterar (chamador) | Corpo `_protected_body(inventory.DiscardRequest)`: a justificativa vai junto do operador e do PIN; sai `_NoFields`, sem uso |
 | `backend/tests/modules/inventory/test_losses_ledger.py` | criar | §10, casos 01 a 12 |
 | `backend/tests/modules/inventory/test_lot_losses.py` | criar | §10, casos 13 a 22 |
 | `backend/tests/modules/inventory/test_discard_justification.py` | criar | §10, casos 23 a 26 |
 | `backend/tests/modules/inventory/test_cook_app_read_only.py` | criar | §10, casos 27 a 29 |
-| `backend/tests/modules/inventory/test_declared_losses_api.py` | alterar | Os casos das rotas do app e da edição pelo autor saem; os de registro viram os de §10 |
+| `backend/tests/modules/inventory/test_declared_losses_api.py` | alterar | Saem os casos das rotas do app e da edição pelo autor; os de registro viram os de §10 |
 | `backend/tests/modules/inventory/test_cook_reads_api.py` | alterar | Saem os casos de "Minhas movimentações" e do cozinheiro descartando no app |
 | `backend/tests/modules/inventory/test_lots_api.py`, `test_lots_races.py` | alterar | Descarte com `justification`; cozinheiro com `403` |
 | `backend/tests/modules/operational/test_operational_losses_movements.py`, `test_operational_protected_actions.py` | alterar | Saem a correção, o cancelamento da perda e as movimentações do aparelho; o descarte do aparelho manda a justificativa |
@@ -77,7 +78,7 @@ Só o admin corrige ou cancela uma perda, **por estorno** (160). No app, o cozin
 
 Prefixo `/api/v1/inventory`, sem cache.
 
-> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | Corpo | Resposta | Erros |
 |------|--------|-------|----------|-------|
@@ -97,49 +98,14 @@ Pelo aparelho (Operational 12 e a rota que já existe), a perda pelo insumo resp
 
 ## 5. Schemas
 
-`Justification` e `PortionNumber` são os tipos que já existem em `schemas/label_uses.py` (10 a `MOVEMENT_REASON_MAX_LENGTH` caracteres, sem espaços nas pontas; porção de 1 a 1000), importados de lá.
+`Justification` e `PortionNumber` são os tipos que já existem em `schemas/label_uses.py` (10 a `MOVEMENT_REASON_MAX_LENGTH` caracteres, sem espaços nas pontas; porção de 1 a 1000), importados de lá. Todos os pedidos usam `extra="forbid"`.
 
-```python
-class DeclareLossRequest(BaseModel):
-    """A loss of a raw item, written to the ledger now (count decisions 149 and 160)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    item_id: uuid.UUID
-    quantity: MovementQuantity
-    unit: Unit
-    cause: LossCause
-    justification: Justification
-
-
-class LotLossRequest(BaseModel):
-    """Count decision 162: the labels lost, or the whole pot of a whole lot (no portion numbers)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    cause: LossCause
-    justification: Justification
-    portion_numbers: Annotated[list[PortionNumber], Field(max_length=1000)] = []
-
-
-class DiscardRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    justification: Justification  # count decision 163
-
-
-class DeclaredLossOut(BaseModel):
-    id: uuid.UUID
-    item: LossItemOut
-    lot: LotRefOut | None  # the lot of a lot loss
-    quantity: Decimal  # as typed, 3 places
-    unit: Unit
-    cause: LossCause
-    justification: str
-    actor_name: str
-    movement_id: uuid.UUID
-    created_at: datetime
-```
+| Schema | Campos |
+|--------|--------|
+| `DeclareLossRequest` (perda de bruto, gravada no livro agora; decisões 149 e 160) | `item_id`, `quantity: MovementQuantity`, `unit: Unit`, `cause: LossCause`, `justification: Justification` |
+| `LotLossRequest` (decisão 162: as etiquetas perdidas, ou o pote inteiro de um lote inteiro, sem números) | `cause: LossCause`, `justification: Justification`, `portion_numbers: list[PortionNumber]` (até 1000; padrão vazio) |
+| `DiscardRequest` (decisão 163) | `justification: Justification` |
+| `DeclaredLossOut` | `id`, `item: LossItemOut`, `lot: LotRefOut \| None` (o lote de uma perda de lote), `quantity` (como digitada, 3 casas), `unit`, `cause`, `justification`, `actor_name`, `movement_id`, `created_at` |
 
 ## 6. Especificação técnica
 
@@ -149,13 +115,7 @@ class DeclaredLossOut(BaseModel):
 
 ### 6.2. Perda pelo insumo
 
-```python
-async def register_declared_loss(
-    session: AsyncSession, ctx: SecurityContext, payload: DeclareLossRequest, *, device_id: uuid.UUID | None = None
-) -> DeclaredLossOut:
-    """Count decisions 159 and 160: a waste line now, at the average cost of the moment, and the
-    declared loss linked to it. Refuses without telling the balance (122). Commits, as today."""
-```
+`register_declared_loss(session, ctx, payload: DeclareLossRequest, *, device_id=None) -> DeclaredLossOut` (decisões 159 e 160): uma linha `waste` agora, ao custo médio do momento, e a perda declarada ligada a ela. Recusa sem dizer o saldo (122). Faz o commit, como hoje.
 
 - Trava o item. Semi-preparado: `LOSS_SEMI_BY_LOT`. Inativo é aceito (pode ter saldo, 150).
 - Quantidade na base maior que o saldo: `LOSS_EXCEEDS_STOCK`, sem o número.
@@ -183,27 +143,9 @@ async def register_declared_loss(
 
 ### 6.6. Perda da OP cancelada (158)
 
-```python
-@dataclass(frozen=True, slots=True)
-class OrderLoss:
-    written: list[LossLine]  # what left, item by item, up to its balance
-    short: list[LossLine]  # what the ledger did not have: the screen warns the cook
-    value: Decimal  # R$ of the written lines, positive
+`OrderLoss` (dataclass congelada): `written` (o que saiu, item a item, até o saldo), `short` (o que o livro não tinha; a tela avisa o cozinheiro) e `value` (R$ das linhas gravadas, positivo; ambos os campos de linha são listas de `LossLine`).
 
-
-async def post_order_loss(
-    session: AsyncSession,
-    ctx: SecurityContext,
-    reference: StockReference,
-    lines: Sequence[LossLine],
-    *,
-    cause: LossCause,
-    justification: str,
-    device_id: uuid.UUID | None = None,
-) -> OrderLoss:
-    """Count decision 158: each raw item leaves as a loss up to the balance it has, with the
-    reference of the order. Never commits."""
-```
+`post_order_loss(session, ctx, reference: StockReference, lines: Sequence[LossLine], *, cause, justification, device_id=None) -> OrderLoss` (decisão 158): cada insumo bruto sai como perda até o saldo que tem, com a referência da OP. Nunca faz commit.
 
 ### 6.7. O app do cozinheiro só consulta (159)
 

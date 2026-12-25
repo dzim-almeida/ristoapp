@@ -29,17 +29,19 @@ Aplicar a ADR-001 no backend: o estoque passa a ser valorado **sempre** pelo cus
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/alembic/versions/<rev>_inventory_drop_valuation_method.py` | criar | §6.1. `down_revision = "405ad29d39af"` |
-| `backend/src/modules/inventory/database/model.py` | alterar | Sai a coluna `valuation_method` e o `CheckConstraint("valuation_method IN ...", name="valuation_method_valid")` de `InventoryItem` |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `ItemState` e `list_item_states` sem `valuation_method` |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | Sai `ValuationMethod` e `UpdateValuationMethodRequest`; `CreateItemRequest`, `ItemOut`, `ItemListOut` conforme §5 |
-| `backend/src/modules/inventory/valuation.py` | alterar | Sai `current_cost` e o import de `ValuationMethod` |
-| `backend/src/modules/inventory/services/items.py` | alterar | §6.3: `build_item_out`, `_to_list_out`, `get_summary`, `create_item`, `item_snapshot`; sai `set_valuation_method` |
-| `backend/src/modules/inventory/routers/items.py` | alterar | Sai a rota `PATCH /items/{item_id}/valuation-method`, o import de `UpdateValuationMethodRequest` e o de `AdminContext` (só ela usava) |
-| `backend/tests/modules/inventory/conftest.py` | alterar | `make_item` e `item_payload` sem `valuation_method` |
-| `backend/tests/modules/inventory/test_items_create.py`, `test_items_read.py`, `test_items_list.py`, `test_items_update.py`, `test_items_history.py`, `test_items_base_unit.py`, `test_items_summary.py` | alterar | §6.6 e casos novos da §10 |
+| `alembic/versions/<rev>_inventory_drop_valuation_method.py` | criar | §6.1. `down_revision = "405ad29d39af"` |
+| `src/modules/inventory/database/model.py` | alterar | Sai a coluna `valuation_method` e o `CheckConstraint("valuation_method IN ...", name="valuation_method_valid")` de `InventoryItem` |
+| `src/modules/inventory/database/repository.py` | alterar | `ItemState` e `list_item_states` sem `valuation_method` |
+| `src/modules/inventory/schemas/items.py` | alterar | Sai `ValuationMethod` e `UpdateValuationMethodRequest`; `CreateItemRequest`, `ItemOut`, `ItemListOut` conforme §5 |
+| `src/modules/inventory/valuation.py` | alterar | Sai `current_cost` e o import de `ValuationMethod` |
+| `src/modules/inventory/services/items.py` | alterar | §6.3: `build_item_out`, `_to_list_out`, `get_summary`, `create_item`, `item_snapshot`; sai `set_valuation_method` |
+| `src/modules/inventory/routers/items.py` | alterar | Sai a rota `PATCH /items/{item_id}/valuation-method`, o import de `UpdateValuationMethodRequest` e o de `AdminContext` (só ela usava) |
+| `tests/modules/inventory/conftest.py` | alterar | `make_item` e `item_payload` sem `valuation_method` |
+| `tests/modules/inventory/test_items_create.py`, `test_items_read.py`, `test_items_list.py`, `test_items_update.py`, `test_items_history.py`, `test_items_base_unit.py`, `test_items_summary.py` | alterar | §6.6 e casos novos da §10 |
 
 Conferido no código (`grep valuation_method|current_cost|ValuationMethod` em `src/`, `tests/` e `alembic/`): os usos estão todos na lista acima. `alembic/env.py`, `docker-compose.yml` e `tests/conftest.py` não citam a coluna. A auditoria antiga (`inventory_audit_logs.changes` com `valuation_method`) não muda: é somente-inserção e o histórico devolve `changes` como estão.
 
@@ -66,16 +68,7 @@ A rota deixa de existir. Uma chamada recebe o `404` padrão do FastAPI para rota
 | `last_purchase_cost` | — | custo por unidade de exibição do último `initial_balance` ou `purchase` não estornado, 4 casas; `null` sem compras ou para o cozinheiro |
 | `stock_value` | saldo × custo da regra | saldo × custo médio, 2 casas; `null` para o cozinheiro |
 
-Exemplo (Milho em conserva da Inventory 02 §4.2: 10 latas de 1,2 kg por R$ 129,00):
-
-```json
-{
-  "stock": "12.000",
-  "average_cost": "10.7500",
-  "last_purchase_cost": "10.7500",
-  "stock_value": "129.00"
-}
-```
+Exemplo (Milho em conserva da Inventory 02 §4.2: 10 latas de 1,2 kg por R$ 129,00): `"stock": "12.000"`, `"average_cost": "10.7500"`, `"last_purchase_cost": "10.7500"`, `"stock_value": "129.00"`.
 
 ### 4.4. `ItemListOut` (`GET /items`)
 
@@ -87,31 +80,11 @@ Sai `valuation_method`; `current_cost` vira `average_cost` (mesmo formato). `sto
 
 ## 5. Schemas
 
-```python
-class CreateItemRequest(UnitDependentRequest):
-    name: ItemName
-    sku: SkuText = None
-    category_id: uuid.UUID
-    description: DescriptionText = None
-    # Deprecated (ADR-001): accepted and ignored until Inventory 10 is in production, so an
-    # open tab of the old screen can still register items. Removal: SUMMARY, pending items.
-    valuation_method: Literal["moving_average", "last_purchase"] | None = None
-
-
-class ItemOut(BaseModel):
-    ...
-    # valuation_method and current_cost removed
-    average_cost: Decimal | None  # per display unit; null for cooks (decision 16)
-    last_purchase_cost: Decimal | None  # information only (ADR-001); null for cooks
-    stock_value: Decimal | None
-
-
-class ItemListOut(BaseModel):
-    ...
-    # valuation_method removed; current_cost renamed
-    average_cost: Decimal | None
-    stock_value: Decimal | None
-```
+| Schema | Mudança |
+|--------|---------|
+| `CreateItemRequest` | `valuation_method: Literal["moving_average", "last_purchase"] \| None = None`, **obsoleto** (ADR-001): aceito e ignorado até a Inventory 10 estar em produção, para uma aba aberta da tela antiga ainda cadastrar; a remoção fica como pendência no `SUMMARY` |
+| `ItemOut` | Saem `valuation_method` e `current_cost`; entram `average_cost: Decimal \| None` (por unidade de exibição; nulo para o cozinheiro, decisão 16) e `last_purchase_cost: Decimal \| None` (só informação, ADR-001; nulo para o cozinheiro); `stock_value: Decimal \| None` |
+| `ItemListOut` | Sai `valuation_method`; `current_cost` vira `average_cost: Decimal \| None`; `stock_value: Decimal \| None` |
 
 `ValuationMethod` e `UpdateValuationMethodRequest` saem do arquivo.
 
@@ -119,32 +92,11 @@ class ItemListOut(BaseModel):
 
 ### 6.1. Migração
 
-Ler antes o aprendizado [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md): `upgrade`/`downgrade` só contra o banco local ou de testes.
+Ler antes o aprendizado [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md): `upgrade`/`downgrade` só contra o banco local ou de testes. Docstring: "inventory: drop valuation_method (ADR-001); the stock is valued by the moving average only; the last purchase is information."
 
-```python
-"""inventory: drop valuation_method (ADR-001)
-
-The stock is valued by the moving average only; the last purchase is information.
-"""
-
-def upgrade() -> None:
-    op.drop_constraint("ck_inventory_items_valuation_method_valid", "inventory_items", type_="check")
-    op.drop_column("inventory_items", "valuation_method")
-
-
-def downgrade() -> None:
-    # Every item comes back on the moving average (ADR-001 §7)
-    op.add_column(
-        "inventory_items",
-        sa.Column("valuation_method", sa.String(20), nullable=False, server_default="moving_average"),
-    )
-    op.alter_column("inventory_items", "valuation_method", server_default=None)
-    op.create_check_constraint(
-        "valuation_method_valid", "inventory_items", "valuation_method IN ('moving_average', 'last_purchase')"
-    )
-```
-
-- Conferir o nome real do `CHECK` no banco local antes de escrever (`\d inventory_items`); a convenção de nomes gera `ck_inventory_items_valuation_method_valid` (skill `migration` §2, regra 6).
+- `upgrade`: `drop_constraint("ck_inventory_items_valuation_method_valid", "inventory_items", type_="check")` e `drop_column("inventory_items", "valuation_method")`.
+- `downgrade`: todo insumo volta ao custo médio (ADR-001 §7): `add_column("valuation_method", String(20), nullable=False, server_default="moving_average")`, `alter_column(..., server_default=None)` e `create_check_constraint("valuation_method_valid", ..., "valuation_method IN ('moving_average', 'last_purchase')")`.
+- Conferir o nome real do `CHECK` no banco local antes de escrever (`\d inventory_items`); a convenção gera `ck_inventory_items_valuation_method_valid` (skill `migration` §2, regra 6).
 - `alembic check` limpo depois do `upgrade`.
 
 ### 6.2. `valuation.py`
@@ -153,18 +105,7 @@ def downgrade() -> None:
 
 ### 6.3. `services/items.py`
 
-```python
-def build_item_out(item, snapshot, in_use, *, show_costs, newly_created) -> ItemOut:
-    unit = Unit(item.unit)
-    return ItemOut(
-        ...,
-        average_cost=display_cost(snapshot.average_cost, unit) if show_costs else None,
-        last_purchase_cost=display_cost(snapshot.last_purchase_cost, unit) if show_costs else None,
-        stock_value=stock_value(snapshot.balance, snapshot.average_cost) if show_costs else None,
-        ...
-    )
-```
-
+- `build_item_out(item, snapshot, in_use, *, show_costs, newly_created)`: com `show_costs`, `average_cost=display_cost(snapshot.average_cost, unit)`, `last_purchase_cost=display_cost(snapshot.last_purchase_cost, unit)` e `stock_value=stock_value(snapshot.balance, snapshot.average_cost)`; sem, os três são `None`.
 - `_to_list_out`: `average_cost` e `stock_value` pelo `snapshot.average_cost`.
 - `get_summary`: `stock_value(snapshots[state.id].balance, snapshots[state.id].average_cost)`.
 - `create_item`: não lê nem grava `valuation_method`.

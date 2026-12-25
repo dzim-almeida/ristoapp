@@ -8,58 +8,51 @@
 | Bloqueia     | Transactions 10 (remodelação das telas de Movimentações) |
 | Referência   | Documento de remodelação do usuário (2026-10-14); Figma `Movimentações (Light)` (`317-1186`, cards `317:1256` a `317:1327`) e `Entrada de Estoque` / `Saída de Estoque` (cartões de tipo `317:1015` a `317:1046` e `317:432` a `317:467`) ([`LINKS.md`](../../../docs/transactions/figma/LINKS.md)) |
 
-> **Revisão 1 (2026-10-14) — implementação:** (1) O caso 03 confere a ordem (o botão "Fechar" é o primeiro elemento focável do painel): o jsdom não move o foco com Tab. (2) Os casos 08 e 09 passaram de primeira: o tamanho `default` e a navegação do grupo não mudaram. (3) O `suffix` do `BaseStatCard` passou de `text-sm` a `text-xs` (valor de 20 px); o teste da UI-05 revisão 6 foi ajustado. (4) A story `Tones` do `BaseStatCard` ganhou o tom `success` e a largura de 1.200 px (5 cards de 224 px, perto dos 228 px do Figma). (5) Conferido no Storybook contra o Figma pelo Figma MCP: cards (`317:1255`) com 227 × 90 px (o Figma tem 119 px com a linha "vs. ontem", adiada); cartões compactos (`317:1014`) com 202 × 58 px; alternador com texto longo dentro dos 320 px e com `title`; painel aberto com o foco nele, sem a dica, e a dica aparece ao passar o mouse. Axe sem violações em 7 stories.
+**Revisões:**
 
-> **Revisão 2 (2026-10-14) — Transactions 10:** `BaseStatCard` com `gap-2` entre o texto e o ícone (era `gap-4`): na fileira de Movimentações, "ESTORNOS REALIZADOS" saía cortado; com 8 px, os rótulos têm as larguras do Figma.
-
-> **Revisão 3 (2026-10-26) — teste manual do usuário:** dois acréscimos opcionais, sem mudar o visual de quem já usa os componentes: (1) `BaseSegmentedControl` ganhou `tone` (`neutral` padrão; `brand` mostra a opção escolhida no fundo `primary-soft` com borda `primary`), usado só no seletor de tipo do estoque (Inventory 13). (2) `BaseOptionCard` ganhou `emphasis` (`soft` padrão; `strong` desenha a escolha com a borda sólida do tom, como os cartões compactos), usado nos cartões de tipo da ficha (Tech-spec 07). Testes nos dois componentes.
-
-> **Revisão 4 (2026-11-19) — Sales 10:** `BaseStatCard` ganha a prop opcional `caption` (linha de 12 px sob o valor, 12 px de espaço), pedida pelos cartões de Vendas (Sales 10, frame `640:2`); decisão do usuário. Sem `caption`, o cartão não muda.
+- **Rev. 1 (2026-10-14, implementação):**
+  - O caso 03 confere a ordem (o "Fechar" é o primeiro focável do painel): o jsdom não move o foco com Tab.
+  - Os casos 08 e 09 passaram de primeira (o tamanho `default` e a navegação do grupo não mudaram).
+  - O `suffix` do `BaseStatCard` passou de `text-sm` a `text-xs` (valor de 20 px); o teste da UI-05 Rev. 6 foi ajustado.
+  - A story `Tones` do `BaseStatCard` ganhou o tom `success` e a largura de 1.200 px (5 cards de 224 px, perto dos 228 px do Figma).
+  - Conferido no Storybook contra o Figma (MCP): cards (`317:1255`) com 227 × 90 px (o Figma tem 119 px com a linha "vs. ontem", adiada); cartões compactos (`317:1014`) com 202 × 58 px; alternador com texto longo dentro dos 320 px e com `title`; painel aberto com o foco nele, sem a dica (que aparece ao passar o mouse). Axe sem violações em 7 stories.
+- **Rev. 2 (2026-10-14, Transactions 10):** `BaseStatCard` com `gap-2` entre o texto e o ícone (era `gap-4`): "ESTORNOS REALIZADOS" saía cortado; com 8 px os rótulos têm as larguras do Figma.
+- **Rev. 3 (2026-10-26, teste manual do usuário):** acréscimos opcionais, sem mudar quem já usa: `BaseSegmentedControl` ganhou `tone` (`neutral` padrão; `brand` mostra a escolhida em `primary-soft` com borda `primary`; só no seletor de tipo do estoque, Inventory 13); `BaseOptionCard` ganhou `emphasis` (`soft` padrão; `strong` desenha a escolha com a borda sólida do tom, como os cartões compactos; só nos cartões de tipo da ficha, Tech-spec 07). Testes nos dois componentes.
+- **Rev. 4 (2026-11-19, Sales 10):** `BaseStatCard` ganha a prop opcional `caption` (linha de 12 px sob o valor, 12 px de espaço; frame `640:2`; decisão do usuário). Sem `caption`, o cartão não muda.
 
 ---
 
 ## 1. Objetivo
 
-Levar aos componentes compartilhados o que a remodelação de Movimentações precisa para ficar igual ao Figma:
-- o indicador com a tipografia do Figma;
-- o cartão de opção compacto, com a seleção forte;
-- o tom verde;
-- o painel lateral que não abre a dica "Fechar" sozinho;
-- o alternador que corta texto longo com "…".
-
-As telas usam isso na Transactions 10.
+Levar aos componentes compartilhados o que a remodelação de Movimentações precisa para ficar igual ao Figma: indicador com a tipografia do Figma; cartão de opção compacto com seleção forte; tom verde; painel lateral que não abre a dica "Fechar" sozinho; alternador que corta texto longo com "…". As telas usam isso na Transactions 10.
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:**
 - `BaseSegmentedControl`: texto longo cortado com "…" e completo ao passar o mouse (decisão do usuário, 2026-10-14).
-- `BaseDrawer` (`variant="panel"`): o foco inicial vai para o painel, não para o botão de fechar; a dica "Fechar" não abre ao abrir o painel.
+- `BaseDrawer` (`variant="panel"`): foco inicial no painel, não no botão de fechar; a dica "Fechar" não abre ao abrir o painel.
 - `BaseIconTile`: tom `success` e aparências `soft` (fundo suave, sem borda, cantos de 8 px) e `solid` (fundo cheio, ícone branco).
 - `BaseStatCard`: medidas e tipografia do Figma.
 - `BaseOptionCardGroup` / `BaseOptionCard`: tamanho `compact` (ícone à esquerda, sem a marca redonda, seleção com borda de 2 px e ícone cheio) e tom `success`.
 
-**Fora do escopo**
-- Cores e ícones dos cards de Movimentações, cabeçalho e card de ajuda, organização do modal, atalhos, aviso amarelo: Transactions 10.
-- Tamanho dos campos (`BaseInput`, `BaseSelect`): o Figma do modal usa 40 px e texto de 12 px; o app inteiro usa 44 px e 14 px (pergunta 3 da §12).
+**Fora:** cores e ícones dos cards de Movimentações, cabeçalho e card de ajuda, organização do modal, atalhos, aviso amarelo (Transactions 10); tamanho dos campos (`BaseInput`, `BaseSelect`): o Figma do modal usa 40 px e texto de 12 px, o app usa 44 px e 14 px (pergunta 3 da §12).
 
 ## 3. Arquivos afetados
 
+Em `frontend/src/shared/components/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `frontend/src/shared/components/BaseSegmentedControl/BaseSegmentedControl.vue` | alterar | Corte com "…" e `title` (§6.1) |
-| `frontend/src/shared/components/BaseDrawer/BaseDrawer.vue` | alterar | Foco inicial no painel (§6.2) |
-| `frontend/src/shared/components/BaseIconTile/BaseIconTile.vue` | alterar | Tom `success`; prop `look` (§6.3) |
-| `frontend/src/shared/components/BaseStatCard/BaseStatCard.vue` | alterar | Medidas do Figma (§6.4) |
-| `frontend/src/shared/components/BaseOptionCardGroup/BaseOptionCardGroup.vue` | alterar | Prop `size` repassada pelo contexto (§6.5) |
-| `frontend/src/shared/components/BaseOptionCardGroup/BaseOptionCard.vue` | alterar | Tamanho `compact`; tom `success` (§6.5) |
-| `frontend/src/shared/components/BaseOptionCardGroup/option-card-context.ts` | alterar | `size` no contexto |
+| `BaseSegmentedControl/BaseSegmentedControl.vue` | alterar | Corte com "…" e `title` (§6.1) |
+| `BaseDrawer/BaseDrawer.vue` | alterar | Foco inicial no painel (§6.2) |
+| `BaseIconTile/BaseIconTile.vue` | alterar | Tom `success`; prop `look` (§6.3) |
+| `BaseStatCard/BaseStatCard.vue` | alterar | Medidas do Figma (§6.4) |
+| `BaseOptionCardGroup/BaseOptionCardGroup.vue` | alterar | Prop `size` repassada pelo contexto (§6.5) |
+| `BaseOptionCardGroup/BaseOptionCard.vue` | alterar | Tamanho `compact`; tom `success` (§6.5) |
+| `BaseOptionCardGroup/option-card-context.ts` | alterar | `size` no contexto |
 | Testes e stories dos cinco componentes | alterar | Casos da §11; stories novas (§7) |
 
-**Quem mais usa** (conferido com `grep`):
-- `BaseStatCard`: Visão Geral do estoque, detalhe do insumo, Movimentações e Equipe. A mudança vale para os quatro (pergunta 1 da §12).
-- `BaseOptionCard`: papéis da Equipe (fica no tamanho atual) e tipos de Movimentações (passa ao `compact` na Transactions 10).
-- `BaseIconTile`: `BaseAlert`, `BaseSectionHeader`, `BaseDialog`, `BaseConfirmDialog`, `ReversalHelpCard` e `ForbiddenView`. O `look` padrão é o atual: nenhum muda.
-- `BaseDrawer` `panel`: modal "Nova Movimentação" e painel de detalhes. Os dois passam a abrir com o foco no painel.
+**Quem mais usa** (conferido com `grep`): `BaseStatCard` na Visão Geral do estoque, detalhe do insumo, Movimentações e Equipe (a mudança vale para os quatro); `BaseOptionCard` nos papéis da Equipe (fica no tamanho atual) e nos tipos de Movimentações (passa ao `compact` na Transactions 10); `BaseIconTile` em `BaseAlert`, `BaseSectionHeader`, `BaseDialog`, `BaseConfirmDialog`, `ReversalHelpCard` e `ForbiddenView` (o `look` padrão é o atual: nenhum muda); `BaseDrawer` `panel` no modal "Nova Movimentação" e no painel de detalhes (abrem com o foco no painel).
 
 ## 4. Inventário do Figma
 
@@ -81,23 +74,15 @@ Nenhum: só componentes.
 
 ### 6.1. `BaseSegmentedControl`
 
-- Raiz com `max-w-full`: nunca passa da largura de quem a contém.
-- Cada opção com `min-w-0 truncate` e `:title="option.label"`: um texto que não cabe termina em "…", e o nome inteiro aparece ao passar o mouse.
-- Com `block`, as opções continuam dividindo a largura (`flex-1`).
+Raiz com `max-w-full` (nunca passa da largura de quem a contém); cada opção com `min-w-0 truncate` e `:title="option.label"` (texto que não cabe termina em "…", nome inteiro ao passar o mouse); com `block`, as opções continuam dividindo a largura (`flex-1`).
 
 ### 6.2. `BaseDrawer` (`panel`)
 
-- O `DialogContent` do `panel` ganha `tabindex="-1"` e trata o `@open-auto-focus`: `preventDefault()` e foco no próprio painel.
-- O leitor de tela anuncia o título e a descrição, que já estão ligados por `aria-labelledby` e `aria-describedby`. O primeiro Tab leva ao botão de fechar.
-- A dica do `BaseIconButton` continua abrindo ao passar o mouse e no foco pelo teclado (Tab). O que muda é que ela não abre mais sozinha quando o painel abre (pergunta 2 da §12).
-- A variante `nav` (menu lateral) não muda: o foco já vai para o primeiro item do menu.
+O `DialogContent` do `panel` ganha `tabindex="-1"` e trata `@open-auto-focus`: `preventDefault()` e foco no próprio painel. O leitor anuncia título e descrição (já ligados por `aria-labelledby` e `aria-describedby`); o primeiro Tab leva ao botão de fechar. A dica do `BaseIconButton` continua abrindo ao passar o mouse e no foco por Tab; só não abre mais sozinha ao abrir o painel (pergunta 2 da §12). A variante `nav` não muda (foco no primeiro item do menu).
 
 ### 6.3. `BaseIconTile`
 
-```ts
-export type IconTileTone = 'brand' | 'neutral' | 'violet' | 'amber' | 'success'
-export type IconTileLook = 'outline' | 'soft' | 'solid'
-```
+Tipos: `IconTileTone = 'brand' | 'neutral' | 'violet' | 'amber' | 'success'`; `IconTileLook = 'outline' | 'soft' | 'solid'`.
 
 | `look` | Fundo | Borda | Raio | Ícone |
 |--------|-------|-------|------|-------|
@@ -105,33 +90,20 @@ export type IconTileLook = 'outline' | 'soft' | 'solid'
 | `soft` | suave do tom (`neutral`: `surface-subtle`) | nenhuma | `rounded-lg` | cor do tom (`neutral`: `text-body`) |
 | `solid` | cor forte do tom (`brand`: `primary`; `success`: `success`; `violet`; `amber`; `neutral`: `text-body`) | nenhuma | `rounded-lg` | branco |
 
-Tom `success`: `success-soft` / `success-border` / `success` (ícone `#10b981`, como o Figma; é decorativo, com o significado no texto ao lado).
+Tom `success`: `success-soft` / `success-border` / `success` (ícone `#10b981`, como o Figma; decorativo, o significado está no texto ao lado).
 
 ### 6.4. `BaseStatCard`
 
-```vue
-<div class="flex h-full items-start justify-between gap-4 rounded-xl border border-border/80 bg-surface p-5">
-  <dl class="flex min-w-0 flex-col gap-1">
-    <dt class="truncate text-2xs font-semibold tracking-wider text-text-muted uppercase">{{ label }}</dt>
-    <dd class="text-xl font-bold text-text tabular-nums">…</dd>
-  </dl>
-  <BaseIconTile :icon="icon" :tone="tone" size="sm" look="soft" />
-</div>
-```
-
-As props não mudam; o `suffix` continua ao lado do valor (`text-xs`).
+Raiz `div.flex.h-full.items-start.justify-between.gap-4.rounded-xl.border.border-border/80.bg-surface.p-5` (`gap-2` na Rev. 2) com `<dl class="flex min-w-0 flex-col gap-1">`: `<dt>` `truncate text-2xs font-semibold tracking-wider text-text-muted uppercase`; `<dd>` `text-xl font-bold text-text tabular-nums`; ao lado `BaseIconTile size="sm" look="soft"` (`:icon`, `:tone`). As props não mudam; o `suffix` continua ao lado do valor (`text-xs`, Rev. 1).
 
 ### 6.5. `BaseOptionCardGroup` / `BaseOptionCard` `compact`
 
-**`BaseOptionCardGroup`:**
-- Ganha `size?: 'default' | 'compact'` (padrão `default`), repassado pelo `OPTION_CARD_GROUP`.
-- No `compact`, o espaço entre os cartões é `gap-2`, e as 2 colunas começam já no celular (`grid-cols-2`): são 4 cartões curtos.
+**Grupo:** ganha `size?: 'default' | 'compact'` (padrão `default`), repassado pelo `OPTION_CARD_GROUP`; no `compact`, `gap-2` entre cartões e 2 colunas já no celular (`grid-cols-2`; são 4 cartões curtos).
 
-**`BaseOptionCard` no `compact`:**
-- Linha única com `items-center gap-2.5 p-3`: `BaseIconTile size="sm"` à esquerda e, ao lado, o título (`text-xs font-semibold`) com a descrição embaixo (`text-2xs`).
-- Sem a marca redonda. O estado escolhido não depende só da cor: a borda passa a ter 2 px, e o ícone passa de suave a cheio. O `aria-checked` continua no item.
-- Não escolhido: `border border-border bg-surface hover:border-border-strong`; ícone `look="soft"`; título `text-text`, descrição `text-text-muted`.
-- Escolhido: `border-2` (padding reduzido em 1 px para o cartão não crescer); ícone `look="solid"`. Cores por tom:
+**Cartão no `compact`:**
+- Linha única `items-center gap-2.5 p-3`: `BaseIconTile size="sm"` à esquerda e, ao lado, o título (`text-xs font-semibold`) com a descrição embaixo (`text-2xs`).
+- Sem a marca redonda. A escolha não depende só da cor: borda de 2 px e ícone de suave a cheio; `aria-checked` continua no item.
+- Não escolhido: `border border-border bg-surface hover:border-border-strong`, ícone `look="soft"`, título `text-text`, descrição `text-text-muted`. Escolhido: `border-2` (padding reduzido em 1 px para o cartão não crescer), ícone `look="solid"`; cores por tom:
 
 | Tom | Borda | Fundo | Título e descrição |
 |-----|-------|-------|--------------------|
@@ -145,28 +117,22 @@ O tamanho `default` e o tom `success` no `default` seguem o padrão de hoje: o t
 
 ## 7. Stories
 
-- `BaseSegmentedControl`: "Texto longo" ("Preço por Caixa de papelão com 24 unidades de 1 kg" / "Valor total dos fardos", numa largura de 320 px).
-- `BaseDrawer`: a story do `panel` sem a dica aberta.
-- `BaseIconTile`: as três aparências nos cinco tons.
-- `BaseStatCard`: os quatro tons, com e sem `suffix`.
-- `BaseOptionCardGroup`: "Compacto" com os quatro tipos de movimentação (Entrada `success`, Saída e Perda `brand`, Ajuste `violet`).
+`BaseSegmentedControl`: "Texto longo" ("Preço por Caixa de papelão com 24 unidades de 1 kg" / "Valor total dos fardos", em 320 px). `BaseDrawer`: story do `panel` sem a dica aberta. `BaseIconTile`: as três aparências nos cinco tons. `BaseStatCard`: os quatro tons, com e sem `suffix`. `BaseOptionCardGroup`: "Compacto" com os quatro tipos de movimentação (Entrada `success`, Saída e Perda `brand`, Ajuste `violet`).
 
 ## 8. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Cartão compacto como `size` do grupo, não componente novo | O comportamento (teclado, desabilitado, grupo) é o mesmo; só muda o desenho |
-| D2 | Descrição do cartão e rótulo do indicador em `text-muted` (slate-500), não slate-400 | Slate-400 em fundo branco tem 2,6:1, abaixo do AA para texto pequeno |
-| D3 | Descrição do cartão escolhido de Saída em `text-danger-text` | O vermelho do Figma (`#dc2626`) sobre `#fef2f2` dá 4,4:1 em 10 a 11 px, abaixo do AA |
-| D4 | `look` novo no `BaseIconTile`, com `outline` como padrão | Os usuários atuais (diálogos, alertas, cabeçalhos) não mudam |
-| D5 | Sem marca redonda no `compact`; a borda de 2 px e o ícone cheio indicam a escolha | Como o Figma; o estado não fica só na cor |
+| D1 | Cartão compacto como `size` do grupo, não componente novo | Mesmo comportamento (teclado, desabilitado, grupo); só muda o desenho |
+| D2 | Descrição do cartão e rótulo do indicador em `text-muted` (slate-500), não slate-400 | Slate-400 em branco dá 2,6:1, abaixo do AA |
+| D3 | Descrição do cartão escolhido de Saída em `text-danger-text` | `#dc2626` sobre `#fef2f2` dá 4,4:1 em 10 a 11 px, abaixo do AA |
+| D4 | `look` novo no `BaseIconTile`, com `outline` como padrão | Usuários atuais (diálogos, alertas, cabeçalhos) não mudam |
+| D5 | Sem marca redonda no `compact`; borda de 2 px e ícone cheio indicam a escolha | Como o Figma; o estado não fica só na cor |
 | D6 | Foco inicial no próprio painel (`tabindex="-1"`) | Padrão de diálogo acessível: o leitor anuncia título e descrição, e nada abre sozinho |
 
 ## 9. Ajustes em outras specs
 
-- **UI-05:** nota de revisão — "`BaseStatCard` com a tipografia do Figma de Movimentações (UI-07 §6.4); `BaseSegmentedControl` corta texto longo (UI-07 §6.1)."
-- **UI-06:** nota de revisão — "`BaseDrawer` `panel` abre com o foco no painel (UI-07 §6.2)."
-- **UI-04:** nota de revisão — "`BaseOptionCard` ganha o tamanho `compact` e o tom `success`; `BaseIconTile` ganha `look` e o tom `success` (UI-07)."
+Notas de revisão (feitas: UI-05 Rev. 10, UI-06 Rev. 5, UI-04 Rev. 2): UI-05 "`BaseStatCard` com a tipografia do Figma de Movimentações (UI-07 §6.4); `BaseSegmentedControl` corta texto longo (UI-07 §6.1)"; UI-06 "`BaseDrawer` `panel` abre com o foco no painel (UI-07 §6.2)"; UI-04 "`BaseOptionCard` ganha o tamanho `compact` e o tom `success`; `BaseIconTile` ganha `look` e o tom `success` (UI-07)".
 
 ## 10. Critérios de aceite
 
@@ -193,7 +159,7 @@ O tamanho `default` e o tom `success` no `default` seguem o padrão de hoje: o t
 
 ## 12. Respostas do usuário (2026-10-14)
 
-1. **`BaseStatCard` no app inteiro: sim**, nas quatro telas (Visão Geral, detalhe do insumo, Movimentações e Equipe). O tom verde (`success`) entra só em Movimentações; as outras telas mantêm os tons de hoje.
+1. **`BaseStatCard` no app inteiro: sim**, nas quatro telas (Visão Geral, detalhe do insumo, Movimentações e Equipe). O tom `success` entra só em Movimentações; as outras mantêm os tons de hoje.
 2. **Dica "Fechar":** aparece ao passar o mouse e no foco pelo Tab; nunca sozinha ao abrir o painel.
 3. **Campos:** continuam com 44 px e texto de 14 px.
 4. O corte com "…" (§6.1) é para o nome do fardo no alternador de preço da Entrada (Transactions 09).

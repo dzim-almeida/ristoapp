@@ -8,26 +8,21 @@
 | Bloqueia     | Sales 17 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 9 e 25; [Sales 03](./SPEC-03-PAIRING-SALES.md) §4 a §6.6; relatório "Correções para Vendas" (2026-11-20) item 3, aprovado pelo usuário na conversa de 2026-11-20 com o [mockup](https://claude.ai/artifact/U8kdhTeoLaUTTi4xAJP4sE) |
 
-> **Revisão 1 (2026-11-20) — implementação:** o código que não está nas linhas passa a ser desconsiderado (D6), em vez de `422`. Conferir a chave normalizada no schema faria o `schemas/links.py` importar de `services/codes.py`, contra a direção das camadas (`rules/backend-architecture.md`); a tela só manda códigos das linhas, e `applied` diz quantos entraram. Caso 04 dividido: corpo inválido (`422`) e código fora das linhas (`200`, `applied` 0).
-
-> **Revisão 2 (2026-11-20) — conclusão:** 11 testes em `test_sales_ignore_api.py` (o caso 04 virou quatro parametrizações e um teste à parte) e a suíte do backend com `TEST_DB=local` verde (2109 testes). Os testes foram escritos antes do código e falharam pela rota inexistente. O arquivo de teste reaproveita as fixtures `menu` e `four_rows` do `test_sales_pairing_api.py` por atribuição no módulo. Revisão `code-review`: sem achados bloqueantes; como `accept-suggestions`, grava um vínculo por comando (até 5.000), aceito pelo mesmo motivo. Fora da lista: nenhum arquivo de produção.
-
-> **Revisão 3 (2026-11-22) — Sales 18:** o schema `IgnoreProductsIn` passou a se chamar `LinkCodesIn` e serve também a `POST /links/undo` ([Sales 18](./SPEC-18-UNDO-LINKS-SALES.md)); o corpo e a resposta desta rota não mudam.
-
----
+> **Revisão 1 (2026-11-20) — implementação:** o código que não está nas linhas passa a ser desconsiderado (D6), em vez de `422` (conferir a chave normalizada no schema faria `schemas/links.py` importar de `services/codes.py`, contra a direção das camadas); `applied` diz quantos entraram. Caso 04 dividido: corpo inválido (`422`) e código fora das linhas (`200`, `applied` 0).
+>
+> **Revisão 2 (2026-11-20) — conclusão:** 11 testes em `test_sales_ignore_api.py` (o caso 04 virou quatro parametrizações e um teste à parte) e a suíte do backend com `TEST_DB=local` verde (2109 testes). Testes escritos antes do código, falharam pela rota inexistente; o arquivo reaproveita as fixtures `menu` e `four_rows` do `test_sales_pairing_api.py`. `code-review`: sem achados bloqueantes; como `accept-suggestions`, grava um vínculo por comando (até 5.000). Nenhum arquivo de produção fora da lista.
+>
+> **Revisão 3 (2026-11-22) — Sales 18:** `IgnoreProductsIn` passou a se chamar `LinkCodesIn` e serve também a `POST /links/undo` ([Sales 18](./SPEC-18-UNDO-LINKS-SALES.md)); corpo e resposta desta rota não mudam.
 
 ## 1. Objetivo
 
-Dar ao pareamento uma rota que ignora vários produtos do relatório numa só chamada, **tudo ou nada**, para os botões "Ignorar selecionados" e "Ignorar restantes" da Sales 17. Com dezenas de produtos, uma chamada `POST /links` por linha pode falhar pela metade e deixar a tela num estado que o admin não pediu.
+Dar ao pareamento uma rota que ignora vários produtos numa só chamada, **tudo ou nada**, para "Ignorar selecionados" e "Ignorar restantes" da Sales 17 (uma chamada `POST /links` por linha poderia falhar pela metade).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `POST /sales/links/ignore`: recebe as linhas do relatório e os códigos a ignorar; grava um vínculo `ignore` para cada código sem vínculo; devolve o pareamento recalculado.
+**Dentro:** `POST /sales/links/ignore`: recebe as linhas do relatório e os códigos a ignorar; grava um vínculo `ignore` para cada código sem vínculo; devolve o pareamento recalculado.
 
-**Fora do escopo**
-- Desfazer vários de uma vez (aba Ignorados): adiado pelo usuário em 2026-11-20 (pergunta 4 do mockup). Registrado nas pendências do `SUMMARY.md`.
-- Mudanças em `POST /links`, `DELETE /links/{link_id}` e `accept-suggestions`.
+**Fora:** desfazer vários de uma vez (adiado em 2026-11-20, pergunta 4 do mockup; pendência do `SUMMARY.md`; veio na Sales 18); mudanças em `POST /links`, `DELETE /links/{link_id}` e `accept-suggestions`.
 
 ## 3. Arquivos afetados
 
@@ -54,54 +49,36 @@ Prefixo `/api/v1/sales`, só admin (`AdminContext`), `no-store`, envelope padrã
 
 ## 5. Schemas
 
-```python
-class IgnoreProductsIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    rows: list[ProductRowIn] = Field(min_length=1, max_length=RESOLVE_MAX_ROWS)  # the whole report, for the result
-    codes: list[ProductCode] = Field(min_length=1, max_length=RESOLVE_MAX_ROWS)  # the products to ignore
-```
-
-A resposta reaproveita `AcceptedOut` (`applied` + `result`), a mesma forma de `accept-suggestions`.
+`IgnoreProductsIn` (`extra="forbid"`): `rows` (`ProductRowIn[]`, 1 a `RESOLVE_MAX_ROWS`: o relatório inteiro, para o resultado) e `codes` (`ProductCode[]`, 1 a `RESOLVE_MAX_ROWS`: os produtos a ignorar). A resposta reaproveita `AcceptedOut` (`applied` + `result`), a forma de `accept-suggestions`.
 
 ## 6. Especificação técnica
 
 ### 6.1. `services/links.py` — `ignore_products(session, ctx, rows, codes) -> AcceptedOut`
 
-1. `resolved = await pairing.resolve_products(session, ctx, rows)` (recusa chaves repetidas com `IMPORT_DUPLICATED_CODES`).
+1. `resolved = await pairing.resolve_products(session, ctx, rows)` (chaves repetidas → `IMPORT_DUPLICATED_CODES`).
 2. `wanted = {normalize_product_code(code) for code in codes}`; `chosen` = produtos de `resolved` com `key in wanted` e `link is None` (`pending` ou `suggested`).
-3. Dentro de `session.begin_nested()`, `_write_link(..., kind=LinkTarget.IGNORE, recipe_id=None, item_id=None, mark_as_resale=False)` para cada um; depois `commit` (tudo ou nada, como `accept_suggestions`).
+3. Em `session.begin_nested()`, `_write_link(..., kind=LinkTarget.IGNORE, recipe_id=None, item_id=None, mark_as_resale=False)` para cada um; depois `commit` (tudo ou nada, como `accept_suggestions`).
 4. Log `sales_products_ignored` (`company_id`, `actor_id`, `count`), sem nomes.
 5. Devolve `AcceptedOut(applied=len(chosen), result=await pairing.resolve_products(session, ctx, rows))`.
 
 ### 6.2. `router.py`
 
-```python
-@router.post("/links/ignore", response_model=SuccessResponse[AcceptedOut])
-async def ignore_link_products(
-    payload: IgnoreProductsIn, ctx: AdminContext, session: AsyncSession = Depends(get_db)
-) -> SuccessResponse[AcceptedOut]:
-    return SuccessResponse(data=await links.ignore_products(session, ctx, payload.rows, payload.codes))
-```
-
-Declarada antes de `POST /links` e ao lado de `accept-suggestions`.
+`@router.post("/links/ignore", response_model=SuccessResponse[AcceptedOut])` `ignore_link_products(payload: IgnoreProductsIn, ctx: AdminContext, session)` devolve `SuccessResponse(data=await links.ignore_products(session, ctx, payload.rows, payload.codes))`; declarada antes de `POST /links`, ao lado de `accept-suggestions`.
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Uma rota em lote, tudo ou nada | Aprovado pelo usuário (pergunta 2 do mockup): 50 chamadas separadas podem falhar pela metade |
-| D2 | Código que já tem vínculo (ficha, revenda ou ignorar) fica como está e não conta em `applied` | A tela pode estar velha (outra aba ligou o produto): ignorar em lote não desfaz uma escolha feita. Para trocar um vínculo, `POST /links` continua sendo o caminho |
-| D3 | O corpo leva todas as linhas além dos códigos | O resultado é o pareamento inteiro recalculado, como em `accept-suggestions` (Sales 03 D4: nenhum estado no servidor entre os passos) |
-| D4 | Ignorar inclui produtos com sugestão de ficha, quando a tela os manda | Aprovado pelo usuário (pergunta 1 do mockup): "Ignorar restantes" leva todos os pendentes; o diálogo da tela avisa quantos têm sugestão |
-| D5 | Resposta `AcceptedOut`, sem schema novo | Mesma forma de `accept-suggestions`; a tela reaproveita o schema zod |
-| D6 | Código que não está nas linhas é desconsiderado (revisão 1) | Conferir no schema exigiria a normalização do serviço; `applied` conta só o que entrou |
+| # | Decisão |
+|---|---------|
+| D1 | Uma rota em lote, tudo ou nada (aprovado, pergunta 2 do mockup: 50 chamadas poderiam falhar pela metade) |
+| D2 | Código que já tem vínculo (ficha, revenda ou ignorar) fica como está e não conta em `applied`: a tela pode estar velha; para trocar um vínculo, `POST /links` continua sendo o caminho |
+| D3 | O corpo leva todas as linhas além dos códigos: o resultado é o pareamento inteiro recalculado, como em `accept-suggestions` (Sales 03 D4: sem estado no servidor) |
+| D4 | Ignorar inclui produtos com sugestão de ficha, quando a tela os manda (aprovado, pergunta 1 do mockup): "Ignorar restantes" leva todos os pendentes; o diálogo da tela avisa quantos têm sugestão |
+| D5 | Resposta `AcceptedOut`, sem schema novo (a tela reaproveita o schema zod) |
+| D6 | Código que não está nas linhas é desconsiderado (revisão 1); `applied` conta só o que entrou |
 
 ## 8. Ajustes em outras specs
 
-- **Sales 03:** nota de revisão citando a rota nova na tabela do §4.
-- **Índice `specs/sales/README.md`:** linha da Sales 16 e a rota na tabela de endpoints.
-- **Testes existentes:** nenhum quebra (rota nova).
+**Sales 03:** nota de revisão citando a rota nova na tabela do §4. **Índice `specs/sales/README.md`:** linha da Sales 16 e a rota na tabela de endpoints. Nenhum teste existente quebra (rota nova).
 
 ## 9. Critérios de aceite
 

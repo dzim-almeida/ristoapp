@@ -24,7 +24,7 @@ No cadastro do insumo (`/estoque/novo`), o admin e o estoquista podem **escolher
 **Fora do escopo**
 - Edição do insumo existente (cartão do detalhe: Inventory 56) e a troca de unidade base.
 - Fornecedor na importação por planilha.
-- Cadastrar fornecedor novo a partir daqui (o fornecedor se cadastra em Estoque › Fornecedores).
+- Cadastrar fornecedor novo a partir daqui (ele se cadastra em Estoque › Fornecedores).
 - Rota nova: nenhuma.
 
 ## 3. Desenho mínimo (sem frame; a aprovar)
@@ -47,25 +47,27 @@ Seção no fim do formulário, antes do rodapé "Salvar Insumo", no padrão da s
 
 ## 4. Estrutura de arquivos
 
+Caminhos em `frontend/src/features/inventory/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `frontend/src/features/inventory/types.ts` | alterar | `NewItemSupplier` e `suppliers?` no `CreateItemPayload` (§7) |
-| `frontend/src/features/inventory/constants.ts` | alterar | `'suppliers'` em `ITEM_FORM_FIELD_ORDER`; textos da seção (§8) |
-| `frontend/src/features/inventory/schemas/item-form.schema.ts` | alterar | `toSuppliersPayload(rows)` e a validação do preço (§7) |
-| `frontend/src/features/inventory/composables/useNewItemSuppliers.ts` | criar | A lista escolhida, em estado local (§8.1) |
-| `frontend/src/features/inventory/composables/useCreateItem.ts` | alterar | `submit(values, suppliers)`, mapa dos campos `suppliers.*`, `screenOrder` (§8.2) |
-| `frontend/src/features/inventory/components/NewItemSuppliersSection.vue` | criar | A seção (§9.1) |
-| `frontend/src/features/inventory/views/AddItemView.vue` | alterar | Monta a seção, passa a lista ao `submit`, limpa em "Cadastrar outro", limpa os preços ao mudar a unidade (§9.2) |
-| `frontend/src/features/inventory/README.md` | alterar | Linhas de `components/` e `composables/` |
-| `frontend/src/features/inventory/schemas/item-form.schema.test.ts` | alterar | Casos 1 a 4 |
-| `frontend/src/features/inventory/composables/useNewItemSuppliers.test.ts` | criar | Casos 5 a 12 |
-| `frontend/src/features/inventory/composables/useCreateItem.test.ts` | alterar | Casos 13 a 19 |
-| `frontend/src/features/inventory/components/NewItemSuppliersSection.test.ts` | criar | Casos 20 a 32 |
-| `frontend/src/features/inventory/views/AddItemView.test.ts` | alterar | Casos 33 a 40 |
+| `types.ts` | alterar | `NewItemSupplier` e `suppliers?` no `CreateItemPayload` (§7) |
+| `constants.ts` | alterar | `'suppliers'` em `ITEM_FORM_FIELD_ORDER`; textos da seção (§8) |
+| `schemas/item-form.schema.ts` | alterar | `toSuppliersPayload(rows)` e a validação do preço (§7) |
+| `composables/useNewItemSuppliers.ts` | criar | A lista escolhida, em estado local (§8.1) |
+| `composables/useCreateItem.ts` | alterar | `submit(values, suppliers)`, mapa dos campos `suppliers.*`, `screenOrder` (§8.2) |
+| `components/NewItemSuppliersSection.vue` | criar | A seção (§9.1) |
+| `views/AddItemView.vue` | alterar | Monta a seção, passa a lista ao `submit`, limpa em "Cadastrar outro", limpa os preços ao mudar a unidade (§9.2) |
+| `README.md` | alterar | Linhas de `components/` e `composables/` |
+| `schemas/item-form.schema.test.ts` | alterar | Casos 1 a 4 |
+| `composables/useNewItemSuppliers.test.ts` | criar | Casos 5 a 12 |
+| `composables/useCreateItem.test.ts` | alterar | Casos 13 a 19 |
+| `components/NewItemSuppliersSection.test.ts` | criar | Casos 20 a 32 |
+| `views/AddItemView.test.ts` | alterar | Casos 33 a 40 |
 
 Nenhum arquivo fora do `inventory`; `backend/` não muda (é a Inventory 58). `ItemFormValues` **não** muda (D2), então a edição do insumo e a troca de unidade base não são tocadas.
 
-**Testes existentes a conferir:** `useCreateItem.test.ts` (o `toFeedback` e o mapa de campos ganham chaves; os testes de hoje seguem iguais), `item-form.schema.test.ts` (`toCreateItemPayload(milho())` com `toEqual`: **não** muda, o corpo de hoje sai sem `suppliers`, pois quem junta a lista é `useCreateItem`), `AddItemView.test.ts` (a seção só consulta a API depois de 2 letras digitadas: nenhum spy novo é preciso) e `BaseUnitChangeView.test.ts` (usa `ITEM_FORM_FIELD_ORDER`, que ganha `'suppliers'` no fim: o filtro por chave segue igual).
+**Testes existentes a conferir:** `useCreateItem.test.ts` (o `toFeedback` e o mapa de campos ganham chaves; os testes de hoje seguem iguais), `item-form.schema.test.ts` (`toCreateItemPayload(milho())` com `toEqual` **não** muda: o corpo de hoje sai sem `suppliers`, pois quem junta a lista é `useCreateItem`), `AddItemView.test.ts` (a seção só consulta a API depois de 2 letras digitadas: nenhum spy novo) e `BaseUnitChangeView.test.ts` (usa `ITEM_FORM_FIELD_ORDER`, que ganha `'suppliers'` no fim: o filtro por chave segue igual).
 
 ## 5. Rota e navegação
 
@@ -82,31 +84,11 @@ Tudo ou nada: com qualquer erro nenhum insumo existe.
 
 ## 7. Schemas e tipos
 
-```ts
-// types.ts
-/** A supplier chosen on the registration form; the price is per display unit of the item. */
-export interface NewItemSupplier {
-  supplierId: string
-  name: string
-  vendorName: string | null
-  price: string | null
-}
-// CreateItemPayload gains: suppliers?: { supplier_id: string; price: string | null }[]
-```
+`types.ts`: `NewItemSupplier` (fornecedor escolhido no formulário; o preço é por unidade de exibição do insumo) = `{ supplierId: string; name: string; vendorName: string | null; price: string | null }`. `CreateItemPayload` ganha `suppliers?: { supplier_id: string; price: string | null }[]`.
 
 `schemas/item-form.schema.ts`:
-
-```ts
-/** The suppliers of the body; empty list = no key at all (the body of today). */
-export function toSuppliersPayload(rows: NewItemSupplier[]): CreateItemPayload['suppliers'] {
-  return rows.length ? rows.map((row) => ({ supplier_id: row.supplierId, price: row.price })) : undefined
-}
-
-/** Message of a price that the API would refuse: zero or above the ceiling (as the supplier dialogs). */
-export function supplierPriceMessage(price: string | null): string | null { /* uses supplierPriceFormSchema */ }
-```
-
-`supplierPriceMessage` usa o `supplierPriceFormSchema` da Inventory 56 (`item-supplier-form.schema.ts`, mesma feature).
+- `toSuppliersPayload(rows: NewItemSupplier[])`: mapeia cada linha para `{ supplier_id, price }`; lista vazia = nenhuma chave (o corpo de hoje, `undefined`).
+- `supplierPriceMessage(price: string | null): string | null`: mensagem de um preço que a API recusaria (zero ou acima do teto, como nos diálogos de fornecedor); usa o `supplierPriceFormSchema` da Inventory 56 (`item-supplier-form.schema.ts`, mesma feature).
 
 ## 8. Dados
 
@@ -134,15 +116,7 @@ Estado local da tela (não vai para o TanStack Form: a lista de objetos com busc
 
 ### 8.3. `constants.ts`
 
-```ts
-export const NEW_ITEM_SUPPLIERS_HINT = 'Opcional. Escolha os fornecedores deste insumo e, se quiser, o preço de cada um. Dá para fazer isso depois, no detalhe do insumo.'
-export const NEW_ITEM_SUPPLIERS_EMPTY = 'Nenhum fornecedor escolhido.'
-export const NEW_ITEM_PRICE_NEEDS_UNIT = 'Escolha a unidade do insumo para informar o preço.'
-export const NEW_ITEM_UNIT_CHANGED = 'A unidade mudou: informe os preços de novo.'
-// ITEM_FORM_FIELD_ORDER gains 'suppliers' after 'packages'
-```
-
-(`SUPPLIERS_PER_ITEM_MAX`, `SUPPLIER_SEARCH_*` e `useSupplierSearch` já existem desde a Inventory 56.)
+Textos novos: `NEW_ITEM_SUPPLIERS_HINT` (o texto do cabeçalho da §3), `NEW_ITEM_SUPPLIERS_EMPTY` ("Nenhum fornecedor escolhido."), `NEW_ITEM_PRICE_NEEDS_UNIT` ("Escolha a unidade do insumo para informar o preço.") e `NEW_ITEM_UNIT_CHANGED` ("A unidade mudou: informe os preços de novo."). `ITEM_FORM_FIELD_ORDER` ganha `'suppliers'` depois de `'packages'`. `SUPPLIERS_PER_ITEM_MAX`, `SUPPLIER_SEARCH_*` e `useSupplierSearch` já existem desde a Inventory 56.
 
 ## 9. Componentes
 

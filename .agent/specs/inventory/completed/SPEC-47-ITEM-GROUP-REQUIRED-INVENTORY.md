@@ -10,11 +10,11 @@
 
 > **Revisão 1 (2026-12-12) — implementação:**
 > - Migração `e613dfa46e9b`.
-> - **Trava do grupo:** `repository.get_group(for_update=True)` passa a usar `FOR NO KEY UPDATE`, que também vale para o código da Inventory 46. Com `FOR UPDATE`, o desvincular entrava em deadlock com o cadastro de insumo: o cadastro segura o vínculo `FOR SHARE`, e a checagem da FK do grupo pede `FOR KEY SHARE`. O caso 17 reproduziu o deadlock antes da correção. `FOR NO KEY UPDATE` continua serializando vincular, desvincular, renomear e excluir entre si; a exclusão com insumo gravado na corrida segue caindo na FK (`409 GROUP_IN_USE`).
+> - **Trava do grupo:** `repository.get_group(for_update=True)` passa a usar `FOR NO KEY UPDATE`, que também vale para o código da Inventory 46. Com `FOR UPDATE`, o desvincular entrava em deadlock com o cadastro de insumo: o cadastro segura o vínculo `FOR SHARE`, e a checagem da FK do grupo pede `FOR KEY SHARE` (o caso 17 reproduziu o deadlock antes da correção). `FOR NO KEY UPDATE` continua serializando vincular, desvincular, renomear e excluir entre si; a exclusão com insumo gravado na corrida segue caindo na FK (`409 GROUP_IN_USE`).
 > - **Caso 30:** o cozinheiro não lê `GET /items/summary` (`403`, decisão 122 da contagem), então o caso roda com admin e estoquista.
-> - **Arquivos de teste:** os casos 01 a 35, 37 e 48 a 51 ficam em `test_items_group_fields.py`; o 17, o 36 e o 46 em `test_item_groups_concurrency.py`, porque precisam de commits reais. Os testes que já existiam foram ajustados como a §10.0 previa.
-> - **Fixtures:** `make_group` e `link_category`, da Inventory 46, viraram `make_item_group` e `link_group_category`, porque o `conftest.py` da contagem já tem uma fixture `make_group` (grupos de contagem). O `make_item` usa `group_a` ou `group_b` quando o grupo não é informado.
-> - **Fora da lista:** `tests/modules/production/test_production_cook_app_read_only.py`, `tests/modules/stock_count/test_executions_api.py`, `tests/modules/recipes/test_recipe_import.py` e os testes de concorrência e de reversão do `inventory` que montam o corpo com o `committed_company`. Todos só ganharam o `group_id`.
+> - **Arquivos de teste:** os casos 01 a 35, 37 e 48 a 51 ficam em `test_items_group_fields.py`; o 17, o 36 e o 46 em `test_item_groups_concurrency.py` (commits reais). Os testes existentes foram ajustados como a §10.0 previa.
+> - **Fixtures:** `make_group` e `link_category`, da Inventory 46, viraram `make_item_group` e `link_group_category`, porque o `conftest.py` da contagem já tem uma `make_group` (grupos de contagem). O `make_item` usa `group_a` ou `group_b` quando o grupo não é informado.
+> - **Fora da lista:** `tests/modules/production/test_production_cook_app_read_only.py`, `tests/modules/stock_count/test_executions_api.py`, `tests/modules/recipes/test_recipe_import.py` e os testes de concorrência e de reversão do `inventory` que montam o corpo com o `committed_company`: só ganharam o `group_id`.
 
 ---
 
@@ -23,58 +23,47 @@
 Tornar o grupo obrigatório no insumo e a categoria opcional, presa ao grupo (decisões 5 e 7):
 
 - `inventory_items.group_id NOT NULL` e `category_id` nulo, com migração (§6.1);
-- cadastro, edição e importação com "Grupo" obrigatório e "Categoria" opcional, que só vale se estiver vinculada ao grupo (decisões 12 e 18; `422 CATEGORY_NOT_IN_GROUP`);
+- cadastro, edição e importação com "Grupo" obrigatório e "Categoria" opcional, que só vale se vinculada ao grupo (decisões 12 e 18; `422 CATEGORY_NOT_IN_GROUP`);
 - filtro `group_id` repetido em `GET /items` e `GET /items/summary`, com os cards no recorte (decisão 13);
 - `group` nas saídas do insumo e o texto `category` do contrato público com o nome do grupo quando não há categoria (decisão 8);
 - o insumo produzido no grupo de sistema Produção, com grupo e categoria travados para edição direta (decisão 10).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Migração: preenche o `group_id` que ficou nulo, `group_id NOT NULL`, `category_id` nulo, e o `downgrade` (ADR-003 §5).
-- `CreateItemRequest`, `ImportItemRequest`, `UpdateItemRequest`, `ListItemsQuery`, `ItemsSummaryQuery` e as saídas `ItemOut`, `ItemListOut`, `ItemCookOut`.
-- Todas as leituras do módulo que juntam a categoria do insumo (lista, contagem, livro-razão, lotes, etiquetas): junção externa com a categoria e o nome do grupo quando ela falta (§6.4).
-- Importação de insumos com "Grupo" (§6.7).
-- `create_semi_prepared` com o grupo Produção, criado sob demanda (§6.6).
-- Uma linha do `sales` (§7 D9, aprovada).
+**Dentro:** migração (preenche o `group_id` nulo, `group_id NOT NULL`, `category_id` nulo, e o `downgrade`, ADR-003 §5); `CreateItemRequest`, `ImportItemRequest`, `UpdateItemRequest`, `ListItemsQuery`, `ItemsSummaryQuery` e as saídas `ItemOut`, `ItemListOut`, `ItemCookOut`; todas as leituras do módulo que juntam a categoria do insumo (lista, contagem, livro-razão, lotes, etiquetas): junção externa com a categoria e o nome do grupo quando ela falta (§6.4); importação com "Grupo" (§6.7); `create_semi_prepared` com o grupo Produção, criado sob demanda (§6.6); uma linha do `sales` (D9, aprovada).
 
-**Fora do escopo**
-- Categoria do insumo produzido vinda da sub-receita e o fim de "Semi-preparados" no código: **Tech-spec 20**. Até lá o produzido novo continua em "Semi-preparados", agora vinculada ao grupo Produção (§6.6).
-- Telas (Visão Geral com filtro e coluna "Grupo", cadastro, edição, importação, histórico, aparelho): **Inventory 49**. As saídas mudam aqui (§4.6) e o frontend acompanha na 49, no mesmo PR da série (`api-contract` §7.1; D10).
-- Campo `group` no `public.py` (`StockItemInfo`): decisão 8 e acordo §7.
-- Contagem: as listas continuam por categoria (decisão 23); o insumo sem categoria entra pelo nome do grupo no texto e não entra numa seleção "por categorias" (§6.4).
+**Fora:** categoria do insumo produzido vinda da sub-receita e fim de "Semi-preparados" no código (**Tech-spec 20**; até lá o produzido novo segue em "Semi-preparados", agora vinculada ao grupo Produção, §6.6); telas (Visão Geral com filtro e coluna "Grupo", cadastro, edição, importação, histórico, aparelho: **Inventory 49**; as saídas mudam aqui, §4.6, e o frontend acompanha na 49, no mesmo PR da série, `api-contract` §7.1, D10); campo `group` no `public.py` (`StockItemInfo`: decisão 8 e acordo §7); contagem (as listas continuam por categoria, decisão 23: o insumo sem categoria entra pelo nome do grupo no texto e não entra numa seleção "por categorias", §6.4).
 
 ---
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/alembic/versions/<rev>_inventory_require_item_group.py` | criar | Preenchimento, `NOT NULL`, `category_id` nulo e `downgrade` (§6.1). `down_revision` = revisão da Inventory 46 |
-| `backend/src/modules/inventory/constants.py` | alterar | `GROUP_FILTER_MAX = 100` |
-| `backend/src/modules/inventory/database/model.py` | alterar | `InventoryItem.group_id` obrigatório, `category_id` opcional, `relationship` `group` e `category` opcional (§6.2) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | Junções da §6.4; filtro e resumo por grupo; `get_group_category_for_share` |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | Entradas e saídas (§5) |
-| `backend/src/modules/inventory/services/items.py` | alterar | `check_item_group_and_category`, cadastro, edição, travas do produzido, lista, resumo, `category_label` (§6.3, §6.5) |
-| `backend/src/modules/inventory/services/groups.py` | alterar | `production_group` e `ensure_system_link` (§6.6) |
-| `backend/src/modules/inventory/services/semi_prepared.py` | alterar | Grupo Produção e vínculo de "Semi-preparados" (§6.6) |
-| `backend/src/modules/inventory/services/stock_items.py` | alterar | `category` com o nome do grupo quando falta a categoria (decisão 8) |
-| `backend/src/modules/inventory/services/{movements,lots,labels,label_uses}.py` | alterar | `category_name` das saídas pelo rótulo da §6.4 |
-| `backend/src/modules/inventory/services/imports.py` | alterar | Coluna "Grupo" e regras da §6.7 |
-| `backend/src/modules/inventory/errors.py` | alterar | `group_not_found_for_item`, `category_not_in_group` (§4.7) |
-| `backend/src/modules/sales/services/options.py` | alterar | **Outro módulo** (D9, aprovada): `category` com o nome do grupo quando o insumo não tem categoria |
-| `backend/scripts/seed_count_and_label.py`, `backend/scripts/seed_verification.py` | alterar | Corpos de `POST /inventory/items` ganham `group_id` (um grupo "Geral" criado antes pela rota de grupos, com as categorias vinculadas) |
-| `backend/tests/modules/inventory/conftest.py` | alterar | `group_a` e `group_b` (vinculados a `category_a` e à categoria de B); `make_item` com `group`; `item_payload` com `group_id`; helpers `insert_group` e `insert_link` para as outras pastas |
-| `backend/tests/modules/{production,sales,stock_count}/conftest.py`, `tests/modules/inventory/test_count_ledger_concurrency.py`, `tests/modules/recipes/test_recipes_concurrency.py` | alterar | Todo `InventoryItem(...)` direto ganha `group_id` (pelos helpers do `conftest` do `inventory`) |
-| `backend/tests/test_inventory_imports.py` | alterar | O `_Session` falso devolve grupos e vínculos; os 15 testes passam a ter a coluna "Grupo"; o teste de `category_action` vira o caso 47 |
-| `backend/tests/modules/inventory/test_items_create.py`, `test_items_update.py`, `test_items_list.py`, `test_items_summary.py`, `test_items_history.py`, `test_inventory_public.py`, `test_semi_prepared_rules.py` | alterar | Casos 01 a 46 (§10) e os ajustes de testes existentes (§10.0) |
-| `backend/tests/modules/inventory/test_item_group_required_migration.py` | criar | Casos 52 a 54 |
-| `backend/src/modules/inventory/README.md` | alterar | Linha de `services/` cita o grupo no cadastro |
+| `alembic/versions/<rev>_inventory_require_item_group.py` | criar | Preenchimento, `NOT NULL`, `category_id` nulo e `downgrade` (§6.1). `down_revision` = revisão da Inventory 46 |
+| `src/modules/inventory/constants.py` | alterar | `GROUP_FILTER_MAX = 100` |
+| `.../database/model.py` | alterar | `InventoryItem.group_id` obrigatório, `category_id` opcional, `relationship` `group` e `category` opcional (§6.2) |
+| `.../database/repository.py` | alterar | Junções da §6.4; filtro e resumo por grupo; `get_group_category_for_share` |
+| `.../schemas/items.py` | alterar | Entradas e saídas (§5) |
+| `.../services/items.py` | alterar | `check_item_group_and_category`, cadastro, edição, travas do produzido, lista, resumo, `category_label` (§6.3, §6.5) |
+| `.../services/groups.py` | alterar | `production_group` e `ensure_system_link` (§6.6) |
+| `.../services/semi_prepared.py` | alterar | Grupo Produção e vínculo de "Semi-preparados" (§6.6) |
+| `.../services/stock_items.py` | alterar | `category` com o nome do grupo quando falta a categoria (decisão 8) |
+| `.../services/{movements,lots,labels,label_uses}.py` | alterar | `category_name` das saídas pelo rótulo da §6.4 |
+| `.../services/imports.py` | alterar | Coluna "Grupo" e regras da §6.7 |
+| `.../errors.py` | alterar | `group_not_found_for_item`, `category_not_in_group` (§4.7) |
+| `src/modules/sales/services/options.py` | alterar | **Outro módulo** (D9, aprovada): `category` com o nome do grupo quando o insumo não tem categoria |
+| `scripts/seed_count_and_label.py`, `scripts/seed_verification.py` | alterar | Corpos de `POST /inventory/items` ganham `group_id` (um grupo "Geral" criado antes pela rota de grupos, com as categorias vinculadas) |
+| `tests/modules/inventory/conftest.py` | alterar | `group_a` e `group_b` (vinculados a `category_a` e à categoria de B); `make_item` com `group`; `item_payload` com `group_id`; helpers `insert_group` e `insert_link` para as outras pastas |
+| `tests/modules/{production,sales,stock_count}/conftest.py`, `tests/modules/inventory/test_count_ledger_concurrency.py`, `tests/modules/recipes/test_recipes_concurrency.py` | alterar | Todo `InventoryItem(...)` direto ganha `group_id` (pelos helpers do `conftest` do `inventory`) |
+| `tests/test_inventory_imports.py` | alterar | O `_Session` falso devolve grupos e vínculos; os 15 testes passam a ter a coluna "Grupo"; o teste de `category_action` vira o caso 47 |
+| `tests/modules/inventory/test_items_create.py`, `test_items_update.py`, `test_items_list.py`, `test_items_summary.py`, `test_items_history.py`, `test_inventory_public.py`, `test_semi_prepared_rules.py` | alterar | Casos 01 a 46 (§10) e os ajustes de testes existentes (§10.0) |
+| `tests/modules/inventory/test_item_group_required_migration.py` | criar | Casos 52 a 54 |
+| `src/modules/inventory/README.md` | alterar | Linha de `services/` cita o grupo no cadastro |
 
-Conferido no código (skill `spec` §4):
-- **Junções com a categoria do insumo** (`repository.py`): `list_active_item_ids` (:419), `list_countable_item_ids` (:445), `get_ledger_rows` (:466), `list_ledger` (:520), `list_items` (:1020), `get_lot_rows` (:1242), `list_lots` (:1326), `lot_input_lines` (:1610); `get_item` e `get_items_by_ids(with_category=True)` carregam `InventoryItem.category`. Com `JOIN` interno, o insumo sem categoria **sumiria** dessas leituras: todas viram junção externa (§6.4).
-- **Quem lê `.category` do insumo:** `services/items.py` (:325, :365, :414, :440, :452), `stock_items.py:62` (contrato), `lots.py:414`, `label_uses.py:507`, `movements.py:244`, `labels.py:244`; fora do módulo, só `sales/services/options.py:35` (`ItemListOut.category.name`, via `public.list_items`). `stock_count` e `sales` (`review.py`, `confirming.py`) leem o texto `StockItemInfo.category`, que continua `str` (decisão 8). `production` guarda `category_name` da **ficha**, não do insumo.
-- `alembic/env.py` e `docker-compose.yml` não mudam.
+Conferido no código (skill `spec` §4): **junções com a categoria do insumo** (`repository.py`): `list_active_item_ids` (:419), `list_countable_item_ids` (:445), `get_ledger_rows` (:466), `list_ledger` (:520), `list_items` (:1020), `get_lot_rows` (:1242), `list_lots` (:1326), `lot_input_lines` (:1610); `get_item` e `get_items_by_ids(with_category=True)` carregam `InventoryItem.category`. Com `JOIN` interno, o insumo sem categoria **sumiria** dessas leituras: todas viram junção externa (§6.4). **Quem lê `.category`:** `services/items.py` (:325, :365, :414, :440, :452), `stock_items.py:62` (contrato), `lots.py:414`, `label_uses.py:507`, `movements.py:244`, `labels.py:244`; fora do módulo, só `sales/services/options.py:35` (`ItemListOut.category.name`, via `public.list_items`). `stock_count` e `sales` (`review.py`, `confirming.py`) leem o texto `StockItemInfo.category`, que continua `str` (decisão 8). `production` guarda `category_name` da **ficha**, não do insumo. `alembic/env.py` e `docker-compose.yml` não mudam.
 
 ---
 
@@ -84,11 +73,7 @@ Prefixo `/api/v1/inventory`. Papéis como hoje: escrita de insumo por admin e es
 
 ### 4.1. `POST /items`
 
-Ganha `group_id` (**obrigatório**); `category_id` passa a ser **opcional** (ausente ou `null`).
-
-```json
-{ "name": "Alface crespa", "group_id": "5d1e…", "category_id": "9b3a…", "unit": "un", "...": "..." }
-```
+Ganha `group_id` (**obrigatório**); `category_id` passa a **opcional** (ausente ou `null`). Ex.: `{ "name": "Alface crespa", "group_id": "5d1e…", "category_id": "9b3a…", "unit": "un", … }`.
 
 | Situação (na ordem) | Resposta |
 |---------------------|----------|
@@ -108,30 +93,19 @@ Insumo produzido (decisão 10): mudar `group_id` ou `category_id` → `409 SEMI_
 
 ### 4.3. `GET /items`
 
-Ganha `group_id` repetível (`?group_id=a&group_id=b`): insumos de **qualquer** um dos grupos. Sem o parâmetro, todos. Até 100 valores (`GROUP_FILTER_MAX`); id de outra empresa ou inexistente não casa com nada (como `category_id` hoje). Combina com os demais filtros, inclusive `category_id`.
-
-Conferido em 2026-12-12 com o FastAPI 0.141.1 do projeto (teste descartável no scratchpad): `list[uuid.UUID]` num modelo de query com `extra="forbid"` aceita o parâmetro repetido, devolve `[]` sem ele e responde `422` para UUID inválido, para parâmetro desconhecido e acima do `max_length`.
+Ganha `group_id` repetível (`?group_id=a&group_id=b`): insumos de **qualquer** um dos grupos; sem o parâmetro, todos. Até 100 valores (`GROUP_FILTER_MAX`); id de outra empresa ou inexistente não casa com nada (como `category_id` hoje). Combina com os demais filtros, inclusive `category_id`. Conferido em 2026-12-12 com o FastAPI 0.141.1 do projeto (teste descartável no scratchpad): `list[uuid.UUID]` num modelo de query com `extra="forbid"` aceita o parâmetro repetido, devolve `[]` sem ele e responde `422` para UUID inválido, parâmetro desconhecido e acima do `max_length`.
 
 ### 4.4. `GET /items/summary`
 
-Ganha o mesmo `group_id` repetível. Todos os cards respeitam o recorte de grupo (decisão 13), junto com `kind`:
-
-- `total_stock_value`, `active_items`, `below_minimum`, `pending_limits`: como hoje, só nos insumos dos grupos escolhidos;
-- `active_categories`: categorias **ativas vinculadas** a algum grupo do recorte, sem repetir (sem o parâmetro, a qualquer grupo da empresa). Muda o número de hoje: uma categoria ativa sem grupo (Inventory 46 D3) deixa de contar (D6).
+Ganha o mesmo `group_id` repetível. Todos os cards respeitam o recorte de grupo (decisão 13), junto com `kind`: `total_stock_value`, `active_items`, `below_minimum` e `pending_limits`, como hoje, só nos insumos dos grupos escolhidos; `active_categories`: categorias **ativas vinculadas** a algum grupo do recorte, sem repetir (sem o parâmetro, a qualquer grupo da empresa). Muda o número de hoje: uma categoria ativa sem grupo (Inventory 46 D3) deixa de contar (D6).
 
 ### 4.5. Importação (`/items/import/*`)
 
-A planilha ganha a coluna **"Grupo"**, obrigatória; "Categoria" passa a ser opcional (decisão 12). Regras e textos na §6.7. A prévia deixa de devolver `category_action` e `can_manage_category` (a importação não cria grupo nem categoria); devolve `original_group` quando o nome na planilha difere do cadastrado, como `original_category`. Os campos eram opcionais no schema do frontend (`import-service.ts`), então a falta deles não quebra a leitura.
+A planilha ganha a coluna **"Grupo"**, obrigatória; "Categoria" passa a opcional (decisão 12). Regras e textos na §6.7. A prévia deixa de devolver `category_action` e `can_manage_category` (a importação não cria grupo nem categoria) e devolve `original_group` quando o nome na planilha difere do cadastrado, como `original_category`. Os campos eram opcionais no schema do frontend (`import-service.ts`), então a falta deles não quebra a leitura.
 
 ### 4.6. Saídas do insumo
 
-`ItemOut`, `ItemListOut` e `ItemCookOut`:
-- `category: CategoryRefOut | null` (era obrigatório);
-- `group: GroupRefOut` novo: `{ "id", "name", "is_system" }`.
-
-`category_name` das saídas de movimentação (`MovementItemOut`), de lote e de etiqueta (`LotItemOut`) continua `str`: sem categoria, o nome do grupo (como o contrato público, decisão 8; D5).
-
-O histórico (`GET /items/{id}/history`) passa a registrar `group_id` no snapshot e no diff do insumo (decisão 25), como já registra `category_id`.
+`ItemOut`, `ItemListOut` e `ItemCookOut`: `category: CategoryRefOut | null` (era obrigatório) e `group: GroupRefOut` novo (`{ id, name, is_system }`). `category_name` das saídas de movimentação (`MovementItemOut`), de lote e de etiqueta (`LotItemOut`) continua `str`: sem categoria, o nome do grupo (como o contrato público, decisão 8; D5). O histórico (`GET /items/{id}/history`) passa a registrar `group_id` no snapshot e no diff do insumo (decisão 25), como já registra `category_id`.
 
 ### 4.7. Códigos de erro
 
@@ -146,49 +120,16 @@ Reaproveitado: `SEMI_PREPARED_MANAGED_BY_RECIPE` (`errors.semi_prepared_managed_
 
 ## 5. Schemas — `inventory/schemas/items.py`
 
-```python
-class CreateItemRequest(UnitDependentRequest):
-    name: ItemName
-    sku: SkuText = None
-    group_id: uuid.UUID  # groups decision 5
-    category_id: uuid.UUID | None = None  # optional; must be linked to the group (decision 7)
-    ...
-
-
-class UpdateItemRequest(BaseModel):
-    ...
-    group_id: uuid.UUID | None = None
-    category_id: uuid.UUID | None = None  # null clears it (decision 5)
-
-    @model_validator(mode="after")
-    def partial_rules(self) -> Self:
-        ...
-        for field in ("name", "group_id", "correction_factor", "is_resale"):  # category_id left the list
-            ...
-
-
-class GroupRefOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    is_system: bool
-
-
-GroupFilter = Annotated[list[uuid.UUID], Field(max_length=GROUP_FILTER_MAX)]
-
-
-class ListItemsQuery(PaginationParams):
-    ...
-    group_id: GroupFilter = []  # any of the groups (decision 13); empty = every group
-
-
-class ItemsSummaryQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    kind: ItemKind | None = None
-    group_id: GroupFilter = []
-```
-
-`ItemOut`, `ItemListOut` e `ItemCookOut`: `category: CategoryRefOut | None` e `group: GroupRefOut`. `ImportItemRequest` herda `group_id` e `category_id` opcional.
+| Schema | Mudança |
+|--------|---------|
+| `CreateItemRequest(UnitDependentRequest)` | `group_id: UUID` (obrigatório, decisão 5); `category_id: UUID \| None = None` (opcional; vinculada ao grupo, decisão 7) |
+| `UpdateItemRequest` | `group_id: UUID \| None = None`; `category_id: UUID \| None = None` (`null` limpa, decisão 5). No `partial_rules`, a lista de campos que não aceitam `null` explícito (`name`, `group_id`, `correction_factor`, `is_resale`) perde `category_id` |
+| `GroupRefOut` | `id`, `name`, `is_system` |
+| `GroupFilter` | `list[UUID]` com `max_length=GROUP_FILTER_MAX` |
+| `ListItemsQuery(PaginationParams)` | `group_id: GroupFilter = []` (qualquer um dos grupos, decisão 13; vazio = todos) |
+| `ItemsSummaryQuery` | `extra="forbid"`; `kind: ItemKind \| None`, `group_id: GroupFilter = []` |
+| `ItemOut`, `ItemListOut`, `ItemCookOut` | `category: CategoryRefOut \| None` e `group: GroupRefOut` |
+| `ImportItemRequest` | Herda `group_id` e `category_id` opcional |
 
 ---
 
@@ -198,77 +139,38 @@ class ItemsSummaryQuery(BaseModel):
 
 Mensagem `inventory: require item group`. `upgrade`, nesta ordem:
 
-1. **Preencher** o `group_id` nulo (insumos cadastrados pela API entre a 46 e esta, Inventory 46 D13): os passos 1, 2, 3, 6 e 7 do SQL da Inventory 46 §6.2.2, com `AND i.group_id IS NULL` nos `UPDATE` e na seleção das categorias e dos produzidos; os `INSERT` com `ON CONFLICT DO NOTHING` (o grupo de sistema pelo índice parcial: `ON CONFLICT (company_id) WHERE is_system DO NOTHING`; o vínculo por `uq_inventory_group_categories_group_category`). Sem mexer em categoria de produzido (isso é da 46 e da Tech-spec 20).
+1. **Preencher** o `group_id` nulo (insumos cadastrados pela API entre a 46 e esta, Inventory 46 D13): os passos 1, 2, 3, 6 e 7 do §6.2.2 da Inventory 46, com `AND i.group_id IS NULL` nos `UPDATE` e na seleção das categorias e dos produzidos; os `INSERT` com `ON CONFLICT DO NOTHING` (o grupo de sistema pelo índice parcial: `ON CONFLICT (company_id) WHERE is_system DO NOTHING`; o vínculo por `uq_inventory_group_categories_group_category`). Sem mexer em categoria de produzido (isso é da 46 e da Tech-spec 20).
 2. Guarda: `RAISE EXCEPTION 'inventory items left without a group'` se sobrar algum.
-3. `alter_column('inventory_items', 'group_id', nullable=False)`.
-4. `alter_column('inventory_items', 'category_id', nullable=True)`. A FK `fk_inventory_items_category_id_inventory_categories` (`RESTRICT`) fica.
+3. `group_id` `nullable=False`.
+4. `category_id` `nullable=True` (a FK `fk_inventory_items_category_id_inventory_categories`, `RESTRICT`, fica).
 
-`downgrade` (ADR-003 §5), nesta ordem:
-1. Para cada insumo sem categoria, a categoria com o nome normalizado do **grupo** dele (criada se faltar, `created_by` do grupo); o grupo de sistema dá a categoria "Semi-preparados" (`semi-preparados`), a da Inventory 12. Vínculo criado se faltar.
-2. Guarda: nenhum insumo sem categoria.
-3. `category_id NOT NULL`; `group_id` nulo.
+`downgrade` (ADR-003 §5), nesta ordem: (1) para cada insumo sem categoria, a categoria com o nome normalizado do **grupo** dele (criada se faltar, `created_by` do grupo; o grupo de sistema dá a categoria "Semi-preparados", `semi-preparados`, a da Inventory 12), com vínculo criado se faltar; (2) guarda: nenhum insumo sem categoria; (3) `category_id NOT NULL` e `group_id` nulo.
 
 Sem auditoria na migração (como a 46, D4 de lá). Validação como a Inventory 46 §6.2.4 (cada passo num comando, `downgrade -1` com confirmação, diff do schema contra um banco na revisão da 46, "não verificado" se a permissão recusar). Teste em banco próprio `ristoapp_migration_groups47_test` (D11).
 
 ### 6.2. `database/model.py`
 
-```python
-    group_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("inventory_groups.id", ondelete="RESTRICT"), nullable=False, index=True
-    )
-    # Optional since Inventory 47; when set, linked to the group (checked by the service, decision 7)
-    category_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("inventory_categories.id", ondelete="RESTRICT"), nullable=True, index=True
-    )
-    ...
-    category: Mapped[InventoryCategory | None] = relationship(lazy="raise")
-    group: Mapped[InventoryGroup] = relationship(lazy="raise")
-```
-
-`get_item` carrega `selectinload(InventoryItem.group)` junto com a categoria e os fardos; `get_items_by_ids(with_category=True)` carrega os dois.
+`group_id` (FK `inventory_groups.id`, `RESTRICT`, não nulo, indexado); `category_id` (FK `inventory_categories.id`, `RESTRICT`, nulo, indexado; opcional desde a Inventory 47 e, quando preenchido, vinculado ao grupo, checado pelo service, decisão 7); `category: Mapped[InventoryCategory | None]` e `group: Mapped[InventoryGroup]` (`relationship`, `lazy="raise"`). `get_item` carrega `selectinload(InventoryItem.group)` junto com a categoria e os fardos; `get_items_by_ids(with_category=True)` carrega os dois.
 
 ### 6.3. Grupo e categoria do insumo — `services/items.py`
 
-```python
-async def check_item_group_and_category(
-    session: AsyncSession, ctx: SecurityContext, group_id: uuid.UUID, category_id: uuid.UUID | None
-) -> None:
-    """The group of the company; the category, when sent, active and linked to it. The link is
-    read FOR SHARE: an unlink waits for this commit (Inventory 46 §6.6)."""
-    group = await repository.get_group(session, company_id=ctx.company_id, group_id=group_id)
-    if group is None:
-        raise errors.group_not_found_for_item()
-    if category_id is None:
-        return
-    await check_item_category(session, ctx, category_id)  # 404 and CATEGORY_INACTIVE, as today
-    if not await repository.get_group_category_for_share(
-        session, company_id=ctx.company_id, group_id=group_id, category_id=category_id
-    ):
-        raise errors.category_not_in_group()
-```
+`check_item_group_and_category(session, ctx, group_id, category_id)`: o grupo da empresa (`get_group`, senão `errors.group_not_found_for_item()`); com `category_id`, `check_item_category` (`404` e `CATEGORY_INACTIVE`, como hoje) e `repository.get_group_category_for_share(...)` (o vínculo lido `FOR SHARE`: um desvincular espera este `commit`, Inventory 46 §6.6), senão `errors.category_not_in_group()`.
 
-- `stage_item` chama `check_item_group_and_category(payload.group_id, payload.category_id)` no lugar de `check_item_category`.
+- `stage_item` chama a checagem no lugar de `check_item_category`.
 - `update_item` calcula o par resultante (`group_id` e `category_id` de `proposed`) e chama a checagem quando um dos dois mudou. O `"category_id"` de `proposed` passa a respeitar `"category_id" in sent` (hoje é `payload.category_id or item.category_id`, que não deixaria limpar). `_UPDATE_FIELDS` e `item_snapshot` ganham `group_id`.
 - Produzido: depois do diff, `group_id` ou `category_id` em `changes` → `semi_prepared_managed_by_recipe(field)`, como o nome.
 - `item_integrity_error`: `ITEM_GROUP_FK_CONSTRAINT` → `group_not_found_for_item()` (grupo excluído na corrida).
-- Rótulo do texto da categoria (decisão 8), usado por `stock_items`, `movements`, `lots`, `labels` e `label_uses`:
-
-```python
-def category_label(category: InventoryCategory | None, group: InventoryGroup) -> str:
-    """The category name, or the group's when the item has none (groups decision 8)."""
-    return category.name if category is not None else group.name
-```
+- `category_label(category, group)`: o nome da categoria, ou o do grupo quando o insumo não tem (decisão 8); usado por `stock_items`, `movements`, `lots`, `labels` e `label_uses`.
 
 ### 6.4. Leituras com junção externa — `database/repository.py`
 
-Em toda leitura listada na §3, `JOIN inventory_categories` vira `OUTER JOIN` (`isouter=True`, com `InventoryCategory.company_id == company_id` na condição da junção, como `list_items` já faz) e entra `JOIN inventory_groups` (interno: o grupo é obrigatório).
+Em toda leitura listada na §3, `JOIN inventory_categories` vira `OUTER JOIN` (`isouter=True`, com `InventoryCategory.company_id == company_id` na condição, como `list_items` já faz) e entra `JOIN inventory_groups` (interno: o grupo é obrigatório).
 
-- `ItemRow` ganha `group: InventoryGroup`; `category` vira `InventoryCategory | None`.
-- `LedgerRow`, `LotRow` e o retorno de `lot_input_lines` trocam `category: InventoryCategory` por `category_name: str`, selecionado como `func.coalesce(InventoryCategory.name, InventoryGroup.name)`.
-- `list_active_item_ids` e `list_countable_item_ids` (contagem) ordenam por `func.coalesce(InventoryCategory.normalized_name, InventoryGroup.normalized_name)`, depois nome e `id`: o insumo sem categoria entra na lista na posição do nome do grupo, o mesmo texto que a contagem grava em `category_name` (D7). O filtro `category_ids` não pega insumo sem categoria.
-- `list_items` filtra `InventoryItem.group_id.in_(query.group_id)` quando a lista não é vazia.
-- `list_item_states(..., group_ids)` filtra da mesma forma; `count_active_categories(..., group_ids)` passa a contar `DISTINCT` categorias ativas com vínculo em `inventory_group_categories`, nos grupos do recorte ou em qualquer grupo da empresa.
-- `get_group_category_for_share(session, *, company_id, group_id, category_id) -> bool`: `SELECT ... FOR SHARE` do vínculo.
+- `ItemRow` ganha `group`; `category` vira `InventoryCategory | None`.
+- `LedgerRow`, `LotRow` e o retorno de `lot_input_lines` trocam `category` por `category_name: str`, selecionado como `func.coalesce(InventoryCategory.name, InventoryGroup.name)`.
+- `list_active_item_ids` e `list_countable_item_ids` (contagem) ordenam por `func.coalesce(InventoryCategory.normalized_name, InventoryGroup.normalized_name)`, depois nome e `id`: o insumo sem categoria entra na posição do nome do grupo, o mesmo texto que a contagem grava em `category_name` (D7). O filtro `category_ids` não pega insumo sem categoria.
+- `list_items` filtra `InventoryItem.group_id.in_(query.group_id)` com a lista não vazia; `list_item_states(..., group_ids)` filtra igual; `count_active_categories(..., group_ids)` conta `DISTINCT` categorias ativas com vínculo em `inventory_group_categories`, nos grupos do recorte ou em qualquer grupo da empresa.
+- `get_group_category_for_share(..., group_id, category_id) -> bool`: `SELECT ... FOR SHARE` do vínculo.
 
 ### 6.5. Lista e resumo — `services/items.py`
 
@@ -276,21 +178,17 @@ Em toda leitura listada na §3, `JOIN inventory_categories` vira `OUTER JOIN` (`
 
 ### 6.6. Insumo produzido — `services/groups.py` e `services/semi_prepared.py`
 
-```python
-async def production_group(session: AsyncSession, ctx: SecurityContext) -> InventoryGroup:
-    """The system group "Produção", created on demand once per company (decision 10): past the
-    limit of 10, and safe under concurrency through the partial unique index."""
-```
+`production_group(session, ctx) -> InventoryGroup`: o grupo de sistema "Produção", criado sob demanda uma vez por empresa (decisão 10), além do limite de 10 e seguro sob concorrência pelo índice parcial. Acha o grupo `is_system` da empresa; sem ele, `INSERT ... ON CONFLICT (company_id) WHERE is_system DO NOTHING RETURNING` com `name = PRODUCTION_GROUP_NAME`; inserido → auditoria `create` do grupo pelo autor da ficha; não inserido → lê o da transação concorrente.
 
-- Acha o grupo `is_system` da empresa. Sem ele: `INSERT ... ON CONFLICT (company_id) WHERE is_system DO NOTHING RETURNING` com `name = PRODUCTION_GROUP_NAME`; inserido → auditoria `create` do grupo pelo autor da ficha; não inserido → lê o da transação concorrente.
-- `ensure_system_link(session, ctx, group, category)`: vínculo com `ON CONFLICT DO NOTHING`; inserido → auditoria `update` do grupo (`{"category": {"from": null, "to": "<nome>"}}`). Ignora o limite de 15 (D4).
-- `create_semi_prepared`: `group = await production_group(...)`; `category = await _semi_prepared_category(...)` (como hoje); `ensure_system_link(group, category)`; o insumo nasce com `group_id = group.id` e `category_id = category.id`. A Tech-spec 20 troca a categoria pela da sub-receita.
+`ensure_system_link(session, ctx, group, category)`: vínculo com `ON CONFLICT DO NOTHING`; inserido → auditoria `update` do grupo (`{"category": {"from": null, "to": "<nome>"}}`); ignora o limite de 15 (D4).
+
+`create_semi_prepared`: `group = production_group(...)`; `category = _semi_prepared_category(...)` (como hoje); `ensure_system_link(group, category)`; o insumo nasce com `group_id = group.id` e `category_id = category.id`. A Tech-spec 20 troca a categoria pela da sub-receita.
 
 ### 6.7. Importação — `services/imports.py`
 
 - `FIELDS = ("name", "sku", "group", "category", "unit", ...)`; `HEADERS["group"] = "Grupo"`; `REQUIRED = ("name", "group", "unit", "initial_stock")`.
 - Modelo: `Nome;SKU;Grupo;Categoria;Unidade;...` com o exemplo `Farinha de trigo;FAR-001;Mercearia;Secos;kg;1;20;5;35,00;1,00`.
-- A prévia carrega os grupos da empresa e os vínculos (duas consultas). Grupo pelo nome normalizado, com a mesma equivalência de singular e plural da categoria. Categoria vazia → sem categoria. Preenchida → entre as categorias **ativas vinculadas ao grupo da linha**, com a mesma equivalência.
+- A prévia carrega os grupos da empresa e os vínculos (duas consultas). Grupo pelo nome normalizado, com a mesma equivalência de singular e plural da categoria. Categoria vazia → sem categoria; preenchida → entre as categorias **ativas vinculadas ao grupo da linha**, com a mesma equivalência.
 - Textos de linha bloqueada (`status = "invalid"`; para estoquista, prefixo "Peça a um administrador. ", como hoje):
 
 | Caso | Texto |
@@ -318,7 +216,7 @@ async def production_group(session: AsyncSession, ctx: SecurityContext) -> Inven
 | D7 | A contagem ordena o insumo sem categoria pelo nome do grupo | É o texto que ela grava em `category_name` (decisão 8); a contagem não muda (decisão 23) |
 | D8 | `group_id` no filtro: até 100, sem `404` para id desconhecido | Mesmo comportamento do `category_id`; o teto só barra abuso |
 | D9 | `sales/services/options.py` passa a usar o nome do grupo quando o insumo não tem categoria | `ItemListOut.category` pode ficar nulo. Aprovado pelo usuário em 2026-12-12 (a decisão 8 dizia que nenhum consumidor muda) |
-| D10 | Saídas com `category` nulo e `group` novo já nesta spec; o frontend na 49 | Nenhuma tela atual cadastra insumo sem categoria, então o nulo só aparece pela API até a 49, que vem no mesmo PR |
+| D10 | Saídas com `category` nulo e `group` novo já nesta spec; o frontend na 49 | Nenhuma tela atual cadastra insumo sem categoria, então o nulo só aparece pela API até a 49, no mesmo PR |
 | D11 | Teste da migração em banco próprio | Mesmo motivo da Inventory 46 D12 |
 | D12 | A importação não oferece mais criar ou reativar categoria pela prévia | Decisão 12: a importação não cria grupo nem categoria; o lugar é a tela de grupos |
 
@@ -330,7 +228,6 @@ async def production_group(session: AsyncSession, ctx: SecurityContext) -> Inven
 - **Inventory 49:** zod de `ItemOut`, `ItemListOut`, `ItemCookOut` (inclusive `features/inventory/device/service.ts`) com `category` nulo e `group`; filtro `group_id` repetido; histórico renderiza `group_id`; importação com "Grupo" e sem os botões de categoria; a coluna "Categoria" mostra vazio (ou o que o design definir) quando o insumo não tem categoria.
 
 ---
-
 ## 9. Critérios de aceite
 
 - [x] Migração sobe num banco com insumos sem grupo e com insumos já migrados; `downgrade -1` (com confirmação) e `upgrade head` funcionam; `alembic check` limpo; schema igual ao da revisão da 46 depois do `downgrade`.

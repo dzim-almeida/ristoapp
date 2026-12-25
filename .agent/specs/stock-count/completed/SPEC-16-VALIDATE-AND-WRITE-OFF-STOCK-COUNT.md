@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 28, Inventory 29, Inventory 30, Production 20, Stock-Count 15, Stock-Count 25 |
 | Bloqueia     | Stock-Count 17, Stock-Count 18, Stock-Count 19 (frontend) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 109, 111 a 115, 119 a 121 e 128, e a Revisão 6 (3); [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 49 a 53 (mantidas pela 114); casos C2, C9, C10, C11, C14, C15, C16 e C22; revista pela Revisão 8 do acordo (D1 a D7, 2026-12-06) |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 109, 111 a 115, 119 a 121 e 128, e a Revisão 6 (3); acordo da baixa decisões 49 a 53 (mantidas pela 114); casos C2, C9, C10, C11, C14, C15, C16 e C22; revista pela Revisão 8 do acordo (D1 a D7, 2026-12-06) |
 
 > **Revisão 4 (2026-12-06) — conferência, validação e estorno da leitura ([Revisão 8 do acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06), D1 a D7):** revisão formal, só de documento; o código desta spec não muda aqui. O backend que muda é da [Stock-Count 31](./SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) e as telas, da [Stock-Count 32](./SPEC-32-FRONT-CLOSING-CYCLES-STOCK-COUNT.md). O que deixa de valer no texto abaixo:
 > 1. **Textos (D1, D2).** "Etiqueta não lida" (e "sem leitura", quando fala da etiqueta) vira **"etiqueta não encontrada"** nas telas e nos docs; "sobra" vira **"diferença"** na resolução das pendências. Os nomes internos ficam: `LabelOutcome.MISSING`, `labels_missing`, `missing_portions`, `surplus_above_tolerance`, `accepted_surpluses`. "Saída sem leitura" continua como nome de uma das classificações (item 3).
@@ -42,19 +42,13 @@
 
 ## 1. Objetivo
 
-A validação passa a **baixar**: grava no livro-razão, tudo ou nada, a diferença de cada insumo contado (bruto contra a referência da 109; semi por "Sem lote", potes e etiquetas). Antes de gravar, o admin resolve as **pendências** obrigatórias e lê os **avisos**, numa rota própria. A contagem passa a ter o **corte** (primeiro envio, 119) e diz se foi **completa** (115).
+A validação passa a **baixar**: grava no livro-razão, tudo ou nada, a diferença de cada insumo contado (bruto contra a referência da 109; semi por "Sem lote", potes e etiquetas). Antes de gravar, o admin resolve as **pendências** obrigatórias e lê os **avisos**, numa rota própria. A contagem ganha o **corte** (primeiro envio, 119) e diz se foi **completa** (115).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Corte da contagem (`cut_at`), gravado no primeiro envio.
-- `GET /stock-count/executions/{id}/pendings` e o corpo novo de `POST .../validate`.
-- Referência do bruto (109), etiquetas que faltaram (111), usadas achadas (112), potes (120), "Sem lote" (100) e o que fica gravado de cada um.
-- Tolerância e aceite da sobra (49, 50), atestado de compras (51), transação única (52), causas sem "Entrada não lançada" e "Erro de contagem" (53).
-- Completa ou parcial (115, R18), `last_counted_at` (pela Inventory 28) e os totais "sem leitura" e "sem diferença" do resumo (R14).
+**Dentro:** corte (`cut_at`) no primeiro envio; `GET /stock-count/executions/{id}/pendings` e o corpo novo de `POST .../validate`; referência do bruto (109), etiquetas que faltaram (111), usadas achadas (112), potes (120), "Sem lote" (100) e o que fica gravado de cada um; tolerância e aceite da sobra (49, 50), atestado de compras (51), transação única (52), causas sem "Entrada não lançada" e "Erro de contagem" (53); completa ou parcial (115, R18), `last_counted_at` (Inventory 28) e totais "sem leitura" e "sem diferença" do resumo (R14).
 
-**Fora do escopo**
-- Estorno da contagem: Stock-Count 17. Relatório, consumo real × estimado por insumo e CMV: Stock-Count 18 e 23. Telas: Stock-Count 19 e 20. Idade da última contagem completa na Visão Geral (R19): Stock-Count 18.
+**Fora:** estorno da contagem (17); relatório, consumo real × estimado por insumo e CMV (18 e 23); telas (19 e 20); idade da última contagem completa na Visão Geral (R19, 18).
 
 ## 3. Arquivos afetados
 
@@ -72,31 +66,23 @@ A validação passa a **baixar**: grava no livro-razão, tudo ou nada, a diferen
 | `backend/src/modules/stock_count/routers/executions.py`, `errors.py`, `README.md` | alterar | §4 |
 | `backend/tests/modules/stock_count/` | criar e alterar | `test_write_off_api.py`, `test_pendings_api.py`; `test_validation_api.py` e `conftest.py` ajustados |
 
-Conferido no código (2026-12-02):
-- `submit` sobrescreve `submitted_at` a cada envio (a recontagem devolve a execução a `in_progress`): o corte precisa de coluna própria.
-- `post_stock_count` trava insumos, lotes e etiquetas e recusa estado de etiqueta errado; as gravações de etiqueta do `inventory` travam o insumo antes (`label_uses`): com os insumos travados, a situação lida pela validação não muda até o `commit`.
-- `get_lines_since` devolve tipo, data do fato e "já estornada" das linhas depois do marcador; `get_count_labels` traz `returned_by_name` (128); `resolve_label` lê uma etiqueta em qualquer situação.
-- Depois da Inventory 29 e 31, o bruto só se move por compra (e o estorno dela), saldo inicial e contagem.
-- `production.public` já expõe `get_count_orders` e `get_item_estimates` (Production 20).
-- Rodada sem marco só existe em contagem aberta antes da série (Stock-Count 15 §6.5).
+Estado de partida: `submit` sobrescreve `submitted_at` a cada envio (a recontagem devolve a `in_progress`): o corte precisa de coluna própria. `post_stock_count` trava insumos, lotes e etiquetas e recusa estado de etiqueta errado; as gravações de etiqueta do `inventory` travam o insumo antes (`label_uses`): com os insumos travados, a situação lida pela validação não muda até o `commit`. `get_lines_since` devolve tipo, data do fato e "já estornada" das linhas depois do marcador; `get_count_labels` traz `returned_by_name` (128); `resolve_label` lê uma etiqueta em qualquer situação. Depois da Inventory 29 e 31, o bruto só se move por compra (e o estorno dela), saldo inicial e contagem. `production.public` expõe `get_count_orders` e `get_item_estimates` (Production 20). Rodada sem marco só existe em contagem aberta antes da série (15 §6.5).
 
 ## 4. Contrato da API
 
 | Rota | Mudança |
 |------|---------|
 | `GET /stock-count/executions/{id}/pendings` (nova, admin) | `200 PendingsOut`. Só em `awaiting_validation`; senão `409 EXECUTION_STATUS_INVALID` |
-| `POST /stock-count/executions/{id}/preview-pendings` (Revisão 12, admin) | `200 PendingsPreviewOut`: as pendências com os `discards` do corpo, sem gravar. Mesmo estado exigido do `GET`; id que não é etiqueta não encontrada: `422 PENDING_ITEM_INVALID` |
+| `POST /stock-count/executions/{id}/preview-pendings` (R12, admin) | `200 PendingsPreviewOut`: as pendências com os `discards` do corpo, sem gravar. Mesmo estado do `GET`; id que não é etiqueta não encontrada: `422 PENDING_ITEM_INVALID` |
 | `POST /stock-count/executions/{id}/validate` (admin) | Corpo novo (§5). Erros novos: `422 PURCHASES_NOT_ATTESTED`, `409 VALIDATION_PENDINGS`, `409 SURPLUS_WITHOUT_COST`, `409 COUNT_BALANCE_NEGATIVE`, `422 PENDING_ITEM_INVALID`. Sai `MOVED_ITEMS_NOT_ACKNOWLEDGED` |
 | `GET /stock-count/executions`, `GET .../executions/{id}` | `ExecutionListOut` ganha `cut_at`, `completeness` (`complete`, `partial` ou `null` antes de validar) e `missing_items` (`int \| null`) |
 | `GET .../result` | Cada item ganha `written_quantity` (display, assinada; `null` antes de validar); o do admin, também `written_value` (R$) e `surplus_status` |
 | `GET .../result/summary` | Ganha `labels_missing` e `items_without_difference` (R14) |
 
-Textos:
-
 | Código | Status | Texto |
 |--------|--------|-------|
 | `PURCHASES_NOT_ATTESTED` | `422` | "Confirme que todas as compras da janela estão lançadas." |
-| `VALIDATION_PENDINGS` | `409` | "Há pendências a resolver antes de validar." (`details`: as que faltam, `field` = tipo e `message` = item ou etiqueta; Revisão 1) |
+| `VALIDATION_PENDINGS` | `409` | "Há pendências a resolver antes de validar." (`details`: as que faltam, `field` = tipo e `message` = item ou etiqueta; R1) |
 | `SURPLUS_WITHOUT_COST` | `409` | "Há sobra em insumo sem custo médio. Lance a Entrada antes de validar." (`details.items`: nomes) |
 | `COUNT_BALANCE_NEGATIVE` | `409` | "A baixa deixaria o estoque negativo. Peça a recontagem dos insumos." (`details.items`: nomes) |
 | `PENDING_ITEM_INVALID` | `422` | "Resolução informada para um item ou etiqueta que não faz parte desta contagem." (`field`) |
@@ -105,55 +91,19 @@ Nenhuma mensagem nem pendência diz saldo; a rota é só do admin.
 
 ## 5. Schemas
 
-```python
-class CauseInput(StrEnum):  # what the admin can still pick (decision 53)
-    BREAKAGE, WASTE, UNLOGGED_CONSUMPTION, UNIDENTIFIED
-
-class SurplusAcceptanceIn(BaseModel):
-    item_id: uuid.UUID   # the count item
-    reason: Reason       # 10..500
-
-class FoundLabelIn(BaseModel):
-    portion_id: uuid.UUID
-    action: Literal["return", "justify"]
-    reason: Reason | None = None  # required to justify
-
-class ValidateRequest(BaseModel):
-    purchases_attested: bool = False
-    causes: list[CauseIn] = []                      # CauseIn.cause: CauseInput
-    accepted_surpluses: list[SurplusAcceptanceIn] = []
-    found_labels: list[FoundLabelIn] = []
-
-class PendingOut(BaseModel):
-    kind: Literal["recount", "surplus_above_tolerance", "used_label_found"]
-    item: RefOut                 # the count item
-    label: PendingLabelOut | None  # {portion_id, lot_code, label, label_code}
-    quantity: Decimal | None     # display unit: the surplus or the label
-    tolerance: Decimal | None    # display unit
-    reason: Literal["other_count", "reversal", "unexplained_line", "unlotted_changed", "no_marker"] | None
-
-class WarningOut(BaseModel):
-    kind: Literal["order_open_at_cut", "order_completed_while_measuring", "recounted_after_cut",
-                  "consumption_below_estimate", "purchase_after_marker"]
-    item: RefOut | None
-    order: OrderRefOut | None     # {id, code, recipe_name}
-    real: Decimal | None          # display unit
-    estimated: Decimal | None
-    received_at: datetime | None  # purchase_after_marker
-
-class PendingsOut(BaseModel):
-    cut_at: datetime
-    required: list[PendingOut]
-    warnings: list[WarningOut]
-    completeness: Literal["complete", "partial"]
-    missing_items: int
-```
+- `CauseInput` (`StrEnum`; o que o admin ainda pode escolher, decisão 53): `BREAKAGE`, `WASTE`, `UNLOGGED_CONSUMPTION`, `UNIDENTIFIED`.
+- `SurplusAcceptanceIn`: `item_id` (item da contagem), `reason` (10..500).
+- `FoundLabelIn`: `portion_id`, `action` (`return`·`justify`), `reason` (obrigatório para `justify`).
+- `ValidateRequest`: `purchases_attested: bool = False`, `causes` (`CauseIn.cause: CauseInput`), `accepted_surpluses`, `found_labels` (ver R5, R7, R8 e R10 para os campos acrescentados depois).
+- `PendingOut`: `kind` (`recount`·`surplus_above_tolerance`·`used_label_found`), `item` (`RefOut`, item da contagem), `label` (`PendingLabelOut`: `portion_id`, `lot_code`, `label`, `label_code`; ou `None`), `quantity` (display: a sobra ou a etiqueta), `tolerance` (display), `reason` (`other_count`·`reversal`·`unexplained_line`·`unlotted_changed`·`no_marker`, ou `None`).
+- `WarningOut`: `kind` (`order_open_at_cut`·`order_completed_while_measuring`·`recounted_after_cut`·`consumption_below_estimate`·`purchase_after_marker`), `item` (`RefOut` ou `None`), `order` (`OrderRefOut`: `id`, `code`, `recipe_name`), `real`, `estimated` (display), `received_at` (`purchase_after_marker`).
+- `PendingsOut`: `cut_at`, `required: list[PendingOut]`, `warnings: list[WarningOut]`, `completeness` (`complete`·`partial`), `missing_items: int`.
 
 ## 6. Especificação técnica
 
 ### 6.1. Models e migração
 
-- `stock_count_executions`: `cut_at` (nula), `completeness` (`CHECK IN ('complete', 'partial')`, nula), `missing_items` (nula, `>= 0`). ~~`CHECK cut_consistent`~~ (saiu, Revisão 1). A migração preenche `cut_at = submitted_at`.
+- `stock_count_executions`: `cut_at` (nula), `completeness` (`CHECK IN ('complete', 'partial')`, nula), `missing_items` (nula, `>= 0`). O `CHECK cut_consistent` saiu (R1). A migração preenche `cut_at = submitted_at`.
 - `stock_count_items`: `tolerance` (base, nula), `surplus_status` (`within_tolerance` ou `accepted`, nula), `surplus_reason` (nula; preenchida junto de `accepted`), `written_quantity` (base, assinada) e `written_value` (R$, 2 casas), nulas juntas.
 - `stock_count_labels`: `outcome` (`missing`, `found_returned`, `found_justified` ou `pot`), `outcome_quantity` (base, assinada), `outcome_reason` (só `found_justified`), `returned_by_name` (128). `CHECK`s: `outcome` nulo com a quantidade nula; `found_justified` exige motivo e os demais não o têm.
 - `CauseCode` não muda: os códigos antigos ficam no histórico.
@@ -164,22 +114,15 @@ class PendingsOut(BaseModel):
 
 ### 6.3. Plano da baixa (`services/write_off.py`)
 
-```python
-async def plan(session, ctx, execution, *, lock: bool) -> WriteOffPlan:
-    """What validating writes now, and what stops it: read with the stock items locked when `lock`.
-    Never writes."""
-```
-
-Para cada item contado (não excluído), com a rodada viva:
+`plan(session, ctx, execution, *, lock: bool) -> WriteOffPlan`: o que validar grava agora e o que impede; lido com os insumos travados quando `lock`; nunca grava. Para cada item contado (não excluído), com a rodada viva:
 
 1. **Sem marco** (rodada de antes da série) → pendência `recount` (`no_marker`).
 2. **Linhas depois do marcador** (`get_lines_since` com `marker_entry`): `count_*` de outra contagem → `recount` (`other_count`); `reversal` → `recount` (`reversal`). No bruto, toda linha que não seja `purchase` também → `recount` (`unexplained_line`).
 3. **Bruto (109):** referência = `marker_balance` + Σ das `purchase` depois do marcador com `effective_at <= marked_at`. Quantidade = Σ parcelas − referência. A `purchase` com recebimento depois do marco vira aviso `purchase_after_marker` e fica para a próxima contagem (C10, C26).
 4. **Semi, "Sem lote" (100):** se o "Sem lote" de agora difere de `marker_unlotted` → `recount` (`unlotted_changed`); senão quantidade = Σ parcelas − `marker_unlotted`.
 5. **Semi, etiquetas** (lidas de novo, agora, com `resolve_label` e `get_count_labels`):
-   - **Faltou (111):** porcionada, `expected`, não lida e ainda `stored` ou `label_pending` → `missing_portions`; `outcome = missing`, `outcome_quantity = −quantidade`, `returned_by_name` da etiqueta (128). Lida ou devolvida depois do marco, `used` ou `replaced` agora: nada (C14).
-   - **Pote lido (120):** linha do lote = peso − `pot_reference`; `outcome = pot`.
-   - **Pote esperado e não lido:** sai o saldo do lote agora, se maior que zero; `outcome = pot`.
+   - **Faltou (111; revisto pelas R4, R7 e R10):** porcionada, `expected`, não lida e ainda `stored` ou `label_pending` → `missing_portions`; `outcome = missing`, `outcome_quantity = −quantidade`, `returned_by_name` da etiqueta (128). Lida ou devolvida depois do marco, `used` ou `replaced` agora: nada (C14).
+   - **Pote lido (120):** linha do lote = peso − `pot_reference`; `outcome = pot`. **Pote esperado e não lido:** sai o saldo do lote agora, se maior que zero; `outcome = pot`.
    - **Usada achada (112):** porcionada, lida com `was_used` e ainda `used` → pendência `used_label_found`. Resolvida com `return` → `found_portions`, `outcome = found_returned`; com `justify` → nada gravado, `outcome = found_justified` e o motivo. Se não está mais `used` (um cozinheiro devolveu), a pendência some (C22).
 6. **Diferença do item** = soma das partes acima, menos as achadas (que têm pendência própria).
 
@@ -187,8 +130,8 @@ Para cada item contado (não excluído), com a rodada viva:
 
 | Obrigatória | Quando | Como resolve |
 |-------------|--------|--------------|
-| `recount` | §6.3 itens 1, 2 e 4 | Recontar o item (Stock-Count 06) ou excluí-lo; não há aceite |
-| `surplus_above_tolerance` | Diferença do item > tolerância (§6.5) | Lançar a compra (com recebimento antes do marco), recontar, excluir, ou `accepted_surpluses` com motivo |
+| `recount` | §6.3 itens 1, 2 e 4 | Recontar o item (06) ou excluí-lo; não há aceite |
+| `surplus_above_tolerance` | Diferença do item > tolerância (§6.5) | Lançar a compra (com recebimento antes do marco; deixa de valer pela R4), recontar, excluir, ou `accepted_surpluses` com motivo (ver R4 e R5) |
 | `used_label_found` | §6.3 item 5 | `found_labels` |
 | Atestado | Sempre | `purchases_attested: true` |
 
@@ -196,7 +139,7 @@ Para cada item contado (não excluído), com a rodada viva:
 |-------|-------|
 | `order_open_at_cut`, `order_completed_while_measuring` | `get_count_orders(measuring_from = menor marco da contagem, cut_at)` |
 | `recounted_after_cut` | Rodada viva com marco depois do corte |
-| `consumption_below_estimate` | Bruto: consumo real (= −quantidade, quando falta) abaixo de 85% do estimado das OPs (`get_item_estimates`, janela (marco da última contagem validada, `marked_at`]; Revisão 1), estimado > 0 |
+| `consumption_below_estimate` | Bruto: consumo real (= −quantidade, quando falta) abaixo de 85% do estimado das OPs (`get_item_estimates`, janela (marco da última contagem validada, `marked_at`]; R1), estimado > 0 |
 | `purchase_after_marker` | §6.3 item 3 |
 
 ### 6.5. Tolerância (50)
@@ -213,7 +156,7 @@ Completa quando nenhum item foi excluído e todo insumo de `list_countable_item_
 
 `validate`:
 1. Trava a execução. `completed` → devolve a mesma (T15). Fora de `awaiting_validation` → erro. Sem contados ou com pendente: os erros atuais.
-2. Ids das resoluções: item de `accepted_surpluses` fora dos contados, etiqueta de `found_labels` fora das lidas da contagem → `PENDING_ITEM_INVALID`; causa de item fora → `CAUSE_ITEM_INVALID` (Revisão 1). `justify` sem motivo → `VALIDATION_ERROR`. Resolução de pendência que sumiu é ignorada.
+2. Ids das resoluções: item de `accepted_surpluses` fora dos contados, etiqueta de `found_labels` fora das lidas da contagem → `PENDING_ITEM_INVALID`; causa de item fora → `CAUSE_ITEM_INVALID` (R1). `justify` sem motivo → `VALIDATION_ERROR`. Resolução de pendência que sumiu é ignorada.
 3. `purchases_attested` falso → `PURCHASES_NOT_ATTESTED`.
 4. `lock_stock_items` de todos os insumos contados; o plano com a trava.
 5. Pendência sem resolução → `VALIDATION_PENDINGS` com a lista; nada gravado.
@@ -228,18 +171,17 @@ Completa quando nenhum item foi excluído e todo insumo de `list_countable_item_
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | No bruto, qualquer linha depois do marco que não seja compra exige recontagem | Depois da Inventory 29 e 31 só sobra a compra como movimento explicável; uma linha antiga desconhecida somaria a diferença duas vezes |
+| D1 | No bruto, qualquer linha depois do marco que não seja compra exige recontagem | Depois da Inventory 29 e 31 só sobra a compra como movimento explicável; linha antiga desconhecida somaria a diferença duas vezes |
 | D2 | Rodada sem marco exige recontagem | Não tem etiquetas nem "Sem lote" do marco; gravar contra a referência antiga seria adivinhar |
 | D3 | O pote de lote inteiro usado e achado não tem pendência de etiqueta: o peso dele é sobra e segue a tolerância | A sobra já pede decisão do admin; duas pendências para a mesma quantidade confundiriam |
-| D4 | Resolução de pendência que sumiu é ignorada; id fora da contagem é erro | A tela pode estar desatualizada (C22); um id estranho é erro do cliente |
-| D5 | `written_*` e `outcome*` ficam gravados na contagem | O estorno (Stock-Count 17) e o relatório (Stock-Count 18) precisam do que saiu, sem refazer a conta |
+| D4 | Resolução de pendência que sumiu é ignorada; id fora da contagem é erro | A tela pode estar desatualizada (C22); id estranho é erro do cliente |
+| D5 | `written_*` e `outcome*` ficam gravados na contagem | O estorno (17) e o relatório (18) precisam do que saiu, sem refazer a conta |
 | D6 | O aviso de consumo abaixo do estimado vale só para o bruto | O semi é explicado etiqueta por etiqueta; a compra não lançada é do bruto |
 | D7 | `measuring_from` dos avisos de OP é o menor marco da contagem | "Durante a medição" começa no primeiro salvamento |
 
 ## 8. Ajustes em outras specs
 
-- Stock-Count 06 (concluída): nota sobre o corpo novo, a saída do `MOVED_ITEMS_NOT_ACKNOWLEDGED` e as causas.
-- Stock-Count 04 (concluída): nota sobre `cut_at`.
+Stock-Count 06 (concluída): nota sobre o corpo novo, a saída do `MOVED_ITEMS_NOT_ACKNOWLEDGED` e as causas. Stock-Count 04 (concluída): nota sobre `cut_at`.
 
 ## 9. Critérios de aceite
 

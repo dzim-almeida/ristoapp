@@ -23,7 +23,7 @@ _Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na t
 | Cartão do CMV | Equação do ciclo e anéis do estoque e da composição do CMV, com os valores da API | 33, 34 |
 | Etiquetas e potes | Etiqueta não lida, descarte, saída sem leitura, pote irregular, nova etiqueta do lote | 31, 32 |
 | Telas | Visão Geral, grupos, rotinas, progresso, conferência, resultado, relatório, CMV, responsivo | 07 a 14, 19 a 21, 24, 26, 32 e UI 17 |
-| Verificação | Ponta a ponta V1 a V16 e C1 a C11, com as correções que ela pediu | Registros em [archive/](./archive/) |
+| Verificação | Ponta a ponta V1 a V16 e C1 a C11, com as correções que ela pediu | Registros de verificação removidos do repositório em 2026-12-21 (antes em `archive/`) |
 | Backend | Troca de unidade do insumo: grupos e itens não medidos passam para o novo; CMV, consumo e relatório somam o antigo e o novo como um só (`lineage.py`) | 44 |
 
 Mudanças em outros módulos que a série pede estão nas specs deles (`inventory`, `production`, `operational`, `sales`, `tech-spec` e `transactions`), com o índice em [specs/stock-count](../../specs/stock-count/README.md).

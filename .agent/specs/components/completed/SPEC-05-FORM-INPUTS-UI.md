@@ -8,81 +8,54 @@
 | Bloqueia     | Inventory 05, Inventory 06, Inventory 07 |
 | Referência   | [acordo do `inventory`](../../../docs/inventory/ACORDO.md) decisões 10, 18, 21, 23, 24, 26; Figma "Cadastro de Insumo (Light)" (`277-1352`) e "Visão Geral de Estoque (Light)" (`259-2`) ([`LINKS.md`](../../../docs/inventory/figma/LINKS.md)); regra `api-contract` (decimais como string, Inventory 02 §6.12) |
 
-> **Revisão 1 (2026-10-07) — zeros à direita (Inventory 05 §12, aprovada pelo usuário):** o `formatDecimal` remove os zeros à direita **além do `minPlaces`** também com opções, como já faz sem elas: `formatDecimal("45.8300", { minPlaces: 2, maxPlaces: 4 })` → "45,83"; `("0.0108", { minPlaces: 2, maxPlaces: 4 })` → "0,0108"; `("10.0000", { minPlaces: 2, maxPlaces: 4 })` → "10,00". O caso 27 ganha esses três exemplos.
+**Revisões:**
 
-> **Revisão 2 (2026-10-07) — `compareDecimal` (Inventory 07 §12, aprovada pelo usuário):** o `shared/utils/decimal.ts` ganha `export function compareDecimal(a: string, b: string): -1 | 0 | 1`, exato e sem `Number` (mesma validação de entrada das outras funções: ponto fixo, senão `Error`). Serve ao formulário de insumo para validar mínimo < máximo e os limites. Casos novos: `("10", "9.999")` → `1`; `("0.5", "0.50")` → `0`; `("-1", "0")` → `-1`; `("1,5", "1")` lança `Error`.
-
-> **Revisão 3 (2026-10-08) — implementação:** (1) **`BaseInput` ganha a prop `align: 'start' | 'end'`** (padrão `start`, nada muda nos usos atuais): o `class` do `BaseInput` vai para o wrapper, e o caso 16 pede `text-right` no próprio `<input>`. O `BaseDecimalInput` passa `align="end"` com `alignEnd`. (2) **Contraste (axe):** o sufixo do `BaseDecimalInput` desabilitado e o rótulo do `BaseStatCard` pressionado usam `text-text-body`, porque `text-text-muted` fica abaixo de 4,5:1 sobre o fundo desabilitado e sobre o `primary-soft` (mesma solução do `BaseOptionCard` selecionado, UI-04). (3) **Figma (MCP, `277:2752` e `277:2683`):** o frame do cadastro desenha campos brancos de 38 px com raio 8 px e sufixo `#9CA3AF` com 12 px de folga. A moldura segue o `BaseInput` (R1 desta spec, UI-01), e o sufixo segue o §6.2 (`text-text-muted`, `pr-3.5`), porque `#9CA3AF` sobre branco tem contraste de cerca de 2,5:1. (4) O `BaseDecimalInput` entrega o componente à biblioteca por *function ref* (`bindInput`), porque o `vue-tsc` acusava o `inputRef` como não lido com `ref="inputRef"`.
-
-> **Revisão 4 (2026-10-08) — espaçamento do `BaseSegmentedControl` (decisão do usuário, Inventory 07 Revisão 4):** as opções passam de `px-3` para `px-5` (20 px de cada lado). O único uso é a forma do custo inicial no cadastro de insumo. (A seleção em vermelho-claro, `primary-soft`, foi testada e revertida pelo usuário: a selecionada continua branca.)
-
-> **Revisão 5 (2026-10-08) — `BaseSegmentedControl` desabilitado (Inventory 07 Revisão 4):** prop `disabled` (padrão `false`), repassada ao `RadioGroupRoot`: todas as opções bloqueadas, a escolha mantida, `opacity-60` e `cursor-not-allowed`. Teste em `BaseSegmentedControl.test.ts`.
-
-> **Revisão 6 (2026-10-08) — `BaseStatCard` com altura uniforme e sufixo (decisão do usuário, Inventory 08 Revisão 3):** (1) as duas raízes ganham `h-full`: os cards de uma linha ficam com a mesma altura, qualquer que seja o conteúdo (vale para a Visão Geral, a Equipe e o detalhe do insumo). (2) Prop `suffix` (opcional): texto menor (`text-sm`, `text-text-muted`) ao lado do valor, separado por um espaço real, para o leitor de tela ler "R$ 10,75 / kg"; a unidade deixa de fazer o valor quebrar em duas linhas. Testes em `BaseStatCard.test.ts`.
-
-> **Revisão 7 (2026-10-08) — valor inicial do `BaseDecimalInput` (bug, Inventory 08 Revisão 5):** com o formulário preenchido durante a montagem (`form.reset` do item salvo), o campo abria vazio: o `setValue` da biblioteca não age antes de ela segurar o `<input>`, e o gancho `mounted` do `v-model` do `BaseInput` reescrevia o texto vazio do primeiro render. O valor de fora passa a ser aplicado em `flush: 'post'` também quando a biblioteca recebe o input, e o `<input>` é alinhado com o `formattedValue` depois de um `nextTick` (nunca com foco). Testes em `BaseDecimalInput.test.ts` e no caso novo de `ItemDetailView.test.ts`; aprendizado em `docs/components/learn/`.
-
-> **Revisão 8 (2026-10-08) — `BaseStatCard` só indicador (decisão do usuário, Inventory 05 Revisão 3):** o modo botão (`interactive`, `pressed`, evento `click`, §6.4) sai junto com o card "Abaixo do mínimo" clicável, seu único uso; os casos 23 a 25 e as três stories `Interactive*` saem. O card é sempre a lista de descrição (caso 22).
-
-> **Revisão 9 (2026-10-13) — Transactions 06:** `shared/utils/decimal.ts` ganha `addDecimal(a, b, places)` (soma exata por inteiros escalados; subtrair = somar o negativo).
-
-> **Revisão 10 (2026-10-14) — UI-07:** `BaseStatCard` com a tipografia do Figma de Movimentações (rótulo de 11 px em caixa alta, valor de 20 px, ícone suave de 32 px no topo, sem sombra), em todas as telas que o usam; `BaseSegmentedControl` corta texto longo com reticências e mostra o texto inteiro no `title`.
+- **Rev. 1 (2026-10-07, zeros à direita, Inventory 05 §12):** `formatDecimal` remove os zeros à direita **além do `minPlaces`** também com opções: `("45.8300", { minPlaces: 2, maxPlaces: 4 })` → "45,83"; `("0.0108", …)` → "0,0108"; `("10.0000", …)` → "10,00". O caso 27 ganha esses três exemplos.
+- **Rev. 2 (2026-10-07, `compareDecimal`, Inventory 07 §12):** `shared/utils/decimal.ts` ganha `compareDecimal(a: string, b: string): -1 | 0 | 1`, exato e sem `Number` (mesma validação de entrada; ponto fixo, senão `Error`), para validar mínimo < máximo e os limites. Casos novos: `("10", "9.999")` → `1`; `("0.5", "0.50")` → `0`; `("-1", "0")` → `-1`; `("1,5", "1")` lança `Error`.
+- **Rev. 3 (2026-10-08, implementação):**
+  - `BaseInput` ganha `align: 'start' | 'end'` (padrão `start`): o `class` do `BaseInput` vai para o wrapper, e o caso 16 pede `text-right` no próprio `<input>`; o `BaseDecimalInput` passa `align="end"` com `alignEnd`.
+  - Contraste (axe): o sufixo do `BaseDecimalInput` desabilitado e o rótulo do `BaseStatCard` pressionado usam `text-text-body` (`text-text-muted` fica abaixo de 4,5:1; mesma solução do `BaseOptionCard` selecionado).
+  - Figma (MCP, `277:2752` e `277:2683`): campos brancos de 38 px, raio 8 px, sufixo `#9CA3AF` com 12 px de folga. A moldura segue o `BaseInput` (R1) e o sufixo segue o §6.2 (`text-text-muted`, `pr-3.5`), porque `#9CA3AF` sobre branco dá ~2,5:1.
+  - O `BaseDecimalInput` entrega o input à biblioteca por *function ref* (`bindInput`), porque o `vue-tsc` acusava o `inputRef` como não lido.
+- **Rev. 4 (2026-10-08, Inventory 07 R4):** `BaseSegmentedControl` com opções `px-5` (era `px-3`); único uso: forma do custo inicial. (A seleção em `primary-soft` foi testada e revertida pelo usuário: a selecionada continua branca.)
+- **Rev. 5 (2026-10-08, Inventory 07 R4):** `BaseSegmentedControl` ganha `disabled` (padrão `false`), repassada ao `RadioGroupRoot`: todas as opções bloqueadas, a escolha mantida, `opacity-60` e `cursor-not-allowed`. Teste em `BaseSegmentedControl.test.ts`.
+- **Rev. 6 (2026-10-08, Inventory 08 R3):** `BaseStatCard` com altura uniforme (as duas raízes ganham `h-full`: cards de uma linha com a mesma altura; vale para Visão Geral, Equipe e detalhe do insumo) e prop `suffix` opcional (`text-sm text-text-muted` ao lado do valor, separado por espaço real, para o leitor ler "R$ 10,75 / kg"; a unidade não quebra o valor em duas linhas). Testes em `BaseStatCard.test.ts`.
+- **Rev. 7 (2026-10-08, bug, Inventory 08 R5):** com o formulário preenchido na montagem (`form.reset` do item salvo), o `BaseDecimalInput` abria vazio (o `setValue` da biblioteca não age antes de ela segurar o `<input>`, e o `mounted` do `v-model` do `BaseInput` reescrevia o texto vazio). O valor de fora passa a ser aplicado em `flush: 'post'` também quando a biblioteca recebe o input, e o `<input>` é alinhado com o `formattedValue` depois de um `nextTick` (nunca com foco). Testes em `BaseDecimalInput.test.ts` e `ItemDetailView.test.ts`; aprendizado em `docs/components/learn/`.
+- **Rev. 8 (2026-10-08, Inventory 05 R3):** o modo botão do `BaseStatCard` (`interactive`, `pressed`, evento `click`, §6.4) **sai** junto com o card "Abaixo do mínimo" clicável, seu único uso; os casos 23 a 25 e as três stories `Interactive*` saem. O card é sempre a lista de descrição (caso 22).
+- **Rev. 9 (2026-10-13, Transactions 06):** `decimal.ts` ganha `addDecimal(a, b, places)` (soma exata por inteiros escalados; subtrair = somar o negativo).
+- **Rev. 10 (2026-10-14, UI-07):** `BaseStatCard` com a tipografia do Figma de Movimentações (rótulo 11 px em caixa alta, valor 20 px, ícone suave de 32 px no topo, sem sombra), em todas as telas que o usam; `BaseSegmentedControl` corta texto longo com reticências e mostra o texto inteiro no `title`.
 
 ---
 
 ## 1. Objetivo
 
-Criar os primitivos que as telas do estoque precisam e que ainda não existem, de forma genérica:
-
-| Peça | Onde aparece |
-|------|--------------|
-| `BaseTextarea` | "Descrição (opcional)" no cadastro de insumo |
-| `BaseDecimalInput` | Custo inicial ("R$"), estoque inicial, mínimo e máximo ("KG"), fator do fardo ("contém 1,2 kg") |
-| `BaseSegmentedControl` | Alternador "Valor total" / "Preço por kg" do custo inicial (não desenhado, decisão 23) |
-| `BaseStatCard` clicável | Card "Abaixo do mínimo", que filtra a lista (decisão 21) |
-| `shared/utils/decimal.ts` | Formatação pt-BR de decimais e dinheiro a partir de string, e a conta exata da prévia "= 1.200 g no estoque" (decisão 24) |
+Criar primitivos genéricos que as telas do estoque precisam: `BaseTextarea` ("Descrição (opcional)"), `BaseDecimalInput` (custo inicial "R$", estoque inicial, mínimo e máximo "KG", fator do fardo), `BaseSegmentedControl` (alternador "Valor total" / "Preço por kg", decisão 23), `BaseStatCard` clicável (card "Abaixo do mínimo" que filtra a lista, decisão 21; **removido na Rev. 8**) e `shared/utils/decimal.ts` (formatação pt-BR de decimais e dinheiro a partir de string e a conta exata da prévia "= 1.200 g no estoque", decisão 24).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Os três componentes novos, a variante clicável do `BaseStatCard` e o `decimal.ts`.
-- Stories, testes unitários e axe, como nas UI-01 a UI-04.
+**Dentro:** os três componentes, a variante clicável do `BaseStatCard` e o `decimal.ts`; stories, testes e axe.
 
-**Fora do escopo**
-- Qualquer texto, unidade ou regra do estoque. Os componentes não sabem o que é "kg": quem usa passa o sufixo.
-- Limite máximo aplicado durante a digitação (§6.2, D3): a validação do formulário (zod) e a API cuidam disso.
-- Números negativos: nenhum campo do estoque aceita.
-- Tema escuro.
+**Fora:** texto, unidade ou regra do estoque (quem usa passa o sufixo); limite máximo durante a digitação (§6.2, D3; zod e API cuidam); números negativos (nenhum campo do estoque aceita); tema escuro.
 
 ---
 
 ## 3. Inventário do Figma
 
-| Elemento | Frame | Detalhe visível |
-|----------|-------|-----------------|
-| Área de texto | `277-1352` | Mesma borda, fundo e raio do `BaseInput`; cerca de 80 px de altura; placeholder "Detalhes adicionais, marca preferencial ou especificações técnicas..." |
-| Campo com sufixo | `277-1352` | "0,00" à esquerda e "R$" ou "KG" em caixa-alta, cinza, à direita, dentro do campo |
-| Fator do fardo | `277-1352` | Campo numérico curto ("1,2", alinhado à direita) ao lado de um select de unidade ("kg") |
-| Cards | `259-2` | Os cards não são clicáveis no Figma; a variante é decisão do acordo (21) |
-
-**Medidas finas** (alturas, cor do sufixo, alinhamento) são lidas pelo Figma MCP na implementação (skill `design` §1.1), como na UI-04. Esta spec fixa o comportamento e o contrato.
-
----
+- **Área de texto** (`277-1352`): borda, fundo e raio do `BaseInput`; ~80 px de altura; placeholder "Detalhes adicionais, marca preferencial ou especificações técnicas...".
+- **Campo com sufixo** (`277-1352`): "0,00" à esquerda e "R$"/"KG" em caixa-alta, cinza, à direita, dentro do campo. **Fator do fardo:** campo curto ("1,2", à direita) ao lado de um select de unidade ("kg").
+- **Cards** (`259-2`): não são clicáveis no Figma; a variante é decisão do acordo (21).
+- Medidas finas pelo Figma MCP na implementação (skill `design` §1.1); esta spec fixa comportamento e contrato.
 
 ## 4. Recomendações
 
-| # | Recomendação | Motivo |
-|---|--------------|--------|
-| R1 | `BaseDecimalInput` sobre o `vue-currency-input` (3.2.2, já no `package.json` e sem uso), montado **em volta do `BaseInput`** | Máscara pt-BR testada (milhar, vírgula, casas) e o visual, o `BaseField` e o slot de sufixo do `BaseInput` de graça. Nenhuma dependência nova |
-| R2 | O valor do `v-model` é **string decimal em ponto fixo** (`"1.500"`), nunca `number` | Regra `api-contract` (decimais como string); o formulário envia o que recebe |
-| R3 | `BaseSegmentedControl` sobre o `RadioGroup` da Reka | Escolha única sempre preenchida, setas e papéis ARIA corretos, como o `BaseOptionCardGroup` |
-| R4 | Formatação de decimais por manipulação de string, sem `Number` | Valores com até 19 dígitos (quantidades na base) passam da precisão do `float` |
-
----
+- **R1** `BaseDecimalInput` sobre o `vue-currency-input` (3.2.2, já no `package.json` e sem uso), montado **em volta do `BaseInput`** (máscara pt-BR testada; visual, `BaseField` e slot de sufixo de graça; nenhuma dependência nova).
+- **R2** O `v-model` é **string decimal em ponto fixo** (`"1.500"`), nunca `number` (regra `api-contract`).
+- **R3** `BaseSegmentedControl` sobre o `RadioGroup` da Reka (escolha única sempre preenchida, setas e papéis ARIA, como o `BaseOptionCardGroup`).
+- **R4** Formatação de decimais por manipulação de string, sem `Number` (valores de até 19 dígitos passam da precisão do `float`).
 
 ## 5. Dependências novas
 
-Nenhuma. `vue-currency-input` 3.2.2, `reka-ui` e `@lucide/vue` já estão instalados.
+Nenhuma (`vue-currency-input` 3.2.2, `reka-ui`, `@lucide/vue` já instalados).
 
 ---
 
@@ -90,74 +63,29 @@ Nenhuma. `vue-currency-input` 3.2.2, `reka-ui` e `@lucide/vue` já estão instal
 
 ### 6.1. `BaseTextarea`
 
-```ts
-defineOptions({ inheritAttrs: false })
+`inheritAttrs: false`. Props: `rows` (padrão `3`; o usuário ainda redimensiona na vertical); `counter` (padrão `false`; mostra "N/max", precisa do `maxlength` nativo); `invalid`, `disabled`, `readonly` (padrão `false`); `defineModel<string>()`.
 
-const props = withDefaults(defineProps<{
-  /** Visible lines; the user can still resize vertically. */
-  rows?: number
-  /** Shows "N/max" under the field; needs the native maxlength. */
-  counter?: boolean
-  invalid?: boolean
-  disabled?: boolean
-  readonly?: boolean
-}>(), { rows: 3, counter: false, invalid: false, disabled: false, readonly: false })
-
-const model = defineModel<string>()
-```
-
-- Mesmo padrão do `BaseInput`:
-  - atributos nativos (`maxlength`, `placeholder`, `name`) vão para o `<textarea>`;
-  - `class` e `style` ficam na raiz;
-  - lê o `FIELD_CONTEXT` (id, `aria-describedby`, inválido, obrigatório).
-- **Visual:** as mesmas classes de borda, fundo, raio, foco e erro do `BaseInput`, com `py-3`, `resize-y` e `min-h-20`.
-- **Contador:** com `counter` e `maxlength`, mostra `{{ length }}/{{ maxlength }}` em `text-xs text-text-muted`, alinhado à direita, abaixo do campo. Ele não é anunciado a cada tecla (sem `aria-live`). O leitor de tela já recebe o limite pelo `maxlength`.
-- **Raiz:** um único elemento, um `div` com o campo e o contador (`index.test.ts`).
+- Mesmo padrão do `BaseInput`: atributos nativos (`maxlength`, `placeholder`, `name`) vão para o `<textarea>`; `class` e `style` na raiz; lê o `FIELD_CONTEXT` (id, `aria-describedby`, inválido, obrigatório).
+- Visual: as classes de borda, fundo, raio, foco e erro do `BaseInput`, com `py-3`, `resize-y` e `min-h-20`.
+- Contador: com `counter` e `maxlength`, `{{ length }}/{{ maxlength }}` em `text-xs text-text-muted`, à direita, abaixo do campo; sem `aria-live` (o leitor recebe o limite pelo `maxlength`).
+- Raiz: um único `div` com o campo e o contador (`index.test.ts`).
 
 ### 6.2. `BaseDecimalInput`
 
-```ts
-const props = withDefaults(defineProps<{
-  /** Maximum decimal places the user can type. */
-  places?: number
-  /** Always shows every place ("129,00"), as money. Otherwise "1,5" stays "1,5". */
-  fixed?: boolean
-  /** Text at the right inside the field ("R$", "KG"). Decorative: the label says the unit. */
-  suffix?: string
-  /** Text aligned to the right (short fields, as the package factor). */
-  alignEnd?: boolean
-  invalid?: boolean
-  disabled?: boolean
-  readonly?: boolean
-}>(), { places: 2, fixed: false, alignEnd: false, invalid: false, disabled: false, readonly: false })
+Props: `places` (padrão `2`, casas máximas digitáveis); `fixed` (padrão `false`; mostra todas as casas, "129,00", como dinheiro; senão "1,5" fica "1,5"); `suffix` (texto à direita dentro do campo, "R$"/"KG"; decorativo); `alignEnd` (padrão `false`; texto à direita); `invalid`, `disabled`, `readonly` (padrão `false`). `defineModel<string | null>({ default: null })`: texto decimal em ponto fixo ("1.500", "129.00") ou `null` se vazio.
 
-/** Fixed-point decimal text ("1.500", "129.00"), or null when empty. */
-const model = defineModel<string | null>({ default: null })
-```
-
-**Montagem.** O componente renderiza um `BaseInput` com `ref` e entrega esse `ref` ao `useCurrencyInput(options, false)`. Opções:
-
-```ts
-{
-  currency: 'BRL',                        // required by the library; never shown
-  currencyDisplay: CurrencyDisplay.hidden,
-  locale: 'pt-BR',
-  precision: props.fixed ? props.places : { min: 0, max: props.places },
-  valueRange: { min: 0 },
-  hideGroupingSeparatorOnFocus: false,
-}
-```
+**Montagem:** renderiza um `BaseInput` com `ref` e entrega o `ref` ao `useCurrencyInput(options, false)` (por *function ref* `bindInput`, Rev. 3). Opções: `currency: 'BRL'` (exigida, nunca exibida), `currencyDisplay: CurrencyDisplay.hidden`, `locale: 'pt-BR'`, `precision: props.fixed ? props.places : { min: 0, max: props.places }`, `valueRange: { min: 0 }`, `hideGroupingSeparatorOnFocus: false`.
 
 | Regra | Detalhe |
 |-------|---------|
-| Saída | `watch(numberValue)`: `null` → `model = null`; número → `model = n.toFixed(places)`. Assim `1.5` vira `"1.500"` com `places = 3` e `129.5` vira `"129.50"` com `places = 2` |
-| Entrada de fora | `watch(model)`: se `model` difere do que o campo representa, `setValue(model === null ? null : Number(model))`. O `Number` aqui só posiciona o valor no campo (até 15 dígitos significativos, folgado para os limites da Inventory 02 §4.2), sem conta |
-| `v-model` do `BaseInput` | Recebe `formattedValue ?? ''` e ignora os eventos dele. Sem isso, o `v-model` nativo do `BaseInput` apagaria o texto quando o componente re-renderiza sem foco (por exemplo, ao ganhar o estado de erro). Ver caso 12 |
-| Atributos | `inputmode="decimal"`, `autocomplete="off"`, `type="text"`; os demais atributos chegam ao `<input>` pelo `BaseInput` |
-| Sufixo | No slot `trailing` do `BaseInput` (`trailingSpace: 'icon'`), um `<span aria-hidden="true">` em `text-xs font-semibold uppercase text-text-muted` com `pr-3.5`. É decorativo: o rótulo do campo já diz a unidade ("ESTOQUE MÍNIMO (KG)") |
-| `alignEnd` | `text-right` no `<input>` |
+| Saída | `watch(numberValue)`: `null` → `model = null`; número → `model = n.toFixed(places)` (`1.5` → `"1.500"` com `places = 3`; `129.5` → `"129.50"` com `places = 2`) |
+| Entrada de fora | `watch(model)`: se difere do que o campo representa, `setValue(model === null ? null : Number(model))` (o `Number` só posiciona o valor, até 15 dígitos significativos, folgado para os limites da Inventory 02 §4.2). Em `flush: 'post'` (Rev. 7) |
+| `v-model` do `BaseInput` | Recebe `formattedValue ?? ''` e ignora os eventos dele (senão o `v-model` nativo apagaria o texto num re-render sem foco, ex.: ao ganhar o estado de erro; caso 12) |
+| Atributos | `inputmode="decimal"`, `autocomplete="off"`, `type="text"`; os demais chegam ao `<input>` pelo `BaseInput` |
+| Sufixo | Slot `trailing` do `BaseInput` (`trailingSpace: 'icon'`): `<span aria-hidden="true">` em `text-xs font-semibold uppercase text-text-muted` com `pr-3.5`. Decorativo: o rótulo diz a unidade ("ESTOQUE MÍNIMO (KG)") |
+| `alignEnd` | `text-right` no `<input>` (via `align="end"` do `BaseInput`, Rev. 3) |
 
-**Comportamento conferido** com teste descartável (vue-currency-input 3.2.2, jsdom, 2026-10-07):
+**Comportamento conferido** (vue-currency-input 3.2.2, jsdom, 2026-10-07):
 
 | Digitado | `places` | Valor | No campo |
 |----------|----------|-------|----------|
@@ -168,76 +96,36 @@ const model = defineModel<string | null>({ default: null })
 | "129,5" | 2, `fixed` | `129.5` | "129,50" |
 | `setValue(45.5)` | 3 | `45.5` | "45,5" |
 
-Mais três achados do mesmo teste:
-- A biblioteca encontra o `<input>` dentro do `BaseInput` quando recebe o componente pelo `ref`.
-- O `valueRange.max` **não** é aplicado durante a digitação ("9999999" passa). O limite máximo fica com o zod e a API (D3).
-- Num teste, digitar logo depois de montar, sem foco nem `flushPromises`, devolve `null`. Os testes focam o campo antes de digitar.
+Achados: a biblioteca encontra o `<input>` dentro do `BaseInput` quando recebe o componente pelo `ref`; o `valueRange.max` **não** é aplicado durante a digitação ("9999999" passa; D3); num teste, digitar logo depois de montar, sem foco nem `flushPromises`, devolve `null` (os testes focam antes de digitar).
 
 ### 6.3. `BaseSegmentedControl`
 
-```ts
-export interface SegmentedOption {
-  value: string
-  label: string
-}
+`SegmentedOption`: `{ value: string; label: string }`. Props: `options`; `legend` (nome acessível, ou `aria-labelledby`); `block` (largura total, opções iguais); `disabled` (Rev. 5). `defineModel<string>({ required: true })`.
 
-defineProps<{
-  options: SegmentedOption[]
-  /** Accessible name of the group (or aria-labelledby). */
-  legend?: string
-  /** Stretches to the container width, options with equal width. */
-  block?: boolean
-}>()
+- `RadioGroupRoot` com `orientation="horizontal"` e um `RadioGroupItem` por opção, com texto visível. Sempre há uma opção marcada (não há "desmarcar").
+- Visual: trilho `inline-flex rounded-xl bg-surface-muted p-1` com borda `border-border`; opção `h-9 rounded-lg px-3 text-sm font-medium text-text-body` (`px-5` na Rev. 4); marcada `bg-surface text-text shadow-field`; foco `ring-4 ring-focus-ring` no item focado (learn `reka-roving-focus-no-focus-visible-style`). `block`: `flex w-full` e itens `flex-1`.
+- Sem opção desabilitada individual (YAGNI); os aprendizados da Reka sobre item desabilitado e setas no jsdom valem para os testes. Fica fora do `BaseField` (nome próprio por `legend`; rótulo visível ligado por `aria-labelledby`).
 
-const model = defineModel<string>({ required: true })
-```
+### 6.4. `BaseStatCard` clicável (**removido na Rev. 8**)
 
-- **Estrutura:** `RadioGroupRoot` com `orientation="horizontal"` e um `RadioGroupItem` por opção, cada um com o texto visível. Sempre há uma opção marcada, e não há "desmarcar".
-- **Visual:** trilho `inline-flex rounded-xl bg-surface-muted p-1` com borda `border-border`. Opção `h-9 rounded-lg px-3 text-sm font-medium text-text-body`; a marcada ganha `bg-surface text-text shadow-field`. Foco em `ring-4 ring-focus-ring` no item focado (learn `reka-roving-focus-no-focus-visible-style`).
-- **Com `block`:** `flex w-full` e itens `flex-1`.
-- **Sem opção desabilitada:** nenhum caso de uso agora (YAGNI). Os aprendizados da Reka sobre item desabilitado e setas no jsdom continuam valendo para os testes.
-- Fica fora do `BaseField`: o grupo tem nome próprio (`legend`). Quem usa pode pôr um rótulo visível e ligá-lo por `aria-labelledby`.
-
-### 6.4. `BaseStatCard` clicável
-
-Duas props novas, sem mudar o uso atual:
-
-```ts
-/** Renders the card as a toggle button (aria-pressed) and emits click. */
-interactive?: boolean
-/** Pressed state of the toggle; only with interactive. */
-pressed?: boolean
-```
-
-- **Sem `interactive`:** idêntico ao de hoje (`div` com `dl`). Os testes atuais continuam valendo.
-- **Com `interactive`:** a raiz vira `<button type="button" :aria-pressed="pressed">`, que emite `click`.
-  - Dentro de um `button` não cabe `dl` (o conteúdo de botão é só texto e elementos de texto). O rótulo e o valor passam a ser dois `<span>` empilhados, e o nome acessível fica "Abaixo do mínimo 12".
-  - **Visual:** o mesmo cartão, mais `hover:border-border-strong`, `focus-visible:ring-4 focus-visible:ring-focus-ring` e `cursor-pointer`.
-  - **Pressionado:** `border-primary-soft-border bg-primary-soft ring-1 ring-inset ring-primary-soft-border`, as mesmas classes do `BaseOptionCard` selecionado no tom `brand`.
-- **Carregando** (`loading`) com `interactive`: o botão fica `disabled` até o valor chegar.
+Props `interactive?: boolean` (raiz vira `<button type="button" :aria-pressed="pressed">`, emite `click`) e `pressed?: boolean`. Sem `interactive`, idêntico ao anterior (`div` com `dl`). Com `interactive`: rótulo e valor em dois `<span>` empilhados (nome acessível "Abaixo do mínimo 12"; dentro de `button` não cabe `dl`); `hover:border-border-strong`, `focus-visible:ring-4 focus-visible:ring-focus-ring`, `cursor-pointer`; pressionado `border-primary-soft-border bg-primary-soft ring-1 ring-inset ring-primary-soft-border` (as do `BaseOptionCard` `brand` selecionado). Com `loading`, o botão fica `disabled` até o valor chegar. Rev. 6 acrescenta `suffix` e `h-full`.
 
 ### 6.5. `shared/utils/decimal.ts`
 
-Funções puras sobre strings em ponto fixo (o formato da API), sem `Number`:
+Funções puras sobre strings em ponto fixo (formato da API), sem `Number`:
 
-```ts
-/** "1234.5" -> "1.234,5"; places pads or rounds half up. null -> "—". */
-export function formatDecimal(value: string | null, options?: { minPlaces?: number; maxPlaces?: number }): string
-
-/** "72480.5" -> "R$ 72.480,50" (always 2 places). null -> "—". */
-export function formatMoney(value: string | null): string
-
-/** Exact a × b with BigInt, rounded half up to `places`: ("10", "1200.0000", 4) -> "12000.0000". */
-export function multiplyDecimal(a: string, b: string, places: number): string
-```
+- `formatDecimal(value: string | null, options?: { minPlaces?: number; maxPlaces?: number }): string`: `"1234.5"` → `"1.234,5"`; completa ou arredonda (metade para cima); `null` → `"—"`.
+- `formatMoney(value: string | null): string`: `"72480.5"` → `"R$ 72.480,50"` (sempre 2 casas); `null` → `"—"`.
+- `multiplyDecimal(a: string, b: string, places: number): string`: a × b exato com `BigInt`, arredondado para cima na metade, em `places` casas (`("10", "1200.0000", 4)` → `"12000.0000"`).
+- `compareDecimal` (Rev. 2) e `addDecimal` (Rev. 9).
 
 | Regra | Detalhe |
 |-------|---------|
-| Entrada | Ponto fixo, como a API manda (`-?\d+(\.\d+)?`). Outro formato lança `Error('Invalid decimal text: ...')` (bug de quem chama) |
-| `formatDecimal` | Sem opções: mostra as casas que vierem, sem zeros à direita ("12.000" → "12"; "1.500" → "1,5"). `minPlaces` completa com zeros e `maxPlaces` arredonda a metade para cima |
+| Entrada | Ponto fixo, como a API manda (`-?\d+(\.\d+)?`); outro formato lança `Error('Invalid decimal text: ...')` (bug de quem chama) |
+| `formatDecimal` | Sem opções: mostra as casas que vierem, sem zeros à direita ("12.000" → "12"; "1.500" → "1,5"); `minPlaces` completa com zeros, `maxPlaces` arredonda a metade para cima; zeros além do `minPlaces` saem (Rev. 1) |
 | Milhar | Ponto a cada três dígitos da parte inteira ("1234567" → "1.234.567"); sinal preservado |
-| `formatMoney` | `R$` + espaço comum + `formatDecimal(value, { minPlaces: 2, maxPlaces: 2 })`. Espaço comum, e não o ` ` do `Intl`, para os testes compararem texto simples; a quebra de linha no meio não acontece porque as células usam `whitespace-nowrap` |
-| `multiplyDecimal` | Converte as duas strings para `BigInt` escalado, multiplica e arredonda a metade para cima nas `places` pedidas. Serve à prévia "10 latas × 1.200 g = 12.000 g" e a "1,2 kg = 1.200 g" (fator 1000). É a única conta de decimais no frontend (decisão 24) |
+| `formatMoney` | `R$` + espaço comum + `formatDecimal(value, { minPlaces: 2, maxPlaces: 2 })`. Espaço comum, não o do `Intl`, para os testes compararem texto simples; sem quebra de linha porque as células usam `whitespace-nowrap` |
+| `multiplyDecimal` | Converte as duas strings para `BigInt` escalado, multiplica e arredonda. Serve à prévia "10 latas × 1.200 g = 12.000 g" e a "1,2 kg = 1.200 g" (fator 1000); a única conta de decimais no frontend (decisão 24) |
 
 ---
 
@@ -245,14 +133,12 @@ export function multiplyDecimal(a: string, b: string, places: number): string
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | `v-model` do `BaseDecimalInput` em string, com `toFixed(places)` na saída | Formato da API; a conversão `number` → string acontece num só lugar |
-| D2 | O `BaseDecimalInput` passa ao `BaseInput` o texto formatado pela biblioteca | Evita o `v-model` nativo apagar o campo num re-render sem foco |
+| D1 | `v-model` do `BaseDecimalInput` em string, com `toFixed(places)` na saída | Formato da API; a conversão `number` → string num só lugar |
+| D2 | Passa ao `BaseInput` o texto formatado pela biblioteca | Evita o `v-model` nativo apagar o campo num re-render sem foco |
 | D3 | Sem limite máximo durante a digitação | A biblioteca não o aplica (conferido); clamp silencioso esconderia o erro, e o formulário mostra a mensagem |
-| D4 | Sufixo decorativo (`aria-hidden`) | A unidade está no rótulo; o sufixo lido a cada foco seria repetitivo |
-| D5 | `BaseStatCard` interativo como botão de alternar (`aria-pressed`) | O card liga e desliga um filtro: é um estado, não uma navegação |
-| D6 | Formatação de decimais por string, não pelo `Intl.NumberFormat` | Precisão (R4); o `Intl` converte para `Number` |
-
----
+| D4 | Sufixo decorativo (`aria-hidden`) | A unidade está no rótulo; lida a cada foco seria repetitiva |
+| D5 | `BaseStatCard` interativo como botão de alternar (`aria-pressed`) | Liga e desliga um filtro: estado, não navegação (**removido na Rev. 8**) |
+| D6 | Decimais por string, não `Intl.NumberFormat` | Precisão (R4); o `Intl` converte para `Number` |
 
 ## 8. Ajustes em outras specs
 

@@ -1,6 +1,6 @@
 # Fichas Técnicas (`tech-spec`) — Fase 2
 
-Documento do módulo: resume o plano do time ([PDF de contexto](./RistoApp%20—%20Fase%202%20Módulo%20de%20Fichas%20Técnicas.pdf), 2026-10-21) com as decisões do [acordo](./ACORDO.md). O PDF continua sendo a fonte do contexto de negócio; quando ele e o acordo divergem, vale o acordo (decisões do usuário em 2026-10-21). Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
+Documento do módulo: resume o plano do time (PDF de contexto de 2026-10-21, removido do repositório) com as decisões do [acordo](./ACORDO.md). Mudanças neste documento são propostas pelo agente e aprovadas pelo time.
 
 O código fica no módulo `recipes` (backend `src/modules/recipes/`, frontend `features/recipes/`, rota `/fichas-tecnicas`). Os impactos no estoque são specs do `inventory` (acordo, decisão 1).
 

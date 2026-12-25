@@ -9,278 +9,80 @@
 | Referência   | RFC — Seção 7.1 (Silent Refresh no F5); checklist do frontend (guardas por `role`) |
 
 > **Revisão 2 (2026-10-01) — [Spec 15](./SPEC-15-FRONT-PASSWORD-CHANGE-AUTH.md):** nova rota `change-password` (`/nova-senha`, `guestOnly`, com `beforeEnter` que exige etapa válida).
-
-> **Revisão 1 (2026-09-25) — implementação:** (1) **`watch` da guarda só reage a `authenticated → anonymous`.** O código da §7 também reagia ao primeiro refresh (`unknown → anonymous`, e `unknown → anonymous → unknown` sem rede). Nesse momento a rota atual ainda é a inicial do Vue Router, sem `matched`, e parece protegida: um F5 em `/cadastro` sem sessão ia para o login, e o aviso de sem conexão não aparecia (casos 09 e 17). (2) O `watch` usa a mesma regra da guarda para a `home`: login **sem** `redirect` (`loginFor`). (3) **"Tentar novamente"** (`App.vue`): `router.replace({ path, query, hash, force: true })`. Sem `force`, navegar para a rota atual é ignorado e a guarda não roda: um retry que termina sem sessão deixaria o usuário numa tela protegida. O aviso continua na tela, com o botão carregando (prop `retrying` do `SessionOfflineNotice`), até o retry decidir o destino; sem isso a tela ficava em branco entre o clique e a resposta. (4) `router.ts` exporta o router como `default`, deixa de descobrir rotas por `import.meta.glob` e mantém `createWebHistory(import.meta.env.BASE_URL)`. (5) As §9.2 e §9.3 já tinham sido implementadas nas Specs 10 e 11. (6) A `SessionPreviewView` mostra o papel em PT-BR (Administrador, Estoquista, Cozinheiro). (7) Testes além da §11: `router.test.ts` (rota desconhecida), `App.test.ts` (carregamento, sem conexão, retry com e sem sessão). (8) O teste de ponta a ponta revelou um bug de validação nos formulários de login e cadastro, corrigido em commit separado (Specs 10 e 11, Revisão 3). (9) O `vercel.json` continua nas pendências do README (§9).
-
----
+>
+> **Revisão 1 (2026-09-25) — implementação:** (1) **`watch` da guarda só reage a `authenticated → anonymous`.** O código da §7 também reagia ao primeiro refresh (`unknown → anonymous`, e `unknown → anonymous → unknown` sem rede); nesse momento a rota atual ainda é a inicial do Vue Router, sem `matched`, e parece protegida: um F5 em `/cadastro` sem sessão ia ao login e o aviso de sem conexão não aparecia (casos 09 e 17). (2) O `watch` usa a mesma regra da guarda para a `home`: login **sem** `redirect` (`loginFor`). (3) **"Tentar novamente"** (`App.vue`): `router.replace({ path, query, hash, force: true })` (sem `force`, navegar para a rota atual é ignorado e a guarda não roda: um retry sem sessão deixaria o usuário numa tela protegida); o aviso continua na tela, com o botão carregando (prop `retrying` do `SessionOfflineNotice`), até o retry decidir o destino (senão a tela ficava em branco). (4) `router.ts` exporta o router como `default`, deixa de descobrir rotas por `import.meta.glob` e mantém `createWebHistory(import.meta.env.BASE_URL)`. (5) As §9.2 e §9.3 já tinham sido implementadas nas Specs 10 e 11. (6) A `SessionPreviewView` mostra o papel em PT-BR (Administrador, Estoquista, Cozinheiro). (7) Testes além da §11: `router.test.ts` (rota desconhecida), `App.test.ts` (carregamento, sem conexão, retry com e sem sessão). (8) O teste de ponta a ponta revelou um bug de validação nos formulários de login e cadastro, corrigido em commit separado (Specs 10 e 11, R3). (9) O `vercel.json` continua nas pendências do README (§9).
 
 ## 1. Objetivo
 
-Fechar o fluxo de autenticação no frontend:
-
-1. **Restaurar a sessão ao abrir ou recarregar a página (F5)**, chamando `/auth/refresh` antes de decidir para onde o usuário vai.
-2. **Proteger as rotas**: quem não está logado vai para o login; quem está logado não vê login nem cadastro; quem não tem o papel exigido vê "acesso negado".
-3. **Reagir à sessão que cai** a qualquer momento (refresh falhou, logout em outra aba).
-4. Títulos de página, anúncio de navegação para leitores de tela e tela de carregamento inicial.
-
-Com esta spec, o fluxo completo funciona de ponta a ponta: cadastro → login → F5 → continua logado → logout.
+Fechar o fluxo de autenticação no frontend: (1) **restaurar a sessão ao abrir ou recarregar a página (F5)** chamando `/auth/refresh` antes de decidir o destino; (2) **proteger as rotas** (sem login → login; logado não vê login nem cadastro; sem o papel exigido → "acesso negado"); (3) **reagir à sessão que cai** a qualquer momento (refresh falhou, logout em outra aba); (4) títulos de página, anúncio de navegação para leitores de tela e tela de carregamento inicial. Resultado: cadastro → login → F5 → continua logado → logout, de ponta a ponta.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Rotas da feature `auth` e a composição no `router.ts`.
-- Tipagem do `meta` das rotas.
-- Guarda global de autenticação e papéis.
-- Inicialização da sessão (`bootstrap`) na store.
-- Telas de carregamento, sem conexão e acesso negado.
-- Tela provisória de sessão para a rota `home`.
-- Ajustes pendentes nas Specs 09, 10 e 11.
+**Dentro:** rotas da feature `auth` e composição no `router.ts`; tipagem do `meta` das rotas; guarda global de autenticação e papéis; `bootstrap` na store; telas de carregamento, sem conexão e acesso negado; tela provisória de sessão para a rota `home`; ajustes pendentes nas Specs 09, 10 e 11.
 
-**Fora do escopo**
-- Página 404 (rotas desconhecidas vão para `home`, e a guarda decide o resto).
-- Menu, cabeçalho e layout do painel logado (spec do `inventory`).
-- Testes ponta a ponta no navegador (recomendados na Spec 10, seção 11).
-
----
+**Fora:** página 404 (rotas desconhecidas vão para `home`; a guarda decide o resto); menu, cabeçalho e layout do painel logado (spec do `inventory`); testes ponta a ponta no navegador (recomendados na Spec 10 §11).
 
 ## 3. Estrutura de arquivos
 
-```
-frontend/src/
-├── App.vue                                # ALTERAR — carregamento, sem conexão, anúncio de rota
-├── main.ts                                # ALTERAR — simplifica onSessionExpired (seção 9.1)
-├── router.ts                              # ALTERAR — cria o router e compõe as rotas das features
-└── features/
-    └── auth/
-        ├── components/
-        │   ├── SessionOfflineNotice.vue   # CRIAR
-        │   └── SessionSplash.vue          # CRIAR
-        ├── route.ts                       # ALTERAR — rotas da feature e guarda de autenticação
-        ├── store.ts                       # ALTERAR — bootstrap() e bootstrapError
-        └── views/
-            ├── ForbiddenView.vue          # CRIAR
-            └── SessionPreviewView.vue     # CRIAR — PROVISÓRIA, até existir a home do inventory
-```
-
-`route.ts` continua arquivo único: contém as rotas da feature e a guarda, que são a mesma responsabilidade (quem pode entrar em qual rota).
-
----
+| Arquivo | Ação |
+|---------|------|
+| `frontend/src/App.vue` | alterar (carregamento, sem conexão, anúncio de rota) |
+| `frontend/src/main.ts` | alterar (simplifica `onSessionExpired`, §9.1) |
+| `frontend/src/router.ts` | alterar (cria o router e compõe as rotas das features) |
+| `frontend/src/features/auth/components/SessionOfflineNotice.vue`, `SessionSplash.vue` | criar |
+| `frontend/src/features/auth/route.ts` | alterar (rotas da feature e guarda de autenticação; arquivo único: mesma responsabilidade) |
+| `frontend/src/features/auth/store.ts` | alterar (`bootstrap()` e `bootstrapError`) |
+| `frontend/src/features/auth/views/ForbiddenView.vue` | criar |
+| `frontend/src/features/auth/views/SessionPreviewView.vue` | criar (**PROVISÓRIA**, até existir a home do `inventory`) |
 
 ## 4. Metadados das rotas
 
-```ts
-// router.ts
-import 'vue-router'
+`declare module 'vue-router'` em `router.ts`: `RouteMeta` com `public?: boolean` (acessível sem login), `guestOnly?: boolean` (só para quem NÃO está logado: login e cadastro; implica `public`), `roles?: Role[]` (papéis permitidos; ausente = qualquer logado), `title?: string` (título da aba).
 
-import type { Role } from '@/features/auth/types'
+**Protegida por padrão:** rota sem `meta` exige login; só é pública a que declara `public: true` ou `guestOnly: true`. O contrário (`requiresAuth: true`) deixaria aberta uma rota nova esquecida sem `meta`; com a regra adotada o esquecimento no máximo pede login onde não precisava, o que aparece no primeiro teste. A Spec 09 §8 usava `meta.requiresAuth`: esta spec a substitui (§9.1).
 
-declare module 'vue-router' {
-  interface RouteMeta {
-    /** Rota acessível sem login. */
-    public?: boolean
-    /** Rota só para quem NÃO está logado (login, cadastro). Implica public. */
-    guestOnly?: boolean
-    /** Papéis permitidos. Ausente = qualquer usuário logado. */
-    roles?: Role[]
-    /** Título da aba do navegador. */
-    title?: string
-  }
-}
-```
-
-**Protegida por padrão.** Uma rota sem `meta` exige login. Só é pública a rota que declara `public: true` ou `guestOnly: true`.
-
-O contrário (pública por padrão, protegida com `requiresAuth: true`) faria com que uma rota nova esquecida sem `meta` ficasse aberta para qualquer pessoa. Com a regra adotada, esquecer o `meta` no máximo pede login onde não precisava, o que aparece logo no primeiro teste.
-
-> A Spec 09 (seção 8) usava `meta.requiresAuth`. Esta spec substitui essa convenção; o ajuste está na seção 9.1.
-
-**Herança:** a guarda lê o `meta` de todas as rotas do caminho (`to.matched`). Um `roles` declarado numa rota pai vale para todas as filhas. Isso permite proteger um módulo inteiro (ex.: `/relatorios/*` só para `admin`) em um lugar só.
-
----
+**Herança:** a guarda lê o `meta` de todas as rotas do caminho (`to.matched`); `roles` de uma rota pai vale para as filhas (proteger um módulo inteiro, ex.: `/relatorios/*` só `admin`, num lugar só).
 
 ## 5. Rotas — `features/auth/route.ts`
 
-```ts
-import type { RouteRecordRaw } from 'vue-router'
+`authRoutes: RouteRecordRaw[]`, todas com `component: () => import(...)` (sob demanda: cada tela vira arquivo separado no build):
 
-export const authRoutes: RouteRecordRaw[] = [
-  {
-    path: '/login',
-    name: 'login',
-    component: () => import('./views/LoginView.vue'),
-    meta: { guestOnly: true, title: 'Entrar' },
-  },
-  {
-    path: '/cadastro',
-    name: 'register',
-    component: () => import('./views/RegisterView.vue'),
-    meta: { guestOnly: true, title: 'Cadastro' },
-  },
-  {
-    path: '/acesso-negado',
-    name: 'forbidden',
-    component: () => import('./views/ForbiddenView.vue'),
-    meta: { title: 'Acesso negado' },
-  },
-]
-```
+| Caminho | Nome | View | `meta` |
+|---------|------|------|--------|
+| `/login` | `login` | `LoginView.vue` | `{ guestOnly: true, title: 'Entrar' }` |
+| `/cadastro` | `register` | `RegisterView.vue` | `{ guestOnly: true, title: 'Cadastro' }` |
+| `/acesso-negado` | `forbidden` | `ForbiddenView.vue` | `{ title: 'Acesso negado' }` |
 
-- **Carregamento sob demanda** (`() => import(...)`): cada tela vira um arquivo separado no build. Quem abre o login não baixa o código do cadastro, e vice-versa.
-- Os caminhos ficam em português (`/cadastro`, `/acesso-negado`), porque aparecem na barra de endereço do usuário. Os **nomes** das rotas (`register`, `forbidden`) ficam em inglês, porque só aparecem no código.
-- O `redirectSchema` da Spec 10 já recusa `/login` e `/cadastro` como destino de volta.
+Caminhos em português (aparecem na barra de endereço); **nomes** das rotas em inglês (só no código). O `redirectSchema` da Spec 10 já recusa `/login` e `/cadastro` como destino de volta.
 
 ### 5.1. Composição — `router.ts`
 
-```ts
-import { createRouter, createWebHistory } from 'vue-router'
-
-import { authRoutes } from '@/features/auth/route'
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes: [
-    ...authRoutes,
-    {
-      path: '/',
-      name: 'home',
-      // PROVISÓRIO: trocar pela tela inicial do inventory quando ela existir.
-      component: () => import('@/features/auth/views/SessionPreviewView.vue'),
-      meta: { title: 'Início' },
-    },
-    { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
-  ],
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
-})
-
-export default router
-```
-
-- **A guarda não é instalada aqui**, e sim no `main.ts`, depois do Pinia (seção 9.1). O `router.ts` é importado antes de o Pinia existir, e a guarda usa a store: instalada neste arquivo, ela quebraria com o erro "getActivePinia was called with no active Pinia".
-- **`router.ts` é o ponto de composição:** importa as rotas de cada feature. É o único lugar, além do `main.ts` e do `App.vue`, que conhece várias features ao mesmo tempo.
-- **Rota desconhecida vai para `home`**, e a guarda decide o resto (login, se não houver sessão).
-- **Deploy na Vercel:** com `createWebHistory`, um F5 em `/cadastro` pede esse caminho ao servidor. O `vercel.json` precisa de um *rewrite* de todas as rotas para `/index.html`, senão a Vercel responde 404. Se já existir para outras rotas, nada muda.
-
----
+`createRouter({ history: createWebHistory(), routes: [...authRoutes, { path: '/', name: 'home', component: () => import('@/features/auth/views/SessionPreviewView.vue') /* PROVISÓRIO: trocar pela home do inventory */, meta: { title: 'Início' } }, { path: '/:pathMatch(.*)*', redirect: { name: 'home' } }], scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 } })`; `export default router`.
+- **A guarda não é instalada aqui**, e sim no `main.ts`, depois do Pinia (§9.1): o `router.ts` é importado antes do Pinia e a guarda usa a store ("getActivePinia was called with no active Pinia").
+- `router.ts` é o ponto de composição das rotas das features (só ele, `main.ts` e `App.vue` conhecem várias features). Rota desconhecida vai para `home` e a guarda decide o resto.
+- **Deploy na Vercel:** com `createWebHistory`, o F5 em `/cadastro` pede esse caminho ao servidor; o `vercel.json` precisa de *rewrite* de todas as rotas para `/index.html`, senão 404 (se já existir para outras rotas, nada muda).
 
 ## 6. Inicialização da sessão — `store.ts`
 
-Complemento da store da Spec 09.
-
-```ts
-const bootstrapError = ref<'offline' | null>(null)
-let bootstrapInFlight: Promise<void> | null = null
-
-/**
- * Descobre se há sessão, uma única vez por carregamento da página.
- * Chamada pela guarda antes de toda navegação; só faz algo enquanto status = 'unknown'.
- */
-function bootstrap(): Promise<void> {
-  if (status.value !== 'unknown') return Promise.resolve()
-
-  bootstrapInFlight ??= (async () => {
-    bootstrapError.value = null
-    try {
-      await refresh()
-    } catch (error) {
-      if (toApiError(error).code === 'NETWORK_ERROR') {
-        status.value = 'unknown'
-        bootstrapError.value = 'offline'
-      }
-      // Outros erros (401 SESSION_INVALID etc.): refresh() já chamou clearSession()
-      // e o status ficou 'anonymous'.
-    } finally {
-      bootstrapInFlight = null
-    }
-  })()
-
-  return bootstrapInFlight
-}
-```
-
-`bootstrap` e `bootstrapError` passam a fazer parte do retorno da store.
+Complemento da store da Spec 09: `bootstrapError: ref<'offline' | null>` e `bootstrapInFlight`. `bootstrap()`: retorna se `status !== 'unknown'`; senão (uma promessa compartilhada, `bootstrapInFlight ??=`) zera `bootstrapError`, chama `refresh()`; em erro com `code === 'NETWORK_ERROR'` → `status = 'unknown'` e `bootstrapError = 'offline'` (outros erros, como `401 SESSION_INVALID`: o `refresh()` já chamou `clearSession()` e o `status` ficou `'anonymous'`); `finally` libera a promessa. `bootstrap` e `bootstrapError` entram no retorno da store.
 
 | Resultado do refresh | `status` | `bootstrapError` | O que a tela mostra |
 |----------------------|----------|------------------|---------------------|
 | `200` | `authenticated` | `null` | A rota pedida |
 | `401 SESSION_INVALID` (sem cookie, expirado, revogado) | `anonymous` | `null` | Login (se a rota for protegida) |
-| Erro de rede | `unknown` | `offline` | Aviso de sem conexão, com botão "Tentar novamente" |
+| Erro de rede | `unknown` | `offline` | Aviso de sem conexão, com "Tentar novamente" |
 | `5xx` ou resposta fora do contrato | `anonymous` | `null` | Login |
 
-**Por que o erro de rede não leva ao login:** a sessão pode estar perfeitamente válida; só a internet caiu. Mandar para o login faria o usuário digitar a senha à toa, e o login também falharia sem conexão. Com o aviso, ele tenta de novo quando a rede voltar, e continua logado.
-
-**Uma única chamada:** a guarda chama `bootstrap()` antes de toda navegação, mas o refresh só acontece enquanto o `status` é `unknown`. Chamadas simultâneas recebem a mesma promessa (`bootstrapInFlight`).
-
-**Custo aceito:** toda visita ao login sem sessão faz uma chamada a `/auth/refresh` que responde `401`. Daria para evitar com um cookie auxiliar legível pelo JavaScript indicando "há sessão", mas isso acrescenta um estado a manter sincronizado. Não adotado no MVP.
-
----
+- **Erro de rede não leva ao login:** a sessão pode estar válida (só a internet caiu); o login também falharia sem conexão e o usuário digitaria a senha à toa; com o aviso ele tenta de novo e continua logado.
+- **Uma única chamada:** a guarda chama `bootstrap()` antes de toda navegação, mas o refresh só ocorre com `status = 'unknown'`; chamadas simultâneas recebem a mesma promessa.
+- **Custo aceito:** toda visita ao login sem sessão faz um `/auth/refresh` que responde `401`. Evitável com um cookie auxiliar legível pelo JavaScript ("há sessão"), mas acrescenta estado a manter sincronizado: não adotado no MVP.
 
 ## 7. Guarda — `installAuthGuard`
 
-```ts
-import { watch } from 'vue'
-import type { RouteLocationNormalized, Router } from 'vue-router'
-
-import { parseRedirect } from './schemas/redirect.schema'
-import { useAuthStore } from './store'
-
-function isPublic(to: RouteLocationNormalized): boolean {
-  return to.matched.some((r) => r.meta.public || r.meta.guestOnly)
-}
-
-function isGuestOnly(to: RouteLocationNormalized): boolean {
-  return to.matched.some((r) => r.meta.guestOnly)
-}
-
-function requiredRoles(to: RouteLocationNormalized) {
-  return to.matched.flatMap((r) => r.meta.roles ?? [])
-}
-
-export function installAuthGuard(router: Router): void {
-  router.beforeEach(async (to) => {
-    const auth = useAuthStore()
-    await auth.bootstrap()
-
-    // Sem conexão: o App.vue mostra o aviso; a navegação segue sem decidir nada.
-    if (auth.bootstrapError === 'offline') return true
-
-    if (isGuestOnly(to) && auth.isAuthenticated) {
-      return parseRedirect(to.query.redirect) ?? { name: 'home' }
-    }
-
-    if (!isPublic(to) && !auth.isAuthenticated) {
-      return to.name === 'home'
-        ? { name: 'login' }
-        : { name: 'login', query: { redirect: to.fullPath } }
-    }
-
-    const roles = requiredRoles(to)
-    if (roles.length > 0 && !auth.hasRole(...roles)) {
-      return { name: 'forbidden', replace: true }
-    }
-
-    return true
-  })
-
-  router.afterEach((to) => {
-    const title = [...to.matched].reverse().find((r) => r.meta.title)?.meta.title
-    document.title = title ? `${title} | RistoApp` : 'RistoApp'
-  })
-
-  // Sessão que cai depois da navegação (refresh falhou, logout em outra aba).
-  const auth = useAuthStore()
-  watch(
-    () => auth.status,
-    (status) => {
-      const current = router.currentRoute.value
-      if (status === 'anonymous' && !isPublic(current)) {
-        router.replace({ name: 'login', query: { redirect: current.fullPath } })
-      }
-    },
-  )
-}
-```
-
-**Regras:**
+Helpers sobre `to.matched`: `isPublic` (algum `meta.public` ou `meta.guestOnly`), `isGuestOnly`, `requiredRoles` (`flatMap` de `meta.roles`). `installAuthGuard(router)`:
+- `router.beforeEach(async (to) => ...)`: `await auth.bootstrap()`; `bootstrapError === 'offline'` → `true` (o `App.vue` mostra o aviso; não decide nada); `isGuestOnly(to) && isAuthenticated` → `parseRedirect(to.query.redirect) ?? { name: 'home' }`; `!isPublic(to) && !isAuthenticated` → `to.name === 'home' ? { name: 'login' } : { name: 'login', query: { redirect: to.fullPath } }`; `roles.length > 0 && !hasRole(...roles)` → `{ name: 'forbidden', replace: true }`; senão `true`.
+- `router.afterEach`: `document.title = '<título da última rota com meta.title> | RistoApp'`, ou `'RistoApp'`.
+- `watch(() => auth.status, ...)` para a sessão que cai depois da navegação (refresh falhou, logout em outra aba): se `anonymous` e a rota atual não é pública → `router.replace({ name: 'login', query: { redirect: current.fullPath } })` (R1: só reage a `authenticated → anonymous`; na `home`, sem `redirect`).
 
 | Situação | Resultado |
 |----------|-----------|
@@ -291,149 +93,45 @@ export function installAuthGuard(router: Router): void {
 | Sessão cai numa rota protegida | Login, com `redirect` para a rota atual |
 | Sessão cai numa rota pública | Nada muda |
 
-- **Guardas retornam o destino** (`return { name: 'login' }`), sem usar o terceiro parâmetro `next()`. É a forma recomendada desde o Vue Router 4 e a única que o projeto deve usar.
-- **A guarda de papéis é conveniência, não segurança.** Ela evita mostrar telas que o usuário não pode usar, mas quem garante a permissão é o backend (`require_roles`, Spec 08). Um usuário que altere o JavaScript no navegador verá a tela, mas cada chamada à API voltará `403`.
-- O `redirect` é sempre lido com `parseRedirect` (Spec 10, seção 4.2), nunca direto da URL.
-
----
+- **Guardas retornam o destino** (`return { name: 'login' }`), sem `next()` (forma recomendada desde o Vue Router 4 e a única do projeto).
+- **A guarda de papéis é conveniência, não segurança:** evita mostrar telas inúteis; quem garante a permissão é o backend (`require_roles`, Spec 08) (quem alterar o JavaScript verá a tela, mas cada chamada à API voltará `403`).
+- O `redirect` é sempre lido com `parseRedirect` (Spec 10 §4.2), nunca direto da URL.
 
 ## 8. Telas
 
 ### 8.1. `App.vue`
 
-```vue
-<script setup lang="ts">
-import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-
-import SessionOfflineNotice from '@/features/auth/components/SessionOfflineNotice.vue'
-import SessionSplash from '@/features/auth/components/SessionSplash.vue'
-import { useAuthStore } from '@/features/auth/store'
-
-const auth = useAuthStore()
-const router = useRouter()
-const route = useRoute()
-const announcement = ref('')
-
-router.afterEach(() => {
-  announcement.value = ''
-  requestAnimationFrame(() => (announcement.value = document.title))
-})
-
-async function retry() {
-  await auth.bootstrap()
-  if (!auth.bootstrapError) await router.replace(route.fullPath)
-}
-</script>
-
-<template>
-  <SessionOfflineNotice v-if="auth.bootstrapError === 'offline'" @retry="retry" />
-  <SessionSplash v-else-if="auth.status === 'unknown'" />
-  <RouterView v-else />
-
-  <p class="sr-only" aria-live="polite">{{ announcement }}</p>
-</template>
-```
-
-**Anúncio de navegação:** numa aplicação de página única, trocar de tela não recarrega a página, e o leitor de tela não percebe a mudança. A região `aria-live` anuncia o título da nova página ("Entrar | RistoApp") a cada navegação.
+Template: `SessionOfflineNotice v-if="auth.bootstrapError === 'offline'" @retry="retry"`; `SessionSplash v-else-if="auth.status === 'unknown'"`; `RouterView v-else`; mais `<p class="sr-only" aria-live="polite">{{ announcement }}</p>`. `router.afterEach` zera `announcement` e, em `requestAnimationFrame`, define `document.title`. `retry()`: `await auth.bootstrap()` e, sem `bootstrapError`, `router.replace(route.fullPath)` (R1: com `force: true`). **Anúncio de navegação:** numa SPA trocar de tela não recarrega a página e o leitor de tela não percebe; a região `aria-live` anuncia o título ("Entrar | RistoApp") a cada navegação.
 
 ### 8.2. `SessionSplash.vue`
 
-Mostrada enquanto o refresh inicial não termina (normalmente menos de meio segundo).
-
-- `BrandLogo` e `BaseSpinner` centralizados, sobre o fundo `background`.
-- **Aparece só após 150 ms.** Se o refresh terminar antes, a tela não pisca. Implementado com um `setTimeout` que liga a visibilidade.
-- `BaseSpinner` com `label="Verificando sua sessão"`.
+Mostrada enquanto o refresh inicial não termina (normalmente < 0,5 s): `BrandLogo` e `BaseSpinner` (`label="Verificando sua sessão"`) centralizados sobre `background`. **Aparece só após 150 ms** (`setTimeout` liga a visibilidade): se o refresh terminar antes, a tela não pisca.
 
 ### 8.3. `SessionOfflineNotice.vue`
 
-- `BaseAlert tone="neutral"` com o título "Sem conexão com o servidor" e o texto "Verifique sua internet. Sua sessão continua salva neste dispositivo."
-- `BaseButton` "Tentar novamente", que emite `retry`. Mostra `loading` enquanto tenta.
-- **Tenta sozinho quando a conexão volta:** escuta o evento `online` do navegador (`useEventListener(window, 'online', ...)`, do `@vueuse/core`, já instalado) e emite `retry`.
+`BaseAlert tone="neutral"` com título "Sem conexão com o servidor" e texto "Verifique sua internet. Sua sessão continua salva neste dispositivo."; `BaseButton` "Tentar novamente" (emite `retry`; `loading` enquanto tenta, R1: prop `retrying`); **tenta sozinho quando a conexão volta**: evento `online` do navegador (`useEventListener(window, 'online', ...)` do `@vueuse/core`, já instalado) emite `retry`.
 
 ### 8.4. `ForbiddenView.vue`
 
-- Título "Acesso negado", texto "Seu perfil não tem permissão para acessar esta página. Se precisar desse acesso, fale com o administrador do restaurante."
-- `BaseButton` "Voltar ao início" (rota `home`).
-- Rota protegida, sem `roles`: qualquer usuário logado pode vê-la.
+Título "Acesso negado", texto "Seu perfil não tem permissão para acessar esta página. Se precisar desse acesso, fale com o administrador do restaurante.", `BaseButton` "Voltar ao início" (rota `home`). Rota protegida, sem `roles` (qualquer logado a vê).
 
 ### 8.5. `SessionPreviewView.vue` (provisória)
 
-Serve de `home` até existir a tela inicial do `inventory`, e permite validar o fluxo inteiro agora.
-
-- Mostra `user.name`, `company.trade_name` e o papel em um `BaseCard`.
-- Botão "Sair", que chama `auth.logout()`. A navegação para o login é feita pelo `watch` da guarda (seção 7), sem código na tela.
-- **Remover quando a rota `home` apontar para o `inventory`.** Um comentário `// PROVISÓRIO` marca o import no `router.ts`.
-
----
+`home` até existir a tela inicial do `inventory` (valida o fluxo inteiro agora): mostra `user.name`, `company.trade_name` e o papel (PT-BR, R1) num `BaseCard`; botão "Sair" chama `auth.logout()` (a navegação ao login é do `watch` da guarda, sem código na tela). **Remover quando a `home` apontar para o `inventory`** (comentário `// PROVISÓRIO` marca o import no `router.ts`).
 
 ## 9. Ajustes em specs anteriores
 
 ### 9.1. Spec 09 — `main.ts`
 
-Duas mudanças: o `onSessionExpired` só limpa a sessão (a navegação para o login agora é feita pelo `watch` da guarda, que cobre também o logout em outra aba), e a guarda é instalada **depois** do Pinia e **antes** do `app.use(router)`:
-
-```ts
-const app = createApp(App)
-const pinia = createPinia()
-
-app.use(pinia)
-app.use(VueQueryPlugin, { queryClient })
-
-const auth = useAuthStore(pinia)
-
-configureSession({
-  getAccessToken: () => auth.accessToken,
-  refreshSession: () => auth.refresh(),
-  onSessionExpired: () => auth.clearSession(),
-})
-
-installAuthGuard(router)   // precisa do Pinia ativo e deve vir antes da primeira navegação
-app.use(router)
-app.mount('#app')
-```
-
-A ordem importa: `app.use(router)` dispara a primeira navegação, e ela precisa encontrar a guarda já instalada e o cliente HTTP já configurado.
-
-O `meta.requiresAuth` citado na Spec 09 deixa de existir (seção 4).
+O `onSessionExpired` só limpa a sessão (a navegação ao login é do `watch` da guarda, que cobre também o logout em outra aba) e a guarda é instalada **depois** do Pinia e **antes** do `app.use(router)`: `app.use(pinia)`; `app.use(VueQueryPlugin, { queryClient })`; `useAuthStore(pinia)`; `configureSession({ getAccessToken: () => auth.accessToken, refreshSession: () => auth.refresh(), onSessionExpired: () => auth.clearSession() })`; `installAuthGuard(router)` (precisa do Pinia ativo e vir antes da primeira navegação); `app.use(router)`; `app.mount('#app')`. A ordem importa: `app.use(router)` dispara a primeira navegação, que precisa da guarda instalada e do cliente HTTP configurado. O `meta.requiresAuth` da Spec 09 deixa de existir (§4).
 
 ### 9.2. Spec 10 — e-mail preenchido vindo do cadastro
 
-A Spec 11 (seção 6) previa levar o e-mail ao login pela URL (`/login?email=...`). **Esta spec muda o mecanismo para o estado do histórico do navegador:**
-
-```ts
-// RegisterForm, no link "Fazer login" do erro EMAIL_ALREADY_REGISTERED
-router.push({ name: 'login', state: { email: values.email } })
-```
-
-**Motivo:** um e-mail na URL fica no histórico do navegador, pode ser copiado junto com o link e aparece nos logs de acesso da Vercel. O estado do histórico (`history.state`) não sai do navegador.
-
-Na tela de login, o valor é lido e validado com zod antes de preencher o campo:
-
-```ts
-// schemas/login.schema.ts — complemento
-export const loginPrefillSchema = z.object({
-  email: z.string().trim().max(255).regex(/^[^\s@]+@[^\s@]+$/),
-})
-
-export function readLoginPrefill(state: unknown): string | null {
-  const parsed = loginPrefillSchema.safeParse(state)
-  return parsed.success ? parsed.data.email : null
-}
-```
-
-```ts
-// LoginForm — valor inicial
-defaultValues: { ...loginFormDefaults, email: readLoginPrefill(history.state) ?? '' }
-```
-
-Com o e-mail preenchido, o foco inicial vai para o campo de senha.
+A Spec 11 §6 previa levar o e-mail ao login pela URL (`/login?email=...`). **Esta spec muda para o estado do histórico:** no link "Fazer login" do erro `EMAIL_ALREADY_REGISTERED`, `router.push({ name: 'login', state: { email: values.email } })`. **Motivo:** e-mail na URL fica no histórico, pode ser copiado com o link e aparece nos logs de acesso da Vercel; `history.state` não sai do navegador. No login, o valor é validado com zod antes de preencher: `loginPrefillSchema = z.object({ email: z.string().trim().max(255).regex(/^[^\s@]+@[^\s@]+$/) })` e `readLoginPrefill(state: unknown): string | null` (`safeParse`; em `schemas/login.schema.ts`); o `LoginForm` usa `defaultValues: { ...loginFormDefaults, email: readLoginPrefill(history.state) ?? '' }` e, com e-mail preenchido, o foco inicial vai para a senha.
 
 ### 9.3. Spec 11
 
-Referências a `/login?email=...` passam a valer como `router.push({ name: 'login', state: { email } })`, conforme a seção 9.2.
-
----
+Referências a `/login?email=...` passam a valer como `router.push({ name: 'login', state: { email } })` (§9.2).
 
 ## 10. Critérios de aceite
 

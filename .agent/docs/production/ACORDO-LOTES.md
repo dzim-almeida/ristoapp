@@ -26,8 +26,8 @@ Registra o planejamento da terceira fase do módulo de produção: cada OP concl
 
 | Material | Conteúdo |
 |----------|----------|
-| [`RistoApp - Producao Parte 3 - Lotes Validade e Etiquetas.pdf`](./anexos/RistoApp%20-%20Producao%20Parte%203%20-%20Lotes%20Validade%20e%20Etiquetas.pdf) (2026-11-02) | Proposta: lote por OP com saldo próprio, "Sem lote", validade por modo de conservação com a regra do menor prazo, PVPS, vencido bloqueado, descarte, etiqueta 60×40 mm com QR, impressão pelo navegador, perguntas em aberto (§11) e fora da etapa (§12) |
-| [`Escopo_Lotes_e_Validade_onlinenotepad.io.txt`](./anexos/Escopo_Lotes_e_Validade_onlinenotepad.io.txt) | Correções do usuário ao PDF: porções e restante, validade na ficha, modos de conservação como categorias com valores padrão, lotes no estoque, baixa por QR ou código digitado, recomendação de lote na produção, resumo e link do lote no detalhe da OP |
+| `RistoApp - Producao Parte 3 - Lotes Validade e Etiquetas.pdf` (2026-11-02; anexo removido do repositório em 2026-12-21) | Proposta: lote por OP com saldo próprio, "Sem lote", validade por modo de conservação com a regra do menor prazo, PVPS, vencido bloqueado, descarte, etiqueta 60×40 mm com QR, impressão pelo navegador, perguntas em aberto (§11) e fora da etapa (§12) |
+| `Escopo_Lotes_e_Validade_onlinenotepad.io.txt` (anexo removido do repositório em 2026-12-21) | Correções do usuário ao PDF: porções e restante, validade na ficha, modos de conservação como categorias com valores padrão, lotes no estoque, baixa por QR ou código digitado, recomendação de lote na produção, resumo e link do lote no detalhe da OP |
 | Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Concluir Produção - Versão Compacta` (`536-2`), `Pré-visualização das Etiquetas` (`537-2`), `Lotes e Validade` (`533-2`), `Detalhes do Lote #OP-2026-084` (`535-2`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
 | [Acordo das partes 1 e 2](ACORDO.md), [`SUMMARY.md` da produção](SUMMARY.md), [`../../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md) | O que a produção, o estoque, as movimentações e as fichas já entregam |
 | Código | `inventory/database/model.py` (`StockMovement`, `StockReservation`), `inventory/services/movements.py`, `production/database/model.py`, `recipes/database/model.py`, `frontend/package.json` |
@@ -161,7 +161,7 @@ A etiqueta usa sempre as datas gravadas no lote (reimprimir não renova a valida
 | 81 | **Código no `inventory`** (P41, fecha a P32): modos de conservação, lotes, alocações, separações e porções, e impressões ficam no `inventory`. O `recipes` lê os modos pelo `inventory/public.py`; o `production` cria o lote e consome o separado pelo `public.py`. Nenhum módulo importa o `production` (decisão 1). As telas ficam no menu Produções e chamam as rotas do estoque. Descartados: módulo novo `lots` (dependência circular com o livro-razão) e no `production` (o estoque conheceria a produção). |
 | 82 | **Abas no topo das páginas de Produções** (P42): "Visão Geral · Lotes e Validade · Separação"; o menu lateral continua com um item só. Rotas: `/producao`, `/producao/lotes`, `/producao/separacao`, `/producao/lotes/:lotId`; o link do QR (`/l/:lotId`, decisão 79) leva ao detalhe do lote depois do login. Descartados: submenu no menu lateral (spec do layout compartilhado; diverge do Figma) e botões no cabeçalho (páginas diárias escondidas). |
 | 83 | **Modos de conservação em Fichas Técnicas** (P43): página "Modos de conservação" ao lado de "Categorias", só para o admin (decisão 52). Descartados: Configurações (tela ainda inexistente) e Estoque (longe da ficha, onde o prazo é usado). |
-| 84 | **Previews das telas sem frame feitos pelo agente** (P44, **(corrigido)**: a recomendação era o usuário desenhar a Separação e o modal; decisão do usuário: o agente cria os previews de **todas** as telas sem frame, D10). Lista: página Separação; modal "Separar insumo" (QR, código com prefixo, atalhos, "Sem lote"); devolução com a etiqueta da sobra; diálogo de conclusão com a cobertura do separado (variação do `536-2`); leitura e cobertura no detalhe da OP; coluna "Separado" e ficha sem validade na Nova Produção; cadastro de modos; bloco "Validade" na ficha; bloco "Lotes" no detalhe do insumo e botão "Ver lotes" (decisão 88); campo "Lote" na Saída; abas e alertas da Visão Geral de Produção. **Formato e momento (decisão do usuário):** os previews são produzidos nesta sessão, validados pelo usuário e vêm **antes de todas as specs**, porque podem revelar dados que o backend precisa entregar. **(corrigido em 2026-11-04):** ficam versionados em SVG em [`previews/`](./previews/README.md), com as escolhas V1 a V8; os frames no Figma entram depois. São referência de layout e conteúdo: a implementação traduz as telas para os componentes e o formato do sistema. |
+| 84 | **Previews das telas sem frame feitos pelo agente** (P44, **(corrigido)**: a recomendação era o usuário desenhar a Separação e o modal; decisão do usuário: o agente cria os previews de **todas** as telas sem frame, D10). Lista: página Separação; modal "Separar insumo" (QR, código com prefixo, atalhos, "Sem lote"); devolução com a etiqueta da sobra; diálogo de conclusão com a cobertura do separado (variação do `536-2`); leitura e cobertura no detalhe da OP; coluna "Separado" e ficha sem validade na Nova Produção; cadastro de modos; bloco "Validade" na ficha; bloco "Lotes" no detalhe do insumo e botão "Ver lotes" (decisão 88); campo "Lote" na Saída; abas e alertas da Visão Geral de Produção. **Formato e momento (decisão do usuário):** os previews são produzidos nesta sessão, validados pelo usuário e vêm **antes de todas as specs**, porque podem revelar dados que o backend precisa entregar. **(corrigido em 2026-11-04):** ficaram versionados em SVG em `previews/` (removidos em 2026-12-21; a lista das telas e as escolhas V1 a V8 estão no [Anexo B](#anexo-b-previews-das-telas-sem-frame-2026-11-04)); os frames no Figma entram depois. São referência de layout e conteúdo: a implementação traduz as telas para os componentes e o formato do sistema. |
 | 85 | **Ajustes nos frames aplicados nas specs** (P45, D8): vírgula decimal; no `533-2`, busca "Buscar por insumo ou lote", "Exibindo N lotes", botão "Separar insumo", alerta "Saldo sem lote" e "até 4 °C"; no `535-2`, "Registrar Saída" e "Ver em Movimentações" só para admin e estoquista, saldo com guardado e separado, situação de cada porção na tabela "Etiquetas"; no `536-2`, a cobertura do separado com o botão rápido e o "Concluir" desabilitado enquanto faltar. Os frames não mudam. Descartados: atualizar os frames antes (trabalho de design antes das specs) e só os ajustes de regra (sobras de texto na tela). |
 | 86 | **15 specs em 3 lotes de revisão** (P46, §5): backend da fundação (Inventory 16, Tech-spec 10, Inventory 17, Inventory 18), backend da OP e da etiqueta (Transactions 13, Production 07, Inventory 19) e telas (UI 08, UI 09, Tech-spec 11, Production 08, Production 09, Production 10, Inventory 20, Transactions 14). Uma spec por vez, cada uma aprovada antes da próxima. **(corrigido em 2026-11-04):** os componentes base são UI 08 e UI 09, porque a `SPEC-07-FIGMA-PARITY-MOVEMENTS-UI` já existe. Descartados: ~8 specs maiores (difíceis de revisar) e specs verticais (contraria a skill `spec` §2.4). |
 | 87 | **Branch e entrega** (P47): a série segue na `feat/production`; antes de implementar, a `develop` entra **por merge** (rebase proibido, `AGENT.md` §6.3); um commit por spec; **um PR novo** para a `develop` no fim (o [#22](https://github.com/dzim-almeida/ristoapp/pull/22), das partes 1 e 2, foi mergeado em 2026-11-02 e não é reaproveitado). Câmera e impressora ficam "não verificado" no container, para teste do usuário no tablet; no fim, sugerir a skill `handbook` (skill `doc` §7.4). Descartados: branch nova com cópia dos commits e dois PRs (planejamento e implementação). |
@@ -304,7 +304,7 @@ A série cruza módulos: as specs ficam na pasta de cada módulo. Ordem e passos
 | ~~P19~~ a ~~P23~~, ~~P30~~, ~~P31~~ | Fechados em 2026-11-04 (decisões 67 a 73) | — |
 | ~~P34~~ | Fechado em 2026-11-04 (decisão 80) | — |
 | ~~P41~~ a ~~P47~~ | Fechados em 2026-11-04 (decisões 81 a 87) | — |
-| ~~P48~~ | Previews validados em 2026-11-04 (decisão 84; [`previews/`](./previews/README.md), V1 a V8) | — |
+| ~~P48~~ | Previews validados em 2026-11-04 (decisão 84; V1 a V8 no [Anexo B](#anexo-b-previews-das-telas-sem-frame-2026-11-04)) | — |
 | ~~P49~~ a ~~P51~~ | Fechados em 2026-11-04 (decisões 89 a 91) | — |
 | ~~P35~~ a ~~P40~~ | Fechados em 2026-11-04 (decisões 74 a 79) | — |
 | P24 | Confirmar os tetos da decisão 52 com o responsável técnico do restaurante (nutricionista) | Antes da spec dos modos |
@@ -339,6 +339,41 @@ Teste descartável em PostgreSQL 16 local (container com 16 GB de RAM, cache que
 | SaaS, 1.000 restaurantes médios | — | — | ~40 mi | ~11 GB |
 
 As consultas por índice crescem em escala logarítmica (de 10 para 100 milhões de linhas, cerca de um nível a mais na árvore); o índice do PVPS guarda só os lotes com saldo e não cresce com o histórico. Crescem de forma linear o espaço em disco e os relatórios que varrem a tabela. No Neon, a latência de rede por ida e volta pesa mais que as consultas medidas.
+
+## Anexo B. Previews das telas sem frame (2026-11-04)
+
+Previews feitos pelo agente e validados pelo usuário em 2026-11-04 (decisão 84). São **referência de layout e de conteúdo**: a implementação traduz cada tela para os componentes, os tokens e os padrões do sistema (decisão do usuário), não copia o preview. Os frames no Figma entram depois. Dados fictícios; o QR é ilustrativo. Os arquivos SVG dos previews, antes em `previews/`, foram removidos do repositório em 2026-12-21 (só `.md` em `.agent/docs`); ficam a lista das telas e as escolhas validadas.
+
+| Grupo | Preview | Decisões |
+|-------|---------|----------|
+| 1 · Cozinha | Página Separação | 59, 60, 63, 64, 80 |
+| 1 · Cozinha | Separar insumo, digitando o código | 60, 61 |
+| 1 · Cozinha | Separar insumo, lendo o QR | 60, 61, 78, 79 |
+| 1 · Cozinha | Devolver ao estoque | 80 |
+| 1 · Cozinha | Etiqueta da sobra | 74, 77, 80 |
+| 2 · Produção | Detalhe da OP pendente com a separação | 55, 59, 60 |
+| 2 · Produção | Concluir produção com a cobertura do separado | 46, 54, 59, 60 |
+| 2 · Produção | Nova Produção com "Separado" e ficha sem validade | 56, 60 |
+| 3 · Demais | Visão Geral de Produção com abas e alertas | 58, 59, 82 |
+| 3 · Demais | Modos de conservação | 52, 83 |
+| 3 · Demais | Novo modo de conservação | 52 |
+| 3 · Demais | Bloco "Validade" na ficha | 53, 55, 56 |
+| 3 · Demais | Estoque de semi-preparados com "Ver lotes" | 88 |
+| 3 · Demais | Bloco "Lotes" no detalhe do insumo | 45, 49, 59, 69, 70 |
+| 3 · Demais | Saída com lote | 62, 66, 68 |
+
+### Escolhas validadas nos previews
+
+| # | Escolha |
+|---|---------|
+| V1 | Cada leitura de QR já separa a porção; "Desfazer" devolve |
+| V2 | Tabela da Separação agrupada por insumo, com a linha de cobertura ("Separado 2 L · Pedido pelas OPs pendentes 4 L · Faltam 2 L") |
+| V3 | O diálogo de conclusão mostra o lote e a porção que o PVPS vai consumir |
+| V4 | Na Nova Produção, o status segue o saldo livre; "Separado" é informativo |
+| V5 | Ficha sem validade aparece bloqueada na busca da Nova Produção, com o aviso e o link para a ficha |
+| V6 | A OP pendente da Visão Geral mostra o selo "Falta separar" ou "Separado" |
+| V7 | A lista do estoque de semi-preparados não muda: só o botão "Ver lotes" e a nota |
+| V8 | Modos de conservação sem ícones e sem citação da RDC 216 na tela |
 
 ## 7. Fora do escopo (registrado)
 

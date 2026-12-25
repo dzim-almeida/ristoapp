@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | Inventory 17 |
 | Bloqueia     | Transactions 13, Production 07, Inventory 19, Production 09 |
-| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 69, 70, 73, 80, V1 e V2; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 4; previews do grupo 1 em [`previews/`](../../../docs/production/previews/README.md) |
+| Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 59 a 64, 69, 70, 73, 80, V1 e V2; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 4; previews do grupo 1 em `previews/` (removido do repositório) |
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](./SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira as ações manuais, e com elas as recusas por separado e vencido.
 
@@ -14,7 +14,7 @@
 
 > **Revisão 1 (2026-11-05) — implementação:** (1) **Lote inteiro (decisão 93 D):** separado por quantidade, várias vezes (só o guardado é conferido); a etiqueta do pote fica Separada; a leitura da etiqueta do lote inteiro (ou da sobra dele) separa todo o guardado; na devolução em parte, a sobra é o devolvido mais o guardado do pote ("Sobra do Lote inteiro"). Lote porcionado por quantidade → `422 PORTIONS_REQUIRED` (**código novo**, campo `portion_numbers`). (2) `PORTION_ALREADY_SEPARATED`: a mensagem traz a porção e quem separou ("Porção 2 de 4 já separada por Ana Souza."); a data vai em `details` (`separated_at`, ISO em UTC) para a tela mostrar no fuso do aparelho (decisão 41). (3) Devolução: a soma conferida é a das porções declaradas contra o que resta separado delas; depois de um consumo, a lista tem de cobrir todas as porções separadas do lote. Devolução e perda por validade de lote sem nada separado → `409 NOTHING_SEPARATED` (**código novo**). Devolução do "Sem lote" acima do separado → `RETURN_TOTAL_MISMATCH`. (4) Separação fechada zera `remaining` (`CHECK closed_without_remaining`). (5) `SeparatedStockInsufficientError` mora em `services/production_ledger.py` (quem a lança). (6) A separação sem lote e a do lote inteiro aceitam `separation_ids` com uma linha; o rótulo de sobra de porção é "Sobra da Porção 2" (sem "de 4"). (7) Lista: grupos dos semi-preparados com separação ativa ou reserva ativa (insumo só pedido aparece com `missing`), paginados depois do filtro; `use_first` na primeira entrada não vencida (o "Sem lote" é consumido primeiro). Fora da lista: `make_separation` no `conftest.py`; `test_items_create.py` ganhou `separated_quantity`.
 
-> **Revisão 2 (2026-11-05) — concorrência provada:** caso 43 falha só com as três travas desligadas (insumo, lote, porções) — qualquer uma sozinha segura; caso 44 falha sem as travas (as duas OPs consomem o mesmo separado) e, sem só a do insumo, as travas secundárias recusam com erro interno. Corridas de devolução e de perda por validade em `test_lots_races.py`.
+> **Revisão 2 (2026-11-05) — concorrência provada:** o caso 43 falha só com as três travas desligadas (insumo, lote, porções): qualquer uma sozinha segura; o caso 44 falha sem as travas (as duas OPs consomem o mesmo separado) e, sem só a do insumo, as travas secundárias recusam com erro interno. Corridas de devolução e de perda por validade em `test_lots_races.py`.
 
 > **Revisão 4 (2026-12-04) — Stock-Count 22:** a separação foi removida (decisão 101 do acordo da contagem): saem `stock_separations`, as rotas `/inventory/separations`, o estado `separated` das etiquetas (as antigas voltam para `stored`), o `ItemOut.separated_quantity` e `unlotted_stored_quantity`, e o `separated_quantity` e `stored_quantity` do lote.
 
@@ -30,50 +30,38 @@ Dividir o saldo de cada lote em **guardado** (na geladeira) e **separado** (lido
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela `stock_separations`, model, migração, repositório, schemas, serviço, rotas e erros.
-- Situação das porções: `separated`, `used`, `replaced`, `label_pending` (decisões 61 e 80).
-- Regra do guardado em `create_movement` e o saldo livre da Saída (decisão 62).
-- `separated_quantity` e `stored_quantity` em `ItemOut` e `LotOut`.
-- Contrato: `get_separation_coverage`, `suggest_lots_to_separate`, `use_separated` nas postagens da OP, `SeparatedStockInsufficientError`.
+**Dentro:** tabela `stock_separations`, model, migração, repositório, schemas, serviço, rotas e erros; situação das porções (`separated`, `used`, `replaced`, `label_pending`, decisões 61 e 80); regra do guardado em `create_movement` e o saldo livre da Saída (decisão 62); `separated_quantity` e `stored_quantity` em `ItemOut` e `LotOut`; contrato: `get_separation_coverage`, `suggest_lots_to_separate`, `use_separated` nas postagens da OP, `SeparatedStockInsufficientError`.
 
-**Fora do escopo**
-- Exigir o separado na conclusão e mostrar a cobertura na OP: Production 07 (aqui o contrato oferece; a OP decide usar).
-- Imprimir a etiqueta da sobra (sai de "Etiqueta pendente"): Inventory 19.
-- Lote informado na Saída: Transactions 13.
-- Telas: Production 09.
+**Fora:** exigir o separado na conclusão e mostrar a cobertura na OP (Production 07: o contrato oferece, a OP decide usar); imprimir a etiqueta da sobra, que sai de "Etiqueta pendente" (Inventory 19); lote informado na Saída (Transactions 13); telas (Production 09).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `SeparationStatus`, `StockSeparation` (§6.1) |
-| `backend/alembic/versions/<rev>_inventory_create_stock_separations.py` | criar | Tabela e índices (§6.2) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | Consultas da §6.3 |
-| `backend/src/modules/inventory/services/separations.py` | criar | Separar, devolver, perda por validade, cobertura, consumo (§6.4 a §6.8) |
-| `backend/src/modules/inventory/services/lots.py` | alterar | Guardado e separado por lote; ordem de alocação só sobre o guardado nas movimentações manuais; descarte fecha o separado |
-| `backend/src/modules/inventory/services/movements.py` | alterar | `SEPARATED_STOCK_LOCKED` e o livre da decisão 62 (§6.6) |
-| `backend/src/modules/inventory/services/production_ledger.py` | alterar | `use_separated` em `post_production_completion` e `post_production_loss` (§6.8) |
-| `backend/src/modules/inventory/services/items.py` | alterar | `build_item_out` com `separated_quantity` |
-| `backend/src/modules/inventory/schemas/separations.py` | criar | Schemas da §5 |
-| `backend/src/modules/inventory/schemas/lots.py` | alterar | `LotOut` e `LotListOut` com `separated_quantity` e `stored_quantity` |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | `ItemOut.separated_quantity` |
-| `backend/src/modules/inventory/routers/separations.py` | criar | Rotas da §4 |
-| `backend/src/modules/inventory/errors.py` | alterar | Fábricas da §4.3 |
-| `backend/src/modules/inventory/public.py` | alterar | `SeparationCoverage`, `SeparationSuggestion`, `SeparatedStockInsufficientError`, `get_separation_coverage`, `suggest_lots_to_separate` |
-| `backend/src/main.py` | alterar | `include_router` do router de separação |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` |
-| `backend/tests/modules/inventory/conftest.py` | alterar | `make_separation` |
-| `backend/tests/modules/inventory/test_separations_api.py` | criar | Casos 01 a 28 |
-| `backend/tests/modules/inventory/test_separations_movements.py` | criar | Casos 29 a 35 |
-| `backend/tests/modules/inventory/test_separations_public.py` | criar | Casos 36 a 42 |
-| `backend/tests/modules/inventory/test_separations_concurrency.py` | criar | Casos 43 e 44 |
+| `src/modules/inventory/database/model.py` | alterar | `SeparationStatus`, `StockSeparation` (§6.1) |
+| `alembic/versions/<rev>_inventory_create_stock_separations.py` | criar | Tabela e índices (§6.2) |
+| `.../database/repository.py` | alterar | Consultas da §6.3 |
+| `.../services/separations.py` | criar | Separar, devolver, perda por validade, cobertura, consumo (§6.4 a §6.8) |
+| `.../services/lots.py` | alterar | Guardado e separado por lote; ordem de alocação só sobre o guardado nas movimentações manuais; descarte fecha o separado |
+| `.../services/movements.py` | alterar | `SEPARATED_STOCK_LOCKED` e o livre da decisão 62 (§6.6) |
+| `.../services/production_ledger.py` | alterar | `use_separated` em `post_production_completion` e `post_production_loss` (§6.8) |
+| `.../services/items.py` | alterar | `build_item_out` com `separated_quantity` |
+| `.../schemas/separations.py` | criar | Schemas da §5 |
+| `.../schemas/lots.py`, `items.py` | alterar | `LotOut` e `LotListOut` com `separated_quantity` e `stored_quantity`; `ItemOut.separated_quantity` |
+| `.../routers/separations.py` | criar | Rotas da §4 |
+| `.../errors.py` | alterar | Fábricas da §4.3 |
+| `.../public.py` | alterar | `SeparationCoverage`, `SeparationSuggestion`, `SeparatedStockInsufficientError`, `get_separation_coverage`, `suggest_lots_to_separate` |
+| `src/main.py` | alterar | `include_router` do router de separação |
+| `tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` |
+| `tests/modules/inventory/conftest.py` | alterar | `make_separation` |
+| `tests/modules/inventory/test_separations_api.py` | criar | Casos 01 a 28 |
+| `.../test_separations_movements.py` | criar | Casos 29 a 35 |
+| `.../test_separations_public.py` | criar | Casos 36 a 42 |
+| `.../test_separations_concurrency.py` | criar | Casos 43 e 44 |
 
-Conferido no código:
-- `lock_item` (`services/items.py`) é a trava de toda escrita do insumo; separar, devolver e consumir travam o mesmo insumo, então ficam em série com as movimentações e a conclusão da OP.
-- A leitura usa `CurrentContext` (todos os papéis), como as rotas de lote da Inventory 17; aqui a **escrita** também é de todos (decisão 64), primeira escrita de estoque do cozinheiro fora da OP.
-- `post_production_completion` e `post_production_loss` só são chamados por `production/services/closing.py`; o parâmetro novo nasce `use_separated=False`, então a Production 02 continua igual até a Production 07 ligar.
-- **Testes que mudam:** nenhum. Sem separação, o guardado é todo o saldo e as regras da decisão 62 não recusam nada que hoje passa.
+Conferido no código: `lock_item` (`services/items.py`) é a trava de toda escrita do insumo; separar, devolver e consumir travam o mesmo insumo, então ficam em série com as movimentações e a conclusão da OP. A leitura usa `CurrentContext` (todos os papéis), como as rotas de lote da Inventory 17; aqui a **escrita** também é de todos (decisão 64), a primeira escrita de estoque do cozinheiro fora da OP. `post_production_completion` e `post_production_loss` só são chamados por `production/services/closing.py`; o parâmetro novo nasce `use_separated=False`, então a Production 02 segue igual até a Production 07 ligar. **Testes que mudam:** nenhum (sem separação, o guardado é todo o saldo e as regras da decisão 62 não recusam nada que hoje passa).
 
 ## 4. Contrato da API
 
@@ -93,16 +81,13 @@ Prefixo `/api/v1/inventory`. Todos os papéis em todas as rotas (decisão 64).
 
 **Separar**
 - Porções de lote porcionado (`portion_numbers`): cada porção precisa estar **Guardada**. Separada → `PORTION_ALREADY_SEPARATED`; Usada → `PORTION_USED`; Substituída → `PORTION_REPLACED`; Etiqueta pendente → `PORTION_LABEL_PENDING`. Cada leitura do QR é uma chamada (V1).
-- Lote inteiro: `quantity` ≤ guardado do lote; a porção única fica Separada.
-- "Sem lote": `item_id` e `quantity` ≤ "Sem lote" guardado (decisão 63).
+- Lote inteiro: `quantity` ≤ guardado do lote; a porção única fica Separada. "Sem lote": `item_id` e `quantity` ≤ "Sem lote" guardado (decisão 63).
 - Lote vencido → `LOT_EXPIRED`; esgotado → `LOT_DEPLETED`; quantidade acima do guardado → `INSUFFICIENT_STORED_STOCK`; insumo bruto → `ITEM_NOT_SEMI_PREPARED`.
 
 **Devolver** (decisão 80)
-- Um lote por chamada (ou o "Sem lote" de um insumo).
-- Enquanto nenhuma OP consumiu do separado do lote, dá para devolver porções intactas uma a uma ("Desfazer", V1).
+- Um lote por chamada (ou o "Sem lote" de um insumo). Enquanto nenhuma OP consumiu do separado do lote, dá para devolver porções intactas uma a uma ("Desfazer", V1).
 - Depois de um consumo, a devolução fecha o separado do lote inteiro: cada porção separada é declarada `intact`, `partial` (com `quantity`) ou `used`, e a soma de `intact` e `partial` precisa ser o separado restante → senão `RETURN_TOTAL_MISMATCH`.
-- `intact` → Guardada. `partial` → a porção fica Substituída e nasce uma sobra (`leftover`, mesma validade) em Etiqueta pendente. `used` → Usada.
-- Separado vencido → `SEPARATED_EXPIRED_NOT_RETURNABLE`.
+- `intact` → Guardada. `partial` → a porção fica Substituída e nasce uma sobra (`leftover`, mesma validade) em Etiqueta pendente. `used` → Usada. Separado vencido → `SEPARATED_EXPIRED_NOT_RETURNABLE`.
 
 **Perda por validade** (decisão 64): só do separado vencido de um lote → Perda "Validade vencida" alocada no lote; separações perdidas; porções separadas → Usadas. Separado válido → `SEPARATED_NOT_EXPIRED`.
 
@@ -122,95 +107,24 @@ Prefixo `/api/v1/inventory`. Todos os papéis em todas as rotas (decisão 64).
 | `SEPARATED_NOT_EXPIRED` | 409 | — | "Este separado ainda está na validade." |
 | `SEPARATED_STOCK_LOCKED` | 409 | `quantity` | "2 L separados. Devolva ou registre a perda na tela de Separação." |
 
-`LOT_NOT_FOUND`, `LOT_EXPIRED` e `LOT_DEPLETED` são os da Inventory 17 (este é o primeiro uso de `LOT_EXPIRED`: "Lote vencido: não pode ser separado.").
+`LOT_NOT_FOUND`, `LOT_EXPIRED` e `LOT_DEPLETED` são os da Inventory 17 (este é o primeiro uso de `LOT_EXPIRED`: "Lote vencido: não pode ser separado."). A Revisão 1 acrescenta `PORTIONS_REQUIRED` e `NOTHING_SEPARATED`.
 
 ## 5. Schemas
 
-```python
-class SeparationStatus(StrEnum):
-    ACTIVE = "active"
-    RETURNED = "returned"
-    CONSUMED = "consumed"  # used by orders
-    LOST = "lost"  # expired loss or discard
+`SeparationStatus` (`StrEnum`): `active`, `returned`, `consumed` (usado por ordens), `lost` (perda por validade ou descarte).
 
-
-class SeparateRequest(BaseModel):
-    """Exactly one way: portions of a lot, a quantity of a whole lot, or the unlotted balance."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    lot_id: uuid.UUID | None = None
-    portion_numbers: list[PortionNumber] | None = None  # from the QR ("p=2") or the chips
-    item_id: uuid.UUID | None = None  # with quantity: "Sem lote"
-    quantity: MovementQuantity | None = None  # display unit of the item
-
-    @model_validator(mode="after")
-    def one_way(self) -> Self: ...
-
-
-class PortionReturn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    portion_id: uuid.UUID
-    outcome: Literal["intact", "partial", "used"]
-    quantity: MovementQuantity | None = None  # required with "partial", display unit
-
-
-class ReturnRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    lot_id: uuid.UUID | None = None
-    portions: list[PortionReturn] | None = None  # porcionado or whole lot
-    item_id: uuid.UUID | None = None  # "Sem lote"
-    quantity: MovementQuantity | None = None
-
-
-class ExpiredLossRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    lot_id: uuid.UUID
-
-
-class ListSeparationsQuery(PaginationParams):
-    search: SeparationSearch = None  # item name or lot code
-    status: Literal["valid", "expiring", "expired", "unlotted"] | None = None
-
-
-class SeparationEntryOut(BaseModel):
-    lot: LotRefOut | None  # null = "Sem lote"
-    portions_label: str | None  # "Porções 1 e 2 de 4", "Porção 3 de 5"; null for unlotted or a quantity
-    quantity: Decimal  # remaining separated, display unit
-    status: LotStatus | None  # valid · expiring · expired; null for unlotted
-    use_first: bool  # first by PVPS among the valid ones of the item ("Use primeiro")
-    separated_at: datetime  # oldest active separation of the entry ("Separado há")
-    created_by_name: str
-
-
-class SeparationGroupOut(BaseModel):
-    item: LotItemOut
-    separated_valid: Decimal  # display unit
-    requested: Decimal  # active reservations of the item (pending orders), display unit
-    requested_by: list[str]  # reservation codes: "OP-2026-091"
-    missing: Decimal  # max(requested − separated_valid, 0)
-    entries: list[SeparationEntryOut]  # unlotted first, then by expiry (PVPS)
-
-
-class SeparationsSummaryOut(BaseModel):
-    items_count: int  # items with an active separation
-    short_items_count: int  # items with missing > 0
-    expired_count: int  # entries with expired separated
-
-
-class SeparationResultOut(BaseModel):
-    separation_ids: list[uuid.UUID]
-    lot: LotOut | None
-    item_separated_quantity: Decimal
-
-
-class ReturnResultOut(BaseModel):
-    lot: LotOut | None
-    leftovers: list[LotPortionOut]  # new portions in "label_pending" (decision 80)
-```
+| Schema | Campos |
+|--------|--------|
+| `SeparateRequest` | `extra="forbid"`; exatamente um caminho (validador `one_way`): porções de um lote (`lot_id` + `portion_numbers`, do QR "p=2" ou dos chips), quantidade de um lote inteiro (`lot_id` + `quantity`) ou o saldo sem lote (`item_id` + `quantity`); `quantity` em unidade de exibição |
+| `PortionReturn` | `portion_id`, `outcome` (`intact` · `partial` · `used`), `quantity` (obrigatória com `partial`; exibição) |
+| `ReturnRequest` | `lot_id`, `portions` (porcionado ou lote inteiro), ou `item_id` + `quantity` ("Sem lote") |
+| `ExpiredLossRequest` | `lot_id` |
+| `ListSeparationsQuery(PaginationParams)` | `search` (nome do insumo ou código do lote), `status` (`valid` · `expiring` · `expired` · `unlotted`) |
+| `SeparationEntryOut` | `lot` (`LotRefOut \| None`; nulo = "Sem lote"), `portions_label` ("Porções 1 e 2 de 4", "Porção 3 de 5"; nulo em sem lote ou quantidade), `quantity` (separado restante, exibição), `status` (`LotStatus \| None`: valid · expiring · expired; nulo em sem lote), `use_first` (primeiro pelo PVPS entre os válidos do insumo: "Use primeiro"), `separated_at` (a separação ativa mais antiga: "Separado há"), `created_by_name` |
+| `SeparationGroupOut` | `item` (`LotItemOut`), `separated_valid`, `requested` (reservas ativas do insumo: OPs pendentes), `requested_by` (códigos: "OP-2026-091"), `missing` (`max(requested − separated_valid, 0)`), `entries` (sem lote primeiro, depois por validade/PVPS) |
+| `SeparationsSummaryOut` | `items_count` (insumos com separação ativa), `short_items_count` (`missing > 0`), `expired_count` (entradas com separado vencido) |
+| `SeparationResultOut` | `separation_ids`, `lot` (`LotOut \| None`), `item_separated_quantity` |
+| `ReturnResultOut` | `lot`, `leftovers` (`LotPortionOut[]`: porções novas em `label_pending`, decisão 80) |
 
 `ItemOut.separated_quantity`, `LotOut.separated_quantity`, `LotOut.stored_quantity` e `LotListOut.separated_quantity`: unidade de exibição, só no semi-preparado.
 
@@ -218,29 +132,7 @@ class ReturnResultOut(BaseModel):
 
 ### 6.1. Model
 
-```python
-class StockSeparation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """A quantity of a lot (or of the unlotted balance) taken to production (decision 59).
-    No ledger line: the balance of the item does not change."""
-
-    __tablename__ = "stock_separations"
-    __table_args__ = (
-        CheckConstraint("quantity > 0 AND remaining >= 0 AND remaining <= quantity", name="quantities_valid"),
-        CheckConstraint(f"status IN ({_values(SeparationStatus)})", name="status_valid"),
-        CheckConstraint("(status = 'active') = (closed_at IS NULL)", name="closed_when_not_active"),
-        Index("ix_stock_separations_active", "company_id", "item_id", postgresql_where=text("status = 'active'")),
-        Index("ix_stock_separations_lot", "lot_id", postgresql_where=text("status = 'active'")),
-    )
-
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("inventory_items.id", ondelete="CASCADE"), nullable=False)
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lots.id", ondelete="CASCADE"))  # null = unlotted
-    portion_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stock_lot_portions.id", ondelete="CASCADE"))
-    quantity: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, separated
-    remaining: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)  # base unit, still separated
-    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'active'"))
-    created_by_name: Mapped[str] = mapped_column(String(ACTOR_NAME_MAX_LENGTH), nullable=False)
-    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-```
+**`StockSeparation`** (`stock_separations`; UUID, timestamp, tenant, audit): uma quantidade de um lote (ou do "Sem lote") levada à produção (decisão 59); sem linha no livro: o saldo do insumo não muda. `CHECK quantity > 0 AND remaining >= 0 AND remaining <= quantity` (`quantities_valid`), `status_valid`, `(status = 'active') = (closed_at IS NULL)` (`closed_when_not_active`); índices parciais `ix_stock_separations_active (company_id, item_id) WHERE status = 'active'` e `ix_stock_separations_lot (lot_id) WHERE status = 'active'`. Colunas: `item_id` (FK `CASCADE`), `lot_id` (FK `CASCADE`; nulo = sem lote), `portion_id` (FK `CASCADE`), `quantity` e `remaining` (`Numeric(20,4)`, base: separado e ainda separado), `status` (10, padrão `'active'`), `created_by_name`, `closed_at`.
 
 ### 6.2. Migração
 
@@ -260,47 +152,17 @@ Trava o insumo; lê as separações ativas do lote. Sem consumo desde a separaç
 
 ### 6.6. Movimentações manuais (decisão 62)
 
-Em `create_movement` (semi-preparado), na ordem:
-1. físico insuficiente → `INSUFFICIENT_STOCK` (como hoje);
-2. Saída, Perda ou Ajuste negativo acima do **guardado** (físico − separado) → `SEPARATED_STOCK_LOCKED`;
-3. Saída sem saldo guardado válido suficiente → `EXPIRED_STOCK_ONLY` (Inventory 17);
-4. Saída acima do livre = guardado válido − max(reservas − separado válido, 0) → `INSUFFICIENT_FREE_STOCK`.
-
-A alocação da Inventory 17 passa a tirar só do guardado de cada lote e do "Sem lote" guardado.
-
-`get_free_stock` (abertura da OP) não desconta o separado: ele existe para as OPs (decisão 59).
+Em `create_movement` (semi-preparado), na ordem: (1) físico insuficiente → `INSUFFICIENT_STOCK` (como hoje); (2) Saída, Perda ou Ajuste negativo acima do **guardado** (físico − separado) → `SEPARATED_STOCK_LOCKED`; (3) Saída sem saldo guardado válido suficiente → `EXPIRED_STOCK_ONLY` (Inventory 17); (4) Saída acima do livre = guardado válido − max(reservas − separado válido, 0) → `INSUFFICIENT_FREE_STOCK`. A alocação da Inventory 17 passa a tirar só do guardado de cada lote e do "Sem lote" guardado. `get_free_stock` (abertura da OP) não desconta o separado: ele existe para as OPs (decisão 59).
 
 ### 6.7. Perda por validade e descarte
 
-- `register_expired_loss(lot_id)`: Perda "Validade vencida" do separado vencido do lote, alocada no lote; separações → `lost`; porções separadas → `used`.
-- `discard_lot` (Inventory 17 §6.8) passa a lançar guardado e separado juntos e fechar as separações do lote como `lost`.
+`register_expired_loss(lot_id)`: Perda "Validade vencida" do separado vencido do lote, alocada no lote; separações → `lost`; porções separadas → `used`. `discard_lot` (Inventory 17 §6.8) passa a lançar guardado e separado juntos e fechar as separações do lote como `lost`.
 
 ### 6.8. Contrato para a produção
 
-```python
-@dataclass(frozen=True, slots=True)
-class SeparationCoverage:
-    item_id: uuid.UUID
-    separated_valid: Decimal  # base unit
-    separated_expired: Decimal
-    entries: list[LotAllocationInfo]  # what PVPS would consume, in order (V3)
-
-
-@dataclass(frozen=True, slots=True)
-class SeparationSuggestion:
-    item_id: uuid.UUID
-    lot: LotAllocationInfo | None  # first stored valid lot by PVPS ("Leia primeiro")
-
-
-class SeparatedStockInsufficientError(InventoryContractError):
-    def __init__(self, shortages: list[StockShortage]) -> None: ...  # available = separated valid
-
-
-async def get_separation_coverage(session, ctx, item_ids) -> dict[uuid.UUID, SeparationCoverage]: ...
-async def suggest_lots_to_separate(session, ctx, item_ids) -> dict[uuid.UUID, SeparationSuggestion]: ...
-```
-
-`post_production_completion(..., use_separated=True)`: cada linha de semi-preparado consome o separado pelo PVPS ("Sem lote" separado, depois lotes válidos por validade; vencido nunca), baixa o `remaining`, marca `consumed` as zeradas e muda para `used` as porções de lote cujo separado zerou (decisão 61). Falta de separado válido → `SeparatedStockInsufficientError` com a lista. `post_production_loss(..., use_separated=True)`: separado primeiro (inclusive vencido), depois o guardado pela ordem de perda (decisão 73).
+- `SeparationCoverage` (`dataclass(frozen=True, slots=True)`): `item_id`, `separated_valid`, `separated_expired` (base), `entries: list[LotAllocationInfo]` (o que o PVPS consumiria, em ordem, V3). `SeparationSuggestion`: `item_id`, `lot` (`LotAllocationInfo | None`: o primeiro lote guardado válido pelo PVPS, "Leia primeiro"). `SeparatedStockInsufficientError(InventoryContractError)`: `shortages: list[StockShortage]` (`available` = separado válido).
+- `get_separation_coverage(session, ctx, item_ids) -> dict[uuid, SeparationCoverage]` e `suggest_lots_to_separate(session, ctx, item_ids) -> dict[uuid, SeparationSuggestion]`.
+- `post_production_completion(..., use_separated=True)`: cada linha de semi-preparado consome o separado pelo PVPS ("Sem lote" separado, depois lotes válidos por validade; vencido nunca), baixa o `remaining`, marca `consumed` as zeradas e muda para `used` as porções de lote cujo separado zerou (decisão 61); falta de separado válido → `SeparatedStockInsufficientError` com a lista. `post_production_loss(..., use_separated=True)`: separado primeiro (inclusive vencido), depois o guardado pela ordem de perda (decisão 73).
 
 ## 7. Decisões desta spec
 
@@ -313,8 +175,7 @@ async def suggest_lots_to_separate(session, ctx, item_ids) -> dict[uuid.UUID, Se
 
 ## 8. Ajustes em outras specs
 
-- Inventory 17: nota de revisão — descarte inclui o separado; alocação manual só no guardado.
-- Inventory 14: nota de revisão — o livre da Saída é o da decisão 62.
+Inventory 17: nota de revisão — descarte inclui o separado; alocação manual só no guardado. Inventory 14: nota de revisão — o livre da Saída é o da decisão 62.
 
 ## 9. Critérios de aceite
 

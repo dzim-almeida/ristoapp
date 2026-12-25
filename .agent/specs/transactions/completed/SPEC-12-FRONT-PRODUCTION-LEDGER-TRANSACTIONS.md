@@ -8,24 +8,20 @@
 | Bloqueia     | — |
 | Referência   | [Acordo do `production`](../../../docs/production/ACORDO.md) decisões 4, 5, 23, 24, 25, 27 e 37; [Inventory 14](../../inventory/completed/SPEC-14-STOCK-RESERVATIONS-INVENTORY.md) §4; [Transactions 11](./SPEC-11-PRODUCTION-LEDGER-TRANSACTIONS.md) §4 e §5; telas da [Transactions 10](./SPEC-10-FRONT-FIGMA-REMODEL-TRANSACTIONS.md) |
 
-> **Revisão 1 (2026-10-29) — implementação:** (1) O `MovementContext` do formulário ganhou `reserved` e `free` (na unidade de exibição), preenchidos pelo `MovementDrawer` a partir do insumo; é por eles que a regra da Saída contra o livre roda. (2) `ReversalFeedback` ganhou `blocked`: com `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` o diálogo mostra a mensagem da API, desabilita "Confirmar estorno" e recarrega `['inventory']`. (3) O caso 02 confere o filtro na URL (`tipo: 'entrada-producao'`, `origin: 'production'`) e o mapeamento `TYPE_FILTERS` para `production_output`; o caso 03 (parâmetro `origin`) ficou em `filters.schema.test.ts`, junto do `toListParams`, porque a feature não tem `service.test.ts`. (4) Conferido no navegador com dado real: filtro "Produção", selo violeta "Entrada de produção", código da OP com link, painel com "Ordem de produção" e o texto do estorno indisponível (o menu da linha só oferece "Ver detalhes"), modal com "Reservado para produção: 30 kg · Livre: 5 kg", Saída de 6 kg recusada pelo livre, "Tudo" com 5 kg na Saída e aviso amarelo numa Perda de 10 kg; axe-core sem violações na página. (5) Fora da lista: `components/ReversalDialog.vue` só no `disabled` do botão; testes e fixtures da feature (`fixtures.ts` com `PRODUCTION_OUTPUT`, `MovementTypeBadge.test.ts`, `useReverseMovement.test.ts`, `movement-form.schema.test.ts`), e a story `MovementsView` com a linha de OP e a rota `producao-ordem`.
-
+> **Revisão 1 (2026-10-29):** (1) o `MovementContext` do formulário ganhou `reserved` e `free` (unidade de exibição), preenchidos pelo `MovementDrawer` a partir do insumo; é por eles que a regra da Saída contra o livre roda. (2) `ReversalFeedback` ganhou `blocked`: com `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` o diálogo mostra a mensagem da API, desabilita "Confirmar estorno" e recarrega `['inventory']`. (3) O caso 02 confere o filtro na URL (`tipo: 'entrada-producao'`, `origin: 'production'`) e o mapeamento `TYPE_FILTERS`; o caso 03 (parâmetro `origin`) ficou em `filters.schema.test.ts`, junto do `toListParams`, porque a feature não tem `service.test.ts`. (4) Conferido no navegador com dado real: filtro "Produção", selo violeta "Entrada de produção", código da OP com link, painel com "Ordem de produção" e o texto do estorno indisponível (o menu da linha só oferece "Ver detalhes"), modal com "Reservado para produção: 30 kg · Livre: 5 kg", Saída de 6 kg recusada pelo livre, "Tudo" com 5 kg na Saída e aviso amarelo numa Perda de 10 kg; axe-core sem violações na página. (5) Fora da lista: `components/ReversalDialog.vue` só no `disabled` do botão; testes e fixtures da feature (`fixtures.ts` com `PRODUCTION_OUTPUT`, `MovementTypeBadge.test.ts`, `useReverseMovement.test.ts`, `movement-form.schema.test.ts`) e a story `MovementsView` com a linha de OP e a rota `producao-ordem`.
 > **Revisão 2 (2026-11-19):** `MovementReference` substitui o link direto da OP na tabela e no painel; a origem `sales` é aceita ([Transactions 17](./SPEC-17-FRONT-SALE-MOVEMENTS-TRANSACTIONS.md)). Comportamento e classes do link da OP não mudam.
 
 ---
 
 ## 1. Objetivo
 
-Levar para a página `/movimentacoes` o que a produção muda no livro-razão e no saldo:
-
-1. **histórico:** o tipo novo "Entrada de produção", o código da OP com link nas linhas geradas por ela, o filtro "Origem" e o estorno indisponível nessas linhas (decisões 23 a 25 e 27);
-2. **Nova Movimentação:** reservado e livre do insumo, Saída limitada ao livre e aviso quando Perda ou Ajuste deixam o saldo abaixo do reservado (decisões 4 e 5).
+Levar para `/movimentacoes` o que a produção muda no livro-razão e no saldo: (1) **histórico:** o tipo novo "Entrada de produção", o código da OP com link nas linhas geradas por ela, o filtro "Origem" e o estorno indisponível nessas linhas (decisões 23 a 25 e 27); (2) **Nova Movimentação:** reservado e livre do insumo, Saída limitada ao livre e aviso quando Perda ou Ajuste deixam o saldo abaixo do reservado (decisões 4 e 5).
 
 ## 2. Escopo
 
-**Dentro do escopo:** schemas, constantes, filtros na URL, tabela, painel de detalhes, diálogo de estorno (erro novo), resumo do insumo e validação de quantidade no modal.
+**Dentro:** schemas, constantes, filtros na URL, tabela, painel de detalhes, diálogo de estorno (erro novo), resumo do insumo e validação de quantidade no modal.
 
-**Fora do escopo:** cards (a Entrada de produção fica fora deles, Transactions 11 D4; o schema do resumo não muda); detalhe do insumo (Inventory 15).
+**Fora:** cards (a Entrada de produção fica fora deles, Transactions 11 D4; o schema do resumo não muda); detalhe do insumo (Inventory 15).
 
 ## 3. Inventário: o que o Figma mostra
 
@@ -33,27 +29,14 @@ Sem frame novo: as mudanças seguem os componentes da Transactions 10 (selos de 
 
 ## 4. Estrutura de arquivos
 
-```
-frontend/src/features/movements/
-├── schemas/movement.schema.ts         # ALTERAR — tipo novo, origin, reference; insumo com reservas
-├── schemas/filters.schema.ts          # ALTERAR — tipo "entrada-producao" e parâmetro "origem"
-├── schemas/movement-form.schema.ts    # ALTERAR — Saída contra o livre (§9.4)
-├── constants.ts · types.ts · service.ts  # ALTERAR — rótulos, tons, filtros, parâmetro origin
-├── components/
-│   ├── MovementsFilters.vue           # ALTERAR — select "Todas as origens"
-│   ├── MovementsTable.vue             # ALTERAR — código da OP na coluna Motivo
-│   ├── MovementDetailsDrawer.vue      # ALTERAR — "Ordem de produção" e estorno indisponível
-│   ├── MovementItemSummary.vue        # ALTERAR — reservado e livre
-│   ├── MovementQuantityField.vue      # ALTERAR — "Tudo" na Saída usa o livre; aviso de reserva
-│   └── ReversalDialog.vue             # ALTERAR — erro PRODUCTION_MOVEMENT_NOT_REVERSIBLE
-├── composables/useCreateMovement.ts   # ALTERAR — INSUFFICIENT_FREE_STOCK no campo quantidade
-├── composables/useMovementsFilters.ts # ALTERAR — setOrigin
-└── fixtures.ts                        # ALTERAR — linha de OP e insumo com reserva
-```
+`frontend/src/features/movements/` (todos alterar):
+- `schemas/movement.schema.ts` (tipo novo, `origin`, `reference`; insumo com reservas); `schemas/filters.schema.ts` (tipo `entrada-producao` e parâmetro `origem`); `schemas/movement-form.schema.ts` (Saída contra o livre, §9.4); `constants.ts`, `types.ts`, `service.ts` (rótulos, tons, filtros, parâmetro `origin`); `fixtures.ts` (linha de OP e insumo com reserva).
+- `components/`: `MovementsFilters.vue` (select "Todas as origens"); `MovementsTable.vue` (código da OP na coluna Motivo); `MovementDetailsDrawer.vue` ("Ordem de produção" e estorno indisponível); `MovementItemSummary.vue` (reservado e livre); `MovementQuantityField.vue` ("Tudo" na Saída usa o livre; aviso de reserva); `ReversalDialog.vue` (erro `PRODUCTION_MOVEMENT_NOT_REVERSIBLE`).
+- `composables/useCreateMovement.ts` (`INSUFFICIENT_FREE_STOCK` no campo quantidade); `composables/useMovementsFilters.ts` (`setOrigin`).
 
 ## 5. Rota e navegação
 
-Sem rota nova. O código da OP é link para `producao-ordem` (`params.orderId = reference.id`), escrito como texto (features não se importam). A página continua só para admin e estoquista (decisão 37).
+Sem rota nova. O código da OP é link para `producao-ordem` (`params.orderId = reference.id`), escrito como texto (features não se importam). A página segue só para admin e estoquista (decisão 37).
 
 ## 6. Contrato consumido
 
@@ -66,26 +49,13 @@ Sem rota nova. O código da OP é link para `producao-ordem` (`params.orderId = 
 
 ## 7. Schemas
 
-```ts
-export const movementTypeSchema = z.enum([..., 'production_output'])
-
-// movementSchema ganha:
-origin: z.literal('production').nullable(),
-reference: z.object({ id: z.uuid(), code: z.string() }).nullable(),
-
-// movementItemSchema ganha (a lista curta de reservas basta para a mensagem):
-reserved_quantity: decimalTextSchema,
-free_quantity: decimalTextSchema,
-reservations: z.array(z.object({ reference_id: z.uuid(), reference_code: z.string(), quantity: decimalTextSchema })),
-```
-
-Filtros na URL: `tipo` aceita `entrada-producao` (→ `production_output`); parâmetro novo `origem` com `producao` (→ `origin=production`); inválido é ignorado.
+- `movementTypeSchema` ganha `'production_output'`; `movementSchema` ganha `origin: z.literal('production').nullable()` e `reference: { id: uuid, code }.nullable()`.
+- `movementItemSchema` ganha `reserved_quantity` e `free_quantity` (`decimalTextSchema`) e `reservations: array({ reference_id: uuid, reference_code, quantity: decimalTextSchema })` (a lista curta basta para a mensagem).
+- Filtros na URL: `tipo` aceita `entrada-producao` (→ `production_output`); parâmetro novo `origem` com `producao` (→ `origin=production`); inválido é ignorado.
 
 ## 8. Dados
 
-- `TYPE_LABELS.production_output = 'Entrada de produção'`, `TYPE_TONES.production_output = 'violet'` (tom livre entre os já usados; distingue da Entrada por compra, verde).
-- `TYPE_OPTIONS` ganha "Entrada de produção" depois de "Entrada".
-- `ORIGIN_OPTIONS`: "Todas as origens" (`null`) e "Produção" (`producao`).
+- `TYPE_LABELS.production_output = 'Entrada de produção'`, `TYPE_TONES.production_output = 'violet'` (tom livre entre os usados; distingue da Entrada por compra, verde). `TYPE_OPTIONS` ganha "Entrada de produção" depois de "Entrada". `ORIGIN_OPTIONS`: "Todas as origens" (`null`) e "Produção" (`producao`).
 - A lista envia `origin` quando há filtro; a busca já acha pelo código da OP (backend).
 
 ## 9. Componentes
@@ -96,12 +66,11 @@ Select "Todas as origens" · "Produção" depois do select de tipo, `highlighted
 
 ### 9.2. Tabela — `MovementsTable.vue`
 
-Coluna "Motivo": linha com `reference` mostra, antes do motivo, o código da OP em fonte mono como link (`producao-ordem`), e o motivo abaixo, truncado como hoje. O menu da linha já esconde "Estornar" porque `is_reversible` vem `false` (sem mudança no `MovementActionsMenu`).
+Coluna "Motivo": linha com `reference` mostra, antes do motivo, o código da OP em fonte mono como link (`producao-ordem`) e o motivo abaixo, truncado como hoje. O menu da linha já esconde "Estornar" porque `is_reversible` vem `false` (sem mudança no `MovementActionsMenu`).
 
 ### 9.3. Painel de detalhes — `MovementDetailsDrawer.vue`
 
-- Campo "Ordem de produção" com o código como link, quando há `reference`.
-- Admin numa linha com origem: no lugar do botão "Estornar", o texto "Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste." (decisão 25).
+Campo "Ordem de produção" com o código como link, quando há `reference`. Admin numa linha com origem: no lugar do botão "Estornar", o texto "Lançamentos de ordens de produção não podem ser estornados. Corrija o saldo com um Ajuste." (decisão 25).
 
 ### 9.4. Nova Movimentação
 

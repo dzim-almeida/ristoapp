@@ -43,12 +43,11 @@ As decisões têm numeração própria e são citadas pelas specs. Os números s
 | Arquivo | Para quê |
 |---------|----------|
 | [SUMMARY](./SUMMARY.md) | Estado atual: o que está pronto, onde está o código e o que ficou pendente |
-| [CHANGELOG](./CHANGELOG.md) | Histórico de alterações, mais recente primeiro (anteriores: [archive](./archive/CHANGELOG.md)) |
+| [CHANGELOG](./CHANGELOG.md) | Histórico de alterações, mais recente primeiro |
 | [COMO-FUNCIONA](./COMO-FUNCIONA.md) | Documento único de funcionamento, com as regras, a rotina e o CMV por ciclo |
 | [ACORDO](./ACORDO.md) e [ACORDO-CONTAGEM-E-ETIQUETA](./ACORDO-CONTAGEM-E-ETIQUETA.md) | Decisões do módulo |
 | [adr/](./adr/) | ADR-002 e ADR-003 |
 | [learn/](./learn/README.md) | Aprendizados do módulo |
 | [figma/LINKS-CONTAGEM-E-ETIQUETA.md](./figma/LINKS-CONTAGEM-E-ETIQUETA.md) | Frames vigentes no Figma |
-| [archive/](./archive/) | Documentos superados e registros de verificação. Lidos só para histórico; fora do índice |
 
 Specs, ordem e situação de cada uma: [`specs/stock-count/`](../../specs/stock-count/README.md).

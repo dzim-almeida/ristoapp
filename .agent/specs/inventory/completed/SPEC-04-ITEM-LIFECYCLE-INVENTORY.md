@@ -10,7 +10,7 @@
 
 > **Revisão 8 (2026-12-23) — Troca de unidade ([Inventory 63](./SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md)):** a rota `POST /items/{id}/base-unit-change` saiu, com o caso de uso e o schema. A troca de grandeza cria um insumo novo e trava o antigo, com ou sem movimentação (`unit-change/preview` e `unit-change`).
 
-> **Revisão 1 (2026-10-08) — implementação:** (1) **`PackageOut` fica em `schemas/items.py`** (aprovado pelo usuário): movê-lo para `schemas/packages.py` criaria import circular, porque o `packages.py` usa `Unit`, `UnitQuantity` e `PackageName` do `items.py`. O `packages.py` nasce só com os requests. (2) A base comum do cadastro e da troca de unidade é a classe `UnitDependentRequest` (§5: "mixin ou funções compartilhadas"). (3) `repository.delete_item` usa `DELETE` direto em vez de `session.delete`: com os fardos carregadas, o ORM tentaria mexer nelas antes do insumo. (4) Na troca de unidade base, fardo nova com o nome de uma antiga mantida inativa responde `409 PACKAGE_ALREADY_EXISTS` com `field: "packages.{i}.name"` (caso não previsto; mesmo código do §4.7). (5) Os casos 55 e 56 rodam com `commit` real (fixture `committed_company`, também usada na concorrência): dentro da transação única do `db_session` todos os registros têm o mesmo `created_at` e a ordem "mais recentes primeiro" não aparece. (6) **Bug da Inventory 02 corrigido aqui:** `sku` e `description` com `null` explícito respondiam `500`, porque o `StringConstraints` valia para a união com `None`; a restrição ficou só no ramo `str`, com teste de regressão em `test_items_create.py`.
+> **Revisão 1 (2026-10-08) — implementação:** (1) **`PackageOut` fica em `schemas/items.py`** (aprovado pelo usuário): movê-lo para `schemas/packages.py` criaria import circular, porque o `packages.py` usa `Unit`, `UnitQuantity` e `PackageName` do `items.py`; o `packages.py` nasce só com os requests. (2) A base comum do cadastro e da troca de unidade é a classe `UnitDependentRequest` (§5: "mixin ou funções compartilhadas"). (3) `repository.delete_item` usa `DELETE` direto em vez de `session.delete`: com os fardos carregados, o ORM tentaria mexer neles antes do insumo. (4) Na troca de unidade base, fardo novo com o nome de um antigo mantido inativo responde `409 PACKAGE_ALREADY_EXISTS` com `field: "packages.{i}.name"` (caso não previsto; mesmo código do §4.7). (5) Os casos 55 e 56 rodam com `commit` real (fixture `committed_company`, também usada na concorrência): na transação única do `db_session` todos os registros têm o mesmo `created_at` e a ordem "mais recentes primeiro" não aparece. (6) **Bug da Inventory 02 corrigido aqui:** `sku` e `description` com `null` explícito respondiam `500`, porque o `StringConstraints` valia para a união com `None`; a restrição ficou só no ramo `str`, com teste de regressão em `test_items_create.py`.
 
 > **Revisão 2 (2026-10-13) — ADR-001 (Inventory 09):** `PATCH /items/{item_id}/valuation-method` foi removida (responde o `404` padrão) e os casos 18 e 19 saíram de `test_items_update.py`.
 
@@ -28,74 +28,44 @@
 
 ## 1. Objetivo
 
-Completar o ciclo de vida do insumo (plano §7) e o que acontece depois do cadastro:
+Completar o ciclo de vida do insumo (plano §7) e o que acontece depois do cadastro: **edição dos dados cadastrais** (inclui mínimo, máximo e a unidade de exibição dentro da mesma grandeza); **troca da regra de valoração** (só admin); **inativação e reativação**; **troca de unidade base** (só insumo recém-criado, por estorno e novo saldo inicial, decisão 12); **exclusão física** (só recém-criado, com snapshot na auditoria); **fardos** (cadastrar, editar, inativar, reativar e excluir os sem uso); **histórico de alterações do insumo** (auditoria), com as alterações dos fardos dele.
 
-- **Edição dos dados cadastrais.** Inclui mínimo, máximo e a unidade de exibição dentro da mesma grandeza.
-- **Troca da regra de valoração.** Só o admin.
-- **Inativação e reativação.**
-- **Troca de unidade base.** Só para insumo recém-criado, por estorno e novo saldo inicial (decisão 12).
-- **Exclusão física.** Só para insumo recém-criado, com snapshot na auditoria.
-- **Fardos:** cadastrar, editar, inativar, reativar e excluir as sem uso.
-- **Histórico de alterações do insumo** (auditoria), com as alterações dos fardos dele.
-
-Todas as operações que dependem do livro-razão ou dos fardos travam o insumo (decisão 20), com teste de concorrência real.
+Toda operação que depende do livro-razão ou dos fardos trava o insumo (decisão 20), com teste de concorrência real.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- As 9 rotas do acordo §4.2 e §4.3 que faltam (§4).
-- `is_newly_created` no `ItemOut`.
-- Teste de concorrência e limpeza de dados commitados com o log somente-inserção.
+**Dentro:** as 9 rotas do acordo §4.2 e §4.3 que faltam (§4); `is_newly_created` no `ItemOut`; teste de concorrência e limpeza de dados commitados com o log somente-inserção.
 
-**Fora do escopo**
-- Alterar quantidade ou custo inicial pelo formulário: o plano §7 proíbe. Correção é lançamento de ajuste, no motor transacional.
-- Tela de detalhe: Inventory 08.
+**Fora:** alterar quantidade ou custo inicial pelo formulário (o plano §7 proíbe; correção é lançamento de ajuste, no motor transacional); tela de detalhe (Inventory 08).
 
 ---
 
 ## 3. Arquivos afetados
 
-```
-backend/src/modules/inventory/
-├── errors.py                    # ALTERAR — códigos novos (§4.10)
-├── schemas/items.py             # ALTERAR — requests de edição, troca, status; is_newly_created (§5)
-├── schemas/packages.py          # CRIAR — requests e PackageOut movido de items.py (§5)
-├── schemas/history.py           # CRIAR — HistoryEntryOut (§5)
-├── routers/items.py             # ALTERAR — 5 rotas de insumo + histórico (§6.8)
-├── routers/packages.py          # CRIAR — 4 rotas de fardo (§6.8)
-├── services/items.py            # ALTERAR — update, valuation, status, base unit change, delete (§6.2 a §6.5)
-├── services/packages.py         # CRIAR — §6.6
-├── services/history.py          # CRIAR — §6.7
-└── database/repository.py       # ALTERAR — §6.1
-backend/src/main.py              # ALTERAR — registra o router de fardos
-backend/tests/modules/inventory/
-├── conftest.py                  # ALTERAR — purge_company (§10)
-├── test_items_update.py         # CRIAR — edição, regra, status
-├── test_items_base_unit.py      # CRIAR — troca de unidade base
-├── test_items_delete.py         # CRIAR
-├── test_packages.py             # CRIAR
-├── test_items_history.py        # CRIAR
-└── test_items_concurrency.py    # CRIAR — exclusão × troca de unidade (commits reais)
-```
+Em `backend/`:
 
-- `PackageOut` sai de `schemas/items.py` para `schemas/packages.py`; `items.py` passa a importá-lo. O formato não muda.
-- Depende das **notas de revisão** propostas por esta spec para a Inventory 01 (revisão 2) e a Inventory 02 (revisão 1): colunas `item_id` e `entity_name` no log de auditoria (§8). Sem elas, o histórico do insumo não alcança os fardos excluídas.
-- **Testes existentes que mudam:** os da Inventory 02 que comparam o `ItemOut` campo a campo (casos 28 e 49) ganham `is_newly_created`.
+| Arquivo | Ação | O quê |
+|---------|------|-------|
+| `src/modules/inventory/errors.py` | alterar | Códigos novos (§4.10) |
+| `.../schemas/items.py` | alterar | Requests de edição, troca, status; `is_newly_created` (§5) |
+| `.../schemas/packages.py` | criar | Requests de fardo (`PackageOut` fica em `items.py`, Revisão 1) (§5) |
+| `.../schemas/history.py` | criar | `HistoryEntryOut` (§5) |
+| `.../routers/items.py` | alterar | 5 rotas de insumo + histórico (§6.8) |
+| `.../routers/packages.py` | criar | 4 rotas de fardo (§6.8) |
+| `.../services/items.py` | alterar | update, valuation, status, base unit change, delete (§6.2 a §6.5) |
+| `.../services/packages.py`, `history.py` | criar | §6.6, §6.7 |
+| `.../database/repository.py` | alterar | §6.1 |
+| `src/main.py` | alterar | Registra o router de fardos |
+| `tests/modules/inventory/conftest.py` | alterar | `purge_company` (§10) |
+| `tests/modules/inventory/test_items_update.py` (edição, regra, status), `test_items_base_unit.py`, `test_items_delete.py`, `test_packages.py`, `test_items_history.py`, `test_items_concurrency.py` (exclusão × troca de unidade, commits reais) | criar | §10 |
+
+Depende das **notas de revisão** propostas por esta spec para a Inventory 01 (revisão 2) e a Inventory 02 (revisão 1): colunas `item_id` e `entity_name` no log de auditoria (§8); sem elas, o histórico do insumo não alcança os fardos excluídos. **Testes existentes que mudam:** os da Inventory 02 que comparam o `ItemOut` campo a campo (casos 28 e 49) ganham `is_newly_created`.
 
 ---
 
 ## 4. Contrato da API
 
-Prefixo `/api/v1/inventory`, `Authorization: Bearer`, `Cache-Control: no-store`.
-
-Papéis:
-- **Escrita** (todas, menos a troca de regra): admin e estoquista (`InventoryWriterContext`).
-- **Troca de regra de valoração:** só admin (decisão 16).
-- **Histórico:** todos os papéis.
-
-Insumo ou fardo inexistente ou de outra empresa: `404 ITEM_NOT_FOUND` / `PACKAGE_NOT_FOUND`.
-
-Toda rota de alteração devolve o insumo inteiro (`ItemOut`, Inventory 02 §4.3) já alterado, menos os `DELETE` (`204`). Quando nada muda (mesmos valores), a resposta é `200` sem auditoria.
+Prefixo `/api/v1/inventory`, `Authorization: Bearer`, `Cache-Control: no-store`. **Escrita** (todas, menos a troca de regra): admin e estoquista (`InventoryWriterContext`); **troca de regra de valoração:** só admin (decisão 16); **histórico:** todos os papéis. Insumo ou fardo inexistente ou de outra empresa: `404 ITEM_NOT_FOUND` / `PACKAGE_NOT_FOUND`. Toda rota de alteração devolve o insumo inteiro (`ItemOut`, Inventory 02 §4.3) já alterado, menos os `DELETE` (`204`); sem mudança (mesmos valores): `200` sem auditoria.
 
 ### 4.1. `ItemOut` ganha `is_newly_created`
 
@@ -103,24 +73,14 @@ Toda rota de alteração devolve o insumo inteiro (`ItemOut`, Inventory 02 §4.3
 
 ### 4.2. `PATCH /items/{item_id}` — dados cadastrais
 
-```json
-{
-  "name": "Milho verde em conserva",
-  "sku": null,
-  "category_id": "…",
-  "description": "Peso drenado.",
-  "unit": "g",
-  "min_stock": "4000",
-  "max_stock": "25000"
-}
-```
+Corpo, ex.: `{ "name": "Milho verde em conserva", "sku": null, "category_id": "…", "description": "Peso drenado.", "unit": "g", "min_stock": "4000", "max_stock": "25000" }`.
 
 | Regra | Detalhe |
 |-------|---------|
 | Parcial | Todos opcionais, pelo menos um. `sku` e `description` aceitam `null` para limpar |
-| `min_stock` e `max_stock` | **Sempre juntos** (o schema exige os dois ou nenhum), na unidade `unit` enviada ou, sem ela, na unidade atual; `max_stock > min_stock` |
+| `min_stock` e `max_stock` | **Sempre juntos** (o schema exige os dois ou nenhum), na unidade `unit` enviada ou, sem ela, na atual; `max_stock > min_stock` |
 | `unit` | Só da mesma grandeza (`kg` ↔ `g`, `l` ↔ `ml`). Outra grandeza: `422 UNIT_NOT_ALLOWED`, `field: "unit"`, "Para mudar de grandeza, use a troca de unidade base." Mudar só a unidade não altera mínimo e máximo na base |
-| `category_id` | Categoria da empresa (`404 CATEGORY_NOT_FOUND`); trocar para uma inativa: `422 CATEGORY_INACTIVE`. Manter a atual, mesmo inativa, é permitido |
+| `category_id` | Categoria da empresa (`404 CATEGORY_NOT_FOUND`); trocar para inativa: `422 CATEGORY_INACTIVE`; manter a atual, mesmo inativa, é permitido |
 | `name`, `sku` | Mesmas validações e `409` do cadastro (Inventory 02 §4.2), sem contar o próprio insumo |
 | Insumo inativo | Pode ser editado (plano §7: "Sempre") |
 
@@ -128,36 +88,15 @@ Auditoria `update` com o diff dos campos alterados (mínimo e máximo na base).
 
 ### 4.3. `PATCH /items/{item_id}/valuation-method` — só admin
 
-```json
-{ "valuation_method": "last_purchase" }
-```
-
-Muda o valor do estoque na hora, sem lançamento (plano §5). Auditoria `update` com `{"valuation_method": {"from": "moving_average", "to": "last_purchase"}}`. Estoquista e cozinheiro: `403 FORBIDDEN_ROLE`.
+Corpo `{ "valuation_method": "last_purchase" }` (rota removida na Revisão 2). Muda o valor do estoque na hora, sem lançamento (plano §5). Auditoria `update` com `{"valuation_method": {"from": "moving_average", "to": "last_purchase"}}`. Estoquista e cozinheiro: `403 FORBIDDEN_ROLE`.
 
 ### 4.4. `PATCH /items/{item_id}/status`
 
-```json
-{ "is_active": false }
-```
-
-Auditoria `deactivate` ou `reactivate`. Saldo e histórico ficam intactos (plano §7).
+Corpo `{ "is_active": false }`. Auditoria `deactivate` ou `reactivate`. Saldo e histórico ficam intactos (plano §7).
 
 ### 4.5. `POST /items/{item_id}/base-unit-change`
 
-Troca a grandeza do insumo (por exemplo, `g` → `un`), só com o insumo **recém-criado** e **ativo**. O corpo repete a parte do cadastro que depende da unidade, porque os valores antigos perdem o sentido (plano §7):
-
-```json
-{
-  "unit": "un",
-  "min_stock": "10",
-  "max_stock": "60",
-  "packages": [ { "name": "Caixa", "factor": { "quantity": "12", "unit": "un" } } ],
-  "initial_stock": { "quantity": "2", "package_index": 0 },
-  "initial_cost": { "total_value": "96.00" }
-}
-```
-
-Validações dos campos: as mesmas do cadastro (Inventory 02 §4.2 e §5).
+Troca a grandeza do insumo (ex.: `g` → `un`), só **recém-criado** e **ativo**. O corpo repete a parte do cadastro que depende da unidade, porque os valores antigos perdem o sentido (plano §7), ex.: `{ "unit": "un", "min_stock": "10", "max_stock": "60", "packages": [{ "name": "Caixa", "factor": { "quantity": "12", "unit": "un" } }], "initial_stock": { "quantity": "2", "package_index": 0 }, "initial_cost": { "total_value": "96.00" } }`. Validações dos campos: as do cadastro (Inventory 02 §4.2 e §5).
 
 | Situação | Resposta |
 |----------|----------|
@@ -171,51 +110,26 @@ O que acontece está no §6.4.
 
 ### 4.6. `DELETE /items/{item_id}`
 
-`204`. Só para insumo recém-criado (ativo ou inativo). Senão: `409 ITEM_NOT_NEWLY_CREATED`. Exclusão física em cascata dos fardos e dos lançamentos (a exceção do trigger, Inventory 02 §6.4), com o snapshot completo na auditoria (§6.5).
+`204`. Só recém-criado (ativo ou inativo); senão `409 ITEM_NOT_NEWLY_CREATED`. Exclusão física em cascata dos fardos e dos lançamentos (exceção do trigger, Inventory 02 §6.4), com o snapshot completo na auditoria (§6.5).
 
 ### 4.7. Fardos
 
 | Método e rota | Corpo | Sucesso | Regras |
 |---------------|-------|---------|--------|
-| `POST /items/{item_id}/packages` | `{ "name", "factor": { "quantity", "unit" } }` | `201` com `ItemOut` | Unidade da grandeza do insumo (`422 UNIT_NOT_ALLOWED`, `field: "factor.unit"`); nome único no insumo, inativas incluídas (`409 PACKAGE_ALREADY_EXISTS`, `field: "name"`); até 20 por insumo (`409 PACKAGE_LIMIT_REACHED`) |
+| `POST /items/{item_id}/packages` | `{ "name", "factor": { "quantity", "unit" } }` | `201` com `ItemOut` | Unidade da grandeza do insumo (`422 UNIT_NOT_ALLOWED`, `field: "factor.unit"`); nome único no insumo, inativos incluídos (`409 PACKAGE_ALREADY_EXISTS`, `field: "name"`); até 20 por insumo (`409 PACKAGE_LIMIT_REACHED`) |
 | `PATCH /items/{item_id}/packages/{package_id}` | `{ "name"?, "factor"? }`, pelo menos um | `200` com `ItemOut` | Mesmas regras. O fator novo vale só para lançamentos futuros: cada lançamento guarda o fator aplicado (plano §4) |
 | `PATCH /items/{item_id}/packages/{package_id}/status` | `{ "is_active": bool }` | `200` com `ItemOut` | Fardo inativo não aparece para lançamentos novos |
 | `DELETE /items/{item_id}/packages/{package_id}` | — | `204` | Só sem uso: com lançamento, `409 PACKAGE_IN_USE` ("Este fardo já foi usado em lançamentos. Inative-o.") |
 
-Fardo de outro insumo, mesmo da mesma empresa, é `404 PACKAGE_NOT_FOUND`. Fardos podem ser mexidas com o insumo inativo: são dado cadastral.
+Fardo de outro insumo, mesmo da mesma empresa, é `404 PACKAGE_NOT_FOUND`. Fardos podem ser mexidos com o insumo inativo: são dado cadastral.
 
 ### 4.8. `GET /items/{item_id}/history` — todos os papéis
 
-| Parâmetro | Padrão | Regra |
-|-----------|--------|-------|
-| `page`, `page_size` | `1`, `20` | `PaginationParams` |
-
-Resposta `200`: `PaginatedResponse[HistoryEntryOut]`, do mais recente para o mais antigo. Traz os registros do insumo **e** dos fardos dele, inclusive as já excluídas:
-
-```json
-{
-  "id": "…",
-  "entity_type": "package",
-  "entity_id": "…",
-  "entity_name": "Lata",
-  "action": "update",
-  "changes": { "factor": { "from": "1200.0000", "to": "1250.0000" } },
-  "actor_name": "Beatriz Helena Lima",
-  "created_at": "2026-10-07T14:12:00Z"
-}
-```
-
-Insumo excluído não tem histórico por esta rota (`404`): o snapshot fica no log, para consulta direta no banco.
+`page`, `page_size` (`1`, `20`, `PaginationParams`). `200` `PaginatedResponse[HistoryEntryOut]`, do mais recente ao mais antigo, com os registros do insumo **e** dos fardos dele, inclusive os já excluídos. Ex.: `{ id, entity_type: "package", entity_id, entity_name: "Lata", action: "update", changes: { "factor": { "from": "1200.0000", "to": "1250.0000" } }, actor_name: "Beatriz Helena Lima", created_at: "2026-10-07T14:12:00Z" }`. Insumo excluído não tem histórico por esta rota (`404`): o snapshot fica no log, para consulta direta no banco.
 
 ### 4.9. Ordem das rotas
 
-No `routers/items.py`:
-1. `/items`, `/items/summary`, `/items/similar`;
-2. `POST /items`;
-3. `/items/{item_id}`;
-4. `/items/{item_id}/history`, `/valuation-method`, `/status`, `/base-unit-change`.
-
-As rotas de fardo ficam em `routers/packages.py`.
+No `routers/items.py`: (1) `/items`, `/items/summary`, `/items/similar`; (2) `POST /items`; (3) `/items/{item_id}`; (4) `/items/{item_id}/history`, `/valuation-method`, `/status`, `/base-unit-change`. As rotas de fardo ficam em `routers/packages.py`.
 
 ### 4.10. Códigos de erro novos
 
@@ -234,91 +148,19 @@ As rotas de fardo ficam em `routers/packages.py`.
 
 ## 5. Schemas
 
-```python
-# schemas/items.py
-class UpdateItemRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+| Schema | Campos e validações |
+|--------|---------------------|
+| `UpdateItemRequest` (`schemas/items.py`) | `extra="forbid"`; `name`, `sku` (`SkuText`, `null` limpa), `category_id`, `description` (`DescriptionText`, `null` limpa), `unit`, `min_stock`, `max_stock`, todos opcionais. Validadores: pelo menos um campo enviado (`model_fields_set`); `min_stock` e `max_stock` ambos ou nenhum (`field max_stock`); com os dois, `max_stock > min_stock`; `name` e `category_id` não podem ser `null` |
+| `UpdateValuationMethodRequest` | `valuation_method: ValuationMethod` |
+| `UpdateItemStatusRequest` | `is_active: StrictBool` |
+| `BaseUnitChangeRequest` | A parte do `CreateItemRequest` que depende da unidade, com os mesmos validadores: `unit`, `min_stock`, `max_stock`, `packages` (até `PACKAGES_PER_ITEM_MAX`, `[]`), `initial_stock`, `initial_cost` (opcional) |
+| `ItemOut` | Ganha `is_newly_created: bool` |
+| `CreatePackageRequest` (`schemas/packages.py`) | `name: PackageName`, `factor: UnitQuantity` |
+| `UpdatePackageRequest` | `name`, `factor`, opcionais; validador: pelo menos um, nenhum `null` |
+| `UpdatePackageStatusRequest` | `is_active: StrictBool` |
+| `HistoryEntryOut` (`schemas/history.py`, `from_attributes`) | `id`, `entity_type: AuditEntityType`, `entity_id`, `entity_name`, `action: AuditAction`, `changes: dict[str, dict[str, Any]] \| None`, `actor_name`, `created_at` |
 
-    name: ItemName | None = None
-    sku: SkuText | None = None              # explicit null clears it
-    category_id: uuid.UUID | None = None
-    description: DescriptionText | None = None  # explicit null clears it
-    unit: Unit | None = None
-    min_stock: Quantity | None = None
-    max_stock: Quantity | None = None
-
-    # model validators: at least one field sent (model_fields_set); min_stock and max_stock
-    # both or neither (field max_stock); when both, max_stock > min_stock;
-    # name and category_id cannot be null
-
-
-class UpdateValuationMethodRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    valuation_method: ValuationMethod
-
-
-class UpdateItemStatusRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    is_active: StrictBool
-
-
-class BaseUnitChangeRequest(BaseModel):
-    """The unit-dependent part of CreateItemRequest, with the same validators."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    unit: Unit
-    min_stock: Quantity
-    max_stock: Quantity
-    packages: Annotated[list[PackageRequest], Field(max_length=PACKAGES_PER_ITEM_MAX)] = []
-    initial_stock: InitialStockRequest
-    initial_cost: InitialCostRequest | None = None
-
-
-# ItemOut gains:
-#     is_newly_created: bool
-
-
-# schemas/packages.py
-class CreatePackageRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: PackageName
-    factor: UnitQuantity
-
-
-class UpdatePackageRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: PackageName | None = None
-    factor: UnitQuantity | None = None
-    # model validator: at least one; neither can be null
-
-
-class UpdatePackageStatusRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    is_active: StrictBool
-
-
-# schemas/history.py
-class HistoryEntryOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    entity_type: AuditEntityType
-    entity_id: uuid.UUID
-    entity_name: str
-    action: AuditAction
-    changes: dict[str, dict[str, Any]] | None
-    actor_name: str
-    created_at: datetime
-```
-
-- O `CreateItemRequest` (Inventory 02) e o `BaseUnitChangeRequest` usam os mesmos `model_validator`. Na implementação, eles ficam num mixin ou em funções compartilhadas, para não duplicar a regra.
-- `PackageName`, `UnitQuantity`, `Quantity`, `InitialStockRequest` e `InitialCostRequest` são os da Inventory 02. `SkuText` e `DescriptionText` são os tipos de `sku` e `description` do cadastro, extraídos com nome.
+Todos com `extra="forbid"`. O `CreateItemRequest` (Inventory 02) e o `BaseUnitChangeRequest` usam os mesmos `model_validator`, num mixin ou em funções compartilhadas (a Revisão 1 fixa a `UnitDependentRequest`). `PackageName`, `UnitQuantity`, `Quantity`, `InitialStockRequest` e `InitialCostRequest` são os da Inventory 02; `SkuText` e `DescriptionText` são os tipos de `sku` e `description` do cadastro, extraídos com nome.
 
 ---
 
@@ -328,25 +170,19 @@ class HistoryEntryOut(BaseModel):
 
 | Função | O que faz |
 |--------|-----------|
-| `get_item(..., for_update=True)` (Inventory 02) | Trava o insumo. Ponto de entrada de **toda** escrita desta spec (decisão 20) |
-| `movement_types(session, *, company_id, item_id) -> set[str]` | Tipos distintos de lançamento do insumo |
-| `current_initial_balance(session, *, company_id, item_id) -> StockMovement \| None` | O `initial_balance` mais recente (maior `entry_number`) sem estorno apontando para ele |
-| `get_package(session, *, company_id, item_id, package_id) -> InventoryItemPackage \| None` | Por id, insumo **e** empresa |
-| `count_packages(session, *, company_id, item_id) -> int` | Para o limite de 20 |
+| `get_item(..., for_update=True)` (Inventory 02) | Trava o insumo: ponto de entrada de **toda** escrita desta spec (decisão 20) |
+| `movement_types(..., item_id) -> set[str]` | Tipos distintos de lançamento do insumo |
+| `current_initial_balance(..., item_id) -> StockMovement \| None` | O `initial_balance` mais recente (maior `entry_number`) sem estorno apontando para ele |
+| `get_package(..., item_id, package_id)` | Por id, insumo **e** empresa |
+| `count_packages(..., item_id)` | Para o limite de 20 |
 | `delete_package(session, package)`, `delete_item(session, item)` | `delete` + `flush` |
-| `list_item_history(session, *, company_id, item_id, params) -> tuple[list[InventoryAuditLog], int]` | `item_id` (coluna da revisão 2 da Inventory 01) e empresa; ordem `created_at DESC, id DESC` |
+| `list_item_history(..., item_id, params) -> (list[InventoryAuditLog], total)` | `item_id` (coluna da revisão 2 da Inventory 01) e empresa; ordem `created_at DESC, id DESC` |
 
-**Recém-criado:** `movement_types(...) <= {"initial_balance", "reversal"}`. O conjunto vazio também conta. Calculado no service, depois de travar o insumo.
+**Recém-criado:** `movement_types(...) <= {"initial_balance", "reversal"}` (o conjunto vazio conta), calculado no service depois de travar o insumo.
 
 ### 6.2. `update_item`
 
-1. Trava o insumo (`404` se não houver).
-2. Se veio `unit`, ela precisa ser da mesma grandeza (`units.base_unit_of(unit) == item.base_unit`). Senão, `UNIT_NOT_ALLOWED`.
-3. Se veio `category_id` diferente da atual, valida a categoria como no cadastro, com `FOR SHARE`.
-4. Nome e SKU: mesmas checagens e capturas de corrida do cadastro, excluindo o próprio id.
-5. Mínimo e máximo, quando vierem, são convertidos com o fator da unidade final (`unit` enviada ou a atual).
-6. Calcula o diff sobre `name`, `sku`, `category_id`, `description`, `unit`, `min_stock`, `max_stock` (base, como string). Diff vazio: devolve o `ItemOut` sem gravar.
-7. Grava, audita `update`, faz `commit`, faz `refresh` do `updated_at` (Inventory 01 §6.7) e devolve o `ItemOut`.
+1. Trava o insumo (`404` se não houver). 2. Com `unit`, ela precisa ser da mesma grandeza (`units.base_unit_of(unit) == item.base_unit`), senão `UNIT_NOT_ALLOWED`. 3. Com `category_id` diferente da atual, valida a categoria como no cadastro, com `FOR SHARE`. 4. Nome e SKU: mesmas checagens e capturas de corrida do cadastro, excluindo o próprio id. 5. Mínimo e máximo, quando vierem, são convertidos com o fator da unidade final (`unit` enviada ou a atual). 6. Diff sobre `name`, `sku`, `category_id`, `description`, `unit`, `min_stock`, `max_stock` (base, como string); diff vazio devolve o `ItemOut` sem gravar. 7. Grava, audita `update`, `commit`, `refresh` do `updated_at` (Inventory 01 §6.7) e devolve o `ItemOut`.
 
 ### 6.3. `set_valuation_method` e `set_item_status`
 
@@ -356,43 +192,22 @@ Travam o insumo, devolvem sem gravar se o valor for o mesmo, gravam, auditam (`u
 
 Uma transação, com o insumo travado do começo ao fim:
 
-1. **Pré-condições.**
-   - O insumo está ativo (`ITEM_INACTIVE`).
-   - O insumo é recém-criado (`ITEM_NOT_NEWLY_CREATED`).
-   - `base_unit_of(payload.unit) != item.base_unit` (`UNIT_NOT_ALLOWED`).
-   - As unidades dos fardos e do estoque são compatíveis com a base **nova**.
-   - Há custo quando a quantidade é > 0.
-2. **Estorno.** Se existir `current_initial_balance`, grava um `reversal` com:
-   - `reversal_of_id` apontando para ele;
-   - `input_quantity`, `quantity` e `total_value` com sinal invertido;
-   - `input_unit`/`package_id` e `applied_factor` copiados;
-   - `unit_cost` copiado;
-   - `average_cost_after = NULL`, porque o saldo na base antiga volta a zero.
+1. **Pré-condições:** insumo ativo (`ITEM_INACTIVE`) e recém-criado (`ITEM_NOT_NEWLY_CREATED`); `base_unit_of(payload.unit) != item.base_unit` (`UNIT_NOT_ALLOWED`); unidades dos fardos e do estoque compatíveis com a base **nova**; custo presente quando a quantidade é > 0.
+2. **Estorno.** Existindo `current_initial_balance`, grava um `reversal` com `reversal_of_id` apontando para ele; `input_quantity`, `quantity` e `total_value` com sinal invertido; `input_unit`/`package_id`, `applied_factor` e `unit_cost` copiados; `average_cost_after = NULL` (o saldo na base antiga volta a zero). A linha original fica intacta (plano §7).
+3. **Fardos antigos.** Os usados por algum lançamento são inativados (auditoria `deactivate`); os outros são apagados (auditoria `delete` com snapshot).
+4. **Insumo.** Grava `base_unit`, `unit`, `min_stock` e `max_stock` novos (base nova); auditoria `update` com o diff desses quatro campos.
+5. **Fardos novos.** Grava cada um, com auditoria `create`.
+6. **Novo saldo inicial.** Só com quantidade > 0, como no cadastro (Inventory 02 §6.7.1, passo 7); o saldo na base nova é zero, então `average_cost_after` é o custo da entrada.
+7. **Fim.** `commit`, log `inventory_item_base_unit_changed company_id=… item_id=… user_id=… from=… to=…` e devolve o `ItemOut`.
 
-   A linha original fica intacta (plano §7).
-3. **Fardos antigas.** As usadas por algum lançamento são inativadas (auditoria `deactivate`). As outras são apagadas (auditoria `delete` com snapshot).
-4. **Insumo.** Grava `base_unit`, `unit`, `min_stock` e `max_stock` novos (base nova). Auditoria `update` com o diff desses quatro campos.
-5. **Fardos novas.** Grava cada uma, com auditoria `create`.
-6. **Novo saldo inicial.** Só com quantidade > 0, como no cadastro (Inventory 02 §6.7.1, passo 7). O saldo na base nova é zero, então `average_cost_after` é o custo da entrada.
-7. **Fim.** `commit`, log `inventory_item_base_unit_changed company_id=… item_id=… user_id=… from=… to=…`, e devolve o `ItemOut`.
-
-**Por que a soma continua certa.** O saldo é `SUM(quantity)` sobre todos os lançamentos, mesmo de bases diferentes. O par original + estorno soma zero, então só o novo saldo conta. O "última compra" ignora o original, que tem estorno, e o estorno, que não é compra. O custo médio é o `average_cost_after` do último lançamento.
-
-**Segunda troca.** O `current_initial_balance` é o saldo inicial mais recente sem estorno, então a regra se repete sem casos especiais. O insumo continua recém-criado, porque só tem `initial_balance` e `reversal`.
+**Por que a soma continua certa.** O saldo é `SUM(quantity)` sobre todos os lançamentos, mesmo de bases diferentes; o par original + estorno soma zero, então só o novo saldo conta. O "última compra" ignora o original (tem estorno) e o estorno (não é compra). O custo médio é o `average_cost_after` do último lançamento. **Segunda troca:** o `current_initial_balance` é o saldo inicial mais recente sem estorno, então a regra se repete sem casos especiais; o insumo segue recém-criado (só tem `initial_balance` e `reversal`).
 
 ### 6.5. `delete_item`
 
-1. Trava o insumo e exige que seja recém-criado (`ITEM_NOT_NEWLY_CREATED`).
-2. Grava a auditoria `delete` **antes** do `DELETE`, com `changes` contendo o snapshot:
-   - os campos do insumo, como no `create` da Inventory 02;
-   - `packages`: lista com `id`, `name`, `factor` e `is_active` de cada fardo;
-   - `movements`: lista com `id`, `movement_type`, `input_quantity`, `input_unit`, `package_id`, `applied_factor`, `quantity`, `total_value` e `unit_cost` de cada lançamento.
-
-   Tudo como string ou `null`, cada valor no formato `{"from": valor, "to": null}`. O plano §7 pede "snapshot completo do insumo e do lançamento".
-3. Apaga o insumo. O cascade apaga fardos e lançamentos, e o trigger permite porque o insumo já não existe (conferido na Inventory 02 §6.4).
-4. `commit` e log `inventory_item_deleted`.
-
-Os fardos apagadas pelo cascade não ganham registros próprios: o snapshot do insumo já as contém.
+1. Trava o insumo e exige recém-criado (`ITEM_NOT_NEWLY_CREATED`).
+2. Grava a auditoria `delete` **antes** do `DELETE`, com `changes` contendo o snapshot: os campos do insumo (como no `create` da Inventory 02); `packages` (`id`, `name`, `factor`, `is_active` de cada fardo); `movements` (`id`, `movement_type`, `input_quantity`, `input_unit`, `package_id`, `applied_factor`, `quantity`, `total_value`, `unit_cost` de cada lançamento). Tudo como string ou `null`, cada valor como `{"from": valor, "to": null}` (o plano §7 pede "snapshot completo do insumo e do lançamento").
+3. Apaga o insumo: o cascade apaga fardos e lançamentos, e o trigger permite porque o insumo já não existe (Inventory 02 §6.4).
+4. `commit` e log `inventory_item_deleted`. Os fardos apagados pelo cascade não ganham registros próprios: o snapshot do insumo já os contém.
 
 ### 6.6. `services/packages.py`
 
@@ -401,23 +216,17 @@ Os fardos apagadas pelo cascade não ganham registros próprios: o snapshot do i
 | `create_package` | Trava o insumo. Valida a unidade e o limite de 20. Grava; a corrida em `uq_inventory_item_packages_item_normalized_name` vira `PACKAGE_ALREADY_EXISTS`. Audita `create` |
 | `update_package` | Trava o insumo e lê o fardo (`404`). Valida nome e fator como no `create`. Sem mudança: devolve sem gravar. Audita `update` com o diff (fator na base, como string) |
 | `set_package_status` | Trava o insumo. Mesmo estado: devolve sem gravar. Audita `deactivate`/`reactivate` |
-| `delete_package` | Trava o insumo. Fardo usada: `PACKAGE_IN_USE`. Audita `delete` com snapshot e apaga. A FK `NO ACTION` também barra; o `IntegrityError` com a FK de `package_id` vira `PACKAGE_IN_USE` |
+| `delete_package` | Trava o insumo. Fardo usado: `PACKAGE_IN_USE`. Audita `delete` com snapshot e apaga. A FK `NO ACTION` também barra; o `IntegrityError` com a FK de `package_id` vira `PACKAGE_IN_USE` |
 
 Todos devolvem o `ItemOut` do insumo depois do `commit`, menos o `delete` (`204`).
 
 ### 6.7. `services/history.py`
 
-`list_history(session, ctx, item_id, params)`:
-1. Confere que o insumo existe na empresa (`404 ITEM_NOT_FOUND`).
-2. Lista os registros com `item_id` igual ao insumo.
-
-Para o cozinheiro também: o log de auditoria não guarda valores em R$ do insumo vivo. O único registro com custo é o snapshot de exclusão, que esta rota nunca alcança.
+`list_history(session, ctx, item_id, params)`: confere que o insumo existe na empresa (`404 ITEM_NOT_FOUND`) e lista os registros com `item_id` igual ao insumo. Vale para o cozinheiro também: o log não guarda valores em R$ do insumo vivo; o único registro com custo é o snapshot de exclusão, que esta rota nunca alcança.
 
 ### 6.8. Routers
 
-- `routers/items.py` ganha `PATCH /items/{item_id}`, `PATCH /items/{item_id}/valuation-method` (`AdminContext`), `PATCH /items/{item_id}/status`, `POST /items/{item_id}/base-unit-change`, `DELETE /items/{item_id}` e `GET /items/{item_id}/history` (`CurrentContext`).
-- `routers/packages.py`: as 4 rotas do §4.7, com `InventoryWriterContext`.
-- `main.py` registra o router de fardos.
+`routers/items.py` ganha `PATCH /items/{item_id}`, `PATCH /items/{item_id}/valuation-method` (`AdminContext`), `PATCH /items/{item_id}/status`, `POST /items/{item_id}/base-unit-change`, `DELETE /items/{item_id}` e `GET /items/{item_id}/history` (`CurrentContext`); `routers/packages.py` tem as 4 rotas do §4.7, com `InventoryWriterContext`; `main.py` registra o router de fardos.
 
 ---
 
@@ -428,10 +237,10 @@ Para o cozinheiro também: o log de auditoria não guarda valores em R$ do insum
 | D1 | `min_stock` e `max_stock` sempre juntos no `PATCH` | O schema valida `max > min` sem consultar o banco, e a tela sempre envia os dois |
 | D2 | Troca de unidade base com corpo completo da parte que depende da unidade | Plano §7: quantidade, custo e fardos precisam ser reinformados |
 | D3 | Troca de unidade base só com insumo ativo; exclusão vale para ativo ou inativo | Inativo não recebe lançamento (plano §7); excluir não lança nada |
-| D4 | Fardos antigas na troca: apaga as sem uso e inativa as usadas | Decisão 12; as usadas são referenciadas pelo estorno |
+| D4 | Fardos antigos na troca: apaga os sem uso e inativa os usados | Decisão 12; os usados são referenciados pelo estorno |
 | D5 | Exclusão de insumo com snapshot único (insumo + fardos + lançamentos) | Um registro conta a história completa do que foi apagado |
 | D6 | `PACKAGE_LIMIT_REACHED` com 20 fardos | Mesmo limite do cadastro |
-| D7 | Histórico do insumo pela coluna `item_id` do log (revisão 2 da Inventory 01) | Alcança fardos já excluídas, sem procurar dentro do JSON |
+| D7 | Histórico do insumo pela coluna `item_id` do log (revisão 2 da Inventory 01) | Alcança fardos já excluídos, sem procurar dentro do JSON |
 | D8 | Histórico visível ao cozinheiro | Decisão 16 (ver histórico: todos); não há valor em R$ no que a rota devolve |
 | D9 | Respostas de alteração de fardo devolvem o insumo inteiro | A tela de detalhe atualiza tudo de uma vez (saldo, fardos, `in_use`) |
 
@@ -441,17 +250,10 @@ Para o cozinheiro também: o log de auditoria não guarda valores em R$ do insum
 
 Notas de revisão a aplicar **antes** de implementar a Inventory 01 (as três specs estão em backlog, nada implementado):
 
-- **Inventory 01, revisão 2 — log de auditoria ligado ao insumo:**
-  - `InventoryAuditLog` ganha `item_id UUID NULL` (sem FK, como `entity_id`), preenchido com o próprio insumo (`entity_type = item`) ou com o insumo dono (`package`); fica `NULL` para categoria.
-  - Ganha também `entity_name VARCHAR(120) NOT NULL`: o nome da entidade no momento da ação (categoria, insumo ou fardo), para o histórico mostrar "Lata" mesmo depois da exclusão.
-  - O índice `ix_inventory_audit_logs_entity` dá lugar a `ix_inventory_audit_logs_item` (`company_id`, `item_id`, `created_at`), o único usado por uma leitura.
-  - `audit.record` ganha os parâmetros `item_id` e `entity_name`. As categorias passam `item_id=None` e `entity_name` com o nome atual (na exclusão, o nome apagado).
-  - Casos 08 e 09 inserem os campos novos.
-- **Inventory 02, revisão 1:** o `create_item` passa `item_id` e `entity_name` nos registros de insumo e de fardo.
-- **Inventory 02:** casos 28 e 49 passam a esperar `is_newly_created`.
+- **Inventory 01, revisão 2 — log de auditoria ligado ao insumo:** `InventoryAuditLog` ganha `item_id UUID NULL` (sem FK, como `entity_id`), preenchido com o próprio insumo (`entity_type = item`) ou o insumo dono (`package`), `NULL` para categoria; e `entity_name VARCHAR(120) NOT NULL`, o nome da entidade no momento da ação (categoria, insumo ou fardo), para o histórico mostrar "Lata" mesmo depois da exclusão. O índice `ix_inventory_audit_logs_entity` dá lugar a `ix_inventory_audit_logs_item` (`company_id`, `item_id`, `created_at`), o único usado por leitura. `audit.record` ganha `item_id` e `entity_name`; as categorias passam `item_id=None` e `entity_name` com o nome atual (na exclusão, o apagado). Casos 08 e 09 inserem os campos novos.
+- **Inventory 02, revisão 1:** o `create_item` passa `item_id` e `entity_name` nos registros de insumo e de fardo; casos 28 e 49 passam a esperar `is_newly_created`.
 
 ---
-
 ## 9. Critérios de aceite
 
 - [x] As 9 rotas seguem o §4: papéis, `404` por empresa, validações, códigos e respostas.

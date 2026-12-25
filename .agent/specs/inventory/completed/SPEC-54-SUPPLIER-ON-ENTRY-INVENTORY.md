@@ -10,16 +10,16 @@
 
 > **Aprovada (2026-12-18):** o usuário aprovou a spec com as recomendações A das perguntas Q1 (FK composta), Q2 (preço volta no estorno), Q3 (fachada interna `supplier_bridge`) e Q4 (admin e estoquista mudam a situação) e as decisões leves.
 
-> **Revisão 1 (2026-12-18) — Entrada com o mesmo custo passa a ser a dona do preço (specs da Onda 2 de Compras; Q6 A, aprovada pelo usuário em 2026-12-18):** ([Purchasing 04](../../purchasing/completed/SPEC-04-RECEIPTS-PURCHASING.md) §6.3)
-> - **Motivo:** a correção de valor do recebimento grava a Entrada nova **antes** de estornar a antiga (o estorno exige saldo, caso 28). Se o custo unitário for o mesmo (correção só da quantidade), `apply_price` não grava nada, o `price_movement_id` continua o da Entrada antiga e o estorno dela devolve o preço anterior ao recebimento (§6.6). O mesmo acontece hoje com duas Entradas manuais de mesmo custo e o estorno da primeira.
-> - **Mudança:** `record_entry_price` (§6.6) com o **mesmo valor** não grava histórico nem muda `price_updated_at`, mas passa `price_source = entry` e `price_movement_id` para a Entrada nova. Um preço igual confirmado por uma Entrada mais nova pertence a ela; o estorno da antiga deixa de mexer no preço. Correção manual com o mesmo valor (`source = manual`) continua sem mudar nada.
+> **Revisão 1 (2026-12-18) — Entrada com o mesmo custo passa a ser a dona do preço (specs da Onda 2 de Compras; Q6 A, aprovada em 2026-12-18):** ([Purchasing 04](../../purchasing/completed/SPEC-04-RECEIPTS-PURCHASING.md) §6.3)
+> - **Motivo:** a correção de valor do recebimento grava a Entrada nova **antes** de estornar a antiga (o estorno exige saldo, caso 28). Com o mesmo custo unitário (correção só da quantidade), `apply_price` não grava nada, o `price_movement_id` continua o da Entrada antiga e o estorno dela devolve o preço anterior ao recebimento (§6.6). O mesmo acontece com duas Entradas manuais de mesmo custo e o estorno da primeira.
+> - **Mudança:** `record_entry_price` (§6.6) com o **mesmo valor** não grava histórico nem muda `price_updated_at`, mas passa `price_source = entry` e `price_movement_id` para a Entrada nova: um preço igual confirmado por uma Entrada mais nova pertence a ela, e o estorno da antiga deixa de mexer no preço. Correção manual com o mesmo valor (`source = manual`) segue sem mudar nada.
 > - **Onde:** `services/supplier_bridge.py` (`record_entry_price`) e `services/supplier_items.py` (`apply_price` ganha `take_ownership: bool = False`, usado só pela Entrada; [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md), Revisão 2).
 > - **Casos:** o caso 10 passa a esperar `price_movement_id` da segunda Entrada (sem histórico novo, `price_updated_at` igual). Caso novo 37 (`test_movements_supplier.py`): duas Entradas manuais de mesmo custo, estorno da primeira → preço igual, sem histórico `reversal`. Caso novo 38 (`test_purchase_ledger_public.py`): `post_purchase_entry` com o mesmo custo e depois `reverse_purchase_entry` da anterior → preço igual.
 
-
 > **Revisão 3 (2026-12-19) — Revisão 1 implementada:** o código da Revisão 1 (`take_ownership` em `apply_price` e em `record_entry_price`) só entrou na sessão da [Purchasing 04](../../purchasing/completed/SPEC-04-RECEIPTS-PURCHASING.md), que depende dele (caso 31 dela); caso 38 em `test_purchase_ledger_public.py`. A Entrada só toma o dono do preço quando o vínculo já tem `price_updated_at` (um preço de dados antigos sem origem não é tocado).
 
-> **Revisão 2 (2026-12-18) — vocabulário (Compra e Pedido, usuário):** o texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE` passa a ser "Entradas de compras só podem ser estornadas pela compra, em Compras." (antes "pedidos de compra… pelo pedido"). Só texto; código, status e regra não mudam. Aplicado em `inventory/errors.py`.
+> **Revisão 2 (2026-12-18) — vocabulário (Compra e Pedido, usuário):** o texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE` passa a "Entradas de compras só podem ser estornadas pela compra, em Compras." (antes "pedidos de compra… pelo pedido"). Só texto; código, status e regra não mudam. Aplicado em `inventory/errors.py`.
+
 ---
 
 ## 1. Objetivo
@@ -30,67 +30,40 @@ O livro-razão passa a aceitar a origem **`purchasing`**, e o `public.py` ganha 
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `stock_movements.supplier_id` (opcional, só em `purchase`), com migração.
-- `StockOrigin.PURCHASING` e os `CHECK` que amarram a origem aos tipos `purchase` e `reversal`.
-- `supplier_id` no corpo da Entrada (`POST /movements`) e `supplier` no `MovementOut`.
-- Validação do vínculo e atualização do preço do fornecedor na mesma transação, pela fachada `supplier_bridge`.
-- Volta do preço quando a Entrada que o definiu é estornada (Q2, recomendação A), no estorno manual e no do contrato.
-- `post_purchase_entry` e `reverse_purchase_entry` no `public.py` (decisão 5), com os DTOs.
-- Estorno em Movimentações recusa a origem `purchasing` com código próprio.
-- Cards de Movimentações: estorno de origem `purchasing` conta por linha (D8).
-- Testes de arquitetura (`INVENTORY_PUBLIC_API` e a lista da data do fato).
+**Dentro:** `stock_movements.supplier_id` (opcional, só em `purchase`), com migração; `StockOrigin.PURCHASING` e os `CHECK` que amarram a origem aos tipos `purchase` e `reversal`; `supplier_id` no corpo da Entrada (`POST /movements`) e `supplier` no `MovementOut`; validação do vínculo e atualização do preço do fornecedor na mesma transação, pela fachada `supplier_bridge`; volta do preço quando a Entrada que o definiu é estornada (Q2, recomendação A), no estorno manual e no do contrato; `post_purchase_entry` e `reverse_purchase_entry` no `public.py` (decisão 5), com os DTOs; estorno em Movimentações recusa a origem `purchasing` com código próprio; cards de Movimentações: estorno de origem `purchasing` conta por linha (D8); testes de arquitetura (`INVENTORY_PUBLIC_API` e a lista da data do fato).
 
-**Fora do escopo**
-- Pedido, recebimento, correção e estorno pelo pedido (E-01 a E-04): specs da Onda 2 do `purchasing`, que chamam este contrato.
-- Senha do admin no estorno do pedido: quem confere é o `purchasing` (`auth.public.verify_user_password`, decisão 17), antes de chamar `reverse_purchase_entry` (D5).
-- Leituras de fornecedor e preço para o pedido (fornecedor sugerido, preço de referência, decisão 11): Onda 2, quando o `purchasing` precisar (`public.py` cresce sob demanda).
-- Fornecedor na importação de movimentações por planilha: continua sem fornecedor (D9).
-- Filtro de Movimentações por fornecedor: nenhuma tela da V2 pede.
-- Telas: spec de frontend, depois do design.
+**Fora:** pedido, recebimento, correção e estorno pelo pedido (E-01 a E-04: specs da Onda 2 do `purchasing`, que chamam este contrato); senha do admin no estorno do pedido (quem confere é o `purchasing`, `auth.public.verify_user_password`, decisão 17, antes de chamar `reverse_purchase_entry`, D5); leituras de fornecedor e preço para o pedido (fornecedor sugerido, preço de referência, decisão 11: Onda 2, quando o `purchasing` precisar; o `public.py` cresce sob demanda); fornecedor na importação de movimentações por planilha (segue sem, D9); filtro de Movimentações por fornecedor (nenhuma tela da V2 pede); telas.
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/model.py` | alterar | `StockOrigin.PURCHASING`; `StockMovement.supplier_id`; FK composta e `CHECK`s (§6.1) |
-| `backend/src/modules/inventory/schemas/movements.py` | alterar | `PurchaseRequest.supplier_id`; `MovementSupplierOut`; `MovementOut.supplier` (§5) |
-| `backend/src/modules/inventory/services/movements.py` | alterar | `stage_movement` com fornecedor e `reference`; `stage_reversal` extraído de `reverse_movement`; recusa da origem `purchasing`; fornecedor em `build_movement_outs` (§6.2 a §6.4) |
-| `backend/src/modules/inventory/services/purchase_ledger.py` | criar | `post_purchase_entry`, `reverse_purchase_entry`, `PostedPurchase`, `ReversedPurchase` (§6.5) |
-| `backend/src/modules/inventory/services/supplier_bridge.py` | alterar | `check_entry_supplier`, `record_entry_price`, `revert_entry_price`, `supplier_names` (§6.6) |
-| `backend/src/modules/inventory/database/supplier_repository.py` | alterar | `get_supplier_for_entry` (`FOR SHARE`), `price_before(...)`, `supplier_names` (§6.6) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | `summary_totals`: estorno `purchasing` conta por linha (§6.7) |
-| `backend/src/modules/inventory/errors.py` | alterar | `supplier_not_found_for_entry`, `supplier_inactive(field)`, `supplier_not_linked`, `purchase_movement_not_reversible` (§4) |
-| `backend/src/modules/inventory/public.py` | alterar | Bloco "Purchases, for the purchasing module (Inventory 54)" (§6.5) |
-| `backend/alembic/versions/<rev>_inventory_add_supplier_to_movements.py` | criar | §6.8 |
-| `backend/tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os 5 nomes; `LEDGER_DATE_OF_THE_FACT` troca `("movements.py", "reverse_movement")` por `("movements.py", "stage_reversal")` (§6.3) |
-| `backend/src/modules/inventory/README.md` | alterar | `services/purchase_ledger.py` na linha de `services/`; `purchasing` entre quem usa o `public.py` (Onda 2) |
-| `backend/tests/modules/inventory/test_movements_supplier.py` | criar | Casos 01 a 16 |
-| `backend/tests/modules/inventory/test_purchase_ledger_public.py` | criar | Casos 17 a 30 |
-| `backend/tests/modules/inventory/test_movements_supplier_concurrency.py` | criar | Casos 31 a 34 (`committed_company`) |
-| `backend/tests/modules/inventory/test_movements_supplier_migration.py` | criar | Casos 35 e 36 (Postgres local) |
+| `src/modules/inventory/database/model.py` | alterar | `StockOrigin.PURCHASING`; `StockMovement.supplier_id`; FK composta e `CHECK`s (§6.1) |
+| `.../schemas/movements.py` | alterar | `PurchaseRequest.supplier_id`; `MovementSupplierOut`; `MovementOut.supplier` (§5) |
+| `.../services/movements.py` | alterar | `stage_movement` com fornecedor e `reference`; `stage_reversal` extraído de `reverse_movement`; recusa da origem `purchasing`; fornecedor em `build_movement_outs` (§6.2 a §6.4) |
+| `.../services/purchase_ledger.py` | criar | `post_purchase_entry`, `reverse_purchase_entry`, `PostedPurchase`, `ReversedPurchase` (§6.5) |
+| `.../services/supplier_bridge.py` | alterar | `check_entry_supplier`, `record_entry_price`, `revert_entry_price`, `supplier_names` (§6.6) |
+| `.../database/supplier_repository.py` | alterar | `get_supplier_for_entry` (`FOR SHARE`), `price_before(...)`, `supplier_names` (§6.6) |
+| `.../database/repository.py` | alterar | `summary_totals`: estorno `purchasing` conta por linha (§6.7) |
+| `.../errors.py` | alterar | `supplier_not_found_for_entry`, `supplier_inactive(field)`, `supplier_not_linked`, `purchase_movement_not_reversible` (§4) |
+| `.../public.py` | alterar | Bloco "Purchases, for the purchasing module (Inventory 54)" (§6.5) |
+| `alembic/versions/<rev>_inventory_add_supplier_to_movements.py` | criar | §6.8 |
+| `tests/test_architecture.py` | alterar | `INVENTORY_PUBLIC_API` com os 5 nomes; `LEDGER_DATE_OF_THE_FACT` troca `("movements.py", "reverse_movement")` por `("movements.py", "stage_reversal")` (§6.3) |
+| `src/modules/inventory/README.md` | alterar | `services/purchase_ledger.py` na linha de `services/`; `purchasing` entre quem usa o `public.py` (Onda 2) |
+| `tests/modules/inventory/test_movements_supplier.py` | criar | Casos 01 a 16 |
+| `.../test_purchase_ledger_public.py` | criar | Casos 17 a 30 |
+| `.../test_movements_supplier_concurrency.py` | criar | Casos 31 a 34 (`committed_company`) |
+| `.../test_movements_supplier_migration.py` | criar | Casos 35 e 36 (Postgres local) |
 
-Conferido no código (2026-12-18):
-- `stage_movement` (`services/movements.py:160`) trava o insumo (`lock_item`), recusa inativo e produzido na Entrada e grava por `ledger.append(..., effective_at=received_at)`; é chamada por `create_movement` e pela importação (`movement_imports.py:202` e `:221`, sempre sem fornecedor: `supplier_id` padrão `None` não muda a importação).
-- `reverse_movement` (`:347`) recusa toda linha com origem; a última recusa (`origin is not None`) responde `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` com texto de ordem de produção. Os testes que esperam esse código (`test_label_use_reversal.py:224`, `test_sale_origin_api.py:124`, `test_losses_ledger.py:205`, `production/test_cancel_loss_ledger.py:147`) usam origem `production` ou de vendas e **não mudam**: a recusa nova vem antes, só para `purchasing`.
-- `is_reversible` do `MovementOut` já é `false` com origem: a linha `purchasing` não oferece estorno na tela.
-- `StockOrigin` alimenta o `CHECK origin_valid` (`_values(StockOrigin)`): a migração recria esse `CHECK`. O filtro `origin` de `GET /movements` aceita o valor novo sem mudança de código.
-- `tests/test_architecture.py` confere `INVENTORY_PUBLIC_API` exata e a lista `LEDGER_DATE_OF_THE_FACT` de quem chama `ledger.append(..., effective_at=)`; mover a chamada do estorno para `stage_reversal` muda só o nome da função na lista (arquivo de apoio).
-- `summary_totals` (`database/repository.py:860` a `:874`) conta estornos de documento por `origin:reference_id`: os de vendas e contagem são do documento inteiro. O de compras é por linha (decisão 17), daí o D8.
-- `PurchaseRequest` usa `MovementQuantity` e `InitialCostRequest` com `DecimalText`: quem monta o request com `Decimal` já validado usa `model_construct` (aprendizado `_shared/2026-12-02-decimal-text-rejects-validated-decimal.md`).
-- O `MovementOut` do frontend (`features/movements/schemas`) é `z.object` sem `.strict()`: o campo novo não quebra a tela de hoje (`api-contract.md` §7.2). A spec de frontend da fase 4 passa a lê-lo.
+Conferido no código (2026-12-18): `stage_movement` (`services/movements.py:160`) trava o insumo (`lock_item`), recusa inativo e produzido na Entrada e grava por `ledger.append(..., effective_at=received_at)`; é chamada por `create_movement` e pela importação (`movement_imports.py:202` e `:221`, sempre sem fornecedor: o `supplier_id` padrão `None` não muda a importação). `reverse_movement` (`:347`) recusa toda linha com origem; a última recusa (`origin is not None`) responde `PRODUCTION_MOVEMENT_NOT_REVERSIBLE` com texto de ordem de produção; os testes que esperam esse código (`test_label_use_reversal.py:224`, `test_sale_origin_api.py:124`, `test_losses_ledger.py:205`, `production/test_cancel_loss_ledger.py:147`) usam origem `production` ou de vendas e **não mudam**: a recusa nova vem antes, só para `purchasing`. `is_reversible` do `MovementOut` já é `false` com origem: a linha `purchasing` não oferece estorno na tela. `StockOrigin` alimenta o `CHECK origin_valid` (`_values(StockOrigin)`): a migração o recria; o filtro `origin` de `GET /movements` aceita o valor novo sem mudança. `tests/test_architecture.py` confere `INVENTORY_PUBLIC_API` exata e a lista `LEDGER_DATE_OF_THE_FACT` de quem chama `ledger.append(..., effective_at=)`; mover a chamada do estorno para `stage_reversal` muda só o nome da função na lista (arquivo de apoio). `summary_totals` (`database/repository.py:860` a `:874`) conta estornos de documento por `origin:reference_id` (vendas e contagem são do documento inteiro); o de compras é por linha (decisão 17), daí o D8. `PurchaseRequest` usa `MovementQuantity` e `InitialCostRequest` com `DecimalText`: quem monta o request com `Decimal` já validado usa `model_construct` (aprendizado `_shared/2026-12-02-decimal-text-rejects-validated-decimal.md`). O `MovementOut` do frontend (`features/movements/schemas`) é `z.object` sem `.strict()`: o campo novo não quebra a tela de hoje (`api-contract.md` §7.2); a spec de frontend da fase 4 passa a lê-lo.
 
 ## 4. Contrato da API
 
 ### 4.1. `POST /api/v1/inventory/movements` (Entrada)
 
-Papéis de hoje (admin e estoquista). Corpo da Entrada (`movement_type: "purchase"`) ganha:
-
-```json
-{ "supplier_id": "6f1c…" }   // opcional; null ou ausente = sem fornecedor (como hoje)
-```
-
-Ordem das recusas: as de hoje até a unidade e o fardo; depois o fornecedor; depois o livro.
+Papéis de hoje (admin e estoquista). O corpo da Entrada (`movement_type: "purchase"`) ganha `supplier_id` (opcional; `null` ou ausente = sem fornecedor, como hoje). Ordem das recusas: as de hoje até a unidade e o fardo; depois o fornecedor; depois o livro.
 
 | Código | Status | `field` | Quando |
 |--------|--------|---------|--------|
@@ -98,128 +71,52 @@ Ordem das recusas: as de hoje até a unidade e o fardo; depois o fornecedor; dep
 | `SUPPLIER_INACTIVE` | `409` | `supplier_id` | Fornecedor inativo |
 | `SUPPLIER_NOT_LINKED` | `422` | `supplier_id` | Fornecedor ativo, mas sem vínculo com o insumo |
 
-Mensagens: `SUPPLIER_NOT_LINKED` → "Este fornecedor não está vinculado ao insumo. Vincule-o no detalhe do insumo ou no fornecedor." (`SUPPLIER_NOT_FOUND` e `SUPPLIER_INACTIVE` com os textos da Inventory 52 e 53).
-
-`MovementOut` ganha `supplier` (`{ "id", "name" }` ou `null`) em toda rota que o devolve (`GET /movements`, `POST /movements`, `POST /movements/{id}/reversal`). A linha de estorno traz `supplier: null` (o fornecedor fica na Entrada, D2).
+Mensagem de `SUPPLIER_NOT_LINKED`: "Este fornecedor não está vinculado ao insumo. Vincule-o no detalhe do insumo ou no fornecedor." (`SUPPLIER_NOT_FOUND` e `SUPPLIER_INACTIVE` com os textos da Inventory 52 e 53). `MovementOut` ganha `supplier` (`{ id, name }` ou `null`) em toda rota que o devolve (`GET /movements`, `POST /movements`, `POST /movements/{id}/reversal`); a linha de estorno traz `supplier: null` (o fornecedor fica na Entrada, D2).
 
 ### 4.2. `POST /api/v1/inventory/movements/{movement_id}/reversal`
 
-Linha com origem `purchasing`:
-
-| Código | Status | Mensagem |
-|--------|--------|----------|
-| `PURCHASE_MOVEMENT_NOT_REVERSIBLE` | `409` | "Entradas de compras só podem ser estornadas pela compra, em Compras." |
-
-O estorno de uma Entrada manual com fornecedor segue as regras de hoje e, se o preço do fornecedor veio dela, devolve o preço anterior (§6.6).
+Linha com origem `purchasing`: `409 PURCHASE_MOVEMENT_NOT_REVERSIBLE`, "Entradas de compras só podem ser estornadas pela compra, em Compras." O estorno de uma Entrada manual com fornecedor segue as regras de hoje e, se o preço do fornecedor veio dela, devolve o preço anterior (§6.6).
 
 ### 4.3. Contrato público (sem rota HTTP)
 
-`post_purchase_entry` e `reverse_purchase_entry` (§6.5). Erros de negócio sobem como os `AppError` do `inventory` (os mesmos códigos da rota, como fazem as gravações do aparelho, Inventory 22); uso errado do contrato sobe `InventoryContractError` (um bug de quem chama, `500`).
+`post_purchase_entry` e `reverse_purchase_entry` (§6.5). Erros de negócio sobem como os `AppError` do `inventory` (os mesmos códigos da rota, como as gravações do aparelho, Inventory 22); uso errado do contrato sobe `InventoryContractError` (bug de quem chama, `500`).
 
 ## 5. Schemas (`schemas/movements.py`)
 
-```python
-class PurchaseRequest(BaseModel):
-    ...  # fields of today
-    supplier_id: uuid.UUID | None = None  # active and linked to the item (I-03); updates its price (I-04)
-
-
-class MovementSupplierOut(BaseModel):
-    id: uuid.UUID
-    name: str  # name of today (the supplier may be renamed; the ledger keeps the id)
-
-
-class MovementOut(BaseModel):
-    ...  # fields of today
-    origin: StockOrigin | None  # "production", "sales", "stock_count" or "purchasing"; null for manual lines
-    supplier: MovementSupplierOut | None  # the supplier of an Entrada; null otherwise
-```
+`PurchaseRequest` ganha `supplier_id: UUID | None = None` (ativo e vinculado ao insumo, I-03; atualiza o preço dele, I-04). `MovementSupplierOut`: `id`, `name` (o de hoje: o fornecedor pode ser renomeado e o livro guarda o id). `MovementOut` ganha `supplier: MovementSupplierOut | None` (o fornecedor de uma Entrada; `null` nos demais) e `origin` passa a incluir `"purchasing"` (além de `production`, `sales`, `stock_count`; `null` nas linhas manuais).
 
 ## 6. Especificação técnica
 
 ### 6.1. Model (`database/model.py`)
 
-```python
-class StockOrigin(StrEnum):
-    PRODUCTION = "production"
-    SALES = "sales"
-    STOCK_COUNT = "stock_count"
-    PURCHASING = "purchasing"  # receipts of purchase orders (purchasing decision 5)
-```
+`StockOrigin.PURCHASING = "purchasing"` (recebimentos de pedidos de compra, decisão 5 de Compras). Em `StockMovement`, `supplier_id: UUID | None` e:
 
-Em `StockMovement`:
+- FK composta `(company_id, supplier_id) → suppliers (company_id, id)`, `RESTRICT` (`fk_stock_movements_supplier_suppliers`): o fornecedor do livro nunca cruza empresa (Q1) e nunca é excluído (decisão 8). O fornecedor mora em tabelas à parte (decisão 7 de Compras).
+- `CHECK supplier_id IS NULL OR movement_type = 'purchase'` (`supplier_only_on_purchase`).
+- `CHECK origin IS DISTINCT FROM 'purchasing' OR movement_type IN ('purchase', 'reversal')` (`purchasing_origin_types`): uma linha `purchasing` é a Entrada de um recebimento ou o estorno dela (decisões 5 e 17).
 
-```python
-# The supplier of an Entrada (Inventory 54); the supplier tables are kept apart (purchasing decision 7)
-ForeignKeyConstraint(
-    ["company_id", "supplier_id"], ["suppliers.company_id", "suppliers.id"],
-    name="fk_stock_movements_supplier_suppliers", ondelete="RESTRICT",
-),
-CheckConstraint("supplier_id IS NULL OR movement_type = 'purchase'", name="supplier_only_on_purchase"),
-# A purchasing line is the Entrada of a receipt or its reversal (purchasing decisions 5 and 17)
-CheckConstraint(
-    "origin IS DISTINCT FROM 'purchasing' OR movement_type IN ('purchase', 'reversal')",
-    name="purchasing_origin_types",
-),
-...
-supplier_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-```
-
-- `RESTRICT`: fornecedor nunca é excluído (decisão 8); a FK composta (Q1) impede fornecedor de outra empresa no livro.
-- Sem índice novo em `supplier_id`: nenhuma leitura da Onda 1 filtra por ele. A Onda 2 cria o índice se o "fornecedor da última compra" (decisão 11) ler o livro.
-- Como as FKs compostas exigem a tabela `suppliers` no `metadata`, o `model.py` não importa o `supplier_model.py` (a fachada não deixa): quem carrega é o `alembic/env.py` (Inventory 52) e a própria cadeia de imports do app (`services/movements.py` → `supplier_bridge` → `supplier_repository` → `supplier_model`).
+Sem índice novo em `supplier_id`: nenhuma leitura da Onda 1 filtra por ele (a Onda 2 cria se o "fornecedor da última compra", decisão 11, ler o livro). Como as FKs compostas exigem a tabela `suppliers` no `metadata`, o `model.py` não importa o `supplier_model.py` (a fachada não deixa): quem carrega é o `alembic/env.py` (Inventory 52) e a cadeia de imports do app (`services/movements.py` → `supplier_bridge` → `supplier_repository` → `supplier_model`).
 
 ### 6.2. `stage_movement` com fornecedor e referência
 
-```python
-async def stage_movement(
-    session: AsyncSession, ctx: SecurityContext, payload: CreateMovementRequest, *,
-    movement_id: uuid.UUID | None = None,
-    reference: StockReference | None = None,  # Inventory 54: the receipt of a purchase order
-) -> StockMovement:
-    item = await lock_item(session, ctx, payload.item_id)
-    ...  # checks of today: inactive, semi-prepared Entrada, received_at, unit or package
-    link = None
-    if isinstance(payload, PurchaseRequest) and payload.supplier_id is not None:
-        # After the item lock: item → supplier → link, the order of every price write (Inventory 53 §6.2.5)
-        link = await supplier_bridge.check_entry_supplier(session, ctx, item.id, payload.supplier_id)
-    ...  # balance, costs and the StockMovement of today
-    movement.supplier_id = payload.supplier_id if link is not None else None
-    if reference is not None:
-        movement.origin, movement.reference_id, movement.reference_code = reference.origin, reference.id, reference.code
-    await ledger.append(session, ctx, movement, effective_at=received_at)
-    if link is not None:
-        await supplier_bridge.record_entry_price(session, ctx, link, movement)  # same transaction (decision 7)
-    ...
-```
+`stage_movement(session, ctx, payload, *, movement_id=None, reference: StockReference | None = None)` (`reference`: o recebimento de um pedido de compra, Inventory 54):
 
-- `reference` só é aceito numa Entrada (`InventoryContractError` em outro tipo): é a origem `purchasing` que o `CHECK` exige.
-- O preço gravado é o `unit_cost` da linha (R$ por unidade-base, 8 casas), o mesmo que alimenta o custo médio. Entrada por fardo grava o custo por base do fardo (total ÷ quantidade na base).
+1. `lock_item(...)`; checagens de hoje (inativo, Entrada de semi-preparado, `received_at`, unidade ou fardo).
+2. Com `PurchaseRequest.supplier_id`, **depois da trava do insumo** (insumo → fornecedor → vínculo, a ordem de toda escrita de preço, Inventory 53 §6.2.5): `link = supplier_bridge.check_entry_supplier(session, ctx, item.id, supplier_id)`.
+3. Saldo, custos e `StockMovement` de hoje; `movement.supplier_id = payload.supplier_id` se há `link`; com `reference`, `origin`, `reference_id` e `reference_code` vêm dela.
+4. `ledger.append(session, ctx, movement, effective_at=received_at)`; com `link`, `supplier_bridge.record_entry_price(session, ctx, link, movement)` na mesma transação (decisão 7).
+
+- `reference` só vale numa Entrada (`InventoryContractError` em outro tipo): é a origem `purchasing` que o `CHECK` exige.
+- O preço gravado é o `unit_cost` da linha (R$ por unidade-base, 8 casas), o mesmo que alimenta o custo médio; Entrada por fardo grava o custo por base do fardo (total ÷ quantidade na base).
 - "O último valor vence" pela ordem de gravação, não pela data do recebimento: uma Entrada com `received_at` no passado também passa a ser o preço atual (D3).
 
 ### 6.3. Estorno: `stage_reversal` e a recusa da origem `purchasing`
 
-`reverse_movement` é dividido sem mudar comportamento:
+`reverse_movement` é dividido sem mudar comportamento. `stage_reversal(session, ctx, item, original, *, reason) -> StockMovement` grava a linha de estorno de `original`, com o insumo travado e as regras de quem chama já checadas: saldo, lotes, data do fato (decisão 148 da contagem), a corrida do índice único (D4 da Transactions 04) e a volta do preço do fornecedor (Q2); o estorno mantém origem e referência da original; não faz `commit`.
 
-```python
-async def stage_reversal(
-    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, original: StockMovement, *, reason: str,
-) -> StockMovement:
-    """The reversal line of `original`, with the item locked and the rules of the caller already checked:
-    balance, lots, the date of the fact (count decision 148), the unique index race (D4 of Transactions 04)
-    and the supplier price back (Inventory 54, Q2). The reversal keeps the origin and the reference of the
-    original. No commit."""
-```
-
-- O corpo é o trecho de hoje a partir de `labels = await lots.loss_labels_to_restore(...)` até o `except IntegrityError`, mais `origin`/`reference_id`/`reference_code` copiados da linha original e `await supplier_bridge.revert_entry_price(session, ctx, original, reversal)` dentro do mesmo savepoint.
-- `reverse_movement` mantém: `404`, senha, `lock_item`, recusas por origem, tipo, já estornado e insumo inativo; chama `stage_reversal`; `commit`; log. A recusa nova entra **antes** da genérica:
-
-```python
-if original.origin == StockOrigin.PURCHASING:
-    raise errors.purchase_movement_not_reversible()  # only the order reverses it (purchasing decision 5)
-```
-
-- Na lista `LEDGER_DATE_OF_THE_FACT` do teste de arquitetura, `("movements.py", "reverse_movement")` vira `("movements.py", "stage_reversal")`: é a mesma chamada, movida.
+- O corpo é o trecho de hoje de `labels = await lots.loss_labels_to_restore(...)` até o `except IntegrityError`, mais `origin`/`reference_id`/`reference_code` copiados da original e `supplier_bridge.revert_entry_price(session, ctx, original, reversal)` no mesmo savepoint.
+- `reverse_movement` mantém `404`, senha, `lock_item`, recusas por origem, tipo, já estornado e insumo inativo; chama `stage_reversal`; `commit`; log. A recusa nova entra **antes** da genérica: `original.origin == StockOrigin.PURCHASING` → `errors.purchase_movement_not_reversible()` (só o pedido a estorna, decisão 5).
+- Na lista `LEDGER_DATE_OF_THE_FACT` do teste de arquitetura, `("movements.py", "reverse_movement")` vira `("movements.py", "stage_reversal")` (a mesma chamada, movida).
 
 ### 6.4. `build_movement_outs`
 
@@ -227,108 +124,33 @@ Uma consulta a mais por página: `supplier_bridge.supplier_names(session, ctx, i
 
 ### 6.5. Contrato público (`services/purchase_ledger.py` e `public.py`)
 
-```python
-@dataclass(frozen=True, slots=True)
-class PostedPurchase:
-    movement_id: uuid.UUID
-    code: str  # "MV-..." of the Entrada
-    item_id: uuid.UUID
-    quantity: Decimal  # base unit
-    total_value: Decimal  # 2 places
-    unit_cost: Decimal  # per base unit, 8 places: the price the supplier got, if any
-    supplier_id: uuid.UUID | None
+DTOs imutáveis (`dataclass(frozen=True, slots=True)`): `PostedPurchase` (`movement_id`, `code` "MV-…" da Entrada, `item_id`, `quantity` na base, `total_value` 2 casas, `unit_cost` por base 8 casas, `supplier_id`) e `ReversedPurchase` (`reversal_id`, `code` "MV-…" do estorno, `movement_id` da Entrada estornada).
 
-
-@dataclass(frozen=True, slots=True)
-class ReversedPurchase:
-    reversal_id: uuid.UUID
-    code: str  # "MV-..." of the reversal line
-    movement_id: uuid.UUID  # the Entrada it reverses
-
-
-async def post_purchase_entry(
-    session: AsyncSession, ctx: SecurityContext, payload: PurchaseRequest, *, reference: StockReference
-) -> PostedPurchase:
-    """The Entrada of one received order item (purchasing decisions 5 and 15), with origin purchasing and
-    the order code as reference, by the same rules as POST /movements: item locked, supplier active and
-    linked, price updated in the same transaction. Business refusals raise the inventory AppErrors.
-    reference.origin must be PURCHASING. No commit: the receipt of the caller owns the transaction."""
-
-
-async def reverse_purchase_entry(
-    session: AsyncSession, ctx: SecurityContext, movement_id: uuid.UUID, *, reference: StockReference, reason: str
-) -> ReversedPurchase:
-    """Reverses one Entrada written by post_purchase_entry for this reference (purchasing decision 17).
-    The caller checked the role (admin) and the password (auth.public.verify_user_password): the inventory
-    does not. Refusals: MOVEMENT_NOT_FOUND, MOVEMENT_ALREADY_REVERSED, ITEM_INACTIVE, INSUFFICIENT_STOCK.
-    A line of another origin, of another reference or not an Entrada: InventoryContractError. No commit."""
-```
-
-- `reverse_purchase_entry`: `repository.get_movement` (empresa) → confere origem, referência e tipo → `lock_item` → já estornado → insumo inativo → `reason` com `REVERSAL_REASON_MIN_LENGTH` a `MOVEMENT_REASON_MAX_LENGTH` caracteres depois de `strip` (`InventoryContractError` fora disso: o `purchasing` valida no schema dele) → `stage_reversal`.
+- `post_purchase_entry(session, ctx, payload: PurchaseRequest, *, reference: StockReference) -> PostedPurchase`: a Entrada de um item de pedido recebido (decisões 5 e 15), origem `purchasing` e o código do pedido como referência, pelas regras de `POST /movements`: insumo travado, fornecedor ativo e vinculado, preço atualizado na mesma transação. Recusas de negócio sobem como `AppError` do `inventory`; `reference.origin` precisa ser `PURCHASING`. Sem `commit`: o recebimento de quem chama é dono da transação.
+- `reverse_purchase_entry(session, ctx, movement_id, *, reference: StockReference, reason: str) -> ReversedPurchase`: estorna uma Entrada gravada por `post_purchase_entry` para esta referência (decisão 17). Quem chama conferiu o papel (admin) e a senha (`auth.public.verify_user_password`): o `inventory` não. Recusas: `MOVEMENT_NOT_FOUND`, `MOVEMENT_ALREADY_REVERSED`, `ITEM_INACTIVE`, `INSUFFICIENT_STOCK`; linha de outra origem, de outra referência ou que não é Entrada: `InventoryContractError`. Sem `commit`.
+- Fluxo do estorno: `repository.get_movement` (empresa) → confere origem, referência e tipo → `lock_item` → já estornado → insumo inativo → `reason` com `REVERSAL_REASON_MIN_LENGTH` a `MOVEMENT_REASON_MAX_LENGTH` caracteres depois de `strip` (`InventoryContractError` fora disso: o `purchasing` valida no schema dele) → `stage_reversal`.
 - Log dos dois com ids e `reference_id`; nunca valores em R$.
 
-`public.py`, bloco novo:
-
-```python
-# Purchases, for the purchasing module (Inventory 54, purchasing decision 5): the Entrada of a received
-# order item and its reversal. Nothing commits.
-from src.modules.inventory.schemas.movements import PurchaseRequest
-from src.modules.inventory.services.purchase_ledger import (
-    PostedPurchase,
-    ReversedPurchase,
-    post_purchase_entry,
-    reverse_purchase_entry,
-)
-```
-
-`__all__` e `INVENTORY_PUBLIC_API` ganham `PurchaseRequest`, `PostedPurchase`, `ReversedPurchase`, `post_purchase_entry`, `reverse_purchase_entry`. `StockOrigin` e `StockReference` já estão no contrato.
+`public.py` ganha o bloco "Purchases, for the purchasing module (Inventory 54, purchasing decision 5): the Entrada of a received order item and its reversal. Nothing commits." (reexporta `PurchaseRequest`, `PostedPurchase`, `ReversedPurchase`, `post_purchase_entry`, `reverse_purchase_entry`); `__all__` e `INVENTORY_PUBLIC_API` os acrescentam (`StockOrigin` e `StockReference` já estão no contrato).
 
 ### 6.6. Fachada (`services/supplier_bridge.py`)
 
-```python
-async def check_entry_supplier(session, ctx, item_id: uuid.UUID, supplier_id: uuid.UUID) -> SupplierItem:
-    """The supplier of an Entrada (I-03): of the company (404 SUPPLIER_NOT_FOUND, field supplier_id), active
-    (409 SUPPLIER_INACTIVE) and linked to the item (422 SUPPLIER_NOT_LINKED). Locks the supplier FOR SHARE
-    (an inactivation waits for the Entrada) and the link FOR NO KEY UPDATE with populate_existing. The
-    caller locked the item."""
+| Função | O que faz |
+|--------|-----------|
+| `check_entry_supplier(session, ctx, item_id, supplier_id) -> SupplierItem` | O fornecedor da Entrada (I-03): da empresa (`404 SUPPLIER_NOT_FOUND`, `field supplier_id`), ativo (`409 SUPPLIER_INACTIVE`) e vinculado ao insumo (`422 SUPPLIER_NOT_LINKED`). Trava o fornecedor `FOR SHARE` (uma inativação espera a Entrada) e o vínculo `FOR NO KEY UPDATE` com `populate_existing`. Quem chama travou o insumo |
+| `record_entry_price(session, ctx, link, movement)` | I-04: o preço do vínculo vira `movement.unit_cost` (origem `entry`, id do lançamento), com histórico; o mesmo valor não grava nada (`supplier_items.apply_price`; Revisão 1: toma o dono do preço) |
+| `revert_entry_price(session, ctx, original, reversal)` | Q2, recomendação A: quando o preço atual do vínculo veio de `original` (`price_movement_id`), volta ao preço anterior no histórico do par (`None` se não havia), origem `reversal`, id do estorno. Par desvinculado, ou preço definido depois: nada muda. Quem chama travou o insumo |
+| `supplier_names(session, ctx, supplier_ids) -> dict[uuid, str]` | Nomes para o `MovementOut` |
 
-
-async def record_entry_price(session, ctx, link: SupplierItem, movement: StockMovement) -> None:
-    """I-04: the price of the link becomes movement.unit_cost (source entry, movement id), with history.
-    The same value writes nothing (supplier_items.apply_price)."""
-
-
-async def revert_entry_price(session, ctx, original: StockMovement, reversal: StockMovement) -> None:
-    """Q2, recommendation A: when the current price of the link came from `original` (price_movement_id),
-    it goes back to the price before it in the history of the pair (None if there was none), source
-    reversal, movement id of the reversal. Unlinked pair, or a price set later: nothing changes. The caller
-    locked the item."""
-
-
-async def supplier_names(session, ctx, supplier_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]: ...
-```
-
-- "O preço antes dela" é a linha de histórico do par imediatamente anterior (por `created_at`, depois `id`) à linha com `movement_id = original.id` (`supplier_repository.price_before`).
-- O estorno manual de uma Entrada manual com fornecedor (Movimentações) e o do contrato passam pelo mesmo `stage_reversal`, então os dois devolvem o preço.
+"O preço antes dela" é a linha de histórico do par imediatamente anterior (por `created_at`, depois `id`) à linha com `movement_id = original.id` (`supplier_repository.price_before`). O estorno manual de uma Entrada manual com fornecedor (Movimentações) e o do contrato passam pelo mesmo `stage_reversal`, então os dois devolvem o preço.
 
 ### 6.7. Cards de Movimentações (`summary_totals`)
 
-O `reversal_key` passa a ser o `id` da linha também para a origem `purchasing`:
-
-```python
-reversal_key = case(
-    (or_(reversal_lines.c.origin.is_(None), reversal_lines.c.origin == StockOrigin.PURCHASING), cast(reversal_lines.c.id, Text)),
-    else_=reversal_lines.c.origin + ":" + cast(reversal_lines.c.reference_id, Text),
-)
-```
-
-Dois itens corrigidos no mesmo pedido são dois estornos (decisão 17: estorno por item).
+O `reversal_key` passa a ser o `id` da linha também para a origem `purchasing` (`CASE`: origem nula ou `purchasing` → `cast(id, Text)`; senão `origem:reference_id`). Dois itens corrigidos no mesmo pedido são dois estornos (decisão 17: estorno por item).
 
 ### 6.8. Migração (`inventory: add supplier to movements`)
 
-- `upgrade()`: `add_column("stock_movements", supplier_id UUID NULL)`; cria `fk_stock_movements_supplier_suppliers` (composta), `ck_stock_movements_supplier_only_on_purchase` e `ck_stock_movements_purchasing_origin_types`; troca `ck_stock_movements_origin_valid` pela lista com `'purchasing'`. O livro tem trigger que barra `UPDATE`: a migração não atualiza linha nenhuma (coluna nova nula).
-- `downgrade()`: refaz `origin_valid` sem `'purchasing'` (falha se já houver linha de compras: correto, não há como descer sem perder o vínculo com o pedido), apaga os dois `CHECK`, a FK e a coluna. **Apaga o fornecedor das Entradas** (confirmação do usuário antes de validar).
-- Encadeada na migração da Inventory 53.
+`upgrade()`: `supplier_id UUID NULL` em `stock_movements`; cria `fk_stock_movements_supplier_suppliers` (composta), `ck_stock_movements_supplier_only_on_purchase` e `ck_stock_movements_purchasing_origin_types`; troca `ck_stock_movements_origin_valid` pela lista com `'purchasing'`. O livro tem trigger que barra `UPDATE`: a migração não atualiza linha alguma (coluna nova nula). `downgrade()`: refaz `origin_valid` sem `'purchasing'` (falha se já houver linha de compras: correto, não há como descer sem perder o vínculo com o pedido) e apaga os dois `CHECK`, a FK e a coluna; **apaga o fornecedor das Entradas** (confirmação do usuário antes de validar). Encadeada na migração da Inventory 53.
 
 ## 7. Decisões desta spec
 
@@ -343,15 +165,11 @@ Dois itens corrigidos no mesmo pedido são dois estornos (decisão 17: estorno p
 | D7 | Estorno do contrato mantém origem e referência da linha original | O pedido acha a Entrada e o estorno pela mesma referência; os `CHECK` de origem valem para o estorno |
 | D8 | No card de estornos, o de compras conta por linha | Decisão 17: estorno por item, não do pedido inteiro |
 | D9 | Importação por planilha segue sem fornecedor | Não está na V2; `supplier_id` padrão `None` não muda a importação |
-| D10 | Estorno que desfaz a Entrada que definiu o preço devolve o preço anterior | Pergunta **Q2**, recomendação A (aprovada): preço de uma Entrada estornada é, quase sempre, um erro |
+| D10 | Estorno que desfaz a Entrada que definiu o preço devolve o preço anterior | **Q2**, recomendação A (aprovada): preço de uma Entrada estornada é, quase sempre, um erro |
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- [Transactions 02](../../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md): revisão — `supplier_id` na Entrada.
-- [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md): revisão — `PURCHASE_MOVEMENT_NOT_REVERSIBLE` e a volta do preço.
-- `rules/backend-architecture.md` §4, contrato do `inventory`: item "Compras, para o `purchasing` (Inventory 54)" com os 5 nomes e a regra de quem confere a senha.
-- `docs/inventory/SUMMARY.md`, `docs/inventory/CHANGELOG.md`, `docs/transactions/SUMMARY.md` e `docs/transactions/CHANGELOG.md`.
-- `docs/purchasing/README.md`: a Onda 1 pronta no backend.
+[Transactions 02](../../transactions/completed/SPEC-02-CREATE-MOVEMENT-TRANSACTIONS.md): revisão — `supplier_id` na Entrada. [Transactions 04](../../transactions/completed/SPEC-04-REVERSAL-TRANSACTIONS.md): revisão — `PURCHASE_MOVEMENT_NOT_REVERSIBLE` e a volta do preço. `rules/backend-architecture.md` §4, contrato do `inventory`: item "Compras, para o `purchasing` (Inventory 54)" com os 5 nomes e a regra de quem confere a senha. `docs/inventory/SUMMARY.md` e `CHANGELOG.md`, `docs/transactions/SUMMARY.md` e `CHANGELOG.md`; `docs/purchasing/README.md`: a Onda 1 pronta no backend.
 
 ## 9. Critérios de aceite
 

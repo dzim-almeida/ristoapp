@@ -6,314 +6,64 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Purchasing 15 de frontend](./SPEC-15-FRONT-PURCHASE-LISTS-PURCHASING.md) (rotas `listas`, `PurchaseListItemsTable`, textos do calendário, `usePurchaseList`); [Purchasing 14](./SPEC-14-FRONT-WAVE3-BASE-SUPPLIERS-PURCHASING.md) (service e schemas); [Purchasing 06](./SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (`PurchaseItemSearchField`, `useLeaveGuard`, `useNotice`); backend [Purchasing 10](./SPEC-10-PURCHASE-LISTS-PURCHASING.md) (`POST`, `PATCH`, `DELETE /purchase-lists`) |
 | Bloqueia     | — |
-| Referência   | Decisões 1, 2 e 3 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4 (decisões leves 6, 7 e 9); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01. Frame **Listas de compra 03 · Editar lista** (`2149:2600`). **Sem frame:** Nova lista, diálogos de excluir, inativar e sair sem salvar, estados (§9.6) |
+| Referência   | Decisões 1, 2 e 3 do design da Onda 3 ([`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)); [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) §4 (decisões leves 6, 7, 9); [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) R-01. Frame **Listas de compra 03 · Editar lista** (`2149:2600`). **Sem frame:** Nova lista, diálogos de excluir, inativar e sair sem salvar, estados (§9.5, §9.6) |
 
-
-> **Revisão 1 (2026-12-19):** (pedido do usuário) os dias da semana ficam ao lado de "Frequência" e "Começa em" numa linha abaixo; em lista nova "Começa em" acompanha o primeiro dia dos dias escolhidos até ser digitado; o cabeçalho "Insumos da lista" vem antes da busca; **a D4 muda:** a busca passa a trazer a última compra (`last_purchase`: quantidade, preço e data), então o insumo incluído mostra "6 kg · 18/12" (ou "Sem compras ainda") em vez de "—".
-
-> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), junto com os desenhos mínimos marcados "proposta, a aprovar" que ela traz: valem como especificados. O que o usuário pedir diferente na verificação visual entra como Revisão.
-
-> **Gate:** não verificada contra a pilha real até a Purchasing 10 (backend) estar implementada. Até lá, `axios-mock-adapter` e API simulada no navegador.
-
-> **Desenhos mínimos a aprovar:** a Nova lista (§9.1), os diálogos (§9.5) e os estados (§9.6) são **proposta, a aprovar pelo usuário** (skill `series` §6, item 4). A pergunta **Q-F2** (§11, D3) foi respondida pelo usuário em 2026-12-19: **A** (prévia calculada na tela).
-
----
+> **Revisão 1 (2026-12-19, usuário):** os dias da semana ficam ao lado de "Frequência" e "Começa em" numa linha abaixo; em lista nova "Começa em" acompanha o primeiro dia dos dias escolhidos até ser digitado; o cabeçalho "Insumos da lista" vem antes da busca; **a D4 muda:** a busca passa a trazer a última compra (`last_purchase`: quantidade, preço, data): o insumo incluído mostra "6 kg · 18/12" (ou "Sem compras ainda") em vez de "—".
+>
+> **Aprovada pelo usuário em 2026-12-19** ("Aprovo cada uma"), com os desenhos mínimos "proposta, a aprovar" (Nova lista §9.1, diálogos §9.5, estados §9.6); o que o usuário pedir diferente na verificação visual entra como Revisão. **Q-F2** (§11, D3) respondida em 2026-12-19: **A** (prévia calculada na tela).
+>
+> **Gate (original):** não verificada contra a pilha real até a Purchasing 10 estar implementada; até lá, `axios-mock-adapter` e API simulada (o critério de aceite 9 registra a verificação final com a pilha real).
 
 ## 1. Objetivo
 
-Cadastrar e editar uma **lista de compra** (R-01): nome, descrição, situação (Ativa/Inativa), **quando comprar** (diária, semanal com os dias, quinzenal, mensal com o dia, e a data de início) e os **insumos**, num formulário único com "Salvar lista". Da mesma tela: **inativar** (pela situação, com confirmação) e **excluir** a lista (as compras feitas com ela continuam).
+Cadastrar e editar uma **lista de compra** (R-01): nome, descrição, situação (Ativa/Inativa), **quando comprar** (diária, semanal com dias, quinzenal, mensal com dia e data de início) e **insumos**, num formulário único com "Salvar lista". Da mesma tela: **inativar** (pela situação, com confirmação) e **excluir** (as compras feitas com ela continuam).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Rotas `/compras/listas/nova` e `/compras/listas/:listId/editar`.
-- Um formulário para as duas (`PurchaseListFormView`), com três cartões (Dados da lista, Quando comprar, Insumos da lista) e a barra de ações no fim.
-- Busca de insumo para incluir (a da Nova compra), remover insumo, limite de 100, insumo repetido.
-- Próximas datas calculadas na tela enquanto se edita (Q-F2 A, resposta do usuário).
-- Salvar (`POST` ou `PATCH` com `expected_updated_at` e a lista completa de insumos), inativar com confirmação, excluir com confirmação, sair sem salvar, conflito `PURCHASE_LIST_CHANGED`, erros por campo e por insumo.
+**Dentro:** rotas `/compras/listas/nova` e `/compras/listas/:listId/editar`; um formulário para as duas (`PurchaseListFormView`) com três cartões (Dados da lista, Quando comprar, Insumos da lista) e barra de ações no fim; busca de insumo (a da Nova compra), remover, limite de 100, insumo repetido; próximas datas calculadas na tela (Q-F2 A); Salvar (`POST` ou `PATCH` com `expected_updated_at` e lista completa de insumos), inativar com confirmação, excluir com confirmação, sair sem salvar, `PURCHASE_LIST_CHANGED`, erros por campo e por insumo.
 
-**Fora do escopo**
-- Reordenar insumos: a ordem é a de inclusão (a API aceita a ordem, mas a tela não oferece arrastar, como a Purchasing 06).
-- Quantidade, unidade, fardo ou fornecedor por insumo: a lista guarda só o insumo (decisão 2 do design).
-- Horário, responsável, lembrete, fuso editável: fora (Purchasing 10 D2 e D4).
-- Ativar ou inativar direto do detalhe ou da lista, sem o formulário: fora (Purchasing 10 D11: a situação muda no Salvar).
+**Fora:** reordenar insumos (a ordem é a de inclusão); quantidade, unidade, fardo ou fornecedor por insumo (decisão 2 do design); horário, responsável, lembrete, fuso editável (Purchasing 10 D2, D4); ativar ou inativar direto do detalhe ou da lista (Purchasing 10 D11: a situação muda no Salvar).
 
----
+## 3. Figma (resumo)
 
-## 3. Inventário do Figma
+Frame **Listas de compra 03 · Editar lista** (`2149:2600`), lido pelo Figma MCP (`get_metadata`) em 2026-12-19; sem imagem (proxy): **comparação visual não verificada contra o frame**. Breadcrumb "… › Listas de compra › Lista de compra › Editar" (título estático); "Voltar para a lista" (na Nova: "Voltar para Listas de compra"); `h1` "Editar lista" e "{nome} · Atualizada por {nome} em {data} às {hora}" (Nova: `h1` "Nova lista", sem a linha); cartão "Dados da lista" (`BaseSectionHeader`; "Nome da lista *" 2/3 e "Situação" `BaseSelect` 1/3 (só no Editar); "Descrição (opcional)" com contador `N/500`); cartão "Quando comprar" ("Frequência *" `BaseSegmentedControl` Diária · Semanal · Quinzenal · Mensal; "Começa em" `BaseInput` com ícone de calendário; "Dias da semana *" `BaseChipGroup` Seg … Dom; `Repeat` "Próxima compra: hoje, sáb 19/12 · depois seg 21/12"; "Dia do mês *" na mensal, sem frame, §9.3); cartão "Insumos da lista" (`PurchaseListItemsTable` com `removable` + `PurchaseItemSearchField`; selo e rodapé "N insumos" reais); barra fixa "Excluir lista" (lixeira, só no Editar) · "Alterações não salvas" · "Cancelar" · "Salvar lista" (primário, disquete). "Começa em" no passado no Editar é aceito sem mudar (só a **mudança** para antes de hoje é recusada, Purchasing 10 §6.5); unidades de exemplo ("maço") → as do sistema; `AppHeader` existente.
 
-Frame **Listas de compra 03 · Editar lista** (`2149:2600`), lido pelo Figma MCP (`get_metadata`) em 2026-12-19; sem imagem (proxy). **Comparação visual: não verificada contra o frame.**
+**3.1 Campo × API:** `name` (2 a 120), `status` (só `PATCH`), `description` (≤ 500; vazio → `null`), `frequency`, `weekdays` (ISO 1 a 7), `month_day` (1 a 31), `starts_on` (`YYYY-MM-DD`; no `POST` padrão hoje; no `PATCH` só se mudou), `item_ids` (lista completa, 1 a 100, sem repetir; a ordem é a posição), "Atualizada por … em …" = `updated_by_name`, `updated_at`. **"Próxima compra" enquanto edita:** não há rota de prévia (o detalhe traz `next_dates` do **gravado**); Q-F2 A: a tela calcula (D3). Fornecedor, última compra e referência de insumo **recém-incluído** vêm da busca (`PurchaseItemOptionOut`; com a Rev. 1, inclui `last_purchase`).
 
-| Bloco | Frame | Esta spec |
-|-------|-------|-----------|
-| Breadcrumb | "Início › Compras › Listas de compra › Hortifrúti da semana › Editar" | "… › Listas de compra › Lista de compra › Editar" (título estático) |
-| Voltar | "Voltar para a lista" | Igual (para o detalhe); na Nova lista, "Voltar para Listas de compra" |
-| Título | "Editar lista"; "Hortifrúti da semana · Atualizada por Marina Lopes em 15/12/2026 às 10:12" | Igual; Nova lista: `h1` "Nova lista", sem a linha (decisão do `LINKS.md`, "Sem frame") |
-| Cartão "Dados da lista" | `BaseSectionHeader` (prancheta); "Nome da lista *" (`BaseInput`, 2/3 da largura) e "Situação" (`BaseSelect` "Ativa", 1/3); "Descrição (opcional)" (`BaseTextarea`) | Igual; contador `N/500` na descrição; na Nova lista, sem "Situação" (§9.1) |
-| Cartão "Quando comprar" | `BaseSectionHeader` (calendário); "Frequência *" (`BaseSegmentedControl` Diária · Semanal · Quinzenal · Mensal); "Começa em" (`BaseInput` com ícone de calendário, "07/12/2026"); "Dias da semana *" (`BaseChipGroup` Seg … Dom); `Repeat` "Próxima compra: hoje, sáb 19/12 · depois seg 21/12" | Igual; "Dia do mês *" na mensal (sem frame, §9.3) |
-| Cartão "Insumos da lista" | `BaseSectionHeader` (lista) + selo "9 insumos"; busca "Buscar insumo por nome para adicionar à lista"; tabela INSUMO · FORNECEDOR · ÚLTIMA COMPRA · PREÇO DE REFERÊNCIA · lixeira; rodapé "9 insumos" + a dica da quantidade | `PurchaseListItemsTable` com `removable` (Purchasing 15 §9.5) e `PurchaseItemSearchField` |
-| Barra de ações (fixa) | "Excluir lista" (lixeira) · "Alterações não salvas" · "Cancelar" (secundário) · "Salvar lista" (primário, disquete) | Igual; "Excluir lista" só no Editar |
+## 4. Arquivos afetados
 
-### 3.1. Campo do frame × campo da API
+`frontend/src/features/purchasing/`: **alterar** `route.ts` (`nova`, `:listId/editar`), `constants.ts` (§8.1), `types.ts` (`PurchaseListFormValues`, `PurchaseListFeedback`), `utils.ts` + `utils.test.ts` (casos 1 a 8), `components/PurchaseItemSearchField.vue` (props `placeholder` e `alreadyLabel`, padrões de hoje) + `.test.ts` (26); **criar** `schemas/purchase-list-form.schema.ts` + `.test.ts` (9 a 13), `composables/usePurchaseListForm.ts` + `.test.ts` (14 a 17), `useSavePurchaseList.ts` + `.test.ts` (18 a 25), `components/PurchaseListDataCard.vue`, `PurchaseListScheduleCard.vue` + `.test.ts` (27 a 30), `PurchaseListItemsCard.vue`, `PurchaseListFormBar.vue`, `views/PurchaseListFormView.vue` + `.test.ts` (31 a 40). README da feature ganha as linhas; `PurchaseListItemsTable.vue` (15) é usado com `removable` e `pendingItemIds`, sem mudança.
 
-| Campo do frame | Envio (`CreatePurchaseListRequest` / `UpdatePurchaseListRequest`) | Leitura |
-|----------------|-------------------------------------------------------------------|---------|
-| Nome da lista | `name` (2 a 120) | `name` |
-| Situação | `status` (só `PATCH`) | `status` |
-| Descrição | `description` (até 500; vazio → `null`) | `description` |
-| Frequência, Dias da semana, Dia do mês | `frequency`, `weekdays` (ISO 1 a 7), `month_day` (1 a 31) | iguais |
-| Começa em | `starts_on` (`YYYY-MM-DD`; no `POST`, padrão hoje; no `PATCH`, só se mudou) | `starts_on` |
-| "Atualizada por {nome} em {data} às {hora}" | — | `updated_by_name`, `updated_at` |
-| **"Próxima compra: …" enquanto edita** | — | **Não há rota de prévia.** O detalhe traz `next_dates` do que está **gravado**; ao mudar a frequência na tela, o valor gravado fica errado. Q-F2 A: a tela calcula (§11, D3) |
-| Insumos | `item_ids` (lista completa, 1 a 100, sem repetir; a ordem é a posição) | `items[]` |
-| Fornecedor, última compra e referência de um insumo **recém-incluído** | — | Da busca (`PurchaseItemOptionOut`: `suggested_supplier`, `reference_price`); **sem a última compra** (quantidade e data) até salvar |
-
-**Sobras e diferenças do desenho** (a spec vence):
-
-| Ponto | Frame | Esta spec |
-|-------|-------|-----------|
-| Selo do cabeçalho do cartão diz "6 insumos" no nome da camada e "9 insumos" no texto | Sobra | O número real (`N insumos`) |
-| "Começa em" com data no passado (07/12/2026) no Editar | Exemplo real: a data gravada pode estar no passado | Aceita sem mudar; só a **mudança** para antes de hoje é recusada (Purchasing 10 §6.5) |
-| Unidades "maço", "cx 4 kg" | Exemplos | Unidades do sistema (Purchasing 15 §3) |
-| Topbar desenhado no frame | Casca | `AppHeader` existente |
-
----
-
-## 4. Estrutura de arquivos
-
-```
-frontend/src/features/purchasing/
-├── route.ts                                   # ALTERAR — 'nova' e ':listId/editar' (§5)
-├── constants.ts                               # ALTERAR — opções, textos e ordem dos campos (§8.1)
-├── types.ts                                   # ALTERAR — PurchaseListFormValues, PurchaseListFeedback (§7.2)
-├── utils.ts                                   # ALTERAR — calendário local, corpo do POST e do PATCH, erros (§8.3)
-├── utils.test.ts                              # ALTERAR — casos 1 a 8
-├── schemas/
-│   ├── purchase-list-form.schema.ts           # CRIAR — o formulário (§7.1)
-│   └── purchase-list-form.schema.test.ts      # CRIAR — casos 9 a 13
-├── composables/
-│   ├── usePurchaseListForm.ts                 # CRIAR — valores, baseline, sujo, insumos (§8.4)
-│   ├── usePurchaseListForm.test.ts            # CRIAR — casos 14 a 17
-│   ├── useSavePurchaseList.ts                 # CRIAR — salvar, excluir e erros (§8.5)
-│   └── useSavePurchaseList.test.ts            # CRIAR — casos 18 a 25
-├── components/
-│   ├── PurchaseItemSearchField.vue            # ALTERAR — props `placeholder` e `alreadyLabel` (padrões de hoje)
-│   ├── PurchaseItemSearchField.test.ts        # ALTERAR — caso 26
-│   ├── PurchaseListDataCard.vue               # CRIAR — nome, situação, descrição (§9.2)
-│   ├── PurchaseListScheduleCard.vue           # CRIAR — quando comprar (§9.3)
-│   ├── PurchaseListScheduleCard.test.ts       # CRIAR — casos 27 a 30
-│   ├── PurchaseListItemsCard.vue              # CRIAR — busca e tabela de insumos (§9.4)
-│   └── PurchaseListFormBar.vue                # CRIAR — barra de ações (§9.4)
-└── views/
-    ├── PurchaseListFormView.vue               # CRIAR — a tela (§9.1)
-    └── PurchaseListFormView.test.ts           # CRIAR — casos 31 a 40
-```
-
-README da feature ganha as linhas novas. `PurchaseListItemsTable.vue` (Purchasing 15) é usado com `removable` e `pendingItemIds`, sem mudança.
-
-Conferido no código (2026-12-19): `PurchaseItemSearchField.vue` tem o placeholder "Buscar insumo por nome para adicionar à compra" e "Já na compra" fixos (linhas 35 e 67): ganham props com esses padrões, sem mudar o uso da Purchasing 06. `useLeaveGuard(isDirty)` libera a saída depois de confirmar (`composables/useLeaveGuard.ts`). `BaseChipGroup` (UI 17) e o modelo de "Começa em" digitado como `dd/mm/aaaa` (o `BaseInput` não tem tipo data) estão em `stock-count/components/ScheduleFields.vue:41-57`, que **não** pode ser importado: o padrão é repetido em `PurchaseListScheduleCard`. Os textos "Sair sem salvar?" e "Recarregar e descartar minhas alterações" já existem em `PurchaseDraftEditor.vue:134,197`. `BaseSegmentedControl` no tom `brand` (Purchasing 05 §9.1).
-
----
+Base: `PurchaseItemSearchField` tem placeholder "Buscar insumo por nome para adicionar à compra" e "Já na compra" fixos (ganham props, sem mudar o uso da 06); `useLeaveGuard(isDirty)`; `BaseChipGroup` (UI 17) e o modelo de "Começa em" digitado `dd/mm/aaaa` estão em `stock-count/components/ScheduleFields.vue` (**não** importável: padrão repetido em `PurchaseListScheduleCard`); "Sair sem salvar?" e "Recarregar e descartar minhas alterações" já existem em `PurchaseDraftEditor.vue`; `BaseSegmentedControl` no tom `brand`.
 
 ## 5. Rota e navegação
 
-Na rota-pai `listas` da Purchasing 15:
-
-```ts
-// before ':listId' (the static segment wins)
-{
-  path: 'nova',
-  name: PURCHASE_LIST_NEW_ROUTE_NAME,
-  component: () => import('./views/PurchaseListFormView.vue'),
-  meta: { title: 'Nova lista' },
-},
-// child of the ':listId' parent, next to the detail
-{
-  path: 'editar',
-  name: PURCHASE_LIST_EDIT_ROUTE_NAME,
-  component: () => import('./views/PurchaseListFormView.vue'),
-  props: true, // listId comes from the parent's param
-  meta: { title: 'Editar' },
-},
-```
-
-- Breadcrumb: "Início › Compras › Listas de compra › Nova lista" e "… › Listas de compra › Lista de compra › Editar".
-- Títulos da aba: "Nova lista · RistoApp" e "Editar · RistoApp". `h1`: "Nova lista" e "Editar lista".
-- Depois de salvar: `router.replace` para o detalhe (`PURCHASE_LIST_ROUTE_NAME`) com `state.notice` ("Lista de compra salva." ou "Alterações salvas."), liberando o guarda de saída. A resposta vai para o cache `purchasingKeys.purchaseList(id)` (o detalhe não lê de novo).
-- Depois de excluir: `router.replace` para `PURCHASE_LISTS_ROUTE_NAME` com `state.notice` "Lista excluída.".
-- "Cancelar" e "Voltar": para o detalhe (Editar) ou para a lista de listas (Nova), pelo guarda de saída.
-
----
+Na rota-pai `listas` (15): `{ path: 'nova', name: PURCHASE_LIST_NEW_ROUTE_NAME, PurchaseListFormView, meta.title: 'Nova lista' }` antes de `:listId`; e, filho do pai `:listId` ao lado do detalhe, `{ path: 'editar', name: PURCHASE_LIST_EDIT_ROUTE_NAME, PurchaseListFormView, props: true, meta.title: 'Editar' }`. Breadcrumb "Início › Compras › Listas de compra › Nova lista" e "… › Lista de compra › Editar"; títulos da aba "Nova lista · RistoApp" e "Editar · RistoApp"; `h1` "Nova lista" e "Editar lista". Depois de salvar: `router.replace` para o detalhe (`PURCHASE_LIST_ROUTE_NAME`) com `state.notice` ("Lista de compra salva." / "Alterações salvas."), liberando o guarda; a resposta vai ao cache `purchasingKeys.purchaseList(id)`. Depois de excluir: `router.replace` para `PURCHASE_LISTS_ROUTE_NAME` com `state.notice` "Lista excluída.". "Cancelar" e "Voltar": para o detalhe (Editar) ou a lista de listas (Nova), pelo guarda.
 
 ## 6. Contrato consumido
 
-| Chamada | Corpo | Resposta | Erros tratados |
-|---------|-------|----------|----------------|
-| `GET /purchasing/purchase-lists/{id}` (Editar) | — | `PurchaseListDetailOut` | `PURCHASE_LIST_NOT_FOUND` |
-| `GET /purchasing/purchases/item-options?search=` (busca) | — | `PurchaseItemOptionOut[]` (Purchasing 02) | rede: a busca mostra o erro dela (Purchasing 06 §9.5) |
-| `POST /purchasing/purchase-lists` | `name`, `description?`, `frequency`, `weekdays?`, `month_day?`, `starts_on?`, `item_ids` | `201 PurchaseListDetailOut` | `PURCHASE_LIST_NAME_TAKEN` (`name`), `PURCHASE_LIST_LIMIT_REACHED`, `PURCHASE_LIST_STARTS_IN_PAST` (`starts_on`), `ITEM_NOT_FOUND`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `ITEM_INACTIVE` (`item_ids.{i}`), `VALIDATION_ERROR` |
-| `PATCH /purchasing/purchase-lists/{id}` | `expected_updated_at` + só o que mudou; `item_ids` completo quando os insumos mudaram | `PurchaseListDetailOut` | os de cima (menos o limite), `PURCHASE_LIST_CHANGED`, `PURCHASE_LIST_NOT_FOUND` |
-| `DELETE /purchasing/purchase-lists/{id}` | — | `204` | `PURCHASE_LIST_NOT_FOUND` |
-
-- `weekdays` vai só na semanal e `month_day` só na mensal; ao trocar de frequência, o `PATCH` manda `frequency` com o campo da nova (o outro vai `null` quando existia: `weekdays: null` ao sair da semanal, `month_day: null` ao sair da mensal), para o calendário resultante passar na regra do serviço (Purchasing 10 §5).
-- Insumo que **já estava** na lista e ficou inativo não recusa o `PATCH` (Purchasing 10 D10); o erro de insumo vale para o que **entra**.
-
----
+`GET /purchasing/purchase-lists/{id}` (Editar) → `PurchaseListDetailOut` (`PURCHASE_LIST_NOT_FOUND`); `GET /purchasing/purchases/item-options?search=` → `PurchaseItemOptionOut[]` (Purchasing 02; erro de rede na própria busca, 06 §9.5); `POST /purchasing/purchase-lists` (`name`, `description?`, `frequency`, `weekdays?`, `month_day?`, `starts_on?`, `item_ids`) → `201 PurchaseListDetailOut` (erros `PURCHASE_LIST_NAME_TAKEN` (`name`), `PURCHASE_LIST_LIMIT_REACHED`, `PURCHASE_LIST_STARTS_IN_PAST` (`starts_on`), `ITEM_NOT_FOUND`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `ITEM_INACTIVE` (`item_ids.{i}`), `VALIDATION_ERROR`); `PATCH /purchasing/purchase-lists/{id}` (`expected_updated_at` + só o que mudou; `item_ids` completo quando os insumos mudaram) → `PurchaseListDetailOut` (os de cima menos o limite, `PURCHASE_LIST_CHANGED`, `PURCHASE_LIST_NOT_FOUND`); `DELETE .../{id}` → `204` (`PURCHASE_LIST_NOT_FOUND`). `weekdays` só na semanal e `month_day` só na mensal; ao trocar de frequência o `PATCH` manda `frequency` com o campo da nova e o outro `null` quando existia (`weekdays: null` ao sair da semanal, `month_day: null` ao sair da mensal; Purchasing 10 §5). Insumo que **já estava** na lista e ficou inativo não recusa o `PATCH` (Purchasing 10 D10); o erro vale para o que **entra**.
 
 ## 7. Schemas
 
-### 7.1. `schemas/purchase-list-form.schema.ts`
-
-```ts
-export const purchaseListFormSchema = z
-  .object({
-    name: z.string().trim().min(PURCHASE_LIST_NAME_MIN, NAME_MESSAGE).max(PURCHASE_LIST_NAME_MAX, NAME_MESSAGE),
-    description: z.string().max(PURCHASE_LIST_DESCRIPTION_MAX, 'Use no máximo 500 caracteres.'),
-    status: purchaseListStatusSchema,
-    frequency: purchaseListFrequencySchema,
-    weekdays: z.array(z.number().int().min(1).max(7)),
-    monthDay: z.number().int().min(1).max(31).nullable(),
-    startsOn: z.string().nullable(), // 'YYYY-MM-DD'; null while the typed text is not a real day
-    startsOnChanged: z.boolean(), // only a changed date is checked against today (Purchasing 10 §6.5)
-    items: z.array(listFormItemSchema).max(PURCHASE_LIST_ITEMS_MAX, 'Limite de 100 insumos por lista.'),
-  })
-  .superRefine((values, ctx) => {
-    // weekly without days -> weekdays: 'Escolha ao menos um dia da semana.'
-    // monthly without day -> monthDay: 'Escolha o dia do mês.'
-    // startsOn null -> startsOn: 'Informe a data no formato dd/mm/aaaa.'
-    // startsOnChanged and startsOn < today (São Paulo) -> startsOn: 'A data de início não pode ser anterior a hoje.'
-    // no items -> items: 'Inclua ao menos um insumo.'
-  })
-```
-
-`NAME_MESSAGE = 'Informe o nome da lista, com 2 a 120 caracteres.'` (mesmo molde da compra). `listFormItemSchema` é o `purchaseListItemSchema` da Purchasing 14 (o insumo como a tabela mostra); um insumo incluído pela busca é montado por `listItemFromOption` (§8.3).
-
-### 7.2. `types.ts` (acréscimos)
-
-`PurchaseListFormValues = z.input<typeof purchaseListFormSchema>`; `PurchaseListFeedback = { alert: string | null; stale: boolean; notFound: boolean; limit: boolean; fields: Record<string, string> }` (campos: `name`, `description`, `weekdays`, `monthDay`, `startsOn`, `items`, `items.{itemId}`).
-
----
+- **7.1 `purchase-list-form.schema.ts`:** `name` (trim, 2 a 120: "Informe o nome da lista, com 2 a 120 caracteres."), `description` (≤ 500: "Use no máximo 500 caracteres."), `status`, `frequency`, `weekdays` (inteiros 1 a 7), `monthDay` (1 a 31 | null), `startsOn` (`YYYY-MM-DD` ou `null` enquanto o texto digitado não é um dia real), `startsOnChanged` (só data **mudada** é conferida contra hoje, Purchasing 10 §6.5), `items` (`listFormItemSchema` = `purchaseListItemSchema` da 14; ≤ 100: "Limite de 100 insumos por lista."); `superRefine`: semanal sem dias → `weekdays` "Escolha ao menos um dia da semana."; mensal sem dia → `monthDay` "Escolha o dia do mês."; `startsOn` nulo → "Informe a data no formato dd/mm/aaaa."; `startsOnChanged` e `startsOn < hoje` (São Paulo) → "A data de início não pode ser anterior a hoje."; sem insumos → `items` "Inclua ao menos um insumo.". Insumo incluído pela busca vira item por `listItemFromOption`.
+- **7.2 `types.ts`:** `PurchaseListFormValues = z.input<typeof purchaseListFormSchema>`; `PurchaseListFeedback = { alert, stale, notFound, limit, fields }` (campos: `name`, `description`, `weekdays`, `monthDay`, `startsOn`, `items`, `items.{itemId}`).
 
 ## 8. Dados
 
-### 8.1. `constants.ts` (acréscimos)
-
-```ts
-export const FREQUENCY_OPTIONS = [
-  { value: 'daily', label: 'Diária' },
-  { value: 'weekly', label: 'Semanal' },
-  { value: 'biweekly', label: 'Quinzenal' },
-  { value: 'monthly', label: 'Mensal' },
-] as const
-/** Chips from Monday, as the frame; the value is the ISO weekday. */
-export const LIST_WEEKDAY_CHIPS = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ value: String(weekday), label: WEEKDAY_SHORT[weekday % 7]! }))
-export const MONTH_DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))
-export const PURCHASE_LIST_STATUS_OPTIONS = [
-  { value: 'active', label: 'Ativa' },
-  { value: 'inactive', label: 'Inativa' },
-] as const
-export const PURCHASE_LIST_FORM_FIELD_ORDER = ['name', 'description', 'weekdays', 'monthDay', 'startsOn', 'items'] as const // to focus the first error
-export const LIST_TIMEZONE = 'America/Sao_Paulo' // Purchasing 10 D4: the only zone of the lists
-export const PURCHASE_LIST_SAVED_NOTICE = 'Lista de compra salva.'
-export const PURCHASE_LIST_UPDATED_NOTICE = 'Alterações salvas.'
-export const PURCHASE_LIST_DELETED_NOTICE = 'Lista excluída.'
-export const PURCHASE_LIST_GONE_NOTICE = 'Esta lista já tinha sido excluída.'
-```
-
-### 8.2. Service
-
-Já existe (Purchasing 14): `createPurchaseList`, `updatePurchaseList`, `deletePurchaseList`; `listPurchaseItemOptions` (Purchasing 06) para a busca.
-
-### 8.3. `utils.ts` (acréscimos, funções puras)
-
-```ts
-localToday(now: Date, timeZone = LIST_TIMEZONE): string // 'YYYY-MM-DD' in São Paulo (Intl.DateTimeFormat parts)
-previewNextDates(calendar, today: string, count = 2): string[]
-  // mirror of Purchasing 10 §6.4 (the Contagem rule): daily; weekly on the ISO days; biweekly every 14 days
-  // from starts_on; monthly on month_day or the month's last day; never before starts_on; [] when incomplete
-listItemFromOption(option: PurchaseItemOption, position: number): PurchaseListItem
-  // supplier from suggested_supplier (is_active true, no vendor), supplier_source and reference from the option,
-  // last_purchase null, problem null: what the table shows until the save brings the server's reading
-toListValues(detail: PurchaseListDetail | null, now: Date): PurchaseListFormValues
-  // null (new): status active, weekly with no day, startsOn = today, startsOnChanged false, no items
-toCreateListBody(values): CreatePurchaseListBody
-toUpdateListBody(values, baseline, expectedUpdatedAt): UpdatePurchaseListBody // only what changed (§6)
-countListChanges(values, baseline): number
-toListErrors(error: ApiError, sentItemIds: string[]): PurchaseListFeedback // §10
-```
-
-`previewNextDates` usa a mesma regra do backend; quando os dois divergirem, vale o do servidor, que o detalhe mostra depois de salvar (D3).
-
-### 8.4. `usePurchaseListForm(detail)`
-
-Como `usePurchaseDraftForm` (Purchasing 06 §8.4): `values` (reativo), `baseline`, `changeCount`, `isDirty`, `addItem(option)` (recusa repetido e acima de 100), `removeItem(itemId)`, `setFrequency(frequency)` (zera `weekdays` fora da semanal e `monthDay` fora da mensal), `setStartsOn(day | null)` (marca `startsOnChanged`), `reseed(detail)` e `discard()`. `pendingItemIds`: insumos incluídos que não estão no `baseline`. `preview`: `previewNextDates` dos valores, com `now` lido uma vez por montagem. Cópia dos valores com função própria, não `structuredClone` (aprendizado `vue-reactive-proxies-break-structuredclone`).
-
-### 8.5. `useSavePurchaseList(listId)`
-
-- `save(values, baseline, expectedUpdatedAt)`: valida (`purchaseListFormSchema`), monta o corpo e chama `createPurchaseList` ou `updatePurchaseList`. Sucesso: `setQueryData(purchaseList(id))`, `invalidateQueries(purchasingKeys.all, refetchType: 'none')`, navega (§5). Erro: `feedback = toListErrors(...)`; foco no primeiro campo com erro (`PURCHASE_LIST_FORM_FIELD_ORDER`).
-- `remove()`: `deletePurchaseList`. Sucesso ou `PURCHASE_LIST_NOT_FOUND`: remove do cache, invalida `purchasingKeys.all` e navega para a lista de listas (com o aviso de excluída ou de já excluída). Outro erro: `BaseAlert` no diálogo.
-- `saving` e `deleting` desabilitam os botões; uma ação por vez.
-
----
+- **8.1 `constants.ts`:** `FREQUENCY_OPTIONS` (`daily` Diária, `weekly` Semanal, `biweekly` Quinzenal, `monthly` Mensal); `LIST_WEEKDAY_CHIPS` (1 a 7 a partir de segunda, valor = dia ISO, rótulo `WEEKDAY_SHORT[weekday % 7]`); `MONTH_DAY_OPTIONS` (1 a 31); `PURCHASE_LIST_STATUS_OPTIONS` (`active` Ativa, `inactive` Inativa); `PURCHASE_LIST_FORM_FIELD_ORDER = ['name','description','weekdays','monthDay','startsOn','items']`; `LIST_TIMEZONE = 'America/Sao_Paulo'` (Purchasing 10 D4); avisos `PURCHASE_LIST_SAVED_NOTICE` ("Lista de compra salva."), `PURCHASE_LIST_UPDATED_NOTICE` ("Alterações salvas."), `PURCHASE_LIST_DELETED_NOTICE` ("Lista excluída."), `PURCHASE_LIST_GONE_NOTICE` ("Esta lista já tinha sido excluída."). **8.2 Service:** já existe (14) + `listPurchaseItemOptions` (06).
+- **8.3 `utils.ts` (puras):** `localToday(now, timeZone = LIST_TIMEZONE)` (`YYYY-MM-DD` em São Paulo, `Intl.DateTimeFormat`); `previewNextDates(calendar, today, count = 2)` (espelha Purchasing 10 §6.4: diária; semanal nos dias ISO; quinzenal a cada 14 dias desde `starts_on`; mensal em `month_day` ou último dia do mês; nunca antes de `starts_on`; `[]` se incompleto); `listItemFromOption(option, position)` (fornecedor de `suggested_supplier` (`is_active` true, sem vendedor), `supplier_source` e referência da busca; `problem` nulo; `last_purchase` da busca, Rev. 1); `toListValues(detail | null, now)` (nova: `status` ativa, semanal sem dia, `startsOn` = hoje, `startsOnChanged` false, sem insumos); `toCreateListBody(values)`; `toUpdateListBody(values, baseline, expectedUpdatedAt)` (só o que mudou, §6); `countListChanges(values, baseline)`; `toListErrors(error, sentItemIds)`. Quando `previewNextDates` e o servidor divergirem, vale o servidor, que o detalhe mostra após salvar (D3).
+- **8.4 `usePurchaseListForm(detail)`** (como `usePurchaseDraftForm`): `values`, `baseline`, `changeCount`, `isDirty`, `addItem(option)` (recusa repetido e acima de 100), `removeItem(itemId)`, `setFrequency(frequency)` (zera `weekdays` fora da semanal e `monthDay` fora da mensal), `setStartsOn(day | null)` (marca `startsOnChanged`), `reseed(detail)`, `discard()`, `pendingItemIds` (incluídos fora do `baseline`), `preview` (de `previewNextDates`, `now` lido uma vez por montagem); cópia por função própria (não `structuredClone`).
+- **8.5 `useSavePurchaseList(listId)`:** `save(values, baseline, expectedUpdatedAt)`: valida, monta o corpo e chama `createPurchaseList`/`updatePurchaseList`; sucesso: `setQueryData(purchaseList(id))`, `invalidateQueries(purchasingKeys.all, refetchType: 'none')`, navega (§5); erro: `feedback = toListErrors(...)` com foco no primeiro campo (`PURCHASE_LIST_FORM_FIELD_ORDER`). `remove()`: `deletePurchaseList`; sucesso ou `PURCHASE_LIST_NOT_FOUND` remove do cache, invalida e vai à lista de listas com o aviso (excluída / já excluída); outro erro: `BaseAlert` no diálogo. `saving` e `deleting` desabilitam os botões; uma ação por vez.
 
 ## 9. Componentes
 
-### 9.1. `PurchaseListFormView.vue`
-
-Props `listId?`. Sem `listId`: Nova lista. Com: carrega pelo `usePurchaseList` e monta o formulário quando chega.
-
-Cabeçalho: "Voltar para a lista" (Editar) ou "Voltar para Listas de compra" (Nova), `size="sm"`, `ArrowLeft`; `h1` "Editar lista" ou "Nova lista"; no Editar, a linha "{nome} · Atualizada por {updated_by_name} em {dd/mm/aaaa} às {hh:mm}" (`formatDateTime`).
-
-Corpo: `<form novalidate>` com `PurchaseListDataCard`, `PurchaseListScheduleCard`, `PurchaseListItemsCard` e `PurchaseListFormBar`. O `BaseAlert` do `feedback.alert` fica acima do primeiro cartão (com "Recarregar e descartar minhas alterações" quando `stale`).
-
-**Nova lista (proposta, a aprovar):** o mesmo formulário, com `h1` "Nova lista", **sem** a linha "Atualizada por…", **sem** o campo "Situação" (a lista nasce Ativa) e **sem** "Excluir lista"; "Começa em" preenchido com hoje; frequência inicial "Semanal" sem dia marcado (o erro só aparece ao salvar); insumos vazios com o estado do §9.6.
-
-### 9.2. `PurchaseListDataCard.vue`
-
-`BaseCard` com `BaseSectionHeader` (`BaseIconTile` `ClipboardList`, "Dados da lista"). Grade `sm:grid-cols-3`: "Nome da lista" (`BaseField required`, `BaseInput`, `maxlength` 120, `sm:col-span-2`) e "Situação" (`BaseSelect` com `PURCHASE_LIST_STATUS_OPTIONS`; só no Editar). "Descrição" (`BaseField` com "(opcional)", `BaseTextarea`, contador `N/500`). Erros vêm por props; `blur` emite para validar o campo.
-
-### 9.3. `PurchaseListScheduleCard.vue`
-
-`BaseCard` com `BaseSectionHeader` (`CalendarDays`, "Quando comprar").
-1. Linha 1: "Frequência" (`BaseField required`, `BaseSegmentedControl` `tone="brand"`, `legend` "Frequência", opções `FREQUENCY_OPTIONS`) e "Começa em" (`BaseInput` com `CalendarDays` à esquerda, máscara `##/##/####`, `inputmode="numeric"`, placeholder "dd/mm/aaaa"; o texto vira `YYYY-MM-DD` só quando é um dia real, como `ScheduleFields`).
-2. Semanal: "Dias da semana" (`fieldset` com `legend`, `BaseChipGroup` com `LIST_WEEKDAY_CHIPS`, erro abaixo).
-3. Mensal (sem frame, proposta): "Dia do mês" (`BaseField required`, `BaseSelect` com `MONTH_DAY_OPTIONS`, placeholder "Escolha o dia", `hint` "Em meses mais curtos, vale o último dia.", `sm:max-w-xs`).
-4. Diária e quinzenal: nada além da linha 1 (a quinzenal conta 14 dias a partir de "Começa em").
-5. Prévia: `Repeat` + "Próxima compra:" + `nextDatesText({ next_dates: preview, due_today: preview[0] === today })` (Purchasing 15 §8.3). Situação Inativa: "Lista inativa: fora do calendário." (proposta). Calendário incompleto (semanal sem dia, mensal sem dia, data inválida): "Escolha os dias para ver a próxima compra." (proposta).
-
-### 9.4. `PurchaseListItemsCard.vue` e `PurchaseListFormBar.vue`
-
-**Insumos:** `BaseCard` com `PurchaseItemSearchField` (`placeholder` "Buscar insumo por nome para adicionar à lista", `alreadyLabel` "Já na lista", `existingKeys` = ids na lista, `disabled` com 100 insumos e `disabledHint` "Limite de 100 insumos por lista.") e `PurchaseListItemsTable` (`removable`, `pendingItemIds`; a coluna Última compra mostra "—" nos insumos ainda não salvos). Escolher na busca chama `addItem`; a lixeira, `removeItem` (sem confirmação: só sai ao salvar). Erro de insumo da API aparece na linha dele (texto `danger` abaixo do nome) e no `items`.
-
-**Barra** (fixa no fim, como `PurchaseDraftBar`; no celular, fixa no rodapé com botões na largura total): "Excluir lista" (`ghost`, `Trash2`; só no Editar) · "Alterações não salvas" (com `isDirty`) · "Cancelar" (secundário) · "Salvar lista" (primário, `Save`, `loading` ao salvar; desabilitado sem mudança no Editar, com a dica "Nenhuma alteração para salvar" no `title` e para leitores de tela).
-
-### 9.5. Diálogos (**proposta, a aprovar pelo usuário**)
-
-| Diálogo | Quando | Conteúdo |
-|---------|--------|----------|
-| Inativar | "Salvar lista" com a situação mudada de Ativa para Inativa | `BaseConfirmDialog` `tone="neutral"`, título "Inativar a lista?", texto "A lista sai do calendário e deixa de aparecer como "Para hoje". Os insumos e as compras feitas com ela continuam, e você pode reativá-la depois.", botões "Inativar e salvar" e "Continuar editando". Reativar não pergunta |
-| Excluir | "Excluir lista" | `BaseConfirmDialog` `tone="danger"`, título "Excluir a lista {nome}?", texto "A lista e os insumos dela são excluídos. As compras feitas com ela continuam." (texto do `LINKS.md`), botões "Excluir lista" e "Continuar editando". Alterações não salvas são descartadas sem outra pergunta |
-| Sair sem salvar | Sair (voltar, cancelar, menu, outra rota) com `isDirty` | `BaseConfirmDialog` `tone="neutral"`, título "Sair sem salvar?", texto "Há alterações desta lista que ainda não foram salvas. Se sair agora, elas serão perdidas.", botões "Sair sem salvar" e "Continuar editando" (o mesmo da Purchasing 06) |
-
-### 9.6. Estados (**proposta, a aprovar pelo usuário**)
-
-| Estado | Mostra |
-|--------|--------|
-| Editar: carregando | Esqueletos dos três cartões |
-| Editar: `PURCHASE_LIST_NOT_FOUND` ao abrir | O estado "não encontrada" da Purchasing 15 §9.8 |
-| Sem insumos | Na tabela, `BaseEmptyState` compacto: título "Nenhum insumo na lista", texto "Busque os insumos que você compra sempre para incluir na lista." |
-| Busca sem resultado | O da busca da Purchasing 06 ("Nenhum insumo encontrado") |
-| Insumo repetido | Na busca, a opção com "Já na lista" e desabilitada |
-| Limite de 100 insumos | Busca desabilitada com a dica |
-| Nome repetido | Erro no campo "Nome da lista" com a mensagem do servidor |
-| Limite de listas (Nova) | `BaseAlert` `danger` acima dos cartões com a mensagem do servidor; o formulário fica como está |
-| Data no passado | Erro no campo "Começa em" |
-| Alteração por outra pessoa | `BaseAlert` `danger` com a mensagem do servidor e "Recarregar e descartar minhas alterações" (relê, refaz o baseline e o formulário) |
-| Salvando / excluindo | Botão com `loading`; os outros desabilitados |
-| Sem permissão | Guarda de rota → `forbidden` |
-| Celular | Cartões em coluna; nome e situação empilhados; tabela em cartões; barra fixa no rodapé |
-
----
+- **9.1 `PurchaseListFormView.vue`** (prop `listId?`; sem = Nova): cabeçalho (§3); `<form novalidate>` com `PurchaseListDataCard`, `PurchaseListScheduleCard`, `PurchaseListItemsCard`, `PurchaseListFormBar`; `BaseAlert` do `feedback.alert` acima do primeiro cartão (com "Recarregar e descartar minhas alterações" quando `stale`). **Nova lista (proposta, a aprovar):** `h1` "Nova lista", sem "Atualizada por…", **sem** "Situação" (nasce Ativa), **sem** "Excluir lista"; "Começa em" = hoje; frequência inicial "Semanal" sem dia (o erro só aparece ao salvar); insumos vazios com o estado do §9.6.
+- **9.2 `PurchaseListDataCard.vue`:** `BaseCard` + `BaseSectionHeader` (`ClipboardList`, "Dados da lista"); grade `sm:grid-cols-3`: "Nome da lista" (`BaseField required`, `BaseInput`, `maxlength` 120, `sm:col-span-2`) e "Situação" (`BaseSelect`, só no Editar); "Descrição" (opcional, `BaseTextarea`, contador `N/500`); erros por props; `blur` emite para validar o campo.
+- **9.3 `PurchaseListScheduleCard.vue`:** `BaseSectionHeader` (`CalendarDays`, "Quando comprar"); (1) "Frequência" (`BaseSegmentedControl tone="brand"`, `legend` "Frequência", `FREQUENCY_OPTIONS`) e "Começa em" (`BaseInput` com `CalendarDays`, máscara `##/##/####`, `inputmode="numeric"`, placeholder "dd/mm/aaaa"; vira `YYYY-MM-DD` só com dia real, como `ScheduleFields`); (2) semanal: "Dias da semana" (`fieldset` + `BaseChipGroup` com `LIST_WEEKDAY_CHIPS`, erro abaixo); (3) mensal (sem frame, proposta): "Dia do mês" (`BaseField required`, `BaseSelect` com `MONTH_DAY_OPTIONS`, placeholder "Escolha o dia", `hint` "Em meses mais curtos, vale o último dia.", `sm:max-w-xs`); (4) diária e quinzenal: só a linha 1 (a quinzenal conta 14 dias de "Começa em"); (5) prévia: `Repeat` + "Próxima compra:" + `nextDatesText({ next_dates: preview, due_today: preview[0] === today })` (15 §8.3); Inativa: "Lista inativa: fora do calendário." (proposta); incompleto: "Escolha os dias para ver a próxima compra." (proposta).
+- **9.4 `PurchaseListItemsCard.vue` e `PurchaseListFormBar.vue`:** insumos: `BaseCard` com `PurchaseItemSearchField` (`placeholder` "Buscar insumo por nome para adicionar à lista", `alreadyLabel` "Já na lista", `existingKeys` = ids na lista, `disabled` com 100 e `disabledHint` "Limite de 100 insumos por lista.") e `PurchaseListItemsTable` (`removable`, `pendingItemIds`); escolher chama `addItem`, a lixeira `removeItem` (sem confirmação: só sai ao salvar); erro de insumo da API na linha dele (texto `danger` sob o nome) e em `items`. Barra (fixa no fim como `PurchaseDraftBar`; no celular, rodapé fixo com botões em largura total): "Excluir lista" (`ghost`, `Trash2`; só no Editar) · "Alterações não salvas" (com `isDirty`) · "Cancelar" · "Salvar lista" (primário, `Save`, `loading`; desabilitado sem mudança no Editar, com "Nenhuma alteração para salvar" no `title` e para leitores de tela).
+- **9.5 Diálogos (proposta, a aprovar):** **Inativar** (ao Salvar com Ativa → Inativa): `BaseConfirmDialog neutral` "Inativar a lista?" · "A lista sai do calendário e deixa de aparecer como "Para hoje". Os insumos e as compras feitas com ela continuam, e você pode reativá-la depois." · "Inativar e salvar" / "Continuar editando" (reativar não pergunta). **Excluir:** `danger` "Excluir a lista {nome}?" · "A lista e os insumos dela são excluídos. As compras feitas com ela continuam." (texto do `LINKS.md`) · "Excluir lista" / "Continuar editando" (descarta alterações sem outra pergunta). **Sair sem salvar** (com `isDirty`): `neutral` "Sair sem salvar?" · "Há alterações desta lista que ainda não foram salvas. Se sair agora, elas serão perdidas." · "Sair sem salvar" / "Continuar editando".
+- **9.6 Estados (proposta, a aprovar):** Editar carregando = esqueletos dos três cartões; `PURCHASE_LIST_NOT_FOUND` ao abrir = "não encontrada" da 15 §9.8; sem insumos = `BaseEmptyState` compacto "Nenhum insumo na lista" · "Busque os insumos que você compra sempre para incluir na lista."; busca sem resultado = "Nenhum insumo encontrado" (06); repetido = opção "Já na lista" desabilitada; 100 insumos = busca desabilitada com a dica; nome repetido = erro no campo com a mensagem do servidor; limite de listas (Nova) = `BaseAlert danger` acima dos cartões; data no passado = erro em "Começa em"; alteração por outra pessoa = `BaseAlert danger` com "Recarregar e descartar minhas alterações" (relê, refaz baseline e formulário); salvando/excluindo = botão com `loading`, outros desabilitados; cozinheiro = `forbidden`; celular = cartões em coluna, nome e situação empilhados, tabela em cartões, barra fixa no rodapé.
 
 ## 10. Ações e erros
 
@@ -325,31 +75,27 @@ Corpo: `<form novalidate>` com `PurchaseListDataCard`, `PurchaseListScheduleCard
 | `PURCHASE_LIST_CHANGED` | 409 | Alerta com "Recarregar e descartar minhas alterações" (`stale`) |
 | `PURCHASE_LIST_NOT_FOUND` | 404 | Salvar ou excluir: volta à lista de listas com "Esta lista já tinha sido excluída." |
 | `ITEM_NOT_FOUND`, `SEMI_PREPARED_PURCHASE_NOT_ALLOWED`, `ITEM_INACTIVE` | 404/409 (`item_ids.{i}`) | Na linha do insumo de índice `i` do corpo enviado (`sentItemIds[i]`) e o alerta "Revise os insumos marcados." |
-| `VALIDATION_ERROR` | 422 (`name`, `description`, `weekdays`, `month_day`, `starts_on`, `item_ids`) | No campo correspondente (`month_day` → `monthDay`, `starts_on` → `startsOn`, `item_ids` → `items`) |
-| `FORBIDDEN_ROLE`, rede, 5xx | — | Alerta com a mensagem do servidor; o formulário fica como está |
+| `VALIDATION_ERROR` | 422 (`name`, `description`, `weekdays`, `month_day`, `starts_on`, `item_ids`) | No campo (`month_day` → `monthDay`, `starts_on` → `startsOn`, `item_ids` → `items`) |
+| `FORBIDDEN_ROLE`, rede, 5xx | — | Alerta com a mensagem do servidor; o formulário fica |
 
-Decisão sempre pelo `code` (`toApiError`).
-
----
+Decisão pelo `code` (`toApiError`).
 
 ## 11. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Um formulário para Nova e Editar, com Salvar único | Decisão 3 do design (formulário com Dados, Quando comprar e Insumos) e Purchasing 10 D11 (situação no mesmo `PATCH`) |
-| D2 | A situação muda no Salvar; inativar pede confirmação, reativar não | Purchasing 10 D11; inativar tira a lista do calendário (efeito que a pessoa pode não esperar), reativar não tira nada |
-| D3 | **Q-F2 — prévia da próxima compra calculada na tela (A, resposta do usuário em 2026-12-19).** A tela repete a regra do calendário da Purchasing 10 §6.4 (`previewNextDates`, fuso de São Paulo) só para mostrar a prévia enquanto se edita | O frame mostra a prévia no formulário e a API não tem rota de prévia. **Alternativas:** B — mostrar a prévia só do que está gravado (fica errada ao mudar a frequência; na Nova lista, nada); C — rota de prévia na Purchasing 10 (`GET /purchase-lists/preview`, como a Contagem tem), com uma chamada por mudança. A custa uma regra duplicada (pequena, testada com os mesmos casos do backend) e vale só para exibir; quem decide é o servidor, cujo resultado o detalhe mostra depois de salvar |
-| D4 | O insumo incluído mostra o fornecedor e a referência da busca e "—" na última compra até salvar | A busca (`PurchaseItemOptionOut`) não traz a quantidade nem a data da última compra; a leitura do servidor chega com a resposta do Salvar. Sem rota nova |
-| D5 | `PATCH` só com o que mudou; `item_ids` completo quando a lista de insumos mudou | Contrato da Purchasing 10 §4.4; um insumo já inativo que ficou na lista não recusa o envio (D10 dela) |
-| D6 | Erro de insumo pelo índice do corpo enviado | O `field` da API é `item_ids.{i}`; a tela guarda a ordem enviada (`sentItemIds`), como a Purchasing 06 faz com as linhas |
-| D7 | Excluir pede confirmação e descarta alterações não salvas | A exclusão é definitiva; as compras ficam (Purchasing 10 D8) |
-| D8 | `PurchaseItemSearchField` ganha props de texto em vez de um componente novo | Mesma busca (`item-options`), mesma regra de mínimo de 2 letras; só os textos mudam |
+| # | Decisão |
+|---|---------|
+| D1 | Um formulário para Nova e Editar, com Salvar único (decisão 3 do design; Purchasing 10 D11) |
+| D2 | A situação muda no Salvar; inativar pede confirmação (tira a lista do calendário), reativar não |
+| D3 | **Q-F2 — prévia calculada na tela (A, resposta do usuário, 2026-12-19):** `previewNextDates` repete a regra do calendário da Purchasing 10 §6.4 (São Paulo) só para exibir enquanto edita; quem decide é o servidor (o detalhe mostra depois de salvar). Alternativas descartadas: B (só o gravado: errada ao mudar a frequência; na Nova, nada) e C (rota `GET /purchase-lists/preview`, uma chamada por mudança); custo: regra duplicada pequena, testada com os mesmos casos do backend |
+| D4 | O insumo incluído mostra fornecedor e referência da busca; "—" na última compra até salvar (**superada pela Revisão 1**: a busca traz `last_purchase`) |
+| D5 | `PATCH` só com o que mudou; `item_ids` completo quando os insumos mudaram (Purchasing 10 §4.4, D10) |
+| D6 | Erro de insumo pelo índice do corpo enviado (`sentItemIds`), como a 06 faz com as linhas |
+| D7 | Excluir pede confirmação e descarta alterações não salvas (definitivo; as compras ficam, Purchasing 10 D8) |
+| D8 | `PurchaseItemSearchField` ganha props de texto em vez de componente novo (mesma busca `item-options`, mínimo de 2 letras) |
 
 ## 12. Ajustes em outras specs e docs (ao concluir)
 
-- `docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
-
----
+`docs/purchasing/SUMMARY.md` e `CHANGELOG.md`; README da feature; [índice](../README.md).
 
 ## 13. Critérios de aceite
 

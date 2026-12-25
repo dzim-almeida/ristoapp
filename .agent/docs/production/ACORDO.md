@@ -23,8 +23,8 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 
 | Material | Conteúdo |
 |----------|----------|
-| [`RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md`](./anexos/RistoApp%20·%20Módulo%20de%20Produção%20de%20Cozinha%20e%20Ordens%20de%20Produção%20%28OP%29.md) (2026-10-29) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
-| Figma ([`figma/LINKS.md`](./figma/LINKS.md)) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
+| `RistoApp · Módulo de Produção de Cozinha e Ordens de Produção (OP).md` (2026-10-29; removido do repositório em 2026-12-21) | Documento de visão: escopo, ciclo de vida (PENDENTE, FINALIZADO, CANCELADO), reserva de saldo, zero edição, zero estorno físico, perda culposa, rendimento e custeio, evoluções futuras |
+| Figma (`figma/LINKS.md`) | `Visão Geral de Produção` (`480-538`), `Nova Produção - Seleção de Preparos` (`480-286`), `Ordem de Produção #OP-2026-084` (`480-2`), `Produção de Molho de Tomate Rústico` (`480-868`). Lidos pelos SVGs versionados renderizados no Chromium (`_shared/learn/2026-10-13-figma-screenshot-blocked-render-svg.md`) |
 | [`../../inventory/SUMMARY.md`](../inventory/SUMMARY.md), [`../../transactions/SUMMARY.md`](../transactions/SUMMARY.md), [`../../tech-spec/SUMMARY.md`](../tech-spec/SUMMARY.md), [`../../tech-spec/ACORDO.md`](../tech-spec/ACORDO.md) | O que estoque, motor de movimentações e fichas técnicas já entregam |
 | Código | `inventory/database/model.py` (`MovementType`, `StockMovement`), `inventory/services/ledger.py`, `inventory/services/movements.py`, `inventory/public.py`, `inventory/dependencies.py`, `recipes/database/model.py`, `recipes/public.py`, `recipes/dependencies.py`, `frontend/src/features/*/route.ts` |
 
@@ -72,7 +72,7 @@ Registra o planejamento do módulo de produção: abertura, reserva, finalizaç�
 | # | Decisão |
 |---|---------|
 | 7 | **Telas entram nesta série** (P1, V6), apesar do §1.2 do documento. Layouts sem frame (concluir, cancelar, registrar perda) são propostos nas specs de tela. |
-| 8 | **Hierarquia de fontes** (P2): o documento de visão vence nas regras de negócio; o Figma vence no layout. O layout ainda vai receber acréscimos, discutidos passo a passo com o usuário. |
+| 8 | **Hierarquia de fontes** (P2): o documento de visão vence nas regras de negócio; o Figma vence no layout. O layout ainda vai receber acréscimos, discutidos passo a passo com o usuário. **(Nota de 2026-12-21):** o documento de visão (`anexos/`) foi removido do repositório; as regras de negócio que ele trazia ficam como registradas nas decisões deste acordo e no [README](./README.md) do módulo. |
 | 9 | **Estoque de Produção = insumo semi-preparado** (P3, F1): mesma tabela e mesmo livro-razão, separado pelo `kind`. Sem depósito ou local de estoque. "Estoque Seco" = insumo bruto. |
 
 ### B. Arquitetura e modelo da OP (lote 1)

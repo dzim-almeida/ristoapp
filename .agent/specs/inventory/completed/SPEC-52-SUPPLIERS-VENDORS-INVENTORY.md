@@ -12,7 +12,7 @@
 
 > **Revisão 2 (2026-12-18) — leituras do `purchasing`:** as leituras de fornecedor para o `purchasing` previstas no §6.7 entraram na [Inventory 55](./SPEC-55-PURCHASING-READS-INVENTORY.md) (`get_item_supplier_links`, `get_last_purchases`, `get_supplier_summaries`), pela fachada `supplier_bridge`.
 
-> **Revisão 1 (2026-12-18) — Editar em formulário único (design de Fornecedores, fase 4; aprovada pelo usuário em 2026-12-18):** o frame 03 grava dados, situação, vendedores, vínculos e preços num só "Salvar alterações", tudo ou nada ([revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2; Q1 a Q4 na recomendação A).
+> **Revisão 1 (2026-12-18) — Editar em formulário único (design de Fornecedores, fase 4; aprovada em 2026-12-18):** o frame 03 grava dados, situação, vendedores, vínculos e preços num só "Salvar alterações", tudo ou nada ([revisões pedidas pelo design](../../../docs/purchasing/figma/REVISOES-DAS-SPECS.md) §2; Q1 a Q4 na recomendação A).
 > - `PATCH /suppliers/{supplier_id}` vira a **gravação única** do Editar (§4.1): `expected_updated_at` obrigatório (`409 SUPPLIER_CHANGED`), `name`, `description`, `is_active` e `vendors` como **lista completa** (com `id` atualiza, sem `id` cria, ausente remove). O bloco `items` entra na [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md) (Revisão 1 dela).
 > - Saem `PATCH /suppliers/{supplier_id}/status` e as quatro rotas de vendedor (Q2; Q3: o menu ⋮ da lista só abre o Editar). Saem `VENDOR_LIMIT_REACHED` e `VENDOR_IS_PRIMARY`: o limite e o principal viram validação do corpo (`422`).
 > - Erro de negócio para no primeiro e traz o caminho da linha em `field` (`vendors.{i}.id`), como o `core/errors.py` já monta para o `422`.
@@ -25,63 +25,45 @@
 
 ## 1. Objetivo
 
-O restaurante cadastra seus **fornecedores** (nome, descrição, Ativo/Inativo, nunca excluídos) e os **vendedores** de cada um (nome e telefone brasileiro), com **um vendedor principal**. A lista de fornecedores tem busca por fornecedor ou vendedor, filtro de situação, vendedor principal e número de insumos vinculados. Admin e estoquista operam; o cozinheiro não acessa. A tela de edição grava tudo num só "Salvar alterações", tudo ou nada (Revisão 1).
+O restaurante cadastra seus **fornecedores** (nome, descrição, Ativo/Inativo, nunca excluídos) e os **vendedores** de cada um (nome e telefone brasileiro), com **um vendedor principal**. A lista tem busca por fornecedor ou vendedor, filtro de situação, vendedor principal e número de insumos vinculados. Admin e estoquista operam; o cozinheiro não acessa. A tela de edição grava tudo num só "Salvar alterações", tudo ou nada (Revisão 1).
 
-O fornecedor mora no `inventory` (decisão 7), em tabelas sem prefixo `inventory_` e em arquivos próprios, para que uma extração futura para um módulo próprio seja barata.
+O fornecedor mora no `inventory` (decisão 7), em tabelas sem prefixo `inventory_` e em arquivos próprios, para uma extração futura ser barata.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabelas `suppliers` e `supplier_vendors`, com a migração.
-- Rotas de fornecedor: lista, cadastro (com vendedores), detalhe e a **gravação única** do Editar: dados, situação e vendedores (Revisão 1). A Inventory 53 acrescenta o bloco `items` a essa gravação.
-- `item_count` na lista e no detalhe, contado de `supplier_items` (tabela da [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md)). Nesta spec o contador é sempre `0`; a 53 liga a contagem (§6.4).
-- A fachada interna `services/supplier_bridge.py` nasce aqui, vazia de regra, com o teste de arquitetura que a protege (§6.7; Q3).
+**Dentro:** tabelas `suppliers` e `supplier_vendors`, com a migração; rotas de fornecedor: lista, cadastro (com vendedores), detalhe e a **gravação única** do Editar (dados, situação e vendedores, Revisão 1; a Inventory 53 acrescenta o bloco `items`); `item_count` na lista e no detalhe, contado de `supplier_items` (tabela da [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md); nesta spec é sempre `0` e a 53 liga a contagem, §6.4); a fachada interna `services/supplier_bridge.py` nasce aqui, vazia de regra, com o teste de arquitetura que a protege (§6.7; Q3).
 
-**Fora do escopo**
-- Vínculo insumo × fornecedor e preço: [Inventory 53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md).
-- Fornecedor na Entrada: [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md).
-- Telas: spec de frontend da série, depois do design.
-- Auditoria das edições de fornecedor e vendedor (o documento original pedia; a V2 não traz, e "tudo que o escopo não cita saiu do MVP"). Registrado em §7 (D9).
-- Aviso de nome parecido (o documento original §9): o design o removeu ([links do Figma](../../../docs/purchasing/figma/LINKS.md), divergências); o backend recusa só o nome igual (D4).
-- Rotas por ação de vendedor (incluir, editar, tornar principal, remover) e de situação: removidas na Revisão 1 (Q2 e Q3); o Editar grava tudo pela rota única.
-- Busca por telefone: telefone é dado pessoal e não vai em query string (`api-contract.md` §1.5). Registrado em §7 (D6).
-- Exclusão de fornecedor: nunca (decisão 8). Inativar é o caminho.
-- Compra avulsa a partir do fornecedor, WhatsApp, "insumos abaixo dos limites" na lista: fora do MVP (V2 §11).
+**Fora:** vínculo insumo × fornecedor e preço ([53](./SPEC-53-SUPPLIER-ITEMS-PRICES-INVENTORY.md)); fornecedor na Entrada ([54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md)); telas (spec de frontend, depois do design); auditoria das edições de fornecedor e vendedor (o documento original pedia; a V2 não traz, e "tudo que o escopo não cita saiu do MVP"; D9); aviso de nome parecido (o design o removeu, [links do Figma](../../../docs/purchasing/figma/LINKS.md); o backend recusa só o nome igual, D4); rotas por ação de vendedor e de situação (removidas na Revisão 1); busca por telefone (dado pessoal não vai em query string, `api-contract.md` §1.5; D6); exclusão de fornecedor (nunca, decisão 8: inativar é o caminho); compra avulsa a partir do fornecedor, WhatsApp e "insumos abaixo dos limites" na lista (fora do MVP, V2 §11).
 
 ## 3. Arquivos afetados
 
+Em `backend/`:
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/inventory/database/supplier_model.py` | criar | `Supplier`, `SupplierVendor` (§6.1) |
-| `backend/src/modules/inventory/database/supplier_repository.py` | criar | Consultas e escritas de fornecedor e vendedor, todas por `company_id` (§6.3) |
-| `backend/src/modules/inventory/schemas/suppliers.py` | criar | Requests, query e `Out` (§5) |
-| `backend/src/modules/inventory/services/suppliers.py` | criar | Casos de uso (§6.4) |
-| `backend/src/modules/inventory/services/supplier_bridge.py` | criar | Fachada interna, vazia nesta spec (§6.7) |
-| `backend/src/modules/inventory/routers/suppliers.py` | criar | Rotas do §4 |
-| `backend/src/modules/inventory/errors.py` | alterar | Bloco `# --- suppliers (Inventory 52)` (§6.5) |
-| `backend/src/modules/inventory/constants.py` | alterar | Bloco de limites de fornecedor (§6.6) |
-| `backend/src/main.py` | alterar | `include_router` do `routers/suppliers.py` (composição) |
-| `backend/alembic/env.py` | alterar | `import src.modules.inventory.database.supplier_model  # noqa: F401` (composição; sem isso o autogenerate tenta apagar as tabelas) |
-| `backend/alembic/versions/<rev>_inventory_create_suppliers.py` | criar | §6.8 |
-| `backend/src/modules/inventory/README.md` | alterar | Linhas de `routers/`, `schemas/`, `services/` e `database/` citam fornecedores e a fachada |
-| `backend/tests/test_architecture.py` | alterar | Teste novo da fachada (§6.7, caso 30) |
-| `backend/tests/modules/inventory/conftest.py` | alterar | Fixtures `make_supplier` e `make_vendor` (empresa A por padrão) |
-| `backend/tests/modules/inventory/test_suppliers.py` | criar | Casos 01 a 17 e 33 a 37 |
-| `backend/tests/modules/inventory/test_supplier_vendors.py` | criar | Casos 18 a 27 (bloco `vendors` da gravação única) |
-| `backend/tests/modules/inventory/test_suppliers_concurrency.py` | criar | Casos 28 e 29 (`committed_company`) |
-| `backend/tests/modules/inventory/test_suppliers_migration.py` | criar | Casos 31 e 32 (Postgres local, padrão de `test_item_groups_cmv_migration.py`) |
+| `src/modules/inventory/database/supplier_model.py` | criar | `Supplier`, `SupplierVendor` (§6.1) |
+| `.../database/supplier_repository.py` | criar | Consultas e escritas de fornecedor e vendedor, todas por `company_id` (§6.3) |
+| `.../schemas/suppliers.py` | criar | Requests, query e `Out` (§5) |
+| `.../services/suppliers.py` | criar | Casos de uso (§6.4) |
+| `.../services/supplier_bridge.py` | criar | Fachada interna, vazia nesta spec (§6.7) |
+| `.../routers/suppliers.py` | criar | Rotas do §4 |
+| `.../errors.py`, `constants.py` | alterar | Bloco `# --- suppliers (Inventory 52)` (§6.5); limites (§6.6) |
+| `src/main.py` | alterar | `include_router` (composição) |
+| `alembic/env.py` | alterar | `import src.modules.inventory.database.supplier_model  # noqa: F401` (sem isso o autogenerate tenta apagar as tabelas) |
+| `alembic/versions/<rev>_inventory_create_suppliers.py` | criar | §6.8 |
+| `src/modules/inventory/README.md` | alterar | Linhas de `routers/`, `schemas/`, `services/` e `database/` citam fornecedores e a fachada |
+| `tests/test_architecture.py` | alterar | Teste novo da fachada (§6.7, caso 30) |
+| `tests/modules/inventory/conftest.py` | alterar | Fixtures `make_supplier` e `make_vendor` (empresa A por padrão) |
+| `tests/modules/inventory/test_suppliers.py` | criar | Casos 01 a 17 e 33 a 37 |
+| `.../test_supplier_vendors.py` | criar | Casos 18 a 27 (bloco `vendors` da gravação única) |
+| `.../test_suppliers_concurrency.py` | criar | Casos 28 e 29 (`committed_company`) |
+| `.../test_suppliers_migration.py` | criar | Casos 31 e 32 (Postgres local, padrão de `test_item_groups_cmv_migration.py`) |
 
-Conferido no código (2026-12-18):
-- `src/main.py` já aplica `Cache-Control: no-store` a todo `/api/v1/inventory` (`NO_STORE_PREFIXES`): as rotas novas herdam, e o telefone do vendedor não fica em cache.
-- `BRPhone` (`core/validators/types.py`) normaliza para só dígitos (DDD + 8 ou 9 dígitos, aceita `+55`) e recusa com "Telefone inválido. Informe DDD e número."; o `users.phone` usa o `CHECK phone ~ '^[0-9]{10,11}$'`, repetido aqui.
-- `clean_name`/`normalize_name` (`normalization.py`) e `escape_like` (repositório) são os da busca de categorias e grupos; a busca sem acento usa `normalized_name ILIKE`.
-- `InventoryWriterContext` (`dependencies.py`) é admin e estoquista; `require_roles` recusa com `403 FORBIDDEN_ROLE`.
-- Head do Alembic: `da9b1aaa41cd` (`uv run alembic heads`). Se outra migração entrar antes, encadear no head do momento.
-- Nenhum teste de hoje quebra: as tabelas e rotas são novas, e o `test_inventory_public` não muda (nada entra no `public.py` nesta spec).
+Conferido no código (2026-12-18): `src/main.py` já aplica `Cache-Control: no-store` a todo `/api/v1/inventory` (`NO_STORE_PREFIXES`): as rotas novas herdam e o telefone não fica em cache. `BRPhone` (`core/validators/types.py`) normaliza para só dígitos (DDD + 8 ou 9 dígitos, aceita `+55`) e recusa com "Telefone inválido. Informe DDD e número."; o `users.phone` usa o `CHECK phone ~ '^[0-9]{10,11}$'`, repetido aqui. `clean_name`/`normalize_name` e `escape_like` são os da busca de categorias e grupos (`normalized_name ILIKE`). `InventoryWriterContext` é admin e estoquista (`require_roles` recusa com `403 FORBIDDEN_ROLE`). Head do Alembic: `da9b1aaa41cd` (encadear no head do momento se outra migração entrar antes). Nenhum teste de hoje quebra (tabelas e rotas novas; nada entra no `public.py`).
 
 ## 4. Contrato da API
 
-Prefixo `/api/v1/inventory`. Todas as rotas: `InventoryWriterContext` (admin e estoquista; **cozinheiro `403 FORBIDDEN_ROLE`**, decisão 3). Rotas estáticas antes das com `{supplier_id}`.
+Prefixo `/api/v1/inventory`. Todas: `InventoryWriterContext` (admin e estoquista; **cozinheiro `403 FORBIDDEN_ROLE`**, decisão 3). Rotas estáticas antes das com `{supplier_id}`.
 
 | Método e rota | Sucesso | Corpo |
 |---------------|---------|-------|
@@ -94,19 +76,7 @@ Ordem fixa da lista: `normalized_name`, depois `id`. Sem `sort` (D5).
 
 ### 4.1. Gravação única do Editar (Revisão 1)
 
-Forma de `PATCH` com listas: `api-contract.md` §2 (sem `PUT`) e o precedente `PATCH /recipes/{recipe_id}` (Tech-spec 03 §4.6). Exemplo fictício:
-
-```json
-{
-  "expected_updated_at": "2026-12-15T14:03:11.204Z",
-  "name": "Distribuidora Alvorada",
-  "is_active": true,
-  "vendors": [
-    { "id": "8b0e…", "name": "Mariana Souza", "phone": "11912345678", "is_primary": true },
-    { "name": "Renata Faria", "phone": "11974560011", "is_primary": false }
-  ]
-}
-```
+Forma de `PATCH` com listas: `api-contract.md` §2 (sem `PUT`) e o precedente `PATCH /recipes/{recipe_id}` (Tech-spec 03 §4.6). Exemplo fictício: `{ "expected_updated_at": "2026-12-15T14:03:11.204Z", "name": "Distribuidora Alvorada", "is_active": true, "vendors": [{ "id": "8b0e…", "name": "Mariana Souza", "phone": "11912345678", "is_primary": true }, { "name": "Renata Faria", "phone": "11974560011", "is_primary": false }] }`.
 
 | Campo | Ausente | Enviado |
 |-------|---------|---------|
@@ -129,301 +99,117 @@ Erros:
 | `VALIDATION_ERROR` | `422` | por campo (caminho, `vendors.1.phone`) | Corpo inválido: nome curto ou longo, telefone inválido, mais de um principal, mais de 10 vendedores, `id` de vendedor repetido, `expected_updated_at` ausente, `name`/`is_active`/`vendors` `null`, campo extra, `status` fora do enum |
 | `FORBIDDEN_ROLE` | `403` | — | Cozinheiro, em qualquer rota |
 
-Mensagens (texto de tela, PT-BR):
-
-| Código | Mensagem |
-|--------|----------|
-| `SUPPLIER_NOT_FOUND` | "Fornecedor não encontrado." |
-| `SUPPLIER_ALREADY_EXISTS` | "Já existe um fornecedor com este nome." · inativo: "Já existe um fornecedor inativo com este nome. Reative-o em vez de cadastrar outro." |
-| `VENDOR_NOT_FOUND` | "Vendedor não encontrado." |
-| `SUPPLIER_CHANGED` | "Este fornecedor foi alterado por outra pessoa depois que você abriu a tela. Recarregue para ver as mudanças." |
+Mensagens (texto de tela, PT-BR): `SUPPLIER_NOT_FOUND` "Fornecedor não encontrado."; `SUPPLIER_ALREADY_EXISTS` "Já existe um fornecedor com este nome." · inativo: "Já existe um fornecedor inativo com este nome. Reative-o em vez de cadastrar outro."; `VENDOR_NOT_FOUND` "Vendedor não encontrado."; `SUPPLIER_CHANGED` "Este fornecedor foi alterado por outra pessoa depois que você abriu a tela. Recarregue para ver as mudanças."
 
 ## 5. Schemas (`schemas/suppliers.py`)
 
 Mensagens de validação vão ao usuário final (`422 error.details`): PT-BR. Identificadores e comentários em inglês.
 
-```python
-SupplierName = Annotated[
-    str, BeforeValidator(clean_name), StringConstraints(min_length=2, max_length=SUPPLIER_NAME_MAX_LENGTH)
-]
-SupplierDescription = Annotated[
-    Annotated[str, StringConstraints(max_length=SUPPLIER_DESCRIPTION_MAX_LENGTH)] | None,
-    BeforeValidator(blank_to_none),  # from schemas/items.py: an empty text means "not informed"
-]
-VendorName = Annotated[
-    str, BeforeValidator(clean_name), StringConstraints(min_length=2, max_length=VENDOR_NAME_MAX_LENGTH)
-]
+| Tipo / schema | Campos e regras |
+|---------------|-----------------|
+| `SupplierName` | `clean_name` + 2 a `SUPPLIER_NAME_MAX_LENGTH` |
+| `SupplierDescription` | até `SUPPLIER_DESCRIPTION_MAX_LENGTH`, `blank_to_none` (de `schemas/items.py`): texto vazio = não informado |
+| `VendorName` | `clean_name` + 2 a `VENDOR_NAME_MAX_LENGTH` |
+| `SupplierStatusFilter` | `StrEnum`: `active`, `inactive` |
+| `ListSuppliersQuery(PaginationParams)` | `extra="forbid"`; `search` (aparado, até `SUPPLIER_NAME_MAX_LENGTH`; vazio vira `None`; nome do fornecedor ou do vendedor, sem acento, D6; nunca o telefone, `api-contract` §1.5), `status` (`None` = todos) |
+| `VendorRequest` | `extra="forbid"`; `name`, `phone: BRPhone` (só dígitos depois da validação: DDD + número), `is_primary = False` |
+| `CreateSupplierRequest` | `extra="forbid"`; sem `company_id`, `created_by` nem `is_active` (nasce ativo, documento original §3); `name`, `description`, `vendors` (até `VENDORS_PER_SUPPLIER_MAX`, `[]`); validador: mais de um principal → "Escolha um só vendedor principal." (`field_error`, `field vendors`) |
+| `VendorUpsertRequest(VendorRequest)` | `id: UUID \| None`: linha da lista do Editar (com `id` atualiza, sem `id` cria) |
+| `UpdateSupplierRequest` | A gravação única (Revisão 1), `extra="forbid"`: só os campos enviados mudam (`model_fields_set`); `expected_updated_at: datetime` (token de concorrência otimista: o `updated_at` que o formulário carregou, Q1), `name` (`None` = não muda), `description` (`null` limpa), `is_active: StrictBool \| None`, `vendors` (lista completa, até 10, ou `None`); a 53 acrescenta `items: SupplierItemChanges \| None`. Validador `check_vendors`: um só principal e "Vendedor repetido na lista." (`id` duplicado) |
+| `VendorOut` | `id`, `name`, `phone` (só dígitos; a tela formata), `is_primary` |
+| `SupplierListOut` | `id`, `name`, `is_active`, `primary_vendor` (`VendorOut \| None`), `vendor_count`, `item_count` (vinculados, ativos e inativos, Inventory 53), `updated_at` |
+| `SupplierOut` | `id`, `name`, `description`, `is_active`, `vendors` (principal primeiro, depois por nome), `item_count`, `created_at`, `updated_at` |
 
-
-class SupplierStatusFilter(StrEnum):
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-
-
-class ListSuppliersQuery(PaginationParams):
-    model_config = ConfigDict(extra="forbid")
-
-    # Supplier name or vendor name, without accents (D6); never the phone (api-contract §1.5)
-    search: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=SUPPLIER_NAME_MAX_LENGTH)] = None
-    status: SupplierStatusFilter | None = None  # None: every supplier
-
-    @field_validator("search")
-    @classmethod
-    def blank_to_none(cls, value: str | None) -> str | None:
-        return value or None
-
-
-class VendorRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    name: VendorName
-    phone: BRPhone  # digits only after validation (DDD + number)
-    is_primary: bool = False
-
-
-class CreateSupplierRequest(BaseModel):
-    # No company_id, created_by nor is_active: a new supplier is always active (original doc §3)
-    model_config = ConfigDict(extra="forbid")
-
-    name: SupplierName
-    description: SupplierDescription = None
-    vendors: Annotated[list[VendorRequest], Field(max_length=VENDORS_PER_SUPPLIER_MAX)] = []
-
-    @model_validator(mode="after")
-    def at_most_one_primary(self) -> Self:
-        if sum(vendor.is_primary for vendor in self.vendors) > 1:
-            raise field_error(type(self).__name__, ("vendors",), "Escolha um só vendedor principal.", None)
-        return self
-
-
-class VendorUpsertRequest(VendorRequest):
-    """A row of the vendor list of the edit form: with id it updates that vendor, without it creates one."""
-
-    id: uuid.UUID | None = None
-
-
-class UpdateSupplierRequest(BaseModel):
-    """The single save of the edit form (Revision 1). Only the fields sent change (model_fields_set);
-    description null clears it. All or nothing."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    expected_updated_at: datetime  # optimistic concurrency token: the updated_at the form loaded (Q1)
-    name: SupplierName | None = None
-    description: SupplierDescription = None
-    is_active: StrictBool | None = None
-    # The whole list: rows with id update, rows without id create, missing vendors are removed
-    vendors: Annotated[list[VendorUpsertRequest], Field(max_length=VENDORS_PER_SUPPLIER_MAX)] | None = None
-    # items: SupplierItemChanges | None = None  -> added by Inventory 53 (Revision 1)
-
-    @model_validator(mode="after")
-    def check_vendors(self) -> Self:
-        if self.vendors is None:
-            return self
-        if sum(vendor.is_primary for vendor in self.vendors) > 1:
-            raise field_error(type(self).__name__, ("vendors",), "Escolha um só vendedor principal.", None)
-        ids = [vendor.id for vendor in self.vendors if vendor.id is not None]
-        if len(ids) != len(set(ids)):
-            raise field_error(type(self).__name__, ("vendors",), "Vendedor repetido na lista.", None)
-        return self
-
-
-class VendorOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    phone: str  # digits only; the screen formats it
-    is_primary: bool
-
-
-class SupplierListOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    is_active: bool
-    primary_vendor: VendorOut | None  # None without vendors
-    vendor_count: int
-    item_count: int  # linked items, active and inactive (Inventory 53)
-    updated_at: datetime
-
-
-class SupplierOut(BaseModel):
-    id: uuid.UUID
-    name: str
-    description: str | None
-    is_active: bool
-    vendors: list[VendorOut]  # primary first, then by name
-    item_count: int
-    created_at: datetime
-    updated_at: datetime
-```
-
-- `UpdateSupplierRequest.name: null` explícito → `422` ("Informe o nome."): o nome nunca é apagado. Mesmo padrão para `is_active` e `vendors` (`null` explícito → `422`; `vendors: []` remove todos). Use o aprendizado `_shared/2026-10-08-pydantic-optional-string-constraints.md` (restrições só no ramo `str`).
+- `UpdateSupplierRequest.name: null` explícito → `422` ("Informe o nome."): o nome nunca é apagado. Mesmo padrão para `is_active` e `vendors` (`null` → `422`; `vendors: []` remove todos). Seguir o aprendizado `_shared/2026-10-08-pydantic-optional-string-constraints.md` (restrições só no ramo `str`).
 - `field_error` e `blank_to_none` vêm de `schemas/items.py` (já usados por `schemas/movements.py`).
 
 ## 6. Especificação técnica
 
 ### 6.1. Models (`database/supplier_model.py`)
 
-```python
-"""Suppliers of the inventory module (Inventory 52, purchasing decision 7). Kept apart from model.py so
-that a future extraction to a module of their own moves files, not lines."""
+Separado do `model.py` para que uma extração futura mova arquivos, não linhas.
 
+- **`Supplier`** (`suppliers`; mixins UUID, timestamp, tenant e audit; nunca excluído: inativado, decisão 8 de Compras): `UniqueConstraint(company_id, normalized_name)` (`SUPPLIER_UNIQUE_NAME_CONSTRAINT = "uq_suppliers_company_normalized_name"`), `UniqueConstraint(company_id, id)` (`uq_suppliers_company_id`, alvo das FKs compostas que mantêm vendedor, vínculo e preço numa só empresa, Q1), `CHECK name <> ''`; `name`, `normalized_name` (`SUPPLIER_NAME_MAX_LENGTH`), `description` (`SUPPLIER_DESCRIPTION_MAX_LENGTH`, nulo), `is_active` (`server_default true`); `vendors` (`relationship`, `lazy="raise"`, `passive_deletes`).
+- **`SupplierVendor`** (`supplier_vendors`): FK composta `(company_id, supplier_id) → suppliers (company_id, id)` `RESTRICT` (`fk_supplier_vendors_supplier_suppliers`, nome explícito: o `NAMING_CONVENTION` usa só a primeira coluna e daria nome enganoso); índice parcial único `VENDOR_PRIMARY_INDEX = "uq_supplier_vendors_primary"` em `supplier_id WHERE is_primary` (um principal por fornecedor, mesmo sob concorrência, decisão 8); `CHECK phone ~ '^[0-9]{10,11}$'` e `name <> ''`; `supplier_id` (indexado), `name`, `normalized_name` (busca, D6), `phone` (`String(11)`, só dígitos), `is_primary` (`server_default false`).
 
-class Supplier(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    """Never deleted: inactivated (purchasing decision 8)."""
-
-    __tablename__ = "suppliers"
-    __table_args__ = (
-        UniqueConstraint("company_id", "normalized_name", name=SUPPLIER_UNIQUE_NAME_CONSTRAINT),
-        # Target of the composite foreign keys that keep a vendor, a link and a price in one company (Q1)
-        UniqueConstraint("company_id", "id", name="uq_suppliers_company_id"),
-        CheckConstraint("name <> ''", name="name_not_blank"),
-    )
-
-    name: Mapped[str] = mapped_column(String(SUPPLIER_NAME_MAX_LENGTH), nullable=False)
-    normalized_name: Mapped[str] = mapped_column(String(SUPPLIER_NAME_MAX_LENGTH), nullable=False)
-    description: Mapped[str | None] = mapped_column(String(SUPPLIER_DESCRIPTION_MAX_LENGTH))
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-
-    vendors: Mapped[list[SupplierVendor]] = relationship(lazy="raise", passive_deletes=True)
-
-
-class SupplierVendor(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixin, Base):
-    __tablename__ = "supplier_vendors"
-    __table_args__ = (
-        ForeignKeyConstraint(
-            ["company_id", "supplier_id"], ["suppliers.company_id", "suppliers.id"],
-            name="fk_supplier_vendors_supplier_suppliers", ondelete="RESTRICT",
-        ),  # fmt: skip
-        # One primary per supplier, even under concurrency (purchasing decision 8)
-        Index(VENDOR_PRIMARY_INDEX, "supplier_id", unique=True, postgresql_where=text("is_primary")),
-        CheckConstraint("phone ~ '^[0-9]{10,11}$'", name="phone_digits"),
-        CheckConstraint("name <> ''", name="name_not_blank"),
-    )
-
-    supplier_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
-    name: Mapped[str] = mapped_column(String(VENDOR_NAME_MAX_LENGTH), nullable=False)
-    normalized_name: Mapped[str] = mapped_column(String(VENDOR_NAME_MAX_LENGTH), nullable=False)  # search (D6)
-    phone: Mapped[str] = mapped_column(String(11), nullable=False)  # digits only, Brazilian
-    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-```
-
-- Constantes de nome de constraint (`SUPPLIER_UNIQUE_NAME_CONSTRAINT = "uq_suppliers_company_normalized_name"`, `VENDOR_PRIMARY_INDEX = "uq_supplier_vendors_primary"`) ficam no `supplier_model.py`, como as do `model.py`, para o service reconhecer a corrida pelo nome (`categories.constraint_name`).
-- A FK composta tem nome explícito: o `NAMING_CONVENTION` usa só a primeira coluna (`company_id`) e daria um nome enganoso.
-- Sem índice extra de lista: `uq_suppliers_company_normalized_name` já serve a ordem e o filtro por empresa.
+As constantes de nome de constraint ficam no `supplier_model.py`, como as do `model.py`, para o service reconhecer a corrida pelo nome (`categories.constraint_name`). Sem índice extra de lista: `uq_suppliers_company_normalized_name` já serve a ordem e o filtro por empresa.
 
 ### 6.2. Regras de negócio
 
-1. **Cadastro** (`POST /suppliers`): nasce ativo. Com vendedores e nenhum marcado como principal, o **primeiro** da lista vira o principal (documento original §4: "o primeiro contato pode vir marcado"). Com um marcado, ele é o principal. Fornecedor sem vendedor é válido (D3).
+1. **Cadastro** (`POST /suppliers`): nasce ativo. Com vendedores e nenhum principal, o **primeiro** vira principal (documento original §4: "o primeiro contato pode vir marcado"); com um marcado, ele é o principal. Fornecedor sem vendedor é válido (D3).
 2. **Nome único** por empresa, pela forma normalizada (sem acento, sem caixa, espaços colapsados), ativo ou inativo (D4).
-3. **Situação**: `is_active` na gravação única (Revisão 1). O mesmo valor não muda nada (`updated_at` igual). Inativo continua editável (dados e vendedores); só deixa de aparecer em novas escolhas, regra que a Inventory 53 e a 54 aplicam (vínculo novo e Entrada).
-4. **Vendedores na gravação** (`vendors`, Revisão 1): lista completa, até 10. Linha com `id` atualiza nome, telefone e principal daquele vendedor; sem `id` cria; vendedor atual cujo `id` não veio é removido (exclusão física: nada referencia vendedor na Onda 1). `[]` remove todos; o fornecedor pode ficar sem vendedores. Com vendedores e nenhum principal, o **primeiro** da lista vira principal (a regra do cadastro). `id` de outro fornecedor ou de outra empresa → `404 VENDOR_NOT_FOUND`, `field=vendors.{i}.id`.
-5. **Ordem de escrita dos vendedores:** remove os que saíram, `clear_primary`, `flush`, atualiza e cria. O índice parcial nunca vê dois principais.
+3. **Situação:** `is_active` na gravação única (Revisão 1); o mesmo valor não muda nada (`updated_at` igual). Inativo continua editável (dados e vendedores); só deixa de aparecer em novas escolhas, regra que a Inventory 53 e a 54 aplicam (vínculo novo e Entrada).
+4. **Vendedores na gravação** (`vendors`, Revisão 1): lista completa, até 10. Com `id` atualiza nome, telefone e principal; sem `id` cria; vendedor atual cujo `id` não veio é removido (exclusão física: nada referencia vendedor na Onda 1). `[]` remove todos (o fornecedor pode ficar sem vendedores). Com vendedores e nenhum principal, o **primeiro** vira principal (regra do cadastro). `id` de outro fornecedor ou empresa → `404 VENDOR_NOT_FOUND`, `field=vendors.{i}.id`.
+5. **Ordem de escrita dos vendedores:** remove os que saíram, `clear_primary`, `flush`, atualiza e cria; o índice parcial nunca vê dois principais.
 6. **Gravação única, tudo ou nada** (Revisão 1), numa transação, nesta ordem: fornecedor do path sem trava (`404 SUPPLIER_NOT_FOUND`) → insumos do bloco `items` (Inventory 53 §6.2.5) → fornecedor travado (regra 7) e `expected_updated_at` (`409 SUPPLIER_CHANGED`) → dados e situação (`409 SUPPLIER_ALREADY_EXISTS`) → vendedores → vínculos (Inventory 53) → `updated_at` → `commit`. O primeiro erro de negócio desfaz tudo e traz o caminho da linha em `field`. Se algo mudou, `suppliers.updated_at = now` explícito (vendedor e vínculo não tocam a linha do fornecedor, e o `TimestampMixin` não perceberia). A Entrada (Inventory 54) e as rotas por par da 53 **não** mudam o `updated_at` do fornecedor: preço de vínculo não é edição do cadastro e segue "o último valor vence" (decisão 9).
 7. **A gravação única trava o fornecedor** com `FOR NO KEY UPDATE` (`with_for_update(key_share=True)`, aprendizado `_shared/2026-12-12-for-update-parent-deadlocks-fk-insert.md`) e `populate_existing=True` (aprendizado `_shared/2026-11-05-for-update-returns-stale-identity-map.md`) antes de conferir o `expected_updated_at` e mexer nos vendedores. A trava serializa duas gravações; o índice parcial do principal é a última defesa.
 8. `created_by` vem do contexto; `company_id` só do `SecurityContext`. Toda leitura por id filtra `company_id`; fornecedor ou vendedor de outra empresa → `404`.
 
 ### 6.3. `database/supplier_repository.py`
 
-```python
-async def get_supplier(
-    session: AsyncSession, *, company_id: uuid.UUID, supplier_id: uuid.UUID, lock: bool = False
-) -> Supplier | None:
-    """With the vendors (selectinload). lock: FOR NO KEY UPDATE of the supplier row only (§6.2.7)."""
+| Função | O que faz |
+|--------|-----------|
+| `get_supplier(..., lock=False)` | Com os vendedores (`selectinload`); `lock`: `FOR NO KEY UPDATE` só da linha do fornecedor (§6.2.7) |
+| `find_supplier_by_name(..., normalized_name)` | Para dizer ativo ou inativo no `409` |
+| `list_suppliers(..., search, status, offset, limit) -> (list[SupplierListRow], total)` | Uma página mais o total; `SupplierListRow`: fornecedor, vendedor principal (ou `None`), contagem de vendedores e de insumos, em número fixo de consultas (nunca uma por linha). `search`: `normalized_name ILIKE` do fornecedor, ou `EXISTS` vendedor do fornecedor com `normalized_name ILIKE` (`escape_like`) |
+| `clear_primary(..., supplier_id)` | `UPDATE ... SET is_primary = false WHERE company_id AND supplier_id AND is_primary` |
+| `add_supplier`, `add_vendor`, `delete_vendor` | Escritas (os vendedores vêm com `get_supplier`: a gravação única os casa por `id` em memória, Revisão 1) |
 
-
-async def find_supplier_by_name(session, *, company_id, normalized_name) -> Supplier | None: ...
-
-
-async def list_suppliers(
-    session, *, company_id, search: str | None, status: SupplierStatusFilter | None, offset: int, limit: int
-) -> tuple[list[SupplierListRow], int]:
-    """One page plus the total. SupplierListRow: supplier, primary vendor (or None), vendor count and
-    item count, in a fixed number of queries (never one per row). search: supplier normalized_name
-    ILIKE, or EXISTS a vendor of the supplier whose normalized_name ILIKE (escape_like)."""
-
-
-# Vendors come with get_supplier (selectinload): the single save matches them by id in memory (Revision 1)
-async def clear_primary(session, *, company_id, supplier_id) -> None:
-    """UPDATE ... SET is_primary = false WHERE company_id AND supplier_id AND is_primary."""
-async def add_supplier(session, supplier) -> Supplier: ...
-async def add_vendor(session, vendor) -> SupplierVendor: ...
-async def delete_vendor(session, vendor) -> None: ...
-```
-
-- `item_count` desta spec vem de uma função `count_items_by_supplier(session, *, company_id, supplier_ids) -> dict[uuid.UUID, int]` que devolve `{}` até a Inventory 53 criar `supplier_items` e trocar o corpo (§6.4).
-- `escape_like` é o do `database/repository.py`; o repositório de fornecedor o importa de lá (mesmo módulo, camada igual).
+`item_count` desta spec vem de `count_items_by_supplier(..., supplier_ids) -> dict` que devolve `{}` até a Inventory 53 criar `supplier_items` e trocar o corpo (§6.4). `escape_like` é o do `database/repository.py`, importado de lá (mesmo módulo, camada igual).
 
 ### 6.4. `services/suppliers.py`
 
-```python
-async def list_suppliers(session, ctx, query: ListSuppliersQuery) -> tuple[list[SupplierListOut], int]: ...
-async def create_supplier(session, ctx, payload: CreateSupplierRequest) -> SupplierOut: ...
-async def get_supplier_out(session, ctx, supplier_id) -> SupplierOut: ...
-async def save_supplier(session, ctx, supplier_id, payload: UpdateSupplierRequest) -> SupplierOut:
-    """The single save of the edit form (Revision 1), in the order of §6.2.6. All or nothing."""
-```
+`list_suppliers(session, ctx, query)`, `create_supplier(session, ctx, payload)`, `get_supplier_out(session, ctx, supplier_id)` e `save_supplier(session, ctx, supplier_id, payload)` (a gravação única, na ordem do §6.2.6; tudo ou nada).
 
 - Cada caso de uso faz um `commit` e devolve o `Out` relido (`get_supplier_out`).
 - Nome duplicado: confere antes (`find_supplier_by_name`, para dizer ativo ou inativo) e trata a corrida pelo `IntegrityError` com o nome da constraint (`categories.constraint_name`), com a mesma resposta (`409 SUPPLIER_ALREADY_EXISTS`).
-- Troca do principal: `clear_primary` e depois marca o escolhido, com `session.flush()` entre os dois para o índice parcial nunca ver dois principais.
+- Troca do principal: `clear_primary` e depois marca o escolhido, com `session.flush()` entre os dois.
 - Logs só com ids e contagens (`company_id`, `supplier_id`, `actor_id`; vendedores criados, atualizados e removidos): nunca nome nem telefone (`backend-architecture.md` §6, "Logs").
 
 ### 6.5. `errors.py`
 
-Bloco novo `# --- suppliers (Inventory 52)` com `supplier_not_found()`, `supplier_already_exists(*, inactive: bool)`, `vendor_not_found(field: str)`, `supplier_changed()`, nos códigos e mensagens do §4. A Inventory 53 e a 54 acrescentam no mesmo bloco.
+Bloco novo `# --- suppliers (Inventory 52)` com `supplier_not_found()`, `supplier_already_exists(*, inactive: bool)`, `vendor_not_found(field)` e `supplier_changed()`, nos códigos e mensagens do §4. A Inventory 53 e a 54 acrescentam no mesmo bloco.
 
 ### 6.6. `constants.py`
 
-```python
-# --- suppliers (Inventory 52) ---
-SUPPLIER_NAME_MAX_LENGTH = 120  # 2 to 120 characters (original doc §3)
-SUPPLIER_DESCRIPTION_MAX_LENGTH = 500
-VENDOR_NAME_MAX_LENGTH = 150  # as PersonName
-VENDORS_PER_SUPPLIER_MAX = 10
-```
+Bloco `# --- suppliers (Inventory 52) ---`: `SUPPLIER_NAME_MAX_LENGTH = 120` (2 a 120, documento original §3), `SUPPLIER_DESCRIPTION_MAX_LENGTH = 500`, `VENDOR_NAME_MAX_LENGTH = 150` (como `PersonName`), `VENDORS_PER_SUPPLIER_MAX = 10`.
 
 ### 6.7. Fachada interna (`services/supplier_bridge.py`) e teste de arquitetura (Q3, recomendação A)
 
 A decisão 7 pede que "o resto do `inventory` use fornecedor só por funções de um bloco dedicado". Importar o `public.py` de dentro do próprio módulo cria import circular (`public.py` importa `services/movements.py`). Por isso:
 
-- `services/supplier_bridge.py` é a **única porta** pela qual o resto do `inventory` (insumos, movimentações, livro-razão) usa fornecedor. Nesta spec ela nasce só com a docstring e `__all__ = []`; a 53 e a 54 acrescentam as funções.
-- Os **arquivos de fornecedor** são: `database/supplier_model.py`, `database/supplier_repository.py`, `schemas/suppliers.py`, `services/suppliers.py`, `services/supplier_items.py` (Inventory 53), `services/supplier_bridge.py` e `routers/suppliers.py`.
-- Teste novo em `tests/test_architecture.py` (caso 30): nenhum arquivo de `src/modules/inventory/` **fora** desse conjunto importa um arquivo de fornecedor que não seja `services/supplier_bridge.py`. Exceção: `public.py`, que pode reexportar da fachada.
+- `services/supplier_bridge.py` é a **única porta** pela qual o resto do `inventory` (insumos, movimentações, livro-razão) usa fornecedor. Nasce só com a docstring e `__all__ = []`; a 53 e a 54 acrescentam as funções.
+- Os **arquivos de fornecedor** são `database/supplier_model.py`, `database/supplier_repository.py`, `schemas/suppliers.py`, `services/suppliers.py`, `services/supplier_items.py` (Inventory 53), `services/supplier_bridge.py` e `routers/suppliers.py`.
+- Teste novo em `tests/test_architecture.py` (caso 30): nenhum arquivo de `src/modules/inventory/` **fora** desse conjunto importa arquivo de fornecedor que não seja `services/supplier_bridge.py`. Exceção: `public.py`, que pode reexportar da fachada.
 - Os arquivos de fornecedor podem importar o resto do `inventory` (insumos, unidades, erros, `lock_item`): a direção é fornecedor → estoque, como será depois da extração (`purchasing → inventory`).
-- O `public.py` só ganha o que outro módulo usa (YAGNI, `backend-architecture.md` §4.2): na Onda 1, as duas funções da decisão 5 ([Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md)). Leituras de fornecedor para o `purchasing` entram nas specs da Onda 2.
+- O `public.py` só ganha o que outro módulo usa (YAGNI, `backend-architecture.md` §4.2): na Onda 1, as duas funções da decisão 5 ([Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md)); as leituras de fornecedor para o `purchasing` entram nas specs da Onda 2.
 
 ### 6.8. Migração (`inventory: create suppliers`)
 
-- `upgrade()`: cria `suppliers` (com `uq_suppliers_company_normalized_name`, `uq_suppliers_company_id`, `ck_suppliers_name_not_blank`, FKs de `TenantMixin`/`AuditMixin`) e `supplier_vendors` (FK composta, índice parcial `uq_supplier_vendors_primary`, `ck_supplier_vendors_phone_digits`, `ck_supplier_vendors_name_not_blank`, índice em `supplier_id` e em `company_id`).
-- `downgrade()`: apaga `supplier_vendors` e `suppliers`, nessa ordem. **Apaga os dados das duas tabelas**: a validação do `downgrade` pede confirmação do usuário (`AGENT.md` §6.2).
-- Revisar o autogenerate à mão (skill `migration`): nomes das constraints, a FK composta e o índice parcial com `postgresql_where`.
-- Depois: `uv run alembic check` sem operações pendentes.
+`upgrade()`: cria `suppliers` (com `uq_suppliers_company_normalized_name`, `uq_suppliers_company_id`, `ck_suppliers_name_not_blank`, FKs de `TenantMixin`/`AuditMixin`) e `supplier_vendors` (FK composta, índice parcial `uq_supplier_vendors_primary`, `ck_supplier_vendors_phone_digits`, `ck_supplier_vendors_name_not_blank`, índices em `supplier_id` e `company_id`). `downgrade()`: apaga `supplier_vendors` e `suppliers`, nessa ordem; **apaga os dados das duas tabelas** (a validação pede confirmação do usuário, `AGENT.md` §6.2). Revisar o autogenerate à mão (skill `migration`): nomes das constraints, a FK composta e o índice parcial com `postgresql_where`; depois, `uv run alembic check` sem operações pendentes.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Rotas em `/api/v1/inventory/suppliers` e arquivos próprios (`*_model`, `*_repository`, `schemas/suppliers.py`, `services/suppliers.py`, `routers/suppliers.py`) | Decisão 7 e §3 do acordo: fornecedor no `inventory`, pronto para extração |
-| D2 | Todas as rotas para admin e estoquista, inclusive a situação; cozinheiro `403` | Decisão 3 (admin e estoquista operam Compras; o cozinheiro não acessa). O documento original reservava a inativação ao gerente "até validação final": pergunta **Q4**, recomendação A (aprovada) |
+| D2 | Todas as rotas para admin e estoquista, inclusive a situação; cozinheiro `403` | Decisão 3 (admin e estoquista operam Compras; o cozinheiro não acessa). O documento original reservava a inativação ao gerente "até validação final": **Q4**, recomendação A (aprovada) |
 | D3 | Fornecedor pode existir sem vendedor e sem insumo | Decisão 8 e Q-05 da V2 (sem insumo); sem vendedor pela mesma lógica: o contato não é necessário para receber |
 | D4 | Nome único por empresa pela forma normalizada, ativo ou inativo; nome parecido fica para a tela | Evita dois cadastros do mesmo fornecedor; o aviso de "possível duplicado" do documento original é de interface |
 | D5 | Lista em ordem fixa (nome, depois id), sem `sort` | A V2 (F-05) não pede ordenação; o documento original pedia, mas saiu do MVP |
 | D6 | Busca pelo nome do fornecedor ou do vendedor, sem acento, com `normalized_name` também no vendedor; nunca pelo telefone | F-05; telefone em query string é proibido (`api-contract.md` §1.5) |
 | D7 | Primeiro vendedor vira principal; principal único por índice parcial e trava do fornecedor | Decisão 8 ("um principal") e documento original §4 |
 | D8 | Vendedor sai por exclusão física (ausente da lista da gravação única); o principal é sempre um quando há vendedores (Revisão 1) | Nada referencia vendedor na Onda 1; o pedido (Onda 2) guarda o fornecedor, não o vendedor (decisão 10) |
-| D9 | Sem trilha de auditoria de fornecedor e vendedor no MVP; `created_by` e `updated_at` ficam nas linhas | A V2 não traz auditoria de fornecedor ("tudo que o escopo não cita saiu do MVP"); o `inventory_audit_logs` é do insumo (índice por `item_id`, `CHECK` de `entity_type`) e misturá-lo encareceria a extração. O preço tem histórico próprio (Inventory 53) |
-| D10 | FK composta `(company_id, supplier_id)` → `suppliers(company_id, id)` | Pergunta **Q1**, recomendação A (aprovada): o banco garante que vendedor, vínculo e preço nunca cruzam empresas; a checagem no service continua |
-| D11 | Fachada interna `services/supplier_bridge.py` com teste de arquitetura | Pergunta **Q3**, recomendação A (aprovada) (§6.7) |
-| D12 | Editar grava por uma rota única, tudo ou nada; saem as rotas de vendedor e de situação (Revisão 1) | Decisão do usuário no design (formulário único) e Q2/Q3 do design, recomendação A: uma porta só para a mesma escrita |
+| D9 | Sem trilha de auditoria de fornecedor e vendedor no MVP; `created_by` e `updated_at` ficam nas linhas | A V2 não traz auditoria de fornecedor; o `inventory_audit_logs` é do insumo (índice por `item_id`, `CHECK` de `entity_type`) e misturá-lo encareceria a extração. O preço tem histórico próprio (Inventory 53) |
+| D10 | FK composta `(company_id, supplier_id)` → `suppliers(company_id, id)` | **Q1**, recomendação A (aprovada): o banco garante que vendedor, vínculo e preço nunca cruzam empresas; a checagem no service continua |
+| D11 | Fachada interna `services/supplier_bridge.py` com teste de arquitetura | **Q3**, recomendação A (aprovada) (§6.7) |
+| D12 | Editar grava por uma rota única, tudo ou nada; saem as rotas de vendedor e de situação (Revisão 1) | Decisão do usuário no design (formulário único) e Q2/Q3, recomendação A: uma porta só para a mesma escrita |
 | D13 | `expected_updated_at` obrigatório na gravação única (Revisão 1) | Q1 do design, recomendação A: `vendors` é lista completa, e salvar um formulário velho apagaria o vendedor que outra pessoa incluiu |
 | D14 | `updated_at` do fornecedor muda em toda gravação que altera algo; Entrada e rotas por par da 53 não mudam (Revisão 1) | O "Atualizado em" do frame 03 e o token da D13 precisam refletir vendedores e vínculos; o preço segue "o último valor vence" (decisão 9) |
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- `docs/inventory/SUMMARY.md` e `CHANGELOG.md` (fornecedores e vendedores).
-- `rules/backend-architecture.md` §4: parágrafo "Fornecedores (Inventory 52 a 54)" com a fachada e o conjunto de arquivos (a regra cita os contratos de cada módulo).
-- `CODEMAP.md`: linha do `purchasing` passa a citar o backend de fornecedores no `inventory`.
-- `specs/purchasing/README.md`: situação da spec.
+`docs/inventory/SUMMARY.md` e `CHANGELOG.md` (fornecedores e vendedores); `rules/backend-architecture.md` §4: parágrafo "Fornecedores (Inventory 52 a 54)" com a fachada e o conjunto de arquivos; `CODEMAP.md`: a linha do `purchasing` cita o backend de fornecedores no `inventory`; `specs/purchasing/README.md`: situação da spec.
 
 ## 9. Critérios de aceite
 

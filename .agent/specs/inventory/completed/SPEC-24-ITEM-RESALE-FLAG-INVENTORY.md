@@ -37,7 +37,7 @@ Marcar quais insumos o restaurante **revende como vêm** (bebida, sobremesa pron
 **Fora do escopo**
 - Telas: Inventory 25. Pareamento e busca do registro manual: Sales 03 e 04 (usam `list_items` com o filtro novo e `mark_resale`).
 - Desmarcar muda só o filtro: os vínculos do `sales` continuam (decisão 28), sem regra aqui.
-- `operational`: não muda. O endpoint do aparelho `GET /operational/inventory/items` reaproveita `ListItemsQuery` e `ItemListOut` (`operational/routers/reading.py:140-144`), então **aceita o filtro e devolve o campo novo** sem nenhuma alteração de código; o frontend do aparelho ignora campos extras (schemas zod não estritos).
+- `operational`: não muda. `GET /operational/inventory/items` reaproveita `ListItemsQuery` e `ItemListOut` (`operational/routers/reading.py:140-144`), então **aceita o filtro e devolve o campo novo** sem alteração de código; o frontend do aparelho ignora campos extras (schemas zod não estritos).
 
 ## 3. Arquivos afetados
 
@@ -60,12 +60,11 @@ Marcar quais insumos o restaurante **revende como vêm** (bebida, sobremesa pron
 | `backend/tests/modules/inventory/test_item_resale_public.py` | criar | Casos 15 a 17 e 19 |
 
 Conferido no código (2026-11-18):
-- `InventoryItem` não tem a coluna; a lista de `CHECK`s está em `model.py:115-127` (`kind_valid` na linha 125; o `CHECK` novo entra ao lado). A convenção gera `ck_inventory_items_<nome>`.
+- `InventoryItem` não tem a coluna; os `CHECK`s estão em `model.py:115-127` (`kind_valid` na linha 125; o novo entra ao lado), nomeados `ck_inventory_items_<nome>` pela convenção.
 - `item_snapshot` (`services/items.py:102-107`) lista os campos que o histórico de criação e de exclusão guardam; `update_item` (`:520-566`) monta `proposed` e `audit.diff` sobre `_UPDATE_FIELDS` (`:497`); o `ItemOut` é montado em `:335-349` e o `ItemListOut` em `:440-449`; a lista filtra em `repository.list_items` (`:695-753`).
 - `UpdateItemRequest` valida "campo não pode ficar vazio" para `name`, `category_id` e `correction_factor` (`schemas/items.py:216-218`); `is_resale` entra nessa lista.
-- A edição de insumo e a criação usam `InventoryWriterContext` (admin e estoquista) nas rotas (`routers/items.py:62,81`); a leitura, `CurrentContext`.
-- `semi_prepared.create_semi_prepared` (`services/semi_prepared.py:147`) cria o insumo `semi_prepared` sem a coluna: o padrão do banco (`false`) vale.
-- Fixtures de teste inserem `InventoryItem` pelo model (`make_item`): sem `is_resale` no construtor, o padrão do servidor se aplica.
+- Criação e edição usam `InventoryWriterContext` (admin e estoquista; `routers/items.py:62,81`); a leitura, `CurrentContext`.
+- `semi_prepared.create_semi_prepared` (`services/semi_prepared.py:147`) cria o insumo `semi_prepared` sem a coluna: vale o padrão do banco (`false`). As fixtures de teste (`make_item`) também.
 - Quem lista itens para outros módulos: `public.list_items` e `ListItemsQuery`/`ItemListOut` (`public.py:78,92`); o `recipes` não os usa.
 - Cabeça atual do Alembic: `20954fe6c0e1`. A migração desta spec sai **depois** da Transactions 16 (roteiro §2: ordem 1, 5…): gerar com `alembic revision --autogenerate` com o banco já na migração da Transactions 16, para o `down_revision` ser a dela.
 
@@ -87,40 +86,18 @@ Prefixo `/api/v1/inventory`.
 
 ## 5. Schemas
 
-```python
-class CreateItemRequest(UnitDependentRequest):
-    ...  # unchanged
-    is_resale: bool = False
-
-class UpdateItemRequest(BaseModel):
-    ...  # unchanged
-    is_resale: bool | None = None
-    # partial_rules: "is_resale" joins the ("name", "category_id", "correction_factor") loop
-
-class ItemOut(BaseModel):
-    ...  # unchanged
-    is_resale: bool  # sold as it comes; raw items only (sales decision 28)
-
-class ItemListOut(BaseModel):
-    ...  # unchanged
-    is_resale: bool
-
-class ListItemsQuery(PaginationParams):
-    ...  # unchanged
-    is_resale: bool | None = None
-    base_unit: BaseUnit | None = None  # revision 2: the sales module lists only items in `un`
-```
+| Schema | Mudança |
+|--------|---------|
+| `CreateItemRequest` | `is_resale: bool = False` |
+| `UpdateItemRequest` | `is_resale: bool \| None = None`; entra no laço de `partial_rules` junto de `name`, `category_id` e `correction_factor` |
+| `ItemOut`, `ItemListOut` | `is_resale: bool` (vendido como vem; só insumo bruto, decisão 28) |
+| `ListItemsQuery` | `is_resale: bool \| None = None`; `base_unit: BaseUnit \| None = None` (Revisão 2: o `sales` lista só os itens em `un`) |
 
 ## 6. Especificação técnica
 
 ### 6.1. Model
 
-```python
-        CheckConstraint("kind = 'raw' OR is_resale = false", name="resale_only_raw"),
-    ...
-    # Sales decision 28: sold as it comes (drinks, ready desserts); never a semi-prepared item
-    is_resale: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-```
+`CheckConstraint("kind = 'raw' OR is_resale = false", name="resale_only_raw")` e `is_resale: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))` (decisão 28 do `sales`: vendido como vem, nunca semi-preparado).
 
 ### 6.2. Migração
 
@@ -135,20 +112,10 @@ Skill `migration`. `upgrade`: `add_column("inventory_items", Column("is_resale",
 
 ### 6.4. `services/resale.py`
 
-```python
-@dataclass(frozen=True, slots=True)
-class ResaleMark:
-    item_id: uuid.UUID
-    name: str
-    changed: bool  # False when the item was already marked
+`ResaleMark` (dataclass congelada): `item_id`, `name`, `changed` (`False` quando o item já estava marcado).
 
-
-async def mark_resale(session: AsyncSession, ctx: SecurityContext, item_id: uuid.UUID) -> ResaleMark:
-    """Marks an active raw item as a resale item (sales decision 28) in the caller's transaction.
-    Idempotent; never commits."""
-```
-
-1. `lock_item`-equivalente: `repository.get_item(for_update=True)`; inexistente ou de outra empresa → `InventoryContractError("unknown item")`.
+`mark_resale(session, ctx: SecurityContext, item_id) -> ResaleMark`: marca um insumo bruto ativo como de revenda (decisão 28) na transação de quem chama. Idempotente; nunca faz `commit`.
+1. `repository.get_item(for_update=True)`; inexistente ou de outra empresa → `InventoryContractError("unknown item")`.
 2. `kind != raw` ou `is_active` falso → `InventoryContractError` (o `sales` só oferece insumos brutos ativos).
 3. Já marcado → `ResaleMark(changed=False)`, sem auditoria.
 4. Senão: `item.is_resale = True`, `flush` e `audit_item(session, ctx, item, AuditAction.UPDATE, audit.diff({"is_resale": False}, {"is_resale": True}))`; log `inventory_item_resale_marked` (`company_id`, `item_id`, `actor_id`).
@@ -159,13 +126,7 @@ async def mark_resale(session: AsyncSession, ctx: SecurityContext, item_id: uuid
 
 ### 6.6. `errors.py`
 
-```python
-def resale_not_allowed() -> AppError:
-    """Only raw items are resale items (sales decision 28)."""
-    return _unprocessable("RESALE_NOT_ALLOWED", "Só insumos brutos podem ser itens de revenda.", "is_resale")
-```
-
-(`_unprocessable(code, message, field)` é o auxiliar de `errors.py` que `unit_not_allowed` e `initial_cost_required` já usam, linhas 97-102.)
+`resale_not_allowed()` devolve `_unprocessable("RESALE_NOT_ALLOWED", "Só insumos brutos podem ser itens de revenda.", "is_resale")` (o mesmo auxiliar que `unit_not_allowed` e `initial_cost_required` usam, linhas 97-102).
 
 ### 6.7. `public.py`
 

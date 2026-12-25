@@ -6,7 +6,7 @@ _Última atualização: 2026-12-18 (decisão 2 corrigida e decisão 22 nova: Com
 
 ### 1.1. Material lido
 
-Os cinco documentos funcionais em [`anexos/`](./anexos/), o [Escopo Final](./anexos/ESCOPO_FINAL_DE_COMPRAS.txt), a [V2](./VISAO-FUNCIONALIDADES-V2.md) (lista de funcionalidades, aprovada inteira como MVP pelo usuário) e as telas de Compras do Figma (arquivo RistoApp, página "RistoApp - Board").
+Os cinco documentos funcionais em `anexos/`, o Escopo Final, a [V2](./VISAO-FUNCIONALIDADES-V2.md) (lista de funcionalidades, aprovada inteira como MVP pelo usuário) e as telas de Compras do Figma (arquivo RistoApp, página "RistoApp - Board").
 
 ### 1.2. Fatos do sistema que moldaram as decisões
 

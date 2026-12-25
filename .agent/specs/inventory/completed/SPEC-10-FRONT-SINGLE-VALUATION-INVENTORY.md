@@ -34,23 +34,25 @@ Sem frame novo. Os frames `Cadastro de Insumo (Light)` (`277-1352`) e `Visão Ge
 
 ## 4. Estrutura de arquivos
 
+Caminhos em `features/inventory/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `features/inventory/schemas/common.schema.ts` | alterar | Sai `valuationMethodSchema` |
-| `features/inventory/schemas/item.schema.ts` | alterar | `itemSchema` e `itemListSchema` conforme §6 |
-| `features/inventory/schemas/item-form.schema.ts` | alterar | Sai `valuationMethod` dos valores iniciais e do payload |
-| `features/inventory/schemas/item-edit.schema.ts` | alterar | Sai `valuationMethod` dos valores vindos do insumo |
-| `features/inventory/types.ts` | alterar | Sai `ValuationMethod` e o campo `valuationMethod` de `ItemFormValues`; `Item` e `ItemListItem` seguem os schemas |
-| `features/inventory/constants.ts` | alterar | Saem `VALUATION_COST_LABELS`, `VALUATION_ADMIN_HINT` e `'valuationMethod'` de `ITEM_FORM_FIELD_ORDER`; entram `AVERAGE_COST_LABEL = 'Custo médio'` e `LAST_PURCHASE_LABEL = 'Última compra'` |
-| `features/inventory/history.ts` | alterar | Rótulos próprios para trocas antigas de regra (§9.4) |
-| `features/inventory/service.ts` | alterar | Sai `setValuationMethod` |
-| `features/inventory/composables/useUpdateItem.ts` | alterar | Sai `setValuationMethod`; o comentário do topo passa a citar só o §10.1 da Inventory 08 |
-| `features/inventory/composables/useCreateItem.ts` | alterar | Sai `valuation_method: 'valuationMethod'` do mapa de campos |
-| `features/inventory/components/ItemStockSection.vue` | alterar | Saem a prop `showValuation`, `VALUATION_OPTIONS` e o bloco `form.Field name="valuationMethod"` |
-| `features/inventory/components/ItemSummaryCards.vue` | alterar | Card "Custo médio" fixo; linha "Última compra" (§9.2) |
-| `features/inventory/components/InventoryItemsTable.vue` | alterar | Legenda do custo com `AVERAGE_COST_LABEL` e `row.average_cost` |
-| `features/inventory/views/ItemDetailView.vue` | alterar | Sai o bloco "Método de valoração" e o diálogo de confirmação da troca (§9.3) |
-| `features/inventory/views/BaseUnitChangeView.vue` | alterar | Sai `:show-valuation="false"` |
+| `schemas/common.schema.ts` | alterar | Sai `valuationMethodSchema` |
+| `schemas/item.schema.ts` | alterar | `itemSchema` e `itemListSchema` conforme §6 |
+| `schemas/item-form.schema.ts` | alterar | Sai `valuationMethod` dos valores iniciais e do payload |
+| `schemas/item-edit.schema.ts` | alterar | Sai `valuationMethod` dos valores vindos do insumo |
+| `types.ts` | alterar | Sai `ValuationMethod` e o campo `valuationMethod` de `ItemFormValues`; `Item` e `ItemListItem` seguem os schemas |
+| `constants.ts` | alterar | Saem `VALUATION_COST_LABELS`, `VALUATION_ADMIN_HINT` e `'valuationMethod'` de `ITEM_FORM_FIELD_ORDER`; entram `AVERAGE_COST_LABEL = 'Custo médio'` e `LAST_PURCHASE_LABEL = 'Última compra'` |
+| `history.ts` | alterar | Rótulos próprios para trocas antigas de regra (§9.4) |
+| `service.ts` | alterar | Sai `setValuationMethod` |
+| `composables/useUpdateItem.ts` | alterar | Sai `setValuationMethod`; o comentário do topo passa a citar só o §10.1 da Inventory 08 |
+| `composables/useCreateItem.ts` | alterar | Sai `valuation_method: 'valuationMethod'` do mapa de campos |
+| `components/ItemStockSection.vue` | alterar | Saem a prop `showValuation`, `VALUATION_OPTIONS` e o bloco `form.Field name="valuationMethod"` |
+| `components/ItemSummaryCards.vue` | alterar | Card "Custo médio" fixo; linha "Última compra" (§9.2) |
+| `components/InventoryItemsTable.vue` | alterar | Legenda do custo com `AVERAGE_COST_LABEL` e `row.average_cost` |
+| `views/ItemDetailView.vue` | alterar | Sai o bloco "Método de valoração" e o diálogo de confirmação da troca (§9.3) |
+| `views/BaseUnitChangeView.vue` | alterar | Sai `:show-valuation="false"` |
 | Testes e stories listados na §12 | alterar | Fixtures e casos |
 
 Conferido com `grep -rnE "valuation|current_cost|VALUATION|Última compra|showValuation"` em `features/inventory/`: a lista cobre todos os usos fora dos testes. Nenhum arquivo fora de `features/inventory/` usa esses símbolos.
@@ -61,24 +63,7 @@ Inventory 09 §4: `ItemOut` sem `valuation_method` e `current_cost`, com `averag
 
 ## 6. Schemas
 
-```ts
-// item.schema.ts
-export const itemSchema = z.object({
-  // ...
-  // valuation_method and current_cost removed (ADR-001)
-  average_cost: decimalTextSchema.nullable(),
-  last_purchase_cost: decimalTextSchema.nullable(),
-  stock_value: decimalTextSchema.nullable(),
-  // ...
-})
-
-export const itemListSchema = z.object({
-  // ...
-  average_cost: decimalTextSchema.nullable(),
-  stock_value: decimalTextSchema.nullable(),
-  // ...
-})
-```
+`item.schema.ts`: `itemSchema` perde `valuation_method` e `current_cost` (ADR-001) e ganha `average_cost`, `last_purchase_cost` e `stock_value`, todos `decimalTextSchema.nullable()`. `itemListSchema` ganha `average_cost` e `stock_value` (`decimalTextSchema.nullable()`).
 
 ## 7. Dados
 
@@ -106,17 +91,7 @@ O bloco "Método de valoração" sai. O cabeçalho da seção continua "Estoque 
 
 ### 9.4. Histórico (`history.ts`)
 
-O texto de uma troca antiga continua igual: "Regra de valoração: Custo médio → Última compra". Como `VALUATION_COST_LABELS` sai de `constants.ts`, o `history.ts` declara o próprio mapa:
-
-```ts
-// Old audit entries only: the valuation rule was removed (ADR-001), the log keeps its changes
-const LEGACY_VALUATION_LABELS: Record<string, string> = {
-  moving_average: 'Custo médio',
-  last_purchase: 'Última compra',
-}
-```
-
-Valor fora do mapa cai no texto bruto, como hoje (`text(value)`).
+O texto de uma troca antiga continua igual: "Regra de valoração: Custo médio → Última compra". Como `VALUATION_COST_LABELS` sai de `constants.ts`, o `history.ts` declara o próprio mapa `LEGACY_VALUATION_LABELS` (só para entradas antigas da auditoria: a regra foi removida pela ADR-001, e o log guarda as mudanças): `moving_average` → "Custo médio" e `last_purchase` → "Última compra". Valor fora do mapa cai no texto bruto, como hoje (`text(value)`).
 
 ### 9.5. Tabela (`InventoryItemsTable`)
 

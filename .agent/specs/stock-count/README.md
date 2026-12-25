@@ -46,7 +46,7 @@ flowchart LR
 ## Referências
 
 - [Acordo](../../docs/stock-count/ACORDO.md): decisões, endpoints, erros e a lista de telas para o Figma (§3.1).
-- [Proposta funcional v2](../../docs/stock-count/archive/anexos/RistoApp_Contagens_Proposta_Funcional_v2.md): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
+- Proposta funcional v2 (removida do repositório em 2026-12-21 com `docs/stock-count/archive/`): material de origem; os cenários T01 a T32 e o que mudou estão na §6.2 do acordo.
 - [Roteiro de implementação](./ROTEIRO-IMPLEMENTACAO.md): ordem dos 15 passos, o que conferir em cada um e a verificação final ponta a ponta (V1 a V16).
 
 ## Série da baixa por contagem (concluída)
@@ -103,7 +103,7 @@ O usuário pediu em 2026-12-13 o redesenho do cartão "CMV do ciclo" do relatór
 
 ## Série dos ciclos de fechamento (ADR-003, concluída)
 
-[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06 e implementada pelas specs 29 a 32, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: [planejamento do CMV](../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §3 a §16. **15 specs escritas em 2026-12-06 e concluídas em 2026-12-06 e 2026-12-07** (ver a tabela). Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
+[ADR-003](../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md), aceita em 2026-12-06 e implementada pelas specs 29 a 32, e as decisões 142 a 167 do [acordo](../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) (Revisão 7). Base de cálculo: planejamento do CMV §3 a §16. **15 specs escritas em 2026-12-06 e concluídas em 2026-12-06 e 2026-12-07** (ver a tabela). Branch: `feat/count-and-label` (166), um commit por spec, junção com a `develop` no fim.
 
 ### Ordem de execução
 
@@ -251,18 +251,15 @@ Decisões D1 a D8 do [acordo, Revisão 8](../../docs/stock-count/ACORDO-CONTAGEM
 
 Riscos aceitos pelo usuário (D5 e D3): "Manter o estoque atual" sem evento próprio no histórico; estorno registrado no modal se perde se a página recarregar antes de validar. Nova migração só se pedido.
 
-**Pendentes de decisão do usuário (2026-12-06):**
-1. Checagem de papel no backend para o código digitado (Q8A e 165): `GET /inventory/labels/by-code` (`inventory/routers/label_uses.py:28`) e `POST /stock-count/executions/{id}/labels` com `code` aceitam qualquer papel. Guarda no backend ou só a tela (a Inventory 42 D2 registra "só a tela")?
-2. Definição de "ativos" para o chip "Fecha o ciclo" e para o fechamento (regra 150). Fato: `list_countable_item_ids` traz os ativos e os inativos com saldo e decide `complete` (Stock-Count 16 §6.6) e `covers_all` (Stock-Count 29 §6.2).
-3. Se o registro do estorno precisa sobreviver a recarregar a página (hoje não: risco aceito).
-4. A linha `waste` da "Descartada" pela validação muda o contrato público do `inventory` (`post_stock_count` só grava `count_*`): divergência de outro módulo (Stock-Count 31, Revisão 1, item 6).
-5. Conflitos sem decisão: "Devolver pela contagem" (155 e Stock-Count 31 D4 contra o F04n); `SURPLUS_WITHOUT_COST` contra a D6; fonte do chip (`kind` ou `closes_cycle`); texto do QR danificado (3A contra a Inventory 42 §11); a D3 ("Manter o estoque atual") pede mudança no backend da validação sem spec dona.
+**Pendências de decisão de 2026-12-06 (todas resolvidas na Revisão 9 do acordo, decisões 168 a 178; nenhuma continua aberta):**
 
-**Resolvidas na Revisão 9 do acordo (2026-12-06), decisões 168 a 178:**
-- 1 → 168 (guarda de papel no backend). 2 → 169 (ativos com inativos com saldo). 3 → 170 (risco aceito).
-- 4 → 171 (linha WASTE pelo `inventory`). Contratos (`ValidateRequest`, `closes_cycle`) → 172. Commit `371d4d3` → 173.
-- 5a (devolução pela contagem) → 174 (só contagem e descarte). 5b (custo da sobra) → 175 (opção desabilitada sem custo). 5c (fonte do chip) → 176 (`closes_cycle` do backend). 5d (texto do QR) → 177. 5e ("Manter") → 178 (Stock-Count 31 é a dona).
-- Nenhuma pendência de decisão continua aberta nesta lista.
+| # | Pendência | Resolvida em |
+|---|-----------|--------------|
+| 1 | Checagem de papel no backend para o código digitado (Q8A e 165): `GET /inventory/labels/by-code` e `POST /stock-count/executions/{id}/labels` com `code` aceitavam qualquer papel (a Inventory 42 D2 registrava "só a tela") | 168 (guarda de papel no backend) |
+| 2 | Definição de "ativos" para o chip "Fecha o ciclo" e para o fechamento (regra 150); `list_countable_item_ids` traz os ativos e os inativos com saldo e decide `complete` (Stock-Count 16 §6.6) e `covers_all` (Stock-Count 29 §6.2) | 169 (ativos com inativos com saldo) |
+| 3 | O registro do estorno precisa sobreviver a recarregar a página? | 170 (risco aceito) |
+| 4 | A linha `waste` da "Descartada" pela validação muda o contrato público do `inventory` (`post_stock_count` só grava `count_*`; Stock-Count 31, Revisão 1, item 6) | 171 (linha WASTE pelo `inventory`); contratos (`ValidateRequest`, `closes_cycle`) → 172; commit `371d4d3` → 173 |
+| 5 | Conflitos: "Devolver pela contagem" (155 e Stock-Count 31 D4 contra o F04n); `SURPLUS_WITHOUT_COST` contra a D6; fonte do chip (`kind` ou `closes_cycle`); texto do QR danificado (3A contra a Inventory 42 §11); a D3 ("Manter o estoque atual") pede mudança no backend da validação sem spec dona | 174 (devolução só para contagem e descarte); 175 (custo da sobra: opção desabilitada sem custo); 176 (`closes_cycle` do backend); 177 (texto do QR); 178 (Stock-Count 31 é a dona de "Manter") |
 
 ## Série dos grupos que contam no CMV (em planejamento)
 
@@ -279,7 +276,7 @@ Decisões 179 a 183 e leves L1 a L5 do [acordo dos grupos CMV](../../docs/stock-
 
 ## Série de Compras, Onda 2 (em especificação)
 
-Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `stock_count` ganha o primeiro consumidor do `public.py`, o `purchasing`. O mapa da série, as dependências e as perguntas estão no [índice do `purchasing`](../purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
+Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (decisões 4 e 19): o `stock_count` ganha o primeiro consumidor do `public.py`, o `purchasing`. O mapa da série, as dependências e as perguntas estão no [índice do `purchasing`](../purchasing/README.md#onda-2-compra-rascunho-insumos-importantes-e-recebimento).
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|

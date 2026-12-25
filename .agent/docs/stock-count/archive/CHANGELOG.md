@@ -76,7 +76,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Rodapé da tabela: o frame traz "Iguais ao estoque atual." e o código, "iguais ao estoque atual".
 
 ## 2026-12-07 — Verificação C8 feita no computador do usuário, com o navegador (docs)
-**Módulos afetados:** nenhum código. Relatório: [`VERIFICACAO-C8.md`](../archive/VERIFICACAO-C8.md)
+**Módulos afetados:** nenhum código. Relatório: `VERIFICACAO-C8.md` (arquivo removido)
 ### Verificado
 - C8 com o valor do acordo: CMV fechado **R$ 69,00** na API, no relatório da contagem e no CMV por período, e R$ 57,00 na contraprova com a compra antes da OP (os R$ 12,00 de diferença de preço). O C8 passa de "✅ parcial" a ✅. Fecha a pendência abaixo.
 - Relatório, CMV por período, Movimentações e Estoque abrem com os contratos novos, sem erro, no commit `bd830f9`.
@@ -280,7 +280,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - `downgrade -1` da migração `76c98ea50f7d` (Stock-Count 22): schema igual ao da revisão anterior e conversão de `separated` para `stored` com dados.
 
 ## 2026-12-04 — Correções da verificação ponta a ponta (fase 2)
-**Módulos afetados:** stock-count (frontend). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+**Módulos afetados:** stock-count (frontend). Relatório: `VERIFICACAO-CONTAGEM-E-ETIQUETA.md` (arquivo removido)
 ### Corrigido
 - **F3:** "Ler etiquetas" da contagem lê o código do erro com `toApiError`. O pote de lote inteiro volta a pedir o peso, e as recusas mostram a mensagem certa, no lugar de "Tente novamente" (Stock-Count 19, Revisão 4).
 - **F1:** o semi-preparado contado pelas etiquetas, ou por "Não há etiquetas", aparece como "Contado" na medição. O TOTAL mostra "{n} etiquetas · {m} potes" ou "Sem etiquetas" (Stock-Count 19, Revisão 4).
@@ -448,7 +448,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 **Módulos afetados:** stock-count, inventory, production, sales, operational, tech-spec, transactions (planejamento)
 ### Adicionado
 - [ADR-002](../adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) (aceita) e [acordo da contagem e da etiqueta](../ACORDO-CONTAGEM-E-ETIQUETA.md) (fechado, decisões 81 a 141, 29 specs propostas, 31 casos simulados).
-- [Planejamento](../COMO-FUNCIONA.md), [documento explicativo](COMO-FUNCIONA-PRODUCAO-E-CONTAGEM.md) e [PDF do cliente](anexos/Como_Funciona_Producao_e_Contagem.pdf). Os dois últimos são anteriores às Revisões 4 e 5 (CMV por período e lacunas das telas).
+- [Planejamento](../COMO-FUNCIONA.md), documento explicativo (arquivo removido) e PDF do cliente (arquivo removido). Os dois últimos são anteriores às Revisões 4 e 5 (CMV por período e lacunas das telas).
 ### Alterado
 - ADR-001, acordo da baixa (38 a 80) e planejamento anterior: substituídos, guardados como registro.
 - Notas de revisão nos acordos de `production` (dois), `operational`, `sales` e Contagem, na ADR-001 de `sales`, no `AGENT.md`, na regra do backend e nos índices das specs.

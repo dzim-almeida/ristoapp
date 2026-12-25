@@ -24,21 +24,19 @@
 
 ## 1. Objetivo
 
-Criar e conduzir a **execução**: a contagem avulsa, a ocorrência de uma rotina (iniciar e cancelar o dia), a **composição congelada** (grupos, itens, ordem e dados do insumo), a primeira **rodada** de cada item com sua referência de estoque, e as ações de ciclo de vida: iniciar, assumir (reatribuir) e cancelar. A medição é a Stock-Count 05; a conferência e a validação, a 06.
+Criar e conduzir a **execução**: contagem avulsa, ocorrência de rotina (iniciar e cancelar o dia), **composição congelada** (grupos, itens, ordem, dados do insumo), primeira **rodada** de cada item com a referência de estoque, e o ciclo de vida: iniciar, assumir (reatribuir) e cancelar. Medição é a Stock-Count 05; conferência e validação, a 06.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /executions` (lista e histórico) e `GET /executions/{id}`; `POST /executions/preview`, `POST /executions`, `/start`, `/assign`, `/cancel`; `POST /routines/{id}/occurrences` e `.../occurrences/cancel`; composição; rodada inicial; eventos `assigned`, `cancelled` e `day_cancelled`; erros; testes.
+**Dentro:** `GET /executions` e `/{id}`; `POST /executions/preview`, `POST /executions`, `/start`, `/assign`, `/cancel`; `POST /routines/{id}/occurrences` e `.../occurrences/cancel`; composição; rodada inicial; eventos `assigned`, `cancelled`, `day_cancelled`; erros; testes.
 
-**Fora do escopo**
-- Medir, excluir item e enviar (Stock-Count 05); recontar, validar e corrigir (06); tela (Stock-Count 07 a 12); notificação ao responsável (acordo §7.2).
+**Fora:** medir, excluir item e enviar (05); recontar, validar e corrigir (06); telas (07 a 12); notificação ao responsável (acordo §7.2).
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/src/modules/stock_count/routers/executions.py` | criar | Rotas das execuções e das ocorrências (§4) |
+| `backend/src/modules/stock_count/routers/executions.py` | criar | Rotas das execuções e ocorrências (§4) |
 | `backend/src/modules/stock_count/schemas/executions.py` | criar | Requests, query e `*Out` (§5) |
 | `backend/src/modules/stock_count/services/composition.py` | criar | Monta e congela a composição (§6.1) |
 | `backend/src/modules/stock_count/services/executions.py` | criar | Casos de uso (§6.2) |
@@ -51,16 +49,11 @@ Criar e conduzir a **execução**: a contagem avulsa, a ocorrência de uma rotin
 | `backend/tests/modules/stock_count/test_executions_api.py` | criar | Casos 01 a 30 |
 | `backend/tests/modules/stock_count/test_occurrences_api.py` | criar | Casos 31 a 50 |
 
-Conferido no código (2026-11-24):
-- Contratos de leitura: `get_stock_items` (nome, `sku` depois da Inventory 27, categoria, tipo, unidade, `is_active`), `list_active_item_ids`, `get_stock_markers` (Inventory 27) e `search_item_ids` (`inventory/public.py`). O módulo não consulta tabelas do `inventory`.
-- Membro apto: `auth.public.get_active_member_by_user` devolve `MemberInfo.role` e `name` (`auth/members.py:132-139`).
-- A tabela `stock_count_executions` já traz os índices únicos que sustentam a idempotência e a "uma aberta por rotina" (Stock-Count 01 §6.1); aqui eles viram `409`/resposta idempotente.
-- Padrão de idempotência sob corrida do projeto: o `IntegrityError` da constraint é capturado, a transação revertida e o registro existente relido (`inventory/services/movements.py:388`, `_REVERSAL_UNIQUE_INDEX`).
-- Rotas com ação fora do CRUD usam `POST /{recursos}/{id}/{acao-em-kebab}` e `200` (`api-contract.md` §2).
+Reaproveitado (o módulo não consulta tabelas do `inventory`): `get_stock_items`, `list_active_item_ids`, `get_stock_markers`, `search_item_ids`; `auth.public.get_active_member_by_user` (`MemberInfo.role` e `name`). Os índices únicos de `stock_count_executions` (Stock-Count 01 §6.1) sustentam a idempotência e a "uma aberta por rotina"; na corrida, o `IntegrityError` é capturado, a transação revertida e o registro relido. Ações fora do CRUD: `POST /{recursos}/{id}/{acao-em-kebab}` com `200` (`api-contract.md` §2).
 
 ## 4. Contrato da API
 
-Prefixo `/api/v1/stock-count`, `no-store`, `member_dependency` em todas. Quem pode agir está na decisão 13 e no §6.3.
+Prefixo `/api/v1/stock-count`, `no-store`, `member_dependency` em todas. Quem pode agir: decisão 13 e §6.3.
 
 | Método e rota | Quem | Sucesso | Corpo |
 |---------------|------|---------|-------|
@@ -86,90 +79,61 @@ Prefixo `/api/v1/stock-count`, `no-store`, `member_dependency` em todas. Quem po
 | `EXECUTION_ACTION_FORBIDDEN` | `403` | Papel sem direito: estoquista escolhendo modalidade aberta, outro responsável ou cancelando a de outro | "Você não pode fazer esta ação." |
 | `RESPONSIBLE_INVALID` | `422` | Responsável inexistente, inativo ou cozinheiro (`field: responsible_id`) | "Escolha um responsável ativo (administrador ou estoquista)." |
 | `SELECTION_INVALID` | `422` | Id de categoria, grupo ou insumo desconhecido, de outra empresa ou grupo inativo (`field`) | "Algum item da seleção não existe ou está inativo." |
-| `SELECTION_EMPTY` | `422` | A composição fica sem nenhum insumo ativo | "Nenhum insumo ativo na seleção." |
+| `SELECTION_EMPTY` | `422` | A composição fica sem insumo ativo | "Nenhum insumo ativo na seleção." |
 | `SELECTION_TOO_LARGE` | `422` | Mais de 1.000 insumos | "A seleção passa de 1.000 insumos. Divida em mais de uma contagem." |
-| `ROUTINE_NOT_FOUND` | `404` | Rotina inexistente ou de outra empresa | (da Stock-Count 03) |
+| `ROUTINE_NOT_FOUND` | `404` | Rotina inexistente ou de outra empresa | (Stock-Count 03) |
 | `ROUTINE_PAUSED` | `409` | Iniciar ou cancelar dia de rotina pausada | "A rotina está pausada. Retome-a para iniciar." |
-| `ROUTINE_NO_ACTIVE_GROUPS` | `422` | A rotina não tem nenhum grupo ativo, no momento de iniciar (sem `field`) | "A rotina não tem grupo ativo. Revise a rotina." |
-| `OCCURRENCE_INVALID_DATE` | `422` | A data não é iniciável: fora da regra, no futuro, ou não é a de hoje nem a atrasada (`field: scheduled_for`); no cancelamento, passada que não é a atrasada | "Esta data não pode ser iniciada." |
-| `OCCURRENCE_BLOCKED_BY_OPEN` | `409` | A rotina já tem uma contagem aberta | "Conclua ou cancele a contagem {código} antes de iniciar outra desta rotina." |
+| `ROUTINE_NO_ACTIVE_GROUPS` | `422` | A rotina não tem grupo ativo ao iniciar (sem `field`) | "A rotina não tem grupo ativo. Revise a rotina." |
+| `OCCURRENCE_INVALID_DATE` | `422` | Data não iniciável: fora da regra, futura, ou nem hoje nem a atrasada (`field: scheduled_for`); no cancelamento, passada que não é a atrasada | "Esta data não pode ser iniciada." |
+| `OCCURRENCE_BLOCKED_BY_OPEN` | `409` | A rotina já tem contagem aberta | "Conclua ou cancele a contagem {código} antes de iniciar outra desta rotina." |
 | `OCCURRENCE_CANCELLED` | `409` | O dia já foi cancelado e se tenta iniciar | "Este dia foi cancelado." |
-| `OCCURRENCE_ALREADY_STARTED` | `409` | Cancelar um dia que já tem execução em andamento ou concluída | "Este dia já foi iniciado e não pode ser cancelado." |
+| `OCCURRENCE_ALREADY_STARTED` | `409` | Cancelar dia que já tem execução em andamento ou concluída | "Este dia já foi iniciado e não pode ser cancelado." |
 | `VALIDATION_ERROR` | `422` | Corpo fora do schema (motivo curto, seleção incoerente com `scope`) | (do `core`) |
 
 ## 5. Schemas (`schemas/executions.py`, `extra="forbid"`)
 
-```python
-class SelectionBody(BaseModel):
-    scope: Literal["all", "categories", "groups", "items"]
-    category_ids: Annotated[list[uuid.UUID], Field(min_length=1)] | None = None   # scope=categories
-    group_ids: Annotated[list[uuid.UUID], Field(min_length=1)] | None = None       # scope=groups
-    item_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=EXECUTION_ITEMS_MAX)] | None = None  # scope=items
+- `SelectionBody`: `scope` (`all`·`categories`·`groups`·`items`), `category_ids`, `group_ids`, `item_ids` (cada lista com 1+; `item_ids` até `EXECUTION_ITEMS_MAX`). Validator: só o campo do `scope` vem preenchido (`all` não leva nenhum).
+- `CreateExecutionRequest(SelectionBody)`: `responsible_id` (só admin; padrão o chamador), `modality` (só admin; padrão `blind`), `instructions` (strip, até `TEXT_MAX_LENGTH`), `start: bool = False` (cria e inicia na mesma transação).
+- `OccurrenceRequest`: `scheduled_for`, `responsible_id` (só admin; padrão o da rotina). `OccurrenceCancelRequest`: `scheduled_for`, `reason` (strip, `REASON_MIN_LENGTH` a `REASON_MAX_LENGTH`). `AssignRequest`: `responsible_id`. `CancelRequest`: `reason` (idem).
+- `ListExecutionsQuery(PaginationParams)`: `status`, `scope`, `routine_id`, `responsible_id`, `date_from`, `date_to` (data prevista da rotina ou, na avulsa, o dia local de criação), `origin` (`routine`; `correction`: corrige outra contagem; `ad_hoc`: avulsa que não corrige), `search` (código, nome da rotina, do grupo ou do insumo), `sort` (`-created_at` padrão, `created_at`, `-scheduled_for`; desempate por `id`).
 
-class CreateExecutionRequest(SelectionBody):
-    responsible_id: uuid.UUID | None = None         # admin only; default: the caller
-    modality: Modality | None = None                # admin only; default: blind
-    instructions: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=TEXT_MAX_LENGTH)] = None
-    start: bool = False                             # create and start in one transaction
-
-class OccurrenceRequest(BaseModel):
-    scheduled_for: date
-    responsible_id: uuid.UUID | None = None         # admin only; default: the routine's responsible
-
-class OccurrenceCancelRequest(BaseModel):
-    scheduled_for: date
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)]
-
-class AssignRequest(BaseModel):
-    responsible_id: uuid.UUID
-
-class CancelRequest(BaseModel):
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=REASON_MIN_LENGTH, max_length=REASON_MAX_LENGTH)]
-```
-
-Um validator exige que só o campo do `scope` venha preenchido (`all` não leva nenhum).
-
-`ListExecutionsQuery(PaginationParams)`: `status`, `scope`, `routine_id`, `responsible_id`, `date_from`, `date_to` (sobre a data prevista da rotina ou, na avulsa, o dia local de criação), `origin` (`routine`: veio de rotina; `correction`: corrige outra contagem; `ad_hoc`: avulsa que não corrige nenhuma), `search` (código, nome da rotina, nome do grupo ou do insumo) e `sort` (`-created_at` padrão, `created_at`, `-scheduled_for`; desempate por `id`).
-
-Saídas:
-
-| Schema | Campos |
-|--------|--------|
+| Saída | Campos |
+|-------|--------|
 | `ProgressOut` | `total`, `counted`, `pending`, `excluded` |
-| `ExecutionListOut` | `id`, `code` ("CT-0042"), `scope`, `origin` (`routine` · `ad_hoc` · `correction`), `status`, `modality`, `routine` (`{id, name}` ou `null`), `scheduled_for`, `responsible` (`{id, name}`), `progress`, `moved_count` (itens com movimento durante a contagem, nas rodadas vivas; 0 antes do envio), `day_cancelled` (verdadeiro na execução `cancelled` de rotina que nunca foi iniciada), `created_at`, `started_at`, `submitted_at`, `validated_at`, `cancelled_at`, `corrects` (`{id, code}` ou `null`), `corrected_by` (`{id, code}` ou `null`) |
-| `ExecutionOut` | `ExecutionListOut` + `timezone`, `instructions`, `created_by_name`, `validated_by_name`, `cancelled_by_name`, `cancel_reason`, `last_saved_at` (a última medição gravada, ou `null`), `groups: list[GroupProgressOut]` (`{id, name, position, total, counted, excluded}`; `id` é o do grupo **congelado**), `overlaps` (`[{execution: {id, code}, item_count}]`: outras contagens abertas que têm insumos desta; vazio sem sobreposição) |
+| `ExecutionListOut` | `id`, `code` ("CT-0042"), `scope`, `origin` (`routine`·`ad_hoc`·`correction`), `status`, `modality`, `routine` (`{id, name}` ou `null`), `scheduled_for`, `responsible` (`{id, name}`), `progress`, `moved_count` (itens com movimento durante a contagem, nas rodadas vivas; 0 antes do envio), `day_cancelled` (execução `cancelled` de rotina nunca iniciada), `created_at`, `started_at`, `submitted_at`, `validated_at`, `cancelled_at`, `corrects` (`{id, code}` ou `null`), `corrected_by` (`{id, code}` ou `null`) |
+| `ExecutionOut` | `ExecutionListOut` + `timezone`, `instructions`, `created_by_name`, `validated_by_name`, `cancelled_by_name`, `cancel_reason`, `last_saved_at` (última medição gravada, ou `null`), `groups: list[GroupProgressOut]` (`{id, name, position, total, counted, excluded}`; `id` do grupo **congelado**), `overlaps` (`[{execution: {id, code}, item_count}]`: outras abertas com insumos desta; vazio sem sobreposição) |
 | `PreviewOut` | `item_count`, `skipped_inactive`, `groups` (`[{id, name, item_count}]`, vazio fora de `groups`), `too_large` |
 
-Sem `company_id`. Quantidades, saldos e custos **nunca** aparecem aqui (cabe à Stock-Count 05 e 06, que respeitam a contagem cega).
+Sem `company_id`. Quantidades, saldos e custos **nunca** aparecem aqui (05 e 06, que respeitam a contagem cega).
 
 ## 6. Especificação técnica
 
 ### 6.1. `services/composition.py`
 
-`compose(session, ctx, selection) -> Composition` (`groups: list[FrozenGroup]`, `items: list[FrozenItem]`, `skipped_inactive: int`):
-- `all`: `list_active_item_ids(ctx, limit=EXECUTION_ITEMS_MAX + 1)`; `categories`: o mesmo com `category_ids` (id desconhecido → `SELECTION_INVALID`); `items`: `item_ids` na ordem recebida, sem repetidos; `groups`: grupos ativos pedidos (inativo ou desconhecido → `SELECTION_INVALID`), seus insumos na ordem do grupo.
-- Rotina: os grupos **ativos** da rotina, na ordem dela (`position`); se não sobrar grupo ativo, `ROUTINE_NO_ACTIVE_GROUPS`.
-- Em grupos e rotinas, um insumo em mais de um grupo vira **um** `FrozenItem`, na posição da primeira aparição; cada grupo guarda a lista dos seus insumos (associação item–grupo).
-- `get_stock_items` traz nome, `sku`, categoria, tipo, unidade e `is_active`; insumo **inativo ou ausente** é pulado e contado em `skipped_inactive`. `SELECTION_EMPTY` se nada sobra; `SELECTION_TOO_LARGE` se passa de 1.000.
+`compose(session, ctx, selection) -> Composition` (`groups: list[FrozenGroup]`, `items: list[FrozenItem]`, `skipped_inactive`):
+- `all`: `list_active_item_ids(limit=EXECUTION_ITEMS_MAX + 1)`; `categories`: igual com `category_ids` (id desconhecido → `SELECTION_INVALID`); `items`: `item_ids` na ordem recebida, sem repetidos; `groups`: grupos ativos pedidos (inativo ou desconhecido → `SELECTION_INVALID`), insumos na ordem do grupo.
+- Rotina: os grupos **ativos** da rotina, na ordem dela; sem nenhum, `ROUTINE_NO_ACTIVE_GROUPS`.
+- Insumo em mais de um grupo vira **um** `FrozenItem`, na posição da primeira aparição; cada grupo guarda a lista dos seus insumos.
+- `get_stock_items` traz nome, `sku`, categoria, tipo, unidade, `is_active`; insumo **inativo ou ausente** é pulado e contado em `skipped_inactive`. `SELECTION_EMPTY` se nada sobra; `SELECTION_TOO_LARGE` se passa de 1.000.
 
 ### 6.2. `services/executions.py`
 
-- `preview(session, ctx, body)`: `compose` sem gravar; devolve `PreviewOut`.
-- `create_ad_hoc(session, ctx, body)`: o estoquista só cria para si, em modalidade `blind` (`EXECUTION_ACTION_FORBIDDEN` se mandar `responsible_id` de outro ou `modality: open`); o admin escolhe (responsável validado por `get_active_member_by_user`, `RESPONSIBLE_INVALID`). Congela a composição (`_freeze`: grava `stock_count_execution_groups`, `stock_count_items` com as cópias e `position`, e `stock_count_execution_group_items`), com `status = draft`, `scope`, código `CT-NNNN` (`next_code_number(company_id=...)`, Stock-Count 01 §6.3), `timezone = DEFAULT_TIMEZONE`, `responsible_name`, `created_by_name`. Com `start: true`, chama `_start`.
-- `start(session, ctx, execution_id)`: trava a execução; só `draft` (se já `in_progress`, **devolve a execução com `200`**: reenviar não duplica, RNF-02); só o responsável ou o admin; `_start` lê `get_stock_markers` de todos os itens (uma consulta) e cria a **rodada 1** de cada item (`kind=initial`, `status=open`, `reference_balance`, `reference_average_cost`, `ledger_marker_start = entry_number`, `started_at = now`); muda a execução para `in_progress` com `started_at` e grava o evento `started` (`details = {"scope": <escopo>, "modality": <modalidade>, "items": <n>}`).
-- `start_occurrence(session, ctx, routine_id, body)`: trava a rotina (`FOR UPDATE`); `ROUTINE_PAUSED`; valida a data pelo cálculo da Stock-Count 03 (só **hoje** ou a **atrasada**: `OCCURRENCE_INVALID_DATE`); se já existe execução da data: `in_progress`, `awaiting_validation` ou `completed` → devolve essa execução com `200`; `cancelled` → `OCCURRENCE_CANCELLED`; se a rotina tem outra execução aberta → `OCCURRENCE_BLOCKED_BY_OPEN` com o código; o estoquista só se for o responsável padrão (`NOT_RESPONSIBLE`); o responsável efetivo é o `responsible_id` do admin ou o padrão da rotina (`RESPONSIBLE_INVALID` se o padrão foi desativado e o admin não informou outro, mensagem "O responsável padrão foi desativado. Escolha outro."). Cria a execução (`scope=routine`, cópias do nome e do código da rotina, `instructions` e `modality` da rotina) já `in_progress`, congela, abre as rodadas e grava o evento `started`; `201`. A corrida entre dois cliques cai no `uq_stock_count_executions_routine_date` (relê e devolve a existente, `200`) ou no `uq_stock_count_executions_open_per_routine` (`OCCURRENCE_BLOCKED_BY_OPEN`).
-- `cancel_occurrence(session, ctx, routine_id, body)` (só admin): trava a rotina; data permitida: hoje, a atrasada ou uma futura dentro de 30 dias que a regra prevê (`OCCURRENCE_INVALID_DATE` nas demais); grava uma execução `cancelled` sem itens (`scope=routine`, `started_at` nulo, motivo, quem e quando) e o evento `day_cancelled`; se já está cancelada, `200` com ela; se já tem execução em outra situação, `OCCURRENCE_ALREADY_STARTED`. Rotina pausada: `ROUTINE_PAUSED`.
-- `assign(session, ctx, execution_id, body)` (só admin): situações `draft`, `in_progress` e `awaiting_validation`; novo responsável validado como acima; se for o mesmo, `200` sem evento; troca `responsible_id` e `responsible_name`, e grava o evento `assigned` com `details = {"from": <name>, "to": <name>}`. A autoria das medições anteriores não muda.
-- `cancel(session, ctx, execution_id, body)`: situações `draft`, `in_progress` e `awaiting_validation`; admin cancela qualquer uma, estoquista a que ele é responsável (`EXECUTION_ACTION_FORBIDDEN` nas outras); preenche `cancelled_at`, `cancelled_by`, `cancelled_by_name`, `cancel_reason`; mantém itens, rodadas e medições; evento `cancelled`; se já `cancelled`, `200` com a mesma execução.
-- `list_executions` e `get_execution`: filtros e ordem no SQL; o `progress` e o das listas por grupo vêm de contagens agregadas de `stock_count_items` e de `stock_count_execution_group_items` (sem consulta por execução); `corrects` e `corrected_by` por `LEFT JOIN` próprio. A busca por insumo usa `search_item_ids` e filtra as execuções que têm esses insumos. `moved_count` conta as rodadas vivas com `moved_during_count` verdadeiro, em lote; `origin` se deduz de `routine_id` e `corrects_execution_id`; `day_cancelled` de `status = cancelled` com `routine_id` e sem `started_at`. No detalhe, `last_saved_at` é o `MAX(created_at)` das medições da execução e `overlaps` vem de uma consulta que cruza os insumos desta execução com os de outras em `draft`, `in_progress` ou `awaiting_validation` (uma linha por execução, com o total em comum).
+- `preview`: `compose` sem gravar.
+- `create_ad_hoc`: estoquista só cria para si, `blind` (`EXECUTION_ACTION_FORBIDDEN` com `responsible_id` de outro ou `modality: open`); admin escolhe (responsável por `get_active_member_by_user`, `RESPONSIBLE_INVALID`). Congela a composição (grupos, itens com cópias e `position`, associação item–grupo) com `status = draft`, `scope`, código `CT-NNNN` (`next_code_number`), `timezone = DEFAULT_TIMEZONE`, `responsible_name`, `created_by_name`. Com `start: true`, chama `_start`.
+- `start`: trava a execução; só `draft` (já `in_progress` → `200` com ela: reenviar não duplica, RNF-02); só responsável ou admin; `_start` lê `get_stock_markers` de todos os itens (uma consulta) e cria a **rodada 1** de cada item (`kind=initial`, `status=open`, `reference_balance`, `reference_average_cost`, `ledger_marker_start = entry_number`, `started_at`); a execução vai a `in_progress` com `started_at` e evento `started` (`details = {"scope", "modality", "items"}`).
+- `start_occurrence`: trava a rotina (`FOR UPDATE`); `ROUTINE_PAUSED`; data pelo cálculo da Stock-Count 03 (só **hoje** ou a **atrasada**: `OCCURRENCE_INVALID_DATE`); se já existe execução da data: `in_progress`, `awaiting_validation` ou `completed` → `200` com ela; `cancelled` → `OCCURRENCE_CANCELLED`; outra execução aberta da rotina → `OCCURRENCE_BLOCKED_BY_OPEN` com o código; estoquista só se for o responsável padrão (`NOT_RESPONSIBLE`); responsável efetivo = `responsible_id` do admin ou o padrão (`RESPONSIBLE_INVALID`, "O responsável padrão foi desativado. Escolha outro.", se o padrão foi desativado e o admin não informou outro). Cria a execução (`scope=routine`, cópias do nome da rotina, `instructions` e `modality`) já `in_progress`, congela, abre as rodadas, grava `started`; `201`. Corrida entre cliques: `uq_stock_count_executions_routine_date` (relê, `200`) ou `uq_stock_count_executions_open_per_routine` (`OCCURRENCE_BLOCKED_BY_OPEN`).
+- `cancel_occurrence` (admin): trava a rotina; data permitida: hoje, a atrasada ou futura até 30 dias prevista pela regra (`OCCURRENCE_INVALID_DATE` nas demais); grava execução `cancelled` sem itens (`scope=routine`, `started_at` nulo, motivo, quem, quando) e evento `day_cancelled`; já cancelada → `200`; já com execução em outra situação → `OCCURRENCE_ALREADY_STARTED`; rotina pausada → `ROUTINE_PAUSED`.
+- `assign` (admin): situações `draft`, `in_progress`, `awaiting_validation`; novo responsável validado; o mesmo → `200` sem evento; troca `responsible_id` e `responsible_name` e grava `assigned` com `details = {"from": <name>, "to": <name>}`. A autoria das medições anteriores não muda.
+- `cancel`: situações `draft`, `in_progress`, `awaiting_validation`; admin cancela qualquer uma, estoquista a que é responsável (`EXECUTION_ACTION_FORBIDDEN` nas outras); preenche `cancelled_at`, `cancelled_by`, `cancelled_by_name`, `cancel_reason`; mantém itens, rodadas e medições; evento `cancelled`; já `cancelled` → `200`.
+- `list_executions` e `get_execution`: filtros e ordem no SQL; `progress` e o progresso por grupo vêm de contagens agregadas (sem consulta por execução); `corrects` e `corrected_by` por `LEFT JOIN`; busca por insumo via `search_item_ids`; `moved_count` = rodadas vivas com `moved_during_count`, em lote; `origin` deduzido de `routine_id` e `corrects_execution_id`; `day_cancelled` de `status = cancelled` com `routine_id` e sem `started_at`. No detalhe, `last_saved_at` = `MAX(created_at)` das medições e `overlaps` cruza os insumos com os de outras execuções em `draft`, `in_progress` ou `awaiting_validation` (uma linha por execução, com o total em comum).
 
 ### 6.3. `services/access.py`
 
-`require_responsible(execution, ctx)` (admin sempre passa nas ações do §6.2 que o permitem; para medir, ver Stock-Count 05) e `can_cancel(execution, ctx)`. Centraliza as regras para API e testes.
+`require_responsible(execution, ctx)` (admin sempre passa nas ações do §6.2 que o permitem; para medir, ver Stock-Count 05) e `can_cancel(execution, ctx)`.
 
 ### 6.4. `services/events.py`
 
-`record_event(session, ctx, *, execution_id, event_type, count_item_id=None, reason=None, details=None)`: só `INSERT`, com `actor_name = ctx.name`. É o único ponto que grava em `stock_count_events` (D3 da Stock-Count 01).
+`record_event(session, ctx, *, execution_id, event_type, count_item_id=None, reason=None, details=None)`: só `INSERT`, `actor_name = ctx.name`. Único ponto que grava em `stock_count_events` (D3 da Stock-Count 01).
 
 ### 6.5. `database/repository.py`
 
@@ -177,25 +141,25 @@ Sem `company_id`. Quantidades, saldos e custos **nunca** aparecem aqui (cabe à 
 
 ### 6.6. `errors.py`
 
-Fábricas para todos os códigos da tabela do §4 (`execution_not_found`, `execution_status_invalid(status_label)`, `not_responsible`, `execution_action_forbidden`, `responsible_invalid`, `selection_invalid`, `selection_empty`, `selection_too_large`, `routine_paused`, `occurrence_invalid_date`, `occurrence_blocked_by_open(code)`, `occurrence_cancelled`, `occurrence_already_started`). `routine_not_found` e `routine_no_active_groups` já existem (Stock-Count 03); esta spec dá à segunda o parâmetro `field` (padrão `"group_ids"`, como na criação da rotina) e a chama com `field=None` ao iniciar uma ocorrência.
+Fábricas para os códigos do §4 (`execution_not_found`, `execution_status_invalid(status_label)`, `not_responsible`, `execution_action_forbidden`, `responsible_invalid`, `selection_invalid`, `selection_empty`, `selection_too_large`, `routine_paused`, `occurrence_invalid_date`, `occurrence_blocked_by_open(code)`, `occurrence_cancelled`, `occurrence_already_started`). `routine_not_found` e `routine_no_active_groups` já existem (Stock-Count 03); a segunda ganha o parâmetro `field` (padrão `"group_ids"`) e é chamada com `field=None` ao iniciar ocorrência.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Avulsa nasce `draft` com a composição congelada; a **referência de estoque** só é lida no `start` | O saldo de referência tem de ser o do momento da medição (decisão 6); o rascunho permite o admin preparar e atribuir antes |
-| D2 | `start: true` cria e inicia na mesma transação | O estoquista que abre a contagem para si não precisa de dois cliques |
-| D3 | Iniciar de novo uma execução em andamento devolve `200` com ela | Idempotência (RNF-02) sem criar erro para o duplo clique |
+| D1 | Avulsa nasce `draft` com composição congelada; a **referência de estoque** só é lida no `start` | O saldo de referência é o do momento da medição (decisão 6); o rascunho permite preparar e atribuir antes |
+| D2 | `start: true` cria e inicia na mesma transação | O estoquista que abre para si não precisa de dois cliques |
+| D3 | Iniciar de novo uma execução em andamento devolve `200` com ela | Idempotência (RNF-02) sem erro para o duplo clique |
 | D4 | Só a ocorrência de hoje ou a atrasada se inicia | Decisão 11; datas antigas viram "não realizadas" |
 | D5 | Cancelar dia aceita datas futuras até 30 dias | Feriado e fechamento se registram com antecedência (RF-03) |
-| D6 | O estoquista só cria avulsa para si, cega, e só inicia ocorrência de que é responsável padrão | Matriz de papéis (decisão 13) e modalidade aberta só do admin (decisão 17) |
-| D7 | `assign` aceita `awaiting_validation` | Uma recontagem devolve a execução ao fluxo e o admin pode precisar reatribuí-la (decisão 30, lida na Stock-Count 06) |
-| D8 | A lista não traz saldo nem valor | Evita vazar o esperado na contagem cega; a conferência é da Stock-Count 06 |
+| D6 | Estoquista só cria avulsa para si, cega, e só inicia ocorrência de que é responsável padrão | Matriz de papéis (decisão 13); modalidade aberta só do admin (decisão 17) |
+| D7 | `assign` aceita `awaiting_validation` | Recontagem devolve a execução ao fluxo e o admin pode reatribuir (decisão 30; Stock-Count 06) |
+| D8 | A lista não traz saldo nem valor | Evita vazar o esperado na contagem cega |
 
 ## 8. Ajustes em outras specs e regras
 
-- **Revisão do acordo §4:** `POST /executions/preview` entra (era "resumo antes de abrir", decisão 22); `CANCEL_REASON_REQUIRED` sai (o schema com `min_length` já responde `VALIDATION_ERROR`); `OCCURRENCE_ALREADY_STARTED`, `ROUTINE_PAUSED`, `EXECUTION_ACTION_FORBIDDEN`, `RESPONSIBLE_INVALID`, `SELECTION_*` entram.
-- **Testes existentes:** nenhum quebra.
+- **Acordo §4:** `POST /executions/preview` entra (decisão 22); `CANCEL_REASON_REQUIRED` sai (`min_length` já responde `VALIDATION_ERROR`); entram `OCCURRENCE_ALREADY_STARTED`, `ROUTINE_PAUSED`, `EXECUTION_ACTION_FORBIDDEN`, `RESPONSIBLE_INVALID`, `SELECTION_*`.
+- Nenhum teste existente quebra.
 
 ## 9. Critérios de aceite
 

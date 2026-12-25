@@ -2,7 +2,7 @@
 
 _2026-12-17 · Status: **superada pela [V2](./VISAO-FUNCIONALIDADES-V2.md)** (Escopo Final); guardada para a paridade_
 
-Lista objetiva do que os cinco documentos de [`anexos/`](./anexos/) propõem, mais o que o Figma acrescenta. Cada item tem um ID para você marcar (MVP, depois, fora). Siglas de origem: **F** Fornecedores, **A** Compras avulsas, **R** Compras recorrentes, **V** Visão Geral, **P** Análise de Preços; o número é a seção do documento.
+Lista objetiva do que os cinco documentos de `anexos/` propõem, mais o que o Figma acrescenta. Cada item tem um ID para você marcar (MVP, depois, fora). Siglas de origem: **F** Fornecedores, **A** Compras avulsas, **R** Compras recorrentes, **V** Visão Geral, **P** Análise de Preços; o número é a seção do documento.
 
 Papéis: Gerente = `admin`, Estoquista = `stockist`; cozinheiro sem acesso.
 

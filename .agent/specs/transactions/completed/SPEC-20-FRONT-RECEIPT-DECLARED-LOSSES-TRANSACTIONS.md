@@ -8,47 +8,40 @@
 | Bloqueia     | Inventory 32 e Inventory 34 (abrem o diálogo de perda pela ponte desta spec) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 83, 102 a 107, 130 e 138; Figma J01, J02, J03, H01 a H06 e B07 ([links](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md), §3 rodadas 3 e 4) |
 
-> **Revisão 2 (2026-12-03) — limpeza aprovada pelo usuário:** os arquivos que a D5 deixou sem uso foram apagados (`MovementTypeCards` e o teste, `MovementLotField`, `QrScanDialog`, `useItemLots` da feature e `earlierExpiring`), com os métodos de lote do `movementsService`, o `movementLotSchema` e o tipo `MovementLot`, que só eles usavam.
-
-
+> **Revisão 1 (2026-12-03) — implementação:** (1) o app não tem toast: avisos de sucesso e recusa usam o `BaseAlert` da página. (2) O `BaseInput` não tem `type="date"`/`"time"`: "Recebida em" e "Hora" usam máscara `DD/MM/AAAA` e `HH:MM`, e "Quando" da perda `DD/MM/AAAA HH:MM`; datas inexistentes (31/02) são recusadas. (3) Ponte (§6.1): `requestDeclaredLoss({ mode: 'declare', item? } | { mode: 'edit', loss })` devolve `saved`, `cancelled` ou `unavailable`, no padrão do `useStockAdjustment`; o pedido leva o insumo e a perda inteiros porque o cozinheiro recebe o insumo sem saldo e cada tela tem a linha da perda num formato. (4) Busca própria de insumo no diálogo: `GET /inventory/items?kind=raw` com o schema que todo papel recebe; a unidade vem do insumo. (5) Filtro de categoria mantido na aba Movimentações. (6) Origem `stock_count` acrescentada ao schema da lista (recusava as linhas da contagem) e ao filtro de origem ("Contagem", `origem=contagem`); o detalhe e a tabela linkam o resultado da contagem. (7) `PRODUCTION_NOT_REVERSIBLE` perdeu o "Corrija o saldo com um Ajuste". (8) Apagar os arquivos sem uso (§3 e D5) foi barrado pela permissão do ambiente; ficaram sem import até a revisão 2. O schema do formulário e o corpo do `POST` passaram a ser só da Entrada; `MovementQuantityField` e `MovementCostSection` continuam aceitando os outros tipos. (9) Testes antigos de Saída, Perda, Ajuste, lote e atalho foram reescritos para o comportamento novo. (10) Verificação no navegador (skill `verify`) **não feita** nesta sessão.
+> **Revisão 2 (2026-12-03) — limpeza aprovada pelo usuário:** apagados `MovementTypeCards` e o teste, `MovementLotField`, `QrScanDialog`, `useItemLots` da feature e `earlierExpiring`, com os métodos de lote do `movementsService`, o `movementLotSchema` e o tipo `MovementLot`.
 > **Revisão 3 (2026-12-03):** a ponte `useDeclaredLoss` passa a ser usada também pelo Estoque: "Declarar perda" no menu da linha e no menu "Ações" do insumo bruto (Inventory 32 §11.3).
-
-> **Revisão 4 (2026-12-04) — Operational 10:** os campos do `DeclaredLossDialog` foram para `DeclaredLossFields.vue`, que o diálogo do aparelho reaproveita; o componente emite mudanças parciais (`patch`) que o pai junta, e o `useLossItemSearch` ganhou o parâmetro `source` para o aparelho buscar pelas rotas dele.
+> **Revisão 4 (2026-12-04) — Operational 10:** os campos do `DeclaredLossDialog` foram para `DeclaredLossFields.vue`, que o diálogo do aparelho reaproveita (emite mudanças parciais `patch` que o pai junta); o `useLossItemSearch` ganhou o parâmetro `source` para o aparelho buscar pelas rotas dele.
+> **Revisão 5 (2026-12-04) — verificação ponta a ponta:** as abas "Movimentações | Perdas declaradas" passam a ser o `BaseSegmentedControl` do Figma (tom da marca), no lugar do `tablist`; subtítulo da aba Perdas: "Acompanhe as entradas do estoque e as perdas declaradas."; a linha sem ordem nem lançamento que tocou lotes (leitura de etiqueta) mostra "Lote {código}" na coluna Motivo (F13); a lista segue a data mostrada (Inventory 29, Revisão 4) e o card "Estornos" conta o estorno de uma contagem uma vez (Transactions 03, Revisão 4); no aparelho, cancelar uma perda também atualiza a lista (`DeviceDeclaredLossHost`).
+> **Revisão 6 (2026-12-07) — Transactions 21 (decisões 159 e 164):** a gaveta de Entrada virou "Nova movimentação", com os quatro tipos (Transactions 21); a aba "Perdas declaradas" e o diálogo de perda da web saíram. O que sobrou para o aparelho segue nos arquivos do `DeviceDeclaredLossHost`.
 
 ---
 
-> **Revisão 1 (2026-12-03) — implementação:** (1) **Aviso em vez de toast:** o app não tem toast; os avisos de sucesso e de recusa usam o `BaseAlert` da página, como as outras telas de Movimentações. (2) **Datas com máscara:** o `BaseInput` não tem `type="date"` nem `"time"`; "Recebida em" e "Hora" usam máscara `DD/MM/AAAA` e `HH:MM`, e "Quando" da perda, `DD/MM/AAAA HH:MM`. Datas inexistentes (31/02) são recusadas no campo. (3) **Ponte (§6.1):** o contrato ficou `requestDeclaredLoss({ mode: 'declare', item? } | { mode: 'edit', loss })`, que devolve `saved`, `cancelled` ou `unavailable`, no padrão do `useStockAdjustment`. O pedido leva o insumo e a perda inteiros, e não só os ids, porque o cozinheiro recebe o insumo sem saldo e cada tela tem a linha da perda num formato diferente. (4) **Busca própria de insumo no diálogo:** `GET /inventory/items?kind=raw` com o schema que todo papel recebe; a unidade vem do insumo. (5) **Filtro de categoria mantido** na aba Movimentações (o §5.1 não o lista; ele já existia e o J01 tem espaço). (6) **Origem `stock_count`** acrescentada ao schema da lista, que recusava as linhas da contagem, e ao filtro de origem ("Contagem", `origem=contagem`). O detalhe e a tabela linkam o resultado da contagem. (7) `PRODUCTION_NOT_REVERSIBLE` perdeu o "Corrija o saldo com um Ajuste". (8) **Arquivos sem uso:** apagar `MovementTypeCards.vue` (e o teste), `MovementLotField.vue`, `QrScanDialog.vue` e `useItemLots.ts`, pedidos no §3 e na D5, foi barrado pela permissão do ambiente. Os quatro ficaram no lugar, sem import, à espera da confirmação do usuário. O schema do formulário e o corpo do `POST` passaram a ser só da Entrada; `MovementQuantityField` e `MovementCostSection` continuam aceitando os outros tipos (só a Entrada os usa). (9) **Testes antigos** de Saída, Perda, Ajuste, lote e atalho foram reescritos para o comportamento novo, e não apagados. (10) **Verificação no navegador (skill `verify`) não feita nesta sessão:** fica para a validação do usuário no fim da série.
-
-> **Revisão 5 (2026-12-04) — verificação ponta a ponta:** as abas "Movimentações | Perdas declaradas" passam a ser o `BaseSegmentedControl` do Figma (tom da marca), no lugar do `tablist`, e o subtítulo da aba Perdas é "Acompanhe as entradas do estoque e as perdas declaradas.". A linha sem ordem nem lançamento que tocou lotes (leitura de etiqueta) mostra "Lote {código}" na coluna Motivo (F13). A lista passa a seguir a data mostrada (Inventory 29, Revisão 4), e o card "Estornos" conta o estorno de uma contagem uma vez (Transactions 03, Revisão 4). No aparelho, cancelar uma perda também atualiza a lista (`DeviceDeclaredLossHost`).
-
 ## 1. Objetivo
 
-Levar a tela de Movimentações ao contrato novo: à mão só entra compra, com a data do recebimento; o livro ganha os tipos da contagem e da etiqueta; e uma segunda aba mostra as perdas declaradas com a situação de cada uma na contagem, para declarar, corrigir e cancelar.
+Levar Movimentações ao contrato novo: à mão só entra compra, com a data do recebimento; o livro ganha os tipos da contagem e da etiqueta; e uma segunda aba mostra as perdas declaradas com a situação de cada uma na contagem, para declarar, corrigir e cancelar.
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:**
 - Abas "Movimentações | Perdas declaradas" na mesma página, com a aba na URL (`?aba=perdas`).
-- **Aba Movimentações (J01, J03):** botões "Declarar perda" e "Nova Entrada"; subtítulo novo; os quatro cartões; selos e filtro de tipos novos, com o chip "Saída sem leitura"; os rótulos só de histórico.
-- **Nova Entrada (J02):** gaveta só de Entrada, com "Recebida em" (data e hora), sem o seletor de tipo e sem lote; o aviso de que Saída, Perda e Ajuste saíram.
-- **Atalhos antigos:** `?novo=saida` e `?novo=ajuste`, e o pedido de ajuste pela ponte `useStockAdjustment`, não abrem mais o painel. Mostram "Saída, Perda e Ajuste não existem mais. O bruto só baixa na contagem."
+- **Aba Movimentações (J01, J03):** botões "Declarar perda" e "Nova Entrada"; subtítulo novo; quatro cartões; selos e filtro de tipos novos, com o chip "Saída sem leitura"; rótulos só de histórico.
+- **Nova Entrada (J02):** gaveta só de Entrada, com "Recebida em" (data e hora), sem seletor de tipo e sem lote; aviso de que Saída, Perda e Ajuste saíram.
+- **Atalhos antigos:** `?novo=saida` e `?novo=ajuste`, e o pedido de ajuste pela ponte `useStockAdjustment`, não abrem mais o painel: mostram "Saída, Perda e Ajuste não existem mais. O bruto só baixa na contagem."
 - **Aba Perdas declaradas (H01, H02, H05, H06):** cartões, filtros, tabela com a situação, gaveta de detalhe, menu por papel, estados vazio, sem resultado e erro.
 - **Diálogos (B07, H03, H04):** declarar e corrigir no mesmo diálogo; cancelar com confirmação.
 - **Ponte `useDeclaredLoss`** em `shared/composables` e o `DeclaredLossHost` no `App.vue`, para Estoque e Minhas movimentações (Inventory 32 e 34) abrirem o diálogo sem importar esta feature.
 
-**Fora do escopo**
-- Histórico de correções e nome do aparelho na gaveta H05 (Inventory 35 §2).
-- Remover o atalho "Ajustar estoque" do resultado da contagem: Stock-Count 20. Remover o `?novo=saida` do detalhe do lote: Production 21. Esta spec só desliga o painel.
-- "Contado há X dias" e a perda no aparelho: Inventory 32 e Operational 10.
+**Fora:** histórico de correções e nome do aparelho na gaveta H05 (Inventory 35 §2); remover o atalho "Ajustar estoque" do resultado da contagem (Stock-Count 20) e o `?novo=saida` do detalhe do lote (Production 21): esta spec só desliga o painel; "Contado há X dias" e a perda no aparelho (Inventory 32 e Operational 10).
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `frontend/src/features/movements/views/MovementsView.vue` | alterar | Abas, botões e textos novos |
-| `frontend/src/features/movements/components/` | alterar e criar | Gaveta só de Entrada (`MovementDrawer`), selos e filtros; `DeclaredLossesTab`, `DeclaredLossesTable`, `DeclaredLossesSummaryCards`, `DeclaredLossesFilters`, `DeclaredLossDrawer` (H05), `DeclaredLossDialog` (B07 e H03), `CancelLossDialog` (H04), `DeclaredLossHost`. Saem `MovementTypeCards`, `MovementLotField`, `QrScanDialog` e o lote da gaveta, que só serviam a Saída, Perda e Ajuste |
+| `frontend/src/features/movements/components/` | alterar e criar | Gaveta só de Entrada (`MovementDrawer`), selos e filtros; `DeclaredLossesTab`, `DeclaredLossesTable`, `DeclaredLossesSummaryCards`, `DeclaredLossesFilters`, `DeclaredLossDrawer` (H05), `DeclaredLossDialog` (B07 e H03), `CancelLossDialog` (H04), `DeclaredLossHost`. Saem `MovementTypeCards`, `MovementLotField`, `QrScanDialog` e o lote da gaveta |
 | `frontend/src/features/movements/composables/` | alterar e criar | `useMovementPreset` (recusa), `useMovementForm` (Entrada e `received_at`); `useDeclaredLosses`, `useDeclaredLossesSummary`, `useDeclaredLossesFilters`, `useDeclareLoss`, `useUpdateLoss`, `useCancelLoss`. Sai `useItemLots` |
-| `frontend/src/features/movements/service.ts`, `schemas/`, `types.ts`, `constants.ts`, `fixtures.ts`, `utils.ts` | alterar | Rotas de §4, schemas zod, rótulos e tons de §6.2 |
+| `frontend/src/features/movements/service.ts`, `schemas/`, `types.ts`, `constants.ts`, `fixtures.ts`, `utils.ts` | alterar | Rotas do §4, schemas zod, rótulos e tons do §6.2 |
 | `frontend/src/shared/composables/useDeclaredLoss.ts` | criar | Ponte: `open({ itemId? })`, `edit(lossId)` |
 | `frontend/src/App.vue` | alterar | Montar o `DeclaredLossHost` |
 | `frontend/src/features/movements/README.md`, `shared/composables/README.md` | alterar | Tabelas |
@@ -71,26 +64,24 @@ Erros com texto: `RECEIVED_AT_IN_FUTURE` "A data do recebimento não pode estar 
 ### 5.1. Aba Movimentações (J01)
 
 - Subtítulo: "Acompanhe as entradas do estoque e o que a contagem, as etiquetas e a produção registraram."
-- Cartões: "Entradas no mês · compras recebidas", "Saídas no mês · contagem, etiqueta e OP", "Descartes no mês · lotes descartados", "Estornos · no mês". Os valores seguem o período do filtro, como hoje.
-- Filtros: "Buscar por insumo, código ou usuário…", tipo, origem e período ("Este mês" padrão). Colunas: Código/Data, Insumo/Categoria, Tipo, Quantidade, Valor, Usuário e ações. A data mostrada é `effective_at`.
-- O estorno manual continua só na Entrada (`is_reversible`).
+- Cartões: "Entradas no mês · compras recebidas", "Saídas no mês · contagem, etiqueta e OP", "Descartes no mês · lotes descartados", "Estornos · no mês". Os valores seguem o período do filtro.
+- Filtros: "Buscar por insumo, código ou usuário…", tipo, origem e período ("Este mês" padrão). Colunas: Código/Data, Insumo/Categoria, Tipo, Quantidade, Valor, Usuário e ações. A data mostrada é `effective_at`. O estorno manual continua só na Entrada (`is_reversible`).
 
 ### 5.2. Nova Entrada (J02)
 
 Título "Nova Entrada", subtítulo "Compra ou recebimento de insumo bruto.". Campos: Insumo (só bruto), Quantidade, Fardo, Custo total (com "R$ X por kg"), "Recebida em" (data) e Hora (padrão: agora) e Motivo. Dica: "A data e a hora do recebimento decidem se a compra entra na contagem em andamento ou na semana seguinte. Não pode ser no futuro." Aviso: "Saída, Perda e Ajuste saíram: o bruto só baixa na contagem. Para corrigir um saldo, faça uma contagem avulsa do insumo." Botões "Cancelar" e "Registrar entrada".
 
-Data no futuro: erro no campo antes de enviar. No sucesso, se `received_at` ≤ `last_counted_at` do insumo, o toast diz "Entrada registrada. Ela foi recebida antes do corte de DD/MM, que já foi validado: a diferença aparece na contagem seguinte."; senão, "Entrada registrada.".
+Data no futuro: erro no campo antes de enviar. No sucesso, se `received_at` ≤ `last_counted_at` do insumo, o aviso diz "Entrada registrada. Ela foi recebida antes do corte de DD/MM, que já foi validado: a diferença aparece na contagem seguinte."; senão, "Entrada registrada.".
 
 ### 5.3. Aba Perdas declaradas (H01, H02, H06)
 
 - Faixa: "A perda declarada só explica a diferença da contagem. Ela não tira nada do estoque."
 - Cartões do admin: "Na semana aberta · desde o corte de DD/MM" (`open_count`; sem contagem, "desde sempre"), "Valor na semana · pelo custo médio" (`open_value`), "Causa mais comum · em <mês>" (`top_cause`, "—" sem perdas), "Maiores que a saída · na última contagem" (`exceeding_count`). Estoquista: o segundo cartão vira "Insumos com perda · na semana aberta" (`open_items`).
-- Filtros: "Buscar insumo...", "Todas as pessoas" (`actors`), "Todas as causas", período ("Este mês" padrão). Filtros na URL, com página.
+- Filtros: "Buscar insumo...", "Todas as pessoas" (`actors`), "Todas as causas", período ("Este mês" padrão); na URL, com página.
 - Colunas: Data da perda, Insumo/Categoria, Quantidade, Valor est. (só admin), Causa, Declarada por (nome e "Aparelho" ou "App"), Situação.
 - Situação: `open` "Em aberto"; `counted` "Na contagem · CT-NNNN validada"; `exceeds` "Maior que a saída · CT-NNNN validada" (âmbar); `cancelled` "Cancelada" (riscada, sem ações além de ver).
-- Rodapé: "Exibindo X a Y de N perdas".
-- Menu de três pontos: "Ver detalhes" sempre; "Corrigir" e "Cancelar perda" quando `can_edit`; "Ver relatório" para o admin quando há `count`.
-- Estados: vazio "Nenhuma perda declarada." / "As perdas declaradas no aparelho e no app aparecem aqui."; filtro sem resultado "Nenhuma perda com estes filtros." com "Limpar filtros"; erro "Não foi possível carregar as perdas declaradas." com "Tentar novamente".
+- Rodapé: "Exibindo X a Y de N perdas". Menu de três pontos: "Ver detalhes" sempre; "Corrigir" e "Cancelar perda" com `can_edit`; "Ver relatório" para o admin quando há `count`.
+- Estados: vazio "Nenhuma perda declarada." / "As perdas declaradas no aparelho e no app aparecem aqui."; sem resultado "Nenhuma perda com estes filtros." com "Limpar filtros"; erro "Não foi possível carregar as perdas declaradas." com "Tentar novamente".
 
 ### 5.4. Gaveta de detalhe (H05)
 
@@ -99,7 +90,7 @@ Título com o nome do insumo e "Perda declarada em DD/MM/AAAA às HH:MM"; selo d
 ### 5.5. Diálogos (B07, H03, H04)
 
 - **Declarar (B07):** "Declarar perda", "A perda só explica a diferença. Quem baixa o estoque é a contagem."; Insumo (só bruto), Quantidade perdida com unidade, Quando (padrão agora), Causa em chips (Estragou, Queda ou quebra, Contaminação, Erro de preparo, Outro); nota "Fica no seu nome (<nome>). Você pode corrigir ou cancelar até a próxima contagem ser validada."; "Cancelar" e "Declarar perda". Sucesso: "Perda declarada: <quantidade> de <insumo>."
-- **Corrigir (H03):** o mesmo diálogo preenchido, "Corrigir perda declarada", "Declarada por <nome> em DD/MM às HH:MM", insumo travado; com `situation` `counted` ou `exceeds`, o aviso âmbar "A contagem CT-NNNN já foi validada" / "Só o administrador corrige agora. O relatório dela muda; o estoque e o CMV, não."; "Voltar" e "Salvar correção". Sucesso: "Perda corrigida: <quantidade> de <insumo>."
+- **Corrigir (H03):** o mesmo diálogo preenchido, "Corrigir perda declarada", "Declarada por <nome> em DD/MM às HH:MM", insumo travado; com `situation` `counted` ou `exceeds`, aviso âmbar "A contagem CT-NNNN já foi validada" / "Só o administrador corrige agora. O relatório dela muda; o estoque e o CMV, não."; "Voltar" e "Salvar correção". Sucesso: "Perda corrigida: <quantidade> de <insumo>."
 - **Cancelar (H04):** "Cancelar esta perda?", "<insumo> · <quantidade> · DD/MM às HH:MM", nota "Ela deixa de explicar a diferença na próxima contagem e continua no histórico como \"Cancelada\"."; "Voltar" e "Cancelar perda". Sucesso: "Perda cancelada."
 
 Declarar, corrigir ou cancelar invalida as consultas da aba e do resumo.

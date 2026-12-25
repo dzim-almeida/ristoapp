@@ -5,32 +5,22 @@
 | Status       | Concluída (2026-12-19) |
 | Camada       | Backend (FastAPI) |
 | Dependências | [Purchasing 02](./SPEC-02-PURCHASES-DRAFTS-PURCHASING.md) (preço de referência congelado na linha); [Purchasing 04](./SPEC-04-RECEIPTS-PURCHASING.md) (recebimentos, correção, Concluir compra) |
-| Bloqueia     | Spec de frontend da Análise de preços (fase 4) |
-| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 9, 10, 11, 16, 17, 21 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03, T-02, Q-03, Q-07; texto original em `anexos/RistoApp_Compras_Analise_de_Precos.md` (o acordo e as specs vencem). **Design aprovado (2026-12-19):** frame "Compra 07 · Análise de preços (compra Concluída)" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md); mudanças em [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
+| Bloqueia     | Frontend da Análise de preços |
+| Referência   | [Acordo](../../../docs/purchasing/ACORDO.md) decisões 9, 10, 11, 16, 17, 21 e 22; [V2](../../../docs/purchasing/VISAO-FUNCIONALIDADES-V2.md) A-01 a A-03, T-02, Q-03, Q-07; `anexos/RistoApp_Compras_Analise_de_Precos.md` (acordo e specs vencem); design aprovado (2026-12-19): "Compra 07 · Análise de preços (compra Concluída)" em [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md) e [`REVISOES-ONDA-3.md`](../../../docs/purchasing/figma/REVISOES-ONDA-3.md) |
 
-> **Aprovada pelo usuário em 2026-12-19**, com as recomendações A de Q1 a Q4 e as decisões leves da Onda 3. **Q4 A** (impacto em R$ sobre o quê) (impacto do preço sobre a quantidade **recebida**, e o resumo com o estimado da compra, o pago e as duas diferenças). Ver o índice, [perguntas da Onda 3](../README.md#perguntas-da-onda-3).
-
-> **Revisão 1 (2026-12-19) — texto do "resto da diferença" (design da Onda 3, usuário):** o desenho aprovado mostra a Análise como alternador "Entregas · Análise de preços" no topo da compra Concluída, com Estimado, Pago e Diferença, uma **barra** estimado × pago e um **texto explicativo** (decisão 7 do [`LINKS.md`](../../../docs/purchasing/figma/LINKS.md)): "Os preços subiram R$ 2,70 (+1,3%) nos 5 insumos comparados." e, abaixo, de onde vem **o resto da diferença** ("O resto da diferença (R$ X) não é preço: …": insumo sem referência e o que não veio). O texto do preço usa `price_impact`, `price_impact_percent` e `compared_count` **sem mudança**. O texto do resto **não** saía da resposta (a divergência da tabela do `LINKS.md` dizia "já na resposta", e não estava): faltava o estimado dos insumos que não vieram, o pago dos sem referência e o efeito da quantidade. Acrescenta, **sem mudar nenhum campo existente**:
-> 1. `PriceAnalysisTotalsOut` (compra e Pedidos): `quantity_effect`, `without_reference_paid` e `not_received_estimated`, com a identidade **`difference = price_impact + quantity_effect + without_reference_paid − not_received_estimated`** (§6.3).
-> 2. `PriceAnalysisLineOut.estimated_total`: o total estimado **congelado** da linha na compra (`None` sem referência), também para a linha cancelada ("Não veio", "fora dos totais").
-> 3. Texto de tela do `PURCHASE_NOT_COMPLETED` e os textos "Os preços subiram/baixaram" ficam para a spec de frontend; "Sem referência", "Valor corrigido", "Não veio" e "fora dos totais" já têm campo (`reference_price` nulo, `corrected`, `status="cancelled"`).
-
----
+> **Aprovada pelo usuário em 2026-12-19** (recomendações A de Q1 a Q4 e decisões leves da Onda 3). **Q4 A:** impacto do preço sobre a quantidade **recebida**; resumo com estimado da compra, pago e as duas diferenças ([perguntas da Onda 3](../README.md#perguntas-da-onda-3)).
+>
+> **Revisão 1 (2026-12-19) — texto do "resto da diferença" (design da Onda 3):** o desenho mostra a Análise como alternador "Entregas · Análise de preços" na compra Concluída, com Estimado, Pago, Diferença, uma barra estimado × pago e um texto explicativo (decisão 7 do `LINKS.md`): "Os preços subiram R$ 2,70 (+1,3%) nos 5 insumos comparados." (usa `price_impact`, `price_impact_percent`, `compared_count`, **sem mudança**) e "O resto da diferença (R$ X) não é preço: …" (insumo sem referência, o que não veio), que **não** saía da resposta. Acrescenta, **sem mudar campo existente**: (1) `PriceAnalysisTotalsOut` (compra e Pedidos): `quantity_effect`, `without_reference_paid`, `not_received_estimated`, com a identidade **`difference = price_impact + quantity_effect + without_reference_paid − not_received_estimated`** (§6.3); (2) `PriceAnalysisLineOut.estimated_total`: o estimado **congelado** da linha (`None` sem referência), também na cancelada ("Não veio", "fora dos totais"); (3) textos de `PURCHASE_NOT_COMPLETED` e "Os preços subiram/baixaram" ficam para o frontend ("Sem referência", "Valor corrigido", "Não veio", "fora dos totais" já têm campo).
 
 ## 1. Objetivo
 
-Na compra **Concluída** (A-01, decisão 21), comparar por insumo o **preço de referência** da compra (o que se esperava pagar, congelado no "Feito", decisão 10) com o **preço pago** no recebimento vigente: **diferença por unidade** e **impacto em R$**, com o percentual só informativo (A-02). O **resumo** compara o estimado com o pago e mostra a diferença (A-03). É uma tela de consulta: não grava nada nem mexe no estoque.
+Na compra **Concluída** (A-01, decisão 21), comparar por insumo o **preço de referência** (congelado no "Feito", decisão 10) com o **preço pago** no recebimento vigente: **diferença por unidade** e **impacto em R$**, percentual só informativo (A-02). O **resumo** compara estimado e pago e mostra a diferença (A-03). Tela de consulta: não grava nem mexe no estoque.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /purchases/{purchase_id}/price-analysis`.
-- Regras de cálculo e arredondamento (§6.2), resumo da compra e por Pedido (§6.3).
+**Dentro:** `GET /purchases/{purchase_id}/price-analysis`; regras de cálculo e arredondamento (§6.2); resumo da compra e por Pedido (§6.3).
 
-**Fora do escopo**
-- Análise de compra Feita (ainda recebendo) ou Cancelada: não existe (A-01; D1).
-- Histórico de preço do insumo entre compras, gráficos, faixa de gravidade pelo percentual: fora (V2 A-02: "percentual só informativo"; texto original §10).
-- Estoque, mínimo e custo médio do insumo na análise (texto original §11): fora; a análise compara só o que a compra guardou (T-02).
+**Fora:** análise de compra Feita ou Cancelada (A-01; D1); histórico de preço entre compras, gráficos e faixa de gravidade pelo percentual (A-02); estoque, mínimo e custo médio na análise (a análise compara só o que a compra guardou, T-02).
 
 ## 3. Arquivos afetados
 
@@ -43,152 +33,61 @@ Na compra **Concluída** (A-01, decisão 21), comparar por insumo o **preço de 
 | `backend/src/modules/purchasing/README.md` | alterar | `schemas/price_analysis.py`, `services/price_analysis.py` |
 | `backend/tests/modules/purchasing/test_price_analysis.py` | criar | Casos 01 a 31 |
 
-Conferido no código (2026-12-19):
-- `purchase_items.reference_price` (R$ por unidade-base, 8 casas), `reference_source` e `estimated_total` são refeitos e **congelados no "Feito"** (Purchasing 02 §6.5, `services/purchases.confirm_purchase`); `purchases.estimated_total` é a soma congelada. Linha sem referência: os três `NULL` (`ck_purchase_items_reference`).
-- `purchase_receipts`: `total_value` (2 casas, o pago), `unit_cost` (R$ por unidade-base, 8 casas, da Entrada), `quantity_base`, `supplier_id` (`NULL` quando recebido sem fornecedor), `replaces_receipt_id` (correção), `status` (`active`/`reversed`); um ativo por linha (`uq_purchase_receipts_active_item`). `repository.get_receipts` lê todos da compra numa consulta.
-- Numa compra Concluída toda linha é `received` (com recebimento ativo) ou `cancelled` (estornada ou pendente cancelada pelo Concluir compra, Purchasing 04 §6.3a); nenhuma `pending`.
-- `pricing.display_price` converte R$ por base para R$ por unidade de exibição (4 casas, `ROUND_HALF_UP`); `inventory.public.factor_to_base` e `to_display` já são usados pelo `purchase_reads`.
+Base existente: `purchase_items.reference_price` (R$/base, 8 casas), `reference_source`, `estimated_total` congelados no "Feito" (Purchasing 02 §6.5); `purchases.estimated_total` = soma congelada; linha sem referência: os três `NULL` (`ck_purchase_items_reference`). `purchase_receipts`: `total_value` (pago), `unit_cost` (R$/base, 8 casas), `quantity_base`, `supplier_id` (`NULL` se recebido sem fornecedor), `replaces_receipt_id`, `status`; um ativo por linha; `repository.get_receipts` lê todos numa consulta. Numa compra Concluída toda linha é `received` (recebimento ativo) ou `cancelled` (estornada ou pendente cancelada pelo Concluir, Purchasing 04 §6.3a); nenhuma `pending`. `pricing.display_price` (R$/base → R$/unidade de exibição, 4 casas `ROUND_HALF_UP`); `factor_to_base` e `to_display` já usados pelo `purchase_reads`.
 
 ## 4. Contrato da API
 
-### 4.1. `GET /purchases/{purchase_id}/price-analysis`
-
-`PurchasingContext` (admin e estoquista; cozinheiro `403 FORBIDDEN_ROLE`). `200 SuccessResponse[PriceAnalysisOut]`.
-
-| Código | Status | Quando |
-|--------|--------|--------|
-| `PURCHASE_NOT_FOUND` | `404` | Inexistente ou de outra empresa |
-| `PURCHASE_NOT_COMPLETED` (novo) | `409` | Rascunho, Feita ou Cancelada (inclusive a cancelada depois de concluída) |
-
-Mensagem (texto de tela, aguarda o design): "A análise de preços fica disponível quando a compra é concluída."
+**4.1** `GET /purchases/{purchase_id}/price-analysis`: `PurchasingContext` (cozinheiro `403 FORBIDDEN_ROLE`); `200 SuccessResponse[PriceAnalysisOut]`. Erros: `PURCHASE_NOT_FOUND` `404` (inexistente ou de outra empresa); `PURCHASE_NOT_COMPLETED` `409` (novo: rascunho, Feita ou Cancelada, inclusive cancelada depois de concluída). Mensagem: "A análise de preços fica disponível quando a compra é concluída."
 
 ## 5. Schemas (`schemas/price_analysis.py`)
 
-```python
-class AnalysisLineStatus(StrEnum):
-    RECEIVED = "received"  # has an active receipt: compared (or without a reference)
-    CANCELLED = "cancelled"  # reversed or never came: out of the totals (decision 16, Q-07)
+- `AnalysisLineStatus`: `received` (recebimento ativo: comparado, ou sem referência) | `cancelled` (estornado ou nunca veio: fora dos totais, decisão 16, Q-07).
+- `PriceAnalysisLineOut`: `purchase_item_id`; `position`; `item: ItemRefOut` (cópia, T-02); `supplier: SupplierRefOut | None` (o da linha; `None` = "Sem fornecedor"); `status`; `cancel_reason | None`; `ordered_quantity_display` (3 casas); `received_quantity_display | None` (do ativo); `received_at | None` (data da entrega do ativo); `received_without_supplier: bool` (linha com fornecedor, recebimento sem); `corrected: bool` (o ativo substituiu outro; valor corrigido, decisão 17); `reference_price | None` (R$/unidade de exibição, 4 casas; congelado no Feito); `reference_source | None`; `paid_unit_price | None` (4 casas); `unit_difference | None` (pago − referência, 4 casas; > 0 pagou mais); `unit_difference_percent | None` (1 casa, informativo); `estimated_total | None` (Revisão 1: estimado congelado da linha = pedido × referência; `None` sem referência; mantido na cancelada); `estimated_for_received | None` (referência × quantidade recebida, 2 casas); `paid_total | None` (2); `price_impact | None` (`paid_total − estimated_for_received`, 2; > 0 custou mais).
+- `PriceAnalysisTotalsOut`: `estimated_total` (total congelado da compra, todas as linhas com referência); `paid_total` (soma dos ativos); `difference` (`paid_total − estimated_total`: preço, quantidade e o que não veio); `compared_estimated`; `compared_paid`; `price_impact` (`compared_paid − compared_estimated`); `price_impact_percent | None` (1 casa; `None` com `compared_estimated = 0`); e, Revisão 1, `quantity_effect` (`compared_estimated − Σ estimated_total congelado das comparadas`: comprou mais ou menos que o pedido), `without_reference_paid` (Σ pago das recebidas sem referência), `not_received_estimated` (Σ estimado congelado das canceladas). Valores em R$, 2 casas.
+- `PriceAnalysisOrderOut(PriceAnalysisTotalsOut)`: os mesmos totais de um Pedido, com `supplier | None`.
+- `PriceAnalysisOut`: `purchase_id`, `code`, `name`, `placed_at`, `completed_at`, `totals`, `items_count`, `compared_count` (recebidas com referência), `without_reference_count`, `cancelled_count`, `corrected_count`, `orders`, `items` (por posição).
 
-
-class PriceAnalysisLineOut(BaseModel):
-    purchase_item_id: uuid.UUID
-    position: int
-    item: ItemRefOut  # copy of the purchase (T-02)
-    supplier: SupplierRefOut | None  # the line's supplier (the Pedido); None = "Sem fornecedor"
-    status: AnalysisLineStatus
-    cancel_reason: str | None
-    ordered_quantity_display: Decimal  # 3 places, display unit of the item
-    received_quantity_display: Decimal | None  # of the active receipt; None when cancelled
-    received_at: datetime | None  # date of the delivery of the active receipt
-    received_without_supplier: bool  # the line had a supplier and the receipt went without one (Q4 B of Onda 2)
-    corrected: bool  # the active receipt replaced another (decision 17): the value is the corrected one
-    reference_price: Decimal | None  # R$ per display unit, 4 places: frozen on "Feito"
-    reference_source: ReferenceSource | None  # "supplier" | "last_purchase"
-    paid_unit_price: Decimal | None  # R$ per display unit, 4 places, of the active receipt
-    unit_difference: Decimal | None  # paid - reference, per display unit, 4 places; > 0 paid more
-    unit_difference_percent: Decimal | None  # 1 place, informative only (A-02)
-    estimated_total: Decimal | None  # Revisão 1: the line's frozen estimate at "Feito" (ordered quantity x reference); None without reference; kept on a cancelled line
-    estimated_for_received: Decimal | None  # reference x received quantity, R$ 2 places
-    paid_total: Decimal | None  # R$ 2 places
-    price_impact: Decimal | None  # paid_total - estimated_for_received, R$ 2 places; > 0 cost more
-
-
-class PriceAnalysisTotalsOut(BaseModel):
-    estimated_total: Decimal  # R$ 2 places: the frozen total of the purchase (every line with a reference)
-    paid_total: Decimal  # R$ 2 places: sum of the active receipts
-    difference: Decimal  # paid_total - estimated_total (price, quantity and lines that did not come)
-    compared_estimated: Decimal  # sum of estimated_for_received of the compared lines
-    compared_paid: Decimal  # sum of paid_total of the compared lines
-    price_impact: Decimal  # compared_paid - compared_estimated: the effect of the price alone
-    price_impact_percent: Decimal | None  # 1 place, informative; None when compared_estimated is 0
-    # Revisão 1: what is left of `difference` once the price is taken out ("o resto da diferença", not price)
-    quantity_effect: Decimal  # compared_estimated - sum of the frozen estimated_total of the compared lines: bought more or less than ordered
-    without_reference_paid: Decimal  # sum of paid_total of the received lines without a reference
-    not_received_estimated: Decimal  # sum of the frozen estimated_total of the cancelled lines ("Não veio", estornadas)
-
-
-class PriceAnalysisOrderOut(PriceAnalysisTotalsOut):
-    """The same totals for one Pedido (the lines of one supplier, "Sem fornecedor" last)."""
-
-    supplier: SupplierRefOut | None
-
-
-class PriceAnalysisOut(BaseModel):
-    purchase_id: uuid.UUID
-    code: str  # "CP-0042"
-    name: str
-    placed_at: datetime
-    completed_at: datetime
-    totals: PriceAnalysisTotalsOut
-    items_count: int
-    compared_count: int  # received with a reference
-    without_reference_count: int  # received without a reference price: shown, not compared
-    cancelled_count: int
-    corrected_count: int
-    orders: list[PriceAnalysisOrderOut]
-    items: list[PriceAnalysisLineOut]  # by position
-```
-
-`ItemRefOut`, `SupplierRefOut` e `ReferenceSource` vêm de `schemas/purchases.py` e do model (mesmo módulo).
+`ItemRefOut`, `SupplierRefOut`, `ReferenceSource` vêm de `schemas/purchases.py` e do model.
 
 ## 6. Especificação técnica
 
 ### 6.1. Leitura (`price_analysis.get_price_analysis`)
 
-Compra (`404`) → status diferente de `completed` → `409 PURCHASE_NOT_COMPLETED` → linhas → recebimentos (`get_receipts`; só os `active` entram na conta, os `reversed` só dizem se houve correção). **Três consultas**, fixas para 1 ou 100 linhas; nenhuma leitura do `inventory` (a análise usa só as cópias da compra, T-02). Nada é gravado nem travado.
+Compra (`404`) → status ≠ `completed` → `409 PURCHASE_NOT_COMPLETED` → linhas → recebimentos (`get_receipts`; só os `active` entram na conta, os `reversed` só dizem se houve correção). **Três consultas** fixas para 1 ou 100 linhas; nenhuma leitura do `inventory` (só as cópias da compra, T-02). Nada é gravado nem travado.
 
 ### 6.2. Por linha
 
-Com `ref` = `line.reference_price` (por base), `r` = recebimento ativo, `f = factor_to_base(line.unit)`:
-
-| Situação | Como fica |
-|----------|-----------|
-| `cancelled` (sem recebimento ativo) | `status="cancelled"`, `cancel_reason`; campos de recebimento e comparação `None`; `estimated_total` (congelado) **mantido**. Fora de todos os totais, menos o `estimated_total` congelado da compra (Q-07) e `not_received_estimated` |
-| `received`, sem referência (`ref` nulo) | Recebido e pago aparecem; `reference_price`, `unit_difference`, `unit_difference_percent`, `estimated_for_received` e `price_impact` `None`. Conta em `paid_total`, não em `compared_*` |
-| `received` com referência | Comparado: as fórmulas abaixo |
-
-Fórmulas (valores na base, sem arredondar no meio; arredondamento `ROUND_HALF_UP`):
-- `received_quantity_display = to_display(r.quantity_base, unit)`; `ordered_quantity_display = to_display(line.quantity_base, unit)` (o fardo ou a unidade do recebimento pode diferir da compra: a comparação é sempre na unidade-base, Q-03).
-- `reference_price = display_price(ref)`; `paid_unit_price = display_price(r.unit_cost)`.
-- `unit_difference = ((r.unit_cost - ref) × f)` em 4 casas.
-- `unit_difference_percent = ((r.unit_cost - ref) / ref × 100)` em 1 casa; `None` se `ref = 0`.
-- `estimated_for_received = round(ref × r.quantity_base, 2)`; `paid_total = r.total_value`; `price_impact = paid_total - estimated_for_received`.
-- `corrected = r.replaces_receipt_id is not None`; `received_without_supplier = line.supplier_id is not None and r.supplier_id is None`.
+Com `ref = line.reference_price` (por base), `r` = recebimento ativo, `f = factor_to_base(line.unit)`:
+- **`cancelled`** (sem ativo): `status="cancelled"`, `cancel_reason`; campos de recebimento e comparação `None`; `estimated_total` congelado **mantido**. Fora de todos os totais, exceto o estimado congelado da compra (Q-07) e `not_received_estimated`.
+- **`received` sem referência** (`ref` nulo): recebido e pago aparecem; `reference_price`, `unit_difference`, `unit_difference_percent`, `estimated_for_received`, `price_impact` `None`. Conta em `paid_total`, não em `compared_*`.
+- **`received` com referência:** comparado, pelas fórmulas (valores na base, sem arredondar no meio, `ROUND_HALF_UP`): `received_quantity_display = to_display(r.quantity_base, unit)` e `ordered_quantity_display = to_display(line.quantity_base, unit)` (a unidade ou fardo do recebimento pode diferir; comparação sempre na base, Q-03); `reference_price = display_price(ref)`; `paid_unit_price = display_price(r.unit_cost)`; `unit_difference = (r.unit_cost − ref) × f` (4 casas); `unit_difference_percent = (r.unit_cost − ref) / ref × 100` (1 casa; `None` se `ref = 0`); `estimated_for_received = round(ref × r.quantity_base, 2)`; `paid_total = r.total_value`; `price_impact = paid_total − estimated_for_received`; `corrected = r.replaces_receipt_id is not None`; `received_without_supplier = line.supplier_id is not None and r.supplier_id is None`.
 
 Exemplo (caso 02): referência R$ 32,90/kg, pedido 2 kg, recebido 2 kg por R$ 70,00 → pago R$ 35,0000/kg, diferença R$ 2,1000/kg, 6,4%, estimado para o recebido R$ 65,80, impacto R$ 4,20.
 
 ### 6.3. Totais
 
-- **Compra:** `estimated_total = purchase.estimated_total` (congelado; todas as linhas com referência, inclusive as que não vieram); `paid_total` = soma de `paid_total` das linhas `received`; `difference = paid_total - estimated_total`; `compared_estimated` e `compared_paid` = somas sobre as linhas comparadas; `price_impact = compared_paid - compared_estimated`; `price_impact_percent = price_impact / compared_estimated × 100` (1 casa; `None` com `compared_estimated = 0`).
-- **Por Pedido** (`orders`): as mesmas somas sobre as linhas de cada fornecedor da linha (`supplier_id`; `None` = "Sem fornecedor"), com `estimated_total` = soma dos `estimated_total` não nulos das linhas do grupo (como `SupplierOrderOut`, Purchasing 02 §6.7a). Ordem: nome normalizado do fornecedor, "Sem fornecedor" por último (como os Pedidos).
-- **O resto da diferença (Revisão 1):** `quantity_effect = compared_estimated − Σ estimated_total (frozen) das linhas comparadas`; `without_reference_paid = Σ paid_total das linhas recebidas sem referência`; `not_received_estimated = Σ estimated_total (frozen) das linhas canceladas`. Vale, na compra e em cada Pedido, em 2 casas e sem resto de arredondamento (todas as parcelas são somas de valores de 2 casas):
-
-  ```
-  difference = price_impact + quantity_effect + without_reference_paid − not_received_estimated
-  ```
-
-  Com isso a tela escreve, sem recalcular, "O resto da diferença (R$ X) não é preço", com `X = difference − price_impact`, e o que o compõe: o insumo sem referência (`without_reference_paid`), o que não veio (`not_received_estimated`) e, quando não é zero, a quantidade a mais ou a menos (`quantity_effect`).
-- Somas em 2 casas; nenhuma soma de valores já arredondados para exibição por unidade.
+- **Compra:** `estimated_total = purchase.estimated_total` (congelado; inclui as que não vieram); `paid_total` = Σ `paid_total` das `received`; `difference = paid_total − estimated_total`; `compared_estimated`/`compared_paid` = somas sobre as comparadas; `price_impact = compared_paid − compared_estimated`; `price_impact_percent = price_impact / compared_estimated × 100` (1 casa; `None` com 0).
+- **Por Pedido** (`orders`): as mesmas somas por `supplier_id` da linha (`None` = "Sem fornecedor"), com `estimated_total` = Σ dos `estimated_total` não nulos do grupo (como `SupplierOrderOut`). Ordem: nome normalizado do fornecedor, "Sem fornecedor" por último.
+- **O resto da diferença (Revisão 1):** `quantity_effect = compared_estimated − Σ estimated_total (congelado) das comparadas`; `without_reference_paid = Σ paid_total das recebidas sem referência`; `not_received_estimated = Σ estimated_total (congelado) das canceladas`. Na compra e em cada Pedido, em 2 casas e sem resto de arredondamento: **`difference = price_impact + quantity_effect + without_reference_paid − not_received_estimated`**. A tela escreve "O resto da diferença (R$ X) não é preço", com `X = difference − price_impact`, sem recalcular: insumo sem referência (`without_reference_paid`), o que não veio (`not_received_estimated`) e, quando não zero, a quantidade a mais ou a menos (`quantity_effect`). Somas em 2 casas; nunca soma de valores já arredondados para exibição por unidade.
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Só compra Concluída; a cancelada depois de concluída também não tem análise | A-01 e decisão 21; a compra cancelada não tem recebimento ativo (decisão 18), então não haveria o que comparar |
-| D2 | Referência = o preço congelado na linha no "Feito" | Decisão 10 e T-02 ("como estava na compra"); é o "preço de referência no pedido" da A-02 |
-| D3 | Pago = o recebimento **ativo** (o valor corrigido, se houve correção); estornado fica fora | Decisões 16 e 17, Q-07: a análise lê o valor vigente |
-| D4 | Impacto do preço sobre a quantidade **recebida**; o resumo mostra também o estimado da compra, o pago e a diferença total | **Q4 A (aprovada em 2026-12-19).** Comparar preço com a quantidade que chegou separa o efeito do preço do efeito da quantidade e do que não veio (Q-03, E-04) |
-| D5 | Linha sem referência aparece, mas fica fora da comparação | Sem preço esperado não há diferença; mostrar "Sem referência" é melhor que inventar R$ 0,00 (texto original §10: "não apresentar ausência de preço como R$ 0,00") |
-| D6 | Comparação na unidade-base, exibida na unidade de exibição do insumo | O recebimento pode vir em outra fardo (Purchasing 04 D1); a unidade de exibição é a da compra (cópia) |
-| D7 | Percentual só informativo, sem faixa de gravidade | A-02 |
-| D8 | Totais também por Pedido | O Pedido (decisão 22) é como a tela da compra agrupa; a análise da tela segue o mesmo agrupamento sem outra consulta |
-| D9 | Só as cópias da compra, sem ler o `inventory` | T-02; três consultas fixas |
-| D10 | O resto da diferença sai em três parcelas e uma identidade, não num número só | **Revisão 1 (design da Onda 3).** O texto do desenho nomeia o insumo sem referência e o que não veio; a parcela da quantidade fecha a conta quando a entrega veio a mais ou a menos. Sem as parcelas, a tela teria de refazer a conta com as linhas (e as canceladas não traziam o estimado) |
+| # | Decisão |
+|---|---------|
+| D1 | Só compra Concluída; a cancelada depois de concluída também não tem análise (A-01, decisão 21; sem recebimento ativo, decisão 18) |
+| D2 | Referência = o preço congelado na linha no "Feito" (decisão 10, T-02) |
+| D3 | Pago = o recebimento **ativo** (valor corrigido, se houve); estornado fica fora (decisões 16 e 17, Q-07) |
+| D4 | Impacto do preço sobre a quantidade **recebida**; o resumo mostra também estimado da compra, pago e diferença total (Q4 A, 2026-12-19; separa preço, quantidade e o que não veio) |
+| D5 | Linha sem referência aparece, mas fica fora da comparação (nunca R$ 0,00) |
+| D6 | Comparação na unidade-base, exibida na unidade de exibição do insumo (o recebimento pode vir em outra fardo) |
+| D7 | Percentual só informativo, sem faixa de gravidade (A-02) |
+| D8 | Totais também por Pedido (decisão 22), sem outra consulta |
+| D9 | Só as cópias da compra, sem ler o `inventory` (T-02; três consultas fixas) |
+| D10 | O resto da diferença sai em três parcelas e uma identidade (Revisão 1); sem elas a tela refaria a conta e as canceladas não traziam o estimado |
 
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- `docs/purchasing/ACORDO.md` §4: `/orders/{id}/price-analysis` virou `GET /purchases/{purchase_id}/price-analysis` (nota, ao concluir).
-- `docs/purchasing/SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
+`docs/purchasing/ACORDO.md` §4 (`/orders/{id}/price-analysis` virou `GET /purchases/{purchase_id}/price-analysis`); `SUMMARY.md`, `CHANGELOG.md`; [índice](../README.md).
 
 ## 9. Critérios de aceite
 
