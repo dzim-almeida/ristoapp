@@ -1,6 +1,6 @@
 # Dashboard — frames no Figma
 
-_2026-12-26 · Três propostas da tela principal do Painel (`/painel`), desktop 1280, para o usuário escolher uma. Estados, tablet e celular ficam para depois da escolha._
+_2026-12-26 · Três propostas da tela principal do Painel (`/painel`), desktop 1280, para o usuário escolher uma. A segunda rodada aplicou os ajustes da validação e acrescentou dois casos à B. Tablet e celular ficam para depois da escolha._
 
 Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-2026)** (`2171:2297`). As outras páginas do arquivo não foram alteradas.
 
@@ -10,68 +10,80 @@ Conteúdo: o exemplo da [especificação, §10](../ESPECIFICACAO-DO-MODULO.md#10
 
 | Frame | node-id | Link | Ideia |
 |-------|---------|------|-------|
-| Proposta A · Seções por pergunta | `2171:2346` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2346) | Segue a organização aprovada (VISÃO §10), em cards: números principais, Onde foi gasto, O que pesou, Por que encareceu e Como evoluiu. É a evolução direta do Figma atual. |
-| Proposta B · A conta do período | `2171:2498` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2498) | O bloco Previsto e gasto abre a página como uma conta (previsto + perdas + não explicado = CMV do período). Os passos 1 a 5 abaixo explicam cada parte. |
-| Proposta C · Evolução primeiro | `2171:2650` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2650) | O resultado por ciclo abre a página, e os números principais são abas que trocam a medida do gráfico. Os demais blocos vêm como tabelas compactas com linha de total. |
-| Filtro aberto (serve às três) | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês e Ciclo em aberto. As datas e os ciclos ficam dentro do campo, a comparação fica ao lado, e a mensagem do período aparece no fim da lista. |
+| Proposta A · Seções por pergunta | `2171:2346` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2346) | Segue a organização aprovada (VISÃO §10), em cards: números principais, Onde foi gasto, O que pesou, Por que encareceu e Como evoluiu. |
+| Proposta B · A conta do período | `2171:2498` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2498) | CMV % e gasto acima do previsto em destaque, e logo abaixo Previsto e gasto como conta (previsto + perdas + não explicado = CMV do período). O resto da página explica cada parte, nas seções aprovadas. |
+| B · Último ciclo (como a tela abre) | `2193:2485` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2193-2485) | A B com o filtro em "Último ciclo": 09/11 a 03/12, comparado com 26/10 a 09/11. |
+| B · Sem vendas | `2193:3838` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2193-3838) | A B para quem nunca lançou vendas (§5): no topo, CMV do período, Perdas registradas, Estoque contado e Compras recebidas. Sem blocos vazios e sem convite para lançar vendas. |
+| Proposta C · Evolução primeiro | `2171:2650` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2650) | O gráfico por ciclo abre a página, e as abas CMV %, Gasto acima do previsto e Estoque contado trocam a medida. Vendas fica fora das abas. Depois vêm Previsto e gasto, as tabelas compactas e, no fim, a tabela de ciclos. |
+| Filtro aberto (serve às três) | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. |
 | Componentes do Painel | `2171:2298` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2298) | Os componentes locais usados nas propostas, como instâncias. |
 
 Acima de cada frame, no canvas, há uma nota com a ideia e os dados fictícios.
 
+## Regras visuais aplicadas nas três
+
+- **Cor:** o valor dos números principais e dos totais fica em `--rs-text`. Só a variação leva vinho (piorou) ou verde (melhorou); o estoque tem variação neutra. O vinho fica para perda e piora, e o CMV do período não é vinho.
+- **Gasto acima do previsto:** a variação fica junto do percentual: "9,7% do CMV · ↑ +1,3 ponto vs. outubro".
+- **Não explicado:** hachura no mesmo vinho das perdas, na barra e no marcador.
+- **Evolução:** linha com pontos rotulados e eixo ajustado aos dados (28% a 34%). O período de comparação aparece esmaecido e com rótulo no gráfico, mas não nas tabelas.
+- **Grupos e insumos:** sempre em largura total (960), com a seta de abrir o grupo e a linha "Limpeza · fora do CMV / Estoque não contado; só as compras". A barra de % do CMV usa o azul `#6E91BE` da paleta do D1 (`1913:1251`), e o trilho representa 100%.
+- **Preço dos insumos:** "Maior diferença paga primeiro", uma lista só, e a nota "Estes 3 insumos custaram R$ 810,50 a mais.".
+- **Linhas de total e as 6 causas de perda** ficam.
+
 ## Dados fictícios
 
-O exemplo só traz os 2 ciclos de novembro. Para mostrar a comparação, as propostas acrescentam outubro com valores coerentes com a variação do exemplo: CMV % de 30,8%, gasto acima do previsto de 8,4% do CMV e estoque de R$ 20.200 em 26/10.
+O exemplo só traz os 2 ciclos de novembro. Todas as contas abaixo fecham.
 
-| Contagem | Ciclo | Estoque contado | CMV | CMV % | Gasto acima do previsto | Onde aparece |
-|----------|-------|-----------------|-----|-------|--------------------------|--------------|
-| CT-0012 · 12/10 | 28/09 a 12/10 | R$ 19.800 | R$ 14.600 | 30,5% | 8,0% do CMV | Gráficos de A e C; tabela de C |
-| CT-0015 · 26/10 | 12/10 a 26/10 | R$ 20.200 | R$ 15.200 | 31,1% | 8,8% do CMV | Gráficos de A e C; tabela de C |
-| Outubro (soma) | 28/09 a 26/10 | R$ 20.200 | R$ 29.800 | 30,8% | 8,4% do CMV | Linha de comparação de B |
+| Onde | O que é fictício |
+|------|------------------|
+| Gráficos de A, B e C | Ciclos de outubro: CT-0012 (28/09 a 12/10, CMV % 30,5%) e CT-0015 (12/10 a 26/10, 31,1%), coerentes com outubro em 30,8% |
+| Filtro aberto | A quantidade de ciclos por mês, de janeiro a outubro |
+| B · Último ciclo | Vendas de R$ 84.500 (24 dias) e estoque inicial de R$ 19.600 em 09/11. Também: compras de R$ 28.100 e previsto de R$ 24.290, com perdas de R$ 1.000 e não explicado de R$ 1.910. Ainda: grupos, causas de perda, pratos (mesmo custo e CMV % de novembro, com quantidades menores), preços e fornecedores. Da §10 vêm o CMV de R$ 27.200, o CMV % de 32,2%, o gasto acima do previsto de 10,7% e o estoque de R$ 20.500 |
+| B · Sem vendas | O estoque contado de outubro no gráfico (R$ 19.800 e R$ 20.200) |
 
-Também são cálculos sobre os dados do exemplo, e não métricas novas: a divisão de cada barra de A e B entre o previsto pelas fichas e o que ficou acima dele (CMV % × gasto acima do previsto em % do CMV), e "R$ 810,50 a mais" nos 3 maiores aumentos de preço (soma da diferença paga).
+Também são cálculos sobre os dados do exemplo, e não métricas novas: "R$ 810,50 a mais" (soma da diferença paga dos 3 insumos) e, na C, a linha de total "Novembro · 2 ciclos" da tabela de ciclos.
 
 ## Componentes
 
-**Reaproveitados** (copiados da página "Painel • Versão final (07-12-2026)", `1913:1251`): menu lateral (`Aside - LeftSidebar`), barra superior com breadcrumb (`Header - TopBar`) e rodapé (`GlobalFooter`).
+**Reaproveitados** (copiados da página "Painel • Versão final (07-12-2026)", `1913:1251`): menu lateral, barra superior com breadcrumb e rodapé.
 
-**Equivalentes aos Base\* do sistema**, desenhados com os tokens do `style.css`:
+**Equivalentes aos Base\* do sistema**, desenhados com os tokens do `style.css`. Três deles precisam de extensão ou de componente novo:
 
-| Na proposta | Componente do código |
-|-------------|----------------------|
-| Cards dos números principais | `BaseStatCard` |
-| Cards dos blocos | `BaseCard` (raio 16, `shadow-card`) |
-| Tabelas, com cabeçalho, linhas e linha de total | `BaseTable` |
-| Selo Lucrativo, Equilibrado e Alerta (componente local `BaseBadge · Selo do prato`) | `BaseBadge` pill e uppercase |
-| Link "Ver todos ›" (componente local `BaseLink · Ver todos`) | `BaseLink` |
-| Campo do período e lista aberta | `BaseSelect` |
-| Escolha do mês na lista aberta | `BaseSegmentedControl` |
-| Mensagem do período e notas | `BaseAlert` (tom neutro) |
+| Na proposta | Componente do código | Precisa de |
+|-------------|----------------------|------------|
+| Cards dos números principais e números menores da B | `BaseStatCard` | Extensão: o ícone deixa de ser obrigatório, e o card ganha um espaço para a variação (`PainelVariacao`) e um tamanho compacto |
+| Campo do período e lista aberta | `BaseSelect` | Componente novo ou extensão: o `BaseSelect` não tem grupos de opções ([aprendizado de 2026-12-12](../../_shared/learn/2026-12-12-select-has-no-groups-nor-multiselect.md)), nem ano com setas e grade de meses com um estado por mês |
+| Tabelas, inclusive as compactas da C | `BaseTable` | Extensão: variante compacta (linhas de 7 px), linha de total, linha à parte (fora do CMV, sem fornecedor) e coluna com barra |
+| Cards dos blocos | `BaseCard` | — |
+| Selo Lucrativo, Equilibrado e Alerta | `BaseBadge` pill e uppercase | — |
+| Link "Ver todos ›", "Ver pratos ›" etc. | `BaseLink` | — |
+| Mensagem do período e notas | `BaseAlert` (tom neutro) | — |
 
 **Novos** (nenhum componente existente serve):
 
 | Componente | Para quê | Onde |
 |------------|----------|------|
-| `PainelVariacao` (Ruim, Bom, Neutra) | Seta e valor da variação contra o período de comparação: a cor diz se é bom ou ruim, e a seta e o valor dizem quanto | A, B, C |
-| `Painel / Cabeçalho da página (B compacto)` | Título e filtro único, com as datas e os ciclos dentro do campo e a comparação ao lado | A, B, C e filtro |
-| Barra de composição do CMV | Previsto (verde), perdas (vinho) e não explicado (contorno vinho tracejado) numa barra | A, B |
-| Conta do período | Extrato em A; quatro caixas com `+` e `=` em B (como o `CycleCmvCard` da Contagem) | A, B |
-| Gráfico de CMV % por ciclo, com a faixa do mês de comparação | A e C (barras simples em C, com o CMV % do mês tracejado); barra empilhada dentro da tabela em B | A, B, C |
-| Abas de números que comandam o gráfico | Um número por vez no gráfico | C |
+| `PainelVariacao` (Ruim, Bom, Neutra) | Seta e valor da variação contra o período de comparação | Todas |
+| `Painel / Cabeçalho da página (B compacto)` | Título e filtro único, com as datas e os ciclos dentro do campo e a comparação ao lado | Todas |
+| Barra de composição do CMV | Previsto (verde), perdas (vinho) e não explicado (hachura vinho) | A, B, C |
+| Conta do período | Extrato em A; quatro caixas com `+` e `=` e links em B; uma linha de quatro colunas em C | A, B, C |
+| Gráfico de linha por ciclo, com a faixa do período de comparação | CMV % por ciclo (estoque contado na B sem vendas) | A, B, C |
+| Abas de números que comandam o gráfico | Uma medida por vez no gráfico | C |
+| Barra de participação | Trilho de 100% com a barra azul (% do CMV) ou vinho (parte das perdas) | Todas |
 
-**Cores:** só os tokens do `style.css`, mais as duas cores de gráfico aprovadas no GC (`1765:1641`, opção B): vinho `#991B1B` (o mesmo `--rs-danger-text`) e verde `#4B806C`, que ainda não é token. Na implementação, o verde vira um token novo, como `--rs-chart-expected`.
+**Cores:** só os tokens do `style.css`, mais três cores de gráfico já aprovadas: vinho `#991B1B` (o mesmo `--rs-danger-text`), verde `#4B806C` (GC `1765:1641`) e azul `#6E91BE` (paleta do D1). O verde e o azul ainda não são tokens e entram no `style.css` na implementação.
 
 ## Pontos fortes e fracos
 
 | Proposta | Ponto forte | Ponto fraco |
 |----------|-------------|-------------|
-| A | Familiar, segue à risca a organização aprovada, e cada pergunta tem a sua resposta | É a mais longa (2529 px), e o gráfico só aparece no fim |
-| B | Conta a história do período numa conta que fecha na tela, e liga cada bloco a uma parte dela | Concentra muito no topo, e a ordem das seções muda a organização aprovada |
-| C | Mostra se melhorou ou piorou logo no início, e as tabelas compactas cabem mais na tela | O gráfico tem poucos ciclos num mês só, e a aba Vendas não comanda o gráfico |
+| A | Familiar, segue à risca a organização aprovada, e cada pergunta tem a sua resposta | A mais longa (cerca de 3100 px), e a evolução só aparece no fim |
+| B | O resultado e a conta do período no topo, com links que levam a cada parte. Funciona no último ciclo e sem vendas sem mudar a estrutura | Da metade para baixo fica igual à A, e o card do topo é alto |
+| C | Mostra cedo se melhorou ou piorou, e as tabelas compactas cabem mais na tela | No último ciclo, o gráfico terá só dois pontos; as abas são um componente novo |
 
 ## Em aberto
 
-1. **Linhas de total repetem números principais.** Grupos e insumos (CMV, estoque final e compras), Previsto e gasto (CMV do período) e Fornecedores (compras recebidas) fecham a conta na linha de total. Manter as linhas de total ou tirar os números repetidos?
-2. **Cor do valor nos números principais.** Segui o P1-A: o valor e a variação ficam vinho quando pioraram. Pode pesar com CMV % e gasto acima do previsto juntos em vinho. Pintar só a variação?
-3. **Perdas por causa com 6 linhas.** As causas são um conjunto fixo, e a soma precisa fechar R$ 1.500. Por isso, não segui o limite de 5 itens.
-4. **Mês de comparação.** A, B e C mostram outubro esmaecido ou numa faixa à parte. Isso fica dentro do "um filtro, um período", ou é visto como um segundo tempo na tela?
-5. **Preço dos insumos.** O exemplo só traz aumentos. Falta decidir como as baixas aparecem: na mesma lista, depois dos aumentos, ou em abas Aumentos e Baixas.
+1. **B sem vendas:** o gráfico mostra o estoque contado por ciclo, porque o CMV % não existe sem vendas e o CMV em R$ não se compara entre ciclos de durações diferentes. Está bom assim, ou sai o gráfico e fica só a tabela?
+2. **Último ciclo:** com um ciclo só, o gráfico tem dois pontos (o ciclo anterior esmaecido e o atual). Vale manter o gráfico nesse caso?
+3. **Aba selecionada da C:** usa o destaque do app (vermelho a 5%, com a borda inferior na cor da marca). Confirmar que não é lida como "ruim".
+4. **Pratos na A e na B:** a tabela em largura total deixa espaço entre as colunas. A alternativa é pô-la ao lado de outro bloco, mas aí ela sai da seção dela.
