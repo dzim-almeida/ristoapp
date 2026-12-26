@@ -1,6 +1,8 @@
 # Dashboard — Visão de negócio
 
-_2026-12-26 · Status: dados e filtro decididos com o usuário; relatório, acesso e tela em aberto. Não é acordo nem spec._
+_2026-12-26 · Status: dados e filtro decididos com o usuário; acesso e tela em aberto; relatório adiado. Não é acordo nem spec._
+
+O que o módulo entrega, em detalhe: [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICACAO-DO-MODULO.md). Este documento guarda os motivos.
 
 ## 1. Em resumo
 
@@ -31,7 +33,7 @@ Sem nenhum ciclo completo, a tela abre em "Em andamento".
 - Uma contagem incompleta tira **dois** ciclos: o que termina nela e o que começa nela. A contagem tardia recupera os dois, enquanto nenhuma outra contagem completa tiver começado depois.
 - Contagens parciais não fecham ciclo e não aparecem no filtro.
 - Compras, vendas, perdas e preços usam as mesmas datas dos ciclos. Assim, estoque inicial + compras − estoque final explica o CMV.
-- Um lançamento de vendas que cruza uma contagem conta no ciclo em que termina.
+- Um lançamento de vendas que cruza o início ou o fim do período conta, no faturamento, onde termina. O CMV % e o valor mal aproveitado ficam vazios, porque não dá para separar os dias.
 
 ### 2.2. Agrupar ciclos em meses
 
@@ -95,7 +97,7 @@ A lista de contagens e o agrupamento por mês atendem à evolução pedida pelo 
 - **Preço:** média paga por insumo contra o período anterior. Sem compra nele, vale a última compra antes dele, com a data.
 - **Fornecedor mais caro:** compara só compras feitas do mesmo insumo. Se o outro fornecedor não vendeu no período, vale a última compra dele, com a data. Entrada sem fornecedor fica fora da comparação.
 - **Diferença sem explicação** não é desvio: inclui porção maior, erro de ficha e erro de contagem.
-- **Perda** lançada em Movimentações tem motivo em texto livre e aparece como "Sem causa".
+- **Perda** lançada em Movimentações tem motivo em texto livre e aparece como "Sem causa". Vencimento não é uma causa separada no sistema.
 
 ## 4. Mensagens e falta de dado
 
@@ -154,11 +156,10 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 
 ## 8. Em aberto
 
-**Próximos tópicos, um por vez:**
-
-1. **Relatório.** Proposta: página para imprimir ou salvar em PDF e planilha `.xlsx`.
-2. **Acesso.** O Painel é a primeira tela de todos os papéis, mas CMV e Vendas são só do admin. A proposta anterior (estoquista na zona "Agora") perdeu a base com a decisão 1.
-3. **Tela.** Refazer a organização (§10).
+1. **Tela.** Próximo passo: o design, a partir da [especificação do módulo](./ESPECIFICACAO-DO-MODULO.md) (§10).
+2. **Acesso.** Proposta: só o admin, com o estoquista abrindo em Estoque e o cozinheiro em Produções.
+3. **Dia fechado.** Hoje, dia sem lançamento conta como dia sem venda e deixa o CMV % vazio. Resolver antes do desenvolvimento.
+4. **Relatório.** Adiado pelo usuário para depois do Dashboard.
 
 **A confirmar com o piloto:**
 

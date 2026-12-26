@@ -4,5 +4,6 @@ Módulo em **planejamento**. A rota `/painel` existe e mostra uma tela provisór
 
 ## Ordem de leitura
 
-1. [`VISAO-DE-NEGOCIO.md`](./VISAO-DE-NEGOCIO.md): período por ciclos, dados, mensagens, o que precisa ser criado e decisões. Dados e filtro decididos; relatório, acesso e tela em aberto. Sem acordo nem specs.
-2. [`previews/painel.html`](./previews/painel.html): primeiro wireframe, **não aprovado** e com o escopo antigo. Só histórico.
+1. [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICACAO-DO-MODULO.md): o que o módulo entrega ao cliente (período, números, análises, mensagens e exemplo completo). **Base para o design.**
+2. [`VISAO-DE-NEGOCIO.md`](./VISAO-DE-NEGOCIO.md): decisões e motivos, o que precisa ser criado e o que está em aberto. Sem acordo nem specs.
+3. [`previews/painel.html`](./previews/painel.html): primeiro wireframe, **não aprovado** e com o escopo antigo. Só histórico.
