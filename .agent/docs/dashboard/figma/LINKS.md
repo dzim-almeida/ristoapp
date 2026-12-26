@@ -11,6 +11,7 @@ Conteúdo: o exemplo da [especificação, §10](../ESPECIFICACAO-DO-MODULO.md#10
 | Frame | node-id | Link | Ideia |
 |-------|---------|------|-------|
 | Proposta D · Visual | `2196:2530` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | A organização aprovada, com gráfico onde ele responde mais rápido e tabela só onde o número exato importa. Inspirada no D1 (`1913:1251`) e no P1 (`1677:1513`). |
+| D · Topo revisado e 3 alternativas do quadro do CMV | `2202:2567` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2202-2567) | Cards simples, Perdas por causa em barra de composição e três alternativas para o quadro do CMV ao lado de Perdas: medidor, "a cada R$ 100 vendidos" (aplicada na D) e ponte de outubro para novembro. Aguarda a escolha do usuário. |
 | Filtro aberto · Proposta D | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. O fundo é o topo da D. |
 | Componentes do Painel | `2171:2298` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2298) | Os componentes locais usados nos frames, como instâncias. |
 
@@ -32,16 +33,16 @@ Na seção **Descartadas** (`2201:2567`), no fim da mesma página, só para cons
 
 | Bloco | Forma | Por quê |
 |-------|-------|---------|
-| Números principais | Card com um minigráfico: CMV % e estoque por ciclo (outubro esmaecido); gasto acima do previsto dividido em perdas e não explicado; vendas como barra de dias lançados | O número e a tendência na mesma leitura |
-| Previsto e gasto | Cascata: previsto pelas fichas, + perdas, + não explicado (hachura), = CMV do período. O eixo começa em R$ 30 mil, com quebra desenhada no eixo e nas barras | Mostra de onde vem cada real acima do previsto |
-| Perdas por causa | Barras de participação no total de perdas, com o valor em R$ | Ranking rápido; sem %, que somaria 101% |
+| Números principais | Cards simples (revisão de 26/12): CMV do período, Estoque contado, Compras recebidas e Perdas registradas, cada um com ícone, valor e uma linha de apoio. Só o estoque mostra variação (neutra) | O dono lê os quatro números de uma vez |
+| Previsto e gasto | "A cada R$ 100 vendidos": grade de 100 quadrados (R$ 1 cada) com R$ 28,90 previstos + R$ 1,10 de perdas + R$ 2,00 não explicados = R$ 32,00 (o CMV %), e o gasto acima do previsto com a variação. Alternativas no frame `2202:2567`: medidor do CMV % com a marca do previsto, e ponte de outubro para novembro | Transforma o CMV % numa conta concreta e junta o previsto ao gasto |
+| Perdas por causa | Barra de composição com o total e a legenda (causa e valor). Cores por causa, com a nota "Cores identificam causas, não gravidade." | Composição, valor e categorias, sem detalhe a mais |
 | Grupos e insumos | Tabela visual: cada linha tem a barra do que estava disponível (inicial + compras), dividida em "saiu" (CMV) e "ficou" (estoque final), com a conta escrita embaixo, mais CMV e % do CMV, linha de total e Limpeza à parte | Precisão de tabela com leitura de gráfico |
 | Pratos | Matriz: CMV % do prato (eixo horizontal, com as faixas Lucrativo, Equilibrado e Alerta) × custo pela ficha (eixo vertical); o tamanho do círculo é a quantidade vendida, e cada prato tem rótulo com os três valores | Mostra de uma vez o prato caro e o prato em alerta |
 | Preço dos insumos | Barras da diferença paga, com a variação em selo e "antes → agora" embaixo | Ordena pelo que custou mais |
 | Fornecedores | Rosca das compras recebidas (R$ 43.400 no centro) com legenda em R$ e %, e um destaque para o pago acima do menor preço | Participação de cada um, e onde se pagou caro |
 | Resultado por ciclo | Área entre o previsto pelas fichas (verde) e o CMV % (vinho), em % das vendas, com a diferença em pontos em cada ciclo, mais a tabela dos ciclos do período (essencial para abrir a contagem) | Evolução do previsto e do gasto juntos, como no "Teórico × Real" do P1 |
 
-Componentes novos da D: minigráfico (sparkline), cascata, tabela visual com barra empilhada por linha, matriz de dispersão com faixas, rosca com legenda e gráfico de área entre duas linhas. Nos gráficos, o previsto por ciclo é calculado como CMV % × (1 − gasto acima do previsto em % do CMV); não é uma métrica nova.
+Componentes novos da D: grade de R$ 100 (waffle), barra de composição por categoria, medidor e ponte (alternativas), tabela visual com barra empilhada por linha, matriz de dispersão com faixas, rosca com legenda e gráfico de área entre duas linhas. Os valores da grade são o previsto, as perdas e o não explicado divididos pelas vendas (R$ 134.700), arredondados a R$ 0,10. A ponte (alternativa 3) é uma leitura nova: separa a alta do CMV % em previsto (+0,7 ponto) e acima do previsto (+0,5 ponto) e precisa de aprovação. Nos gráficos, o previsto por ciclo é calculado como CMV % × (1 − gasto acima do previsto em % do CMV); não é uma métrica nova.
 
 ## Regras visuais aplicadas nas três
 
