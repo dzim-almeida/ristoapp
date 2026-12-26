@@ -191,7 +191,9 @@ Se só um dos ciclos do período tiver vendas incompletas, o total fica vazio, m
 
 ## 7. Quem acessa
 
-**Proposta, a confirmar:** só o **admin** vê o Dashboard, como já acontece com CMV e Vendas. Hoje o Painel é a primeira tela de todos, então o **estoquista** passaria a abrir em Estoque, e o **cozinheiro**, em Produções.
+Nesta primeira versão, só o **admin** vê o Dashboard, como já acontece com CMV e Vendas.
+
+Hoje o Painel é a primeira tela de todos. **A confirmar:** o **estoquista** passa a abrir em Estoque, e o **cozinheiro**, em Produções.
 
 ## 8. O que não faz parte
 

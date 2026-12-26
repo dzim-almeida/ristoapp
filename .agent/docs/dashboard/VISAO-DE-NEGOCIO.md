@@ -1,6 +1,6 @@
 # Dashboard — Visão de negócio
 
-_2026-12-26 · Status: dados e filtro decididos com o usuário; acesso e tela em aberto; relatório adiado. Não é acordo nem spec._
+_2026-12-26 · Status: dados e filtro decididos com o usuário; tela em aberto; relatório adiado. Não é acordo nem spec._
 
 O que o módulo entrega, em detalhe: [`ESPECIFICACAO-DO-MODULO.md`](./ESPECIFICACAO-DO-MODULO.md). Este documento guarda os motivos.
 
@@ -153,11 +153,12 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 6 | Foto do estoque por contagem | Foto diária: exige agendador e é menos confiável |
 | 7 | Valor mal aproveitado = CMV real − teórico | — |
 | 8 | Variação só em quatro dados | Em todos |
+| 9 | Só o admin acessa, na primeira versão | Estoquista com uma parte dos dados |
 
 ## 8. Em aberto
 
 1. **Tela.** Próximo passo: o design, a partir da [especificação do módulo](./ESPECIFICACAO-DO-MODULO.md) (§10).
-2. **Acesso.** Proposta: só o admin, com o estoquista abrindo em Estoque e o cozinheiro em Produções.
+2. **Primeira tela dos outros papéis.** Só o admin vê o Dashboard (decisão 9). Proposta: o estoquista abre em Estoque, e o cozinheiro, em Produções.
 3. **Dia fechado.** Hoje, dia sem lançamento conta como dia sem venda e deixa o CMV % vazio. Resolver antes do desenvolvimento.
 4. **Relatório.** Adiado pelo usuário para depois do Dashboard.
 
