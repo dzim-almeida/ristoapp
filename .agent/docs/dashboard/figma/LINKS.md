@@ -15,10 +15,26 @@ Conteúdo: o exemplo da [especificação, §10](../ESPECIFICACAO-DO-MODULO.md#10
 | B · Último ciclo (como a tela abre) | `2193:2485` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2193-2485) | A B com o filtro em "Último ciclo": 09/11 a 03/12, comparado com 26/10 a 09/11. |
 | B · Sem vendas | `2193:3838` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2193-3838) | A B para quem nunca lançou vendas (§5): no topo, CMV do período, Perdas registradas, Estoque contado e Compras recebidas. Sem blocos vazios e sem convite para lançar vendas. |
 | Proposta C · Evolução primeiro | `2171:2650` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2650) | O gráfico por ciclo abre a página, e as abas CMV %, Gasto acima do previsto e Estoque contado trocam a medida. Vendas fica fora das abas. Depois vêm Previsto e gasto, as tabelas compactas e, no fim, a tabela de ciclos. |
-| Filtro aberto (serve às três) | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. |
+| Proposta D · Visual | `2196:2530` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | Pedido do usuário depois da segunda rodada: menos tabelas. Mesma organização aprovada, com gráfico onde ele responde mais rápido e tabela só onde o número exato importa. Inspirada no D1 (`1913:1251`) e no P1 (`1677:1513`). |
+| Filtro aberto (serve às quatro) | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. |
 | Componentes do Painel | `2171:2298` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2298) | Os componentes locais usados nas propostas, como instâncias. |
 
 Acima de cada frame, no canvas, há uma nota com a ideia e os dados fictícios.
+
+## Proposta D · cada bloco e o seu gráfico
+
+| Bloco | Forma | Por quê |
+|-------|-------|---------|
+| Números principais | Card com um minigráfico: CMV % e estoque por ciclo (outubro esmaecido); gasto acima do previsto dividido em perdas e não explicado; vendas como barra de dias lançados | O número e a tendência na mesma leitura |
+| Previsto e gasto | Cascata: previsto pelas fichas, + perdas, + não explicado (hachura), = CMV do período. O eixo começa em R$ 30 mil, com quebra desenhada no eixo e nas barras | Mostra de onde vem cada real acima do previsto |
+| Perdas por causa | Barras de participação no total de perdas, com o valor em R$ | Ranking rápido; sem %, que somaria 101% |
+| Grupos e insumos | Tabela visual: cada linha tem a barra do que estava disponível (inicial + compras), dividida em "saiu" (CMV) e "ficou" (estoque final), com a conta escrita embaixo, mais CMV e % do CMV, linha de total e Limpeza à parte | Precisão de tabela com leitura de gráfico |
+| Pratos | Matriz: CMV % do prato (eixo horizontal, com as faixas Lucrativo, Equilibrado e Alerta) × custo pela ficha (eixo vertical); o tamanho do círculo é a quantidade vendida, e cada prato tem rótulo com os três valores | Mostra de uma vez o prato caro e o prato em alerta |
+| Preço dos insumos | Barras da diferença paga, com a variação em selo e "antes → agora" embaixo | Ordena pelo que custou mais |
+| Fornecedores | Rosca das compras recebidas (R$ 43.400 no centro) com legenda em R$ e %, e um destaque para o pago acima do menor preço | Participação de cada um, e onde se pagou caro |
+| Resultado por ciclo | Área entre o previsto pelas fichas (verde) e o CMV % (vinho), em % das vendas, com a diferença em pontos em cada ciclo, mais a tabela dos ciclos do período (essencial para abrir a contagem) | Evolução do previsto e do gasto juntos, como no "Teórico × Real" do P1 |
+
+Componentes novos da D: minigráfico (sparkline), cascata, tabela visual com barra empilhada por linha, matriz de dispersão com faixas, rosca com legenda e gráfico de área entre duas linhas. Nos gráficos, o previsto por ciclo é calculado como CMV % × (1 − gasto acima do previsto em % do CMV); não é uma métrica nova.
 
 ## Regras visuais aplicadas nas três
 
