@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Painel · wireframe</title>
+<style>
+  :root {
+    --bg: #f8f9fa; --side: #edf0f2; --card: #fff; --line: #e2e8f0; --div: #f1f5f9;
+    --text: #0f172a; --body: #475569; --muted: #64748b;
+    --data: #0369a1; --track: #e0f2fe; --prev: #94a3b8;
+    --bad: #991b1b; --bad-soft: #fef2f2; --bad-line: #fecaca;
+    --warn: #b45309; --warn-soft: #fffbeb; --warn-line: #fde68a;
+    --good: #065f46; --brand: #d40505;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.45 Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+  aside { background: var(--side); border-right: 1px solid var(--line); padding: 20px 14px; color: var(--body); }
+  aside b { color: var(--brand); font-size: 18px; display: block; margin: 0 8px 18px; }
+  aside span { display: block; padding: 8px; border-radius: 10px; }
+  aside .on { background: rgb(220 38 38 / .08); color: var(--brand); font-weight: 600; }
+  main { padding: 20px 28px 48px; max-width: 1240px; width: 100%; }
+  .note { font-size: 12px; color: var(--warn); background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 8px; padding: 6px 10px; margin-bottom: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 24px; letter-spacing: -.01em; }
+  h2 { font-size: 15px; font-weight: 600; }
+  .muted, small { color: var(--muted); font-size: 12px; }
+  .zone { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 8px; flex-wrap: wrap; }
+  .zone strong { font-size: 13px; }
+  .grid { display: grid; gap: 14px; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: 1.5fr 1fr 1fr 1fr; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  a { color: var(--data); text-decoration: none; font-size: 12px; white-space: nowrap; }
+  ul { list-style: none; padding: 0; }
+  .alerts li { display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--div); }
+  .alerts li:first-child { border-top: 0; }
+  .tag { font-size: 11px; font-weight: 600; border-radius: 6px; padding: 2px 6px; text-align: center; border: 1px solid; }
+  .tag.c { color: var(--bad); background: var(--bad-soft); border-color: var(--bad-line); }
+  .tag.a { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-line); }
+  .big { white-space: nowrap; font-size: 26px; font-weight: 700; line-height: 1.2; }
+  .hero { font-size: 48px; font-weight: 700; line-height: 1.05; }
+  .bars li { display: grid; grid-template-columns: 118px 1fr 84px; gap: 10px; align-items: center; padding: 3.5px 0; font-size: 13px; }
+  .bars i { display: block; height: 12px; background: var(--data); border-radius: 0 4px 4px 0; }
+  .bars .g { background: var(--prev); }
+  .bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+  .filter { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px -8px 0; padding: 10px 8px; background: var(--bg); border-block: 1px solid var(--line); }
+  .btn { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 7px 12px; font-size: 13px; }
+  .btn.p { background: var(--text); color: #fff; border-color: var(--text); margin-left: auto; }
+  .btn b { font-weight: 600; }
+  .delta { font-size: 12px; font-weight: 600; }
+  .bad { color: var(--bad); } .good { color: var(--good); } .flat { color: var(--body); }
+  .meter { position: relative; height: 8px; border-radius: 4px; margin: 10px 0 4px; background: linear-gradient(90deg, #d1fae5 0 46.66%, #e2e8f0 46.66% 58.33%, #fee2e2 58.33%); }
+  .meter i { position: absolute; top: -4px; width: 4px; height: 16px; background: var(--text); border-radius: 2px; left: 55.5%; }
+  .scale { position: relative; height: 16px; }
+  .scale span { position: absolute; transform: translateX(-50%); font-size: 11px; color: var(--muted); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tabs span { font-size: 12px; padding: 4px 10px; border-radius: 8px; color: var(--body); }
+  .tabs .on { background: var(--track); color: var(--data); font-weight: 600; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font: 12px Inter, system-ui, sans-serif; fill: var(--muted); }
+  svg .v { fill: var(--text); font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: right; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+  td { text-align: right; padding: 6px; border-top: 1px solid var(--div); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  td .bar { display: inline-block; height: 8px; background: var(--data); border-radius: 0 4px 4px 0; }
+  td.b { text-align: left; width: 76px; }
+  .mb { margin-bottom: 14px; }
+  .next { border-style: dashed; background: transparent; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: minmax(0, 1fr); } aside { display: none; }
+    main { padding: 16px; } .two { grid-template-columns: minmax(0, 1fr); }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis .first { grid-column: 1 / -1; }
+    .btn.p { margin-left: 0; } .bars li { grid-template-columns: 96px 1fr 76px; }
+    .chart { min-width: 640px; } .alerts li:nth-child(4) { display: none; } td.b { width: 0; padding: 0; } td.b .bar { display: none; }
+    .big { font-size: 21px; } .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside aria-hidden="true"><b>RistoApp</b><span class="on">Painel</span><span>Estoque</span><span>Fichas Técnicas</span><span>Produções</span><span>Movimentações</span><span>Vendas</span><span>Contagem</span><span>Compras</span></aside>
+  <main>
+    <p class="note">Wireframe da onda 1, com dados fictícios. Mostra a organização da tela, não o design final.</p>
+    <div class="head"><h1>Painel</h1><small>Atualizado hoje, 01/12, às 09:12</small></div>
+
+    <div class="zone"><strong>Agora</strong><small>Não muda com o período</small></div>
+    <div class="grid two">
+      <section class="card">
+        <div class="top"><h2>Precisa de atenção</h2><a href="#">Ver todos (6)</a></div>
+        <ul class="alerts">
+          <li><span class="tag c">Crítico</span><span><b>2 lotes vencidos</b> com saldo</span><a href="#">Descartar ›</a></li>
+          <li><span class="tag a">Atenção</span><span><b>9 insumos</b> vão faltar em até 7 dias</span><a href="#">Fazer compra ›</a></li>
+          <li><span class="tag a">Atenção</span><span><b>4 lotes da cozinha</b> vencem em 24 h</span><a href="#">Ver lotes ›</a></li>
+          <li><span class="tag a">Atenção</span><span><b>3 compras</b> aguardam recebimento</span><a href="#">Receber ›</a></li>
+        </ul>
+        <small>Cadastro: 12 insumos sem mínimo, 3 fichas com insumo sem custo</small>
+      </section>
+      <section class="card">
+        <div class="top"><h2>Valor em estoque</h2><a href="#">Abrir Estoque ›</a></div>
+        <div class="top"><span class="big">R$ 48.600</span><small>Última contagem completa: ontem</small></div>
+        <ul class="bars">
+          <li><span>Carnes</span><i style="width:100%"></i><em>R$ 17.200</em></li>
+          <li><span>Bebidas</span><i style="width:65.7%"></i><em>R$ 11.300</em></li>
+          <li><span>Laticínios</span><i style="width:48.8%"></i><em>R$ 8.400</em></li>
+          <li><span>Secos</span><i style="width:40.1%"></i><em>R$ 6.900</em></li>
+          <li><span>Hortifrúti</span><i style="width:15.7%"></i><em>R$ 2.700</em></li>
+          <li><span>Produção</span><i style="width:12.2%"></i><em>R$ 2.100</em></li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="filter">
+      <span class="btn" aria-label="Período anterior">‹</span>
+      <span class="btn"><b>Últimos 30 dias</b> · 02/11 a 01/12 ▾</span>
+      <span class="btn" aria-label="Próximo período">›</span>
+      <span class="btn">Comparar com: período anterior ▾</span>
+      <span class="btn p">Gerar relatório <small style="color:#cbd5e1">onda 2</small></span>
+    </div>
+
+    <div class="zone"><strong>No período</strong><small>Tudo abaixo segue o filtro</small></div>
+    <div class="grid kpis">
+      <section class="card first">
+        <div class="top"><h2>CMV</h2><a href="#">Ver ciclos ›</a></div>
+        <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap"><span class="hero">33,3%</span><span><b>R$ 52.000</b><br /><span class="delta bad">▲ 2,1 pontos · pior</span></span></div>
+        <div class="meter" role="img" aria-label="33,3%, na faixa normal de 28% a 35%"><i></i></div>
+        <div class="scale"><span style="left:23%">Bom</span><span style="left:46.66%">28%</span><span style="left:58.33%">35%</span><span style="left:80%">Alerta</span></div>
+        <small>5 ciclos · 26/10 a 30/11</small>
+      </section>
+      <section class="card"><h2>Faturamento</h2><p class="big">R$ 134.200</p><p class="delta good">▲ 4,0% · melhor</p><small>Vendas até 30/11</small></section>
+      <section class="card"><h2>Compras</h2><p class="big">R$ 54.300</p><p class="delta flat">▲ 9,2%</p><small>Entradas com e sem pedido</small></section>
+      <section class="card"><h2>Perdas</h2><p class="big">R$ 1.940</p><p class="delta bad">▲ 12,1% · pior</p><small>1,4% do faturamento</small></section>
+    </div>
+
+    <section class="card mb">
+      <div class="top"><h2>Evolução</h2><div class="tabs"><span class="on">CMV %</span><span>CMV R$</span><span>Faturamento</span><span>Compras</span><span>Perdas</span></div></div>
+      <div class="scroll"><svg class="chart" viewBox="0 0 1000 215" role="img" aria-label="CMV % por ciclo: 32,0; 32,4; 31,8; 34,5; 35,8. O limite de alerta é 35%.">
+        <g stroke="#e2e8f0"><line x1="50" x2="985" y1="170" y2="170" /><line x1="50" x2="985" y1="100" y2="100" /><line x1="50" x2="985" y1="30" y2="30" /></g>
+        <text x="8" y="174">28%</text><text x="8" y="104">32%</text><text x="8" y="34">36%</text>
+        <line x1="50" x2="985" y1="47.5" y2="47.5" stroke="#991b1b" stroke-dasharray="5 4" /><text x="56" y="42" style="fill:#991b1b">Alerta: acima de 35%</text>
+        <polyline points="130,100 325,93 520,103.5 715,56.25 910,33.5" fill="none" stroke="#0369a1" stroke-width="2.5" />
+        <g fill="#0369a1" stroke="#fff" stroke-width="2"><circle cx="130" cy="100" r="6"><title>26/10 a 02/11: CMV R$ 9.800</title></circle><circle cx="325" cy="93" r="6"><title>02/11 a 09/11: CMV R$ 10.200</title></circle><circle cx="520" cy="103.5" r="6"><title>09/11 a 16/11: CMV R$ 9.600</title></circle><circle cx="715" cy="56.25" r="6"><title>16/11 a 23/11: CMV R$ 10.900</title></circle><circle cx="910" cy="33.5" r="6"><title>23/11 a 30/11: CMV R$ 11.500</title></circle></g>
+        <g text-anchor="middle"><text class="v" x="130" y="124">32,0%</text><text class="v" x="325" y="117">32,4%</text><text class="v" x="520" y="127">31,8%</text><text class="v" x="715" y="80">34,5%</text><text class="v" x="910" y="66">35,8%</text>
+        <text x="130" y="196">26/10 a 02/11</text><text x="325" y="196">02 a 09/11</text><text x="520" y="196">09 a 16/11</text><text x="715" y="196">16 a 23/11</text><text x="910" y="196">23 a 30/11</text></g>
+      </svg></div>
+      <small>Um ponto por ciclo de contagem. Em períodos de 3 meses ou mais, um ponto por mês.</small>
+    </section>
+
+    <div class="grid two mb">
+      <section class="card">
+        <div class="top"><h2>Cardápio: maior CMV teórico</h2><a href="#">Ordenar por % ▾</a></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Item</th><th>Vendidos</th><th colspan="2">CMV R$</th><th>CMV %</th></tr></thead>
+          <tbody>
+            <tr><td>Filé à parmegiana</td><td>312</td><td class="b"><span class="bar" style="width:64px"></span></td><td>6.053</td><td><span class="tag c">35,9%</span></td></tr>
+            <tr><td>Tilápia grelhada</td><td>268</td><td class="b"><span class="bar" style="width:37px"></span></td><td>3.457</td><td><span class="tag c">37,9%</span></td></tr>
+            <tr><td>Pizza calabresa</td><td>240</td><td class="b"><span class="bar" style="width:33px"></span></td><td>3.144</td><td>27,3%</td></tr>
+            <tr><td>Massa da casa</td><td>118</td><td class="b"><span class="bar" style="width:31px"></span></td><td>2.903</td><td>32,8%</td></tr>
+            <tr><td>Camarão para dois</td><td>72</td><td class="b"><span class="bar" style="width:29px"></span></td><td>2.750</td><td><span class="tag c">36,4%</span></td></tr>
+          </tbody>
+        </table></div>
+        <small>Custo atual da ficha × quantidade vendida. Com destaque: acima de 35%.</small>
+      </section>
+      <section class="card">
+        <div class="top"><h2>Fornecedores: mais compras</h2><a href="#">Ver compras ›</a></div>
+        <ul class="bars">
+          <li><span>Frigorífico A</span><i style="width:100%"></i><em>R$ 14.900</em></li>
+          <li><span>Distribuidora B</span><i style="width:75.2%"></i><em>R$ 11.200</em></li>
+          <li><span>Laticínios C</span><i style="width:58.4%"></i><em>R$ 8.700</em></li>
+          <li><span>Atacado D</span><i style="width:40.9%"></i><em>R$ 6.100</em></li>
+          <li><span>Hortifrúti E</span><i style="width:28.9%"></i><em>R$ 4.300</em></li>
+          <li><span class="muted">Outros (6)</span><i class="g" style="width:40.9%"></i><em>R$ 6.100</em></li>
+          <li><span class="muted">Sem fornecedor</span><i class="g" style="width:20.1%"></i><em>R$ 3.000</em></li>
+        </ul>
+      </section>
+    </div>
+    <div class="grid two">
+      <section class="card">
+        <div class="top"><h2>Perdas por causa</h2><a href="#">Ver perdas ›</a></div>
+        <ul class="bars">
+          <li><span>Validade vencida</span><i style="width:100%"></i><em>R$ 780</em></li>
+          <li><span>Estragou</span><i style="width:66.7%"></i><em>R$ 520</em></li>
+          <li><span>Erro de preparo</span><i style="width:39.7%"></i><em>R$ 310</em></li>
+          <li><span>Queda ou quebra</span><i style="width:23.1%"></i><em>R$ 180</em></li>
+          <li><span class="muted">Sem causa</span><i class="g" style="width:19.2%"></i><em>R$ 150</em></li>
+        </ul>
+      </section>
+      <section class="card next"><h2>Onda 2: insumos que encareceram</h2><p class="muted">Variação do preço pago por insumo entre os dois períodos, com o efeito em R$. Ajuda a explicar um CMV que subiu sem mudança no cardápio.</p></section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
