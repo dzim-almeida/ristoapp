@@ -1,25 +1,32 @@
 # Dashboard — frames no Figma
 
-_2026-12-26 · Três propostas da tela principal do Painel (`/painel`), desktop 1280, para o usuário escolher uma. A segunda rodada aplicou os ajustes da validação e acrescentou dois casos à B. Tablet e celular ficam para depois da escolha._
+_2026-12-26 · **Escolhida: Proposta D · Visual**, com o filtro aberto. É a versão do Painel (`/painel`) que segue para os ajustes finais. Desktop 1280; tablet e celular ficam para depois dos ajustes._
 
 Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-2026)** (`2171:2297`). As outras páginas do arquivo não foram alteradas.
 
 Conteúdo: o exemplo da [especificação, §10](../ESPECIFICACAO-DO-MODULO.md#10-exemplo-completo) (Novembro · 2 ciclos · 26/10 a 03/12, comparado com outubro), com os nomes da §3.1.
 
-## Frames
+## Frames em uso
 
 | Frame | node-id | Link | Ideia |
 |-------|---------|------|-------|
-| Proposta A · Seções por pergunta | `2171:2346` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2346) | Segue a organização aprovada (VISÃO §10), em cards: números principais, Onde foi gasto, O que pesou, Por que encareceu e Como evoluiu. |
-| Proposta B · A conta do período | `2171:2498` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2498) | CMV % e gasto acima do previsto em destaque, e logo abaixo Previsto e gasto como conta (previsto + perdas + não explicado = CMV do período). O resto da página explica cada parte, nas seções aprovadas. |
-| B · Último ciclo (como a tela abre) | `2193:2485` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2193-2485) | A B com o filtro em "Último ciclo": 09/11 a 03/12, comparado com 26/10 a 09/11. |
-| B · Sem vendas | `2193:3838` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2193-3838) | A B para quem nunca lançou vendas (§5): no topo, CMV do período, Perdas registradas, Estoque contado e Compras recebidas. Sem blocos vazios e sem convite para lançar vendas. |
-| Proposta C · Evolução primeiro | `2171:2650` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2650) | O gráfico por ciclo abre a página, e as abas CMV %, Gasto acima do previsto e Estoque contado trocam a medida. Vendas fica fora das abas. Depois vêm Previsto e gasto, as tabelas compactas e, no fim, a tabela de ciclos. |
-| Proposta D · Visual | `2196:2530` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | Pedido do usuário depois da segunda rodada: menos tabelas. Mesma organização aprovada, com gráfico onde ele responde mais rápido e tabela só onde o número exato importa. Inspirada no D1 (`1913:1251`) e no P1 (`1677:1513`). |
-| Filtro aberto (serve às quatro) | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. |
-| Componentes do Painel | `2171:2298` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2298) | Os componentes locais usados nas propostas, como instâncias. |
+| Proposta D · Visual | `2196:2530` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | A organização aprovada, com gráfico onde ele responde mais rápido e tabela só onde o número exato importa. Inspirada no D1 (`1913:1251`) e no P1 (`1677:1513`). |
+| Filtro aberto · Proposta D | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. O fundo é o topo da D. |
+| Componentes do Painel | `2171:2298` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2298) | Os componentes locais usados nos frames, como instâncias. |
 
 Acima de cada frame, no canvas, há uma nota com a ideia e os dados fictícios.
+
+## Descartadas
+
+Na seção **Descartadas** (`2201:2567`), no fim da mesma página, só para consulta. Não são referência para a implementação. As seções abaixo de "Proposta D" descrevem as regras visuais e os componentes das três propostas originais; o que vale para a D está na seção dela e nas regras comuns.
+
+| Frame | node-id | Ideia |
+|-------|---------|-------|
+| Proposta A · Seções por pergunta | `2171:2346` | A organização aprovada, em cards e tabelas |
+| Proposta B · A conta do período | `2171:2498` | Previsto e gasto como conta no topo |
+| B · Último ciclo | `2193:2485` | A B no último ciclo (09/11 a 03/12) |
+| B · Sem vendas | `2193:3838` | A B para quem nunca lançou vendas |
+| Proposta C · Evolução primeiro | `2171:2650` | Gráfico por ciclo no topo, com abas |
 
 ## Proposta D · cada bloco e o seu gráfico
 
