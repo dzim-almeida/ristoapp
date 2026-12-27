@@ -40,6 +40,7 @@ Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-202
 - **Sem comparação com outros períodos**, menos em "Como evoluiu" e em "Preço dos insumos".
 - **CMV do período por caminho** é o nome do quadro em todas as telas. Nenhuma parte tem destaque, e só aparece o valor em R$.
 - CMV %, gasto acima do previsto e vendas aparecem só em "Como evoluiu".
+- **Com vendas incompletas**, a linha Vendas fica sem valor, e o que saiu por elas entra em "Saída sem registro" (27/12).
 - **Sem nenhuma contagem completa**, o período é "Desde o início do uso" (27/12).
 - A nota sobre Limpeza no card de estoque foi retirada pelo usuário e não volta.
 
@@ -128,9 +129,8 @@ As somas fecham em todas as telas. São inventados:
 
 ## Em aberto
 
-1. **Vendas incompletas:** o desenho esconde as vendas lançadas e usa a forma sem vendas. Falta o usuário confirmar.
-2. **Faixa Lucrativo:** o desenho diz "até 28%", e o selo das fichas vale para menos de 28%. Na implementação, usar "abaixo de 28%".
-3. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
+1. **Faixa Lucrativo:** o desenho diz "até 28%", e o selo das fichas vale para menos de 28%. Na implementação, usar "abaixo de 28%".
+2. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
 
 ## Descartadas
 
