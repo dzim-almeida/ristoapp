@@ -135,7 +135,7 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 
 ## 8. Em aberto
 
-1. **Design.** Fechado em 2026-12-27 ([`figma/LINKS.md`](./figma/LINKS.md)). Falta só acertar o texto da faixa Lucrativo na implementação.
+1. **Design.** Fechado em 2026-12-27 ([`figma/LINKS.md`](./figma/LINKS.md)).
 2. **Reaproveitar a `feat/dashboard`.** A branch remota tem um Painel implementado (Dashboard 01 a 15) sobre outro escopo e fora da `develop`. Avaliar antes de escrever as specs; ela também usa a pasta `.agent/docs/dashboard/`.
 3. **Dia fechado.** Hoje, dia sem lançamento conta como dia sem venda e deixa o CMV % vazio. Resolver antes do desenvolvimento.
 4. **Relatório.** Adiado pelo usuário para depois do Dashboard.
