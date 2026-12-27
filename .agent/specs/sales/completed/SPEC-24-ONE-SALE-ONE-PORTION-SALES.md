@@ -89,7 +89,7 @@ Notas de revisão na [Sales 05](./SPEC-05-REVIEW-SALES.md), na [Tech-spec 13](..
 - [x] Conferência e confirmação dão o mesmo número (caso 5).
 - [x] Prato de 1 porção e rendimento 1, e revenda: valores iguais aos de antes (casos existentes da Sales 05 e 06 verdes sem mudança, fora o do §6.3).
 - [x] Lançamento já gravado não muda (caso 8).
-- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
+- [x] `TEST_DB=local uv run pytest` verde (3996 testes, no fim do lote).
 
 ## 10. Casos de teste
 

@@ -125,7 +125,7 @@ Nenhum.
 - [x] Compras por fornecedor somam o mesmo que o tipo `purchase` do CMV, com estorno no mesmo ciclo e em ciclo seguinte.
 - [x] Número fixo de consultas, sem trava, com 3 e com 40 insumos.
 - [x] `tests/test_architecture.py` verde com a lista nova.
-- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
+- [x] `TEST_DB=local uv run pytest` verde (3996 testes, no fim do lote).
 
 ## 10. Casos de teste
 

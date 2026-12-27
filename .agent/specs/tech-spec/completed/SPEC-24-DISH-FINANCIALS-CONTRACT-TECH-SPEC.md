@@ -103,7 +103,7 @@ Nenhum. **Para o lote 2:** todo prato final tem preço maior que zero no banco (
 - [x] Custo, preço, CMV % e selo iguais aos de `GET /recipes/recipes` para os mesmos pratos (caso 2).
 - [x] Número de consultas igual com 1 e com 20 pratos (caso 9).
 - [x] `tests/test_architecture.py` verde com a lista nova.
-- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
+- [x] `TEST_DB=local uv run pytest` verde (3996 testes, no fim do lote).
 
 ## 10. Casos de teste
 

@@ -134,7 +134,7 @@ Nota de revisão na [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md): o grupo 
 - [x] Apagar, renomear ou criar grupos não muda a posição dos outros.
 - [x] Os grupos atuais recebem 1, 2, 3... na ordem de criação, e Produção fica nula.
 - [x] `alembic upgrade head` e `alembic check` limpos; `alembic heads` com uma ponta.
-- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
+- [x] `TEST_DB=local uv run pytest` verde (3996 testes, no fim do lote).
 
 ## 10. Casos de teste
 

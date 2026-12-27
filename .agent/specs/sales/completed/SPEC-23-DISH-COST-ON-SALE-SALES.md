@@ -105,7 +105,7 @@ Nota de revisão na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md): a confirmaç
 - [x] Mudar o preço de um insumo, a ficha ou o cardápio depois da confirmação não muda o que a venda guardou.
 - [x] Respostas de `POST /postings` e `GET /postings/{id}` iguais às de antes.
 - [x] `alembic upgrade head` e `alembic check` limpos; `alembic heads` com uma ponta.
-- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
+- [x] `TEST_DB=local uv run pytest` verde (3996 testes, no fim do lote).
 
 ## 10. Casos de teste
 
