@@ -1,9 +1,10 @@
 """Use cases of the item groups (Inventory 46 §6.5). The company always comes from the token;
 every effective write leaves one audit entry per group (decision 25)."""
 
+import itertools
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +48,11 @@ logger = logging.getLogger(__name__)
 
 def group_snapshot(group: InventoryGroup) -> dict[str, object]:
     return {"name": group.name}
+
+
+def first_free_color_position(used: Collection[int]) -> int:
+    """The smallest place of the palette, from 1, that no group of the company has (Inventory 66 D2)."""
+    return next(position for position in itertools.count(1) if position not in used)
 
 
 def _log(event: str, ctx: SecurityContext, **extra: object) -> None:
@@ -211,8 +217,13 @@ async def create_group(session: AsyncSession, ctx: SecurityContext, payload: Cre
     if await repository.count_groups(session, company_id=ctx.company_id) >= GROUPS_PER_COMPANY_MAX:
         raise errors.group_limit_reached()
 
+    used = await repository.group_color_positions(session, company_id=ctx.company_id)
     group = InventoryGroup(
-        company_id=ctx.company_id, created_by=ctx.user_id, name=payload.name, normalized_name=normalized
+        company_id=ctx.company_id,
+        created_by=ctx.user_id,
+        name=payload.name,
+        normalized_name=normalized,
+        color_position=first_free_color_position(used),
     )
     await _flush_name(session, lambda: repository.add_group(session, group))
     await audit_group(session, ctx, group, AuditAction.CREATE, audit.diff({}, group_snapshot(group)))

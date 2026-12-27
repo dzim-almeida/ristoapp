@@ -137,6 +137,7 @@ class ItemGroupRef:
 
     id: uuid.UUID
     name: str
+    color_position: int | None  # None only for the system group (Produção); without a default on purpose
 
 
 async def get_item_groups(
@@ -145,7 +146,10 @@ async def get_item_groups(
     """The item group of each item of the company (Stock-Count 38: a complete count is divided by them).
     Reads only; ids of another company or unknown ones are absent."""
     rows = await repository.get_item_group_refs(session, company_id=ctx.company_id, item_ids=list(set(item_ids)))
-    return {item_id: ItemGroupRef(id=group_id, name=name) for item_id, (group_id, name) in rows.items()}
+    return {
+        item_id: ItemGroupRef(id=group_id, name=name, color_position=color_position)
+        for item_id, (group_id, name, color_position) in rows.items()
+    }
 
 
 async def has_cmv_group(session: AsyncSession, ctx: TenantContext) -> bool:

@@ -2,6 +2,11 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-27 — Inventory 66: cor fixa do grupo de insumo (backend)
+**Módulos afetados:** inventory (backend). Migração `e6a3c91d7f52`.
+### Adicionado
+- Cada grupo guarda a posição da cor na paleta (1, 2, 3...). Um grupo novo recebe a menor posição livre; apagar, renomear ou criar outros não muda a dele. Os grupos atuais foram numerados pela ordem de criação, e Produção fica sem posição. Nenhuma tela nem resposta da API mudou.
+
 ## 2026-12-23 — Troca da unidade de medida por um insumo novo (Inventory 62, 63 e 64)
 **Módulos afetados:** inventory (backend e frontend); tech-spec, purchasing, production, stock-count e sales (backend); transactions (tipo de lançamento novo). Migração `9c1e5a7f3b28`. [ADR-004](./adr/ADR-004-TROCA-DE-UNIDADE-E-CUSTO-MANUAL.md).
 ### Adicionado

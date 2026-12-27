@@ -256,6 +256,14 @@ async def count_groups(session: AsyncSession, *, company_id: uuid.UUID) -> int:
     return await session.scalar(stmt) or 0
 
 
+async def group_color_positions(session: AsyncSession, *, company_id: uuid.UUID) -> list[int]:
+    """The places of the palette the groups of the company have (Inventory 66); the system one has none."""
+    stmt = select(InventoryGroup.color_position).where(
+        InventoryGroup.company_id == company_id, InventoryGroup.color_position.is_not(None)
+    )
+    return list(await session.scalars(stmt))
+
+
 async def get_group(
     session: AsyncSession, *, company_id: uuid.UUID, group_id: uuid.UUID, for_update: bool = False
 ) -> InventoryGroup | None:
@@ -794,16 +802,18 @@ async def list_countable_item_ids(
 
 async def get_item_group_refs(
     session: AsyncSession, *, company_id: uuid.UUID, item_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
-    """{item: (group id, group name)} of the company's items; the ones of another company are absent."""
+) -> dict[uuid.UUID, tuple[uuid.UUID, str, int | None]]:
+    """{item: (group id, group name, color position)} of the company's items; the ones of another
+    company are absent."""
     if not item_ids:
         return {}
     stmt = (
-        select(InventoryItem.id, InventoryGroup.id, InventoryGroup.name)
+        select(InventoryItem.id, InventoryGroup.id, InventoryGroup.name, InventoryGroup.color_position)
         .join(InventoryGroup, and_(InventoryGroup.id == InventoryItem.group_id, InventoryGroup.company_id == company_id))
         .where(InventoryItem.company_id == company_id, InventoryItem.id.in_(item_ids))
     )
-    return {item_id: (group_id, name) for item_id, group_id, name in (await session.execute(stmt)).all()}
+    rows = (await session.execute(stmt)).all()
+    return {item_id: (group_id, name, color_position) for item_id, group_id, name, color_position in rows}
 
 
 async def has_cmv_group(session: AsyncSession, *, company_id: uuid.UUID) -> bool:

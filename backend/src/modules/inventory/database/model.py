@@ -100,7 +100,13 @@ class InventoryGroup(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixi
     __tablename__ = "inventory_groups"
     __table_args__ = (
         UniqueConstraint("company_id", "normalized_name", name=GROUP_UNIQUE_NAME_CONSTRAINT),
+        UniqueConstraint("company_id", "color_position", name="uq_inventory_groups_company_color_position"),
         CheckConstraint("name <> ''", name="name_not_blank"),
+        CheckConstraint(
+            "(is_system AND color_position IS NULL)"
+            " OR (NOT is_system AND color_position IS NOT NULL AND color_position >= 1)",
+            name="color_position_valid",
+        ),
         # One system group per company (decision 10)
         Index(GROUP_SYSTEM_INDEX, "company_id", unique=True, postgresql_where=text("is_system")),
     )
@@ -110,6 +116,9 @@ class InventoryGroup(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, AuditMixi
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     # Decision 179 of the CMV groups agreement; starts marked (L1, Revision 1)
     counts_in_cmv: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    # Place of the color in the palette of the screens, never the color. Null: the system group, which
+    # has a color of its own (Inventory 66)
+    color_position: Mapped[int | None] = mapped_column(Integer)
 
 
 class InventoryGroupCategory(UUIDPrimaryKeyMixin, TenantMixin, AuditMixin, Base):

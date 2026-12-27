@@ -16,6 +16,8 @@
 
 > **Revisão 4 (2026-12-13) — opção "conta no CMV" ([Inventory 50](./SPEC-50-GROUP-CMV-FLAG-INVENTORY.md)):** `GroupOut` e `GroupDetailOut` ganham `counts_in_cmv`; `GET /groups` aceita o filtro `counts_in_cmv`; `PATCH /groups/{id}/cmv` (admin) muda a opção, também no grupo de sistema, com auditoria `update`. Renomear e excluir o grupo de sistema seguem recusados.
 
+> **Revisão 5 (2026-12-27) — posição da cor ([Inventory 66](./SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md)):** o grupo comum nasce com `color_position`, a menor posição livre da empresa na paleta. O grupo de sistema fica com nulo. As respostas da API não mudam.
+
 ---
 
 ## 1. Objetivo

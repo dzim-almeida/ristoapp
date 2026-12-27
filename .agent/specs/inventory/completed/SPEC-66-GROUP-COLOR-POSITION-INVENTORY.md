@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-27) |
 | Camada       | Backend (FastAPI), com migração |
-| Dependências | [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md) |
+| Dependências | [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md) |
 | Bloqueia     | "Estoque contado" do Painel (lote 2) |
-| Referência   | [Paleta do Painel](../../docs/dashboard/figma/LINKS.md#paleta) ("Grupos"); [especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1 e §4.7 |
+| Referência   | [Paleta do Painel](../../../docs/dashboard/figma/LINKS.md#paleta) ("Grupos"); [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.1 e §4.7 |
+
+> **Revisão 1 (2026-12-27) — implementação:** migração `e6a3c91d7f52`. `alembic downgrade -1` pela linha de comando **não verificado** (exige confirmação do usuário); a descida é coberta pelo teste automático em banco próprio (caso 13).
 
 ---
 
@@ -125,14 +127,14 @@ O PR 55 (Inventory 65) acrescenta `get_group_refs`, que monta `ItemGroupRef(id=.
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Inventory 46](./completed/SPEC-46-ITEM-GROUPS-INVENTORY.md): o grupo nasce com a posição da cor.
+Nota de revisão na [Inventory 46](./SPEC-46-ITEM-GROUPS-INVENTORY.md): o grupo nasce com a posição da cor.
 
 ## 9. Critérios de aceite
 
-- [ ] Apagar, renomear ou criar grupos não muda a posição dos outros.
-- [ ] Os grupos atuais recebem 1, 2, 3... na ordem de criação, e Produção fica nula.
-- [ ] `alembic upgrade head` e `alembic check` limpos; `alembic heads` com uma ponta.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Apagar, renomear ou criar grupos não muda a posição dos outros.
+- [x] Os grupos atuais recebem 1, 2, 3... na ordem de criação, e Produção fica nula.
+- [x] `alembic upgrade head` e `alembic check` limpos; `alembic heads` com uma ponta.
+- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
 
 ## 10. Casos de teste
 

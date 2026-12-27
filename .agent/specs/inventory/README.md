@@ -218,5 +218,5 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Inventory 66 — Cor fixa do grupo de insumo](./SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md) | Backend (migração) | Backlog | Posição da cor no grupo e em `ItemGroupRef` |
+| [Inventory 66 — Cor fixa do grupo de insumo](./completed/SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md) | Backend (migração) | Concluída (2026-12-27) | Posição da cor no grupo e em `ItemGroupRef` |
 | [Inventory 67 — Compras por insumo e fornecedor e preço de referência](./SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) | Backend | Backlog | `get_purchase_totals` e `get_supplier_last_purchases` no `public.py` |
