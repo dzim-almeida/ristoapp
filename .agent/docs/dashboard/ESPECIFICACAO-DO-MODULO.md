@@ -129,7 +129,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | **Não explicado** | O restante: porção maior, ficha desatualizada, erro de contagem ou saída não registrada |
 
 - A venda não baixa estoque no sistema: ela registra o que as fichas previam. Por isso, os preparos do prato ficam só em Produção, sem contar duas vezes.
-- Preparo feito com outro preparo também não pode contar duas vezes em Produção. **A regra de cálculo fica para a spec.**
+- Preparo feito com outro preparo também não pode contar duas vezes em Produção. O valor dos preparos usados em outros preparos sai de Produção e volta em "Não explicado": o total do CMV não muda.
 - Ajustes de estoque, sobras de contagem e outras saídas formam a linha "Ajustes e outras saídas", que só aparece quando existe.
 - Perdas + não explicado **não é sempre igual** ao gasto acima do previsto (§3.2): o preparo usado além da ficha fica em Produção.
 - **Sem vendas**, "Vendas" fica vazia e o restante se chama "Saída sem registro". Inclui o uso normal nos pratos e não é um problema em si.
@@ -151,7 +151,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 - Nome, custo, CMV % e quantidade aparecem ao passar o mouse ou tocar no prato.
 - Sem vendas, custo e preço são os das fichas de hoje, e a tela diz isso. É o único dado fora do período escolhido.
 - Vendas anteriores à gravação do custo do prato aparecem como "estimado", com o custo atual da ficha.
-- Prato sem custo completo ou sem preço próprio, como o de rodízio, fica fora do gráfico e entra em uma linha com a quantidade deles.
+- Prato sem custo completo fica fora do gráfico e entra em uma linha com a quantidade deles. Todo prato tem preço na ficha, então a falta de preço não tira nenhum.
 - Itens de revenda, como bebidas, entram quando foram vendidos no período.
 - **Leva a:** ficha técnica do prato ou insumo de revenda.
 

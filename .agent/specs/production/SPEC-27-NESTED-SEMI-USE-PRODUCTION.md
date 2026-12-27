@@ -61,7 +61,9 @@ class NestedSemiUse:
 
 `labels_read_confirmed` é verdadeiro em toda ordem com preparo na ficha concluída desde a Production 22. Nessas, o caldo sai por `label_use`, que o CMV soma em `semi_out`.
 
-Nas ordens anteriores, ele saía por `production_use`, que o CMV soma em `others`. Descontar essas ordens de `semi_out` tiraria um valor que não está lá.
+Nas ordens anteriores à Production 20, ele saía por `production_use`, que o CMV soma em `others`. Descontar essas ordens de `semi_out` tiraria um valor que não está lá.
+
+Entre a Production 20 e a 22 (2 a 7 de dezembro de 2026), a leitura dentro da ordem já gravava `label_use`, mas nada garante que ela foi feita. Essas ordens também ficam fora: em ciclos desses dias, Produção pode aparecer um pouco maior.
 
 ### 6.3. Valor nulo e troca de unidade
 
