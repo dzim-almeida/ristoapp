@@ -37,7 +37,7 @@ A página tem seis seções: Tela principal e períodos, Quando faltam dados, Fi
 ## Decisões do usuário sobre o visual
 
 - **Cores cheias** nos gráficos (27/12). As exceções, também do usuário, são a área "Acima do previsto", com transparência, e as faixas de Pratos, iguais aos selos da Ficha Técnica. O que precisa ficar em segundo plano usa contorno, tracejado ou hachura, na mesma cor.
-- **Ícone do CMV do período** na cor da marca.
+- **Ícones do topo:** CMV do período na cor da marca (`--rs-brand`) e Perdas registradas em âmbar (`--rs-amber` sobre `--rs-amber-soft`). Nos gráficos, as perdas continuam no vermelho da marca.
 - **Grupos e insumos** diz o que é cada barra: legenda com "Saiu do estoque (CMV)", cheia, e "Ficou no estoque", só contorno, e o valor "Ficou R$ …" ao lado de cada barra.
 - **Pratos** usa as cores de status da Ficha Técnica (tabela na Paleta).
 - **Perdas por causa** em barra única com legenda e a nota "Cores identificam causas, não gravidade." (27/12).
