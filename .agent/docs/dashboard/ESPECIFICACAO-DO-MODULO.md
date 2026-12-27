@@ -42,7 +42,7 @@ As datas reais e a quantidade de ciclos aparecem junto do período escolhido.
 1. Só ciclos completos entram. Se uma contagem deixou insumo sem medição, os dois ciclos ligados a ela ficam fora de todos os dados, com aviso.
 2. No filtro por mês, cada ciclo entra inteiro no mês em que tem mais dias. No empate, vale o mês em que termina.
 3. "Ciclo em aberto" não tem CMV do período, CMV % nem gasto acima do previsto. Os demais dados são parciais.
-4. Sem nenhum ciclo completo, o Dashboard abre em "Ciclo em aberto".
+4. Sem nenhum ciclo completo, o Dashboard abre em "Ciclo em aberto". Sem nenhuma contagem completa, o período é "Desde o início do uso", até hoje.
 5. Ao somar ciclos, os percentuais são recalculados sobre os totais, e o estoque é o da última contagem.
 
 ### 2.3. Comparação entre períodos
@@ -226,7 +226,7 @@ O número afetado fica vazio e diz o motivo. Os demais continuam.
 | Vendas lançadas sem valor em R$ | Sem CMV %; o gasto acima do previsto continua |
 | Produto vendido marcado como "Ignorar", ou ficha com insumo sem custo | O gasto acima do previsto aparece, com aviso de que pode estar maior que o real |
 | O restaurante nunca lançou vendas | CMV % e gasto acima do previsto não aparecem. O CMV por caminho usa a forma sem vendas (§4.2), e os pratos vêm só das fichas (§4.3) |
-| Nenhuma contagem completa | Sem estoque contado |
+| Nenhuma contagem completa | Sem CMV nem estoque contado. Os demais dados vão desde o início do uso até hoje, e os preços comparam com a compra anterior |
 | Sem período anterior | Resultado por ciclo só com o período escolhido. Os preços comparam com a última compra anterior, com a data |
 
 Se só um dos ciclos do período tiver vendas incompletas, a lista de contagens (§4.6) mostra os percentuais dos outros ciclos.
