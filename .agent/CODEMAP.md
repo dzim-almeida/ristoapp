@@ -19,6 +19,7 @@ Os caminhos aqui são conferidos por `python3 .agent/tools/check_harness.py --ch
 | `sales` | `backend/src/modules/sales/` | `frontend/src/features/sales/` | `.agent/docs/sales/` | `.agent/specs/sales/` |
 | `stock-count` | `backend/src/modules/stock_count/` | `frontend/src/features/stock-count/` | `.agent/docs/stock-count/` | `.agent/specs/stock-count/` |
 | `purchasing` | `backend/src/modules/purchasing/` (compra, entregas e recebimentos; Purchasing 01) e `backend/src/modules/inventory/` (fornecedores e vendedores: `supplier_*`, `suppliers`; Inventory 52) | `frontend/src/features/purchasing/` (Fornecedores em `/compras/fornecedores`: Purchasing 01–04 e 14; Compras em `/compras`: lista, Nova compra, Sugestão, recebimento e encerramento, Purchasing 05–09; base das listas de compra, Purchasing 14) | `.agent/docs/purchasing/` | `.agent/specs/purchasing/` |
+| `dashboard` (em planejamento, sem specs) | — | `frontend/src/features/dashboard/` (tela provisória) | `.agent/docs/dashboard/` | — |
 
 Notas:
 
