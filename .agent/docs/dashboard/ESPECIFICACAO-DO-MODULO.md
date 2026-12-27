@@ -165,7 +165,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | Variação | Em % |
 | Diferença paga | Em R$: diferença de preço × quantidade comprada. "R$ 420,00 a mais" ou "a menos" |
 
-- Mostra aumentos e baixas, com os maiores aumentos primeiro.
+- Mostra aumentos e baixas, com a maior diferença paga primeiro.
 - Sem compra no período anterior, compara com a última compra antes dele e mostra a data.
 - Insumo comprado pela primeira vez não entra.
 - **Leva a:** detalhe do insumo.
@@ -202,13 +202,18 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 
 ### 4.7. Limites e saídas
 
-| Dado | Máximo no sistema | Na tela |
-|------|-------------------|---------|
-| Grupos de insumo | 10 por empresa. O grupo Produção, criado pelo sistema, pode ser o 11º | Todos |
-| Insumos, pratos e fornecedores | Sem limite | Pratos: todos, no gráfico. Os demais: os 5 maiores e "Ver todos" |
-| Causas de perda | 6 | Todas |
+| Dado | Máximo no sistema | Na tela | O resto |
+|------|-------------------|---------|---------|
+| Grupos, no Estoque contado | 10 por empresa. O grupo Produção, criado pelo sistema, pode ser o 11º | Todos | — |
+| Grupos, em Grupos e insumos | Os mesmos 11 | Até 6, todos. Com mais de 6, os 5 maiores e Produção | "Outros N grupos" e "Ver todos" |
+| Insumos do grupo aberto | Sem limite | 5 maiores | "Ver os N insumos" |
+| Pratos | Sem limite | Todos com custo e preço, no gráfico | "Ver todos os pratos" e "Ver quais" ficaram fora |
+| Preço dos insumos | Sem limite | 5 maiores diferenças | "Ver todos" |
+| Fornecedores | Sem limite | 5 maiores | "Outros N", "Sem fornecedor" e "Ver todos" |
+| Causas de perda | 6 | Todas | Movimentações |
+| Ciclos | Sem limite | Até 12 pontos. Acima disso, um por mês | CMV por período |
 
-Os limites de cada bloco e o destino de cada "Ver todos" estão sendo fechados no design ([`figma/LINKS.md`](./figma/LINKS.md)).
+"Ver todos" abre uma página com o mesmo período, busca, ordenação e 20 linhas por página. O detalhe de cada bloco está em [`figma/LINKS.md`](./figma/LINKS.md).
 
 ## 5. Quando falta dado
 

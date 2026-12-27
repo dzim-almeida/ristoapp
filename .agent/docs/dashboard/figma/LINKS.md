@@ -128,7 +128,9 @@ As somas fecham em todas as telas. São inventados:
 
 ## Em aberto
 
-1. **Grupos e insumos:** a especificação (§4.7) diz "Todos" os grupos. O desenho segue a regra de 5 maiores quando há mais de 6, com o resto em "Outros N grupos".
+1. **Vendas incompletas:** o desenho esconde as vendas lançadas e usa a forma sem vendas. Falta o usuário confirmar.
+2. **Faixa Lucrativo:** o desenho diz "até 28%", e o selo das fichas vale para menos de 28%. Na implementação, usar "abaixo de 28%".
+3. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
 
 ## Descartadas
 
