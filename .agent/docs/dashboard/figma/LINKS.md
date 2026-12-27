@@ -10,14 +10,13 @@ Conteúdo: o exemplo da [especificação, §10](../ESPECIFICACAO-DO-MODULO.md#10
 
 | Frame | node-id | Link | Ideia |
 |-------|---------|------|-------|
-| Proposta D · Visual | `2196:2530` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | A organização aprovada, com gráfico onde ele responde mais rápido e tabela só onde o número exato importa. Inspirada no D1 (`1913:1251`) e no P1 (`1677:1513`). |
-| D · Topo revisado e 3 alternativas do quadro do CMV | `2202:2567` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2202-2567) | Cards simples, Perdas por causa em barra de composição e três alternativas para o quadro do CMV ao lado de Perdas: medidor, "a cada R$ 100 vendidos" (aplicada na D) e ponte de outubro para novembro. Aguarda a escolha do usuário. |
-| D · Para onde foi o CMV · mais exemplos | `2212:2607` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2212-2607) | Mais três formas para a mesma pergunta, com e sem vendas: o copo do CMV (o que passou da linha do previsto transbordou), o placar de variação (caminhos ordenados pelo que mais subiu desde outubro) e o mapa de calor por ciclo (mostra onde e quando o CMV piorou). |
-| D · Para onde foi o CMV (nova direção) | `2211:2607` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607) | Fluxo do CMV do período para vendas, produção, perdas e não explicado, com a mudança de cada parte em pontos do CMV vs. outubro e o destaque de onde mais subiu. Sem vendas, mesma forma: Vendas vazio e o resto como "Saída sem registro". Pede decisão de especificação: dividir o CMV por vendas e produção é uma métrica nova. |
-| D · Gráfico principal do CMV · 3 opções | `2209:2592` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2209-2592) | Três elementos que mostram o CMV do período e explicam cada parte, cada um com e sem vendas: barra com lupa (recomendada), anel com o total no centro e lista de barras. Aguarda a escolha do usuário. |
-| D · Quadro do CMV com e sem vendas | `2204:2587` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2204-2587) | Não aprovado pelo usuário (barra com chamadas); substituído pelas 3 opções de `2209:2592`. |
+| Proposta D · Visual | `2196:2530` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | A organização aprovada, com gráfico onde ele responde mais rápido e tabela só onde o número exato importa. Inspirada no D1 (`1913:1251`) e no P1 (`1677:1513`). O quadro do CMV dela será trocado pelo fluxo e pelo placar abaixo. |
 | Filtro aberto · Proposta D | `2171:2802` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Um só filtro: Por ciclo, Por mês (ano com setas e lista de meses, com "sem ciclo completo" nos meses vazios) e Ciclo em aberto. A mensagem do período fica no fim da lista. O fundo é o topo da D. |
+| D · Para onde foi o CMV · fluxo | `2211:2607` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607) | **Escolhido (27/12).** Fluxo do CMV do período para vendas, produção, perdas e não explicado, com a mudança de cada parte em pontos do CMV vs. outubro e o destaque de onde mais subiu. Sem vendas, mesma forma: Vendas vazio e o resto como "Saída sem registro". |
+| D · Placar de variação | `2215:2607` (linha `2213:2610`) | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2215-2607) | **Escolhido (27/12).** Barra de composição do CMV e placar com os caminhos ordenados pelo que mais subiu desde outubro; o primeiro, em vinho, é onde o CMV piorou. Com e sem vendas. |
 | Componentes do Painel | `2171:2298` | [abrir](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2298) | Os componentes locais usados nos frames, como instâncias. |
+
+**Decisão de especificação pendente:** dividir o CMV em vendas e produção, e o nome "Saída sem registro", não estão na especificação. Os valores por caminho e de outubro nos dois frames são fictícios.
 
 Acima de cada frame, no canvas, há uma nota com a ideia e os dados fictícios.
 
@@ -32,6 +31,10 @@ Na seção **Descartadas** (`2201:2567`), no fim da mesma página, só para cons
 | B · Último ciclo | `2193:2485` | A B no último ciclo (09/11 a 03/12) |
 | B · Sem vendas | `2193:3838` | A B para quem nunca lançou vendas |
 | Proposta C · Evolução primeiro | `2171:2650` | Gráfico por ciclo no topo, com abas |
+| D · Topo revisado e 3 alternativas do quadro do CMV | `2202:2567` | Medidor, "a cada R$ 100 vendidos" e ponte de outubro para novembro (os cards simples e a barra de Perdas por causa seguem na D) |
+| D · Quadro do CMV com e sem vendas | `2204:2587` | Barra com chamadas, não aprovada |
+| D · Gráfico principal do CMV · 3 opções | `2209:2592` | Barra com lupa, anel com o total no centro e lista de barras |
+| D · Para onde foi o CMV · mais exemplos | `2212:2607` | Copo do CMV e mapa de calor por ciclo (o placar saiu para `2215:2607`) |
 
 ## Proposta D · cada bloco e o seu gráfico
 
