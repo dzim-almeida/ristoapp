@@ -2,36 +2,36 @@
 
 _2026-12-27 · Design final do Painel (`/painel`), a partir da Proposta D escolhida pelo usuário._
 
-Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • Design final (27-12-2026)** (`2171:2297`).
+Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **RistoApp - Board** (`0:1`) · seção [**Painel (dashboard) — telas aprovadas**](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2257-2297) (`2257:2297`), à direita de "Compras (purchasing) — telas aprovadas".
 
-A página tem seis seções: Tela principal e períodos, Quando faltam dados, Filtro e Ver todos, Tablet e celular, Variações dos blocos e Componentes.
+A seção tem seis partes: Tela principal e períodos, Quando faltam dados, Filtro e Ver todos, Tablet e celular, Estados e variações e Componentes. Os `node-id` não mudaram com a mudança de página.
 
 ## Frames em uso
 
 | Frame | node-id | O que mostra |
 |-------|---------|--------------|
-| 1 · Novembro (tela principal) | [`2196:2530`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | A D corrigida, com vendas |
-| 2 · Último ciclo | [`2231:2847`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2231-2847) | Como o Painel abre (CT-0021) |
-| 3 · Nunca lançou vendas | [`2231:3078`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2231-3078) | "Saída sem registro", pratos pela ficha e CMV em R$ por ciclo, com os dias |
-| 4 · Vendas incompletas | [`2234:4603`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603) | Aviso com o motivo, caminho na forma sem vendas (Vendas "Incompletas") e ciclo sem CMV % |
-| 4b · Lançamento que cruza o período | [`2234:4834`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4834) | Só os blocos que mudam |
-| 5a · Ciclo em aberto | [`2234:4991`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4991) | Versão reduzida: sem CMV, sem Grupos e insumos e sem "Como evoluiu" |
-| 5b · Primeira contagem | [`2234:5203`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5203) | A mesma estrutura, com outra mensagem |
-| 5c · Nenhuma contagem | [`2234:5415`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5415) | A mesma estrutura, com estado vazio no lugar do estoque |
-| 6 · Últimos 3 meses | [`2234:5613`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5613) | "Como evoluiu" agrupado por mês, com total |
-| 7 · Muitos dados | [`2234:5844`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5844) | 11 grupos, 80 pratos, 42 fornecedores e nomes longos |
-| 8 · Variações dos blocos | [`2233:8538`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) | Não explicado negativo, CMV negativo, ajuste de custo, grupo aberto, contagem incompleta, estoque com 1 e 2 grupos, preço que baixou, carregando e erro |
-| 8b · Pratos: mouse e toque | [`2233:9275`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-9275) | Dica de um prato, lista de pratos no mesmo ponto e toque no celular |
-| 9 · Ver todos · Grupos e insumos | [`2234:6075`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6075) | Página completa: busca, grupo, ordenação e paginação |
-| 9b · Ver todos · outras listas | [`2233:13328`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-13328) | Colunas de Grupos, Pratos, Preço e Fornecedores |
-| 10 · Filtro do período | [`2171:2802`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Lista inteira aberta |
-| 10b · Filtro · Personalizado | [`2234:6421`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6421) | Escolha da primeira e da última contagem |
-| 10c · Filtro no celular | [`2233:14483`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-14483) | A mesma lista, em painel inferior |
-| 11a · Tablet (768) | [`2233:10296`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-10296) | Tela principal |
-| 11b · Celular (390) | [`2233:11211`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-11211) | Tela principal, com a composição no lugar do fluxo |
-| 11c · Celular sem vendas (390) | [`2233:12061`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-12061) | Tela 3 no celular |
-| CMV por caminho · fluxo | [`2211:2607`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607) | Computador e tablet: com vendas, sem vendas e com ajustes |
-| CMV por caminho · composição | [`2215:2607`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2215-2607) | Celular: os mesmos três casos |
+| 1 · Painel — Mês com vendas, tela principal | [`2196:2530`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2196-2530) | Novembro, com vendas |
+| 2 · Painel — Último ciclo, como a tela abre | [`2231:2847`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2231-2847) | Como o Painel abre (CT-0021) |
+| 3 · Painel — Últimos 3 meses | [`2234:5613`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5613) | "Como evoluiu" agrupado por mês, com total |
+| 4 · Painel — Muitos dados | [`2234:5844`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5844) | 11 grupos, 80 pratos, 42 fornecedores e nomes longos |
+| 5 · Painel — Sem vendas lançadas | [`2231:3078`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2231-3078) | "Saída sem registro", pratos pela ficha e CMV em R$ por ciclo, com os dias |
+| 6 · Painel — Vendas incompletas | [`2234:4603`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4603) | Aviso com o motivo, caminho na forma sem vendas (Vendas "Incompletas") e ciclo sem CMV % |
+| 6-1 · Painel — Lançamento que cruza o período | [`2234:4834`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4834) | Só os blocos que mudam |
+| 7 · Painel — Ciclo em aberto | [`2234:4991`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-4991) | Versão reduzida: sem CMV, sem Grupos e insumos e sem "Como evoluiu" |
+| 8 · Painel — Primeira contagem | [`2234:5203`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5203) | A mesma estrutura, com outra mensagem |
+| 9 · Painel — Nenhuma contagem | [`2234:5415`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-5415) | A mesma estrutura, com estado vazio no lugar do estoque |
+| 10 · Filtro do período — Lista aberta | [`2171:2802`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2171-2802) | Lista inteira aberta |
+| 10-1 · Filtro do período — Personalizado | [`2234:6421`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6421) | Escolha da primeira e da última contagem |
+| 10-2 · Filtro do período — Celular | [`2233:14483`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-14483) | A mesma lista, em painel inferior |
+| 11 · Ver todos — Grupos e insumos | [`2234:6075`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2234-6075) | Página completa: busca, grupo, ordenação e paginação |
+| 11-1 · Ver todos — Colunas das outras listas | [`2233:13328`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-13328) | Colunas de Grupos, Pratos, Preço e Fornecedores |
+| 12 · Painel — Tablet 768 px | [`2233:10296`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-10296) | Tela principal |
+| 13 · Painel — Celular 390 px | [`2233:11211`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-11211) | Tela principal, com a composição no lugar do fluxo |
+| 13-1 · Painel — Celular 390 px, sem vendas | [`2233:12061`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-12061) | Tela 5 no celular |
+| 14 · Estados — Variações dos blocos | [`2233:8538`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-8538) | Não explicado negativo, CMV negativo, ajuste de custo, grupo aberto, contagem incompleta, estoque com 1 e 2 grupos, preço que baixou, carregando e erro |
+| 14-1 · Pratos — Mouse e toque | [`2233:9275`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-9275) | Dica de um prato, lista de pratos no mesmo ponto e toque no celular |
+| 14-2 · CMV por caminho — Computador e tablet | [`2211:2607`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607) | Computador e tablet: com vendas, sem vendas e com ajustes |
+| 14-3 · CMV por caminho — Celular | [`2215:2607`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2215-2607) | Celular: os mesmos três casos |
 | Componentes do Painel | [`2228:3310`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2228-3310) | Menu, topo, rodapé, campo do período, cards, título de seção e link |
 
 ## Decisões do usuário sobre o visual
@@ -143,14 +143,16 @@ As somas fecham em todas as telas. São inventados:
 - 21 pratos, Camarão médio e Batata em Preço, e Casa dos Grãos em Fornecedores (tirada de "Outros").
 - Ciclos de setembro e outubro (CT-0006 a CT-0015).
 - Último ciclo: a divisão por grupo com Produção, e Vendas R$ 18.390 e Produção R$ 5.900 (somam o previsto de R$ 24.290).
-- As telas 5 a 8, exceto os totais de novembro.
+- As telas 3, 4, 7, 8, 9 e 14, exceto os totais de novembro.
 
 ## Em aberto
 
-1. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
+1. **Exemplo do filtro (10 e 10-1):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
 
 ## Propostas anteriores
 
 As propostas A, B e C, as versões antigas da D e as opções de cores foram apagadas em 27/12, a pedido do usuário. Para consultar ou recuperar algo, abra no histórico de versões do Figma a versão **"Painel · antes da limpeza (27/12)"**.
 
 As páginas "Painel • Preview (03-12-2026)" (`1677:1512`) e "Painel • Versão final (07-12-2026)" (`1913:1250`) também foram apagadas. As specs da branch `feat/dashboard`, da implementação anterior, ainda apontam para elas. Para abrir esses frames, use a versão **"Painel · antes de apagar as páginas de 03/12 e 07/12 (27/12)"**.
+
+A página própria do Painel (`2171:2297`) foi apagada em 27/12, depois que as telas foram para o Board. A versão anterior à mudança é **"Painel · design final, antes de mover para o Board (27/12)"**.
