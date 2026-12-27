@@ -153,6 +153,6 @@ As somas fecham em todas as telas. São inventados:
 
 As propostas A, B e C, as versões antigas da D e as opções de cores foram apagadas em 27/12, a pedido do usuário. Para consultar ou recuperar algo, abra no histórico de versões do Figma a versão **"Painel · antes da limpeza (27/12)"**.
 
-As páginas "Painel • Preview (03-12-2026)" (`1677:1512`) e "Painel • Versão final (07-12-2026)" (`1913:1250`) também foram apagadas. As specs da branch `feat/dashboard`, da implementação anterior, ainda apontam para elas. Para abrir esses frames, use a versão **"Painel · antes de apagar as páginas de 03/12 e 07/12 (27/12)"**.
+As páginas "Painel • Preview (03-12-2026)" (`1677:1512`) e "Painel • Versão final (07-12-2026)" (`1913:1250`) também foram apagadas. Para abrir esses frames, use a versão **"Painel · antes de apagar as páginas de 03/12 e 07/12 (27/12)"**.
 
 A página própria do Painel (`2171:2297`) foi apagada em 27/12, depois que as telas foram para o Board. A versão anterior à mudança é **"Painel · design final, antes de mover para o Board (27/12)"**.
