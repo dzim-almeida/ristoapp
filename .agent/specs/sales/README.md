@@ -115,8 +115,9 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 
 ## 5. Série do Painel, lote 1
 
-Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas em 2026-12-27, em aprovação. Ordem do lote: Tech-spec 24 → Sales 23 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas e aprovadas em 2026-12-27. Ordem do lote: Tech-spec 24 → Sales 23 → Sales 24 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
 | [Sales 23 — Custo do prato gravado na venda](./completed/SPEC-23-DISH-COST-ON-SALE-SALES.md) | Backend (migração) | Concluída (2026-12-27) | Custo unitário, preço do cardápio e falta de custo em cada produto vendido |
+| [Sales 24 — Uma venda é uma porção](./completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md) | Backend | Concluída (2026-12-27) | Consumo esperado de uma porção por prato vendido, igual ao custo da ficha |

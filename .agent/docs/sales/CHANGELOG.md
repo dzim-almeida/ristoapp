@@ -1,5 +1,13 @@
 # Sales — Histórico de alterações
 
+## 2026-12-27 — Sales 24: uma venda é uma porção (backend)
+**Módulos afetados:** sales, tech-spec (backend, `recipes`: `portions` no contrato). Sem migração.
+### Corrigido
+- O consumo esperado de um prato vendido passa a ser o de uma porção, como a ficha calcula custo e preço. Um prato importado com 4 porções esperava 4 vezes mais insumo. A conferência e a confirmação mostram o mesmo número.
+- O rendimento antigo de um prato (diferente de 1) também sai da conta.
+### Decisões
+- Uma venda é uma porção (usuário, 2026-12-27). Lançamentos já gravados não são recalculados.
+
 ## 2026-12-27 — Sales 23: custo do prato gravado na venda (backend)
 **Módulos afetados:** sales (backend). Migração `5d2b8e60f1a4`.
 ### Adicionado

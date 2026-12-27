@@ -8,6 +8,8 @@
 | Bloqueia     | [Sales 23](../../sales/completed/SPEC-23-DISH-COST-ON-SALE-SALES.md); bloco "Pratos" do Painel (lote 2) |
 | Referência   | [Visão do Painel](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; acordo das fichas, decisões 2, 17, 18 e 21 |
 
+> **Revisão 1 (2026-12-27), [Sales 24](../../sales/completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md):** o consumo esperado das vendas foi corrigido e agora também conta uma porção por venda (§2 e §6.3).
+
 ---
 
 ## 1. Objetivo
@@ -17,7 +19,7 @@ Outros módulos passam a ler, pelo `recipes/public.py`, quanto custa um prato, o
 ## 2. Escopo
 
 **Dentro do escopo:** uma leitura, por ids (qualquer situação) ou de todos os pratos ativos.
-**Fora do escopo:** gravar o custo na venda (Sales 23); a rota e o gráfico do Painel (lote 2); a baixa esperada das vendas de prato com mais de uma porção (§6.3).
+**Fora do escopo:** gravar o custo na venda (Sales 23); a rota e o gráfico do Painel (lote 2); o consumo esperado das vendas de prato com mais de uma porção, corrigido na Sales 24 (§6.3).
 
 ## 3. Arquivos afetados
 
@@ -81,7 +83,7 @@ O rendimento do prato é 1 un (pratos antigos podem guardar outro, que não entr
 
 O preço do cardápio é o de **uma porção** (o lucro da ficha é preço menos custo por porção). Quem vende 1 vende uma porção, então o custo de 1 vendido é `cost_per_portion`.
 
-Hoje o `sales` calcula o consumo esperado pela receita **inteira** para cada unidade vendida (`planning.py`, `_requirements`: `vendido × gross_base ÷ yield_base`). Num prato de 4 porções, espera 4 vezes mais insumo. Esta spec não corrige isso: a correção depende de decisão do usuário e seria uma spec do `sales`.
+Quando esta spec foi escrita, o `sales` calculava o consumo esperado pela receita **inteira** para cada unidade vendida: num prato de 4 porções, esperava 4 vezes mais insumo. O usuário decidiu em 2026-12-27 que uma venda é uma porção, e a [Sales 24](../../sales/completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md) corrigiu a conta.
 
 ## 7. Decisões desta spec
 

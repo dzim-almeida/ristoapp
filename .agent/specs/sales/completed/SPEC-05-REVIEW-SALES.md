@@ -8,6 +8,8 @@
 | Bloqueia     | Sales 06 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 10 a 16, 24, 25 e 34; Figma "Conferência" (`653:327`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
+> **Revisão 4 (2026-12-27), [Sales 24](./SPEC-24-ONE-SALE-ONE-PORTION-SALES.md):** a fórmula passa a `quantidade vendida × gross_base ÷ portions`: uma venda é uma porção, e o `yield_base` do prato sai da conta. O caso 04 ("Pizza antiga" × 3) passa de 900 g para 1800 g.
+>
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a conferência deixa de mostrar saldo, falta e lotes; fica o esperado pelas fichas ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
 >
 > **Revisão 1 (2026-11-18) — colunas da conferência (Sales 14):** `PreviewItemOut` ganha `category: str` e `min_stock: Decimal` (unidade de exibição, 3 casas), de `get_stock_items`/`StockItemInfo` (`min_stock` entra no contrato do estoque, Inventory 24, revisão 3).

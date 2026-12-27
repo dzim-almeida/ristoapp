@@ -9,6 +9,8 @@
 | Referência   | [Visão do Painel](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) §5 e decisões 19 e 20; [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
 
 > **Revisão 1 (2026-12-27) — implementação:** migração `5d2b8e60f1a4`. `alembic downgrade -1` pela linha de comando **não verificado** (exige confirmação do usuário); a descida é coberta pelo teste automático em banco próprio (caso 13).
+>
+> **Revisão 2 (2026-12-27), [Sales 24](./SPEC-24-ONE-SALE-ONE-PORTION-SALES.md):** o consumo esperado, que ficara fora do escopo (§2), também passou a contar uma porção por venda.
 
 ---
 
@@ -19,7 +21,7 @@ Cada produto vendido passa a guardar, na confirmação, quanto custava e a que p
 ## 2. Escopo
 
 **Dentro do escopo:** três colunas em `sale_posting_products` e o preenchimento em `confirm_posting`.
-**Fora do escopo:** ler esses valores pelo `public.py` (entra quando houver quem leia); preencher lançamentos antigos; mostrar o custo em Vendas; o consumo esperado de prato com mais de uma porção (Tech-spec 24 §6.3).
+**Fora do escopo:** ler esses valores pelo `public.py` (entra quando houver quem leia); preencher lançamentos antigos; mostrar o custo em Vendas; o consumo esperado de prato com mais de uma porção, corrigido na [Sales 24](./SPEC-24-ONE-SALE-ONE-PORTION-SALES.md).
 
 ## 3. Arquivos afetados
 

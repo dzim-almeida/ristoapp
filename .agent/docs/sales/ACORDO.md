@@ -74,7 +74,7 @@ O administrador lança as vendas do restaurante por arquivo CSV/Excel do caixa, 
 
 ### B. Regras de baixa
 
-11. **Fórmula** `[V]`: para cada linha da ficha, baixa `quantidade vendida × gross_base ÷ yield_base`, na unidade base, com a quantidade **bruta**. Sub-receita na composição entra como insumo semi-preparado, sem descer aos ingredientes (decisão 6 da produção).
+11. **Fórmula** `[V]`: para cada linha da ficha, baixa `quantidade vendida × gross_base ÷ yield_base`, na unidade base, com a quantidade **bruta**. Sub-receita na composição entra como insumo semi-preparado, sem descer aos ingredientes (decisão 6 da produção). **(corrigido em 2026-12-27)** Uma venda é uma porção: a divisão passa a ser por `portions`, como no custo da ficha, e não por `yield_base` ([Sales 24](../../specs/sales/completed/SPEC-24-ONE-SALE-ONE-PORTION-SALES.md)).
 12. **Ficha** `[V][L1 item 3A]`: lê a ficha atual no momento da confirmação. Ficha inativa **continua baixando**, com aviso na conferência. Só prato final com ficha ativa pode ser ligado a um produto novo.
 13. **Ordem de lote** `[V]`: a da Saída manual (F5): "Sem lote", depois o lote válido que vence antes; só o guardado; nunca o vencido; **ignora reservas** de OP. Se só havia lote vencido, a quantidade vira divergência com o motivo `ONLY_EXPIRED`. Efeito conhecido: a venda pode consumir saldo reservado, e a OP só conclui depois de uma Entrada ou Ajuste (`409 INSUFFICIENT_STOCK`, F9).
 14. **Custo e validade** `[V]`: custo médio do momento da confirmação; validade avaliada na data do lançamento. Medir pela data da venda fica para depois (a função de alocação já recebe `now`).

@@ -81,6 +81,15 @@ async def test_get_production_recipes_reads_what_an_order_copies(db_session, ctx
     ]
 
 
+async def test_production_recipes_bring_the_portions(db_session, ctx, rustic, make_recipe, no_commit):
+    """Sales 24 · cases 01 and 02: doses of a sub-recipe and portions of a dish."""
+    tray = await make_recipe("Travessa", lines=[(rustic["tomate"], 100)], portions=4)
+
+    found = await get_production_recipes(db_session, ctx, [rustic["recipe"].id, tray.id])
+
+    assert (found[rustic["recipe"].id].portions, found[tray.id].portions) == (10, 4)
+
+
 async def test_get_production_recipes_returns_any_type_and_status_of_the_company(
     db_session, ctx, rustic, make_recipe, company_b
 ):
