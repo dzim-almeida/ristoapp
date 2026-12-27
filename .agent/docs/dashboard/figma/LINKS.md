@@ -36,10 +36,11 @@ A página tem seis seções: Tela principal e períodos, Quando faltam dados, Fi
 
 ## Decisões do usuário sobre o visual
 
-- **Cores cheias** nos gráficos (27/12). As exceções, também do usuário, são a área "Acima do previsto", com transparência, e as faixas de Pratos, iguais aos selos da Ficha Técnica. O que precisa ficar em segundo plano usa contorno, tracejado ou hachura, na mesma cor.
+- **Cores cheias** nos gráficos (27/12). As exceções, também do usuário, são a área "Acima do previsto", com transparência, e as faixas e os fundos de Pratos. O que precisa ficar em segundo plano usa contorno, tracejado ou hachura, na mesma cor.
 - **Ícones do topo:** CMV do período na cor da marca (`--rs-brand`) e Perdas registradas em âmbar (`--rs-amber` sobre `--rs-amber-soft`). Nos gráficos, as perdas continuam no vermelho da marca.
-- **Grupos e insumos** diz o que é cada barra: legenda com "Saiu do estoque (CMV)", cheia, e "Ficou no estoque", só contorno, e o valor "Ficou R$ …" ao lado de cada barra.
-- **Pratos** usa as cores de status da Ficha Técnica (tabela na Paleta).
+- **Grupos e insumos:** uma barra contínua por grupo, com a parte cheia para "Saiu do estoque (CMV)" e a de contorno para "Estoque final", como na legenda do topo. Sem rótulo ao lado da barra. A linha de baixo usa sempre "Estoque inicial" e "estoque final", nunca "inicial" e "ficou".
+- **Pratos** usa as cores de status da Ficha Técnica, com Equilibrado em cinza também na faixa, e um fundo bem fraco em cada área (tabela na Paleta).
+- **CMV em "Como evoluiu"** na cor da marca: linha, pontos e valores do CMV % e, sem vendas, as barras em R$.
 - **Perdas por causa** em barra única com legenda e a nota "Cores identificam causas, não gravidade." (27/12).
 - **Fornecedores** em anel, com o total no centro e a legenda ao lado (27/12).
 - **Sem comparação com outros períodos**, menos em "Como evoluiu" e em "Preço dos insumos".
@@ -82,7 +83,7 @@ Decisão do usuário (27/12): **só cores que o sistema já usa, com o vermelho 
 | Saída sem registro | `#0369A1` hachurado | `--rs-info` |
 | Produção (caminho e grupo) | `#0D9488` | Sem token: `teal-600`, da Contagem |
 | Ajustes e outras saídas | `#F59E0B` | Sem token próprio: `amber-500`, da Contagem (mesmo hex de `--rs-strength-fair`) |
-| CMV % (linha) e CMV por ciclo (barras) | `#4F46E5` | `--rs-violet` |
+| CMV % (linha, pontos e valores) e CMV por ciclo (barras) | `#D40505` | `--rs-brand` |
 | Previsto pelas fichas, preço que baixou | `#10B981` | `--rs-success` |
 
 **Pratos: cores de status da Ficha Técnica** (`frontend/src/features/recipes/components/health-presentation.ts`). A faixa usa o tom do selo, e a bolinha, a cor do número do CMV %.
@@ -90,8 +91,10 @@ Decisão do usuário (27/12): **só cores que o sistema já usa, com o vermelho 
 | Status | Faixa: fundo, borda e texto | Bolinha |
 |--------|------------------------------|---------|
 | Lucrativo (abaixo de 28%) | `--rs-success-soft`, `--rs-success-border`, `--rs-success-text` | `#065F46` · `--rs-success-text` |
-| Equilibrado (28% a 35%) | Igual a Lucrativo, como nos selos | `#475569` · `--rs-text-body` |
+| Equilibrado (28% a 35%) | `--rs-surface-subtle`, `--rs-border-strong`, `--rs-text-body` | `#475569` · `--rs-text-body` |
 | Alerta (acima de 35%) | `--rs-danger-soft`, `--rs-danger-border`, `--rs-danger-text` | `#DC2626` · `--rs-danger` |
+
+O fundo de cada área usa a cor de fundo da própria faixa a 60%. O selo de Equilibrado na Ficha Técnica continua verde: o cinza vale só neste gráfico, a pedido do usuário.
 
 O vermelho de Alerta (`#DC2626`) é o do sistema para status e fica a um passo do vermelho da marca.
 
