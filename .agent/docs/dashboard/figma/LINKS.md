@@ -40,6 +40,7 @@ Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-202
 - **Sem comparação com outros períodos**, menos em "Como evoluiu" e em "Preço dos insumos".
 - **CMV do período por caminho** é o nome do quadro em todas as telas. Nenhuma parte tem destaque, e só aparece o valor em R$.
 - CMV %, gasto acima do previsto e vendas aparecem só em "Como evoluiu".
+- **Sem nenhuma contagem completa**, o período é "Desde o início do uso" (27/12).
 - A nota sobre Limpeza no card de estoque foi retirada pelo usuário e não volta.
 
 ## Regras por bloco: quantos, em que ordem e para onde vai
@@ -127,8 +128,7 @@ As somas fecham em todas as telas. São inventados:
 
 ## Em aberto
 
-1. **Nenhuma contagem completa:** o desenho usa "Desde o início do uso" como período, porque a especificação não define um. Falta o usuário confirmar.
-2. **Grupos e insumos:** a especificação (§4.7) diz "Todos" os grupos. O desenho segue a regra de 5 maiores quando há mais de 6, com o resto em "Outros N grupos".
+1. **Grupos e insumos:** a especificação (§4.7) diz "Todos" os grupos. O desenho segue a regra de 5 maiores quando há mais de 6, com o resto em "Outros N grupos".
 
 ## Descartadas
 
