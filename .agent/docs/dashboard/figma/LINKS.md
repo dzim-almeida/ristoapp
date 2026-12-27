@@ -36,7 +36,10 @@ A página tem seis seções: Tela principal e períodos, Quando faltam dados, Fi
 
 ## Decisões do usuário sobre o visual
 
-- **Cores cheias.** Nada de tom lavado ou transparente nos gráficos (27/12). O que precisa ficar em segundo plano usa contorno, tracejado ou hachura, na mesma cor.
+- **Cores cheias** nos gráficos (27/12). As exceções, também do usuário, são a área "Acima do previsto", com transparência, e as faixas de Pratos, iguais aos selos da Ficha Técnica. O que precisa ficar em segundo plano usa contorno, tracejado ou hachura, na mesma cor.
+- **Ícone do CMV do período** na cor da marca.
+- **Grupos e insumos** diz o que é cada barra: legenda com "Saiu do estoque (CMV)", cheia, e "Ficou no estoque", só contorno, e o valor "Ficou R$ …" ao lado de cada barra.
+- **Pratos** usa as cores de status da Ficha Técnica (tabela na Paleta).
 - **Perdas por causa** em barra única com legenda e a nota "Cores identificam causas, não gravidade." (27/12).
 - **Fornecedores** em anel, com o total no centro e a legenda ao lado (27/12).
 - **Sem comparação com outros períodos**, menos em "Como evoluiu" e em "Preço dos insumos".
@@ -68,19 +71,29 @@ As quatro páginas "Ver todos" são novas e têm a mesma estrutura: voltar, per�
 
 ## Paleta
 
-Decisão do usuário (27/12): **só cores que o sistema já usa, com o vermelho da marca.** Há um só vermelho nos gráficos. As mudanças estão na coleção de variáveis **Painel / Paleta final** do Figma.
+Decisão do usuário (27/12): **só cores que o sistema já usa, com o vermelho da marca.** As mudanças estão na coleção de variáveis **Painel / Paleta final** do Figma.
 
 | Significado | Hex | Token ou uso no sistema |
 |-------------|-----|-------------------------|
-| Perdas registradas, acima do previsto, preço que subiu, faixa Alerta | `#D40505` | `--rs-brand` |
+| Perdas registradas, preço que subiu, ícone do CMV do período | `#D40505` | `--rs-brand` |
 | Não explicado | `#D40505` hachurado | `--rs-brand` |
+| Acima do previsto (área do gráfico) | `#D40505` a 18% | `--rs-brand` com opacidade |
 | Vendas | `#0369A1` | `--rs-info` |
 | Saída sem registro | `#0369A1` hachurado | `--rs-info` |
 | Produção (caminho e grupo) | `#0D9488` | Sem token: `teal-600`, da Contagem |
 | Ajustes e outras saídas | `#F59E0B` | Sem token próprio: `amber-500`, da Contagem (mesmo hex de `--rs-strength-fair`) |
-| CMV | `#4F46E5` | `--rs-violet` |
-| Previsto pelas fichas, preço que baixou, faixa Lucrativo | `#10B981` | `--rs-success` |
-| Faixa Equilibrado | `#065F46` | `--rs-success-text` |
+| CMV % (linha) e CMV por ciclo (barras) | `#4F46E5` | `--rs-violet` |
+| Previsto pelas fichas, preço que baixou | `#10B981` | `--rs-success` |
+
+**Pratos: cores de status da Ficha Técnica** (`frontend/src/features/recipes/components/health-presentation.ts`). A faixa usa o tom do selo, e a bolinha, a cor do número do CMV %.
+
+| Status | Faixa: fundo, borda e texto | Bolinha |
+|--------|------------------------------|---------|
+| Lucrativo (abaixo de 28%) | `--rs-success-soft`, `--rs-success-border`, `--rs-success-text` | `#065F46` · `--rs-success-text` |
+| Equilibrado (28% a 35%) | Igual a Lucrativo, como nos selos | `#475569` · `--rs-text-body` |
+| Alerta (acima de 35%) | `--rs-danger-soft`, `--rs-danger-border`, `--rs-danger-text` | `#DC2626` · `--rs-danger` |
+
+O vermelho de Alerta (`#DC2626`) é o do sistema para status e fica a um passo do vermelho da marca.
 
 As perdas na Contagem usam `rose-600`. No Painel elas ficam no vermelho da marca, para não haver dois vermelhos na mesma tela.
 
@@ -131,8 +144,7 @@ As somas fecham em todas as telas. São inventados:
 
 ## Em aberto
 
-1. **Faixa Lucrativo:** o desenho diz "até 28%", e o selo das fichas vale para menos de 28%. Na implementação, usar "abaixo de 28%".
-2. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
+1. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
 
 ## Propostas anteriores
 
