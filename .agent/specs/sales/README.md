@@ -119,4 +119,4 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|
-| [Sales 23 — Custo do prato gravado na venda](./SPEC-23-DISH-COST-ON-SALE-SALES.md) | Backend (migração) | Backlog | Custo unitário, preço do cardápio e falta de custo em cada produto vendido |
+| [Sales 23 — Custo do prato gravado na venda](./completed/SPEC-23-DISH-COST-ON-SALE-SALES.md) | Backend (migração) | Concluída (2026-12-27) | Custo unitário, preço do cardápio e falta de custo em cada produto vendido |

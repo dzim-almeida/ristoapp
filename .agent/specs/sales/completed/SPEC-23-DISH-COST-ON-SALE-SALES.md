@@ -2,11 +2,13 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-27) |
 | Camada       | Backend (FastAPI), com migração |
-| Dependências | [Tech-spec 24](../tech-spec/completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
+| Dependências | [Tech-spec 24](../../tech-spec/completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
 | Bloqueia     | Pratos vendidos no Painel, quando a comparação com vendas for religada |
-| Referência   | [Visão do Painel](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §5 e decisões 19 e 20; [especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
+| Referência   | [Visão do Painel](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) §5 e decisões 19 e 20; [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
+
+> **Revisão 1 (2026-12-27) — implementação:** migração `5d2b8e60f1a4`. `alembic downgrade -1` pela linha de comando **não verificado** (exige confirmação do usuário); a descida é coberta pelo teste automático em banco próprio (caso 13).
 
 ---
 
@@ -94,14 +96,14 @@ Depois de `add_posting` e antes de `add_products`, na mesma transação:
 
 ## 8. Ajustes em outras specs
 
-Nota de revisão na [Sales 06](./completed/SPEC-06-CONFIRM-POSTING-SALES.md): a confirmação grava também o custo e o preço do cardápio de cada produto.
+Nota de revisão na [Sales 06](./SPEC-06-CONFIRM-POSTING-SALES.md): a confirmação grava também o custo e o preço do cardápio de cada produto.
 
 ## 9. Critérios de aceite
 
-- [ ] Mudar o preço de um insumo, a ficha ou o cardápio depois da confirmação não muda o que a venda guardou.
-- [ ] Respostas de `POST /postings` e `GET /postings/{id}` iguais às de antes.
-- [ ] `alembic upgrade head` e `alembic check` limpos; `alembic heads` com uma ponta.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Mudar o preço de um insumo, a ficha ou o cardápio depois da confirmação não muda o que a venda guardou.
+- [x] Respostas de `POST /postings` e `GET /postings/{id}` iguais às de antes.
+- [x] `alembic upgrade head` e `alembic check` limpos; `alembic heads` com uma ponta.
+- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
 
 ## 10. Casos de teste
 

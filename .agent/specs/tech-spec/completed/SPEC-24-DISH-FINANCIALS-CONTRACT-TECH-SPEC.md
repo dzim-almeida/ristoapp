@@ -5,7 +5,7 @@
 | Status       | Concluída (2026-12-27) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | Nenhuma |
-| Bloqueia     | [Sales 23](../../sales/SPEC-23-DISH-COST-ON-SALE-SALES.md); bloco "Pratos" do Painel (lote 2) |
+| Bloqueia     | [Sales 23](../../sales/completed/SPEC-23-DISH-COST-ON-SALE-SALES.md); bloco "Pratos" do Painel (lote 2) |
 | Referência   | [Visão do Painel](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; acordo das fichas, decisões 2, 17, 18 e 21 |
 
 ---

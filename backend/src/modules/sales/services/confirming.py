@@ -2,12 +2,14 @@
 and 32).
 
 One session and one commit (D1): the counter (first write, D2), the posting, its products and the
-expected consumption per item, with the recipes of the moment. Nothing enters the stock ledger and
-no item is locked: the sales only compare (count decision 118).
+expected consumption per item, with the recipes of the moment. Each product also keeps what one unit
+of it cost and its menu price then (Sales 23). Nothing enters the stock ledger and no item is locked:
+the sales only compare (count decision 118).
 """
 
 import logging
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -23,6 +25,7 @@ from src.modules.inventory.public import (
     normalize_name,
     to_display,
 )
+from src.modules.recipes.public import DishFinancials, get_dish_financials
 from src.modules.sales import errors
 from src.modules.sales.constants import format_code
 from src.modules.sales.database import repository
@@ -156,7 +159,29 @@ def _posting_row(ctx: SecurityContext, request: PostingRequest, plan: planning.P
     )
 
 
-def _product_rows(ctx: SecurityContext, posting: SalePosting, plan: planning.Plan) -> list[SalePostingProduct]:
+def _cost_columns(
+    product: planning.PlanProduct,
+    dishes: Mapping[uuid.UUID, DishFinancials],
+    infos: Mapping[uuid.UUID, StockItemInfo],
+) -> dict[str, Decimal | bool | None]:
+    """What one unit sold cost and its menu price at this moment (Sales 23 §6.1)."""
+    if product.recipe_id is not None:
+        dish = dishes[product.recipe_id]
+        return {"unit_cost": dish.unit_cost, "menu_price": dish.menu_price, "missing_cost": dish.missing_cost}
+    if product.item_id is not None:
+        # In units (build_plan refuses any other): the cost per base unit is the cost of one sold
+        cost = infos[product.item_id].average_cost
+        return {"unit_cost": cost if cost is not None else Decimal(0), "menu_price": None, "missing_cost": cost is None}
+    return {"unit_cost": None, "menu_price": None, "missing_cost": None}
+
+
+def _product_rows(
+    ctx: SecurityContext,
+    posting: SalePosting,
+    plan: planning.Plan,
+    dishes: Mapping[uuid.UUID, DishFinancials],
+    infos: Mapping[uuid.UUID, StockItemInfo],
+) -> list[SalePostingProduct]:
     return [
         SalePostingProduct(
             company_id=ctx.company_id,
@@ -173,6 +198,7 @@ def _product_rows(ctx: SecurityContext, posting: SalePosting, plan: planning.Pla
             item_id=product.item_id,
             recipe_code=product.recipe_code,
             recipe_name=product.recipe_name,
+            **_cost_columns(product, dishes, infos),
         )
         for product in plan.products
     ]
@@ -196,8 +222,9 @@ async def confirm_posting(session: AsyncSession, ctx: SecurityContext, request: 
             if _constraint_name(exc) == POSTING_UNIQUE_FILE_CONSTRAINT:
                 raise errors.file_already_posted(posting.id, code, confirmed_at) from None
             raise
-        await repository.add_products(session, _product_rows(ctx, posting, plan))
         infos = await get_stock_items(session, ctx, [request.item_id for request in plan.requests])
+        dishes = await get_dish_financials(session, ctx, {p.recipe_id for p in plan.products if p.recipe_id})
+        await repository.add_products(session, _product_rows(ctx, posting, plan, dishes, infos))
         lines = planning.expected_lines(plan.requests, infos)
         await repository.add_lines(
             session,

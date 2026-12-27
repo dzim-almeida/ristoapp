@@ -1,5 +1,12 @@
 # Sales — Histórico de alterações
 
+## 2026-12-27 — Sales 23: custo do prato gravado na venda (backend)
+**Módulos afetados:** sales (backend). Migração `5d2b8e60f1a4`.
+### Adicionado
+- Ao confirmar um lançamento, cada produto guarda o custo de uma unidade, o preço do cardápio (só pratos) e se faltava custo de algum insumo. Mudanças depois da confirmação não alteram esses valores.
+### Decisões
+- Só vale para lançamentos novos: os antigos ficam sem custo. Nenhuma tela nem resposta da API mudou.
+
 ## 2026-12-23 — Sales 22: revenda ligada ao caixa na troca de unidade do insumo (backend)
 **Módulos afetados:** sales (backend). Sem migração.
 ### Adicionado
