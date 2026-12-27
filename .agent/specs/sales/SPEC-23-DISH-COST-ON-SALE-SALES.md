@@ -4,7 +4,7 @@
 |--------------|-------|
 | Status       | Backlog |
 | Camada       | Backend (FastAPI), com migração |
-| Dependências | [Tech-spec 24](../tech-spec/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
+| Dependências | [Tech-spec 24](../tech-spec/completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) |
 | Bloqueia     | Pratos vendidos no Painel, quando a comparação com vendas for religada |
 | Referência   | [Visão do Painel](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §5 e decisões 19 e 20; [especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3 |
 

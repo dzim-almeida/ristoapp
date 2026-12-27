@@ -118,4 +118,4 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Tech-spec 24 | [`SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md`](./SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) | Backend | Backlog | Custo, preço, CMV % e selo dos pratos no `recipes/public.py` |
+| Tech-spec 24 | [`SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md`](./completed/SPEC-24-DISH-FINANCIALS-CONTRACT-TECH-SPEC.md) | Backend | Concluída (2026-12-27) | Custo, preço, CMV % e selo dos pratos no `recipes/public.py` |

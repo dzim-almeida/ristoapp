@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-27) |
 | Camada       | Backend (FastAPI), sem migração |
 | Dependências | Nenhuma |
-| Bloqueia     | [Sales 23](../sales/SPEC-23-DISH-COST-ON-SALE-SALES.md); bloco "Pratos" do Painel (lote 2) |
-| Referência   | [Visão do Painel](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; [especificação](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; acordo das fichas, decisões 2, 17, 18 e 21 |
+| Bloqueia     | [Sales 23](../../sales/SPEC-23-DISH-COST-ON-SALE-SALES.md); bloco "Pratos" do Painel (lote 2) |
+| Referência   | [Visão do Painel](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisões 15, 19 e 20; [especificação](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.3; acordo das fichas, decisões 2, 17, 18 e 21 |
 
 ---
 
@@ -98,10 +98,10 @@ Nenhum. **Para o lote 2:** todo prato final tem preço maior que zero no banco (
 
 ## 9. Critérios de aceite
 
-- [ ] Custo, preço, CMV % e selo iguais aos de `GET /recipes/recipes` para os mesmos pratos (caso 2).
-- [ ] Número de consultas igual com 1 e com 20 pratos (caso 9).
-- [ ] `tests/test_architecture.py` verde com a lista nova.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Custo, preço, CMV % e selo iguais aos de `GET /recipes/recipes` para os mesmos pratos (caso 2).
+- [x] Número de consultas igual com 1 e com 20 pratos (caso 9).
+- [x] `tests/test_architecture.py` verde com a lista nova.
+- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
 
 ## 10. Casos de teste
 

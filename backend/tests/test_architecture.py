@@ -408,6 +408,10 @@ RECIPES_PUBLIC_API = {
     "get_item_recipe_use",
     "conservation_mode_usage",  # Tech-spec 10 §6.5
     "recipe_replacement",  # Tech-spec 23
+    # Tech-spec 24: cost, price and CMV % of the dishes
+    "DishFinancials",
+    "Health",
+    "get_dish_financials",
     # Tech-spec 15: the recipe reads of the operational device
     "ListRecipesQuery",
     "RecipeCategoryOptionOut",
