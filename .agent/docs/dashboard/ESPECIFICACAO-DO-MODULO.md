@@ -111,7 +111,7 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | Grupos fora do CMV | À parte, só com as compras. O estoque aparece se tiver sido contado |
 
 - **Estoque contado por grupo** tem seção própria, antes das outras: o valor total e a divisão pelos grupos. A cor é do grupo e não muda com a posição.
-- **Grupo Produção:** reúne os preparos da cozinha. Os insumos usados neles já estão nos outros grupos. Por isso, só a variação do estoque de preparos entra no CMV (estoque inicial − final), e o valor pode ser negativo. A linha mostra também quanto foi produzido e quanto saiu.
+- **Grupo Produção:** reúne os preparos da cozinha. Os insumos usados neles já estão nos outros grupos. Por isso, só a variação do estoque de preparos entra no CMV (estoque inicial − estoque final), e o valor pode ser negativo. A linha mostra estoque inicial, quanto foi produzido, quanto saiu e estoque final.
 - Quando houver ajuste de custo no período, ele aparece na conta do grupo.
 - Insumo com CMV negativo (contou mais do que deveria haver) aparece com aviso.
 
