@@ -138,3 +138,11 @@ Do [acordo da unidade e do custo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
 | Production 26 | [`SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md`](./completed/SPEC-26-ITEM-REPLACEMENT-PRODUCTION.md) | Backend | Concluída (2026-12-23) | Ordens pendentes pedem o insumo novo, na quantidade convertida |
+
+### Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas em 2026-12-27, em aprovação. Ordem do lote: Tech-spec 24 → Sales 23 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
+
+| Spec | Arquivo | Camada | Situação | O que entrega |
+|------|---------|--------|----------|---------------|
+| Production 27 | [`SPEC-27-NESTED-SEMI-USE-PRODUCTION.md`](./SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) | Backend | Backlog | Valor dos preparos usados em outros preparos, por intervalo |

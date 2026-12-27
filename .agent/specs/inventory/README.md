@@ -211,3 +211,12 @@ Decisões e ordem no [acordo](../../docs/inventory/ACORDO-UNIDADE-E-CUSTO.md) e 
 | [Inventory 62 — Base da troca de unidade](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) | Backend | Concluída (2026-12-23) | Insumo novo com o valor do antigo, trava do antigo, trava de vínculos e contrato dos módulos |
 | [Inventory 63 — Prévia e confirmação da troca](./completed/SPEC-63-UNIT-CHANGE-ROUTES-INVENTORY.md) | Backend | Concluída (2026-12-23) | `POST /items/{id}/unit-change` e a prévia; sai o `base-unit-change`; testes de estresse |
 | [Inventory 64 — "Trocar unidade de medida" (frontend)](./completed/SPEC-64-FRONT-UNIT-CHANGE-INVENTORY.md) | Frontend | Concluída (2026-12-23) | Aviso com campos, conferência das fichas, insumo antigo travado e recadastro dos fardos |
+
+## 13. Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas em 2026-12-27, em aprovação. Ordem do lote: Tech-spec 24 → Sales 23 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si. A seção 12 e a Inventory 65 estão no PR 55.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Inventory 66 — Cor fixa do grupo de insumo](./SPEC-66-GROUP-COLOR-POSITION-INVENTORY.md) | Backend (migração) | Backlog | Posição da cor no grupo e em `ItemGroupRef` |
+| [Inventory 67 — Compras por insumo e fornecedor e preço de referência](./SPEC-67-PURCHASE-TOTALS-REFERENCE-PRICE-INVENTORY.md) | Backend | Backlog | `get_purchase_totals` e `get_supplier_last_purchases` no `public.py` |

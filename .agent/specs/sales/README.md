@@ -112,3 +112,11 @@ Prefixo `/api/v1/sales`, `Cache-Control: no-store`, `AdminContext` (exceto `GET 
 - Documento de visão: [`../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md`](../../docs/sales/anexos/DOCUMENTO-DE-VISAO.md)
 - Amostras do relatório do caixa: [`../../docs/sales/anexos/`](../../docs/sales/anexos/)
 - Figma: [`../../docs/sales/figma/LINKS.md`](../../docs/sales/figma/LINKS.md) (as três rodadas aprovadas em 2026-11-18)
+
+## 5. Série do Painel, lote 1
+
+Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. Escritas em 2026-12-27, em aprovação. Ordem do lote: Tech-spec 24 → Sales 23 (primeiras, porque o custo na venda só vale daqui para frente) → Inventory 66, Inventory 67 e Production 27, sem dependência entre si.
+
+| Spec | Camada | Situação | Entrega |
+|------|--------|----------|---------|
+| [Sales 23 — Custo do prato gravado na venda](./SPEC-23-DISH-COST-ON-SALE-SALES.md) | Backend (migração) | Backlog | Custo unitário, preço do cardápio e falta de custo em cada produto vendido |
