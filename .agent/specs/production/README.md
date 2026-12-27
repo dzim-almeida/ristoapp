@@ -145,4 +145,4 @@ Leituras e dados que o [Painel](../../docs/dashboard/ARQUITETURA.md) vai usar. E
 
 | Spec | Arquivo | Camada | Situação | O que entrega |
 |------|---------|--------|----------|---------------|
-| Production 27 | [`SPEC-27-NESTED-SEMI-USE-PRODUCTION.md`](./SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) | Backend | Backlog | Valor dos preparos usados em outros preparos, por intervalo |
+| Production 27 | [`SPEC-27-NESTED-SEMI-USE-PRODUCTION.md`](./completed/SPEC-27-NESTED-SEMI-USE-PRODUCTION.md) | Backend | Concluída (2026-12-27) | Valor dos preparos usados em outros preparos, por intervalo |

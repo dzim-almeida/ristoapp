@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-27) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Production 22](./completed/SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) |
+| Dependências | [Production 22](./SPEC-22-LABEL-CHECK-LOSS-PRODUCTION.md) |
 | Bloqueia     | "CMV do período por caminho" do Painel (lote 2) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisão 13 |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §4.2; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) decisão 13 |
 
 ---
 
@@ -106,10 +106,10 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] O exemplo da §6.4 dá N = 40,00 (caso 1).
-- [ ] Mesmo número de consultas com 1 e com 20 ordens, nenhuma com trava.
-- [ ] `tests/test_architecture.py` verde com a lista nova.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] O exemplo da §6.4 dá N = 40,00 (caso 1).
+- [x] Mesmo número de consultas com 1 e com 20 ordens, nenhuma com trava.
+- [x] `tests/test_architecture.py` verde com a lista nova.
+- [x] `TEST_DB=local uv run pytest` verde (3996 testes, no fim do lote).
 
 ## 10. Casos de teste
 

@@ -472,6 +472,9 @@ PRODUCTION_PUBLIC_API = {
     "get_cancelled_loss_orders",
     "get_count_orders",
     "get_item_estimates",
+    # Production 27: semi-prepared items used in other ones, for the dashboard
+    "NestedSemiUse",
+    "get_nested_semi_use",
 }
 
 
