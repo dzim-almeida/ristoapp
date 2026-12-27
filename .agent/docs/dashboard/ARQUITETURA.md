@@ -38,12 +38,12 @@ flowchart LR
 | Módulo | O que o Painel lê | Situação | Bloco da tela |
 |--------|-------------------|----------|---------------|
 | `stock_count` | Ciclos, partes do CMV, estoque contado, grupo gravado em cada contagem completa, ciclo em aberto | Falta expor (depois do PR 55) | Período, números, estoque, caminho, grupos, resultado por ciclo |
-| `inventory` | Compras por insumo e fornecedor, preço anterior | Falta criar | Preço dos insumos, Fornecedores |
-| `inventory` | Cor fixa do grupo | Falta criar (migração) | Estoque contado |
+| `inventory` | Compras por insumo e fornecedor, preço anterior | Pronto (Inventory 67) | Preço dos insumos, Fornecedores |
+| `inventory` | Cor fixa do grupo | Pronto (Inventory 66) | Estoque contado |
 | `inventory` | Perdas por causa | Falta expor | Perdas por causa |
-| `recipes` | Custo, preço e CMV % dos pratos ativos | Falta expor | Pratos |
-| `production` | Valor dos preparos usados em outros preparos | Falta expor | Caminho do CMV |
-| `sales` | Vendas do período e custo do prato gravado na venda | O custo passa a ser gravado já; a leitura fica para depois | Pratos vendidos, Vendas, CMV %, previsto |
+| `recipes` | Custo, preço e CMV % dos pratos ativos | Pronto (Tech-spec 24) | Pratos |
+| `production` | Valor dos preparos usados em outros preparos | Pronto (Production 27) | Caminho do CMV |
+| `sales` | Vendas do período e custo do prato gravado na venda | O custo já é gravado (Sales 23) e uma venda conta uma porção (Sales 24); a leitura fica para depois | Pratos vendidos, Vendas, CMV %, previsto |
 
 ## 3. Backend (`backend/src/modules/dashboard/`)
 
