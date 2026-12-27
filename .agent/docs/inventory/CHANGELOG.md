@@ -2,6 +2,12 @@
 
 > Entradas anteriores a 2026-12-18: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-27 — Inventory 67: compras por insumo e fornecedor e preço de referência (backend)
+**Módulos afetados:** inventory (backend). Sem rota nem migração.
+### Adicionado
+- `get_purchase_totals` no `inventory/public.py`: quanto entrou de cada insumo, por fornecedor, em cada intervalo de datas. O total bate com o de compras do CMV, e compra estornada não conta no preço.
+- `get_supplier_last_purchases`: a última compra de cada insumo com cada fornecedor até um momento, pela data da compra. Nas duas, o insumo que trocou de unidade aparece como um só, na unidade nova.
+
 ## 2026-12-27 — Inventory 66: cor fixa do grupo de insumo (backend)
 **Módulos afetados:** inventory (backend). Migração `e6a3c91d7f52`.
 ### Adicionado

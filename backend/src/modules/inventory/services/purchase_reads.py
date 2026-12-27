@@ -1,11 +1,13 @@
 """What the purchasing module reads of the inventory (Inventory 55, purchasing decisions 4, 7, 10, 11 and 19):
-the suppliers linked to each item, the last purchase of each item and the summary of each supplier.
+the suppliers linked to each item, the last purchase of each item and the summary of each supplier. And
+what the dashboard reads of the purchases (Inventory 67): the totals by item and supplier, and the last
+purchase from each supplier before a moment.
 
 Reads only: no lock, no commit. The rules (which supplier to suggest, which price to use) are the
-purchasing's; the inventory only reads. Suppliers are read through the bridge (Inventory 52 §6.7)."""
+caller's; the inventory only reads. Suppliers are read through the bridge (Inventory 52 §6.7)."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
@@ -15,6 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.context import TenantContext
 from src.modules.inventory.database import repository
 from src.modules.inventory.services import supplier_bridge
+from src.modules.inventory.services.contract import InventoryContractError
+from src.modules.inventory.services.count_reads import checked_breaks
 from src.modules.inventory.services.replacement import get_item_lineage
 
 
@@ -50,6 +54,30 @@ class SupplierSummary:
     is_active: bool
     primary_vendor_name: str | None  # None without vendors
     primary_vendor_phone: str | None  # digits only, as VendorOut (Inventory 52)
+
+
+@dataclass(frozen=True, slots=True)
+class PurchaseTotal:
+    """The Entradas of an item from one supplier inside one segment between breaks."""
+
+    segment: int  # date of the fact in (breaks[segment - 1], breaks[segment]]; 0 = up to the first break
+    item_id: uuid.UUID  # the newest item of the family
+    supplier_id: uuid.UUID | None  # None: without a supplier
+    received_value: Decimal  # R$, reversals dated in the segment included; may be negative
+    priced_value: Decimal  # R$ of the Entradas never reversed
+    priced_quantity: Decimal  # their quantity, in the base unit of item_id
+
+
+@dataclass(frozen=True, slots=True)
+class SupplierLastPurchase:
+    """The latest Entrada of an item from one supplier, by the date of the fact, never reversed."""
+
+    item_id: uuid.UUID  # the newest item of the family
+    supplier_id: uuid.UUID | None  # None: without a supplier
+    unit_cost: Decimal  # R$ per base unit of item_id, 8 places
+    quantity_base: Decimal
+    received_at: datetime  # date of the fact
+    entry_number: int  # breaks a tie of dates
 
 
 async def get_item_supplier_links(
@@ -133,3 +161,64 @@ async def get_supplier_summaries(
         )
         for row in await supplier_bridge.supplier_summaries(session, ctx, supplier_ids)
     }
+
+
+async def get_purchase_totals(
+    session: AsyncSession, ctx: TenantContext, *, breaks: Sequence[datetime]
+) -> list[PurchaseTotal]:
+    """What was bought of each item from each supplier, by segment, with the segments of
+    get_cycle_ledger_totals (Inventory 67 §6.1): received_value adds up to its purchase type. Manual
+    Entradas and the ones of a Pedido. Two queries, whatever the items; no lock."""
+    rows = await repository.purchase_totals(session, company_id=ctx.company_id, breaks=checked_breaks(breaks))
+    lineage = await get_item_lineage(session, ctx)
+    totals: dict[tuple[int, uuid.UUID, uuid.UUID | None], PurchaseTotal] = {}
+    for row in rows:
+        newest = lineage.newest(row.item_id)
+        conversion = lineage.conversion(row.item_id, newest)
+        quantity = row.priced_quantity
+        if conversion is not None and quantity > 0:  # summed in the old unit, converted once
+            quantity = conversion.quantity_above_zero(quantity)
+        key = (row.segment, newest, row.supplier_id)
+        before = totals.get(key)
+        totals[key] = PurchaseTotal(
+            segment=row.segment,
+            item_id=newest,
+            supplier_id=row.supplier_id,
+            received_value=row.received_value + (before.received_value if before else 0),
+            priced_value=row.priced_value + (before.priced_value if before else 0),
+            priced_quantity=quantity + (before.priced_quantity if before else 0),
+        )
+    return list(totals.values())
+
+
+async def get_supplier_last_purchases(
+    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID], *, until: datetime
+) -> list[SupplierLastPurchase]:
+    """The latest Entrada of each item from each supplier, and the one without a supplier, with the date of
+    the fact up to `until` (Inventory 67 §6.2). Unlike get_last_purchases, the date decides, not the order
+    of the ledger. An item that changed its unit comes as the newest of its family, whichever was asked.
+    Items never bought, and other companies' ids, are absent. Two queries; no lock."""
+    if until.tzinfo is None:
+        raise InventoryContractError("the moment of the last purchases needs a time zone")
+    if not item_ids:
+        return []
+    lineage = await get_item_lineage(session, ctx)
+    family = {member for item_id in item_ids for member in lineage.family(item_id)}
+    rows = await repository.supplier_last_purchases(session, company_id=ctx.company_id, item_ids=family, until=until)
+    latest: dict[tuple[uuid.UUID, uuid.UUID | None], repository.SupplierLastPurchaseRow] = {}
+    for row in sorted(rows, key=lambda row: (row.received_at, row.entry_number)):
+        latest[lineage.newest(row.item_id), row.supplier_id] = row  # by date: the latest stays
+    found = []
+    for (item_id, supplier_id), row in latest.items():
+        conversion = lineage.conversion(row.item_id, item_id)
+        found.append(
+            SupplierLastPurchase(
+                item_id=item_id,
+                supplier_id=supplier_id,
+                unit_cost=conversion.unit_cost(row.unit_cost) if conversion else row.unit_cost,
+                quantity_base=conversion.quantity_above_zero(row.quantity) if conversion else row.quantity,
+                received_at=row.received_at,
+                entry_number=row.entry_number,
+            )
+        )
+    return found

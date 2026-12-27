@@ -112,9 +112,13 @@ from src.modules.inventory.schemas.movements import PurchaseRequest
 from src.modules.inventory.services.purchase_reads import (
     ItemSupplierLink,
     LastPurchase,
+    PurchaseTotal,
+    SupplierLastPurchase,
     SupplierSummary,
     get_item_supplier_links,
     get_last_purchases,
+    get_purchase_totals,
+    get_supplier_last_purchases,
     get_supplier_summaries,
 )
 from src.modules.inventory.services.purchase_ledger import (
@@ -400,6 +404,11 @@ __all__ = [
     "get_item_supplier_links",
     "get_last_purchases",
     "get_supplier_summaries",
+    # Purchases by item and supplier, for the dashboard (Inventory 67)
+    "PurchaseTotal",
+    "SupplierLastPurchase",
+    "get_purchase_totals",
+    "get_supplier_last_purchases",
     # The change of the unit of an item (Inventory 62)
     "ItemLineage",
     "NewItem",

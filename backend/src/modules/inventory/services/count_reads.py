@@ -292,7 +292,8 @@ class DatedReversal:
     actor_name: str
 
 
-def _checked_breaks(breaks: Sequence[datetime]) -> list[datetime]:
+def checked_breaks(breaks: Sequence[datetime]) -> list[datetime]:
+    """Dates that cut the ledger into segments: at least one, with time zone, in increasing order."""
     if not breaks:
         raise InventoryContractError("the cycle reads need at least one closing")
     if any(moment.tzinfo is None for moment in breaks):
@@ -313,7 +314,7 @@ async def get_cycle_ledger_totals(
     """Every line of the company up to the last break, by segment, item and type. A line at a break
     belongs to the segment the break closes. entries_until: for each item given, only the lines with
     entry_number up to it (the ledger as a validation saw it, Q2A); other items as they are. One query."""
-    checked = _checked_breaks(breaks)
+    checked = checked_breaks(breaks)
     rows = await repository.cycle_ledger_totals(
         session,
         company_id=ctx.company_id,

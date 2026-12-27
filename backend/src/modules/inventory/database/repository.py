@@ -1124,6 +1124,14 @@ async def ledger_totals(
     return [tuple(row) for row in (await session.execute(stmt)).all()]
 
 
+def _segment_of(breaks: list[datetime]):
+    """How many breaks come before the line: a line at a break closes its segment."""
+    return case(
+        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(breaks)),
+        else_=len(breaks),
+    )
+
+
 async def cycle_ledger_totals(
     session: AsyncSession,
     *,
@@ -1138,10 +1146,7 @@ async def cycle_ledger_totals(
     only count the lines with entry_number up to their limit."""
     original = aliased(StockMovement)
     kind = func.coalesce(original.movement_type, StockMovement.movement_type)
-    segment = case(
-        *((StockMovement.effective_at <= moment, index) for index, moment in enumerate(breaks)),
-        else_=len(breaks),
-    )
+    segment = _segment_of(breaks)
     stmt = (
         select(segment, StockMovement.item_id, kind, func.coalesce(func.sum(StockMovement.total_value), 0))
         .outerjoin(original, original.id == StockMovement.reversal_of_id)
@@ -2299,3 +2304,87 @@ async def last_purchases(
     return [
         LastPurchaseRow(item_id, cost, at, quantity, suppliers.get(item_id)) for item_id, cost, at, _, quantity in latest
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class PurchaseTotalRow:
+    segment: int
+    item_id: uuid.UUID
+    supplier_id: uuid.UUID | None
+    received_value: Decimal
+    priced_value: Decimal
+    priced_quantity: Decimal  # base units
+
+
+async def purchase_totals(
+    session: AsyncSession, *, company_id: uuid.UUID, breaks: list[datetime]
+) -> list[PurchaseTotalRow]:
+    """The Entradas and their reversals up to the last break, by segment, item and supplier (Inventory 67
+    §6.1). A reversal counts in the segment of its own date, with the supplier of its original (it has
+    none). An Entrada reversed at any time gives no price. One query."""
+    original, reversal = aliased(StockMovement), aliased(StockMovement)
+    segment = _segment_of(breaks)
+    supplier = func.coalesce(original.supplier_id, StockMovement.supplier_id)
+    never_reversed = and_(StockMovement.movement_type == MovementType.PURCHASE, reversal.id.is_(None))
+    stmt = (
+        select(
+            segment,
+            StockMovement.item_id,
+            supplier,
+            func.coalesce(func.sum(StockMovement.total_value), 0),
+            func.coalesce(func.sum(StockMovement.total_value).filter(never_reversed), 0),
+            func.coalesce(func.sum(StockMovement.quantity).filter(never_reversed), 0),
+        )
+        .outerjoin(original, original.id == StockMovement.reversal_of_id)
+        .outerjoin(reversal, reversal.reversal_of_id == StockMovement.id)  # one at most: no line repeats
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.effective_at <= breaks[-1],
+            func.coalesce(original.movement_type, StockMovement.movement_type) == MovementType.PURCHASE,
+        )
+        .group_by(segment, StockMovement.item_id, supplier)
+    )
+    return [PurchaseTotalRow(*row) for row in (await session.execute(stmt)).tuples()]
+
+
+@dataclass(frozen=True, slots=True)
+class SupplierLastPurchaseRow:
+    item_id: uuid.UUID
+    supplier_id: uuid.UUID | None
+    unit_cost: Decimal
+    quantity: Decimal  # base units
+    received_at: datetime
+    entry_number: int
+
+
+async def supplier_last_purchases(
+    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID], until: datetime
+) -> list[SupplierLastPurchaseRow]:
+    """The latest Entrada never reversed of each item from each supplier, "without" included, by the date
+    of the fact up to `until` (Inventory 67 §6.2). One query."""
+    reversal = aliased(StockMovement)
+    stmt = (
+        select(
+            StockMovement.item_id,
+            StockMovement.supplier_id,
+            StockMovement.unit_cost,
+            StockMovement.quantity,
+            StockMovement.effective_at,
+            StockMovement.entry_number,
+        )
+        .where(
+            StockMovement.company_id == company_id,
+            StockMovement.item_id.in_(list(item_ids)),
+            StockMovement.movement_type == MovementType.PURCHASE,
+            StockMovement.effective_at <= until,
+            ~exists().where(reversal.reversal_of_id == StockMovement.id),
+        )
+        .distinct(StockMovement.item_id, StockMovement.supplier_id)
+        .order_by(
+            StockMovement.item_id,
+            StockMovement.supplier_id,
+            StockMovement.effective_at.desc(),
+            StockMovement.entry_number.desc(),
+        )
+    )
+    return [SupplierLastPurchaseRow(*row) for row in (await session.execute(stmt)).tuples()]

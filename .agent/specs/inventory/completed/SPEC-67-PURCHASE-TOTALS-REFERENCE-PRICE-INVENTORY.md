@@ -2,11 +2,11 @@
 
 | Campo        | Valor |
 |--------------|-------|
-| Status       | Backlog |
+| Status       | Concluída (2026-12-27) |
 | Camada       | Backend (FastAPI), sem migração |
-| Dependências | [Inventory 54](./completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md), [Inventory 55](./completed/SPEC-55-PURCHASING-READS-INVENTORY.md), [Inventory 62](./completed/SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
+| Dependências | [Inventory 54](./SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md), [Inventory 55](./SPEC-55-PURCHASING-READS-INVENTORY.md), [Inventory 62](./SPEC-62-ITEM-REPLACEMENT-FOUNDATION-INVENTORY.md) |
 | Bloqueia     | "Preço dos insumos" e "Fornecedores" do Painel (lote 2) |
-| Referência   | [Especificação do Painel](../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2, §4.4 e §4.5; [visão](../../docs/dashboard/VISAO-DE-NEGOCIO.md) §3.1 |
+| Referência   | [Especificação do Painel](../../../docs/dashboard/ESPECIFICACAO-DO-MODULO.md) §3.2, §4.4 e §4.5; [visão](../../../docs/dashboard/VISAO-DE-NEGOCIO.md) §3.1 |
 
 ---
 
@@ -122,10 +122,10 @@ Nenhum.
 
 ## 9. Critérios de aceite
 
-- [ ] Compras por fornecedor somam o mesmo que o tipo `purchase` do CMV, com estorno no mesmo ciclo e em ciclo seguinte.
-- [ ] Número fixo de consultas, sem trava, com 3 e com 40 insumos.
-- [ ] `tests/test_architecture.py` verde com a lista nova.
-- [ ] `TEST_DB=local uv run pytest` verde.
+- [x] Compras por fornecedor somam o mesmo que o tipo `purchase` do CMV, com estorno no mesmo ciclo e em ciclo seguinte.
+- [x] Número fixo de consultas, sem trava, com 3 e com 40 insumos.
+- [x] `tests/test_architecture.py` verde com a lista nova.
+- [ ] `TEST_DB=local uv run pytest` verde. Pendente: roda uma vez, no fim do lote.
 
 ## 10. Casos de teste
 
