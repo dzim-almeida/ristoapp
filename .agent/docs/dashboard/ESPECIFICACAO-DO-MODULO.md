@@ -2,6 +2,8 @@
 
 _2026-12-26 · O que o módulo entrega ao cliente. É a base para o design. Não trata de layout, e relatórios ficam para depois._
 
+> **Revisão 2 (2026-12-27):** alinhada à Proposta D, escolhida pelo usuário. Mudaram os números do topo (§3), a divisão do CMV (§4.2), a comparação entre períodos (§2.3) e os pratos (§4.3). Entraram o grupo Produção (§4.1) e os limites por bloco (§4.7).
+
 Motivos e alternativas de cada decisão: [`VISAO-DE-NEGOCIO.md`](./VISAO-DE-NEGOCIO.md).
 
 ## 1. O que é
@@ -10,14 +12,14 @@ O Dashboard mostra ao dono como o restaurante foi em um período e onde ele perd
 
 | Pergunta do cliente | Onde está a resposta |
 |---------------------|----------------------|
-| Quanto gastei com insumos, e isso foi bom ou ruim? | CMV do período e CMV % (§3) |
-| Quanto gastei além do que deveria? | Gasto acima do previsto (§3) e Previsto e gasto (§4.2) |
-| Quanto tenho parado em estoque, e em quais grupos? | Estoque contado (§3) e Grupos e insumos (§4.1) |
+| Quanto gastei com insumos, e isso foi bom ou ruim? | CMV do período (§3). O CMV % aparece por ciclo, em Resultado por ciclo (§4.6) |
+| Quanto gastei além do que deveria? | Gasto acima do previsto, por ciclo (§4.6), e o não explicado (§4.2) |
+| Quanto tenho parado em estoque, e em quais grupos? | Estoque contado, por grupo (§3 e §4.1) |
 | Quais grupos e insumos pesam mais? | Grupos e insumos (§4.1) |
 | Quais pratos custam mais? | Pratos (§4.3) |
 | O que ficou mais caro? | Preço dos insumos (§4.4) |
 | De quem mais compro, e quem cobra mais caro? | Fornecedores (§4.5) |
-| Estou melhorando ou piorando? | Variação (§2.3) e Resultado por ciclo (§4.6) |
+| Estou melhorando ou piorando? | Resultado por ciclo (§4.6) |
 
 ## 2. Período
 
@@ -43,14 +45,12 @@ As datas reais e a quantidade de ciclos aparecem junto do período escolhido.
 4. Sem nenhum ciclo completo, o Dashboard abre em "Ciclo em aberto".
 5. Ao somar ciclos, os percentuais são recalculados sobre os totais, e o estoque é o da última contagem.
 
-### 2.3. Variação
+### 2.3. Comparação entre períodos
 
-Só quatro dados mostram aumento ou baixa: **CMV %**, **gasto acima do previsto** (em % do CMV), **estoque contado** e **preço dos insumos**.
+Só dois blocos comparam com outro período: **Resultado por ciclo** (§4.6), quando houver período anterior, e **Preço dos insumos** (§4.4). O resto da tela mostra só o período escolhido, sem setas nem "vs. outubro".
 
 - Mês compara com o mês anterior. Ciclos comparam com a mesma quantidade de ciclos anteriores.
-- Percentual varia em pontos: de 30,8% para 32,0% é +1,2 ponto
-- Subir é ruim no CMV %, no gasto acima do previsto e nos preços. No estoque, a variação é neutra.
-- "Ciclo em aberto" só mostra variação de preços.
+- "Ciclo em aberto" só compara preços.
 
 ## 3. Números principais
 
@@ -61,33 +61,40 @@ Os nomes usam o vocabulário do restaurante e, quando o app já tem um termo, re
 | Nome na tela | Texto de apoio | Nome anterior |
 |--------------|----------------|---------------|
 | **CMV do período** | Custo dos insumos que saíram do estoque | CMV total |
-| **CMV %** | R$ 32 em insumos a cada R$ 100 vendidos | Mantido: é o termo das fichas |
+| **CMV %** | Quanto das vendas foi gasto com insumos | Mantido: é o termo das fichas |
 | **Gasto acima do previsto** | A mais do que as fichas técnicas previam | Valor mal aproveitado |
 | **Estoque contado** | Na contagem de 03/12 | Valor em estoque |
-| **Vendas** | 38 de 38 dias lançados | Faturamento |
 | **Compras recebidas** | Insumos que entraram no período | Compras |
-| **Previsto e gasto** | O que as fichas previam e o que foi gasto | Origem do CMV |
-| **Previsto pelas fichas** · **Perdas registradas** · **Não explicado** | As três partes do CMV do período | Custo teórico · Perda registrada · Diferença sem explicação |
-| **Custo pela ficha** · **CMV % do prato** | Nos pratos | Custo teórico · % da venda |
+| **CMV do período por caminho** | Por onde os insumos saíram do estoque | Previsto e gasto |
+| **Vendas** · **Produção** · **Perdas registradas** · **Não explicado** | As partes do CMV do período (§4.2) | Previsto pelas fichas · Perdas registradas · Não explicado |
+| **Saída sem registro** | No lugar de "Não explicado", para quem não lança vendas | — |
+| **Custo do prato** · **CMV % do prato** | Nos pratos, pela ficha técnica | Custo teórico · % da venda |
 | **Preço dos insumos** · **Diferença paga** | R$ 420,00 a mais do que no preço anterior | Preços · Impacto |
 | **Pago acima do menor preço** | Pelo mesmo insumo, comparado com outro fornecedor | Pago a mais |
 | **Resultado por ciclo** | Cada linha vai de uma contagem completa à outra | Contagens do período |
 | **Ciclo em aberto** | Desde a última contagem completa | Em andamento |
 
-Não usar na tela: "teórico", "mal aproveitado", "desvio", "p.p." e "impacto". Variação de percentual é escrita em pontos: "+1,2 ponto".
+Não usar na tela: "teórico", "mal aproveitado", "desvio", "p.p." e "impacto". Diferença entre percentuais é escrita em pontos: "+1,2 ponto".
 
 ### 3.2. O que cada número mostra
 
-| Dado | O que mostra | Como é calculado | Informação junto do número | Leva a |
-|------|--------------|------------------|----------------------------|--------|
-| **CMV do período** | Custo dos insumos que saíram do estoque, em R$ | Estoque inicial + compras − estoque final | Quantidade de ciclos | CMV por período, na Contagem |
-| **CMV %** | Quanto das vendas foi gasto com insumos | CMV do período ÷ vendas dos mesmos dias | Variação | CMV por período, na Contagem |
-| **Gasto acima do previsto** | Quanto se gastou além do que as fichas técnicas previam para o que foi vendido, em R$. Se for negativo, o nome vira **Gasto abaixo do previsto** | CMV do período − previsto pelas fichas | % do CMV e variação | Previsto e gasto |
-| **Estoque contado** | Valor dos insumos na contagem, em R$ | Última contagem completa do período | Data da contagem e variação | Grupos e insumos |
-| **Vendas** | Total vendido, em R$ | Soma dos lançamentos de vendas | Dias cobertos | Vendas |
-| **Compras recebidas** | Insumos que entraram, em R$ | Soma das entradas | — | Compras |
+Quatro números no topo, simples, sem comparação.
+
+| Dado | O que mostra | Como é calculado | Leva a |
+|------|--------------|------------------|--------|
+| **CMV do período** | Custo dos insumos que saíram do estoque, em R$ | Estoque inicial + compras − estoque final | CMV por período, na Contagem |
+| **Estoque contado** | Valor dos insumos na contagem, em R$ | Última contagem completa do período | Grupos e insumos |
+| **Compras recebidas** | Insumos que entraram, em R$ | Soma das entradas | Compras |
+| **Perdas registradas** | Perdas lançadas no período, em R$ | Soma das perdas, com ou sem causa | Perdas por causa |
 
 Os totais de CMV, estoque e compras usam só os grupos que contam no CMV.
+
+Dois dados aparecem só por ciclo, em Resultado por ciclo (§4.6):
+
+- **CMV %**: CMV do ciclo ÷ vendas dos mesmos dias.
+- **Gasto acima do previsto**: CMV do ciclo − o que as fichas previam para o que foi vendido, em % do CMV. Se for negativo, o nome vira **Gasto abaixo do previsto**.
+
+O total de vendas do período não aparece no Painel.
 
 ## 4. Análises
 
@@ -103,41 +110,49 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | Por insumo, ao abrir o grupo | Os mesmos dados |
 | Grupos fora do CMV | À parte, só com as compras. O estoque aparece se tiver sido contado |
 
+- **Estoque contado por grupo** tem seção própria, antes das outras: o valor total e a divisão pelos grupos. A cor é do grupo e não muda com a posição.
+- **Grupo Produção:** reúne os preparos da cozinha. Os insumos usados neles já estão nos outros grupos. Por isso, só a variação do estoque de preparos entra no CMV (estoque inicial − final), e o valor pode ser negativo. A linha mostra também quanto foi produzido e quanto saiu.
 - Quando houver ajuste de custo no período, ele aparece na conta do grupo.
 - Insumo com CMV negativo (contou mais do que deveria haver) aparece com aviso.
-- O insumo que virou preparo na cozinha não conta duas vezes.
 
-### 4.2. Previsto e gasto
+### 4.2. CMV do período por caminho
 
-**Responde:** quanto as fichas previam gastar, quanto se gastou e de onde vem a diferença.
+**Responde:** por onde o CMV saiu do estoque. Só valores em R$, sem destaque para nenhuma parte.
 
-**Previsto pelas fichas + perdas registradas + não explicado = CMV do período**
+**Vendas + produção + perdas registradas + não explicado = CMV do período**
 
 | Parte | O que é |
 |-------|---------|
-| **Previsto pelas fichas** | O que as fichas técnicas previam gastar para o que foi vendido |
+| **Vendas** | Insumos que vão direto ao prato, mais os itens de revenda, pelas fichas do que foi vendido. Não inclui os preparos |
+| **Produção** | Preparos da cozinha que saíram do estoque, medidos pela etiqueta ou pela contagem |
 | **Perdas registradas** | Por causa: Estragou · Queda ou quebra · Contaminação · Erro de preparo · Outro · Sem causa informada |
 | **Não explicado** | O restante: porção maior, ficha desatualizada, erro de contagem ou saída não registrada |
 
-- As duas últimas partes somam o gasto acima do previsto.
+- A venda não baixa estoque no sistema: ela registra o que as fichas previam. Por isso, os preparos do prato ficam só em Produção, sem contar duas vezes.
+- Preparo feito com outro preparo também não pode contar duas vezes em Produção. **A regra de cálculo fica para a spec.**
+- Ajustes de estoque, sobras de contagem e outras saídas formam a linha "Ajustes e outras saídas", que só aparece quando existe.
+- Perdas + não explicado **não é sempre igual** ao gasto acima do previsto (§3.2): o preparo usado além da ficha fica em Produção.
+- **Sem vendas**, "Vendas" fica vazia e o restante se chama "Saída sem registro". Inclui o uso normal nos pratos e não é um problema em si.
 - O "não explicado" nunca é chamado de desvio ou furto.
 - "Sem causa informada" reúne as perdas lançadas em Movimentações, que têm motivo em texto livre.
-- O "não explicado" pode ser negativo, quando saiu menos do que as fichas previam. Nesse caso, o texto sugere revisar as fichas e a contagem.
+- O "não explicado" pode ser negativo, quando saiu menos do que o registrado. Nesse caso, o texto sugere revisar as fichas e a contagem.
 
 ### 4.3. Pratos
 
-**Responde:** quais itens do cardápio concentram o custo e quais têm custo alto para o preço.
+**Responde:** quais pratos têm custo alto para o preço e, com vendas, quais mais saem. Funciona com e sem vendas.
 
 | Informação | Detalhe |
 |------------|---------|
-| Quantidade vendida | No período |
-| Custo pela ficha | Em R$, custo do prato × quantidade |
-| CMV % do prato | Custo ÷ valor vendido, com os selos que as fichas já usam: Lucrativo (até 28%), Equilibrado (28% a 35%) e Alerta (acima de 35%) |
+| Pratos mostrados | Todos os pratos ativos com ficha técnica |
+| CMV % do prato | Custo ÷ preço, com os selos que as fichas já usam: Lucrativo (menos de 28%), Equilibrado (28% a 35%) e Alerta (acima de 35%) |
+| Custo do prato | Em R$, de uma unidade |
+| Quantidade vendida | No período. Só com vendas: quanto mais vendido, maior o prato aparece no gráfico |
 
-- O nome é "custo pela ficha", porque a contagem não mostra em qual prato o insumo foi usado.
+- Nome, custo, CMV % e quantidade aparecem ao passar o mouse ou tocar no prato.
+- Sem vendas, custo e preço são os das fichas de hoje, e a tela diz isso. É o único dado fora do período escolhido.
 - Vendas anteriores à gravação do custo do prato aparecem como "estimado", com o custo atual da ficha.
-- Prato sem preço próprio, como o de rodízio, fica com o % vazio.
-- Itens de revenda, como bebidas, também entram.
+- Prato sem custo completo ou sem preço próprio, como o de rodízio, fica fora do gráfico e entra em uma linha com a quantidade deles.
+- Itens de revenda, como bebidas, entram quando foram vendidos no período.
 - **Leva a:** ficha técnica do prato ou insumo de revenda.
 
 ### 4.4. Preço dos insumos
@@ -181,8 +196,19 @@ Todo ranking é ordenado por R$, com o percentual ao lado.
 | Ciclo incompleto | Aparece sem valores, com a quantidade de insumos não contados |
 
 - No filtro por mês com mais de um mês, os ciclos aparecem agrupados por mês, com o total de cada um.
-- Não mostra setas de variação: a sequência já indica a evolução.
+- É aqui que a tela compara períodos: os ciclos do período anterior aparecem ao lado, quando existem.
+- Sem vendas, mostra o CMV em R$ e o estoque de cada ciclo, com a quantidade de dias, sem os percentuais.
 - **Leva a:** detalhe do ciclo, na Contagem.
+
+### 4.7. Limites e saídas
+
+| Dado | Máximo no sistema | Na tela |
+|------|-------------------|---------|
+| Grupos de insumo | 10 por empresa. O grupo Produção, criado pelo sistema, pode ser o 11º | Todos |
+| Insumos, pratos e fornecedores | Sem limite | Pratos: todos, no gráfico. Os demais: os 5 maiores e "Ver todos" |
+| Causas de perda | 6 | Todas |
+
+Os limites de cada bloco e o destino de cada "Ver todos" estão sendo fechados no design ([`figma/LINKS.md`](./figma/LINKS.md)).
 
 ## 5. Quando falta dado
 
@@ -190,15 +216,15 @@ O número afetado fica vazio e diz o motivo. Os demais continuam.
 
 | Situação | Efeito |
 |----------|--------|
-| Há dias sem venda lançada | Sem CMV % e gasto acima do previsto |
-| Um lançamento de vendas cruza o início ou o fim do período | Sem CMV % e gasto acima do previsto. As vendas contam no período em que o lançamento termina |
+| Há dias sem venda lançada | Sem CMV % e gasto acima do previsto no ciclo. O CMV por caminho usa a forma sem vendas, com o motivo |
+| Um lançamento de vendas cruza o início ou o fim do período | O mesmo da linha acima |
 | Vendas lançadas sem valor em R$ | Sem CMV %; o gasto acima do previsto continua |
 | Produto vendido marcado como "Ignorar", ou ficha com insumo sem custo | O gasto acima do previsto aparece, com aviso de que pode estar maior que o real |
-| O restaurante nunca lançou vendas | Os dados que dependem de vendas não aparecem: CMV %, gasto acima do previsto, vendas, previsto e gasto, e pratos. As perdas registradas continuam |
+| O restaurante nunca lançou vendas | CMV % e gasto acima do previsto não aparecem. O CMV por caminho usa a forma sem vendas (§4.2), e os pratos vêm só das fichas (§4.3) |
 | Nenhuma contagem completa | Sem estoque contado |
-| Sem período anterior | Valor sem variação |
+| Sem período anterior | Resultado por ciclo só com o período escolhido. Os preços comparam com a última compra anterior, com a data |
 
-Se só um dos ciclos do período tiver vendas incompletas, o total fica vazio, mas a lista de contagens (§4.6) mostra os percentuais dos outros ciclos.
+Se só um dos ciclos do período tiver vendas incompletas, a lista de contagens (§4.6) mostra os percentuais dos outros ciclos.
 
 ## 6. Mensagens
 
@@ -244,42 +270,44 @@ Hoje o Painel é a primeira tela de todos. O **estoquista** passa a abrir em Est
 
 Dados fictícios, com contas que fecham. Servem de conteúdo para o design.
 
-**Novembro · 2 ciclos completos · 26/10 a 03/12** (comparado com outubro)
+**Novembro · 2 ciclos completos · 26/10 a 03/12**
 
-| CMV do período | CMV % | Gasto acima do previsto | Estoque contado | Vendas | Compras recebidas |
-|---|---|---|---|---|---|
-| R$ 43.100 | 32,0% (+1,2 ponto) | R$ 4.200 · 9,7% do CMV (+1,3 ponto) | R$ 20.500 em 03/12 (+1,5%) | R$ 134.700 · 38 de 38 dias | R$ 43.400 |
+| CMV do período | Estoque contado | Compras recebidas | Perdas registradas |
+|---|---|---|---|
+| R$ 43.100 | R$ 20.500 em 03/12 | R$ 43.400 | R$ 1.500 |
 
 **Grupos**
 
-| Grupo | Estoque inicial | Compras | Estoque final | CMV | % do CMV |
-|---|---|---|---|---|---|
-| Carnes | R$ 8.200 | R$ 19.400 | R$ 7.900 | R$ 19.700 | 45,7% |
-| Bebidas | R$ 4.100 | R$ 7.600 | R$ 4.500 | R$ 7.200 | 16,7% |
-| Hortifrúti | R$ 1.900 | R$ 6.800 | R$ 2.100 | R$ 6.600 | 15,3% |
-| Laticínios | R$ 2.600 | R$ 5.900 | R$ 2.400 | R$ 6.100 | 14,2% |
-| Secos | R$ 3.400 | R$ 3.700 | R$ 3.600 | R$ 3.500 | 8,1% |
-| **Total** | **R$ 20.200** | **R$ 43.400** | **R$ 20.500** | **R$ 43.100** | **100%** |
-| Limpeza (fora do CMV) | Não contado | R$ 2.300 | Não contado | — | — |
+| Grupo | Estoque inicial | Compras | Estoque final | CMV | % do CMV | % do estoque |
+|---|---|---|---|---|---|---|
+| Carnes | R$ 7.700 | R$ 19.400 | R$ 7.400 | R$ 19.700 | 45,7% | 36,1% |
+| Bebidas | R$ 4.100 | R$ 7.600 | R$ 4.500 | R$ 7.200 | 16,7% | 22,0% |
+| Hortifrúti | R$ 1.900 | R$ 6.800 | R$ 2.100 | R$ 6.600 | 15,3% | 10,2% |
+| Laticínios | R$ 2.100 | R$ 5.900 | R$ 2.100 | R$ 5.900 | 13,7% | 10,2% |
+| Secos | R$ 3.100 | R$ 3.700 | R$ 3.300 | R$ 3.500 | 8,1% | 16,1% |
+| Produção (produzido R$ 9.100, saiu R$ 9.300) | R$ 1.300 | — | R$ 1.100 | R$ 200 | 0,5% | 5,4% |
+| **Total** | **R$ 20.200** | **R$ 43.400** | **R$ 20.500** | **R$ 43.100** | **100%** | **100%** |
+| Limpeza (fora do CMV) | Não contado | R$ 2.300 | Não contado | — | — | — |
 
-**Previsto e gasto**
+**CMV do período por caminho**
 
-| Parte | Valor |
-|---|---|
-| Previsto pelas fichas | R$ 38.900 |
-| Perdas registradas | R$ 1.500 (Estragou 520 · Erro de preparo 340 · Sem causa informada 220 · Queda ou quebra 210 · Outro 130 · Contaminação 80) |
-| Não explicado | R$ 2.700 |
-| **CMV do período** | **R$ 43.100** |
+| Parte | Com vendas | Sem vendas |
+|---|---|---|
+| Vendas | R$ 29.600 | — |
+| Produção | R$ 9.300 | R$ 9.300 |
+| Perdas registradas | R$ 1.500 (Estragou 520 · Erro de preparo 340 · Sem causa informada 220 · Queda ou quebra 210 · Outro 130 · Contaminação 80) | R$ 1.500 |
+| Não explicado | R$ 2.700 | R$ 32.300 (Saída sem registro) |
+| **CMV do período** | **R$ 43.100** | **R$ 43.100** |
 
-**Pratos (5 maiores)**
+**Pratos (5 dos ativos)**
 
-| Prato | Vendidos | Custo pela ficha | CMV % do prato |
+| Prato | Vendidos | Custo do prato | CMV % do prato |
 |---|---|---|---|
-| Filé à parmegiana | 312 | R$ 6.708,00 | 34,7% |
-| Picanha na chapa | 148 | R$ 5.624,00 | 38,8% |
-| Risoto de camarão | 121 | R$ 3.315,40 | 34,7% |
-| Hambúrguer da casa | 286 | R$ 3.203,20 | 28,7% |
-| Salada Caesar | 198 | R$ 1.603,80 | 23,8% |
+| Filé à parmegiana | 312 | R$ 21,50 | 34,7% |
+| Picanha na chapa | 148 | R$ 38,00 | 38,8% |
+| Risoto de camarão | 121 | R$ 27,40 | 34,7% |
+| Hambúrguer da casa | 286 | R$ 11,20 | 28,7% |
+| Salada Caesar | 198 | R$ 8,10 | 23,8% |
 
 **Preço dos insumos (3 maiores aumentos)**
 

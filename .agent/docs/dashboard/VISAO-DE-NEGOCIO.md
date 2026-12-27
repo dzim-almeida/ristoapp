@@ -50,50 +50,21 @@ Sem nenhum ciclo completo, a tela abre em "Ciclo em aberto".
 - Mês sem ciclo aparece como "sem ciclo completo", sem valores.
 - As datas reais ficam sempre visíveis. O total de compras do mês pode diferir do módulo Compras.
 
-### 2.3. Aumento ou baixa
+### 2.3. Comparação entre períodos
 
-Só aparece no que é essencial e comparável entre períodos de durações diferentes.
+Só em **Resultado por ciclo**, quando houver período anterior, e em **Preço dos insumos**, em que a mudança é o próprio dado (decisão 14).
 
-| Dado | Motivo |
-|------|--------|
-| CMV % | Subir é ruim, e não depende da duração |
-| Gasto acima do previsto, em % do CMV | Mostra se o controle melhorou |
-| Estoque contado, sem indicar bom ou ruim | É a oscilação que o usuário quer acompanhar |
-| Preço dos insumos | A variação é o próprio dado |
-
-Mês compara com o mês anterior; ciclos comparam com a mesma quantidade de ciclos anteriores. "Ciclo em aberto" só mostra variação de preços. CMV em R$, vendas, compras, perdas, pratos e fornecedores não mostram variação.
+Mês compara com o mês anterior; ciclos comparam com a mesma quantidade de ciclos anteriores. "Ciclo em aberto" só compara preços.
 
 ## 3. Dados
 
-### 3.1. Números principais
+Os números do topo, os blocos e os cálculos estão na [especificação, §3 e §4](./ESPECIFICACAO-DO-MODULO.md#3-números-principais). A lista de contagens e o agrupamento por mês atendem à evolução pedida pelo piloto.
 
-| Dado | Cálculo |
-|------|---------|
-| **CMV do período (R$)** | Soma dos ciclos, com a quantidade de contagens |
-| **CMV %** | CMV ÷ vendas dos mesmos dias |
-| **Gasto acima do previsto (R$)** | CMV real − CMV teórico |
-| **Estoque contado (R$)** | Foto da última contagem completa do período, com a data |
-| **Vendas (R$)** | Vendas lançadas, com os dias cobertos |
-| **Compras recebidas (R$)** | Entradas recebidas |
-
-### 3.2. Detalhamentos
-
-| Bloco | O que mostra |
-|-------|--------------|
-| **Grupos e insumos** | Estoque, compras e CMV real na mesma tabela |
-| **Previsto e gasto** | Previsto pelas fichas + perdas registradas, por causa + não explicado = CMV real |
-| **Pratos** | Custo pela ficha, em R$, e CMV % do prato |
-| **Preço dos insumos** | Insumos que mais subiram, com a diferença paga em R$ |
-| **Fornecedores** | Quanto cada um vendeu e quanto cobrou a mais pelo mesmo insumo |
-| **Resultado por ciclo** | Contagem final, datas do ciclo, estoque contado, CMV, CMV % e gasto acima do previsto em % do CMV. O clique abre o detalhe do ciclo na Contagem |
-
-A lista de contagens e o agrupamento por mês atendem à evolução pedida pelo piloto.
-
-### 3.3. Regras dos dados
+### 3.1. Regras dos dados
 
 - **Mesmos grupos em todas as contas:** os totais usam só os grupos que contam no CMV. Os demais aparecem à parte, como "fora do CMV".
 - **Rankings em R$**, com o % ao lado.
-- **Prato só tem o custo da ficha.** A contagem mostra quanto filé saiu, não em qual prato. Por isso o nome é "Custo pela ficha", e não "CMV por prato".
+- **Prato só tem o custo da ficha.** A contagem mostra quanto filé saiu, não em qual prato. Por isso o CMV % do prato vem da ficha, e não da contagem.
 - **Preço:** média paga por insumo contra o período anterior. Sem compra nele, vale a última compra antes dele, com a data.
 - **Fornecedor mais caro:** compara só compras feitas do mesmo insumo. Se o outro fornecedor não vendeu no período, vale a última compra dele, com a data. Entrada sem fornecedor fica fora da comparação.
 - **Não explicado** não é desvio: inclui porção maior, erro de ficha e erro de contagem.
@@ -115,7 +86,7 @@ A lista de contagens e o agrupamento por mês atendem à evolução pedida pelo 
 | Contagem incompleta | "Dois ciclos ficaram fora dos dados, de 09/11 a 30/11: 3 insumos não foram contados em 16/11." |
 | Só uma contagem completa | "Esta é a sua primeira contagem completa. O CMV começa a ser calculado na próxima." |
 | Vendas não cobrem o período | CMV em R$ aparece. "Faltam vendas de 4 dias. O CMV % e o gasto acima do previsto aparecem quando todas forem lançadas." |
-| Sem período anterior | Valor sem variação |
+| Sem período anterior | Resultado por ciclo só com o período escolhido |
 
 ## 5. O que precisa ser criado
 
@@ -156,10 +127,15 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 | 9 | Só o admin acessa, na primeira versão. O estoquista abre em Estoque, e o cozinheiro, em Produções | Estoquista com uma parte dos dados |
 | 10 | Uma página, com seções por pergunta do dono (§10) | Seções por módulo do sistema, como na versão do Figma de 07/12 |
 | 11 | Quem nunca lançou vendas não vê os blocos que dependem delas | Blocos vazios ou convite para lançar vendas |
+| 12 | A tela é a Proposta D (2026-12-27), com quatro números no topo: CMV do período, estoque contado, compras recebidas e perdas registradas | Propostas A, B e C. CMV %, gasto acima do previsto e vendas no topo |
+| 13 | O CMV se divide por caminho, com **preparos reais**: Vendas é o que vai direto ao prato, e Produção são os preparos que saíram do estoque. Substitui "Previsto e gasto" | Dividir só o previsto pelas fichas: a conta sempre bate, mas não funciona sem vendas |
+| 14 | Comparação com outro período só em Resultado por ciclo e em Preço dos insumos. **Substitui a decisão 8** | Preço comparado dentro do próprio período |
+| 15 | O gráfico de pratos funciona sem vendas, com todos os pratos ativos. Com o gráfico por caminho, **muda a decisão 11**: esses dois blocos ficam para quem não lança vendas | Tirar os pratos para quem não lança vendas |
+| 16 | O grupo Produção aparece no estoque e em Grupos e insumos | Deixar os preparos fora: o total não fecharia |
 
 ## 8. Em aberto
 
-1. **Design.** Três alternativas em produção, a partir da organização aprovada (§10).
+1. **Design.** Correções finais da Proposta D: estados, limites, tablet e celular ([`figma/LINKS.md`](./figma/LINKS.md)).
 2. **Reaproveitar a `feat/dashboard`.** A branch remota tem um Painel implementado (Dashboard 01 a 15) sobre outro escopo e fora da `develop`. Avaliar antes de escrever as specs; ela também usa a pasta `.agent/docs/dashboard/`.
 3. **Dia fechado.** Hoje, dia sem lançamento conta como dia sem venda e deixa o CMV % vazio. Resolver antes do desenvolvimento.
 4. **Relatório.** Adiado pelo usuário para depois do Dashboard.
@@ -179,18 +155,19 @@ Os avisos atuais eram um pedido do piloto: **avisar a equipe** de que não entra
 
 ## 10. Organização da tela
 
-Aprovada pelo usuário em 2026-12-26. Uma página, com um filtro no cabeçalho e cada número principal uma vez só.
+Aprovada pelo usuário em 2026-12-26 e atualizada em 2026-12-27 com a Proposta D. Uma página, com um filtro no cabeçalho.
 
 | Ordem | Seção | Blocos |
 |-------|-------|--------|
 | 1 | Cabeçalho | Período, datas reais e quantidade de ciclos |
-| 2 | Números principais | CMV % com o CMV em R$ · Gasto acima do previsto · Estoque contado · Vendas |
-| 3 | Onde foi gasto | Previsto e gasto · Perdas por causa |
-| 4 | O que pesou | Grupos e insumos · Pratos |
-| 5 | Por que encareceu | Preço dos insumos · Fornecedores, com o total de compras recebidas |
-| 6 | Como evoluiu | Resultado por ciclo: gráfico e tabela |
+| 2 | Números principais | CMV do período · Estoque contado · Compras recebidas · Perdas registradas |
+| 3 | Estoque contado | Valor total e divisão por grupo |
+| 4 | Onde foi gasto | CMV do período por caminho · Perdas por causa |
+| 5 | O que pesou | Grupos e insumos · Pratos |
+| 6 | Por que encareceu | Preço dos insumos · Fornecedores, com o total de compras recebidas |
+| 7 | Como evoluiu | Resultado por ciclo: gráfico e tabela |
 
-- Cada lista mostra os 5 maiores. "Ver todos" abre uma página de detalhe, no mesmo modelo para Grupos e insumos, Pratos, Preço dos insumos e Fornecedores.
+- Cada lista mostra os 5 maiores; o gráfico de pratos mostra todos. "Ver todos" abre uma página de detalhe, no mesmo modelo para Grupos e insumos, Pratos, Preço dos insumos e Fornecedores.
 - Um ciclo abre o detalhe do ciclo, que já existe na Contagem.
 - Os nomes na tela estão na especificação, §3.1.
 
