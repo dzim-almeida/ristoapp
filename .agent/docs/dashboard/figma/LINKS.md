@@ -2,7 +2,9 @@
 
 _2026-12-27 · Design final do Painel (`/painel`), a partir da Proposta D escolhida pelo usuário._
 
-Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-2026)** (`2171:2297`).
+Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • Design final (27-12-2026)** (`2171:2297`).
+
+A página tem seis seções: Tela principal e períodos, Quando faltam dados, Filtro e Ver todos, Tablet e celular, Variações dos blocos e Componentes.
 
 ## Frames em uso
 
@@ -132,9 +134,6 @@ As somas fecham em todas as telas. São inventados:
 1. **Faixa Lucrativo:** o desenho diz "até 28%", e o selo das fichas vale para menos de 28%. Na implementação, usar "abaixo de 28%".
 2. **Exemplo do filtro (10 e 10b):** falta na lista a contagem de 31/08, que abre o primeiro ciclo de setembro. É só dado fictício.
 
-## Descartadas
+## Propostas anteriores
 
-Só para consulta, não são referência para a implementação:
-
-- Na seção **Descartadas** (`2201:2567`): propostas A, B e C, a D antes das correções (`2228:2596`) e as versões anteriores do filtro (`2234:3220`), do fluxo (`2234:3692`) e da composição (`2234:3808`).
-- Fora da seção: opções de cores A, B e C (`2240:2781`) e D (`2241:2781`). A paleta final parte da D, sem os quatro tons que o sistema não usava.
+As propostas A, B e C, as versões antigas da D e as opções de cores foram apagadas em 27/12, a pedido do usuário. Para consultar ou recuperar algo, abra no histórico de versões do Figma a versão **"Painel · antes da limpeza (27/12)"**.
