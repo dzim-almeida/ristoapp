@@ -30,7 +30,6 @@ Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-202
 | 11c · Celular sem vendas (390) | [`2233:12061`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2233-12061) | Tela 3 no celular |
 | CMV por caminho · fluxo | [`2211:2607`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2211-2607) | Computador e tablet: com vendas, sem vendas e com ajustes |
 | CMV por caminho · composição | [`2215:2607`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2215-2607) | Celular: os mesmos três casos |
-| **Opções de cores (A, B e C)** | [`2240:2781`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2240-2781) | Três paletas nos mesmos blocos. **Aguarda a escolha do usuário** |
 | Componentes do Painel | [`2228:3310`](https://www.figma.com/design/uQ1EIUdvEy6pG1Uu570cXb/RistoApp?node-id=2228-3310) | Menu, topo, rodapé, campo do período, cards, título de seção e link |
 
 ## Decisões do usuário sobre o visual
@@ -49,7 +48,7 @@ Arquivo: `uQ1EIUdvEy6pG1Uu570cXb` · página **Painel • 3 propostas (26-12-202
 |-------|--------|-------|---------|-------|
 | Estoque contado | Todos os grupos, até 11 | Maior valor | Bloco pequeno fica sem texto; a lista ao lado traz nome, valor e % de todos | Resultado da contagem (`/contagem/execucoes/:executionId/resultado`) |
 | CMV do período por caminho | Vendas, Produção, Perdas registradas e Não explicado. "Ajustes e outras saídas" só quando existir | Fixa | — | — |
-| Perdas por causa | Até 6 causas | Maior valor | Não há | Movimentações (`/movimentacoes`), pelos filtros `tipo`, `de` e `ate` do endereço |
+| Perdas por causa | Até 6 causas | Maior valor | Não há | Movimentações (`/movimentacoes?tipo=descarte&periodo=personalizado&de=…&ate=…`). O tipo "descarte" já inclui as perdas manuais antigas |
 | Grupos e insumos | Até 6 grupos, todos. Com mais de 6: os 5 maiores | Maior CMV; depois "Outros N grupos", Produção, Total e os fora do CMV | "Outros N grupos" em uma linha; fora do CMV também em uma linha | Página "Ver todos" |
 | Grupo aberto | 5 insumos | Maior CMV | "Ver os N insumos" | "Ver todos", filtrada pelo grupo |
 | Pratos | Todos os pratos ativos com custo e preço. Itens de revenda, só quando vendidos | Posição no gráfico | Linha com a quantidade de pratos fora do gráfico | "Ver todos os pratos"; "Ver quais" abre a mesma lista só com os que faltam |
@@ -65,53 +64,46 @@ As quatro páginas "Ver todos" são novas e têm a mesma estrutura: voltar, per�
 
 ## Paleta
 
-> **Em troca (27/12):** o usuário não aprovou as cores atuais das telas. A paleta final sai da escolha entre as três opções abaixo. As tabelas seguintes descrevem o que está nas telas hoje.
+Decisão do usuário (27/12): **só cores que o sistema já usa, com o vermelho da marca.** Há um só vermelho nos gráficos. As mudanças estão na coleção de variáveis **Painel / Paleta final** do Figma.
 
-| Opção | 10 grupos, na ordem de criação | Produção | Vendas | Perdas | CMV | Previsto | Menor diferença para daltônicos |
-|-------|--------------------------------|----------|--------|--------|-----|----------|---------------------------------|
-| A · Profunda | `#531E0F` `#25428D` `#3F802F` `#D0BE00` `#DB8318` `#8764C3` `#7C2360` `#227288` `#1D204E` `#474F19` | `#11A795` | `#25428D` | `#B3203B` | `#1D204E` | `#3F802F` | 7,7 |
-| B · Viva | `#FF6710` `#547EFD` `#16D57B` `#EEAC11` `#B3580F` `#6928F7` `#D9268A` `#5FE3FF` `#2827B1` `#BCF346` | `#0FB1B7` | `#547EFD` | `#EF4444` | `#2827B1` | `#16D57B` | 8,3 |
-| C · Gastronômica | `#854D29` `#247BAA` `#5E803E` `#F1DC4A` `#C28C32` `#6B4896` `#76244C` `#8BC0CE` `#1B2038` `#1F4021` | `#1CAD8E` | `#247BAA` | `#C02640` | `#1B2038` | `#5E803E` | 7,3 |
-
-O alvo da diferença é 8, e de 6 a 8 vale com nome junto da cor, que é o caso aqui. Nas três, Vendas repete a cor de Bebidas e o previsto repete a de Hortifrúti: isso se separa ao aplicar a escolhida. As três também trocam o teal da Contagem por um tom próximo.
-
-No Figma, as cores estão na coleção de variáveis **Painel / Paleta final**.
-
-| Significado | Hex | Token no `style.css` |
-|-------------|-----|----------------------|
+| Significado | Hex | Token ou uso no sistema |
+|-------------|-----|-------------------------|
+| Perdas registradas, acima do previsto, preço que subiu, faixa Alerta | `#D40505` | `--rs-brand` |
+| Não explicado | `#D40505` hachurado | `--rs-brand` |
 | Vendas | `#0369A1` | `--rs-info` |
 | Saída sem registro | `#0369A1` hachurado | `--rs-info` |
-| Produção (caminho e grupo) | `#0D9488` | **Falta.** A Contagem usa `teal-600` |
-| Perdas, acima do previsto, preço que subiu, faixa Alerta | `#E11D48` | `--rs-glow` tem este hex, mas outro uso. A Contagem usa `rose-600` |
-| Não explicado | `#E11D48` hachurado | Igual ao anterior |
-| Ajustes e outras saídas | `#F59E0B` | `--rs-strength-fair` tem este hex, mas outro uso. A Contagem usa `amber-500` |
+| Produção (caminho e grupo) | `#0D9488` | Sem token: `teal-600`, da Contagem |
+| Ajustes e outras saídas | `#F59E0B` | Sem token próprio: `amber-500`, da Contagem (mesmo hex de `--rs-strength-fair`) |
 | CMV | `#4F46E5` | `--rs-violet` |
 | Previsto pelas fichas, preço que baixou, faixa Lucrativo | `#10B981` | `--rs-success` |
 | Faixa Equilibrado | `#065F46` | `--rs-success-text` |
-| Ícone de Compras | `#1E3A8A` | **Falta** |
 
-**Grupos.** A cor é do grupo e não muda com a posição nem com o período. As 11 cores passam no teste de daltonismo em todos os pares (diferença mínima de 8,6; o alvo é 8), e o texto tem contraste AA. Só Produção tem cor definida pelo sistema; as outras são dadas na ordem de criação do grupo.
+As perdas na Contagem usam `rose-600`. No Painel elas ficam no vermelho da marca, para não haver dois vermelhos na mesma tela.
 
-| Ordem | Exemplo | Hex | Texto |
-|-------|---------|-----|-------|
-| Fixa | Produção | `#0D9488` | Escuro |
-| 1 | Carnes | `#92400E` | Branco |
-| 2 | Bebidas | `#2563EB` | Branco |
-| 3 | Hortifrúti | `#84CC16` | Escuro |
-| 4 | Laticínios | `#FDE047` | Escuro |
-| 5 | Secos | `#D97706` | Escuro |
-| 6 | — | `#C084FC` | Escuro |
-| 7 | — | `#A21CAF` | Branco |
-| 8 | — | `#22D3EE` | Escuro |
-| 9 | — | `#581C87` | Branco |
-| 10 | — | `#134E4A` | Branco |
+**Grupos.** A cor é do grupo e não muda com a posição nem com o período. Produção tem cor fixa; as outras são dadas na ordem de criação do grupo. Os tons fortes vêm primeiro, e os dois claros ficam para o 9º e o 10º grupo.
 
-**Dentro de um card, a legenda manda.** Causas de perda e fornecedores reaproveitam cores dos grupos, porque o usuário pediu a barra única e o anel. A legenda fica sempre junto.
+| Ordem | Exemplo | Hex | Token ou uso no sistema | Texto |
+|-------|---------|-----|-------------------------|-------|
+| Fixa | Produção | `#0D9488` | `teal-600` | Escuro |
+| 1 | Carnes | `#D40505` | `--rs-brand` | Branco |
+| 2 | Bebidas | `#0369A1` | `--rs-info` | Branco |
+| 3 | Hortifrúti | `#065F46` | `--rs-success-text` | Branco |
+| 4 | Laticínios | `#F59E0B` | `amber-500` | Escuro |
+| 5 | Secos | `#4F46E5` | `--rs-violet` | Branco |
+| 6 | — | `#34D399` | `--rs-secret-text` | Escuro |
+| 7 | — | `#C2A8E6` | `--rs-violet-border` | Escuro |
+| 8 | — | `#334155` | `--rs-avatar-text` | Branco |
+| 9 | — | `#FDE68A` | `--rs-amber-border` | Escuro |
+| 10 | — | `#BAE6FD` | `--rs-info-border` | Escuro |
 
-- Causas: Estragou `#E11D48`, Erro de preparo `#D97706`, Sem causa informada `#64748B`, Queda ou quebra `#2563EB`, Outro `#84CC16`, Contaminação `#581C87`.
-- Fornecedores, do 1º ao 5º: `#2563EB`, `#134E4A`, `#D97706`, `#A21CAF`, `#22D3EE`. Outros `#581C87` e Sem fornecedor `#94A3B8`.
+O texto tem contraste AA nas 11. No teste de daltonismo, a menor diferença entre dois grupos é 6,2 (Hortifrúti e o 8º grupo). O alvo é 8, e de 6 a 8 vale quando o nome acompanha a cor, como na lista ao lado do mapa.
 
-Nenhuma das cores de grupo é token hoje. Todas entram no `style.css` na implementação.
+**A mesma cor aparece em blocos diferentes** com outro sentido (o vermelho é Carnes no estoque e perda no caminho), porque o sistema não tem cores para todos os significados. Por isso, cada bloco traz o nome ou a legenda junto da cor.
+
+- Causas: Estragou `#D40505`, Erro de preparo `#F59E0B`, Sem causa informada `#64748B`, Queda ou quebra `#0369A1`, Outro `#34D399`, Contaminação `#4F46E5`.
+- Fornecedores, do 1º ao 5º: `#0369A1`, `#065F46`, `#F59E0B`, `#4F46E5`, `#34D399`. Outros `#334155` e Sem fornecedor `#94A3B8`.
+
+Na implementação, criar tokens de gráfico com esses valores, em vez de reaproveitar tokens de outro uso.
 
 ## Componentes
 
@@ -135,10 +127,12 @@ As somas fecham em todas as telas. São inventados:
 
 ## Em aberto
 
-1. **Cores:** escolher entre A, B e C e aplicar em todas as telas.
-2. **Nenhuma contagem completa:** o desenho usa "Desde o início do uso" como período, porque a especificação não define um. Falta o usuário confirmar.
-3. **Grupos e insumos:** a especificação (§4.7) diz "Todos" os grupos. O desenho segue a regra de 5 maiores quando há mais de 6, com o resto em "Outros N grupos".
+1. **Nenhuma contagem completa:** o desenho usa "Desde o início do uso" como período, porque a especificação não define um. Falta o usuário confirmar.
+2. **Grupos e insumos:** a especificação (§4.7) diz "Todos" os grupos. O desenho segue a regra de 5 maiores quando há mais de 6, com o resto em "Outros N grupos".
 
 ## Descartadas
 
-Na seção **Descartadas** (`2201:2567`), só para consulta: propostas A, B e C, a D antes das correções (`2228:2596`) e as versões anteriores do filtro (`2234:3220`), do fluxo (`2234:3692`) e da composição (`2234:3808`). Não são referência para a implementação.
+Só para consulta, não são referência para a implementação:
+
+- Na seção **Descartadas** (`2201:2567`): propostas A, B e C, a D antes das correções (`2228:2596`) e as versões anteriores do filtro (`2234:3220`), do fluxo (`2234:3692`) e da composição (`2234:3808`).
+- Fora da seção: opções de cores A, B e C (`2240:2781`) e D (`2241:2781`). A paleta final parte da D, sem os quatro tons que o sistema não usava.
