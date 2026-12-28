@@ -14,14 +14,9 @@ Fechar o aparelho para a série: tudo o que o cozinheiro **grava no livro** pass
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `POST /operational/inventory/lots/{lot_id}/losses` com operador e PIN, chamando `inventory.register_lot_loss`.
-- Teste de contrato: cada rota do aparelho que grava no livro exige PIN; as rotas sem PIN (abrir OP com cozinheiro declarado, confirmar impressão) não gravam no livro.
-- A leitura do aparelho para a tela "Insumos" é a que já existe (`GET /operational/inventory/items`, `ItemCookOut`, filtro `kind`).
+**Dentro:** `POST /operational/inventory/lots/{lot_id}/losses` com operador e PIN, chamando `inventory.register_lot_loss`; teste de contrato (cada rota do aparelho que grava no livro exige PIN, e as rotas sem PIN, abrir OP com cozinheiro declarado e confirmar impressão, não gravam no livro); a leitura da tela "Insumos" é a que já existe (`GET /operational/inventory/items`, `ItemCookOut`, filtro `kind`).
 
-**Fora do escopo**
-- Telas: Operational 13 (Insumos e menu) e Production 23 (lotes, OP).
-- PIN: o cozinheiro cria o próprio, como hoje (`PUT /me/pin`, 161). Sem mudança.
+**Fora:** telas (Operational 13: Insumos e menu; Production 23: lotes e OP); PIN, que o cozinheiro cria como hoje (`PUT /me/pin`, 161).
 
 ## 3. Arquivos afetados
 
@@ -61,23 +56,7 @@ Nenhum novo: o corpo é `ProtectedOperator` + `inventory.LotLossRequest`, separa
 
 ### 6.1. Perda pelo lote
 
-```python
-@router.post("/inventory/lots/{lot_id}/losses", response_model=SuccessResponse[inventory.AnyLotOut])
-async def register_lot_loss(
-    lot_id: uuid.UUID,
-    device: DeviceContext,
-    body: Annotated[tuple[ProtectedOperator, Any], Depends(_protected_body(inventory.LotLossRequest))],
-    counter_session: CounterSession,
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[inventory.AnyLotOut]:
-    """Count decision 162: the labels lost, or the whole pot, with the cook's PIN. The inventory
-    commits, as in discard_lot; the cook gets LotCookOut."""
-    operator, payload = body
-    author = await _confirm(session, counter_session, device, operator, "lot_loss", lot_id=lot_id)
-    return SuccessResponse(
-        data=await inventory.register_lot_loss(session, author.security, lot_id, payload, device_id=author.device_id)
-    )
-```
+`register_lot_loss(lot_id, device, body, counter_session, session)` em `routers/protected.py`, `response_model=SuccessResponse[inventory.AnyLotOut]`. O corpo vem de `_protected_body(inventory.LotLossRequest)` (`ProtectedOperator` + payload). A rota chama `_confirm(session, counter_session, device, operator, "lot_loss", lot_id=lot_id)` e depois `inventory.register_lot_loss(session, author.security, lot_id, payload, device_id=author.device_id)`. O inventário faz o commit, como em `discard_lot`, e o cozinheiro recebe `LotCookOut` (decisão 162).
 
 O evento do aparelho (`_confirm`) guarda o tipo da ação e o lote, sem a justificativa (texto digitado fica fora do log e dos detalhes, como hoje).
 
@@ -87,14 +66,14 @@ Teste de contrato que percorre as rotas da tabela de §4 com um cozinheiro sem P
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | A perda pelo lote no aparelho devolve `AnyLotOut`, como o descarte | Para o cozinheiro sai o `LotCookOut`, sem o saldo do lote inteiro (122); mesma forma da rota de descarte |
-| D2 | Um teste de contrato fixa "PIN em toda gravação no livro" | 161 e 159; uma rota nova que esquecer o PIN quebra o teste |
+| # | Decisão |
+|---|---------|
+| D1 | A perda pelo lote no aparelho devolve `AnyLotOut`, como o descarte: para o cozinheiro sai o `LotCookOut`, sem o saldo do lote inteiro (122) |
+| D2 | Um teste de contrato fixa "PIN em toda gravação no livro" (161 e 159): uma rota nova que esquecer o PIN quebra o teste |
 
 ## 8. Ajustes em outras specs
 
-- **Operational 05** e **Operational 09** (concluídas): nota de revisão "perda pelo lote com PIN (Operational 12); toda gravação no livro do aparelho exige PIN (161)".
+Operational 05 e Operational 09 (concluídas): nota de revisão "perda pelo lote com PIN (Operational 12); toda gravação no livro do aparelho exige PIN (161)".
 
 ## 9. Critérios de aceite
 

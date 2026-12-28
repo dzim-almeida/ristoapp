@@ -9,20 +9,15 @@
 | Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 10, 14, 15, 23, 31, 32, 40, 43, 47, 48, 52, 53; F10 |
 
 > **Revisão 5 (2026-12-07) — Operational 12:** perda pelo lote com PIN (`POST /inventory/lots/{lot_id}/losses`); toda gravação no livro do aparelho exige PIN (decisão 161 da contagem), fixado por um teste de contrato.
-
+>
 > **Revisão 4 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](../../production/completed/SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) troca as categorias do cancelamento com perda pelas cinco causas da 105, e a perda não grava no livro.
-
-> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo.
-> - **Rotas:** as ações ficam em rotas próprias em `/api/v1/operational` (decisão 51). As rotas do app não mudam e continuam aceitando a sessão de usuário (decisão 52). A versão anterior recusava o app com `401`, o que quebraria o app web.
-> - **PIN:** é verificado em sessão própria antes da trava (decisão 14).
-> - **Perda de vencidos:** é por lote, com `lot_id` (decisão 53).
-> - **"Registrar perda":** é o cancelamento com `kind = loss` (F10).
-> - **Responsável:** sai o histórico de responsáveis. Entram `closed_device_id` e o campo derivado `responsible_name` (decisão 48).
-
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). `closed_device_id`, o repasse do `device_id` e o `responsible_name` vão para a Production 17 e a Inventory 22.
-
+>
+> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. **Rotas:** as ações ficam em rotas próprias em `/api/v1/operational` (decisão 51); as rotas do app não mudam e continuam aceitando a sessão de usuário (decisão 52; a versão anterior recusava o app com `401`, o que quebraria o app web). **PIN:** verificado em sessão própria antes da trava (decisão 14). **Perda de vencidos:** por lote, com `lot_id` (decisão 53). **"Registrar perda":** é o cancelamento com `kind = loss` (F10). **Responsável:** sai o histórico de responsáveis; entram `closed_device_id` e o campo derivado `responsible_name` (decisão 48).
+>
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos (skill `spec` §2.4, [roteiro](../ROTEIRO-IMPLEMENTACAO.md)): `closed_device_id`, o repasse do `device_id` e o `responsible_name` vão para Production 17 e Inventory 22.
+>
 > **Revisão 3 (2026-11-13):** implementação.
-> - **Corpo separado:** as rotas leem o corpo como objeto, tiram `operator_id` e `pin` (validados por `ProtectedOperator`) e validam o resto com o schema do app, que mantém o `extra="forbid"`. Assim o cancelamento usa a mesma união discriminada do app, sem alterar o `production`, e os erros saem pelo nome do campo, sem o rótulo `unused`/`loss` (como a rota do app). O descarte aceita só `operator_id` e `pin`.
+> - **Corpo separado:** as rotas leem o corpo como objeto, tiram `operator_id` e `pin` (validados por `ProtectedOperator`) e validam o resto com o schema do app, que mantém o `extra="forbid"`. O cancelamento usa a mesma união discriminada do app, sem alterar o `production`, e os erros saem pelo nome do campo, sem o rótulo `unused`/`loss`. O descarte aceita só `operator_id` e `pin`.
 > - **Ordem:** cookie do aparelho, PIN na sessão própria (`verify_operator_pin`), cozinheiro conferido de novo na sessão da rota, seleção LIFO e evento `protected_action` (`action` e `order_id`/`lot_id`; no cancelamento também `kind`) e, por fim, a função de negócio com `device_id`, que faz o commit. Se ela recusa, só o contador de PIN fica gravado.
 > - O cookie do aparelho é resolvido antes do corpo, para um aparelho não pareado receber `401` e não `422`.
 > - O teste do cozinheiro desativado entre o PIN e a gravação foi provado: sem a segunda checagem, a conclusão passa.
@@ -30,20 +25,13 @@
 
 ## 1. Objetivo
 
-Exigir cozinheiro e PIN nas ações do aparelho que alteram estoque de forma irreversível: concluir OP, cancelar OP (insumos não usados e perda), descartar lote e registrar perda de vencidos. Quem confirma com PIN é o autor, e na OP é o responsável final.
+Exigir cozinheiro e PIN nas ações do aparelho que alteram estoque de forma irreversível: concluir OP, cancelar OP (insumos não usados e perda), descartar lote e registrar perda de vencidos. Quem confirma com PIN é o autor e, na OP, o responsável final.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Dependência de ação protegida: dispositivo + `operator_id` + `pin`.
-- Rotas do aparelho para as quatro ações.
-- Repasse do `device_id` às ações exportadas por Inventory 22 e Production 17, que gravam `closed_device_id` e o `device_id` dos lançamentos.
-- Evento `protected_action` em `operational_device_events`.
-- Gravação da seleção LIFO.
+**Dentro:** dependência de ação protegida (dispositivo + `operator_id` + `pin`); rotas do aparelho para as quatro ações; repasse do `device_id` às ações de Inventory 22 e Production 17, que gravam `closed_device_id` e o `device_id` dos lançamentos; evento `protected_action` em `operational_device_events`; gravação da seleção LIFO.
 
-**Fora do escopo**
-- Gravações declaradas: Operational 04.
-- Telas: Production 19.
+**Fora:** gravações declaradas (Operational 04); telas (Production 19).
 
 ## 3. Arquivos afetados
 
@@ -55,7 +43,7 @@ Exigir cozinheiro e PIN nas ações do aparelho que alteram estoque de forma irr
 | `backend/src/main.py` | alterar | Registrar o router |
 | `backend/tests/modules/operational/test_operational_protected_actions.py` | criar | Testes desta spec |
 
-`closed_device_id`, o `device_id` dos lançamentos e o `responsible_name` vêm da Production 17 e da Inventory 22. Esta spec não altera arquivo de outro módulo.
+`closed_device_id`, o `device_id` dos lançamentos e o `responsible_name` vêm de Production 17 e Inventory 22; nenhum arquivo de outro módulo é alterado.
 
 ## 4. Contrato da API
 
@@ -94,14 +82,14 @@ O "responsável final" é o próprio `operator_id` que confirma com PIN (decisã
 
 ## 7. Decisões desta spec
 
-1. PIN verificado antes da trava da OP ou do lote (motivo: o hash Argon2 é lento e não pode segurar o `FOR UPDATE`).
-2. Validade do cozinheiro conferida de novo na transação da gravação (motivo: decisão 14; uma desativação entre a verificação e a escrita não passa).
-3. Sem `responsible_user_id`: o responsável final é quem confirma (motivo: decisões 47 e 48; o dado já está em `closed_by`).
-4. Rotas do app intactas (motivo: decisão 52).
+1. PIN verificado antes da trava da OP ou do lote: o hash Argon2 é lento e não pode segurar o `FOR UPDATE`.
+2. Validade do cozinheiro conferida de novo na transação da gravação (decisão 14): uma desativação entre a verificação e a escrita não passa.
+3. Sem `responsible_user_id`: o responsável final é quem confirma (decisões 47 e 48); o dado já está em `closed_by`.
+4. Rotas do app intactas (decisão 52).
 
 ## 8. Ajustes em outras specs
 
-- Production 19 consome estas rotas. O `responsible_name` vem da Production 17 e aparece no app pela Production 18.
+A Production 19 consome estas rotas; o `responsible_name` vem da Production 17 e aparece no app pela Production 18.
 
 ## 9. Critérios de aceite
 

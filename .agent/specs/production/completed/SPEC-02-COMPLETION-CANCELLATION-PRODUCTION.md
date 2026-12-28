@@ -10,11 +10,9 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) tira a recusa por saldo; a conclusão grava pelo custo da ficha, e o cancelamento com perda vira perda declarada, com as cinco causas da 105.
 
-> **Revisão 1 (2026-10-29) — implementação:** (1) Os valores lançados em cada `ProductionOrderItem` são gravados **antes** das colunas de fechamento da OP: ler as linhas dispara o autoflush, e o `CHECK` `status_columns_consistent` recusa uma OP "meio fechada" (por exemplo, `cancel_kind` preenchido com `status` ainda `pending`). (2) `LOSS_CATEGORY_LABELS` usa os valores de `LossCategory` como chave (`"burn"`…), porque o `constants.py` não importa o model; o `StrEnum` acha a chave do mesmo jeito. (3) O corpo do cancelamento é validado por `cancellation_body`, como o `create_movement_body` do estoque: o erro sai com `field` `justification`, sem a tag `unused`/`loss` no caminho (caso 15). (4) Fora da lista: `tests/modules/production/conftest.py` ganhou `open_order` (abre pela rota) e `seed_committed_molho` (cenário com `commit` real, também usado pelo caso 24 da Production 01).
+> **Revisão 1 (2026-10-29) — implementação:** (1) Os valores lançados em cada `ProductionOrderItem` são gravados **antes** das colunas de fechamento da OP: ler as linhas dispara o autoflush, e o `CHECK` `status_columns_consistent` recusa uma OP "meio fechada". (2) `LOSS_CATEGORY_LABELS` usa os valores de `LossCategory` como chave (`"burn"`…), porque o `constants.py` não importa o model. (3) O corpo do cancelamento é validado por `cancellation_body`, como o `create_movement_body` do estoque: o erro sai com `field` `justification`, sem a tag `unused`/`loss` no caminho (caso 15). (4) Fora da lista: `tests/modules/production/conftest.py` ganhou `open_order` (abre pela rota) e `seed_committed_molho` (cenário com `commit` real, também usado pelo caso 24 da Production 01).
 
 > **Revisão 2 (2026-11-05) — Production 07:** toda conclusão cria o lote (modo e porcionamento opcionais: primeiro modo copiado e lote inteiro), exige o separado válido dos semi-preparados (`409 SEPARATED_STOCK_INSUFFICIENT`) e devolve `lot`; a perda culposa tira do separado primeiro.
-
----
 
 ## 1. Objetivo
 
@@ -26,14 +24,9 @@ Fechar uma OP pendente por um dos três caminhos do documento:
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `POST /orders/{order_id}/completion` e `POST /orders/{order_id}/cancellation`.
-- Preenchimento das colunas de fechamento criadas na Production 01.
+**Dentro:** `POST /orders/{order_id}/completion` e `POST /orders/{order_id}/cancellation`; preenchimento das colunas de fechamento criadas na Production 01.
 
-**Fora do escopo**
-- Detalhe, lista e cards (Production 03). As duas rotas devolvem só o resumo do fechamento (D1).
-- Confirmação de desvio acima de ±20% (decisão 14): é da tela (Production 06); a API conclui com qualquer rendimento > 0.
-- Selo "Rendimento baixo": calculado na leitura (Production 03).
+**Fora:** detalhe, lista e cards (Production 03; as rotas devolvem só o resumo, D1); confirmação de desvio acima de ±20% (decisão 14), que é da tela (Production 06): a API conclui com qualquer rendimento > 0; selo "Rendimento baixo", calculado na leitura (Production 03).
 
 ## 3. Arquivos afetados
 
@@ -49,12 +42,7 @@ Fechar uma OP pendente por um dos três caminhos do documento:
 | `backend/tests/modules/production/test_orders_cancellation.py` | criar | Casos 12 a 20 |
 | `backend/tests/modules/production/test_orders_closing_concurrency.py` | criar | Casos 21 e 22 |
 
-Conferido no código e nas specs aprovadas:
-- As colunas de fechamento e os `CHECK` por status existem desde a Production 01 (§6.4 de lá); nenhuma migração nova.
-- `post_production_completion` e `post_production_loss` (Transactions 11) baixam as reservas da própria OP, recusam com `InsufficientStockError` sem gravar nada e nunca fazem `commit`.
-- `release_reservations` (Inventory 14) devolve quantas liberou.
-- `get_theoretical_costs` (Tech-spec 09) devolve `ingredients_unit_cost_base` (8 casas) e `missing_cost`.
-- Nenhum teste existente muda.
+Conferido no código e nas specs aprovadas: as colunas de fechamento e os `CHECK` por status existem desde a Production 01 (§6.4), sem migração nova; `post_production_completion` e `post_production_loss` (Transactions 11) baixam as reservas da própria OP, recusam com `InsufficientStockError` sem gravar nada e nunca fazem `commit`; `release_reservations` (Inventory 14) devolve quantas liberou; `get_theoretical_costs` (Tech-spec 09) devolve `ingredients_unit_cost_base` (8 casas) e `missing_cost`; nenhum teste existente muda.
 
 ## 4. Contrato da API
 
@@ -124,7 +112,7 @@ class ClosedOrderOut(BaseModel):
     yield_variance_percent: Decimal | None  # 2 places
 ```
 
-Justificativa fora do tamanho → `422 VALIDATION_ERROR` com `field` `justification`, como o motivo das movimentações (a tela valida a mesma regra antes de enviar, Production 06). O `strip_text` é do próprio `production` (três linhas, como o de `inventory/schemas/movements.py`), porque os schemas do estoque não estão no contrato público.
+Justificativa fora do tamanho → `422 VALIDATION_ERROR` com `field` `justification`, como o motivo das movimentações (a tela valida a mesma regra, Production 06). O `strip_text` é do próprio `production` (como o de `inventory/schemas/movements.py`): os schemas do estoque não estão no contrato público.
 
 ## 6. Especificação técnica
 
@@ -190,8 +178,8 @@ Ordem de travas: **OP primeiro**, depois os insumos (dentro do contrato do estoq
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | As rotas de fechamento devolvem um resumo (`ClosedOrderOut`), não o detalhe | O detalhe completo (insumos com nomes, saldos e custos por papel) é da Production 03; a tela recarrega o detalhe depois de fechar |
-| D2 | Trava a OP antes dos insumos, em toda ação | Duas ações sobre a mesma OP se enfileiram na linha dela (a segunda recebe `ORDER_NOT_PENDING`); a ordem fixa OP → insumos impede espera circular com a abertura e as movimentações, que só travam insumos |
+| D1 | As rotas de fechamento devolvem um resumo (`ClosedOrderOut`), não o detalhe | O detalhe (insumos, saldos e custos por papel) é da Production 03; a tela o recarrega depois de fechar |
+| D2 | Trava a OP antes dos insumos, em toda ação | Duas ações sobre a mesma OP se enfileiram na linha dela (a segunda recebe `ORDER_NOT_PENDING`); a ordem fixa OP → insumos impede espera circular com a abertura e as movimentações |
 | D3 | Justificativa de 10 a 400 caracteres | O motivo do livro-razão aceita 500 (Transactions 11); o rótulo da categoria e o prefixo cabem no que sobra |
 | D4 | Teórico gravado com a ficha **do momento da conclusão**, escalado ao volume planejado | Decisão 21 ("no momento da conclusão"); compara o custo real com quanto a ficha diria hoje para o mesmo volume |
 | D5 | Δ% contra o volume planejado da OP | O "rendimento teórico" do documento (§4.1) é o que a OP pediu, já proporcional à ficha (decisão 12) |

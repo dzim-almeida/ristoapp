@@ -6,20 +6,11 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Sales 20 (backend: lançamento sem escrita no livro, sem divergência, cancelamento sem senha) |
 | Bloqueia     | — (vai no mesmo PR da Sales 20: sem esta spec, Conferência, Resultado e Histórico falham no zod) |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 59 a 62; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §4 e §5.1; Figma K01 a K05 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "K · Vendas") |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; acordo da baixa decisões 59 a 62; [Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md) §4 e §5.1; Figma K01 a K05 em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "K · Vendas") |
 
-> **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) "Cancelar lançamento" fica no cabeçalho do resultado e também no menu da linha (D2); (2) a URL antiga `/vendas/divergencias` vira um redirecionamento para Vendas com o aviso do K05 (D3); (3) o filtro de situação passa a `?situacao=cancelado` e aceita `estornado` dos links antigos (D4).
-
-> **Revisão 2 (2026-12-04) — implementação:** feita na branch `feat/count-and-label`, conferida com os frames K01 a K04 do Figma. Ajustes e decisões de código:
-> - **Revenda na conferência:** o `PreviewItemOut` não traz `is_resale`. A tela marca como revenda o insumo que o rascunho mandou para um item de revenda (vínculo do pareamento ou linha manual, `resaleItemIds`); o resultado usa o `is_resale` do `PostingItemOut`.
-> - **Arquivos de apoio novos:** `composables/useExpectedItems.ts` (busca, tipo e página no cliente, D5) e `components/ExpectedItemsFilters.vue` (a barra "Buscar insumo..." e "Todos os tipos"), usados pela conferência e pelo resultado; testes novos `ReviewSummaryCards.test.ts` e `ReviewNotices.test.ts`.
-> - **Diálogo K04:** recebe só `{ id, code, period_start, period_end, items_count }`, para abrir também pela linha do histórico (D2). `POSTING_ALREADY_REVERSED` fica no diálogo e recarrega as vendas; `POSTING_NOT_FOUND` fecha e avisa na página. O cancelamento recarrega `['sales']` e `['stock-count']` (as contagens deixam de comparar com o lançamento) e não mais `['inventory']`.
-> - **Selo "Cancelado":** tom neutro com ícone de "x", como o K01; "Confirmado" ganha o ícone de "check". O aviso "Cancelado em ..." do resultado fica neutro, no lugar do âmbar do estorno.
-> - **Aviso "info":** o `BaseAlert` não tem `tone="info"`; o "info" do §7 sai como `tone="neutral"` com o ícone `Info`, como nas outras telas da série.
-> - **Sobreposição:** o `OverlapNotice` ganha a prop `consequence`, que só a conferência liga (frase do K02); a Nova venda segue só com os dias.
-> - **Fixtures:** os nomes de marca dos frames ("Chopp Brahma") viram nomes fictícios nos dados de conferência e resultado.
-
----
+> **Revisão 1 (2026-12-03) — escrita em conjunto:** as perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) "Cancelar lançamento" fica no cabeçalho do resultado e no menu da linha (D2); (2) `/vendas/divergencias` vira redirecionamento para Vendas com o aviso do K05 (D3); (3) o filtro de situação passa a `?situacao=cancelado` e aceita `estornado` (D4).
+>
+> **Revisão 2 (2026-12-04) — implementação** (branch `feat/count-and-label`, conferida com os frames K01 a K04): **Revenda na conferência:** o `PreviewItemOut` não traz `is_resale`; a tela marca como revenda o insumo que o rascunho mandou para um item de revenda (`resaleItemIds`); o resultado usa o `is_resale` do `PostingItemOut`. **Arquivos de apoio novos:** `composables/useExpectedItems.ts` (busca, tipo e página no cliente, D5) e `components/ExpectedItemsFilters.vue` ("Buscar insumo..." e "Todos os tipos"), usados pela conferência e pelo resultado; testes novos `ReviewSummaryCards.test.ts` e `ReviewNotices.test.ts`. **Diálogo K04:** recebe só `{ id, code, period_start, period_end, items_count }`, para abrir também pela linha do histórico (D2); `POSTING_ALREADY_REVERSED` fica no diálogo e recarrega; `POSTING_NOT_FOUND` fecha e avisa na página; o cancelamento recarrega `['sales']` e `['stock-count']` e não mais `['inventory']`. **Selo "Cancelado":** tom neutro com ícone de "x" (K01); "Confirmado" ganha o ícone de "check"; o aviso "Cancelado em ..." fica neutro. **Aviso "info":** o `BaseAlert` não tem `tone="info"`; sai como `tone="neutral"` com o ícone `Info`. **Sobreposição:** o `OverlapNotice` ganha a prop `consequence` (só a conferência a liga; frase do K02). **Fixtures:** nomes de marca dos frames ("Chopp Brahma") viram nomes fictícios.
 
 ## 1. Objetivo
 
@@ -27,24 +18,16 @@ Vendas deixa de baixar o estoque (59): confirmar grava o consumo esperado pelas 
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:** Histórico (K01), Conferência (K02), Resultado (K03), diálogo de cancelar (K04) e os estados do K05; saída da tela, da rota, dos schemas e dos componentes de divergência, e de saldo, "abaixo do mínimo" e senha; textos do Pareamento e da Nova venda que falam em baixa (§3.1).
 
-- Histórico (K01), Conferência (K02), Resultado (K03), diálogo de cancelar (K04) e os estados do K05.
-- Saída da tela, da rota, dos schemas e dos componentes de divergência; saída de saldo, "abaixo do mínimo" e senha.
-- Textos do Pareamento e da Nova venda que falam em baixa (§3, "Textos a trocar").
-
-**Fora do escopo**
-
-- O aviso de saldo desatualizado no Estoque: Inventory 32 (sai de lá).
-- O relatório da contagem que usa as vendas: Stock-Count 21.
-- Importação, pareamento (regras), período, ritmo e registro manual: não mudam.
+**Fora:** aviso de saldo desatualizado no Estoque (Inventory 32); relatório da contagem que usa as vendas (Stock-Count 21); importação, pareamento (regras), período, ritmo e registro manual (não mudam).
 
 ## 3. Inventário do Figma
 
 | Frame | O que entra | Componente |
 |-------|-------------|------------|
 | K01 | Subtítulo "Lance as vendas do caixa. Elas não baixam o estoque: a contagem compara o consumo real com o esperado por elas."; "Ritmo: Semanal" e "Novo Lançamento"; lembrete âmbar "Última venda lançada há {n} dias" / "As vendas estão lançadas até {data}. Sem elas, a contagem não compara o consumo dos insumos de uso direto." com "Lançar vendas"; três cartões: LANÇAMENTOS NO MÊS ("último: {período}"), CONSUMO ESPERADO ("pelas fichas, no custo da época"), COBERTURA DA RECEITA ("último lançamento"); filtros "Todas as situações", "Todas as origens", "Todo o período"; colunas LANÇAMENTO, PERÍODO, COBERTURA ("{x}% unidades"), INSUMOS, SITUAÇÃO (Confirmado, Cancelado), RESPONSÁVEL; dois cartões de orientação: "Cancelar um lançamento pede só a justificativa: o estoque não muda. O relatório da contagem deixa de comparar com essas vendas." e "As vendas mostram o consumo esperado pelas fichas. Quem baixa o bruto é a contagem; o semi-preparado sai na leitura da etiqueta." | `SalesView`, `PostingsSummaryCards`, `PostingsTable`, `SalesGuidanceCards`, `PostingReminder` |
-| K02 | "Conferência do Lançamento" / "Confira o consumo esperado pelas fichas antes de confirmar. Confirmar não muda o estoque."; aviso âmbar de período repetido "Já existem vendas lançadas em parte desse período" / "{dias} já estão no lançamento {código} ({período}). Lançar de novo conta esses dias duas vezes na comparação da contagem. O sistema só avisa: você decide."; aviso neutro "Fichas inativas: {n} pratos usam ficha inativa e contam mesmo assim ({nomes}). Inativar a ficha não desfaz uma venda que aconteceu."; cartões PERÍODO, COBERTURA DA RECEITA, CONSUMO ESPERADO ("{n} insumos"), FICHAS INATIVAS ("contam mesmo assim"); busca e "Todos os tipos"; colunas INSUMO ("{categoria} · bruto/revenda" ou "Semi-preparado"), ESPERADO, CUSTO MÉDIO, VALOR; rodapé "Confirmar grava o consumo esperado. Nada muda no estoque." e "Confirmar lançamento" | `ReviewView`, `ReviewNotices`, `ReviewSummaryCards`, `ReviewItemsTable` |
+| K02 | "Conferência do Lançamento" / "Confira o consumo esperado pelas fichas antes de confirmar. Confirmar não muda o estoque."; aviso âmbar "Já existem vendas lançadas em parte desse período" / "{dias} já estão no lançamento {código} ({período}). Lançar de novo conta esses dias duas vezes na comparação da contagem. O sistema só avisa: você decide."; aviso neutro "Fichas inativas: {n} pratos usam ficha inativa e contam mesmo assim ({nomes}). Inativar a ficha não desfaz uma venda que aconteceu."; cartões PERÍODO, COBERTURA DA RECEITA, CONSUMO ESPERADO ("{n} insumos"), FICHAS INATIVAS ("contam mesmo assim"); busca e "Todos os tipos"; colunas INSUMO ("{categoria} · bruto/revenda" ou "Semi-preparado"), ESPERADO, CUSTO MÉDIO, VALOR; rodapé "Confirmar grava o consumo esperado. Nada muda no estoque." e "Confirmar lançamento" | `ReviewView`, `ReviewNotices`, `ReviewSummaryCards`, `ReviewItemsTable` |
 | K03 | "Lançamento {código}" com selo; "Vendas de {período} · enviado em {data} às {hora} por {nome}"; "Cancelar lançamento"; aviso neutro "Este lançamento não baixou nada do estoque. Ele entra na comparação das contagens que cobrem {período}, como consumo esperado."; cartões CONSUMO ESPERADO, COBERTURA DA RECEITA, PERÍODO, PRODUTOS DO CAIXA ("{n} ignorados"); colunas INSUMO, ESPERADO, VALOR (sem custo unitário) | `PostingDetailView`, `PostingHeader`, `PostingResultCards`, `PostingItemsTable` |
 | K04 | "Cancelar o lançamento {código}?" / "Vendas de {período} · {n} insumos"; aviso "O estoque não muda. O lançamento sai da comparação das contagens, inclusive das já validadas, e fica no histórico como "Cancelado"."; Justificativa com "Obrigatória, de 10 a 400 caracteres."; "Voltar" e "Cancelar lançamento" | `ReversePostingDialog` |
 | K05 | Selos Confirmado e Cancelado (os antigos `reversed` também); `VALIDATION_ERROR` "Escreva ao menos 10 caracteres."; `POSTING_ALREADY_REVERSED` "Este lançamento já foi cancelado."; link antigo de Divergências "As divergências não existem mais: as vendas só comparam com a contagem."; aviso de cancelado "Lançamento {código} cancelado. O estoque não mudou."; lembrete: em dia, nada; atrasado "Última venda lançada há {n} dias"; nunca lançado "Nenhuma venda lançada: lance o primeiro período"; lista vazia "Nenhum lançamento ainda. Lance as vendas do caixa para a contagem comparar o consumo." | Vários |
@@ -63,8 +46,7 @@ Vendas deixa de baixar o estoque (59): confirmar grava o consumo esperado pelas 
 
 ## 4. Rotas e navegação
 
-- `vendas-divergencias` (`/vendas/divergencias`) vira `redirect` para `vendas-historico` com `query: { aviso: 'divergencias' }`; o histórico mostra o aviso do K05 e limpa a query (D3).
-- Vendas continua só do admin (`roles: ['admin']`).
+`vendas-divergencias` (`/vendas/divergencias`) vira `redirect` para `vendas-historico` com `query: { aviso: 'divergencias' }`; o histórico mostra o aviso do K05 e limpa a query (D3). Vendas continua só do admin (`roles: ['admin']`).
 
 ## 5. Arquivos afetados
 
@@ -72,7 +54,7 @@ Vendas deixa de baixar o estoque (59): confirmar grava o consumo esperado pelas 
 |---------|------|-------|
 | `features/sales/schemas/review.schema.ts` | alterar | §8 |
 | `features/sales/schemas/posting.schema.ts` | alterar | `postingsSummarySchema` sem `open_shortfall_*`; `postingListSchema` sem `items_with_shortfall` |
-| `features/sales/schemas/reversal.schema.ts` | alterar | Só `reason` (10 a 400, mensagem "Escreva ao menos 10 caracteres.") |
+| `features/sales/schemas/reversal.schema.ts` | alterar | Só `reason` (10 a 400, "Escreva ao menos 10 caracteres.") |
 | `features/sales/schemas/filters.schema.ts` | alterar | D4 |
 | `features/sales/schemas/shortfall.schema.ts` (+ teste) | apagar | Divergências |
 | `features/sales/service.ts` | alterar | Saem `getShortfalls`, `getShortfallsSummary`, `resolveShortfalls`; `reversePosting(id, { reason })` |
@@ -94,9 +76,9 @@ Vendas deixa de baixar o estoque (59): confirmar grava o consumo esperado pelas 
 | `features/sales/components/CoverageCard.vue`, `PairingTable.vue`, `views/PairingView.vue`, `views/NewPostingView.vue` | alterar | §3.1 |
 | `features/sales/README.md` | alterar | Sem divergência |
 | Stories das views alteradas | alterar | Respostas da Sales 20 |
-| Testes do §11 | alterar | — |
+| Testes do §5.1 | alterar | — |
 
-Conferido no código (2026-12-03): nenhum arquivo fora de `features/sales` importa as divergências nem a rota `vendas-divergencias`; Vendas já é `roles: ['admin']`; `ReviewItemsTable` tem as colunas Saldo atual, Saída prevista, Saldo após, Custo e Situação e as abas "Todos os insumos" e "Só com problema"; `PostingItemsTable` tem Consumo, Custo, Saldo após e Situação.
+Fatos conferidos (2026-12-03): nenhum arquivo fora de `features/sales` importa as divergências nem a rota `vendas-divergencias`; Vendas já é `roles: ['admin']`; `ReviewItemsTable` tinha as colunas Saldo atual, Saída prevista, Saldo após, Custo e Situação e as abas "Todos os insumos" e "Só com problema"; `PostingItemsTable` tinha Consumo, Custo, Saldo após e Situação.
 
 ### 5.1. Testes existentes que quebram
 
@@ -109,7 +91,7 @@ Conferido no código (2026-12-03): nenhum arquivo fora de `features/sales` impor
 
 ## 6. Contrato consumido
 
-Sales 20 §4 e §5.1: a conferência, o resultado, o histórico e os cartões sem os campos de saldo, mínimo e divergência; `POST /sales/postings/{id}/reversal` com `{ reason }`; as rotas de divergência removidas.
+Sales 20 §4 e §5.1: conferência, resultado, histórico e cartões sem os campos de saldo, mínimo e divergência; `POST /sales/postings/{id}/reversal` com `{ reason }`; rotas de divergência removidas.
 
 ## 7. Ações e erros
 
@@ -121,34 +103,27 @@ Sales 20 §4 e §5.1: a conferência, o resultado, o histórico e os cartões se
 
 ## 8. Schemas
 
-`review.schema.ts`:
-
-- `previewItemSchema`: `item_id`, `name`, `category`, `unit`, `kind`, `requested`, `total_value`, `unit_cost`. Saem `min_stock`, `posted`, `shortfall`, `reason`, `balance_after`, `level_after`, `below_minimum_after`, `lots` e `previewLotSchema`.
-- `previewSchema.summary`: saem `items_with_shortfall` e `items_below_minimum`.
-- `postingItemSchema`: `item_id`, `name`, `category`, `kind`, `is_resale`, `unit`, `requested`, `total_value`.
-- `postingSchema`: saem `below_minimum`, `shortfalls_pending` e `resolutions`.
-
-`requested` é o consumo esperado na unidade de exibição; `total_value`, o valor dele pelo custo médio da confirmação.
+`review.schema.ts`: `previewItemSchema` com `item_id`, `name`, `category`, `unit`, `kind`, `requested`, `total_value`, `unit_cost` (saem `min_stock`, `posted`, `shortfall`, `reason`, `balance_after`, `level_after`, `below_minimum_after`, `lots` e `previewLotSchema`); `previewSchema.summary` sem `items_with_shortfall` e `items_below_minimum`; `postingItemSchema` com `item_id`, `name`, `category`, `kind`, `is_resale`, `unit`, `requested`, `total_value`; `postingSchema` sem `below_minimum`, `shortfalls_pending` e `resolutions`. `requested` é o consumo esperado na unidade de exibição; `total_value`, o valor dele pelo custo médio da confirmação.
 
 ## 9. Componentes e telas
 
-- **Conferência (`ReviewItemsTable`):** colunas INSUMO (nome; abaixo "{categoria} · bruto", "{categoria} · revenda" ou "Semi-preparado"), ESPERADO, CUSTO MÉDIO ("R$ {custo}/{unidade}"; "—" sem custo), VALOR. Saem as abas; entram a busca por nome e o filtro "Todos os tipos" (bruto, semi-preparado, revenda), no cliente, com `BaseTableFooter` e 6 por página como hoje.
-- **`ReviewSummaryCards`:** PERÍODO, COBERTURA DA RECEITA, CONSUMO ESPERADO ("{n} insumos"), FICHAS INATIVAS (`warnings` de `RECIPE_INACTIVE`, "contam mesmo assim"; o cartão some com zero).
+- **Conferência (`ReviewItemsTable`):** colunas INSUMO (nome; abaixo "{categoria} · bruto", "{categoria} · revenda" ou "Semi-preparado"), ESPERADO, CUSTO MÉDIO ("R$ {custo}/{unidade}"; "—" sem custo), VALOR. Saem as abas; entram a busca por nome e o filtro "Todos os tipos" (bruto, semi-preparado, revenda), no cliente, com `BaseTableFooter` e 6 por página.
+- **`ReviewSummaryCards`:** PERÍODO, COBERTURA DA RECEITA, CONSUMO ESPERADO ("{n} insumos"), FICHAS INATIVAS (`warnings` de `RECIPE_INACTIVE`, "contam mesmo assim"; some com zero).
 - **`ReviewNotices`:** período repetido com o texto do K02; fichas e itens inativos com "contam mesmo assim".
-- **Resultado:** aviso neutro do K03; `PostingResultCards` com CONSUMO ESPERADO, COBERTURA DA RECEITA, PERÍODO e PRODUTOS DO CAIXA (`products.length`, "{n} ignorados" pelos `target_kind === 'ignore'`); `PostingItemsTable` com INSUMO, ESPERADO e VALOR, busca e "Todos os tipos". O texto do cancelado: "Cancelado em {data} por {nome}. Justificativa: {texto}".
+- **Resultado:** aviso neutro do K03; `PostingResultCards` com CONSUMO ESPERADO, COBERTURA DA RECEITA, PERÍODO e PRODUTOS DO CAIXA (`products.length`, "{n} ignorados" pelos `target_kind === 'ignore'`); `PostingItemsTable` com INSUMO, ESPERADO e VALOR, busca e "Todos os tipos". Texto do cancelado: "Cancelado em {data} por {nome}. Justificativa: {texto}".
 - **`ReversePostingDialog`:** título "Cancelar o lançamento {código}?", descrição "Vendas de {período} · {n} insumos", aviso e campo do K04, sem senha; "Voltar" e "Cancelar lançamento".
 - **`PostingReminder`:** atrasado com o texto do K01 e "Lançar vendas"; nunca lançado "Nenhuma venda lançada: lance o primeiro período".
-- **`PostingsTable`:** estado vazio "Nenhum lançamento ainda. Lance as vendas do caixa para a contagem comparar o consumo."; menu da linha com "Ver lançamento" e "Cancelar lançamento" (no confirmado).
+- **`PostingsTable`:** vazio "Nenhum lançamento ainda. Lance as vendas do caixa para a contagem comparar o consumo."; menu da linha com "Ver lançamento" e "Cancelar lançamento" (no confirmado).
 
 ## 10. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | A rota e o status continuam `reversal`/`reversed`; só o rótulo vira "Cancelado" | Sales 20 D6 |
-| D2 | "Cancelar lançamento" no cabeçalho do resultado (K03) e no menu da linha | O K03 mostra o botão; a LINKS §3 permite o menu |
-| D3 | `/vendas/divergencias` redireciona com aviso | Links antigos (notificações, favoritos) não quebram; o K05 traz o texto |
-| D4 | O filtro usa `?situacao=cancelado` e aceita `estornado` como sinônimo | URL no vocabulário da tela, sem quebrar link salvo |
-| D5 | Busca e tipo da conferência e do resultado no cliente | A resposta já traz todos os insumos; sem rota nova |
+| # | Decisão |
+|---|---------|
+| D1 | A rota e o status continuam `reversal`/`reversed`; só o rótulo vira "Cancelado" (Sales 20 D6) |
+| D2 | "Cancelar lançamento" no cabeçalho do resultado (K03) e no menu da linha (a LINKS §3 permite o menu) |
+| D3 | `/vendas/divergencias` redireciona com aviso: links antigos (notificações, favoritos) não quebram; o K05 traz o texto |
+| D4 | O filtro usa `?situacao=cancelado` e aceita `estornado` como sinônimo (URL no vocabulário da tela, sem quebrar link salvo) |
+| D5 | Busca e tipo da conferência e do resultado no cliente: a resposta já traz todos os insumos; sem rota nova |
 
 ## 11. Critérios de aceite
 

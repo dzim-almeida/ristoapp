@@ -183,7 +183,7 @@ Do [acordo de Compras](../../docs/purchasing/ACORDO.md) (fechado em 2026-12-18; 
 
 ## 10. Série de Compras, Onda 2 (em especificação)
 
-Leituras para o `purchasing` previstas na Inventory 52 §6.7 e na 54 §2. Mapa, dependências e perguntas no [índice do `purchasing`](../purchasing/README.md#onda-2-pedido-rascunho-insumos-importantes-e-recebimento).
+Leituras para o `purchasing` previstas na Inventory 52 §6.7 e na 54 §2. Mapa, dependências e perguntas no [índice do `purchasing`](../purchasing/README.md#onda-2-compra-rascunho-insumos-importantes-e-recebimento).
 
 | Spec | Camada | Situação | Entrega |
 |------|--------|----------|---------|

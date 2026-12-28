@@ -16,19 +16,13 @@
 
 ## 1. Objetivo
 
-O admin escolhe um período de dias (dia, semana, quinzena, mês ou datas livres de até 366 dias) e vê o **CMV** dele, dia a dia, com um **selo**: exato, rateado ou estimado. O CMV é a soma das linhas do livro pela data do fato (85, 130). Entre dois cortes de contagens completas, o que tem dia conhecido fica no dia; o resto da janela é rateado pelos dias. Depois do último corte, o dia é estimado. Quando as vendas cobrem todos os dias, o CMV vem também em % do faturamento.
+O admin escolhe um período de dias (dia, semana, quinzena, mês ou datas livres de até 366 dias) e vê o **CMV**, dia a dia, com um **selo**: exato, rateado ou estimado. O CMV é a soma das linhas do livro pela data do fato (85, 130). Entre dois cortes de contagens completas, o que tem dia conhecido fica no dia; o resto da janela é rateado pelos dias. Depois do último corte, o dia é estimado. Quando as vendas cobrem todos os dias, o CMV vem também em % do faturamento.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /stock-count/cmv?start=&end=` (admin), calculado na leitura (135).
-- Leitura nova do livro no `inventory`: totais por dia operacional, por tipo e por trecho entre cortes (§6.1).
-- Leitura nova no `stock_count`: os cortes das contagens completas e não estornadas.
+**Dentro:** `GET /stock-count/cmv?start=&end=` (admin), calculado na leitura (135); leitura nova do livro no `inventory` (totais por dia operacional, por tipo e por trecho entre cortes, §6.1); leitura nova no `stock_count` (cortes das contagens completas e não estornadas).
 
-**Fora do escopo**
-- Os atalhos de período (dia, semana, quinzena de 1 a 15 e de 16 ao fim, mês): o frontend calcula as datas e chama a mesma rota.
-- Totais gravados: só se a medição mostrar necessidade (135).
-- Tela: Stock-Count 21.
+**Fora:** atalhos de período (dia, semana, quinzena 1–15 e 16–fim, mês): o frontend calcula as datas e chama a mesma rota; totais gravados (só se a medição mostrar necessidade, 135); tela (21).
 
 ## 3. Arquivos afetados
 
@@ -43,19 +37,13 @@ O admin escolhe um período de dias (dia, semana, quinzena, mês ou datas livres
 | `backend/tests/modules/stock_count/test_cmv_api.py`, `tests/modules/inventory/test_daily_ledger_totals.py` | criar | §10 |
 | `backend/tests/test_architecture.py` | alterar | Contrato do `inventory` com a leitura nova |
 
-Conferido no código (2026-12-02):
-- Toda linha do livro tem `effective_at` (Inventory 28); as da contagem têm o corte, as do estorno da contagem também (Stock-Count 17).
-- A leitura de etiqueta dentro de uma OP grava `production_use` com a referência da OP; fora dela, `label_use`.
-- `get_completed_order_costs(start, end)` devolve, por OP concluída em `(start, end]`, `closed_at`, `raw_value` (bruto da ficha), `semi_value` e `output_value` (o que entrou no estoque).
-- `get_sales_period(SalesWindow)` diz, por dia, se há lançamento de um dia só (`single_day`) e o esperado do dia por insumo (`items[].value`), e o faturamento do período (`revenue`, `None` com lacuna ou lançamento sem valor). Até 366 dias.
+Estado de partida: toda linha do livro tem `effective_at` (Inventory 28); as da contagem têm o corte, as do estorno também (17). A leitura de etiqueta dentro de uma OP grava `production_use` com a referência da OP; fora dela, `label_use`. `get_completed_order_costs(start, end)` devolve, por OP concluída em `(start, end]`, `closed_at`, `raw_value` (bruto da ficha), `semi_value` e `output_value` (o que entrou no estoque). `get_sales_period(SalesWindow)` diz, por dia, se há lançamento de um dia só (`single_day`) e o esperado do dia por insumo (`items[].value`), e o faturamento (`revenue`, `None` com lacuna ou lançamento sem valor); até 366 dias.
 
 ## 4. Contrato da API
 
 | Rota | Mudança |
 |------|---------|
 | `GET /stock-count/cmv?start=YYYY-MM-DD&end=YYYY-MM-DD` (admin) | Nova. `200` com `CmvPeriodOut`. Dias operacionais, pontas inclusas |
-
-**Erros:**
 
 | Código | Status | Mensagem |
 |--------|--------|----------|
@@ -65,53 +53,18 @@ Conferido no código (2026-12-02):
 
 ## 5. Schemas
 
-```python
-class CmvSeal(StrEnum):  # decisão 132
-    EXACT = "exact"; PRORATED = "prorated"; ESTIMATED = "estimated"
-
-class CmvDayStatus(StrEnum):
-    EXACT = "exact"          # a janela do dia está inteira no período
-    PRORATED = "prorated"    # a janela do dia cruza a ponta do período
-    ESTIMATED = "estimated"  # depois do último corte completo (134)
-    NONE = "none"            # antes do primeiro corte completo, ou sem janela fechada para estimar
-
-class CmvSpread(StrEnum):  # como o resto da janela foi dividido (133)
-    SALES = "sales"; EVEN = "even"
-
-class CmvDayOut(BaseModel):
-    day: date
-    status: CmvDayStatus
-    value: Decimal | None      # R$, 2 casas; None em "none"
-    known: Decimal | None      # parte de dia conhecido, R$
-
-class CmvWindowOut(BaseModel):  # as janelas fechadas que tocam o período
-    start: datetime            # corte que abre
-    end: datetime              # corte que fecha
-    first_day: date
-    last_day: date
-    total: Decimal             # CMV da janela inteira, R$
-    known: Decimal
-    spread: CmvSpread
-
-class CmvPeriodOut(BaseModel):
-    start: date
-    end: date
-    seal: CmvSeal | None       # None: nenhum dia com CMV
-    total: Decimal | None      # soma dos dias com valor
-    inexact_days: int          # dias rateados ou estimados
-    inexact_value: Decimal     # valor desses dias
-    days_without_cmv: int
-    revenue: Decimal | None    # faturamento, se lançamentos inteiros cobrem todos os dias (135)
-    cmv_percent: Decimal | None  # total / revenue × 100, 2 casas
-    days: list[CmvDayOut]
-    windows: list[CmvWindowOut]
-```
+- `CmvSeal` (decisão 132): `exact`, `prorated`, `estimated`.
+- `CmvDayStatus`: `exact` (a janela do dia está inteira no período), `prorated` (a janela cruza a ponta do período), `estimated` (depois do último corte completo, 134), `none` (antes do primeiro corte completo, ou sem janela fechada para estimar).
+- `CmvSpread` (como o resto da janela foi dividido, 133): `sales`, `even`.
+- `CmvDayOut`: `day`, `status`, `value` (R$, 2 casas; `None` em `none`), `known` (parte de dia conhecido, R$).
+- `CmvWindowOut` (janelas fechadas que tocam o período): `start` (corte que abre), `end` (corte que fecha), `first_day`, `last_day`, `total` (CMV da janela inteira, R$), `known`, `spread`.
+- `CmvPeriodOut`: `start`, `end`, `seal` (`None`: nenhum dia com CMV), `total` (soma dos dias com valor), `inexact_days` (rateados ou estimados), `inexact_value`, `days_without_cmv`, `revenue` (se lançamentos inteiros cobrem todos os dias, 135), `cmv_percent` (total ÷ revenue × 100, 2 casas), `days`, `windows`.
 
 ## 6. Especificação técnica
 
 ### 6.1. Totais por dia no `inventory`
 
-`get_daily_ledger_totals(session, ctx, *, start, end, timezone, day_start_hour, breaks) -> list[DailyLedgerTotal]`, com `DailyLedgerTotal(segment, day, movement_type, value)`. Linhas da empresa com data do fato em `(start, end]`, fora compra e saldo inicial (e os estornos delas). O estorno leva o tipo da original. `day` = data local de `effective_at − day_start_hour` no fuso dado. `segment` = quantos `breaks` são anteriores à linha (`break < effective_at`): a linha no corte é do trecho que ele fecha. Uma consulta.
+`get_daily_ledger_totals(session, ctx, *, start, end, timezone, day_start_hour, breaks) -> list[DailyLedgerTotal]`, com `DailyLedgerTotal(segment, day, movement_type, value)`. Linhas da empresa com data do fato em `(start, end]`, fora compra e saldo inicial (e os estornos delas); o estorno leva o tipo da original. `day` = data local de `effective_at − day_start_hour` no fuso dado. `segment` = quantos `breaks` são anteriores à linha (`break < effective_at`): a linha no corte é do trecho que ele fecha. Uma consulta.
 
 ### 6.2. Cortes
 
@@ -119,31 +72,27 @@ class CmvPeriodOut(BaseModel):
 
 ### 6.3. Dia operacional e janelas
 
-- Dia operacional: das 4 h às 4 h do dia seguinte, no fuso padrão do módulo (decisão 9). `day(t)` = data local de `t − 4 h`.
-- Se dois cortes caem no mesmo dia, vale o último. Os cortes `c0 < c1 < … < cn` definem as **janelas fechadas** `(ci, ci+1]`. A janela fica com os dias `day(ci) + 1` a `day(ci+1)`.
+- Dia operacional: das 4 h às 4 h do dia seguinte, no fuso padrão do módulo (decisão 9); `day(t)` = data local de `t − 4 h`.
+- Dois cortes no mesmo dia: vale o último. Os cortes `c0 < c1 < … < cn` definem as **janelas fechadas** `(ci, ci+1]`, com os dias `day(ci) + 1` a `day(ci+1)`.
 - Toda linha da janela vai para o seu dia, preso aos dias da janela: a linha depois do corte no dia do corte vai para o primeiro dia da janela seguinte. Assim a soma dos dias de uma janela é o CMV dela.
 - Dias até `day(c0)`: sem CMV (`none`). Dias depois de `day(cn)`: estimados (§6.6).
 
 ### 6.4. Parte de dia conhecido
 
-Por janela, cada linha que não é de contagem (`count_consumption`, `count_surplus` e os estornos delas) soma no seu dia com o sinal trocado: leitura fora da OP, leitura na OP, devolução, descarte, produção, ajuste e venda de revenda. Cada OP concluída na janela soma o `raw_value` (bruto da ficha) no dia do `closed_at`. Na OP, leitura + bruto da ficha − produção é a diferença entre o semi lido e o da ficha (133).
+Por janela, cada linha que não é de contagem (`count_consumption`, `count_surplus` e os estornos delas) soma no seu dia com o sinal trocado: leitura fora da OP, leitura na OP, devolução, descarte, produção, ajuste e venda de revenda. Cada OP concluída na janela soma o `raw_value` no dia do `closed_at`. Na OP, leitura + bruto da ficha − produção é a diferença entre o semi lido e o da ficha (133).
 
 ### 6.5. Rateio do resto
 
-`resto = CMV da janela − Σ conhecido` (= bruto contado − bruto da ficha nas OPs + saídas sem leitura − sobras da contagem). Divisão:
-- **Pelas vendas** (`sales`), se **todos** os dias da janela têm lançamento de um dia só e a soma do esperado deles é positiva: peso do dia = Σ `items[].value` do dia.
-- Senão, **em partes iguais** (`even`). Janela de mais de 366 dias: partes iguais.
-
-O valor do dia = conhecido + resto × peso, arredondado a centavos; o **último dia da janela recebe os centavos**, e a soma dos dias é igual ao CMV da janela arredondado.
+`resto = CMV da janela − Σ conhecido` (= bruto contado − bruto da ficha nas OPs + saídas sem leitura − sobras da contagem). Divisão: **pelas vendas** (`sales`), se **todos** os dias da janela têm lançamento de um dia só e a soma do esperado deles é positiva (peso do dia = Σ `items[].value` do dia); senão **em partes iguais** (`even`); janela de mais de 366 dias: partes iguais. Valor do dia = conhecido + resto × peso, arredondado a centavos; o **último dia da janela recebe os centavos**, e a soma dos dias é igual ao CMV da janela arredondado.
 
 ### 6.6. Estimativa depois do último corte (134)
 
-Com pelo menos uma janela fechada, o dia depois de `day(cn)` vale a parte conhecida dele (linhas depois de `cn` e OPs concluídas depois de `cn`) mais `resto da última janela ÷ dias dela`. Sem janela fechada, `none`.
+Com ao menos uma janela fechada, o dia depois de `day(cn)` vale a parte conhecida dele (linhas depois de `cn` e OPs concluídas depois de `cn`) mais `resto da última janela ÷ dias dela`. Sem janela fechada, `none`.
 
 ### 6.7. Período, selo e faturamento
 
-- `total` = Σ dos dias com valor. `days_without_cmv` = dias `none`. Nenhum dia com valor: `seal` e `total` `None`.
-- Dia `exact` se a janela dele está inteira no período; `prorated` se ela cruza uma ponta; `estimated` depois do último corte. `inexact_days` e `inexact_value` somam os `prorated` e os `estimated`.
+- `total` = Σ dos dias com valor; `days_without_cmv` = dias `none`; nenhum dia com valor: `seal` e `total` `None`.
+- Dia `exact` se a janela dele está inteira no período; `prorated` se cruza uma ponta; `estimated` depois do último corte. `inexact_days` e `inexact_value` somam os `prorated` e `estimated`.
 - Selo: `estimated` se algum dia é estimado; senão `prorated` se algum é rateado; senão `exact`.
 - `revenue` = `get_sales_period(start, end).revenue`; `cmv_percent` = `total ÷ revenue × 100` quando os dois existem, `revenue > 0` e nenhum dia é `none`; senão `None` ("sem faturamento para comparar").
 

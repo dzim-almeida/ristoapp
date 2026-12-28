@@ -8,36 +8,27 @@
 | Bloqueia     | Operational 05, Production 19 |
 | Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 13, 15, 28, 30, 42, 44, 46, 47, 50, 51, 52; F9 |
 
-> **Revisão 1 (2026-11-13):** a antiga spec 04 ("Responsável da OP: campos de autoria e histórico") saiu.
-> - **Saiu:** a tabela de histórico, `responsible_user_id` e o backfill. A revisão 1 do acordo trocou esse modelo por um campo "Responsável" derivado de `created_by` e `closed_by` (decisão 48), entregue na spec 05.
-> - **O que esta spec faz agora:** as gravações sem PIN do aparelho, que precisam de um cozinheiro declarado (decisão 50), a dependência de ação, o `device_id` vindo da antiga spec 03 e a coluna `opened_device_id`.
-
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O `device_id` no livro-razão vai para a Transactions 15; os parâmetros e as colunas de dispositivo, para Inventory 22 e Production 17.
-
+> **Revisão 1 (2026-11-13):** a antiga spec 04 ("Responsável da OP: campos de autoria e histórico") saiu: a tabela de histórico, `responsible_user_id` e o backfill deram lugar, na revisão 1 do acordo, a um campo "Responsável" derivado de `created_by` e `closed_by` (decisão 48), entregue na spec 05. Esta spec passa a ser as gravações sem PIN do aparelho, que precisam de um cozinheiro declarado (decisão 50), a dependência de ação, o `device_id` vindo da antiga spec 03 e a coluna `opened_device_id`.
+>
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos (skill `spec` §2.4, [roteiro](../ROTEIRO-IMPLEMENTACAO.md)): `device_id` no livro-razão na Transactions 15; parâmetros e colunas de dispositivo em Inventory 22 e Production 17.
+>
 > **Revisão 3 (2026-11-13):** implementação, com decisão do usuário.
-> - **Rastro do aparelho no evento** (decisão do usuário, 2026-11-13): abertura, separação, devolução e reimpressão não gravam linha no livro-razão nem na auditoria, e as tabelas delas não têm coluna de dispositivo. Cada gravação declarada grava o evento `declared_action` em `operational_device_events` (cozinheiro declarado, aparelho e `details` com a ação e os ids do pedido: fichas, lote, insumo, porções). A abertura também grava `opened_device_id` na OP. Os critérios "`device_id` nas movimentações de reserva" e "nas movimentações e na auditoria" da separação, devolução e reimpressão passam a ser atendidos por esse evento; os casos 2, 3 e 5 conferem o evento.
+> - **Rastro do aparelho no evento** (decisão do usuário, 2026-11-13): abertura, separação, devolução e reimpressão não gravam linha no livro-razão nem na auditoria, e as tabelas delas não têm coluna de dispositivo. Cada gravação declarada grava o evento `declared_action` em `operational_device_events` (cozinheiro declarado, aparelho e `details` com a ação e os ids do pedido: fichas, lote, insumo, porções). A abertura também grava `opened_device_id` na OP. Os critérios "`device_id` nas movimentações de reserva" e "nas movimentações e na auditoria" passam a ser atendidos por esse evento; os casos 2, 3 e 5 conferem o evento.
 > - **Contexto da ação em serviço, não em dependência:** o `operator_id` vem no corpo, que só a rota lê. `services/actions.py` tem `declared(...)`, que confere o cozinheiro (`get_valid_operator`), grava a seleção LIFO e o evento e devolve `DeviceActionContext` (`SecurityContext` do cozinheiro + `device_id`).
-> - **Mesma transação:** a seleção e o evento são gravados antes da função de negócio, na mesma sessão; a função de negócio faz o commit. Se ela recusa, a requisição termina sem commit e a sessão é desfeita ao fechar. O caso 9 roda com sessões reais para provar isso (com um commit antecipado, o teste falha).
+> - **Mesma transação:** seleção e evento são gravados antes da função de negócio, na mesma sessão; a função de negócio faz o commit. Se ela recusa, a requisição termina sem commit e a sessão é desfeita ao fechar. O caso 9 roda com sessões reais para provar isso (com um commit antecipado, falha).
 > - **Corpos:** subclasses dos schemas do app com `operator_id` (`DeclaredOrderSelectionRequest`, `DeclaredSeparateRequest`, `DeclaredReturnRequest`, `DeclaredLabelPrintRequest`), que herdam validações e `extra="forbid"`.
 > - `verify_origin` vale para o router inteiro das gravações declaradas.
 > - Fora da lista: `services/actions.py` (no lugar de `get_declared_action_context` em `dependencies.py`), tipos de evento `declared_action` e `protected_action` em `database/model.py`.
 
 ## 1. Objetivo
 
-Permitir que o aparelho abra OPs, separe, devolva e reimprima etiquetas sem PIN. Toda gravação tem como autor um cozinheiro declarado (`created_by`) e guarda o aparelho em `device_id`. As regras de negócio dessas operações não mudam.
+Permitir que o aparelho abra OPs, separe, devolva e reimprima etiquetas sem PIN, com um cozinheiro declarado como autor (`created_by`) e o aparelho em `device_id`. As regras de negócio não mudam.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Dependência de ação declarada: dispositivo ativo + `operator_id` válido, montando um `SecurityContext` do cozinheiro.
-- Repasse do `device_id` às funções de gravação exportadas por Inventory 22 e Production 17 (decisão 30).
-- Rotas do aparelho para abertura, separação, devolução e reimpressão.
-- Gravação da seleção LIFO (spec 03) na mesma transação.
+**Dentro:** dependência de ação declarada (dispositivo ativo + `operator_id` válido, montando um `SecurityContext` do cozinheiro); repasse do `device_id` às funções de gravação de Inventory 22 e Production 17 (decisão 30); rotas do aparelho para abertura, separação, devolução e reimpressão; gravação da seleção LIFO (spec 03) na mesma transação.
 
-**Fora do escopo**
-- Ações com PIN: Operational 05.
-- Telas: Production 19.
-- Rotas do app: continuam iguais, com `device_id` vazio (decisão 52).
+**Fora:** ações com PIN (Operational 05); telas (Production 19); rotas do app, que continuam iguais, com `device_id` vazio (decisão 52).
 
 ## 3. Arquivos afetados
 
@@ -50,7 +41,7 @@ Permitir que o aparelho abra OPs, separe, devolva e reimprima etiquetas sem PIN.
 | `backend/src/main.py` | alterar | Registrar o router |
 | `backend/tests/modules/operational/test_operational_declared_writes.py` | criar | Testes desta spec |
 
-O `device_id` no livro-razão e na auditoria vem da Transactions 15. Os parâmetros `device_id` e a coluna `opened_device_id` vêm de Inventory 22 e Production 17. Esta spec não altera arquivo de outro módulo.
+O `device_id` no livro-razão e na auditoria vem da Transactions 15; os parâmetros `device_id` e a coluna `opened_device_id`, de Inventory 22 e Production 17. Nenhum arquivo de outro módulo é alterado.
 
 ## 4. Contrato da API
 
@@ -87,14 +78,13 @@ Resposta: a mesma da rota do app. Erros novos: `403 OPERATOR_NOT_ALLOWED`, `403 
 
 ## 7. Decisões desta spec
 
-1. Parâmetro `device_id` explícito, opcional e com padrão `None` (motivo: o app não muda, e o caminho do valor fica visível no código e nos testes; uma `ContextVar` esconderia a origem).
-2. Bloqueio de PIN não impede gravação declarada (motivo: decisão 25; o bloqueio protege as ações com PIN, e a cozinha continua separando).
-3. Declarado precisa ter PIN cadastrado (motivo: decisão 22; quem não tem PIN não aparece na seleção, e a API não aceita o que a tela não oferece).
+1. Parâmetro `device_id` explícito, opcional e com padrão `None`: o app não muda, e o caminho do valor fica visível no código e nos testes (uma `ContextVar` esconderia a origem).
+2. Bloqueio de PIN não impede gravação declarada (decisão 25): o bloqueio protege as ações com PIN, e a cozinha continua separando.
+3. Declarado precisa ter PIN cadastrado (decisão 22): quem não tem PIN não aparece na seleção, e a API não aceita o que a tela não oferece.
 
 ## 8. Ajustes em outras specs
 
-- Revoga a decisão 15 do `transactions` (Lote 2C), pelo acordo (decisão 30).
-- Spec 05 reaproveita a dependência e o `device_id` nas ações com PIN.
+Revoga a decisão 15 do `transactions` (Lote 2C), pelo acordo (decisão 30). A spec 05 reaproveita a dependência e o `device_id` nas ações com PIN.
 
 ## 9. Critérios de aceite
 

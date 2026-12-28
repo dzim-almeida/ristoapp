@@ -60,6 +60,8 @@ Textos de tela acima são propostos por esta spec (não há frame); aprovados ju
 
 ## 4. Estrutura de arquivos
 
+Caminhos em `frontend/src/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `features/inventory/schemas/common.schema.ts` | alterar | `itemKindSchema = z.enum(['raw', 'semi_prepared'])` |
@@ -129,13 +131,7 @@ Sem rota nova. O link "Ver ficha técnica" vai para `{ name: 'ficha-tecnica', pa
 | `POST /inventory/items`, `PATCH /inventory/items/{item_id}` com `correction_factor` | Cadastro e edição | Inventory 11 |
 | `GET /recipes/recipes/by-item/{item_id}` | Custo teórico e link | Tech-spec 04 §4.3 |
 
-```ts
-export const recipeByItemSchema = z.object({
-  recipe: z.object({ id: z.uuid(), code: z.string(), name: z.string().min(1), is_active: z.boolean() }),
-  unit: unitSchema,
-  cost_per_unit: decimalTextSchema.nullable(),
-})
-```
+`recipeByItemSchema` (`z.object`): `recipe` (`{ id: uuid, code: string, name: string não vazio, is_active: boolean }`), `unit: unitSchema`, `cost_per_unit: decimalTextSchema.nullable()`.
 
 `inventoryKeys.recipeByItem(itemId)` começa com `'inventory'`: invalidar `['inventory']` depois de uma movimentação também recarrega o custo teórico.
 

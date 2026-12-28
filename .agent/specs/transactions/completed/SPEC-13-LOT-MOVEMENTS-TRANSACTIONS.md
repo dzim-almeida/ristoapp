@@ -1,7 +1,5 @@
 # Transactions 13 — Lote nas movimentações
 
-> **Revisão 3 (2026-12-06) — Inventory 40:** o contrato volta pela Inventory 40, sem `lot_id` e com a data de agora: a Saída, a Perda e o Ajuste do semi-preparado saem só do "Sem lote" (`SEMI_LOT_MANUAL_NOT_ALLOWED` quando ele não cobre).
-
 | Campo        | Valor |
 |--------------|-------|
 | Status       | Concluída (2026-11-05) |
@@ -10,32 +8,21 @@
 | Bloqueia     | Transactions 14 |
 | Referência   | [Acordo da parte 3](../../../docs/production/ACORDO-LOTES.md) decisões 49, 62, 66, 68, 72; [roteiro](../../production/ROTEIRO-IMPLEMENTACAO-PARTE-3.md) passo 5; preview `Saída com Lote (Light).svg` |
 
-> **Revisão 2 (2026-12-01) — série da contagem e da etiqueta:** a [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md) tira o lote informado na Saída e no Ajuste.
+> **Revisão 1 (2026-11-05):** `LOT_NOT_FOUND` no corpo vem com `field: lot_id`; as conferências do lote rodam depois das do total (físico, guardado, vencido, livre), com insumo e lote travados; `MovementOut.lots` sai com o "Sem lote" primeiro e depois os lotes pela validade (as alocações de um lançamento empatam em `created_at`); Ajuste negativo com `lot_id` é recusado no validador do corpo (`422 VALIDATION_ERROR`, campo `lot_id`); Perda e Entrada recusam o campo como desconhecido.
+> **Revisão 2 (2026-12-01) — [Inventory 29](../../inventory/completed/SPEC-29-RECEIPT-DECLARED-LOSSES-INVENTORY.md):** tira o lote informado na Saída e no Ajuste.
+> **Revisão 3 (2026-12-06) — Inventory 40:** o contrato volta, sem `lot_id` e com a data de agora: a Saída, a Perda e o Ajuste do semi-preparado saem só do "Sem lote" (`SEMI_LOT_MANUAL_NOT_ALLOWED` quando ele não cobre).
 
 ---
 
-> **Revisão 1 (2026-11-05) — implementação:** (1) `LOT_NOT_FOUND` no corpo vem com `field: lot_id`. (2) As conferências do lote rodam depois das do total (físico, guardado, vencido, livre), com o insumo e o lote travados. (3) `MovementOut.lots` sai com o "Sem lote" primeiro e depois os lotes pela validade: as alocações de um lançamento empatam em `created_at`. (4) Ajuste negativo com `lot_id` é recusado no validador do corpo (`422 VALIDATION_ERROR` no campo `lot_id`); Perda e Entrada recusam o campo como desconhecido.
-
 ## 1. Objetivo
 
-Deixar quem tem o pote em mãos informar o lote numa movimentação manual de semi-preparado, e mostrar no histórico quais lotes cada lançamento tocou:
-
-1. **Saída** com lote opcional: tira daquele lote, só do guardado válido (decisões 62 e 68);
-2. **Ajuste positivo** com lote opcional: a diferença achada na contagem entra no lote onde estava (decisão 49);
-3. `MovementOut` ganha os lotes tocados (alocações da Inventory 17).
-
-O rótulo "Consumo em OP" é só de tela (decisão 72): nenhum tipo novo no livro-razão.
+Deixar quem tem o pote em mãos informar o lote numa movimentação manual de semi-preparado, e mostrar no histórico quais lotes cada lançamento tocou: (1) **Saída** com lote opcional, tirando só do guardado válido daquele lote (decisões 62 e 68); (2) **Ajuste positivo** com lote opcional, onde a diferença achada na contagem entra no lote onde estava (decisão 49); (3) `MovementOut` ganha os lotes tocados (alocações da Inventory 17). O rótulo "Consumo em OP" é só de tela (decisão 72): nenhum tipo novo no livro-razão.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `lot_id` opcional em `ProductionUseRequest` e em `StockAdjustmentRequest` com `direction = increase`.
-- Validação do lote e alocação direta nele.
-- `MovementOut.lots`.
+**Dentro:** `lot_id` opcional em `ProductionUseRequest` e em `StockAdjustmentRequest` com `direction = increase`; validação do lote e alocação direta nele; `MovementOut.lots`.
 
-**Fora do escopo**
-- Lote informado em Perda e Ajuste negativo (seguem a ordem da decisão 66): não pedido.
-- Aviso "vence antes" na tela e o leitor de QR: Transactions 14 (a tela compara com `GET /lots`).
+**Fora:** lote informado em Perda e Ajuste negativo (seguem a ordem da decisão 66; não pedido); aviso "vence antes" na tela e leitor de QR (Transactions 14; a tela compara com `GET /lots`).
 
 ## 3. Arquivos afetados
 
@@ -48,11 +35,7 @@ O rótulo "Consumo em OP" é só de tela (decisão 72): nenhum tipo novo no livr
 | `backend/src/modules/inventory/errors.py` | alterar | `lot_item_mismatch` |
 | `backend/tests/modules/inventory/test_movements_lot.py` | criar | Casos 01 a 16 |
 
-Conferido no código:
-- `ProductionUseRequest` e `StockAdjustmentRequest` herdam de `_UnitMovementRequest` (`schemas/movements.py`), com `extra="forbid"`: o campo novo entra nas duas classes, não na base (Entrada e Perda continuam sem ele).
-- A validação do corpo discriminado é feita no router (`routers/movements.py`, "sem a tag no caminho do erro"); `lot_id` segue o mesmo caminho.
-- `build_movement_outs` monta a página inteira; as alocações entram numa consulta só pelos ids da página, como `reversal_links`.
-- **Testes que mudam:** nenhum. `lots` é campo novo (lista vazia no bruto) e nenhum teste compara o conjunto exato de chaves do `MovementOut` (`grep "set(" tests/modules/inventory/test_movements_*`).
+Conferido: `ProductionUseRequest` e `StockAdjustmentRequest` herdam de `_UnitMovementRequest` (`extra="forbid"`): o campo entra nas duas classes, não na base (Entrada e Perda seguem sem ele); a validação do corpo discriminado é feita no router e `lot_id` segue o mesmo caminho; `build_movement_outs` monta a página inteira e as alocações entram numa consulta só pelos ids da página, como `reversal_links`. Testes que mudam: nenhum (`lots` é campo novo; nenhum teste compara o conjunto exato de chaves do `MovementOut`).
 
 ## 4. Contrato da API
 
@@ -60,7 +43,7 @@ Prefixo `/api/v1/inventory`. Papéis como hoje (admin e estoquista).
 
 | Rota | Mudança |
 |------|---------|
-| `POST /movements` Saída | `lot_id` opcional. Informado: o lote precisa ser do insumo, válido e com guardado ≥ quantidade; a Saída tira só dele. As regras do total continuam (físico, guardado, livre) |
+| `POST /movements` Saída | `lot_id` opcional. Informado: lote do insumo, válido e com guardado ≥ quantidade; a Saída tira só dele. As regras do total continuam (físico, guardado, livre) |
 | `POST /movements` Ajuste com `direction = increase` | `lot_id` opcional. Informado: a quantidade entra naquele lote (vencido ou esgotado são aceitos: o produto foi achado no pote) |
 | `POST /movements` Ajuste com `direction = decrease`, Perda, Entrada | `lot_id` recusado como campo desconhecido |
 | `GET /movements`, `GET /movements/{id}`, estorno | `MovementOut.lots` |
@@ -77,33 +60,10 @@ Prefixo `/api/v1/inventory`. Papéis como hoje (admin e estoquista).
 
 ## 5. Schemas
 
-```python
-class ProductionUseRequest(_UnitMovementRequest):
-    movement_type: Literal["production_use"]
-    reason: RequiredReason
-    lot_id: uuid.UUID | None = None  # decision 68
-
-
-class StockAdjustmentRequest(_UnitMovementRequest):
-    movement_type: Literal["stock_adjustment"]
-    direction: AdjustmentDirection
-    unit_price: UnitPrice | None = None
-    reason: RequiredReason
-    lot_id: uuid.UUID | None = None  # increase only (decision 49)
-
-    @model_validator(mode="after")
-    def lot_only_on_increase(self) -> Self: ...  # 422 VALIDATION_ERROR on decrease
-
-
-class MovementLotOut(BaseModel):
-    lot: LotRefOut | None  # null = "Sem lote"
-    quantity: Decimal  # signed, item display unit, 3 places
-
-
-class MovementOut(BaseModel):
-    ...  # unchanged fields
-    lots: list[MovementLotOut]  # empty for a raw item
-```
+- `ProductionUseRequest` ganha `lot_id: UUID | None = None` (decisão 68).
+- `StockAdjustmentRequest` ganha `lot_id: UUID | None = None` (só `increase`, decisão 49) e o validador `lot_only_on_increase` (`422 VALIDATION_ERROR` em `decrease`).
+- `MovementLotOut`: `lot: LotRefOut | None` (`null` = "Sem lote") e `quantity` (com sinal, unidade de exibição, 3 casas).
+- `MovementOut` ganha `lots: list[MovementLotOut]` (vazia para insumo bruto).
 
 ## 6. Especificação técnica
 

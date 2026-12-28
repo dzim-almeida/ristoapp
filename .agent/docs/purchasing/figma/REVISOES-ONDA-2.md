@@ -2,7 +2,7 @@
 
 _2026-12-18 · Status: **aplicado** nas specs de backend como "Revisão 1" (Purchasing 01 a 04, Inventory 55, Stock-Count 39) e **confirmado pelo usuário em bloco (2026-12-18)**: as 10 decisões leves do §4, inclusive o texto do erro da Inventory 54 (Revisão 2, aplicada em `inventory/errors.py`)._
 
-Base: frames aprovados em [`LINKS.md`](./LINKS.md) ("Pedidos 01 a 06", seção `2131:1511` do Figma), o [aprendizado](../learn/2026-12-18-orders-design-diverges-from-wave2-specs.md) que listou as divergências do design e a **nova decisão do usuário** de renomear (§1).
+Base: frames aprovados em `LINKS.md` ("Pedidos 01 a 06", seção `2131:1511` do Figma), o [aprendizado](../learn/2026-12-18-orders-design-diverges-from-wave2-specs.md) que listou as divergências do design e a **nova decisão do usuário** de renomear (§1).
 
 Legenda: **[Usuário]** decisão do usuário. **[Design]** o que os frames aprovados pedem. **[Decisão leve]** proposta desta sessão, aceita pela recomendação até o usuário dizer o contrário.
 
@@ -82,7 +82,7 @@ O Figma ainda diz "Pedidos", "Novo pedido", "Receber pedido", "Cancelar pedido",
 
 ## 5. Ainda sem frame (a spec de frontend descreve o desenho mínimo e o usuário aprova antes)
 
-Os da seção "Sem frame" de [`LINKS.md`](./LINKS.md), com o vocabulário novo:
+Os da seção "Sem frame" de `LINKS.md`, com o vocabulário novo:
 
 - **Lista de Compras:** abas ou filtro de status, rascunhos por "atualizado em", busca por nome ou código, paginação, estados (carregando, vazio, erro, sem permissão).
 - **Pop-ups:** descartar rascunho, estornar recebimento de insumo recebido (motivo e senha), corrigir valor (motivo e senha), cancelar compra (motivo). *(Concluir compra tem frame: Pedidos 06.)*

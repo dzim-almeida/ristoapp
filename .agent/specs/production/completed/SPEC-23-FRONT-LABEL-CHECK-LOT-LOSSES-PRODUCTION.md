@@ -20,14 +20,7 @@ Telas da produção e dos lotes, no app e no aparelho (o modo aparelho é o da P
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Detalhe da OP, conclusão e cancelamento (app e aparelho).
-- Lista e detalhe de lotes (app e aparelho): perda pelo lote, descarte, estorno da leitura.
-- Ações escondidas para o cozinheiro no app; rota `producao/nova` só para admin e estoquista no app.
-
-**Fora do escopo**
-- Tela "Insumos" do aparelho e o menu: Operational 13.
-- Leitura de etiqueta fora da OP: Inventory 41 (app) e Operational 13 (aparelho).
+**Dentro:** detalhe da OP, conclusão e cancelamento (app e aparelho); lista e detalhe de lotes (app e aparelho) com perda pelo lote, descarte e estorno da leitura; ações escondidas para o cozinheiro no app e rota `producao/nova` só para admin e estoquista. **Fora:** tela "Insumos" do aparelho e o menu (Operational 13); leitura de etiqueta fora da OP (Inventory 41 no app, Operational 13 no aparelho).
 
 ## 3. Arquivos afetados
 
@@ -51,7 +44,7 @@ Telas da produção e dos lotes, no app e no aparelho (o modo aparelho é o da P
 
 ## 4. Inventário do Figma
 
-Os frames aprovados das rodadas C e D foram conferidos em 2026-12-07 (skill `design`, screenshot pelo Figma MCP). Eles são de antes da série ADR-003: o que o desenho tem a mais ou a menos está abaixo, e a spec venceu no comportamento e no texto (hierarquia da skill `design` §0).
+Os frames aprovados das rodadas C e D foram conferidos em 2026-12-07 (skill `design`, screenshot pelo Figma MCP). São de antes da série ADR-003: o que o desenho tem a mais ou a menos está abaixo, e a spec venceu no comportamento e no texto (skill `design` §0).
 
 | Frame (`node-id`) | O que o desenho tem | O que a spec pede | Implementado |
 |-------------------|---------------------|-------------------|--------------|
@@ -72,23 +65,7 @@ Frames não conferidos nesta sessão: C01, C03, C05, C06, C09, C11, D03, D04, D0
 
 ## 5. Estrutura de arquivos
 
-```
-frontend/src/features/production/
-├── route.ts                                        alterar: papéis
-├── components/CompleteOrderForm.vue, CompleteOrderDialog.vue, CompletionSummary.vue   alterar
-├── components/CancelOrderForm.vue, CancelOrderDialog.vue, OrderCancellationInfo.vue   alterar
-├── components/OrderActionsMenu.vue, LotActionsMenu.vue, LotsTable.vue                 alterar
-├── components/LotDiscardDialog.vue, LotDiscardReview.vue, LotLabelsTable.vue           alterar
-├── components/LotLossDialog.vue                    criar
-├── components/ReverseReadingDialog.vue             criar
-├── components/OrderLabelUses.vue, OrderLabelCheck.vue, AdminReturnDialog.vue,
-│   ExpiryReviewBanner.vue, ExpiryReviewDrawer.vue  remover
-├── composables/useOrderLabelUses.ts, useLabelReturn.ts, useExpiryAlerts.ts            remover
-├── composables/useDiscardLot.ts, useLotLabelUses.ts                                   alterar
-├── schemas/closing-form.schema.ts                  alterar; schemas/expiry-alert.schema.ts remover
-├── views/OrderDetailView.vue, ProductionView.vue, LotDetailView.vue                   alterar
-└── service.ts, device/service.ts, types.ts         alterar
-```
+Os arquivos são os do §3, todos em `frontend/src/features/production/` (a árvore repetia a tabela).
 
 ## 6. Rota e navegação
 

@@ -47,11 +47,7 @@
 
 ## 4. Contrato da API
 
-`POST /api/v1/inventory/items` (admin e estoquista, como hoje). Corpo de hoje, mais:
-
-```json
-{ "suppliers": [ { "supplier_id": "6f1c…", "price": "24.5000" }, { "supplier_id": "7a2d…", "price": null } ] }
-```
+`POST /api/v1/inventory/items` (admin e estoquista, como hoje). Corpo de hoje, mais `suppliers`, uma lista de `{ "supplier_id": "6f1c…", "price": "24.5000" }` (o `price` pode ser `null`).
 
 - `suppliers` é opcional (ausente ou `[]` = sem fornecedor, como hoje). Até **20** itens, cada fornecedor **uma vez**.
 - `price` (R$ por **unidade de exibição** do insumo, a `unit` do corpo): texto de ponto fixo até 4 casas, maior que zero, até `99999.9999` (`UnitPrice`); `null` ou ausente = vínculo sem preço.
@@ -70,27 +66,8 @@ Ordem das recusas: as de hoje (unidades, estoque inicial, grupo e categoria, nom
 
 ## 5. Schemas (`schemas/items.py`)
 
-```python
-class NewItemSupplierRequest(BaseModel):
-    """A supplier to link to the item being registered (Inventory 58)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    supplier_id: uuid.UUID
-    price: UnitPrice | None = None  # R$ per display unit of the item; None = no price yet
-
-
-class CreateItemRequest(UnitDependentRequest):
-    ...  # fields of today
-    suppliers: Annotated[list[NewItemSupplierRequest], Field(max_length=SUPPLIERS_PER_ITEM_MAX)] = []
-
-    @model_validator(mode="after")
-    def suppliers_once(self) -> Self:
-        ids = [row.supplier_id for row in self.suppliers]
-        if len(ids) != len(set(ids)):
-            raise field_error(type(self).__name__, ("suppliers",), "Cada fornecedor pode aparecer uma vez só.", None)
-        return self
-```
+- `NewItemSupplierRequest` (`extra="forbid"`; um fornecedor a vincular ao insumo que está sendo cadastrado): `supplier_id: UUID`; `price: UnitPrice | None = None` (R$ por unidade de exibição do insumo; nulo = ainda sem preço).
+- `CreateItemRequest` ganha `suppliers: list[NewItemSupplierRequest] = []` com `max_length=SUPPLIERS_PER_ITEM_MAX` e o validador `suppliers_once` (`model_validator(mode="after")`): `supplier_id` repetido levanta `field_error(type(self).__name__, ("suppliers",), "Cada fornecedor pode aparecer uma vez só.", None)`.
 
 O `UnitPrice` e o `field_error` já vivem em `schemas/items.py`; `SUPPLIERS_PER_ITEM_MAX` (já em `constants.py`) entra no import de constantes do arquivo. O limite de 20 usa `max_length` como o de `packages` (mensagem padrão do Pydantic): a tela não deixa passar de 20, então o texto nunca chega ao usuário.
 
@@ -98,48 +75,17 @@ O `UnitPrice` e o `field_error` já vivem em `schemas/items.py`; `SUPPLIERS_PER_
 
 ### 6.1. `services/items.py`
 
-`stage_item`, depois de `_add_requested_balance`:
-
-```python
-    if payload.suppliers:
-        await supplier_bridge.stage_new_item_links(session, ctx, item, payload.suppliers)
-    return item
-```
-
-O log `inventory_item_created` ganha `"suppliers": len(payload.suppliers)` (só a contagem). A importação chama `stage_item` com `suppliers == []`: nenhum efeito.
+`stage_item`, depois de `_add_requested_balance`: `if payload.suppliers: await supplier_bridge.stage_new_item_links(session, ctx, item, payload.suppliers)` e então `return item`. O log `inventory_item_created` ganha `"suppliers": len(payload.suppliers)` (só a contagem). A importação chama `stage_item` com `suppliers == []`: nenhum efeito.
 
 ### 6.2. `services/supplier_bridge.py`
 
-```python
-async def stage_new_item_links(
-    session: AsyncSession, ctx: SecurityContext, item: InventoryItem, suppliers: Sequence[NewItemSupplierRequest]
-) -> None:
-    """Inventory 58: the suppliers of the item being registered, in its transaction; the caller commits."""
-    from src.modules.inventory.services import supplier_items  # as clear_item_prices: avoids the import cycle
-
-    await supplier_items.stage_links_of_new_item(session, ctx, item, suppliers)
-```
-
-Entra em `__all__`.
+`stage_new_item_links(session, ctx: SecurityContext, item: InventoryItem, suppliers: Sequence[NewItemSupplierRequest]) -> None`: os fornecedores do insumo que está sendo cadastrado, na transação dele; quem chama faz o `commit`. Importa `supplier_items` dentro da função (como `clear_item_prices`, para evitar o ciclo de importação) e chama `supplier_items.stage_links_of_new_item`. Entra em `__all__`.
 
 ### 6.3. `services/supplier_items.py` e `errors.py`
 
-```python
-async def stage_links_of_new_item(session, ctx, item, suppliers) -> None:
-    """Locks the suppliers (FOR SHARE, by id: the order of the single save) and links each one in the order
-    of the list. The item is new: nobody else holds it, so item -> supplier -> link (Inventory 53 §6.2.5) holds."""
-    ordered = sorted({row.supplier_id for row in suppliers}, key=str)
-    locked = {}
-    for supplier_id in ordered:
-        found = await supplier_repository.get_supplier(session, company_id=ctx.company_id, supplier_id=supplier_id, share=True)
-        locked[supplier_id] = found
-    for index, row in enumerate(suppliers):
-        field = f"suppliers.{index}.supplier_id"
-        supplier = locked[row.supplier_id]
-        if supplier is None:
-            raise errors.supplier_not_found(field)
-        await stage_link(session, ctx, supplier, item, row.price, supplier_field=field)
-```
+`stage_links_of_new_item(session, ctx, item, suppliers)`: trava os fornecedores e vincula cada um na ordem da lista. O insumo é novo e ninguém mais o segura, então a ordem insumo → fornecedor → vínculo (Inventory 53 §6.2.5) vale.
+1. Ordena os ids distintos (`sorted(..., key=str)`) e lê cada fornecedor com `supplier_repository.get_supplier(..., share=True)` (`FOR SHARE`, por id: a ordem da gravação única).
+2. Para cada linha da lista, com `field = f"suppliers.{index}.supplier_id"`: fornecedor ausente → `errors.supplier_not_found(field)`; senão `stage_link(session, ctx, supplier, item, row.price, supplier_field=field)`.
 
 - `stage_link` já recusa fornecedor inativo (`SUPPLIER_INACTIVE` com `supplier_field`), vínculo repetido e o 21º vínculo; o insumo é bruto e ativo, então as regras de insumo não disparam. O `price` vira preço por unidade-base e a primeira linha de histórico (origem `manual`) por `apply_price`, como no vínculo por par.
 - O erro de preço por linha (`suppliers.{i}.price`) vem do schema (`loc` com o índice).

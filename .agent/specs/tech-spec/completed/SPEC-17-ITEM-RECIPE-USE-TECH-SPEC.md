@@ -6,7 +6,7 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | — (Tech-spec 09 concluída) |
 | Bloqueia     | Stock-Count 18 |
-| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; [acordo da baixa](../../../docs/stock-count/archive/ACORDO-BAIXA.md) decisões 72 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) §7 |
+| Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisão 118; acordo da baixa (arquivado, removido do repositório) decisões 72 e 75 (mantidas); [ADR-002](../../../docs/stock-count/adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md) §7 |
 
 ---
 
@@ -16,12 +16,7 @@ Dizer, para um conjunto de insumos, se cada um entra **direto em prato final** o
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Uma leitura no `recipes/public.py`, por `TenantContext`.
-
-**Fora do escopo**
-- A classe "revenda": já vem de `StockItemInfo.is_resale` (`inventory`). Juntar as três classes é da Stock-Count 18.
-- Rota de API: nenhuma.
+**Dentro:** uma leitura no `recipes/public.py`, por `TenantContext`. **Fora:** a classe "revenda" (vem de `StockItemInfo.is_resale`, `inventory`; juntar as três classes é da Stock-Count 18); rota de API (nenhuma).
 
 ## 3. Arquivos afetados
 
@@ -32,14 +27,11 @@ Dizer, para um conjunto de insumos, se cada um entra **direto em prato final** o
 | `backend/src/modules/recipes/public.py` | alterar | Reexporta os dois nomes; comentário "Stock count (Tech-spec 17)" |
 | `backend/src/modules/recipes/README.md` | alterar | `item_use` na linha de `services/`; `stock_count` em "Quem usa" |
 | `backend/tests/test_architecture.py` | alterar | Lista do `recipes` |
-| `backend/tests/modules/recipes/test_item_recipe_use.py` | criar | Casos 01 a 08 |
+| `backend/tests/modules/recipes/test_item_recipe_use.py` | criar | Casos 01 a 08 (nome único em `tests/`, aprendizado `pytest-unique-test-basenames`) |
 | `.agent/rules/backend-architecture.md` | alterar | Contrato do `recipes` |
 | `.agent/CODEMAP.md` | **não muda** | A dependência `stock_count → recipes` entra quando o `stock_count` importar (Stock-Count 18) |
 
-Conferido no código (2026-12-01):
-- `recipe_items.inventory_item_id` sempre aponta um insumo, inclusive o semi de uma sub-receita (decisão 3 do `tech-spec`), e tem o índice `ix_recipe_items_company_item`.
-- `where_used` sobe **a árvore inteira** e não serve: aqui interessa só o uso imediato. Um bruto que só entra no molho é "só em sub-receita", mesmo que o molho entre num prato.
-- O nome `test_item_recipe_use.py` não existe em `tests/` (nome único, aprendizado `pytest-unique-test-basenames`).
+Conferido (2026-12-01): `recipe_items.inventory_item_id` sempre aponta um insumo, inclusive o semi de uma sub-receita (decisão 3 do `tech-spec`), e tem o índice `ix_recipe_items_company_item`; `where_used` sobe **a árvore inteira** e não serve aqui (só o uso imediato conta: um bruto que só entra no molho é "só em sub-receita", mesmo que o molho entre num prato).
 
 ## 4. Contrato da API
 
@@ -47,47 +39,26 @@ Nenhuma rota.
 
 ## 5. Tipos
 
-```python
-class ItemRecipeUse(StrEnum):
-    DIRECT = "direct"                    # some active final dish uses the item itself
-    SUB_RECIPE_ONLY = "sub_recipe_only"  # only active sub-recipes use it
-```
+`ItemRecipeUse(StrEnum)`: `DIRECT = "direct"` (algum prato final ativo usa o próprio insumo), `SUB_RECIPE_ONLY = "sub_recipe_only"` (só sub-receitas ativas o usam).
 
 ## 6. Especificação técnica
 
-### 6.1. `repository.recipe_types_using_items`
-
-```python
-async def recipe_types_using_items(
-    session: AsyncSession, *, company_id: uuid.UUID, item_ids: Collection[uuid.UUID]
-) -> list[tuple[uuid.UUID, str]]:
-    """Distinct (item, recipe type) of the active recipes whose lines use the item."""
-```
-
-Uma consulta: `recipe_items` com `recipes`, as duas tabelas filtradas por `company_id`, `Recipe.is_active`, `distinct`. Lista vazia de ids não consulta.
-
-### 6.2. `services/item_use.py`
-
-```python
-async def get_item_recipe_use(
-    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, ItemRecipeUse]:
-    """How the active recipes use each item (count decision 118). An item in both uses is DIRECT
-    (write-off decision 72). Items no active recipe uses, and ids of another company, are absent."""
-```
+- **6.1. `repository.recipe_types_using_items(session, *, company_id, item_ids) -> list[tuple[UUID, str]]`:** pares distintos (insumo, tipo de ficha) das fichas ativas cujas linhas usam o insumo. Uma consulta: `recipe_items` com `recipes`, as duas tabelas filtradas por `company_id`, `Recipe.is_active`, `distinct`. Lista vazia de ids não consulta.
+- **6.2. `services/item_use.py`:** `get_item_recipe_use(session, ctx: TenantContext, item_ids) -> dict[UUID, ItemRecipeUse]`: como as fichas ativas usam cada insumo (contagem, decisão 118). Insumo nos dois usos é `DIRECT` (baixa, decisão 72). Insumos que nenhuma ficha ativa usa, e ids de outra empresa, ficam ausentes.
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | Só fichas **ativas** contam | Ficha inativa não está no cardápio. Contá-la deixaria o insumo para sempre em "sem vendas para comparar". Se um prato inativo ainda vende, as vendas o trazem no esperado, sem depender desta classe |
-| D2 | Insumo fora de toda ficha fica ausente | Não é uma terceira classe do acordo. Quem chama decide: sem ficha, nada o explica, e o consumo inteiro é "não explicado" |
-| D3 | Só o uso imediato, sem subir a árvore | É a definição da 72: quem chega ao prato pela sub-receita é explicado pela OP |
-| D4 | Calculado na leitura, com a ficha de hoje | O relatório é calculado na leitura (116); guardar a classe por contagem não foi pedido |
+| # | Decisão |
+|---|---------|
+| D1 | Só fichas **ativas** contam: ficha inativa não está no cardápio (contá-la deixaria o insumo para sempre em "sem vendas para comparar"); se um prato inativo ainda vende, as vendas o trazem no esperado |
+| D2 | Insumo fora de toda ficha fica ausente (não é uma terceira classe do acordo; quem chama decide: sem ficha, o consumo inteiro é "não explicado") |
+| D3 | Só o uso imediato, sem subir a árvore (definição da 72: quem chega ao prato pela sub-receita é explicado pela OP) |
+| D4 | Calculado na leitura, com a ficha de hoje (o relatório é calculado na leitura, 116; guardar a classe por contagem não foi pedido) |
 
 ## 8. Ajustes em outras specs
 
 Nenhum.
+
 
 ## 9. Critérios de aceite
 

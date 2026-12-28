@@ -2,7 +2,7 @@
 
 _Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na troca de unidade do insumo); 2026-12-22 (Stock-Count 42 e 43, ajuste de custo fora do CMV do ciclo: parcela própria na conta, no anel e na tabela); 2026-12-21 (remodelagem da contagem, Stock-Count 49 a 58 e Inventory 65); 2026-12-19 (Stock-Count 39, leitura pública do consumo por ciclo validado); 2026-12-14 (Stock-Count 37, cartões Completa e Parcial); 2026-12-13 (Stock-Count 35 e 36 dos grupos CMV, backend; Stock-Count 33 e 34: cartão "CMV do ciclo" com os anéis). Estado do código conferido com as specs concluídas e com o [CHANGELOG](./CHANGELOG.md) até 2026-12-07; o cartão, em 2026-12-13._
 
-**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 34 do módulo concluídas, em `specs/stock-count/completed/`.
+**Implementado: backend e frontend**, incluindo a baixa pela contagem e pela etiqueta e o CMV por ciclo de fechamento ([ADR-003](./adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md)). Specs 01 a 44 e 49 a 58 do módulo concluídas, em `specs/stock-count/completed/` (a remodelagem é a 49 a 58).
 
 ## O que está pronto
 
@@ -25,7 +25,7 @@ _Última atualização: 2026-12-23 (Stock-Count 44: contagem, CMV e consumo na t
 | Cartão do CMV | Equação do ciclo e anéis do estoque e da composição do CMV, com os valores da API | 33, 34 |
 | Etiquetas e potes | Etiqueta não lida, descarte, saída sem leitura, pote irregular, nova etiqueta do lote | 31, 32 |
 | Telas | Visão Geral, grupos, rotinas, progresso, conferência, resultado, relatório, CMV, responsivo | 07 a 14, 19 a 21, 24, 26, 32 e UI 17 |
-| Verificação | Ponta a ponta V1 a V16 e C1 a C11, com as correções que ela pediu | Registros em [archive/](./archive/) |
+| Verificação | Ponta a ponta V1 a V16 e C1 a C11, com as correções que ela pediu | Registros de verificação removidos do repositório em 2026-12-21 (antes em `archive/`) |
 | Backend | Troca de unidade do insumo: grupos e itens não medidos passam para o novo; CMV, consumo e relatório somam o antigo e o novo como um só (`lineage.py`) | 44 |
 
 Mudanças em outros módulos que a série pede estão nas specs deles (`inventory`, `production`, `operational`, `sales`, `tech-spec` e `transactions`), com o índice em [specs/stock-count](../../specs/stock-count/README.md).
@@ -42,7 +42,7 @@ Mudanças em outros módulos que a série pede estão nas specs deles (`inventor
 
 Vêm do [CHANGELOG](./CHANGELOG.md) (entradas de 2026-12-07) e das revisões das specs. Nada aqui bloqueia o uso.
 
-- **Remodelagem:** a verificação ponta a ponta no navegador (roteiro §6) e o PR único para a `develop` ainda não foram feitos. O texto "Você enviou esta contagem..." do `ResultHeader` (responsável da contagem) ficou da época do envio único e aguarda decisão.
+- **Remodelagem:** a verificação ponta a ponta no navegador (roteiro §6) ainda não foi feita; o PR único para a `develop` está aberto (PR 55). O texto "Você enviou esta contagem..." do `ResultHeader` (responsável da contagem) ficou da época do envio único e aguarda decisão.
 - **Gaveta de pendências:** a última mudança não foi reverificada no navegador, porque o banco local não tinha contagem com pendências.
 - **Prévia das pendências:** se a prévia falhar (por exemplo, etiqueta já classificada em outra aba), a gaveta volta ao `GET`, sem aviso próprio.
 - **Aviso "Imprima a nova etiqueta do lote":** lê só a primeira página da trilha (50 eventos). Uma contagem com mais eventos depois da validação pode deixar um pote de fora.

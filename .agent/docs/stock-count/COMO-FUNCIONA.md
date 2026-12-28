@@ -4,7 +4,7 @@ _Atualizado em 2026-12-10. Modelo aprovado em 2026-11-30, revisto até a Revisã
 
 Documento único de funcionamento. Não cria regra: o detalhe está no [acordo da contagem e da etiqueta](ACORDO-CONTAGEM-E-ETIQUETA.md) (decisões 81 a 141) e na [ADR-002](adr/ADR-002-BRUTO-PELA-CONTAGEM-SEMI-PELA-ETIQUETA.md). Os números entre parênteses são as decisões. Os exemplos são fictícios.
 
-> O acordo está **fechado**, a ADR-002 está **aceita** e a ADR-003 (ciclos de fechamento e CMV) está **aceita e implementada**. O planejamento anterior, o acordo da baixa e a ADR-001 foram arquivados em [archive](./archive/).
+> O acordo está **fechado**, a ADR-002 está **aceita** e a ADR-003 (ciclos de fechamento e CMV) está **aceita e implementada**. O planejamento anterior, o acordo da baixa e a ADR-001 foram arquivados e depois removidos do repositório (2026-12-21).
 
 ---
 

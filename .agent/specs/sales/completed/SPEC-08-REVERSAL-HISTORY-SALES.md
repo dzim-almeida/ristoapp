@@ -8,30 +8,23 @@
 | Bloqueia     | Sales 10, Sales 15 |
 | Referência   | [Acordo](../../../docs/sales/ACORDO.md) decisões 8, 23, 32 e 34; [ADR-001](../../../docs/sales/adr/ADR-001-BAIXA-POR-DOCUMENTO-DE-ORIGEM.md); Figma "Histórico de Vendas" (`640:2`), "Resultado do Lançamento" (`654:2`) e "Estornar Lançamento - Diálogo" (`654:419`); [roteiro](../ROTEIRO-IMPLEMENTACAO.md) §3.8 |
 
-> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o cancelamento pede só a justificativa, sem senha, e não toca no livro-razão; histórico, cartões e resultado sem estoque nem divergência (Sales 20).
-
-> **Revisão 1 (2026-11-19) — implementação:** (1) **Senha vazia ou longa demais:** o §5 declarava `password` com `min_length=1` e `max_length`, o que daria `VALIDATION_ERROR`, mas o caso 20 e o critério de aceite pedem `INVALID_PASSWORD` nos três. Venceu o caso: o schema aceita qualquer texto e o serviço confere o tamanho antes do Argon2 (senha acima de 128 nunca chega ao hash). (2) A busca casa o código ("VD-2026-004", "2026-004", sem caixa) e o nome do arquivo sem acento, com `translate` no banco e o termo normalizado por `normalize_name`. (3) `items_with_shortfall` é 0 para lançamento estornado (as linhas canceladas não contam). (4) Concorrência: o caso 34 (estorno × resolução) foi provado falhando sem a trava das linhas antes dos insumos; o caso 33 continua passando sem a trava do lançamento, porque a trava das linhas e o `SaleReversalConflictError` (índice único do estorno, Transactions 18) também barram o segundo estorno. (5) O caso 32 usa um segundo admin com senha real (o Admin A das fixtures não tem hash Argon2). (6) Fora da lista: `schemas/history.py` (os schemas do §5), `tests/modules/sales/conftest.py` sem mudança.
-
-> **Revisão 2 (2026-11-19) — revisão de código:** a busca do histórico escapa `%` e `_` (`escape_like`, como os outros módulos): buscar "%" não traz mais tudo. Teste novo em `test_sales_history_api.py`.
-
+> **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** o cancelamento pede só a justificativa, sem senha, e não toca no livro-razão; histórico, cartões e resultado sem estoque nem divergência ([Sales 20](./SPEC-20-ANALYTIC-SALES-SALES.md)). O texto abaixo é o contrato original.
+>
+> **Revisão 1 (2026-11-19) — implementação:** (1) **Senha vazia ou longa demais:** o caso 20 e o critério de aceite pedem `INVALID_PASSWORD` nos três; venceu o caso: o schema aceita qualquer texto e o serviço confere o tamanho antes do Argon2 (senha acima de 128 nunca chega ao hash). (2) A busca casa o código ("VD-2026-004", "2026-004", sem caixa) e o nome do arquivo sem acento (`translate` no banco, termo por `normalize_name`). (3) `items_with_shortfall` é 0 para estornado. (4) Concorrência: o caso 34 foi provado falhando sem a trava das linhas antes dos insumos; o caso 33 passa sem a trava do lançamento porque a trava das linhas e o `SaleReversalConflictError` (Transactions 18) também barram o segundo estorno. (5) O caso 32 usa um segundo admin com senha real (o Admin A das fixtures não tem hash Argon2). (6) Fora da lista: `schemas/history.py` (os schemas do §5).
+>
+> **Revisão 2 (2026-11-19) — revisão de código:** a busca do histórico escapa `%` e `_` (`escape_like`). Teste novo em `test_sales_history_api.py`.
+>
 > **Revisão 4 (2026-12-04) — F18 da verificação ponta a ponta, aprovada pelo usuário:** no caso 29, o estorno do lançamento passa a contar uma vez em `reversals_count` (Transactions 03, Revisão 4).
-
----
 
 ## 1. Objetivo
 
-1. **Histórico** (`GET /postings`) e **cartões do topo** (`GET /postings/summary`) da tela Vendas.
-2. **Resultado** (`GET /postings/{posting_id}`): o lançamento como foi gravado, com o estado atual do estoque dos insumos.
-3. **Estorno do lançamento inteiro** (`POST /postings/{posting_id}/reversal`): **senha do admin** e justificativa (decisão 8 e ADR-001, decisão 2); desfaz todas as linhas do livro pela `reverse_sale_posting` (Transactions 18), encerra as divergências pendentes e libera o arquivo para novo envio (decisão 23).
+(1) **Histórico** (`GET /postings`) e **cartões do topo** (`GET /postings/summary`) da tela Vendas. (2) **Resultado** (`GET /postings/{posting_id}`): o lançamento como gravado, com o estado atual do estoque dos insumos. (3) **Estorno do lançamento inteiro** (`POST /postings/{posting_id}/reversal`): **senha do admin** e justificativa (decisão 8; ADR-001, decisão 2); desfaz todas as linhas do livro por `reverse_sale_posting` (Transactions 18), encerra as divergências pendentes e libera o arquivo para novo envio (decisão 23).
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- As quatro rotas, a conferência da senha, o encerramento das divergências, os filtros e os cartões.
+**Dentro:** as quatro rotas, a conferência da senha, o encerramento das divergências, os filtros e os cartões.
 
-**Fora do escopo**
-- A regra do estorno no livro: Transactions 18. As telas: Sales 10, 14 e 15.
-- Estornar um lançamento **parcialmente**: não existe (decisão 8).
+**Fora:** a regra do estorno no livro (Transactions 18); as telas (Sales 10, 14 e 15); estorno parcial de lançamento (não existe, decisão 8).
 
 ## 3. Arquivos afetados
 
@@ -47,12 +40,7 @@
 | `backend/tests/modules/sales/test_sales_history_api.py` | criar | Casos 01 a 18 |
 | `backend/tests/modules/sales/test_sales_reversal_api.py` | criar | Casos 19 a 36 |
 
-Conferido no código (2026-11-18):
-- **Estorno de movimentação** (`inventory/services/movements.py:393-421`): `404`, senha (**antes** de travar, o Argon2 é lento), regras, `INVALID_PASSWORD` `422` (nunca `401`: o frontend lê `401` como sessão expirada, acordo §4.3); o `ReversalRequest` tem `password` (1 a `PASSWORD_MAX_LENGTH`, `repr=False`) e `reason` (`schemas/movements.py:265-270`). A senha é conferida por `auth.public.verify_user_password(session, user_id=, company_id=, password=)` (`auth/credentials.py:13`), que devolve `True` só se a senha está certa **e** a sessão ainda vale para a empresa.
-- `inventory.reverse_sale_posting` (Transactions 18) levanta `InventoryContractError` quando o lançamento **não tem linha de consumo no livro** e `SaleReversalConflictError` se já estornado. Um lançamento em que nenhum insumo teve cobertura (tudo divergência) não tem linha: o `sales` **não chama** o contrato nesse caso (§6.4).
-- O motivo de uma linha do livro cabe em 500 caracteres; o `sales` monta "Estorno de VD-2026-004: <justificativa>" com o código (até 30) e a justificativa (até 400, `REVERSAL_REASON_MAX_LENGTH`, Sales 01 §6.2): no máximo 440.
-- O quadro de Vendas (Figma `640:2`, lido em 2026-11-18) mostra quatro cartões ("LANÇAMENTOS NO MÊS", "CONSUMO NO PERÍODO", "COBERTURA DA RECEITA", "DIVERGÊNCIAS ABERTAS"), filtros (busca, situação, origem, período) e as colunas Lançamento, Período, Cobertura (receita e unidades), Insumos (quantos, "N com divergência" ou "sem divergência"), Situação e Responsável; origem como "Excel · 169 produtos", "CSV · 171 produtos", "Manual · 12 itens".
-- `sale_postings` não guarda o formato do arquivo: derivado da extensão de `file_name` (`.xlsx` Excel, `.csv` CSV), sem coluna nova.
+Fatos conferidos: o estorno de movimentação do `inventory` confere a senha **antes** de travar (Argon2 é lento) e responde `INVALID_PASSWORD` `422`, nunca `401` (o frontend lê `401` como sessão expirada, acordo §4.3); `ReversalRequest` tem `password` (1 a `PASSWORD_MAX_LENGTH`, `repr=False`) e `reason`. A senha é conferida por `auth.public.verify_user_password(session, user_id=, company_id=, password=)`, que devolve `True` só se a senha está certa **e** a sessão ainda vale para a empresa. `inventory.reverse_sale_posting` levanta `InventoryContractError` quando o lançamento **não tem linha de consumo no livro** e `SaleReversalConflictError` se já estornado: sem cobertura em nenhum insumo, o `sales` **não chama** o contrato (§6.4). O motivo de uma linha do livro cabe 500 caracteres; "Estorno de VD-2026-004: <justificativa>" tem no máximo 440. O quadro Vendas (`640:2`) tem quatro cartões ("LANÇAMENTOS NO MÊS", "CONSUMO NO PERÍODO", "COBERTURA DA RECEITA", "DIVERGÊNCIAS ABERTAS"), filtros (busca, situação, origem, período) e colunas Lançamento, Período, Cobertura (receita e unidades), Insumos ("N com divergência" ou "sem divergência"), Situação e Responsável; origem como "Excel · 169 produtos", "CSV · 171 produtos", "Manual · 12 itens". `sale_postings` não guarda o formato: derivado da extensão de `file_name`.
 
 ## 4. Contrato da API
 
@@ -62,10 +50,10 @@ Prefixo `/api/v1/sales`, só admin, `no-store`.
 |------|-----------|
 | `GET /postings` | Histórico paginado (`PaginatedResponse[PostingListOut]`), do mais recente para o mais antigo |
 | `GET /postings/summary` | Cartões do topo (`SuccessResponse[PostingsSummaryOut]`) |
-| `GET /postings/{posting_id}` | Resultado do lançamento (`SuccessResponse[PostingDetailOut]`) |
-| `POST /postings/{posting_id}/reversal` | Corpo `ReversalIn`; `200` `SuccessResponse[PostingDetailOut]` do lançamento já estornado |
+| `GET /postings/{posting_id}` | Resultado (`SuccessResponse[PostingDetailOut]`) |
+| `POST /postings/{posting_id}/reversal` | Corpo `ReversalIn`; `200` `SuccessResponse[PostingDetailOut]` já estornado |
 
-Filtros de `GET /postings` e `GET /postings/summary`: `status` (`confirmed`·`reversed`), `source` (`file`·`manual`), `search` (código do lançamento — "VD-2026-004", "2026-004" — ou nome do arquivo, sem diferenciar caixa nem acento, até 120 caracteres), `confirmed_from` (inclusive) e `confirmed_to` (exclusivo), ambos com fuso; em `summary` só `confirmed_from` e `confirmed_to` valem.
+Filtros de `GET /postings` e `/postings/summary`: `status` (`confirmed`·`reversed`), `source` (`file`·`manual`), `search` (código do lançamento — "VD-2026-004", "2026-004" — ou nome do arquivo, sem caixa nem acento, até 120 caracteres), `confirmed_from` (inclusive) e `confirmed_to` (exclusivo), ambos com fuso; em `summary` só `confirmed_from` e `confirmed_to` valem.
 
 | Código | Status | Quando | Mensagem |
 |--------|--------|--------|----------|
@@ -76,95 +64,38 @@ Filtros de `GET /postings` e `GET /postings/summary`: `status` (`confirmed`·`re
 
 ## 5. Schemas
 
-```python
-class PostingListOut(BaseModel):
-    id: uuid.UUID
-    code: str
-    status: Literal["confirmed", "reversed"]
-    source: Literal["file", "manual"]
-    file_format: Literal["csv", "xlsx"] | None  # from the file name; None in manual entry
-    products_count: int  # "169 produtos" / "12 itens"
-    period_start: date
-    period_end: date
-    confirmed_at: datetime
-    created_by_name: str
-    revenue_percent: Decimal | None  # coverage, 0 decimal places in the screen; None without revenue
-    units_percent: Decimal | None
-    items_count: int  # lines of the posting
-    items_with_shortfall: int  # items with a pending shortfall now
-    reversed_at: datetime | None
-    reversed_by_name: str | None
-
-
-class PostingsSummaryOut(BaseModel):
-    month_postings: int  # confirmed (not reversed) postings confirmed in the current UTC month
-    last_period_start: date | None  # of the last confirmed posting
-    last_period_end: date | None
-    consumption_value: Decimal  # 2 places: confirmed postings in confirmed_from..confirmed_to (all when absent), with their resolutions
-    last_revenue_percent: Decimal | None  # coverage of the last confirmed posting
-    open_shortfall_items: int  # items with a pending shortfall (all postings)
-    open_shortfall_postings: int  # postings that still have a pending shortfall
-
-
-class PostingReversalOut(BaseModel):
-    reversed_at: datetime
-    reversed_by_name: str
-    reason: str
-
-
-class PostingDetailOut(PostingOut):  # Sales 06 §5
-    reversal: PostingReversalOut | None  # filled when status is "reversed"
-    resolutions: list[ResolutionLineOut]  # shortfall resolutions applied to this posting
-    # the posting's items keep the figures of the confirmation; "balance_now", "level_now" and
-    # "below_minimum" are read live; "shortfall - resolved" is the pending part
-
-
-class ResolutionLineOut(BaseModel):
-    item_id: uuid.UUID
-    name: str
-    quantity: Decimal  # display unit
-    total_value: Decimal  # 2 places
-    resolved_by_name: str
-    created_at: datetime
-
-
-class ReversalIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    password: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)] = Field(repr=False)  # as typed, never stripped
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=400)]
-```
+| Schema | Campos |
+|--------|--------|
+| `PostingListOut` | `id`, `code`, `status`, `source`, `file_format` (`csv`·`xlsx`·`None` no manual; pela extensão do nome), `products_count` ("169 produtos" / "12 itens"), `period_start`, `period_end`, `confirmed_at`, `created_by_name`, `revenue_percent` e `units_percent` (cobertura; `None` sem receita), `items_count` (linhas do lançamento), `items_with_shortfall` (com divergência pendente agora), `reversed_at`, `reversed_by_name` |
+| `PostingsSummaryOut` | `month_postings` (confirmados, não estornados, no mês UTC atual), `last_period_start`/`last_period_end` (do último confirmado), `consumption_value` (2 casas: confirmados em `confirmed_from..confirmed_to`, tudo se ausentes, com suas resoluções), `last_revenue_percent` (cobertura do último confirmado), `open_shortfall_items` (insumos com divergência pendente, todos os lançamentos), `open_shortfall_postings` |
+| `PostingReversalOut` | `reversed_at`, `reversed_by_name`, `reason` |
+| `ResolutionLineOut` | `item_id`, `name`, `quantity` (exibição), `total_value` (2 casas), `resolved_by_name`, `created_at` |
+| `PostingDetailOut` | herda `PostingOut` (Sales 06 §5) e acrescenta `reversal` (preenchido se `reversed`) e `resolutions` (`ResolutionLineOut[]`: resoluções aplicadas ao lançamento). Os itens mantêm os números da confirmação; `balance_now`, `level_now` e `below_minimum` são lidos ao vivo; `shortfall − resolved` é a parte pendente |
+| `ReversalIn` | `extra="forbid"`; `password` (1 a `PASSWORD_MAX_LENGTH`, `repr=False`, como digitada, sem `strip`), `reason` (aparada, 10 a 400) |
 
 ## 6. Especificação técnica
 
-### 6.1. `constants.py`
+### 6.1. `constants.py` e 6.2. `errors.py`
 
-```python
-REVERSAL_REASON = "Estorno de {code}: {reason}"  # the ledger reason of each reversal line, PT-BR
-```
-
-### 6.2. `errors.py`
-
-`posting_not_found()` (`404`), `posting_already_reversed()` (`409`) e `invalid_password()` (`422`, `field` `password`, código **`INVALID_PASSWORD`**, a mesma resposta do estorno de movimentação). Mensagens do §4.
+`REVERSAL_REASON = "Estorno de {code}: {reason}"` (motivo de cada linha de estorno, PT-BR). `posting_not_found()` (`404`), `posting_already_reversed()` (`409`), `invalid_password()` (`422`, `field` `password`, código **`INVALID_PASSWORD`**, a mesma resposta do estorno de movimentação).
 
 ### 6.3. `services/history.py`
 
-- **`list_postings(session, ctx, query)`:** filtros do §4 no repositório; ordem `confirmed_at DESC, id DESC`; `revenue_percent` e `units_percent` calculados da cobertura guardada (`covered ÷ total × 100`, 1 casa); `items_with_shortfall` conta as linhas com `shortfall − resolved_quantity > 0` e `cancelled_at` nulo; `file_format` pela extensão do `file_name`; `products_count` conta `sale_posting_products`. Uma consulta por conjunto (sem N+1: agregados por `GROUP BY posting_id` para a página).
-- **`get_summary(session, ctx, query)`:** os sete campos de `PostingsSummaryOut`; `consumption_value` soma `consumption_value` dos confirmados no período mais `sale_shortfall_resolutions.total_value` deles; estornados nunca entram.
-- **`get_posting(session, ctx, posting_id)`:** o `PostingDetailOut`; as quantidades dos itens em unidade de exibição; `balance_now`, `level_now` e `below_minimum` lidos de `inventory.get_stock_items`; `404` se não é da empresa.
+- **`list_postings`:** filtros do §4 no repositório; ordem `confirmed_at DESC, id DESC`; percentuais da cobertura guardada (`covered ÷ total × 100`, 1 casa); `items_with_shortfall` conta linhas com `shortfall − resolved_quantity > 0` e `cancelled_at` nulo; `products_count` conta `sale_posting_products`. Sem N+1: agregados por `GROUP BY posting_id` para a página.
+- **`get_summary`:** os sete campos; `consumption_value` soma `consumption_value` dos confirmados no período mais `sale_shortfall_resolutions.total_value` deles; estornados nunca entram.
+- **`get_posting`:** `PostingDetailOut`; quantidades em unidade de exibição; `balance_now`, `level_now` e `below_minimum` de `inventory.get_stock_items`; `404` se não é da empresa.
 
 ### 6.4. `services/reversing.py`
 
-**`reverse_posting(session, ctx: SecurityContext, posting_id, payload: ReversalIn) -> PostingDetailOut`:**
-1. `posting = repository.get_posting(...)` → `404`. (Lê sem travar.)
-2. **Senha, antes de travar:** `auth.public.verify_user_password(session, user_id=ctx.user_id, company_id=ctx.company_id, password=payload.password)`; falso → log `sales_reversal_password_rejected` (`company_id`, `posting_id`, `actor_id`) e `invalid_password()`.
-3. Trava o lançamento (`SELECT ... FOR UPDATE`); `status == reversed` → `posting_already_reversed()`. Em seguida trava **todas as linhas do lançamento** (`sale_posting_lines ... FOR UPDATE`, por `item_id`) **antes** de chamar o contrato do estoque: a resolução de divergência (Sales 07) trava as linhas pendentes de um insumo antes de travar o insumo; sem esta ordem, uma resolução e um estorno simultâneos formariam um ciclo (o estorno com o insumo e esperando a linha; a resolução com a linha e esperando o insumo). As duas rotas têm **uma** linha em comum (o insumo no lançamento), então travar as linhas primeiro nas duas não cria ciclo.
-4. Se alguma linha tem `posted > 0` ou `resolved_quantity > 0`: `inventory.reverse_sale_posting(session, ctx, StockReference(SALES, posting.id, posting.code), reason=REVERSAL_REASON.format(code=posting.code, reason=payload.reason))`. `SaleReversalConflictError` → `posting_already_reversed()`. Sem linha de consumo (nenhum insumo teve cobertura) o contrato **não** é chamado.
-5. Marca: `status = reversed`, `reversed_at = now(UTC)`, `reversed_by = ctx.user_id`, `reversed_by_name = ctx.name`, `reversal_reason = payload.reason`; `sale_posting_lines.cancelled_at = now` em **todas** as linhas (encerra as divergências pendentes, ADR-001 §4.2). `flush` e `commit` únicos (a recodificação transparente da senha, Auth 16, vai no mesmo `commit`).
-6. Log `sales_posting_reversed` (`company_id`, `actor_id`, `posting_id`, linhas estornadas; sem valores nem justificativa).
-7. Devolve o `PostingDetailOut`.
+`reverse_posting(session, ctx, posting_id, payload) -> PostingDetailOut`:
+1. `get_posting` sem travar → `404`.
+2. **Senha antes de travar:** `auth.public.verify_user_password(...)`; falso → log `sales_reversal_password_rejected` (`company_id`, `posting_id`, `actor_id`) e `invalid_password()`.
+3. Trava o lançamento (`FOR UPDATE`); `reversed` → `posting_already_reversed()`. Depois trava **todas as linhas do lançamento** (`FOR UPDATE`, por `item_id`) **antes** do contrato do estoque: a resolução (Sales 07) trava as linhas pendentes de um insumo antes do insumo; sem esta ordem, estorno e resolução simultâneos formariam um ciclo. As duas rotas têm **uma** linha em comum (o insumo no lançamento), então travar as linhas primeiro nas duas não cria ciclo.
+4. Se alguma linha tem `posted > 0` ou `resolved_quantity > 0`: `inventory.reverse_sale_posting(session, ctx, StockReference(SALES, posting.id, posting.code), reason=REVERSAL_REASON.format(...))`; `SaleReversalConflictError` → `posting_already_reversed()`. Sem linha de consumo o contrato **não** é chamado.
+5. Marca `status = reversed`, `reversed_at = now(UTC)`, `reversed_by = ctx.user_id`, `reversed_by_name = ctx.name`, `reversal_reason`; `cancelled_at = now` em **todas** as linhas (encerra as divergências, ADR-001 §4.2). `flush` e `commit` únicos (a recodificação transparente da senha, Auth 16, vai no mesmo `commit`).
+6. Log `sales_posting_reversed` (`company_id`, `actor_id`, `posting_id`, linhas estornadas; sem valores nem justificativa). Devolve `PostingDetailOut`.
 
-O arquivo do lançamento estornado volta a poder ser enviado (o índice único parcial da Sales 06 só vale para `confirmed`).
+O arquivo estornado pode ser enviado de novo (o índice único parcial da Sales 06 só vale para `confirmed`).
 
 ### 6.5. `database/repository.py`
 
@@ -172,24 +103,21 @@ O arquivo do lançamento estornado volta a poder ser enviado (o índice único p
 
 ## 7. Decisões desta spec
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | A senha é conferida antes de travar o lançamento | Mesmo motivo do estorno de movimentação: o Argon2 é lento e não pode segurar a trava |
-| D2 | `INVALID_PASSWORD` é `422`, nunca `401` | O frontend lê `401` como sessão expirada (acordo §4.3) |
-| D3 | Lançamento sem linha no livro é estornado sem chamar o `inventory` | O contrato recusa conjunto vazio; ainda assim o lançamento precisa ser estornado e as divergências encerradas |
-| D4 | O estorno cancela **todas** as linhas (`cancelled_at`) | As divergências pendentes do lançamento deixam de existir (ADR-001) |
-| D5 | O formato do arquivo vem da extensão do nome | Evita coluna nova e migração nesta spec; o hash já identifica o arquivo |
-| D6 | "No mês" usa o mês UTC | Não há fuso por empresa (F10) |
-| D7 | `consumption_value` do cartão soma também as resoluções | A resolução baixa estoque depois da confirmação e faz parte do consumo do lançamento |
-| D8 | O cartão "Cobertura" é a do último lançamento confirmado | O rótulo do frame diz "Último lançamento" |
-| D9 | O estorno trava as linhas do lançamento antes dos insumos | Mesma ordem da resolução (linhas, depois insumos): sem deadlock entre as duas |
+| # | Decisão |
+|---|---------|
+| D1 | A senha é conferida antes de travar o lançamento (Argon2 lento) |
+| D2 | `INVALID_PASSWORD` é `422`, nunca `401` (acordo §4.3) |
+| D3 | Lançamento sem linha no livro é estornado sem chamar o `inventory` (o contrato recusa conjunto vazio; o lançamento ainda precisa ser estornado e as divergências encerradas) |
+| D4 | O estorno cancela **todas** as linhas (`cancelled_at`): as divergências pendentes deixam de existir (ADR-001) |
+| D5 | O formato do arquivo vem da extensão do nome (sem coluna nova nem migração) |
+| D6 | "No mês" usa o mês UTC (F10) |
+| D7 | `consumption_value` do cartão soma também as resoluções (baixam estoque depois da confirmação) |
+| D8 | O cartão "Cobertura" é a do último lançamento confirmado ("Último lançamento" no frame) |
+| D9 | O estorno trava as linhas do lançamento antes dos insumos, na mesma ordem da resolução (sem deadlock) |
 
 ## 8. Ajustes em outras specs e regras
 
-- **Sales 06:** `PostingOut` é a base do `PostingDetailOut`; nenhuma alteração.
-- **Sales 07:** ignora linhas com `cancelled_at` (já previsto).
-- **Acordo:** nota de que o estorno de lançamento sem linha no livro não chama o `inventory` (D3).
-- **Testes existentes:** nenhum quebra.
+**Sales 06:** `PostingOut` é a base do `PostingDetailOut`, sem alteração. **Sales 07:** ignora linhas com `cancelled_at` (previsto). **Acordo:** nota de que o estorno de lançamento sem linha no livro não chama o `inventory` (D3). Nenhum teste existente quebra.
 
 ## 9. Critérios de aceite
 

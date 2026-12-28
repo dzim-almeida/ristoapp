@@ -50,67 +50,27 @@ Expor ao `purchasing`, só para leitura, o que ele precisa para montar um item d
 | `backend/tests/modules/inventory/test_purchase_reads_public.py` | criar | Casos 01 a 15 |
 
 Conferido no código (2026-12-18):
-- `StockItemInfo` só é construído em `services/stock_items.py:55`; nenhum teste o constrói. O campo novo (com o `max_stock` de `inventory_items`, unidade-base) não quebra os leitores de hoje (`recipes`, `production`, `sales`, `stock_count`), que leem por nome.
+- `StockItemInfo` só é construído em `services/stock_items.py:55`; nenhum teste o constrói. O campo novo (o `max_stock` de `inventory_items`, unidade-base) não quebra os leitores de hoje (`recipes`, `production`, `sales`, `stock_count`), que leem por nome.
 - `ix_stock_movements_item_entry (item_id, entry_number)` e `uq_stock_movements_reversal_of_id` existem (`database/model.py`): a última Entrada não estornada por insumo sai por eles.
 - A Inventory 52 §6.7 proíbe arquivo fora do conjunto de fornecedor de importar arquivo de fornecedor que não seja `supplier_bridge.py`: por isso `purchase_reads.py` (fora do conjunto, como o `purchase_ledger.py` da 54) lê vínculos pela fachada.
 
 ## 4. Contrato público (sem rota HTTP)
 
-```python
-@dataclass(frozen=True, slots=True)
-class ItemSupplierLink:
-    """A supplier linked to an item (Inventory 53), as the purchase order reads it."""
+DTOs em `dataclass` congelada (`backend-architecture.md` §4.2).
 
-    item_id: uuid.UUID
-    supplier_id: uuid.UUID
-    supplier_name: str
-    supplier_is_active: bool
-    price: Decimal | None  # R$ per base unit, 8 places; None without a price
-    price_updated_at: datetime | None
+| DTO | Campos |
+|-----|--------|
+| `ItemSupplierLink` (fornecedor vinculado a um insumo, Inventory 53, como o pedido o lê) | `item_id`, `supplier_id`, `supplier_name`, `supplier_is_active`, `price` (R$ por unidade base, 8 casas; nulo sem preço), `price_updated_at` |
+| `LastPurchase` (a Entrada mais recente do insumo que não foi estornada, pela ordem do livro, Inventory 54 D3) | `item_id`, `unit_cost` (R$ por unidade base, 8 casas, da última Entrada), `received_at` (a data do fato dela), `supplier_id` (fornecedor da última Entrada que tinha um; pode ser de uma linha mais antiga) |
+| `SupplierSummary` (Revisão 1: o que um Pedido mostra sob o nome do fornecedor) | `supplier_id`, `name`, `is_active`, `primary_vendor_name` (nulo sem vendedores), `primary_vendor_phone` (só dígitos, como `VendorOut`, Inventory 52) |
 
+| Função (`session`, `ctx: TenantContext`, ids; só leitura) | Devolve |
+|--------|---------|
+| `get_item_supplier_links(session, ctx, item_ids)` | `dict[UUID, list[ItemSupplierLink]]`: vínculos de cada insumo (até 20, Inventory 53 D10), por nome do fornecedor. Insumo da empresa sem vínculo mapeia para `[]`; ids de outra empresa ficam ausentes. Uma consulta |
+| `get_last_purchases(session, ctx, item_ids)` | `dict[UUID, LastPurchase]`: para cada insumo com Entrada não estornada, a última e o fornecedor da última que teve um. Insumo nunca comprado e ids de outra empresa ficam ausentes. No máximo duas consultas |
+| `get_supplier_summaries(session, ctx, supplier_ids)` | `dict[UUID, SupplierSummary]`: nome, situação e vendedor principal de cada fornecedor. Ids de outra empresa ficam ausentes. Uma consulta (fornecedores junto do vendedor principal pelo índice único parcial da Inventory 52) |
 
-@dataclass(frozen=True, slots=True)
-class LastPurchase:
-    """The latest Entrada of an item that was not reversed, by ledger order (Inventory 54 D3)."""
-
-    item_id: uuid.UUID
-    unit_cost: Decimal  # R$ per base unit, 8 places, of the latest Entrada
-    received_at: datetime  # its date of the fact
-    supplier_id: uuid.UUID | None  # supplier of the latest Entrada that had one (may be an older line)
-
-
-async def get_item_supplier_links(
-    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, list[ItemSupplierLink]]:
-    """Links of each item (at most 20, Inventory 53 D10), by supplier name. Items of the company without
-    links map to []; ids of other companies are absent. One query. Reads only."""
-
-
-async def get_last_purchases(
-    session: AsyncSession, ctx: TenantContext, item_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, LastPurchase]:
-    """For each item with an Entrada not reversed: the latest one and the supplier of the latest one
-    with a supplier. Items never bought, and other companies' ids, are absent. At most two queries."""
-```
-
-`StockItemInfo` ganha `max_stock: Decimal | None  # base unit (Inventory 55)`.
-
-```python
-@dataclass(frozen=True, slots=True)
-class SupplierSummary:  # Revisão 1: what a Pedido shows under the supplier name
-    supplier_id: uuid.UUID
-    name: str
-    is_active: bool
-    primary_vendor_name: str | None  # None without vendors
-    primary_vendor_phone: str | None  # digits only, as VendorOut (Inventory 52)
-
-
-async def get_supplier_summaries(
-    session: AsyncSession, ctx: TenantContext, supplier_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, SupplierSummary]:
-    """Name, situation and primary vendor of each supplier. Ids of other companies are absent. One query
-    (suppliers joined to the primary vendor by the partial unique index of Inventory 52). Reads only."""
-```
+`StockItemInfo` ganha `max_stock: Decimal | None` (unidade base).
 
 ## 5. Schemas
 
@@ -141,17 +101,7 @@ Sem índice novo: as duas leituras do livro usam `ix_stock_movements_item_entry`
 
 ### 6.5. `public.py`
 
-```python
-# Reads for the purchasing module (Inventory 55): suppliers of each item and the last purchase. Reads only
-from src.modules.inventory.services.purchase_reads import (
-    ItemSupplierLink,
-    LastPurchase,
-    get_item_supplier_links,
-    get_last_purchases,
-)
-```
-
-`__all__` e `INVENTORY_PUBLIC_API` ganham os 4 nomes.
+Bloco "Reads for the purchasing module (Inventory 55): suppliers of each item and the last purchase. Reads only", importando de `services/purchase_reads.py` `ItemSupplierLink`, `LastPurchase`, `get_item_supplier_links` e `get_last_purchases`. `__all__` e `INVENTORY_PUBLIC_API` ganham os 4 nomes.
 
 ## 7. Decisões desta spec
 

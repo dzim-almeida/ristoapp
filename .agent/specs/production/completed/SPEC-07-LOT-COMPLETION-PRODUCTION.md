@@ -10,9 +10,7 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) tira a separação: a validade vem das etiquetas lidas na OP.
 
----
-
-> **Revisão 1 (2026-11-05) — implementação:** (1) **Uso dos modos (decisão 93 A):** `services/shelf_lives.py:conservation_mode_usage` informa ao `inventory` que um modo copiado ou escolhido por OP está em uso; o `main.py` a registra importando o serviço direto (composição), e o `production/public.py` continua vazio (decisão 1). (2) A OP da virada lê os prazos atuais da ficha antes de postar e grava as cópias só depois da postagem, para uma recusa não deixar linhas. (3) A conclusão usa um instante só (`now`) para `closed_at` e `produced_at` do lote. (4) Porção não inteira em g ou ml → `422 VALIDATION_ERROR` no validador do corpo; porções que fecham o rendimento não geram "Restante" (`remainder_quantity` nulo). (5) Leitura pelo contrato da Inventory 17 (`get_lots`, `get_reference_allocations`) e da 18 (`get_separation_coverage`, `suggest_lots_to_separate`); `planned_lots` usa as entradas da cobertura com `portions_label`. (6) Colunas novas de `production_orders` com `CHECK portioning_valid` além dos dois da §6.2; FK `lot_id` para `stock_lots` (padrão `NO ACTION`). **Testes que mudaram:** `tests/modules/production/conftest.py` — a cozinha com commit real (`seed_committed_molho`) grava modo e prazo na ficha (o §3 dizia nenhum; a ficha criada direto ficaria "Sem validade" e a abertura seria recusada); fixtures novas `kitchen_semi`, `risoto` e `separate_for`. Fora da lista: `services/lots.py` (montagem do `OrderLotOut`) e `services/shelf_lives.py`.
+> **Revisão 1 (2026-11-05) — implementação:** (1) **Uso dos modos (decisão 93 A):** `services/shelf_lives.py:conservation_mode_usage` informa ao `inventory` que um modo copiado ou escolhido por OP está em uso; o `main.py` a registra importando o serviço direto (composição), e o `production/public.py` continua vazio (decisão 1). (2) A OP da virada lê os prazos atuais da ficha antes de postar e grava as cópias só depois, para uma recusa não deixar linhas. (3) A conclusão usa um instante só (`now`) para `closed_at` e `produced_at` do lote. (4) Porção não inteira em g ou ml → `422 VALIDATION_ERROR` no validador do corpo; porções que fecham o rendimento não geram "Restante" (`remainder_quantity` nulo). (5) Leitura pelo contrato da Inventory 17 (`get_lots`, `get_reference_allocations`) e da 18 (`get_separation_coverage`, `suggest_lots_to_separate`); `planned_lots` usa as entradas da cobertura com `portions_label`. (6) Colunas novas de `production_orders` com `CHECK portioning_valid` além dos dois da §6.2; FK `lot_id` para `stock_lots` (padrão `NO ACTION`). **Testes que mudaram:** `tests/modules/production/conftest.py`: a cozinha com commit real (`seed_committed_molho`) grava modo e prazo na ficha (o §3 dizia nenhum; a ficha criada direto ficaria "Sem validade" e a abertura seria recusada); fixtures novas `kitchen_semi`, `risoto` e `separate_for`. Fora da lista: `services/lots.py` (montagem do `OrderLotOut`) e `services/shelf_lives.py`.
 
 > **Revisão 2 (2026-11-05) — concorrência provada:** o caso 34 falha sem as travas (`[200, 200]`, o mesmo separado em duas OPs). Novo teste no mesmo arquivo: conclusão × devolução do mesmo separado — exatamente uma das duas fica com ele; também falha sem as travas.
 
@@ -28,13 +26,7 @@ Ligar a ordem de produção aos lotes:
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Tabela `production_order_shelf_lives`; colunas novas em `production_orders`.
-- Mudanças em `POST /orders/preview`, `POST /orders`, `GET /orders`, `GET /orders/{order_id}`, `POST /orders/{order_id}/completion` e `.../cancellation`.
-
-**Fora do escopo**
-- Etiquetas e impressão: Inventory 19 e Production 10.
-- Telas: Production 10.
+**Dentro:** tabela `production_order_shelf_lives`; colunas novas em `production_orders`; mudanças em `POST /orders/preview`, `POST /orders`, `GET /orders`, `GET /orders/{order_id}`, `POST /orders/{order_id}/completion` e `.../cancellation`. **Fora:** etiquetas e impressão (Inventory 19 e Production 10); telas (Production 10).
 
 ## 3. Arquivos afetados
 
@@ -56,11 +48,9 @@ Ligar a ordem de produção aos lotes:
 | `backend/tests/modules/production/test_orders_lot_reading.py` | criar | Casos 27 a 33 |
 | `backend/tests/modules/production/test_orders_lot_concurrency.py` | criar | Caso 34 |
 
-Conferido no código:
-- As recusas da seleção usam o campo `lines.{i}.recipe_id` (`production/errors.py`, `_line_field`); a ficha sem validade segue igual.
-- `complete_order` (`services/closing.py`) chama `post_production_completion`; passa a mandar `lot` (Inventory 17) e `use_separated=True` (Inventory 18), e traduz `SeparatedStockInsufficientError` como já traduz `InsufficientStockError` (`_shortage_error`).
-- `ProductionRecipe.shelf_lives` vem da Tech-spec 10.
-- **Testes que mudam:** nenhum de expectativa. O `kitchen` usa só insumo bruto (`conftest.py`), então nenhuma conclusão existente exige separado; `make_recipe` de sub-receita ganha prazo padrão na Tech-spec 10, então a abertura dos testes continua válida; modo e porcionamento são opcionais no corpo (D1). As 8 chamadas a `/completion` (`test_orders_completion.py`, `test_orders_list.py`, `test_orders_cancellation.py`, `test_orders_closing_concurrency.py`, `conftest.py`) continuam com o corpo de hoje.
+Conferido no código: as recusas da seleção usam o campo `lines.{i}.recipe_id` (`production/errors.py`, `_line_field`); `complete_order` (`services/closing.py`) passa a mandar `lot` (Inventory 17) e `use_separated=True` (Inventory 18) a `post_production_completion` e traduz `SeparatedStockInsufficientError` como já traduz `InsufficientStockError` (`_shortage_error`); `ProductionRecipe.shelf_lives` vem da Tech-spec 10.
+
+**Testes que mudam:** nenhum de expectativa. O `kitchen` usa só insumo bruto (`conftest.py`), então nenhuma conclusão existente exige separado; `make_recipe` de sub-receita ganha prazo padrão na Tech-spec 10, então a abertura dos testes continua válida; modo e porcionamento são opcionais no corpo (D1). As 8 chamadas a `/completion` (`test_orders_completion.py`, `test_orders_list.py`, `test_orders_cancellation.py`, `test_orders_closing_concurrency.py`, `conftest.py`) continuam com o corpo de hoje.
 
 ## 4. Contrato da API
 

@@ -10,11 +10,9 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) tira saldo e situação do detalhe e dá ao cozinheiro um schema sem R$.
 
-> **Revisão 1 (2026-10-29) — implementação:** (1) O erro de período invertido do `OrdersSummaryQuery` sai com `field` `day_to`, montado como o `field_error` do estoque (que não está no contrato). (2) Fora da lista: `tests/modules/production/conftest.py` ganhou `five_orders` (OPs A a E do §10, com mais 50 kg de Tomate pelo mesmo custo médio, porque A, B e D somam 90 kg e a cozinha tem 50; `created_at` um minuto à parte, porque `now()` empata na transação do teste).
+> **Revisão 1 (2026-10-29) — implementação:** (1) O erro de período invertido do `OrdersSummaryQuery` sai com `field` `day_to`, montado como o `field_error` do estoque (fora do contrato). (2) Fora da lista: `tests/modules/production/conftest.py` ganhou `five_orders` (OPs A a E do §10, com mais 50 kg de Tomate pelo mesmo custo médio, porque A, B e D somam 90 kg e a cozinha tem 50; `created_at` um minuto à parte, porque `now()` empata na transação do teste).
 
 > **Revisão 2 (2026-10-30) — filtros de período e categoria (pedido do usuário):** `GET /orders` aceita `category_id` (categoria **atual** da ficha, por `recipes/public.py:get_recipe_ids_in_category`; desconhecida ou de outra empresa lista vazio) e `created_from`/`created_to` (abertura, início inclusivo e fim exclusivo, com fuso, cada um opcional; fim antes ou igual ao início → 422 em `created_to`). O erro de período do `OrdersSummaryQuery` passou a usar o mesmo `_period_error`. Testes em `test_orders_list.py`.
-
----
 
 ## 1. Objetivo
 
@@ -26,13 +24,9 @@ Dar às telas da produção o que elas leem:
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `GET /orders`, `GET /orders/summary`, `GET /orders/{order_id}`.
-- Selo "Rendimento baixo" calculado na leitura.
+**Dentro:** `GET /orders`, `GET /orders/summary`, `GET /orders/{order_id}`; selo "Rendimento baixo" calculado na leitura.
 
-**Fora do escopo**
-- Telas: Production 04 a 06.
-- "Ver lançamentos" do detalhe: a tela leva para Movimentações com a busca pelo código (Transactions 11 já acha pelo código); sem rota nova.
+**Fora:** telas (Production 04 a 06); "Ver lançamentos" do detalhe: a tela leva para Movimentações com a busca pelo código (Transactions 11 já acha pelo código), sem rota nova.
 
 ## 3. Arquivos afetados
 
@@ -47,11 +41,7 @@ Dar às telas da produção o que elas leem:
 | `backend/tests/modules/production/test_orders_summary.py` | criar | Casos 11 a 14 |
 | `backend/tests/modules/production/test_orders_detail.py` | criar | Casos 15 a 24 |
 
-Conferido no código e nas specs aprovadas:
-- `normalize_name`, `to_display`, `factor_to_base`, `get_stock_items` estão no `inventory/public.py`; `get_free_stock` (Inventory 14) não é usado aqui: o detalhe mostra o saldo físico (decisão 34; a reserva da própria OP faz parte dele).
-- `PaginationParams` e `PaginatedResponse.build` (`src/core/schemas.py`); o FastAPI aceita um só modelo de query por rota ([`rules/api-contract.md`](../../../rules/api-contract.md) §4), então a consulta da lista herda a paginação.
-- O padrão de período (início inclusivo, fim exclusivo, com fuso) é o de `MovementPeriod` (Transactions 03).
-- Índices `ix_production_orders_company_status_created` e `ix_production_orders_company_closed` criados na Production 01.
+Conferido no código e nas specs aprovadas: `normalize_name`, `to_display`, `factor_to_base` e `get_stock_items` estão no `inventory/public.py`; `get_free_stock` (Inventory 14) não é usado aqui, porque o detalhe mostra o saldo físico (decisão 34); `PaginationParams` e `PaginatedResponse.build` (`src/core/schemas.py`), e o FastAPI aceita um só modelo de query por rota ([`rules/api-contract.md`](../../../rules/api-contract.md) §4), então a consulta da lista herda a paginação; o padrão de período (início inclusivo, fim exclusivo, com fuso) é o de `MovementPeriod` (Transactions 03); os índices `ix_production_orders_company_status_created` e `ix_production_orders_company_closed` vêm da Production 01.
 
 ## 4. Contrato da API
 
@@ -147,7 +137,7 @@ DISPLAY_COST_PLACES = Decimal("0.0001")  # as the inventory's costs per display 
   - Ordem: `case((status == 'pending', 0), else_=1)`, `created_at.desc()`, `id.desc()`. Total por `count` da subconsulta, como `list_ledger`.
 - `count_summary(session, *, company_id, day_from, day_to) -> tuple[int, int, int]`: uma consulta com três `count(*) FILTER (WHERE ...)`.
 
-O `escape_like` é do próprio módulo (mesmo corpo do `inventory`; não está no contrato público).
+O `escape_like` é do próprio módulo (mesmo corpo do `inventory`, fora do contrato público).
 
 ### 6.3. `list_orders(session, ctx, query)`
 
@@ -164,15 +154,15 @@ Converte cada OP em `OrderListOut`: `code` por `format_code`, `recipe` pela cóp
 3. Por linha: `required_quantity = to_display(required_base, unit do insumo)`. Pendente: `balance_quantity = to_display(balance)`, `status = stock_status(balance, required_base)` (Production 01 §6.3). Fechada: os dois nulos.
 4. Valores (só `can_view_costs`, papel ≠ cozinheiro, como `inventory`): `posted_total_value`; `posted_unit_cost = round_half_up(posted_unit_cost_base × factor_to_base(unit do insumo), 0,0001)`; `real_cost`; `real_unit_cost = round_half_up(real_unit_cost_base × factor_to_base(order.unit), 0,0001)`; `theoretical_*` do mesmo jeito; `loss_cost`. Cozinheiro: todos `null`.
 
-`can_view_costs` é do `inventory` e não está no contrato: o `production` usa `ctx.role != CompanyRole.COOK` (`auth/public.py`), a mesma regra.
+`can_view_costs` é do `inventory`, fora do contrato: o `production` usa `ctx.role != CompanyRole.COOK` (`auth/public.py`), a mesma regra.
 
 ## 7. Decisões desta spec
 
 | # | Decisão | Motivo |
 |---|---------|--------|
-| D1 | Detalhe com saldo **físico**, não livre | Decisão 34; a reserva da própria OP faz parte do livre consumido, e o que importa para concluir é o físico (decisão 14) |
+| D1 | Detalhe com saldo **físico**, não livre | Decisão 34; o que importa para concluir é o físico (decisão 14) |
 | D2 | `pending_count` ignora o período | "Ordens pendentes" é o que está aberto agora (decisão 31); só concluídas e canceladas são "hoje" |
-| D3 | Nome e unidade dos insumos atuais; nome da ficha copiado | O insumo é o mesmo objeto do estoque (renomear não muda o que foi baixado); a ficha copiada permite buscar no SQL do próprio módulo (Production 01 D2) |
+| D3 | Nome e unidade dos insumos atuais; nome da ficha copiado | Renomear o insumo não muda o que foi baixado; a ficha copiada permite buscar no SQL do próprio módulo (Production 01 D2) |
 | D4 | Selo "Rendimento baixo" calculado, não gravado | Muda junto com a constante se o limite mudar; não ocupa coluna |
 | D5 | "Aberta há N dias" fica com a tela, a partir de `created_at` | É texto relativo ao relógio de quem olha |
 

@@ -14,9 +14,9 @@
 > - **Tipo da aba:** `RecipesFilters.type` continua `RecipeType | null`; `null` só no aparelho (D7). No aplicativo `readRecipesQuery(query, { device })` devolve `final_dish` quando `tipo` falta, e `toRecipesQuery` não escreve o padrão.
 > - **`RecipeGroupSwitch`:** trabalha com `RecipeGroup` (a Visão Geral converte com `groupOf`/`typeOf`), recebe `counts` já formatados (`"38"`, `"3 de 15"`, `"—"`) e tem a prop `legend`; as duas telas o usam. Depois de trocar a aba o foco fica no seletor (mover o foco para a tabela quebraria a navegação por setas).
 > - **Categoria no formulário:** o aviso de remoção nasce do `RecipeCategoryField` (observa as opções do novo grupo); uma categoria já salva na ficha nunca é limpa, vira "(fora do grupo)". `CATEGORY_NOT_IN_RECIPE_GROUP` recarrega as opções do formulário.
-> - **Limite e vínculo:** a contagem "N de 15" conta categorias ativas e inativas do grupo (sem busca nem status); com a contagem ainda desconhecida o limite não é aplicado no cliente, a API decide. O diálogo "Vincular existente" lê até 100 categorias ativas e filtra as que já têm o grupo; a busca não tem pausa (uma leitura por tecla, `keepPreviousData`).
+> - **Limite e vínculo:** "N de 15" conta categorias ativas e inativas do grupo (sem busca nem status); com a contagem ainda desconhecida o limite não é aplicado no cliente, a API decide. O diálogo "Vincular existente" lê até 100 categorias ativas e filtra as que já têm o grupo; a busca não tem pausa (uma leitura por tecla, `keepPreviousData`).
 > - **Importação:** a linha com erro de categoria é reconhecida pelo texto do erro (contém "categoria"); a API não manda um código por linha.
-> - **Testes:** os casos de `useRecipeCategoryGroupActions` e `RecipeLinkCategoryDialog` (§14, 22 e 23) ficam em `RecipeCategoriesView.test.ts`, que exercita o fluxo completo; não há arquivo de teste separado para eles. Caso 7 (categoria fora do grupo sai da URL) usa o efeito que já existia na `RecipesView`.
+> - **Testes:** os casos de `useRecipeCategoryGroupActions` e `RecipeLinkCategoryDialog` (§14, 22 e 23) ficam em `RecipeCategoriesView.test.ts`, que exercita o fluxo completo; não há arquivo separado para eles. Caso 7 (categoria fora do grupo sai da URL) usa o efeito que já existia na `RecipesView`.
 > - **Verificação:** testes (2758 passando), `vue-tsc`, lint e `check_harness.py` limpos. Navegador (Chromium, API simulada) com admin, estoquista e cozinheiro: abas, cards, colunas, vazios, categorias por aba, limite, vincular, tirar do grupo (sucesso e `409`), formulário (troca de tipo) e importação. Backend e ponta a ponta reais **não verificados** (sem Python 3.14 no ambiente). Os frames `2042:*` foram usados na Visão Geral; as outras telas seguem o §8 a §10 (sem frame).
 
 ## 1. Objetivo
@@ -30,18 +30,9 @@ Levar os dois grupos fixos de categorias de ficha (`dish`, `production`; Tech-sp
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Abas, cards, tabela e filtros da Visão Geral (§5 a §7), com o estado na URL.
-- Campo "Categoria" do formulário por tipo (§8).
-- Tela "Categorias de Ficha" por aba, com o limite, o vínculo e o desvínculo (§9).
-- Importação de fichas (§10).
-- Zod, tipos, serviço e chaves de cache dos pontos acima.
+**Dentro:** abas, cards, tabela e filtros da Visão Geral (§5 a §7), com o estado na URL; campo "Categoria" do formulário por tipo (§8); tela "Categorias de Ficha" por aba, com limite, vínculo e desvínculo (§9); importação de fichas (§10); zod, tipos, serviço e chaves de cache dos pontos acima.
 
-**Fora do escopo**
-- Backend: a Tech-spec 20 e a **Revisão 1** do §12. Nenhuma rota além delas.
-- O **aparelho compartilhado** da cozinha: continua com a lista de hoje (D7).
-- Novo componente de abas em `shared/`: as abas usam o `BaseSegmentedControl` existente (`RecipeGroupSwitch.vue`, D8).
-- Telas de outros módulos (produção, vendas): `category_name` das fichas lido como texto não muda.
+**Fora:** backend (Tech-spec 20 e a **Revisão 1** do §12; nenhuma rota além delas); o **aparelho compartilhado** da cozinha, que continua com a lista de hoje (D7); novo componente de abas em `shared/` (as abas usam o `BaseSegmentedControl` existente, `RecipeGroupSwitch.vue`, D8); telas de outros módulos (produção, vendas): `category_name` das fichas lido como texto não muda.
 
 ---
 
@@ -58,13 +49,13 @@ Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu57
 | Aba Pratos vazia | `2042:2747` | "Pratos 0", cards "0", "—", "—"; tabela vazia: "Nenhum prato cadastrado" / "Os pratos cadastrados aparecem aqui com custo, preço de venda e CMV." / botão "Ficha técnica" |
 | Aba Produção vazia | `2042:3008` | "Produção 0", cards "0" e "0"; "Nenhum preparo cadastrado" / "Os preparos de produção aparecem aqui com custo por dose e validade." / botão "Ficha técnica" |
 
-**Sem frame:** formulário da ficha, tela "Categorias de Ficha" (abas, limite, vincular, desvincular), importação de fichas. O desenho cobre só a Visão Geral. A spec propõe o §8 a §10 com os componentes da tela atual (**Pergunta 2**).
+**Sem frame:** formulário da ficha, tela "Categorias de Ficha" (abas, limite, vincular, desvincular), importação de fichas. O desenho cobre só a Visão Geral; a spec propõe o §8 a §10 com os componentes da tela atual (**Pergunta 2**).
 
 **Sobras e diferenças do desenho** (a spec e o contrato vencem, `AGENT.md` §3):
 
 | Ponto | Frame | Esta spec |
 |-------|-------|-----------|
-| Cards por aba, com "Sem validade" | `2042:1606` | O resumo de hoje (`GET /recipes/recipes/summary`) não aceita tipo e não conta "sem validade". Vale com a **Revisão 1** do §12 (**Pergunta 1**) |
+| Cards por aba, com "Sem validade" | `2042:1606` | O resumo de hoje (`GET /recipes/recipes/summary`) não aceita tipo e não conta "sem validade"; vale com a **Revisão 1** do §12 (**Pergunta 1**) |
 | Contagem nas abas | "38" e "12" | Vem do mesmo resumo (`counts`); soma ativas e inativas, o total da lista; o card "Total de …" continua só das ativas (`total_recipes`) |
 | Seletor das abas | Abas sublinhadas com selo de contagem | `BaseSegmentedControl`, o padrão do sistema; o desenho de referência não muda (§7.1) |
 | Select "Todos os tipos" | Some | O tipo é a aba (D1) |
@@ -77,48 +68,12 @@ Página "Grupos de insumos • Design (12-12-2026)", arquivo `uQ1EIUdvEy6pG1Uu57
 
 Tudo em `frontend/src/features/recipes/`.
 
-```
-service.ts                                 # ALTERAR — group nas categorias; vincular e desvincular; resumo por tipo
-import-service.ts                          # ALTERAR — sai category_action e can_manage_category
-types.ts · constants.ts · utils.ts         # ALTERAR — RecipeGroup, RecipesSummary novo, chaves, textos
-schemas/
-├── category.schema.ts                     # ALTERAR — `groups` na categoria; GroupCounts
-├── filters.schema.ts                      # ALTERAR — `tipo` sempre presente (aba)
-├── category-filters.schema.ts             # ALTERAR — `grupo` (aba)
-├── recipe-list.schema.ts                  # ALTERAR — resumo com without_shelf_life e counts
-└── recipe-form.schema.ts                  # sem mudança de regra (ver §8)
-composables/
-├── useRecipesFilters.ts                   # ALTERAR — a aba é o tipo; trocar de aba limpa categoria e saúde
-├── useRecipesSummary.ts                   # ALTERAR — chave com o tipo
-├── useRecipeCategoryOptions.ts            # ALTERAR — aceita o grupo
-├── useRecipeCategoryFilters.ts            # ALTERAR — aba (`grupo`)
-├── useRecipeCategories.ts                 # ALTERAR — passa `group`
-├── useRecipeGroupCounts.ts                # CRIAR — total de categorias por grupo (limite "N de 15")
-├── useRecipeCategoryGroupActions.ts       # CRIAR — vincular e desvincular (confirmação e erros)
-├── useLinkableRecipeCategories.ts         # CRIAR — categorias ativas fora do grupo, para vincular
-├── useSaveRecipeCategory.ts               # ALTERAR — criar com `group`
-├── useRecipeCategoryActions.ts            # sem mudança de regra (status, excluir)
-├── useSuggestedRecipeCategories.ts        # sem mudança
-└── useRecipeImport.ts                     # ALTERAR — sem category_action
-components/
-├── RecipeGroupSwitch.vue                  # CRIAR — Pratos/Produção com contagem, sobre o BaseSegmentedControl (as duas telas)
-├── RecipesFilters.vue                     # ALTERAR — sem "tipo"; saúde só em Pratos; categorias do grupo
-├── RecipesSummaryCards.vue                # ALTERAR — cards por aba
-├── RecipesTable.vue                       # ALTERAR — colunas e vazio por aba
-├── RecipeCategoryField.vue                # ALTERAR — categorias do grupo do tipo; "Nova categoria" inline no grupo do tipo (D5)
-├── RecipeDataSection.vue                  # ALTERAR — passa o tipo ao campo
-├── RecipeCategoriesTable.vue              # ALTERAR — menu com "Tirar do grupo"; vazio por aba
-├── RecipeCategoryActionsMenu.vue          # ALTERAR — item "Tirar do grupo"
-├── RecipeCategoryFormDialog.vue           # ALTERAR — criar já no grupo da aba
-└── RecipeLinkCategoryDialog.vue           # CRIAR — "Vincular existente"
-views/
-├── RecipesView.vue                        # ALTERAR — abas, cards, filtros; aparelho como hoje
-├── RecipeCategoriesView.vue               # ALTERAR — abas, limite, vincular
-├── RecipeFormView.vue                     # ALTERAR — troca de tipo limpa a categoria incompatível
-└── ImportRecipesView.vue                  # ALTERAR — sem botões de categoria
-```
-
-README da feature (`frontend/src/features/recipes/README.md`): acrescentar os arquivos novos (`AGENT.md` §5).
+- **Alterar** `service.ts` (`group` nas categorias; vincular e desvincular; resumo por tipo); `import-service.ts` (saem `category_action` e `can_manage_category`); `types.ts`, `constants.ts`, `utils.ts` (`RecipeGroup`, `RecipesSummary` novo, chaves, textos).
+- **`schemas/`:** `category.schema.ts` (`groups` na categoria; `GroupCounts`), `filters.schema.ts` (`tipo` sempre presente, a aba), `category-filters.schema.ts` (`grupo`, a aba), `recipe-list.schema.ts` (resumo com `without_shelf_life` e `counts`); `recipe-form.schema.ts` sem mudança de regra (§8).
+- **`composables/`:** alterar `useRecipesFilters.ts` (a aba é o tipo; trocar de aba limpa categoria e saúde), `useRecipesSummary.ts` (chave com o tipo), `useRecipeCategoryOptions.ts` (aceita o grupo), `useRecipeCategoryFilters.ts` (aba `grupo`), `useRecipeCategories.ts` (passa `group`), `useSaveRecipeCategory.ts` (criar com `group`), `useRecipeImport.ts` (sem `category_action`); **criar** `useRecipeGroupCounts.ts` (total de categorias por grupo, limite "N de 15"), `useRecipeCategoryGroupActions.ts` (vincular e desvincular, confirmação e erros), `useLinkableRecipeCategories.ts` (categorias ativas fora do grupo); sem mudança de regra: `useRecipeCategoryActions.ts` (status, excluir), `useSuggestedRecipeCategories.ts`.
+- **`components/`:** **criar** `RecipeGroupSwitch.vue` (Pratos/Produção com contagem, sobre o `BaseSegmentedControl`; as duas telas) e `RecipeLinkCategoryDialog.vue` ("Vincular existente"); **alterar** `RecipesFilters.vue` (sem "tipo"; saúde só em Pratos; categorias do grupo), `RecipesSummaryCards.vue` (cards por aba), `RecipesTable.vue` (colunas e vazio por aba), `RecipeCategoryField.vue` (categorias do grupo do tipo; "Nova categoria" inline no grupo do tipo, D5), `RecipeDataSection.vue` (passa o tipo ao campo), `RecipeCategoriesTable.vue` (menu com "Tirar do grupo"; vazio por aba), `RecipeCategoryActionsMenu.vue` (item "Tirar do grupo"), `RecipeCategoryFormDialog.vue` (criar já no grupo da aba).
+- **`views/` (alterar):** `RecipesView.vue` (abas, cards, filtros; aparelho como hoje), `RecipeCategoriesView.vue` (abas, limite, vincular), `RecipeFormView.vue` (troca de tipo limpa a categoria incompatível), `ImportRecipesView.vue` (sem botões de categoria).
+- README da feature (`frontend/src/features/recipes/README.md`): acrescentar os arquivos novos (`AGENT.md` §5).
 
 ---
 
@@ -128,31 +83,15 @@ Rotas da Tech-spec 20 (§4) e do resumo revisto (§12).
 
 ### 5.1. Categorias — `schemas/category.schema.ts`
 
-```ts
-export const RECIPE_GROUPS = ['dish', 'production'] as const // order of the API: dish first
-export const recipeGroupSchema = z.enum(RECIPE_GROUPS)
-export const RECIPE_GROUP_CATEGORY_LIMIT = 15 // mirror of the API (Tech-spec 20 decision 2)
-// recipeCategorySchema ganha:
-groups: z.array(recipeGroupSchema),
-```
-
-`recipeCategoryOptionSchema` não muda. `GroupOf(type)`: `final_dish → 'dish'`, `sub_recipe → 'production'` (`utils.ts`).
+`RECIPE_GROUPS = ['dish', 'production']` (ordem da API) e `recipeGroupSchema = z.enum(RECIPE_GROUPS)`; `RECIPE_GROUP_CATEGORY_LIMIT = 15` (espelho da API, Tech-spec 20 decisão 2); `recipeCategorySchema` ganha `groups: z.array(recipeGroupSchema)`. `recipeCategoryOptionSchema` não muda. `GroupOf(type)` em `utils.ts`: `final_dish → 'dish'`, `sub_recipe → 'production'`.
 
 ### 5.2. Resumo — `schemas/recipe-list.schema.ts` (Revisão 1, §12)
 
-```ts
-export const recipesSummarySchema = z.object({
-  total_recipes: z.number().int(),
-  average_cmv_percent: z.string().nullable(),
-  average_profit: z.string().nullable(),
-  without_shelf_life: z.number().int().nullable(), // only on the production tab
-  counts: z.object({ final_dish: z.number().int(), sub_recipe: z.number().int() }), // always both: the tabs
-})
-```
+`recipesSummarySchema`: `total_recipes` (int), `average_cmv_percent` (string | null), `average_profit` (string | null), `without_shelf_life` (int | null; só na aba Produção), `counts` (`{ final_dish: int, sub_recipe: int }`; sempre os dois: as abas).
 
 ### 5.3. Filtros na URL
 
-- **Visão Geral** (`filters.schema.ts`): o parâmetro `tipo` (`prato` | `sub-receita`) **é a aba**; ausente = Pratos. `RecipesFilters.type` passa a `RecipeType` (nunca `null`). Links antigos `?tipo=prato` e `?tipo=sub-receita` continuam valendo. `toRecipesQuery` **não escreve** `tipo=prato` (o padrão), só `tipo=sub-receita`. Na visão do aparelho, `tipo` continua opcional (D7).
+- **Visão Geral** (`filters.schema.ts`): o parâmetro `tipo` (`prato` | `sub-receita`) **é a aba**; ausente = Pratos. `RecipesFilters.type` passa a `RecipeType` (nunca `null`). Links antigos `?tipo=prato` e `?tipo=sub-receita` continuam valendo. `toRecipesQuery` **não escreve** `tipo=prato` (o padrão), só `tipo=sub-receita`. No aparelho, `tipo` continua opcional (D7).
 - **Categorias de Ficha** (`category-filters.schema.ts`): parâmetro novo `grupo` (`pratos` | `producao`; ausente = Pratos). `RecipeCategoryFilters` ganha `group: RecipeGroup`.
 
 ---
@@ -161,22 +100,13 @@ export const recipesSummarySchema = z.object({
 
 ### 6.1. Serviço — `service.ts`
 
-```ts
-listCategories(filters)                 // + params.group (a aba); GET /recipes/categories?group=
-listCategoryOptions(group?)             // + params.group (GET /recipes/categories/options?group=)
-createCategory(name, group)             // POST /recipes/categories { name, group }
-linkCategoryGroup(categoryId, group)    // POST /recipes/categories/{id}/groups { group } → RecipeCategory
-unlinkCategoryGroup(categoryId, group)  // DELETE /recipes/categories/{id}/groups/{group}
-getSummary(type)                        // GET /recipes/recipes/summary?recipe_type=
-```
-
-O aparelho (`device/service.ts`) não muda: `listCategoryOptions()` sem grupo e sem resumo (Tech-spec 20 §3, decisão 23).
+`listCategories(filters)` (+ `params.group`, a aba; `GET /recipes/categories?group=`); `listCategoryOptions(group?)` (`GET /recipes/categories/options?group=`); `createCategory(name, group)` (`POST /recipes/categories { name, group }`); `linkCategoryGroup(categoryId, group)` (`POST /recipes/categories/{id}/groups { group }` → `RecipeCategory`); `unlinkCategoryGroup(categoryId, group)` (`DELETE /recipes/categories/{id}/groups/{group}`); `getSummary(type)` (`GET /recipes/recipes/summary?recipe_type=`). O aparelho (`device/service.ts`) não muda: `listCategoryOptions()` sem grupo e sem resumo (Tech-spec 20 §3, decisão 23).
 
 ### 6.2. Consultas e invalidação
 
 | Composable | Chave | Observação |
 |------------|-------|------------|
-| `useRecipesSummary(type, enabled)` | `recipeKeys.summary(type)` | Cards e contagens da aba; desligado no aparelho. A contagem das duas abas vem de `counts` (um pedido só) |
+| `useRecipesSummary(type, enabled)` | `recipeKeys.summary(type)` | Cards e contagens da aba; desligado no aparelho; a contagem das duas abas vem de `counts` (um pedido só) |
 | `useRecipeCategoryOptions(group?)` | `[...scope, ...recipeKeys.categoryOptions, group ?? 'all']` | Overview: o grupo da aba; formulário: o grupo do tipo; aparelho: sem grupo |
 | `useRecipeCategories(filters)` | já inclui `group` | `keepPreviousData` como hoje |
 | `useRecipeGroupCounts()` | `recipeKeys.groupCounts` | Dois pedidos `GET /categories?group=…&page_size=1` (`meta.total_items`); alimenta "N de 15" das duas abas, sem busca nem status |
@@ -194,47 +124,45 @@ Toda escrita de categoria invalida `recipeKeys.all`, como hoje.
 
 ### 7.1. Abas — `RecipeGroupSwitch.vue`
 
-- **Componente do padrão do sistema:** `BaseSegmentedControl` (`shared/components`), o mesmo que a Visão Geral do estoque usa para o tipo do insumo (`InventoryKindSelector`), com `tone="brand"` e `legend="Tipo de ficha"`. O `RecipeGroupSwitch.vue` só monta as duas opções, "Pratos" e "Produção", com a contagem no rótulo ("Pratos 38", `counts.final_dish`; "Produção 12", `counts.sub_recipe`; sem número enquanto carrega e `—` se o resumo falhou). **O frame mostra abas sublinhadas (`2042:1190`); o desenho não muda, e a implementação segue o componente padrão** (instrução do usuário). Nada de `shared/` muda.
+- **Componente do padrão do sistema:** `BaseSegmentedControl` (`shared/components`), o mesmo que a Visão Geral do estoque usa para o tipo do insumo (`InventoryKindSelector`), com `tone="brand"` e `legend="Tipo de ficha"`. O `RecipeGroupSwitch.vue` monta as duas opções, "Pratos" e "Produção", com a contagem no rótulo ("Pratos 38", `counts.final_dish`; "Produção 12", `counts.sub_recipe`; sem número enquanto carrega e `—` se o resumo falhou). **O frame mostra abas sublinhadas (`2042:1190`); o desenho não muda e a implementação segue o componente padrão** (instrução do usuário). Nada de `shared/` muda.
 - Props: `modelValue: RecipeType`, `counts`. Emite `update:modelValue`. Teclado, foco e `role="radiogroup"` vêm do `BaseSegmentedControl` (setas movem e ativam).
 - Trocar de aba: `router.replace` com `tipo`, **limpa** `categoria` e `saude`, mantém `busca` e `status`, volta à página 1 (D2).
-- Fica entre o cabeçalho e os cards, nos dois papéis que veem a tela (admin, estoquista, cozinheiro no aplicativo).
+- Fica entre o cabeçalho e os cards, nos papéis que veem a tela no aplicativo (admin, estoquista, cozinheiro).
 
 ### 7.2. Cards — `RecipesSummaryCards.vue`
 
-- **Pratos:** "Total de pratos", "CMV do cardápio", "Lucro líquido unitário" (como hoje, os dois últimos escondidos do cozinheiro).
+- **Pratos:** "Total de pratos", "CMV do cardápio", "Lucro líquido unitário" (como hoje; os dois últimos escondidos do cozinheiro).
 - **Produção:** "Total de preparos" (`BaseStatCard` com `NotebookText`) e "Sem validade" (`without_shelf_life`, ícone `TriangleAlert` âmbar, apoio "Não podem ser produzidos"). Nenhum dos dois é custo: o cozinheiro vê os dois.
-- Vazio: total 0 e "—" nos que dependem de média (`2042:2747`, `2042:3008`).
-- Erro do resumo: cards com "—", como hoje; a mensagem aparece uma vez, na tabela.
-- O resumo é **da empresa por tipo**, não muda com busca, categoria, status nem saúde (decisão 32 do módulo, mantida).
+- Vazio: total 0 e "—" nos que dependem de média (`2042:2747`, `2042:3008`). Erro do resumo: cards com "—"; a mensagem aparece uma vez, na tabela.
+- O resumo é **da empresa por tipo**: não muda com busca, categoria, status nem saúde (decisão 32 do módulo, mantida).
 
 ### 7.3. Filtros — `RecipesFilters.vue`
 
 - Sai o select "Todos os tipos" (o tipo é a aba) **exceto no aparelho** (D7).
-- **Categoria:** `useRecipeCategoryOptions(grupoDaAba)`; "Todas as categorias" e só as categorias **ativas vinculadas ao grupo** (`2042:2354`).
-- Trocar de aba troca as opções; `categoria` da URL que não está nas opções é removida (efeito que já existe em `RecipesView`).
+- **Categoria:** `useRecipeCategoryOptions(grupoDaAba)`; "Todas as categorias" e só as categorias **ativas vinculadas ao grupo** (`2042:2354`). Trocar de aba troca as opções; `categoria` da URL que não está nas opções é removida (efeito que já existe em `RecipesView`).
 - **Saúde financeira:** só na aba Pratos e só para quem vê custos; na aba Produção o select não existe e `saude` da URL é descartado (sub-receita não tem saúde financeira; manter o parâmetro daria lista vazia sem explicação).
 - Status, busca e paginação como hoje.
 
 ### 7.4. Tabela — `RecipesTable.vue`
 
-- **Pratos:** colunas de hoje (Código, Receita, Categoria, Custo porção (CMV), Preço de venda, CMV %, Status, Ações). O cozinheiro vê sem os três de custo.
-- **Produção:** Código, Receita (com "Sem validade" e o aviso de custo faltando), Categoria, **Custo por dose** (`cost_per_portion`; rótulo novo), Status, Ações. Sem "Preço de venda" e "CMV %". O cozinheiro vê sem "Custo por dose".
+- **Pratos:** colunas de hoje (Código, Receita, Categoria, Custo porção (CMV), Preço de venda, CMV %, Status, Ações); o cozinheiro vê sem os três de custo.
+- **Produção:** Código, Receita (com "Sem validade" e o aviso de custo faltando), Categoria, **Custo por dose** (`cost_per_portion`; rótulo novo), Status, Ações; sem "Preço de venda" e "CMV %"; o cozinheiro vê sem "Custo por dose".
 - Rodapé: "Exibindo 1–6 de 38 **pratos**" / "…de 12 **preparos**" (`RECIPE_TYPE_LABELS[type].noun`).
 - **Vazio sem filtro** (por aba, `2042:2747`, `2042:3008`): "Nenhum prato cadastrado" / "Os pratos cadastrados aparecem aqui com custo, preço de venda e CMV." e "Nenhum preparo cadastrado" / "Os preparos de produção aparecem aqui com custo por dose e validade.", com o botão "Ficha técnica" para quem edita. **Vazio com filtro:** "Nenhuma ficha encontrada com os filtros atuais." como hoje.
-- O botão "Ficha técnica" do cabeçalho e do vazio abre o formulário **já no tipo da aba**: `?tipo=` na rota `nova` (ver §8).
+- O botão "Ficha técnica" do cabeçalho e do vazio abre o formulário **já no tipo da aba**: `?tipo=` na rota `nova` (§8).
 
 ### 7.5. Cabeçalho
 
-"Categorias" (admin) continua levando à tela de categorias; ela abre na aba que estava ativa (`?grupo=pratos|producao`, §9). "Modos de conservação", "Importar fichas" e "Ficha técnica" não mudam. O subtítulo não muda.
+"Categorias" (admin) continua levando à tela de categorias, que abre na aba ativa (`?grupo=pratos|producao`, §9). "Modos de conservação", "Importar fichas" e "Ficha técnica" não mudam; o subtítulo não muda.
 
 ---
 
 ## 8. Formulário da ficha — `RecipeFormView.vue`, `RecipeDataSection.vue`, `RecipeCategoryField.vue`
 
-- O campo "Categoria" lê `useRecipeCategoryOptions(GroupOf(tipo))`: só as categorias ativas do grupo do tipo. Com o tipo escolhido no cadastro (`showType`), **trocar o tipo** limpa a categoria se ela não estiver no novo grupo, com o aviso "A categoria foi removida: não pertence ao grupo de <Pratos|Produção>.". Na edição o tipo não muda (como hoje).
+- O campo "Categoria" lê `useRecipeCategoryOptions(GroupOf(tipo))`: só as categorias ativas do grupo do tipo. Com o tipo escolhido no cadastro (`showType`), **trocar o tipo** limpa a categoria se ela não estiver no novo grupo, com o aviso "A categoria foi removida: não pertence ao grupo de <Pratos|Produção>.". Na edição o tipo não muda.
 - A rota `nova` aceita `?tipo=prato|sub-receita` e abre o formulário nesse tipo (vem da aba); sem o parâmetro, o tipo de hoje.
 - A categoria atual **inativa ou desvinculada** do grupo continua como opção enquanto escolhida ("(inativa)" ou "(fora do grupo)"), porque a API só revalida quando ela muda (Tech-spec 20 §4.7).
-- **Criar categoria no formulário (admin):** o `RecipeCategoryField` já cria categoria pelo select ("Nova categoria"). Passa a criar **no grupo do tipo** (`createCategory(name, group)`); o limite de 15 do grupo aparece como o erro da API. Mantido (D5), porque o fluxo da ficha já existe e a categoria de ficha, ao contrário da de insumo, não tem tela de detalhe de grupo. "Usar categorias sugeridas" também continua (a API as cria nos grupos certos).
+- **Criar categoria no formulário (admin):** o `RecipeCategoryField` já cria categoria pelo select ("Nova categoria"); passa a criar **no grupo do tipo** (`createCategory(name, group)`); o limite de 15 do grupo aparece como o erro da API. Mantido (D5): o fluxo da ficha já existe e a categoria de ficha, ao contrário da de insumo, não tem tela de detalhe de grupo. "Usar categorias sugeridas" também continua (a API as cria nos grupos certos).
 - Erros: `CATEGORY_NOT_IN_RECIPE_GROUP` (`422`, campo `categoryId`) mostra a mensagem da API no campo e recarrega as opções do grupo; `RECIPE_GROUP_CATEGORY_LIMIT_REACHED` ao criar inline vai ao diálogo de nova categoria.
 
 ---
@@ -243,15 +171,15 @@ Toda escrita de categoria invalida `recipeKeys.all`, como hoje.
 
 Sem frame (§3). Mesmo desenho da tela de hoje, com abas.
 
-- `RecipeGroupSwitch` no topo da tabela, sem contagem de fichas; cada aba mostra "N de 15 categorias" (`useRecipeGroupCounts`, a contagem do grupo inteiro, sem busca): chip amarelo com 15 de 15, "Nova Categoria" e "Vincular existente" desabilitados e o aviso "Limite de 15 categorias neste grupo atingido. Tire uma categoria do grupo antes de adicionar outra." Aba na URL: `?grupo=pratos|producao` (ausente = Pratos).
-- Lista: `GET /categories?group=<aba>`; colunas Categoria, Fichas, Criada em, Ações. Linha de categoria que está **nos dois grupos** ganha o texto "Também em Produção" (ou "Também em Pratos") sob o nome: o vínculo é a informação desta tela.
-- Botões do cabeçalho: **"Nova Categoria"** (cria e vincula ao grupo da aba, `createCategory(name, group)`) e **"Vincular existente"** (`RecipeLinkCategoryDialog`: lista de categorias **ativas** que ainda não têm o grupo da aba, com busca; escolher vincula; `409 CATEGORY_ALREADY_IN_RECIPE_GROUP` e `RECIPE_GROUP_CATEGORY_LIMIT_REACHED` aparecem no diálogo). Só o admin (a tela já é só do admin).
+- `RecipeGroupSwitch` no topo da tabela, sem contagem de fichas; cada aba mostra "N de 15 categorias" (`useRecipeGroupCounts`, o grupo inteiro, sem busca): chip amarelo com 15 de 15, "Nova Categoria" e "Vincular existente" desabilitados e o aviso "Limite de 15 categorias neste grupo atingido. Tire uma categoria do grupo antes de adicionar outra." Aba na URL: `?grupo=pratos|producao` (ausente = Pratos).
+- Lista: `GET /categories?group=<aba>`; colunas Categoria, Fichas, Criada em, Ações. Categoria **nos dois grupos** ganha o texto "Também em Produção" (ou "Também em Pratos") sob o nome: o vínculo é a informação desta tela.
+- Botões do cabeçalho: **"Nova Categoria"** (cria e vincula ao grupo da aba, `createCategory(name, group)`) e **"Vincular existente"** (`RecipeLinkCategoryDialog`: categorias **ativas** que ainda não têm o grupo da aba, com busca; escolher vincula; `409 CATEGORY_ALREADY_IN_RECIPE_GROUP` e `RECIPE_GROUP_CATEGORY_LIMIT_REACHED` aparecem no diálogo). Só o admin (a tela já é só do admin).
 - Menu da linha: "Renomear", "Inativar"/"Reativar", **"Tirar do grupo"** (novo) e "Excluir", como hoje:
   - **Tirar do grupo** pede confirmação ("Tirar «X» do grupo Pratos? As fichas de Pratos não podem usar esta categoria depois."); `409 CATEGORY_IN_USE_IN_RECIPE_GROUP` abre a explicação com a mensagem da API; sucesso: aviso "«X» saiu do grupo Pratos."
   - Renomear e inativar valem para os dois grupos (a categoria é uma só); o aviso do diálogo diz isso quando a categoria está nos dois.
   - Excluir como hoje (só sem fichas; a regra de status continua).
-- Vazio por aba: "Nenhuma categoria em Pratos" / "Crie uma categoria ou vincule uma existente." com "Nova Categoria"; o botão "Usar categorias sugeridas" aparece **só** quando a empresa não tem nenhuma categoria de ficha em nenhum grupo (as sugeridas se distribuem pelos dois grupos).
-- A busca e o status continuam como hoje e valem dentro da aba.
+- Vazio por aba: "Nenhuma categoria em Pratos" / "Crie uma categoria ou vincule uma existente." com "Nova Categoria"; "Usar categorias sugeridas" aparece **só** quando a empresa não tem nenhuma categoria de ficha em nenhum grupo (as sugeridas se distribuem pelos dois grupos).
+- Busca e status continuam como hoje e valem dentro da aba.
 
 ---
 
@@ -260,7 +188,7 @@ Sem frame (§3). Mesmo desenho da tela de hoje, com abas.
 Segue a Tech-spec 20 §6.7.
 
 - Saem `category_action`, `can_manage_category`, `needsCategoryReview` e o link "Reativar categoria (nova aba)"; o `rowSchema` perde os dois campos.
-- Os textos de erro da linha vêm da API (por exemplo "Cadastre a categoria «Saladas» no grupo Pratos em Categorias de Ficha para importar esta ficha."). A linha com erro de categoria mostra o link **"Abrir Categorias de Ficha"** (nova aba, `RECIPE_CATEGORIES_ROUTE_NAME`, `?grupo=pratos`) para o admin; o estoquista vê só o texto (a API já prefixa "Peça a um administrador.").
+- Os textos de erro da linha vêm da API (ex.: "Cadastre a categoria «Saladas» no grupo Pratos em Categorias de Ficha para importar esta ficha."). A linha com erro de categoria mostra o link **"Abrir Categorias de Ficha"** (nova aba, `RECIPE_CATEGORIES_ROUTE_NAME`, `?grupo=pratos`) para o admin; o estoquista vê só o texto (a API já prefixa "Peça a um administrador.").
 - O texto de apoio "As categorias e os insumos precisam estar ativos no sistema" passa a "A categoria precisa estar ativa e no grupo Pratos; os insumos, ativos."
 - "Reanalisar" só quando o mapeamento muda ou faltam colunas.
 - A `IMPORTACAO` do módulo de fichas (se o manual cita categoria criada na importação) é atualizada junto.
@@ -269,40 +197,41 @@ Segue a Tech-spec 20 §6.7.
 
 ## 11. Decisões, ações e acessibilidade
 
-| # | Decisão | Motivo |
-|---|---------|--------|
-| D1 | O tipo é a aba; sem "Todos os tipos" | Decisão 20: cada aba mostra só as fichas do tipo; o par tipo↔grupo é fixo (decisão 9). Links `?tipo=` antigos seguem valendo |
-| D2 | Trocar de aba mantém busca e status e limpa categoria e saúde | A categoria é do grupo e a saúde só existe em Pratos; busca e status fazem sentido nas duas |
-| D3 | Os cards e a contagem das abas vêm de um resumo por tipo (Revisão 1) | Os cards mudam por aba no desenho (`2042:1190`, `2042:1606`); o resumo de hoje é da empresa inteira e não conta "sem validade". **Pergunta 1** |
-| D4 | Cozinheiro: cards de contagem e de "Sem validade", sem os de custo; sem custo nas colunas | Tech-spec 06 decisão 31 (custo escondido) e Tech-spec 19 |
-| D5 | O formulário da ficha continua criando categoria inline, agora no grupo do tipo | Já existe (Tech-spec 05 §4) e a ficha não tem uma tela de detalhe de grupo como o estoque; tirar seria perder função sem pedido |
-| D6 | "Tirar do grupo" é item do menu da categoria, com a confirmação e o `409` explicado | A Tech-spec 20 trouxe o desvínculo (§4.6) e o acordo pede 15 por grupo: sem desvincular, o limite não teria saída |
-| D7 | O aparelho da cozinha continua sem abas, com o select "Tipo" e as categorias sem grupo | A Tech-spec 20 mantém o aparelho como está (decisão 23); ele não tem resumo para contagens |
-| D8 | As abas usam o `BaseSegmentedControl` existente, por um wrapper local (`RecipeGroupSwitch`) | É o seletor que o sistema já usa para trocar a visão da mesma lista (tipo do insumo). O usuário pediu o padrão do sistema, sem mudar o desenho; criar `BaseTabs` seria spec de UI à parte |
-| D9 | O botão "Ficha técnica" abre o formulário no tipo da aba (`?tipo=`) | O usuário já escolheu o tipo ao trocar de aba |
-| D10 | "Usar categorias sugeridas" fica na tela de categorias de ficha, só com a empresa sem categorias | A decisão 17 é do estoque; a API de fichas mantém a rota (Tech-spec 20 §4.4) |
+| # | Decisão |
+|---|---------|
+| D1 | O tipo é a aba; sem "Todos os tipos" (decisão 20; o par tipo↔grupo é fixo, decisão 9). Links `?tipo=` antigos seguem valendo |
+| D2 | Trocar de aba mantém busca e status e limpa categoria e saúde (a categoria é do grupo; a saúde só existe em Pratos) |
+| D3 | Cards e contagem das abas vêm de um resumo por tipo (Revisão 1): o resumo de hoje é da empresa inteira e não conta "sem validade". **Pergunta 1** |
+| D4 | Cozinheiro: cards de contagem e de "Sem validade", sem os de custo; sem custo nas colunas (Tech-spec 06 decisão 31 e Tech-spec 19) |
+| D5 | O formulário continua criando categoria inline, agora no grupo do tipo (já existe, Tech-spec 05 §4; tirar seria perder função sem pedido) |
+| D6 | "Tirar do grupo" é item do menu da categoria, com confirmação e o `409` explicado (Tech-spec 20 §4.6; sem desvincular, o limite de 15 não teria saída) |
+| D7 | O aparelho continua sem abas, com o select "Tipo" e as categorias sem grupo (Tech-spec 20, decisão 23; não tem resumo para contagens) |
+| D8 | As abas usam o `BaseSegmentedControl` existente, por um wrapper local (`RecipeGroupSwitch`): o usuário pediu o padrão do sistema, sem mudar o desenho; criar `BaseTabs` seria spec de UI à parte |
+| D9 | O botão "Ficha técnica" abre o formulário no tipo da aba (`?tipo=`) |
+| D10 | "Usar categorias sugeridas" fica na tela de categorias de ficha, só com a empresa sem categorias (decisão 17 é do estoque; a API de fichas mantém a rota, Tech-spec 20 §4.4) |
 
-**Escritas e papéis:** inalterados. Categorias: admin. Ficha: admin e estoquista (o cozinheiro lê). **Acessibilidade:** seletor com `role="radiogroup"` do `BaseSegmentedControl` e teclado; contagem lida ("Pratos, 38"); chip de limite com texto; foco na tabela depois de trocar a aba. **Stories:** `RecipesView` (Pratos, Produção, vazias, filtro de categoria), `RecipeCategoriesView` (abas, limite, vincular), `RecipeGroupSwitch`.
+**Escritas e papéis:** inalterados. Categorias: admin. Ficha: admin e estoquista (o cozinheiro lê). **Acessibilidade:** seletor com `role="radiogroup"` do `BaseSegmentedControl` e teclado; contagem lida ("Pratos, 38"); chip de limite com texto; foco na tabela depois de trocar a aba (ver Revisão 1: o foco fica no seletor). **Stories:** `RecipesView` (Pratos, Produção, vazias, filtro de categoria), `RecipeCategoriesView` (abas, limite, vincular), `RecipeGroupSwitch`.
 
 **Perguntas ao usuário (respondidas em 2026-12-12: aprovadas as recomendações):**
 
-1. **Os cards por aba (com "Sem validade") e a contagem das abas exigem uma Revisão na Tech-spec 20** (backend: `GET /recipes/summary` com `recipe_type`, mais `without_shelf_life` e `counts`; texto no §12). *Recomendo aprovar*: o desenho já pede os números, e a alternativa (cards da empresa inteira, abas sem contagem) trocaria o que o design escolheu. A Tech-spec 20 já prevê isso ("entra por Revisão N depois da volta do design").
-2. **Formulário, "Categorias de Ficha" com abas e importação não têm frame.** Posso seguir o §8 a §10 e confirmar na verificação no navegador? *Recomendo seguir* (reaproveita as telas de hoje, só com a aba e o vínculo); se preferir, peço o desenho antes.
-3. **Aparelho sem abas (D7)**, como a Tech-spec 20 deixa? *Recomendo manter assim*: o aparelho é leitura simples e não tem resumo.
+1. **Cards por aba (com "Sem validade") e contagem das abas exigem uma Revisão na Tech-spec 20** (backend: `GET /recipes/summary` com `recipe_type`, mais `without_shelf_life` e `counts`; §12). *Recomendado aprovar*: o desenho já pede os números; a alternativa (cards da empresa inteira, abas sem contagem) trocaria o que o design escolheu.
+2. **Formulário, "Categorias de Ficha" com abas e importação não têm frame.** Seguir o §8 a §10 e confirmar na verificação no navegador. *Recomendado seguir* (reaproveita as telas de hoje, com a aba e o vínculo).
+3. **Aparelho sem abas (D7)**, como a Tech-spec 20 deixa. *Recomendado manter*: o aparelho é leitura simples e não tem resumo.
 
 ---
 
 ## 12. Ajustes em outras specs
 
-- **Tech-spec 20 — Revisão 1 (aprovada pelo usuário e aplicada na Tech-spec 20 em 2026-12-12; texto completo no §4.9 e §6.8 dela):** `GET /recipes/recipes/summary` (hoje sem parâmetros, `RecipesSummaryQuery` com `extra="forbid"`) passa a aceitar `recipe_type` (opcional; sem ele, como hoje). A saída `RecipesSummaryOut` ganha:
+- **Tech-spec 20 — Revisão 1 (aprovada e aplicada em 2026-12-12; texto completo no §4.9 e §6.8 dela):** `GET /recipes/recipes/summary` (antes sem parâmetros, `RecipesSummaryQuery` com `extra="forbid"`) aceita `recipe_type` (opcional; sem ele, como hoje). A saída `RecipesSummaryOut` ganha:
   - `without_shelf_life: int | None`: sub-receitas **ativas** sem validade (`has_shelf_life = false`); `null` quando `recipe_type` não é `sub_recipe`;
   - `counts: { final_dish: int, sub_recipe: int }`: total de fichas (ativas e inativas) de cada tipo, **independente** de `recipe_type`;
-  - `total_recipes`, `average_cmv_percent` e `average_profit` passam a valer para o tipo pedido (hoje, para a empresa; a média de CMV e de lucro só tem sentido em pratos; para `sub_recipe`, `null`).
+  - `total_recipes`, `average_cmv_percent` e `average_profit` passam a valer para o tipo pedido (antes, para a empresa; média de CMV e de lucro só tem sentido em pratos; para `sub_recipe`, `null`).
   Testes de backend: resumo sem tipo igual ao de hoje; com cada tipo; `without_shelf_life` ativa x inativa; `counts` com os dois tipos; isolamento por empresa. A mudança cai em `recipes/schemas/recipes.py`, `services/` e `repository.py` do `recipes` (mesmo módulo da Tech-spec 20).
 - **Tech-spec 05, 06, 07, 08 e 17 (concluídas):** nota de revisão em cada uma ("tela por aba/grupo, Tech-spec 21"; a 17: sem criar nem reativar categoria na importação).
 - **`docs/tech-spec` CHANGELOG e SUMMARY:** na implementação.
 
 ---
+
 
 ## 13. Critérios de aceite
 

@@ -8,10 +8,9 @@
 | Bloqueia     | Operational 10 (a leitura dentro da OP no aparelho reaproveita o detalhe da OP desta spec) |
 | Referência   | [Acordo da contagem e da etiqueta](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88 a 93, 101, 122, 125, 127 e 139 a 141; [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) §4 e §5; Figma C, D e M em [`LINKS-CONTAGEM-E-ETIQUETA.md`](../../../docs/stock-count/figma/LINKS-CONTAGEM-E-ETIQUETA.md) (§3, "M · Produção") |
 
-> **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu para escrever todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a leitura na OP do app usa o diálogo da Inventory 32 com a OP no pedido da ponte (D1); (2) no aparelho, "Ler etiquetas" na OP fica para a Operational 10 (D2); (3) a separação sai inteira do frontend, e os arquivos dela são apagados na implementação, com a confirmação do usuário pedida ao ativar a spec (D3); (4) a "perda por validade" do separado sai, e o lote vencido usa "Descartar lote" (D4); (5) a coluna "Última leitura" das etiquetas do lote junta as leituras pela porção (D6).
+> **Revisão 1 (2026-12-03) — escrita em conjunto:** o usuário pediu todas as specs pendentes de uma vez. As perguntas abertas ficaram com a recomendação, a confirmar na revisão do conjunto: (1) a leitura na OP do app usa o diálogo da Inventory 32 com a OP no pedido da ponte (D1); (2) no aparelho, "Ler etiquetas" na OP fica para a Operational 10 (D2); (3) a separação sai inteira do frontend, com os arquivos apagados na implementação (D3); (4) a "perda por validade" do separado sai, e o lote vencido usa "Descartar lote" (D4); (5) a coluna "Última leitura" das etiquetas do lote junta as leituras pela porção (D6).
 
 > **Revisão 2 (2026-12-03):** a Operational 10 liga no aparelho o "Ler etiquetas" da OP, o "Ler etiqueta" da Visão Geral e o da etapa "Etiquetas lidas", pelo host do aparelho da ponte `useLabelReading`. A D2 vale só até ela ser implementada.
-
 
 > **Revisão 3 (2026-12-03) — respostas da revisão do conjunto:** a D3 está aprovada pelo usuário: os arquivos da separação são apagados nesta spec, sem nova confirmação ao ativar.
 
@@ -21,9 +20,7 @@
 
 > **Revisão 6 (2026-12-04) — Operational 10:** a D2 deixou de valer: o aparelho ganhou "Ler etiquetas" no detalhe da OP pendente e "Ler etiqueta" (com "Declarar perda") no cabeçalho da Visão Geral. O pedido da ponte com `order` leva também `responsibleName`, para o aparelho marcar primeiro quem abriu a OP.
 
-> **Revisão 7 (2026-12-04) — `PortionChips` e `LeftoverLabelDialog` apagados:** com a autorização do usuário, os dois componentes sem uso da Revisão 4, item 11, saíram. Nenhum arquivo os importava (sem testes nem stories). O critério "Nenhum arquivo, rota ou texto da separação restante no frontend" fica cumprido.
-
----
+> **Revisão 7 (2026-12-04) — `PortionChips` e `LeftoverLabelDialog` apagados:** com a autorização do usuário, os dois componentes sem uso da Revisão 4, item 11, saíram (nenhum arquivo os importava; sem testes nem stories). O critério "Nenhum arquivo, rota ou texto da separação restante no frontend" fica cumprido.
 
 > **Revisão 2 (2026-12-07):** sem leitura na OP, com o check "Li as etiquetas dos semi-preparados usados" na conclusão, aviso do que faltou no cancelamento, perda pelo lote, descarte com justificativa e estorno da leitura pelo admin no lugar da devolução (Production 23; decisões 151, 152, 156 a 163). A validade do aviso de "Validade a revisar" sai da Visão Geral.
 
@@ -33,7 +30,7 @@ As telas de Produção deixam de falar de estoque: a OP não reserva, não bloqu
 
 ## 2. Escopo
 
-**Dentro do escopo**
+**Dentro:**
 
 - Visão Geral (M01): quatro cartões, faixa "Validade a revisar" com a gaveta M04 (só admin), botão "Ler etiqueta", sem a aba Separação.
 - Nova Produção (M02): prévia com Insumo, Qtd. necessária e "Usar primeiro"; sem saldo, status nem bloqueio.
@@ -42,11 +39,7 @@ As telas de Produção deixam de falar de estoque: a OP não reserva, não bloqu
 - Lotes e Validade (D01, D02), detalhe do lote (D03 a D05), devolução pelo admin com senha (D06) e página do QR (D07).
 - Saída da separação: aba, tela, botões, diálogos, composables, schemas e rotas.
 
-**Fora do escopo**
-
-- O diálogo "Ler etiqueta" (painéis, desfazer, sobra, código digitado): Inventory 32.
-- A leitura dentro da OP no aparelho (C03, PIN no fim, `/operational/labels/batch`): Operational 10.
-- Telas de Movimentações e de Estoque: Transactions 20 e Inventory 32.
+**Fora:** o diálogo "Ler etiqueta" (painéis, desfazer, sobra, código digitado), na Inventory 32; a leitura dentro da OP no aparelho (C03, PIN no fim, `/operational/labels/batch`), na Operational 10; telas de Movimentações e de Estoque (Transactions 20 e Inventory 32).
 
 ## 3. Inventário do Figma
 
@@ -91,17 +84,10 @@ As telas de Produção deixam de falar de estoque: a OP não reserva, não bloqu
 | `features/production/service.ts` | alterar | §9.1 |
 | `features/production/constants.ts`, `types.ts`, `fixtures.ts` | alterar | Chaves de cache novas; sem separação; fixtures da §8 |
 | `features/production/route.ts` | alterar | §4 |
-| `features/production/composables/useExpiryAlerts.ts` | criar | §9.2 |
-| `features/production/composables/useOrderLabelUses.ts` | criar | §9.3 |
-| `features/production/composables/useLabelReturn.ts` | criar | Devolução simples e pelo admin (§9.4) |
-| `features/production/composables/useLotLabelUses.ts` | criar | `GET /inventory/lots/{id}/label-uses` |
+| `features/production/composables/useExpiryAlerts.ts` · `useOrderLabelUses.ts` · `useLabelReturn.ts` · `useLotLabelUses.ts` | criar | §9.2 · §9.3 · devolução simples e pelo admin (§9.4) · `GET /inventory/lots/{id}/label-uses` |
 | `features/production/composables/useOrderPreview.ts`, `useCloseOrder.ts`, `useOrdersSummary.ts`, `useLots.ts`, `useLot.ts` | alterar | Sem saldo; `CANCEL` com as cinco causas; summary do dia |
 | `features/production/composables/useSeparate.ts`, `useSeparations.ts`, `useReturnSeparated.ts`, `useExpiredLoss.ts` | apagar | D3 e D4 |
-| `features/production/views/ProductionView.vue` | alterar | §10.1 |
-| `features/production/views/NewProductionView.vue` | alterar | §10.2 |
-| `features/production/views/OrderDetailView.vue` | alterar | §10.3 |
-| `features/production/views/LotsView.vue` | alterar | §10.5 |
-| `features/production/views/LotDetailView.vue` | alterar | §10.6 |
+| `features/production/views/{ProductionView,NewProductionView,OrderDetailView,LotsView,LotDetailView}.vue` | alterar | §10.1, §10.2, §10.3, §10.5, §10.6 |
 | `features/production/views/SeparationView.vue` (+ `.test.ts`, `.stories.ts`) | apagar | D3 |
 | `features/production/components/ExpiryReviewBanner.vue`, `ExpiryReviewDrawer.vue` | criar | §10.1 |
 | `features/production/components/OrderLabelUses.vue` | criar | Seção "Etiquetas lidas nesta OP" (§10.3) |
@@ -114,7 +100,7 @@ As telas de Produção deixam de falar de estoque: a OP não reserva, não bloqu
 | Stories das views e componentes alterados | alterar | Respostas novas |
 | Testes do §13 | alterar | — |
 
-Conferido no código (2026-12-03): `OrderDetailView`, `ProductionView` e `LotsView` importam a separação (`SeparateDialog`, `SeparateButton`, `useUnlottedItems`); o resumo das ordens (`count_summary`) devolve as pendentes de agora e as concluídas no período, então o dia de hoje dá "Concluídas hoje"; `LotsSummaryOut` já tem `expiring_count` e `expired_with_balance_count`; `GET /inventory/lots` e o detalhe devolvem `LotCookListOut`/`LotCookOut` ao cozinheiro e ao aparelho (Inventory 31).
+Conferido no código (2026-12-03): `OrderDetailView`, `ProductionView` e `LotsView` importam a separação (`SeparateDialog`, `SeparateButton`, `useUnlottedItems`); `count_summary` devolve as pendentes de agora e as concluídas no período (o dia de hoje dá "Concluídas hoje"); `LotsSummaryOut` já tem `expiring_count` e `expired_with_balance_count`; `GET /inventory/lots` e o detalhe devolvem `LotCookListOut`/`LotCookOut` ao cozinheiro e ao aparelho (Inventory 31).
 
 ### 5.1. Testes existentes que quebram
 

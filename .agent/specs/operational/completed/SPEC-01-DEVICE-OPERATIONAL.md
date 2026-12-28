@@ -6,40 +6,31 @@
 | Camada       | Backend (FastAPI) |
 | Dependências | CORE-02, Auth 17 |
 | Bloqueia     | Operational 02, 03, 06 |
-| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; [previews](../../../docs/operational/previews/README.md) (`svg/15` a `svg/20`) |
+| Referência   | [acordo](../../../docs/operational/ACORDO.md) decisões 1 a 7, 31, 34, 38, 54; previews (`svg/15` a `svg/20`, removidos do repositório) |
 
-> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Prefixo `/api/v1/operational`. O token vai em cookie HttpOnly, e não no corpo nem em cabeçalho (decisão 38). O código de pareamento tem hash HMAC, com limite de erros por IP e global; sai o limite de 5 tentativas por código, que não tinha como ser implementado (decisão 4). Entram o status `pending`, o `last_seen_at` e o "novo código" no lugar de `/regenerate` (decisões 3 e 54). Erros com status do acordo §4.
-
-> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos, na ordem do [roteiro](../ROTEIRO-IMPLEMENTACAO.md) (skill `spec` §2.4). O segredo do HMAC, os parâmetros do cookie e os cabeçalhos de proxy vão para a CORE-02. A reexportação de `verify_origin` vai para a Auth 17.
-
+> **Revisão 1 (2026-11-13):** alinhada à revisão 1 do acordo. Prefixo `/api/v1/operational`. O token vai em cookie HttpOnly, não no corpo nem em cabeçalho (decisão 38). O código de pareamento tem hash HMAC, com limite de erros por IP e global; sai o limite de 5 tentativas por código, que não tinha como ser implementado (decisão 4). Entram o status `pending`, o `last_seen_at` e o "novo código" no lugar de `/regenerate` (decisões 3 e 54). Erros com status do acordo §4.
+>
+> **Revisão 2 (2026-11-13):** as mudanças em outros módulos saíram desta spec para specs dos próprios módulos (skill `spec` §2.4, ordem no [roteiro](../ROTEIRO-IMPLEMENTACAO.md)): segredo do HMAC, parâmetros do cookie e cabeçalhos de proxy na CORE-02; reexportação de `verify_origin` na Auth 17.
+>
 > **Revisão 3 (2026-11-13):** implementação.
-> - **Router em pasta:** `routers/devices.py` em vez de `router.py`, porque as specs 03 a 05 acrescentam `routers/reading.py`, `declared.py` e `protected.py` (regra "um arquivo = arquivo; vários = pasta"). Limites em `constants.py`; `OperationalDeviceContext` em `services/devices.py`, reexportado no `public.py`.
-> - **`get_counter_session` antecipada da spec 02:** a tentativa errada de pareamento já precisa da sessão própria (§6, passo 4). Fica em `dependencies.py`, como a spec 02 descreve.
+> - **Router em pasta:** `routers/devices.py` em vez de `router.py`, porque as specs 03 a 05 acrescentam `routers/reading.py`, `declared.py` e `protected.py`. Limites em `constants.py`; `OperationalDeviceContext` em `services/devices.py`, reexportado no `public.py`.
+> - **`get_counter_session` antecipada da spec 02:** a tentativa errada de pareamento já precisa da sessão própria (§6, passo 4). Fica em `dependencies.py`.
 > - **Erros:** `DEVICE_NOT_FOUND` (404) para dispositivo inexistente ou de outra empresa. `INVALID_PAIRING_CODE` com `field: "code"`. O `locked_until` vai em `details` no formato do envelope atual (`[{ "field": "locked_until", "message": "<ISO 8601>" }]`), que o `toApiError` do frontend lê como `fields.locked_until`; o envelope do `core` não mudou.
 > - **Teto global:** o `locked_until` é o 200º erro mais recente mais 10 minutos, quando a janela baixa do teto. Requisição bloqueada não grava tentativa (senão o bloqueio nunca terminaria).
-> - **`GET /devices`** devolve `SuccessResponse[list[DeviceOut]]` sem paginação, como a spec pede, ordenada pelo nome.
+> - **`GET /devices`** devolve `SuccessResponse[list[DeviceOut]]` sem paginação, ordenada pelo nome.
 > - O pareamento também grava `last_seen_at`. `CHECK`s extras amarram o status ao token (`pending` sem token, `active` com token, `revoked` com data).
-> - Um código malformado (tamanho ou letra fora do alfabeto) é tratado como inexistente: grava a tentativa e responde `INVALID_PAIRING_CODE`, sem consultar o banco.
+> - Código malformado (tamanho ou letra fora do alfabeto) é tratado como inexistente: grava a tentativa e responde `INVALID_PAIRING_CODE`, sem consultar o banco.
 > - Fora da lista: `constants.py`, `tests/modules/operational/conftest.py`.
 
 ## 1. Objetivo
 
-Criar o módulo `operational` com a entidade `operational_devices`. O admin cadastra o aparelho com nome e gera um código de uso único. O aparelho troca o código por um cookie de dispositivo, e o admin pode revogar ou gerar novo código. Nenhuma ação de produção muda nesta spec.
+Criar o módulo `operational` com a entidade `operational_devices`: o admin cadastra o aparelho e gera um código de uso único, o aparelho troca o código por um cookie de dispositivo, e o admin pode revogar ou gerar novo código. Nenhuma ação de produção muda.
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Módulo `modules/operational/` com `public.py`, models, repository, service, schemas, errors, dependencies e router.
-- Tabelas `operational_devices`, `operational_pairing_codes`, `operational_pairing_attempts` e `operational_device_events` (só os tipos de dispositivo; a spec 02 acrescenta os de PIN).
-- Cadastro com nome e primeiro código, novo código, revogação e listagem para o admin.
-- Pareamento público com limite por IP e global.
-- Dependência `get_operational_device`, que lê o cookie, confere o status no banco e atualiza `last_seen_at`.
-- `GET /device` para a guarda de rota do aparelho.
+**Dentro:** módulo `modules/operational/` (`public.py`, models, repository, service, schemas, errors, dependencies, router); tabelas `operational_devices`, `operational_pairing_codes`, `operational_pairing_attempts` e `operational_device_events` (só os tipos de dispositivo; a spec 02 acrescenta os de PIN); cadastro com nome e primeiro código, novo código, revogação e listagem para o admin; pareamento público com limite por IP e global; dependência `get_operational_device` (lê o cookie, confere o status no banco, atualiza `last_seen_at`); `GET /device` para a guarda de rota do aparelho.
 
-**Fora do escopo**
-- PIN, bloqueios e alertas: Operational 02.
-- Leituras e ações do aparelho: Operational 03 a 05.
-- Telas: Operational 06 e 08.
+**Fora:** PIN, bloqueios e alertas (Operational 02); leituras e ações do aparelho (03 a 05); telas (06 e 08).
 
 ## 3. Arquivos afetados
 
@@ -113,16 +104,14 @@ Prefixo `/api/v1/operational`. Rotas de admin usam `AdminContext`. Rotas do apar
 
 ## 7. Decisões desta spec
 
-1. Token com SHA-256, sem KDF, porque tem 256 bits de entropia (motivo: custo baixo em cada requisição do aparelho).
-2. Código com HMAC-SHA256 e segredo do servidor (motivo: a busca é pelo próprio código, então o hash precisa ser determinístico, e o segredo impede adivinhar códigos a partir de um vazamento do banco).
-3. Teto global de 200 erros em 10 minutos (motivo: com 31⁶ códigos possíveis e poucos códigos ativos, o teto torna inviável a varredura por muitos IPs).
-4. `last_seen_at` gravado no máximo a cada 5 minutos (motivo: evitar uma escrita por leitura).
+1. Token com SHA-256, sem KDF: tem 256 bits de entropia, e o custo é baixo em cada requisição do aparelho.
+2. Código com HMAC-SHA256 e segredo do servidor: a busca é pelo próprio código (hash determinístico), e o segredo impede adivinhar códigos a partir de um vazamento do banco.
+3. Teto global de 200 erros em 10 minutos: com 31⁶ códigos possíveis e poucos ativos, torna inviável a varredura por muitos IPs.
+4. `last_seen_at` gravado no máximo a cada 5 minutos, para evitar uma escrita por leitura.
 
 ## 8. Ajustes em outras specs
 
-- Spec 02 acrescenta os tipos de evento de PIN e os contadores.
-- Spec 06 consome as rotas de admin.
-- Spec 08 consome `/pair` e `/device`.
+A spec 02 acrescenta os tipos de evento de PIN e os contadores; a 06 consome as rotas de admin; a 08 consome `/pair` e `/device`.
 
 ## 9. Critérios de aceite
 

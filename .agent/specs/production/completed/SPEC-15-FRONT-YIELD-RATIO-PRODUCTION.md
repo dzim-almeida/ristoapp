@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 06 e Production 10 (concluídas) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisão R20 e pendência P6 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Detalhes da produção · 1" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisão R20 e pendência P6 · PDF seção "Detalhes da produção · 1" |
 
 > **Confirmado (P6, img 15):** a tela atual mostra "Rendido 12 un · Previsto: 12 un · 0,00% do previsto". A frase deve mostrar a **proporção** (rendido ÷ previsto): "Foi 100% do previsto".
 
@@ -18,14 +18,7 @@ Trocar a frase do rendimento de "variação do previsto" para "proporção do pr
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Frase do cartão de rendimento (`OrderYieldCard.vue`) e da coluna "Rendido" da tabela de produções (`OrdersTable.vue`): "Foi X% do previsto", com X = rendido ÷ previsto × 100.
-- Formatação de X: sem casas quando for inteiro; com 1 casa quando não for (ex.: 92,5).
-
-**Fora do escopo**
-- Campo `yield_variance_percent` do backend: continua igual.
-- Tooltip "Rendeu X% abaixo do previsto" (aparece só com rendimento baixo): continua com a variação, porque fala do desvio e não da proporção.
-- Cálculo de custo e de validade: nada muda.
+**Dentro:** frase do cartão de rendimento (`OrderYieldCard.vue`) e da coluna "Rendido" da tabela de produções (`OrdersTable.vue`): "Foi X% do previsto", com X = rendido ÷ previsto × 100, sem casas quando inteiro e com 1 casa quando não (ex.: 92,5). **Fora:** `yield_variance_percent` do backend (igual); tooltip "Rendeu X% abaixo do previsto" (só com rendimento baixo), que continua com a variação porque fala do desvio; custo e validade.
 
 ## 3. Arquivos afetados
 
@@ -60,9 +53,7 @@ export function formatYieldRatio(actual: string, planned: string): string | null
 }
 ```
 
-- `divide` e `multiply` usam a aritmética decimal do projeto, não `Number`.
-- Arredondamento: metade para cima, 1 casa no máximo. "100" aparece como "100"; "92.5" como "92,5".
-- Se `formatYieldRatio` retornar `null`, a frase não aparece (cartão sem frase, sem erro).
+`divide` e `multiply` usam a aritmética decimal do projeto, não `Number`. Arredondamento metade para cima, 1 casa no máximo ("100" como "100"; "92.5" como "92,5"). Com `null`, a frase não aparece (cartão sem frase, sem erro).
 
 ### 6.2. Cartão de rendimento (R20)
 
@@ -74,9 +65,9 @@ A célula mostra a proporção, com o tooltip de variação de hoje apenas quand
 
 ## 7. Decisões desta spec
 
-1. A frase mostra proporção (R20, P6). Motivo: é o que o PDF pede e o que o usuário lê.
-2. Tooltip de rendimento baixo continua com variação. Motivo: "abaixo do previsto" fala de desvio.
-3. Arredondamento de 1 casa, sem zeros à direita (§6.1). Motivo: "100%" é o caso mais comum e não deve virar "100,0%".
+1. A frase mostra proporção (R20, P6): é o que o PDF pede e o que o usuário lê.
+2. Tooltip de rendimento baixo continua com variação: "abaixo do previsto" fala de desvio.
+3. Arredondamento de 1 casa, sem zeros à direita (§6.1): "100%" é o caso mais comum e não deve virar "100,0%".
 
 ## 8. Ajustes em outras specs
 

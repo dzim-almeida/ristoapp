@@ -6,9 +6,9 @@
 | Camada       | Backend (FastAPI) + migração |
 | Dependências | Inventory 38 (leitura total), Inventory 39 (`post_order_loss`) |
 | Bloqueia     | Operational 12, Production 23 |
-| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88, 90 a 92, 125, 127, 140, 156 a 159 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.5, §2.6 (24) e §5.3; [planejamento do CMV](../../../docs/stock-count/archive/PLANEJAMENTO-CMV.md) §15.1 e §15.3; respostas do usuário de 2026-12-06: Q6A e Q10A (aplicadas), Q9A (aplicada) |
+| Referência   | [Acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md) decisões 88, 90 a 92, 125, 127, 140, 156 a 159 (Revisão 7); [ADR-003](../../../docs/stock-count/adr/ADR-003-CICLOS-DE-FECHAMENTO-E-CMV.md) §2.5, §2.6 (24) e §5.3; planejamento do CMV (arquivado) §15.1 e §15.3; respostas do usuário de 2026-12-06: Q6A e Q10A (aplicadas), Q9A (aplicada) |
 
-> **Revisão 1 (2026-12-07) — implementação:** (1) `read_quantity` do item da OP fica no contrato, sempre `null` (nada é lido dentro da OP), e `consumed_lots` vem das Saídas gravadas no livro (OP concluída antes da Production 20): a §4 só tira `label_uses` do detalhe, e o frontend ainda consome os dois campos até a Production 23. (2) `RefOut` do §5 é `{id, name}`, definido em `production/schemas/orders.py` (o do `stock_count` não pode ser importado). `labels_read_confirmed` e `loss_short` vão também na resposta da conclusão e do cancelamento. (3) `CreatedLot` perde `limited_by` e `origin_unlotted` (sempre vazios num lote novo); as colunas de `stock_lots` ficam para os lotes antigos. (4) Fora da lista do §3, só apoio: `tests/modules/inventory/test_label_lookup_api.py` e `test_label_use_reversal.py` (leitura antiga com referência pelo helper `read_in_order`, em `label_helpers.py`), `tests/modules/production/test_orders_create.py` (perfil estoquista no lugar do cozinheiro) e `test_orders_lot_concurrency.py` removido por inteiro (só provava a leitura na OP contra o fechamento; a corrida de duas conclusões é o caso 21). (5) Funções de `inventory/database/repository.py` ficaram sem chamador (`uses_of_references`, `lot_of_reference`, `unseen_expiry_alerts`) e as colunas `expiry_alert`, `corrects_use_id` e `alert_seen_*` de `stock_label_uses` seguem na tabela: limpeza para outra spec (fora do §3). (6) Migração `c8c1681ad041` (duas colunas nulas); `downgrade -1` verificado em 2026-12-07 no `ristoapp_dev` local (Postgres 16 da sessão na nuvem), com a autorização do usuário: `c8c1681ad041` → `c7e41a9b5d08`, as duas colunas saíram, `upgrade head` as devolveu e o `alembic check` ficou limpo. Banco sem linhas de OP; só a estrutura foi exercitada. (7) O arquivo dos casos 18 a 21 chama-se `test_production_cook_app_read_only.py`, porque `tests/modules/inventory/test_cook_app_read_only.py` já existe (basenames únicos na suíte). (8) Prova por mutação do caso 21: sem a trava da OP (`for_update=False`) ele falha com violação de unicidade do código do lote.
+> **Revisão 1 (2026-12-07) — implementação:** (1) `read_quantity` do item da OP fica no contrato, sempre `null` (nada é lido dentro da OP), e `consumed_lots` vem das Saídas gravadas no livro (OP concluída antes da Production 20): a §4 só tira `label_uses` do detalhe, e o frontend ainda consome os dois campos até a Production 23. (2) `RefOut` do §5 é `{id, name}`, definido em `production/schemas/orders.py` (o do `stock_count` não pode ser importado). `labels_read_confirmed` e `loss_short` vão também na resposta da conclusão e do cancelamento. (3) `CreatedLot` perde `limited_by` e `origin_unlotted` (sempre vazios num lote novo); as colunas de `stock_lots` ficam para os lotes antigos. (4) Fora da lista do §3, só apoio: `tests/modules/inventory/test_label_lookup_api.py` e `test_label_use_reversal.py` (leitura antiga com referência pelo helper `read_in_order`, em `label_helpers.py`), `tests/modules/production/test_orders_create.py` (perfil estoquista no lugar do cozinheiro) e `test_orders_lot_concurrency.py` removido por inteiro (só provava a leitura na OP contra o fechamento; a corrida de duas conclusões é o caso 21). (5) Funções de `inventory/database/repository.py` ficaram sem chamador (`uses_of_references`, `lot_of_reference`, `unseen_expiry_alerts`) e as colunas `expiry_alert`, `corrects_use_id` e `alert_seen_*` de `stock_label_uses` seguem na tabela: limpeza para outra spec. (6) Migração `c8c1681ad041` (duas colunas nulas); `downgrade -1` verificado em 2026-12-07 no `ristoapp_dev` local (Postgres 16 da sessão na nuvem), com a autorização do usuário: `c8c1681ad041` → `c7e41a9b5d08`, as duas colunas saíram, `upgrade head` as devolveu e o `alembic check` ficou limpo (banco sem linhas de OP; só a estrutura foi exercitada). (7) O arquivo dos casos 18 a 21 chama-se `test_production_cook_app_read_only.py`, porque `tests/modules/inventory/test_cook_app_read_only.py` já existe (basenames únicos na suíte). (8) Prova por mutação do caso 21: sem a trava da OP (`for_update=False`) ele falha com violação de unicidade do código do lote.
 
 ## 1. Objetivo
 
@@ -20,17 +20,7 @@
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `CompletionRequest.labels_read` e a coluna `labels_read_confirmed` na OP.
-- Saem: `POST /production/orders/{id}/label-uses`, `read_label`, a leitura com `order_id` no lote do aparelho, o parâmetro `reference` de `use_label`, os alertas de validade (125, 140) e a lista de leituras no detalhe da OP.
-- `post_production_output` sem lotes lidos: validade só do modo; sem "origem não informada".
-- Cancelamento com perda por `post_order_loss`; cancelamento sem uso sem a checagem de leituras.
-- `ProductionWriterContext` (admin e estoquista) nas escritas do app.
-
-**Fora do escopo**
-- Telas: Production 23 (app e aparelho).
-- Rotas do aparelho: continuam as mesmas (concluir e cancelar com PIN); o corpo novo da conclusão passa sozinho.
-- Rendimento, porcionamento e estimativa: não mudam (93).
+**Dentro:** `CompletionRequest.labels_read` e a coluna `labels_read_confirmed` na OP; saem `POST /production/orders/{id}/label-uses`, `read_label`, a leitura com `order_id` no lote do aparelho, o parâmetro `reference` de `use_label`, os alertas de validade (125, 140) e a lista de leituras no detalhe da OP; `post_production_output` sem lotes lidos (validade só do modo, sem "origem não informada"); cancelamento com perda por `post_order_loss` e cancelamento sem uso sem a checagem de leituras; `ProductionWriterContext` (admin e estoquista) nas escritas do app. **Fora:** telas (Production 23, app e aparelho); rotas do aparelho (continuam as mesmas, com PIN; o corpo novo da conclusão passa sozinho); rendimento, porcionamento e estimativa (93).
 
 ## 3. Arquivos afetados
 
@@ -65,7 +55,7 @@
 
 Prefixo `/api/v1/production`, sem cache.
 
-> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças de contrato desta seção estão aprovadas pelo usuário, como listadas na tabela "Endpoints da série" do índice do `stock-count`.
+> **Contrato aprovado (Q9A, 2026-12-06):** as mudanças desta seção estão aprovadas pelo usuário, como na tabela "Endpoints da série" do índice do `stock-count`.
 
 | Rota | Papéis | O que muda | Erros novos |
 |------|--------|------------|-------------|
@@ -138,7 +128,7 @@ Sem a checagem de leituras (`ORDER_HAS_LABEL_USES` sai): nenhuma leitura nova fi
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | A leitura dentro da OP sai | Resposta Q6A do usuário (2026-12-06), registrada na 157: a leitura de etiqueta acontece só fora da OP, e a OP só tem o check. As alterações no `inventory` e no `operational` (§3) foram aprovadas na Q10A |
-| D2 | O check só é exigido quando a ficha tem semi-preparado | Sem semi não há etiqueta a ler; exigir o check seria um clique sem sentido |
+| D2 | O check só é exigido quando a ficha tem semi-preparado | Sem semi não há etiqueta a ler |
 | D3 | O aviso do que faltou mostra só os nomes | O cozinheiro não vê quantidade em estoque (122, 159); a diferença aparece na contagem |
 | D4 | `loss_cost` passa a ser o valor gravado | Antes era estimativa (nada saía do livro); agora há linhas |
 | D5 | Abrir OP no app também fica com admin e estoquista | "O app só consulta" (ADR-003 §2.6, 24); abrir no aparelho continua com cozinheiro declarado |

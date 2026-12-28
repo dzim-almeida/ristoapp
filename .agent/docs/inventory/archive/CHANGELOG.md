@@ -334,7 +334,7 @@ Entradas antigas movidas de [`../CHANGELOG.md`](../CHANGELOG.md) por `.agent/too
 - Divergência da decisão 149 (Inventory 37, Revisão 1): `items.change_base_unit` e `production_output.post_production_output` também datam a linha pelo fato. Aguardando decisão do usuário.
 
 ## 2026-12-04 — Correções da verificação ponta a ponta (F12, F7)
-**Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: [`VERIFICACAO-CONTAGEM-E-ETIQUETA.md`](../../stock-count/archive/VERIFICACAO-CONTAGEM-E-ETIQUETA.md)
+**Módulos afetados:** inventory (backend e frontend), operational (aparelho). Relatório: `VERIFICACAO-CONTAGEM-E-ETIQUETA.md` (arquivo removido)
 ### Corrigido
 - **F12:** o insumo com mínimo 0 deixa de contar como "abaixo do mínimo" quando está sem estoque, no card do resumo e no filtro da lista (`valuation.is_below_minimum`). O nível segue "Sem estoque" (Inventory 03, Revisão 5).
 - **F7:** "Ler etiqueta" do aparelho abre no último modo usado; pelo código, a grade marca "lida agora" e a escolha se limpa depois de incluir (`LabelCodeLookup` ganha `included`; Operational 10, Revisão 4).

@@ -10,11 +10,9 @@
 
 > **Revisão 3 (2026-12-01) — série da contagem e da etiqueta:** a [Production 20](./SPEC-20-ORDERS-WITHOUT-STOCK-PRODUCTION.md) tira a reserva e a recusa por saldo livre da abertura, e o saldo da prévia.
 
-> **Revisão 1 (2026-10-29) — implementação:** (1) O contador e a reserva rodam num savepoint (`begin_nested`): a reserva recusada desfaz o número sem desfazer a transação inteira, com o mesmo efeito do "rollback da requisição" do §6.7 e sem apagar dados anteriores da mesma sessão (o `session.rollback()` apagava as fixtures na sessão de teste). (2) A ordem dos erros da seleção é por tipo, em toda a seleção: primeiro qualquer repetida, depois qualquer não encontrada, depois não sub-receita, depois inativa; dentro de cada tipo, a primeira linha. (3) `constants.py` ganhou `RECIPE_CODE_MAX_LENGTH`, `RECIPE_NAME_MAX_LENGTH` e `CATEGORY_NAME_MAX_LENGTH` (tamanhos do §6.4, iguais aos do `recipes`). (4) Fora da lista: `tests/modules/production/conftest.py` também tem `invalid_selections` (casos 12 e 21), `purge_production` e `committed_production_company` (caso 24); `tests/modules/production/__init__.py` não foi criado, porque as pastas de teste do projeto não têm `__init__.py` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). (5) `AGENT.md` §1: `production` passou a "Em implementação".
+> **Revisão 1 (2026-10-29) — implementação:** (1) O contador e a reserva rodam num savepoint (`begin_nested`): a reserva recusada desfaz o número sem desfazer a transação inteira (o `session.rollback()` apagava as fixtures na sessão de teste). (2) Os erros da seleção seguem a ordem por tipo, em toda a seleção: repetida, não encontrada, não sub-receita, inativa; dentro de cada tipo, a primeira linha. (3) `constants.py` ganhou `RECIPE_CODE_MAX_LENGTH`, `RECIPE_NAME_MAX_LENGTH` e `CATEGORY_NAME_MAX_LENGTH` (tamanhos do §6.4, iguais aos do `recipes`). (4) Fora da lista: `tests/modules/production/conftest.py` também tem `invalid_selections` (casos 12 e 21), `purge_production` e `committed_production_company` (caso 24); `tests/modules/production/__init__.py` não foi criado, porque as pastas de teste não têm `__init__.py` ([aprendizado](../../../docs/_shared/learn/2026-10-07-pytest-unique-test-basenames.md)). (5) `AGENT.md` §1: `production` passou a "Em implementação".
 
 > **Revisão 2 (2026-11-05) — Production 07:** a prévia e a abertura recusam ficha sem validade (`422 RECIPE_WITHOUT_SHELF_LIFE` em `lines.{i}.recipe_id`, depois das recusas de hoje); a abertura copia os prazos por modo (`production_order_shelf_lives`); `PreviewItemOut.separated_quantity` no semi-preparado.
-
----
 
 ## 1. Objetivo
 
@@ -26,32 +24,24 @@ Criar o módulo `production` e a abertura de Ordens de Produção (OP):
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Estrutura do módulo (`src/modules/production/`), registro no `main.py` e no `alembic/env.py`.
-- Models e migração de `production_orders`, `production_order_items` e `production_order_counters` (todas as colunas, inclusive as que a Production 02 preenche).
-- `POST /orders/preview` e `POST /orders`.
-- Arredondamento das quantidades (decisão 38).
+**Dentro:** estrutura do módulo (`src/modules/production/`), registro no `main.py` e no `alembic/env.py`; models e migração de `production_orders`, `production_order_items` e `production_order_counters` (todas as colunas, inclusive as que a Production 02 preenche); `POST /orders/preview` e `POST /orders`; arredondamento das quantidades (decisão 38).
 
-**Fora do escopo**
-- Concluir, cancelar e registrar perda: Production 02.
-- Lista, cards e detalhe: Production 03.
-- Busca de sub-receitas para a tela: rota existente do `recipes` (acordo §4.2).
-- Telas: Production 04 a 06.
+**Fora:** concluir, cancelar e registrar perda (Production 02); lista, cards e detalhe (Production 03); busca de sub-receitas para a tela (rota existente do `recipes`, acordo §4.2); telas (Production 04 a 06).
 
 ## 3. Arquivos afetados
 
 | Arquivo | Ação | O quê |
 |---------|------|-------|
 | `backend/src/modules/production/__init__.py` | criar | Vazio |
-| `backend/src/modules/production/public.py` | criar | Contrato vazio: nenhum módulo usa o `production` (§6.1) |
-| `backend/src/modules/production/constants.py` | criar | Limites e formato do código (§6.2) |
-| `backend/src/modules/production/quantities.py` | criar | Proporção e arredondamento (§6.3) |
-| `backend/src/modules/production/errors.py` | criar | Erros da abertura (§6.8) |
-| `backend/src/modules/production/database/__init__.py`, `database/model.py` | criar | Models (§6.4) |
-| `backend/src/modules/production/database/repository.py` | criar | Contador e inserção (§6.6) |
-| `backend/src/modules/production/schemas/__init__.py`, `schemas/orders.py` | criar | §5 |
-| `backend/src/modules/production/services/__init__.py`, `services/opening.py` | criar | Prévia e abertura (§6.7) |
-| `backend/src/modules/production/routers/__init__.py`, `routers/orders.py` | criar | Rotas (§4) |
+| `.../production/public.py` | criar | Contrato vazio: nenhum módulo usa o `production` (§6.1) |
+| `.../production/constants.py` | criar | Limites e formato do código (§6.2) |
+| `.../production/quantities.py` | criar | Proporção e arredondamento (§6.3) |
+| `.../production/errors.py` | criar | Erros da abertura (§6.8) |
+| `.../production/database/__init__.py`, `database/model.py` | criar | Models (§6.4) |
+| `.../production/database/repository.py` | criar | Contador e inserção (§6.6) |
+| `.../production/schemas/__init__.py`, `schemas/orders.py` | criar | §5 |
+| `.../production/services/__init__.py`, `services/opening.py` | criar | Prévia e abertura (§6.7) |
+| `.../production/routers/__init__.py`, `routers/orders.py` | criar | Rotas (§4) |
 | `backend/alembic/versions/<rev>_production_create_orders.py` | criar | §6.5 |
 | `backend/alembic/env.py` | alterar | `import src.modules.production.database.model  # noqa: F401` |
 | `backend/src/main.py` | alterar | `include_router` e `"/api/v1/production"` em `NO_STORE_PREFIXES` |
@@ -64,11 +54,7 @@ Criar o módulo `production` e a abertura de Ordens de Produção (OP):
 | `backend/tests/modules/production/test_orders_create.py` | criar | Casos 14 a 23 |
 | `backend/tests/modules/production/test_orders_concurrency.py` | criar | Caso 24 |
 
-Conferido no código:
-- `alembic/env.py` importa o model de cada módulo; `main.py` registra os routers um a um e tem `NO_STORE_PREFIXES` (`src/main.py:25`); o teste de arquitetura descobre os módulos sozinho (Tech-spec 01 §3).
-- O contador segue o padrão de `recipes.repository.next_code_number` (upsert com `RETURNING`).
-- `format_quantity` existe em `inventory/units.py` e não está no contrato; é a única função nova pedida a outro módulo (§6.9, pergunta da entrega).
-- Fixtures do estoque e das fichas são reaproveitadas por import, como `tests/modules/recipes/conftest.py`. Nomes dos arquivos de teste novos não existem em `tests/`.
+Conferido no código: `alembic/env.py` importa o model de cada módulo; `main.py` registra os routers um a um e tem `NO_STORE_PREFIXES` (`src/main.py:25`); o teste de arquitetura descobre os módulos sozinho (Tech-spec 01 §3); o contador segue `recipes.repository.next_code_number` (upsert com `RETURNING`); `format_quantity` existe em `inventory/units.py` e não está no contrato (é a única função nova pedida a outro módulo, §6.9); as fixtures do estoque e das fichas são reaproveitadas por import, como em `tests/modules/recipes/conftest.py`.
 
 ## 4. Contrato da API
 
@@ -333,7 +319,7 @@ class ProductionOrderCounter(Base):
 
 ### 6.5. Migração
 
-Skill `migration`. Cria as três tabelas com as constraints e os índices do §6.4; `down_revision` = cabeça do momento (a da Transactions 11, se aplicada). Validar `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local e `alembic check` limpo.
+Skill `migration`: as três tabelas com as constraints e os índices do §6.4; `down_revision` = cabeça do momento (a da Transactions 11, se aplicada). Validar `upgrade` → `downgrade -1` (com confirmação) → `upgrade` no banco local e `alembic check` limpo.
 
 ### 6.6. Repositório
 
@@ -365,7 +351,7 @@ Fábricas para os códigos do §4. `insufficient_free_stock(shortages, items)` m
 
 ### 6.9. `inventory/public.py`
 
-Uma linha: reexporta `format_quantity` de `inventory/units.py`, para as mensagens da produção falarem quantidades como o estoque ("45 kg", "0,75 kg"). Sem mudança de comportamento no estoque.
+Reexporta `format_quantity` de `inventory/units.py`, para as mensagens da produção falarem quantidades como o estoque ("45 kg", "0,75 kg"). Sem mudança de comportamento no estoque.
 
 ### 6.10. Fixtures de teste
 
@@ -386,12 +372,12 @@ Fichas: **Molho de Tomate Rústico** (sub-receita REC-001, categoria "Bases, Mol
 | # | Decisão | Motivo |
 |---|---------|--------|
 | D1 | Uma tabela de OP com as colunas das três situações e `CHECK` por status | Uma migração só; o banco garante que nenhuma OP fica "meio fechada" |
-| D2 | Código, nome, categoria e rendimento da ficha copiados na OP | A OP não muda depois de aberta (decisão 12); a busca por nome da ficha (Production 03) não pode ler as tabelas do `recipes` |
+| D2 | Código, nome, categoria e rendimento da ficha copiados na OP | A OP não muda depois de aberta (decisão 12); a busca por nome (Production 03) não lê as tabelas do `recipes` |
 | D3 | Abertura devolve só id, código e ficha das OPs criadas | A tela volta para a Visão Geral com o aviso dos códigos (decisão 33); o detalhe é da Production 03 |
 | D4 | Ano do código pelo relógio do servidor em UTC | Não há fuso por empresa (F13); uma OP aberta entre 21h e meia-noite de 31/12 (Brasília) leva o ano seguinte, sem efeito além do número |
-| D5 | Status da linha: disponível ≥ 100%, parcial ≥ 50%, em falta < 50% | Reproduz o Figma ("Massa 12 kg com 4 kg" parcial; "Queijo 4 kg com 0,5 kg" em falta) com a mesma razão do nível crítico do estoque. Ver pergunta da entrega |
-| D6 | Até 20 fichas por abertura | Limita a requisição e a tela; uma cozinha não abre mais que isso de uma vez |
-| D7 | Prévia e abertura com o mesmo corpo e a mesma resolução | A prévia mostra exatamente o que a abertura vai reservar |
+| D5 | Status da linha: disponível ≥ 100%, parcial ≥ 50%, em falta < 50% | Reproduz o Figma ("Massa 12 kg com 4 kg" parcial; "Queijo 4 kg com 0,5 kg" em falta) com a razão do nível crítico do estoque |
+| D6 | Até 20 fichas por abertura | Limita a requisição e a tela |
+| D7 | Prévia e abertura com o mesmo corpo e a mesma resolução | A prévia mostra o que a abertura vai reservar |
 
 ## 8. Ajustes em outras specs e regras
 

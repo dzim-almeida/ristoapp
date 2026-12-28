@@ -10,15 +10,15 @@
 
 > **Revisão 6 (2026-12-06) — leitura sem quantidade, sem devolução e sem sobra:** o admin estorna a leitura ([Inventory 38](./SPEC-38-LABEL-READING-TOTAL-INVENTORY.md); decisões 151 e 152). `quantity`, `corrects_use_id`, `return_label`, `label_leftover` e o prazo de devolução saem; a leitura do pote baixa o saldo inteiro; só admin e estoquista leem pelo app (159).
 
-> **Revisão 5 (2026-12-06) — estorno da leitura na validação da contagem ([Revisão 8 do acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06), D5): sem impacto nesta spec.** Revisão formal, só de documento. Conferido: (1) a devolução (`return_label`, §6.4) e a sobra etiquetada (`label_leftover`, §6.5) saem pela decisão 151, na [Inventory 38](./SPEC-38-LABEL-READING-TOTAL-INVENTORY.md) (backlog), que já prevê a nota dela aqui; a D5 não as traz de volta nem muda o custo delas. (2) O estorno da leitura é uma linha `reversal` pelo valor da leitura original (`reverse_label_use`, Inventory 38 §6.3 e D3), não um `label_return` pelo custo médio do momento (123): a D5 muda **quando** ele é gravado (na validação da contagem, com a senha conferida ali), não **o que** ele grava. (3) A sobra da contagem continua pelo custo médio do momento (decisão 87), em `post_stock_count` (Inventory 28), fora desta spec. O efeito da D5 no código fica na Inventory 38 e na [Stock-Count 31](../../stock-count/completed/SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) (Revisão 1).
+> **Revisão 5 (2026-12-06) — estorno da leitura na validação da contagem ([Revisão 8 do acordo](../../../docs/stock-count/ACORDO-CONTAGEM-E-ETIQUETA.md#revisão-8--conferência-validação-e-estorno-da-leitura-2026-12-06), D5): sem impacto nesta spec.** Revisão só de documento. A devolução (§6.4) e a sobra etiquetada (§6.5) saem pela decisão 151, na [Inventory 38](./SPEC-38-LABEL-READING-TOTAL-INVENTORY.md); a D5 não as traz de volta. O estorno da leitura é uma linha `reversal` pelo valor da leitura original (Inventory 38 §6.3 e D3), não um `label_return` pelo custo médio do momento (123): a D5 muda **quando** ele é gravado (na validação da contagem, com a senha conferida ali), não **o que** grava. A sobra da contagem continua pelo custo médio do momento (decisão 87), em `post_stock_count` (Inventory 28). O efeito da D5 no código fica na Inventory 38 e na [Stock-Count 31](../../stock-count/completed/SPEC-31-LABELS-POTS-VALIDATION-STOCK-COUNT.md) (Revisão 1).
 
-> **Revisão 4 (2026-12-04) — R7 do design (código digitado):** a R7 ("código digitado = código do lote + número da porção", frame A04) já estava cumprida desde a implementação, sem mudança de código: `label_code` é `"{lot.code}-{number}"` (§6) e o `by-code` aceita esse código sem diferenciar maiúsculas e minúsculas, com espaços nas pontas, e o código do lote sozinho só no lote inteiro. Coberto pelos casos 25, 26 e 32 (`test_by_code_and_by_qr`, `test_codes_of_lots`, `test_the_code_on_the_print` em `test_label_lookup_api.py`; 13 testes do arquivo passando em 2026-12-04, Postgres local). As R1 a R3 (PIN no fim e lote do aparelho) ficaram com a Operational 09 e estão na nota de 2026-12-02 acima. Com isto, a revisão da Inventory 30 pedida no progresso da série fica fechada.
+> **Revisão 4 (2026-12-04) — R7 do design (código digitado):** a R7 ("código digitado = código do lote + número da porção", frame A04) já estava cumprida, sem mudança de código: `label_code` é `"{lot.code}-{number}"` (§6) e o `by-code` aceita esse código sem diferenciar maiúsculas e minúsculas e com espaços nas pontas; o código do lote sozinho só vale no lote inteiro. Coberto pelos casos 25, 26 e 32 (`test_label_lookup_api.py`; 13 testes passando em 2026-12-04, Postgres local). As R1 a R3 (PIN no fim e lote do aparelho) ficaram com a Operational 09 (nota de 2026-12-02 abaixo).
 
-> **Revisão 3 (2026-12-03) — migração:** `downgrade -1` da `9b3e6f12c8d4` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio, só para a migração; os `downgrade` que recusam com dados não foram exercitados com linhas.
+> **Revisão 3 (2026-12-03) — migração:** `downgrade -1` da `9b3e6f12c8d4` verificado no Postgres local da sessão na nuvem, com autorização do usuário: a série desceu do `37914b890e16` (head) até o `6eefddedecbd`, uma migração por vez, subiu de novo até o head e o `alembic check` ficou limpo. Banco vazio; os `downgrade` que recusam com dados não foram exercitados com linhas.
 
-> **Revisão 2 (2026-12-01) — suíte e provas por mutação:** suíte completa no commit `8c1dfc2`, no próprio checkout: 2.501 testes passaram, nenhum falhou (o marcado na conclusão vinha de duas rodadas parciais). Provas por mutação feitas em `label_uses.py`: 18 mutações, 16 mortas (conferência das etiquetas, validade, quantidade, situação, contada, prazo, senha, papel, sobra, origem corrigida, aviso e travas). As 2 que sobreviveram são guardas redundantes: a recusa por "não é a última leitura" já sai pela contagem ou pela validade, e a da sobra repetida, pela situação da etiqueta.
+> **Revisão 2 (2026-12-01) — suíte e provas por mutação:** suíte completa no commit `8c1dfc2`: 2.501 testes passaram, nenhum falhou. Provas por mutação em `label_uses.py`: 18 mutações, 16 mortas (conferência das etiquetas, validade, quantidade, situação, contada, prazo, senha, papel, sobra, origem corrigida, aviso e travas). As 2 sobreviventes são guardas redundantes: a recusa por "não é a última leitura" já sai pela contagem ou pela validade, e a da sobra repetida, pela situação da etiqueta.
 
-> **Revisão 1 (2026-12-01) — implementação:** (1) `422 LABEL_QUANTITY_INVALID` para quantidade que não é inteira em g ou ml. (2) `origin_corrected` também em `LotOut` e `LotInfo`. (3) `check_portioned_lot` recebe só o lote e as etiquetas. (4) Erros recebem textos, não o model. (5) As datas das leituras usam `clock_timestamp()`, para não empatar na mesma transação. (6) Os casos 21 a 24 ficaram em `test_label_return_api.py` e os 33 a 36 em `test_label_lookup_api.py`. Provas por mutação **não feitas** nesta spec. `downgrade -1` não verificado.
+> **Revisão 1 (2026-12-01) — implementação:** (1) `422 LABEL_QUANTITY_INVALID` para quantidade que não é inteira em g ou ml. (2) `origin_corrected` também em `LotOut` e `LotInfo`. (3) `check_portioned_lot` recebe só o lote e as etiquetas. (4) Erros recebem textos, não o model. (5) As datas das leituras usam `clock_timestamp()`, para não empatar na mesma transação. (6) Os casos 21 a 24 ficaram em `test_label_return_api.py` e os 33 a 36 em `test_label_lookup_api.py`. Provas por mutação não feitas nesta revisão; `downgrade -1` não verificado.
 
 > **Nota (2026-12-02) — Operational 09:** `return_label` e `label_leftover` ganham `commit` (padrão `True`); o lote do aparelho passa `False` e grava tudo de uma vez. O `public.py` exporta também `MovementQuantity`, `PortionNumber` e `LotPortionOut`.
 
@@ -37,8 +37,8 @@ O semi-preparado sai na **leitura da etiqueta** e volta pela **devolução** ou 
 
 **Fora do escopo**
 - Rota da leitura na OP e marca "origem não informada": Production 20. Rotas do aparelho: Operational 09.
-- Fim da separação e o contrato da OP: Inventory 31. Até lá as duas coisas convivem.
-- Leituras sem quantidade para o cozinheiro nas rotas de lote que já existem, e "Minhas movimentações": Inventory 33.
+- Fim da separação e o contrato da OP: Inventory 31 (até lá convivem).
+- Leituras sem quantidade para o cozinheiro nas rotas de lote existentes e "Minhas movimentações": Inventory 33.
 - Tela e impressão do código da etiqueta: Inventory 32 e Production 21.
 
 ## 3. Arquivos afetados
@@ -58,11 +58,7 @@ O semi-preparado sai na **leitura da etiqueta** e volta pela **devolução** ou 
 | `backend/src/modules/inventory/public.py`, `README.md`, `backend/tests/test_architecture.py` | alterar | §6.9 |
 | `backend/tests/modules/inventory/` | criar | `test_label_use_api.py`, `test_label_return_api.py`, `test_label_leftover_api.py`, `test_label_lookup_api.py`, `test_label_use_public.py`, `test_label_use_concurrency.py` |
 
-Conferido no código (2026-12-01):
-- O QR traz `/l/{lot_id}?p={número da porção}` (`labels.ts`); a etiqueta impressa **não tem código próprio**, só "Lote OP-..." e "Porção 2 de 4". O código digitado da 110 precisa ser definido (D2).
-- `register_label_prints` já trava insumo, lote e etiquetas, nessa ordem, e já passa a sobra de `label_pending` a `stored`.
-- `lots.portion_labels` dá o texto da etiqueta; `write_parts` recusa lote negativo.
-- A leitura não usa `allocate`: a linha vai inteira ao lote da etiqueta, como `register_expired_loss` (F26).
+Conferido no código (2026-12-01): o QR traz `/l/{lot_id}?p={número da porção}` (`labels.ts`) e a etiqueta impressa **não tem código próprio**, só "Lote OP-..." e "Porção 2 de 4" (o código digitado da 110 é a D2); `register_label_prints` já trava insumo, lote e etiquetas, nessa ordem, e passa a sobra de `label_pending` a `stored`; `lots.portion_labels` dá o texto da etiqueta; `write_parts` recusa lote negativo; a leitura não usa `allocate`: a linha vai inteira ao lote da etiqueta, como `register_expired_loss` (F26).
 
 ## 4. Contrato da API
 
@@ -99,66 +95,15 @@ Abrir uma etiqueta por `GET` nunca baixa (141).
 
 ## 5. Schemas (quantidades na unidade de exibição; nenhum traz saldo nem R$)
 
-```python
-class LabelUseRequest(BaseModel):  # extra="forbid"
-    lot_id: uuid.UUID
-    portion_number: PortionNumber
-    quantity: MovementQuantity | None = None   # whole lot only
-    corrects_use_id: uuid.UUID | None = None   # "Ler a etiqueta certa" (decision 125)
-
-class LabelReturnRequest(BaseModel):
-    quantity: MovementQuantity | None = None   # whole lot only
-    password: str | None = None                # admin after 12 h (decision 139)
-    justification: Justification | None = None  # 10 to 500 characters
-
-class LabelReturnEntryOut(BaseModel):
-    kind: Literal["return", "leftover"]
-    quantity: Decimal
-    actor_name: str
-    justification: str | None
-    created_at: datetime
-
-class LabelUseOut(BaseModel):
-    id: uuid.UUID
-    lot: LotRefOut
-    portion_number: int
-    portion_label: str
-    unit: Unit
-    quantity: Decimal
-    returned_quantity: Decimal
-    remaining_quantity: Decimal
-    actor_name: str
-    used_at: datetime
-    reference: MovementReferenceOut | None   # the order it was read in
-    returns: list[LabelReturnEntryOut]       # oldest first
-    can_return: bool                         # for this role, now
-    needs_password: bool                     # admin, past the 12 hours
-    return_refusal: str | None               # error code when can_return is false
-    can_label_leftover: bool
-
-class LabelInfoOut(BaseModel):
-    lot: LotRefOut
-    lot_status: LotStatus
-    item: LotItemOut
-    portioning: PortioningKind
-    portion_number: int
-    portion_label: str
-    label_code: str
-    status: PortionStatus
-    quantity: Decimal | None       # of the label; null on a whole lot (decision 122)
-    needs_quantity: bool           # whole lot
-    can_use: bool
-    use_refusal: str | None        # error code
-    uses: list[LabelUseOut]        # with something left to return, newest first, up to 20
-
-class LabelReturnOut(BaseModel):
-    use: LabelUseOut
-    corrected_lot: LotRefOut | None  # the lot of the completed order, now "origem corrigida"
-
-class LabelLeftoverOut(BaseModel):
-    use: LabelUseOut
-    portion: LotPortionOut           # the new label, "label_pending"
-```
+| Schema | Campos |
+|--------|--------|
+| `LabelUseRequest` (`extra="forbid"`) | `lot_id`, `portion_number: PortionNumber`, `quantity: MovementQuantity \| None` (só lote inteiro), `corrects_use_id: UUID \| None` ("Ler a etiqueta certa", decisão 125) |
+| `LabelReturnRequest` | `quantity: MovementQuantity \| None` (só lote inteiro), `password: str \| None` (admin após 12 h, decisão 139), `justification: Justification \| None` (10 a 500 caracteres) |
+| `LabelReturnEntryOut` | `kind: "return" \| "leftover"`, `quantity`, `actor_name`, `justification \| None`, `created_at` |
+| `LabelUseOut` | `id`, `lot: LotRefOut`, `portion_number`, `portion_label`, `unit`, `quantity`, `returned_quantity`, `remaining_quantity`, `actor_name`, `used_at`, `reference: MovementReferenceOut \| None` (a OP em que foi lida), `returns: list[LabelReturnEntryOut]` (mais antiga primeiro), `can_return` (para este papel, agora), `needs_password` (admin, após 12 h), `return_refusal: str \| None` (código do erro quando `can_return` é falso), `can_label_leftover` |
+| `LabelInfoOut` | `lot: LotRefOut`, `lot_status`, `item: LotItemOut`, `portioning`, `portion_number`, `portion_label`, `label_code`, `status: PortionStatus`, `quantity: Decimal \| None` (da etiqueta; nulo no lote inteiro, decisão 122), `needs_quantity` (lote inteiro), `can_use`, `use_refusal: str \| None`, `uses: list[LabelUseOut]` (com algo a devolver, mais nova primeiro, até 20) |
+| `LabelReturnOut` | `use: LabelUseOut`, `corrected_lot: LotRefOut \| None` (o lote da OP concluída, agora "origem corrigida") |
+| `LabelLeftoverOut` | `use: LabelUseOut`, `portion: LotPortionOut` (a nova etiqueta, `label_pending`) |
 
 `LabelOut` (impressão) ganha `label_code`.
 
@@ -168,7 +113,7 @@ class LabelLeftoverOut(BaseModel):
 
 `stock_label_uses` (uma por leitura): `item_id`, `lot_id`, `portion_id`, `movement_id` (única), `quantity` (> 0, base), `actor_name`, `device_id`, `reference_id` e `reference_code` (nulos juntos), `corrects_use_id` (FK própria, `SET NULL`), `expiry_alert` (bool), `alert_seen_at`, `alert_seen_by_name` (nulos juntos, só com `expiry_alert`), `created_at`, `TenantMixin` e `AuditMixin`. FKs do insumo, lote, etiqueta e linha com `CASCADE`. Índices: `(lot_id, created_at)`, `(portion_id, created_at)`, `(company_id, created_at)`, `(company_id, reference_id)` parcial e `(company_id)` parcial onde `expiry_alert AND alert_seen_at IS NULL`.
 
-`stock_label_returns`: `use_id` (`CASCADE`), `movement_id` (única), `kind` (`return` · `leftover`), `quantity` (> 0), `leftover_portion_id` (preenchida só em `leftover`), `justification`, `actor_name`, `device_id`, `created_at`. Única parcial em `use_id` onde `kind = 'leftover'`.
+`stock_label_returns`: `use_id` (`CASCADE`), `movement_id` (única), `kind` (`return` · `leftover`), `quantity` (> 0), `leftover_portion_id` (só em `leftover`), `justification`, `actor_name`, `device_id`, `created_at`. Única parcial em `use_id` onde `kind = 'leftover'`.
 
 `stock_lots.origin_corrected`: bool, `server_default false`.
 
@@ -178,13 +123,7 @@ class LabelLeftoverOut(BaseModel):
 
 ### 6.3. Ler (`use_label`)
 
-```python
-async def use_label(
-    session, ctx: SecurityContext, payload: LabelUseRequest,
-    *, reference: StockReference | None = None, device_id: uuid.UUID | None = None,
-) -> LabelUseOut:
-    """One reading, one write-off (count decisions 83, 94, 97 and 120). Never commits."""
-```
+`use_label(session, ctx, payload: LabelUseRequest, *, reference: StockReference | None = None, device_id: UUID | None = None) -> LabelUseOut`: uma leitura, uma baixa (decisões 83, 94, 97 e 120 da contagem). Nunca faz `commit`.
 
 1. Trava insumo, lote e etiquetas. `404` fora da empresa.
 2. Etiqueta `used` → `LABEL_ALREADY_USED`; `replaced` → `PORTION_REPLACED`; `label_pending` → `PORTION_LABEL_PENDING`; `separated` (até a Inventory 31) → `PORTION_ALREADY_SEPARATED`. Lote vencido → `LABEL_LOT_EXPIRED`; no lote inteiro, saldo zero → `LABEL_ALREADY_USED`.
@@ -221,13 +160,7 @@ Só lote porcionado, uma vez por leitura, sem devolução, `0 < quantity <` quan
 
 ### 6.8. `lots.check_portioned_lot`
 
-```python
-async def check_portioned_lot(session, ctx, lot: StockLot, portions: list[StockLotPortion]) -> None:
-    """Count decision 121: the balance of a portioned lot is the sum of its labels in stock (stored,
-    label pending or, until Inventory 31, separated). A mismatch raises InventoryContractError."""
-```
-
-Chamada na leitura, na devolução, na sobra, em `post_stock_count` e em `reverse_stock_count`. Os fluxos antigos (Saída e Perda manuais, separação) deixam de existir nas Inventory 29 e 31.
+`check_portioned_lot(session, ctx, lot, portions)`: decisão 121 da contagem, o saldo de um lote porcionado é a soma das etiquetas em estoque (`stored`, `label_pending` ou, até a Inventory 31, `separated`). Divergência levanta `InventoryContractError`. Chamada na leitura, na devolução, na sobra, em `post_stock_count` e em `reverse_stock_count`. Os fluxos antigos (Saída e Perda manuais, separação) deixam de existir nas Inventory 29 e 31.
 
 ### 6.9. `public.py`
 

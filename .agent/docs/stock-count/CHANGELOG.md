@@ -193,4 +193,3 @@ Troca de terminologia nos textos, nas mensagens da API, nos testes, nas specs e 
 - `services/report.py` passa a usar `consumed_quantity` e `consumed_value` de `services/consumption.py`; o relatório não muda.
 ### Verificado
 - 17 testes novos (casos 01 a 16, com o 11 em dois) e a suíte do backend (ver o resumo da sessão).
-

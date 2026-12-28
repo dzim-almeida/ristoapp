@@ -6,7 +6,7 @@
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | Production 09 e Production 12 (regras de backend), UI 10 (`BaseTip`) |
 | Bloqueia     | — |
-| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R12, R16 a R19 · [PDF](../../../docs/production/anexos/ESTOQUE_onlinenotepad.io.pdf) seção "Separação" |
+| Referência   | [acordo da revisão](../../../docs/production/ACORDO-REVISAO.md) decisões R12, R16 a R19 · PDF seção "Separação" |
 
 > **Revisão 1 (2026-11-10) — implementação:** (1) **Código (R16), causa achada:** o prefixo "OP-AAAA-" nasce dentro do `BaseLotCodeInput`; o `SeparateByCode` só recebia o valor depois de uma edição e o botão "Buscar" montava o código com o prefixo vazio ("008"). O Enter funcionava. Correção: o slot `append` do campo entrega o `submit` do próprio campo e o botão usa esse. Com o número vazio, "Buscar" não busca. (2) **Vencido (R17):** `PortionChips` ganhou `blocked`; no lote vencido todas as porções ficam desligadas com "Lote vencido", somem os atalhos e o campo de quantidade, e aparece "Lote vencido não pode ser separado. Descarte o saldo em Lotes e Validade." (3) **Resumo (R18):** uma informação por linha: o que sai e o total, as porções, o que fica guardado. (4) **Sem lote (R19):** a aba usa `unlotted_stored_quantity` e some do modal quando nenhum insumo tem sem lote guardado; o filtro "Sem lote" da lista da página não mudou (ele filtra o que já está separado). (5) O aviso em linha veio da UI 10. `PortioningFields.vue`, `SeparationFilters.vue`, `SeparationTable.vue` e `SeparationView.vue` não mudaram. Fora da lista: `useSeparate.ts`, `schemas/separation.schema.ts`, `service.ts`.
 
@@ -18,16 +18,7 @@ Corrigir a página e o modal de separação nos quatro pontos da revisão: o có
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- Busca por código no modal "Separar insumo" (`SeparateByCode.vue`).
-- Seleção de porção: lote vencido desabilitado, com motivo visível (`PortionChips.vue`, `PortioningFields.vue`, `SeparateDialog.vue`).
-- Card de porção com layout em linhas (`SeparationTable.vue`, `SeparateDialog.vue`).
-- Seção "Sem lote" (`SeparateUnlotted.vue`, aba em `SeparationFilters.vue`): usa o saldo disponível de Production 12 e some quando for zero.
-- Tip da página de separação em `BaseTip` (UI 10).
-
-**Fora do escopo**
-- Regras de backend: Production 12.
-- Devolução e etiqueta da sobra: sem mudança.
+**Dentro:** busca por código no modal "Separar insumo" (`SeparateByCode.vue`); lote vencido desabilitado na seleção de porção, com motivo visível (`PortionChips.vue`, `PortioningFields.vue`, `SeparateDialog.vue`); card de porção em linhas (`SeparationTable.vue`, `SeparateDialog.vue`); seção "Sem lote" (`SeparateUnlotted.vue`, aba em `SeparationFilters.vue`) com o saldo disponível da Production 12, que some quando zero; tip da página em `BaseTip` (UI 10). **Fora:** regras de backend (Production 12); devolução e etiqueta da sobra.
 
 ## 3. Arquivos afetados
 
@@ -58,7 +49,7 @@ Sem alteração de schema. O tipo de `unlotted_quantity` continua `string | null
 
 ### 6.1. Código com erro (R16) — evidência das imagens 10 e 11
 
-As imagens mostram o mesmo código, `OP-2026-008`: primeiro "Lote não encontrado" (img 10); depois, sem mudar o lote, o lote aparece (img 11). O campo de prefixo vem preenchido com o ano atual e o número é digitado à parte. A hipótese principal é **estado do campo**: a consulta usa o prefixo anterior até ele ser editado.
+As imagens mostram o mesmo código, `OP-2026-008`: primeiro "Lote não encontrado" (img 10); depois, sem mudar o lote, o lote aparece (img 11). O prefixo vem preenchido com o ano atual e o número é digitado à parte. Hipótese principal: **estado do campo** (a consulta usa o prefixo anterior até ele ser editado).
 
 1. Reproduzir no modal: digitar `008` com o prefixo `OP-2026-` e clicar em "Buscar" sem tocar no prefixo. Registrar o código enviado a `by-code`.
 2. Se a requisição enviar o código certo e a resposta for "não encontrado", a falha está no servidor (Production 12 §6.2). Esta spec para e avisa.
@@ -67,7 +58,7 @@ As imagens mostram o mesmo código, `OP-2026-008`: primeiro "Lote não encontrad
 
 ### 6.2. Porção de lote vencido (R17, img 11)
 
-Hoje, com o lote "Petit Gateau 2 · OP-2026-008 · Vencido" (img 11), as 12 porções aparecem todas selecionáveis.
+Hoje, com o lote "Petit Gateau 2 · OP-2026-008 · Vencido" (img 11), as 12 porções são selecionáveis.
 
 - `PortionChips.vue` recebe `disabled` quando `lot.status === 'expired'`. O chip fica sem seleção, com o texto "Vencido" e o motivo em texto de apoio ("Lote vencido não pode ser separado").
 - Porção não selecionável não entra no payload.
@@ -75,16 +66,16 @@ Hoje, com o lote "Petit Gateau 2 · OP-2026-008 · Vencido" (img 11), as 12 por�
 
 ### 6.3. Descrição da porção (R18, imagens 12 e 13)
 
-Hoje o resumo "Separar 12 porções · 12 un" vem colado à lista ("…12 unPorção 1, Porção 2, Porção 3…"), e a img 13 repete o problema com "Separar 9 porções" e "Ficam guardados 3 un (Porção 6, 9 e 10)". O card de porção sai do texto corrido e vira linhas:
+Hoje o resumo "Separar 12 porções · 12 un" vem colado à lista ("…12 unPorção 1, Porção 2…"); a img 13 repete com "Separar 9 porções" e "Ficam guardados 3 un (Porção 6, 9 e 10)". O card de porção vira linhas:
 - Linha 1: nome da porção (ex.: "Porção 250 g") em destaque, com a quantidade à direita.
 - Linha 2: validade ou situação ("Vence em 3 dias", "Vencido") em texto menor.
 - Linha 3 (opcional): origem (lote de origem), só se houver.
 
-Nenhum texto fica em parágrafo corrido. O texto exato é o que já existe, dividido nas linhas.
+Sem parágrafo corrido; o texto é o que já existe, dividido nas linhas.
 
 ### 6.4. Sem lote (R19, img 14)
 
-Hoje o modal lista "Molho Pomodoro · 12 L sem lote" mesmo com o saldo já separado (img 8). A correção é do saldo (Production 12); a tela só usa o valor.
+Hoje o modal lista "Molho Pomodoro · 12 L sem lote" mesmo com o saldo já separado (img 8). A correção do saldo é da Production 12; a tela só usa o valor.
 
 - A seção "Sem lote" usa `unlotted_quantity` como saldo disponível (Production 12).
 - Se a lista de insumos com saldo sem lote for vazia, a seção e a aba "Sem lote" não aparecem.
@@ -97,9 +88,9 @@ O tip da página (`SeparationView.vue`, linha do aviso de separação) usa `Base
 
 ## 7. Decisões desta spec
 
-1. A correção de R16 vai para o frontend (§6.1), pela evidência das imagens 10 e 11. Motivo: o lote existe e é achado na segunda tentativa, sem mudar o código. A reprodução continua obrigatória antes de editar; se a requisição falhar com o código certo, a spec para e volta ao backend.
-2. Porção vencida é desabilitada na tela e recusada no backend (R17). Motivo: segurança fica no servidor; a tela só evita o erro.
-3. A seção "Sem lote" some sem saldo (R19). Motivo: o PDF pede; uma seção vazia só atrapalha.
+1. A correção de R16 vai para o frontend (§6.1), pela evidência das imagens 10 e 11: o lote existe e é achado na segunda tentativa, sem mudar o código. A reprodução continua obrigatória antes de editar; se a requisição falhar com o código certo, a spec para e volta ao backend.
+2. Porção vencida é desabilitada na tela e recusada no backend (R17): a segurança fica no servidor.
+3. A seção "Sem lote" some sem saldo (R19): o PDF pede.
 
 ## 8. Ajustes em outras specs
 

@@ -32,18 +32,20 @@ Preparar o insumo para as fichas técnicas: todo insumo passa a ter um **tipo** 
 
 ## 3. Arquivos afetados
 
+Caminhos em `backend/`.
+
 | Arquivo | Ação | O quê |
 |---------|------|-------|
-| `backend/alembic/versions/<rev>_inventory_add_item_kind_and_correction_factor.py` | criar | §6.1. `down_revision = "04a352bde6ae"` |
-| `backend/src/modules/inventory/database/model.py` | alterar | Colunas e `CHECK` em `InventoryItem` (§6.2) |
-| `backend/src/modules/inventory/schemas/items.py` | alterar | `ItemKind`, `CorrectionFactor`, campos novos, `ItemsSummaryQuery` (§5) |
-| `backend/src/modules/inventory/database/repository.py` | alterar | Filtro `kind` em `list_items` e `list_item_states` (§6.4) |
-| `backend/src/modules/inventory/services/items.py` | alterar | `create_item`, `update_item`, `item_snapshot`, `build_item_out`, `_to_list_out`, `get_summary` (§6.3) |
-| `backend/src/modules/inventory/routers/items.py` | alterar | `GET /items/summary` com `ItemsSummaryQuery` (§6.5) |
-| `backend/tests/modules/inventory/test_items_create.py`, `test_items_list.py`, `test_items_summary.py` | alterar | Testes existentes que mudam (§6.6) e casos novos (§10) |
-| `backend/tests/modules/inventory/test_items_update.py`, `test_items_read.py`, `test_item_models.py` | alterar | Casos novos (§10) |
+| `alembic/versions/<rev>_inventory_add_item_kind_and_correction_factor.py` | criar | §6.1. `down_revision = "04a352bde6ae"` |
+| `src/modules/inventory/database/model.py` | alterar | Colunas e `CHECK` em `InventoryItem` (§6.2) |
+| `src/modules/inventory/schemas/items.py` | alterar | `ItemKind`, `CorrectionFactor`, campos novos, `ItemsSummaryQuery` (§5) |
+| `src/modules/inventory/database/repository.py` | alterar | Filtro `kind` em `list_items` e `list_item_states` (§6.4) |
+| `src/modules/inventory/services/items.py` | alterar | `create_item`, `update_item`, `item_snapshot`, `build_item_out`, `_to_list_out`, `get_summary` (§6.3) |
+| `src/modules/inventory/routers/items.py` | alterar | `GET /items/summary` com `ItemsSummaryQuery` (§6.5) |
+| `tests/modules/inventory/test_items_create.py`, `test_items_list.py`, `test_items_summary.py` | alterar | Testes existentes que mudam (§6.6) e casos novos (§10) |
+| `tests/modules/inventory/test_items_update.py`, `test_items_read.py`, `test_item_models.py` | alterar | Casos novos (§10) |
 
-Conferido no código: `grep -rn "item_snapshot\|_UPDATE_FIELDS\|list_item_states\|ItemsSummaryOut"` em `src/` e `tests/` só encontra os arquivos acima. `alembic/env.py`, `docker-compose.yml` e `tests/conftest.py` não mudam. O `make_item` do `conftest.py` não precisa mudar: as duas colunas têm valor padrão no banco.
+Conferido no código: `grep -rn "item_snapshot\|_UPDATE_FIELDS\|list_item_states\|ItemsSummaryOut"` em `src/` e `tests/` só encontra os arquivos acima. `alembic/env.py`, `docker-compose.yml` e `tests/conftest.py` não mudam; o `make_item` do `conftest.py` não precisa mudar (as duas colunas têm valor padrão no banco).
 
 ## 4. Contrato da API
 
@@ -51,13 +53,7 @@ Prefixo `/api/v1/inventory`. O resto do contrato das Inventory 02 a 04 e 09 cont
 
 ### 4.1. `POST /items`
 
-Campo novo, opcional:
-
-| Campo | Tipo | Regra |
-|-------|------|-------|
-| `correction_factor` | string decimal | ≥ `"1.00"`, ≤ `"99.99"`, até 2 casas; padrão `"1.00"` |
-
-O `kind` **não** é aceito (`extra="forbid"` → `422`): todo insumo cadastrado pelo estoque é `raw` (decisão 38).
+Campo novo, opcional: `correction_factor` (string decimal), ≥ `"1.00"`, ≤ `"99.99"`, até 2 casas; padrão `"1.00"`. O `kind` **não** é aceito (`extra="forbid"` → `422`): todo insumo cadastrado pelo estoque é `raw` (decisão 38).
 
 ### 4.2. `PATCH /items/{item_id}`
 
@@ -65,14 +61,7 @@ Aceita `correction_factor` com a mesma regra. `null` explícito → `422` "Este 
 
 ### 4.3. `ItemOut` e `ItemListOut`
 
-Dois campos novos, visíveis para todos os papéis (não são valores em R$):
-
-```json
-{
-  "kind": "raw",
-  "correction_factor": "1.00"
-}
-```
+Dois campos novos, visíveis para todos os papéis (não são valores em R$): `"kind": "raw"` e `"correction_factor": "1.00"`.
 
 ### 4.4. `GET /items`
 
@@ -84,81 +73,28 @@ Aceita só o parâmetro `kind`, com a mesma regra. Com `kind`, `total_stock_valu
 
 ## 5. Schemas
 
-```python
-class ItemKind(StrEnum):
-    RAW = "raw"
-    SEMI_PREPARED = "semi_prepared"  # created only through the public contract (Inventory 12)
-
-
-# The default FC of an item; a recipe line may override it (tech-spec decision 12)
-CorrectionFactor = Annotated[Decimal, DecimalText, Field(ge=1, le=Decimal("99.99"), decimal_places=2)]
-
-
-class CreateItemRequest(UnitDependentRequest):
-    ...
-    correction_factor: CorrectionFactor = Decimal("1.00")
-
-
-class UpdateItemRequest(BaseModel):
-    ...
-    correction_factor: CorrectionFactor | None = None
-    # partial_rules: "correction_factor" joins ("name", "category_id") in the not-null check
-
-
-class ItemOut(BaseModel):
-    ...
-    kind: ItemKind
-    correction_factor: Decimal  # 2 places
-
-
-class ItemListOut(BaseModel):
-    ...
-    kind: ItemKind
-    correction_factor: Decimal  # the recipe form pre-fills a line with it
-
-
-class ListItemsQuery(PaginationParams):
-    ...
-    kind: ItemKind | None = None
-
-
-class ItemsSummaryQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    kind: ItemKind | None = None
-```
+| Schema | Mudança |
+|--------|---------|
+| `ItemKind` (`StrEnum`) | `RAW = "raw"`; `SEMI_PREPARED = "semi_prepared"` (criado só pelo contrato público, Inventory 12) |
+| `CorrectionFactor` | `Annotated[Decimal, DecimalText, Field(ge=1, le=Decimal("99.99"), decimal_places=2)]`: o FC padrão do insumo; a linha da ficha pode sobrescrevê-lo (decisão 12 do `tech-spec`) |
+| `CreateItemRequest` | `correction_factor: CorrectionFactor = Decimal("1.00")` |
+| `UpdateItemRequest` | `correction_factor: CorrectionFactor \| None = None`; entra em `partial_rules` junto de `name` e `category_id` na checagem de "não nulo" |
+| `ItemOut` | `kind: ItemKind`; `correction_factor: Decimal` (2 casas) |
+| `ItemListOut` | `kind: ItemKind`; `correction_factor: Decimal` (o formulário da ficha pré-preenche a linha com ele) |
+| `ListItemsQuery` | `kind: ItemKind \| None = None` |
+| `ItemsSummaryQuery` (`extra="forbid"`) | `kind: ItemKind \| None = None` |
 
 ## 6. Especificação técnica
 
 ### 6.1. Migração
 
-Ler antes [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md) e [`2026-10-13-alembic-chain-hides-failed-upgrade.md`](../../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md). Skill `migration`.
+Ler antes [`2026-10-08-host-alembic-uses-neon.md`](../../../docs/_shared/learn/2026-10-08-host-alembic-uses-neon.md) e [`2026-10-13-alembic-chain-hides-failed-upgrade.md`](../../../docs/_shared/learn/2026-10-13-alembic-chain-hides-failed-upgrade.md). Skill `migration`. Docstring: "inventory: add item kind and default correction factor (tech-spec decisions 3 and 35); every existing item is a raw material with FC 1.00."
 
-```python
-"""inventory: add item kind and default correction factor (tech-spec decisions 3 and 35)
+`upgrade`:
+1. `add_column("inventory_items", Column("kind", String(20), nullable=False, server_default="raw"))` e `create_check_constraint("kind_valid", ..., "kind IN ('raw', 'semi_prepared')")`.
+2. `add_column("inventory_items", Column("correction_factor", Numeric(4, 2), nullable=False, server_default="1.00"))` e `create_check_constraint("correction_factor_min", ..., "correction_factor >= 1")`.
 
-Every existing item is a raw material with FC 1.00.
-"""
-
-def upgrade() -> None:
-    op.add_column(
-        "inventory_items",
-        sa.Column("kind", sa.String(20), nullable=False, server_default="raw"),
-    )
-    op.create_check_constraint("kind_valid", "inventory_items", "kind IN ('raw', 'semi_prepared')")
-    op.add_column(
-        "inventory_items",
-        sa.Column("correction_factor", sa.Numeric(4, 2), nullable=False, server_default="1.00"),
-    )
-    op.create_check_constraint("correction_factor_min", "inventory_items", "correction_factor >= 1")
-
-
-def downgrade() -> None:
-    op.drop_constraint("ck_inventory_items_correction_factor_min", "inventory_items", type_="check")
-    op.drop_column("inventory_items", "correction_factor")
-    op.drop_constraint("ck_inventory_items_kind_valid", "inventory_items", type_="check")
-    op.drop_column("inventory_items", "kind")
-```
+`downgrade`: os mesmos passos ao contrário (`drop_constraint` de `ck_inventory_items_correction_factor_min`, `drop_column` do FC, depois `ck_inventory_items_kind_valid` e `kind`), com `op.f` (Revisão 2).
 
 - Os nomes reais dos `CHECK` seguem a convenção de nomes (`ck_inventory_items_<nome>`, skill `migration` §2, regra 6); conferir no banco local (`\d inventory_items`) antes de escrever o `downgrade`.
 - Os valores padrão ficam no banco (`server_default`) de propósito: preenchem as linhas existentes e mantêm os inserts diretos dos testes (`make_item`) válidos.
@@ -166,23 +102,7 @@ def downgrade() -> None:
 
 ### 6.2. `database/model.py`
 
-```python
-class InventoryItem(...):
-    __table_args__ = (
-        ...,
-        CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid"),
-        CheckConstraint("correction_factor >= 1", name="correction_factor_min"),
-    )
-    ...
-    # Tech-spec decision 3: semi-prepared items are created and kept in sync by a recipe
-    kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))
-    # Default FC (gross ÷ net) for recipe lines (tech-spec decision 35)
-    correction_factor: Mapped[Decimal] = mapped_column(
-        Numeric(4, 2), nullable=False, server_default=text("1.00")
-    )
-```
-
-O `CHECK` do `kind` usa os literais, como o `base_unit_valid` (o model não importa os schemas).
+`InventoryItem` ganha `CheckConstraint("kind IN ('raw', 'semi_prepared')", name="kind_valid")` e `CheckConstraint("correction_factor >= 1", name="correction_factor_min")`, e as colunas `kind: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'raw'"))` (decisão 3 do `tech-spec`: o semi-preparado é criado e mantido em sincronia por uma ficha) e `correction_factor: Mapped[Decimal] = mapped_column(Numeric(4, 2), nullable=False, server_default=text("1.00"))` (FC padrão, bruto ÷ líquido, das linhas da ficha, decisão 35). O `CHECK` do `kind` usa literais, como o `base_unit_valid` (o model não importa os schemas).
 
 ### 6.3. `services/items.py`
 
@@ -201,15 +121,7 @@ Sem índice novo: o filtro sempre anda junto com `company_id` e o volume por emp
 
 ### 6.5. `routers/items.py`
 
-```python
-@router.get("/items/summary", response_model=SuccessResponse[ItemsSummaryOut])
-async def get_items_summary(
-    ctx: CurrentContext,
-    query: Annotated[ItemsSummaryQuery, Query()],
-    session: AsyncSession = Depends(get_db),
-) -> SuccessResponse[ItemsSummaryOut]:
-    return SuccessResponse(data=await items.get_summary(session, ctx, query))
-```
+`GET /items/summary` (`response_model=SuccessResponse[ItemsSummaryOut]`) recebe `query: Annotated[ItemsSummaryQuery, Query()]` e devolve `SuccessResponse(data=await items.get_summary(session, ctx, query))`, com `CurrentContext`.
 
 ### 6.6. Testes existentes que mudam
 

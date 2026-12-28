@@ -5,10 +5,11 @@
 | Status       | Concluída (2026-12-19) |
 | Camada       | Frontend (Vue 3 + TypeScript) |
 | Dependências | [Inventory 54](../../inventory/completed/SPEC-54-SUPPLIER-ON-ENTRY-INVENTORY.md) (origem `purchasing` no livro-razão e o erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`, já implementada); [Purchasing 06 de frontend](../../purchasing/completed/SPEC-06-FRONT-PURCHASE-DRAFT-PURCHASING.md) (rota `compras-compra`, para o link) |
-| Bloqueia     | [Purchasing 08 de frontend](../../purchasing/completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md): entra antes ou junto. A primeira entrega de compra grava Entradas com `origin: "purchasing"`, e hoje a lista de Movimentações recusa essa resposta |
+| Bloqueia     | [Purchasing 08 de frontend](../../purchasing/completed/SPEC-08-FRONT-RECEIVE-PURCHASE-PURCHASING.md): entra antes ou junto (a primeira entrega de compra grava Entradas com `origin: "purchasing"`, e a lista de Movimentações recusava essa resposta) |
 | Referência   | [Acordo de Compras](../../../docs/purchasing/ACORDO.md) decisão 5; [proposta das specs de frontend da Onda 2](../../../docs/purchasing/figma/REVISOES-ONDA-2.md) §5 ("Fora do desenho e a decidir"), **P1 A aprovada pelo usuário em 2026-12-18**; Transactions 17 (link da referência) e 12 (rotas escritas como texto). Sem frame |
 
-> **Por que é obrigatória, não só desejável:** `movementOriginSchema` (`features/movements/schemas/movement.schema.ts:30`) aceita só `production`, `sales` e `stock_count`. O backend já devolve `"purchasing"` (`StockOrigin`, `inventory/database/model.py:229`). Sem esta spec, a primeira Entrada de uma compra faz a lista inteira de Movimentações cair em "resposta fora do contrato" (aprendizado `_shared/2026-11-06-list-fixture-copied-from-detail.md`).
+> **Por que é obrigatória:** `movementOriginSchema` aceitava só `production`, `sales` e `stock_count`; o backend já devolve `"purchasing"` (`StockOrigin`). Sem esta spec, a primeira Entrada de uma compra faz a lista de Movimentações cair em "resposta fora do contrato" (aprendizado `_shared/2026-11-06-list-fixture-copied-from-detail.md`).
+> **Revisão 1 (2026-12-19):** implementada sem desvios. `DetailsDrawer` ganhou o mapa `REFERENCE_LABELS` no lugar do ternário. Não verificado: navegador e pilha real.
 
 ---
 
@@ -18,17 +19,9 @@ Movimentações passa a conhecer a origem **Compras**: aceita `origin: "purchasi
 
 ## 2. Escopo
 
-**Dentro do escopo**
-- `movementOriginSchema` com `purchasing`; `MovementOrigin` acompanha.
-- Filtro "Compras" (`ORIGIN_OPTIONS`) e a palavra da URL `compras` (`ORIGIN_QUERY` e `filters.schema.ts`).
-- Referência com link para `compras-compra` (`MovementReference`), escrita como texto e protegida por `router.hasRoute`.
-- Detalhe (`MovementDetailsDrawer`): rótulo "Compra" e o texto de "não estornável" da origem.
-- Fixture de uma Entrada de compra (`fixtures.ts`).
+**Dentro:** `movementOriginSchema` com `purchasing` (`MovementOrigin` acompanha); filtro "Compras" (`ORIGIN_OPTIONS`) e a palavra da URL `compras` (`ORIGIN_QUERY` e `filters.schema.ts`); referência com link para `compras-compra` (`MovementReference`), escrita como texto e protegida por `router.hasRoute`; detalhe (`MovementDetailsDrawer`) com rótulo "Compra" e o texto de "não estornável"; fixture de uma Entrada de compra.
 
-**Fora do escopo**
-- Fornecedor da Entrada na tabela ou no detalhe (I-03, sem frame; spec própria).
-- Qualquer mudança no backend: a rota `GET /inventory/movements` já aceita e devolve `purchasing` (`schemas/movements.py:209` e `:243`).
-- Card de resumo por origem: não existe hoje para nenhuma origem.
+**Fora:** fornecedor da Entrada na tabela ou no detalhe (I-03, sem frame; spec própria); mudança no backend (`GET /inventory/movements` já devolve `purchasing`); card de resumo por origem (não existe para nenhuma origem).
 
 ## 3. Arquivos afetados
 
@@ -46,11 +39,11 @@ Movimentações passa a conhecer a origem **Compras**: aceita `origin: "purchasi
 | `frontend/src/features/movements/components/MovementDetailsDrawer.test.ts` | alterar | Caso 6 |
 | `frontend/src/features/movements/views/MovementsView.test.ts` | alterar | Caso 2 |
 
-Conferido no código (2026-12-18): `ORIGIN_OPTIONS` e `ORIGIN_QUERY` em `constants.ts:91` e `:99`; `origem` em `filters.schema.ts:27`; os três ramos de link em `MovementReference.vue` (produção sempre; contagem com `hasRoute`; vendas só admin e com `hasRoute`); o detalhe escolhe o rótulo e o texto de não estornável por origem (`MovementDetailsDrawer.vue:42` e `:82`); `typeBadge('purchase', …)` devolve o selo "Entrada" para qualquer origem (`utils.ts:182`), então o selo não muda.
+Conferido (2026-12-18): `ORIGIN_OPTIONS` e `ORIGIN_QUERY` em `constants.ts`; `origem` em `filters.schema.ts`; os três ramos de link em `MovementReference.vue` (produção sempre; contagem com `hasRoute`; vendas só admin e com `hasRoute`); o detalhe escolhe rótulo e texto de não estornável por origem; `typeBadge('purchase', …)` devolve o selo "Entrada" para qualquer origem, então o selo não muda.
 
 ## 4. Contrato consumido
 
-Sem rota nova. `GET /inventory/movements` (e o resumo, se ler `origin`) passa a ser lido com `origin` ∈ {`production`, `sales`, `stock_count`, `purchasing`, `null`}. O filtro manda `origin=purchasing`. A linha com origem traz `reference: { id, code }`; na de compra, `id` é o da compra e `code` é `CP-NNNN` (Purchasing 04 §6.1, `StockReference`).
+Sem rota nova. `GET /inventory/movements` (e o resumo, se ler `origin`) passa a ser lido com `origin` ∈ {`production`, `sales`, `stock_count`, `purchasing`, `null`}; o filtro manda `origin=purchasing`. A linha com origem traz `reference: { id, code }`; na de compra, `id` é o da compra e `code` é `CP-NNNN` (Purchasing 04 §6.1, `StockReference`).
 
 ## 5. Schemas
 
@@ -64,23 +57,12 @@ Só o `enum` do §3. Nenhum campo novo.
 
 ### 6.2. `MovementReference.vue`
 
-```vue
-<RouterLink
-  v-else-if="origin === 'purchasing' && linksPurchase"
-  data-part="purchase-link"
-  :to="{ name: PURCHASE_ROUTE_NAME, params: { purchaseId: reference.id } }"
-  :class="linkClass"
->
-  {{ reference.code }}
-</RouterLink>
-```
-
-`linksPurchase = router.hasRoute(PURCHASE_ROUTE_NAME)` (Compras é de admin e estoquista, os mesmos de Movimentações; o `hasRoute` evita erro enquanto a rota não existe, como `linksCount`). Sem a rota, o código aparece sem link (o `span` de hoje).
+Novo ramo `v-else-if="origin === 'purchasing' && linksPurchase"`: `RouterLink` `data-part="purchase-link"` para `{ name: PURCHASE_ROUTE_NAME, params: { purchaseId: reference.id } }` com `linkClass`, texto `reference.code`. `linksPurchase = router.hasRoute(PURCHASE_ROUTE_NAME)` (Compras é de admin e estoquista, os mesmos de Movimentações; o `hasRoute` evita erro enquanto a rota não existe, como `linksCount`). Sem a rota, o código aparece sem link (o `span` de hoje).
 
 ### 6.3. `MovementDetailsDrawer.vue`
 
 - Rótulo da referência: `purchasing` → "Compra" (ao lado de "Lançamento de vendas", "Contagem" e "Ordem de produção").
-- Não estornável: `purchasing` → `PURCHASE_NOT_REVERSIBLE = 'Entradas de compras só podem ser estornadas pela compra, em Compras.'` (mesmo texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`, `inventory/errors.py:681`).
+- Não estornável: `purchasing` → `PURCHASE_NOT_REVERSIBLE = 'Entradas de compras só podem ser estornadas pela compra, em Compras.'` (mesmo texto do erro `PURCHASE_MOVEMENT_NOT_REVERSIBLE`).
 
 ## 7. Decisões desta spec
 
@@ -91,13 +73,9 @@ Só o `enum` do §3. Nenhum campo novo.
 | D3 | "Compras" no fim da lista de origens | Ordem de chegada das origens; o padrão "Todas as origens" continua primeiro |
 | D4 | Selo do tipo sem mudança ("Entrada") | O tipo é `purchase`; a origem aparece na referência e no filtro |
 
-> **Revisão 1 (2026-12-19):** implementada sem desvios. `DetailsDrawer` ganhou o mapa `REFERENCE_LABELS` no lugar do ternário. Não verificado: navegador e pilha real.
-
 ## 8. Ajustes em outras specs e docs (ao concluir)
 
-- `docs/transactions/CHANGELOG.md` e `SUMMARY.md`; `specs/transactions/README.md` (linha desta spec).
-- `frontend/src/features/movements/README.md`, se citar as origens.
-- `docs/purchasing/CHANGELOG.md`: Movimentações mostra a origem Compras.
+- `docs/transactions/CHANGELOG.md` e `SUMMARY.md`; `specs/transactions/README.md` (linha desta spec); `frontend/src/features/movements/README.md`, se citar as origens; `docs/purchasing/CHANGELOG.md`: Movimentações mostra a origem Compras.
 
 ## 9. Critérios de aceite
 
