@@ -2,6 +2,13 @@
 
 > Entradas anteriores a 2026-09-25: [`archive/CHANGELOG.md`](./archive/CHANGELOG.md).
 
+## 2026-12-28 — Rodada final do frontend e critérios das Specs 20 e 21
+**Módulos afetados:** auth (docs)
+### Verificado
+- Verificação completa do frontend depois do `c890f15`: `npm run test` (240 arquivos, 1925 testes), `vue-tsc --noEmit -p tsconfig.app.json` e `npm run lint` sem erros. Sem correção.
+### Alterado
+- Critérios de aceite das Specs 20 e 21 com a nota "adiada para o fim da série" atualizados pelo registro da verificação no navegador de 2026-12-12: marcados o outro aparelho que cai (Spec 20), o fluxo completo da recuperação e o F5 (Spec 21). Continuam abertos, com o motivo: recarregar a página e entrar com a senha nova e a antiga depois da troca (sem registro), o gerenciador de senhas, a sessão que cai depois da recuperação (registro só da troca) e o teclado numérico no celular.
+
 ## 2026-12-12 — Correções da verificação no navegador (Auth 18, 19 e 21)
 **Módulos afetados:** auth (backend e frontend)
 ### Corrigido

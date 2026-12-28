@@ -386,15 +386,15 @@ Notas de revisão a acrescentar quando esta spec for implementada:
 - [x] `/minha-conta` leva a `/minha-conta/senha` para admin, estoquista e cozinheiro.
 - [x] `/minha-conta/meu-pin` continua só do cozinheiro (testes da Operational 07 passando sem edição).
 - [x] Trocar a senha mostra o alerta de sucesso, limpa o formulário e mantém o usuário logado na mesma página (casos 19 e 27).
-- [ ] Recarregar a página continua logado: _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
-- [ ] Outro aparelho logado na mesma conta cai para o login no próximo refresh (skill `verify`, com duas janelas: anônima e normal). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
-- [ ] Entrar com a senha nova funciona; com a antiga, não (skill `verify`). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
+- [ ] Recarregar a página continua logado. _(Não verificado: o registro da verificação no navegador de 2026-12-12 (`CHANGELOG.md`) diz "sessão mantida", sem citar o recarregar da página. No backend, a sessão mantida continua renovando (`200`) no teste da Auth 18, Revisão 3.)_
+- [x] Outro aparelho logado na mesma conta cai para o login no próximo refresh (skill `verify`, com duas janelas: anônima e normal). _(Verificado no navegador em 2026-12-12, local, depois da correção do `c890f15` (sessões apagadas): "sessão mantida e outras derrubadas" no `CHANGELOG.md`. No backend, teste da Auth 18, Revisão 3.)_
+- [ ] Entrar com a senha nova funciona; com a antiga, não (skill `verify`). _(Não verificado: o registro da verificação no navegador de 2026-12-12 cita a troca da própria senha, mas não o login depois dela com a senha nova e a antiga.)_
 - [x] Senha atual errada: erro abaixo de "Senha atual", só ela apagada.
 - [x] Nova igual à atual: erro abaixo de "Nova senha" sem pedido à API (digitada) e com o `422` da API (caso do servidor).
 - [x] Confirmação diferente: "As senhas não conferem." e nada é enviado.
 - [x] Access token vencido no momento de salvar: o cliente renova e o pedido é repetido sem erro na tela. _(A rota não leva `skipAuthRefresh` (caso 09); a renovação e a repetição são do cliente de `shared/api`, coberto em `client.test.ts`.)_
 - [x] Nenhuma senha fica no cache do vue-query depois do envio.
-- [ ] O navegador oferece atualizar a senha salva da conta (conferência manual). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: fica como "não verificado" até a skill `verify`.)_
+- [ ] O navegador oferece atualizar a senha salva da conta (conferência manual). _(Não verificado: pede o gerenciador de senhas num aparelho real, pendente no `SUMMARY.md`.)_
 - [x] Testes da Spec 15 (schema e formulário de primeiro acesso) passando sem edição depois da extração.
 
 ## 13. Casos de teste

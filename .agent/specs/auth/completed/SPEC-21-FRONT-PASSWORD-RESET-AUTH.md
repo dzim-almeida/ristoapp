@@ -474,14 +474,14 @@ Notas de revisão a acrescentar quando esta spec for implementada:
 - [x] "Esqueci minha senha" aparece sempre no login e leva a `/recuperar-senha`.
 - [x] Com sessão aberta, `/recuperar-senha` leva ao Painel.
 - [x] Passo 1 com e-mail de admin, de membro e inexistente: mesma tela do passo 2 nos três casos. _(O frontend vai ao passo 2 em qualquer `200` (caso 14); a resposta igual do backend é da Auth 19. Conferência com o backend real no navegador, no fim da série.)_
-- [ ] Fluxo completo com o backend `console`: o código aparece no log do backend, o passo 2 aceita, o passo 3 salva, o login abre com o e-mail preenchido e o aviso de sucesso; entrar com a senha nova funciona (skill `verify`). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
-- [ ] Depois da recuperação, outra sessão aberta da mesma conta cai no próximo refresh (skill `verify`). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [x] Fluxo completo com o backend `console`: o código aparece no log do backend, o passo 2 aceita, o passo 3 salva, o login abre com o e-mail preenchido e o aviso de sucesso; entrar com a senha nova funciona (skill `verify`). _(Verificado no navegador em 2026-12-12, local, backend `console`: "fluxo completo da recuperação" no `CHANGELOG.md`.)_
+- [ ] Depois da recuperação, outra sessão aberta da mesma conta cai no próximo refresh (skill `verify`). _(Não verificado no navegador pelo registro: o `CHANGELOG.md` de 2026-12-12 cita "sessão mantida e outras derrubadas" só junto da troca da própria senha. No backend, as sessões apagadas ao concluir são o caso 21 da Auth 19, Revisão 2.)_
 - [x] Código errado: erro abaixo de "Código", campo apagado; no quinto erro, até o código certo é recusado. _(A tela: casos 21 e 38. O quinto erro e a recusa do código certo são do backend, caso 11 da Auth 19.)_
 - [x] "Reenviar código" fica desabilitado por 60 s, com a contagem, e libera depois.
 - [x] "Usar outro e-mail" volta ao passo 1 com o e-mail no campo.
-- [ ] O campo do código abre o teclado numérico no celular e aceita colar com espaço (conferência manual). _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [ ] O campo do código abre o teclado numérico no celular e aceita colar com espaço (conferência manual). _(Não verificado: o teclado numérico pede um celular real, pendente no `SUMMARY.md`. Colar com espaço: teste do evento `paste` no caso 35, Revisão 2.)_
 - [x] Passo 3 com a tela aberta: aviso 60 s antes do fim e, no fim, volta ao passo 1 com o aviso de prazo.
-- [ ] F5 em qualquer passo volta ao passo 1 vazio. _(Verificação no navegador adiada para o fim da série, a pedido do usuário: "não verificado" até a skill `verify`.)_
+- [x] F5 em qualquer passo volta ao passo 1 vazio. _(Verificado no navegador em 2026-12-12, local: "F5" no `CHANGELOG.md`.)_
 - [x] O token da etapa não aparece em `localStorage`, `sessionStorage`, URL nem `history.state`.
 - [x] Um `401 STEP_TOKEN_INVALID` não dispara `/auth/refresh`.
 - [x] O aviso de fim de etapa da Spec 15 continua com o tom neutro e o relógio.
